@@ -1,0 +1,9 @@
+--- stdout
+Claims API 0.9 (microcks: Claims API-0.9.yaml)
+  GET /claims: 10 calls, compatible
+    request query page  undeclared-field  compatible warning  10/10
+Not reached: Payment API 2.1
+1 divergences: the contracts and their traffic differ.
+--- stderr
+--- files
+--- exit code: 2

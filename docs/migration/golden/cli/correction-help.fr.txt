@@ -1,0 +1,19 @@
+Usage: foundry correction [-hV] [--open] --contract=<key> [--foundry-url=<url>]
+                          [--lang=fr|en] [--team-space-id=<id>]
+Prévisualiser la version corrigée d'un contrat audité ; --open ouvre sa pull
+request.
+      --contract=<key>       Le contrat audité, par sa clé (git:openapi.yaml,
+                               microcks:Order API-1.3.yaml).
+      --foundry-url=<url>    L'adresse de l'instance Foundry partagée
+                               (FOUNDRY_URL) ; votre jeton est lu dans
+                               FOUNDRY_TOKEN.
+  -h, --help                 Show this help message and exit.
+      --lang, --language=fr|en
+                             La langue des messages, refus de Foundry compris :
+                               fr ou en (LANG par défaut).
+      --open                 Ouvrir la pull request de la correction qui vient
+                               d'être prévisualisée.
+      --team-space-id=<id>   L'espace d'équipe où vous travaillez
+                               (FOUNDRY_TEAM_SPACE) ; votre seul espace par
+                               défaut.
+  -V, --version              Print version information and exit.

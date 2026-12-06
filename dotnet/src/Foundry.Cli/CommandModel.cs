@@ -2,73 +2,268 @@ using System.CommandLine;
 
 namespace Foundry.Cli;
 
-/// <summary>The commands and options System.CommandLine reads: <c>foundry</c> and its <c>audit</c> command. Their words are laid out by <see cref="UsageHelp"/>, never by System.CommandLine.</summary>
-internal sealed class CommandModel
+/// <summary>What an option takes: nothing (a flag, which accepts <c>=true</c> or <c>=false</c>), a text, or a whole number.</summary>
+internal enum OptionKind
 {
-    public CommandModel()
+    Flag,
+    Text,
+    Number,
+}
+
+/// <summary>
+/// An option of a command: its names (the one a message names it by first, then its aliases), the parameter label the usage
+/// writes after it, the key of its words in the message file and what it takes.
+/// </summary>
+internal sealed class OptionModel
+{
+    public OptionModel(string[] names, string? parameter, string descriptionKey, OptionKind kind, bool required)
     {
-        Root = new RootCommand("foundry");
-        // Foundry lays out its own help, version and errors (as the Java command line does): none of the defaults.
-        Root.Options.Clear();
-        Root.Directives.Clear();
-        RootHelp = Flag("--help", "-h");
-        RootVersion = Flag("--version", "-V");
-        Root.Options.Add(RootHelp);
-        Root.Options.Add(RootVersion);
-        Audit = new Command("audit");
-        AuditHelp = Flag("--help", "-h");
-        AuditVersion = Flag("--version", "-V");
-        Contract = new Option<string>("--contract");
-        Sarif = new Option<string>("--sarif");
-        Language = new Option<string>("--language", "--lang");
-        MicrocksUrl = new Option<string>("--microcks-url");
-        MicrocksClientId = new Option<string>("--microcks-client-id");
-        MicrocksClientSecretFile = new Option<string>("--microcks-client-secret-file");
-        MicrocksTokenUrl = new Option<string>("--microcks-token-url");
-        Valued =
-        [
-            (Contract, "<source>"),
-            (Sarif, "<file>"),
-            (Language, "fr|en"),
-            (MicrocksUrl, "<url>"),
-            (MicrocksClientId, "<id>"),
-            (MicrocksClientSecretFile, "<file>"),
-            (MicrocksTokenUrl, "<url>"),
-        ];
-        Audit.Options.Add(AuditHelp);
-        Audit.Options.Add(AuditVersion);
-        Valued.ToList().ForEach(valued => Audit.Options.Add(valued.Option));
-        Root.Subcommands.Add(Audit);
+        Names = names;
+        Parameter = parameter;
+        DescriptionKey = descriptionKey;
+        Kind = kind;
+        Required = required;
+        Declared = kind == OptionKind.Flag
+            ? new Option<bool>(names[0], names[1..]) { Arity = ArgumentArity.Zero }
+            : new Option<string>(names[0], names[1..]);
     }
 
-    public RootCommand Root { get; }
+    public string[] Names { get; }
 
-    public Option<bool> RootHelp { get; }
+    /// <summary>The name a message names the option by: the longest alias.</summary>
+    public string Name => Names[0];
 
-    public Option<bool> RootVersion { get; }
+    public string? Parameter { get; }
 
-    public Command Audit { get; }
+    public string DescriptionKey { get; }
 
-    public Option<bool> AuditHelp { get; }
+    public OptionKind Kind { get; }
 
-    public Option<bool> AuditVersion { get; }
+    public bool Required { get; }
 
-    public Option<string> Contract { get; }
+    /// <summary>The option as System.CommandLine knows it.</summary>
+    public Option Declared { get; }
 
-    public Option<string> Sarif { get; }
+    /// <summary>The option as the usage help writes it.</summary>
+    public OptionHelp Help(Func<string, string> words) =>
+        new([.. Names.OrderBy(name => name.Length)], Parameter, words(DescriptionKey), Required);
+}
 
-    public Option<string> Language { get; }
+/// <summary>A command of the command line: its place in the tree, its options and its subcommands, which System.CommandLine routes and <see cref="UsageHelp"/> lays out.</summary>
+internal sealed class CommandNode
+{
+    private readonly List<CommandNode> children = [];
 
-    public Option<string> MicrocksUrl { get; }
+    public CommandNode(string name, CommandNode? parent, string descriptionKey, Command declared, IEnumerable<OptionModel> options)
+    {
+        Name = name;
+        Parent = parent;
+        DescriptionKey = descriptionKey;
+        Declared = declared;
+        Help = Flag("--help", "-h");
+        Version = Flag("--version", "-V");
+        Options = [Help, Version, .. options];
+        Options.ForEach(option => declared.Options.Add(option.Declared));
+        parent?.children.Add(this);
+        parent?.Declared.Subcommands.Add(declared);
+    }
 
-    public Option<string> MicrocksClientId { get; }
+    public string Name { get; }
 
-    public Option<string> MicrocksClientSecretFile { get; }
+    public CommandNode? Parent { get; }
 
-    public Option<string> MicrocksTokenUrl { get; }
+    public string DescriptionKey { get; }
 
-    /// <summary>The options that take a value, with the parameter label the usage names it by.</summary>
-    public IReadOnlyList<(Option<string> Option, string Parameter)> Valued { get; }
+    public Command Declared { get; }
 
-    private static Option<bool> Flag(string name, string alias) => new(name, alias) { Arity = ArgumentArity.Zero };
+    public OptionModel Help { get; }
+
+    public OptionModel Version { get; }
+
+    public List<OptionModel> Options { get; }
+
+    public IReadOnlyList<CommandNode> Children => children;
+
+    /// <summary>The usage path: <c>foundry review list</c>.</summary>
+    public string Path => Parent is null ? Name : Parent.Path + " " + Name;
+
+    /// <summary>The subcommand of this name, none when the command has no such one.</summary>
+    public CommandNode? Child(string name) => children.FirstOrDefault(child => child.Name == name);
+
+    /// <summary>The option of this name or alias.</summary>
+    public OptionModel? Option(string name) => Options.FirstOrDefault(option => option.Names.Contains(name));
+
+    internal static OptionModel Flag(string name, string alias) => new([name, alias], null, string.Empty, OptionKind.Flag, false);
+}
+
+/// <summary>
+/// The commands and options System.CommandLine reads: <c>foundry</c> and its commands (<c>audit</c>, <c>review</c> and its
+/// own, <c>traffic</c>, <c>divergences</c>, <c>workflows</c>, <c>correction</c>, <c>pr</c>). Their words are laid out by
+/// <see cref="UsageHelp"/>, never by System.CommandLine.
+/// </summary>
+internal sealed class CommandModel
+{
+    private const string Instance = "<url>";
+
+    public CommandModel()
+    {
+        var root = new RootCommand("foundry");
+        // Foundry lays out its own help, version and errors (as the Java command line does): none of the defaults.
+        root.Options.Clear();
+        root.Directives.Clear();
+        Root = new CommandNode("foundry", null, "usage.description", root, []);
+
+        Contract = Text(["--contract"], "<source>", "option.contract", required: true);
+        Sarif = Text(["--sarif"], "<file>", "option.sarif");
+        MicrocksUrl = Text(["--microcks-url"], Instance, "option.microcks-url");
+        MicrocksClientId = Text(["--microcks-client-id"], "<id>", "option.microcks-client-id");
+        MicrocksClientSecretFile = Text(["--microcks-client-secret-file"], "<file>", "option.microcks-client-secret-file");
+        MicrocksTokenUrl = Text(["--microcks-token-url"], Instance, "option.microcks-token-url");
+        AuditLanguage = Text(["--language", "--lang"], "fr|en", "option.language");
+
+        Proposal = Text(["--proposal"], "<id>", "option.proposal", required: true);
+        FoundryUrl = Text(["--foundry-url"], Instance, "option.foundry-url");
+        TeamSpaceId = Text(["--team-space-id"], "<id>", "option.team-space-id");
+        Language = Text(["--language", "--lang"], "fr|en", "option.review-language");
+        OptionModel[] instance = [FoundryUrl, TeamSpaceId, Language];
+        OptionModel[] review = [Proposal, .. instance];
+
+        Item = new OptionModel(["--item"], "<number>", "option.item", OptionKind.Number, true);
+        Path = Text(["--path"], "<path>", "option.path", required: true);
+        Value = Text(["--value"], "<json>", "option.value", required: true);
+        Reason = Text(["--reason"], "<text>", "option.reason", required: true);
+        Output = Text(["--output"], "<file>", "option.output");
+        Title = Text(["--title"], "<text>", "option.title");
+        BodyFile = Text(["--body-file"], "<file>", "option.body-file");
+        Review = Add("review", Root, "foundry.review.usage.description", []);
+        List = Add("list", Review, "foundry.review.list.usage.description", review);
+        Accept = Add("accept", Review, "foundry.review.accept.usage.description", [.. review, Item]);
+        Correct = Add("correct", Review, "foundry.review.correct.usage.description", [.. review, Item, Path, Value]);
+        Reject = Add("reject", Review, "foundry.review.reject.usage.description", [.. review, Item, Reason]);
+        Approve = Add("approve", Review, "foundry.review.approve.usage.description", review);
+        Download = Add("download", Review, "foundry.review.download.usage.description", [.. review, Output]);
+        Describe = Add("describe", Review, "foundry.review.describe.usage.description", [.. review, Title, BodyFile]);
+        Preview = Add("preview", Review, "foundry.review.preview.usage.description", review);
+        Audit = Add("audit", Root, "usage.description", [Contract, AuditLanguage, MicrocksClientId, MicrocksClientSecretFile, MicrocksTokenUrl, MicrocksUrl, Sarif]);
+
+        Har = Text(["--har"], "<file>", "option.har", required: true);
+        Traffic = Add("traffic", Root, "foundry.traffic.usage.description", [Har, .. instance]);
+        Api = Text(["--api"], "<name>:<version>", "option.api");
+        Divergences = Add("divergences", Root, "foundry.divergences.usage.description", [Api, .. instance]);
+        WorkflowContract = Text(["--contract"], "<file>", "option.workflow-contract", required: true);
+        FromTraffic = new OptionModel(["--from-traffic"], null, "option.from-traffic", OptionKind.Flag, false);
+        Arazzo = Text(["--arazzo"], "<file>", "option.arazzo");
+        Header = Text(["--header"], "<name>", "option.header");
+        OutputDirectory = Text(["--output-directory"], "<directory>", "option.output-directory");
+        Workflows = Add("workflows", Root, "foundry.workflows.usage.description", [WorkflowContract, FromTraffic, Arazzo, Header, OutputDirectory, .. instance]);
+        CorrectionContract = Text(["--contract"], "<key>", "option.audited-contract", required: true);
+        Open = new OptionModel(["--open"], null, "option.open", OptionKind.Flag, false);
+        Correction = Add("correction", Root, "foundry.correction.usage.description", [CorrectionContract, Open, .. instance]);
+        Repository = Text(["--repository"], "<name>", "option.repository", required: true);
+        Base = Text(["--base"], "<branch>", "option.base");
+        Forge = Text(["--forge"], "github|azure-devops", "option.forge");
+        PullRequest = Add("pr", Root, "foundry.pr.usage.description", [Proposal, Repository, Base, Forge, .. instance]);
+    }
+
+    public CommandNode Root { get; }
+
+    public CommandNode Audit { get; }
+
+    public CommandNode Review { get; }
+
+    public CommandNode List { get; }
+
+    public CommandNode Accept { get; }
+
+    public CommandNode Correct { get; }
+
+    public CommandNode Reject { get; }
+
+    public CommandNode Approve { get; }
+
+    public CommandNode Download { get; }
+
+    public CommandNode Describe { get; }
+
+    public CommandNode Preview { get; }
+
+    public CommandNode Traffic { get; }
+
+    public CommandNode Divergences { get; }
+
+    public CommandNode Workflows { get; }
+
+    public CommandNode Correction { get; }
+
+    public CommandNode PullRequest { get; }
+
+    public OptionModel Contract { get; }
+
+    public OptionModel Sarif { get; }
+
+    public OptionModel AuditLanguage { get; }
+
+    public OptionModel MicrocksUrl { get; }
+
+    public OptionModel MicrocksClientId { get; }
+
+    public OptionModel MicrocksClientSecretFile { get; }
+
+    public OptionModel MicrocksTokenUrl { get; }
+
+    public OptionModel Proposal { get; }
+
+    public OptionModel FoundryUrl { get; }
+
+    public OptionModel TeamSpaceId { get; }
+
+    public OptionModel Language { get; }
+
+    public OptionModel Item { get; }
+
+    public OptionModel Path { get; }
+
+    public OptionModel Value { get; }
+
+    public OptionModel Reason { get; }
+
+    public OptionModel Output { get; }
+
+    public OptionModel Title { get; }
+
+    public OptionModel BodyFile { get; }
+
+    public OptionModel Har { get; }
+
+    public OptionModel Api { get; }
+
+    public OptionModel WorkflowContract { get; }
+
+    public OptionModel FromTraffic { get; }
+
+    public OptionModel Arazzo { get; }
+
+    public OptionModel Header { get; }
+
+    public OptionModel OutputDirectory { get; }
+
+    public OptionModel CorrectionContract { get; }
+
+    public OptionModel Open { get; }
+
+    public OptionModel Repository { get; }
+
+    public OptionModel Base { get; }
+
+    public OptionModel Forge { get; }
+
+    /// <summary>The command at the end of this path of names (<c>review</c>, <c>list</c>); the root for none.</summary>
+    public CommandNode? Of(IEnumerable<string> names) =>
+        names.Aggregate<string, CommandNode?>(Root, (node, name) => node?.Child(name));
+
+    private static OptionModel Text(string[] names, string parameter, string key, bool required = false) =>
+        new(names, parameter, key, OptionKind.Text, required);
+
+    private static CommandNode Add(string name, CommandNode parent, string descriptionKey, IEnumerable<OptionModel> options) =>
+        new(name, parent, descriptionKey, new Command(name), options);
 }

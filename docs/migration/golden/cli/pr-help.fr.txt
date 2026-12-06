@@ -1,0 +1,23 @@
+Usage: foundry pr [-hV] [--base=<branch>] [--forge=github|azure-devops]
+                  [--foundry-url=<url>] [--lang=fr|en] --proposal=<id>
+                  --repository=<name> [--team-space-id=<id>]
+Ouvrir la pull request d'une proposition sur un dépôt.
+      --base=<branch>        La branche de base (main par défaut).
+      --forge=github|azure-devops
+                             La forge du dépôt : github (par défaut) ou
+                               azure-devops.
+      --foundry-url=<url>    L'adresse de l'instance Foundry partagée
+                               (FOUNDRY_URL) ; votre jeton est lu dans
+                               FOUNDRY_TOKEN.
+  -h, --help                 Show this help message and exit.
+      --lang, --language=fr|en
+                             La langue des messages, refus de Foundry compris :
+                               fr ou en (LANG par défaut).
+      --proposal=<id>        La proposition, par son identifiant (comme l'écran
+                               Revue le montre).
+      --repository=<name>    Le dépôt sur lequel la pull request s'ouvre
+                               (payments/order-api, contoso/Payments/order-api).
+      --team-space-id=<id>   L'espace d'équipe où vous travaillez
+                               (FOUNDRY_TEAM_SPACE) ; votre seul espace par
+                               défaut.
+  -V, --version              Print version information and exit.

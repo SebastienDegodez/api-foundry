@@ -1,0 +1,5 @@
+--- stdout
+--- stderr
+Decide on every item first
+--- files
+--- exit code: 1

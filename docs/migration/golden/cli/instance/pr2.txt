@@ -1,0 +1,5 @@
+--- stdout
+--- stderr
+Delivery blocked by a failed check
+--- files
+--- exit code: 2

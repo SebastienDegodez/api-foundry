@@ -1,0 +1,21 @@
+--- stdout
+order-checkout  (x-correlation-id, 14 sessions, 3 étapes)
+order-cancel  (x-correlation-id, 3 sessions, 2 étapes)
+Contrôles avant livraison · workflows/order-checkout.arazzo.yaml
+Workflows Arazzo valides : réussi
+Absence de secret : réussi
+Écrit : <work>/out/workflows/order-checkout.arazzo.yaml
+Contrôles avant livraison · workflows/order-cancel.arazzo.yaml
+Workflows Arazzo valides : en échec
+Fichier IA signalé : signalé
+custom-check : réussi
+workflows/order-cancel.arazzo.yaml n'est pas écrit : un contrôle a échoué.
+--- stderr
+--- files
+== ./out/workflows/order-checkout.arazzo.yaml
+arazzo: 1.1.0
+info:
+  title: order workflow
+  version: 1.0.0
+
+--- exit code: 2

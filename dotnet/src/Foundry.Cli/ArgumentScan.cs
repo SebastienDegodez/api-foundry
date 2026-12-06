@@ -1,73 +1,92 @@
-using System.CommandLine;
+using System.Globalization;
 
 namespace Foundry.Cli;
 
 /// <summary>
 /// What the raw tokens of a command line say, read as picocli (the Java command line) reads them, which System.CommandLine
 /// does not: a value is the next token unless that is an option of the command or <c>--</c>, <c>--option=</c> is an empty
-/// value, <c>--option:value</c> is no option, a flag or an option given twice is refused, and the reason of each refusal is
-/// picocli's. System.CommandLine routes the command; this reads the options.
+/// value, <c>--option:value</c> is no option, a flag or an option given twice is refused, a number is read as Java's
+/// <c>Integer.parseInt</c> reads it, and the reason of each refusal is picocli's. System.CommandLine routes the command;
+/// this reads the options, command by command: a command's options are those written after its name and before its
+/// subcommand's.
 /// </summary>
 internal sealed class ArgumentScan
 {
-    private readonly CommandModel model;
     private readonly string[] tokens;
-    private readonly Dictionary<string, string> values = [];
-    private readonly HashSet<string> flags = [];
-    private readonly List<(int Index, string Token)> unmatched = [];
-    private int auditIndex = int.MaxValue;
-    private bool rootUsage;
+    private readonly List<Level> levels;
+    private Level current;
 
     private ArgumentScan(CommandModel model, string[] tokens)
     {
-        this.model = model;
         this.tokens = tokens;
+        current = new Level(model.Root, -1);
+        levels = [current];
+        Refusing = model.Root;
     }
 
-    /// <summary>The reason the tokens are refused while they are read (a missing, misplaced or repeated option); none otherwise.</summary>
+    /// <summary>The reason the tokens are refused while they are read (a missing, misplaced, repeated or ill-typed option); none otherwise.</summary>
     public string? Refusal { get; private set; }
 
-    public bool Audit { get; private set; }
+    /// <summary>The command the tokens name: the deepest one reached.</summary>
+    public CommandNode Command => levels[^1].Node;
 
-    /// <summary>Whether the usage that goes with the refusal is the audit command's: not when what nothing takes was written before the command.</summary>
-    public bool AuditUsage => Audit && !rootUsage;
+    /// <summary>The command whose usage goes with a refusal: the one that refuses, the root when what nothing takes was written before a command.</summary>
+    public CommandNode Refusing { get; private set; }
 
-    public bool RootHelp => flags.Contains("root --help");
+    /// <summary>The commands the tokens name, the root first.</summary>
+    public IEnumerable<CommandNode> Path => levels.Select(level => level.Node);
 
-    public bool RootVersion => flags.Contains("root --version");
+    /// <summary>
+    /// What was asked of the command line besides running a command, as picocli answers it: the first command, from the root,
+    /// whose help was asked (its usage), else whose version was asked (its version); none when neither was.
+    /// </summary>
+    public (CommandNode Node, bool Help)? Request =>
+        levels.Select(level => level.Flags.ContainsKey(level.Node.Help) ? (level.Node, true) : level.Flags.ContainsKey(level.Node.Version) ? (level.Node, false) : ((CommandNode, bool)?)null)
+            .FirstOrDefault(request => request is not null);
 
-    public bool AuditHelp => flags.Contains("audit --help");
-
-    public bool AuditVersion => flags.Contains("audit --version");
-
-    public bool Asked => RootHelp || RootVersion || AuditHelp || AuditVersion;
+    public bool Asked => Request is not null;
 
     /// <summary>The value of this option as written, none when it is not.</summary>
-    public string? Value(Option option) => values.GetValueOrDefault(option.Name);
+    public string? Value(OptionModel option) => levels.Select(level => level.Values.GetValueOrDefault(option)).LastOrDefault(value => value is not null);
 
-    /// <summary>The refusals that come once every token is read, unless the help or the version is asked: the required option, then what nothing takes.</summary>
+    /// <summary>The number of this option, none when it is not written.</summary>
+    public int? Number(OptionModel option) => Value(option) is { } text ? ParseInt(text) : null;
+
+    /// <summary>Whether this flag was given, and not as <c>=false</c>.</summary>
+    public bool Flag(OptionModel option) => levels.Any(level => level.Flags.TryGetValue(option, out var on) && on);
+
+    /// <summary>
+    /// The refusals that come once every token is read, unless the help or the version is asked: for each command, the deepest
+    /// first, the required options, then what nothing takes.
+    /// </summary>
     public string? Incomplete()
     {
         if (Asked)
         {
             return null;
         }
-        if (Audit && !values.ContainsKey(model.Contract.Name))
+        foreach (var level in Enumerable.Reverse(levels))
         {
-            return "Missing required option: '--contract=<source>'";
+            var missing = level.Node.Options.Where(option => option.Required && !level.Values.ContainsKey(option)).ToList();
+            if (missing.Count > 0)
+            {
+                Refusing = level.Node;
+                return "Missing required option" + (missing.Count > 1 ? "s" : string.Empty) + ": " + string.Join(", ", missing.Select(option => "'" + option.Name + "=" + option.Parameter + "'"));
+            }
+            if (level.Unmatched.Count > 0)
+            {
+                Refusing = level.Node;
+                return Unmatched(level);
+            }
         }
-        if (unmatched.Count == 0)
-        {
-            return null;
-        }
-        rootUsage = unmatched[0].Index < auditIndex;
-        return Unmatched();
+        return null;
     }
 
     public static ArgumentScan Of(CommandModel model, string[] tokens)
     {
         var scan = new ArgumentScan(model, tokens);
         scan.Read();
+        scan.Refusing = scan.current.Node;
         return scan;
     }
 
@@ -79,7 +98,7 @@ internal sealed class ArgumentScan
             var token = tokens[index];
             if (separated)
             {
-                unmatched.Add((index, token));
+                current.Unmatched.Add((index, token));
                 continue;
             }
             if (token == "--")
@@ -87,54 +106,118 @@ internal sealed class ArgumentScan
                 separated = true;
                 continue;
             }
-            if (!Audit && token == "audit")
+            if (current.Node.Child(token) is { } child)
             {
-                Audit = true;
-                auditIndex = index;
+                current = new Level(child, index);
+                levels.Add(current);
                 continue;
             }
-            index = Audit ? AuditToken(index) : RootToken(index);
+            index = Token(index);
         }
     }
 
-    private int RootToken(int index)
-    {
-        Refusal = IsFlagToken(tokens[index]) ? Flags("root", tokens[index]) : Unmatch(index);
-        return index;
-    }
-
-    private static bool IsFlagName(string token) => token is "-h" or "--help" or "-V" or "--version";
+    private static bool IsFlagName(CommandNode node, string token) =>
+        token is "-h" or "--help" or "-V" or "--version" || node.Option(token) is { Kind: OptionKind.Flag };
 
     /// <summary>A flag, with or without a value (<c>--help=true</c>), or a cluster of short flags (<c>-hV</c>, <c>-hx</c>).</summary>
-    private static bool IsFlagToken(string token)
+    private static bool IsFlagToken(CommandNode node, string token)
     {
         var equals = token.IndexOf('=', StringComparison.Ordinal);
         var written = equals < 0 ? token : token[..equals];
-        return IsFlagName(written) || (equals < 0 && written is ['-', 'h' or 'V', ..]);
+        return IsFlagName(node, written) || (equals < 0 && written is ['-', 'h' or 'V', ..]);
+    }
+
+    private int Token(int index)
+    {
+        var node = current.Node;
+        var token = tokens[index];
+        if (IsFlagToken(node, token))
+        {
+            Refusal = Flags(token);
+            return index;
+        }
+        var equals = token.IndexOf('=', StringComparison.Ordinal);
+        var written = equals < 0 ? token : token[..equals];
+        if (node.Option(written) is not { Kind: not OptionKind.Flag } valued)
+        {
+            current.Unmatched.Add((index, token));
+            return index;
+        }
+        var label = "'" + valued.Name + "'";
+        if (current.Values.ContainsKey(valued))
+        {
+            Refusal = "option " + label + " (" + valued.Parameter + ") should be specified only once";
+            return index;
+        }
+        string given;
+        var next = index;
+        if (equals >= 0)
+        {
+            given = token[(equals + 1)..];
+        }
+        else if (index + 1 >= tokens.Length)
+        {
+            Refusal = "Missing required parameter for option " + label + " (" + valued.Parameter + ")";
+            return index;
+        }
+        else
+        {
+            given = tokens[index + 1];
+            next = index + 1;
+        }
+        if (given == "--" || IsOption(node, given))
+        {
+            Refusal = "Expected parameter for option " + label + " but found '" + given + "'";
+            return index;
+        }
+        if (valued.Kind == OptionKind.Number && !IsInt(given))
+        {
+            Refusal = "Invalid value for option " + label + ": '" + given + "' is not an int";
+            return index;
+        }
+        current.Values[valued] = given;
+        return next;
+    }
+
+    /// <summary>Java's <c>Integer.parseInt</c>: an optional sign, decimal digits of any script (Unicode category Nd), within the range of an int.</summary>
+    private static bool IsInt(string text) => ParseInt(text) is not null;
+
+    /// <summary>The int Java's <c>Integer.parseInt</c> reads in this text, none when it refuses it.</summary>
+    internal static int? ParseInt(string text)
+    {
+        var digits = text.Length > 0 && text[0] is '+' or '-' ? text[1..] : text;
+        if (digits.Length == 0 || !digits.All(character => char.GetUnicodeCategory(character) == UnicodeCategory.DecimalDigitNumber))
+        {
+            return null;
+        }
+        var ascii = (text.Length > digits.Length ? text[..1] : string.Empty) + string.Concat(digits.Select(character => CharUnicodeInfo.GetDecimalDigitValue(character).ToString(CultureInfo.InvariantCulture)));
+        return int.TryParse(ascii, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number) ? number : null;
     }
 
     /// <summary>
     /// The flags a token holds: each leading <c>h</c> or <c>V</c> of a short cluster (the rest is left unmatched, which a help
     /// or a version request ignores), or the flag with its boolean value.
     /// </summary>
-    private string? Flags(string command, string token)
+    private string? Flags(string token)
     {
+        var node = current.Node;
         var equals = token.IndexOf('=', StringComparison.Ordinal);
         if (equals >= 0)
         {
-            var name = token[..equals] is "-h" or "--help" ? "--help" : "--version";
+            var option = Named(node, token[..equals]);
             var value = token[(equals + 1)..];
-            return value.Length > 0 && !value.Equals("true", StringComparison.OrdinalIgnoreCase) && !value.Equals("false", StringComparison.OrdinalIgnoreCase)
-                ? "Invalid value for option '" + name + "': '" + value + "' is not a boolean"
-                : Flag(command, name);
+            var truth = value.Length == 0 || value.Equals("true", StringComparison.OrdinalIgnoreCase);
+            return !truth && !value.Equals("false", StringComparison.OrdinalIgnoreCase)
+                ? "Invalid value for option '" + option.Name + "': '" + value + "' is not a boolean"
+                : Flag(option, truth);
         }
-        if (token.StartsWith("--", StringComparison.Ordinal))
+        if (token.StartsWith("--", StringComparison.Ordinal) || node.Option(token) is not null)
         {
-            return Flag(command, token);
+            return Flag(Named(node, token), true);
         }
         foreach (var letter in token[1..].TakeWhile(letter => letter is 'h' or 'V'))
         {
-            if (Flag(command, "-" + letter) is { } refusal)
+            if (Flag(Named(node, "-" + letter), true) is { } refusal)
             {
                 return refusal;
             }
@@ -142,80 +225,45 @@ internal sealed class ArgumentScan
         return null;
     }
 
-    private string? Unmatch(int index)
+    private static OptionModel Named(CommandNode node, string name) => node.Option(name)!;
+
+    /// <summary>A flag the command knows is noted, or refused when it was already given.</summary>
+    private string? Flag(OptionModel option, bool on)
     {
-        unmatched.Add((index, tokens[index]));
+        if (current.Flags.ContainsKey(option))
+        {
+            return "option '" + option.Name + "' should be specified only once";
+        }
+        current.Flags[option] = on;
         return null;
     }
 
-    /// <summary>A flag the command knows is noted, or refused when it was already given.</summary>
-    private string? Flag(string command, string token)
+    private static bool IsOption(CommandNode node, string token) =>
+        (IsFlagToken(node, token) && !token.Contains('=', StringComparison.Ordinal)) || node.Option(token) is not null;
+
+    private static string Unmatched(Level level)
     {
-        var name = token is "-h" or "--help" ? "--help" : "--version";
-        return flags.Add(command + " " + name) ? null : "option '" + name + "' should be specified only once";
+        var quoted = string.Join(", ", level.Unmatched.Select(entry => "'" + entry.Token + "'"));
+        if (level.Unmatched[0].Token is ['-', _, ..])
+        {
+            return level.Unmatched.Count == 1 ? "Unknown option: " + quoted : "Unknown options: " + quoted;
+        }
+        return level.Unmatched.Count == 1
+            ? "Unmatched argument at index " + level.Unmatched[0].Index + ": " + quoted
+            : "Unmatched arguments from index " + level.Unmatched[0].Index + ": " + quoted;
     }
 
-    private int AuditToken(int index)
+    /// <summary>What was read for one command: the values of its options, its flags (and whether each is on), what nothing took.</summary>
+    private sealed class Level(CommandNode node, int index)
     {
-        var token = tokens[index];
-        if (IsFlagToken(token))
-        {
-            Refusal = Flags("audit", token);
-            return index;
-        }
-        var equals = token.IndexOf('=', StringComparison.Ordinal);
-        var written = equals < 0 ? token : token[..equals];
-        var valued = model.Valued.FirstOrDefault(candidate => candidate.Option.Name == written || candidate.Option.Aliases.Contains(written));
-        if (valued.Option is null)
-        {
-            Unmatch(index);
-            return index;
-        }
-        var label = "'" + valued.Option.Name + "'";
-        if (values.ContainsKey(valued.Option.Name))
-        {
-            Refusal = "option " + label + " (" + valued.Parameter + ") should be specified only once";
-            return index;
-        }
-        if (equals >= 0)
-        {
-            var given = token[(equals + 1)..];
-            if (given == "--" || IsAuditOption(given))
-            {
-                Refusal = "Expected parameter for option " + label + " but found '" + given + "'";
-                return index;
-            }
-            values[valued.Option.Name] = given;
-            return index;
-        }
-        if (index + 1 >= tokens.Length)
-        {
-            Refusal = "Missing required parameter for option " + label + " (" + valued.Parameter + ")";
-            return index;
-        }
-        var next = tokens[index + 1];
-        if (next == "--" || IsAuditOption(next))
-        {
-            Refusal = "Expected parameter for option " + label + " but found '" + next + "'";
-            return index;
-        }
-        values[valued.Option.Name] = next;
-        return index + 1;
-    }
+        public CommandNode Node { get; } = node;
 
-    private bool IsAuditOption(string token) =>
-        (IsFlagToken(token) && !token.Contains('=', StringComparison.Ordinal))
-        || model.Valued.Any(candidate => candidate.Option.Name == token || candidate.Option.Aliases.Contains(token));
+        public int Index { get; } = index;
 
-    private string Unmatched()
-    {
-        var quoted = string.Join(", ", unmatched.Select(entry => "'" + entry.Token + "'"));
-        if (unmatched[0].Token is ['-', _, ..])
-        {
-            return unmatched.Count == 1 ? "Unknown option: " + quoted : "Unknown options: " + quoted;
-        }
-        return unmatched.Count == 1
-            ? "Unmatched argument at index " + unmatched[0].Index + ": " + quoted
-            : "Unmatched arguments from index " + unmatched[0].Index + ": " + quoted;
+        public Dictionary<OptionModel, string> Values { get; } = [];
+
+        public Dictionary<OptionModel, bool> Flags { get; } = [];
+
+        public List<(int Index, string Token)> Unmatched { get; } = [];
     }
 }

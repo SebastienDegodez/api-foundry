@@ -1,0 +1,5 @@
+--- stdout
+--- stderr
+no item #0 in the proposal p-1: it holds 5 items
+--- files
+--- exit code: 64

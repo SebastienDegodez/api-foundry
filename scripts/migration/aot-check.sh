@@ -58,3 +58,19 @@ audit order-api-1.3 order-api-1.3-audit/order-api.yaml en_US.UTF-8
 audit payment-api-2.1 payment-api-2.1-audit/payment-api.yaml fr_FR.UTF-8
 LC_ALL= LANG=en_US.UTF-8 "$out/Foundry.Cli/foundry" audit --help | diff "$root/docs/migration/golden/cli/audit-help.en.txt" -
 echo "Native foundry audit: golden console, SARIF and help identical"
+
+# The commands of the Foundry instance (EP-015-S02) must work natively too: their help and a usage refusal are those of the
+# Java command line, and a Foundry instance nobody listens to is refused with exit code 1, through the native HTTP client.
+echo "Running the Foundry instance commands"
+cli="$out/Foundry.Cli/foundry"
+for command in "review" "review accept" "traffic" "divergences" "workflows" "correction" "pr"; do
+  golden_name="$(echo "$command" | tr ' ' '-')-help.en.txt"
+  # shellcheck disable=SC2086
+  LC_ALL= LANG=en_US.UTF-8 "$cli" $command --help | diff "$root/docs/migration/golden/cli/$golden_name" -
+done
+set +e
+LC_ALL= LANG=en_US.UTF-8 "$cli" review accept --foundry-url http://127.0.0.1:9 --proposal p-1 --item 1 >/dev/null 2>&1
+code=$?
+set -e
+[ "$code" -eq 1 ] || { echo "Unexpected exit code $code for an unreachable Foundry instance"; exit 1; }
+echo "Native Foundry instance commands: help identical, unreachable instance refused"

@@ -14,15 +14,21 @@ namespace Foundry.Cli;
 /// when a finding is an error, <see cref="ExitCode.Valid"/> otherwise. The report is in English: it is an artefact
 /// (§11 Langues). It translates options into the use case's input and holds no business rule.
 /// </summary>
-internal sealed class AuditCommand(TextWriter output, CliEnvironment environment, string workingDirectory)
+internal sealed class AuditCommand(TextWriter output, CliEnvironment environment, string workingDirectory, CommandModel model, ArgumentScan scan) : ICommandRun
 {
-    public int Run(string contract, string? sarif, string? language, MicrocksOptions microcks)
+    /// <summary>The words of this command, in the person's language.</summary>
+    public MessageBundle Messages => MessageBundle.ForCommandLine(environment.Language(scan.Value(model.AuditLanguage)));
+
+    public int Run()
     {
+        var contract = scan.Value(model.Contract)!;
+        var sarif = scan.Value(model.Sarif);
+        var microcks = new MicrocksOptions(scan.Value(model.MicrocksUrl), scan.Value(model.MicrocksClientId), scan.Value(model.MicrocksClientSecretFile), scan.Value(model.MicrocksTokenUrl));
         var files = new ContractFiles(workingDirectory);
         var connection = MicrocksConnection.Of(environment, microcks);
         var document = ContractSources.Of(contract, files, () => new RetrieveImportedContractUseCase(connection.Contracts())).Read();
         var audit = new AuditContractUseCase(new YamlContractOutlines(), Ruleset.Foundry()).Audit(Origin(contract, document), document.Content);
-        var messages = Messages(language);
+        var messages = Messages;
         new AuditConsoleReport(messages).Lines(audit).ToList().ForEach(line => output.Write(line + "\n"));
         if (sarif is not null)
         {
@@ -31,9 +37,6 @@ internal sealed class AuditCommand(TextWriter output, CliEnvironment environment
         }
         return audit.Report.Findings.Errors() > 0 ? ExitCode.ErrorFound : ExitCode.Valid;
     }
-
-    /// <summary>The words of this command, in the person's language.</summary>
-    public MessageBundle Messages(string? language) => MessageBundle.ForCommandLine(environment.Language(language));
 
     /// <summary>A file is located by its path relative to the working directory, the way a pipeline's checkout names it, or by its <c>file:</c> URI outside it.</summary>
     private ContractOrigin Origin(string contract, ContractDocument document) =>

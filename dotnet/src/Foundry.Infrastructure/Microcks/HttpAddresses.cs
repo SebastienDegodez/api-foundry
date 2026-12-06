@@ -6,6 +6,20 @@ namespace Foundry.Infrastructure.Microcks;
 /// </summary>
 public static class HttpAddresses
 {
+    /// <summary>The scheme and host of an address, as written, or none when it is not an absolute http or https address with a host (Java's <c>URI.getScheme()</c> and <c>getHost()</c>).</summary>
+    public static (string Scheme, string Host)? Parts(string value)
+    {
+        try
+        {
+            var address = ImporterUrl.Parse(value);
+            return address.Scheme is "http" or "https" && address.Host is not null ? (address.Scheme, address.Host) : null;
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>The address, or none when it is not an absolute http or https address with a host.</summary>
     public static Uri? Of(string value)
     {

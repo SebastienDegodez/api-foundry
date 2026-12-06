@@ -1,0 +1,5 @@
+--- stdout
+No journey of the traffic gives a workflow yet.
+--- stderr
+--- files
+--- exit code: 0

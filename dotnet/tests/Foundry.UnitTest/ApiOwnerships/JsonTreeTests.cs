@@ -1,4 +1,4 @@
-using Foundry.Infrastructure.Microcks;
+using Foundry.Infrastructure.JsonTrees;
 
 namespace Foundry.UnitTest.ApiOwnerships;
 
@@ -6,7 +6,7 @@ namespace Foundry.UnitTest.ApiOwnerships;
 /// The JSON answers of Microcks read as Jackson 2.21.8's <c>ObjectMapper.readTree</c> reads them. Every expected value below
 /// was produced by a scratch Java program against Jackson 2.21.8 (JDK 21).
 /// </summary>
-public sealed class MicrocksJsonTests
+public sealed class JsonTreeTests
 {
     [Theory]
     [InlineData("\"true\"", true, true)]
@@ -28,7 +28,7 @@ public sealed class MicrocksJsonTests
     [InlineData("false", false, false)]
     public void A_boolean_is_read_as_Jackson_asBoolean(string field, bool whenAbsentIsTrue, bool whenAbsentIsFalse)
     {
-        var node = MicrocksJson.Read("{\"a\":" + field + "}").Path("a");
+        var node = JsonTree.Read("{\"a\":" + field + "}").Path("a");
 
         Assert.Equal(whenAbsentIsTrue, node.AsBoolean(true));
         Assert.Equal(whenAbsentIsFalse, node.AsBoolean(false));
@@ -66,7 +66,7 @@ public sealed class MicrocksJsonTests
     [InlineData("\"-\"", 77)]
     [InlineData("\"\"", 77)]
     public void A_long_is_read_as_Jackson_asLong(string field, long expected) =>
-        Assert.Equal(expected, MicrocksJson.Read("{\"a\":" + field + "}").Path("a").AsLong(77));
+        Assert.Equal(expected, JsonTree.Read("{\"a\":" + field + "}").Path("a").AsLong(77));
 
     [Theory]
     [InlineData("1.50", "1.5")]
@@ -95,17 +95,17 @@ public sealed class MicrocksJsonTests
     [InlineData("[1]", "")]
     [InlineData("{}", "")]
     public void A_number_is_text_as_Jackson_asText(string field, string expected) =>
-        Assert.Equal(expected, MicrocksJson.Read("{\"a\":" + field + "}").Path("a").AsText());
+        Assert.Equal(expected, JsonTree.Read("{\"a\":" + field + "}").Path("a").AsText());
 
     [Fact]
     public void A_missing_field_is_empty_and_a_default_replaces_a_missing_or_null_one()
     {
-        var node = MicrocksJson.Read("{\"a\":null}");
+        var node = JsonTree.Read("{\"a\":null}");
 
         Assert.Equal(string.Empty, node.Path("b").AsText());
         Assert.Equal("none", node.Path("b").AsText("none"));
         Assert.Equal("none", node.Path("a").AsText("none"));
-        Assert.Equal(string.Empty, MicrocksJson.Read("[1]").Path("a").AsText());
+        Assert.Equal(string.Empty, JsonTree.Read("[1]").Path("a").AsText());
     }
 
     [Theory]
@@ -113,7 +113,7 @@ public sealed class MicrocksJsonTests
     [InlineData("   \n\t\r ")]
     public void A_body_without_value_is_a_missing_node(string body)
     {
-        var node = MicrocksJson.Read(body);
+        var node = JsonTree.Read(body);
 
         Assert.Empty(node.Elements());
         Assert.Equal("kept", node.Path("a").AsText("kept"));
@@ -127,7 +127,7 @@ public sealed class MicrocksJsonTests
     [InlineData("{\"a\":\"\\/\"}", "/")]
     [InlineData("{\"a\":0e5}", "0.0")]
     public void The_first_value_is_read_and_a_repeated_key_keeps_its_last_value(string body, string expected) =>
-        Assert.Equal(expected, MicrocksJson.Read(body).Path("a").AsText());
+        Assert.Equal(expected, JsonTree.Read(body).Path("a").AsText());
 
     [Theory]
     [InlineData("{\"a\":[1,2],}")]
@@ -167,7 +167,7 @@ public sealed class MicrocksJsonTests
     [InlineData("nul")]
     [InlineData("-")]
     [InlineData("{\"a\":\"unfinished")]
-    public void A_text_Jackson_refuses_is_refused(string body) => Assert.Throws<FormatException>(() => MicrocksJson.Read(body));
+    public void A_text_Jackson_refuses_is_refused(string body) => Assert.Throws<FormatException>(() => JsonTree.Read(body));
 
     [Theory]
     [InlineData("1 x")]
@@ -177,7 +177,7 @@ public sealed class MicrocksJsonTests
     [InlineData("[1]]")]
     [InlineData("{\"a\":\"\u007f\"}")]
     public void A_first_value_followed_by_anything_is_accepted_as_Jackson_does(string body) =>
-        Assert.Equal(string.Empty, MicrocksJson.Read(body).Path("a").AsText().Replace("\u007f", string.Empty, StringComparison.Ordinal));
+        Assert.Equal(string.Empty, JsonTree.Read(body).Path("a").AsText().Replace("\u007f", string.Empty, StringComparison.Ordinal));
 
     [Theory]
     [InlineData(998, true)]
@@ -189,18 +189,18 @@ public sealed class MicrocksJsonTests
 
         if (accepted)
         {
-            Assert.NotNull(MicrocksJson.Read(body));
+            Assert.NotNull(JsonTree.Read(body));
         }
         else
         {
-            Assert.Throws<FormatException>(() => MicrocksJson.Read(body));
+            Assert.Throws<FormatException>(() => JsonTree.Read(body));
         }
     }
 
     [Fact]
     public void A_lone_surrogate_escape_is_kept_not_refused()
     {
-        var name = MicrocksJson.Read("{\"name\":\"\\uD800\"}").Path("name").AsText();
+        var name = JsonTree.Read("{\"name\":\"\\uD800\"}").Path("name").AsText();
 
         Assert.Equal("\uD800", name);
     }
@@ -208,7 +208,7 @@ public sealed class MicrocksJsonTests
     [Fact]
     public void An_object_is_iterated_by_its_values_like_an_array_and_a_scalar_by_nothing()
     {
-        var node = MicrocksJson.Read("{\"a\":{\"x\":1,\"y\":2},\"b\":[3,4],\"c\":5}");
+        var node = JsonTree.Read("{\"a\":{\"x\":1,\"y\":2},\"b\":[3,4],\"c\":5}");
 
         Assert.Equal(["1", "2"], node.Path("a").Elements().Select(element => element.AsText()));
         Assert.Equal(["3", "4"], node.Path("b").Elements().Select(element => element.AsText()));

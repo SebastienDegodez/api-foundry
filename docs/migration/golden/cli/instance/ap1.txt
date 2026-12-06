@@ -1,0 +1,5 @@
+--- stdout
+Proposal p-1 approved: foundry review download writes its archive.
+--- stderr
+--- files
+--- exit code: 0

@@ -1,0 +1,5 @@
+--- stdout
+--- stderr
+You do not belong to this team space
+--- files
+--- exit code: 1

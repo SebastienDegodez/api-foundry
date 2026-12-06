@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.JsonTrees;
 
 namespace Foundry.Infrastructure.Microcks;
 
@@ -56,13 +57,13 @@ public sealed class MicrocksRestContracts : IMicrocksContractsGateway
     public ContractDocument? ContractOf(ApiIdentity api) =>
         RestServices().FirstOrDefault(candidate => Identity(candidate) == api) is { } service ? Contract(service, api) : null;
 
-    private static ImportedApi Imported(MicrocksJson service, Dictionary<ApiIdentity, List<RepositoryName>> imported, Dictionary<ApiIdentity, List<RepositoryName>> unlinked)
+    private static ImportedApi Imported(JsonTree service, Dictionary<ApiIdentity, List<RepositoryName>> imported, Dictionary<ApiIdentity, List<RepositoryName>> unlinked)
     {
         var api = Identity(service);
         return new ImportedApi(api, imported.GetValueOrDefault(api) ?? [], Labels(service), unlinked.GetValueOrDefault(api) ?? []);
     }
 
-    private ContractDocument Contract(MicrocksJson service, ApiIdentity api)
+    private ContractDocument Contract(JsonTree service, ApiIdentity api)
     {
         var resources = reads.Get("/api/resources/service/" + JavaUrlEncoder.Encode(service.Path("id").AsText())).Elements()
             .Where(resource => resource.Path("type").AsText() == OpenApi)
@@ -74,7 +75,7 @@ public sealed class MicrocksRestContracts : IMicrocksContractsGateway
         return new ContractDocument(contract.Path("name").AsText(), contract.Path("content").AsText());
     }
 
-    private List<MicrocksJson> RestServices() =>
+    private List<JsonTree> RestServices() =>
         [.. All(number => $"/api/services?page={number}&size={PageSize}").Where(service => service.Path("type").AsText() == Rest)];
 
     /// <summary>
@@ -86,7 +87,7 @@ public sealed class MicrocksRestContracts : IMicrocksContractsGateway
     /// importer of a secondary artifact never decides an owner.
     /// </summary>
     private Dictionary<ApiIdentity, List<RepositoryName>> ImporterRepositoriesOf(
-        List<MicrocksJson> jobs,
+        List<JsonTree> jobs,
         HashSet<ApiIdentity> activelyUnlinked,
         Dictionary<ApiIdentity, List<RepositoryName>> unlinked)
     {
@@ -118,7 +119,7 @@ public sealed class MicrocksRestContracts : IMicrocksContractsGateway
     /// <c>sourceArtifact</c> is the artifact name Microcks gives its URL (what follows its last <c>/</c>); when no service
     /// has that name, it unlinks nothing, with a warning.
     /// </summary>
-    private Dictionary<ApiIdentity, List<RepositoryName>> UnlinkedRepositories(List<MicrocksJson> jobs, List<MicrocksJson> services)
+    private Dictionary<ApiIdentity, List<RepositoryName>> UnlinkedRepositories(List<JsonTree> jobs, List<JsonTree> services)
     {
         var unlinked = new Dictionary<ApiIdentity, List<RepositoryName>>();
         var failed = jobs.Where(job => !job.Path("serviceRefs").Elements().Any() && !PlainText.IsBlank(job.Path("lastImportError").AsText()));
@@ -133,7 +134,7 @@ public sealed class MicrocksRestContracts : IMicrocksContractsGateway
     }
 
     /// <summary>The services a failed job may import, with a warning once per importer (its name, never its URL nor Microcks' error, which may quote it).</summary>
-    private List<MicrocksJson> MayImport(MicrocksJson job, List<MicrocksJson> services)
+    private List<JsonTree> MayImport(JsonTree job, List<JsonTree> services)
     {
         var url = job.Path("repositoryUrl").AsText();
         var artifact = url[(url.LastIndexOf('/') + 1)..];
@@ -152,7 +153,7 @@ public sealed class MicrocksRestContracts : IMicrocksContractsGateway
             : services + " API(s) it may import have no known owner until it imports again";
 
     /// <summary>The repository this importer job names; when it names none, a warning once per importer (its name and why, never its URL), since its APIs are then common.</summary>
-    private RepositoryName? Named(MicrocksJson job)
+    private RepositoryName? Named(JsonTree job)
     {
         var url = job.Path("repositoryUrl").AsText();
         var named = repositories.Of(url);
@@ -164,9 +165,9 @@ public sealed class MicrocksRestContracts : IMicrocksContractsGateway
         return named;
     }
 
-    private List<MicrocksJson> All(Func<int, string> pages)
+    private List<JsonTree> All(Func<int, string> pages)
     {
-        var all = new List<MicrocksJson>();
+        var all = new List<JsonTree>();
         var page = reads.Get(pages(0)).Elements().ToList();
         for (var number = 1; page.Count == PageSize; number++)
         {
@@ -186,8 +187,8 @@ public sealed class MicrocksRestContracts : IMicrocksContractsGateway
         known.AddRange(repositories);
     }
 
-    private static List<string> Labels(MicrocksJson service) =>
+    private static List<string> Labels(JsonTree service) =>
         [.. service.Path("metadata").Path("labels").Properties().Select(label => label.Key + "=" + label.Value.AsText()).Order(StringComparer.Ordinal)];
 
-    private static ApiIdentity Identity(MicrocksJson service) => ApiIdentity.Of(service.Path("name").AsText(), service.Path("version").AsText());
+    private static ApiIdentity Identity(JsonTree service) => ApiIdentity.Of(service.Path("name").AsText(), service.Path("version").AsText());
 }

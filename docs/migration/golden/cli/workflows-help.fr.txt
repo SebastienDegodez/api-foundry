@@ -1,0 +1,27 @@
+Usage: foundry workflows [-hV] [--from-traffic] [--arazzo=<file>]
+                         --contract=<file> [--foundry-url=<url>]
+                         [--header=<name>] [--lang=fr|en]
+                         [--output-directory=<directory>] [--team-space-id=<id>]
+Construire les workflows Arazzo du trafic (--from-traffic), ou donner leurs
+exemples aux étapes d'un document Arazzo (--arazzo).
+      --arazzo=<file>        Le document Arazzo dont les étapes reçoivent leurs
+                               exemples.
+      --contract=<file>      Le fichier du contrat qu'appellent les workflows.
+      --foundry-url=<url>    L'adresse de l'instance Foundry partagée
+                               (FOUNDRY_URL) ; votre jeton est lu dans
+                               FOUNDRY_TOKEN.
+      --from-traffic         Construire les workflows des parcours que le
+                               trafic corrèle.
+  -h, --help                 Show this help message and exit.
+      --header=<name>        L'en-tête qui corrèle les appels d'un parcours
+                               (x-correlation-id par défaut).
+      --lang, --language=fr|en
+                             La langue des messages, refus de Foundry compris :
+                               fr ou en (LANG par défaut).
+      --output-directory=<directory>
+                             Où écrire les fichiers contrôlés (le répertoire
+                               courant par défaut).
+      --team-space-id=<id>   L'espace d'équipe où vous travaillez
+                               (FOUNDRY_TEAM_SPACE) ; votre seul espace par
+                               défaut.
+  -V, --version              Print version information and exit.
