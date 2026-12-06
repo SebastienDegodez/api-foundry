@@ -267,7 +267,7 @@ _none_
 - [x] `algorithm-catalogue` (algorithm-catalogue.feature)
 - [ ] `arazzo-examples` (arazzo-examples.feature)
 - [x] `azure-devops-repositories` (azure-devops-repositories.feature)
-- [ ] `confidence-score` (confidence-score.feature)
+- [x] `confidence-score` (confidence-score.feature) — S11 (a traffic example's score) runs through `ProposeTrafficExamplesUseCase` with the steps of unstable-and-masked-fields
 - [x] `delivery-preview` (delivery-preview.feature)
 - [x] `flow-binding` (flow-binding.feature)
 - [ ] `generate-scenarios` (generate-scenarios.feature)
@@ -1252,13 +1252,13 @@ Ported so far (the other classes of this list are ticked here when their story l
 - [x] `contract-traffic-coverage` (contract-traffic-coverage.feature) — EP-012: `Design/MeasureContractCoverage` (`ContractCoverageViewModel`), domain `TrafficCoverage`; all 15 scenarios green
 - [ ] `divergence-follow-up` (divergence-follow-up.feature)
 - [ ] `field-divergences` (field-divergences.feature)
-- [ ] `har-import` (har-import.feature) — EP-012-S02: HAR reader `HarRecordings` ported (`Foundry.Infrastructure/HarImport`, Java `HarRecordingsTest` ported on the same reference files); Test design's open host service `ListServedHosts` ported (`Shared/Design/ListServedHostsUseCase`, `ServedHostNames`, port `IContractServers`, no OpenAPI servers adapter yet); 11 of the 13 scenarios bound and passing, S6 and S11 pending until the traffic candidates and the proposal are ported
+- [x] `har-import` (har-import.feature) — EP-012: S6 and S11 bound through `TrafficCandidates` and `ProposeTrafficExamplesUseCase`, 13 of 13 run; EP-012-S02: HAR reader `HarRecordings` ported (`Foundry.Infrastructure/HarImport`, Java `HarRecordingsTest` ported on the same reference files); Test design's open host service `ListServedHosts` ported (`Shared/Design/ListServedHostsUseCase`, `ServedHostNames`, port `IContractServers`, no OpenAPI servers adapter yet)
 - [x] `path-patterns` (path-patterns.feature) — EP-012: `Design/ListPathPatterns`, `ConfirmPathPattern`, `CorrectPathPattern`, `PathPatterns`, `PathDecisionRecorder`; all 14 scenarios green
-- [ ] `traffic-deduplication` (traffic-deduplication.feature)
+- [x] `traffic-deduplication` (traffic-deduplication.feature) — EP-012: 3 of 3 scenarios through `ListTrafficCandidatesUseCase`, `ProposeTrafficExamplesUseCase` (`TrafficCandidatesNotFoundException`), `SubmitProposalUseCase`, `RetrieveProposalUseCase`
 - [ ] `traffic-dictionary-values` (traffic-dictionary-values.feature)
-- [ ] `traffic-reception` (reception-without-hindrance.feature, traffic-reception.feature) — EP-012-S01: 13 of 17 scenarios pass in Reqnroll; S4, S5, S8, S9 pending until Test design's traffic candidates and the proposal are ported; EP-012-S03: OTLP readers, in-memory queue and exchange log, configured tokens ported (Foundry.Infrastructure/Traffic); EP-012-S04: OTLP receiver (HTTP 4318, gRPC 4317) ported in Foundry.Api/Traffic (`OtlpReceiver`, `OtlpGrpc`, `OtlpRequest`, `OtlpAnswer`, `OtlpSlots`, `OtlpConnections`, `ConnectionCount`, `OtlpLimits`, the receiver part of `TrafficWiring`)
+- [x] `traffic-reception` (reception-without-hindrance.feature, traffic-reception.feature) — EP-012: S4, S5, S8, S9 bound through `ListTrafficCandidatesUseCase` and `ProposeTrafficExamplesUseCase`, 17 of 17 run; EP-012-S01: reception scenarios; EP-012-S03: OTLP readers, in-memory queue and exchange log, configured tokens ported (Foundry.Infrastructure/Traffic); EP-012-S04: OTLP receiver (HTTP 4318, gRPC 4317) ported in Foundry.Api/Traffic (`OtlpReceiver`, `OtlpGrpc`, `OtlpRequest`, `OtlpAnswer`, `OtlpSlots`, `OtlpConnections`, `ConnectionCount`, `OtlpLimits`, the receiver part of `TrafficWiring`)
 - [ ] `traffic-workflows` (traffic-workflows.feature)
-- [ ] `unstable-and-masked-fields` (unstable-and-masked-fields.feature)
+- [x] `unstable-and-masked-fields` (unstable-and-masked-fields.feature) — EP-012: 6 of 6 scenarios through `ProposeTrafficExamplesUseCase` and `RetrieveGenerationSettingsUseCase.RetrieveIfSeeded`
 
 ### HTTP routes (18)
 
