@@ -18,5 +18,6 @@ public sealed record SkillReading(SkillSource Source, SkillContent? Content)
 
     internal int Characters() => Content?.Characters() ?? 0;
 
-    internal string Instructions() => Content?.Instructions ?? "";
+    /// <summary>Its instructions: read only once <see cref="SkillDefect.FileNotReadable"/> found it readable.</summary>
+    internal string Instructions() => Content!.Instructions;
 }

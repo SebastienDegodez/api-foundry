@@ -34,6 +34,7 @@ public sealed class CheckResults
 
     public override string ToString()
     {
+        // Stryker disable once String : ToString text, read by no behaviour (Sebastien, 2026-12-06)
         return "[" + string.Join(", ", results) + "]";
     }
 }

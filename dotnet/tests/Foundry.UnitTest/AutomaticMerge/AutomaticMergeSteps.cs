@@ -67,7 +67,7 @@ public sealed class AutomaticMergeSteps
         owners = new IdentifyRepositoryOwnerUseCase(new InstanceBindings(() => new RepositoryOwners(bindings)));
         mergeJournal = new FlakyJournal(journal);
         mergeAutomatically = new MergeAutomaticallyUseCase(proposals, merges, new MergeEligibility(rules, gate, access, owners),
-            forge, mergeJournal, clock, locks, MergeAutomaticallyUseCase.DefaultMaximumAge);
+            forge, mergeJournal, clock, locks);
         cancel = new CancelAutomaticAcceptanceUseCase(proposals, proposals, journal, clock, filter, locks);
         submitProposal = new SubmitProposalUseCase(proposals,
             new AcceptAutomaticallyUseCase(proposals, proposals, journal, clock, gate, rules).Handle, ISubmissionLog.Silent);
@@ -140,6 +140,9 @@ public sealed class AutomaticMergeSteps
 
     [Given(@"^Karim annule l'acceptation de « ([^»]+) » pendant que Foundry lit la PR$")]
     public void KarimCancelsWhileTheForgeAnswers(string example) => forge.WhileTheStatusIsRead(() => KarimCancels(example));
+
+    /// <summary>The forge fails, once, while Foundry reads the status: for the paths no scenario reads (MergeAutomaticallyTests).</summary>
+    internal void TheForgeFailsWhileTheStatusIsRead(Exception failure) => forge.WhileTheStatusIsRead(() => throw failure);
 
     [Given(@"^Karim annule l'acceptation de « ([^»]+) » depuis un autre poste pendant que Foundry lit la PR$")]
     public void KarimCancelsFromAnotherDesk(string example)
@@ -250,6 +253,7 @@ public sealed class AutomaticMergeSteps
         var review = Review();
         string read = review.Status is { } status ? PlainText.LowerCaseRoot(status.State.ToString()) : "none";
         Assert.Equal(state, read);
+        Assert.Equal(review.Status, merges.Saved(Proposal, team!));
         if (review.PullRequest is { } pullRequest)
         {
             Assert.Equal(ScriptedForge.Address, pullRequest.Address());
@@ -367,16 +371,23 @@ public sealed class AutomaticMergeSteps
         public IReadOnlyList<ProposalItemDecided> Decisions(TeamSpaceId teamSpaceId) => journal.Decisions(teamSpaceId);
     }
 
-    /// <summary>The automatic merges, in memory.</summary>
+    /// <summary>
+    /// The automatic merges, in memory: it keeps the merge objects, and the status each had when it was last saved, so
+    /// that a scenario reads only a status that was saved.
+    /// </summary>
     private sealed class Merges : IAutomaticMerges
     {
         private readonly List<Foundry.Domain.Proposal.AutomaticMerge> kept = [];
+        private readonly Dictionary<(ProposalId, TeamSpaceId), MergeStatus> saved = [];
 
         public void Save(Foundry.Domain.Proposal.AutomaticMerge merge)
         {
             kept.RemoveAll(other => other.IsFor(merge.ProposalId(), merge.TeamSpaceId()));
             kept.Add(merge);
+            saved[(merge.ProposalId(), merge.TeamSpaceId())] = merge.Status();
         }
+
+        public MergeStatus? Saved(ProposalId proposal, TeamSpaceId teamSpace) => saved.GetValueOrDefault((proposal, teamSpace));
 
         public Foundry.Domain.Proposal.AutomaticMerge? Find(ProposalId proposal, TeamSpaceId teamSpace) =>
             kept.FirstOrDefault(merge => merge.IsFor(proposal, teamSpace));

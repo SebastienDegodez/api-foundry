@@ -104,6 +104,7 @@ public sealed class AutomaticMerge
     {
         if (!IsAwaiting())
         {
+            // Stryker disable once String : exception message, the API answers with the reason code (Sebastien, 2026-12-06)
             throw new InvalidOperationException("An automatic merge changes once, while it awaits the forge");
         }
     }
