@@ -67,6 +67,23 @@ internal sealed partial class OtlpReceiver(
 
     public async Task StartAsync(CancellationToken cancellationToken)
     {
+        // Built without the caller's execution context: WebApplicationFactory's HostFactoryResolver takes the first host
+        // built in the flow of the entry point it waits for, and could take this one for the application of a test.
+        Task<WebApplication> building;
+        using (ExecutionContext.SuppressFlow())
+        {
+            building = Task.Run(Build, cancellationToken);
+        }
+
+        var app = await building;
+        await app.StartAsync(cancellationToken);
+        server = app;
+        housekeeping = clock.CreateTimer(_ => Forget(), null, ForgetEvery, ForgetEvery);
+        LogListening(logger, limits.Host, Port, OtlpRequest.Traces, GrpcPort);
+    }
+
+    private WebApplication Build()
+    {
         var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
         builder.Services.AddSingleton<ILoggerFactory>(new OtlpLoggers(loggers));
         builder.Services.AddSingleton(typeof(ILogger<>), typeof(Logger<>));
@@ -84,10 +101,7 @@ internal sealed partial class OtlpReceiver(
         });
         var app = builder.Build();
         app.Run(Handle);
-        await app.StartAsync(cancellationToken);
-        server = app;
-        housekeeping = clock.CreateTimer(_ => Forget(), null, ForgetEvery, ForgetEvery);
-        LogListening(logger, limits.Host, Port, OtlpRequest.Traces, GrpcPort);
+        return app;
     }
 
     public async Task StopAsync(CancellationToken cancellationToken)

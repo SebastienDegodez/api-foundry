@@ -8,6 +8,9 @@
   <ItemGroup>
     <!-- Reads OpenAPI as a YAML node tree that keeps lines (docs/migration/aot-dependencies.md: Native AOT without warning). -->
     <PackageReference Include="YamlDotNet" />
+    <!-- The composition of the adapters (AddFoundry… extensions) the entry points call: Program.cs stays minimal. -->
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" />
   </ItemGroup>
   <!-- The message files of the Java application, read as they are: the same keys, one source until the Java is removed. -->
   <ItemGroup>
