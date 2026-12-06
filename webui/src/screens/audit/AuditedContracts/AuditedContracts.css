@@ -1,0 +1,110 @@
+@scope (#audit > section.zone.card) {
+  :scope {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 1.25em 1em;
+    min-width: 0;
+    margin-bottom: 1em;
+    overflow-x: auto;
+  }
+  .hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95em;
+  }
+  th {
+    text-align: left;
+    font-size: 0.75em;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 0.5em 0.75em 0.75em;
+    border-bottom: 1px solid var(--line);
+  }
+  td {
+    padding: 0.8em 0.75em;
+    border-bottom: 1px solid var(--line);
+    vertical-align: middle;
+  }
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+  .api-cell {
+    white-space: nowrap;
+  }
+  .protocol {
+    background: var(--rest);
+    color: var(--on-chip);
+    font-family: var(--mono);
+    font-size: 0.8em;
+    font-weight: 600;
+    padding: 0.3em 0.45em;
+    border-radius: 3px 0 0 3px;
+  }
+  .api {
+    background: var(--soft);
+    font-family: var(--mono);
+    font-size: 0.8em;
+    padding: 0.3em 0.45em;
+    border-radius: 0 3px 3px 0;
+  }
+  .common {
+    margin-left: 0.5em;
+    font-size: 0.8em;
+    color: var(--ai);
+    border: 1px dashed var(--ai);
+    border-radius: 999px;
+    padding: 0.1em 0.6em;
+    white-space: nowrap;
+  }
+  .tally {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .tally.error {
+    color: var(--rejected);
+  }
+  .tally.warning {
+    color: var(--ai);
+  }
+  .tally.none {
+    color: var(--accepted);
+  }
+  .action {
+    text-align: left;
+    white-space: nowrap;
+  }
+  .action a {
+    color: var(--primary);
+    font-weight: 600;
+  }
+  .unreached {
+    margin: 0 0 0.75em;
+    padding: 0.5em 0.75em;
+    background: var(--banner);
+    border: 1px solid var(--banner-line);
+    border-radius: 6px;
+    font-size: 0.9em;
+  }
+  .empty {
+    color: var(--muted);
+  }
+  .common-note {
+    margin: 0.75em 0.75em 0;
+    font-size: 0.85em;
+    color: var(--muted);
+  }
+  .common-note .common {
+    margin: 0 0.4em 0 0;
+  }
+}
