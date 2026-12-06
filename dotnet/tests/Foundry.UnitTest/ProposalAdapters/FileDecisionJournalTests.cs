@@ -142,6 +142,14 @@ public sealed class FileDecisionJournalTests : IDisposable
         Assert.Throws<IOException>(() => impatient.Record(Payments, Decided("nominal-2", Verdict.Accepted(), Noon)));
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void ABlankDirectoryIsRefused(string blank)
+    {
+        Assert.ThrowsAny<ArgumentException>(() => new FileDecisionJournal(blank));
+    }
+
     private FileDecisionJournal Journal() => new(directory, reason => { lock (skipped) { skipped.Add(reason); } });
 
     private static ProposalItemDecided Decided(string item, Verdict verdict, DateTimeOffset at) => new(

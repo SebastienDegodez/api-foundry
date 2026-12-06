@@ -68,6 +68,21 @@ public sealed class GherkinScenarioReaderTests
     }
 
     [Fact]
+    public void AScenarioOfAnUntaggedRuleInheritsTheFeatureTags()
+    {
+        var scenarios = reader.Read(new FeatureDocument(FeaturePath, """
+            @operation:GET_/pastry
+            Feature: Pâtisseries
+
+              Rule: Consultation
+                Scenario: Lister les pâtisseries
+                  When Claire liste les pâtisseries
+            """));
+
+        Assert.Equal([new OperationKey("GET /pastry")], scenarios.Select(scenario => scenario.TaggedOperation()));
+    }
+
+    [Fact]
     public void AScenarioRunsTheFeatureBackgroundThenTheRuleBackgroundBeforeItsOwnStepsKeptApart()
     {
         var scenarios = reader.Read(new FeatureDocument(FeaturePath, """

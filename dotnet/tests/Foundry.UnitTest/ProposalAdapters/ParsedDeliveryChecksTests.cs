@@ -1,6 +1,7 @@
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Checks;
+using Foundry.Infrastructure.OpenApi;
 
 namespace Foundry.UnitTest.ProposalAdapters;
 
@@ -37,6 +38,14 @@ public sealed class ParsedDeliveryChecksTests
         { "a root key written twice", ExamplesFile, Reference("valid/api-pastry-2.0.examples.yaml") + "kind: APIExamples\n", FindingReason.SchemaViolation },
         { "a second document", ExamplesFile, Reference("valid/api-pastry-2.0.examples.yaml") + "---\nkind: APIExamples\n", FindingReason.SchemaViolation },
         { "a file no check knows", "examples/notes.txt", "kind: APIExamples\n", FindingReason.UnrecognisedFile },
+    };
+
+    /// <summary>A text the examples check cannot read, and the finding that tells its author why.</summary>
+    public static TheoryData<string, string> UnreadableTexts() => new()
+    {
+        { "", "/ : the file is empty" },
+        { "? [a]\n: v\n", "/ : a key is not a scalar" },
+        { "x: " + new string('[', ReadingLimits.Depth + 1) + new string(']', ReadingLimits.Depth + 1) + "\n", "/ : the document is too large or too deeply nested" },
     };
 
     [Fact]
@@ -152,6 +161,15 @@ public sealed class ParsedDeliveryChecksTests
 
         Assert.Equal(CheckOutcome.Failed, report.Results()[1].Outcome());
         Assert.Equal(FindingReason.SchemaViolation, report.Results()[1].Findings[0].Reason);
+    }
+
+    [Theory]
+    [MemberData(nameof(UnreadableTexts))]
+    public void AnUnreadableExamplesFileSaysWhyInItsFinding(string content, string detail)
+    {
+        var report = checks.Check(Candidate([new ProposedFile(ExamplesFile, content)], Contract));
+
+        Assert.Equal(detail, report.Results()[1].Findings[0].Detail());
     }
 
     [Theory]

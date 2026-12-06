@@ -163,6 +163,33 @@ public sealed class FileContractAuditsTests : IDisposable
         }
     }
 
+    [Fact]
+    public void AnAuditsFolderLinkedOutsideTheStoreIsNeverRead()
+    {
+        var outside = Directory.CreateTempSubdirectory("foundry-outside-").FullName;
+        try
+        {
+            audits.Replace(Payments, SourceKind.Git, Former, [Audited(SourceKind.Git, "order.yaml")]);
+            File.Copy(Path.Combine(directory, Payments.Value, "audits.json"), Path.Combine(outside, "audits.json"));
+            Directory.Delete(Path.Combine(directory, Payments.Value), recursive: true);
+            Directory.CreateSymbolicLink(Path.Combine(directory, Payments.Value), outside);
+
+            Assert.Throws<IOException>(() => audits.Kept(Payments));
+        }
+        finally
+        {
+            Directory.Delete(outside, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void ABlankDirectoryIsRefused(string blank)
+    {
+        Assert.ThrowsAny<ArgumentException>(() => new FileContractAudits(blank));
+    }
+
     private FileContractAudits Store() => new(directory, message => { lock (skipped) { skipped.Add(message); } });
 
     private IEnumerable<string> Keys() => [.. audits.Kept(Payments).Audits.Select(audited => audited.Key())];

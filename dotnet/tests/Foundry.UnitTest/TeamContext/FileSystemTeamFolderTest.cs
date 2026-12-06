@@ -353,6 +353,19 @@ public sealed class FileSystemTeamFolderTest : IDisposable
     }
 
     [Fact]
+    public void A_dictionary_the_host_may_not_read_is_an_input_output_error()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows() || Environment.IsPrivilegedProcess, "Only an unprivileged Unix user is denied a file");
+        Write(Payments, "dictionaries/countries.csv", "country\nfr\n");
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(Path.Combine(directory, "payments-team", ".foundry", "dictionaries", "countries.csv"), UnixFileMode.None);
+        }
+
+        Assert.Throws<IOException>(() => Folder().DictionaryText(Payments, new DictionaryName("countries.csv")));
+    }
+
+    [Fact]
     public void A_dictionary_that_is_not_utf8_text_is_refused_by_every_read()
     {
         WriteBytes(Payments, "dictionaries/countries.csv", NotUtf8);
@@ -537,6 +550,7 @@ public sealed class FileSystemTeamFolderTest : IDisposable
         Assert.Equal(new ConfiguredSettings(true, null, "7", null), folder.ReadConfiguration("traffic:\n  retentionDays: \"7\"\n"));
         Assert.Equal(new ConfiguredSettings(true, null, "soon", null), folder.ReadConfiguration("traffic:\n  retentionDays: soon\n"));
         Assert.Equal(new ConfiguredSettings(true, null, "0", null), folder.ReadConfiguration("traffic:\n  retentionDays: 0\n"));
+        Assert.Equal(new ConfiguredSettings(true, null, "1", 1), folder.ReadConfiguration("traffic:\n  retentionDays: 1\n"));
         Assert.Equal(new ConfiguredSettings(true, null, "45", 45), folder.ReadConfiguration("traffic:\n  retentionDays: 45\n"));
         Assert.Equal(new ConfiguredSettings(true, null, null, null), folder.ReadConfiguration("seed: 1\n"));
         Assert.Equal(new ConfiguredSettings(true, null, null, null), folder.ReadConfiguration(""));

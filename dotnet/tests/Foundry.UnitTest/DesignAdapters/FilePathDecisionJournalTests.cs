@@ -132,6 +132,14 @@ public sealed class FilePathDecisionJournalTests : IDisposable
         File.AppendAllText(FileOf(Payments), line + "\n");
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void ABlankDirectoryIsRefused(string blank)
+    {
+        Assert.ThrowsAny<ArgumentException>(() => new FilePathDecisionJournal(blank));
+    }
+
     private FilePathDecisionJournal Journal() => new(directory, message => { lock (skipped) { skipped.Add(message); } });
 
     private static PathPatternDecided Confirmed(string text, string at) =>

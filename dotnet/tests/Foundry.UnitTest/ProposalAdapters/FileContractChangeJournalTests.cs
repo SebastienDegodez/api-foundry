@@ -101,6 +101,14 @@ public sealed class FileContractChangeJournalTests : IDisposable
         Assert.Empty(skipped);
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void ABlankDirectoryIsRefused(string blank)
+    {
+        Assert.ThrowsAny<ArgumentException>(() => new FileContractChangeJournal(blank));
+    }
+
     private FileContractChangeJournal Journal() => new(directory, message => { lock (skipped) { skipped.Add(message); } });
 
     private static ContractChangeDelivered Delivered(ContractChange change, string address, string at) => new(
