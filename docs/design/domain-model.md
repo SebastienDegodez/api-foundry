@@ -47,17 +47,17 @@ Code names (aggregates, commands, queries, events) are in English; the PRD gloss
 
 Contexts follow language and invariants, not screens (§19).
 
-| Context | Package | Type | Aggregates | Own terms | First slice |
+| Context | Namespace | Type | Aggregates | Own terms | First slice |
 | --- | --- | --- | --- | --- | --- |
-| Test design | `design` | Core | Decided ([context-map.md](../architecture/context-map.md)) | Proposed beyond #23 and #10: resolution chain, seed, generation manifest, workflow, step, link, state transition | T1 (examples), T3 (workflows) |
-| Divergences | `divergence` | Core | `Divergence` | Divergence, field difference, breaking, call ratio, evidence, verdict, handling mode | T2 |
-| Proposal and decision | `proposal` | Supporting | `Proposal`, decided ([proposal.md](../architecture/proposal.md)) | Proposed beyond #23 and #21: revision, file change against a repository base, automatic decision | T1 |
-| Traffic observation | `traffic` | Supporting | — | Decided by #34 ([traffic.md](../architecture/traffic.md)): exchange, span, body attribute, reception, retention, team token. Decided by #41 ([flow binding](../domain/event-model/flow-binding/README.md)): flow, service name, binding, unmatched traffic. Proposed: observed case | T2 |
-| Contract governance | `contract` | Supporting | `ManagedApi` | Decided by #25 ([contract.md](../architecture/contract.md)): audit rule, rule family, rule level, ruleset, finding, audit report. Decided by #26 ([contract correction](../domain/event-model/contract-correction/README.md)): contract correction, minimal patch (`ContractCorrector`, gateway `ContractEditor`). Decided by #41 ([flow binding](../domain/event-model/flow-binding/README.md)): primary and secondary source, designated in `.foundry/config.yaml` (no `DesignatePrimarySource` command: the file is the designation). Proposed: contract revision, team rule level, breaking change | T1 |
-| Team context | `teamcontext` | Supporting | — | Decided by #32 and #55 ([teamcontext.md](../architecture/teamcontext.md)): team folder, configuration, seed, PR language, dictionary names, dictionary values. Decided by #89 ([team memory](../domain/event-model/team-memory/README.md)): memory, learned value, promotion by pull request. Decided by #88 ([team skills and agents](../domain/event-model/team-skills/README.md)): skill, agent, skill commit. Proposed: team rule, context snapshot | T1 (read-only snapshot) |
-| Delivery | `delivery` | Generic | `Delivery` | Channel (GitHub PR, Azure DevOps PR, ZIP), branch, archive | T1 |
-| Team spaces | `space` | Generic | `TeamSpace` | Team space, export token, retention (enabled AI providers are decided: instance settings, [AI provider administration](../domain/event-model/ai-provider-administration/README.md)) | T1 (minimal) |
-| Coverage | `coverage` | Generic | None: projections | Coverage by operation, by technique, by transition | T1 (CLI report), T5 (UI) |
+| Test design | `Design` | Core | Decided ([context-map.md](../architecture/context-map.md)) | Proposed beyond #23 and #10: resolution chain, seed, generation manifest, workflow, step, link, state transition | T1 (examples), T3 (workflows) |
+| Divergences | `Divergence` | Core | `Divergence` | Divergence, field difference, breaking, call ratio, evidence, verdict, handling mode | T2 |
+| Proposal and decision | `Proposal` | Supporting | `Proposal`, decided ([proposal.md](../architecture/proposal.md)) | Proposed beyond #23 and #21: revision, file change against a repository base, automatic decision | T1 |
+| Traffic observation | `Traffic` | Supporting | — | Decided by #34 ([traffic.md](../architecture/traffic.md)): exchange, span, body attribute, reception, retention, team token. Decided by #41 ([flow binding](../domain/event-model/flow-binding/README.md)): flow, service name, binding, unmatched traffic. Proposed: observed case | T2 |
+| Contract governance | `Contract` | Supporting | `ManagedApi` | Decided by #25 ([contract.md](../architecture/contract.md)): audit rule, rule family, rule level, ruleset, finding, audit report. Decided by #26 ([contract correction](../domain/event-model/contract-correction/README.md)): contract correction, minimal patch (`ContractCorrector`, gateway `IContractEditor`). Decided by #41 ([flow binding](../domain/event-model/flow-binding/README.md)): primary and secondary source, designated in `.foundry/config.yaml` (no `DesignatePrimarySource` command: the file is the designation). Proposed: contract revision, team rule level, breaking change | T1 |
+| Team context | `TeamContext` | Supporting | — | Decided by #32 and #55 ([teamcontext.md](../architecture/teamcontext.md)): team folder, configuration, seed, PR language, dictionary names, dictionary values. Decided by #89 ([team memory](../domain/event-model/team-memory/README.md)): memory, learned value, promotion by pull request. Decided by #88 ([team skills and agents](../domain/event-model/team-skills/README.md)): skill, agent, skill commit. Proposed: team rule, context snapshot | T1 (read-only snapshot) |
+| Delivery | `Delivery` | Generic | `Delivery` | Channel (GitHub PR, Azure DevOps PR, ZIP), branch, archive | T1 |
+| Team spaces | `TeamSpace` | Generic | `TeamSpace` | Team space, export token, retention (enabled AI providers are decided: instance settings, [AI provider administration](../domain/event-model/ai-provider-administration/README.md)) | T1 (minimal) |
+| Coverage | `Coverage` | Generic | None: projections | Coverage by operation, by technique, by transition | T1 (CLI report), T5 (UI) |
 
 Deliberate non-contexts:
 
@@ -75,7 +75,7 @@ flowchart TB
         GIT["GitHub / Azure DevOps"]
         OT["OTLP Collector / HAR files"]
         LLM["AI providers"]
-        PLG["Enterprise plugins<br/>ServiceLoader JARs"]
+        PLG["Enterprise plugins<br/>registered at build time"]
     end
 
     subgraph CORE["Core"]
@@ -100,7 +100,7 @@ flowchart TB
     GIT -->|"ACL: contracts"| CG
     GIT -->|"ACL: .foundry/"| TC
     OT -->|"ACL, conformist to OTel HTTP semconv"| TR
-    PLG -->|"Published Language: foundry-plugin-api"| TD
+    PLG -->|"Published Language: IDesignAlgorithm"| TD
     LLM -->|"ACL behind AiEngine"| TD
 
     CG -->|"Published Language: contract model"| TD
@@ -134,7 +134,7 @@ flowchart TB
 | Contract governance → Test design, Traffic, Divergences | Published Language, consumers conformist | OpenAPI is already a published language; translating it per context would cost without benefit. The shared model stays limited to what the domain uses. |
 | Team context → Test design, Contract governance, Divergences | Customer/Supplier | Consumers need an immutable, versioned snapshot (seed, dictionaries, rules, modes) for reproducibility (E1.7). |
 | Traffic → Test design, Divergences | Customer/Supplier | Deduplicated observed cases become candidate examples (E2.3, E2.16); observed profiles feed divergences (E2.9). |
-| Upstream contexts → Proposal and decision | Open Host Service (`application.proposal.api`) | One entry point to human decision (E1.5, principle 1). |
+| Upstream contexts → Proposal and decision | Open Host Service (`Foundry.Application.Shared.Proposal`) | One entry point to human decision (E1.5, principle 1). |
 | Proposal → Delivery | Customer/Supplier through `ProposalApproved` | A delivery exists only for an approved snapshot (E1.5, E1.10). |
 | Foundry ↔ Microcks simulation and testing | Separate Ways | Foundry serves no mock and gives no verdict (principle 7, §12); E2.10 only *proposes* to run the Microcks test. |
 | Team spaces → all | Shared Kernel (`TeamSpaceId`, `ManagedApiId`, `OperationKey`, `AlgorithmRef`) | Isolation by team (§11); everything references others by identity. |
@@ -165,7 +165,7 @@ Decided by story #23 ([proposal.md](../architecture/proposal.md)): the root with
 
 - **Root:** one API of a team space, with `UpdateMode` (E2.13). The source roles and the traffic binding are decided by #41 without an aggregate: the primary source is read from `.foundry/config.yaml` and the binding is a pure read (`CorrespondenceTable`), [flow binding](../domain/event-model/flow-binding/README.md).
 - **Invariants:** one update mode for existing contracts (E2.13).
-- **Outside the aggregate:** the contract itself (`ContractRevision`, an immutable value read at a revision), `ContractAuditor` (E1.9, E1.18). The compatibility (`diff.classifier`, E1.14) is decided by #27: `CompatibilityClassifier` and the gateway `ContractShapes` ([contract.md](../architecture/contract.md#compatibility)). The minimal patch (E1.15) is decided by #26: `ContractCorrector` and the gateway `ContractEditor` ([contract.md](../architecture/contract.md#corrections)).
+- **Outside the aggregate:** the contract itself (`ContractRevision`, an immutable value read at a revision), `ContractAuditor` (E1.9, E1.18). The compatibility (`diff.classifier`, E1.14) is decided by #27: `CompatibilityClassifier` and the gateway `IContractShapes` ([contract.md](../architecture/contract.md#compatibility)). The minimal patch (E1.15) is decided by #26: `ContractCorrector` and the gateway `IContractEditor` ([contract.md](../architecture/contract.md#corrections)).
 
 ### `Delivery` — Delivery
 
@@ -194,9 +194,9 @@ Memory (E4.2, H1) is decided by #89: no `MemoryCandidate` aggregate; the learned
 
 | Candidate | Why not | Instead |
 | --- | --- | --- |
-| `Exchange` | High-volume immutable fact without lifecycle | Append-only `ExchangeLog` with retention (§11, H3) |
+| `Exchange` | High-volume immutable fact without lifecycle | Append-only `IExchangeLog` with retention (§11, H3) |
 | `AuditReport`, `Coverage` | Computed results | Value objects and projections |
-| `AiEngine` | No business rule | Decided: the gateway `AiEngine` and its adapters ([design.md](../architecture/design.md) § Gateways) |
+| `IAiEngineGateway` | No business rule | Decided: the gateway `IAiEngineGateway` and its adapters ([design.md](../architecture/design.md) § Gateways) |
 
 ## Reproducibility
 
@@ -230,7 +230,7 @@ A command is rejected when its author does not belong to the team space (§11 Is
 | Command | Actor | Aggregate | Effect | PRD |
 | --- | --- | --- | --- | --- |
 | `RegisterManagedApi` | Developer, contract owner | `ManagedApi` | API attached to the space with its primary source | E1.1, E2.4 |
-| `SetContractUpdateMode` | Contract owner | `ManagedApi` | Documented operations only, or new ones added (read from `.foundry/config.yaml` without an aggregate is decided: `TeamDivergenceSettings`, [divergence follow-up](../domain/event-model/divergence-follow-up/README.md)) | E2.13 |
+| `SetContractUpdateMode` | Contract owner | `ManagedApi` | Documented operations only, or new ones added (read from `.foundry/config.yaml` without an aggregate is decided: `ITeamDivergenceSettingsGateway`, [divergence follow-up](../domain/event-model/divergence-follow-up/README.md)) | E2.13 |
 | `AuditContract` | Contract owner, CLI | none (domain service) | Team rules and levels (the built-in ruleset `foundry v1`, its explained findings and the SARIF report are decided: `AuditContracts`, `AuditContract`, [contract.md](../architecture/contract.md)) | E1.18 |
 | `ProposeAuditFix` | Contract owner | `Proposal` | Corrected contract as a minimal patch | E1.9, E1.15 |
 | `ProposeContractLinks` | Engine | `Proposal` | `links` deduced from traffic (decided for the links a Gherkin workflow chains: `ProposeContractLinks` of Contract governance, previewed with the workflows and downloaded as previewed, [contract.md](../architecture/contract.md)) | E3.7 |
@@ -242,7 +242,7 @@ A command is rejected when its author does not belong to the team space (§11 Is
 | `EditExample` | QA, contract owner | `Proposal` | A correction creates a new revision (`SubmitProposal`, `AcceptItem`, `RejectItem`, `CorrectItem` and `ApproveProposal` are decided, and so is the live schema validation of an edited value, `ValidateEditedValue`, [proposal.md](../architecture/proposal.md)) | E5.5 |
 | `ApplyAutoDecisionPolicy` | Engine | `Proposal` | Automatic acceptance above the threshold when a team rule allows it | E4.3, E4.6 |
 | `RevertAutoDecision` | QA | `Proposal` | Automatic decision reverted; approval withdrawn | E4.3 |
-| `RunPreDeliveryChecks` | Engine, CLI | `Proposal` | Compatibility (the five checks of E1.10 are decided by story #21: gateway `DeliveryChecks`, [proposal.md](../architecture/proposal.md)) | E1.14 |
+| `RunPreDeliveryChecks` | Engine, CLI | `Proposal` | Compatibility (the five checks of E1.10 are decided by story #21: gateway `IDeliveryChecks`, [proposal.md](../architecture/proposal.md)) | E1.14 |
 | `AbandonProposal` | Author | `Proposal` | Closed without output | E1.13 |
 
 ### Delivery
@@ -263,7 +263,7 @@ A command is rejected when its author does not belong to the team space (§11 Is
 
 | Command | Actor | Aggregate | Effect | PRD |
 | --- | --- | --- | --- | --- |
-| `ImportHar` | Developer, QA | none (`ExchangeLog`) | Exchanges from a HAR file | E2.17 |
+| `ImportHar` | Developer, QA | none (`IExchangeLog`) | Exchanges from a HAR file | E2.17 |
 | `ConsolidateObservedCases` | Engine | none (`traffic.dedup`) | One case per equivalence class | E2.3, E2.16 |
 
 ### Divergences (T2)
@@ -305,7 +305,7 @@ Events are past-tense, immutable records carrying identities, never aggregates. 
 | Traffic observation (T2) | `ExchangesIngested`, `ExchangeUnbound`, `ObservedCasesConsolidated` | Test design, Divergences, Team context, Coverage |
 | Divergences (T2) | `DivergenceDetected`, `DivergenceEvidenceUpdated`, `DivergenceJudgedContractLate`, `DivergenceJudgedImplementationSuspect`, `DivergenceIgnored`, `DivergenceResolved` | Proposal, Coverage |
 
-**Transactions.** The application layer persists an aggregate and its journal entries through one atomic port (`UnitOfWork`), implemented transactionally in the infrastructure, without framework annotations in the application. In T1, events are dispatched synchronously after commit. A transactional outbox is added when processing becomes asynchronous (T2 traffic queue).
+**Transactions.** The application layer persists an aggregate and its journal entries through one atomic port (`IUnitOfWork`), implemented transactionally in the infrastructure, without framework annotations in the application. In T1, events are dispatched synchronously after commit. A transactional outbox is added when processing becomes asynchronous (T2 traffic queue).
 
 **Event Sourcing: no.** Reproducibility comes from the `GenerationManifest`, audit from the append-only journal, and traffic from an append-only log with retention. None of them rebuilds state from events.
 
@@ -313,79 +313,45 @@ Events are past-tense, immutable records carrying identities, never aggregates. 
 
 | Extension | Kind | Location | Mechanism | PRD |
 | --- | --- | --- | --- | --- |
-| Enterprise algorithms | Plugin (SPI) | `foundry-plugin-api`, package `io.github.qa.foundry.plugin.api` | `java.util.ServiceLoader`, discovered in the infrastructure and validated by the domain | §8, §14 |
-| Contract and repository sources (Microcks, GitHub, Azure DevOps) | Application ports | `application.contract.port`, `application.teamcontext.port`, `application.delivery.port` | Infrastructure adapters (ACL) | E1.1, E1.5 |
+| Enterprise algorithms | Plugin | `IDesignAlgorithm` (`Foundry.Domain.Design`) | Registered by the host that composes Foundry (`RegisteredAlgorithmDeclarations`, `Foundry.Infrastructure.Plugin`), validated by the domain | §8, §14 |
+| Contract and repository sources (Microcks, GitHub, Azure DevOps) | Application ports | `Foundry.Application.Shared.Design`, `Foundry.Application.Shared.TeamContext`, `Foundry.Application.Proposal` | Infrastructure adapters (ACL) | E1.1, E1.5 |
 | Protocols (GraphQL, AsyncAPI, gRPC) | None yet | — | A parser adapter and a design strategy when a protocol reaches REST level | E1.11 |
 
-AI engines (the gateway `AiEngine`, decided in [design.md](../architecture/design.md)) and connectors are ports, not plugins: the PRD does not require adding them without recompiling, and ports keep the application testable with Microcks as a simulator (§11 Tests). A protocol SPI would be speculative while `OperationKey` ("VERB /path") is REST-specific (§5).
+AI engines (the gateway `IAiEngineGateway`, decided in [design.md](../architecture/design.md)) and connectors are ports, not plugins: the PRD does not require adding them without recompiling, and ports keep the application testable with Microcks as a simulator (§11 Tests). A protocol plugin contract would be speculative while `OperationKey` ("VERB /path") is REST-specific (§5).
 
-### `foundry-plugin-api`
+### Algorithm plugins
 
-- **Initial capability:** value generators. `AlgorithmDescriptor` (id, version, technique), `ValueGenerator`, `FieldSpec` (name, path, type, format, pattern, bounds, space language, §9), and `DeterministicRandom` derived from the seed, field path, and `AlgorithmRef`. Other algorithm kinds (design techniques, audit rules) become extensible only once their contract is defined.
-- **Java platform only, no domain type exposed.** It is the only dependency allowed for `foundry-domain`, which wraps each plugin to attach its `AlgorithmRef` and value origin (E1.8, E1.12).
-- **Built-ins use the same SPI.** `generators.format` (§9) is the first client of the public contract.
-- **Startup:** decided by story #12 for the design-technique algorithms ([design.md](../architecture/design.md) § Algorithm catalogue): the infrastructure runs `ServiceLoader`, the domain builds `AlgorithmCatalog`, which fails on a duplicate `(id, version)`, and `foundry-app` refuses to start. The plugins of this API join the same catalogue once it exists.
-- **Determinism:** the SPI offers no clock and no free randomness. A conformance test kit shipped with the API checks that the same input gives the same output across runs.
+- **Initial capability:** design algorithms (`IDesignAlgorithm`), each with its id, version and technique. Value generators, audit rules and other algorithm kinds become extensible only once their contract is defined.
+- **No foreign type in the core.** The domain wraps each plugin to attach its `AlgorithmRef` and value origin (E1.8, E1.12).
+- **Built-ins use the same contract.** The core's own algorithms are declared first, the plugins after them, in the order the host registers them.
+- **Startup:** decided by story #12 ([design.md](../architecture/design.md) § Algorithm catalogue): the domain builds `AlgorithmCatalog`, which fails on a duplicate `(id, version)`, and the host refuses to start.
+- **Determinism:** a plugin gets no clock and no free randomness, only draws keyed by the seed (`IDrawSource`).
 - **Versioning:** semantic versioning independent of Foundry, a prerequisite for being a Microcks v2 plugin candidate (§14).
 
-### Native images and "without recompiling"
+### Native AOT and "without recompiling"
 
-`ServiceLoader` in a native image only sees implementations present when the image is built.
-
-- **JVM mode:** a plugin JAR placed on the application classpath, with its `META-INF/services` declaration, is discovered at startup without recompiling Foundry.
-- **Native mode:** the plugin JAR must be added to the image build; Foundry's code is unchanged, but the image is rebuilt.
-
-Discovery is verified with a witness plugin in both modes.
+A Native AOT binary has no type scan and loads no assembly at run time: a plugin is compiled into the host that registers it. Foundry's own code is unchanged, but the binary and its image are rebuilt.
 
 ## Code organization
 
-Packages are **layer first, then context**: `io.github.qa.foundry.<layer>.<context>`. The package prefix matches the Maven module, so the current ArchUnit rules stay valid. Extracting a context into a module later does not require inverting packages.
-
-```text
-foundry-plugin-api/     io.github.qa.foundry.plugin.api         ValueGenerator, FieldSpec, DeterministicRandom, AlgorithmDescriptor
-foundry-domain/         io.github.qa.foundry.domain
-                          .shared        TeamSpaceId, ManagedApiId, OperationKey, AlgorithmRef, ValueOrigin, Seed, DomainEvent
-                          .contract      .model (published language: ContractRevision, Operation, Schema, Constraint)
-                                         ManagedApi, ContractAuditor, CompatibilityClassifier, ContractEditPlanner
-                          .design        .examples, .workflows, .catalog (AlgorithmCatalog)
-                          .proposal      Proposal, ReviewItem, Decision, ApprovedSnapshot, AutoDecisionPolicy
-                          .delivery      Delivery
-                          .teamcontext   TeamContextSnapshot
-                          .space         TeamSpace
-                          .traffic       Exchange, ObservedCase                                (T2)
-                          .divergence    Divergence, DivergenceDetector                         (T2)
-foundry-application/    io.github.qa.foundry.application.<context>
-                          .command       commands and their handlers
-                          .query         queries, handlers, read models
-                          .port          ports implemented by the infrastructure
-                          .api           open host service and integration events used by other contexts
-foundry-infrastructure/ io.github.qa.foundry.infrastructure
-                          .microcks .github .azuredevops .openapi .gherkin .yaml .validation .sarif
-                          .ai.<engine> .otlp .har .persistence.<context> .plugin
-foundry-app/            io.github.qa.foundry.app                REST, UI, OTLP endpoint, processing queue
-foundry-cli/            io.github.qa.foundry.cli
-```
+Namespaces are **layer first, then context**: `Foundry.<Layer>.<Context>`, one project per layer (`Foundry.Domain`, `Foundry.Application`, `Foundry.Infrastructure`, entry points `Foundry.Api` and `Foundry.Cli`). Contexts are namespaces, never projects; extracting one later does not require inverting namespaces. The current layout is described in [ARCHITECTURE.md](../../ARCHITECTURE.md) and CONTRIBUTING.md.
 
 ## Planned architecture rules
 
-These rules are planned, not yet enforced. Each one is added to `ArchitectureTest` with a counter-example test proving it fails when violated.
+Each planned rule is added to the architecture tests (`tests/Foundry.IntegrationTest/Architecture`) with a counter-example proving it fails when violated. R1 and R2 are enforced already, as is the allow-list that keeps parsers, AI clients and YAML in the adapters (ARCHITECTURE.md).
 
 | # | Rule | Why |
 | --- | --- | --- |
-| R1 | A domain context depends on no other domain context except `domain.shared` and `domain.contract.model` (slices with explicit exceptions) | Isolated bounded contexts; only the shared kernel and the published contract language cross |
-| R2 | `application.X` depends on `application.Y` only through `application.Y.api` (custom condition comparing context names) | Open host service; no direct access to another context's handlers or repositories |
-| R3 | An aggregate root holds no field, collection element, or constructor parameter typed as another aggregate root (marker annotation with class retention) | Reference by identity (Vernon) |
-| R4 | `plugin.api` depends only on `java..` | Stable public contract |
-| R5 | `domain` does not call `java.util.Random`, `Math.random`, `UUID.randomUUID`, or `now()` clocks | Determinism (E1.7); seed and clock are injected; generators draw through the `DrawSource` port (ArchitectureTest) |
-| R7 | Domain events are records with immutable components | Immutable events |
-| R8 | `domain` and `application` depend only on `java..`, `io.github.qa.foundry..`, and `plugin.api` (allow-list) | Java-only core; parsers (swagger-parser, Gherkin, OpenAI, OpenTelemetry, YAML) stay in adapters |
-| R9 | `infrastructure.persistence.X` does not depend on `domain.Y` other than `shared` | Data isolation by context |
-
-CLI classes are covered once a dedicated architecture-test setup can see both entry points.
+| R1 | A domain context depends on no other domain context except `Foundry.Domain.SharedKernel` and the published contract language (explicit exceptions) | Isolated bounded contexts; only the shared kernel and the published contract language cross |
+| R2 | `Foundry.Application.X` depends on `Foundry.Application.Y` only through `Foundry.Application.Shared.Y` | Open host service; no direct access to another context's handlers or repositories |
+| R3 | An aggregate root holds no field, collection element, or constructor parameter typed as another aggregate root (marker attribute) | Reference by identity (Vernon) |
+| R5 | The domain does not call `Guid.NewGuid` or read the clock (`DateTime.Now`, `DateTimeOffset.UtcNow`) | Determinism (E1.7); seed and clock are injected; generators draw through the `IDrawSource` port (random draws are already refused by the architecture tests) |
+| R7 | Domain events are records with init-only members | Immutable events |
+| R9 | A persistence adapter of context X does not depend on `Foundry.Domain.Y` other than `SharedKernel` | Data isolation by context |
 
 ## Delivery order
 
-Only what a slice needs is built. T1 covers Test design (examples), Contract governance, Proposal and decision, Delivery (ZIP and GitHub), a minimal Team space, a read-only Team context snapshot, the CLI coverage report, and `foundry-plugin-api` for value generators. Traffic, Divergences, and the outbox arrive with T2; workflows with T3; memory and AI administration with T4; UI projections with T5 (§17).
+Only what a slice needs is built. T1 covers Test design (examples), Contract governance, Proposal and decision, Delivery (ZIP and GitHub), a minimal Team space, a read-only Team context snapshot, the CLI coverage report, and the algorithm plugins. Traffic, Divergences, and the outbox arrive with T2; workflows with T3; memory and AI administration with T4; UI projections with T5 (§17).
 
 ## Open questions
 
@@ -394,8 +360,8 @@ Only what a slice needs is built. T1 covers Test design (examples), Contract gov
 | DM-02 | Confidence score weights | H2, E4.6 | `ConfidencePolicy` must be versioned like an algorithm to keep automatic decisions reproducible |
 | DM-03 | Traffic retention | H3, §11 | Divergence evidence is copied for this reason |
 | DM-04 | One repository per team or per API? | H4, §10 | Granularity of `TeamContextSnapshot` and delivery targets |
-| DM-05 | Plugins in native images | §8, §14 | JVM for instances with plugins, or a rebuilt native image |
+| DM-05 | Plugins in Native AOT binaries | §8, §14 | A plugin means a rebuilt binary and image |
 | DM-06 | Automatic PR (E2.10) and automatic merge (E4.3) against "nothing leaves without human validation" (E1.5) | E1.13 | Proposed: a team rule is a journaled, reversible decision author. Does "automatic merge" mean accepting the proposal or merging the PR? |
 | DM-07 | Knowing when a PR is merged | E2.10, E4.2 | Without a forge signal, promotions and fixes stay "proposed" until the repository revision is read |
 | DM-08 | Order between built-in generators and plugins at rank 5 of §9 | §8, §9 | Must be deterministic (E1.7) |
-| DM-10 | Refuse a flow labelled production | H5, principle 6 | Guard in the OTLP ACL, before `ExchangeLog` |
+| DM-10 | Refuse a flow labelled production | H5, principle 6 | Guard in the OTLP ACL, before `IExchangeLog` |

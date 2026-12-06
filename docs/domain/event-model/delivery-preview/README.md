@@ -2,7 +2,7 @@
 
 Before anything leaves Foundry, a person sees what will leave and why, and the checks of E1.10 run: a failed check blocks the approval, so no archive, branch or pull request can exist for it (E1.10, principle 1 of the PRD).
 
-Context: [Proposal and decision](../proposal.md). Tactical design: [proposal.md](../../../architecture/proposal.md) § Invariants P-I5, § Gateway (`DeliveryChecks`). PRD: E1.10.
+Context: [Proposal and decision](../proposal.md). Tactical design: [proposal.md](../../../architecture/proposal.md) § Invariants P-I5, § Gateway (`IDeliveryChecks`). PRD: E1.10.
 
 ```mermaid
 timeline
@@ -20,7 +20,7 @@ timeline
 
 ## The checks
 
-`DeliveryChecks` answers a `CheckReport` for a `DeliveryCandidate` (the files that would leave, the pull request text and the contract the proposal is designed from); only the candidate builds its report, bound to it. A report holds exactly one `CheckResult` per check, in this order:
+`IDeliveryChecks` answers a `CheckReport` for a `DeliveryCandidate` (the files that would leave, the pull request text and the contract the proposal is designed from); only the candidate builds its report, bound to it. A report holds exactly one `CheckResult` per check, in this order:
 
 | Check | Code | Fails on (finding reason, detail) |
 | --- | --- | --- |
@@ -51,7 +51,7 @@ Observed: `DeliveryPreview.Files[].Path`, `.AddedLines`, `.RemovedLines`, `.Diff
 
 ## Check a delivery
 
-Trigger: another context or an entry point asking whether a proposal may leave (the pull request delivery, the CLI exit code). Published by the open host service `application.proposal.api` in plain records.
+Trigger: another context or an entry point asking whether a proposal may leave (the pull request delivery, the CLI exit code). Published by the open host service `Foundry.Application.Shared.Proposal` in plain records.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
@@ -64,7 +64,7 @@ Observed: `DeliveryVerdict.Deliverable` = no and the failed `CheckVerdict` namin
 
 ## Block a delivery that fails a check
 
-Trigger: a person approving a proposal (the only way out of Foundry). The approval asks `DeliveryChecks` first.
+Trigger: a person approving a proposal (the only way out of Foundry). The approval asks `IDeliveryChecks` first.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |

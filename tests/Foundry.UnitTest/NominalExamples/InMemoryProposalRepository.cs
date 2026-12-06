@@ -6,9 +6,8 @@ namespace Foundry.UnitTest.NominalExamples;
 
 /// <summary>
 /// In-memory proposal store of the acceptance tests (internal gateway, in-memory by policy). It is also the unit of work
-/// the Java scenarios gave the submission as <c>proposals::save</c>. As the file store, it keeps what a proposal records
-/// (<see cref="ProposalRecall"/>), never the object itself: a change a use case does not commit is lost, and a scenario
-/// reads only what was saved. Port of InMemoryProposalRepository.java.
+/// of the submission. As the file store, it keeps what a proposal records (<see cref="ProposalRecall"/>), never the
+/// object itself: a change a use case does not commit is lost, and a scenario reads only what was saved.
 /// </summary>
 internal sealed class InMemoryProposalRepository : IProposalRepository, IUnitOfWork
 {

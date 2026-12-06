@@ -7,8 +7,7 @@ namespace Foundry.UnitTest.Design;
 /// Which fields of a class of observed calls become Microcks expressions (E2.14) and which masked values are replaced or
 /// noted to complete (E2.15). The acceptance scenarios decide the rule on a <c>createdAt</c>, a <c>requestId</c>, an
 /// email, an IBAN and a name; this sweep covers the forms, the bounds on untrusted values, the fields that keep what was
-/// observed, an echo of the request at any name and depth, an observed template and a team space without seed. Port of
-/// UnstableAndMaskedFieldsTest.java.
+/// observed, an echo of the request at any name and depth, an observed template and a team space without seed.
 /// </summary>
 public sealed class UnstableAndMaskedFieldsTests
 {

@@ -1,10 +1,9 @@
-// Bindings of contract-correction.feature, from scripts/migration/steps2reqnroll.py on ContractCorrectionSteps.java: the
-// scenarios audit the contracts of payments-team with AuditContractsUseCase, then enter through
-// PreviewContractCorrectionUseCase of Proposal and decision, wired to Contract governance's CorrectContractUseCase and
-// ClassifyCompatibilityUseCase, Test design's retrieval of the team's contract and Team context's published queries as a
-// composition root wires them; every gateway is the in-memory CorrectionSources (the forge included) and the journal is the
-// in-memory InMemoryContractChangeJournal. The scenarios that open the pull request of the correction enter through
-// OpenContractCorrectionPullRequestUseCase.
+// Bindings of contract-correction.feature: the scenarios audit the contracts of payments-team with AuditContractsUseCase,
+// then enter through PreviewContractCorrectionUseCase of Proposal and decision, wired to Contract governance's
+// CorrectContractUseCase and ClassifyCompatibilityUseCase, Test design's retrieval of the team's contract and Team
+// context's published queries as a composition root wires them; every gateway is the in-memory CorrectionSources (the forge
+// included) and the journal is the in-memory InMemoryContractChangeJournal. The scenarios that open the pull request of the
+// correction enter through OpenContractCorrectionPullRequestUseCase.
 using System.Diagnostics.CodeAnalysis;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Proposal;

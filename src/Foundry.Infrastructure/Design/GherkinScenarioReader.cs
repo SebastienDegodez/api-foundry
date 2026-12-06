@@ -6,9 +6,9 @@ using Ast = Gherkin.Ast;
 namespace Foundry.Infrastructure.Design;
 
 /// <summary>
-/// Reads the scenarios of a feature document with Cucumber's Gherkin parser for .NET (PRD §18, NuGet <c>Gherkin</c>,
-/// Native AOT safe: see <c>docs/migration/aot-dependencies.md</c>). Anti-Corruption Layer: names, tags (the scenario's,
-/// then its rule's, then the feature's, as Gherkin inherits them), step texts (its own, and apart the feature's, then the
+/// Reads the scenarios of a feature document with Cucumber's Gherkin parser for .NET (PRD §18, NuGet <c>Gherkin</c>, Native
+/// AOT safe: see <c>docs/architecture/aot-dependencies.md</c>). Anti-Corruption Layer: names, tags (the scenario's, then
+/// its rule's, then the feature's, as Gherkin inherits them), step texts (its own, and apart the feature's, then the
 /// rule's, <c>Background</c> steps) and <c>Examples</c> rows become Test design's <see cref="Scenario"/> values; no Gherkin
 /// type leaves it. The document is only read. A document Gherkin cannot parse holds no scenario.
 /// </summary>

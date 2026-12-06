@@ -4,7 +4,7 @@ namespace Foundry.UnitTest.Design;
 
 /// <summary>
 /// The values the generators of PRD §9 and the documentation ranges reserve for examples are synthetic, never enriching
-/// a dictionary (E4.7). Port of SyntheticValuesTest.java.
+/// a dictionary (E4.7).
 /// </summary>
 public sealed class SyntheticValuesTests
 {

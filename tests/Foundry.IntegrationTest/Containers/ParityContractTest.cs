@@ -15,10 +15,8 @@ using Microcks.Testcontainers.Model;
 namespace Foundry.IntegrationTest.Containers;
 
 /// <summary>
-/// The parity contract of the migration (EP-014, <c>scripts/migration/parity-contract.sh</c>): Microcks imports the OpenAPI
-/// of the Java HTTP API (<c>docs/migration/foundry-api-java.yaml</c>) with the requests of
-/// <c>docs/migration/parity/foundry-api-examples.yaml</c>, then tests the .NET host, started on a real port, with its
-/// OpenAPI schema runner, on the operations ported so far (<c>docs/migration/parity/ported-operations.txt</c>).
+/// The contract test of the HTTP API (EP-014): Microcks imports the HTTP API contract with the requests Microcks sends,
+/// then tests the .NET host, started on a real port, with its OpenAPI schema runner, on the operations the host serves.
 /// </summary>
 [Collection(SharedInfrastructure.MicrocksCollection)]
 public sealed class ParityContractTest(SharedInfrastructure infrastructure)
@@ -26,7 +24,8 @@ public sealed class ParityContractTest(SharedInfrastructure infrastructure)
     private const string Service = "Foundry HTTP API (Java, frozen):java-frozen";
     private const string ParityOrder = """{"id":"42","status":"PAID"}""";
 
-    /// <summary>The key of the Java contract audited in Microcks, as the examples of the audit routes name it.</summary>
+    /// <summary>The key of the HTTP API contract audited in Microcks, as the examples of the audit routes name
+    /// it.</summary>
     private const string AuditedContract = "microcks:Foundry HTTP API (Java, frozen)-java-frozen.yaml";
 
     /// <summary>The proposals the examples of the proposal routes review, one per route that changes it.</summary>
@@ -52,10 +51,10 @@ public sealed class ParityContractTest(SharedInfrastructure infrastructure)
         // The traffic the examples of the traffic routes read: one flow without contract.
         host.Export(Proposals.TeamSpace, "parity-orders", TrafficCall.Get("/orders/42", ParityOrder), TrafficCall.Get("/orders/43", ParityOrder));
 
-        infrastructure.Microcks.ImportAsMainArtifact(Migration("foundry-api-java.yaml"));
-        infrastructure.Microcks.ImportAsSecondaryArtifact(Migration("parity", "foundry-api-examples.yaml"));
-        // EP-014-S05: payments-team's audit of the Java contract, read in Microcks, so that its findings, SARIF report and
-        // correction preview answer 200 on the key the examples name.
+        infrastructure.Microcks.ImportAsMainArtifact(ApiContract("foundry-api.yaml"));
+        infrastructure.Microcks.ImportAsSecondaryArtifact(ApiContract("foundry-api-examples.yaml"));
+        // EP-014-S05: payments-team's audit of the HTTP API contract, read in Microcks, so that its findings, SARIF report
+        // and correction preview answer 200 on the key the examples name.
         var audited = host.Services.GetRequiredService<AuditContractsUseCase>().Audit(new TeamSpaceId(Proposals.TeamSpace));
         Assert.Contains(AuditedContract, audited.Contracts.Select(contract => contract.Key));
 
@@ -72,13 +71,13 @@ public sealed class ParityContractTest(SharedInfrastructure infrastructure)
         Assert.Equal(operations.Order(StringComparer.Ordinal), result.TestCaseResults.Select(test => test.OperationName).Order(StringComparer.Ordinal));
     }
 
-    /// <summary>The ported operations, one per line, comments and blank lines left out.</summary>
+    /// <summary>The operations the host serves, one per line, comments and blank lines left out.</summary>
     internal static List<string> PortedOperations() =>
-        [.. File.ReadAllLines(Migration("parity", "ported-operations.txt"))
+        [.. File.ReadAllLines(ApiContract("served-operations.txt"))
             .Select(line => line.Trim())
             .Where(line => line.Length > 0 && !line.StartsWith('#'))];
 
-    private static string Migration(params string[] path) => Path.Combine([AppContext.BaseDirectory, "Migration", .. path]);
+    private static string ApiContract(string file) => Path.Combine(AppContext.BaseDirectory, "ApiContract", file);
 
     private static string Report(Microcks.Testcontainers.Model.TestResult result)
     {
@@ -98,9 +97,10 @@ public sealed class ParityContractTest(SharedInfrastructure infrastructure)
     }
 
     /// <summary>
-    /// The host as the parity test serves it: OIDC off, every request made by Karim of payments-team, reading the shared
-    /// Microcks, which holds the Java contract itself as an imported API; the format checks of E1.10, not ported yet, pass,
-    /// so that a reviewed proposal is approved; GitHub holds the Java contract in the one repository payments-team reaches.
+    /// The host as the contract test serves it: OIDC off, every request made by Karim of payments-team, reading the shared
+    /// Microcks, which holds the HTTP API contract itself as an imported API; the format checks of E1.10, which have no
+    /// adapter yet, pass, so that a reviewed proposal is approved; GitHub holds the HTTP API contract in the one repository
+    /// payments-team reaches.
     /// </summary>
     private sealed class ParityHost(string microcks) : FoundryHost
     {
@@ -122,12 +122,13 @@ public sealed class ParityContractTest(SharedInfrastructure infrastructure)
         }
     }
 
-    /// <summary>GitHub as the parity host reads it: <c>payments/order-api</c> holds the Java contract at <c>openapi.yaml</c> on <c>main</c>.</summary>
+    /// <summary>GitHub as the contract test's host reads it: <c>payments/order-api</c> holds the HTTP API contract at <c>openapi.yaml</c> on
+    /// <c>main</c>.</summary>
     private sealed class JavaContractOnGitHub : IRepositoryContractsGateway
     {
         private static readonly ContractLocation JavaContract = ContractLocation.Of(Forge.GitHub, "payments/order-api", "main", "openapi.yaml");
 
         public ContractDocument? ContractAt(ContractLocation location) =>
-            location == JavaContract ? new ContractDocument("openapi.yaml", File.ReadAllText(Migration("foundry-api-java.yaml"))) : null;
+            location == JavaContract ? new ContractDocument("openapi.yaml", File.ReadAllText(ApiContract("foundry-api.yaml"))) : null;
     }
 }

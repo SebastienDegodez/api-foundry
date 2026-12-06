@@ -7,7 +7,7 @@ namespace Foundry.UnitTest.Design;
 /// <summary>
 /// The composition of Arazzo workflows from Gherkin scenarios (E3.1 to E3.4): each step grounded in the contract or
 /// flagged, the links that chain the identifiers, the example chosen coherent with the earlier steps, the bounds on
-/// hostile inputs. Port of WorkflowComposerTest.java.
+/// hostile inputs.
 /// </summary>
 public sealed partial class WorkflowComposerTests
 {

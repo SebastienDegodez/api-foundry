@@ -9,8 +9,8 @@ namespace Foundry.Cli;
 /// <summary>
 /// Entry point and composition root of the command line (<c>foundry</c>): reads the command line with System.CommandLine,
 /// wires the use cases of the application to the adapters of the infrastructure with constructors, and answers an exit
-/// code. A command line it does not understand ends with exit code 64, laid out as the Java command line (picocli) lays
-/// it out: the reason, then the usage of the command on the error output (E1.6).
+/// code. A command line it does not understand ends with exit code 64, laid out as picocli lays it out: the reason, then
+/// the usage of the command on the error output (E1.6).
 /// </summary>
 internal static class FoundryCli
 {
@@ -77,7 +77,7 @@ internal static class FoundryCli
         : command == model.PullRequest ? new PullRequestCommand(output, environment, files, model, scan)
         : new ReviewCommand(output, environment, files, model, scan);
 
-    /// <summary>The usage help of a command, in the language of <c>LANG</c>, as the Java command line reads its message files for the system's.</summary>
+    /// <summary>The usage help of a command, in the language of <c>LANG</c>, the system's.</summary>
     private static CommandHelp Help(CommandNode command, CommandModel model, CliEnvironment environment)
     {
         var messages = MessageBundle.ForCommandLine(environment.HelpLanguage());
@@ -85,7 +85,7 @@ internal static class FoundryCli
             option == command.Help ? new OptionHelp(["-h", "--help"], null, "Show this help message and exit.")
             : option == command.Version ? new OptionHelp(["-V", "--version"], null, "Print version information and exit.")
             : option.Help(messages.Raw)).ToList();
-        // A command's subcommands are listed in the order the Java command line adds them, except the methods of the review commands, which picocli sorts.
+        // A command's subcommands are listed in the order they are added, except the methods of the review commands, which are sorted.
         IEnumerable<CommandNode> children = command == model.Review ? command.Children.OrderBy(child => child.Name, StringComparer.Ordinal) : command.Children;
         return new CommandHelp(command.Path, messages.Raw(command.DescriptionKey), options, [.. children.Select(child => (child.Name, messages.Raw(child.DescriptionKey)))]);
     }

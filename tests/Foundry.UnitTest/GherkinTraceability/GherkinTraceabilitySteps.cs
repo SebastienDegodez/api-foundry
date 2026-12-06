@@ -1,8 +1,7 @@
-// Bindings of gherkin-traceability.feature, from scripts/migration/steps2reqnroll.py on GherkinTraceabilitySteps.java:
-// Claire's team space with an in-memory team folder and mappings file, the scenarios a step names read by an in-memory
-// scenario reader, generating through the GenerateExamplesFromScenarios use case and reading the items in the proposal
-// review (RetrieveProposal) and the links in the scenario coverage (TraceScenarios). Scenario names start with their number
-// (S1_…S5_).
+// Bindings of gherkin-traceability.feature: Claire's team space with an in-memory team folder and mappings file, the
+// scenarios a step names read by an in-memory scenario reader, generating through the GenerateExamplesFromScenarios use
+// case and reading the items in the proposal review (RetrieveProposal) and the links in the scenario coverage
+// (TraceScenarios). Scenario names start with their number (S1_…S5_).
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Proposal;
@@ -246,7 +245,7 @@ public sealed class GherkinTraceabilitySteps
         return json[1..^1];
     }
 
-    /// <summary>The examples writer of Java's lambda: keeps the examples it is given and answers the API's display name.</summary>
+    /// <summary>The examples writer: keeps the examples it is given and answers the API's display name.</summary>
     private sealed class RecordingWriter(List<ExampleSet> written) : IApiExamplesWriterGateway
     {
         public string Write(ApiIdentity api, ExampleSet examples)

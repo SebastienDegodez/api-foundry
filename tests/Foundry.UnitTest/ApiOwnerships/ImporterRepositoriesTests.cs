@@ -7,7 +7,7 @@ namespace Foundry.UnitTest.ApiOwnerships;
 /// The repository a Microcks importer reads, told from its URL (API ownership rule): the forms GitHub gives a file, on
 /// github.com and on a GitHub Enterprise Server; the forms Azure DevOps gives a file, on dev.azure.com, on the legacy
 /// {organization}.visualstudio.com and on an Azure DevOps Server; any other URL (GitLab, a plain HTTP server) names no
-/// repository (common API). Ported 1:1 from ImporterRepositoriesTest.java.
+/// repository (common API).
 /// </summary>
 public sealed class ImporterRepositoriesTests
 {

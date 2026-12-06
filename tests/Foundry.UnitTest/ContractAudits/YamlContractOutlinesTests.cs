@@ -6,9 +6,8 @@ using Foundry.Infrastructure.ContractAudits;
 namespace Foundry.UnitTest.ContractAudits;
 
 /// <summary>
-/// Ports YamlContractOutlinesTest.java. The outline of the audit's reference contract (E1.9): the operations, responses,
-/// references and names the Gherkin bindings of the audit give the rules, at the same lines; never a name or a reference
-/// inside an example.
+/// The outline of the audit's reference contract (E1.9): the operations, responses, references and names the Gherkin
+/// bindings of the audit give the rules, at the same lines; never a name or a reference inside an example.
 /// </summary>
 public sealed class YamlContractOutlinesTests
 {

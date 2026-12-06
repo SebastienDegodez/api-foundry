@@ -7,8 +7,7 @@ namespace Foundry.UnitTest.HarImport;
 
 /// <summary>
 /// The HAR reader on the reference <c>pastry-session.har</c> a browser exported (E2.17) and on untrusted files: what is
-/// not a HAR, too many entries, too deep, bodies past their bound or not text. Port of the Java <c>HarRecordingsTest</c>,
-/// on the same linked reference files.
+/// not a HAR, too many entries, too deep, bodies past their bound or not text.
 /// </summary>
 public sealed class HarRecordingsTests
 {

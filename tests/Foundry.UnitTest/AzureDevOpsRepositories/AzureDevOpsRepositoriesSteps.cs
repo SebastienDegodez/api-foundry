@@ -1,7 +1,7 @@
-// Bindings of azure-devops-repositories.feature, ported from AzureDevOpsRepositoriesSteps.java: the scenarios enter through
-// the use cases of Test design (RetrieveRepositoryContract, InspectContract, GenerateExamples) and of Proposal and decision
-// (OpenPullRequest), with an in-memory Azure DevOps repository, an in-memory delivery port and the scripted double of the
-// gateway IDeliveryChecks. Scenario names start with their number (S1_…S5_).
+// Bindings of azure-devops-repositories.feature: the scenarios enter through the use cases of Test design
+// (RetrieveRepositoryContract, InspectContract, GenerateExamples) and of Proposal and decision (OpenPullRequest), with an
+// in-memory Azure DevOps repository, an in-memory delivery port and the scripted double of the gateway IDeliveryChecks.
+// Scenario names start with their number (S1_…S5_).
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Proposal;

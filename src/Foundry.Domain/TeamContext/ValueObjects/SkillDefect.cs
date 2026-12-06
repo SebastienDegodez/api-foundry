@@ -3,8 +3,8 @@ namespace Foundry.Domain.TeamContext;
 /// <summary>
 /// Why a skill or an agent is refused (E4.1), in the order a reading is checked: the first defect found names the
 /// refusal, its reason the code the screen shows in the person's language. <see cref="NameTaken"/> and
-/// <see cref="BeyondBound"/> are found by <see cref="TeamSkills"/>, among the others. A Java enum with a predicate per
-/// constant, so a class with one instance per defect.
+/// <see cref="BeyondBound"/> are found by <see cref="TeamSkills"/>, among the others. A class with one instance per
+/// defect, each with its predicate.
 /// </summary>
 public sealed class SkillDefect
 {

@@ -33,7 +33,7 @@ timeline
 
 ## Learn a corrected value
 
-Context: Team context. Trigger: Proposal and decision, once a correction of an item is journaled and committed ([Decision journal](../decision-journal/README.md#record-a-decision)), through the open host service `application.teamcontext.api`.
+Context: Team context. Trigger: Proposal and decision, once a correction of an item is journaled and committed ([Decision journal](../decision-journal/README.md#record-a-decision)), through the open host service `Foundry.Application.Shared.TeamContext`.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
@@ -84,7 +84,7 @@ Context: Proposal and decision, the circuit of [Team folder editing](../team-fol
 | Trigger | Query | `PreviewTeamFolderChange` | `TeamSpaceId`, `Edit: MemoryPromotion (Field: text, Value: text)`, `Author: Reviewer` |
 | Trigger | Command | `OpenTeamFolderPullRequest` | `TeamSpaceId`, `Edit: MemoryPromotion`, `Author: Reviewer`, `Base: RepositoryBranch` |
 | Then | Query | `ReviseTeamFolder` (memory) | to Team context: `TeamSpaceId`, `Field`, `Value` |
-| Then | Gateway | `PullRequestForge` | the one revised memory file, as in [Open the pull request of a change](../team-folder-editing/README.md#open-the-pull-request-of-a-change) |
+| Then | Gateway | `IPullRequestForgeGateway` | the one revised memory file, as in [Open the pull request of a change](../team-folder-editing/README.md#open-the-pull-request-of-a-change) |
 | Outcome | Read Model | `TeamFolderChangePreview`, `OpenedPullRequest` | `Path` = `.foundry/memory/customers.yaml`, one added line `  - CUS-20931` |
 
 Rules:
@@ -112,7 +112,7 @@ Context: Team context, then Test design. Same trigger as [Give a generation its 
 Rules:
 
 - A memory file targets a field whose path, without its place in the example and its array indexes, ends with the file's field, segment by segment, ignoring case: `customer.id` targets `request.body.customer.id` and `response.body[0].customer.id`, not `request.body.id`.
-- Rank 4 answers only when no rank before it does (contract, Gherkin, dictionary); the first file that targets the field and holds a value of its type answers, drawn with the team's seed like a dictionary (`DrawSource`).
+- Rank 4 answers only when no rank before it does (contract, Gherkin, dictionary); the first file that targets the field and holds a value of its type answers, drawn with the team's seed like a dictionary (`IDrawSource`).
 
 Refusals: those of the generation, plus `MemoryFileNotReadable` from Team context; no proposal is submitted.
 

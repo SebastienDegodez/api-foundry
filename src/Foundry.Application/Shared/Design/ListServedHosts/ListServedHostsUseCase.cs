@@ -9,7 +9,6 @@ namespace Foundry.Application.Shared.Design;
 /// (<see cref="ListTeamContractsUseCase"/>), whichever team owns its API, lower-case, sorted, without duplicates (E2.17),
 /// and the sources that did not answer, and, for each host, the query parameters the contracts served at it declare as
 /// API keys: a contract served elsewhere declares none there. For Traffic observation's HAR import. Reads only.
-/// Port of the Java <c>ListServedHostsHandler</c> (its query record dropped).
 /// </summary>
 public sealed class ListServedHostsUseCase(ListTeamContractsUseCase teamContracts, IContractServers servers)
 {

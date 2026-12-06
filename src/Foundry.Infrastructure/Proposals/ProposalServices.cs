@@ -32,14 +32,13 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Foundry.Infrastructure.Proposals;
 
 /// <summary>
-/// Composition of Proposal and decision and of the generations that submit proposals (EP-014-S04), the part of Java's
-/// <c>FoundryApp</c> the proposal routes need: the use cases wired to their adapters, built once (singletons, constructor
-/// activation or explicit factories, no reflection). The forges (<c>foundry.github-app.*</c>, <c>foundry.azure-devops.*</c>),
-/// Microcks (<c>foundry.microcks.*</c>) and the team bindings (<c>foundry.*.team-bindings</c>) are read here, a bad setting
-/// stopping the start. Proposals, the decision journal and the automatic merges are kept in the replica's memory; the contract changes journal, the
-/// path decisions journal and the audits are files (<see cref="StoreServices"/>). Every
-/// adapter not ported yet is a <c>Pending…</c> one of <see cref="Pending"/>, which fails closed; each is swapped here when its
-/// story lands (the Gherkin reader and the workflow contracts among them).
+/// Composition of Proposal and decision and of the generations that submit proposals (EP-014-S04), what the proposal routes need: the use cases
+/// wired to their adapters, built once (singletons, constructor activation or explicit factories, no reflection). The forges
+/// (<c>foundry.github-app.*</c>, <c>foundry.azure-devops.*</c>), Microcks (<c>foundry.microcks.*</c>) and the team bindings
+/// (<c>foundry.*.team-bindings</c>) are read here, a bad setting stopping the start. Proposals, the decision journal and the automatic merges are
+/// kept in the replica's memory; the contract changes journal, the path decisions journal and the audits are files (<see cref="StoreServices"/>).
+/// Every adapter not built yet is a <c>Pending…</c> one of <see cref="Pending"/>, which fails closed; each is swapped here when its story lands
+/// (the Gherkin reader and the workflow contracts among them).
 /// </summary>
 public static class ProposalServices
 {
@@ -57,13 +56,13 @@ public static class ProposalServices
 
     private static void AddAdapters(IServiceCollection services, IConfiguration configuration)
     {
-        // One JSON document per proposal under foundry.decisions.directory, shared by the replicas (Java's FileProposalStore).
+        // One JSON document per proposal under foundry.decisions.directory, shared by the replicas.
         services.TryAddSingleton(provider => new FileProposalStore(DecisionsDirectoryOf(configuration),
             provider.GetRequiredService<TimeProvider>(), reason => Console.Error.WriteLine("proposal skipped: " + reason)));
         services.TryAddSingleton<IProposalRepository>(provider => provider.GetRequiredService<FileProposalStore>());
         services.TryAddSingleton<IKeptProposalsGateway>(provider => provider.GetRequiredService<FileProposalStore>());
         services.TryAddSingleton<IUnitOfWork, RepositoryUnitOfWork>();
-        // One decisions.jsonl per team space in the same folder, appended (Java's FileDecisionJournal).
+        // One decisions.jsonl per team space in the same folder, appended.
         services.TryAddSingleton<IDecisionJournalGateway>(_ => new FileDecisionJournal(DecisionsDirectoryOf(configuration),
             reason => Console.Error.WriteLine("decision skipped: " + reason)));
         services.TryAddSingleton<IDecisionClock, SystemDecisionClock>();
@@ -91,7 +90,7 @@ public static class ProposalServices
 
         services.AddFoundryWorkflowReaders();
 
-        // Not ported yet: fail closed until their stories land.
+        // Not built yet: fail closed until their stories land.
         services.TryAddSingleton<IDeliveryChecks, ParsedDeliveryChecks>();
         services.TryAddSingleton<PendingYamlEditing>();
         services.TryAddSingleton<IRejectionFilter, YamlRejectionFilter>();
@@ -214,10 +213,10 @@ public static class ProposalServices
     private static Uri Address(IConfiguration configuration, string name, string standard) =>
         new(FoundrySettings.Text(configuration, name) is { Length: > 0 } address ? address : standard);
 
-    /// <summary>A duration as Quarkus writes it, see <see cref="FoundryDurations"/>.</summary>
+    /// <summary>A duration, see <see cref="FoundryDurations"/>.</summary>
     internal static TimeSpan Timeout(IConfiguration configuration, string name, string standard) =>
         FoundryDurations.Parse(FoundrySettings.Text(configuration, name) is { Length: > 0 } value ? value : standard);
-    /// <summary>The folder of the proposals and decisions (<c>foundry.decisions.directory</c>, <c>decisions</c> by default as in Java).</summary>
+    /// <summary>The folder of the proposals and decisions (<c>foundry.decisions.directory</c>, <c>decisions</c> by default).</summary>
     public static string DecisionsDirectoryOf(IConfiguration configuration) =>
         FoundrySettings.Text(configuration, "foundry.decisions.directory") is { Length: > 0 } directory ? directory : "decisions";
 }

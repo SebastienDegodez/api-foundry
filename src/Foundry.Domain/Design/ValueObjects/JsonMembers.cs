@@ -5,9 +5,9 @@ namespace Foundry.Domain.Design;
 
 /// <summary>
 /// The members of a JSON object written as text, in order: each name as written (with its quotes) and its value as text,
-/// unparsed. Enough to set or remove one member without a JSON library (the domain is Java-only). Text that is not an
-/// object has no member. A text that ends before it closes is refused with an <see cref="IndexOutOfRangeException"/>, as
-/// Java refuses it with an <c>IndexOutOfBoundsException</c>.
+/// unparsed. Enough to set or remove one member without a JSON library (the domain depends on no library). Text that is
+/// not an object has no member. A text that ends before it closes is refused with an
+/// <see cref="IndexOutOfRangeException"/>.
 /// </summary>
 internal sealed class JsonMembers
 {

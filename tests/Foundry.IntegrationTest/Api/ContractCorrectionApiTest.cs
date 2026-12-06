@@ -3,10 +3,9 @@ using System.Net;
 namespace Foundry.IntegrationTest.Api;
 
 /// <summary>
-/// The contract correction and contract changes routes of the HTTP host (EP-014-S05, Java's
-/// <c>ContractCorrectionResource</c>, <c>ContractChangeResource</c> and <c>ContractCorrectionApiIT</c>): the repository
-/// is audit-team's primary source, its Microcks copy a secondary never corrected; the repository's contract opens its pull
-/// request on the branch it was read from, as previewed, journaled for the overview; another team space corrects nothing.
+/// The contract correction and contract changes routes of the HTTP host (EP-014-S05): the repository is audit-team's
+/// primary source, its Microcks copy a secondary never corrected; the repository's contract opens its pull request on the
+/// branch it was read from, as previewed, journaled for the overview; another team space corrects nothing.
 /// </summary>
 public sealed class ContractCorrectionApiTest
 {

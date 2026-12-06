@@ -1,4 +1,3 @@
-// Ported from foundry-app/src/main/webui/src/lib/preview.js by scripts/migration/svelte2react.mjs
 import type { DeliveryCheck, DeliveryFinding, PreviewChange, PreviewFile, PullRequestText } from '../ports/FoundryApi';
 import type { Label, Labels } from './labels';
 import { techniqueLabel, textOf } from './labels';

@@ -7,7 +7,6 @@ namespace Foundry.UnitTest.Design;
 /// Which observed calls <c>traffic.dedup v1</c> puts in one class (E2.16): the partitions of each kind of field, swept two
 /// calls at a time, and the bounds that keep untrusted traffic cheap. The acceptance scenarios decide the rule on pastry
 /// sizes, statuses and one value outside the contract; this sweep covers the combinations they do not name one by one.
-/// Port of TrafficDeduplicationTest.java.
 /// </summary>
 public sealed class TrafficDeduplicationTests
 {
@@ -219,7 +218,7 @@ public sealed class TrafficDeduplicationTests
     private static SchemaSpecification Scalar(string type, EnumeratedValues values, NumericRange range) =>
         new(new DeclaredValues(null, values), new SchemaStructure(SchemaType.Of(type), SchemaMembers.None()), new SchemaConstraints(range, (string?)null));
 
-    /// <summary>Java's Map.of, its names sorted, as the Java test sorts them.</summary>
+    /// <summary>A map, its names sorted.</summary>
     private static SchemaSpecification Object(Dictionary<string, SchemaSpecification> properties)
     {
         var byName = new OrderedDictionary<string, SchemaSpecification>();

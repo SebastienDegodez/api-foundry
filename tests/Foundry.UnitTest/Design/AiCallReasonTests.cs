@@ -5,7 +5,6 @@ namespace Foundry.UnitTest.Design;
 
 /// <summary>
 /// Why an AI call was made, as the journal writes and reads it (E1.7, §11 Audit), and the store that keeps no AI output.
-/// Port of AiCallReasonTest.java.
 /// </summary>
 public sealed class AiCallReasonTests
 {

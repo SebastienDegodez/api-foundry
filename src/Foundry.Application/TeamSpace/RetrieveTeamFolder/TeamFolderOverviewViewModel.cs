@@ -5,7 +5,7 @@ namespace Foundry.Application.TeamSpace;
 /// <summary>
 /// Read model: the dictionaries of a team space, in file-name order, its confidence threshold, written with two decimals,
 /// and the repositories it allows (E5.3, §11 Isolation). A threshold <c>config.yaml</c> holds but that is not one is given
-/// as written, marked not valid, so that it can be fixed. The Java <c>TeamFolderOverview</c>.
+/// as written, marked not valid, so that it can be fixed.
 /// </summary>
 public sealed record TeamFolderOverviewViewModel(
     ValueList<TeamFolderOverviewViewModel.EditableDictionary> Dictionaries,
@@ -14,7 +14,7 @@ public sealed record TeamFolderOverviewViewModel(
     ValueList<TeamFolderOverviewViewModel.AllowedRepository> Repositories)
 {
     /// <summary>A dictionary: its file name, the field it targets, the number of its values and its text as it is now.</summary>
-#pragma warning disable CA1711 // The Java name, kept: a dictionary of the team folder, not an IDictionary.
+#pragma warning disable CA1711 // The business name: a dictionary of the team folder, not an IDictionary.
     public sealed record EditableDictionary(string Name, string Field, int Values, string Text);
 #pragma warning restore CA1711
 

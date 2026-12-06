@@ -3,14 +3,13 @@ using System.Globalization;
 namespace Foundry.Application.Shared.Design;
 
 /// <summary>
-/// The URL of a HAR request as <c>new java.net.URI(text)</c> reads it (JDK 21, RFC 2396 with its documented deviations),
-/// the parser ported as it is: <see cref="Uri"/> escapes, normalises and accepts what it refuses (a space, <c>{</c>, a bad
-/// <c>%</c> escape) and reads an underscore host that Java leaves registry-based (no host). Copied from the HAR import reader of Infrastructure, which Application cannot reference. Only what the readers need is
-/// kept: the scheme, the host, the raw path and the raw query.
+/// The URL of a HAR request read by the rules of RFC 2396, with the deviations the golden outputs expect, the parser kept as it is: <see cref="Uri"/> escapes, normalises and accepts what it refuses (a space,
+/// <c>{</c>, a bad <c>%</c> escape) and reads an underscore host that this one leaves registry-based (no host). Copied from the HAR import reader of Infrastructure, which Application cannot reference. Only what
+/// the readers need is kept: the scheme, the host, the raw path and the raw query.
 /// </summary>
 internal sealed class JavaUri
 {
-    // Character-class masks of java.net.URI, copied with their values.
+    // Character-class masks of the RFC 2396 grammar.
     private const long LDigit = 0x3FF000000000000L;
     private const long HUpAlpha = 0x7FFFFFEL;
     private const long HLowAlpha = 0x7FFFFFE00000000L;
@@ -68,7 +67,7 @@ internal sealed class JavaUri
     /// <summary>The query as written (<c>getRawQuery</c>); none without <c>?</c>.</summary>
     public string? RawQuery { get; private set; }
 
-    /// <summary>The URI that text is, none where Java throws <c>URISyntaxException</c>.</summary>
+    /// <summary>The URI that text is, none where the text breaks the grammar.</summary>
     public static JavaUri? Parse(string text)
     {
         var uri = new JavaUri(text);

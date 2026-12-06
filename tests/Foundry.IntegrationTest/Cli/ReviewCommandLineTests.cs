@@ -1,9 +1,9 @@
 namespace Foundry.IntegrationTest.Cli;
 
 /// <summary>
-/// Ports ReviewCommandLineTest.java: the command line of <c>foundry review</c> (E5.4): every action of the Review screen and
-/// of the preview is a command; a command line it does not accept ends with 64 before anything is sent, a Foundry instance
-/// that does not answer with 1. Its decisions against an instance are proven by <see cref="InstanceGoldenTests"/>.
+/// The command line of <c>foundry review</c> (E5.4): every action of the Review screen and of the preview is a command; a
+/// command line it does not accept ends with 64 before anything is sent, a Foundry instance that does not answer with 1. Its
+/// decisions against an instance are proven by <see cref="InstanceGoldenTests"/>.
 /// </summary>
 public sealed class ReviewCommandLineTests
 {

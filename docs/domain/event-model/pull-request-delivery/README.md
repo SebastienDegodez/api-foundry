@@ -2,7 +2,7 @@
 
 A person opens the pull request of a reviewed proposal in the team's repository: a dedicated branch holds the approved files in one commit, and the pull request carries the reviewed title and description. Opening it is the approval: the checks of E1.10 run first, and nothing leaves while one fails (E1.5, principle 1 of the PRD).
 
-Context: [Proposal and decision](../proposal.md). Tactical design: [proposal.md](../../../architecture/proposal.md) § Gateway (`PullRequestForge`), § Invariants P-I5, P-I7. PRD: E1.5, E1.10.
+Context: [Proposal and decision](../proposal.md). Tactical design: [proposal.md](../../../architecture/proposal.md) § Gateway (`IPullRequestForgeGateway`), § Invariants P-I5, P-I7. PRD: E1.5, E1.10.
 
 ```mermaid
 timeline
@@ -25,8 +25,8 @@ Trigger: a person opening the pull request from the preview before delivery, rea
 | Prior state | Domain Event | `ProposalSubmitted` | see [Submit a proposal](../proposal-review/README.md#submit-a-proposal) |
 | Trigger | Command | `OpenPullRequest` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId`, `Base: RepositoryBranch (Repository: RepositoryName (Forge, Name), Branch: BranchName)`, `OpenedBy: Reviewer` |
 | State change | Domain Event | `ProposalApproved` | `ProposalId`, `TeamSpaceId`; only when the proposal was not approved yet |
-| Then | Gateway | `PullRequestForge` | `Delivery: PullRequestDelivery (Branches: PullRequestBranches (Base: RepositoryBranch, Head: BranchName), Change: PullRequestChange (Files, Description))`, the files and the frozen text of the `ApprovedSnapshot` |
-| Then | Domain Event | `ProposalItemDecided` | one per item whose example the frozen snapshot holds (not rejected; a withdrawn one included, P-I2): `Decision: PullRequestOpened`, `Reason: DecisionReason` (the pull request's address), `Reviewer: Reviewer` (`OpenedBy`), `DecidedAt` from the `DecisionClock`; appended to the team space's decision journal ([Decision journal](../decision-journal/README.md)) |
+| Then | Gateway | `IPullRequestForgeGateway` | `Delivery: PullRequestDelivery (Branches: PullRequestBranches (Base: RepositoryBranch, Head: BranchName), Change: PullRequestChange (Files, Description))`, the files and the frozen text of the `ApprovedSnapshot` |
+| Then | Domain Event | `ProposalItemDecided` | one per item whose example the frozen snapshot holds (not rejected; a withdrawn one included, P-I2): `Decision: PullRequestOpened`, `Reason: DecisionReason` (the pull request's address), `Reviewer: Reviewer` (`OpenedBy`), `DecidedAt` from the `IDecisionClock`; appended to the team space's decision journal ([Decision journal](../decision-journal/README.md)) |
 | Outcome | Read Model | `OpenedPullRequest` | `Address: text` (the pull request's web address), `Branch: BranchName` |
 
 Rules:

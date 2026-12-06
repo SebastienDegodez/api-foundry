@@ -1,4 +1,3 @@
-// Ported from foundry-app/src/main/webui/src/lib/generationNeeds.test.js by scripts/migration/svelte2react.mjs
 import { describe, expect, it } from 'vitest';
 import { needRows, protocolRows } from './generationNeeds';
 import type { Label } from './labels';

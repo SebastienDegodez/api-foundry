@@ -1,8 +1,8 @@
-// Ported from foundry-app/src/main/webui/src/lib/followUp.js: what follows each divergence (PRD §19, divergence detail
-// zone 5 « Who is right? », Contract vs traffic zone 3 and Settings zone 2; E2.6, E2.10, E2.13), read from the HTTP
-// resources: the page sends the person's choice and shows what Foundry answers. The rules (treatment, alert, pull
-// request) live in Foundry; Foundry never opens a pull request by itself and never runs a test (principles 1 and 7).
-// The resources of the decision, the test proposal and the contract update are in the HTTP adapter.
+// What follows each divergence (PRD §19, divergence detail zone 5 « Who is right? », Contract vs traffic zone 3 and
+// Settings zone 2; E2.6, E2.10, E2.13), read from the HTTP resources: the page sends the person's choice and shows
+// what Foundry answers. The rules (treatment, alert, pull request) live in Foundry; Foundry never opens a pull request
+// by itself and never runs a test (principles 1 and 7). The resources of the decision, the test proposal and the
+// contract update are in the HTTP adapter.
 import type { DivergenceFollowUps, DivergenceReference, FollowUp } from '../ports/FoundryApi';
 import type { Label } from './labels';
 

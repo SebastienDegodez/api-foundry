@@ -11,7 +11,7 @@ namespace Foundry.UnitTest.Design;
 /// <summary>
 /// <c>RetrieveRepositoryContract</c> answers the contract file a branch holds, and refuses a file the repository does not
 /// hold, naming its location, so that the entry point says which path, branch and repository (E1.1,
-/// <c>RepositoryContractNotFound</c>). Port of RetrieveRepositoryContractTest.java.
+/// <c>RepositoryContractNotFound</c>).
 /// </summary>
 public sealed class RetrieveRepositoryContractTests
 {

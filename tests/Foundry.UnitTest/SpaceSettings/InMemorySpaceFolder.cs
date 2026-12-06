@@ -10,8 +10,7 @@ namespace Foundry.UnitTest.SpaceSettings;
 
 /// <summary>
 /// In-memory team folders of the acceptance tests (internal gateway, in-memory by policy): each team space's
-/// <c>config.yaml</c> as a text, no dictionary. The file read on disk is proven by the infrastructure tests. Port of
-/// InMemorySpaceFolder.java.
+/// <c>config.yaml</c> as a text, no dictionary. The file read on disk is proven by the infrastructure tests.
 /// </summary>
 internal sealed partial class InMemorySpaceFolder : ITeamFolderFilesGateway
 {
@@ -38,10 +37,10 @@ internal sealed partial class InMemorySpaceFolder : ITeamFolderFilesGateway
         return matcher.Success ? matcher.Groups[1].Value : null;
     }
 
-    /// <summary>The Java default: a configuration this double holds is never unreadable.</summary>
+    /// <summary>A configuration this double holds is never unreadable.</summary>
     public bool ConfigurationUnreadable(TeamSpaceId teamSpaceId) => false;
 
-    /// <summary>The Java default: no memory file.</summary>
+    /// <summary>No memory file.</summary>
     public string? MemoryText(TeamSpaceId teamSpaceId, DictionaryName file) => null;
 
     [GeneratedRegex(@"^prLanguage: (\S+)\r?$", RegexOptions.Multiline)]

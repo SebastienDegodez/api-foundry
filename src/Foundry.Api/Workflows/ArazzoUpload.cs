@@ -5,9 +5,9 @@ using Foundry.Domain.Design;
 namespace Foundry.Api.Workflows;
 
 /// <summary>
-/// An uploaded Arazzo file as an Arazzo document (E3.8), Java's <c>ArazzoUpload</c>: at most <see cref="Largest"/> bytes,
-/// read through a stream that stops one byte past, and strict UTF-8; refused with <c>ArazzoNotReadable</c> (422) otherwise,
-/// and with <c>ArazzoFileMissing</c> (400) when the request carries no file. Never a server error on what was sent.
+/// An uploaded Arazzo file as an Arazzo document (E3.8): at most <see cref="Largest"/> bytes, read through a stream that
+/// stops one byte past, and strict UTF-8; refused with <c>ArazzoNotReadable</c> (422) otherwise, and with
+/// <c>ArazzoFileMissing</c> (400) when the request carries no file. Never a server error on what was sent.
 /// </summary>
 internal static class ArazzoUpload
 {

@@ -5,8 +5,8 @@ using Foundry.Application.Traffic;
 namespace Foundry.IntegrationTest.Traffic;
 
 /// <summary>
-/// The payload the reader parses (E2.1, §11 Innocuité), as Java's <c>OtlpRequest.payload</c>: the gzip header read at
-/// once, as the <c>GZIPInputStream</c> constructor reads it, the body inflated only when asked, within its limit.
+/// The payload the reader parses (E2.1, §11 Innocuité): the gzip header read at once, the body inflated only when
+/// asked, within its limit.
 /// </summary>
 public sealed class OtlpPayloadTest
 {

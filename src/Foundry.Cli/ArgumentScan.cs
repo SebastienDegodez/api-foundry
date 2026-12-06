@@ -3,10 +3,10 @@ using System.Globalization;
 namespace Foundry.Cli;
 
 /// <summary>
-/// What the raw tokens of a command line say, read as picocli (the Java command line) reads them, which System.CommandLine
-/// does not: a value is the next token unless that is an option of the command or <c>--</c>, <c>--option=</c> is an empty
-/// value, <c>--option:value</c> is no option, a flag or an option given twice is refused, a number is read as Java's
-/// <c>Integer.parseInt</c> reads it, and the reason of each refusal is picocli's. System.CommandLine routes the command;
+/// What the raw tokens of a command line say, read by the picocli rules the golden outputs pin, which System.CommandLine
+/// does not follow: a value is the next token unless that is an option of the command or <c>--</c>, <c>--option=</c> is an
+/// empty value, <c>--option:value</c> is no option, a flag or an option given twice is refused, a number is read as
+/// <see cref="ParseInt"/> reads it, and the reason of each refusal is picocli's. System.CommandLine routes the command;
 /// this reads the options, command by command: a command's options are those written after its name and before its
 /// subcommand's.
 /// </summary>
@@ -189,10 +189,11 @@ internal sealed class ArgumentScan
         return next;
     }
 
-    /// <summary>Java's <c>Integer.parseInt</c>: an optional sign, decimal digits of any script (Unicode category Nd), within the range of an int.</summary>
+    /// <summary>Whether the text is an int (<see cref="ParseInt"/>).</summary>
     private static bool IsInt(string text) => ParseInt(text) is not null;
 
-    /// <summary>The int Java's <c>Integer.parseInt</c> reads in this text, none when it refuses it.</summary>
+    /// <summary>The int this text reads as: an optional sign, decimal digits of any script (Unicode category Nd),
+    /// within the range of an int; none otherwise.</summary>
     internal static int? ParseInt(string text)
     {
         var digits = text.Length > 0 && text[0] is '+' or '-' ? text[1..] : text;

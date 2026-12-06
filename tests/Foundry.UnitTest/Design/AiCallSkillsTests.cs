@@ -3,7 +3,7 @@ using Foundry.Domain.TeamContext;
 
 namespace Foundry.UnitTest.Design;
 
-/// <summary>The skill an AI call's journal names (§11 Audit, E4.1). Port of AiCallSkillsTest.java.</summary>
+/// <summary>The skill an AI call's journal names (§11 Audit, E4.1).</summary>
 public sealed class AiCallSkillsTests
 {
     private const string Commit = "a41f9c2e0d4b4a1c9f8e7d6c5b4a39281706f5e4";

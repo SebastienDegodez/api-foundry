@@ -9,9 +9,7 @@ namespace Foundry.IntegrationTest.Api;
 /// The traffic routes of the caller's team space (EP-014-S06) through the host: the flows bound to their contracts, the
 /// candidates, the contract and the workflows built from traffic, the HAR import, the field divergences and their
 /// follow-up, the path patterns and the coverage, each read from the caller's own traffic (§11 Isolation), with the
-/// statuses and refusals of the Java API. Java: <c>TrafficResource</c>, <c>TrafficContractResource</c>,
-/// <c>TrafficWorkflowResource</c>, <c>HarImportResource</c>, <c>DivergencesResource</c>, <c>DivergenceFollowUpResource</c>,
-/// <c>PathPatternResource</c>, <c>ContractCoverageResource</c>.
+/// statuses and refusals of the HTTP API contract.
 /// </summary>
 public sealed class TrafficApiTest(TrafficHost host, TrafficSourcesHost sources) : IClassFixture<TrafficHost>, IClassFixture<TrafficSourcesHost>
 {

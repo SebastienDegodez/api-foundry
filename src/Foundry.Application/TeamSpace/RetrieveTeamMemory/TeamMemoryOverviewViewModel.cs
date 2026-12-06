@@ -5,7 +5,7 @@ namespace Foundry.Application.TeamSpace;
 /// <summary>
 /// Read model of the memory zone of the Context screen (E4.2): the values proposed for promotion, the most confirmed first,
 /// with their confirmations; the files of <c>.foundry/memory/</c> with their field and their number of values; the
-/// confirmations a value needs to be proposed. The Java <c>TeamMemoryOverview</c>.
+/// confirmations a value needs to be proposed.
 /// </summary>
 public sealed record TeamMemoryOverviewViewModel(
     ValueList<TeamMemoryOverviewViewModel.ProposedValue> Proposed,

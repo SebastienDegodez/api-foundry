@@ -6,7 +6,7 @@ namespace Foundry.UnitTest.Design;
 /// <summary>
 /// <c>traffic.dedup v1</c> on a response that requires its <c>status</c> (E2.16): a body that lacks it, or a body of
 /// another root type than the object declared, is outside the contract and its candidate says so; a call without response
-/// body is incomplete, never missing a field. Port of RequiredFieldsDeduplicationTest.java.
+/// body is incomplete, never missing a field.
 /// </summary>
 public sealed class RequiredFieldsDeduplicationTests
 {

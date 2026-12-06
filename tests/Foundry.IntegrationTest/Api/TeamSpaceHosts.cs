@@ -15,9 +15,9 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Foundry.IntegrationTest.Api;
 
 /// <summary>
-/// The host of the team space routes (EP-014-S02) as it runs: the test team folders on disk, the team bindings of the Java
-/// test profile (<c>%test.foundry.*.team-bindings</c>), no forge configured, and each adapter not ported yet a placeholder
-/// that fails closed (501).
+/// The host of the team space routes (EP-014-S02) as it runs: the test team folders on disk, the test team bindings
+/// (<c>foundry.*.team-bindings</c>), no forge configured, and each adapter not built yet a placeholder that fails closed
+/// (501).
 /// </summary>
 public class TeamSpaceHost : FoundryHost
 {
@@ -34,7 +34,7 @@ public class TeamSpaceHost : FoundryHost
 }
 
 /// <summary>
-/// The same host whose adapters not ported yet, and the forge, are doubles: the first launches and their journal, the
+/// The same host whose adapters not built yet, and the forge, are doubles: the first launches and their journal, the
 /// files of a branch, the repositories a team folder allows, the pull requests opened, the skill files and the memory
 /// journal, each kept in memory, so that the route, the use case and the real team folder are proven together.
 /// </summary>

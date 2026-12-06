@@ -6,7 +6,7 @@ namespace Foundry.UnitTest.AzureDevOpsRepositories;
 /// <summary>
 /// In-memory double of the gateway to the Azure DevOps repositories: the files a scenario put on a branch. The Azure
 /// DevOps adapter is proven against Azure DevOps simulated by Microcks in a container by the entry point's integration
-/// tests (§11 Tests). Port of InMemoryAzureDevOpsContracts.java.
+/// tests (§11 Tests).
 /// </summary>
 internal sealed class InMemoryAzureDevOpsContracts : IRepositoryContractsGateway
 {

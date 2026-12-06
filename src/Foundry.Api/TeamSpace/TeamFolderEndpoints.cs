@@ -75,7 +75,7 @@ internal static class TeamFolderEndpoints
     /// <summary>The pull request opened, 201 with its address as <c>Location</c>; the forge is GitHub unless named.</summary>
     private static Created<TeamFolderPullRequestView> Open(OpenTeamFolderPullRequestUseCase open, TeamFolderCaller who, TeamFolderEdit edit, string? forge, string? repository, string? baseBranch)
     {
-        // The domain refuses an absent repository or branch with the text "null", as Java does.
+        // The domain refuses an absent repository or branch with the text "null".
         var opened = open.Handle(new OpenTeamFolderPullRequestCommand(who.TeamSpace, edit, who.Author,
             RepositoryBranch.Of(Forge.Named(forge ?? GitHub), repository!, baseBranch!)));
         return TypedResults.Created(opened.Address, TeamFolderPullRequestView.Of(opened));

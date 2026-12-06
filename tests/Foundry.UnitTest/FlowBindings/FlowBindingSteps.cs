@@ -1,11 +1,10 @@
-// Bindings of flow-binding.feature, ported from FlowBindingSteps.java (steps2reqnroll.py skeleton): the Collector's
-// exports are kept in the in-memory FlowTraffic as the OTLP reception keeps them; the scenarios enter through Test
-// design's BindTrafficFlowsUseCase and TrafficCandidates, Contract governance's AuditContractsUseCase,
-// ListContractAuditsUseCase, ListContractSourcesUseCase and CorrectContractUseCase, wired to Team context's published
-// queries as the composition root wires them. Microcks, the repository, the bindings and the audits are the in-memory
-// CorrectionSources; the team's .foundry/mappings.yaml and config.yaml are maps. Java's
-// `sources.allow(PAYMENTS_TEAM, ORDER_REPOSITORY)` (the team's allowed repositories) is left out: only the pull request of
-// a correction reads it (OpenContractCorrectionPullRequest, EP-011-S13 #312, not ported), no scenario of this feature.
+// Bindings of flow-binding.feature: the Collector's exports are kept in the in-memory FlowTraffic as the OTLP reception
+// keeps them; the scenarios enter through Test design's BindTrafficFlowsUseCase and TrafficCandidates, Contract
+// governance's AuditContractsUseCase, ListContractAuditsUseCase, ListContractSourcesUseCase and CorrectContractUseCase,
+// wired to Team context's published queries as the composition root wires them. Microcks, the repository, the bindings and
+// the audits are the in-memory CorrectionSources; the team's .foundry/mappings.yaml and config.yaml are maps. The team's
+// allowed repositories are left out: only the pull request of a correction reads them (OpenContractCorrectionPullRequest,
+// EP-011-S13 #312), no scenario of this feature.
 using System.Diagnostics.CodeAnalysis;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Shared.ContractAudits;
@@ -219,8 +218,8 @@ public sealed class FlowBindingSteps
         auditContracts.Audit(PaymentsTeam);
     }
 
-    // Java's one expression ends with an optional group « sur l'hôte … »; Reqnroll passes no argument for a group that did
-    // not take part (a parameter count mismatch), so the expression is bound twice, without and with the host.
+    // The step ends with an optional group « sur l'hôte … »; Reqnroll passes no argument for a group that did not take
+    // part (a parameter count mismatch), so the expression is bound twice, without and with the host.
     [When(@"^le Collector de payments-team exporte (\d+) lectures? « GET ([^»]+) » du service « ([^»]+) »$")]
     public void TheCollectorExports(int reads, string path, string service)
     {

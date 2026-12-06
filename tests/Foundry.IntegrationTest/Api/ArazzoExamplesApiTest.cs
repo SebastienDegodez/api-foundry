@@ -5,11 +5,11 @@ using System.Text.Json;
 namespace Foundry.IntegrationTest.Api;
 
 /// <summary>
-/// The examples of an existing Arazzo (EP-014-S03, E3.8), as Java's <c>ArazzoExamplesApiIT</c> drives them with the real
-/// adapters: the Arazzo reader after the <c>arazzo-1.1</c> check, the readings of Order API 1.3, the seed of journeys-team,
-/// the APIExamples writer and the proposal. The contract of <c>arazzo-examples</c> holds the accepted examples of the
-/// creation and the payment only (201, a proposal of the others); that of <c>arazzo-order-flow</c> one for every step (200,
-/// nothing proposed). A hostile or missing document is refused, never a server error (§11 Données).
+/// The examples of an existing Arazzo (EP-014-S03, E3.8), with the real adapters: the Arazzo reader after the
+/// <c>arazzo-1.1</c> check, the readings of Order API 1.3, the seed of journeys-team, the APIExamples writer and the
+/// proposal. The contract of <c>arazzo-examples</c> holds the accepted examples of the creation and the payment only (201,
+/// a proposal of the others); that of <c>arazzo-order-flow</c> one for every step (200, nothing proposed). A hostile or
+/// missing document is refused, never a server error (§11 Données).
 /// </summary>
 public sealed class ArazzoExamplesApiTest(FoundryHost host) : IClassFixture<FoundryHost>
 {

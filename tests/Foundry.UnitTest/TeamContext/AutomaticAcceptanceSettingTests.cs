@@ -9,8 +9,7 @@ namespace Foundry.UnitTest.TeamContext;
 
 /// <summary>
 /// A <c>config.yaml</c> that exists but cannot be read as the team space's own UTF-8 text (a link out of its folder,
-/// other bytes) makes the threshold invalid and allows no automatic acceptance (E4.3, E5.3); deny by default. Port of
-/// AutomaticAcceptanceSettingTest.java.
+/// other bytes) makes the threshold invalid and allows no automatic acceptance (E4.3, E5.3); deny by default.
 /// </summary>
 public sealed class AutomaticAcceptanceSettingTests
 {

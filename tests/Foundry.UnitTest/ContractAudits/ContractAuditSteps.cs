@@ -1,6 +1,6 @@
-// Bindings of contract-audit.feature, from scripts/migration/steps2reqnroll.py on ContractAuditSteps.java: the scenarios
-// enter through the use cases of Contract audits, wired to the shared listing of the team's contracts and to the team
-// context's queries as a composition root wires them; every gateway is the in-memory InMemorySources.
+// Bindings of contract-audit.feature: the scenarios enter through the use cases of Contract audits, wired to the shared
+// listing of the team's contracts and to the team context's queries as a composition root wires them; every gateway is
+// the in-memory InMemorySources.
 using System.Diagnostics.CodeAnalysis;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Shared.ContractAudits;

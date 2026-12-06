@@ -4,7 +4,7 @@ using Foundry.Infrastructure.Messages;
 
 namespace Foundry.UnitTest.Messages;
 
-/// <summary>Ports MessageFilesTest.java: the French and English message files of the command line hold the same keys (E1.21), and every refusal of <c>foundry audit</c> has its words in both.</summary>
+/// <summary>The French and English message files of the command line hold the same keys (E1.21), and every refusal of <c>foundry audit</c> has its words in both.</summary>
 public sealed class CommandLineMessageFilesTests
 {
     private static readonly string[] AuditRefusals =

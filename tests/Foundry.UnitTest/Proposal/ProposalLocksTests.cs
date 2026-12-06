@@ -6,7 +6,7 @@ namespace Foundry.UnitTest.Proposal;
 
 /// <summary>
 /// The locks of the proposals (E4.3), which no scenario counts: kept only while held, released after a failure, one work
-/// of a proposal at a time while the other proposals never wait. Port of ProposalLocksTest.java.
+/// of a proposal at a time while the other proposals never wait.
 /// </summary>
 public sealed class ProposalLocksTests
 {

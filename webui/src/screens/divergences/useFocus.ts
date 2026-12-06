@@ -2,8 +2,8 @@ import { useEffect, useRef } from 'react';
 
 export type FocusNode = (element: HTMLElement | null) => void;
 
-// The focus the Svelte front moves with `await tick(); element?.focus()`: the elements by key, and the keys to try, in
-// order, once the screen has been drawn again (an element that is gone is skipped).
+// The focus moved once the screen has been drawn again: the elements by key, and the keys to try, in order (an element
+// that is gone is skipped).
 export function useFocus() {
   const nodes = useRef(new Map<string, HTMLElement>());
   const wanted = useRef<string[]>([]);

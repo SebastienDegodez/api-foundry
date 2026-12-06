@@ -6,11 +6,11 @@ namespace Foundry.UnitTest.TeamContext;
 
 /// <summary>
 /// Test bindings: an administrator who bound each team space to exactly the repositories its settings name, so that a test
-/// about something else reaches what the team declares. Port of AdminBindings.java.
+/// about something else reaches what the team declares.
 /// </summary>
 internal static class AdminBindings
 {
-    /// <summary>The team space's settings as a gateway, from a function of the team space (the Java lambda).</summary>
+    /// <summary>The team space's settings as a gateway, from a function of the team space.</summary>
     public static ITeamRepositoriesGateway Settings(Func<TeamSpaceId, AllowedRepositories> repositories) => new FunctionSettings(repositories);
 
     /// <summary>The team space's administrator bindings as a gateway, from a function of the team space.</summary>

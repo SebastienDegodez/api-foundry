@@ -14,10 +14,9 @@ using Xunit;
 namespace Foundry.IntegrationTest.Containers;
 
 /// <summary>
-/// The containers every integration test of the run shares, started once and removed at the end of the run
-/// (the assembly fixture of xUnit v3): one Microcks, one Keycloak, and on first use the Microcks that Keycloak protects. Same images as the Java tests.
-/// Deliberately shared by the whole run, unlike clean-architecture-testing's one container per test class: about
-/// twenty containers crashed the cloud machine (see docs/architecture/solution.md).
+/// The containers every integration test of the run shares, started once and removed at the end of the run (the assembly fixture of xUnit v3): one
+/// Microcks, one Keycloak, and on first use the Microcks that Keycloak protects. Deliberately shared by the whole run, unlike
+/// clean-architecture-testing's one container per test class: about twenty containers crashed the cloud machine (see docs/architecture/solution.md).
 /// </summary>
 public sealed class SharedInfrastructure : IAsyncLifetime
 {
@@ -27,7 +26,7 @@ public sealed class SharedInfrastructure : IAsyncLifetime
     /// </summary>
     public const string MicrocksCollection = "Shared Microcks";
 
-    /// <summary>Microcks' JVM image, the one Java's SharedMicrocks uses (the native image crashes on JS dispatchers).</summary>
+    /// <summary>Microcks' JVM image (the native image crashes on JS dispatchers).</summary>
     private const string MicrocksImage = "microcks/microcks-uber:1.16.0";
 
     private const string KeycloakImage = "keycloak/keycloak:26.2.5";
@@ -39,10 +38,10 @@ public sealed class SharedInfrastructure : IAsyncLifetime
 
     private const string KeycloakImportDirectory = "/opt/keycloak/data/import/";
 
-    /// <summary>Microcks' re-import of its importers is off, as in Java: a failed fetch would empty their services.</summary>
+    /// <summary>Microcks' re-import of its importers is off: a failed fetch would empty their services.</summary>
     private const string NoScheduledImport = "-";
 
-    /// <summary>The largest artifact Microcks takes, as in Java's SharedMicrocks: GitHub's official description is 11 MB, above its default limit.</summary>
+    /// <summary>The largest artifact Microcks takes: GitHub's official description is 11 MB, above its default limit.</summary>
     private const string UploadLimit = "50MB";
 
     private static readonly string Simulations = Path.Combine(AppContext.BaseDirectory, "Simulations");
@@ -61,8 +60,8 @@ public sealed class SharedInfrastructure : IAsyncLifetime
 
     /// <summary>
     /// A port of this machine the shared Microcks reaches at <c>host.testcontainers.internal</c>, chosen and exposed before
-    /// Microcks is created (Testcontainers adds the host to a container it creates afterwards only): the parity contract
-    /// test serves the .NET host on it.
+    /// Microcks is created (Testcontainers adds the host to a container it creates afterwards only): the contract test
+    /// serves the .NET host on it.
     /// </summary>
     public int HostPort { get; private set; }
 
@@ -70,7 +69,7 @@ public sealed class SharedInfrastructure : IAsyncLifetime
 
     /// <summary>
     /// The Microcks protected by realm <c>microcks</c> of Keycloak (Keycloak enabled, same JVM image), started once per run on
-    /// first use, as Java's <c>SharedKeycloak.protectedMicrocks()</c> does: it refuses any read without a bearer token.
+    /// first use: it refuses any read without a bearer token.
     /// </summary>
     public async Task<MicrocksContainer> ProtectedMicrocksAsync(CancellationToken cancellation = default)
     {
@@ -169,9 +168,9 @@ public sealed class SharedInfrastructure : IAsyncLifetime
     }
 
     /// <summary>
-    /// The realm of the protected Microcks, as the Java tests import it, written in <paramref name="directory"/> under
-    /// the name Keycloak imports it by; its front-end URL placeholder takes the address the other containers reach
-    /// Keycloak at (its alias on the shared network, on its own port).
+    /// The realm of the protected Microcks, written in <paramref name="directory"/> under the name Keycloak imports it
+    /// by; its front-end URL placeholder takes the address the other containers reach Keycloak at (its alias on the
+    /// shared network, on its own port).
     /// </summary>
     private static string MicrocksRealm(DirectoryInfo directory)
     {

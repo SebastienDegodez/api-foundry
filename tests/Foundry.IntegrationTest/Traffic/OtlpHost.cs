@@ -6,16 +6,15 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Foundry.IntegrationTest.Traffic;
 
 /// <summary>
-/// The Api host every OTLP receiver test shares, as the Java <c>@QuarkusTest</c>s share one application: the test settings
-/// of <c>application.properties</c> (read timeout 2 s, 24 connections, the test token file, the Java test team folders
-/// <c>tests/Resources/team-spaces</c>, linked: payments-team reads its response bodies also from
-/// <c>response_body</c>, paused-team switched its reception off).
+/// The Api host every OTLP receiver test shares: the test settings of <c>application.properties</c> (read timeout 2 s, 24
+/// connections, the test token file, the test team folders <c>tests/Resources/team-spaces</c>, linked: payments-team reads
+/// its response bodies also from <c>response_body</c>, paused-team switched its reception off).
 /// </summary>
 public sealed class OtlpHost : FoundryHost
 {
     internal OtlpReceiver Receiver => Services.GetRequiredService<OtlpReceiver>();
 
-    /// <summary>Karim, of payments-team, as Java's <c>@TestSecurity(user = "karim", roles = "payments-team")</c>.</summary>
+    /// <summary>Karim, of payments-team.</summary>
     protected override string? Groups => "payments-team";
 
     internal T Service<T>()
@@ -32,7 +31,7 @@ public sealed class OtlpHost : FoundryHost
     }
 }
 
-/// <summary>The receiver tests share one host and run one after the other, as the Java ones do.</summary>
+/// <summary>The receiver tests share one host and run one after the other.</summary>
 [CollectionDefinition(Name)]
 public sealed class OtlpReceiverTests : ICollectionFixture<OtlpHost>
 {

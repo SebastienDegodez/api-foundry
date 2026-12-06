@@ -6,7 +6,7 @@ namespace Foundry.UnitTest.AiProviderAdministration;
 /// <summary>
 /// The AI usage journal of the acceptance tests, in memory (internal gateway, in-memory by policy), one list per team
 /// space, each call stamped one minute after the one before from a fixed time; a team space's journal can be made to keep
-/// nothing, as a full disk would. The file journal is proven apart. Port of InMemoryAiUsageJournal.java.
+/// nothing, as a full disk would. The file journal is proven apart.
 /// </summary>
 internal sealed class InMemoryAiUsageJournal : IAiUsageJournalGateway
 {

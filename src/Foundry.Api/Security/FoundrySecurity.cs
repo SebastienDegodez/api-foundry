@@ -6,14 +6,13 @@ using Microsoft.IdentityModel.Tokens;
 namespace Foundry.Api.Security;
 
 /// <summary>
-/// Stand-alone authentication with OIDC (PRD H12), as the Quarkus host: every API call carries a bearer token of the issuer
+/// Stand-alone authentication with OIDC (PRD H12): every API call carries a bearer token of the issuer
 /// <c>FOUNDRY_OIDC_AUTH_SERVER_URL</c> (its keys found by OIDC discovery) for the audience <c>FOUNDRY_OIDC_AUDIENCE</c>
 /// (default <c>microcks-foundry</c>); the token's <c>groups</c> claim lists the caller's team spaces, read as roles. Without
-/// an issuer, no token is valid and every API call answers 401, as Quarkus with <c>tenant-enabled=false</c>: tests give
-/// their own identities. The web page signs in itself (Authorization Code with PKCE) and sends the bearer token; the
-/// server-side code flow of the Quarkus hybrid application (a session cookie) is not served. The probes stay open. Cross
-/// origin calls are allowed from <c>FOUNDRY_HOST_ORIGINS</c> only (the page that embeds the element), without credentials,
-/// <c>Content-Disposition</c> exposed.
+/// an issuer, no token is valid and every API call answers 401: tests give their own identities. The web page signs in
+/// itself (Authorization Code with PKCE) and sends the bearer token; no server-side code flow (a session cookie) is served.
+/// The probes stay open. Cross origin calls are allowed from <c>FOUNDRY_HOST_ORIGINS</c> only (the page that embeds the
+/// element), without credentials, <c>Content-Disposition</c> exposed.
 /// </summary>
 internal static class FoundrySecurity
 {
@@ -39,7 +38,7 @@ internal static class FoundrySecurity
                 NameClaimType = "preferred_username",
             };
         });
-        // Closed by default, as Quarkus protects /* but its probes: a route mapped outside /api is never anonymous by mistake.
+        // Closed by default, everything but the probes: a route mapped outside /api is never anonymous by mistake.
         services.AddAuthorization(options => options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
         services.AddSingleton(new FoundryAdministrators(FoundrySettings.Text(configuration, "foundry.admin.group") is { Length: > 0 } group ? group : "foundry-admins"));
         services.AddSingleton<CallerTeamSpace>();

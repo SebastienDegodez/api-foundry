@@ -1,4 +1,3 @@
-// Ported from foundry-app/src/main/webui/src/lib/patterns.test.js by scripts/migration/svelte2react.mjs
 import { describe, expect, it } from 'vitest';
 import { confirmable, correctable, decisionText, decisionTime, origin, status } from './patterns';
 import { labelOf } from './labels';

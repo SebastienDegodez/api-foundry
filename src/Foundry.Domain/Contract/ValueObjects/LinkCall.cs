@@ -19,6 +19,6 @@ public sealed record LinkCall
 
     public bool Equals(LinkCall? other) => other is not null && Operation == other.Operation && Parameters.Count == other.Parameters.Count && Parameters.All(pair => other.Parameters.TryGetValue(pair.Key, out var value) && value == pair.Value);
 
-    /// <summary>Order-independent, like <see cref="Equals(LinkCall?)"/> (Java <c>Map.equals</c>).</summary>
+    /// <summary>Order-independent, like <see cref="Equals(LinkCall?)"/>.</summary>
     public override int GetHashCode() => HashCode.Combine(Operation, Parameters.Aggregate(0, (hash, pair) => hash ^ HashCode.Combine(pair.Key, pair.Value)));
 }

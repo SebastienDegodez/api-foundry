@@ -1,7 +1,6 @@
-// Bindings of algorithm-catalogue.feature, from scripts/migration/steps2reqnroll.py on AlgorithmCatalogueSteps.java: the
-// catalogue the core declares, a company algorithm, and the configuration of each team space (read by the real adapter in
-// the infrastructure, a double here), entering through ListAlgorithmsUseCase. Scenario names start with their number
-// (S1_…S5_).
+// Bindings of algorithm-catalogue.feature: the catalogue the core declares, a company algorithm, and the configuration of
+// each team space (read by the real adapter in the infrastructure, a double here), entering through
+// ListAlgorithmsUseCase. Scenario names start with their number (S1_…S5_).
 using System.Globalization;
 using Foundry.Application.Design;
 using Foundry.Application.Shared.TeamContext;

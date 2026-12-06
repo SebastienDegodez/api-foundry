@@ -15,16 +15,16 @@ namespace Foundry.Infrastructure.TeamContext;
 
 /// <summary>
 /// Reads each team space's <c>.foundry/</c> folder under one directory: <c>&lt;directory&gt;/&lt;team space&gt;/.foundry/</c>
-/// (PRD §10). Anti-Corruption Layer: no YAML or file-system type leaves it. A missing folder or file reads as the
-/// standard settings. A <c>config.yaml</c> that is not a regular file, or whose real path leaves its team space's folder
-/// (a symbolic link to another team's file, §11 Isolation), reads as absent. A <c>config.yaml</c> that is not YAML, or
-/// not UTF-8 text, is refused with <see cref="IOException"/>.
+/// (PRD §10). Anti-Corruption Layer: no YAML or file-system type leaves it. A missing folder or file reads as the standard
+/// settings. A <c>config.yaml</c> that is not a regular file, or whose real path leaves its team space's folder (a symbolic
+/// link to another team's file, §11 Isolation), reads as absent. A <c>config.yaml</c> that is not YAML, or not UTF-8 text, is
+/// refused with <see cref="IOException"/>.
 /// </summary>
 /// <remarks>
-/// Port of Java's <c>FileSystemTeamFolder</c> for the team context (<see cref="ITeamFolderGateway"/>,
-/// <see cref="ITeamFolderFilesGateway"/>), the traffic settings (<see cref="ITeamTrafficSettingsGateway"/>, EP-012) and the
-/// divergence settings (<see cref="ITeamDivergenceSettingsGateway"/>, EP-014).
-/// Dictionaries and memory files are read from disk on every call (a file changed in the repository is read again, story
+/// The team folder on disk, for the team context (<see cref="ITeamFolderGateway"/>, <see cref="ITeamFolderFilesGateway"/>),
+/// the traffic settings (<see cref="ITeamTrafficSettingsGateway"/>, EP-012) and the divergence settings
+/// (<see cref="ITeamDivergenceSettingsGateway"/>, EP-014). Dictionaries and memory files are read from disk on every call
+/// (a file changed in the repository is read again, story
 /// #55): <c>.foundry/dictionaries/</c> holds the <c>.csv</c>, <c>.yaml</c> and <c>.yml</c> files but <c>links.yaml</c> and
 /// <c>transitions.yaml</c>, <c>.foundry/memory/</c> the <c>.yaml</c> and <c>.yml</c> ones, each listed in ordinal file-name
 /// order. A dictionary or a memory file that is not UTF-8 text, is larger than <see cref="MaxTextBytes"/>, or whose real

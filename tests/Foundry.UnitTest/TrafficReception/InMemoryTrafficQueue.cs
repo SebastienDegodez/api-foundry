@@ -6,7 +6,7 @@ namespace Foundry.UnitTest.TrafficReception;
 
 /// <summary>
 /// In-memory double of the queue between reception and keeping: first in first out, admitted by the domain's
-/// <see cref="QueueCapacity"/>, as the replica's queue of the infrastructure (Java: InMemoryTrafficQueue).
+/// <see cref="QueueCapacity"/>, as the replica's queue of the infrastructure.
 /// </summary>
 internal sealed class InMemoryTrafficQueue(QueueCapacity capacity) : ITrafficQueue
 {

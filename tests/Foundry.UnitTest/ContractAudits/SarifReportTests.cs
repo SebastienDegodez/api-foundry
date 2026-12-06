@@ -6,7 +6,7 @@ using Json.Schema;
 
 namespace Foundry.UnitTest.ContractAudits;
 
-/// <summary>Ports SarifReportTest.java: the SARIF 2.1.0 log of an audit, validated against its schema (E1.19).</summary>
+/// <summary>The SARIF 2.1.0 log of an audit, validated against its schema (E1.19).</summary>
 public sealed class SarifReportTests
 {
     private static readonly JsonSchema Sarif = JsonSchema.FromText(

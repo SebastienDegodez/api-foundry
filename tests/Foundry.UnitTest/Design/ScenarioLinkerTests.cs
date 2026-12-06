@@ -5,7 +5,7 @@ namespace Foundry.UnitTest.Design;
 
 /// <summary>
 /// The links of story #18 (E1.3, PRD §14): the stable scenario reference, the step patterns, and the order tag &gt;
-/// reference &gt; pattern with orphans and uncovered scenarios. Port of ScenarioLinkerTest.java.
+/// reference &gt; pattern with orphans and uncovered scenarios.
 /// </summary>
 public sealed class ScenarioLinkerTests
 {

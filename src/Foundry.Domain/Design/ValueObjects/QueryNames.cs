@@ -24,7 +24,7 @@ internal sealed record QueryNames(ValueList<string> Names, int Unread)
 
     /// <summary>
     /// The name of the parameter a query name gives a value to: itself, or the name before its brackets
-    /// (<c>filter[status]</c> → <c>filter</c>), as Java's <c>([^\[\]]++)(?:\[[^\[\]]*+\])++</c> reads a whole name.
+    /// (<c>filter[status]</c> → <c>filter</c>), as <c>([^\[\]]++)(?:\[[^\[\]]*+\])++</c> reads a whole name.
     /// </summary>
     internal static string Parameter(string name)
     {

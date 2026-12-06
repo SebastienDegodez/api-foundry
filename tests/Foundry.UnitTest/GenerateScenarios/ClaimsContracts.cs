@@ -5,7 +5,7 @@ namespace Foundry.UnitTest.GenerateScenarios;
 
 /// <summary>
 /// Builds the contract of generate-scenarios.feature in business words: « Claims API 0.9 », reading, declaring and closing
-/// a claim, each answering the claim. Port of ClaimsContracts.java.
+/// a claim, each answering the claim.
 /// </summary>
 internal static class ClaimsContracts
 {

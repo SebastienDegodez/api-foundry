@@ -5,7 +5,7 @@ namespace Foundry.UnitTest.Design;
 /// <summary>
 /// equivalence.partitions v1 over the partitions no scenario of story #12 declares (combinatorial economy): number and
 /// boolean enumerations, an outside value already enumerated, formats and patterns. Each value is written
-/// <c>case=json:validity</c>. Port of EquivalencePartitionsV1Test.java.
+/// <c>case=json:validity</c>.
 /// </summary>
 public sealed class EquivalencePartitionsV1Tests
 {

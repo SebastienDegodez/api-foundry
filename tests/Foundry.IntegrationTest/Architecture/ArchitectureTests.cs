@@ -3,9 +3,8 @@ using System.Xml.Linq;
 namespace Foundry.IntegrationTest.Architecture;
 
 /// <summary>
-/// The architecture rules of Foundry (NetArchTest), a CI gate. They port the Java <c>ArchitectureTest</c>; the rules
-/// that mean nothing in .NET are listed in <c>docs/architecture/solution.md</c>. <see cref="CounterExampleTests"/> runs each of them
-/// on fixture types that break it.
+/// The architecture rules of Foundry (NetArchTest), a CI gate. The rules left out are listed in
+/// <c>docs/architecture/solution.md</c>. <see cref="CounterExampleTests"/> runs each of them on fixture types that break it.
 /// </summary>
 public sealed class ArchitectureTests
 {
@@ -74,9 +73,8 @@ public sealed class ArchitectureTests
             "Foundry.Application.Shared.Design.ReportTransitionCoverageUseCase"));
 
     /// <summary>
-    /// A bounded context of the domain uses only itself and the shared kernel (the Java packages <c>design</c>,
-    /// <c>teamcontext</c>... import only <c>shared</c>). Known gap, outside the Test design core: TeamContext uses
-    /// <c>TeamSpace.DictionaryName(s)</c>, a type of Java's <c>teamcontext</c> package placed in TeamSpace.
+    /// A bounded context of the domain uses only itself and the shared kernel . Known gap, outside the Test design
+    /// core: TeamContext uses <c>TeamSpace.DictionaryName(s)</c>, a team context type placed in TeamSpace.
     /// </summary>
     [Fact]
     public void Domain_contexts_use_no_other_context_but_the_shared_kernel() =>

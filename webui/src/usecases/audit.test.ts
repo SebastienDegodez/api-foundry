@@ -1,4 +1,4 @@
-// Ported from foundry-app/src/main/webui/src/lib/audit.test.js; the paths of the resources are tested with the HTTP adapter.
+// The paths of the resources are tested with the HTTP adapter.
 import { describe, expect, it } from 'vitest';
 import { auditCount, commonNote, disabledText, explanation, lastAudit, messageParts, ruleTitle, settingMark, sourceFile, sourceText,
   tally, where } from './audit';

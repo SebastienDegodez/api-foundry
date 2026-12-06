@@ -25,19 +25,19 @@ timeline
 
 ## Compose the workflows of the scenarios
 
-Context: Test design. Trigger: Proposal and decision, through the open host service `application.design.api`, when a person builds the workflows of a contract from the team's feature files (Workflows screen, zone 1, « Build from Gherkin »). Before composing, Test design checks that the team may change the API of the contract (API ownership) and asks Team context for the Gherkin mappings ([Gherkin scenarios](../gherkin-scenarios/README.md#give-a-gherkin-generation-the-teams-mappings)).
+Context: Test design. Trigger: Proposal and decision, through the open host service `Foundry.Application.Shared.Design`, when a person builds the workflows of a contract from the team's feature files (Workflows screen, zone 1, « Build from Gherkin »). Before composing, Test design checks that the team may change the API of the contract (API ownership) and asks Team context for the Gherkin mappings ([Gherkin scenarios](../gherkin-scenarios/README.md#give-a-gherkin-generation-the-teams-mappings)).
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `ComposeScenarioWorkflows` (`application.design.api`) | `TeamSpaceId: TeamSpaceId`, `Contract: ContractDocument`, `Features: list of FeatureDocument` |
+| Trigger | Query | `ComposeScenarioWorkflows` (`Foundry.Application.Shared.Design`) | `TeamSpaceId: TeamSpaceId`, `Contract: ContractDocument`, `Features: list of FeatureDocument` |
 | Reads | Query | `RetrieveGherkinMappings` (Team context) | the step patterns of `.foundry/mappings.yaml`, in file order |
-| Reads | Gateway | `ScenarioReader` | the scenarios of each feature, in file order |
-| Reads | Gateway | `WorkflowContracts` | what the contract offers a workflow: per operation its `operationId`, its parameters, its first success status, the enumerated fields of its success body, its named examples and the `links` of its success response |
+| Reads | Gateway | `IScenarioReaderGateway` | the scenarios of each feature, in file order |
+| Reads | Gateway | `IWorkflowContractsGateway` | what the contract offers a workflow: per operation its `operationId`, its parameters, its first success status, the enumerated fields of its success body, its named examples and the `links` of its success response |
 | Reads | Query | `RetrieveTeamLinks` (Team context) | the links the team declares in `.foundry/dictionaries/links.yaml` ([below](#read-the-links-the-team-declares)) |
 | Reads | Query | `ListObservedExchanges` (Traffic observation) | the exchanges the team space keeps, with their response headers and bodies |
 | Then | Domain service | `LocationLinks` | the links deduced from the `Location` headers of those exchanges: `DeducedLinks` |
 | Then | Domain service | `WorkflowComposer` | one `ScenarioWorkflow` per scenario, its links from the contract, then the team's, then those deduced (`LinkedContract`) |
-| Then | Gateway | `GeneratedDocumentWriter` | the document of each built workflow as YAML text |
+| Then | Gateway | `IGeneratedDocumentWriterGateway` | the document of each built workflow as YAML text |
 | Outcome | Read Model | `ScenarioWorkflows` | `Workflows: list of ScenarioWorkflowView` (`Scenario: ScenarioReference`, `Name: text`, `Feature: text`, `WorkflowId: text`, `Built: yes/no`, `File: text` — `arazzo/payer-une-commande.arazzo.yaml`, none when not built —, `Steps: list of WorkflowStepView` (`Position`, `Text`, `StepId`, `Operation: OperationKey`, `Example: text`, `Inputs: list of (Parameter, In, FromStep, Output, Origin: one of contract \| dictionary \| location)`, `Outputs: list of (Name, Expression, Origin)`, `Criteria: list of text`, `Flag: one of NoOperation \| NoSuccessResponse \| UnchainedParameter \| CriterionOutsideContract \| NoExample \| NoCoherentExample \| StepTooLong \| TooManySteps`, `Detail: text`), `Document: text`, none when not built), `Unread: list of (Kind, Count)` (`feature`, `scenario`, `pattern`, `match`), `DeducedLinks: list of DeducedLinkView` (`Operation: OperationKey` — `POST /orders` —, `Status: text` — `201` —, `Target: OperationKey` — `GET /orders/{orderId}` —, `TargetId: text` — `getOrder`, none when the target has no plain `operationId` —, `Parameters: list of (Name, Expression)` — `orderId`, `$response.body#/id` —, `Calls: count` — 18 —): the links deduced from the traffic that a built workflow chains |
 
 After the workflows of the scenarios, the composition adds one workflow per path of transitions of each lifecycle of the contract, built from `state-transitions` ([resource lifecycle](../resource-lifecycle/README.md#compose-a-workflow-per-path)); the feature files may then be none.
@@ -61,7 +61,7 @@ Hostile input (§11 Données: feature files, contracts and team files are untrus
 - Step patterns: at most 200, each at most 200 characters with at most 6 parameters; the others are ignored and counted (`pattern`). Matching a step against a pattern reads at most 20 000 characters: a match that would read more is abandoned, counted (`match`), and the step tries the next pattern. No pattern of the contract ever runs.
 - Traffic: the exchanges Traffic observation keeps for the team space; of those with a `2xx` status and a `Location` on their host, the 1 000 most recent are read; only those with a `Location` header have their body read, its top-level members only, a body longer than 64 Ki characters not read; a `Location` longer than 2 048 characters, a body that is not a JSON object or an exchange that matches no operation is ignored, never an error: one exchange never fails the composition. Another team space's traffic is never read (§11 Isolation).
 - `.foundry/dictionaries/links.yaml`: read only when it is a regular file (never a named pipe, a folder or a link), within 2 seconds; a file larger than 1 MiB, outside the team space's folder or unreadable reads as no link, logged; at most 200 entries, 20 parameters an entry, an operation, a target or an expression of at most 300 characters; an entry missing its operation, target or parameters is skipped alone. It is not a value dictionary: generations never read it as one.
-- Contract: read once by swagger-parser; at most 500 operations, 50 named examples an operation, 200 scalar values an example (16 levels), 20 links a response and 20 parameters a link, 200 enumerated fields of 100 values; what goes beyond is not read. A contract that is not OpenAPI 3.x is `ContractNotSupported`.
+- Contract: read once by Microsoft.OpenApi; at most 500 operations, 50 named examples an operation, 200 scalar values an example (16 levels), 20 links a response and 20 parameters a link, 200 enumerated fields of 100 values; what goes beyond is not read. A contract that is not OpenAPI 3.x is `ContractNotSupported`.
 - `.foundry/mappings.yaml`: a file larger than 1 MiB, outside the team space's folder or unreadable reads as no mapping, logged; an entry without pattern or operation is skipped alone.
 - Every text written in the document is quoted unless plain-safe (`PlainSafeQuoting`).
 
@@ -76,12 +76,12 @@ Observed: `ScenarioWorkflows.Workflows[].Built`, `.Steps[].Operation`, `.Steps[]
 
 ## Read the links the team declares
 
-Context: Team context. Trigger: Test design, through the open host service `application.teamcontext.api`, when it composes the workflows of a team space.
+Context: Team context. Trigger: Test design, through the open host service `Foundry.Application.Shared.TeamContext`, when it composes the workflows of a team space.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `RetrieveTeamLinks` | `TeamSpaceId: TeamSpaceId` |
-| Reads | Gateway | `TeamLinkFiles` | `.foundry/dictionaries/links.yaml` of that team space only |
+| Reads | Gateway | `ITeamLinkFilesGateway` | `.foundry/dictionaries/links.yaml` of that team space only |
 | Outcome | Read Model | `TeamLinks` | `Links: list of TeamLinkView` (`Operation: text`, `Target: text`, `Parameters: list of (Name: text, Expression: text)`), in file order |
 
 Rules: the file is read again on every request, so that a link merged in the repository chains the next build; its bounds are those of the composition above. `RetrieveGenerationSettings` and `RetrieveTeamDictionaries` leave `links.yaml` out: it holds links, not values. `links.yaml` is a reserved name of `.foundry/dictionaries/`: `ListDictionaries` does not list it and the Context screen does not edit it as a dictionary (`DictionaryNotFound`); the team changes it in its repository. A symbolic link named `links.yaml` is not followed.
@@ -90,12 +90,12 @@ Observed: `TeamLinks.Links`, through `ScenarioWorkflows.Workflows[].Steps[].Inpu
 
 ## Propose the links deduced from traffic
 
-Context: Contract governance. Trigger: Proposal and decision, through the open host service `application.contract.api`, when it previews workflows that chain a link deduced from the traffic.
+Context: Contract governance. Trigger: Proposal and decision, through the open host service `Foundry.Application.Shared.ContractAudits`, when it previews workflows that chain a link deduced from the traffic.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `ProposeContractLinks` | `Contract: text` (the uploaded contract), `Links: list of ProposedLinkView` (`Operation`, `Status`, `Name`, `TargetId`, `Parameters: list of (Name, Expression)`, `Calls: count`) |
-| Then | Gateway | `ContractEditor` | one `LinkAddition` per link: under the `links` of the success response of the operation, the link named after its target's `operationId`, that `operationId`, its parameters and a description « Deduced by Foundry from 18 observed Location headers » |
+| Then | Gateway | `IContractEditor` | one `LinkAddition` per link: under the `links` of the success response of the operation, the link named after its target's `operationId`, that `operationId`, its parameters and a description « Deduced by Foundry from 18 observed Location headers » |
 | Outcome | Read Model | `ContractLinksProposal` | `Revised: text`, `Refused: list of ProposedLinkView` |
 
 Rules (E3.7, E1.15):
@@ -112,9 +112,9 @@ Context: Proposal and decision. Trigger: the person picks the contract and the f
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `PreviewScenarioWorkflows` (`application.proposal.query`) | `TeamSpaceId`, `Contract: ContractDocument`, `Features: list of FeatureDocument` |
+| Trigger | Query | `PreviewScenarioWorkflows` (`Foundry.Application.Proposal`) | `TeamSpaceId`, `Contract: ContractDocument`, `Features: list of FeatureDocument` |
 | Then | Query | `ComposeScenarioWorkflows` | to Test design |
-| Then | Gateway | `DeliveryChecks` | per built workflow, `Candidate: DeliveryCandidate` (its file `arazzo/<workflowId>.arazzo.yaml`, the contract it is built from, a title naming the file) |
+| Then | Gateway | `IDeliveryChecks` | per built workflow, `Candidate: DeliveryCandidate` (its file `arazzo/<workflowId>.arazzo.yaml`, the contract it is built from, a title naming the file) |
 | Then | Query | `ProposeContractLinks` | to Contract governance, only when `ScenarioWorkflows.DeducedLinks` holds a link |
 | Outcome | Read Model | `ScenarioWorkflowsPreview` | `Workflows: ScenarioWorkflows`, `Deliveries: list of (Scenario, File, Digest: SHA-256 of the document, Checks: DeliveryVerdict)`, `Links: ContractLinksPreview?` (`File: text` — the contract's file name —, `Links: list of DeducedLinkView`, `Refused: list of DeducedLinkView`, `AddedLines: count`, `RemovedLines: count`, `Diff: list of (Kind: added \| removed \| unchanged, Text)`, `Digest: text` — the SHA-256 of the patched contract —), none when no link deduced from traffic is chained |
 
@@ -131,8 +131,8 @@ Context: Proposal and decision. Trigger: the person clicks « Download .arazzo.y
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `DownloadScenarioWorkflow` (`application.proposal.query`) | `TeamSpaceId`, `Contract`, `Features`, `Scenario: ScenarioReference` (text), `Previewed: text` (the `Digest` the person read) |
-| Then | Query, Gateway | `ComposeScenarioWorkflows`, `DeliveryChecks` | the same composition, then the checks |
+| Trigger | Query | `DownloadScenarioWorkflow` (`Foundry.Application.Proposal`) | `TeamSpaceId`, `Contract`, `Features`, `Scenario: ScenarioReference` (text), `Previewed: text` (the `Digest` the person read) |
+| Then | Query, Gateway | `ComposeScenarioWorkflows`, `IDeliveryChecks` | the same composition, then the checks |
 | Outcome | Read Model | `ScenarioWorkflowFile` | `Name: text` (`payer-une-commande.arazzo.yaml`), `Content: text` (YAML) |
 
 Rules:
@@ -156,7 +156,7 @@ Context: Proposal and decision. Trigger: the person clicks « Download the contr
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `DownloadContractLinks` (`application.proposal.query`) | `TeamSpaceId`, `Contract`, `Features`, `Previewed: text` (the `Links.Digest` the person read) |
+| Trigger | Query | `DownloadContractLinks` (`Foundry.Application.Proposal`) | `TeamSpaceId`, `Contract`, `Features`, `Previewed: text` (the `Links.Digest` the person read) |
 | Then | Query | `ComposeScenarioWorkflows`, `ProposeContractLinks` | the same composition, then the same patch |
 | Outcome | Read Model | `ContractLinksFile` | `Name: text` (the contract's file name, `order-api-1.3.yaml`), `Content: text` (the patched contract) |
 

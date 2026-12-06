@@ -2,7 +2,7 @@ using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Design;
 
-/// <summary>The warnings of the AI gap filling, worded exactly as the Java <c>AiGapFilling</c> log lines were.</summary>
+/// <summary>The warnings of the AI gap filling, worded as the golden outputs pin them.</summary>
 public static class GapFillingLogTexts
 {
     /// <summary>A skill of the team space is left out of the generation.</summary>

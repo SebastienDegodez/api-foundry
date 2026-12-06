@@ -1,8 +1,7 @@
 namespace Foundry.Application.Proposal;
 
 /// <summary>
-/// The warnings of the opening of a pull request, worded exactly as the Java <c>OpenPullRequestHandler</c> and
-/// <c>PullRequestTrace</c> log lines were, every value made <see cref="Printable"/>.
+/// The warnings of the opening of a pull request, every value made <see cref="Printable"/>.
 /// </summary>
 public static class PullRequestLogTexts
 {

@@ -1,4 +1,3 @@
-// Ported from foundry-app/src/main/webui/src/lib/generationNeeds.js by scripts/migration/svelte2react.mjs
 import type { Label } from './labels';
 // Zones 2 and 3 of Generate (PRD §19 Générer, E1.11): what each kind of
 // result needs, and the protocols with what Foundry builds for each. Rows hold

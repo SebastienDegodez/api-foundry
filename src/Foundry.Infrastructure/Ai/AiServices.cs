@@ -11,11 +11,10 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Foundry.Infrastructure.Ai;
 
 /// <summary>
-/// Composition of the AI providers (E4.5, PRD §11 Audit), Java's <c>AiWiring</c>: the engines the instance's settings
-/// enable, each for the team spaces they name, behind the one <see cref="IAiEngineGateway"/>; the journal of their calls,
-/// one file per team space, and the AI outputs, one file per provider and API version, under <c>foundry.decisions.directory</c>; and the AI each team space chose in its
-/// <c>.foundry/config.yaml</c> (the team folder). Settings are Java's, and so are their environment variables
-/// (<c>FOUNDRY_AI_OPENAI_URL</c>…). Building touches no file and starts no process.
+/// Composition of the AI providers (E4.5, PRD §11 Audit): the engines the instance's settings enable, each for the team spaces they name, behind the one
+/// <see cref="IAiEngineGateway"/>; the journal of their calls, one file per team space, and the AI outputs, one file per provider and API version, under
+/// <c>foundry.decisions.directory</c>; and the AI each team space chose in its <c>.foundry/config.yaml</c> (the team folder). Settings <c>foundry.ai.*</c>, and their
+/// environment variables (<c>FOUNDRY_AI_OPENAI_URL</c>…). Building touches no file and starts no process.
 /// </summary>
 public static class AiServices
 {

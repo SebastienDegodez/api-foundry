@@ -4,9 +4,9 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.UnitTest.ContractCorrection;
 
 /// <summary>
-/// Ports ContractCorrectorTest.java: the rules of the corrected version of a contract (E1.9, E1.15) that the acceptance
-/// scenarios do not pin down: how close a component must be to replace a reference, an operation that declared a client
-/// error since the audit, an edit the editor refused, and the invariants of the edits.
+/// The rules of the corrected version of a contract (E1.9, E1.15) that the acceptance scenarios do not pin down: how
+/// close a component must be to replace a reference, an operation that declared a client error since the audit, an edit
+/// the editor refused, and the invariants of the edits.
 /// </summary>
 public sealed class ContractCorrectorTests
 {

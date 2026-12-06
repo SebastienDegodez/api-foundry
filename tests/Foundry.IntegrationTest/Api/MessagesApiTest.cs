@@ -7,7 +7,7 @@ namespace Foundry.IntegrationTest.Api;
 /// <summary>
 /// <c>GET /api/messages</c> (E1.21): the web page's labels, every <c>ui.*</c> key of the message file of the language the
 /// request accepts first among French and English (English otherwise), read as a message pattern (<c>''</c> is one quote),
-/// its parameters left as <c>{0}</c>, <c>{1}</c>… for the page to fill. Java: <c>MessagesResource</c>.
+/// its parameters left as <c>{0}</c>, <c>{1}</c>… for the page to fill.
 /// </summary>
 public sealed class MessagesApiTest(FoundryHost host) : IClassFixture<FoundryHost>
 {

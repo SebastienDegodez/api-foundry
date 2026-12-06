@@ -4,7 +4,7 @@ namespace Foundry.Application.Design;
 
 /// <summary>
 /// Read model of the values a team space's traffic proposes to its dictionaries (E4.7): the most observed first, and the
-/// number of exchanges a value must be observed in to be proposed. The Java <c>DictionaryProposalList</c>.
+/// number of exchanges a value must be observed in to be proposed.
 /// </summary>
 public sealed record DictionaryProposalListViewModel(ValueList<DictionaryProposalListViewModel.ProposedTrafficValue> Proposed, int Threshold)
 {

@@ -487,7 +487,7 @@ internal sealed partial class TrafficEdits(MarkedMapping root, TextLines text)
         return node.ValueKind == JsonValueKind.String ? node.GetString()! : JsonText(node);
     }
 
-    /// <summary>The first JSON value of a text, none when it holds none or is not JSON, as Jackson's <c>readTree</c> reads it.</summary>
+    /// <summary>The first JSON value of a text, none when it holds none or is not JSON (<see cref="JsonTree"/>).</summary>
     private static JsonElement? Json(string value)
     {
         try
@@ -506,7 +506,7 @@ internal sealed partial class TrafficEdits(MarkedMapping root, TextLines text)
         }
     }
 
-    /// <summary>A JSON scalar as Jackson's <c>toString</c> writes it: a decimal number as its shortest round-trip text, a boolean, null.</summary>
+    /// <summary>A JSON scalar as text: a decimal number as its shortest round-trip text, a boolean, null.</summary>
     private static string JsonText(JsonElement node) =>
         node.ValueKind switch
         {
@@ -522,7 +522,7 @@ internal sealed partial class TrafficEdits(MarkedMapping root, TextLines text)
             ? raw
             : number.ToString("R", CultureInfo.InvariantCulture);
 
-    /// <summary>A string as Jackson writes it between quotes: quote, backslash and control characters escaped, the rest as is.</summary>
+    /// <summary>A string between quotes: quote, backslash and control characters escaped, the rest as is.</summary>
     private static string Quoted(string value)
     {
         var quoted = new StringBuilder("\"");

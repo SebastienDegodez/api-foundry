@@ -2,7 +2,7 @@ using Foundry.Domain.SharedKernel;
 
 namespace Foundry.UnitTest.SharedKernel;
 
-/// <summary>Port of LanguageTest.java, plus the choice among a person's preferred languages.</summary>
+/// <summary>The languages, and the choice among a person's preferred languages.</summary>
 public sealed class LanguageTests
 {
     [Fact]

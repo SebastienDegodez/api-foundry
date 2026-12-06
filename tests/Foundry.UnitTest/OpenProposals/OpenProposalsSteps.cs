@@ -1,7 +1,6 @@
-// Bindings of open-proposals.feature, from scripts/migration/steps2reqnroll.py on OpenProposalsSteps.java: the scenarios
-// enter through the query SummarizeOpenProposals of Proposal and decision, with an in-memory proposal store. A proposal is
-// named by its API and version (« API Pastry 2.0 »); its examples are items of one operation, each tracing the same number
-// of values.
+// Bindings of open-proposals.feature: the scenarios enter through the query SummarizeOpenProposals of Proposal and
+// decision, with an in-memory proposal store. A proposal is named by its API and version (« API Pastry 2.0 »); its
+// examples are items of one operation, each tracing the same number of values.
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Proposal;
 using Foundry.Domain.Proposal;

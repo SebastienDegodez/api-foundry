@@ -4,8 +4,7 @@ namespace Foundry.UnitTest.Design;
 
 /// <summary>
 /// Foundry's own strict, bounded JSON reader of observed bodies (§11 Données): each value is written back as its shape,
-/// <c>{a:integer}</c>, so that a test reads what was understood; an unreadable body is <c>unreadable</c>. Port of
-/// BodyReaderTest.java.
+/// <c>{a:integer}</c>, so that a test reads what was understood; an unreadable body is <c>unreadable</c>.
 /// </summary>
 public sealed class BodyReaderTests
 {

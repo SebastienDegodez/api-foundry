@@ -5,7 +5,7 @@ namespace Foundry.UnitTest.Design;
 
 /// <summary>
 /// A contract holds at least one operation and no operation key twice (docs/architecture/design.md, RestContract): the
-/// reader never builds such a contract from the scenarios' documents. Port of ContractOperationsTest.java.
+/// reader never builds such a contract from the scenarios' documents.
 /// </summary>
 public sealed class ContractOperationsTests
 {

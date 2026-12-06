@@ -6,7 +6,7 @@ namespace Foundry.UnitTest.DeliveryPreview;
 
 /// <summary>
 /// The delivery gate of the core tests: the pull request is worded as the message files of the entry point word it (French
-/// and English), and its review links point to <see cref="ReviewPageOfTheTests"/>. Port of DeliveryGates.java.
+/// and English), and its review links point to <see cref="ReviewPageOfTheTests"/>.
 /// </summary>
 internal static class DeliveryGates
 {

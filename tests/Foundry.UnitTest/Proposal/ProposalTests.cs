@@ -5,7 +5,6 @@ using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Aggregate = Foundry.Domain.Proposal.Proposal;
 
-/// <summary>Port of ProposalTest.java.</summary>
 public sealed class ProposalTests
 {
     private static readonly Conformance Conforming = new((delivery, key, edit) => ConformanceFindings.None());

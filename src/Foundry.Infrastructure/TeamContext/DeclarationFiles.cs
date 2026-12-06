@@ -8,8 +8,8 @@ namespace Foundry.Infrastructure.TeamContext;
 /// (<c>links.yaml</c>, <c>transitions.yaml</c>): the first YAML document of the file, or none. A file larger than
 /// <see cref="Largest"/> bytes, one that is not a regular file with content (a symbolic link, even to a file of the team
 /// space, a named pipe, a folder), one in a folder whose real path leaves the team space's (§11 Isolation), or one that
-/// cannot be read reads as none. The file checked is then opened by name, within <see cref="Patience"/> (Java's
-/// <c>PatientReading</c>): a file swapped for a named pipe between the two never holds the request, it reads as none.
+/// cannot be read reads as none. The file checked is then opened by name, within <see cref="Patience"/>: a file swapped
+/// for a named pipe between the two never holds the request, it reads as none.
 /// </summary>
 internal sealed class DeclarationFiles(string directory)
 {

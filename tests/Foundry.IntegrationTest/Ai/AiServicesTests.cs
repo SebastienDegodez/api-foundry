@@ -10,9 +10,9 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Foundry.IntegrationTest.Ai;
 
 /// <summary>
-/// The composition of the AI providers (E4.5): Java's settings and environment variables bind the engines, the journal and
-/// the team's choice; a setting that cannot be used stops the start naming it; nothing is registered over what a test or
-/// a host registered first.
+/// The composition of the AI providers (E4.5): the settings and environment variables bind the engines, the journal and
+/// the team's choice; a setting that cannot be used stops the start naming it; nothing is registered over what a test or a
+/// host registered first.
 /// </summary>
 public sealed class AiServicesTests : IDisposable
 {

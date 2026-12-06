@@ -2,7 +2,7 @@ using Foundry.Infrastructure.ContractAudits;
 
 namespace Foundry.UnitTest.ContractAudits;
 
-/// <summary>Ports ArtifactLocationTest.java: where the SARIF report locates the file the command line audits (E1.19).</summary>
+/// <summary>Where the SARIF report locates the file the command line audits (E1.19).</summary>
 public sealed class ArtifactLocationTests
 {
     private const string Workspace = "/builds/payments/order-api";

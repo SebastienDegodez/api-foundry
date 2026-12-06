@@ -5,7 +5,7 @@ namespace Foundry.UnitTest.Design;
 
 /// <summary>
 /// What one attached feature file gives at step 2 of Generate (E1.3, PRD §19 Générer zone 5): its scenarios, the linked
-/// then the uncovered, and the operations they link to, each once. Port of ScenarioCoverageTest.java.
+/// then the uncovered, and the operations they link to, each once.
 /// </summary>
 public sealed class ScenarioCoverageTests
 {

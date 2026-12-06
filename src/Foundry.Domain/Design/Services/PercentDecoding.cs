@@ -20,7 +20,7 @@ internal static partial class PercentDecoding
 
     private static string Decoded(string text) => Escapes().Replace(text, escapes => Utf8(escapes.Value));
 
-    /// <summary>A run of escapes decoded as UTF-8, refusing malformed input as Java's <c>CodingErrorAction.REPORT</c>.</summary>
+    /// <summary>A run of escapes decoded as UTF-8, refusing malformed input.</summary>
     private static string Utf8(string escapes)
     {
         byte[] bytes = Convert.FromHexString(escapes.Replace("%", "", StringComparison.Ordinal));

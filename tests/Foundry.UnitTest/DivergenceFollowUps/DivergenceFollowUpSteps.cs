@@ -1,13 +1,13 @@
-// Bindings of divergence-follow-up.feature (behaviour of DivergenceFollowUpSteps.java): the scenarios enter through Test
-// design's DecideDivergenceUseCase, ListDivergenceFollowUpsUseCase and ProposeMicrocksTestUseCase, and through Proposal and
-// decision's PreviewContractUpdateUseCase and OpenContractUpdatePullRequestUseCase, wired as the composition root wires them
-// to the field divergences (ListFieldDivergencesUseCase), Contract governance's UpdateContractToTrafficUseCase (through Test
-// design's RetrieveContractDeparturesUseCase) and the published queries of Traffic observation and Team context. The
-// traffic is the in-memory DivergenceTraffic of the field divergences; the repository, the administrator's bindings, the
-// YAML editor and the forge are the in-memory CorrectionSources of the contract correction, the editor answering the
-// revised text a scenario registers and recording the edits it is given; the divergence decisions are kept by the real
-// FileDivergenceDecisionJournal, in a folder of the scenario's own deleted after it, and read back through it; their
-// clock, the team settings and Microcks are the FollowUpDoubles. The real YAML patch is proven by the infrastructure tests.
+// Bindings of divergence-follow-up.feature: the scenarios enter through Test design's DecideDivergenceUseCase,
+// ListDivergenceFollowUpsUseCase and ProposeMicrocksTestUseCase, and through Proposal and decision's
+// PreviewContractUpdateUseCase and OpenContractUpdatePullRequestUseCase, wired as the composition root wires them to the
+// field divergences (ListFieldDivergencesUseCase), Contract governance's UpdateContractToTrafficUseCase (through Test
+// design's RetrieveContractDeparturesUseCase) and the published queries of Traffic observation and Team context. The traffic
+// is the in-memory DivergenceTraffic of the field divergences; the repository, the administrator's bindings, the YAML editor
+// and the forge are the in-memory CorrectionSources of the contract correction, the editor answering the revised text a
+// scenario registers and recording the edits it is given; the divergence decisions are kept by the real
+// FileDivergenceDecisionJournal, in a folder of the scenario's own deleted after it, and read back through it; their clock,
+// the team settings and Microcks are the FollowUpDoubles. The real YAML patch is proven by the infrastructure tests.
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Foundry.Application.Design;

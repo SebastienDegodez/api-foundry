@@ -3,10 +3,8 @@ using System.Text;
 namespace Foundry.IntegrationTest.Cli;
 
 /// <summary>
-/// The usage help and the refusals of the commands are, byte for byte, those of the Java command line (picocli), frozen in
-/// <c>docs/migration/golden/cli</c> by <c>scripts/migration/golden.sh</c>: the Java help takes its words from the language of
-/// the JVM, here the one of <c>LANG</c>. The root help is not frozen: it lists the commands there are, not the Java list
-/// (<c>generate</c> waits for the core it runs).
+/// The usage help and the refusals of the commands are, byte for byte, the golden outputs (picocli's layout), in the language
+/// of <c>LANG</c>. The root help is not frozen: it lists the commands there are (<c>generate</c> waits for the core it runs).
 /// </summary>
 public sealed class UsageHelpTests
 {

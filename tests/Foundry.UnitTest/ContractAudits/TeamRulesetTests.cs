@@ -3,7 +3,7 @@ using Foundry.Domain.SharedKernel;
 
 namespace Foundry.UnitTest.ContractAudits;
 
-/// <summary>Ports TeamRulesetTest.java: the ruleset a team composes in its audit.yaml (E1.18).</summary>
+/// <summary>The ruleset a team composes in its audit.yaml (E1.18).</summary>
 public sealed class TeamRulesetTests
 {
     private static readonly RuleIdentity Payments = new("payments-team", 3);

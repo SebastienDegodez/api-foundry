@@ -14,7 +14,7 @@ namespace Foundry.Api.Design;
 /// </summary>
 internal static class AiEndpoints
 {
-    /// <summary>The period of the AI usage, Java's <c>USAGE_PERIOD</c>.</summary>
+    /// <summary>The period of the AI usage.</summary>
     internal static readonly TimeSpan UsagePeriod = TimeSpan.FromDays(30);
 
     public static RouteGroupBuilder MapAiEngines(this RouteGroupBuilder api)
@@ -44,18 +44,18 @@ internal static class AiEndpoints
     }
 }
 
-/// <summary>The engines the instance enables for the team space, and the provider it uses (Java <c>AiEnginesView</c>).</summary>
+/// <summary>The engines the instance enables for the team space, and the provider it uses.</summary>
 internal sealed record AiEnginesView(IReadOnlyList<EngineView> Engines, string? Chosen);
 
 /// <summary>An enabled engine: its provider and its model.</summary>
 internal sealed record EngineView(string Provider, string Model);
 
-/// <summary>The providers the instance enables (Java <c>ProvidersView</c>).</summary>
+/// <summary>The providers the instance enables.</summary>
 internal sealed record AiProvidersView(IReadOnlyList<AiProviderView> Providers);
 
 /// <summary>
 /// An enabled provider: its model, endpoint, where its secret comes from (never the secret), and the team spaces it serves:
-/// every one, or those named (Java <c>ProviderView</c>).
+/// every one, or those named.
 /// </summary>
 internal sealed record AiProviderView(string Provider, string Model, string Endpoint, string Credential, bool EverySpace, IReadOnlyList<string> Spaces)
 {
@@ -65,7 +65,7 @@ internal sealed record AiProviderView(string Provider, string Model, string Endp
 
 /// <summary>
 /// The AI calls of the period: per provider, then the latest; the team spaces whose journal could not be read, left out of
-/// both; and whether the journals could be listed at all (Java <c>UsageView</c>).
+/// both; and whether the journals could be listed at all.
 /// </summary>
 internal sealed record AiUsageView(long Days, IReadOnlyList<AiProviderCallsView> Providers, IReadOnlyList<AiCallView> Latest, IReadOnlyList<string> Unreadable, bool Listed);
 

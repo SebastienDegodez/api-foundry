@@ -26,13 +26,13 @@ Context: Traffic observation. Trigger: `KeepQueuedTraces` and `ImportHarFile`, a
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Reads | Gateway | `TraceReader` | each span's attributes, now with the `service.name` of its resource |
+| Reads | Gateway | `ITraceReaderGateway` | each span's attributes, now with the `service.name` of its resource |
 | State change | Domain Event | `TrafficReceived` (unchanged) | each `Exchange` with its `Flow` (`Service: ServiceName?`, `Host: HostName?`) |
 | Outcome | Read Model | `ObservedExchange` (open host service `ListObservedExchanges`) | `Service: optional text`, `Host: optional text`, beside its other fields |
 
 Rules:
 
-- The service of a span is the `service.name` attribute of its resource (`ResourceSpans.resource`), as OpenTelemetry SDKs set it; a span that carries its own `service.name` keeps it. The resource's other attributes are skipped, each counted against the bounds of the export like a span's attribute.
+- The service of a span is the `service.name` attribute of its resource (`ResourceSpans.Resource`), as OpenTelemetry SDKs set it; a span that carries its own `service.name` keeps it. The resource's other attributes are skipped, each counted against the bounds of the export like a span's attribute.
 - The host is the span's `server.address` (HTTP semantic conventions). A HAR call names no service: it belongs to no flow.
 - Untrusted text (§11 Données): a `service.name` blank or longer than 255 characters, and a host blank or longer than 253, read as absent, never cut; their characters count in the traffic a team space keeps like the other fields.
 - An exchange without a service is unnamed: Test design matches it by its path as before.
@@ -43,7 +43,7 @@ Context: Test design. Trigger: the person opens the Sources screen (zone 2) or t
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `BindTrafficFlows` (`application.design.query`) | `TeamSpaceId: TeamSpaceId` |
+| Trigger | Query | `BindTrafficFlows` (`Foundry.Application.Design`) | `TeamSpaceId: TeamSpaceId` |
 | Reads | Query | `ListObservedExchanges` (Traffic observation) | the exchanges kept, each with its service and host |
 | Reads | Query | `ListTeamContracts` (Test design), `ApiOwnership` | the contracts of the team space, each with its owner; the Microcks labels of each API |
 | Reads | Query | `RetrieveTrafficMappings` (Team context) | `MappedFlows`: `Flows: list of MappedFlow` (`Service: text`, `ApiName: text`, `ApiVersion: text`) |
@@ -78,8 +78,8 @@ Context: Team context. Trigger: Contract governance, before it lists the sources
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `RetrievePrimarySource` (`application.teamcontext.api`) | `TeamSpaceId` |
-| Reads | Gateway | `TeamContractSources` | the key `sources.primary` of `.foundry/config.yaml`: `microcks` or `git` whatever their case; any other value keeps the repository primary, logged once per team space and value, sanitized |
+| Trigger | Query | `RetrievePrimarySource` (`Foundry.Application.Shared.TeamContext`) | `TeamSpaceId` |
+| Reads | Gateway | `ITeamContractSourcesGateway` | the key `sources.primary` of `.foundry/config.yaml`: `microcks` or `git` whatever their case; any other value keeps the repository primary, logged once per team space and value, sanitized |
 | Outcome | Read Model | `PrimarySource` (shared kernel) | `microcks` or `git` |
 
 Rules (E2.4, §10):
@@ -93,9 +93,9 @@ Context: Contract governance. Trigger: the person opens the Sources screen (zone
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `ListContractSources` (`application.contract.query`) | `TeamSpaceId` |
+| Trigger | Query | `ListContractSources` (`Foundry.Application.ContractAudits`) | `TeamSpaceId` |
 | Reads | Query | `ListTeamContracts` (Test design), `RetrievePrimarySource` (Team context) | as above |
-| Reads | Gateway | `ContractOutlines` | the API of each text |
+| Reads | Gateway | `IContractOutlines` | the API of each text |
 | Reads | Query | `ClassifyCompatibility` | the primary's text as current, the secondary's as proposed |
 | Outcome | Read Model | `ContractSourceList` | `Apis: list of ContractSourcesView` (`ApiName`, `ApiVersion`, `Primary: SourceView (Source, Artifact, Key)`, `Secondary: optional SourceView`, `Comparison: in-sync \| differs \| not-compared`, `Operations: count`), `Unreached: list of text` |
 

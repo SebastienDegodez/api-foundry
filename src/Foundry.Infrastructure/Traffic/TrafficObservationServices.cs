@@ -10,12 +10,12 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Foundry.Infrastructure.Traffic;
 
 /// <summary>
-/// Composition of Traffic observation, the part of Java's <c>TrafficWiring</c> outside the OTLP receiver: its use cases wired
-/// to the administrator's token file (<c>foundry.traffic.tokens-path</c>), the OTLP readers of protobuf and JSON, the
-/// bounded queue between reception and keeping (<c>foundry.traffic.queue-spans</c>) and the exchange log, both kept in the
-/// replica's memory, the system clock. Each team's traffic settings (body aliases, retention, reception switched off) are
-/// read from its <c>.foundry/config.yaml</c> under <c>foundry.team-spaces.directory</c> (<c>FOUNDRY_TEAM_SPACES_DIRECTORY</c>,
-/// else <c>team-spaces</c>, Java's default) by <see cref="FileSystemTeamFolder"/> (<see cref="TeamFolderServices"/>).
+/// Composition of Traffic observation outside the OTLP receiver: its use cases wired to the administrator's token file
+/// (<c>foundry.traffic.tokens-path</c>), the OTLP readers of protobuf and JSON, the bounded queue between reception and
+/// keeping (<c>foundry.traffic.queue-spans</c>) and the exchange log, both kept in the replica's memory, the system clock.
+/// Each team's traffic settings (body aliases, retention, reception switched off) are read from its
+/// <c>.foundry/config.yaml</c> under <c>foundry.team-spaces.directory</c> (<c>FOUNDRY_TEAM_SPACES_DIRECTORY</c>, else
+/// <c>team-spaces</c>) by <see cref="FileSystemTeamFolder"/> (<see cref="TeamFolderServices"/>).
 /// </summary>
 public static class TrafficObservationServices
 {

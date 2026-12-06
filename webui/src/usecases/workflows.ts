@@ -1,8 +1,8 @@
-// Ported from foundry-app/src/main/webui/src/lib/workflows.js: what the Workflows screen shows (PRD §19, Workflows; E3.1 to
-// E3.4): the Arazzo workflows Foundry builds from the uploaded Gherkin scenarios and contract, each with its steps
-// grounded in the contract or flagged, read from the HTTP resources; the links deduced from traffic that they chain,
-// proposed to the contract (E3.7). The page writes what Foundry returns: it never matches a step, chooses an example nor
-// writes the document itself. The paths and the forms of the resources, and the saving of a file, are the HTTP adapter's.
+// What the Workflows screen shows (PRD §19, Workflows; E3.1 to E3.4): the Arazzo workflows Foundry builds from the uploaded
+// Gherkin scenarios and contract, each with its steps grounded in the contract or flagged, read from the HTTP resources;
+// the links deduced from traffic that they chain, proposed to the contract (E3.7). The page writes what Foundry returns: it
+// never matches a step, chooses an example nor writes the document itself. The paths and the forms of the resources, and
+// the saving of a file, are the HTTP adapter's.
 import type {
   ArazzoCompletion, ArazzoStep, ArazzoWorkflow, ContractLinksPreview, DeducedLink, Journey, ScenarioWorkflow,
   ScenarioWorkflowsPreview, TrafficWorkflow, TrafficWorkflowsPreview, WorkflowDelivery, WorkflowStep

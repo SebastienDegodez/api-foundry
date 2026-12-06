@@ -2,7 +2,7 @@ using Foundry.Domain.Design;
 
 namespace Foundry.UnitTest.Design;
 
-/// <summary>Technique codes the entry point receives, and the algorithm each runs. Port of TechniqueTest.java.</summary>
+/// <summary>Technique codes the entry point receives, and the algorithm each runs.</summary>
 public sealed class TechniqueTests
 {
     [Fact]

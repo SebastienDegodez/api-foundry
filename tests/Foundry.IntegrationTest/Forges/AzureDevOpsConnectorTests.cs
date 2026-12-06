@@ -12,7 +12,7 @@ namespace Foundry.IntegrationTest.Forges;
 /// The Azure DevOps connector (E1.1, E1.5) against Azure DevOps simulated by a real Microcks in a container
 /// (<see cref="AzureDevOpsSimulation"/>, PRD §11 Tests): the file read is the one the branch holds, one push of the
 /// snapshot on its own branch then the pull request, and every refusal Azure DevOps gives is told by its name, the branch
-/// Foundry created deleted. Ported 1:1 from AzureDevOpsConnectorIT.java.
+/// Foundry created deleted.
 /// </summary>
 [Collection(SharedInfrastructure.MicrocksCollection)]
 public sealed class AzureDevOpsConnectorTests(SharedInfrastructure infrastructure)

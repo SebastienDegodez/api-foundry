@@ -31,7 +31,7 @@ Context: Team context. Trigger: a member opens the Settings screen.
 
 Rules:
 
-- Both are read from `.foundry/config.yaml` by the YAML reader the runtime uses (gateway `TeamFolderFiles`, `ConfiguredSettings`), so the screen shows what the reception and the pull requests apply: an inline block (`traffic: {retentionDays: 14}`) reads 14, a tag (`!!int 30`) reads 30, an alias reads as Jackson gives it.
+- Both are read from `.foundry/config.yaml` by the YAML reader the runtime uses (gateway `ITeamFolderFilesGateway`, `ConfiguredSettings`), so the screen shows what the reception and the pull requests apply: an inline block (`traffic: {retentionDays: 14}`) reads 14, a tag (`!!int 30`) reads 30, an alias reads as the YAML reader resolves it.
 - `Language` is the top-level key `prLanguage`, `en` when absent (§11 Languages); a value other than `fr` or `en` is given as written with `LanguageValid` no, so that it can be fixed.
 - `RetentionDays` is the key `retentionDays` of the block `traffic`, `7` when absent (§11 Données, H3); a value that is not a whole number of days from `RetentionMinimum` (1) to `RetentionMaximum` (30) is given as written with `RetentionValid` no; so is a quoted one (`"9"`) or one followed by a word (`30 days`), which the reception reads as text and replaces with 7 days.
 - The traffic reception applies the same bound ([traffic reception](../traffic-reception/README.md)): a retention marked not valid here is read as 7 days, and it is the one to fix in the folder.
@@ -43,7 +43,7 @@ Observed: `SpaceSettings.Language` (`fr`), `.RetentionDays` (`30`), `.RetentionV
 
 ## Revise the settings of the space
 
-Context: Team context. Trigger: Proposal and decision, through the open host service `application.teamcontext.api`, before it previews or opens the change.
+Context: Team context. Trigger: Proposal and decision, through the open host service `Foundry.Application.Shared.TeamContext`, before it previews or opens the change.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |

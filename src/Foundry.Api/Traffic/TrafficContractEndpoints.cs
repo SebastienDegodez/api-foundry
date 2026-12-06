@@ -45,7 +45,7 @@ internal static class TrafficContractEndpoints
 /// <summary>The preview of a contract from traffic: the contract, its file name, the digest its download names and its checks.</summary>
 internal sealed record TrafficContractPreviewView(TrafficContractPreviewView.ConsolidatedContractView Contract, string File, string Digest, DeliveryVerdict Checks)
 {
-    /// <summary>The contract consolidated from a flow, as Java writes its <c>ConsolidatedContract</c>.</summary>
+    /// <summary>The contract consolidated from a flow.</summary>
     internal sealed record ConsolidatedContractView(
         string Flow,
         IReadOnlyList<string> Algorithms,

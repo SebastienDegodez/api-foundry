@@ -14,7 +14,7 @@ namespace Foundry.IntegrationTest.Traffic;
 /// <summary>
 /// What a Collector sends Foundry's OTLP receiver in the integration tests (E2.1, E2.7): the recorded pastry session of
 /// <c>pastry-session.otlp.json</c> (12 HTTP server spans of API Pastry, one of them without its response body, and 30
-/// database spans), encoded in protobuf, posted with a team token (Java: <c>OtlpExports</c>).
+/// database spans), encoded in protobuf, posted with a team token.
 /// </summary>
 internal static class OtlpExports
 {
@@ -29,10 +29,10 @@ internal static class OtlpExports
 
     /// <summary>
     /// The client of the exports. The receiver closes a kept-alive connection that brings no request within the read
-    /// timeout (2 s in tests, M2: <c>OtlpConnections</c>, as Java's <c>awaitRequest</c>); a request written on it as it
-    /// closes is reset, and a POST is never retried (neither SocketsHttpHandler nor the JDK HttpClient retries one), the
-    /// asynchronous close RFC 9112 §9.5 leaves to the client. So the client never reuses a connection idle for half the
-    /// read timeout: a test that waits for the read timeout (stalled exports answered 408) then exports opens a new one.
+    /// timeout (2 s in tests, M2: <c>OtlpConnections</c>); a request written on it as it closes is reset, and a POST is
+    /// never retried (SocketsHttpHandler does not retry one), the asynchronous close RFC 9112 §9.5 leaves to the client.
+    /// So the client never reuses a connection idle for half the read timeout: a test that waits for the read timeout
+    /// (stalled exports answered 408) then exports opens a new one.
     /// </summary>
     private static readonly HttpClient Client = new(new SocketsHttpHandler
     {
@@ -47,7 +47,7 @@ internal static class OtlpExports
     public static string SessionJson() =>
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Simulations", "reference", "pastry-session.otlp.json"));
 
-    /// <summary>The recorded session in the protobuf encoding of OTLP, parsed as Java's <c>JsonFormat.parser()</c> parses it.</summary>
+    /// <summary>The recorded session in the protobuf encoding of OTLP, parsed from its JSON encoding.</summary>
     public static byte[] Session() => JsonParser.Default.Parse<ExportTraceServiceRequest>(SessionJson()).ToByteArray();
 
     /// <summary>One HTTP server span, its response body omitted when blank.</summary>
@@ -80,7 +80,7 @@ internal static class OtlpExports
         return request.ToByteArray();
     }
 
-    /// <summary>The export in the JSON encoding of OTLP: lowerCamelCase, kinds as numbers (Java: <c>printingEnumsAsInts</c>).</summary>
+    /// <summary>The export in the JSON encoding of OTLP: lowerCamelCase, kinds as numbers.</summary>
     public static byte[] JsonOf(byte[] protobuf) =>
         Encoding.UTF8.GetBytes(new JsonFormatter(JsonFormatter.Settings.Default.WithFormatEnumsAsIntegers(true))
             .Format(ExportTraceServiceRequest.Parser.ParseFrom(protobuf)));

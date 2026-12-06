@@ -3,11 +3,11 @@ using System.Text;
 namespace Foundry.Domain.Design;
 
 /// <summary>
-/// The text of a character stripped of its accents, as Java's <c>Normalizer.normalize(text, NFD)</c> followed by
-/// <c>replaceAll("\\p{M}", "")</c> gives it: « Léa » is « Lea ». .NET normalization needs the ICU libraries, which the
-/// invariant globalization of the product leaves out, so the canonical decompositions of the Basic Multilingual Plane
-/// (Unicode 15.1) are held here; Hangul syllables are decomposed by the standard algorithm. Characters of the other
-/// planes keep their form, as the seven CJK compatibility ideographs that decompose to a character of another plane.
+/// The text of a character stripped of its accents, its canonical decomposition (NFD) without its marks
+/// (<c>\p{M}</c>): « Léa » is « Lea ». .NET normalization needs the ICU libraries, which the invariant globalization
+/// of the product leaves out, so the canonical decompositions of the Basic Multilingual Plane (Unicode 15.1) are held
+/// here; Hangul syllables are decomposed by the standard algorithm. Characters of the other planes keep their form, as
+/// the seven CJK compatibility ideographs that decompose to a character of another plane.
 /// </summary>
 internal static class Unaccented
 {

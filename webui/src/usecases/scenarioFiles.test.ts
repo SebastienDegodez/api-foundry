@@ -1,4 +1,3 @@
-// Ported from foundry-app/src/main/webui/src/lib/scenarioFiles.test.js by scripts/migration/svelte2react.mjs
 import { describe, expect, it } from 'vitest';
 import { MOST_FILES, accepted, attach, describeFile, refused, sent } from './scenarioFiles';
 

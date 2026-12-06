@@ -7,8 +7,8 @@ using Foundry.Infrastructure.JsonTrees;
 namespace Foundry.UnitTest.Forges;
 
 /// <summary>
-/// The GitHub App's identity (E1.1, E1.5): its private key read from a mounted file, in PKCS#1 as GitHub hands it out or
-/// in PKCS#8, and the token it signs to authenticate as the App. The key never shows. Ported 1:1 from GitHubAppKeyTest.java.
+/// The GitHub App's identity (E1.1, E1.5): its private key read from a mounted file, in PKCS#1 as GitHub hands it out or in
+/// PKCS#8, and the token it signs to authenticate as the App. The key never shows.
 /// </summary>
 public sealed class GitHubAppKeyTests : IDisposable
 {

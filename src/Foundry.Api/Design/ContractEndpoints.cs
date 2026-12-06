@@ -21,7 +21,7 @@ namespace Foundry.Api.Design;
 /// </summary>
 internal static class ContractEndpoints
 {
-    /// <summary>The largest contract upload, the 10 MB request body Quarkus took by default: past it the request is 413.</summary>
+    /// <summary>The largest contract upload, a 10 MB request body: past it the request is 413.</summary>
     private const long LargestUpload = 10 * 1024 * 1024;
 
     public static RouteGroupBuilder MapContracts(this RouteGroupBuilder api)
@@ -39,7 +39,7 @@ internal static class ContractEndpoints
             var teamSpace = caller.Of(context);
             return list.List().Apis.Select(owned => ImportedApiView.Of(owned, teamSpace)).ToList();
         });
-        // The domain refuses an absent repository, branch or path with the text "null", as Java does.
+        // The domain refuses an absent repository, branch or path with the text "null".
         api.MapGet("/repositories/contract", (string? forge, string? repository, string? branch, string? path, HttpContext context, CallerTeamSpace caller,
             RetrieveRepositoryContractUseCase retrieve, InspectContractUseCase inspect) =>
             ContractView.Of(inspect.Inspect(new InspectContractQuery(retrieve.Handle(new RetrieveRepositoryContractQuery(caller.Of(context),

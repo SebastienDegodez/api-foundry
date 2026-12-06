@@ -3,10 +3,10 @@ using Foundry.Domain.Proposal;
 namespace Foundry.Infrastructure.Pending;
 
 /// <summary>
-/// Stands for the correction of the proposed APIExamples files and its conformance to the contract until they are ported
-/// (Java's <c>YamlExampleCorrector</c> and <c>ContractValueConformance</c>). Fails closed: a correction is refused as one
-/// whose path the example cannot follow (<c>CorrectedPathNotWritable</c>, 422), and the conformance of an edited value is
-/// not judged (501), never answered as conforming.
+/// Stands for the correction of the proposed APIExamples files and its conformance to the contract until they have an
+/// adapter. Fails closed: a correction is refused as one whose path the example cannot follow
+/// (<c>CorrectedPathNotWritable</c>, 422), and the conformance of an edited value is not judged (501), never answered as
+/// conforming.
 /// </summary>
 public sealed class PendingYamlEditing : IExampleCorrector, IValueConformance
 {

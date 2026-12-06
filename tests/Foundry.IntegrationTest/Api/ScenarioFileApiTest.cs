@@ -5,9 +5,9 @@ using System.Text.Json;
 namespace Foundry.IntegrationTest.Api;
 
 /// <summary>
-/// Step 2 of Generate (EP-014-S03, E1.3), as Java's <c>GenerateScenariosApiIT</c> checks one attached feature file against
-/// the chosen contract (<c>POST /api/proposals/scenarios/check</c>) with the real Gherkin and OpenAPI readers: Claims API
-/// 0.9 and its <c>claims.feature</c> (3 scenarios linked to 3 operations); each refusal names the file, nothing is stored.
+/// Step 2 of Generate (EP-014-S03, E1.3): one attached feature file checked against the chosen contract (<c>POST
+/// /api/proposals/scenarios/check</c>) with the real Gherkin and OpenAPI readers: Claims API 0.9 and its
+/// <c>claims.feature</c> (3 scenarios linked to 3 operations); each refusal names the file, nothing is stored.
 /// </summary>
 public sealed class ScenarioFileApiTest(FoundryHost host) : IClassFixture<FoundryHost>
 {

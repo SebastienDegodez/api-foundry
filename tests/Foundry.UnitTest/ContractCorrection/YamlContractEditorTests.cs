@@ -6,9 +6,8 @@ using Foundry.Infrastructure.ContractCorrection;
 namespace Foundry.UnitTest.ContractCorrection;
 
 /// <summary>
-/// Ports YamlContractEditorTest.java: the YAML editor of the minimal patch (E1.15): line endings, final line ending, key
-/// quotes and indentation of the siblings, and the places it refuses because they are not written in block YAML or no
-/// longer hold what the audit saw.
+/// The YAML editor of the minimal patch (E1.15): line endings, final line ending, key quotes and indentation of the
+/// siblings, and the places it refuses because they are not written in block YAML or no longer hold what the audit saw.
 /// </summary>
 public sealed class YamlContractEditorTests
 {

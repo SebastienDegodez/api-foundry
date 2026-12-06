@@ -6,7 +6,7 @@ namespace Foundry.UnitTest.AiOutputReuse;
 
 /// <summary>
 /// The AI outputs of the acceptance tests, in memory (internal gateway, in-memory by policy), per team space, provider and
-/// API. The file store is proven apart. Port of InMemoryAiOutputs.java.
+/// API. The file store is proven apart.
 /// </summary>
 internal sealed class InMemoryAiOutputs : IAiOutputsGateway
 {

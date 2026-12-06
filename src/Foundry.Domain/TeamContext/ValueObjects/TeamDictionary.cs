@@ -7,7 +7,7 @@ namespace Foundry.Domain.TeamContext;
 /// as text, in file order. A dictionary without field or without value is refused with
 /// <see cref="DictionaryNotReadableException"/>.
 /// </summary>
-#pragma warning disable CA1711 // The Java name, kept: a dictionary of a team space, not an IDictionary.
+#pragma warning disable CA1711 // The business name: a dictionary of a team space, not an IDictionary.
 public sealed record TeamDictionary
 {
     public TeamDictionary(DictionaryName name, DictionaryEntries entries)

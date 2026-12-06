@@ -5,7 +5,7 @@ Changes should preserve the dependency direction described in [ARCHITECTURE.md](
 ## Requirements
 
 - The .NET SDK named in `global.json` (it also selects Microsoft Testing Platform for `dotnet test`)
-- Node 26 for `webui/`
+- Node, the version CI uses for `webui/` (`node-version` in `.github/workflows/ci.yml`)
 - Docker, for the integration tests (Testcontainers), the image and the samples
 
 Activate the repository's Git hooks once after checkout:
@@ -30,7 +30,7 @@ Production projects are Native AOT compatible and every warning is an error. Che
 with Native AOT, without a trimming or AOT warning, and run the dependency spike (`spikes/AotDependencies`):
 
 ```shell
-bash scripts/migration/aot-check.sh
+bash scripts/aot-check.sh
 ```
 
 Run the architecture rules alone (NetArchTest; the test project's shared containers start, so Docker is needed):
@@ -176,7 +176,7 @@ Find the bounded context first in the [context map](docs/architecture/context-ma
 | Health probe | `src/Foundry.Api/Probes.cs` | Liveness and readiness depend on Foundry alone; a dependency such as Microcks is reported, never a reason to take Foundry out of service. |
 | Container image, Helm chart | `deploy/Dockerfile`, `deploy/helm/foundry/` | Values name existing Secrets, never hold a secret value; resources are always bounded. Installed on kind by `samples/kind/install.sh`. |
 | Web component `<microcks-foundry>` | `webui/src/` (React, TypeScript, Vite) | View → ViewModel hook `useXxxViewModel` → use case (`src/usecases/`) → port `FoundryApi` (`src/ports/`) ← HTTP adapter (`src/adapters/`); the View holds no logic and no business rule. One screen per mock-up of PRD §19, its zones in the mock-up's order. Vitest unit tests beside each file; Playwright journeys in `webui/e2e/` against a Microcks-mocked API (`e2e/foundry-api.yaml`). |
-| Reusable scripts | `scripts/migration/` | One script per pattern repeated twice, with a test (`python3 -m unittest` or `node --test`) and a README row. |
+| Reusable scripts | `scripts/` | One script per pattern repeated twice, with a test (`python3 -m unittest` or `node --test`) and a README row. |
 | User-facing text | `src/Foundry.Infrastructure/Resources/i18n/`: `messages.properties` (English) and `messages_fr.properties` (French) for the host, `cli-messages.properties` and `cli-messages_fr.properties` for the command line | The core returns a reason and its parameters, never text; the entry point picks the message (E1.21). Both languages hold the same keys, checked by a test. Web page labels are keys `ui.*`, served by `GET /api/messages`; a refusal carries its `reason` and `parameters` beside its message, and a check its `check` code and its findings' `reason`, `path` and `detail`, so the page writes them again from `ui.refusal.<reason>`, `ui.preview.check.<code>` and `ui.preview.finding.<reason>` when the person changes language. A person's language is the one they chose, sent as `Accept-Language` (first supported, English otherwise); a pull request's language is its team space's. Artefacts are never translated (§11 Langues). |
 
 ## Design documents

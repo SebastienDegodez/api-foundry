@@ -28,9 +28,9 @@ Trigger: a Collector's `otlp` exporter calls the gRPC method `opentelemetry.prot
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Command | `IngestTraces` (`application.traffic.command`) | `Token: text`, `Encoding: TraceEncoding` (`PROTOBUF` for gRPC and HTTP/protobuf, `JSON`), `Payload: stream` (the export, inflated as it is read) |
-| Reads | Port | `TrafficTokens`, `TeamTrafficSettings`, `TraceReader`, `TrafficQueue` | the team space of the token; its reception switch; the spans of the payload in its encoding; the spans queued in all and for the team space |
-| State change | Domain Event | `TracesQueued` (a `QueuedTraces` offered to the `TrafficQueue`) | `TeamSpaceId`, `Spans` |
+| Trigger | Command | `IngestTraces` (`Foundry.Application.Traffic`) | `Token: text`, `Encoding: TraceEncoding` (`PROTOBUF` for gRPC and HTTP/protobuf, `JSON`), `Payload: stream` (the export, inflated as it is read) |
+| Reads | Port | `ITrafficTokensGateway`, `ITeamTrafficSettingsGateway`, `ITraceReaderGateway`, `ITrafficQueue` | the team space of the token; its reception switch; the spans of the payload in its encoding; the spans queued in all and for the team space |
+| State change | Domain Event | `TracesQueued` (a `QueuedTraces` offered to the `ITrafficQueue`) | `TeamSpaceId`, `Spans` |
 | Outcome | Read Model | `QueuedTraces` | the receiver answers: HTTP 200 with an empty `ExportTraceServiceResponse` (`{}` in JSON), gRPC `OK` |
 
 Rules:
@@ -47,9 +47,9 @@ Trigger: the receiver, once per export it queued, off the event loop.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Command | `KeepQueuedTraces` (`application.traffic.command`) | none |
-| Reads | Port | `TrafficQueue` (the oldest export), `TeamTrafficSettings`, `TrafficClock` | its team space and spans; the body aliases and the retention of `.foundry/config.yaml` |
-| State change | Domain Event | `TrafficReceived` (a `ReceivedTraffic` appended to the `ExchangeLog`) | `ReceivedAt: time`, `Reception` (`Exchanges`, `IgnoredSpans: count`) |
+| Trigger | Command | `KeepQueuedTraces` (`Foundry.Application.Traffic`) | none |
+| Reads | Port | `ITrafficQueue` (the oldest export), `ITeamTrafficSettingsGateway`, `TimeProvider` | its team space and spans; the body aliases and the retention of `.foundry/config.yaml` |
+| State change | Domain Event | `TrafficReceived` (a `ReceivedTraffic` appended to the `IExchangeLog`) | `ReceivedAt: time`, `Reception` (`Exchanges`, `IgnoredSpans: count`) |
 | Outcome | Read Model | `KeptTraces` | the `QueuedTraces` kept, its `ReceptionReport` (`Exchanges: count`, `IgnoredSpans: count`, `Incomplete: count`); none when the queue is empty |
 
 Rules:
@@ -89,7 +89,7 @@ Trigger: the person opens the Sources screen (zone 3).
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `SummarizeTrafficReception` (`application.traffic.query`) | `TeamSpaceId: TeamSpaceId` |
+| Trigger | Query | `SummarizeTrafficReception` (`Foundry.Application.Traffic`) | `TeamSpaceId: TeamSpaceId` |
 | Outcome | Read Model | `TrafficReceptionSummary` | `SwitchedOff: yes or no`, `LastReceivedAt: optional time`, `Exchanges: count`, `IgnoredSpans: count`, `Incomplete: count`, `MaskedToken: optional text`, `RequestBodyAttributes`, `ResponseBodyAttributes: list of text`, `RetentionDays: count` |
 
 Rules: only the receptions within the retention count. « Reception switched off » when the team space switched it off (`SwitchedOff: yes or no` in the Read Model), else « Receiving » once one was kept, « Waiting for traffic » before. The entry point adds the protocols received (OTLP gRPC on 4317, HTTP/protobuf and HTTP/JSON on 4318) and the endpoint a Collector exports to (`foundry.otlp.endpoint`), and zone 4 writes the Collector configuration that reaches it, its token read from the Collector's environment, the authorization header deleted by the sender.
@@ -100,10 +100,10 @@ Trigger: Test design asks Traffic observation for the exchanges it keeps, throug
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `ListObservedExchanges` (`application.traffic.api`) | `TeamSpaceId: TeamSpaceId` |
+| Trigger | Query | `ListObservedExchanges` (`Foundry.Application.Shared.Traffic`) | `TeamSpaceId: TeamSpaceId` |
 | Outcome | Read Model | list of `ObservedExchange` | `Method`, `Path: text`, `Query: optional text`, `Status: number`, `RequestHeaders`, `ResponseHeaders: map of text`, `RequestBody`, `ResponseBody: optional text`, `Service`, `Host: optional text` (its flow, [Flow binding](../flow-binding/README.md)) |
 
-Rules: only the exchanges within the retention, in the order received; plain records, no type of `domain.traffic` (§11 Isolation: only the caller's team space).
+Rules: only the exchanges within the retention, in the order received; plain records, no type of `Foundry.Domain.Traffic` (§11 Isolation: only the caller's team space).
 
 ## List the candidates of each API
 
@@ -111,7 +111,7 @@ Trigger: the person opens the Sources screen (zone 3, « Candidates from traffic
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `ListTrafficCandidates` (`application.design.query`) | `TeamSpaceId: TeamSpaceId` |
+| Trigger | Query | `ListTrafficCandidates` (`Foundry.Application.Design`) | `TeamSpaceId: TeamSpaceId` |
 | Reads | Query | `ListObservedExchanges` (Traffic observation), `ListTeamContracts` (Test design) | as above; [contract audit](../contract-audit/README.md) § Collect the contracts of a team space |
 | Outcome | Read Model | `TrafficCandidateList` | `Apis: list of ApiTrafficCandidates` (`Api: ApiIdentity`, `Source: microcks or git`, `Contract`, `Examples: ExampleSet`), `Unreached: list of text` |
 
@@ -131,7 +131,7 @@ Trigger: the person clicks « Open candidates » on one API (zone 3).
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Command | `ProposeTrafficExamples` (`application.design.command`) | `ProposalId`, `TeamSpaceId`, `Api: ApiIdentity` |
+| Trigger | Command | `ProposeTrafficExamples` (`Foundry.Application.Design`) | `ProposalId`, `TeamSpaceId`, `Api: ApiIdentity` |
 | Reads | Query | `ListTrafficCandidates` | as above |
 | State change | Domain Event | `ProposalSubmitted` (Proposal and decision, through `SubmitProposal`) | the examples file of the API, one review item per candidate, the contract |
 | Outcome | Read Model | the proposal under review | the Review screen |

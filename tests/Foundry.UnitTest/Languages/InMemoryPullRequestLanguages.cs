@@ -3,7 +3,7 @@ using Foundry.Domain.SharedKernel;
 
 namespace Foundry.UnitTest.Languages;
 
-/// <summary>Double of the team spaces' pull request languages: what each team space was set to by the scenario. Port of InMemoryPullRequestLanguages.java.</summary>
+/// <summary>Double of the team spaces' pull request languages: what each team space was set to by the scenario.</summary>
 internal sealed class InMemoryPullRequestLanguages : IPullRequestLanguagesGateway
 {
     private readonly Dictionary<TeamSpaceId, Language> languages = [];

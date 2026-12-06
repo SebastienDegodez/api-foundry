@@ -5,7 +5,7 @@ namespace Foundry.IntegrationTest.Forges;
 
 /// <summary>
 /// GitHub App private keys made for the tests, never committed: an RSA key is generated once per run and written to a
-/// temporary file, in the PKCS#1 form GitHub hands out (<c>BEGIN RSA PRIVATE KEY</c>). Port of the Java <c>GitHubAppKeys</c>.
+/// temporary file, in the PKCS#1 form GitHub hands out (<c>BEGIN RSA PRIVATE KEY</c>).
 /// </summary>
 internal static class GitHubAppKeys
 {

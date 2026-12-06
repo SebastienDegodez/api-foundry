@@ -22,9 +22,9 @@ Context: Traffic observation. Trigger: Test design, when it measures the coverag
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `RetrieveObservationWindow` (`application.traffic.api`) | `TeamSpaceId: TeamSpaceId` |
-| Reads | Gateway | `TeamTrafficSettings` | the `RetentionPeriod` of the team space: `traffic.retentionDays` of its `.foundry/config.yaml`, 7 days when it says nothing |
-| Reads | Gateway | `ExchangeLog` | since when what it keeps of the team space is complete: its first reception since the log started, or the oldest it still keeps once a bound made it forget one |
+| Trigger | Query | `RetrieveObservationWindow` (`Foundry.Application.Shared.Traffic`) | `TeamSpaceId: TeamSpaceId` |
+| Reads | Gateway | `ITeamTrafficSettingsGateway` | the `RetentionPeriod` of the team space: `traffic.retentionDays` of its `.foundry/config.yaml`, 7 days when it says nothing |
+| Reads | Gateway | `IExchangeLog` | since when what it keeps of the team space is complete: its first reception since the log started, or the oldest it still keeps once a bound made it forget one |
 | Outcome | Read Model | `ObservationWindow` | `Observed: duration` (whole `days`, whole `hours`) |
 
 Rules (§11 Données, H3, E2.10): `ListObservedExchanges` lists only what the retention keeps; the window is that retention, cut to what was really observed. The log lives in the replica's memory: after a restart, on a team space's first export, or once the log forgot a reception to stay within its bounds, the window is the time since then, never more; without any reception it is nothing. « Not observed for 7 days » means no call of the operation among exchanges kept complete for the last 7 days; « Not observed for 2 days », after a restart two days ago.
@@ -35,12 +35,12 @@ Context: Test design. Trigger: the person opens the Contract vs traffic screen (
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `MeasureContractCoverage` (`application.design.query`) | `TeamSpaceId: TeamSpaceId` |
+| Trigger | Query | `MeasureContractCoverage` (`Foundry.Application.Design`) | `TeamSpaceId: TeamSpaceId` |
 | Reads | Query | `ListObservedExchanges` (Traffic observation), `RetrieveObservationWindow` (Traffic observation) | the exchanges kept, each with its service; the window |
 | Reads | Query | `ListTeamContracts` and the binding of each flow (`TrafficFlows`, [Flow binding](../flow-binding/README.md)) | the team's own and common contracts; the API a rule binds each flow to |
-| Reads | Query | `PathPatterns` ([Path patterns](../path-patterns/README.md)), `PathDecisionJournal` | the pattern each path takes in the Sources screen, the paths a person kept fixed |
+| Reads | Query | `PathPatterns` ([Path patterns](../path-patterns/README.md)), `IPathDecisionJournalGateway` | the pattern each path takes in the Sources screen, the paths a person kept fixed |
 | Then | Domain service | `TrafficCoverage` | one contract, the calls it may take |
-| Reads | Port | `ContractServers` | the query parameters each contract declares as `apiKey` (`queryKeysOf`, E2.17) |
+| Reads | Port | `IContractServers` | the query parameters each contract declares as `apiKey` (`queryKeysOf`, E2.17) |
 | Outcome | Read Model | `ContractCoverage` | `WindowDays: count`, `WindowHours: count`, `Apis: list of ApiCoverage`, `Unreached: list of text` |
 | | | `ApiCoverage` | `ApiName`, `ApiVersion`, `Source: git \| microcks`, `Calls: count` (the calls that counted for it), `Unobserved: list of text` (`DELETE /payments/{id}`), `Undocumented: list of UndocumentedOperationView` (`Method`, `Pattern`, `Status: proposed \| confirmed \| corrected`, `Parameters: list of text`, `Calls: count`, `Response: status`, `Action: propose-addition`), `Parameters: list of UndocumentedParameterView` (`Operation`, `Name`, `Calls: count`, `Of: count`), `Omitted: list of (Kind, Count)` |
 

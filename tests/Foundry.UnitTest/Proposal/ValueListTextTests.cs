@@ -2,7 +2,7 @@ namespace Foundry.UnitTest.Proposal;
 
 using Foundry.Domain.SharedKernel;
 
-/// <summary>The text of a value list (a shared kernel type, its Java-like printing kept there).</summary>
+/// <summary>The text of a value list (a shared kernel type, printed <c>[a, b]</c>).</summary>
 public sealed class ValueListTextTests
 {
     [Fact]

@@ -7,9 +7,9 @@ namespace Foundry.Application.Shared.TeamContext;
 /// <summary>
 /// Port: reads the texts of the <c>.foundry/</c> folder of one team space for their edition (E5.3): the text of a
 /// dictionary and of the configuration, and how a generation reads a dictionary text. Writes nothing: the folder changes
-/// only through the pull request a person opens. No member has a default: the Java defaults (a configuration never
-/// unreadable, no memory, settings unread) would let an adapter that forgets one treat an unreadable
-/// <c>config.yaml</c> as absent, where E4.3 wants an invalid threshold.
+/// only through the pull request a person opens. No member has a default: defaults (a configuration never unreadable, no
+/// memory, settings unread) would let an adapter that forgets one treat an unreadable <c>config.yaml</c> as absent,
+/// where E4.3 wants an invalid threshold.
 /// </summary>
 public interface ITeamFolderFilesGateway
 {
@@ -18,7 +18,7 @@ public interface ITeamFolderFilesGateway
 
     /// <summary>
     /// The text of <c>.foundry/config.yaml</c>; none when the team space has none of its own to read (absent, not UTF-8
-    /// text, or outside its folder). The Java <c>configurationText</c>, renamed so as not to read as the domain type
+    /// text, or outside its folder). Not named <c>ConfigurationText</c>, so as not to read as the domain type
     /// <see cref="ConfigurationText"/>.
     /// </summary>
     string? ConfigurationTextOf(TeamSpaceId teamSpaceId);

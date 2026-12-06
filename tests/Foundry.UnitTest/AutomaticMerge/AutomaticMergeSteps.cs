@@ -1,10 +1,9 @@
-// Bindings of automatic-merge.feature, from scripts/migration/steps2reqnroll.py on AutomaticMergeSteps.java: a proposal
-// enters through SubmitProposalUseCase followed by the team's rule of automatic acceptance, as the composition root wires
-// it; Karim opens its pull request through OpenPullRequestUseCase, which hands it to the rule of automatic merge
-// (MergeAutomaticallyUseCase.Schedule); the retries go through MergeAutomaticallyUseCase.RetryAwaiting, as the instance's
-// timer calls it. The rules are read by Team context's RetrieveAutomaticAcceptanceUseCase from a config.yaml held in
-// memory, the team's repositories from its list, the administrator's bindings from the scenario. The forge is
-// ScriptedForge.
+// Bindings of automatic-merge.feature: a proposal enters through SubmitProposalUseCase followed by the team's rule of
+// automatic acceptance, as the composition root wires it; Karim opens its pull request through OpenPullRequestUseCase,
+// which hands it to the rule of automatic merge (MergeAutomaticallyUseCase.Schedule); the retries go through
+// MergeAutomaticallyUseCase.RetryAwaiting, as the instance's timer calls it. The rules are read by Team context's
+// RetrieveAutomaticAcceptanceUseCase from a config.yaml held in memory, the team's repositories from its list, the
+// administrator's bindings from the scenario. The forge is ScriptedForge.
 using System.Collections.Concurrent;
 using System.Globalization;
 using Foundry.Application.Proposal;
@@ -107,8 +106,8 @@ public sealed class AutomaticMergeSteps
             .Handle(new AcceptItemCommand(Proposal, team!, Key(example), new Reviewer("Karim")));
     }
 
-    // Reqnroll binds only the groups that matched: each Java step with an optional part is bound twice, without it and
-    // with it.
+    // Reqnroll binds only the groups that matched: each step with an optional part is bound twice, without it and with
+    // it.
     [Given(@"^la forge dira la PR prête, de tête « ([^»]+) »$")]
     public void TheForgeWillSayReady(string head) => forge.Reports(MergeReadiness.Ready, head, "");
 

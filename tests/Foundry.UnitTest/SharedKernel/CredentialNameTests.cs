@@ -2,7 +2,7 @@ using Foundry.Domain.SharedKernel;
 
 namespace Foundry.UnitTest.SharedKernel;
 
-/// <summary>Whether a field name names a credential (§11 Données), glued forms included. Port of CredentialNameTest.java.</summary>
+/// <summary>Whether a field name names a credential (§11 Données), glued forms included.</summary>
 public sealed class CredentialNameTests
 {
     [Theory]

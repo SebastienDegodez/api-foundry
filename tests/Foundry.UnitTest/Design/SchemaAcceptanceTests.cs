@@ -4,8 +4,7 @@ namespace Foundry.UnitTest.Design;
 
 /// <summary>
 /// Whether a schema accepts a value, as a response field reusing its request's value and a numbered path parameter ask
-/// it (E1.8, PRD §5): its type, its enumeration, its range, its known format, its pattern and its length. Port of
-/// SchemaAcceptanceTest.java.
+/// it (E1.8, PRD §5): its type, its enumeration, its range, its known format, its pattern and its length.
 /// </summary>
 public sealed class SchemaAcceptanceTests
 {

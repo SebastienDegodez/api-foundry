@@ -6,8 +6,7 @@ namespace Foundry.UnitTest.GitHubRepositories;
 /// <summary>
 /// In-memory delivery port of the acceptance tests: it records each pull request it opens. A GitHub App without
 /// <c>contents:write</c> refuses before recording anything, as the GitHub adapter checks the installation's permissions
-/// before any write (proven against GitHub simulated by Microcks by the entry point's integration tests). Port of
-/// InMemoryPullRequestForge.java.
+/// before any write (proven against GitHub simulated by Microcks by the entry point's integration tests).
 /// </summary>
 internal sealed class InMemoryPullRequestForge : IPullRequestForgeGateway
 {

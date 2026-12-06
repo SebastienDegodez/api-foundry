@@ -8,7 +8,7 @@ namespace Foundry.UnitTest.TeamFolderEditing;
 /// <summary>
 /// In-memory team folders of the acceptance tests, as texts (internal gateway, in-memory by policy): each team space's
 /// dictionaries and configuration file. A dictionary text is read as one CSV column, its first non-blank line the field;
-/// the real CSV and YAML reader is proven by the infrastructure tests. Port of InMemoryTeamFolderTexts.java.
+/// the real CSV and YAML reader is proven by the infrastructure tests.
 /// </summary>
 internal sealed class InMemoryTeamFolderTexts : ITeamFolderGateway, ITeamFolderFilesGateway
 {
@@ -52,12 +52,12 @@ internal sealed class InMemoryTeamFolderTexts : ITeamFolderGateway, ITeamFolderF
     private IReadOnlyDictionary<string, string> Texts(TeamSpaceId teamSpaceId) =>
         dictionaries.TryGetValue(teamSpaceId, out var texts) ? texts : new Dictionary<string, string>();
 
-    /// <summary>The Java default: a configuration this double holds is never unreadable.</summary>
+    /// <summary>A configuration this double holds is never unreadable.</summary>
     public bool ConfigurationUnreadable(TeamSpaceId teamSpaceId) => false;
 
-    /// <summary>The Java default: no memory file.</summary>
+    /// <summary>No memory file.</summary>
     public string? MemoryText(TeamSpaceId teamSpaceId, DictionaryName file) => null;
 
-    /// <summary>The Java default: the settings are not read.</summary>
+    /// <summary>The settings are not read.</summary>
     public ConfiguredSettings ReadConfiguration(string text) => ConfiguredSettings.Unread();
 }

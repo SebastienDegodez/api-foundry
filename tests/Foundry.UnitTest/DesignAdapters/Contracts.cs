@@ -2,7 +2,7 @@ using Foundry.Domain.Design;
 
 namespace Foundry.UnitTest.DesignAdapters;
 
-/// <summary>The reference and hostile contracts of the Java tree, linked beside the tests, never copied.</summary>
+/// <summary>The reference and hostile contracts of tests/Resources, linked beside the tests, never copied.</summary>
 internal static class Contracts
 {
     internal static string Text(string relativePath) =>

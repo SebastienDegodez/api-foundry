@@ -6,9 +6,9 @@ using Foundry.Infrastructure.ContractCorrection;
 namespace Foundry.UnitTest.ContractCorrection;
 
 /// <summary>
-/// Ports TrafficEditsTest.java: the minimal patch that brings a contract in line with its traffic (E2.10, E2.13): a value
-/// at the end of an enumeration, a name out of a required list, a response, an operation; found down the schemas through
-/// local references, every other line kept byte for byte, and the places it refuses.
+/// The minimal patch that brings a contract in line with its traffic (E2.10, E2.13): a value at the end of an
+/// enumeration, a name out of a required list, a response, an operation; found down the schemas through local references,
+/// every other line kept byte for byte, and the places it refuses.
 /// </summary>
 public sealed class TrafficEditsTests
 {

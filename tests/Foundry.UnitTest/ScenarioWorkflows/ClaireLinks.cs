@@ -6,7 +6,6 @@ namespace Foundry.UnitTest.ScenarioWorkflows;
 /// <summary>
 /// The links of the <c>.foundry/dictionaries/links.yaml</c> of Claire's team (internal gateway, in-memory by policy);
 /// another team space has none. The file-system reader is proven by the infrastructure tests and the walking skeleton.
-/// Port of ClaireLinks.java.
 /// </summary>
 internal sealed class ClaireLinks(TeamSpaceId teamSpaceId) : ITeamLinkFilesGateway
 {

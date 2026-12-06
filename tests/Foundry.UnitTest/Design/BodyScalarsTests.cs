@@ -2,7 +2,7 @@ using Foundry.Domain.Design;
 
 namespace Foundry.UnitTest.Design;
 
-/// <summary>The scalars of an observed JSON body and their field (E4.7): bounded, never failing on what the traffic sends. Port of BodyScalarsTest.java.</summary>
+/// <summary>The scalars of an observed JSON body and their field (E4.7): bounded, never failing on what the traffic sends.</summary>
 public sealed class BodyScalarsTests
 {
     [Fact]

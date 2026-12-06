@@ -9,8 +9,7 @@ namespace Foundry.IntegrationTest.Api;
 /// export to the OTLP receiver with the token of values-team, its team folder read on disk
 /// (<c>team-spaces/values-team</c>, never written). A value observed in three calls is proposed to <c>order-status.csv</c>
 /// with its count and its promotion previewed as one line added; another team space neither sees nor promotes it. The
-/// memory journal a discard is written to is not ported: a discard answers 501 on this host. Java:
-/// <c>TrafficDictionaryValuesApiIT</c>.
+/// memory journal a discard is written to has no adapter yet: a discard answers 501 on this host.
 /// </summary>
 [Collection(OtlpReceiverTests.Name)]
 public sealed class TeamSpaceDictionaryProposalsApiTest(OtlpHost host)

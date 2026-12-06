@@ -3,7 +3,7 @@ namespace Foundry.UnitTest.FlowBindings;
 /// <summary>
 /// The edges of the flow bindings that flow-binding.feature leaves open (E2.4, §14): a line of mappings.yaml that names a
 /// known API, a blank label, a name at the bound of <c>TrafficFlows.Longest</c>, Microcks silent while the repository
-/// gives the contract. The feature stays as the Java one; these cases drive the same steps and doubles.
+/// gives the contract. These cases drive the same steps and doubles.
 /// </summary>
 public sealed class FlowBindingEdgesTests
 {

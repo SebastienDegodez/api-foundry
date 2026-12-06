@@ -4,8 +4,7 @@ namespace Foundry.UnitTest.DecisionJournal;
 
 /// <summary>
 /// Rejection filter of the acceptance tests: their files hold one example per line, written <c>&lt;operation&gt; &lt;item
-/// name&gt;</c>, and the filter drops the lines of the rejected items. The real filter edits APIExamples YAML. Port of
-/// LineRejectionFilter.java.
+/// name&gt;</c>, and the filter drops the lines of the rejected items. The real filter edits APIExamples YAML.
 /// </summary>
 internal sealed class LineRejectionFilter : IRejectionFilter
 {
@@ -16,7 +15,7 @@ internal sealed class LineRejectionFilter : IRejectionFilter
             file.Path, string.Join("\n", Lines(file.Content).Where(line => !dropped.Contains(line))))));
     }
 
-    /// <summary>The lines of a text as Java's <c>String.lines()</c> reads them: blank lines kept, no trailing empty line.</summary>
+    /// <summary>The lines of a text: blank lines kept, no trailing empty line.</summary>
     public static IEnumerable<string> Lines(string text)
     {
         using var reader = new StringReader(text);

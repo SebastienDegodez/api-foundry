@@ -11,8 +11,8 @@ using static Foundry.UnitTest.ContractAudits.ContractFixtures;
 namespace Foundry.UnitTest.ContractAudits;
 
 /// <summary>
-/// Ports AuditContractTest.java: the audit of one contract text the command line asks (E1.9, E1.6), the refusal of a
-/// contract key the team space has not audited (E1.9, §11 Isolation), and what a saved git audit keeps of its repository.
+/// The audit of one contract text the command line asks (E1.9, E1.6), the refusal of a contract key the team space has
+/// not audited (E1.9, §11 Isolation), and what a saved git audit keeps of its repository.
 /// </summary>
 public sealed class AuditContractUseCaseTests
 {

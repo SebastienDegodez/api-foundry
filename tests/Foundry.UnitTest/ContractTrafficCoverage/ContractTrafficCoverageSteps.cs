@@ -1,8 +1,8 @@
-// Bindings of contract-traffic-coverage.feature (behaviour of ContractTrafficCoverageSteps.java): the Collector's exports
-// are kept in the in-memory CoverageTraffic as the OTLP reception keeps them, each at the time it was received; the
-// scenarios enter through Test design's MeasureContractCoverageUseCase, wired to the binding of each flow (TrafficFlows),
-// the path patterns (PathPatterns) and Traffic observation's published queries as the composition root wires them.
-// Microcks and the repositories are the in-memory CorrectionSources; no person decided any path pattern.
+// Bindings of contract-traffic-coverage.feature: the Collector's exports are kept in the in-memory CoverageTraffic as the
+// OTLP reception keeps them, each at the time it was received; the scenarios enter through Test design's
+// MeasureContractCoverageUseCase, wired to the binding of each flow (TrafficFlows), the path patterns (PathPatterns) and
+// Traffic observation's published queries as the composition root wires them. Microcks and the repositories are the
+// in-memory CorrectionSources; no person decided any path pattern.
 using System.Diagnostics.CodeAnalysis;
 using Foundry.Application.Design;
 using Foundry.Application.Shared.Design;
@@ -106,8 +106,8 @@ public sealed class ContractTrafficCoverageSteps
     public void AnOldExport(int days, int count, string method, string path, string service) =>
         Export(service, count, method, path, null, TimeSpan.FromDays(days));
 
-    // Java's one expression ends with an optional group « avec la requête … »; Reqnroll passes no argument for a group that
-    // did not take part, so the expression is bound twice, without and with the query.
+    // The step ends with an optional group « avec la requête … »; Reqnroll passes no argument for a group that did not take
+    // part, so the expression is bound twice, without and with the query.
     [When(@"^le Collector de payments-team exporte (\d+) appels? « (\w+) ([^»]+) » du service « ([^»]+) »$")]
     public void AnExport(int count, string method, string path, string service) =>
         Export(service, count, method, path, null, TimeSpan.Zero);

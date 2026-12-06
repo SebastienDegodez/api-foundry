@@ -1,5 +1,5 @@
 // What the overview shows (PRD §19, Vue d'ensemble, E5.6), read from the HTTP resources: no figure is computed here
-// that a resource does not give. Port of lib/overview.js of the Svelte front, same behaviour.
+// that a resource does not give.
 import type { ContractChange, DecisionEntry, Delivery, FoundryApi, OpenProposals, TrafficCoverage } from '../ports/FoundryApi';
 
 export type BuiltBy = { algorithms: number; ai: number };
@@ -35,7 +35,7 @@ export function forgeOf(address: string): string {
     if (host.includes('github')) {
       return 'github';
     }
-    return host.endsWith('dev.azure.com') || host.endsWith('visualstudio.com') ? 'azure-devops' : host;
+    return host === 'dev.azure.com' || host.endsWith('.visualstudio.com') ? 'azure-devops' : host;
   } catch {
     return '';
   }

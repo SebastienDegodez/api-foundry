@@ -7,9 +7,9 @@ namespace Foundry.IntegrationTest.Containers;
 /// <summary>
 /// The reader of Microcks (<c>/api/services</c>, <c>/api/jobs</c>) against the real Microcks of the run, without any real
 /// account: it lists the imported APIs with the repository their importer reads and their labels, reads their contract,
-/// reports a Microcks that does not answer as unavailable, and writes nothing. Ported from MicrocksContractsConnectorIT
-/// and the importer tests of foundry-app (API ownership rule). Microcks never fetches a repository URL: the importer jobs
-/// are declared, and the one that "fails" reads the reserved host <c>github.invalid</c>, which never resolves.
+/// reports a Microcks that does not answer as unavailable, and writes nothing. The importers decide the API ownership
+/// rule. Microcks never fetches a repository URL: the importer jobs are declared, and the one that "fails" reads the
+/// reserved host <c>github.invalid</c>, which never resolves.
 /// </summary>
 [Collection(SharedInfrastructure.MicrocksCollection)]
 public sealed class MicrocksImportedApisTests(SharedInfrastructure infrastructure)

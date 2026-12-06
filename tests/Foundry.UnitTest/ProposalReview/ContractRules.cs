@@ -4,7 +4,7 @@ namespace Foundry.UnitTest.ProposalReview;
 
 /// <summary>
 /// The schema of the scenarios' contract, as the steps state it: the paths it requires and the values an enum allows at a
-/// path. Stands in for the contract value conformance, which reads a real OpenAPI contract. Port of ContractRules.java.
+/// path. Stands in for the contract value conformance, which reads a real OpenAPI contract.
 /// </summary>
 internal sealed class ContractRules : IValueConformance
 {

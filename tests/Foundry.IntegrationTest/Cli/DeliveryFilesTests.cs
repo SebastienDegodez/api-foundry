@@ -7,7 +7,7 @@ namespace Foundry.IntegrationTest.Cli;
 
 /// <summary>
 /// <c>--out files</c> writes nothing unless every path stays in the output directory; <c>--out zip</c> writes the archive;
-/// a team space folder is named after its team space. Ports OutputFormatTest.java.
+/// a team space folder is named after its team space.
 /// </summary>
 public sealed class DeliveryFilesTests : IDisposable
 {

@@ -4,7 +4,7 @@ using Foundry.Infrastructure.Design;
 
 namespace Foundry.UnitTest.DesignAdapters;
 
-/// <summary>The Anti-Corruption Layer over Cucumber's Gherkin parser (story #18), the cases of CucumberScenarioReaderTest.java.</summary>
+/// <summary>The Anti-Corruption Layer over Cucumber's Gherkin parser (story #18).</summary>
 public sealed class GherkinScenarioReaderTests
 {
     private const string FeaturePath = "features/pastry.feature";

@@ -2,7 +2,6 @@ namespace Foundry.UnitTest.Proposal;
 
 using Foundry.Domain.Proposal;
 
-/// <summary>Port of FileRevisionTest.java.</summary>
 public sealed class FileRevisionTests
 {
     [Fact]

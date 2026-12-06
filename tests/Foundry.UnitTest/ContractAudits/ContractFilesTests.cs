@@ -4,7 +4,7 @@ using Foundry.Infrastructure.Microcks;
 
 namespace Foundry.UnitTest.ContractAudits;
 
-/// <summary>The contract files and the addresses the command line reads, as the Java command line reads them (FileContractSource, HttpAddress).</summary>
+/// <summary>The contract files and the addresses the command line reads.</summary>
 public sealed class ContractFilesTests : IDisposable
 {
     private readonly string directory = Directory.CreateTempSubdirectory("foundry-contract-files-").FullName;

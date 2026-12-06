@@ -1,8 +1,8 @@
-// Bindings of team-skills.feature, from scripts/migration/steps2reqnroll.py on TeamSkillsSteps.java: Karim's team space with an
-// in-memory team folder, AI choice and skill files (company and team), generating through GenerateExamplesUseCase with the AI
-// simulated at its port (SimulatedAiEngine, which records each question, skills included), reading each value's origin in the
-// proposal review (RetrieveProposalUseCase), the skills of the space through ListTeamSkillsUseCase and the AI calls in the
-// in-memory journal. Scenario names start with their number (S1_…S7_).
+// Bindings of team-skills.feature: Karim's team space with an in-memory team folder, AI choice and skill files (company and
+// team), generating through GenerateExamplesUseCase with the AI simulated at its port (SimulatedAiEngine, which records each
+// question, skills included), reading each value's origin in the proposal review (RetrieveProposalUseCase), the skills of the
+// space through ListTeamSkillsUseCase and the AI calls in the in-memory journal. Scenario names start with their number
+// (S1_…S7_).
 using System.Globalization;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;

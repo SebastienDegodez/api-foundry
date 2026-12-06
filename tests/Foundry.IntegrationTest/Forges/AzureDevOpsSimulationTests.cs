@@ -7,8 +7,7 @@ namespace Foundry.IntegrationTest.Forges;
 
 /// <summary>
 /// The simulated Azure DevOps itself (<see cref="AzureDevOpsSimulation"/>): each JS dispatcher accepts the request Foundry
-/// sends and refuses it broken, refuses a request without the sign-in page suppressed, and checks the token. Ported 1:1
-/// from AzureDevOpsSimulationIT.java.
+/// sends and refuses it broken, refuses a request without the sign-in page suppressed, and checks the token.
 /// </summary>
 [Collection(SharedInfrastructure.MicrocksCollection)]
 public sealed class AzureDevOpsSimulationTests(SharedInfrastructure infrastructure)
@@ -124,7 +123,7 @@ public sealed class AzureDevOpsSimulationTests(SharedInfrastructure infrastructu
         return (int)response.StatusCode;
     }
 
-    /// <summary>The body a word names, its placeholders filled in order, single quotes made double (Java's <c>String.format</c>).</summary>
+    /// <summary>The body a word names, its placeholders filled in order, single quotes made double.</summary>
     private static string Json(string body)
     {
         var words = body.Split(' ');

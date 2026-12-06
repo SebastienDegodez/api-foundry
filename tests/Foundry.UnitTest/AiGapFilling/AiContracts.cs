@@ -7,7 +7,7 @@ namespace Foundry.UnitTest.AiGapFilling;
 /// The contract of ai-gap-filling.feature in business words: « API Pastry 2.0 » where creating a pastry sends a name its
 /// contract declares and a price without example, without maximum and without dictionary. The price is a number from 0.50
 /// by steps of 0.50, so that both the AI's 12.50 and the generators' 42.50 of the story's examples are prices the contract
-/// accepts; only the missing example and maximum decide the outcome. Port of AiContracts.java.
+/// accepts; only the missing example and maximum decide the outcome.
 /// </summary>
 public static class AiContracts
 {

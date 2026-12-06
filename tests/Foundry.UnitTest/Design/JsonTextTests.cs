@@ -4,7 +4,7 @@ namespace Foundry.UnitTest.Design;
 
 /// <summary>
 /// Splitting a declared example into its members or elements, and writing a JSON string: branch_unreachable_via_AC of the
-/// test plan. Port of JsonTextTest.java.
+/// test plan.
 /// </summary>
 public sealed class JsonTextTests
 {

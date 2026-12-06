@@ -8,7 +8,7 @@ namespace Foundry.UnitTest.Design;
 
 /// <summary>
 /// Property tests of <c>generators.format</c> v1 (PRD §9), each property checked on the values of many seeds:
-/// combinatorial_economy of the test plan. Port of FormatGeneratorsTest.java.
+/// combinatorial_economy of the test plan.
 /// </summary>
 public sealed class FormatGeneratorsTests
 {
@@ -315,7 +315,7 @@ public sealed class FormatGeneratorsTests
 
     private static long Parse(string digits) => long.Parse(digits, CultureInfo.InvariantCulture);
 
-    /// <summary>Java <c>String.matches</c>: the whole text.</summary>
+    /// <summary>Whether the expression matches the whole text.</summary>
     private static bool Matches(string text, string pattern) => Regex.IsMatch(text, "\\A(?:" + pattern + ")\\z");
 
     /// <summary>The Luhn check written from its definition, apart from the generator's.</summary>

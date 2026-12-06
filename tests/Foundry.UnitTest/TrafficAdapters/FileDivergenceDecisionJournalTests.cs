@@ -6,8 +6,8 @@ namespace Foundry.UnitTest.TrafficAdapters;
 
 /// <summary>
 /// The divergence decisions kept on disk (E2.10, PRD §11 Audit): read back in their order after a restart, a team space's
-/// own only, refused when what the journal holds does not admit them, written as the Java host wrote them, a line it
-/// cannot read skipped.
+/// own only, refused when what the journal holds does not admit them, written in a stable format, a line it cannot read
+/// skipped.
 /// </summary>
 public sealed class FileDivergenceDecisionJournalTests : IDisposable
 {

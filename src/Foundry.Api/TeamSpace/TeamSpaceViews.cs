@@ -6,9 +6,9 @@ using Foundry.Infrastructure.Messages;
 namespace Foundry.Api.TeamSpace;
 
 /// <summary>
-/// What the first launch shows (E5.6): the team space's setup, its fields at the top level as Java's
-/// <c>@JsonUnwrapped</c> writes them, and where the Foundry GitHub App is installed from
-/// (<c>foundry.github-app.install-url</c>), null when unset.
+/// What the first launch shows (E5.6): the team space's setup, its fields at the top level, and
+/// where the Foundry GitHub App is installed from (<c>foundry.github-app.install-url</c>), null when
+/// unset.
 /// </summary>
 internal sealed record SetupPage(
     string TeamSpace,
@@ -69,9 +69,9 @@ internal sealed record TeamFolderPullRequestView(string Address, string Branch)
 }
 
 /// <summary>
-/// The pull request a team folder change would open, as JSON (E5.3): its file, branch, lines and diff (kinds as Java writes
-/// them, <c>ADDED</c>, <c>REMOVED</c>, <c>UNCHANGED</c>), its title and body in the team space's language, and the flags of
-/// its no-secret check in the request's language (E1.10).
+/// The pull request a team folder change would open, as JSON (E5.3): its file, branch, lines and diff (kinds <c>ADDED</c>,
+/// <c>REMOVED</c>, <c>UNCHANGED</c>), its title and body in the team space's language, and the flags of its no-secret check
+/// in the request's language (E1.10).
 /// </summary>
 internal sealed record TeamFolderChangeView(
     string Path,

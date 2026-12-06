@@ -4,8 +4,7 @@ namespace Foundry.UnitTest.Design;
 
 /// <summary>
 /// boundary.values v1 over the bounds no scenario of story #12 declares (combinatorial economy): integer and exclusive
-/// bounds, one bound alone, equal bounds, lengths. Each value is written <c>case=json:validity</c>. Port of
-/// BoundaryValuesV1Test.java.
+/// bounds, one bound alone, equal bounds, lengths. Each value is written <c>case=json:validity</c>.
 /// </summary>
 public sealed class BoundaryValuesV1Tests
 {

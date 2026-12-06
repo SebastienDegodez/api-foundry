@@ -2,7 +2,7 @@ using Foundry.Domain.SharedKernel;
 
 namespace Foundry.UnitTest.SharedKernel;
 
-/// <summary>A seed is written in the configuration; a blank one is no seed (E1.7). Port of SeedTest.java.</summary>
+/// <summary>A seed is written in the configuration; a blank one is no seed (E1.7).</summary>
 public sealed class SeedTests
 {
     [Fact]

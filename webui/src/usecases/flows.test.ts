@@ -1,4 +1,3 @@
-// Ported from foundry-app/src/main/webui/src/lib/flows.test.js by scripts/migration/svelte2react.mjs
 import { describe, expect, it } from 'vitest';
 import { boundFlowText, comparisonText, contractRows, correspondenceText, mappableApis, mappingSnippet,
   secondarySources, sourceText } from './flows';

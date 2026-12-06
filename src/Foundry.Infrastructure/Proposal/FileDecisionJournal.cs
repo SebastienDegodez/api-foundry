@@ -11,10 +11,10 @@ namespace Foundry.Infrastructure.Proposal;
 
 /// <summary>
 /// The decision journal of each team space, kept on disk so that it survives a restart (E1.13, PRD §11 Audit): one JSON
-/// object per line in <c>&lt;directory&gt;/&lt;team space&gt;/decisions.jsonl</c>, appended, never rewritten, in the
-/// format the Java host wrote (a journal it kept reads on), under an exclusive lock for an append and a shared one for a
-/// read (<see cref="JsonLinesJournal"/>). Its lock is not the Java host's (<c>flock</c> against <c>fcntl</c> on Linux):
-/// the two hosts never write one directory at the same time. A line it cannot read (torn, or written by a later version
+/// object per line in <c>&lt;directory&gt;/&lt;team space&gt;/decisions.jsonl</c>, appended, never rewritten, in a
+/// stable format (a journal already kept reads on), under an exclusive lock for an append and a shared one for a read
+/// (<see cref="JsonLinesJournal"/>). Its lock is a <c>flock</c>, which an <c>fcntl</c> lock does not exclude on Linux:
+/// no other runtime writes the directory at the same time. A line it cannot read (torn, or written by a later version
 /// with a decision it does not know) is skipped and reported to <c>skipped</c>; unknown fields are ignored. A team space
 /// reads and writes only its own file, never through a link (§11 Isolation).
 /// </summary>
@@ -65,7 +65,7 @@ public sealed class FileDecisionJournal : IDecisionJournalGateway
     }
 }
 
-/// <summary>One decision as a line of the journal file, with the names and texts the Java host wrote. Additions only.</summary>
+/// <summary>One decision as a line of the journal file, with stable names and texts. Additions only.</summary>
 internal sealed record JournalLine(string ProposalId, string Operation, string ItemName, string Decision, string Reason, string Reviewer, string DecidedAt)
 {
     public static JournalLine Of(ProposalItemDecided decided)
@@ -123,7 +123,7 @@ internal sealed record JournalLine(string ProposalId, string Operation, string I
 [JsonSerializable(typeof(JournalLine))]
 internal sealed partial class JournalLineJson : JsonSerializerContext
 {
-    /// <summary>camelCase names, the text as it is (no <c>\uXXXX</c> for accents), as Jackson wrote the lines.</summary>
+    /// <summary>camelCase names, the text as it is (no <c>\uXXXX</c> for accents).</summary>
     public static JournalLineJson Lines { get; } = new(new JsonSerializerOptions(JsonSerializerDefaults.Web)
     {
         Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,

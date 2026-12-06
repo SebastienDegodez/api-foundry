@@ -1,4 +1,3 @@
-// Ported from foundry-app/src/main/webui/src/lib/contractSummary.js by scripts/migration/svelte2react.mjs
 import type { ContractOverview } from '../ports/FoundryApi';
 import type { Label } from './labels';
 // Zone 4 of Generate: the contract read, with its operations counted in the

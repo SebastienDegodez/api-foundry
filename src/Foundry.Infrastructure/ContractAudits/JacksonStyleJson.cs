@@ -5,9 +5,9 @@ using System.Text.Json.Nodes;
 namespace Foundry.Infrastructure.ContractAudits;
 
 /// <summary>
-/// Writes a JSON tree as Jackson's default pretty printer does (<c>"key" : value</c>, an array on the line of its
-/// first element, <c>[ ]</c> and <c>{ }</c> when empty), so that the SARIF of the Java and of the .NET CLI are the same
-/// bytes. Reflection-free: it walks <see cref="JsonNode"/>s built by hand.
+/// Writes a JSON tree in the layout of Jackson's default pretty printer (<c>"key" : value</c>, an array on the line of
+/// its first element, <c>[ ]</c> and <c>{ }</c> when empty), so that the SARIF is the bytes of the golden outputs.
+/// Reflection-free: it walks <see cref="JsonNode"/>s built by hand.
 /// </summary>
 internal static class JacksonStyleJson
 {
@@ -90,7 +90,7 @@ internal static class JacksonStyleJson
         text.Append(value.TryGetValue<int>(out var number) ? number.ToString(CultureInfo.InvariantCulture) : value.ToJsonString());
     }
 
-    /// <summary>A string as Jackson writes it: quote, backslash and control characters escaped, the rest as is.</summary>
+    /// <summary>A string: quote, backslash and control characters escaped, the rest as is.</summary>
     private static void Quoted(StringBuilder text, string word)
     {
         text.Append('"');

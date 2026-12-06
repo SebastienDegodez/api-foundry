@@ -109,9 +109,9 @@ internal static class OtlpRequest
     /// <summary>
     /// The bytes the reader parses, read only when the use case asks for them, once the token and the team space's
     /// reception are checked: the body, inflated when gzip, failing with <see cref="PayloadTooLargeException"/> past the
-    /// inflation limit. As Java's <c>new GZIPInputStream(raw)</c>, the gzip header is read at once, a body that does not
-    /// start with one failing with <see cref="InvalidDataException"/> or <see cref="EndOfStreamException"/>; the rest
-    /// is inflated when asked, into one buffer of the inflation limit, sliced without a copy.
+    /// inflation limit. The gzip header is read at once, a body that does not start with one failing with
+    /// <see cref="InvalidDataException"/> or <see cref="EndOfStreamException"/>; the rest is inflated when asked, into
+    /// one buffer of the inflation limit, sliced without a copy.
     /// </summary>
     public static Func<ReadOnlyMemory<byte>> Payload(byte[] body, bool gzip, long inflationLimit)
     {

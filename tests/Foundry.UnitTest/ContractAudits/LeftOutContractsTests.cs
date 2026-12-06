@@ -7,8 +7,8 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.UnitTest.ContractAudits;
 
 /// <summary>
-/// Ports LeftOutContractsTest.java: a contract that cannot be audited is left out, logged with its key and why (never what
-/// the parser quoted of it), and listed as unreadable; the others are audited.
+/// A contract that cannot be audited is left out, logged with its key and why (never what the parser quoted of it), and
+/// listed as unreadable; the others are audited.
 /// </summary>
 public sealed class LeftOutContractsTests
 {

@@ -1,9 +1,8 @@
-// Bindings of ai-provider-administration.feature, from scripts/migration/steps2reqnroll.py on
-// AiProviderAdministrationSteps.java: the instance enables Copilot CLI for every team space and the OpenAI-compatible
-// endpoint for payments-team only, both simulated at the AI engine port (SimulatedAiEngine); each team space names its AI in
-// an in-memory team folder; Nadia reads the providers (ListAiProvidersUseCase) and the usage of the last thirty days
-// (ListAiUsageUseCase) from an in-memory journal; a member reads the engines of their space (ListAiEnginesUseCase) and
-// generates through GenerateExamplesUseCase. Scenario names start with their number (S1_…S6_).
+// Bindings of ai-provider-administration.feature: the instance enables Copilot CLI for every team space and the
+// OpenAI-compatible endpoint for payments-team only, both simulated at the AI engine port (SimulatedAiEngine); each team
+// space names its AI in an in-memory team folder; Nadia reads the providers (ListAiProvidersUseCase) and the usage of the
+// last thirty days (ListAiUsageUseCase) from an in-memory journal; a member reads the engines of their space
+// (ListAiEnginesUseCase) and generates through GenerateExamplesUseCase. Scenario names start with their number (S1_…S6_).
 using System.Globalization;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;

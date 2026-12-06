@@ -5,8 +5,8 @@ export type ContractTrafficProps = {
   label: (key: string, ...parameters: unknown[]) => string;
 };
 
-// ContractCoverage.svelte as the Overview shows it (compact): the findings of the contracts some call counted for,
-// what was not listed, or the empty sentence.
+// The coverage of the contracts as the Overview shows it (compact): the findings of the contracts some call
+// counted for, what was not listed, or the empty sentence.
 export const ContractTraffic = ({ traffic, label }: ContractTrafficProps) => (
   <>
     {traffic.rows.length > 0 && (

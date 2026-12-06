@@ -1,4 +1,4 @@
-// Ported from foundry-app/src/main/webui/src/lib/context.test.js (the forge's name is tested with overview.ts).
+// The forge's name is tested with overview.ts.
 import { describe, expect, it } from 'vitest';
 import { aiEngineRows, ignoredSwitch, skillKey, algorithmDescription, algorithmKey, algorithmState, algorithmVersion, chosenRepository, diffKind, diffLine, repositoryOption, thresholdText, valueCount, engineName,
   memoryKey, seenTimes, skillCommit, skillOrigin, skillRefusal, trafficValueKey, usesAi, flagMessages, editorFlags } from './context';

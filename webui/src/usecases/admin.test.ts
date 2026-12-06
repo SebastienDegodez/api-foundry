@@ -1,4 +1,3 @@
-// Ported from foundry-app/src/main/webui/src/lib/admin.test.js by scripts/migration/svelte2react.mjs
 import { describe, expect, it } from 'vitest';
 import { callTime, credentialText, enabledFor, providerRows } from './admin';
 import { labelOf } from './labels';

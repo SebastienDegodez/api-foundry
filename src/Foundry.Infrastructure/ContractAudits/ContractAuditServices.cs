@@ -17,13 +17,12 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Foundry.Infrastructure.ContractAudits;
 
 /// <summary>
-/// Composition of the contract audit and its correction (EP-014-S05), Java's <c>ContractAuditWiring</c> and
-/// <c>ContractCorrectionWiring</c>: the audits kept on disk (<see cref="StoreServices"/>), the team folder's setups,
-/// contract sources and audit rules, the YAML outline reader and editor, the shape reader of the compatibility
-/// (<c>foundry.compatibility.max-facts</c>, 250000 by default) and the words of the correction's pull request. It runs
-/// after <c>AddFoundryProposals</c>, which composes Microcks, the forges, the team bindings, the checks of E1.10 and the
-/// pull request languages it reads; the host registers the two logs (<see cref="IContractAuditLog"/>,
-/// <see cref="IContractChangeLog"/>) before it.
+/// Composition of the contract audit and its correction (EP-014-S05): the audits kept on disk
+/// (<see cref="StoreServices"/>), the team folder's setups, contract sources and audit rules, the YAML outline reader
+/// and editor, the shape reader of the compatibility (<c>foundry.compatibility.max-facts</c>, 250000 by default) and the
+/// words of the correction's pull request. It runs after <c>AddFoundryProposals</c>, which composes Microcks, the
+/// forges, the team bindings, the checks of E1.10 and the pull request languages it reads; the host registers the two
+/// logs (<see cref="IContractAuditLog"/>, <see cref="IContractChangeLog"/>) before it.
 /// </summary>
 public static class ContractAuditServices
 {

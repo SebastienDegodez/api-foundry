@@ -2,7 +2,7 @@ using Foundry.Domain.TeamContext;
 
 namespace Foundry.UnitTest.FirstLaunch;
 
-/// <summary>Ports SetupAuthorTest.java: a first launch is run by a named person (E5.6, §11 Audit).</summary>
+/// <summary>A first launch is run by a named person (E5.6, §11 Audit).</summary>
 public sealed class SetupAuthorTests
 {
     [Theory]

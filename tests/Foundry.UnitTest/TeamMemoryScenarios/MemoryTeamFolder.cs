@@ -9,7 +9,6 @@ namespace Foundry.UnitTest.TeamMemoryScenarios;
 /// <summary>
 /// In-memory team folders of the team memory scenarios: a seed, and the texts of the files of <c>.foundry/memory/</c>, read
 /// as a YAML key followed by its list items. The YAML reader of the files on disk is proven by the infrastructure tests.
-/// Port of MemoryTeamFolder.java.
 /// </summary>
 internal sealed class MemoryTeamFolder : ITeamFolderGateway, ITeamFolderFilesGateway
 {
@@ -63,9 +62,9 @@ internal sealed class MemoryTeamFolder : ITeamFolderGateway, ITeamFolderFilesGat
     private IReadOnlyDictionary<string, string> Files(TeamSpaceId teamSpaceId) =>
         memory.TryGetValue(teamSpaceId, out var files) ? files : new Dictionary<string, string>();
 
-    /// <summary>The Java default: a configuration this double holds is never unreadable.</summary>
+    /// <summary>A configuration this double holds is never unreadable.</summary>
     public bool ConfigurationUnreadable(TeamSpaceId teamSpaceId) => false;
 
-    /// <summary>The Java default: the settings are not read.</summary>
+    /// <summary>The settings are not read.</summary>
     public ConfiguredSettings ReadConfiguration(string text) => ConfiguredSettings.Unread();
 }

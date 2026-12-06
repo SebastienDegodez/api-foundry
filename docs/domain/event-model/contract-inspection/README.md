@@ -2,7 +2,7 @@
 
 A person loads a contract and sees what it holds before generating anything.
 
-Context: [Test design](../design.md). Tactical design: [design.md](../../../architecture/design.md) § Gateways (`ContractReader`). PRD: E1.1, E1.11.
+Context: [Test design](../design.md). Tactical design: [design.md](../../../architecture/design.md) § Gateways (`IContractReaderGateway`). PRD: E1.1, E1.11.
 
 ```mermaid
 timeline

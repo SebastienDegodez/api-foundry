@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test';
 // The Context screen, against the Microcks mock of e2e/foundry-api.yaml. Every endpoint has one example, served whatever
 // the request; the dictionaries are previewed and opened through POST /api/team-folder/dictionaries/{name}/…, whose path
 // parameter is dispatched on currencies.yaml. The JSON bodies sent are checked in the browser (page.waitForRequest),
-// they are the ones the Java resources read. The discards answer the list as it then reads (one value less).
+// they are the ones the HTTP API contract names. The discards answer the list as it then reads (one value less).
 
 const call = (page: Page, method: string, suffix: string) =>
   page.waitForRequest(request => request.method() === method && request.url().endsWith(suffix));

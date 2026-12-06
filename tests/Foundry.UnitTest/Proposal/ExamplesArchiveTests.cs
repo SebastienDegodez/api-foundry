@@ -9,9 +9,9 @@ using Foundry.UnitTest.NominalExamples;
 namespace Foundry.UnitTest.Proposal;
 
 /// <summary>
-/// The export of a checked delivery (E1.6) hands out copies of its archive, which no scenario reads, and the rows of
-/// AbsentProposalTest.java for the three queries of the archive and the pipeline. The approval, the download and the
-/// refused export are proven by nominal-examples-zip, delivery-preview and pipeline-generation.
+/// The export of a checked delivery (E1.6) hands out copies of its archive, which no scenario reads, and an absent
+/// proposal for the three queries of the archive and the pipeline. The approval, the download and the refused export
+/// are proven by nominal-examples-zip, delivery-preview and pipeline-generation.
 /// </summary>
 public sealed class ExamplesArchiveTests
 {

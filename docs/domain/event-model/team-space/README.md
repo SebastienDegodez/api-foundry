@@ -34,7 +34,7 @@ Observed: `TeamSettings.TeamSpace`, `TeamSettings.Seed`, `TeamSettings.PrLanguag
 
 ## Give a generation its seed
 
-Context: Team context. Trigger: Test design, through the open host service `application.teamcontext.api`, before it designs examples. `GenerateExamples` now asks for the whole generation settings instead ([Give a generation its settings](../value-resolution/README.md#give-a-generation-its-settings)); this query is kept (additions only).
+Context: Team context. Trigger: Test design, through the open host service `Foundry.Application.Shared.TeamContext`, before it designs examples. `GenerateExamples` now asks for the whole generation settings instead ([Give a generation its settings](../value-resolution/README.md#give-a-generation-its-settings)); this query is kept (additions only).
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |

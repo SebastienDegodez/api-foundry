@@ -4,8 +4,8 @@ using Microsoft.Extensions.Diagnostics.HealthChecks;
 namespace Foundry.Api;
 
 /// <summary>
-/// Liveness and readiness probes, on the same paths and with the same answer shape as the Java host,
-/// so that the Helm chart and Kubernetes keep working unchanged.
+/// Liveness and readiness probes, on the same paths and with the same answer shape as the Helm chart
+/// expects, so that the Helm chart and Kubernetes keep working unchanged.
 /// </summary>
 internal static class Probes
 {

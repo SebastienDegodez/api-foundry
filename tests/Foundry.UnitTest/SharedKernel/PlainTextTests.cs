@@ -2,7 +2,7 @@ using Foundry.Domain.SharedKernel;
 
 namespace Foundry.UnitTest.SharedKernel;
 
-/// <summary>Same blank, strip and case rules as Java's Character.isWhitespace, String.strip and equalsIgnoreCase.</summary>
+/// <summary>The blank, strip and case rules of <see cref="PlainText"/>.</summary>
 public sealed class PlainTextTests
 {
     [Theory]
@@ -40,7 +40,7 @@ public sealed class PlainTextTests
     [InlineData("a\u0085b\u2028c", new[] { "a\u0085b\u2028c" })]
     public void LinesAreCutAsJavaStringLinesDoes(string text, string[] expected) => Assert.Equal(expected, PlainText.Lines(text));
 
-    /// <summary>Each answer is the one of <c>String.toLowerCase(Locale.ROOT)</c> on JDK 21: the word of a final sigma is the one of its word iterator.</summary>
+    /// <summary>The root-locale lower case: the word of a final sigma is the one of a word break iterator.</summary>
     [Theory]
     [InlineData("\u0391\u03A3.\u0392", "\u03B1\u03C3.\u03B2")]
     [InlineData("\u0391\u03A3'\u0392", "\u03B1\u03C3'\u03B2")]

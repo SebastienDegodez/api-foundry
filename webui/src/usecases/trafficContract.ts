@@ -1,4 +1,3 @@
-// Ported from foundry-app/src/main/webui/src/lib/trafficContract.js by scripts/migration/svelte2react.mjs
 import type { CheckVerdict, ConsolidatedContract, InferredField, TypeCount } from '../ports/FoundryApi';
 import type { Label } from './labels';
 // What the Generate screen shows of « Contract from traffic » (PRD §19, zone 1;

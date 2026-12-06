@@ -4,7 +4,7 @@ using Foundry.Domain.SharedKernel;
 
 namespace Foundry.UnitTest.Design;
 
-/// <summary>Contracts as <c>state.transitions v1</c> reads them (E3.5): operations with their enumerated fields, named examples and links. Port of LifecycleContracts.java.</summary>
+/// <summary>Contracts as <c>state.transitions v1</c> reads them (E3.5): operations with their enumerated fields, named examples and links.</summary>
 internal static partial class LifecycleContracts
 {
     internal static readonly EnumeratedField Status = new("status", ["PENDING", "PAID", "SHIPPED", "CANCELLED"]);

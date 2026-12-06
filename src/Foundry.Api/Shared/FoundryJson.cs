@@ -19,9 +19,8 @@ using Foundry.Application.TeamSpace;
 namespace Foundry.Api.Shared;
 
 /// <summary>
-/// The JSON of the HTTP API, generated at build time (Native AOT, no reflection): the field names of the Java API
-/// (camel case, as Jackson writes the records), nulls written, and the text as it is (Jackson escapes neither accents
-/// nor quotes).
+/// The JSON of the HTTP API, generated at build time (Native AOT, no reflection): the field names of the HTTP API
+/// contract (camel case), nulls written, and the text as it is (neither accents nor quotes escaped).
 /// </summary>
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
 [JsonSerializable(typeof(Refusal))]
@@ -113,7 +112,7 @@ internal static class FoundryJson
         {
             options.SerializerOptions.Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping;
             options.SerializerOptions.TypeInfoResolverChain.Insert(0, FoundryJsonContext.Default);
-            // Jackson writes an enum by its Java name: ALWAYS_ON.
+            // An enum is written by its constant's name: ALWAYS_ON.
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<AlgorithmListViewModel.AlgorithmState>(JsonNamingPolicy.SnakeCaseUpper));
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<AlgorithmListViewModel.IgnoredReason>(JsonNamingPolicy.SnakeCaseUpper));
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<DeliveryPreviewViewModel.LineKind>(JsonNamingPolicy.SnakeCaseUpper));

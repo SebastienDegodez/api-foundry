@@ -72,8 +72,8 @@ internal sealed record DivergenceDecisionRequest(
     string? ApiName, string? ApiVersion, string? Operation, string? Part, string? Location, string? Field, string? Rule, string? Choice);
 
 /// <summary>
-/// One divergence's follow-up, as Java writes its <c>FollowUpView</c>: the divergence, its treatment, whether it alerts,
-/// its pull request, whether it awaits a decision, the choice, who decided and when (an <c>Instant</c>), or <c>null</c>.
+/// One divergence's follow-up: the divergence, its treatment, whether it alerts, its pull request, whether it awaits a
+/// decision, the choice, who decided and when (an <c>Instant</c>), or <c>null</c>.
 /// </summary>
 internal sealed record FollowUpView(
     DivergenceReference Divergence, string Treatment, bool Alert, string PullRequest, bool AwaitsDecision, string Choice, string? Decider, string? DecidedAt)
@@ -82,7 +82,7 @@ internal sealed record FollowUpView(
         followUp.AwaitsDecision, followUp.Choice, followUp.Decider, followUp.DecidedAt is { } at ? DecisionHistoryView.InstantText(at) : null);
 }
 
-/// <summary>The follow-up of the team's divergences, as Java writes its <c>DivergenceFollowUps</c>.</summary>
+/// <summary>The follow-up of the team's divergences.</summary>
 internal sealed record FollowUpsView(
     string Mode,
     string Update,
@@ -96,8 +96,8 @@ internal sealed record FollowUpsView(
 }
 
 /// <summary>
-/// The preview of a contract updated to its traffic, as Java writes its <c>ContractCorrectionPreview</c>: each diff line's
-/// kind by its Java name (<c>ADDED</c>, <c>REMOVED</c>, <c>UNCHANGED</c>).
+/// The preview of a contract updated to its traffic: each diff line's kind by its constant's name (<c>ADDED</c>,
+/// <c>REMOVED</c>, <c>UNCHANGED</c>).
 /// </summary>
 internal sealed record ContractUpdatePreviewView(
     string Contract,

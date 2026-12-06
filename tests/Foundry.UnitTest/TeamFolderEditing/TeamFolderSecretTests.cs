@@ -11,7 +11,6 @@ namespace Foundry.UnitTest.TeamFolderEditing;
 /// The no-secret check of E1.10 on every team folder change (E5.3, E4.2): a dictionary edit carrying a token, or a pull
 /// request text naming one, is blocked before any pull request is prepared; a credential in a team dictionary, the team's
 /// own test data, is only flagged: the preview shows it and the pull request still opens, its body warning the reviewers.
-/// Port of TeamFolderSecretTest.java.
 /// </summary>
 public sealed class TeamFolderSecretTests
 {

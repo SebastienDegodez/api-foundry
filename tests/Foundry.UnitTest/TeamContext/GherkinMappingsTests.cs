@@ -3,7 +3,7 @@ using Foundry.Domain.TeamContext;
 
 namespace Foundry.UnitTest.TeamContext;
 
-/// <summary>The section gherkin of .foundry/mappings.yaml (story #18, PRD §14). Port of GherkinMappingsTest.java.</summary>
+/// <summary>The section gherkin of .foundry/mappings.yaml (story #18, PRD §14).</summary>
 public sealed class GherkinMappingsTests
 {
     private static readonly OperationKey Order = new("POST /orders");
@@ -24,7 +24,7 @@ public sealed class GherkinMappingsTests
         scenarios.Clear();
 
         Assert.Equal([new GherkinMapping("features/a.feature#b", Order)], mappings.Scenarios);
-        // Java asserts UnsupportedOperationException on steps().add(null): a ValueList offers no way to add at all.
+        // A ValueList offers no way to add a step at all.
         Assert.False(typeof(System.Collections.IList).IsAssignableFrom(mappings.Steps.GetType()));
         Assert.Equal(new GherkinMappings([], []), GherkinMappings.None());
     }

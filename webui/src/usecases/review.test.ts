@@ -1,4 +1,3 @@
-// Ported from foundry-app/src/main/webui/src/lib/review.test.js by scripts/migration/svelte2react.mjs
 import { describe, expect, it } from 'vitest';
 import { labelOf } from './labels';
 import { aiGenerated, automaticAcceptance, automaticMerge, automaticMergeLine, clockTime, confidenceOf, corrected, fieldOf, latestDecisions, numbered, observedCallsText, originKinds, outsideContractFields, pullRequestUnavailable, shown, tally, techniqueFilters, techniqueSubtitle, valuesByOrigin } from './review';

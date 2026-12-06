@@ -1,4 +1,3 @@
-// Ported from foundry-app/src/main/webui/src/lib/navigation.test.js by scripts/migration/svelte2react.mjs
 import { describe, expect, it } from 'vitest';
 import { AVAILABLE_SCREENS, GROUPS, HOME, MOST_RESULTS, SCREENS, connections, current, linkedScreen, moved, navigationEntries, openingScreen, searchResults }
   from './navigation';
@@ -86,7 +85,7 @@ describe('the navigation of Foundry standalone (PRD §19, zones 1 and 2)', () =>
   });
 });
 
-// New in the React front: only the screens ported so far are offered, whatever the link or the group says.
+// Only the screens built so far are offered, whatever the link or the group says.
 describe('the navigation of the React front', () => {
   const named = (key: string) => (key.startsWith('ui.tab.') ? `tab ${key.slice(7)}` : `nav ${key.slice(7)}`);
 

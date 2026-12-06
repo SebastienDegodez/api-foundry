@@ -7,11 +7,11 @@ namespace Foundry.Domain.Design;
 /// Whether an observed value is shaped as personal data (E4.7, §11 Données): raw traffic never reaches the team folder,
 /// so such a value never enriches a dictionary. An e-mail address; a card number, 12 to 19 digits, spaces, dots, slashes
 /// or dashes between them, that passes the Luhn check (<c>4111.1111.1111.1111</c>); an IBAN that passes its mod-97
-/// check; a phone number, international (<c>+33 6 12 34 56 78</c>, <c>0033…</c>), national with a trunk <c>0</c>
-/// (<c>06 12 34 56 78</c>, <c>030/1234567</c>) or North American with its separators (<c>(555) 123-4567</c>,
+/// check; a phone number, international (<c>+33 6 12 34 56 78</c>, <c>0033…</c>), national with a trunk <c>0</c> (<c>06
+/// 12 34 56 78</c>, <c>030/1234567</c>) or North American with its separators (<c>(555) 123-4567</c>,
 /// <c>555.123.4567</c>). Ten bare digits are not taken for a North American number: about two in three ten-digit codes
 /// (an order or an account number) have its shape, so they stay proposable; a bare national number begins with its trunk
-/// <c>0</c>. Only Foundry's own fixed expressions read the value (Java's, written with ASCII <c>\d</c> and <c>\s</c>).
+/// <c>0</c>. Only Foundry's own fixed expressions read the value (written with ASCII <c>\d</c> and <c>\s</c>).
 /// </summary>
 internal static partial class PersonalValues
 {

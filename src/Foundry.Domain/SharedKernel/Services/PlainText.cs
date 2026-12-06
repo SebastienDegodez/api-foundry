@@ -5,9 +5,8 @@ using System.Text;
 namespace Foundry.Domain.SharedKernel;
 
 /// <summary>
-/// Blank, strip and case-insensitive equality with the meaning the product had in Java (Character.isWhitespace,
-/// String.strip, String.equalsIgnoreCase), so that a team's files are read the same way after the migration:
-/// non-breaking spaces are text, not blank; U+001C to U+001F are blank.
+/// Blank, strip and case-insensitive equality with a fixed meaning, so that a team's files always read the same
+/// way: non-breaking spaces are text, not blank; U+001C to U+001F are blank.
 /// </summary>
 public static class PlainText
 {
@@ -41,13 +40,10 @@ public static class PlainText
     }
 
     /// <summary>
-    /// <c>String.toLowerCase(Locale.ROOT)</c>: the invariant lower case, but U+0130 (capital I with dot above) is
-    /// <c>i</c> and U+0307 (combining dot above), as Java writes it, where .NET writes a lone <c>i</c>; and a word-final
-    /// U+03A3 (a cased letter before it in its word, none after) is U+03C2 as in Java. Java finds the word with a
-    /// <c>BreakIterator</c>; here a word is a run of letters (kana and ideographs apart), numbers, marks, dashes, connectors (<c>_</c>) and format characters, with <c>. ' "</c>
-    /// inside it when a letter comes before and after, as the JDK 21 word iterator reads them (measured on every character
-    /// of the BMP: <c>:</c>, <c>·</c> and <c>’</c> end a word there). Supplementary letters are not read.
-    /// One pass over the text, whatever the number of sigmas.
+    /// The root-locale lower case: the invariant lower case, but U+0130 (capital I with dot above) is <c>i</c> and U+0307 (combining dot above), where .NET writes a lone
+    /// <c>i</c>; and a word-final U+03A3 (a cased letter before it in its word, none after) is U+03C2. A word is a run of letters (kana and ideographs apart), numbers, marks,
+    /// dashes, connectors (<c>_</c>) and format characters, with <c>. ' "</c> inside it when a letter comes before and after, as a word break iterator reads them (measured on
+    /// every character of the BMP: <c>:</c>, <c>·</c> and <c>’</c> end a word there). Supplementary letters are not read. One pass over the text, whatever the number of sigmas.
     /// </summary>
     public static string LowerCaseRoot(string text)
     {
@@ -101,7 +97,7 @@ public static class PlainText
         or UnicodeCategory.LetterNumber or UnicodeCategory.OtherNumber or UnicodeCategory.DashPunctuation
         or UnicodeCategory.ConnectorPunctuation or UnicodeCategory.Format);
 
-    /// <summary>Kana and ideographs, each a word of its own for the JDK word iterator.</summary>
+    /// <summary>Kana and ideographs, each a word of its own for the word break iterator.</summary>
     private static bool IsKanaOrIdeograph(char character) =>
         character is '\u3005' or (>= '\u3041' and <= '\u3094') or '\u309D' or '\u309E' or (>= '\u30A1' and <= '\u30FA')
             or (>= '\u30FC' and <= '\u30FE') or (>= '\u4E00' and <= '\u9FA5') or (>= '\uF900' and <= '\uFA2D');
@@ -110,9 +106,9 @@ public static class PlainText
         char.IsUpper(character) || char.IsLower(character) || CharUnicodeInfo.GetUnicodeCategory(character) == UnicodeCategory.TitlecaseLetter;
 
     /// <summary>
-    /// <c>String.toUpperCase(Locale.ROOT)</c>: the invariant upper case, but a letter that Java writes as several
-    /// (<c>ß</c> is <c>SS</c>, <c>ŉ</c> is <c>ʼN</c>, the ligatures and the Greek with iota subscript) is written as Java writes
-    /// it (<see cref="UpperCaseExpansions"/>), and <c>ı</c> and <c>ſ</c> are <c>I</c> and <c>S</c> as in Java.
+    /// <c>ToUpperCase</c> of the root locale: the invariant upper case, but a letter whose capital is several letters (<c>ß</c>
+    /// is <c>SS</c>, <c>ŉ</c> is <c>ʼN</c>, the ligatures and the Greek with iota subscript) is written so
+    /// (<see cref="UpperCaseExpansions"/>), and <c>ı</c> and <c>ſ</c> are <c>I</c> and <c>S</c>.
     /// </summary>
     public static string UpperCaseRoot(string text) =>
         string.Concat(text.Select(character => UpperCaseExpansions.Of.GetValueOrDefault(character) ?? character.ToString())).ToUpperInvariant();
@@ -125,7 +121,7 @@ public static class PlainText
         || char.ToUpperInvariant(left) == char.ToUpperInvariant(right)
         || char.ToLowerInvariant(char.ToUpperInvariant(left)) == char.ToLowerInvariant(char.ToUpperInvariant(right));
 
-    /// <summary>Java <c>Character.isWhitespace</c>: what <see cref="IsBlank"/> and <see cref="Strip"/> skip.</summary>
+    /// <summary>White space: what <see cref="IsBlank"/> and <see cref="Strip"/> skip.</summary>
     public static bool IsSpace(char character) =>
         character is '\t' or '\n' or '\u000B' or '\f' or '\r' or (>= '\u001C' and <= '\u001F')
         || (IsSeparator(character) && character is not (' ' or ' ' or ' '));

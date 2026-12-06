@@ -3,8 +3,8 @@ import type { ContractCoverageViewModel } from './useContractCoverageViewModel';
 
 export type ContractCoverageViewProps = { viewModel: ContractCoverageViewModel };
 
-// ContractCoverage.svelte, full (Contract vs traffic, zone 3): markup only, everything it shows comes ready from the
-// ViewModel.
+// The coverage of the contracts, full (Contract vs traffic, zone 3): markup only, everything it shows comes ready
+// from the ViewModel.
 export const ContractCoverageView = ({ viewModel: vm }: ContractCoverageViewProps) => {
   const { label } = vm;
   return (

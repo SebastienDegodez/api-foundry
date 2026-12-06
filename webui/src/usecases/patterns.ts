@@ -1,4 +1,3 @@
-// Ported from foundry-app/src/main/webui/src/lib/patterns.js by scripts/migration/svelte2react.mjs
 import type { PathDecision, PathPattern } from '../ports/FoundryApi';
 import type { Label } from './labels';
 // What the Sources screen shows of the path patterns (PRD §19, Sources, zone

@@ -40,7 +40,7 @@ public sealed partial record OperationPrint
         return new OperationPrint(operation, Sha256(askedWith.Text() + '\u0001' + operation.Value + '\n' + asked));
     }
 
-    /// <summary>The SHA-256 of the UTF-8 text; a lone surrogate is written <c>?</c> as Java's <c>getBytes(UTF_8)</c> writes it.</summary>
+    /// <summary>The SHA-256 of the UTF-8 text; a lone surrogate is written <c>?</c>.</summary>
     internal static string Sha256(string text) => Convert.ToHexStringLower(SHA256.HashData(JavaUtf8.GetBytes(text)));
 
     [GeneratedRegex("\\A[0-9a-f]{64}\\z")]

@@ -8,7 +8,7 @@ namespace Foundry.UnitTest.Design;
 /// <summary>
 /// How an observed call finds its operation among the operations of a contract and which values its candidate keeps
 /// (E2.3): technical cases the acceptance criteria do not decide one by one (matching of path templates, query decoding),
-/// swept here. Port of ObservedCallsTest.java.
+/// swept here.
 /// </summary>
 public sealed class ObservedCallsTests
 {

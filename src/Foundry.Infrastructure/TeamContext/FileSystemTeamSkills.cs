@@ -9,12 +9,12 @@ namespace Foundry.Infrastructure.TeamContext;
 /// <c>&lt;directory&gt;/.foundry/skills/</c> for the company (no team space is named <c>.foundry</c>), then
 /// <c>&lt;directory&gt;/&lt;team space&gt;/.foundry/skills/</c> for the team space alone (§11 Isolation). In each, a folder
 /// <c>&lt;name&gt;/</c> holding a <c>SKILL.md</c> is a skill and a file <c>&lt;name&gt;.agent.md</c> an agent; other entries
-/// are ignored, and only the first <see cref="MostEntries"/> entries in ordinal name order are looked at. A
-/// <c>skills/</c> folder that is a link, or whose real path leaves its own folder, is not read; an entry that is a
-/// symbolic link, and a file that is not a regular file of at most <see cref="Largest"/> bytes in UTF-8 with a front
-/// matter (<see cref="SkillFileText"/>), read as not readable. Each reading carries the commit of its folder's checkout
-/// (<see cref="GitCheckout"/>). Read again at each call. Anti-Corruption Layer: no YAML or file-system type leaves it;
-/// never fails, and never logs a skill's content. Java: <c>FileSystemTeamSkills</c>.
+/// are ignored, and only the first <see cref="MostEntries"/> entries in ordinal name order are looked at. A <c>skills/</c>
+/// folder that is a link, or whose real path leaves its own folder, is not read; an entry that is a symbolic link, and a
+/// file that is not a regular file of at most <see cref="Largest"/> bytes in UTF-8 with a front matter
+/// (<see cref="SkillFileText"/>), read as not readable. Each reading carries the commit of its folder's checkout
+/// (<see cref="GitCheckout"/>). Read again at each call. Anti-Corruption Layer: no YAML or file-system type leaves it; never
+/// fails, and never logs a skill's content.
 /// </summary>
 public sealed class FileSystemTeamSkills(string directory) : ITeamSkillFilesGateway
 {

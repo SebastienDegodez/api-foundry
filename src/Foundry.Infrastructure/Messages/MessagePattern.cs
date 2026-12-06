@@ -4,7 +4,7 @@ using System.Text;
 namespace Foundry.Infrastructure.Messages;
 
 /// <summary>
-/// The <c>java.text.MessageFormat</c> subset of the message files: <c>{n}</c>, <c>{n,number,#}</c>,
+/// The <c>MessageFormat</c> subset of the message files: <c>{n}</c>, <c>{n,number,#}</c>,
 /// <c>{n,choice,limit#text|limit&lt;text}</c> and quotes (<c>''</c> is one quote, a text between quotes is literal). A
 /// whole number written by <c>{n}</c> is grouped by thousands as the language's <c>NumberFormat</c> does (<c>1,234</c>,
 /// the narrow no-break space in French); <c>{n,number,#}</c> is never grouped.
@@ -106,7 +106,7 @@ internal static class MessagePattern
 
     private static string Choice(string style, object value, object[] arguments, string grouping)
     {
-        // As java.text.ChoiceFormat: the last limit the number reaches wins; under the first limit, the first choice.
+        // A choice: the last limit the number reaches wins; under the first limit, the first choice.
         var number = Convert.ToDouble(value, CultureInfo.InvariantCulture);
         var choices = SplitChoices(style);
         var chosen = Text(choices[0]);

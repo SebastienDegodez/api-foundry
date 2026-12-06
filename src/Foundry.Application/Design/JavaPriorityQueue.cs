@@ -1,9 +1,8 @@
 namespace Foundry.Application.Design;
 
 /// <summary>
-/// The binary heap of <c>java.util.PriorityQueue</c> (sift up on offer, sift down on poll, iteration in array order):
-/// .NET's <c>PriorityQueue</c> is a 4-ary heap, so among calls of the same time it would keep and list others than Java
-/// did.
+/// A binary heap (sift up on offer, sift down on poll, iteration in array order): .NET's <c>PriorityQueue</c> is a
+/// 4-ary heap, so among calls of the same time it would keep and list others than the expected outputs pin.
 /// </summary>
 internal sealed class JavaPriorityQueue<T>(IComparer<T> comparer)
 {
@@ -11,7 +10,7 @@ internal sealed class JavaPriorityQueue<T>(IComparer<T> comparer)
 
     public int Count => queue.Count;
 
-    /// <summary>The items in the order of the heap array, as Java iterates it.</summary>
+    /// <summary>The items in the order of the heap array.</summary>
     public IReadOnlyList<T> Items => queue;
 
     public void Offer(T item)

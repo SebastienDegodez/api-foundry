@@ -7,8 +7,7 @@ using Microsoft.Extensions.Options;
 namespace Foundry.IntegrationTest.Api;
 
 /// <summary>
-/// The caller of a host test, as Java's <c>@TestSecurity(user, roles)</c> gives it while OIDC is off
-/// (<c>%test.quarkus.oidc.tenant-enabled=false</c>): the groups of the <c>Test-Groups</c> header, comma separated, else the
+/// The caller of a host test while OIDC is off: the groups of the <c>Test-Groups</c> header, comma separated, else the
 /// host's own (<see cref="TestIdentityOptions.Groups"/>); neither, the request is anonymous.
 /// </summary>
 public sealed class TestIdentity(IOptionsMonitor<TestIdentityOptions> options, ILoggerFactory logger, UrlEncoder encoder)

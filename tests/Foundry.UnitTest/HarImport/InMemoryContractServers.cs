@@ -5,7 +5,7 @@ namespace Foundry.UnitTest.HarImport;
 
 /// <summary>
 /// In-memory double of the contracts' servers: answers the host a scenario serves a contract at. The OpenAPI reader of
-/// servers is proven by the infrastructure tests (Java: InMemoryContractServers).
+/// servers is proven by the infrastructure tests.
 /// </summary>
 internal sealed class InMemoryContractServers : IContractServers
 {

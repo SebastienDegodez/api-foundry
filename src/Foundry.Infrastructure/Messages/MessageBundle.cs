@@ -6,10 +6,10 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Infrastructure.Messages;
 
 /// <summary>
-/// The words a person reads, in their language: the Java message files (<c>messages.properties</c>, English, and
-/// <c>messages_fr.properties</c>, French) read as they are, embedded in this assembly, so that both sides of the
-/// migration use the same keys. A text is a <c>java.text.MessageFormat</c> pattern; <c>{n}</c>, <c>{n,choice,...}</c>
-/// and <c>''</c> are understood, the rest of the format language is not used by the files.
+/// The words a person reads, in their language: the message files (<c>messages.properties</c>, English, and
+/// <c>messages_fr.properties</c>, French) read as they are, embedded in this assembly. A text is a
+/// <c>MessageFormat</c> pattern; <c>{n}</c>, <c>{n,choice,...}</c> and <c>''</c> are understood, the rest of the
+/// format language is not used by the files.
 /// </summary>
 public sealed class MessageBundle
 {
@@ -49,7 +49,7 @@ public sealed class MessageBundle
     /// <summary>The text of this key, or the fallback when the bundle has none.</summary>
     public string TextOr(string key, string fallback) => texts.ContainsKey(key) ? Text(key) : fallback;
 
-    /// <summary>The text of this key with its arguments; <see cref="MissingMessageException"/> when the bundle has none, as Java's <c>ResourceBundle.getString</c>.</summary>
+    /// <summary>The text of this key with its arguments; <see cref="MissingMessageException"/> when the bundle has none.</summary>
     public string Required(string key, params object[] arguments) =>
         texts.TryGetValue(key, out var pattern) ? MessagePattern.Format(pattern, arguments, grouping) : throw new MissingMessageException(key);
 

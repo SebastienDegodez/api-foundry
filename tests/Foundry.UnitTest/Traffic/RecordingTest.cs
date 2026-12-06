@@ -5,7 +5,7 @@ namespace Foundry.UnitTest.Traffic;
 
 /// <summary>
 /// The rules of a recording no acceptance criterion spells out value by value (E2.17, §11 Données): which headers carry a
-/// credential, when a value is masked, and which calls a recording keeps. Java: RecordingTest.
+/// credential, when a value is masked, and which calls a recording keeps.
 /// </summary>
 public sealed class RecordingTest
 {

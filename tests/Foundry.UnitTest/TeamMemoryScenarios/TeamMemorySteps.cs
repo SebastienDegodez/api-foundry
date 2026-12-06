@@ -1,8 +1,7 @@
-// Bindings of team-memory.feature, from scripts/migration/steps2reqnroll.py on TeamMemorySteps.java: Claire's corrections
-// entering Team context through its published RememberCorrection, her team's memory read and discarded through the use cases
-// of Team context, the promotion previewed and opened through those of Proposal and decision (PreviewTeamFolderChange,
-// OpenTeamFolderPullRequest) onto an in-memory forge, and a generation through GenerateExamples. Scenario names start with
-// their number (S1_, S2_).
+// Bindings of team-memory.feature: Claire's corrections entering Team context through its published RememberCorrection, her
+// team's memory read and discarded through the use cases of Team context, the promotion previewed and opened through those
+// of Proposal and decision (PreviewTeamFolderChange, OpenTeamFolderPullRequest) onto an in-memory forge, and a generation
+// through GenerateExamples. Scenario names start with their number (S1_, S2_).
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Proposal;
@@ -245,7 +244,7 @@ public sealed class TeamMemorySteps
         public string Flagged(Language language, string path, string kind) => "Attention : " + path + " (" + kind + ")";
     }
 
-    /// <summary>The Java scenario wrote <c>api.displayName()</c> as the content of the examples file.</summary>
+    /// <summary>The API's display name as the content of the examples file.</summary>
     private sealed class NameWriter : IApiExamplesWriterGateway
     {
         public string Write(ApiIdentity api, ExampleSet examples) => api.DisplayName();

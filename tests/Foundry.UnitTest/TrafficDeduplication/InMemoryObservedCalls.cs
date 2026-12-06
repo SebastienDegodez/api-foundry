@@ -8,7 +8,7 @@ namespace Foundry.UnitTest.TrafficDeduplication;
 /// <summary>
 /// In-memory doubles of Traffic observation's gateways the candidates read through <c>ListObservedExchanges</c>: the
 /// exchange log, the team's standard traffic settings and the clock. The OTLP reception that fills the real log is proven
-/// by the traffic reception tests. Java: InMemoryObservedCalls.
+/// by the traffic reception tests.
 /// </summary>
 internal sealed class InMemoryObservedCalls : TimeProvider, IExchangeLog, ITeamTrafficSettingsGateway
 {

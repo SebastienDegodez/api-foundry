@@ -5,7 +5,7 @@ namespace Foundry.UnitTest.TeamContext;
 /// <summary>
 /// The skills and agents of a team space (E4.1): which file is refused and why, in which order they load, the bounds of
 /// what the AI is sent and how a value cites a skill. Their reading from files is proven by the file-system adapter's
-/// tests, their use in a generation by team-skills.feature. Port of TeamSkillsTest.java.
+/// tests, their use in a generation by team-skills.feature.
 /// </summary>
 public sealed class TeamSkillsTests
 {
@@ -249,8 +249,8 @@ public sealed class TeamSkillsTests
             "|" + string.Concat(Enumerable.Repeat("x ", 2999)) + "|", new string('"', 5990) + "token: x",
         ];
         var line = lines[shape - 1];
-        // Like Java's assertTimeoutPreemptively: a runaway match fails the test instead of hanging the suite.
-        // WaitAsync throws a TimeoutException past one second.
+        // A runaway match fails the test instead of hanging the suite. WaitAsync throws a TimeoutException
+        // past one second.
         var holds = await Task.Run(() => Content(line).HoldsSecret(), TestContext.Current.CancellationToken)
             .WaitAsync(TimeSpan.FromSeconds(1), TestContext.Current.CancellationToken);
 

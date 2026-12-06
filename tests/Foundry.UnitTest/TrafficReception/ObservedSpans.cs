@@ -4,7 +4,7 @@ namespace Foundry.UnitTest.TrafficReception;
 
 /// <summary>
 /// Builds the spans the scenarios name, in business words, with the attributes of OpenTelemetry's HTTP and database
-/// conventions, as the OTLP reader gives them (Java: ObservedSpans).
+/// conventions, as the OTLP reader gives them.
 /// </summary>
 internal static class ObservedSpans
 {

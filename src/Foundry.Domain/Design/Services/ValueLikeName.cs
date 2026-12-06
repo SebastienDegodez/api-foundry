@@ -154,17 +154,17 @@ internal static class ValueLikeName
     }
 
     /// <summary>
-    /// Java's <c>Character.isLowerCase</c> also counts the Other_Lowercase property (<c>ª</c>, <c>º</c>, modifier letters,
-    /// small roman numerals, circled small letters), which .NET's <c>char.IsLower</c> (category Ll) does not.
+    /// A lower-case letter also counts the Other_Lowercase property (<c>ª</c>, <c>º</c>, modifier letters, small roman
+    /// numerals, circled small letters), which .NET's <c>char.IsLower</c> (category Ll) does not.
     /// </summary>
     private static bool OtherLowercase(char character) =>
         OtherLowercaseRanges().Any(range => character >= range[0] && character <= range[1]);
 
-    /// <summary>Java's <c>Character.isUpperCase</c> also counts Other_Uppercase: roman numerals, circled capital letters.</summary>
+    /// <summary>An upper-case letter also counts Other_Uppercase: roman numerals, circled capital letters.</summary>
     private static bool OtherUppercase(char character) =>
         character is (>= '\u2160' and <= '\u216F') or (>= '\u24B6' and <= '\u24CF');
 
-    /// <summary>The Other_Lowercase ranges below U+10000, as Java 21 reads them; built at each read, never a static table.</summary>
+    /// <summary>The Other_Lowercase ranges below U+10000 (Unicode 15); built at each read, never a static table.</summary>
     private static string[] OtherLowercaseRanges() =>
         "\u00AA\u00AA \u00BA\u00BA \u02B0\u02B8 \u02C0\u02C1 \u02E0\u02E4 \u0345\u0345 \u037A\u037A \u10FC\u10FC \u1D2C\u1D6A \u1D78\u1D78 \u1D9B\u1DBF \u2071\u2071 \u207F\u207F \u2090\u209C \u2170\u217F \u24D0\u24E9 \u2C7C\u2C7D \uA69C\uA69D \uA770\uA770 \uA7F8\uA7F9 \uAB5C\uAB5F"
             .Split(' ');

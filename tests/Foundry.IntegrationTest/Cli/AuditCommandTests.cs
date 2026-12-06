@@ -5,7 +5,7 @@ namespace Foundry.IntegrationTest.Cli;
 /// <summary>
 /// <c>foundry audit</c> in a pipeline (E1.9, E1.19, E1.6; example 3 of the story « Auditer son contrat »): the four findings
 /// of Order API 1.3 printed and written as <c>order-api.sarif</c>, exit code 2 for its errors; a contract without defect gives
-/// a SARIF report without result and exit code 0. Ports AuditCommandTest.java.
+/// a SARIF report without result and exit code 0.
 /// </summary>
 public sealed class AuditCommandTests : IDisposable
 {

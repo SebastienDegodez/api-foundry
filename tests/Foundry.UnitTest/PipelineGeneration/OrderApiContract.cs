@@ -6,8 +6,8 @@ namespace Foundry.UnitTest.PipelineGeneration;
 /// <summary>
 /// The Order API 1.0 of Karim's pipeline: six operations, of which four declare an error response (POST /orders a 409, the
 /// three operations on one order a 404) and two none (GET /orders, POST /orders/{id}/cancel). The same contract is the
-/// reference dataset <c>order-api-1.0</c> of the CLI, read there by the real OpenAPI reader. Port of OrderApiContract.java,
-/// for the bindings of pipeline-generation.feature (EP-011-S11 proposal half).
+/// reference dataset <c>order-api-1.0</c> of the CLI, read there by the real OpenAPI reader. For the bindings of
+/// pipeline-generation.feature (EP-011-S11 proposal half).
 /// </summary>
 internal static class OrderApiContract
 {

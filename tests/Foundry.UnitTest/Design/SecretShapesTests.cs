@@ -4,8 +4,8 @@ namespace Foundry.UnitTest.Design;
 
 /// <summary>
 /// The secret shapes a divergence withholds are those of the delivery checks (E1.10): the contexts share no code, so the
-/// expressions are pinned equal, literal by literal, to those of <c>Proposal.SecretKind</c>. Port of
-/// SecretShapesTest.java, which reads the Java sources: this one reads the C# ones.
+/// expressions are pinned equal, literal by literal, to those of <c>Proposal.SecretKind</c>. The test reads the C#
+/// sources of both.
 /// </summary>
 public sealed partial class SecretShapesTests
 {

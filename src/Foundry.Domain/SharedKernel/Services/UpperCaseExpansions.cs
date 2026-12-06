@@ -1,11 +1,10 @@
 namespace Foundry.Domain.SharedKernel;
 
 /// <summary>
-/// What <c>String.toUpperCase(Locale.ROOT)</c> writes for the characters whose capital is not the one .NET's invariant
-/// culture gives: the letters that become several (<c>ß</c> is <c>SS</c>, the ligatures, the Greek with iota
-/// subscript), and <c>ı</c> and <c>ſ</c>, which Java capitalises to <c>I</c> and <c>S</c>. Measured on every character of
-/// the BMP against the JDK (SpecialCasing.txt, unconditional rules). The other characters take the invariant simple
-/// mapping, which agrees with Java's <c>Character.toUpperCase</c> on all of them.
+/// What the root-locale upper case writes for the characters whose capital is not the one .NET's invariant culture gives:
+/// the letters that become several (<c>ß</c> is <c>SS</c>, the ligatures, the Greek with iota subscript), and <c>ı</c>
+/// and <c>ſ</c>, capitalised to <c>I</c> and <c>S</c>. Measured on every character of the BMP (SpecialCasing.txt,
+/// unconditional rules). The other characters take the invariant simple mapping.
 /// </summary>
 internal static class UpperCaseExpansions
 {

@@ -4,7 +4,7 @@ namespace Foundry.UnitTest.Design;
 
 /// <summary>
 /// The input of an AI call as the journal keeps it (§11 Audit, story #57 AC-03): where each gap is, never its schema nor
-/// a value, and bounded. Port of AiCallInputTest.java.
+/// a value, and bounded.
 /// </summary>
 public sealed class AiCallInputTests
 {

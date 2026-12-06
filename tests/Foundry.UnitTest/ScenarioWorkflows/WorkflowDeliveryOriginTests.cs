@@ -6,7 +6,7 @@ namespace Foundry.UnitTest.ScenarioWorkflows;
 
 /// <summary>
 /// The pull request text of a workflow names what it is really built from (E3.3): a Gherkin scenario, a resource lifecycle
-/// or correlated traffic. Port of WorkflowDeliveryOriginTest.java.
+/// or correlated traffic.
 /// </summary>
 public sealed class WorkflowDeliveryOriginTests
 {

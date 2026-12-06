@@ -29,12 +29,12 @@ timeline
 ## Rules
 
 - **Absent proposal.** `AcceptItem`, `RejectItem`, `CorrectItem`, `ValidateEditedValue`, `ApproveProposal`, `RetrieveProposal` and `DownloadExamplesArchive` return the error result `ProposalNotFound` when no proposal has that `ProposalId` in that `TeamSpaceId`; a proposal of another team space is not found either. It changes no state and raises no event.
-- **Kept beyond the process.** A proposal survives a restart and every replica serves the same one (PRD §11 Scalability): each change a handler commits is saved before it answers, and a request on another replica reads it. A change made on a proposal that another request changed, approved or forgot since it was read is refused with `ProposalChangedMeanwhile`: the proposal keeps nothing of it, though the journal, written before the commit, may already hold the entry (and a cancelled automatic acceptance its withdrawal proposal); the person reloads the proposal and decides again. Retention is the team space's own (`traffic.retentionDays`, 1 to 30 days, 7 by default and for any other value, H3), counted from the proposal's first save, since a proposal holds values read from traffic; its decisions stay in the journal (§11 Audit).
+- **Kept beyond the process.** A proposal survives a restart and every replica serves the same one (PRD §11 Scalability): each change a use case commits is saved before it answers, and a request on another replica reads it. A change made on a proposal that another request changed, approved or forgot since it was read is refused with `ProposalChangedMeanwhile`: the proposal keeps nothing of it, though the journal, written before the commit, may already hold the entry (and a cancelled automatic acceptance its withdrawal proposal); the person reloads the proposal and decides again. Retention is the team space's own (`traffic.retentionDays`, 1 to 30 days, 7 by default and for any other value, H3), counted from the proposal's first save, since a proposal holds values read from traffic; its decisions stay in the journal (§11 Audit).
 - **Published contract grows by additions only.** Features add optional fields to `SubmitProposal` and `ProposalReview`; each field below links to the feature that added it.
 
 ## Submit a proposal
 
-Trigger: another context, Test design, through the open host service `application.proposal.api`. Its fields are the Published Language: plain fields, shared-kernel types and the published records `SubmittedFile`, `ReviewItemDraft` and `SubmittedNotice`.
+Trigger: another context, Test design, through the open host service `Foundry.Application.Shared.Proposal`. Its fields are the Published Language: plain fields, shared-kernel types and the published records `SubmittedFile`, `ReviewItemDraft` and `SubmittedNotice`.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |

@@ -6,8 +6,8 @@ namespace Foundry.Infrastructure.FoundryInstances;
 /// <summary>
 /// The files the Foundry instance commands read (a HAR capture, a contract, an Arazzo document, a description body) and
 /// write (an archive, a workflow file). A relative path is read from the working directory; a file that cannot be read or
-/// written is refused with <see cref="FileRefusedException"/>, whose message is the path as the person wrote it (Java's
-/// <c>Path.toString()</c>). Text is strict UTF-8, as Java's <c>Files.readString</c> reads it.
+/// written is refused with <see cref="FileRefusedException"/>, whose message is the path as the person wrote it. Text is
+/// strict UTF-8.
 /// </summary>
 public sealed class CommandFiles(string workingDirectory)
 {
@@ -49,7 +49,7 @@ public sealed class CommandFiles(string workingDirectory)
             return 0;
         });
 
-    /// <summary>The name of the file, as Java's <c>Path.getFileName()</c> answers it (<c>null</c> for a root).</summary>
+    /// <summary>The name of the file (<c>null</c> for a root).</summary>
     public static string FileName(string file)
     {
         var shown = ContractFiles.Displayed(file);

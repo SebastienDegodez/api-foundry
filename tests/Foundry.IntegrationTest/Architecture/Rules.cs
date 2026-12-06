@@ -6,14 +6,13 @@ using NetArchTest.Rules.Policies;
 namespace Foundry.IntegrationTest.Architecture;
 
 /// <summary>
-/// The rules of the Java <c>ArchitectureTest</c> that mean something in .NET, plus the allow-list of
-/// clean-architecture-testing. Each rule takes the layer it scans so that a counter-example can run it on fixture
-/// types and prove it fails (a rule that cannot fail proves nothing). A rule returns the names of the types that break
-/// it: empty when it holds.
+/// The architecture rules of Foundry, plus the allow-list of clean-architecture-testing. Each rule takes the layer it
+/// scans so that a counter-example can run it on fixture types and prove it fails (a rule that cannot fail proves
+/// nothing). A rule returns the names of the types that break it: empty when it holds.
 /// </summary>
 internal static class Rules
 {
-    /// <summary>Random draws: the core asks a domain interface, never the platform generator (Java: the DrawSource port).</summary>
+    /// <summary>Random draws: the core asks a domain interface, never the platform generator.</summary>
     public static readonly string[] Draws = ["System.Random", "System.Security.Cryptography.RandomNumberGenerator"];
 
     /// <summary>I/O, network and persistence inside <c>System</c>: technical details, never the core's business.</summary>
@@ -22,7 +21,7 @@ internal static class Rules
     /// <summary>User-facing text: the core returns a reason and its parameters, only an entry point formats it.</summary>
     public static readonly string[] TextFormatting = ["System.Resources", "System.Text.CompositeFormat"];
 
-    /// <summary>Abbreviations a domain name never uses (Object Calisthenics rule 6), as in the Java rule.</summary>
+    /// <summary>Abbreviations a domain name never uses (Object Calisthenics rule 6).</summary>
     public static readonly IReadOnlySet<string> Abbreviations = new HashSet<string>(StringComparer.Ordinal)
     {
         "arr", "attr", "calc", "cfg", "cnt", "conf", "ctx", "curr", "desc", "dst", "err", "idx", "impl", "len", "mgr",
@@ -44,7 +43,7 @@ internal static class Rules
     public static string[] ClassesAreSealed(Layer layer) =>
         Names(layer.Types().And().AreClasses().And().AreNotAbstract().Should().BeSealed().GetResult());
 
-    /// <summary>The layer calls no <c>string.Format</c>: the Java <c>MessageFormat</c>, the core formats no text.</summary>
+    /// <summary>The layer calls no <c>string.Format</c>: the core formats no text.</summary>
     public static string[] CallsNoStringFormat(Layer layer) =>
         Names(layer.Types().Should().MeetCustomRule(new NoStringFormatCall()).GetResult());
 

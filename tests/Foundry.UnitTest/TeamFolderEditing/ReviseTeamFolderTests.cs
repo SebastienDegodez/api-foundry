@@ -6,7 +6,6 @@ using Foundry.UnitTest.SpaceSettings;
 
 namespace Foundry.UnitTest.TeamFolderEditing;
 
-/// <summary>Port of ReviseTeamFolderTest.java.</summary>
 public sealed class ReviseTeamFolderTests
 {
     private static readonly TeamSpaceId Team = new("payments-team");

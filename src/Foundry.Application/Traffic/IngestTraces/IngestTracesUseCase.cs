@@ -16,9 +16,8 @@ namespace Foundry.Application.Traffic;
 public sealed class IngestTracesUseCase(ITrafficTokensGateway tokens, ITeamTrafficSettingsGateway settings, ITraceReaderGateway reader, ITrafficQueue queue)
 {
     /// <summary>
-    /// Receives the export whose payload, in its encoding, these bytes hold: the receiver bounds them. As Java's
-    /// <c>InputStream</c>, the payload is read only once the token and the team space's reception are checked, so that a
-    /// refused export is never inflated.
+    /// Receives the export whose payload, in its encoding, these bytes hold: the receiver bounds them. The payload is
+    /// read only once the token and the team space's reception are checked, so that a refused export is never inflated.
     /// </summary>
     public QueuedTraces Ingest(string? token, TraceEncoding encoding, Func<ReadOnlyMemory<byte>> payload)
     {

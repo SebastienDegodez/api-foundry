@@ -67,7 +67,7 @@ export const App = ({ base, host, language, session }: AppProps) => {
   const [settings, setSettings] = useState<TeamSettings | null>(null);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   // The proposal under review: the Review shows it, and its coverage fills zone 7 of the Overview.
-  // « #admin » opens nothing tied to a linked proposal, as in Svelte.
+  // « #admin » opens nothing tied to a linked proposal.
   const [proposalId, setProposalId] = useState<string | undefined>(administration ? undefined : linked);
   // How to send again the generation that created the proposal shown, asking the AI again (E1.7), for the Review.
   const [regeneration, setRegeneration] = useState<Regeneration | null>(null);
@@ -78,8 +78,8 @@ export const App = ({ base, host, language, session }: AppProps) => {
   const team = useRepositories(api, Boolean(proposalId));
   // Standalone: the first launch of the team space and the Connections panel (§19 « Foundry autonome », zone 2).
   const connections = useConnections(api, standalone && !administration);
-  // A team space without configuration opens on its first launch (E5.6), unless a review link opened a proposal: as in
-  // Svelte, the linked proposal wins.
+  // A team space without configuration opens on its first launch (E5.6), unless a review link opened a proposal: the
+  // linked proposal wins.
   const firstLaunch = connections.setup?.firstLaunch === true;
   useEffect(() => {
     if (firstLaunch && !linked) {
@@ -168,7 +168,7 @@ export const App = ({ base, host, language, session }: AppProps) => {
     let current = true;
     api.teamSpace().then(
       read => current && setSettings(read),
-      // An administrator may belong to no team space: « #admin » leaves that refusal out, as in Svelte.
+      // An administrator may belong to no team space: « #admin » leaves that refusal out.
       (error: unknown) => current && !administration && setRefusal(refusalOf(error))
     );
     return () => {

@@ -1,4 +1,3 @@
-// Ported from foundry-app/src/main/webui/src/lib/ownership.test.js by scripts/migration/svelte2react.mjs
 import { describe, expect, it } from 'vitest';
 import { ALL, COMMON, MINE, filtered, filters, ownership } from './ownership';
 import { labelOf } from './labels';

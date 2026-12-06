@@ -5,8 +5,7 @@ namespace Foundry.UnitTest.Design;
 
 /// <summary>
 /// The follow-up of a divergence by the team's mode and rules and the decisions of its journal (E2.6, E2.10, §14):
-/// alert, pull request, decision awaited, and whether the traffic goes into the contract. Port of
-/// DivergenceFollowUpTest.java.
+/// alert, pull request, decision awaited, and whether the traffic goes into the contract.
 /// </summary>
 public sealed class DivergenceFollowUpTests
 {

@@ -7,17 +7,16 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Foundry.IntegrationTest.Api;
 
 /// <summary>
-/// The Api host in process, its OTLP receiver on ports the system picks (Java's <c>%test.foundry.otlp.*.port=0</c>), so
-/// that no test run depends on 4317 and 4318 being free; OIDC off and the caller given by <see cref="TestIdentity"/>, the
-/// test settings of <c>application.properties</c> (the test team folders, the test token file, the preproduction OTLP
-/// endpoint).
+/// The Api host in process, its OTLP receiver on ports the system picks, so that no test run depends on 4317 and 4318
+/// being free; OIDC off and the caller given by <see cref="TestIdentity"/>, the test settings of
+/// <c>application.properties</c> (the test team folders, the test token file, the preproduction OTLP endpoint).
 /// </summary>
 public class FoundryHost : WebApplicationFactory<Program>
 {
     /// <summary>The groups of the caller when a request names none; none, an anonymous caller.</summary>
     protected virtual string? Groups => null;
 
-    /// <summary>The settings a host of a test adds or overrides, as <c>key=value</c> of the Java configuration.</summary>
+    /// <summary>The settings a host of a test adds or overrides, as <c>key=value</c> settings.</summary>
     protected virtual IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>();
 
     /// <summary>The proposals of this host, on disk as in production, in a folder of its own.</summary>

@@ -5,8 +5,7 @@ namespace Foundry.UnitTest.TeamMemoryScenarios;
 
 /// <summary>
 /// The contract of the team memory scenarios in business words: « API Customers » whose operation « créer un client »
-/// receives a customer whose identifier declares no example, so that no rank before the memory gives it. Port of
-/// CustomerContracts.java.
+/// receives a customer whose identifier declares no example, so that no rank before the memory gives it.
 /// </summary>
 internal static class CustomerContracts
 {

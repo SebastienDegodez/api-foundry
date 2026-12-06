@@ -2,7 +2,7 @@
 
 A member of a team space edits a dictionary of `.foundry/dictionaries/` or the confidence threshold of `.foundry/config.yaml` in the web page, sees the pull request the change would open, then opens it. Foundry writes nothing in the team folder itself: every change leaves as a pull request a person opens (E5.3, principle 1 of the PRD). An edit that a generation could not read is refused before any pull request is prepared.
 
-Contexts: [Team context](../teamcontext.md), [Proposal and decision](../proposal.md). Tactical design: [teamcontext.md](../../../architecture/teamcontext.md) § Published contract (`ReviseTeamFolder`), § Gateway (`TeamFolderFiles`); [proposal.md](../../../architecture/proposal.md) § Team folder changes, § Gateway (`PullRequestForge`, `TeamFolderWording`). PRD: E5.3, E4.3, §10, §11 Isolation.
+Contexts: [Team context](../teamcontext.md), [Proposal and decision](../proposal.md). Tactical design: [teamcontext.md](../../../architecture/teamcontext.md) § Published contract (`ReviseTeamFolder`), § Gateway (`ITeamFolderFilesGateway`); [proposal.md](../../../architecture/proposal.md) § Team folder changes, § Gateway (`IPullRequestForgeGateway`, `ITeamFolderWording`). PRD: E5.3, E4.3, §10, §11 Isolation.
 
 ```mermaid
 timeline
@@ -42,7 +42,7 @@ Observed: `TeamFolderOverview.Dictionaries` (`pastry-names.csv`, field `name`, 3
 
 ## Revise a file of the team folder
 
-Context: Team context. Trigger: Proposal and decision, through the open host service `application.teamcontext.api`, before it previews or opens a change.
+Context: Team context. Trigger: Proposal and decision, through the open host service `Foundry.Application.Shared.TeamContext`, before it previews or opens a change.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
@@ -74,7 +74,7 @@ Rules:
 - The diff is the line difference between the current and the revised file (the lines both files begin and end with, then the longest common sequence of the lines between them): adding `Paris-Brest` to a dictionary of three values is one added line and nothing removed; a threshold from `0.80` to `0.90` is one removed and one added line.
 - A revision that changes no line is refused with `TeamFolderUnchanged` (the path): line endings alone, or the final line ending alone, are no change a diff can show.
 - The branch is `foundry/<file-name stem>-<first eight hexadecimal digits of the SHA-256 of the revised text>` (`foundry/pastry-names-…`, `foundry/config-…`): the same edit always proposes the same branch, so it opens one pull request at most.
-- Title and body are written in the team space's pull request language (`PullRequestLanguages`): the title names the file, the body names its author and the counts of added and removed lines.
+- Title and body are written in the team space's pull request language (`IPullRequestLanguagesGateway`): the title names the file, the body names its author and the counts of added and removed lines.
 - The no-secret check of E1.10 reads the revised file, each list item beside its key (`user.password:` then `- Test1234!` reads as `user.password: Test1234!`, a flow list likewise), and the title and body. The edit chooses the check, never the path. A dictionary a person edits (`DictionaryEdit`) is the team's own test data, so a credential it holds (a password, an `Authorization` header, a hex `client_secret` or `x-api-key`) is only flagged: the preview carries the flag, the change still leaves and the body ends with one warning per flag for the reviewers. The team handles it. A key or token recognised by its shape (a private key, a GitHub, AWS, Slack, Stripe or Google key, a JSON Web Token) still fails there. Every other edit is checked strictly, any secret failing (`DeliveryBlocked`, HTTP 409): the confidence threshold, a learned value promoted to `.foundry/memory/`, a value observed in traffic added to a dictionary ([traffic dictionary values](../traffic-dictionary-values/README.md)); so does a secret in the title and body.
 - Nothing is written anywhere.
 
@@ -89,7 +89,7 @@ Context: Proposal and decision. Trigger: a member opens the pull request from th
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Command | `OpenTeamFolderPullRequest` | `TeamSpaceId: TeamSpaceId`, `Edit: DictionaryEdit \| ConfidenceThresholdEdit`, `Author: Reviewer`, `Base: RepositoryBranch` |
-| Then | Gateway | `PullRequestForge` | `Delivery: PullRequestDelivery (Branches: PullRequestBranches (Base, Head: the branch of the preview), Change: PullRequestChange (Files: the one revised file at its path, Description: the title and body of the preview))` |
+| Then | Gateway | `IPullRequestForgeGateway` | `Delivery: PullRequestDelivery (Branches: PullRequestBranches (Base, Head: the branch of the preview), Change: PullRequestChange (Files: the one revised file at its path, Description: the title and body of the preview))` |
 | Outcome | Read Model | `OpenedPullRequest` | `Address: text`, `Branch: BranchName` |
 
 Rules:

@@ -3,10 +3,9 @@ using System.Text;
 namespace Foundry.IntegrationTest.Cli;
 
 /// <summary>
-/// The console report, the SARIF report and the exit code of <c>foundry audit</c> on the reference contracts are, byte for
-/// byte, the ones the Java command line gave, frozen in <c>docs/migration/golden/audit</c> by <c>scripts/migration/golden.sh</c>
-/// (same arguments: <c>--contract contract.yaml --sarif name.sarif</c> in a working directory, the language forced). The
-/// run is the real entry point of the command line, not the audit use case.
+/// The console report, the SARIF report and the exit code of <c>foundry audit</c> on the reference contracts are, byte for byte,
+/// the golden outputs (arguments <c>--contract contract.yaml --sarif name.sarif</c> in a working directory, the language
+/// forced). The run is the real entry point of the command line, not the audit use case.
 /// </summary>
 public sealed class AuditGoldenTests : IDisposable
 {

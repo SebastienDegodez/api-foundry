@@ -14,7 +14,7 @@ namespace Foundry.UnitTest.ScenarioWorkflows;
 /// <summary>
 /// Which exchanges and which declared links reach the composition (E3.4): the success responses of the team space's own
 /// traffic that carry a <c>Location</c>, the first thousand read; the links the team declares between two operations of the
-/// contract. Port of WorkflowLinkSourcesTest.java.
+/// contract.
 /// </summary>
 public sealed class WorkflowLinkSourcesTests
 {

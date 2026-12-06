@@ -6,8 +6,7 @@ namespace Foundry.UnitTest.Design;
 
 /// <summary>
 /// Double of the APIExamples writer: keeps the examples it is asked to write, so a scenario reads their requests and
-/// responses, and answers a fixed text. The real YAML writer is proven by the integration tests. Port of
-/// RecordingApiExamplesWriter.java.
+/// responses, and answers a fixed text. The real YAML writer is proven by the integration tests.
 /// </summary>
 internal sealed class RecordingApiExamplesWriter : IApiExamplesWriterGateway
 {

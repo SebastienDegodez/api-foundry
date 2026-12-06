@@ -4,7 +4,7 @@ namespace Foundry.Application.TeamSpace;
 
 /// <summary>
 /// Read model of the Context screen's zone 5 (E4.1): each skill or agent the team space applies through its AI, without
-/// its instructions, and each file refused with its reason (Java <c>TeamSkillList</c>).
+/// its instructions, and each file refused with its reason.
 /// </summary>
 public sealed record TeamSkillListViewModel(ValueList<TeamSkillListViewModel.ListedSkill> Skills, ValueList<TeamSkillListViewModel.RefusedSkill> Refused)
 {

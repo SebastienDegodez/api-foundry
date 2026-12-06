@@ -5,7 +5,7 @@ namespace Foundry.UnitTest.DeliveryPreview;
 /// <summary>
 /// Double of the gateway <see cref="IDeliveryChecks"/> for the acceptance tests: the format checks (OpenAPI, APIExamples
 /// schema, operation keys, Arazzo) answer what the scenario scripts, passed otherwise; the domain then adds its own checks
-/// on the files' text. Port of ScriptedDeliveryChecks.java.
+/// on the files' text.
 /// </summary>
 internal sealed class ScriptedDeliveryChecks : IDeliveryChecks
 {
