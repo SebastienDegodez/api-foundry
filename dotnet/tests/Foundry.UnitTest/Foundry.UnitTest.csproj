@@ -11,7 +11,6 @@
     <OutputType>Exe</OutputType>
     <!-- Reqnroll resolves its feature language by culture name: invariant globalization refuses it. -->
     <InvariantGlobalization>false</InvariantGlobalization>
-    <!-- Feature files are linked from the Java tree: generate their code-behind in obj, never beside them. -->
     <ReqnrollUseIntermediateOutputPathForCodeBehind>true</ReqnrollUseIntermediateOutputPathForCodeBehind>
   </PropertyGroup>
   <ItemGroup>
@@ -35,63 +34,9 @@
     <ProjectReference Include="../../src/Foundry.Domain/Foundry.Domain.csproj" />
     <ProjectReference Include="../../src/Foundry.Analyzers/Foundry.Analyzers.csproj" />
   </ItemGroup>
-  <!-- The Gherkin stays where the Java tests read it, until the Java is removed: linked, never copied. -->
   <ItemGroup>
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/team-space/team-space.feature"
-                          Link="TeamSpace/team-space.feature" />
-    <!-- Also copied beside the tests for PendingScenariosTest, under another extension so that Reqnroll never
-         generates a second test class from the copy. -->
-    <None Include="../../../foundry-application/src/test/resources/feature/team-space/team-space.feature"
-          Link="TeamSpace/team-space.feature.copy" CopyToOutputDirectory="PreserveNewest" />
-  </ItemGroup>
-  <ItemGroup>
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/contract-compatibility/contract-compatibility.feature"
-                          Link="ContractCompatibility/contract-compatibility.feature" />
-    <!-- Also copied beside the tests for PendingScenariosTest (EP-010-S04, EP-013 deliver the preview and the pull request). -->
-    <None Include="../../../foundry-application/src/test/resources/feature/contract-compatibility/contract-compatibility.feature"
-          Link="ContractCompatibility/contract-compatibility.feature.copy" CopyToOutputDirectory="PreserveNewest" />
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/contract-correction/contract-correction.feature"
-                          Link="ContractCorrection/contract-correction.feature" />
-    <!-- Also copied beside the tests for PendingScenariosTest (the preview and the pull request wait for EP-011-S13 #312). -->
-    <None Include="../../../foundry-application/src/test/resources/feature/contract-correction/contract-correction.feature"
-          Link="ContractCorrection/contract-correction.feature.copy" CopyToOutputDirectory="PreserveNewest" />
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/contract-audit/contract-audit.feature"
-                          Link="ContractAudits/contract-audit.feature" />
-  </ItemGroup>
-  <ItemGroup>
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/traffic-reception/traffic-reception.feature"
-                          Link="TrafficReception/traffic-reception.feature" />
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/traffic-reception/reception-without-hindrance.feature"
-                          Link="TrafficReception/reception-without-hindrance.feature" />
-    <!-- Also copied beside the tests for PendingScenariosTest (S4, S5, S8, S9 reach Test design and Proposal and decision). -->
-    <None Include="../../../foundry-application/src/test/resources/feature/traffic-reception/traffic-reception.feature"
-          Link="TrafficReception/traffic-reception.feature.copy" CopyToOutputDirectory="PreserveNewest" />
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/api-ownership/api-ownership.feature"
-                          Link="ApiOwnerships/api-ownership.feature" />
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/api-ownership/api-owner-unknown.feature"
-                          Link="ApiOwnerships/api-owner-unknown.feature" />
-    <!-- Also copied beside the tests for PendingScenariosTest (see the team-space feature above). -->
-    <None Include="../../../foundry-application/src/test/resources/feature/api-ownership/api-ownership.feature"
-          Link="ApiOwnerships/api-ownership.feature.copy" CopyToOutputDirectory="PreserveNewest" />
-    <None Include="../../../foundry-application/src/test/resources/feature/api-ownership/api-owner-unknown.feature"
-          Link="ApiOwnerships/api-owner-unknown.feature.copy" CopyToOutputDirectory="PreserveNewest" />
-  </ItemGroup>
-  <ItemGroup>
-    <!-- har-import.feature: S6 and S11 wait in PendingScenarios (traffic candidates and proposal not ported yet); the HAR
-         reader is proven by HarImport/HarRecordingsTests on the Java reference HAR files. -->
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/har-import/har-import.feature"
-                          Link="HarImport/har-import.feature" />
-    <None Include="../../../foundry-application/src/test/resources/feature/har-import/har-import.feature"
-          Link="HarImport/har-import.feature.copy" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../foundry-infrastructure/src/test/resources/reference/pastry-session-har/*.har"
           Link="HarImport/reference/pastry-session-har/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
-  </ItemGroup>
-  <!-- EP-011-S16 (#315): flow-binding.feature, linked from the Java tree (never copied); also copied beside the tests for PendingScenariosTest. -->
-  <ItemGroup>
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/flow-binding/flow-binding.feature"
-                          Link="FlowBindings/flow-binding.feature" />
-    <None Include="../../../foundry-application/src/test/resources/feature/flow-binding/flow-binding.feature"
-          Link="FlowBindings/flow-binding.feature.copy" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <!-- The reference contracts, the SARIF schema of the Java CLI and the compatibility, read where they are (never copied into the repository). -->
   <ItemGroup>
@@ -108,134 +53,12 @@
     <None Include="../../../foundry-app/src/test/resources/reference/shipping-api-1.3.0-compatibility/*.yaml"
           Link="ContractCompatibility/reference/shipping-api-1.3.0-compatibility/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- The Gherkin features live beside their bindings; Reqnroll picks them up in place. Each is also copied beside the
+       tests for PendingScenariosTest, under another extension so that Reqnroll never generates a second test class. -->
   <ItemGroup>
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/first-launch/first-launch.feature"
-                          Link="FirstLaunch/first-launch.feature" />
+    <None Update="**/*.feature" Link="%(RecursiveDir)%(Filename).feature.copy" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
-  </ItemGroup>
-  <!-- EP-011-S08 (#308): the five features of generation end to end, linked from the Java tree (never copied). -->
-  <ItemGroup>
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/value-resolution/value-resolution.feature"
-                          Link="ValueResolutions/value-resolution.feature" />
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/declared-errors/declared-errors.feature"
-                          Link="DeclaredErrors/declared-errors.feature" />
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/boundaries-partitions/boundaries-partitions.feature"
-                          Link="BoundariesPartitions/boundaries-partitions.feature" />
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/algorithm-catalogue/algorithm-catalogue.feature"
-                          Link="AlgorithmCatalogue/algorithm-catalogue.feature" />
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/llm-simulation/llm-simulation.feature"
-                          Link="LlmSimulation/llm-simulation.feature" />
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/ai-output-reuse/ai-output-reuse.feature"
-                          Link="AiOutputReuse/ai-output-reuse.feature" />
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/dictionaries/dictionaries.feature"
-                          Link="Dictionaries/dictionaries.feature" />
-  </ItemGroup>
-  <!-- EP-011-S12 (#311): the two features of the Gherkin scenarios and their traceability, linked from the Java tree (never copied). -->
-  <ItemGroup>
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/generate-scenarios/generate-scenarios.feature"
-                          Link="GenerateScenarios/generate-scenarios.feature" />
-    <None Include="../../../foundry-application/src/test/resources/feature/generate-scenarios/generate-scenarios.feature"
-          Link="GenerateScenarios/generate-scenarios.feature.copy" CopyToOutputDirectory="PreserveNewest" />
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/gherkin-traceability/gherkin-traceability.feature"
-                          Link="GherkinTraceability/gherkin-traceability.feature" />
-    <None Include="../../../foundry-application/src/test/resources/feature/gherkin-traceability/gherkin-traceability.feature"
-          Link="GherkinTraceability/gherkin-traceability.feature.copy" CopyToOutputDirectory="PreserveNewest" />
-  </ItemGroup>
-  <!-- EP-011-S10 (#309), part A: AI engines and usage, skills, Microcks contracts; linked from the Java tree (never copied). -->
-  <ItemGroup>
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/ai-gap-filling/ai-gap-filling.feature"
-                          Link="AiGapFilling/ai-gap-filling.feature" />
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/ai-provider-administration/ai-provider-administration.feature"
-                          Link="AiProviderAdministration/ai-provider-administration.feature" />
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/microcks-contracts/microcks-contracts.feature"
-                          Link="MicrocksContracts/microcks-contracts.feature" />
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/team-skills/team-skills.feature"
-                          Link="TeamSkillsScenarios/team-skills.feature" />
-  </ItemGroup>
-  <!-- EP-011-S14 (#313): the Arazzo examples feature, linked from the Java tree (never copied). -->
-  <ItemGroup>
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/arazzo-examples/arazzo-examples.feature"
-                          Link="ArazzoExamples/arazzo-examples.feature" />
-  </ItemGroup>
-  <!-- EP-011-S15 (#314): the features of the scenario workflows, their links and the resource lifecycle, linked from the Java tree (never copied). -->
-  <ItemGroup>
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/scenario-workflows/scenario-workflows.feature"
-                          Link="ScenarioWorkflows/scenario-workflows.feature" />
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/scenario-workflows/workflow-links.feature"
-                          Link="ScenarioWorkflows/workflow-links.feature" />
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/resource-lifecycle/resource-lifecycle.feature"
-                          Link="ResourceLifecycle/resource-lifecycle.feature" />
-  </ItemGroup>
-  <!-- EP-011-S10 (#309), proposal half: confidence-score, linked from the Java tree (never copied). -->
-  <ItemGroup>
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/confidence-score/confidence-score.feature"
-                          Link="ConfidenceScore/confidence-score.feature" />
-    <!-- Also copied beside the tests for PendingScenariosTest (S11 asks the examples from the traffic: not ported yet). -->
-    <None Include="../../../foundry-application/src/test/resources/feature/confidence-score/confidence-score.feature"
-          Link="ConfidenceScore/confidence-score.feature.copy" CopyToOutputDirectory="PreserveNewest" />
-  </ItemGroup>
-  <!-- EP-011-S11 (#310), proposal half: delivery-preview and pull-request-from-review, linked from the Java tree (never copied). -->
-  <ItemGroup>
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/delivery-preview/delivery-preview.feature"
-                          Link="DeliveryPreview/delivery-preview.feature" />
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/pull-request-delivery/pull-request-from-review.feature"
-                          Link="PullRequestDelivery/pull-request-from-review.feature" />
-  </ItemGroup>
-  <!-- EP-011-S11 (#310), part A: the examples archive, the pipeline generation and the languages, linked from the Java tree (never copied). -->
-  <ItemGroup>
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/nominal-examples/nominal-examples-zip.feature"
-                          Link="NominalExamples/nominal-examples-zip.feature" />
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/pipeline-generation/pipeline-generation.feature"
-                          Link="PipelineGeneration/pipeline-generation.feature" />
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/languages/languages.feature"
-                          Link="Languages/languages.feature" />
-  </ItemGroup>
-  <!-- EP-011-S11 (#310), proposal half (M4): the GitHub and Azure DevOps repositories, linked from the Java tree (never copied). -->
-  <ItemGroup>
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/github-repositories/github-repositories.feature"
-                          Link="GitHubRepositories/github-repositories.feature" />
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/azure-devops-repositories/azure-devops-repositories.feature"
-                          Link="AzureDevOpsRepositories/azure-devops-repositories.feature" />
-  </ItemGroup>
-  <!-- EP-013-S03 (#286): the decision journal feature, linked from the Java tree (never copied). -->
-  <ItemGroup>
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/decision-journal/decision-journal.feature"
-                          Link="DecisionJournal/decision-journal.feature" />
-  </ItemGroup>
-
-  <!-- EP-013-S10 (#293), AC-01 coverage: the coverage feature, linked from the Java tree (never copied). -->
-  <ItemGroup>
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/coverage/coverage.feature"
-                          Link="Coverage/coverage.feature" />
-  </ItemGroup>
-
-  <!-- EP-013-S01 (#284) and EP-013-S02 (#285): the open proposals, the review decisions and the example editor, linked from
-       the Java tree (never copied). -->
-  <ItemGroup>
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/open-proposals/open-proposals.feature"
-                          Link="OpenProposals/open-proposals.feature" />
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/proposal-review/review-decisions.feature"
-                          Link="ProposalReview/review-decisions.feature" />
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/proposal-review/example-editor.feature"
-                          Link="ProposalReview/example-editor.feature" />
-  </ItemGroup>
-
-  <!-- EP-013-S07 (#290) and EP-013-S09 (#292): team-folder-editing, space-settings and team-memory, linked from the Java tree (never copied). -->
-  <ItemGroup>
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/team-folder-editing/team-folder-editing.feature"
-                          Link="TeamFolderEditing/team-folder-editing.feature" />
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/space-settings/space-settings.feature"
-                          Link="SpaceSettings/space-settings.feature" />
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/team-memory/team-memory.feature"
-                          Link="TeamMemoryScenarios/team-memory.feature" />
-  </ItemGroup>
-  <!-- EP-013-S05 (#288) and EP-013-S08 (#291): automatic-merge and automatic-acceptance, linked from the Java tree (never copied). -->
-  <ItemGroup>
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/automatic-merge/automatic-merge.feature"
-                          Link="AutomaticMerge/automatic-merge.feature" />
-    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/automatic-acceptance/automatic-acceptance.feature"
-                          Link="AutomaticAcceptance/automatic-acceptance.feature" />
   </ItemGroup>
 </Project>
