@@ -78,7 +78,7 @@ _none_
 ### Feature folders (6)
 
 - [ ] `api-ownership` (api-owner-unknown.feature, api-ownership.feature) — read model ported in EP-010-S06 (listing, owner, audit, owner unknown; Microcks reader proven against a container): 10 of 17 scenarios run; the 7 that generate examples, send a file or ask for a correction wait for EP-011 (PendingScenarios)
-- [ ] `boundaries-partitions` (boundaries-partitions.feature)
+- [x] `boundaries-partitions` (boundaries-partitions.feature)
 - [x] `contract-audit` (contract-audit.feature)
 - [x] `contract-compatibility` (contract-compatibility.feature)
 - [ ] `contract-correction` (contract-correction.feature)
@@ -264,7 +264,7 @@ _none_
 - [ ] `ai-gap-filling` (ai-gap-filling.feature)
 - [ ] `ai-output-reuse` (ai-output-reuse.feature)
 - [x] `ai-provider-administration` (ai-provider-administration.feature)
-- [ ] `algorithm-catalogue` (algorithm-catalogue.feature)
+- [x] `algorithm-catalogue` (algorithm-catalogue.feature)
 - [ ] `arazzo-examples` (arazzo-examples.feature)
 - [ ] `azure-devops-repositories` (azure-devops-repositories.feature)
 - [ ] `confidence-score` (confidence-score.feature)
@@ -335,7 +335,7 @@ _none_
 - [x] `BodyValue`
 - [x] `BoundaryValuesV1`
 - [x] `BoundedText`
-- [ ] `BuiltInAlgorithms`
+- [x] `BuiltInAlgorithms`
 - [x] `CallAttachment`
 - [ ] `CallComparison`
 - [x] `CallCount`
@@ -376,7 +376,7 @@ _none_
 - [ ] `ContractOperation`
 - [ ] `ContractOperations`
 - [x] `ContractPath`
-- [ ] `ContractPathTemplates`
+- [x] `ContractPathTemplates`
 - [ ] `ContractPaths`
 - [x] `ContractUpdateMode`
 - [x] `ContractValues`
@@ -606,7 +606,7 @@ _none_
 - [x] `ObservedObject`
 - [x] `ObservedParameters`
 - [x] `ObservedPath`
-- [ ] `ObservedPaths`
+- [x] `ObservedPaths`
 - [x] `ObservedRequest`
 - [x] `ObservedResponse`
 - [x] `ObservedSequence`
@@ -647,10 +647,10 @@ _none_
 - [x] `PathDecision`
 - [x] `PathDecisionStamp`
 - [x] `PathDecisions`
-- [ ] `PathNamingV2`
+- [x] `PathNamingV2`
 - [x] `PathPattern`
 - [x] `PathPatternDecided`
-- [ ] `PathPatternGroup`
+- [x] `PathPatternGroup`
 - [x] `PathPatternInvalid`
 - [x] `PathReading`
 - [ ] `PathSearch`
@@ -719,7 +719,7 @@ _none_
 - [x] `SchemaConstraints`
 - [x] `SchemaDefinition`
 - [x] `SchemaDescription`
-- [ ] `SchemaInferenceV1`
+- [x] `SchemaInferenceV1`
 - [x] `SchemaMembers`
 - [x] `SchemaPath`
 - [ ] `SchemaSpec`
@@ -1070,7 +1070,7 @@ _none_
 
 ### Domain classes (69)
 
-- [ ] `AllowedRepositories`
+- [x] `AllowedRepositories`
 - [x] `BoundRepositories`
 - [x] `ConfidenceThreshold`
 - [ ] `ConfidenceThresholdInvalid`
@@ -1170,7 +1170,7 @@ _none_
 - [x] `MemoryJournal`
 - [x] `RememberCorrection`
 - [x] `RememberCorrectionHandler`
-- [ ] `RepositoryAccess`
+- [x] `RepositoryAccess`
 - [x] `RepositoryDeclaration`
 - [x] `RetrieveAiChoice`
 - [x] `RetrieveAiChoiceHandler`
@@ -1182,8 +1182,8 @@ _none_
 - [x] `RetrieveConfidenceThresholdHandler`
 - [x] `RetrieveDeclaredContractFiles`
 - [x] `RetrieveDeclaredContractFilesHandler`
-- [ ] `RetrieveDisabledAlgorithms`
-- [ ] `RetrieveDisabledAlgorithmsHandler`
+- [x] `RetrieveDisabledAlgorithms`
+- [x] `RetrieveDisabledAlgorithmsHandler`
 - [ ] `RetrieveDiscardedValues`
 - [ ] `RetrieveDiscardedValuesHandler`
 - [x] `RetrieveGenerationSeed`
@@ -1233,7 +1233,7 @@ _none_
 - [ ] `TeamMappings`
 - [ ] `TeamMemoryFull`
 - [ ] `TeamMemoryOverview`
-- [ ] `TeamRepositories`
+- [x] `TeamRepositories`
 - [ ] `TeamSettings`
 - [x] `TeamSetups`
 - [x] `TeamSkillFiles`

@@ -114,6 +114,10 @@
                           Link="ValueResolutions/value-resolution.feature" />
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/declared-errors/declared-errors.feature"
                           Link="DeclaredErrors/declared-errors.feature" />
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/boundaries-partitions/boundaries-partitions.feature"
+                          Link="BoundariesPartitions/boundaries-partitions.feature" />
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/algorithm-catalogue/algorithm-catalogue.feature"
+                          Link="AlgorithmCatalogue/algorithm-catalogue.feature" />
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/llm-simulation/llm-simulation.feature"
                           Link="LlmSimulation/llm-simulation.feature" />
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/ai-output-reuse/ai-output-reuse.feature"
@@ -136,9 +140,6 @@
   <ItemGroup>
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/ai-gap-filling/ai-gap-filling.feature"
                           Link="AiGapFilling/ai-gap-filling.feature" />
-    <!-- Also copied beside the tests for PendingScenariosTest (S2 previews the delivery: EP-011-S10 proposal half). -->
-    <None Include="../../../foundry-application/src/test/resources/feature/ai-gap-filling/ai-gap-filling.feature"
-          Link="AiGapFilling/ai-gap-filling.feature.copy" CopyToOutputDirectory="PreserveNewest" />
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/ai-provider-administration/ai-provider-administration.feature"
                           Link="AiProviderAdministration/ai-provider-administration.feature" />
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/microcks-contracts/microcks-contracts.feature"
@@ -150,5 +151,28 @@
   <ItemGroup>
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/arazzo-examples/arazzo-examples.feature"
                           Link="ArazzoExamples/arazzo-examples.feature" />
+  </ItemGroup>
+  <!-- EP-011-S10 (#309), proposal half: confidence-score, linked from the Java tree (never copied). -->
+  <ItemGroup>
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/confidence-score/confidence-score.feature"
+                          Link="ConfidenceScore/confidence-score.feature" />
+    <!-- Also copied beside the tests for PendingScenariosTest (S11 asks the examples from the traffic: not ported yet). -->
+    <None Include="../../../foundry-application/src/test/resources/feature/confidence-score/confidence-score.feature"
+          Link="ConfidenceScore/confidence-score.feature.copy" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <!-- EP-011-S11 (#310), part A: the examples archive, the pipeline generation and the languages, linked from the Java tree (never copied). Also copied beside the tests for PendingScenariosTest: S2, S3 of nominal-examples-zip, the three of pipeline-generation and S1, S2 of languages wait for the proposal half (EP-011-S11, M4). -->
+  <ItemGroup>
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/nominal-examples/nominal-examples-zip.feature"
+                          Link="NominalExamples/nominal-examples-zip.feature" />
+    <None Include="../../../foundry-application/src/test/resources/feature/nominal-examples/nominal-examples-zip.feature"
+          Link="NominalExamples/nominal-examples-zip.feature.copy" CopyToOutputDirectory="PreserveNewest" />
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/pipeline-generation/pipeline-generation.feature"
+                          Link="PipelineGeneration/pipeline-generation.feature" />
+    <None Include="../../../foundry-application/src/test/resources/feature/pipeline-generation/pipeline-generation.feature"
+          Link="PipelineGeneration/pipeline-generation.feature.copy" CopyToOutputDirectory="PreserveNewest" />
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/languages/languages.feature"
+                          Link="Languages/languages.feature" />
+    <None Include="../../../foundry-application/src/test/resources/feature/languages/languages.feature"
+          Link="Languages/languages.feature.copy" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
