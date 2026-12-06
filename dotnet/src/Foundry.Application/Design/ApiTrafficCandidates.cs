@@ -1,0 +1,18 @@
+using Foundry.Domain.Design;
+using Foundry.Domain.SharedKernel;
+
+namespace Foundry.Application.Design;
+
+/// <summary>
+/// The candidate examples observed traffic gives one API (E2.3): where its contract was read (<c>microcks</c> or
+/// <c>git</c>), the team spaces it belongs to (API ownership rule), the contract they are attached to and the classes of
+/// its calls, one candidate each with the calls it stands for (E2.16). Every team sees them; only a team the owner admits,
+/// its own or any for a common API, proposes them.
+/// </summary>
+public sealed record ApiTrafficCandidates(ApiIdentity Api, string Source, ApiOwner Owner, ContractDocument Contract, ObservedCases Cases)
+{
+    public const string Git = "git";
+
+    /// <summary>One candidate per class, first appeared first.</summary>
+    public ExampleSet Examples() => Cases.Candidates();
+}

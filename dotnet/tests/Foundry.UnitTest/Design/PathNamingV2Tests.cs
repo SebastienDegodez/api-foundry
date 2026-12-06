@@ -7,8 +7,7 @@ namespace Foundry.UnitTest.Design;
 /// <summary>
 /// <c>path.naming v2</c> and the decisions of a person (E2.8, E2.12, PRD §8): the technical cases the acceptance criteria do
 /// not decide one by one (which segment is variable, the singular, the ranks, the shape a correction keeps), swept here.
-/// Port of PathNamingV2Test.java, 15 tests; the call-level assertion of <c>aPathAPersonKeptFixedMatchesOnlyAnExactOperation</c>
-/// (<c>ObservedCalls.casesFor</c>, of the traffic core) is not ported: only its path-level assertion is.
+/// Port of PathNamingV2Test.java, 15 tests.
 /// </summary>
 public sealed class PathNamingV2Tests
 {
@@ -209,7 +208,15 @@ public sealed class PathNamingV2Tests
             new PathCorrection(Pattern("/orders/{orderId}"), Pattern("/orders/{id}")),
         ]);
 
+        var call = new ObservedCall(
+            new ObservedRequest(new CallTarget("GET", path), new ObservedInput("", null)),
+            new ObservedResponse("200", new ObservedBody("{}", Json)));
+
         Assert.Equal(fixedPath, decisions.KeepsFixed(new ObservedPath(path)));
+        Assert.Equal(
+            fixedPath ? [] : ["GET /orders/{orderId}"],
+            new ObservedCalls([call]).CasesFor(Contract("Order API", "GET /orders/{orderId}"), decisions)
+                .Candidates().Stream().Select(example => example.Operation().Value));
     }
 
     [Fact]
