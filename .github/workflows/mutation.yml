@@ -131,7 +131,7 @@ jobs:
         # can be older, and would bring the commits merged on main since then into the diff).
         run: |
           echo "base=$(git rev-parse HEAD^1)" >> "$GITHUB_OUTPUT"
-          git diff --name-only HEAD^1 HEAD > StrykerOutput/changed.txt
+          git diff --name-only --no-renames HEAD^1 HEAD > StrykerOutput/changed.txt # a rename = deleted + added
           if grep -qE '^(src/Foundry\.(Domain|Application)/.*\.cs|tests/Foundry\.UnitTest/.*\.(cs|feature))$' StrykerOutput/changed.txt; then
             mutate=true
           else
@@ -147,7 +147,15 @@ jobs:
         run: bash scripts/mutation/mutation.sh since "$BASE_SHA" StrykerOutput/since | tee StrykerOutput/since-summary.txt
       - name: Complete score (main + this pull request)
         if: always() && steps.since.outcome != 'skipped' && hashFiles('StrykerOutput/main/mutation-report.json') != ''
+        env:
+          BASE_SHA: ${{ steps.changed.outputs.base }}
         run: |
+          # The report of main must be the one of this base: otherwise the files changed on main since that report were
+          # neither in it nor tested again here, and the complete score would be wrong.
+          if [ "$(cat StrykerOutput/main/sha.txt)" != "$BASE_SHA" ]; then
+            echo "Complete score skipped: the memory report is of main at $(cat StrykerOutput/main/sha.txt), this base is $BASE_SHA (a complete run of main is pending)." | tee StrykerOutput/merged-summary.txt
+            exit 0
+          fi
           python3 scripts/mutation/merge.py --main StrykerOutput/main/mutation-report.json \
             --changed StrykerOutput/changed.txt --output StrykerOutput/merged-report.json \
             StrykerOutput/since/Foundry.Domain/reports/mutation-report.json \
