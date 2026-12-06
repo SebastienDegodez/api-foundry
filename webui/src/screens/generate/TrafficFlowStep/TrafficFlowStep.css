@@ -1,0 +1,25 @@
+@scope (section.generate > section.card:has(> #traffic-flow)) {
+  h4 {
+    margin: 0 0 0.75em;
+    font-size: 1.1em;
+  }
+  :scope > label {
+    display: block;
+    font-size: 0.85em;
+    font-weight: 600;
+    margin: 0.75em 0 0.25em;
+  }
+  .status {
+    color: var(--ai);
+    font-size: 0.85em;
+    margin: 0.25em 0 0;
+  }
+  .status:empty {
+    display: none;
+  }
+  .zone-hint {
+    margin: 0.4em 0 0;
+    font-size: 0.85em;
+    color: var(--muted);
+  }
+}
