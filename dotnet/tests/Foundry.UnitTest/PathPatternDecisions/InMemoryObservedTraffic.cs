@@ -1,0 +1,56 @@
+using System.Globalization;
+using Foundry.Application.Shared.Traffic;
+using Foundry.Domain.SharedKernel;
+using Foundry.Domain.Traffic;
+
+namespace Foundry.UnitTest.PathPatternDecisions;
+
+/// <summary>
+/// In-memory doubles of Traffic observation's gateways the path patterns read through <c>ListObservedExchanges</c>: the
+/// exchange log, the team's standard traffic settings and the clock. The OTLP reception that fills the real log is proven
+/// by the traffic reception tests.
+/// </summary>
+internal sealed class InMemoryObservedTraffic : TimeProvider, IExchangeLog, ITeamTrafficSettingsGateway
+{
+    private static readonly DateTimeOffset Now = DateTimeOffset.Parse("2026-12-03T14:02:00Z", CultureInfo.InvariantCulture);
+
+    private readonly Dictionary<TeamSpaceId, List<ReceivedTraffic>> log = [];
+
+    /// <summary>The team space received these calls (<c>GET /orders/C-1042</c>), each answered 200 with a body.</summary>
+    public void Receive(TeamSpaceId teamSpaceId, IEnumerable<string> calls)
+    {
+        var spans = calls.Select(call => call.Split(' ', 2)).Select(call => new Span(SpanKind.Server, new SpanAttributes(new Dictionary<string, string>
+        {
+            ["http.request.method"] = call[0],
+            ["url.path"] = call[1],
+            ["http.response.status_code"] = "200",
+            ["http.response.body.content"] = "{\"ok\":true}",
+            ["http.response.header.content-type"] = "application/json",
+        })));
+        Append(teamSpaceId, new ReceivedTraffic(Now, new Spans([.. spans]).Receive(BodyAttributes.Standard())));
+    }
+
+    public void Append(TeamSpaceId teamSpaceId, ReceivedTraffic traffic)
+    {
+        if (!log.TryGetValue(teamSpaceId, out var received))
+        {
+            log[teamSpaceId] = received = [];
+        }
+        received.Add(traffic);
+    }
+
+    public TrafficHistory History(TeamSpaceId teamSpaceId) => new(log.GetValueOrDefault(teamSpaceId) ?? []);
+
+    public void ForgetBefore(TeamSpaceId teamSpaceId, DateTimeOffset oldestKept)
+    {
+        // nothing expires within a scenario
+    }
+
+    public IReadOnlySet<TeamSpaceId> TeamSpaces() => log.Keys.ToHashSet();
+
+    public TrafficSettings SettingsOf(TeamSpaceId teamSpaceId) => TrafficSettings.Standard();
+
+    public ReceptionSwitch ReceptionOf(TeamSpaceId teamSpaceId) => ReceptionSwitch.On;
+
+    public override DateTimeOffset GetUtcNow() => Now;
+}
