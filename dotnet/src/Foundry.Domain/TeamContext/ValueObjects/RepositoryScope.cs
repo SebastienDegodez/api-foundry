@@ -43,7 +43,7 @@ public sealed record RepositoryScope
         return forge.Normalized(named);
     }
 
-    private static string Named(RepositoryName repository) => repository.Value.ToLowerInvariant();
+    private static string Named(RepositoryName repository) => PlainText.LowerCaseRoot(repository.Value);
 
-    private string Lowered => Pattern.ToLowerInvariant();
+    private string Lowered => PlainText.LowerCaseRoot(Pattern);
 }

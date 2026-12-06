@@ -24,8 +24,8 @@ public sealed record TraceId
 
     /// <summary>The trace id of that text, any case, none when it is not one: at most 32 characters are ever looked at.</summary>
     public static TraceId? Read(string text) =>
-        PlainText.Strip(text) is { Length: Length } candidate && IsTraceId(candidate.ToLowerInvariant())
-            ? new TraceId(candidate.ToLowerInvariant())
+        PlainText.Strip(text) is { Length: Length } candidate && IsTraceId(PlainText.LowerCaseRoot(candidate))
+            ? new TraceId(PlainText.LowerCaseRoot(candidate))
             : null;
 
     private static bool IsTraceId(string value) =>

@@ -1,0 +1,308 @@
+// Bindings of github-repositories.feature, ported from GitHubRepositoriesSteps.java: the scenarios enter through the use
+// cases of Test design (RetrieveRepositoryContract, InspectContract, GenerateExamples, ProposeRepositoryContractExamples) and
+// of Proposal and decision (OpenPullRequest), with an in-memory repository, an in-memory delivery port and the scripted
+// double of the gateway IDeliveryChecks. Scenario names start with their number (S1_…S9_).
+using Foundry.Application.Design;
+using Foundry.Application.Proposal;
+using Foundry.Application.Shared.Design;
+using Foundry.Application.Shared.Proposal;
+using Foundry.Application.Shared.TeamContext;
+using Foundry.Domain.Design;
+using Foundry.Domain.Proposal;
+using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
+using Foundry.UnitTest.DecisionJournal;
+using Foundry.UnitTest.DeliveryPreview;
+using Foundry.UnitTest.Design;
+using Foundry.UnitTest.NominalExamples;
+using Foundry.UnitTest.TeamContext;
+using Foundry.UnitTest.TeamSpace;
+using Reqnroll;
+
+namespace Foundry.UnitTest.GitHubRepositories;
+
+[Binding]
+public sealed class GitHubRepositoriesSteps
+{
+    private static readonly ApiIdentity OrderApi = ApiIdentity.Of("Order API", "1.3");
+
+    private static readonly OperationKey[] OrderOperations =
+    [
+        new("POST /orders"), new("GET /orders"), new("GET /orders/{id}"), new("PUT /orders/{id}"), new("DELETE /orders/{id}"),
+        new("POST /orders/{id}/cancel"),
+    ];
+
+    private static readonly TeamSpaceId Payments = new("payments-team");
+    private static readonly ProposalId Proposal = new("7f3a9c2e-41d0-4b8e-9c3a-0e5f1a2b3c4d");
+    private const string ExamplesFile = "examples/order-api-1.3.examples.yaml";
+
+    private static readonly SubmittedFile OrderContract = new("openapi.yaml",
+        "openapi: 3.0.3\ninfo:\n  title: Order API\n  version: \"1.3\"\npaths: {}\n");
+
+    private static readonly Dictionary<string, DeliveryCheck> Checks = new() { ["APIExamples valides contre v1alpha1"] = DeliveryCheck.ApiExamplesValid };
+    private static readonly ReviewItemDraft Nominal = new(new OperationKey("GET /orders"), "nominal", "nominal");
+
+    private readonly InMemoryRepositoryContracts repositories = new();
+    private readonly InMemoryContractReader contractReader = new();
+    private readonly InMemoryTeamFolder teamFolder = new();
+    private readonly InMemoryProposalRepository proposals = new();
+    private readonly InMemoryPullRequestForge forge = new();
+    private readonly ScriptedDeliveryChecks checks = new();
+    private readonly SubmitProposalUseCase submitProposal;
+    private readonly RetrieveRepositoryContractUseCase retrieveRepositoryContract;
+    private readonly InspectContractUseCase inspectContract;
+    private readonly GenerateExamplesUseCase generateExamples;
+    private readonly AcceptItemUseCase acceptItem;
+    private readonly EditPullRequestDescriptionUseCase editDescription;
+    private readonly List<TeamBinding> bindings = [];
+    private readonly OpenPullRequestUseCase openPullRequest;
+    private readonly ProposeRepositoryContractExamplesUseCase proposeRepositoryExamples;
+
+    private readonly Dictionary<TeamSpaceId, AllowedRepositories> allowed = new()
+    {
+        [Payments] = new AllowedRepositories([new RepositoryName(Forge.GitHub, "payments/order-api")]),
+    };
+
+    private ContractDocument? read;
+    private ContractOverviewViewModel? overview;
+    private OpenedPullRequest? opened;
+    private Exception? refusal;
+
+    /// <summary>
+    /// Karim's team space has its seed, so that a generation can run; the seed decides no outcome of these scenarios.
+    /// </summary>
+    public GitHubRepositoriesSteps()
+    {
+        submitProposal = new SubmitProposalUseCase(proposals);
+        var gate = DeliveryGates.Gate(DeliveryGates.KeepFiles, checks);
+        var access = AdminBindings.DeclaredAndBound(AdminBindings.Settings(teamSpace => allowed.GetValueOrDefault(teamSpace, AllowedRepositories.None())));
+        retrieveRepositoryContract = new RetrieveRepositoryContractUseCase(repositories, access);
+        inspectContract = new InspectContractUseCase(contractReader);
+        generateExamples = new GenerateExamplesUseCase(new RetrieveGenerationSettingsUseCase(teamFolder), contractReader, new DisplayNameWriter(),
+            submitProposal, AlgorithmCatalog.Of([]), new SeededDrawSource());
+        acceptItem = new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock());
+        editDescription = new EditPullRequestDescriptionUseCase(proposals, proposals);
+        IdentifyRepositoryOwnerUseCase owners = new(new ListedBindings(bindings));
+        openPullRequest = new OpenPullRequestUseCase(proposals, proposals, gate, forge, access, owners);
+        proposeRepositoryExamples = new ProposeRepositoryContractExamplesUseCase(owners, retrieveRepositoryContract,
+            new ProposeContractExamplesUseCase(new ApiChangeRights(new ApiOwnership(new UnavailableMicrocks(), owners), contractReader), generateExamples));
+        teamFolder.Configure(Payments, "4211");
+    }
+
+    // S1_Karim déclare le contrat openapi.yaml de payments/order-api comme source et Foundry affiche ses opérations
+    [Given(@"^le contrat OpenAPI « ([^»]+) » d'Order API 1.3 avec (\d+) opérations sur la branche « ([^»]+) » du dépôt GitHub « ([^»]+) »$")]
+    public void AContractOnABranch(string path, int count, string branch, string repository)
+    {
+        ContractDocument contract = new(path, "contrat Order API 1.3 de " + repository);
+        repositories.Put(ContractLocation.Of(Forge.GitHub, repository, branch, path), contract);
+        contractReader.Prepare(path, ContractMother.RestContract(OrderApi.DisplayName(), OrderOperations));
+        Assert.Equal(count, OrderOperations.Length);
+    }
+
+    [When(@"^Karim déclare le fichier « ([^»]+) » de la branche « ([^»]+) » du dépôt « ([^»]+) » comme source$")]
+    public void KarimDeclaresTheFile(string path, string branch, string repository)
+    {
+        read = retrieveRepositoryContract.Handle(new RetrieveRepositoryContractQuery(Payments, ContractLocation.Of(Forge.GitHub, repository, branch, path)));
+        overview = inspectContract.Inspect(new InspectContractQuery(read));
+    }
+
+    // S5_Claire, d'une autre équipe, ne lit pas le contrat du dépôt de l'équipe de Karim
+    [When(@"^Claire, de l'équipe « ([^»]+) », déclare le fichier « ([^»]+) » de la branche « ([^»]+) » du dépôt « ([^»]+) » comme source$")]
+    public void AnotherTeamDeclaresTheFile(string team, string path, string branch, string repository)
+    {
+        try
+        {
+            read = retrieveRepositoryContract.Handle(new RetrieveRepositoryContractQuery(new TeamSpaceId(team),
+                ContractLocation.Of(Forge.GitHub, repository, branch, path)));
+        }
+        catch (RepositoryContractNotFoundException notFound)
+        {
+            refusal = notFound;
+        }
+    }
+
+    [Then("^le contrat n'est pas trouvé, comme un fichier absent$")]
+    public void TheContractIsNotFound()
+    {
+        Assert.IsType<RepositoryContractNotFoundException>(refusal);
+        Assert.Null(read);
+    }
+
+    [Then("^le dépôt n'est pas lu$")]
+    public void TheRepositoryIsNotRead() => Assert.Equal(0, repositories.Reads);
+
+    // S6_Karim n'ouvre pas de PR dans un dépôt que son équipe n'a pas autorisé
+    [Then("^le dépôt n'est pas atteint, comme un dépôt où la GitHub App n'est pas installée$")]
+    public void TheRepositoryIsNotReached() => Assert.IsType<ForgeRepositoryNotFoundException>(refusal);
+
+    [Then("^la proposition n'est pas validée$")]
+    public void TheProposalIsNotApproved() =>
+        Assert.False(new RetrieveProposalUseCase(proposals).Handle(new RetrieveProposalQuery(Proposal, Payments)).Approved);
+
+    [Then(@"^Foundry affiche les (\d+) opérations d'Order API 1.3 lues dans le dépôt$")]
+    public void FoundryShowsTheOperations(int count)
+    {
+        Assert.NotNull(overview);
+        Assert.Equal("Order API", overview.ApiName);
+        Assert.Equal("1.3", overview.ApiVersion);
+        Assert.Equal(count, overview.Operations.Count);
+        Assert.Equal(OrderOperations, overview.Operations);
+    }
+
+    [Then("la génération part du contrat lu dans le dépôt")]
+    public void TheGenerationStartsFromTheContractRead()
+    {
+        generateExamples.Generate(new GenerateExamplesCommand(Proposal.Value, Payments, read!));
+        var review = new RetrieveProposalUseCase(proposals).Handle(new RetrieveProposalQuery(Proposal, Payments));
+        Assert.Equal(OrderApi, review.Subject.Api);
+        Assert.Equal(OrderOperations, review.Items.Select(item => item.Key.Operation).Distinct());
+    }
+
+    // S2_Karim ouvre la PR d'une proposition relue et une branche dédiée la porte avec le titre et la description relus
+    [Given("^une proposition relue d'« Order API 1.3 » dont les contrôles sont au vert$")]
+    public void AReviewedProposalWithGreenChecks() => SubmitAndReview("apiVersion: mocks.microcks.io/v1alpha1\nkind: APIExamples\n");
+
+    [Given("^la description de PR relue « ([^»]+) » avec le texte « ([^»]+) »$")]
+    public void TheReviewedDescription(string title, string body) =>
+        editDescription.Handle(new EditPullRequestDescriptionCommand(Proposal, Payments, title, body));
+
+    [When("^Karim (?:ouvre|tente d'ouvrir) la PR sur la branche « ([^»]+) » du dépôt « ([^»]+) »$")]
+    public void KarimOpensThePullRequest(string @base, string repository)
+    {
+        try
+        {
+            opened = openPullRequest.Handle(new OpenPullRequestCommand(Proposal, Payments, RepositoryBranch.Of(Forge.GitHub, repository, @base),
+                new Reviewer("Karim")));
+        }
+        catch (Exception refused) when (refused is DeliveryBlockedException or ForgePermissionMissingException
+            or ForgeRepositoryNotFoundException or RepositoryOwnedByAnotherTeamException)
+        {
+            refusal = refused;
+        }
+    }
+
+    [Then("^la branche « ([^»]+) », propre à la proposition, est créée depuis « ([^»]+) » avec le fichier « ([^»]+) »$")]
+    public void TheBranchIsCreated(string branch, string @base, string file)
+    {
+        Assert.NotNull(opened);
+        Assert.Equal(new BranchName(branch), opened.Branch);
+        var delivery = OnlyDelivery();
+        Assert.Equal(new BranchName(branch), delivery.Branch());
+        Assert.Equal(new BranchName(@base), delivery.Base().Branch);
+        Assert.Equal([file], delivery.Files().Paths());
+    }
+
+    [Then("^la PR « ([^»]+) » est ouverte avec la description « ([^»]+) »$")]
+    public void ThePullRequestCarriesTheReviewedText(string title, string body)
+    {
+        var delivery = OnlyDelivery();
+        Assert.Equal(title, delivery.Description().Title.Value);
+        Assert.Equal(body, delivery.Description().Body.Value);
+    }
+
+    // S3_Karim ne peut pas ouvrir la PR quand le fichier APIExamples est invalide
+    [Given("^une proposition relue d'« Order API 1.3 » dont le fichier APIExamples « ([^»]+) » contient la propriété inconnue « ([^»]+) » à sa racine$")]
+    public void AReviewedProposalWithAnUnknownProperty(string path, string property)
+    {
+        checks.Finds(DeliveryCheck.ApiExamplesValid, new CheckFinding(FindingReason.UnknownProperty, path, property));
+        SubmitAndReview(property + ": relu par Karim\nkind: APIExamples\n");
+    }
+
+    [Then("la PR n'est pas ouverte")]
+    public void ThePullRequestIsNotOpened()
+    {
+        Assert.Null(opened);
+        Assert.Empty(forge.Opened());
+    }
+
+    [Then("^le contrôle en échec « ([^»]+) » est nommé avec sa cause « ([^»]+) »$")]
+    public void TheFailedCheckIsNamed(string check, string cause)
+    {
+        var blocked = Assert.IsType<DeliveryBlockedException>(refusal);
+        Assert.Equal([Checks[check]], blocked.Failed().Select(result => result.Check));
+        Assert.Equal([cause], blocked.Failed()[0].Findings.Select(finding => finding.Detail()));
+    }
+
+    // S4_Karim apprend que la GitHub App n'a pas le droit d'écrire sur le dépôt
+    [Given("^une GitHub App sans la permission « ([^»]+) » sur le dépôt « ([^»]+) »$")]
+    public void AGitHubAppWithoutPermission(string permission, string repository)
+    {
+        Assert.Equal("contents:write", permission);
+        forge.WithoutContentsWrite();
+    }
+
+    [Then("^l'erreur nomme la permission manquante « ([^»]+) »$")]
+    public void TheErrorNamesTheMissingPermission(string permission) =>
+        Assert.Equal(permission, Assert.IsType<ForgePermissionMissingException>(refusal).Permission);
+
+    // S7, S8, S9: the administrator's binding decides who changes a repository (API ownership rule)
+    [Given("^l'administrateur lie le dépôt « ([^»]+) » à « ([^»]+) »$")]
+    public void TheAdministratorBinds(string repository, string team) =>
+        bindings.Add(new TeamBinding(new TeamSpaceId(team), new RepositoryScope(Forge.GitHub, repository)));
+
+    [When("^Karim propose les exemples du fichier « ([^»]+) » de la branche « ([^»]+) » du dépôt « ([^»]+) »$")]
+    public void KarimProposesTheExamplesOfTheRepositoryContract(string path, string branch, string repository)
+    {
+        try
+        {
+            proposeRepositoryExamples.Handle(new ProposeRepositoryContractExamplesCommand(Proposal.Value, Payments,
+                ContractLocation.Of(Forge.GitHub, repository, branch, path), []));
+        }
+        catch (RepositoryOwnedByAnotherTeamException refused)
+        {
+            refusal = refused;
+        }
+    }
+
+    [Then("^la demande est refusée : le dépôt « ([^»]+) » appartient à « ([^»]+) »$")]
+    public void TheRequestIsRefused(string repository, string team)
+    {
+        var refused = Assert.IsType<RepositoryOwnedByAnotherTeamException>(refusal);
+        Assert.Equal(new RepositoryName(Forge.GitHub, repository), refused.Repository);
+        Assert.Equal([new TeamSpaceId(team)], refused.Owner.Teams);
+    }
+
+    [Then("^aucune proposition n'est créée pour Karim$")]
+    public void KarimHasNoProposal() => Assert.Empty(proposals.AllIn(Payments));
+
+    [Then("^Karim a une proposition d'Order API 1.3$")]
+    public void KarimHasAProposal() =>
+        Assert.Equal(OrderApi, new RetrieveProposalUseCase(proposals).Handle(new RetrieveProposalQuery(Proposal, Payments)).Subject.Api);
+
+    [Then("aucune branche n'est créée")]
+    public void NoBranchIsCreated()
+    {
+        Assert.Null(opened);
+        Assert.Empty(forge.Opened());
+    }
+
+    private void SubmitAndReview(string examples)
+    {
+        submitProposal.Handle(new SubmitProposalCommand(Proposal.Value, Payments, "Order API", "1.3", "order-api-1.3",
+            [new SubmittedFile(ExamplesFile, examples)], [Nominal], [], [], [], OrderContract));
+        acceptItem.Handle(new AcceptItemCommand(Proposal, Payments, new ReviewItemKey(Nominal.Operation, new ItemName(Nominal.ItemName)),
+            new Reviewer("Karim")));
+    }
+
+    private Foundry.Domain.Proposal.PullRequestDelivery OnlyDelivery() => Assert.Single(forge.Opened());
+
+    /// <summary>The APIExamples writer of these scenarios: the API's display name.</summary>
+    private sealed class DisplayNameWriter : IApiExamplesWriterGateway
+    {
+        public string Write(ApiIdentity api, ExampleSet examples) => api.DisplayName();
+    }
+
+    /// <summary>The administrator's bindings, as the scenario adds them.</summary>
+    private sealed class ListedBindings(List<TeamBinding> bindings) : IInstanceBindings
+    {
+        public RepositoryOwners Owners() => new(bindings);
+    }
+
+    /// <summary>Microcks, never reached by these scenarios: a contract read in a repository has its owner from its repository.</summary>
+    private sealed class UnavailableMicrocks : IMicrocksContractsGateway
+    {
+        public IReadOnlyList<ImportedApi> ImportedApis() => throw new MicrocksUnavailableException();
+
+        public ContractDocument? ContractOf(ApiIdentity api) => throw new MicrocksUnavailableException();
+    }
+}

@@ -1,9 +1,6 @@
 // Bindings of languages.feature, from scripts/migration/steps2reqnroll.py on LanguagesSteps.java: every scenario enters
 // through the use cases of Test design and Proposal and decision, with in-memory doubles of their gateways. The text a person
-// reads lives in the message files of the entry point. S3 runs (generation and the proposal review); S1 prepares the pull
-// request description (PreparePullRequestDescription) and S2 accepts and approves (AcceptItem, ApproveProposal): they wait in
-// PendingScenarios for the proposal half (EP-011-S11, M4), which binds the two When steps and their use cases (acceptItem,
-// approveProposal, preparePullRequestDescription, the decision journal and clock). The other steps are bound here.
+// reads lives in the message files of the entry point: LanguagesApiIT and LanguagesJourneyIT assert it in French and in English.
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Proposal;
@@ -11,6 +8,8 @@ using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
+using Foundry.UnitTest.DecisionJournal;
+using Foundry.UnitTest.DeliveryPreview;
 using Foundry.UnitTest.Design;
 using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.TeamSpace;
@@ -30,12 +29,18 @@ public sealed class LanguagesSteps
     private readonly InMemoryPullRequestLanguages pullRequestLanguages = new();
     private readonly InMemoryTeamFolder teamFolder = new();
     private readonly GenerateExamplesUseCase generateExamples;
+    private readonly AcceptItemUseCase acceptItem;
+    private readonly ApproveProposalUseCase approveProposal;
     private readonly RetrieveProposalUseCase retrieveProposal;
+    private readonly PreparePullRequestDescriptionUseCase preparePullRequestDescription;
 
     private TeamSpaceId teamSpace = new("default");
     private ContractDocument? contract;
     private Language? karim;
     private Language? claire;
+    private PullRequestDescription? description;
+    private ApprovalRefusedException? refusal;
+    private int shownPendingCount;
     private ProposalReviewViewModel? generatedInEnglish;
     private ProposalReviewViewModel? generatedInFrench;
 
@@ -48,7 +53,10 @@ public sealed class LanguagesSteps
             new SubmitProposalUseCase(proposals),
             AlgorithmCatalog.Of([]),
             new SeededDrawSource());
+        acceptItem = new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock());
+        approveProposal = new ApproveProposalUseCase(proposals, proposals, DeliveryGates.Gate(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()));
         retrieveProposal = new RetrieveProposalUseCase(proposals);
+        preparePullRequestDescription = new PreparePullRequestDescriptionUseCase(proposals, DeliveryGates.Descriptions(pullRequestLanguages));
     }
 
     // S1_Karim prépare une description de PR dans la langue de son équipe
@@ -69,19 +77,24 @@ public sealed class LanguagesSteps
     [Given(@"^Karim a choisi l'(anglais|français)$")]
     public void KarimChose(string language) => karim = Chosen(language);
 
+    [When("Karim prépare une description de PR")]
+    public void KarimPreparesAPullRequestDescription() =>
+        // Karim's language is no input of the query: the team space's is.
+        description = preparePullRequestDescription.Handle(new PreparePullRequestDescriptionQuery(new ProposalId("proposal-1"), teamSpace));
+
     [Then(@"^la description est en (français|anglais) quelle que soit la langue de Karim$")]
     public void TheDescriptionIsIn(string language)
     {
-        Assert.NotNull(Description);
-        Assert.Equal(Languages[language], Description.Language);
+        Assert.NotNull(description);
+        Assert.Equal(Languages[language], description.Language);
         Assert.Equal(Language.English, karim);
     }
 
     [Then(@"^elle cite le fichier « ([^»]+) » sans le traduire$")]
     public void ItCitesTheFile(string path)
     {
-        Assert.NotNull(Description);
-        Assert.Equal([path], Description.FilePaths);
+        Assert.NotNull(description);
+        Assert.Equal([path], description.FilePaths);
     }
 
     // S2_Claire et Karim lisent le même message chacun dans sa langue
@@ -92,20 +105,42 @@ public sealed class LanguagesSteps
         karim = Chosen(karimLanguage);
     }
 
+    [When(@"^le même message, « (\d+) exemples? en attente » à l'approbation, est affiché à chacun$")]
+    public void TheSameMessageIsShownToEach(int pendingCount)
+    {
+        shownPendingCount = pendingCount;
+        PrepareContract("API Pastry 2.0");
+        Generate("proposal-2", teamSpace);
+        var operations = PastryOperations.Select(ContractMother.Operation).ToList();
+        foreach (var operation in operations.Take(operations.Count - pendingCount))
+        {
+            acceptItem.Handle(new AcceptItemCommand(new ProposalId("proposal-2"), teamSpace, new ReviewItemKey(operation, new ItemName("nominal")), new Reviewer("Claire")));
+        }
+
+        try
+        {
+            approveProposal.Handle(new ApproveProposalCommand(new ProposalId("proposal-2"), teamSpace));
+        }
+        catch (ApprovalRefusedException refused)
+        {
+            refusal = refused;
+        }
+    }
+
     [Then(@"^Claire le lit en (français|anglais)$")]
     public void ClaireReadsItIn(string language)
     {
         // The core gives one reason and its parameters to everyone; the entry point writes it in each person's language
         // (LanguagesApiIT asserts both texts).
-        Assert.NotNull(Refusal);
-        Assert.Equal(ShownPendingCount, Refusal.PendingCount);
+        Assert.NotNull(refusal);
+        Assert.Equal(shownPendingCount, refusal.PendingCount);
         Assert.Equal(Languages[language], claire);
     }
 
     [Then(@"^Karim le lit en (français|anglais)$")]
     public void KarimReadsItIn(string language)
     {
-        Assert.NotNull(Refusal);
+        Assert.NotNull(refusal);
         Assert.Equal(Languages[language], karim);
     }
 
@@ -153,11 +188,4 @@ public sealed class LanguagesSteps
         teamFolder.Configure(teamSpaceId, "4211");
         generateExamples.Generate(new GenerateExamplesCommand(proposalId, teamSpaceId, contract!));
     }
-
-    // Set by the When steps of the proposal half.
-    private PullRequestDescription? Description { get; set; }
-
-    private ApprovalRefusedException? Refusal { get; set; }
-
-    private int ShownPendingCount { get; set; }
 }
