@@ -42,7 +42,9 @@ const VIEWS = [
   { name: 'context-dictionary', path: '/#context', clicks: ['#dictionaries button[aria-label="Edit currencies.yaml"]'] },
   { name: 'context-preview', path: '/#context', clicks: ['#dictionaries button[aria-label="Edit currencies.yaml"]', '.editor button.primary'] },
   { name: 'settings', path: '/#settings' },
-  { name: 'admin', path: '/#admin' }
+  { name: 'admin', path: '/#admin' },
+  { name: 'review-editor', path: '/?proposal=prop-0042', clicks: ['#items .decision button:text-is("Edit")'] },
+  { name: 'review-reject', path: '/?proposal=prop-0042', clicks: ['#items .decision button:text-is("Reject")'] }
 ];
 const THEMES = ['paper', 'deep-ink'];
 const WIDTHS = [1280, 1440];
