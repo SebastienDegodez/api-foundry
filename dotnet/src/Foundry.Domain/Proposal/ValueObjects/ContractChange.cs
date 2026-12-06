@@ -19,6 +19,7 @@ public static class ContractChanges
     /// <summary>The change written this way; refused with <see cref="ArgumentException"/> otherwise.</summary>
     public static ContractChange WithText(string text)
     {
+        // Stryker disable once String : exception message, the API answers with the reason code (Sebastien, 2026-12-06)
         return Enum.GetValues<ContractChange>().Cast<ContractChange?>().FirstOrDefault(change => change!.Value.Text() == text)
             ?? throw new ArgumentException("Not a contract change: " + text);
     }

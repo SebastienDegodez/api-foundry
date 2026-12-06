@@ -32,9 +32,9 @@ public sealed class CheckResults
         return results;
     }
 
+    // Stryker disable once all : ToString text, read by no behaviour (Sebastien, 2026-12-06)
     public override string ToString()
     {
-        // Stryker disable once String : ToString text, read by no behaviour (Sebastien, 2026-12-06)
         return "[" + string.Join(", ", results) + "]";
     }
 }

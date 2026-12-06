@@ -9,5 +9,5 @@ namespace Foundry.Application.Proposal;
 public sealed record ReviewThreshold(decimal Value, bool Valid)
 {
     /// <summary>The threshold of a team space that names none: 0.80, valid.</summary>
-    public static readonly ReviewThreshold Unset = new(ConfidenceThreshold.Unset().Value, true);
+    public static ReviewThreshold Unset => new(ConfidenceThreshold.Unset().Value, true);
 }

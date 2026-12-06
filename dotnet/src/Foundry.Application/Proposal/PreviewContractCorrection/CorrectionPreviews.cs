@@ -16,7 +16,7 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 internal sealed class CorrectionPreviews(RepositoryAccess access, IDeliveryChecks checks)
 {
-    private static readonly TargetViewModel NoTarget = new(string.Empty, string.Empty, string.Empty);
+    private static TargetViewModel NoTarget => new(string.Empty, string.Empty, string.Empty);
 
     public ContractCorrectionPreviewViewModel Preview(TeamSpaceId teamSpaceId, PreparedCorrection prepared)
     {

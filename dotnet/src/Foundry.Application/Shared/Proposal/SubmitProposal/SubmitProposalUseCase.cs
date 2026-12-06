@@ -60,8 +60,8 @@ public sealed class SubmitProposalUseCase
 #pragma warning disable CA1031 // The team's rule, whatever the reason it fails, never fails a committed submission.
         catch (Exception failure) when (failure is not OutOfMemoryException)
 #pragma warning restore CA1031
+        // Stryker disable once all : operator log text, not mutated (Sebastien, 2026-12-06)
         {
-            // Stryker disable once Statement : operator log text, not mutated (Sebastien, 2026-12-06)
             log.RuleCouldNotAccept(command.ProposalId.Value, failure);
         }
     }

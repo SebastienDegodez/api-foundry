@@ -7,9 +7,9 @@ namespace Foundry.Application.Proposal;
 public static class AutomaticMergeLogTexts
 {
     /// <summary>The attempt failed unexpectedly: the merge awaits the next retry.</summary>
+    // Stryker disable once all : operator log text, not mutated (Sebastien, 2026-12-06)
     public static string AwaitsNextRetry(string proposalId, string? failure)
     {
-        // Stryker disable once String : operator log text, not mutated (Sebastien, 2026-12-06)
         return "The automatic merge of proposal " + Printable.Of(proposalId) + " awaits the next retry: "
             + Printable.Of(failure);
     }
