@@ -1,0 +1,79 @@
+@scope (#workflows > #workflow-correlation) {
+  :scope {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 1.25em 1.25em 1.5em;
+    margin-bottom: 1em;
+    min-width: 0;
+  }
+  :scope h3 {
+    font-size: 1.25em;
+    margin: 0 0 0.5em;
+  }
+  .intro {
+    margin: 0.35em 0 0.75em;
+    color: var(--muted);
+    font-size: 0.9em;
+  }
+  label {
+    display: block;
+    font-size: 0.85em;
+    font-weight: 600;
+    margin: 0.75em 0 0.3em;
+  }
+  label.caps {
+    font-size: 0.75em;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .field {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    font: inherit;
+    font-family: var(--mono);
+    color: var(--ink);
+    background: var(--soft);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 0.6em 0.75em;
+  }
+  .fallback {
+    display: flex;
+    gap: 0.75em;
+    align-items: flex-start;
+    margin-top: 0.75em;
+  }
+  .fallback input {
+    margin-top: 0.25em;
+    accent-color: var(--primary);
+  }
+  label.plain {
+    font-size: 1em;
+    font-weight: 400;
+    margin: 0;
+  }
+  .hint {
+    margin: 0.2em 0 0;
+    color: var(--muted);
+    font-size: 0.85em;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4em;
+    margin: 0 0 0.75em;
+  }
+  .chip {
+    font-size: 0.8em;
+    border: 1px solid var(--muted);
+    border-radius: 999px;
+    padding: 0.15em 0.7em;
+  }
+  .chip.warning {
+    color: var(--ai);
+    border: 1px dashed var(--ai);
+  }
+}
