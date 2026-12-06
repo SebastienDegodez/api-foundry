@@ -1,0 +1,61 @@
+#!/usr/bin/env bash
+# Tells the CI which zones of the repository a push or a pull request changed, so that each job runs only when what it
+# checks changed. Writes one `<zone>=true|false` line per zone to $GITHUB_OUTPUT (or stdout without it):
+#   dotnet  - the .NET solution, its tests and the files they read (build, tests, Native AOT, CodeQL C#)
+#   webui   - the React web UI and its scripts (type-check, unit tests, build, Playwright, CodeQL JS/TS)
+#   deploy  - what the "Install on kind" job deploys: the .NET host, its image and chart, the kind and compose samples
+#   actions - the workflows and their scripts (CodeQL Actions)
+# A change of the CI itself (workflows, scripts) turns every zone on. Any doubt (no base, unknown event) => every zone on.
+# Usage: changed-zones.sh            (EVENT_NAME, BASE_SHA, BEFORE_SHA from the workflow)
+#        changed-zones.sh FILE...    (classifies the given paths: used by changed-zones.test.sh)
+set -euo pipefail
+
+declare -A patterns=(
+  [dotnet]='^(src/|tests/|spikes/|Foundry[^/]*\.slnx$|Directory\.(Build|Packages)\.props$|global\.json$|\.editorconfig$|\.config/|stryker-config\.json$|scripts/[^/]*\.sh$|scripts/migration/([^/]*\.(py|sh|txt)$|testdata/)|docs/migration/(foundry-api-java\.yaml$|golden/|parity/))'
+  [webui]='^(webui/|scripts/migration/[^/]*\.mjs$)'
+  [deploy]='^(src/|deploy/|Directory\.(Build|Packages)\.props$|\.editorconfig$|global\.json$|samples/kind/|samples/docker-compose/(smoke\.sh$|keycloak/|contracts/|microcks/|team-spaces/|traffic/))'
+  [actions]='^\.github/'
+)
+zones=(dotnet webui deploy actions)
+ci_itself='^\.github/(workflows/|scripts/)'
+
+output="${GITHUB_OUTPUT:-/dev/stdout}"
+
+answer_all() {
+  echo "Every zone on: $1"
+  for zone in "${zones[@]}"; do echo "$zone=true" >> "$output"; done
+  exit 0
+}
+
+classify() {
+  local changed="$1"
+  if grep -qE "$ci_itself" <<< "$changed"; then
+    answer_all "the CI changed ($(grep -E "$ci_itself" <<< "$changed" | head -3 | tr '\n' ' '))"
+  fi
+  for zone in "${zones[@]}"; do
+    if grep -qE "${patterns[$zone]}" <<< "$changed"; then
+      echo "$zone: true ($(grep -E "${patterns[$zone]}" <<< "$changed" | head -3 | tr '\n' ' '))"
+      echo "$zone=true" >> "$output"
+    else
+      echo "$zone: false"
+      echo "$zone=false" >> "$output"
+    fi
+  done
+}
+
+if (( $# > 0 )); then
+  classify "$(printf '%s\n' "$@")"
+  exit 0
+fi
+
+case "${EVENT_NAME:-}" in
+  pull_request) base="${BASE_SHA:-}" ;;
+  push) base="${BEFORE_SHA:-}" ;;
+  *) answer_all "event ${EVENT_NAME:-unknown} runs everything" ;;
+esac
+
+if [[ -z "$base" || "$base" =~ ^0+$ ]] || ! git cat-file -e "${base}^{commit}" 2>/dev/null; then
+  answer_all "no base commit to compare with"
+fi
+
+classify "$(git diff --name-only "$base" HEAD)"
