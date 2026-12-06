@@ -10,17 +10,17 @@ namespace Foundry.Application.Design;
 /// Shared by the follow-ups, the decisions, the test proposal and the departures of a contract. Reads only.
 /// </summary>
 internal sealed class FollowedDivergences(
-    ListFieldDivergencesUseCase divergences, ITeamDivergenceSettingsGateway settings, IDivergenceDecisionJournalGateway journal)
+    ListFieldDivergencesUseCase divergences,
+    ITeamDivergenceSettingsGateway settings,
+    IDivergenceDecisionJournalGateway journal,
+    DivergenceDecisionsBound bound)
 {
-    /// <summary>The decisions a team space's journal keeps at most (§11 Audit).</summary>
-    internal const int Limit = 10_000;
-
     /// <summary>The divergences of this team space and their follow-up.</summary>
     internal Followed Of(TeamSpaceId teamSpaceId)
     {
         var listed = divergences.Handle(new ListFieldDivergencesQuery(teamSpaceId));
         var handling = settings.HandlingOf(teamSpaceId);
-        var decisions = new DivergenceDecisions(journal.Decisions(teamSpaceId, Limit));
+        var decisions = new DivergenceDecisions(journal.Decisions(teamSpaceId, bound.Most));
         IReadOnlyList<FollowedDivergence> followed =
         [
             .. from api in listed.Apis

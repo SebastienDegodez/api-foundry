@@ -45,6 +45,9 @@ public static class TrafficDesignServices
     private const int PreviewsPerTeam = 10;
     private const long PreviewCharacters = 16L * 1024 * 1024;
 
+    /// <summary>The setting of the decisions a team space's divergence journal keeps at most (<see cref="DivergenceDecisionsBound.Standard"/> by default).</summary>
+    public const string MostDivergenceDecisions = "foundry.divergences.most-decisions";
+
     public static IServiceCollection AddFoundryTrafficDesign(this IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton(TimeProvider.System);
@@ -63,6 +66,8 @@ public static class TrafficDesignServices
         var decisions = ProposalServices.DecisionsDirectoryOf(configuration);
         services.TryAddSingleton<IDivergenceDecisionJournalGateway>(_ => new FileDivergenceDecisionJournal(decisions,
             reason => Console.Error.WriteLine("divergence decision skipped: " + reason)));
+        services.TryAddSingleton(_ => new DivergenceDecisionsBound(
+            FoundrySettings.Number(configuration, MostDivergenceDecisions, DivergenceDecisionsBound.Standard)));
         services.TryAddSingleton<IMicrocksServicesGateway>(provider => new MicrocksConsoleServices(
             provider.GetRequiredService<IMicrocksContractsGateway>(), FoundrySettings.Text(configuration, "foundry.microcks.console-url")));
         services.TryAddSingleton<IPreviewedTrafficContractsGateway>(provider => new InMemoryPreviewedTrafficContracts(

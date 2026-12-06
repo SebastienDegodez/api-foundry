@@ -21,14 +21,15 @@ public sealed class RetrieveContractDeparturesUseCase(
     ListFieldDivergencesUseCase divergences,
     ITeamDivergenceSettingsGateway settings,
     IDivergenceDecisionJournalGateway journal,
-    MeasureContractCoverageUseCase coverage) : IContractDepartures
+    MeasureContractCoverageUseCase coverage,
+    DivergenceDecisionsBound bound) : IContractDepartures
 {
     /// <summary>The operations an update adds at most.</summary>
     public const int MostAdditions = 100;
 
     private static readonly string Proposed = PatternStatus.Proposed.ToString().ToLowerInvariant();
 
-    private readonly FollowedDivergences followed = new(divergences, settings, journal);
+    private readonly FollowedDivergences followed = new(divergences, settings, journal, bound);
 
     public ContractDeparturesViewModel Retrieve(RetrieveContractDeparturesQuery query)
     {
