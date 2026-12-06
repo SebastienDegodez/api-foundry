@@ -1,0 +1,5 @@
+@scope (section.review #proposal-notes) {
+  :scope .note {
+    color: var(--ai);
+  }
+}

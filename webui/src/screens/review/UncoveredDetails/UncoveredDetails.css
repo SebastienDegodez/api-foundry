@@ -1,0 +1,31 @@
+@scope (section.review section.card:has(> details.uncovered)) {
+  h3 {
+    margin: 0;
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  :scope h3 {
+    font-size: 1em;
+    margin-bottom: 0.6em;
+  }
+  #uncovered li {
+    font-size: 0.9em;
+    padding: 0.15em 0;
+  }
+  details summary {
+    cursor: pointer;
+    font-size: 0.85em;
+    color: var(--primary);
+    margin-top: 0.6em;
+  }
+  details summary h3 {
+    display: inline;
+    color: var(--ink);
+  }
+  details.uncovered summary {
+    margin-top: 0;
+  }
+}

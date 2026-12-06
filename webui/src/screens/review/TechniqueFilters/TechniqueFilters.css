@@ -1,0 +1,36 @@
+@scope (section.review > div.filters) {
+  :scope {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5em;
+    margin-bottom: 1em;
+  }
+  .filter {
+    font: inherit;
+    font-size: 0.85em;
+    background: var(--surface);
+    border: 1px solid var(--muted);
+    border-radius: 999px;
+    padding: 0.3em 0.8em;
+    cursor: pointer;
+  }
+  .filter[aria-pressed='true'] {
+    background: var(--selected);
+    border-color: var(--primary);
+    font-weight: 600;
+  }
+  .filter-count {
+    margin-left: 0.15em;
+  }
+  button {
+    font: inherit;
+    font-size: 0.85em;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--muted);
+    border-radius: 4px;
+    padding: 0.3em 0.7em;
+    cursor: pointer;
+    text-decoration: none;
+  }
+}
