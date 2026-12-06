@@ -5,8 +5,9 @@
 // design's RetrieveContractDeparturesUseCase) and the published queries of Traffic observation and Team context. The
 // traffic is the in-memory DivergenceTraffic of the field divergences; the repository, the administrator's bindings, the
 // YAML editor and the forge are the in-memory CorrectionSources of the contract correction, the editor answering the
-// revised text a scenario registers and recording the edits it is given; the journal, its clock, the team settings and
-// Microcks are the FollowUpDoubles. The real YAML patch is proven by the infrastructure tests.
+// revised text a scenario registers and recording the edits it is given; the divergence decisions are kept by the real
+// FileDivergenceDecisionJournal, in a folder of the scenario's own deleted after it, and read back through it; their
+// clock, the team settings and Microcks are the FollowUpDoubles. The real YAML patch is proven by the infrastructure tests.
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Foundry.Application.Design;
@@ -20,6 +21,7 @@ using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
+using Foundry.Infrastructure.Design;
 using Foundry.UnitTest.ContractCorrection;
 using Foundry.UnitTest.ContractTrafficCoverage;
 using Foundry.UnitTest.DecisionJournal;
@@ -35,7 +37,7 @@ namespace Foundry.UnitTest.DivergenceFollowUps;
 
 [Binding]
 [SuppressMessage("Performance", "CA1822", Justification = "Reqnroll binds instance methods")]
-public sealed class DivergenceFollowUpSteps
+public sealed class DivergenceFollowUpSteps : IDisposable
 {
     private const string File = "openapi.yaml";
     private const string Contract = "the OpenAPI of Order API 1.3";
@@ -61,11 +63,15 @@ public sealed class DivergenceFollowUpSteps
     private readonly InMemoryContractReader contractReader = new();
     private readonly DivergenceTraffic traffic = new();
     private readonly InMemoryContractChangeJournal contractChanges = new();
-    private readonly DecideDivergenceUseCase decide;
-    private readonly ListDivergenceFollowUpsUseCase followUps;
-    private readonly ProposeMicrocksTestUseCase proposeTest;
-    private readonly PreviewContractUpdateUseCase preview;
-    private readonly OpenContractUpdatePullRequestUseCase openPullRequest;
+    private readonly string directory = Directory.CreateTempSubdirectory("foundry-divergence-follow-up-").FullName;
+    private readonly List<string> skipped = [];
+    private readonly FileDivergenceDecisionJournal journal;
+    private DivergenceDecisionsBound bound = DivergenceDecisionsBound.Default;
+    private DecideDivergenceUseCase decide;
+    private ListDivergenceFollowUpsUseCase followUps;
+    private ProposeMicrocksTestUseCase proposeTest;
+    private PreviewContractUpdateUseCase preview;
+    private OpenContractUpdatePullRequestUseCase openPullRequest;
 
     private DivergenceFollowUpsViewModel? listed;
     private FollowUpViewModel? decided;
@@ -78,14 +84,25 @@ public sealed class DivergenceFollowUpSteps
 
     public DivergenceFollowUpSteps()
     {
+        journal = new FileDivergenceDecisionJournal(directory, skipped.Add);
+        Wire();
+    }
+
+    /// <summary>The scenario's journal folder, deleted after it.</summary>
+    public void Dispose() => Directory.Delete(directory, recursive: true);
+
+    /// <summary>The use cases, wired as the composition root wires them, with the journal's bound of the scenario.</summary>
+    [MemberNotNull(nameof(decide), nameof(followUps), nameof(proposeTest), nameof(preview), nameof(openPullRequest))]
+    private void Wire()
+    {
         var ownership = new ApiOwnership(sources, new IdentifyRepositoryOwnerUseCase(sources));
         var declaredFiles = new RetrieveDeclaredContractFilesUseCase(sources);
         var teamContracts = new ListTeamContractsUseCase(ownership, sources, declaredFiles, new RepositoryDeclaration(sources), sources, sources);
         var flows = new TrafficFlows(teamContracts, contractReader, sources, new RetrieveTrafficMappingsUseCase(new OrdersMapping()));
         var observedExchanges = new ListObservedExchangesUseCase(traffic, traffic, traffic);
         var divergences = new ListFieldDivergencesUseCase(flows, observedExchanges, doubles);
-        decide = new DecideDivergenceUseCase(divergences, doubles, doubles, doubles);
-        followUps = new ListDivergenceFollowUpsUseCase(divergences, doubles, doubles);
+        decide = new DecideDivergenceUseCase(divergences, doubles, journal, doubles, bound);
+        followUps = new ListDivergenceFollowUpsUseCase(divergences, doubles, journal, bound);
         proposeTest = new ProposeMicrocksTestUseCase(divergences, doubles);
         var coverage = new MeasureContractCoverageUseCase(
             flows,
@@ -95,7 +112,7 @@ public sealed class DivergenceFollowUpSteps
             new RetrieveObservationWindowUseCase(traffic, traffic, traffic),
             new CoverageServers());
         var update = new UpdateContractToTrafficUseCase(
-            new RetrieveContractDeparturesUseCase(divergences, doubles, doubles, coverage),
+            new RetrieveContractDeparturesUseCase(divergences, doubles, journal, coverage, bound),
             new RetrieveTeamContractUseCase(ownership, sources, declaredFiles, new RepositoryDeclaration(sources), sources),
             sources);
         preview = new PreviewContractUpdateUseCase(
@@ -197,16 +214,23 @@ public sealed class DivergenceFollowUpSteps
         Export(PaymentsTeam, Enumerable.Range(1, 3).Select(_ => Creation(Customer, 201, LongStatus)));
     }
 
-    [Given(@"^le journal de payments-team tient déjà (\d+) décisions$")]
-    public void AFullJournal(int count)
+    [Given(@"^le journal de payments-team, borné à (\d+) décisions, en tient déjà (\d+)$")]
+    public void ABoundedJournal(int most, int count)
     {
+        bound = new DivergenceDecisionsBound(most);
+        Wire();
         var other = new DivergenceDecided(
             new DivergenceVerdict(
                 new DivergenceSubject(ApiIdentity.Of("Claims API", "2.0"), new DivergencePoint(new OperationKey("POST /claims"), Key("201 · status", "value-outside-enum"))),
                 DivergenceChoice.ContractOutdated),
             new DivergenceStamp(Ines, DateTimeOffset.Parse("2026-12-01T09:00:00Z", CultureInfo.InvariantCulture)));
-        doubles.Fill(PaymentsTeam, Enumerable.Repeat(other, count - doubles.Journal(PaymentsTeam).Count));
-        journaledBefore = doubles.Journal(PaymentsTeam).Count;
+        for (var held = Journal(PaymentsTeam).Count; held < count; held++)
+        {
+            Assert.True(journal.Record(PaymentsTeam, other, int.MaxValue, _ => true));
+        }
+
+        journaledBefore = Journal(PaymentsTeam).Count;
+        Assert.Equal(count, journaledBefore);
     }
 
     [When(@"^Inès juge le contrat en retard sur l'écart « ([^»]+) » de « ([^»]+) » d'Order API 1\.3$")]
@@ -229,7 +253,7 @@ public sealed class DivergenceFollowUpSteps
     [When(@"^Karim, de shop-team, juge le contrat en retard sur l'écart « ([^»]+) » de « ([^»]+) » d'Order API 1\.3$")]
     public void KarimJudges(string place, string operation)
     {
-        journaledBefore = doubles.Journal(ShopTeam).Count + doubles.Journal(PaymentsTeam).Count;
+        journaledBefore = Journal(ShopTeam).Count + Journal(PaymentsTeam).Count;
         Decide(ShopTeam, place, operation, "contract-outdated", Karim);
     }
 
@@ -246,7 +270,7 @@ public sealed class DivergenceFollowUpSteps
     [Then(@"^le journal de payments-team trace « ([^»]+) » sur « ([^»]+) » de « ([^»]+) », décidé par Inès$")]
     public void TheJournalTraces(string choice, string place, string operation)
     {
-        var journaled = doubles.Journal(PaymentsTeam);
+        var journaled = Journal(PaymentsTeam);
         Assert.NotEmpty(journaled);
         var last = journaled[^1];
         Assert.Equal(
@@ -376,7 +400,7 @@ public sealed class DivergenceFollowUpSteps
     [Then(@"^la prévisualisation de la PR d'Order API 1\.3, sans que personne n'ait jugé, corrige (\d+) écarts?$")]
     public void ThePreviewWithoutJudgement(int corrected)
     {
-        Assert.Empty(doubles.Journal(PaymentsTeam));
+        Assert.Empty(Journal(PaymentsTeam));
         previewed = Preview(PaymentsTeam);
         Assert.Equal(corrected, Previewed.Corrected);
     }
@@ -384,7 +408,7 @@ public sealed class DivergenceFollowUpSteps
     [Then(@"^le journal de payments-team tient (\d+) décisions?$")]
     public void TheJournalHolds(int count)
     {
-        Assert.Equal(count, doubles.Journal(PaymentsTeam).Count);
+        Assert.Equal(count, Journal(PaymentsTeam).Count);
         Assert.NotNull(decided);
     }
 
@@ -392,7 +416,7 @@ public sealed class DivergenceFollowUpSteps
     public void TheDecisionIsRefused(string reason)
     {
         AssertRefused(reason, decisionRefusal);
-        Assert.Equal(journaledBefore, doubles.Journal(ShopTeam).Count + doubles.Journal(PaymentsTeam).Count);
+        Assert.Equal(journaledBefore, Journal(ShopTeam).Count + Journal(PaymentsTeam).Count);
     }
 
     [Then(@"^la demande est refusée : « ([^»]+) »$")]
@@ -409,7 +433,11 @@ public sealed class DivergenceFollowUpSteps
     [Then(@"^le statut de 80 caractères ne figure ni dans le journal ni dans la prévisualisation$")]
     public void TheLongStatusIsNowhere()
     {
-        Assert.DoesNotContain(doubles.Journal(PaymentsTeam), decided => decided.ToString().Contains(LongStatus, StringComparison.Ordinal));
+        Assert.NotEmpty(Journal(PaymentsTeam));
+        Assert.DoesNotContain(Journal(PaymentsTeam), decided => decided.ToString().Contains(LongStatus, StringComparison.Ordinal));
+        Assert.DoesNotContain(
+            Directory.EnumerateFiles(directory, "*", SearchOption.AllDirectories),
+            file => System.IO.File.ReadAllText(file).Contains(LongStatus, StringComparison.Ordinal));
         var shown = new[] { Previewed.ToString(), Previewed.Title, Previewed.Body, Previewed.Revised }
             .Concat(Previewed.Diff.Select(line => line.Text))
             .Concat(Previewed.Corrections.SelectMany(correction => correction.Arguments.Append(correction.Correction)));
@@ -515,12 +543,12 @@ public sealed class DivergenceFollowUpSteps
     }
 
     /// <summary>The decision keeps its own refusal: a preview or proposal step that follows it never hides or replaces it.</summary>
-    private static void AssertRefused(string reason, Exception? refusal)
+    private void AssertRefused(string reason, Exception? refusal)
     {
         Assert.Equal(reason.Trim(), refusal?.Message ?? "none");
         if (reason.Trim() == DivergenceDecisionsFullException.Reason)
         {
-            Assert.Equal(10_000, Assert.IsType<DivergenceDecisionsFullException>(refusal).Limit);
+            Assert.Equal(bound.Most, Assert.IsType<DivergenceDecisionsFullException>(refusal).Limit);
             return;
         }
         Assert.False(string.IsNullOrWhiteSpace(Assert.IsType<DivergenceNotFoundException>(refusal).Divergence));
@@ -531,6 +559,14 @@ public sealed class DivergenceFollowUpSteps
             ?? throw new Xunit.Sdk.XunitException("no " + rule + " at " + operation + " in " + string.Join(", ", Previewed.Corrections));
 
     private IReadOnlyList<IContractEdit> Edits() => [.. sources.Edits().SelectMany(edits => edits)];
+
+    /// <summary>The decisions of the team space, read back from its journal file, every line read.</summary>
+    private IReadOnlyList<DivergenceDecided> Journal(TeamSpaceId teamSpaceId)
+    {
+        var decisions = journal.Decisions(teamSpaceId, int.MaxValue);
+        Assert.Empty(skipped);
+        return decisions;
+    }
 
     private void Export(TeamSpaceId teamSpaceId, IEnumerable<ServerCall> calls) => traffic.Export(teamSpaceId, "orders-svc", calls);
 

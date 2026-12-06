@@ -98,7 +98,7 @@ Feature: Donner une suite graduée à un écart
     When Inès juge le contrat en retard sur l'écart « 201 · status » de « POST /orders » d'Order API 1.3
     And Inès juge le contrat en retard sur l'écart « 201 · status » de « POST /orders » d'Order API 1.3
     Then le journal de payments-team tient 1 décision
-    Given le journal de payments-team tient déjà 10000 décisions
+    Given le journal de payments-team, borné à 10 décisions, en tient déjà 10
     When Inès juge l'implémentation suspecte sur l'écart « 201 · status » de « POST /orders » d'Order API 1.3
     Then la décision est refusée : « DivergenceDecisionsFull », rien n'est écrit
 
