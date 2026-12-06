@@ -189,7 +189,7 @@ internal sealed record StoredNotice(string Operation, string Reason)
     internal Notice Notice() => new(new OperationKey(Operation), Reason);
 }
 
-/// <summary>The JSON of a proposal file, generated at build time (Native AOT, no reflection): camel-case names as the Java files, nulls left out.</summary>
+/// <summary>The JSON of a proposal file, generated at build time (Native AOT, no reflection): camel-case names, nulls left out. The names are this store's own: it reads no file Java wrote (no Java parity). The store builds its instance with the text unescaped; these options are the ones its metadata is generated from.</summary>
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     WriteIndented = false, RespectNullableAnnotations = true, RespectRequiredConstructorParameters = true)]
 [JsonSerializable(typeof(StoredProposal))]

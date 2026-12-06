@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
@@ -32,7 +33,17 @@ public sealed class FileProposalStore : IProposalRepository
 
     private const string ProposalsFolder = "proposals";
     private const string Suffix = ".json";
-    private static readonly TimeSpan LockPatience = TimeSpan.FromSeconds(30);
+    private static readonly TimeSpan DefaultLockPatience = TimeSpan.FromSeconds(30);
+
+    // The text as it is (no \uXXXX for accents): a document stays about the size of its text, so the limit of reading
+    // and the limit of writing agree. The names and omissions come from the generated context's own options.
+    private static readonly StoredProposalJson Json = new(new JsonSerializerOptions(JsonSerializerDefaults.Web)
+    {
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
+        RespectNullableAnnotations = true,
+        RespectRequiredConstructorParameters = true,
+    });
 
     // One lock per document file for the whole process, so that two stores on one directory serialise too.
     private static readonly ConcurrentDictionary<string, Lock> InProcessLocks = new(StringComparer.Ordinal);
@@ -40,12 +51,20 @@ public sealed class FileProposalStore : IProposalRepository
     private readonly string directory;
     private readonly TimeProvider time;
     private readonly Action<string> skipped;
+    private readonly TimeSpan lockPatience;
 
-    // The digest of the document each proposal was loaded from, by identity: gone with the proposal.
-    private readonly ConditionalWeakTable<Domain.Proposal.Proposal, string> loadedFrom = [];
+    // The digest of the document each proposal was loaded from, by identity: gone with the proposal. Static, so that a
+    // proposal found through one store instance and saved through another is checked too.
+    private static readonly ConditionalWeakTable<Domain.Proposal.Proposal, string> LoadedFrom = [];
 
-    public FileProposalStore(string directory, TimeProvider? time = null, Action<string>? skipped = null)
+    /// <param name="directory">The folder holding every team space.</param>
+    /// <param name="time">The clock stamping the first save of a proposal.</param>
+    /// <param name="skipped">Told, from any thread, why a document was skipped.</param>
+    /// <param name="lockPatience">How long a save waits for the lock of another replica before giving up (30 seconds).</param>
+    public FileProposalStore(string directory, TimeProvider? time = null, Action<string>? skipped = null,
+        TimeSpan? lockPatience = null)
     {
+        this.lockPatience = lockPatience ?? DefaultLockPatience;
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
         this.directory = Path.GetFullPath(directory);
         this.time = time ?? TimeProvider.System;
@@ -63,7 +82,8 @@ public sealed class FileProposalStore : IProposalRepository
         ArgumentNullException.ThrowIfNull(proposal);
         var stored = StoredProposal.Of(proposal, DateTimeOffset.UnixEpoch);
         var document = DocumentOf(new TeamSpaceId(stored.TeamSpace), new ProposalId(stored.Id));
-        loadedFrom.TryGetValue(proposal, out var loaded);
+        LoadedFrom.TryGetValue(proposal, out var loaded);
+        RefuseLinks(document);
         Directory.CreateDirectory(Path.GetDirectoryName(document)!);
         RefuseLinks(document);
         lock (InProcessLocks.GetOrAdd(document, _ => new Lock()))
@@ -78,16 +98,23 @@ public sealed class FileProposalStore : IProposalRepository
             var submittedAt = Parsed(document, current)?.Submitted() ?? time.GetUtcNow();
             var written = JsonSerializer.SerializeToUtf8Bytes(
                 stored with { SubmittedAt = submittedAt.ToUniversalTime().ToString("O", System.Globalization.CultureInfo.InvariantCulture) },
-                StoredProposalJson.Default.StoredProposal);
+                Json.StoredProposal);
+            if (written.Length > MaximumDocumentBytes)
+            {
+                throw new InvalidOperationException(
+                    $"The proposal {stored.Id} is {written.Length} bytes long once written: the store keeps at most {MaximumDocumentBytes} bytes a proposal");
+            }
+
             Replace(document, written);
-            loadedFrom.AddOrUpdate(proposal, Digest(written));
+            LoadedFrom.AddOrUpdate(proposal, Digest(written));
         }
     }
 
     public IReadOnlyList<Domain.Proposal.Proposal> AllIn(TeamSpaceId teamSpaceId)
     {
-        var proposals = Path.Combine(directory, teamSpaceId.Value, ProposalsFolder);
-        if (!Directory.Exists(proposals) || IsLink(proposals))
+        var team = Path.Combine(directory, teamSpaceId.Value);
+        var proposals = Path.Combine(team, ProposalsFolder);
+        if (!Directory.Exists(proposals) || IsLink(team) || IsLink(proposals))
         {
             return [];
         }
@@ -109,7 +136,7 @@ public sealed class FileProposalStore : IProposalRepository
             return null;
         }
 
-        loadedFrom.AddOrUpdate(proposal, Digest(content!));
+        LoadedFrom.AddOrUpdate(proposal, Digest(content!));
         return new Loaded(proposal, stored!.Submitted());
     }
 
@@ -119,8 +146,7 @@ public sealed class FileProposalStore : IProposalRepository
         {
             return stored?.Proposal();
         }
-        catch (Exception unreadable) when (unreadable is ArgumentException or InvalidOperationException or FormatException
-            or PullRequestTitleMissingException or PullRequestTitleInvalidException or PullRequestBodyTooLongException)
+        catch (Exception unreadable) when (!IsFatal(unreadable))
         {
             skipped($"Skipped the unreadable proposal {document}: {unreadable.Message}");
             return null;
@@ -136,11 +162,11 @@ public sealed class FileProposalStore : IProposalRepository
 
         try
         {
-            var stored = JsonSerializer.Deserialize(content, StoredProposalJson.Default.StoredProposal);
+            var stored = JsonSerializer.Deserialize(content, Json.StoredProposal);
             _ = stored?.Submitted();
             return stored;
         }
-        catch (Exception unreadable) when (unreadable is JsonException or FormatException or ArgumentException)
+        catch (Exception unreadable) when (!IsFatal(unreadable))
         {
             skipped($"Skipped the unreadable proposal {document}: {unreadable.Message}");
             return null;
@@ -150,7 +176,8 @@ public sealed class FileProposalStore : IProposalRepository
     /// <summary>The bytes of a regular document at most <see cref="MaximumDocumentBytes"/> long; null when absent, a link or too large.</summary>
     private byte[]? Read(string document)
     {
-        if (!File.Exists(document) || IsLink(document))
+        if (!File.Exists(document) || IsLink(document) || IsLink(Path.GetDirectoryName(document)!)
+            || IsLink(Path.GetDirectoryName(Path.GetDirectoryName(document)!)!))
         {
             return null;
         }
@@ -193,20 +220,49 @@ public sealed class FileProposalStore : IProposalRepository
         }
     }
 
-    /// <summary>The exclusive lock the other replicas honour: a file nobody else may open meanwhile.</summary>
-    private static FileStream Exclusive(string lockFile)
+    /// <summary>The exclusive lock the other replicas honour: a file nobody else may open meanwhile, locked by byte range too.</summary>
+    private FileStream Exclusive(string lockFile)
     {
-        var giveUp = DateTime.UtcNow + LockPatience;
+        if (IsLink(lockFile))
+        {
+            throw new IOException("The proposal store refuses a link: " + lockFile);
+        }
+
+        var giveUp = DateTime.UtcNow + lockPatience;
         while (true)
         {
-            try
+            var held = TryHold(lockFile);
+            if (held is not null)
             {
-                return new FileStream(lockFile, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
+                return held;
             }
-            catch (IOException) when (DateTime.UtcNow < giveUp)
+
+            if (DateTime.UtcNow >= giveUp)
             {
-                Thread.Sleep(5);
+                throw new IOException($"Could not lock {lockFile} within {lockPatience}: another replica holds it");
             }
+
+            Thread.Sleep(5);
+        }
+    }
+
+    private static FileStream? TryHold(string lockFile)
+    {
+        FileStream? stream = null;
+        try
+        {
+            stream = new FileStream(lockFile, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
+            if (!OperatingSystem.IsMacOS())
+            {
+                stream.Lock(0, 1); // not supported on macOS, where the FileShare.None above (flock) is the lock
+            }
+
+            return stream;
+        }
+        catch (IOException)
+        {
+            stream?.Dispose();
+            return null;
         }
     }
 
@@ -225,6 +281,9 @@ public sealed class FileProposalStore : IProposalRepository
             throw new IOException("The proposal store refuses a link: " + document);
         }
     }
+
+    private static bool IsFatal(Exception error) =>
+        error is OutOfMemoryException or AccessViolationException;
 
     private static bool IsLink(string path) =>
         new FileInfo(path).LinkTarget is not null || new DirectoryInfo(path).LinkTarget is not null;

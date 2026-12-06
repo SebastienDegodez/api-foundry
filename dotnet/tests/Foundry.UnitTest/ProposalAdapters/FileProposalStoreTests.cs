@@ -24,7 +24,7 @@ public sealed class FileProposalStoreTests : IDisposable
         new DecisionStamp(new Reviewer("Karim"), DateTimeOffset.Parse("2026-11-30T10:00:00Z", CultureInfo.InvariantCulture)));
 
     private readonly string directory = Directory.CreateTempSubdirectory("foundry-proposals-").FullName;
-    private readonly List<string> skipped = [];
+    private readonly System.Collections.Concurrent.ConcurrentQueue<string> skipped = [];
 
     public void Dispose() => Directory.Delete(directory, recursive: true);
 
@@ -176,12 +176,14 @@ public sealed class FileProposalStoreTests : IDisposable
     public async Task ConcurrentMutationsOfOneProposalLoseNoDecision()
     {
         Store().Save(Submitted("proposal-1", Payments, 12));
+        using var giveUp = new CancellationTokenSource(TimeSpan.FromSeconds(60));
 
         await Task.WhenAll(Enumerable.Range(0, 12).Select(number => Task.Run(() =>
         {
             var store = Store();
-            while (true)
+            for (var attempt = 0; attempt < 200; attempt++)
             {
+                giveUp.Token.ThrowIfCancellationRequested();
                 var proposal = store.Find(One, Payments)!;
                 proposal.Decide(Key("GET /payments/" + number), ByKarim);
                 try
@@ -194,9 +196,13 @@ public sealed class FileProposalStoreTests : IDisposable
                     // another request saved first: load again and decide again
                 }
             }
-        })));
+
+            throw new InvalidOperationException("Request " + number + " never got its save through");
+        }, giveUp.Token)));
 
         Assert.Equal(0, Store().Find(One, Payments)!.PendingCount());
+        Assert.Single(Store().AllIn(Payments));
+        Assert.Empty(skipped);
     }
 
     [Fact]
@@ -206,10 +212,11 @@ public sealed class FileProposalStoreTests : IDisposable
         {
             var store = Store();
             store.Save(Submitted("proposal-" + (number % 25)));
-            store.AllIn(Payments);
+            Assert.True(store.AllIn(Payments).Count <= 25);
         })));
 
         Assert.Equal(25, Store().AllIn(Payments).Count);
+        Assert.Empty(skipped);
     }
 
     [Fact]
@@ -230,22 +237,160 @@ public sealed class FileProposalStoreTests : IDisposable
     [Fact]
     public void AFailedWriteLeavesTheFormerDocumentAndNoPartialFile()
     {
-        var store = Store();
-        var proposal = Submitted("proposal-1");
-        store.Save(proposal);
+        Store().Save(Submitted("proposal-1"));
         var folder = Path.Combine(directory, "payments-team", "proposals");
         var file = Assert.Single(Directory.GetFiles(folder, "*.json"));
         var former = File.ReadAllBytes(file);
         File.Delete(file);
         Directory.CreateDirectory(file); // a directory where the document goes: the move cannot replace it
-        proposal.Decide(ReadPayment, ByKarim);
 
-        Assert.ThrowsAny<Exception>(() => Store().Save(proposal));
+        Assert.ThrowsAny<Exception>(() => Store().Save(Submitted("proposal-1")));
 
         Assert.Empty(Directory.GetFiles(folder, "*.tmp"));
         Directory.Delete(file);
         File.WriteAllBytes(file, former);
         Assert.Equal(2, Store().Find(One, Payments)!.PendingCount());
+    }
+
+    [Fact]
+    public void AStaleSaveIsRefusedWhicheverStoreInstanceFoundAndSaved()
+    {
+        var finder = Store();
+        finder.Save(Submitted("proposal-1"));
+        var loaded = finder.Find(One, Payments)!;
+        var file = Document(One);
+        File.WriteAllText(file, File.ReadAllText(file) + " ");
+        loaded.Decide(ReadPayment, ByKarim);
+
+        Assert.Throws<ProposalChangedMeanwhileException>(() => Store().Save(loaded));
+        Assert.Equal(2, Store().Find(One, Payments)!.PendingCount());
+    }
+
+    [Theory]
+    [InlineData("nullItem")]
+    [InlineData("sameKeyTwice")]
+    [InlineData("nullNote")]
+    [InlineData("nullContent")]
+    public void ADocumentThatBreaksTheDomainReadsAsAbsentWithoutThrowingAndTheOthersAreListed(string breakage)
+    {
+        Store().Save(Submitted("proposal-1"));
+        Store().Save(Submitted("proposal-2"));
+        var file = Document(One);
+        var document = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(file))!.AsObject();
+        var items = document["items"]!.AsArray();
+        switch (breakage)
+        {
+            case "nullItem":
+                items.Add(null);
+                break;
+            case "sameKeyTwice":
+                items.Add(items[0]!.DeepClone());
+                break;
+            case "nullNote":
+                document["notes"]!.AsArray().Add(null);
+                break;
+            default:
+                document["delivery"]!["content"] = null;
+                break;
+        }
+
+        File.WriteAllText(file, document.ToJsonString());
+        var store = Store();
+
+        Assert.Null(store.Find(One, Payments));
+        Assert.Equal([new ProposalId("proposal-2")], IdsOf(store.AllIn(Payments)));
+        Assert.NotEmpty(skipped);
+    }
+
+    [Fact]
+    public void AProposalTooLargeToBeReadBackIsRefusedBeforeAnythingIsReplaced()
+    {
+        Store().Save(Submitted("proposal-1"));
+        var former = File.ReadAllBytes(Document(One));
+        var huge = Aggregate.Submit(One, Payments,
+            new ProposedContent(new ProposalSubject(ApiIdentity.Of("Payment API", "2.1"), new FileStem("payment-api-2.1")),
+                new ProposedFiles([new ProposedFile("examples/a.yaml", new string('x', FileProposalStore.MaximumDocumentBytes))]),
+                new CoverageReport([])),
+            [ReviewItem.Pending(ReadPayment, new Provenance("nominal"))], [], []);
+
+        var refusal = Assert.Throws<InvalidOperationException>(() => Store().Save(huge));
+
+        Assert.Contains("at most", refusal.Message, StringComparison.Ordinal);
+        Assert.Equal(former, File.ReadAllBytes(Document(One)));
+        Assert.Empty(Directory.GetFiles(Path.GetDirectoryName(Document(One))!, "*.tmp"));
+    }
+
+    [Fact]
+    public void NonAsciiTextIsWrittenAsItIsNotEscaped()
+    {
+        Store().Save(Submitted("proposal-1"));
+
+        var text = File.ReadAllText(Document(One));
+
+        Assert.Contains("# été", text, StringComparison.Ordinal);
+        Assert.DoesNotContain("\\u00", text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ASaveWaitsForTheLockOfAnotherReplicaThenGivesUpWhenItIsHeldTooLong()
+    {
+        Store().Save(Submitted("proposal-1"));
+        var lockFile = Document(One) + ".lock";
+        var proposal = Store().Find(One, Payments)!;
+        proposal.Decide(ReadPayment, ByKarim);
+
+        var held = new FileStream(lockFile, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
+        var saving = Task.Run(() => Store(lockPatience: TimeSpan.FromSeconds(20)).Save(proposal),
+            TestContext.Current.CancellationToken);
+        await Task.Delay(400, TestContext.Current.CancellationToken);
+        Assert.False(saving.IsCompleted, "the save did not wait for the lock");
+        held.Dispose();
+        await saving.WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
+        Assert.Equal(1, Store().Find(One, Payments)!.PendingCount());
+
+        var other = Store().Find(One, Payments)!;
+        other.Decide(CreatePayment, ByKarim);
+        using var heldAgain = new FileStream(lockFile, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
+        var refusal = Assert.Throws<IOException>(() => Store(lockPatience: TimeSpan.FromMilliseconds(200)).Save(other));
+        Assert.Contains("another replica", refusal.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ALinkedTeamFolderOrLockFileIsRefusedBeforeAnythingIsCreated()
+    {
+        var outside = Directory.CreateTempSubdirectory("foundry-outside-").FullName;
+        try
+        {
+            Directory.CreateSymbolicLink(Path.Combine(directory, "payments-team"), outside);
+
+            Assert.Throws<IOException>(() => Store().Save(Submitted("proposal-1")));
+            Assert.Empty(Directory.GetFileSystemEntries(outside));
+            Assert.Null(Store().Find(One, Payments));
+            Assert.Empty(Store().AllIn(Payments));
+        }
+        finally
+        {
+            Directory.Delete(outside, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void ALinkedLockFileIsRefused()
+    {
+        Store().Save(Submitted("proposal-1"));
+        var outside = Path.Combine(Directory.CreateTempSubdirectory("foundry-outside-").FullName, "target");
+        try
+        {
+            File.WriteAllText(outside, "");
+            File.Delete(Document(One) + ".lock");
+            File.CreateSymbolicLink(Document(One) + ".lock", outside);
+
+            Assert.Throws<IOException>(() => Store().Save(Submitted("proposal-1")));
+        }
+        finally
+        {
+            Directory.Delete(Path.GetDirectoryName(outside)!, recursive: true);
+        }
     }
 
     [Fact]
@@ -325,8 +470,8 @@ public sealed class FileProposalStoreTests : IDisposable
         }
     }
 
-    private FileProposalStore Store(DateTimeOffset? now = null) =>
-        new(directory, new FixedTime(now ?? Monday), skipped.Add);
+    private FileProposalStore Store(DateTimeOffset? now = null, TimeSpan? lockPatience = null) =>
+        new(directory, new FixedTime(now ?? Monday), skipped.Enqueue, lockPatience);
 
     private string Document(ProposalId id)
     {
