@@ -37,6 +37,8 @@ const VIEWS = [
   { name: 'audit', path: '/#audit' },
   { name: 'sources', path: '/#sources' },
   { name: 'context', path: '/#context' },
+  { name: 'context-dictionary', path: '/#context', clicks: ['#dictionaries button[aria-label="Edit currencies.yaml"]'] },
+  { name: 'context-preview', path: '/#context', clicks: ['#dictionaries button[aria-label="Edit currencies.yaml"]', '.editor button.primary'] },
   { name: 'settings', path: '/#settings' },
   { name: 'admin', path: '/#admin' }
 ];
