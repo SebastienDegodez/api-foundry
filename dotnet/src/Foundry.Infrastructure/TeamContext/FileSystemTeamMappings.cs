@@ -31,16 +31,22 @@ public sealed class FileSystemTeamMappings : ITeamTrafficMappingsGateway
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         var file = Path.Combine(teamSpaces.FoundryFolder(teamSpaceId), MappingsFile);
-        if (teamSpaces.OwnFile(teamSpaceId, file) is not { } own || new FileInfo(own).Length > Largest)
+        if (teamSpaces.OwnFile(teamSpaceId, file) is not { } own)
         {
             return TrafficMappings.None();
         }
 
         try
         {
+            // Inside the try: the file may be removed or replaced between the check and the read.
+            if (new FileInfo(own).Length > Largest)
+            {
+                return TrafficMappings.None();
+            }
+
             return new TrafficMappings([.. TeamYaml.ReadFirstDocument(own).Field("traffic").Elements().Select(Mapping).OfType<TrafficMapping>()]);
         }
-        catch (IOException)
+        catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException)
         {
             return TrafficMappings.None();
         }

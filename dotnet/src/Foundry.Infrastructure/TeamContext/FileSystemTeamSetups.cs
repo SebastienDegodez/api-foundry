@@ -220,13 +220,21 @@ public sealed class FileSystemTeamSetups : ITeamSetupsGateway
         return folder;
     }
 
-    /// <summary>Writes the configuration beside the old one, then moves it over: a reader sees the old file or the new one.</summary>
+    /// <summary>
+    /// Writes the configuration beside the old one, flushed to disk, then moves it over: a reader sees the old file or the
+    /// new one, and a crash never leaves an empty <c>config.yaml</c> (which would read as configured in the repository).
+    /// </summary>
     private static void Replace(string folder, string text)
     {
         var written = Path.Combine(folder, ".config-" + Guid.NewGuid().ToString("N") + ".yaml");
         try
         {
-            File.WriteAllText(written, text, Utf8);
+            using (var stream = new FileStream(written, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                stream.Write(Utf8.GetBytes(text));
+                stream.Flush(flushToDisk: true);
+            }
+
             File.Move(written, Path.Combine(folder, ConfigurationFile), overwrite: true);
         }
         finally
