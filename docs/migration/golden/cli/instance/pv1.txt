@@ -1,0 +1,14 @@
+--- stdout
+Files
+examples/order-api-1.0.examples.yaml  +1,042 -3
+docs/orders.md  +7 -0
+Changes
+GET /orders listOrders-200: new example
+POST /orders createOrder-201: changed
+Checks before delivery
+OpenAPI valid : passed
+No secret : flagged
+Operation keys conform to the contract : failed
+--- stderr
+--- files
+--- exit code: 0

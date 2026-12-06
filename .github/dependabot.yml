@@ -1,17 +1,5 @@
 version: 2
 updates:
-  - package-ecosystem: maven
-    directory: /
-    schedule:
-      interval: weekly
-      day: monday
-    commit-message:
-      prefix: deps
-    ignore:
-      # PIT 1.23+ requires a separate history plugin for incremental analysis.
-      - dependency-name: org.pitest:pitest-maven
-        versions: [">=1.23.0"]
-
   - package-ecosystem: github-actions
     directory: /
     schedule:
@@ -20,6 +8,14 @@ updates:
     commit-message:
       prefix: ci
 
+  - package-ecosystem: nuget
+    directory: /dotnet
+    schedule:
+      interval: weekly
+      day: monday
+    commit-message:
+      prefix: deps
+
   - package-ecosystem: npm
     directory: /webui
     schedule:
@@ -27,3 +23,7 @@ updates:
       day: monday
     commit-message:
       prefix: deps
+    ignore:
+      # @types/node follows the Node version used in CI: bump its major together with node-version.
+      - dependency-name: "@types/node"
+        update-types: ["version-update:semver-major"]

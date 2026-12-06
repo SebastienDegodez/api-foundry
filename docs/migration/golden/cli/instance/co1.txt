@@ -1,0 +1,12 @@
+--- stdout
+git:openapi.yaml (Order API 1.0): 3 findings corrected, +12 -4
+  corrected  audit.error-responses  GET /orders:14
+  corrected  audit.examples  POST /orders:31
+Pull request onto github payments/order-api main, branch foundry/correction-order-api: Fix the audit findings of Order API
+Checks before delivery
+Arazzo workflows valid : passed
+No secret : passed
+foundry correction --contract git:openapi.yaml --open opens its pull request.
+--- stderr
+--- files
+--- exit code: 0

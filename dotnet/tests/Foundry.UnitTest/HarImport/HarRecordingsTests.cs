@@ -154,14 +154,17 @@ public sealed class HarRecordingsTests
             + string.Join(",", Enumerable.Repeat("[1,{\"a\":[]}]", 100_000)) + "]},"
             + "\"response\":{\"status\":200,\"headers\":{\"not\":\"an array\"},\"content\":{\"text\":{\"nested\":1}}}}";
         var file = Har(flat);
-        var before = GC.GetTotalMemory(forceFullCollection: true);
+        _ = reader.Recording(file);
+        var before = GC.GetAllocatedBytesForCurrentThread();
 
         var recording = reader.Recording(file);
 
-        var held = GC.GetTotalMemory(forceFullCollection: true) - before;
+        // Allocations of this thread only: no other test, GC timing or machine load moves it. A reader that built the
+        // fields it skips would allocate many times the file; one that walks them allocates a few times its size (about 4x measured, the bound is 8x).
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
         Assert.Single(recording.Calls);
         Assert.Null(recording.Calls[0].Exchange.Response.Message.Body);
-        Assert.True(held < 64L * 1024 * 1024, "held " + held + " bytes");
+        Assert.True(allocated < 8L * file.Length, "allocated " + allocated + " bytes to walk " + file.Length);
     }
 
     [Fact]

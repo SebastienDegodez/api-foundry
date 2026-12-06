@@ -1,0 +1,21 @@
+--- stdout
+order-checkout  (x-correlation-id, 14 sessions, 3 steps)
+order-cancel  (x-correlation-id, 3 sessions, 2 steps)
+Checks before delivery · workflows/order-checkout.arazzo.yaml
+Arazzo workflows valid : passed
+No secret : passed
+Written: <work>/workflows/order-checkout.arazzo.yaml
+Checks before delivery · workflows/order-cancel.arazzo.yaml
+Arazzo workflows valid : failed
+AI file flagged : flagged
+custom-check : passed
+workflows/order-cancel.arazzo.yaml is not written: a check failed.
+--- stderr
+--- files
+== ./workflows/order-checkout.arazzo.yaml
+arazzo: 1.1.0
+info:
+  title: order workflow
+  version: 1.0.0
+
+--- exit code: 2

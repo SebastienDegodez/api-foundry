@@ -1,0 +1,5 @@
+--- stdout
+HAR importé : 12 échanges gardés, 3 ignorés (autres hôtes), 1 incomplets
+--- stderr
+--- files
+--- exit code: 0

@@ -1,0 +1,6 @@
+--- stdout
+Proposal p-empty: Order API 1.0
+0 accepted · 0 rejected · 0 pending
+--- stderr
+--- files
+--- exit code: 0

@@ -1,0 +1,7 @@
+--- stdout
+order-checkout
+  1. listOrders  GET /orders  listOrders-200  
+Every step already had its example: no proposal.
+--- stderr
+--- files
+--- exit code: 0

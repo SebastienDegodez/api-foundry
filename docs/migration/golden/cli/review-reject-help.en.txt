@@ -1,0 +1,20 @@
+Usage: foundry review reject [-hV] [--foundry-url=<url>] --item=<number>
+                             [--lang=fr|en] --proposal=<id> --reason=<text>
+                             [--team-space-id=<id>]
+Reject an item, with its reason.
+      --foundry-url=<url>    The address of the shared Foundry instance
+                               (FOUNDRY_URL); your bearer token is read from
+                               FOUNDRY_TOKEN.
+  -h, --help                 Show this help message and exit.
+      --item=<number>        The item, by its number in the proposal (#n in
+                               foundry review list and on the Review screen).
+      --lang, --language=fr|en
+                             The language of the messages, Foundry's refusals
+                               included: fr or en (LANG by default).
+      --proposal=<id>        The proposal, by its id (as the Review screen
+                               shows it).
+      --reason=<text>        Why the item is rejected; it goes into the
+                               decision journal.
+      --team-space-id=<id>   The team space you work in (FOUNDRY_TEAM_SPACE);
+                               your only one by default.
+  -V, --version              Print version information and exit.

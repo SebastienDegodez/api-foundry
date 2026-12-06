@@ -1,0 +1,14 @@
+Missing command: list, accept, correct, reject, approve, download, describe or preview
+Usage: foundry review [-hV] [COMMAND]
+Decide on a proposal of the shared Foundry instance, as on the Review screen.
+  -h, --help      Show this help message and exit.
+  -V, --version   Print version information and exit.
+Commands:
+  accept    Accept an item.
+  approve   Approve the proposal once every item is decided.
+  correct   Correct a value of an item: it goes back to pending.
+  describe  Show the pull request description, or save the description given.
+  download  Download the ZIP archive of the approved proposal.
+  list      List the items of the proposal, their number and decision.
+  preview   Preview the delivery: files, changes and checks.
+  reject    Reject an item, with its reason.

@@ -62,10 +62,10 @@ public sealed record MicrocksServiceAccount
         {
             return PlainText.Strip(File.ReadAllText(file));
         }
-        catch (IOException failure)
+        catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
         {
             // The path only: never the content.
-            throw new IOException("Cannot read the Microcks client secret file " + file, failure);
+            throw new IOException("Cannot read the Microcks client secret file " + ContractAudits.ContractFiles.Displayed(file), failure);
         }
     }
 }

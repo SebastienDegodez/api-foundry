@@ -1,0 +1,17 @@
+Usage: foundry traffic [-hV] [--foundry-url=<url>] --har=<file> [--lang=fr|en]
+                       [--team-space-id=<id>]
+Importer un fichier HAR dans le trafic de l'espace d'équipe, comme l'écran
+Sources.
+      --foundry-url=<url>    L'adresse de l'instance Foundry partagée
+                               (FOUNDRY_URL) ; votre jeton est lu dans
+                               FOUNDRY_TOKEN.
+  -h, --help                 Show this help message and exit.
+      --har=<file>           Le fichier HAR à importer (exporté par un
+                               navigateur ou un proxy, gzip accepté).
+      --lang, --language=fr|en
+                             La langue des messages, refus de Foundry compris :
+                               fr ou en (LANG par défaut).
+      --team-space-id=<id>   L'espace d'équipe où vous travaillez
+                               (FOUNDRY_TEAM_SPACE) ; votre seul espace par
+                               défaut.
+  -V, --version              Print version information and exit.

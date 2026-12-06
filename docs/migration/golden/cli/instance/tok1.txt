@@ -1,0 +1,5 @@
+--- stdout
+--- stderr
+Foundry unreachable at http://foundry.example.com
+--- files
+--- exit code: 1

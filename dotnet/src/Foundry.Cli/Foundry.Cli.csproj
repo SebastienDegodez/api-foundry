@@ -7,4 +7,11 @@
   <ItemGroup>
     <ProjectReference Include="../Foundry.Infrastructure/Foundry.Infrastructure.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Parses the command line; stable and trimming safe (docs/migration/aot-dependencies.md). -->
+    <PackageReference Include="System.CommandLine" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Foundry.IntegrationTest" />
+  </ItemGroup>
 </Project>

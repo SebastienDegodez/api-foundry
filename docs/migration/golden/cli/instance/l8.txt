@@ -1,0 +1,5 @@
+--- stdout
+--- stderr
+Foundry refused the request (HTTP 401)
+--- files
+--- exit code: 1

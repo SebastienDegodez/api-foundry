@@ -1,0 +1,9 @@
+--- stdout
+Proposal p-merged: Order API 1.0
+#1  accepted  GET /orders  listOrders-200  (nominal)  0.92
+#2  accepted by team rule  POST /orders  createOrder-201  (nominal)  0.88
+2 accepted · 0 rejected · 0 pending
+Merged by team rule: https://github.com/payments/order-api/pull/43 · squash
+--- stderr
+--- files
+--- exit code: 0

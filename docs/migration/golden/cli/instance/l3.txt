@@ -1,0 +1,9 @@
+--- stdout
+Proposal p-warn: Order API 1.0
+Warning: the confidence threshold of .foundry/config.yaml is not valid: scores are held against high and nothing is decided automatically until it is fixed.
+#1  pending  GET /orders  listOrders-200  (nominal)  0.30 below the threshold
+0 accepted · 0 rejected · 1 pending
+Auto-merge stopped (branch protection): review required · https://github.com/payments/order-api/pull/44 waits for a person
+--- stderr
+--- files
+--- exit code: 0

@@ -5,7 +5,7 @@ import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { convertScreen, typeLoosely } from './svelte2react.mjs';
 import { convertMarkup } from './svelte-markup.mjs';
 
@@ -153,11 +153,12 @@ test('the generated View of a screen takes the view model and converts its marku
 });
 
 // Every screen of the Svelte front: the View must at least parse as TSX.
-const webuiModules = join(repo, 'webui/node_modules/typescript');
+const webuiModules = join(repo, 'webui/node_modules/vite');
 const screens = join(repo, 'foundry-app/src/main/webui/src/screens');
 
-test('every Svelte screen gives a View that parses as TSX', { skip: existsSync(webuiModules) ? false : 'webui/node_modules is absent (run npm ci in webui/)' }, () => {
-  const ts = createRequire(join(repo, 'webui/package.json'))('typescript');
+test('every Svelte screen gives a View that parses as TSX', { skip: existsSync(webuiModules) ? false : 'webui/node_modules is absent (run npm ci in webui/)' }, async () => {
+  // TypeScript 7 has no stable JavaScript API: the TSX parse goes through the Oxc transform that Vite ships.
+  const { transformWithOxc } = await import(pathToFileURL(createRequire(join(repo, 'webui/package.json')).resolve('vite')).href);
   const files = readdirSync(screens).filter(file => file.endsWith('.svelte'));
   assert.ok(files.length >= 10, 'screens found');
   for (const file of files) {
@@ -166,8 +167,6 @@ test('every Svelte screen gives a View that parses as TSX', { skip: existsSync(w
     assert.equal(dry.status, 0, `${file}: ${dry.stderr}`);
     const name = file.replace(/\.svelte$/, '');
     const view = Object.entries(convertScreen(readFileSync(screen, 'utf8'), name).files).find(([path]) => path.endsWith('View.tsx'))[1];
-    const result = ts.transpileModule(view, { fileName: `${name}View.tsx`, reportDiagnostics: true, compilerOptions: { jsx: ts.JsxEmit.ReactJSX } });
-    const problems = (result.diagnostics ?? []).map(diagnostic => `${diagnostic.start}: ${ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n')}`);
-    assert.deepEqual(problems, [], `${file} does not parse`);
+    await assert.doesNotReject(transformWithOxc(view, `${name}View.tsx`, { jsx: { runtime: 'automatic' } }), `${file} does not parse`);
   }
 });
