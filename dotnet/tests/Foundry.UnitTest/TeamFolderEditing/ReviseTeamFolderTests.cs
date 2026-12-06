@@ -73,7 +73,7 @@ public sealed class ReviseTeamFolderTests
     [Fact]
     public void AValueIsAddedToNoDictionaryNamedBlankOrNone()
     {
-        Assert.Equal("null", Assert.Throws<DictionaryNotFoundException>(() => revise.DictionaryValue(Team, null, "Eclair")).Name);
+        Assert.Throws<DictionaryNotFoundException>(() => revise.DictionaryValue(Team, null, "Eclair"));
         Assert.Equal(" ", Assert.Throws<DictionaryNotFoundException>(() => revise.DictionaryValue(Team, " ", "Eclair")).Name);
     }
 

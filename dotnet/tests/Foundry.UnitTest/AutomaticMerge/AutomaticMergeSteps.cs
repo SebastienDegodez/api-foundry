@@ -67,7 +67,7 @@ public sealed class AutomaticMergeSteps
         owners = new IdentifyRepositoryOwnerUseCase(new InstanceBindings(() => new RepositoryOwners(bindings)));
         mergeJournal = new FlakyJournal(journal);
         mergeAutomatically = new MergeAutomaticallyUseCase(proposals, merges, new MergeEligibility(rules, gate, access, owners),
-            forge, mergeJournal, clock, locks, MergeAutomaticallyUseCase.DefaultMaximumAge);
+            forge, mergeJournal, clock, locks);
         cancel = new CancelAutomaticAcceptanceUseCase(proposals, proposals, journal, clock, filter, locks);
         submitProposal = new SubmitProposalUseCase(proposals,
             new AcceptAutomaticallyUseCase(proposals, proposals, journal, clock, gate, rules).Handle, ISubmissionLog.Silent);
