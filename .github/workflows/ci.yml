@@ -10,6 +10,26 @@ permissions:
   contents: read
 
 jobs:
+  changes:
+    name: Detect deployment changes
+    # The kind install takes several minutes: it runs only when what it deploys changed (deploy-changed.sh).
+    # A skipped job counts as passed.
+    runs-on: ubuntu-latest
+    outputs:
+      deploy: ${{ steps.filter.outputs.deploy }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Compare with the base
+        id: filter
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: bash .github/scripts/deploy-changed.sh .github/workflows/ci.yml
+
   dotnet:
     name: .NET build, test and Native AOT
     # Migration to .NET (EP-009): the .NET solution grows beside the Java one until the switch.
@@ -58,3 +78,49 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: End-to-end tests on a Microcks-mocked API
         run: npm run e2e
+
+  kind:
+    name: Install on kind
+    needs: changes
+    if: needs.changes.outputs.deploy == 'true'
+    # EP-014-S07: the .NET Native AOT image (dotnet/deploy/Dockerfile) and its Helm chart (dotnet/deploy/helm/foundry),
+    # installed on an ephemeral kind cluster beside Keycloak and Microcks, then the compose sample's smoke test.
+    runs-on: ubuntu-latest
+    env:
+      FOUNDRY_IMAGE: foundry:ci
+      KIND_CLUSTER: foundry
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Helm
+        uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v3.19.0
+      - name: Lint and render the chart
+        run: |
+          chart=dotnet/deploy/helm/foundry
+          helm lint --strict "$chart" --set oidc.authServerUrl=https://sso.example/realms/foundry \
+            --set decisions.volume.persistentVolumeClaim.claimName=foundry-decisions
+          helm template foundry "$chart" --set oidc.authServerUrl=https://sso.example/realms/foundry --set replicaCount=1 \
+            --set traffic.tokens.existingSecret=tokens --set ai.openai.url=https://ai.example/v1 --set ai.openai.model=m \
+            --set ai.openai.existingSecret=openai >/dev/null
+          if helm template foundry "$chart" --set replicaCount=1 >/dev/null 2>&1; then
+            echo "::error::the chart rendered without oidc.authServerUrl"; exit 1
+          fi
+          if helm template foundry "$chart" --set oidc.authServerUrl=https://sso.example/realms/foundry >/dev/null 2>&1; then
+            echo "::error::the chart rendered 2 replicas without decisions.volume"; exit 1
+          fi
+      - name: Install kind
+        uses: helm/kind-action@ea822c7bf1874f08e5a491df991c228edffc3376 # v1.15.2
+        with:
+          install_only: true
+      - name: Build the image, install it on kind with Keycloak and Microcks, run the smoke test
+        run: bash samples/kind/install.sh
+      - name: Show the cluster state
+        if: failure()
+        run: |
+          kubectl get all --all-namespaces
+          kubectl -n foundry describe pods
+          kubectl -n foundry logs --selector app.kubernetes.io/name=foundry --tail=200 --prefix
+          kubectl -n oidc logs deployment/keycloak --tail=100
+          kubectl -n microcks logs deployment/microcks --tail=100
