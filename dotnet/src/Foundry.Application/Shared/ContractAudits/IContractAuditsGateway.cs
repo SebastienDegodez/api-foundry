@@ -1,7 +1,7 @@
 using Foundry.Domain.Contract;
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.ContractAudits;
+namespace Foundry.Application.Shared.ContractAudits;
 
 /// <summary>Port: the last audit of each contract of a team space (E1.9).</summary>
 public interface IContractAuditsGateway

@@ -1,7 +1,7 @@
 using Foundry.Domain.Contract;
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.ContractAudits;
+namespace Foundry.Application.Shared.ContractAudits;
 
 /// <summary>
 /// The part each source of an API plays in a team space (E1.9): when Microcks and the repository both hold it, the

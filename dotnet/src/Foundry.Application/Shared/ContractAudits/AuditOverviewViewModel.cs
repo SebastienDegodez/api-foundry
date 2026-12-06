@@ -1,7 +1,7 @@
 using Foundry.Domain.Contract;
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.ContractAudits;
+namespace Foundry.Application.Shared.ContractAudits;
 
 /// <summary>
 /// What a member sees of the audits of a team space: the ruleset that produced them, the rules disabled in it, each

@@ -1,4 +1,4 @@
-using Foundry.Application.ContractAudits;
+using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Infrastructure.FoundryInstances;
 using Foundry.Infrastructure.Messages;
