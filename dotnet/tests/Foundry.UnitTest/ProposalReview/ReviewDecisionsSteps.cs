@@ -1,0 +1,207 @@
+// Bindings of review-decisions.feature, from scripts/migration/steps2reqnroll.py on ReviewDecisionsSteps.java: every
+// scenario enters through the commands and queries of Proposal and decision that the Review screen and « foundry review »
+// both call (E5.4), with an in-memory proposal store and journal, a fixed clock and line-based examples files
+// (LineExamples). « Price at minimum » is an example of PATCH /pastries/{name}, every other one of GET /pastries/{name}.
+// The steps that read the decision journal through the query ListDecisions wait for the decision journal story (EP-013-S03
+// #286): they stay pending, and their scenarios are listed in PendingScenarios.
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using System.Text;
+using Foundry.Application.Proposal;
+using Foundry.Application.Shared.Proposal;
+using Foundry.Domain.Proposal;
+using Foundry.Domain.SharedKernel;
+using Foundry.UnitTest.DecisionJournal;
+using Foundry.UnitTest.DeliveryPreview;
+using Foundry.UnitTest.NominalExamples;
+using Reqnroll;
+
+namespace Foundry.UnitTest.ProposalReview;
+
+[Binding]
+[SuppressMessage("Performance", "CA1822", Justification = "Reqnroll binds instance methods")]
+public sealed class ReviewDecisionsSteps
+{
+    private static readonly TeamSpaceId Payments = new("payments-team");
+    private static readonly ProposalId Pastry = new("api-pastry-2.0");
+    private const string ReviewerOrigin = "reviewer";
+
+    private readonly InMemoryProposalRepository proposals = new();
+    private readonly InMemoryDecisionJournal journal = new();
+    private readonly FixedDecisionClock clock = new();
+    private readonly LineExamples examples = new();
+    private readonly SubmitProposalUseCase submitProposal;
+    private readonly AcceptItemUseCase acceptItem;
+    private readonly RejectItemUseCase rejectItem;
+    private readonly CorrectItemUseCase correctItem;
+    private readonly ApproveProposalUseCase approveProposal;
+    private readonly RetrieveProposalUseCase retrieveProposal;
+    private readonly DownloadExamplesArchiveUseCase downloadArchive;
+
+    private readonly List<(string Example, List<ValueDraft> Values)> proposed = [];
+    private string api = "";
+    private bool submitted;
+    private Exception? refusal;
+
+    public ReviewDecisionsSteps()
+    {
+        submitProposal = new SubmitProposalUseCase(proposals);
+        acceptItem = new AcceptItemUseCase(proposals, proposals, journal, clock);
+        rejectItem = new RejectItemUseCase(proposals, proposals, journal, clock);
+        correctItem = new CorrectItemUseCase(proposals, proposals, journal, clock,
+            new ExampleEditing(new NoFindings(), examples));
+        approveProposal = new ApproveProposalUseCase(proposals, proposals, DeliveryGates.Gate(examples, new ScriptedDeliveryChecks()));
+        retrieveProposal = new RetrieveProposalUseCase(proposals);
+        downloadArchive = new DownloadExamplesArchiveUseCase(proposals, new JoinedLines());
+    }
+
+    // S1_Claire accepte « Millefeuille found » en un clic
+    [Given(@"^la revue de « ([^»]+) » propose les exemples « ([^»]+) » et « ([^»]+) » en attente$")]
+    public void TheReviewProposes(string proposal, string first, string second)
+    {
+        api = proposal;
+        proposed.Add((first, []));
+        proposed.Add((second, []));
+    }
+
+    [Given(@"^l'horloge de la revue marque (\d{2}:\d{2}) le (\d{4}-\d{2}-\d{2})$")]
+    public void TheClockOfTheReviewReads(string time, string date) => clock.Set(Instant(date, time));
+
+    [When(@"^Claire accepte « ([^»]+) » dans la revue$")]
+    public void ClaireAccepts(string example)
+    {
+        Submitted();
+        acceptItem.Handle(new AcceptItemCommand(Pastry, Payments, Key(example), new Reviewer("Claire")));
+    }
+
+    // Reads the journal entry through ListDecisions (EP-013-S03 #286, not ported yet).
+    [Then(@"^« ([^»]+) » est accepté par (\w+) à (\d{2}:\d{2}) le (\d{4}-\d{2}-\d{2})$")]
+    public void IsAcceptedBy(string example, string reviewer, string time, string date) => throw new PendingStepException();
+
+    [Then(@"^« ([^»]+) » reste en attente$")]
+    public void StaysPending(string example) => Assert.Equal(Decision.Pending, Item(example).Decision);
+
+    // S2_Claire corrige le prix de « Price at minimum » de 0.01 à 0.10
+    [Given(@"^« ([^»]+) » propose « ([^»]+) » à « ([^»]+) »$")]
+    public void ProposesTheValue(string example, string path, string value) =>
+        proposed.Single(entry => entry.Example == example).Values.Add(new ValueDraft(path, value, "contract"));
+
+    [When(@"^Claire corrige « ([^»]+) » de « ([^»]+) » à « ([^»]+) » dans la revue$")]
+    public void ClaireCorrects(string path, string example, string value)
+    {
+        Submitted();
+        try
+        {
+            Correct(path, example, value);
+        }
+        catch (Exception refused)
+        {
+            refusal = refused;
+        }
+    }
+
+    [Then(@"^« ([^»]+) » propose « ([^»]+) » à « ([^»]+) », corrigé par la relectrice$")]
+    public void ProposesTheCorrectedValue(string example, string path, string value)
+    {
+        Assert.Equal(new ValueProvenance(path, value, ReviewerOrigin), Item(example).Values.FirstOrDefault(traced => traced.Path == path));
+        Assert.Contains(LineExamples.Line(Key(example), path, value), PlainText.Lines(Retrieve().Files[0].Content));
+    }
+
+    // Reads the journal entry through ListDecisions (EP-013-S03 #286, not ported yet).
+    [Then(@"^le journal de la revue garde la correction de (\w+) sur « ([^»]+) » : « ([^»]+) »$")]
+    public void TheJournalKeepsTheCorrection(string reviewer, string example, string reason) => throw new PendingStepException();
+
+    // S3_L'exemple corrigé est accepté et l'exemple rejeté avec son motif ne part pas
+    [Given(@"^Claire a corrigé « ([^»]+) » de « ([^»]+) » à « ([^»]+) »$")]
+    public void ClaireCorrected(string path, string example, string value)
+    {
+        Submitted();
+        Correct(path, example, value);
+    }
+
+    [When(@"^Claire rejette « ([^»]+) » dans la revue avec le motif « ([^»]+) »$")]
+    public void ClaireRejects(string example, string reason)
+    {
+        Submitted();
+        rejectItem.Handle(new RejectItemCommand(Pastry, Payments, Key(example), new Reviewer("Claire"), new DecisionReason(reason)));
+    }
+
+    [When(@"^Claire approuve la revue$")]
+    public void ClaireApproves() => approveProposal.Handle(new ApproveProposalCommand(Pastry, Payments));
+
+    [Then(@"^l'archive livrée porte « ([^»]+) » avec « ([^»]+) » à « ([^»]+) » et pas « ([^»]+) »$")]
+    public void TheDeliveredArchiveHolds(string kept, string path, string value, string rejected)
+    {
+        var delivered = PlainText.Lines(Encoding.UTF8.GetString(
+            downloadArchive.Handle(new DownloadExamplesArchiveQuery(Pastry, Payments)).Content.Span));
+        Assert.Equal([LineExamples.Line(Key(kept), path, value)], delivered);
+        Assert.DoesNotContain(delivered, line => line.Contains(rejected, StringComparison.Ordinal));
+    }
+
+    // Reads the journal entry through ListDecisions (EP-013-S03 #286, not ported yet).
+    [Then(@"^le journal de la revue garde le rejet de (\w+) sur « ([^»]+) » avec le motif « ([^»]+) »$")]
+    public void TheJournalKeepsTheRejection(string reviewer, string example, string reason) => throw new PendingStepException();
+
+    // S4_Une valeur que l'exemple ne porte pas ne se corrige pas
+    [Then(@"^la correction est refusée : « ([^»]+) » ne porte pas « ([^»]+) »$")]
+    public void TheCorrectionIsRefused(string example, string path)
+    {
+        var refused = Assert.IsType<CorrectedValueNotTracedException>(refusal);
+        Assert.Equal(path, refused.Path);
+        Assert.DoesNotContain(Item(example).Values, value => value.Origin() == ReviewerOrigin);
+    }
+
+    // Reads the journal through ListDecisions (EP-013-S03 #286, not ported yet).
+    [Then(@"^le journal de la revue ne garde aucune décision$")]
+    public void TheJournalKeepsNoDecision() => throw new PendingStepException();
+
+    // S5_Un exemple accepté puis corrigé attend de nouveau une décision
+    [Given(@"^Claire a accepté « ([^»]+) »$")]
+    public void ClaireAccepted(string example) => ClaireAccepts(example);
+
+    private void Correct(string path, string example, string value) =>
+        correctItem.Handle(new CorrectItemCommand(Pastry, Payments, Key(example), new Reviewer("Claire"), new Correction(path, value)));
+
+    private void Submitted()
+    {
+        if (submitted)
+        {
+            return;
+        }
+
+        submitted = true;
+        var version = api[(api.LastIndexOf(' ') + 1)..];
+        var name = api[..api.LastIndexOf(' ')];
+        var lines = string.Join("\n", proposed.SelectMany(example =>
+            example.Values.Select(value => LineExamples.Line(Key(example.Example), value.Path, value.Value))));
+        submitProposal.Handle(new SubmitProposalCommand(Pastry.Value, Payments, name, version, Pastry.Value,
+            [new SubmittedFile("examples/" + Pastry.Value + ".examples.yaml", lines)],
+            [.. proposed.Select(example => new ReviewItemDraft(Key(example.Example).Operation, example.Example,
+                "boundary-values", null, [.. example.Values], []))]));
+    }
+
+    private ProposalReviewViewModel Retrieve() => retrieveProposal.Handle(new RetrieveProposalQuery(Pastry, Payments));
+
+    private ProposalReviewViewModel.Item Item(string example) => Retrieve().Items.First(item => item.Key == Key(example));
+
+    private static ReviewItemKey Key(string example)
+    {
+        var operation = example == "Price at minimum" ? "PATCH /pastries/{name}" : "GET /pastries/{name}";
+        return new ReviewItemKey(new OperationKey(operation), new ItemName(example));
+    }
+
+    private static DateTimeOffset Instant(string date, string time) =>
+        DateTimeOffset.Parse(date + "T" + time + ":00Z", CultureInfo.InvariantCulture);
+
+    /// <summary>The conformance of these scenarios: every value conforms (the Java lambda <c>(delivery, key, edit) -> none()</c>).</summary>
+    private sealed class NoFindings : IValueConformance
+    {
+        public ConformanceFindings Judge(ProposedDelivery delivery, ReviewItemKey key, ValueEdit edit) => ConformanceFindings.None();
+    }
+
+    /// <summary>The archive of these scenarios: the contents of its files, one after the other (the Java lambda).</summary>
+    private sealed class JoinedLines : IArchiveWriterGateway
+    {
+        public byte[] Pack(ProposedFiles files) => Encoding.UTF8.GetBytes(string.Join("\n", files.Select(file => file.Content)));
+    }
+}
