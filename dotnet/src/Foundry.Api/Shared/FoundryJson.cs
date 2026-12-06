@@ -25,6 +25,8 @@ namespace Foundry.Api.Shared;
 [JsonSerializable(typeof(UiMessages))]
 [JsonSerializable(typeof(AlgorithmListViewModel))]
 [JsonSerializable(typeof(ContractView))]
+[JsonSerializable(typeof(List<ImportedApiView>))]
+[JsonSerializable(typeof(ContractSourceListViewModel))]
 [JsonSerializable(typeof(MicrocksConnectionView))]
 [JsonSerializable(typeof(TrafficView))]
 [JsonSerializable(typeof(IReadOnlyList<ObservedExchange>))]

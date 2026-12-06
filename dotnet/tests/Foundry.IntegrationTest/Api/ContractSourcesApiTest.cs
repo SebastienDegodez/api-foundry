@@ -1,0 +1,121 @@
+using System.Net;
+using System.Text.Json;
+
+namespace Foundry.IntegrationTest.Api;
+
+/// <summary>
+/// The input contracts read from Microcks and the repositories (EP-014-S03, E1.1, E2.4), on the host of the audit routes
+/// (<see cref="ContractAuditHost"/>: Microcks holds Order API 1.3, owned by the teams bound to <c>payments/order-api</c>,
+/// and Payment API 2.1, owned by claims-team; <c>payments/order-api</c> holds Order API at <c>openapi.yaml</c> on
+/// <c>main</c>): the primary and secondary source of each contract of the caller's team space
+/// (<c>GET /api/contracts/sources</c>), every API Microcks imported with its owners (<c>GET /api/microcks/apis</c>), and
+/// the overview of a contract file on a branch (<c>GET /api/repositories/contract</c>), a repository the team space does
+/// not reach refused as an absent file (§11 Isolation). Java: <c>ContractSourcesResource</c>,
+/// <c>MicrocksContractResource</c>, <c>RepositoryContractResource</c>, <c>FlowBindingApiIT</c>, <c>ApiOwnershipApiIT</c>,
+/// <c>GitHubRepositoriesApiIT</c>.
+/// </summary>
+public sealed class ContractSourcesApiTest(ContractAuditHost host) : IClassFixture<ContractAuditHost>
+{
+    private const string Groups = "audit-team,claims-team,payments-team,squatter-team";
+
+    [Fact]
+    public async Task Each_contract_of_the_team_space_shows_its_primary_and_its_secondary_source()
+    {
+        using var response = await host.SendAsync(HttpMethod.Get, "/api/contracts/sources", Groups, team: "audit-team");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var sources = await response.JsonAsync();
+        var order = Assert.Single(sources.GetProperty("apis").EnumerateArray());
+        Assert.Equal(("Order API", "1.3"), (order.GetProperty("apiName").GetString(), order.GetProperty("apiVersion").GetString()));
+        Assert.Equal("git:openapi.yaml", order.GetProperty("primary").GetProperty("key").GetString());
+        Assert.Equal(("microcks", "Order API-1.3.yaml", "microcks:Order API-1.3.yaml"),
+            (order.GetProperty("secondary").GetProperty("source").GetString(), order.GetProperty("secondary").GetProperty("artifact").GetString(), order.GetProperty("secondary").GetProperty("key").GetString()));
+        Assert.Equal(("in-sync", 0), (order.GetProperty("comparison").GetString(), order.GetProperty("operations").GetInt32()));
+        Assert.Empty(sources.GetProperty("unreached").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task Another_team_space_sees_only_the_contracts_it_owns()
+    {
+        using var response = await host.SendAsync(HttpMethod.Get, "/api/contracts/sources", Groups, team: "claims-team");
+
+        var payment = Assert.Single((await response.JsonAsync()).GetProperty("apis").EnumerateArray());
+        Assert.Equal("Payment API", payment.GetProperty("apiName").GetString());
+        Assert.Equal("microcks:Payment API-2.1.yaml", payment.GetProperty("primary").GetProperty("key").GetString());
+        Assert.Equal(JsonValueKind.Null, payment.GetProperty("secondary").ValueKind);
+        Assert.Equal("not-compared", payment.GetProperty("comparison").GetString());
+    }
+
+    [Fact]
+    public async Task Every_imported_API_is_listed_with_its_owners_whatever_the_callers_team()
+    {
+        using var response = await host.SendAsync(HttpMethod.Get, "/api/microcks/apis", Groups, team: "payments-team");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var apis = (await response.JsonAsync()).EnumerateArray().ToList();
+        Assert.Equal(["Order API", "Payment API"], apis.Select(api => api.GetProperty("name").GetString()));
+        var (order, payment) = (apis[0], apis[1]);
+        Assert.Equal("1.3", order.GetProperty("version").GetString());
+        Assert.Contains("payments-team", order.GetProperty("owners").Strings());
+        Assert.Equal((false, true, true), (order.GetProperty("common").GetBoolean(), order.GetProperty("mine").GetBoolean(), order.GetProperty("changeable").GetBoolean()));
+        Assert.Equal(["claims-team"], payment.GetProperty("owners").Strings());
+        Assert.Equal((false, false, false), (payment.GetProperty("common").GetBoolean(), payment.GetProperty("mine").GetBoolean(), payment.GetProperty("changeable").GetBoolean()));
+        Assert.Empty(payment.GetProperty("labels").EnumerateArray());
+    }
+
+    [Fact]
+    public async Task Without_Microcks_the_imported_APIs_are_unavailable()
+    {
+        using var down = new ContractAuditHost { MicrocksDown = true };
+
+        using var response = await down.SendAsync(HttpMethod.Get, "/api/microcks/apis", Groups, team: "payments-team");
+
+        await response.AssertRefusedAsync(HttpStatusCode.ServiceUnavailable, "MicrocksUnavailable");
+    }
+
+    [Fact]
+    public async Task A_contract_file_on_a_branch_the_team_reaches_shows_its_operations()
+    {
+        using var response = await host.SendAsync(HttpMethod.Get, "/api/repositories/contract?repository=payments/order-api&branch=main&path=openapi.yaml", Groups, team: "payments-team");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var view = await response.JsonAsync();
+        Assert.Equal(("Order API", "1.3"), (view.GetProperty("apiName").GetString(), view.GetProperty("apiVersion").GetString()));
+        Assert.NotEmpty(view.GetProperty("operations").EnumerateArray());
+    }
+
+    [Theory]
+    [InlineData("payments-team", "repository=payments/order-api&branch=main&path=absent.yaml")]
+    [InlineData("claims-team", "repository=payments/order-api&branch=main&path=openapi.yaml")]
+    [InlineData("squatter-team", "forge=github&repository=payments/order-api&branch=main&path=openapi.yaml")]
+    public async Task An_absent_file_or_a_repository_the_team_does_not_reach_is_not_found(string team, string query)
+    {
+        using var response = await host.SendAsync(HttpMethod.Get, "/api/repositories/contract?" + query, Groups, team: team);
+
+        await response.AssertRefusedAsync(HttpStatusCode.NotFound, "RepositoryContractNotFound");
+    }
+
+    [Theory]
+    [InlineData("repository=payments&branch=main&path=openapi.yaml")]
+    [InlineData("forge=gitlab&repository=payments/order-api&branch=main&path=openapi.yaml")]
+    [InlineData("branch=main&path=openapi.yaml")]
+    public async Task A_location_that_names_no_repository_is_a_bad_request(string query)
+    {
+        using var response = await host.SendAsync(HttpMethod.Get, "/api/repositories/contract?" + query, Groups, team: "payments-team");
+
+        await response.AssertRefusedAsync(HttpStatusCode.BadRequest, "RepositoryLocationInvalid");
+    }
+
+    [Theory]
+    [InlineData("/api/contracts/sources")]
+    [InlineData("/api/microcks/apis")]
+    [InlineData("/api/repositories/contract?repository=payments/order-api&branch=main&path=openapi.yaml")]
+    public async Task A_caller_outside_the_team_space_is_refused(string route)
+    {
+        using var anonymous = await host.SendAsync(HttpMethod.Get, route, groups: null);
+        using var stranger = await host.SendAsync(HttpMethod.Get, route, "claims-team", team: "payments-team");
+
+        Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, stranger.StatusCode);
+    }
+}

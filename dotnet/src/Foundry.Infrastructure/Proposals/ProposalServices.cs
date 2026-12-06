@@ -1,5 +1,6 @@
 using System.Globalization;
 using Foundry.Application.Design;
+using Foundry.Application.ImportedApis;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.Proposal;
@@ -106,6 +107,7 @@ public static class ProposalServices
         services.TryAddSingleton<IdentifyRepositoryOwnerUseCase>();
         services.TryAddSingleton<RepositoryAccess>();
         services.TryAddSingleton<ApiOwnership>();
+        services.TryAddSingleton<ListImportedApisUseCase>();
         services.TryAddSingleton<ApiChangeRights>();
         services.TryAddSingleton<RetrieveGenerationSettingsUseCase>();
         services.TryAddSingleton<RetrieveGherkinMappingsUseCase>();

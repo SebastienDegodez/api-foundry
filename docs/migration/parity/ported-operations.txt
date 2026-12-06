@@ -44,3 +44,8 @@ GET /api/audits/findings
 GET /api/audits/sarif
 GET /api/audits/correction
 GET /api/contract-changes
+# EP-014-S03, the input contracts: the parity host's GitHub holds the Java contract at payments/order-api, main, openapi.yaml
+# (a double: no forge in the parity host), the repository payments-team's settings allow and its binding names.
+GET /api/contracts/sources
+GET /api/microcks/apis
+GET /api/repositories/contract
