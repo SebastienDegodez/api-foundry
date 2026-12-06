@@ -205,7 +205,7 @@ public sealed partial class WorkflowComposerTests
 
         Assert.Equal(WorkflowComposer.MostScenarios, composed.Workflows.Count);
         Assert.Equal(
-            [new WorkflowOmission("scenario", 3), new WorkflowOmission("pattern", 6), new WorkflowOmission("match", 1)],
+            [new WorkflowOmission("scenario", 3), new WorkflowOmission("pattern", 6)],
             composed.Omissions.Omissions);
         Assert.Equal(["NoOperation "], Flags(composed.Workflows[0]));
         Assert.Equal(["StepTooLong 300"], Flags(composed.Workflows[1]));

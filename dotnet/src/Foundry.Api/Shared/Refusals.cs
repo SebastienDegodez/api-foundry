@@ -1,8 +1,10 @@
+using Foundry.Api.Proposals;
 using Foundry.Api.Security;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
+using Foundry.Domain.Contract;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
@@ -14,8 +16,9 @@ namespace Foundry.Api.Shared;
 /// <summary>
 /// The refusals of the core and of the entry point as HTTP answers, in one place, with the statuses, reasons and
 /// parameters of Java's <c>RefusalMappers</c>; the message is the reason's text in the request's language. Two refusals
-/// whose message needs a wording of their own story wait for it: <c>DeliveryBlocked</c> (the checks' wording) and
-/// <c>CorrectedValueOutOfContract</c> (the conformance wording). Any other exception is no refusal: the host answers it.
+/// carry a parameter worded in that language: <c>DeliveryBlocked</c> (each failed check and what it found) and
+/// <c>CorrectedValueOutOfContract</c> (why the schema refuses the value). Any other exception is no refusal: the host
+/// answers it.
 /// </summary>
 internal static class Refusals
 {
@@ -29,7 +32,31 @@ internal static class Refusals
             return new RefusalAnswer(StatusCodes.Status422UnprocessableEntity, new Refusal(RetentionDaysInvalidException.Reason, message, []));
         }
 
+        if (exception is DeliveryBlockedException blocked)
+        {
+            return Answer(StatusCodes.Status409Conflict, DeliveryBlockedException.Reason, [Failed(blocked, MessageBundle.For(language))], language);
+        }
+
+        if (exception is CorrectedValueOutOfContractException outOfContract)
+        {
+            var why = string.Join("; ", outOfContract.Findings.Stream().Select(finding => Conformance(finding, MessageBundle.For(language))));
+            return Answer(StatusCodes.Status422UnprocessableEntity, CorrectedValueOutOfContractException.Reason, [outOfContract.Path, why], language);
+        }
+
         return Mapped(exception) is var (status, reason, parameters) ? Answer(status, reason, parameters, language) : null;
+    }
+
+    /// <summary>Each failed check and what it found: « OpenAPI valid — a.yaml: invalid OpenAPI (…) ; No secret — … ».</summary>
+    private static string Failed(DeliveryBlockedException blocked, MessageBundle messages) => string.Join(" ; ", blocked.Failed().Select(result =>
+        messages.Text("check." + result.Check.Code()) + " — " + string.Join("; ", result.Findings.Where(finding => finding.Reason.Fails())
+            .Select(finding => messages.Text("finding." + finding.Reason.Code(), finding.Path(), finding.Detail())))));
+
+    /// <summary>A broken constraint: « outside the enum S, M, L », and where under the value when not at the value itself.</summary>
+    internal static string Conformance(ConformanceFinding finding, MessageBundle messages)
+    {
+        var text = messages.Text("conformance." + finding.Reason.Code(), finding.Detail.Allowed.Value).Trim();
+        var location = finding.Detail.Location.Value;
+        return location.Length == 0 ? text : text + " " + messages.Text("conformance.at", location);
     }
 
     private static RefusalAnswer Answer(int status, string reason, object[] parameters, Language language) =>
@@ -43,6 +70,8 @@ internal static class Refusals
         NotATeamSpaceMemberException refusal => (403, NotATeamSpaceMemberException.Reason, [refusal.TeamSpace]),
         NotAnAdministratorException => (403, NotAnAdministratorException.Reason, []),
         TeamSpaceNotChosenException => (400, TeamSpaceNotChosenException.Reason, [CallerTeamSpace.Header]),
+        ContractFileMissingException => (400, ContractFileMissingException.Reason, []),
+        PullRequestTextMissingException => (400, PullRequestTextMissingException.Reason, []),
 
         // Contracts.
         ContractNoLongerFoundException refusal => (404, ContractNoLongerFoundException.Reason, [refusal.Contract]),
@@ -58,6 +87,14 @@ internal static class Refusals
         RepositoryUnavailableException refusal => (503, RepositoryUnavailableException.Reason, [refusal.Forge.DisplayName]),
         TechniqueNotSupportedException refusal => (422, TechniqueNotSupportedException.Reason, [refusal.Technique]),
         ContractFilePatternInvalidException refusal => (400, ContractFilePatternInvalidException.Reason, [refusal.Text]),
+
+        // Contract audits and their corrections (E1.9, E1.15, E1.18).
+        ContractAuditNotFoundException refusal => (404, ContractAuditNotFoundException.Reason, [refusal.Contract]),
+        AuditRulesInvalidException refusal => (422, AuditRulesInvalidException.Reason, [refusal.Entry]),
+        ContractIsSecondarySourceException refusal => (409, ContractIsSecondarySourceException.Reason, [refusal.Contract, refusal.Primary]),
+        ContractNotInRepositoryException refusal => (409, ContractNotInRepositoryException.Reason, [refusal.Contract]),
+        ContractCorrectionEmptyException refusal => (409, ContractCorrectionEmptyException.Reason, [refusal.Contract]),
+        ContractCorrectionOutdatedException refusal => (409, ContractCorrectionOutdatedException.Reason, [refusal.Contract]),
 
         // API ownership (§11 Isolation): a repository outside the binding answers as one that does not exist.
         ApiOwnedByAnotherTeamException refusal => (403, ApiOwnedByAnotherTeamException.Reason, [refusal.Api.DisplayName(), Teams(refusal.Owner)]),

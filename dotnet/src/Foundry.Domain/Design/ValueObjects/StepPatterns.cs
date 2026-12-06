@@ -40,14 +40,7 @@ public sealed record StepPatterns(ValueList<ScenarioMappings.PatternMapping> Pat
 
     private static (MatchedStep? Matched, bool Abandoned) Attempt(ScenarioMappings.PatternMapping mapping, string step)
     {
-        try
-        {
-            var captures = mapping.Pattern.Match(new BoundedText(step));
-            return (captures is null ? null : new MatchedStep(mapping.Operation, captures), false);
-        }
-        catch (PatternBudgetSpentException)
-        {
-            return (null, true);
-        }
+        var (captures, abandoned) = mapping.Pattern.Attempt(step);
+        return (captures is null ? null : new MatchedStep(mapping.Operation, captures), abandoned);
     }
 }
