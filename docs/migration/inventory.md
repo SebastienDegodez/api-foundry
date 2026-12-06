@@ -263,7 +263,7 @@ _none_
 
 - [ ] `ai-gap-filling` (ai-gap-filling.feature)
 - [ ] `ai-output-reuse` (ai-output-reuse.feature)
-- [ ] `ai-provider-administration` (ai-provider-administration.feature)
+- [x] `ai-provider-administration` (ai-provider-administration.feature)
 - [ ] `algorithm-catalogue` (algorithm-catalogue.feature)
 - [ ] `arazzo-examples` (arazzo-examples.feature)
 - [ ] `azure-devops-repositories` (azure-devops-repositories.feature)
@@ -274,7 +274,7 @@ _none_
 - [ ] `gherkin-traceability` (gherkin-traceability.feature)
 - [ ] `github-repositories` (github-repositories.feature)
 - [ ] `llm-simulation` (llm-simulation.feature)
-- [ ] `microcks-contracts` (microcks-contracts.feature)
+- [x] `microcks-contracts` (microcks-contracts.feature)
 - [ ] `nominal-examples` (nominal-examples-zip.feature)
 - [ ] `pipeline-generation` (pipeline-generation.feature)
 - [ ] `resource-lifecycle` (resource-lifecycle.feature)
@@ -518,8 +518,8 @@ _none_
 - [ ] `space-settings` (space-settings.feature)
 - [ ] `team-folder-editing` (team-folder-editing.feature)
 - [ ] `team-memory` (team-memory.feature)
-- [ ] `team-skills` (team-skills.feature)
-- [ ] `team-space` (team-space.feature)
+- [x] `team-skills` (team-skills.feature)
+- [x] `team-space` (team-space.feature)
 
 ### HTTP routes (23)
 
@@ -557,13 +557,13 @@ _none_
 
 - [ ] `AllowedRepositories`
 - [x] `BoundRepositories`
-- [ ] `ConfidenceThreshold`
+- [x] `ConfidenceThreshold`
 - [ ] `ConfidenceThresholdInvalid`
 - [ ] `ConfigurationNotEditable`
 - [ ] `ConfigurationNotFound`
-- [ ] `ConfigurationSetting`
-- [ ] `ConfigurationText`
-- [ ] `Confirmations`
+- [x] `ConfigurationSetting`
+- [x] `ConfigurationText`
+- [x] `Confirmations`
 - [x] `ContractSource`
 - [x] `DeliveryChannel`
 - [x] `DeliveryChannelNotSupported`
@@ -577,29 +577,29 @@ _none_
 - [x] `GenerationPreferences`
 - [ ] `GherkinMapping`
 - [ ] `GherkinMappings`
-- [ ] `LearnedValue`
+- [x] `LearnedValue`
 - [ ] `LearnedValueNotFound`
-- [ ] `MemoryEntry`
-- [ ] `MemoryField`
+- [x] `MemoryEntry`
+- [x] `MemoryField`
 - [ ] `MemoryFileNotReadable`
-- [ ] `MemoryFiles`
-- [ ] `MemoryMark`
-- [ ] `MemoryProposal`
+- [x] `MemoryFiles`
+- [x] `MemoryMark`
+- [x] `MemoryProposal`
 - [ ] `MemoryText`
-- [ ] `MemoryValue`
-- [ ] `MemoryVerdict`
+- [x] `MemoryValue`
+- [x] `MemoryVerdict`
 - [x] `MicrocksAddressInvalid`
 - [x] `MicrocksLink`
 - [x] `PrLanguage`
 - [x] `PrLanguageNotSupported`
 - [x] `RepositoryOwners`
 - [x] `RepositoryScope`
-- [ ] `RetentionBound`
-- [ ] `RetentionDays`
-- [ ] `RetentionDaysInvalid`
+- [x] `RetentionBound`
+- [x] `RetentionDays`
+- [x] `RetentionDaysInvalid`
 - [x] `SeedMissing`
 - [x] `ServiceAccount`
-- [ ] `SettingNotEditable`
+- [x] `SettingNotEditable`
 - [ ] `SetupAuthor`
 - [x] `SetupState`
 - [x] `SkillContent`
@@ -617,7 +617,7 @@ _none_
 - [x] `TeamBinding`
 - [x] `TeamConfiguration`
 - [x] `TeamDictionary`
-- [ ] `TeamMemory`
+- [x] `TeamMemory`
 - [x] `TeamSetup`
 - [x] `TeamSkill`
 - [x] `TeamSkills`
@@ -631,30 +631,30 @@ _none_
 - [x] `AuditRuleChoices`
 - [ ] `AuditRulesNotReadable`
 - [ ] `AutomaticAcceptanceSetting`
-- [ ] `ConfidenceThresholdSetting`
-- [ ] `ConfiguredSettings`
+- [x] `ConfidenceThresholdSetting`
+- [x] `ConfiguredSettings`
 - [x] `DeclaredContractFiles`
-- [ ] `DictionaryList`
+- [x] `DictionaryList`
 - [x] `DictionaryValues`
 - [ ] `DiscardLearnedValue`
 - [ ] `DiscardLearnedValueHandler`
 - [ ] `DiscardTeamValue`
 - [ ] `DiscardTeamValueHandler`
 - [ ] `DiscardedValue`
-- [ ] `GenerationSeed`
+- [x] `GenerationSeed`
 - [x] `GenerationSettings`
 - [x] `IdentifyRepositoryOwner`
 - [x] `IdentifyRepositoryOwnerHandler`
 - [x] `InstanceBindings`
 - [x] `ListDictionaries`
 - [x] `ListDictionariesHandler`
-- [ ] `ListTeamSkills`
-- [ ] `ListTeamSkillsHandler`
+- [x] `ListTeamSkills`
+- [x] `ListTeamSkillsHandler`
 - [ ] `MappedFlows`
 - [ ] `MappedScenarios`
-- [ ] `MemoryJournal`
-- [ ] `RememberCorrection`
-- [ ] `RememberCorrectionHandler`
+- [x] `MemoryJournal`
+- [x] `RememberCorrection`
+- [x] `RememberCorrectionHandler`
 - [ ] `RepositoryAccess`
 - [x] `RepositoryDeclaration`
 - [x] `RetrieveAiChoice`
@@ -663,16 +663,16 @@ _none_
 - [x] `RetrieveAuditRuleChoicesHandler`
 - [ ] `RetrieveAutomaticAcceptance`
 - [ ] `RetrieveAutomaticAcceptanceHandler`
-- [ ] `RetrieveConfidenceThreshold`
-- [ ] `RetrieveConfidenceThresholdHandler`
+- [x] `RetrieveConfidenceThreshold`
+- [x] `RetrieveConfidenceThresholdHandler`
 - [x] `RetrieveDeclaredContractFiles`
 - [x] `RetrieveDeclaredContractFilesHandler`
 - [ ] `RetrieveDisabledAlgorithms`
 - [ ] `RetrieveDisabledAlgorithmsHandler`
 - [ ] `RetrieveDiscardedValues`
 - [ ] `RetrieveDiscardedValuesHandler`
-- [ ] `RetrieveGenerationSeed`
-- [ ] `RetrieveGenerationSeedHandler`
+- [x] `RetrieveGenerationSeed`
+- [x] `RetrieveGenerationSeedHandler`
 - [x] `RetrieveGenerationSettings`
 - [x] `RetrieveGenerationSettingsHandler`
 - [ ] `RetrieveGherkinMappings`
@@ -710,7 +710,7 @@ _none_
 - [x] `TeamBindings`
 - [x] `TeamContractSources`
 - [x] `TeamFolder`
-- [ ] `TeamFolderFiles`
+- [x] `TeamFolderFiles`
 - [ ] `TeamFolderOverview`
 - [ ] `TeamFolderRevision`
 - [ ] `TeamLinkFiles`
@@ -722,7 +722,7 @@ _none_
 - [ ] `TeamSettings`
 - [x] `TeamSetups`
 - [x] `TeamSkillFiles`
-- [ ] `TeamSkillList`
+- [x] `TeamSkillList`
 - [ ] `TeamTrafficMappings`
 - [ ] `TeamTransitionFiles`
 - [ ] `TeamTransitions`

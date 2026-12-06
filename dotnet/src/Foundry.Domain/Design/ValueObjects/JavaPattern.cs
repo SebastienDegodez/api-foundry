@@ -53,6 +53,15 @@ internal sealed class JavaPattern
         }
     }
 
+    /// <summary>
+    /// The .NET regex of a Java pattern text written verbatim, for Java's <c>find</c> (and <c>replaceAll</c>); compiled by
+    /// the caller once. The only door of the other contexts to the translation.
+    /// </summary>
+    internal static Regex Finding(string java) => new(JavaPatternTranslation.Of(java), RegexOptions.CultureInvariant);
+
+    /// <summary>The same for Java's <c>Matcher.matches</c>: the pattern must read the whole text.</summary>
+    internal static Regex Matching(string java) => Finding(@"\A(?:" + java + @")\z");
+
     /// <summary>Java <c>Matcher.find</c>: whether the pattern matches somewhere in the text; false when the time limit is spent.</summary>
     internal bool Finds(string text)
     {
