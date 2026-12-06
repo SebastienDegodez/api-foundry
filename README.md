@@ -50,13 +50,17 @@ développeur, ou l'agent IA qui code avec lui, a besoin de savoir avant d'y touc
 - **Un audit expliqué** de chaque contrat : validité, erreurs manquantes, nommage, règles de sécurité inspirées de
   l'OWASP API Top 10, réglables par équipe ; rapport SARIF pour vos outils de revue de code.
 - **L'écart entre le contrat et la réalité** : opérations jamais appelées, appels non documentés, champs qui divergent,
-  chaque écart classé cassant ou non avec ses preuves.
+  chaque écart classé cassant ou non avec ses preuves. « Qui a raison ? » : l'équipe tranche, et API Foundry propose la
+  mise à jour du contrat ou le test Microcks qui va avec.
+- **La couverture** de chaque contrat : par opération et par technique de test, et par le trafic observé.
 - **Qui est responsable de quelle API** : l'équipe liée au dépôt du contrat. Les autres équipes la consultent, seule la
   propriétaire la modifie ; une API commune, sans équipe propriétaire, reste modifiable par toutes.
 - **Le contexte de l'équipe** : dictionnaires, règles, skills (consignes pour l'IA) et mémoire (valeurs apprises en
   revue), versionnés dans le dépôt, que les agents IA lisent comme les humains.
-- **Une CLI** pour les actions principales (`foundry generate`, `audit`, `divergences`, `workflows`, `review`, `pr`…),
-  avec des codes de retour faits pour les pipelines et les agents.
+- **Une CLI** pour les actions principales (`foundry generate`, `audit`, `correction`, `traffic`, `divergences`,
+  `workflows`, `review`, `pr`), avec des codes de retour faits pour les pipelines et les agents.
+- **Une IA sous contrôle** : désactivée par défaut, fournisseurs choisis par l'instance, appels journalisés et visibles
+  par les administrateurs.
 
 Prochaine étape : [le portail de vos API](#ce-qui-arrive--le-portail-de-vos-api), sous la même marque.
 
@@ -212,6 +216,8 @@ revue, pull request…) et ses codes de retour.
 
 Aucune release n'est encore publiée : API Foundry se construit depuis les sources, avec le SDK .NET indiqué par
 `global.json`, Node (version de la CI) pour l'interface web, et Docker pour l'image et les tests d'intégration.
+Le serveur et la CLI sont en .NET compilé en Native AOT ; l'interface est un web component React, qui fonctionne seul
+ou dans Microcks.
 
 ```shell
 dotnet build Foundry.slnx -c Release                       # construire
@@ -225,6 +231,9 @@ Pour tout lancer d'un coup sur un poste (Keycloak, Microcks, interface web) : [l
 En local, API Foundry a besoin d'un fournisseur OIDC dont les jetons portent une revendication `groups` (les espaces
 d'équipe) et d'un dossier contenant un `<espace>/.foundry/` par équipe ; Microcks, GitHub, Azure DevOps et le
 récepteur OTLP sont facultatifs. Variables et exemple de dossier d'équipe : [CONTRIBUTING.md](CONTRIBUTING.md).
+
+Pas encore disponible sur le serveur (il répond 501) : la correction d'un exemple en revue, l'enregistrement de la
+mémoire de l'équipe et le journal du premier lancement.
 
 | Pour | Voir |
 | --- | --- |
