@@ -245,6 +245,16 @@ paths:
               schema:
                 type: "object"
                 x-java-type: "ContractView"
+                required: ["apiName", "apiVersion", "operations"]
+                properties:
+                  apiName:
+                    type: "string"
+                  apiVersion:
+                    type: "string"
+                  operations:
+                    type: "array"
+                    items:
+                      type: "string"
         default:
           description: "Error mapped by the Java exception mappers"
       tags:
@@ -381,6 +391,16 @@ paths:
               schema:
                 type: "object"
                 x-java-type: "ContractView"
+                required: ["apiName", "apiVersion", "operations"]
+                properties:
+                  apiName:
+                    type: "string"
+                  apiVersion:
+                    type: "string"
+                  operations:
+                    type: "array"
+                    items:
+                      type: "string"
         default:
           description: "Error mapped by the Java exception mappers"
       tags:
@@ -397,6 +417,19 @@ paths:
               schema:
                 type: "object"
                 x-java-type: "MicrocksConnection"
+                required: ["configured", "url", "serviceAccount", "reachable"]
+                properties:
+                  configured:
+                    type: "boolean"
+                  url:
+                    type: "string"
+                    nullable: true
+                  serviceAccount:
+                    type: "string"
+                    nullable: true
+                  reachable:
+                    type: "boolean"
+                    nullable: true
         default:
           description: "Error mapped by the Java exception mappers"
       tags:

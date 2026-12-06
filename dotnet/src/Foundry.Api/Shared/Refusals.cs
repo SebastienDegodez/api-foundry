@@ -45,6 +45,7 @@ internal static class Refusals
         TeamSpaceNotChosenException => (400, TeamSpaceNotChosenException.Reason, [CallerTeamSpace.Header]),
 
         // Contracts.
+        ContractFileMissingException => (400, ContractFileMissingException.Reason, []),
         ContractNoLongerFoundException refusal => (404, ContractNoLongerFoundException.Reason, [refusal.Contract]),
         ContractNotReadableException => (422, ContractNotReadableException.Code, []),
         ContractNotSupportedException => (422, ContractNotSupportedException.Reason, []),

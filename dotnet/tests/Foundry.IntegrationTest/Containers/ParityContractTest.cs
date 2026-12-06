@@ -20,7 +20,7 @@ public sealed class ParityContractTest(SharedInfrastructure infrastructure)
     public async Task Microcks_finds_the_dotnet_host_true_to_the_contract_of_the_Java_API_on_every_ported_operation()
     {
         var operations = PortedOperations();
-        using var host = new ParityHost();
+        using var host = new ParityHost(infrastructure.Microcks.GetHttpEndpoint().ToString());
         host.UseKestrel(infrastructure.HostPort);
         host.StartServer();
         infrastructure.Microcks.ImportAsMainArtifact(Migration("foundry-api-java.yaml"));
@@ -64,9 +64,18 @@ public sealed class ParityContractTest(SharedInfrastructure infrastructure)
         return report.ToString();
     }
 
-    /// <summary>The host as the parity test serves it: OIDC off, every request made by Karim of payments-team.</summary>
-    private sealed class ParityHost : FoundryHost
+    /// <summary>
+    /// The host as the parity test serves it: OIDC off, every request made by Karim of payments-team, reading the shared
+    /// Microcks, which holds the Java contract itself as an imported API.
+    /// </summary>
+    private sealed class ParityHost(string microcks) : FoundryHost
     {
         protected override string? Groups => "payments-team";
+
+        protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
+        {
+            ["foundry.microcks.url"] = microcks,
+            ["foundry.microcks.timeout"] = "10s",
+        };
     }
 }

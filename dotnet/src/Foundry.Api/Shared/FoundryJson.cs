@@ -1,6 +1,8 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Foundry.Api.Design;
+using Foundry.Api.Settings;
 using Foundry.Api.Traffic;
 using Foundry.Application.Shared.Traffic;
 
@@ -14,6 +16,8 @@ namespace Foundry.Api.Shared;
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
 [JsonSerializable(typeof(Refusal))]
 [JsonSerializable(typeof(UiMessages))]
+[JsonSerializable(typeof(ContractView))]
+[JsonSerializable(typeof(MicrocksConnectionView))]
 [JsonSerializable(typeof(TrafficView))]
 [JsonSerializable(typeof(IReadOnlyList<ObservedExchange>))]
 internal sealed partial class FoundryJsonContext : JsonSerializerContext;
