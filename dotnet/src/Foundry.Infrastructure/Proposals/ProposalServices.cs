@@ -49,9 +49,12 @@ public static class ProposalServices
 
     private static void AddAdapters(IServiceCollection services, IConfiguration configuration)
     {
-        services.TryAddSingleton<InMemoryProposalStore>();
-        services.TryAddSingleton<IProposalRepository>(provider => provider.GetRequiredService<InMemoryProposalStore>());
-        services.TryAddSingleton<IUnitOfWork>(provider => provider.GetRequiredService<InMemoryProposalStore>());
+        // One JSON document per proposal under foundry.decisions.directory, shared by the replicas (Java's FileProposalStore).
+        services.TryAddSingleton(provider => new FileProposalStore(DecisionsDirectoryOf(configuration),
+            provider.GetRequiredService<TimeProvider>(), reason => Console.Error.WriteLine("proposal skipped: " + reason)));
+        services.TryAddSingleton<IProposalRepository>(provider => provider.GetRequiredService<FileProposalStore>());
+        services.TryAddSingleton<IKeptProposalsGateway>(provider => provider.GetRequiredService<FileProposalStore>());
+        services.TryAddSingleton<IUnitOfWork, RepositoryUnitOfWork>();
         services.TryAddSingleton<IDecisionJournalGateway, InMemoryDecisionJournal>();
         services.TryAddSingleton<IDecisionClock, SystemDecisionClock>();
         services.TryAddSingleton<IArchiveWriterGateway, ZipArchiveWriter>();
@@ -198,4 +201,8 @@ public static class ProposalServices
 
     private static Uri Address(IConfiguration configuration, string name, string standard) =>
         new(FoundrySettings.Text(configuration, name) is { Length: > 0 } address ? address : standard);
+
+    /// <summary>The folder of the proposals and decisions (<c>foundry.decisions.directory</c>, <c>decisions</c> by default as in Java).</summary>
+    public static string DecisionsDirectoryOf(IConfiguration configuration) =>
+        FoundrySettings.Text(configuration, "foundry.decisions.directory") is { Length: > 0 } directory ? directory : "decisions";
 }
