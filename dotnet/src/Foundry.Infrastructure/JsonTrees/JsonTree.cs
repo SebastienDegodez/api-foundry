@@ -63,6 +63,9 @@ public sealed class JsonTree
         _ => [],
     };
 
+    /// <summary>The element of an array at this index; a missing node for any other node or an index out of range (Jackson's <c>path(int)</c>).</summary>
+    public JsonTree Path(int index) => kind == Kind.Array && index >= 0 && index < items.Count ? items[index] : Missing;
+
     public IEnumerable<KeyValuePair<string, JsonTree>> Properties() => kind == Kind.Object ? members : [];
 
     public JsonTree Path(string name) => kind == Kind.Object && members.TryGetValue(name, out var found) ? found : Missing;
