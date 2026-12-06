@@ -1,5 +1,4 @@
 using System.Text.RegularExpressions;
-using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Domain.Design;
 
@@ -11,19 +10,14 @@ namespace Foundry.Domain.Design;
 /// string of at most <see cref="Longest"/> characters is looked at, by a fixed expression of Foundry's own, never by a
 /// pattern of a contract.
 /// </summary>
-internal static class MaskedText
+internal static partial class MaskedText
 {
     internal const int Longest = 64;
 
-    /// <summary>
-    /// Matched as a whole, as Java's <c>matches()</c> with <c>CASE_INSENSITIVE</c>, read in Java's dialect
-    /// (<see cref="JavaPatternTranslation"/>): the case folding is ASCII only.
-    /// </summary>
-    private static readonly Regex Masked = new(
-        JavaPatternTranslation.Of(
-            @"\A(?i)(?:(?=.*[*•#])[*•xX#]{3,}|[xX]{4,}|[\[<({]?(?:redacted|masked|hidden|removed|filtered)[\]>)}]?)\z"),
-        RegexOptions.CultureInvariant);
-
     internal static bool Masks(ExampleValue value) =>
-        value.Json.Length <= Longest + 2 && value.IsText() && Masked.IsMatch(value.Text());
+        value.Json.Length <= Longest + 2 && value.IsText() && Masked().IsMatch(value.Text());
+
+    /// <summary>Matched as a whole, in any case.</summary>
+    [GeneratedRegex(@"\A(?:(?=.*[*•#])[*•xX#]{3,}|[xX]{4,}|[\[<({]?(?:redacted|masked|hidden|removed|filtered)[\]>)}]?)\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Masked();
 }

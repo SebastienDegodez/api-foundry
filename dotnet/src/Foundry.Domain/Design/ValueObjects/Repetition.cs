@@ -4,7 +4,8 @@ namespace Foundry.Domain.Design;
 
 /// <summary>
 /// How many times a part of a pattern repeats: <c>?</c>, <c>*</c>, <c>+</c>, <c>{n}</c>, <c>{n,}</c> or <c>{n,m}</c>, a lazy
-/// or possessive mark ignored. An unbounded repetition writes at most three more; a repetition writes at most
+/// mark ignored (.NET has no possessive quantifier: <c>a*+</c> is no pattern). An unbounded repetition writes at most three
+/// more; a repetition writes at most
 /// <see cref="Longest"/> times, and one that must write more is not read.
 /// </summary>
 internal sealed record Repetition
@@ -75,11 +76,5 @@ internal sealed record Repetition
     /// <summary>Java's <c>Integer.parseInt</c> of the stripped text: an optional sign and Unicode decimal digits.</summary>
     private static int Number(string text) => JavaIntegers.ParseInt(PlainText.Strip(text), Radix);
 
-    private static void SkipMark(PatternCursor cursor)
-    {
-        if (!cursor.Skip('?'))
-        {
-            cursor.Skip('+');
-        }
-    }
+    private static void SkipMark(PatternCursor cursor) => cursor.Skip('?');
 }

@@ -1,5 +1,4 @@
 using System.Text.RegularExpressions;
-using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Domain.Proposal;
 
@@ -27,37 +26,31 @@ internal enum SecretKind
 }
 
 /// <summary>The patterns, codes and findings of the <see cref="SecretKind"/> values.</summary>
-internal static class SecretKinds
+internal static partial class SecretKinds
 {
-    private static readonly Regex Placeholder = Pattern(
-        @"\A(?:(?i)<[^>]*>|\$\{[^}]*}|\{\{[^}]*}}|\*+|x{3,}|\.{3}|changeme|change-me|placeholder|redacted|example)\z");
+    /// <summary>The group of a pattern that holds the secret.</summary>
+    private const string Value = "value";
 
     private static readonly Dictionary<SecretKind, (string Code, Regex Pattern)> Definitions =
         new()
         {
-            [SecretKind.PrivateKey] = ("private-key", Pattern("""(?<value>-----BEGIN [A-Z ]*PRIVATE KEY-----)""")),
-            [SecretKind.GithubToken] = ("github-token",
-                Pattern("""\b(?<value>gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{22,})""")),
-            [SecretKind.AwsAccessKey] = ("aws-access-key", Pattern("""\b(?<value>(?:AKIA|ASIA)[0-9A-Z]{16})\b""")),
-            [SecretKind.SlackToken] = ("slack-token", Pattern("""\b(?<value>xox[abposr]-[A-Za-z0-9-]{10,})""")),
-            [SecretKind.StripeKey] = ("stripe-key", Pattern("""\b(?<value>[rs]k_live_[0-9A-Za-z]{16,})""")),
-            [SecretKind.GoogleApiKey] = ("google-api-key", Pattern("""\b(?<value>AIza[0-9A-Za-z_-]{35})""")),
-            [SecretKind.JsonWebToken] = ("json-web-token",
-                Pattern("""\b(?<value>eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,})""")),
-            [SecretKind.Authorization] = ("authorization",
-                Pattern("""(?i)\bauthorization["']?[ \t]*[:=][ \t]*["']?(?:(?:bearer|basic|token|digest)[ \t]+)?(?<value>[^\s"',]+)""")),
-            [SecretKind.Password] = ("password",
-                Pattern("""(?i)(?:password|passwd|pwd)["']?[ \t]*[:=][ \t]*["']?(?!(?:true|false|null)(?![^\s"',]))(?<value>[^\s"',]+)""")),
-            [SecretKind.ClientSecret] = ("client-secret",
-                Pattern("""(?i)client[_-]?secret["']?[ \t]*[:=][ \t]*["']?(?<value>[0-9a-f]{32,})\b""")),
-            [SecretKind.ApiKey] = ("api-key",
-                Pattern("""(?i)\bx-api-key["']?[ \t]*[:=][ \t]*["']?(?<value>[0-9a-f]{32,})\b""")),
+            [SecretKind.PrivateKey] = ("private-key", PrivateKey()),
+            [SecretKind.GithubToken] = ("github-token", GithubToken()),
+            [SecretKind.AwsAccessKey] = ("aws-access-key", AwsAccessKey()),
+            [SecretKind.SlackToken] = ("slack-token", SlackToken()),
+            [SecretKind.StripeKey] = ("stripe-key", StripeKey()),
+            [SecretKind.GoogleApiKey] = ("google-api-key", GoogleApiKey()),
+            [SecretKind.JsonWebToken] = ("json-web-token", JsonWebToken()),
+            [SecretKind.Authorization] = ("authorization", Authorization()),
+            [SecretKind.Password] = ("password", Password()),
+            [SecretKind.ClientSecret] = ("client-secret", ClientSecret()),
+            [SecretKind.ApiKey] = ("api-key", ApiKey()),
         };
 
     internal static bool IsIn(this SecretKind kind, ScannedText text)
     {
         return Definitions[kind].Pattern.Matches(text.Text.Value)
-            .Any(match => !Placeholder.IsMatch(match.Groups[1].Value));
+            .Any(match => !Placeholder().IsMatch(match.Groups[Value].Value));
     }
 
     internal static CheckFinding FoundIn(this SecretKind kind, ScannedText text)
@@ -75,10 +68,42 @@ internal static class SecretKinds
         return kind.FoundIn(text);
     }
 
-    /// <summary>
-    /// The patterns are Java's: <see cref="JavaPatternTranslation"/> keeps Java 21's ASCII-only
-    /// <c>\b</c>, <c>\s</c> and <c>(?i)</c> (.NET would fold the Kelvin sign into <c>k</c>). Named groups come back numbered,
-    /// so <c>value</c>, the only group of each pattern, is group 1.
-    /// </summary>
-    private static Regex Pattern(string pattern) => new(JavaPatternTranslation.Of(pattern), RegexOptions.CultureInvariant);
+    // ECMAScript: \b, \w and \s are ASCII, so a secret glued to a letter such as é or the Kelvin sign is still found.
+
+    /// <summary>Matched as a whole.</summary>
+    [GeneratedRegex(@"\A(?:(?i)<[^>]*>|\$\{[^}]*}|\{\{[^}]*}}|\*+|x{3,}|\.{3}|changeme|change-me|placeholder|redacted|example)\z", RegexOptions.ECMAScript | RegexOptions.CultureInvariant)]
+    private static partial Regex Placeholder();
+
+    [GeneratedRegex(@"(?<value>-----BEGIN [A-Z ]*PRIVATE KEY-----)", RegexOptions.ECMAScript | RegexOptions.CultureInvariant)]
+    private static partial Regex PrivateKey();
+
+    [GeneratedRegex(@"\b(?<value>gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{22,})", RegexOptions.ECMAScript | RegexOptions.CultureInvariant)]
+    private static partial Regex GithubToken();
+
+    [GeneratedRegex(@"\b(?<value>(?:AKIA|ASIA)[0-9A-Z]{16})\b", RegexOptions.ECMAScript | RegexOptions.CultureInvariant)]
+    private static partial Regex AwsAccessKey();
+
+    [GeneratedRegex(@"\b(?<value>xox[abposr]-[A-Za-z0-9-]{10,})", RegexOptions.ECMAScript | RegexOptions.CultureInvariant)]
+    private static partial Regex SlackToken();
+
+    [GeneratedRegex(@"\b(?<value>[rs]k_live_[0-9A-Za-z]{16,})", RegexOptions.ECMAScript | RegexOptions.CultureInvariant)]
+    private static partial Regex StripeKey();
+
+    [GeneratedRegex(@"\b(?<value>AIza[0-9A-Za-z_-]{35})", RegexOptions.ECMAScript | RegexOptions.CultureInvariant)]
+    private static partial Regex GoogleApiKey();
+
+    [GeneratedRegex(@"\b(?<value>eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,})", RegexOptions.ECMAScript | RegexOptions.CultureInvariant)]
+    private static partial Regex JsonWebToken();
+
+    [GeneratedRegex("""(?i)\bauthorization["']?[ \t]*[:=][ \t]*["']?(?:(?:bearer|basic|token|digest)[ \t]+)?(?<value>[^\s"',]+)""", RegexOptions.ECMAScript | RegexOptions.CultureInvariant)]
+    private static partial Regex Authorization();
+
+    [GeneratedRegex("""(?i)(?:password|passwd|pwd)["']?[ \t]*[:=][ \t]*["']?(?!(?:true|false|null)(?![^\s"',]))(?<value>[^\s"',]+)""", RegexOptions.ECMAScript | RegexOptions.CultureInvariant)]
+    private static partial Regex Password();
+
+    [GeneratedRegex("""(?i)client[_-]?secret["']?[ \t]*[:=][ \t]*["']?(?<value>[0-9a-f]{32,})\b""", RegexOptions.ECMAScript | RegexOptions.CultureInvariant)]
+    private static partial Regex ClientSecret();
+
+    [GeneratedRegex("""(?i)\bx-api-key["']?[ \t]*[:=][ \t]*["']?(?<value>[0-9a-f]{32,})\b""", RegexOptions.ECMAScript | RegexOptions.CultureInvariant)]
+    private static partial Regex ApiKey();
 }

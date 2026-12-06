@@ -11,13 +11,9 @@ namespace Foundry.Domain.TeamContext;
 /// <c>[]</c>), on one line or several, the value added at the end of the list. A file created by a promotion is
 /// <c>&lt;field&gt;:</c> then <c>  - &lt;value&gt;</c>.
 /// </summary>
-public sealed record MemoryText(string Value)
+public sealed partial record MemoryText(string Value)
 {
     private const string FirstItem = "  - ";
-
-    private static readonly Regex Item = JavaPattern.Finding(@"(?m)^([ \t]*-[ \t]+)");
-    private static readonly Regex Flow = JavaPattern.Finding(@"(?m)^[^#\r\n]*:[ \t]*\[([^\]]*+)][ \t]*$");
-    private static readonly Regex LastComment = JavaPattern.Finding(@"(?m)(?:^|[ \t])#[^\r\n]*\z");
 
     /// <summary>The file a first promotion of this value creates.</summary>
     public static MemoryText Created(LearnedValue learned) =>
@@ -28,12 +24,12 @@ public sealed record MemoryText(string Value)
 
     private MemoryText? InFlowList(MemoryValue added)
     {
-        if (Item.IsMatch(Value))
+        if (Item().IsMatch(Value))
         {
             return null;
         }
 
-        var list = Flow.Match(Value);
+        var list = Flow().Match(Value);
         return list.Success ? Added(list.Groups[1].Index, Uncommented(list.Groups[1].Value), added) : null;
     }
 
@@ -48,7 +44,7 @@ public sealed record MemoryText(string Value)
     private static string Uncommented(string items)
     {
         var trimmed = StripTrailing(items);
-        var comment = LastComment.Match(trimmed);
+        var comment = LastComment().Match(trimmed);
         return comment.Success ? Uncommented(trimmed[..comment.Index]) : trimmed;
     }
 
@@ -72,7 +68,7 @@ public sealed record MemoryText(string Value)
     }
 
     private string LastItemPrefix() =>
-        Item.Matches(Value).Select(found => found.Groups[1].Value).LastOrDefault() ?? FirstItem;
+        Item().Matches(Value).Select(found => found.Groups[1].Value).LastOrDefault() ?? FirstItem;
 
     /// <summary><c>String.stripTrailing</c>: without the trailing characters Java reads as white space.</summary>
     private static string StripTrailing(string text)
@@ -85,4 +81,14 @@ public sealed record MemoryText(string Value)
 
         return text[..end];
     }
+
+    [GeneratedRegex(@"^([ \t]*-[ \t]+)", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
+    private static partial Regex Item();
+
+    /// <summary>A flow list ending its line: its items, read without backtracking into them.</summary>
+    [GeneratedRegex(@"^[^#\r\n]*:[ \t]*\[((?>[^\]]*))\][ \t]*(?=\r?$)", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
+    private static partial Regex Flow();
+
+    [GeneratedRegex(@"(?:^|[ \t])#[^\r\n]*\z", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
+    private static partial Regex LastComment();
 }

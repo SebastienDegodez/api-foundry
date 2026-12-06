@@ -12,11 +12,10 @@ namespace Foundry.Domain.TeamContext;
 /// letters, digits, <c>_</c> and <c>-</c> separated by <c>.</c>: any other name is no field of the memory, so an untrusted
 /// name is never learned nor found.
 /// </summary>
-public sealed record MemoryField
+public sealed partial record MemoryField
 {
     internal const int Longest = 128;
 
-    private static readonly Regex Shape = JavaPattern.Matching(@"[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*");
 
     public MemoryField(string name)
     {
@@ -54,5 +53,8 @@ public sealed record MemoryField
     /// </summary>
     public DictionaryName FileName(int number) => new(Name + (number > 1 ? "-" + number : "") + ".yaml");
 
-    private static bool Fits([NotNullWhen(true)] string? name) => name is not null && name.Length <= Longest && Shape.IsMatch(name);
+    private static bool Fits([NotNullWhen(true)] string? name) => name is not null && name.Length <= Longest && Shape().IsMatch(name);
+
+    [GeneratedRegex(@"\A[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\z", RegexOptions.CultureInvariant)]
+    private static partial Regex Shape();
 }

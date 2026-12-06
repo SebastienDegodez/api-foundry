@@ -11,7 +11,7 @@ namespace Foundry.Domain.TeamContext;
 /// written inline, or a value line holding more than the value and a comment, cannot be changed line by line:
 /// <see cref="SettingNotEditableException"/>. What the file then reads is checked by the YAML reader of the runtime, not here.
 /// </summary>
-public abstract record ConfigurationSetting(string Key)
+public abstract partial record ConfigurationSetting(string Key)
 {
     private const string Indentation = "  ";
     private const string Value = @"(""[^""\r\n]*""|'[^'\r\n]*'|[^\s#]*)";
@@ -55,7 +55,7 @@ public abstract record ConfigurationSetting(string Key)
         }
 
         private Regex Header(string rest) =>
-            JavaPattern.Finding("(?m)^\\Q" + Block + "\\E:" + rest);
+            new("^" + Regex.Escape(Block) + ":" + rest, RegexOptions.Multiline | RegexOptions.CultureInvariant);
 
         /// <summary>The setting added at the end of the file, with its block.</summary>
         private string Appended(string text, string value)
@@ -67,17 +67,14 @@ public abstract record ConfigurationSetting(string Key)
     }
 
     /// <summary>The lines a key is read from: the whole file, or the indented lines of a block, which always start after its header line.</summary>
-    private sealed record ConfigurationSection(string Text, SectionSpan Span)
+    private sealed partial record ConfigurationSection(string Text, SectionSpan Span)
     {
-        private static readonly Regex NextTopLevel = JavaPattern.Finding(@"(?m)^[^\s#]");
-        private static readonly Regex Indented = JavaPattern.Finding(@"(?m)^([ \t]+)[^\s#]");
-
         internal static ConfigurationSection Whole(string text) => new(text, new SectionSpan(0, text.Length));
 
         /// <summary>The block whose lines start there, up to the next top-level line.</summary>
         internal static ConfigurationSection From(string text, int start)
         {
-            var next = NextTopLevel.Match(text, start, text.Length - start);
+            var next = NextTopLevel().Match(text, start, text.Length - start);
             return new ConfigurationSection(text, new SectionSpan(start, next.Success ? next.Index : text.Length));
         }
 
@@ -101,7 +98,8 @@ public abstract record ConfigurationSetting(string Key)
 
         private Match? Found(string key, string rest)
         {
-            var line = JavaPattern.Finding("(?m)^(\\Q" + BlockIndentation() + key + "\\E:[ \\t]*)" + rest).Match(Text, Span.Start, Span.End - Span.Start);
+            var line = new Regex("^(" + Regex.Escape(BlockIndentation() + key) + @":[ \t]*)" + rest, RegexOptions.Multiline | RegexOptions.CultureInvariant)
+                .Match(Text, Span.Start, Span.End - Span.Start);
             return line.Success ? line : null;
         }
 
@@ -123,11 +121,17 @@ public abstract record ConfigurationSetting(string Key)
                 return "";
             }
 
-            var indented = Indented.Match(Text, Span.Start, Span.End - Span.Start);
+            var indented = Indented().Match(Text, Span.Start, Span.End - Span.Start);
             return indented.Success ? indented.Groups[1].Value : Indentation;
         }
 
         private bool IsWhole() => Span.Start == 0;
+
+        [GeneratedRegex(@"^[^\s#]", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
+        private static partial Regex NextTopLevel();
+
+        [GeneratedRegex(@"^([ \t]+)[^\s#]", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
+        private static partial Regex Indented();
     }
 
     /// <summary>Where the lines of a section start and end in the text (Java <c>Span</c>).</summary>

@@ -12,22 +12,10 @@ namespace Foundry.Domain.TeamContext;
 /// a key or token (<c>ghp_…</c>, <c>AKIA…</c>, a JSON web token): such a value is never learned, so it never reaches a
 /// repository (§11 Données).
 /// </summary>
-public sealed record MemoryValue
+public sealed partial record MemoryValue
 {
     internal const int Longest = 128;
 
-    private static readonly Regex Structure = JavaPattern.Matching(@"(?s)\s*(?:[\[{].*|null\s*)");
-    private static readonly Regex Quoted = JavaPattern.Matching(@"""((?:[^""\\]|\\[""\\/])*)""");
-    private static readonly Regex Escaped = JavaPattern.Finding(@"\\([""\\/])");
-    private static readonly Regex Control = JavaPattern.Finding(@"[\p{Cc}\p{Zl}\p{Zp}]");
-    private static readonly Regex Masked = JavaPattern.Matching(@"(?i)(?=.*[*•#])[*•xX#]{3,}|[xX]{4,}|[\[<({]?(?:redacted|masked|hidden|removed|filtered)[\]>)}]?");
-    private static readonly Regex Secret = JavaPattern.Finding(
-        @"-----BEGIN [A-Z ]*PRIVATE KEY-----"
-        + @"|\bgh[pousr]_[A-Za-z0-9]{36,}|\bgithub_pat_[A-Za-z0-9_]{22,}|\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"
-        + @"|\bxox[abposr]-[A-Za-z0-9-]{10,}|\b[rs]k_live_[0-9A-Za-z]{16,}|\bAIza[0-9A-Za-z_-]{35}"
-        + @"|\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}");
-    private static readonly Regex Plain = JavaPattern.Matching(
-        @"(?!(?i:y|n|yes|no|true|false|on|off|null)$)[A-Za-z][A-Za-z0-9._@+/-]*|-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?");
     public MemoryValue(string text)
     {
         Text = Fits(text) ? text : throw new ArgumentException("A memory value has 1 to " + Longest + " characters, none a control one", nameof(text));
@@ -42,23 +30,53 @@ public sealed record MemoryValue
     /// <summary>The value a correction written as this JSON text teaches; none for a structure, <c>null</c>, a text out of bounds, a masked or a secret value.</summary>
     public static MemoryValue? Corrected(string? json)
     {
-        var value = json is null || Structure.IsMatch(json) ? null : Named(Unquoted(json));
+        var value = json is null || Structure().IsMatch(json) ? null : Named(Unquoted(json));
         return value is not null && value.IsSafe() ? value : null;
     }
 
     /// <summary>Whether it may leave Foundry: neither masked nor shaped as a key or token.</summary>
-    public bool IsSafe() => !Masked.IsMatch(Text) && !Secret.IsMatch(Text);
+    public bool IsSafe() => !Masked().IsMatch(Text) && !Secret().IsMatch(Text);
 
     /// <summary>The value as one YAML list item: plain when YAML reads it back as the same text, else between double quotes.</summary>
     public string YamlItem() =>
-        Plain.IsMatch(Text) ? Text : "\"" + Text.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal) + "\"";
+        Plain().IsMatch(Text) ? Text : "\"" + Text.Replace("\\", "\\\\", StringComparison.Ordinal).Replace("\"", "\\\"", StringComparison.Ordinal) + "\"";
 
     /// <summary>
     /// A JSON string without its quotes and with its escaped quote, backslash or slash; any other text as written, a string
     /// with another escape kept quoted and so learned as typed.
     /// </summary>
     private static string Unquoted(string json) =>
-        Quoted.IsMatch(json) ? Escaped.Replace(json[1..^1], "$1") : json;
+        Quoted().IsMatch(json) ? Escaped().Replace(json[1..^1], "$1") : json;
 
-    private static bool Fits([NotNullWhen(true)] string? text) => text is not null && !PlainText.IsBlank(text) && text.Length <= Longest && !Control.IsMatch(text);
+    private static bool Fits([NotNullWhen(true)] string? text) => text is not null && !PlainText.IsBlank(text) && text.Length <= Longest && !Control().IsMatch(text);
+
+    [GeneratedRegex(@"\A\s*(?:[\[{].*|null\s*)\z", RegexOptions.Singleline | RegexOptions.CultureInvariant)]
+    private static partial Regex Structure();
+
+    [GeneratedRegex(@"\A""((?:[^""\\]|\\[""\\/])*)""\z", RegexOptions.CultureInvariant)]
+    private static partial Regex Quoted();
+
+    [GeneratedRegex(@"\\([""\\/])", RegexOptions.CultureInvariant)]
+    private static partial Regex Escaped();
+
+    [GeneratedRegex(@"[\p{Cc}\p{Zl}\p{Zp}]", RegexOptions.CultureInvariant)]
+    private static partial Regex Control();
+
+    [GeneratedRegex(@"\A(?:(?=.*[*•#])[*•xX#]{3,}|[xX]{4,}|[\[<({]?(?:redacted|masked|hidden|removed|filtered)[\]>)}]?)\z", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex Masked();
+
+    /// <summary>A key or token told by its shape; <c>\b</c> is ASCII (ECMAScript), so a token glued to <c>é</c> is found.</summary>
+    [GeneratedRegex(
+        @"-----BEGIN [A-Z ]*PRIVATE KEY-----"
+        + @"|\bgh[pousr]_[A-Za-z0-9]{36,}|\bgithub_pat_[A-Za-z0-9_]{22,}|\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"
+        + @"|\bxox[abposr]-[A-Za-z0-9-]{10,}|\b[rs]k_live_[0-9A-Za-z]{16,}|\bAIza[0-9A-Za-z_-]{35}"
+        + @"|\beyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}",
+        RegexOptions.ECMAScript | RegexOptions.CultureInvariant)]
+    private static partial Regex Secret();
+
+    /// <summary>A plain YAML scalar read back as the same text: a name that is no YAML keyword, or a JSON number.</summary>
+    [GeneratedRegex(
+        @"\A(?:(?!(?i:y|n|yes|no|true|false|on|off|null)\z)[A-Za-z][A-Za-z0-9._@+/-]*|-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?)\z",
+        RegexOptions.CultureInvariant)]
+    private static partial Regex Plain();
 }

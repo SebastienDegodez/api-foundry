@@ -13,12 +13,8 @@ namespace Foundry.UnitTest.SpaceSettings;
 /// <c>config.yaml</c> as a text, no dictionary. The file read on disk is proven by the infrastructure tests. Port of
 /// InMemorySpaceFolder.java.
 /// </summary>
-internal sealed class InMemorySpaceFolder : ITeamFolderFilesGateway
+internal sealed partial class InMemorySpaceFolder : ITeamFolderFilesGateway
 {
-    private static readonly Regex LanguageLine = JavaPattern.Finding(@"(?m)^prLanguage: (\S+)$");
-    private static readonly Regex RetentionLines = JavaPattern.Finding("(?m)^traffic:\n  retentionDays: (\\S+)$");
-    private static readonly Regex Digits = JavaPattern.Matching(@"\d+");
-
     private readonly Dictionary<TeamSpaceId, string> configurations = [];
 
     public void Configure(TeamSpaceId teamSpaceId, string text) => configurations[teamSpaceId] = text;
@@ -31,9 +27,9 @@ internal sealed class InMemorySpaceFolder : ITeamFolderFilesGateway
 
     public ConfiguredSettings ReadConfiguration(string text)
     {
-        var retention = Found(RetentionLines, text);
-        return new ConfiguredSettings(!text.Contains("\n---", StringComparison.Ordinal), Found(LanguageLine, text), retention,
-            retention is not null && Digits.IsMatch(retention) ? long.Parse(retention, CultureInfo.InvariantCulture) : null);
+        var retention = Found(RetentionLines(), text);
+        return new ConfiguredSettings(!text.Contains("\n---", StringComparison.Ordinal), Found(LanguageLine(), text), retention,
+            retention is not null && Digits().IsMatch(retention) ? long.Parse(retention, CultureInfo.InvariantCulture) : null);
     }
 
     private static string? Found(Regex pattern, string text)
@@ -47,4 +43,13 @@ internal sealed class InMemorySpaceFolder : ITeamFolderFilesGateway
 
     /// <summary>The Java default: no memory file.</summary>
     public string? MemoryText(TeamSpaceId teamSpaceId, DictionaryName file) => null;
+
+    [GeneratedRegex(@"^prLanguage: (\S+)\r?$", RegexOptions.Multiline)]
+    private static partial Regex LanguageLine();
+
+    [GeneratedRegex(@"^traffic:\r?\n  retentionDays: (\S+)\r?$", RegexOptions.Multiline)]
+    private static partial Regex RetentionLines();
+
+    [GeneratedRegex(@"\A[0-9]+\z")]
+    private static partial Regex Digits();
 }
