@@ -81,7 +81,7 @@ public sealed class ComposeScenarioWorkflowsUseCase
 
     /// <summary>None when the team switched <c>state.transitions</c> off in its config.yaml (E1.12).</summary>
     private Lifecycles LifecyclesOf(ComposeScenarioWorkflowsQuery query, LinkedContract contract) =>
-        disabled.Retrieve(new RetrieveDisabledAlgorithmsQuery(query.TeamSpaceId)).Disables(StateTransitionsV1.Algorithm)
+        disabled.Handle(new RetrieveDisabledAlgorithmsQuery(query.TeamSpaceId)).Disables(StateTransitionsV1.Algorithm)
             ? new Lifecycles([], new WorkflowOmissions([]))
             : StateTransitionsV1.Lifecycles(contract);
 

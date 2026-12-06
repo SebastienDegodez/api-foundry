@@ -33,7 +33,7 @@ public sealed class ReportTransitionCoverageUseCase
 
     public TransitionCoverage Report(ReportTransitionCoverageQuery query)
     {
-        if (disabled.Retrieve(new RetrieveDisabledAlgorithmsQuery(query.TeamSpaceId)).Disables(StateTransitionsV1.Algorithm))
+        if (disabled.Handle(new RetrieveDisabledAlgorithmsQuery(query.TeamSpaceId)).Disables(StateTransitionsV1.Algorithm))
         {
             return TransitionCoverage.None();
         }
