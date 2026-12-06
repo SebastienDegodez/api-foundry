@@ -235,7 +235,7 @@ _none_
 - [x] `ContractNotReadable`
 - [ ] `ContractOutlines`
 - [x] `ContractShapes`
-- [ ] `ContractSourceList`
+- [x] `ContractSourceList`
 - [x] `CorrectContract`
 - [x] `CorrectContractHandler`
 - [x] `EditedContract`
@@ -244,8 +244,8 @@ _none_
 - [ ] `ListAuditRulesHandler`
 - [ ] `ListContractAudits`
 - [ ] `ListContractAuditsHandler`
-- [ ] `ListContractSources`
-- [ ] `ListContractSourcesHandler`
+- [x] `ListContractSources`
+- [x] `ListContractSourcesHandler`
 - [ ] `OwnedAudits`
 - [ ] `ProposeContractLinks`
 - [ ] `ProposeContractLinksHandler`
@@ -269,7 +269,7 @@ _none_
 - [ ] `azure-devops-repositories` (azure-devops-repositories.feature)
 - [ ] `confidence-score` (confidence-score.feature)
 - [ ] `delivery-preview` (delivery-preview.feature)
-- [ ] `flow-binding` (flow-binding.feature)
+- [x] `flow-binding` (flow-binding.feature)
 - [ ] `generate-scenarios` (generate-scenarios.feature)
 - [ ] `gherkin-traceability` (gherkin-traceability.feature)
 - [ ] `github-repositories` (github-repositories.feature)
@@ -348,7 +348,7 @@ _none_
 - [x] `CaseKey`
 - [ ] `CaseReading`
 - [x] `CaseSignature`
-- [ ] `CaseTally`
+- [x] `CaseTally`
 - [x] `ChainedInput`
 - [x] `ChainedInputs`
 - [x] `CharacterClass`
@@ -508,8 +508,8 @@ _none_
 - [x] `FieldPosition`
 - [ ] `FieldReading`
 - [ ] `FieldReadings`
-- [ ] `FieldVariation`
-- [ ] `FieldVariations`
+- [x] `FieldVariation`
+- [x] `FieldVariations`
 - [x] `Finding`
 - [x] `FindingDetail`
 - [x] `FixedSegment`
@@ -592,10 +592,10 @@ _none_
 - [x] `NumericRange`
 - [x] `ObservedBodies`
 - [x] `ObservedBody`
-- [ ] `ObservedCall`
-- [ ] `ObservedCalls`
-- [ ] `ObservedCase`
-- [ ] `ObservedCases`
+- [x] `ObservedCall`
+- [x] `ObservedCalls`
+- [x] `ObservedCase`
+- [x] `ObservedCases`
 - [x] `ObservedDocument`
 - [ ] `ObservedField`
 - [ ] `ObservedFields`
@@ -763,7 +763,7 @@ _none_
 - [x] `TracedLink`
 - [ ] `TrafficConsolidation`
 - [ ] `TrafficCoverage`
-- [ ] `TrafficDeduplication`
+- [x] `TrafficDeduplication`
 - [x] `TrafficOperation`
 - [x] `TrafficValue`
 - [ ] `TransitionFinder`
@@ -1137,8 +1137,8 @@ _none_
 - [x] `TeamSkill`
 - [x] `TeamSkills`
 - [x] `TeamSpaceConfiguredInRepository`
-- [ ] `TrafficMapping`
-- [ ] `TrafficMappings`
+- [x] `TrafficMapping`
+- [x] `TrafficMappings`
 
 ### Application classes (99)
 
@@ -1165,7 +1165,7 @@ _none_
 - [x] `ListDictionariesHandler`
 - [x] `ListTeamSkills`
 - [x] `ListTeamSkillsHandler`
-- [ ] `MappedFlows`
+- [x] `MappedFlows`
 - [ ] `MappedScenarios`
 - [x] `MemoryJournal`
 - [x] `RememberCorrection`
@@ -1212,8 +1212,8 @@ _none_
 - [x] `RetrieveTeamSkillsHandler`
 - [ ] `RetrieveTeamTransitions`
 - [ ] `RetrieveTeamTransitionsHandler`
-- [ ] `RetrieveTrafficMappings`
-- [ ] `RetrieveTrafficMappingsHandler`
+- [x] `RetrieveTrafficMappings`
+- [x] `RetrieveTrafficMappingsHandler`
 - [ ] `ReviseTeamFolder`
 - [ ] `SetUpTeamSpace`
 - [ ] `SetUpTeamSpaceHandler`
@@ -1238,7 +1238,7 @@ _none_
 - [x] `TeamSetups`
 - [x] `TeamSkillFiles`
 - [x] `TeamSkillList`
-- [ ] `TeamTrafficMappings`
+- [x] `TeamTrafficMappings`
 - [ ] `TeamTransitionFiles`
 - [ ] `TeamTransitions`
 
