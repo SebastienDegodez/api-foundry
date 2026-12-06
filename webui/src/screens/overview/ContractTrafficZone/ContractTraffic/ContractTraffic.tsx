@@ -1,4 +1,4 @@
-import type { ContractTraffic as ContractTrafficModel } from './useOverviewViewModel';
+import type { ContractTraffic as ContractTrafficModel } from '../../useOverviewViewModel';
 
 export type ContractTrafficProps = {
   traffic: ContractTrafficModel;
