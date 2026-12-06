@@ -7,6 +7,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using Foundry.Application.Design;
+using Foundry.Application.PipelineGeneration;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
@@ -43,7 +44,6 @@ public sealed partial class PipelineGenerationSteps
     private DeliveryVerdict? verdict;
     private OperationCoverageReportViewModel? coverage;
     private DeliveryExportViewModel? export;
-    private DeliveryBlockedException? refusal;
 
     public PipelineGenerationSteps()
     {
@@ -59,20 +59,11 @@ public sealed partial class PipelineGenerationSteps
     [When("le pipeline de Karim lance la génération")]
     public void KarimsPipelineRunsTheGeneration()
     {
-        var overview = new InspectContractUseCase(contractReader).Inspect(new InspectContractQuery(OrderApiContract.Document()));
-        new GenerateExamplesUseCase(new RetrieveGenerationSettingsUseCase(teamFolder), contractReader, new WriterOf(writer),
-                new SubmitProposalUseCase(proposals), AlgorithmCatalog.Of([]), new SeededDrawSource())
-            .Generate(new GenerateExamplesCommand(Proposal.Value, TeamSpace, OrderApiContract.Document()));
-        verdict = new CheckDeliveryUseCase(proposals, gate).Handle(new CheckDeliveryQuery(Proposal.Value, TeamSpace));
-        coverage = new ReportOperationCoverageUseCase(proposals).Handle(new ReportOperationCoverageQuery(Proposal, TeamSpace, overview.Operations));
-        try
-        {
-            export = new ExportDeliveryUseCase(proposals, gate, new FixedArchiveWriter()).Handle(new ExportDeliveryQuery(Proposal, TeamSpace));
-        }
-        catch (DeliveryBlockedException blocked)
-        {
-            refusal = blocked;
-        }
+        var run = new RunPipelineGenerationUseCase(contractReader, teamFolder, new WriterOf(writer), new NoAlgorithms(), new SeededDrawSource(), proposals, proposals, gate, new FixedArchiveWriter());
+        var result = run.Run(new RunPipelineGenerationCommand(Proposal.Value, TeamSpace, OrderApiContract.Document(), []));
+        verdict = result.Verdict;
+        coverage = result.Coverage;
+        export = result.Export;
     }
 
     [Then(@"^le rapport de couverture par opération indique « ([^»]+) »$")]
@@ -91,7 +82,6 @@ public sealed partial class PipelineGenerationSteps
     [Then(@"^le fichier « ([^»]+) » est produit$")]
     public void TheFileIsProduced(string path)
     {
-        Assert.Null(refusal);
         Assert.NotNull(export);
         Assert.Equal([path], export.Files.Select(file => file.Path));
         Assert.Equal(path, Encoding.UTF8.GetString(export.Archive()));
@@ -114,14 +104,14 @@ public sealed partial class PipelineGenerationSteps
     {
         Assert.NotNull(verdict);
         Assert.False(verdict.Deliverable);
-        Assert.Equal([Checks[check]], verdict.Checks.Where(result => result.Outcome == "failed").Select(result => result.Check));
+        Assert.Equal([Checks[check]], verdict.Checks.Where(failed => failed.HasFailed()).Select(failed => failed.Check));
     }
 
     [Then(@"aucun fichier n'est produit")]
     public void NoFileIsProduced()
     {
-        Assert.NotNull(refusal);
-        Assert.Equal([DeliveryCheck.ApiExamplesValid], refusal.Failed().Select(result => result.Check));
+        Assert.NotNull(verdict);
+        Assert.Equal([Checks["APIExamples valides contre v1alpha1"]], verdict.Checks.Where(failed => failed.HasFailed()).Select(failed => failed.Check));
         Assert.Null(export);
     }
 
@@ -137,6 +127,12 @@ public sealed partial class PipelineGenerationSteps
     {
         Assert.NotNull(verdict);
         Assert.True(verdict.Deliverable);
+    }
+
+    /// <summary>No algorithm declared: the standard techniques need none.</summary>
+    private sealed class NoAlgorithms : IAlgorithmDeclarationsGateway
+    {
+        public IReadOnlyList<DeclaredAlgorithm> Declared() => [];
     }
 
     /// <summary>The APIExamples writer of the scenario: the lambda its Given may replace.</summary>

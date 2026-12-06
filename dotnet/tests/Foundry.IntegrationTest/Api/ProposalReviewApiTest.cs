@@ -154,7 +154,7 @@ public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<Foun
         var (status, refusal) = await Send(HttpMethod.Post, $"/api/proposals/{id}/approval");
 
         Assert.Equal((HttpStatusCode.Conflict, "DeliveryBlocked"), (status, Proposals.Refusal(refusal)));
-        Assert.StartsWith("delivery blocked: OpenAPI valid — : invalid OpenAPI (", refusal.GetProperty("message").GetString(), StringComparison.Ordinal);
+        Assert.StartsWith("delivery blocked: OpenAPI valid — no contract to check against", refusal.GetProperty("message").GetString(), StringComparison.Ordinal);
     }
 
     [Fact]

@@ -52,9 +52,14 @@ public sealed class ArchitectureTests
     public void Cli_uses_no_other_entry_point() =>
         Assert.Empty(Rules.DependsOnNone(Layer.Cli, Layer.Api.Namespace));
 
+    /// <summary>
+    /// The pipeline generation chains the use cases of Test design and of Proposal and decision in the order the page calls
+    /// them: it is the one feature allowed to use the two.
+    /// </summary>
     [Fact]
     public void Application_features_use_no_other_feature_but_shared() =>
-        Assert.Empty(Rules.FeaturesAreIndependent(Layer.Application, "Foundry.Application."));
+        Assert.Empty(Rules.FeaturesAreIndependent(Layer.Application, "Foundry.Application.", "Shared",
+            ("PipelineGeneration", "Design"), ("PipelineGeneration", "Proposal")));
 
     /// <summary>
     /// The published shared code uses no feature folder. Known gaps, outside the Test design core and left to their
@@ -83,13 +88,14 @@ public sealed class ArchitectureTests
     /// <summary>
     /// The example generation checks no right itself (§11 Isolation): the <c>Propose*</c> use cases check the API
     /// ownership or the repository owner first, so they are the only ones to run it, and no adapter or entry point
-    /// reaches it around them. The composition root of the proposals (<c>ProposalServices</c>) builds it for them and
-    /// runs nothing.
+    /// reaches it around them. The one other is <c>RunPipelineGenerationUseCase</c> (<c>foundry generate</c>, E1.6): it
+    /// checks no ownership because it runs on the local team folder of the person who runs it.
+    /// The composition root of the proposals (<c>ProposalServices</c>) builds it for them and runs nothing.
     /// </summary>
     [Fact]
     public void Only_the_Propose_use_cases_run_the_example_generation() =>
         Assert.Empty(Rules.UsedOnlyBy([Layer.Application, Layer.Infrastructure, Layer.Api, Layer.Cli],
-            "Foundry.Application.Design.GenerateExamplesUseCase", @"^Foundry\.Application\..*\.Propose[A-Za-z]*UseCase$|^Foundry\.Infrastructure\.Proposals\.ProposalServices$"));
+            "Foundry.Application.Design.GenerateExamplesUseCase", Rules.GenerationEntries + @"|^Foundry\.Infrastructure\.Proposals\.ProposalServices$"));
 
     // ----- The core draws and formats nothing itself -----
 

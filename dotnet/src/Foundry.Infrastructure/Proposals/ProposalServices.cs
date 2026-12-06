@@ -7,17 +7,21 @@ using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Archive;
 using Foundry.Infrastructure.AzureDevOps;
+using Foundry.Infrastructure.Checks;
 using Foundry.Infrastructure.Forges;
 using Foundry.Infrastructure.GitHub;
 using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Microcks;
 using Foundry.Infrastructure.Pending;
+using Foundry.Infrastructure.Proposal;
+using Foundry.Infrastructure.Rejections;
 using Foundry.Infrastructure.Settings;
 using Foundry.Infrastructure.TeamContext;
 using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Foundry.Infrastructure.Proposals;
 
@@ -45,8 +49,9 @@ public static class ProposalServices
 
     private static void AddAdapters(IServiceCollection services, IConfiguration configuration)
     {
-        services.TryAddSingleton<IProposalRepository, InMemoryProposalStore>();
-        services.TryAddSingleton<IUnitOfWork, RepositoryUnitOfWork>();
+        services.TryAddSingleton<InMemoryProposalStore>();
+        services.TryAddSingleton<IProposalRepository>(provider => provider.GetRequiredService<InMemoryProposalStore>());
+        services.TryAddSingleton<IUnitOfWork>(provider => provider.GetRequiredService<InMemoryProposalStore>());
         services.TryAddSingleton<IDecisionJournalGateway, InMemoryDecisionJournal>();
         services.TryAddSingleton<IDecisionClock, SystemDecisionClock>();
         services.TryAddSingleton<IArchiveWriterGateway, ZipArchiveWriter>();
@@ -73,9 +78,9 @@ public static class ProposalServices
         // Not ported yet: fail closed until their stories land.
         services.TryAddSingleton<IContractReaderGateway, PendingContractReader>();
         services.TryAddSingleton<IWorkflowContractsGateway, PendingWorkflowContracts>();
-        services.TryAddSingleton<IDeliveryChecks, PendingDeliveryChecks>();
+        services.TryAddSingleton<IDeliveryChecks, ParsedDeliveryChecks>();
         services.TryAddSingleton<PendingYamlEditing>();
-        services.TryAddSingleton<IRejectionFilter>(provider => provider.GetRequiredService<PendingYamlEditing>());
+        services.TryAddSingleton<IRejectionFilter, YamlRejectionFilter>();
         services.TryAddSingleton<IExampleCorrector>(provider => provider.GetRequiredService<PendingYamlEditing>());
         services.TryAddSingleton<IValueConformance>(provider => provider.GetRequiredService<PendingYamlEditing>());
         services.TryAddSingleton<PendingGeneration>();

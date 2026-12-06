@@ -1,4 +1,3 @@
-using System.IO.Compression;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Messages;
@@ -39,20 +38,6 @@ public sealed class ProposalAdaptersTests
         var refused = Assert.Throws<ArgumentException>(() => ConfiguredTeamBindings.Of("payments/order-api", null));
 
         Assert.StartsWith("foundry.github.team-bindings: each entry is", refused.Message, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void The_archive_holds_each_file_at_its_path_and_the_same_files_give_the_same_bytes()
-    {
-        var files = new ProposedFiles([new ProposedFile("examples/order-api-1.3.examples.yaml", "kind: APIExamples\n"), new ProposedFile("README.md", "é")]);
-
-        var archive = new ZipArchiveWriter().Pack(files);
-
-        Assert.Equal(archive, new ZipArchiveWriter().Pack(files));
-        using var zip = new ZipArchive(new MemoryStream(archive));
-        Assert.Equal(["examples/order-api-1.3.examples.yaml", "README.md"], zip.Entries.Select(entry => entry.FullName));
-        using var reader = new StreamReader(zip.Entries[1].Open());
-        Assert.Equal("é", reader.ReadToEnd());
     }
 
     [Fact]
