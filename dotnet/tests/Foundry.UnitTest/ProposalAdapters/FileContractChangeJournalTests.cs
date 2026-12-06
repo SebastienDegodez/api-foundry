@@ -1,0 +1,110 @@
+using System.Globalization;
+using Foundry.Domain.Proposal;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Proposal;
+
+namespace Foundry.UnitTest.ProposalAdapters;
+
+/// <summary>
+/// The contract changes journal kept on disk (E1.13, §11 Audit): a delivery survives a restart, a team space reads only its
+/// own file, and a line it cannot read is skipped. Real temporary directories, no double.
+/// </summary>
+public sealed class FileContractChangeJournalTests : IDisposable
+{
+    private static readonly TeamSpaceId Payments = new("payments-team");
+
+    private readonly string directory = Directory.CreateTempSubdirectory("foundry-contract-changes-").FullName;
+    private readonly List<string> skipped = [];
+
+    public void Dispose() => Directory.Delete(directory, recursive: true);
+
+    [Fact]
+    public void KeepsADeliveryAcrossARestartAndReadsOnlyItsOwnTeamSpace()
+    {
+        var delivered = Delivered(ContractChange.Update, "https://github.com/payments/order-api/pull/44", "2026-12-04T10:00:00Z");
+        var later = Delivered(ContractChange.Correction, "https://github.com/payments/order-api/pull/45", "2026-12-05T09:30:00.123Z");
+
+        Journal().Record(Payments, delivered);
+        Journal().Record(Payments, later);
+
+        Assert.Equal([delivered, later], Journal().Deliveries(Payments));
+        Assert.Empty(Journal().Deliveries(new TeamSpaceId("claims-team")));
+        Assert.True(File.Exists(Path.Combine(directory, "payments-team", "contract-changes.jsonl")));
+    }
+
+    [Fact]
+    public void SkipsALineItCannotReadAndIgnoresUnknownFields()
+    {
+        var file = Path.Combine(directory, Payments.Value, "contract-changes.jsonl");
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        File.WriteAllText(file, "{torn\n"
+            + "{\"change\":\"merge\",\"file\":\"a\",\"address\":\"x\",\"reviewer\":\"r\",\"deliveredAt\":\"2026-12-04T10:00:00Z\"}\n"
+            + "{\"change\":\"correction\",\"file\":\"openapi.yaml\",\"address\":\"x\",\"reviewer\":\" \",\"deliveredAt\":\"2026-12-04T10:00:00Z\"}\n"
+            + "{\"change\":\"correction\",\"file\":\"openapi.yaml\",\"address\":\"x\",\"reviewer\":\"ines\"}\n"
+            + "\n"
+            + "{\"change\":\"correction\",\"file\":\"openapi.yaml\",\"address\":\"https://github.com/o/r/pull/1\","
+            + "\"reviewer\":\"ines\",\"deliveredAt\":\"2026-12-04T10:00:00Z\",\"later\":1}\n");
+
+        var read = Journal().Deliveries(Payments);
+
+        Assert.Equal(["https://github.com/o/r/pull/1"], read.Select(delivered => delivered.Delivered.Address.Value));
+        Assert.Equal(4, skipped.Count);
+    }
+
+    [Fact]
+    public void ALineTornByACrashIsClosedBeforeTheNextDelivery()
+    {
+        var file = Path.Combine(directory, Payments.Value, "contract-changes.jsonl");
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        File.WriteAllText(file, "{\"change\":\"correction\",\"file\":");
+        var delivered = Delivered(ContractChange.Update, "https://github.com/payments/order-api/pull/44", "2026-12-04T10:00:00Z");
+
+        Journal().Record(Payments, delivered);
+
+        Assert.Equal([delivered], Journal().Deliveries(Payments));
+        Assert.Equal(2, File.ReadAllLines(file).Length);
+    }
+
+    [Fact]
+    public void AJournalThatCannotBeReadIsRefused()
+    {
+        Directory.CreateDirectory(Path.Combine(directory, Payments.Value, "contract-changes.jsonl"));
+
+        Assert.ThrowsAny<Exception>(() => Journal().Deliveries(Payments));
+    }
+
+    [Fact]
+    public void AJournalLinkedOutsideTheStoreIsRefused()
+    {
+        var outside = Directory.CreateTempSubdirectory("foundry-outside-").FullName;
+        try
+        {
+            Directory.CreateSymbolicLink(Path.Combine(directory, Payments.Value), outside);
+            var delivered = Delivered(ContractChange.Update, "https://github.com/payments/order-api/pull/44", "2026-12-04T10:00:00Z");
+
+            Assert.Throws<IOException>(() => Journal().Record(Payments, delivered));
+            Assert.Empty(Directory.EnumerateFileSystemEntries(outside));
+        }
+        finally
+        {
+            Directory.Delete(outside, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void ConcurrentDeliveriesAreAllKept()
+    {
+        Parallel.For(0, 40, index => Journal().Record(Payments,
+            Delivered(ContractChange.Update, "https://github.com/payments/order-api/pull/" + index, "2026-12-04T10:00:00Z")));
+
+        Assert.Equal(40, Journal().Deliveries(Payments).Select(delivered => delivered.Delivered.Address).Distinct().Count());
+        Assert.Empty(skipped);
+    }
+
+    private FileContractChangeJournal Journal() => new(directory, message => { lock (skipped) { skipped.Add(message); } });
+
+    private static ContractChangeDelivered Delivered(ContractChange change, string address, string at) => new(
+        new ChangedContract(change, new DocumentPath("openapi.yaml")),
+        new ContractChangeDelivered.DeliveredBy(new PullRequestAddress(address),
+            new DecisionStamp(new Reviewer("ines"), DateTimeOffset.Parse(at, CultureInfo.InvariantCulture))));
+}
