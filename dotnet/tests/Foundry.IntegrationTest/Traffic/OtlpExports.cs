@@ -27,7 +27,18 @@ internal static class OtlpExports
     /// <summary>The loopback address the receiver listens on (it binds 0.0.0.0): <c>localhost</c> could try ::1 first.</summary>
     public const string Loopback = "127.0.0.1";
 
-    private static readonly HttpClient Client = new(new SocketsHttpHandler { ConnectTimeout = TimeSpan.FromSeconds(10) })
+    /// <summary>
+    /// The client of the exports. The receiver closes a kept-alive connection that brings no request within the read
+    /// timeout (2 s in tests, M2: <c>OtlpConnections</c>, as Java's <c>awaitRequest</c>); a request written on it as it
+    /// closes is reset, and a POST is never retried (neither SocketsHttpHandler nor the JDK HttpClient retries one), the
+    /// asynchronous close RFC 9112 §9.5 leaves to the client. So the client never reuses a connection idle for half the
+    /// read timeout: a test that waits for the read timeout (stalled exports answered 408) then exports opens a new one.
+    /// </summary>
+    private static readonly HttpClient Client = new(new SocketsHttpHandler
+    {
+        ConnectTimeout = TimeSpan.FromSeconds(10),
+        PooledConnectionIdleTimeout = TimeSpan.FromSeconds(1),
+    })
     {
         Timeout = TimeSpan.FromSeconds(30),
     };
