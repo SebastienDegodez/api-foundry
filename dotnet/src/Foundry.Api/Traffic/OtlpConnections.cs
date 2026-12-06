@@ -16,6 +16,7 @@ internal sealed class OtlpConnections(OtlpLimits limits, TimeProvider clock)
 {
     private readonly ConnectionCount count = new(limits.MaxConnections, limits.MaxConnectionsPerAddress);
     private readonly ConcurrentDictionary<string, Live> live = new(StringComparer.Ordinal);
+    private long expired;
 
     /// <summary>A connection was accepted: kept within the bounds, awaiting a request, until it closes.</summary>
     public async Task Opened(ConnectionContext connection, ConnectionDelegate next)
@@ -27,7 +28,7 @@ internal sealed class OtlpConnections(OtlpLimits limits, TimeProvider clock)
             return;
         }
 
-        var opened = new Live(connection);
+        var opened = new Live(connection, () => Interlocked.Increment(ref expired));
         live[connection.ConnectionId] = opened;
         try
         {
@@ -67,13 +68,16 @@ internal sealed class OtlpConnections(OtlpLimits limits, TimeProvider clock)
     /// <summary>The connections open now, for the tests of the bounds.</summary>
     public int Open() => count.Open();
 
+    /// <summary>The connections closed so far because no request came within the read timeout, for the tests.</summary>
+    public long Expired() => Interlocked.Read(ref expired);
+
     private void AwaitRequest(Live connection) => connection.Await(clock, limits.ReadTimeout);
 
     private static string Address(ConnectionContext connection) =>
         connection.RemoteEndPoint is IPEndPoint remote ? remote.Address.ToString() : string.Empty;
 
     /// <summary>One open connection: the requests it is reading, and its deadline when it reads none.</summary>
-    private sealed class Live(ConnectionContext connection)
+    private sealed class Live(ConnectionContext connection, Action expiring)
     {
         private readonly Lock gate = new();
         private ITimer? deadline;
@@ -132,6 +136,7 @@ internal sealed class OtlpConnections(OtlpLimits limits, TimeProvider clock)
                 deadline = null;
             }
 
+            expiring();
             connection.Abort();
         }
 

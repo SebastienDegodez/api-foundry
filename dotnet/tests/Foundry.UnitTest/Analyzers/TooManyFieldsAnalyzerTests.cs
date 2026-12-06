@@ -105,4 +105,63 @@ public sealed class TooManyFieldsAnalyzerTests
             public int Second { get; init; }
         }
         """);
+
+    [Fact(Skip = "FA001 hole confirmed: the analyzer counts type.GetMembers() only. The fix (operation-based capture count, inherited source fields, see docs/migration/lessons/m2-design-a.md) reports StepMatcher (8 nested nodes), ValueComposer and GlobReader, outside the Test design core: left to their owners")]
+    public Task Inherited_fields_of_a_source_base_count() => AnalyzerHarness.Verify<TooManyFieldsAnalyzer>("""
+        abstract class Node
+        {
+            protected readonly int next = 1;
+        }
+
+        sealed class {|FA001:Greedy|} : Node
+        {
+            private readonly int first = 1;
+            private readonly int second = 2;
+        }
+        """);
+
+    [Fact]
+    public Task Fields_of_a_framework_base_do_not_count() => AnalyzerHarness.Verify<TooManyFieldsAnalyzer>("""
+        using System;
+        sealed class Refused : Exception
+        {
+            private readonly int first = 1;
+            private readonly int second = 2;
+        }
+        """);
+
+    [Fact(Skip = "FA001 hole confirmed: the analyzer counts type.GetMembers() only. The fix (operation-based capture count, inherited source fields, see docs/migration/lessons/m2-design-a.md) reports StepMatcher (8 nested nodes), ValueComposer and GlobReader, outside the Test design core: left to their owners")]
+    public Task Primary_constructor_parameters_captured_by_members_count() => AnalyzerHarness.Verify<TooManyFieldsAnalyzer>("""
+        sealed class {|FA001:Captured|}(int first, int second)
+        {
+            private readonly int third = 3;
+
+            public int Sum() => first + second + third;
+        }
+        """);
+
+    [Fact]
+    public Task Primary_constructor_parameters_read_only_by_initializers_do_not_count() => AnalyzerHarness.Verify<TooManyFieldsAnalyzer>("""
+        sealed class Initialized(int first, int second, int third)
+        {
+            private readonly int sum = first + second;
+
+            public int Third { get; } = third;
+
+            public int Sum() => sum + Third;
+        }
+        """);
+
+    [Fact(Skip = "FA001 hole confirmed: the analyzer counts type.GetMembers() only. The fix (operation-based capture count, inherited source fields, see docs/migration/lessons/m2-design-a.md) reports StepMatcher (8 nested nodes), ValueComposer and GlobReader, outside the Test design core: left to their owners")]
+    public Task A_parameter_captured_by_a_derived_class_adds_to_the_inherited_fields() => AnalyzerHarness.Verify<TooManyFieldsAnalyzer>("""
+        abstract class Node(int next)
+        {
+            protected int Next() => next;
+        }
+
+        sealed class {|FA001:Greedy|}(int first, int second, int next) : Node(next)
+        {
+            public int Sum() => first + second + Next();
+        }
+        """);
 }

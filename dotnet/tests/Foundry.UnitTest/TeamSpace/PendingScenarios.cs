@@ -18,23 +18,6 @@ internal static class PendingScenarios
         // other ten scenarios run through RetrieveProposal.
         "S11_Un exemple tiré du trafic a un score qui pèse chaque valeur reçue, celle masquée à compléter comprise",
 
-        // contract-compatibility.feature: S8 opens the pull request of the preview (OpenContractCorrectionPullRequestHandler),
-        // which waits for the pull request side (M4: PullRequestForge, OpenPullRequest); the eight others run through
-        // PreviewContractCorrection.
-        "S8_La pull request reprend la compatibilité que la prévisualisation montre",
-
-        // contract-correction.feature: the scenarios that open the pull request of the correction (the forge, its
-        // journal, the digest the person previewed, the checks that refuse it) wait for the pull request side (M4:
-        // PullRequestForge, OpenPullRequest, OpenContractCorrectionPullRequest); the preview, the isolation and the
-        // refusals of the correction run.
-        "S6_La pull request de la correction part dans le dépôt d'où vient le contrat",
-        "S10_La pull request de la correction est tracée au journal avec son auteur et son adresse",
-        "S11_Une pull request refusée ne laisse aucune trace au journal",
-        "S7_Un contrat lu dans Microcks se prévisualise mais n'est jamais écrit",
-        "S9_Un dépôt que la configuration de l'équipe n'autorise pas ne reçoit rien",
-        "S11_Un contrat modifié entre la prévisualisation et la pull request n'est pas livré",
-        "S10_Un contrôle en échec sur le contrat corrigé refuse la pull request",
-
         // traffic-reception.feature: these four open the traffic candidates of an API through Test design
         // (ListTrafficCandidates, ProposeTrafficExamples, ListTeamContracts, the contract reader) and Proposal and
         // decision (SubmitProposal, RetrieveProposal), with Team context's owner of a repository and the generation

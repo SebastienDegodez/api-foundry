@@ -13,7 +13,7 @@ public sealed class DeclaredErrorDesignerTests
     private static readonly OperationKey CreateOrder = new("POST /orders");
     private static readonly MediaType Json = new("application/json");
     private static readonly ValueResolution Resolution = ValueResolution.Of(new Seed("4211"), ExamplesMode.Complete,
-        ValueLanguage.Fr, new SeededDrawSource());
+        ValueLanguage.French, new SeededDrawSource());
     private static readonly RequestSpecification NoRequest = new(ParameterSpecifications.None(), null);
 
     [Fact]

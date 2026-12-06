@@ -14,9 +14,10 @@ public sealed class RememberCorrectionUseCase(IMemoryJournalGateway journal)
     public void Remember(RememberCorrectionCommand command)
     {
         var learned = LearnedValue.Corrected(command.Path, command.Value);
-        if (learned is not null && !journal.Memory(command.TeamSpaceId).Discards(learned))
+        var confirmed = learned is null ? null : journal.Memory(command.TeamSpaceId).Confirm(learned, command.Proposal);
+        if (confirmed is not null)
         {
-            journal.Record(command.TeamSpaceId, MemoryEntry.Confirmed(learned, command.Proposal), command.Author);
+            journal.Record(command.TeamSpaceId, confirmed, command.Author);
         }
     }
 }

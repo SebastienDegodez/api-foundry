@@ -233,7 +233,7 @@ public sealed class ExampleCoherenceTests
         WithBoundaries().Design(Contract(operation), Resolution([]));
 
     private static ValueResolution Resolution(IReadOnlyList<string> pastryNames) =>
-        ValueResolution.Of(Seed, ExamplesMode.Complete, ValueLanguage.Fr, new SeededDrawSource())
+        ValueResolution.Of(Seed, ExamplesMode.Complete, ValueLanguage.French, new SeededDrawSource())
             .With(new TeamDictionaries(Seed, [new DictionaryFile("pastry-names.csv", "name", pastryNames)], new SeededDrawSource()));
 
     private static ParameterSpecifications Name(SchemaSpecification schema) =>

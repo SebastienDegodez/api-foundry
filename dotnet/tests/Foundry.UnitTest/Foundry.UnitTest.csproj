@@ -192,6 +192,17 @@
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/azure-devops-repositories/azure-devops-repositories.feature"
                           Link="AzureDevOpsRepositories/azure-devops-repositories.feature" />
   </ItemGroup>
+  <!-- EP-013-S03 (#286): the decision journal feature, linked from the Java tree (never copied). -->
+  <ItemGroup>
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/decision-journal/decision-journal.feature"
+                          Link="DecisionJournal/decision-journal.feature" />
+  </ItemGroup>
+
+  <!-- EP-013-S10 (#293), AC-01 coverage: the coverage feature, linked from the Java tree (never copied). -->
+  <ItemGroup>
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/coverage/coverage.feature"
+                          Link="Coverage/coverage.feature" />
+  </ItemGroup>
   <!-- EP-013-S07 (#290) and EP-013-S09 (#292): team-folder-editing, space-settings and team-memory, linked from the Java tree (never copied). -->
   <ItemGroup>
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/team-folder-editing/team-folder-editing.feature"

@@ -1,4 +1,3 @@
-using Foundry.Application.ContractAudits;
 using Foundry.Domain.Contract;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.ContractCorrection;

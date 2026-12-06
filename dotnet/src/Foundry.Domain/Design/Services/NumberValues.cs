@@ -11,8 +11,6 @@ namespace Foundry.Domain.Design;
 /// </summary>
 internal static class NumberValues
 {
-    private const string IntegerName = "integer";
-    private const string NumberName = "number";
     private static readonly BigDecimal Cent = new("0.01");
     private static readonly BigInteger Span = new(99);
 
@@ -21,8 +19,8 @@ internal static class NumberValues
     {
         var type = schema.Type;
         var range = schema.Range;
-        var integer = IntegerName == type.Name;
-        if (!integer && NumberName != type.Name)
+        var integer = type.IsInteger();
+        if (!type.IsNumeric())
         {
             return null;
         }

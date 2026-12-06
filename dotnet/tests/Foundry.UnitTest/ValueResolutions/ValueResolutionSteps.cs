@@ -54,7 +54,7 @@ public sealed partial class ValueResolutionSteps
         generateExamples = new GenerateExamplesUseCase(
             new RetrieveGenerationSettingsUseCase(teamFolder),
             contractReader,
-            new NameWriter(),
+            new DisplayNameApiExamplesWriter(),
             new SubmitProposalUseCase(proposals),
             AlgorithmCatalog.Of([]),
             new SeededDrawSource());
@@ -221,10 +221,4 @@ public sealed partial class ValueResolutionSteps
     ];
 
     private sealed record PastryBody(ProposalReviewViewModel.Item Item, string Root);
-
-    /// <summary>The Java scenario wrote <c>api.displayName()</c> as the content of the examples file.</summary>
-    private sealed class NameWriter : IApiExamplesWriterGateway
-    {
-        public string Write(ApiIdentity api, ExampleSet examples) => api.DisplayName();
-    }
 }

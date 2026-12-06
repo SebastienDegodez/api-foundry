@@ -49,6 +49,13 @@ public sealed class AlgorithmCatalog
         new([.. techniques.Select(TechniqueFor).Distinct()]);
 
     /// <summary>
+    /// The designer of the selected techniques the team left on (E1.12): a technique whose algorithm the team switched
+    /// off is not run and produces no example; the others as <see cref="DesignerFor(IReadOnlyList{Technique})"/>.
+    /// </summary>
+    public ExampleDesigner DesignerFor(IReadOnlyList<Technique> techniques, DisabledAlgorithms disabled) =>
+        DesignerFor([.. techniques.Where(technique => technique.Algorithm() is not { } algorithm || !disabled.Disables(algorithm))]);
+
+    /// <summary>
     /// The technique of a code: a catalogue technique runs its algorithm, the others run none; refused with
     /// <see cref="AlgorithmNotFoundException"/> when its algorithm is not declared, with
     /// <see cref="TechniqueNotSupportedException"/> for <c>gherkin</c>, which the scenarios run (E1.3), for

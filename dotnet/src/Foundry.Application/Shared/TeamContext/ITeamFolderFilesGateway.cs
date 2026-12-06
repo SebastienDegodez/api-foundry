@@ -7,7 +7,9 @@ namespace Foundry.Application.Shared.TeamContext;
 /// <summary>
 /// Port: reads the texts of the <c>.foundry/</c> folder of one team space for their edition (E5.3): the text of a
 /// dictionary and of the configuration, and how a generation reads a dictionary text. Writes nothing: the folder changes
-/// only through the pull request a person opens.
+/// only through the pull request a person opens. No member has a default: the Java defaults (a configuration never
+/// unreadable, no memory, settings unread) would let an adapter that forgets one treat an unreadable
+/// <c>config.yaml</c> as absent, where E4.3 wants an invalid threshold.
 /// </summary>
 public interface ITeamFolderFilesGateway
 {
@@ -25,18 +27,18 @@ public interface ITeamFolderFilesGateway
     /// Whether the team space holds a <c>.foundry/config.yaml</c> that <see cref="ConfigurationTextOf"/> does not read: not
     /// UTF-8 text, or a link out of its folder. Such a file is not absent: what it would set is invalid (E4.3, E5.3).
     /// </summary>
-    bool ConfigurationUnreadable(TeamSpaceId teamSpaceId) => false;
+    bool ConfigurationUnreadable(TeamSpaceId teamSpaceId);
 
     /// <summary>This dictionary text read as a generation reads it; refused with <c>DictionaryNotReadable</c> when it cannot be.</summary>
     TeamDictionary ReadDictionary(DictionaryName dictionary, string text);
 
     /// <summary>The text of this file of <c>.foundry/memory/</c> (E4.2); none when it is not one of the team space's memory files.</summary>
-    string? MemoryText(TeamSpaceId teamSpaceId, DictionaryName file) => null;
+    string? MemoryText(TeamSpaceId teamSpaceId, DictionaryName file);
 
     /// <summary>
     /// This configuration text read as Foundry reads <c>config.yaml</c> at run time (PRD §19, §10): the settings of the
     /// Settings screen, so that what the screen shows and what a revision writes are what the reception and the pull
     /// requests apply. A folder that cannot read it gives <see cref="ConfiguredSettings.Unread"/>.
     /// </summary>
-    ConfiguredSettings ReadConfiguration(string text) => ConfiguredSettings.Unread();
+    ConfiguredSettings ReadConfiguration(string text);
 }

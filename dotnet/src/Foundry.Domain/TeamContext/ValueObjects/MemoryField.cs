@@ -1,6 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text.RegularExpressions;
-using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamSpace;
 
@@ -17,9 +16,7 @@ public sealed record MemoryField
 {
     internal const int Longest = 128;
 
-    private static readonly string[] Places = ["request.parameters.", "request.body.", "response.body."];
     private static readonly Regex Shape = JavaPattern.Matching(@"[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*");
-    private static readonly Regex Indexes = JavaPattern.Finding(@"\[\d+]");
 
     public MemoryField(string name)
     {
@@ -38,8 +35,8 @@ public sealed record MemoryField
     /// </summary>
     public static MemoryField? LearnedAt(string? path)
     {
-        var bare = Indexes.Replace(path ?? "", "");
-        return Places.Where(place => bare.StartsWith(place, StringComparison.Ordinal)).Select(place => Named(bare[place.Length..])).FirstOrDefault();
+        var field = ExamplePlaces.After(ExamplePlaces.WithoutIndexes(path ?? ""));
+        return field is null ? null : Named(field);
     }
 
     /// <summary>

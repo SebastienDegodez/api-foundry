@@ -42,7 +42,7 @@ public sealed partial class LlmSimulationSteps
 
     private readonly InMemoryContractReader contractReader = new();
     private readonly InMemoryProposalRepository proposals = new();
-    private readonly RecordingWriter writer = new();
+    private readonly RecordingApiExamplesWriter writer = new();
     private readonly GenerateExamplesUseCase generateExamples;
     private readonly RetrieveProposalUseCase retrieveProposal;
 
@@ -236,19 +236,4 @@ public sealed partial class LlmSimulationSteps
             ?? throw new Xunit.Sdk.XunitException("l'exemple " + example.Name() + " n'est pas proposé");
 
     private ProposalReviewViewModel Review() => retrieveProposal.Handle(new RetrieveProposalQuery(Proposal, TeamSpace));
-
-    /// <summary>
-    /// Double of the APIExamples writer: keeps the examples it is asked to write. The real YAML writer is proven by the
-    /// integration tests.
-    /// </summary>
-    private sealed class RecordingWriter : IApiExamplesWriterGateway
-    {
-        internal ExampleSet? Written { get; private set; }
-
-        public string Write(ApiIdentity api, ExampleSet examples)
-        {
-            Written = examples;
-            return "APIExamples of " + api.DisplayName();
-        }
-    }
 }

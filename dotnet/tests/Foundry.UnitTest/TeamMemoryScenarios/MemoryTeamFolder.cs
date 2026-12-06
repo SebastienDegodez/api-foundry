@@ -62,4 +62,10 @@ internal sealed class MemoryTeamFolder : ITeamFolderGateway, ITeamFolderFilesGat
 
     private IReadOnlyDictionary<string, string> Files(TeamSpaceId teamSpaceId) =>
         memory.TryGetValue(teamSpaceId, out var files) ? files : new Dictionary<string, string>();
+
+    /// <summary>The Java default: a configuration this double holds is never unreadable.</summary>
+    public bool ConfigurationUnreadable(TeamSpaceId teamSpaceId) => false;
+
+    /// <summary>The Java default: the settings are not read.</summary>
+    public ConfiguredSettings ReadConfiguration(string text) => ConfiguredSettings.Unread();
 }
