@@ -1,0 +1,117 @@
+using System.Net;
+using System.Text;
+using System.Text.Json;
+
+namespace Foundry.IntegrationTest.Api;
+
+/// <summary>
+/// Step 2 of Generate (EP-014-S03, E1.3), as Java's <c>GenerateScenariosApiIT</c> checks one attached feature file against
+/// the chosen contract (<c>POST /api/proposals/scenarios/check</c>) with the real Gherkin and OpenAPI readers: Claims API
+/// 0.9 and its <c>claims.feature</c> (3 scenarios linked to 3 operations); each refusal names the file, nothing is stored.
+/// </summary>
+public sealed class ScenarioFileApiTest(FoundryHost host) : IClassFixture<FoundryHost>
+{
+    private const string Dataset = "reference/claims-api-0.9-scenarios/";
+    private const string FeaturePath = "features/claims.feature";
+
+    [Fact]
+    public async Task The_attached_feature_is_checked_against_the_chosen_contract()
+    {
+        var form = Check("claims.feature", Bytes("features/claims.feature"));
+        form.Add(new StringContent(FeaturePath), "featurePath");
+
+        var (status, summary) = await Post(form);
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal("""{"path":"features/claims.feature","scenarios":3,"linkedOperations":3}""", summary.GetRawText());
+    }
+
+    [Fact]
+    public async Task A_feature_file_with_a_byte_order_mark_is_read_like_any_other()
+    {
+        var (status, summary) = await Post(Check("claims.feature", [0xEF, 0xBB, 0xBF, .. Bytes("features/claims.feature")]));
+
+        Assert.Equal((HttpStatusCode.OK, "claims.feature", 3), (status, summary.GetProperty("path").GetString(), summary.GetProperty("scenarios").GetInt32()));
+    }
+
+    [Fact]
+    public async Task A_check_without_file_is_a_bad_request()
+    {
+        var (status, refusal) = await Post(new MultipartFormDataContent { { new ByteArrayContent(Bytes("claims-api-0.9.yaml")), "contract", "claims-api-0.9.yaml" } });
+
+        Assert.Equal((HttpStatusCode.BadRequest, "ScenarioFileMissing"), (status, Proposals.Refusal(refusal)));
+    }
+
+    [Fact]
+    public async Task A_file_without_scenario_is_refused_naming_it()
+    {
+        var (status, refusal) = await Post(Check("claims-api-0.9.yaml", Bytes("claims-api-0.9.yaml")));
+
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "ScenarioFileWithoutScenario"), (status, Proposals.Refusal(refusal)));
+        Assert.Equal("claims-api-0.9.yaml holds no Gherkin scenario Foundry can read", refusal.GetProperty("message").GetString());
+    }
+
+    [Fact]
+    public async Task A_file_that_is_not_UTF8_text_is_refused_naming_it()
+    {
+        var (status, refusal) = await Post(Check("binary.feature", [0xC3, 0x28, 0xFF]));
+
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "ScenarioFileNotText"), (status, Proposals.Refusal(refusal)));
+        Assert.Equal(["binary.feature"], refusal.GetProperty("parameters").EnumerateArray().Select(parameter => parameter.GetString()));
+    }
+
+    [Fact]
+    public async Task A_file_longer_than_the_bound_is_refused_unread()
+    {
+        var (status, refusal) = await Post(Check("long.feature", Encoding.UTF8.GetBytes("Feature: Long\n  Scenario: Long\n    When " + new string('a', 256 * 1024 * 4) + "\n")));
+
+        Assert.Equal((HttpStatusCode.RequestEntityTooLarge, "ScenarioFileTooLong"), (status, Proposals.Refusal(refusal)));
+    }
+
+    [Fact]
+    public async Task A_check_against_an_imported_API_needs_Microcks()
+    {
+        var form = new MultipartFormDataContent
+        {
+            { new StringContent("Order API"), "name" },
+            { new StringContent("1.3"), "version" },
+            { new ByteArrayContent(Bytes("features/claims.feature")), "feature", "claims.feature" },
+        };
+
+        var (status, refusal) = await Post(form);
+
+        Assert.Equal((HttpStatusCode.ServiceUnavailable, "MicrocksUnavailable"), (status, Proposals.Refusal(refusal)));
+    }
+
+    [Fact]
+    public async Task A_check_without_contract_is_a_bad_request()
+    {
+        var (status, refusal) = await Post(new MultipartFormDataContent { { new ByteArrayContent(Bytes("features/claims.feature")), "feature", "claims.feature" } });
+
+        Assert.Equal((HttpStatusCode.BadRequest, "ContractFileMissing"), (status, Proposals.Refusal(refusal)));
+    }
+
+    [Fact]
+    public async Task A_check_needs_a_multipart_form()
+    {
+        var (status, _) = await Post(new FormUrlEncodedContent([new("name", "Order API")]));
+
+        Assert.Equal(HttpStatusCode.UnsupportedMediaType, status);
+    }
+
+    private static byte[] Bytes(string path) => File.ReadAllBytes(Containers.SharedInfrastructure.Simulation(Dataset + path));
+
+    private static MultipartFormDataContent Check(string name, byte[] feature) => new()
+    {
+        { new ByteArrayContent(Bytes("claims-api-0.9.yaml")), "contract", "claims-api-0.9.yaml" },
+        { new ByteArrayContent(feature), "feature", name },
+    };
+
+    private async Task<(HttpStatusCode Status, JsonElement Body)> Post(HttpContent content)
+    {
+        using var client = host.CreateClient();
+        var request = Proposals.Request(HttpMethod.Post, "/api/proposals/scenarios/check", "qa-team");
+        request.Content = content;
+        return await Proposals.SendAsync(client, request);
+    }
+}
