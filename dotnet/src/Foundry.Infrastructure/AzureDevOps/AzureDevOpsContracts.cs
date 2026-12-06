@@ -49,9 +49,9 @@ internal sealed class AzureDevOpsContracts(AzureDevOpsApi api) : IRepositoryCont
 
     private ContractDocument? Read(AzureDevOpsRepository repository, ContractLocation location)
     {
-        var file = api.Get(repository.Path() + "/items?path=" + AzureDevOpsApi.Encoded("/" + location.Path.Value)
+        var file = api.Get(repository.Path() + "/items?path=" + Uri.EscapeDataString("/" + location.Path.Value)
             + "&versionDescriptor.versionType=branch&versionDescriptor.version="
-            + AzureDevOpsApi.Encoded(location.Branch.Branch.Value) + "&includeContent=true");
+            + Uri.EscapeDataString(location.Branch.Branch.Value) + "&includeContent=true");
         if (file.Is(404))
         {
             return null;
@@ -64,7 +64,7 @@ internal sealed class AzureDevOpsContracts(AzureDevOpsApi api) : IRepositoryCont
     {
         var listing = api.Get(repository.Path()
             + "/items?scopePath=%2F&recursionLevel=Full&versionDescriptor.versionType=branch&versionDescriptor.version="
-            + AzureDevOpsApi.Encoded(branch.Branch.Value));
+            + Uri.EscapeDataString(branch.Branch.Value));
         if (listing.Is(404))
         {
             return null;

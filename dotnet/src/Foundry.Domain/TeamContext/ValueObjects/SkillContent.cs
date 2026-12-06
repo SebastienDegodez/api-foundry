@@ -14,7 +14,7 @@ public sealed record SkillContent
     public SkillContent(SkillHeading heading, string instructions)
     {
         Heading = heading;
-        Instructions = PlainText.Strip(instructions);
+        Instructions = instructions.Trim();
     }
 
     public SkillHeading Heading { get; }
@@ -27,7 +27,7 @@ public sealed record SkillContent
     /// gives a value to a credential name, as <see cref="CredentialName"/> reads it (<see cref="SkillLine"/>): such a
     /// skill is never sent (§11 Données).
     /// </summary>
-    public bool HoldsSecret() => PlainText.Lines(Said()).Select(line => new SkillLine(line)).Any(line => line.GivesACredential());
+    public bool HoldsSecret() => Said().Split(["\r\n", "\r", "\n"], StringSplitOptions.None).Select(line => new SkillLine(line)).Any(line => line.GivesACredential());
 
     /// <summary>
     /// Whether its description or its instructions hold a control character other than a line feed or a tab: a
@@ -42,5 +42,5 @@ public sealed record SkillContent
 
     private string Description() => Stripped(Heading.Description);
 
-    private static string Stripped(string? text) => text is null ? "" : PlainText.Strip(text);
+    private static string Stripped(string? text) => text is null ? "" : text.Trim();
 }

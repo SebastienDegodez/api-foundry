@@ -10,6 +10,7 @@ One file per epic or work stream, so that parallel pull requests do not edit the
 | [m2-mac.md](m2-mac.md) | M2 stories ported on the Mac (EP-011-S04 team settings…) |
 | [m2-design-a.md](m2-design-a.md) | M2 Test design part A, the generation core (EP-011), and its names ([m2-design-names.md](m2-design-names.md)) |
 | [m3-traffic.md](m3-traffic.md) | M3 traffic reception, OTLP and HAR (EP-012) |
+| [m4-dotnet-idioms.md](m4-dotnet-idioms.md) | M4 Team context, Proposal and forges rewritten in idiomatic .NET (no JDK emulation) |
 | [m5-host.md](m5-host.md) | M5 HTTP host, OIDC and the parity contract (EP-014) |
 | [m6-cli.md](m6-cli.md) | EP-015 command line (`foundry audit`…) |
 | [m6-adapters.md](m6-adapters.md) | M6 design adapters: OpenAPI reader, APIExamples writer, draws, declarations; the rule "use the .NET equivalent, never emulate Java" |
