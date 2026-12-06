@@ -49,6 +49,18 @@ class StreamOperations(unittest.TestCase):
         self.assertNotIn("TODO(java2cs): Stream", converted)
 
 
+class Substrings(unittest.TestCase):
+    """Java substring takes an end index, C# Substring a length: silently wrong in ValueLikeName (EP-012-S06)."""
+
+    def test_substring_with_an_end_becomes_a_range(self):
+        converted = snippet("boolean f(String name) { return digits(name.substring(5, size(1, 2))); }")
+        self.assertIn("name[5..Size(1, 2)]", converted.replace("size(", "Size("))
+        self.assertNotIn("Substring", converted)
+
+    def test_substring_from_a_start_becomes_an_open_range(self):
+        self.assertIn("name[at + 1..]", snippet("String f(String name, int at) { return name.substring(at + 1); }"))
+
+
 class Patterns(unittest.TestCase):
     def test_regex_classes_become_java_exact_ascii_forms(self):
         out = snippet('static final Pattern P = Pattern.compile("\\\\bkey\\\\s+\\\\w\\\\d[^\\\\s,]$");')

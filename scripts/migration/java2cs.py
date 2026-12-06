@@ -126,6 +126,16 @@ def rewrite_calls(text: str, name: str, rewrite) -> str:
     return text
 
 
+def substring_range(arguments: str) -> str:
+    """Java `substring(begin[, end])` takes an end index where C# `Substring` takes a length: write a range instead."""
+    parts = split_arguments(arguments)
+    if len(parts) == 1:
+        return f"[{parts[0]}..]"
+    if len(parts) == 2:
+        return f"[{parts[0]}..{parts[1]}]"
+    return f".Substring({arguments})"
+
+
 def rewrite_concat(text: str) -> str:
     """`Stream.concat(a, b)` becomes `a.Concat(b)`: the two streams are the first operands of a LINQ chain."""
     marker = "Stream.concat("
@@ -339,6 +349,7 @@ def convert_expression(code: str, context: Context) -> str:
     code = code.replace("Locale.ROOT", "CultureInfo.InvariantCulture")
     code = rewrite_calls(code, "get", lambda arguments: f"[{arguments}]" if "," not in arguments and arguments else f".Get({arguments})")
     code = rewrite_calls(code, "charAt", lambda arguments: f"[{arguments}]")
+    code = rewrite_calls(code, "substring", substring_range)
     code = rewrite_calls(code, "length", lambda arguments: ".Length" if not arguments else f".Length({arguments})")
     code = rewrite_calls(code, "size", lambda arguments: ".Count" if not arguments else f".Size({arguments})")
     code = re.sub(r"!\s*([\w.]+(?:\([^()]*\))?)\.isEmpty\(\)", r"\1.Count != 0", code)
