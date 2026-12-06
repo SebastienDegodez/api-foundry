@@ -15,7 +15,7 @@ namespace Foundry.Infrastructure.Design;
 /// <c>&lt;directory&gt;/&lt;team space&gt;/ai-outputs/&lt;SHA-256 of provider, API and version&gt;.json</c> (Java's names: the hash
 /// makes the file name safe for any API name). A change reads the current document again and writes the next one beside it,
 /// then moves it in place, all under the lock of the team space's outputs (a <see cref="Lock"/> in this process, an exclusive
-/// <c>ai-outputs.lock</c> file for the other replicas): two generations never lose each other's outputs, a reader sees the
+/// <c>ai-outputs.dotnet.lock</c> file for the other replicas): two generations never lose each other's outputs, a reader sees the
 /// former or the next document whole, and a crash while writing keeps the former. A document that is a link, larger than
 /// <see cref="LargestDocument"/> bytes, not JSON, or written for another provider, API or version counts as no output, reported
 /// to <c>skipped</c>: the AI is asked again and the next output replaces it; so does a next document beyond that size (it is
@@ -29,7 +29,9 @@ public sealed class FileAiOutputs : IAiOutputsGateway
     internal const int LargestDocument = 16 * 1024 * 1024;
 
     private const string Outputs = "ai-outputs";
-    private const string LockName = "ai-outputs.lock";
+    // Not Java's ai-outputs.lock: a file lock of .NET (flock) and one of Java (fcntl) do not exclude each other, so the two
+    // runtimes must not share a directory; and a lock file here always holds a byte, which tells it from a named pipe.
+    private const string LockName = "ai-outputs.dotnet.lock";
 
     private readonly string directory;
     private readonly Action<string> skipped;
@@ -72,7 +74,7 @@ public sealed class FileAiOutputs : IAiOutputsGateway
         RefuseLinks(file);
         lock (StoreFiles.InProcess(guard))
         {
-            using var exclusive = StoreFiles.Open(guard, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
+            using var exclusive = HoldLock(guard);
             var next = change(Read(file, provider, api));
             var content = JsonSerializer.SerializeToUtf8Bytes(AiOutputsDocument.Of(provider, api, next), AiOutputsJson.Default.AiOutputsDocument);
             if (content.Length > LargestDocument)
@@ -84,6 +86,34 @@ public sealed class FileAiOutputs : IAiOutputsGateway
             RefuseLinks(file);
             StoreFiles.Replace(file, content);
         }
+    }
+
+    /// <summary>
+    /// The exclusive lock the other replicas honour. The lock file holds one byte from its creation, so that a named pipe
+    /// planted in its place is told from it and refused before it is opened (opening it would wait for a writer, holding
+    /// the lock of this process for ever).
+    /// </summary>
+    private static FileStream HoldLock(string guard)
+    {
+        if (!File.Exists(guard))
+        {
+            try
+            {
+                using var created = new FileStream(guard, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                created.WriteByte(0);
+            }
+            catch (IOException) when (File.Exists(guard))
+            {
+                // Another replica created it first.
+            }
+        }
+
+        if (!StoreFiles.IsRegularFile(guard))
+        {
+            throw new IOException("The AI outputs lock is no regular file: " + guard);
+        }
+
+        return StoreFiles.Open(guard, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
     }
 
     private string FileOf(TeamSpaceId teamSpaceId, AiProvider provider, ApiIdentity api) =>
@@ -115,6 +145,12 @@ public sealed class FileAiOutputs : IAiOutputsGateway
 
         if (!File.Exists(file))
         {
+            return WrittenAiOutputs.None();
+        }
+
+        if (!StoreFiles.IsRegularFile(file))
+        {
+            skipped($"Ignored the AI outputs {file}: no regular file with content");
             return WrittenAiOutputs.None();
         }
 
@@ -157,7 +193,9 @@ internal sealed record AiOutputsDocument(string Provider, string Api, string Ver
     internal bool IsFor(AiProvider asked, ApiIdentity named) =>
         asked.Identifier == Provider && named.Name.Value == Api && named.Version.Value == Version;
 
-    internal WrittenAiOutputs Outputs() => new(Operations.Select(operation => operation.Answered()));
+    /// <summary>The outputs; a null operation (a collection's elements are not checked by the deserializer) is an unreadable document.</summary>
+    internal WrittenAiOutputs Outputs() =>
+        Operations.Contains(null!) ? throw new FormatException("A null operation") : new(Operations.Select(operation => operation.Answered()));
 }
 
 /// <summary>What the AI answered about one operation, and the print of what it was asked.</summary>
@@ -170,7 +208,7 @@ internal sealed record AiOutputsOperation(string Operation, string Digest, List<
             [.. answered.Answers.Select(entry => new AiOutputsAnswer(entry.Key.Text, entry.Value.Json, entry.Value.Origin.Source)).OrderBy(answer => answer.Path, StringComparer.Ordinal)]);
 
     internal AnsweredOperation Answered() =>
-        new(
+        Answers.Contains(null!) ? throw new FormatException("A null answer") : new(
             new OperationPrint(new OperationKey(Operation), Digest),
             Answers.GroupBy(answer => answer.Path, StringComparer.Ordinal)
                 .ToDictionary(group => new ValuePath(group.Key), group => group.Last().Answer()));

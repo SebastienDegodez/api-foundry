@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Design;
@@ -20,8 +21,19 @@ public sealed class FileAiOutputsTests : IDisposable
 
     private readonly string directory = Directory.CreateTempSubdirectory("foundry-ai-outputs-").FullName;
     private readonly List<string> skipped = [];
+    private readonly List<string> pipes = [];
 
-    public void Dispose() => Directory.Delete(directory, recursive: true);
+    public void Dispose()
+    {
+        foreach (var pipe in pipes.Where(File.Exists))
+        {
+            // Lets go of a reader waiting on a pipe, should a test have failed on one.
+            using var released = Process.Start(new ProcessStartInfo("/bin/sh", ["-c", "exec 3<>\"$0\"", pipe]) { UseShellExecute = false })!;
+            released.WaitForExit();
+        }
+
+        Directory.Delete(directory, recursive: true);
+    }
 
     private FileAiOutputs Outputs() => new(directory, skipped.Add);
 
@@ -262,5 +274,107 @@ public sealed class FileAiOutputsTests : IDisposable
         Directory.CreateDirectory(document);
 
         Assert.Empty(Outputs().Written(Claims, Copilot, ClaimsApi).Operations);
+    }
+
+    [Theory]
+    [InlineData("""{"provider":"copilot-cli","api":"Claims API","version":"1.0","operations":[null]}""")]
+    [InlineData("""{"provider":"copilot-cli","api":"Claims API","version":"1.0","operations":[{"operation":"POST /claims","digest":"0000000000000000000000000000000000000000000000000000000000000000","answers":[null]}]}""")]
+    public void ADocumentWithANullItemIsUnreadableAndTheNextOutputsReplaceIt(string document)
+    {
+        Outputs().Update(Claims, Copilot, ClaimsApi, _ => Declare);
+        File.WriteAllText(Documents(Claims).Single(), document);
+
+        Assert.Empty(Outputs().Written(Claims, Copilot, ClaimsApi).Operations);
+        Assert.Contains(skipped, message => message.Contains("unreadable", StringComparison.Ordinal));
+        Outputs().Update(Claims, Copilot, ClaimsApi, current =>
+        {
+            Assert.Empty(current.Operations);
+            return Declare;
+        });
+        Assert.Single(Outputs().Written(Claims, Copilot, ClaimsApi).Operations);
+    }
+
+    [Fact]
+    public async Task APipeAsTheDocumentIsNoOutputAndTheNextOutputsReplaceIt()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "A named pipe is a Unix file");
+        Outputs().Update(Claims, Copilot, ClaimsApi, _ => Declare);
+        var document = Documents(Claims).Single();
+        File.Delete(document);
+        Mkfifo(document);
+
+        var read = Task.Run(() => Outputs().Written(Claims, Copilot, ClaimsApi), TestContext.Current.CancellationToken);
+
+        Assert.True(await Ended(read), "reading waits for a writer of the pipe");
+        Assert.Empty((await read).Operations);
+        var written = Task.Run(() => Outputs().Update(Claims, Copilot, ClaimsApi, _ => Declare), TestContext.Current.CancellationToken);
+        Assert.True(await Ended(written), "the update waits for a writer of the pipe");
+        await written;
+        Assert.Single(Outputs().Written(Claims, Copilot, ClaimsApi).Operations);
+    }
+
+    [Fact]
+    public async Task APipeAsTheLockFileIsRefusedWithoutBeingOpened()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "A named pipe is a Unix file");
+        Outputs().Update(Claims, Copilot, ClaimsApi, _ => Declare);
+        var guard = Path.Combine(directory, Claims.Value, "ai-outputs.dotnet.lock");
+        File.Delete(guard);
+        Mkfifo(guard);
+
+        var updated = Task.Run(() => Assert.Throws<IOException>(() => Outputs().Update(Claims, Copilot, ClaimsApi, _ => WrittenAiOutputs.None())), TestContext.Current.CancellationToken);
+
+        Assert.True(await Ended(updated), "the update waits for a writer of the pipe");
+        await updated;
+        Assert.Single(Outputs().Written(Claims, Copilot, ClaimsApi).Operations);
+    }
+
+    [Fact]
+    public void ALinkPlantedAtAFormerTemporaryNameIsNeverWrittenThrough()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "Symbolic links need a privilege on Windows");
+        Outputs().Update(Claims, Copilot, ClaimsApi, _ => Declare);
+        var victim = Path.Combine(directory, "victim.txt");
+        File.WriteAllText(victim, "another team's file");
+        File.CreateSymbolicLink(Documents(Claims).Single() + ".tmp", victim);
+
+        Outputs().Update(Claims, Copilot, ClaimsApi, _ => WrittenAiOutputs.None());
+
+        Assert.Equal("another team's file", File.ReadAllText(victim));
+        Assert.Empty(Outputs().Written(Claims, Copilot, ClaimsApi).Operations);
+    }
+
+    [Fact]
+    public async Task AChangeWaitsForTheLockAnotherReplicaHoldsAndThenGoesOn()
+    {
+        Outputs().Update(Claims, Copilot, ClaimsApi, _ => Declare);
+        var guard = Path.Combine(directory, Claims.Value, "ai-outputs.dotnet.lock");
+        var held = new FileStream(guard, FileMode.Open, FileAccess.Write, FileShare.None);
+        Task updated;
+        try
+        {
+            updated = Task.Run(() => Outputs().Update(Claims, Copilot, ClaimsApi, _ => WrittenAiOutputs.None()), TestContext.Current.CancellationToken);
+            await Task.Delay(500, TestContext.Current.CancellationToken);
+            Assert.False(updated.IsCompleted, "the change went on while another replica held the lock");
+            Assert.Single(Outputs().Written(Claims, Copilot, ClaimsApi).Operations);
+        }
+        finally
+        {
+            await held.DisposeAsync();
+        }
+
+        Assert.True(await Ended(updated), "the change did not go on once the lock was free");
+        await updated;
+        Assert.Empty(Outputs().Written(Claims, Copilot, ClaimsApi).Operations);
+    }
+
+    private static async Task<bool> Ended(Task task) => await Task.WhenAny(task, Task.Delay(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken)) == task;
+
+    private void Mkfifo(string pipe)
+    {
+        using var made = Process.Start(new ProcessStartInfo("/usr/bin/mkfifo", [pipe]) { UseShellExecute = false })!;
+        made.WaitForExit();
+        Assert.Equal(0, made.ExitCode);
+        pipes.Add(pipe);
     }
 }
