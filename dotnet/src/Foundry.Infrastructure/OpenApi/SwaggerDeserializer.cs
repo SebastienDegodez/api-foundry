@@ -331,6 +331,7 @@ internal sealed class SwaggerDeserializer(bool v31)
 
     private Sw? Schema(Doc node)
     {
+        ReadingLimits.Spend();
         if (!node.IsObject)
         {
             return null;

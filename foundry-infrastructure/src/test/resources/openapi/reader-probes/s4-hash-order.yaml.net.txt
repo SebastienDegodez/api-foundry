@@ -1,0 +1,5 @@
+API S4 1
+OP GET /a
+ B -
+ R 200 media=[application/json] headers=[]
+   C application/json examples=[] {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={int:{t=integer nul=false f=null ex=[3,99,-7,12345678901234,4000000000] en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},num:{t=number nul=false f=null ex=[0.1,1000.0,-7,2.5,4000000000,12345678901234,5.5,3,99] en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},str:{t=string nul=false f=null ex=["zeta","99","one","false","-7","two","Beta","x y","3","0.1","alpha","true","[1,2]","12345678901234","2.5","1000.0","4000000000","5.5","gamma","{\"k\":1}"] en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},none:{t=null nul=false f=null ex=["zeta",0.1,[1,2],3,99,-7,"one",2.5,12345678901234,5.5,{"k":1},"two",true,"Beta","x y",false,1000.0,"alpha",4000000000,"gamma"] en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}} i=-}

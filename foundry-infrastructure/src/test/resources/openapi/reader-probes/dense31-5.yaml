@@ -1,0 +1,48 @@
+openapi: 3.1.0
+info: {title: F, version: '1'}
+paths:
+  /a:
+    get:
+      responses:
+        '200':
+          description: ok
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/S0'}
+components:
+  schemas:
+    S0:
+      type: object
+      properties:
+        p1: {$ref: '#/components/schemas/S1'}
+        p2: {$ref: '#/components/schemas/S2'}
+        p3: {$ref: '#/components/schemas/S3'}
+        p4: {$ref: '#/components/schemas/S4'}
+    S1:
+      type: object
+      properties:
+        p0: {$ref: '#/components/schemas/S0'}
+        p2: {$ref: '#/components/schemas/S2'}
+        p3: {$ref: '#/components/schemas/S3'}
+        p4: {$ref: '#/components/schemas/S4'}
+    S2:
+      type: object
+      properties:
+        p0: {$ref: '#/components/schemas/S0'}
+        p1: {$ref: '#/components/schemas/S1'}
+        p3: {$ref: '#/components/schemas/S3'}
+        p4: {$ref: '#/components/schemas/S4'}
+    S3:
+      type: object
+      properties:
+        p0: {$ref: '#/components/schemas/S0'}
+        p1: {$ref: '#/components/schemas/S1'}
+        p2: {$ref: '#/components/schemas/S2'}
+        p4: {$ref: '#/components/schemas/S4'}
+    S4:
+      type: object
+      properties:
+        p0: {$ref: '#/components/schemas/S0'}
+        p1: {$ref: '#/components/schemas/S1'}
+        p2: {$ref: '#/components/schemas/S2'}
+        p3: {$ref: '#/components/schemas/S3'}

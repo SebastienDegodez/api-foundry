@@ -1,0 +1,5 @@
+API P 1
+OP GET /a
+ B -
+ R 200 media=[application/json] headers=[]
+   C application/json examples=[] {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={s:{t=string nul=false f=null ex=["a","d"] en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},r:{t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[alpha, b, mid, zeta] p={zeta:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},alpha:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},mid:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},b:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},c:{t=integer nul=false f=null ex=3 en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}} i=-}} i=-}

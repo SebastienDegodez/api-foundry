@@ -1,0 +1,4 @@
+API P 1
+OP POST /c
+ B {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={pay:{t=null nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},both:{t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[iban, kind, number] p={kind:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},number:{t=string nul=false f=null ex="4111" en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},iban:{t=string nul=false f=null ex="FR76" en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}} i=-},n:{t=number nul=true f=null ex=- en=[] min=0x max=- mul=- len=-..- pat=- req=[] p={} i=-},m:{t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}} i=-}
+ R 204 media=[] headers=[]

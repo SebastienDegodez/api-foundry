@@ -1,0 +1,6 @@
+API P 1
+OP GET /a
+ P q {t=integer nul=false f=null ex=- en=[] min=- max=9x mul=- len=-..- pat=- req=[] p={} i=-}
+ B -
+ R 200 media=[application/json] headers=[]
+   C application/json examples=[] {t=integer nul=false f=null ex=- en=[] min=- max=9x mul=- len=-..- pat=- req=[] p={} i=-}

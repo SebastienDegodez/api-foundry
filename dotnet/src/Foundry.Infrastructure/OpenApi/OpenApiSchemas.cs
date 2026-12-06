@@ -99,10 +99,16 @@ internal static class OpenApiSchemas
     private static SchemaSpecification? Schema(Sw? schema, ExampleValue? declaredExample) =>
         schema is null
             ? null
-            : new SchemaSpecification(
+            : Spent() ?? new SchemaSpecification(
                 ValuesOf(schema, declaredExample),
                 new SchemaStructure(new SchemaType(TypeOf(schema), schema.Format), Members(schema)),
                 Constraints(schema));
+
+    private static SchemaSpecification? Spent()
+    {
+        ReadingLimits.Spend();
+        return null;
+    }
 
     /// <summary>Its type, and whether it admits <c>null</c>: <c>nullable: true</c> (OpenAPI 3.0) or <c>"null"</c> among its types (3.1), whose other type names it.</summary>
     private static DeclaredType TypeOf(Sw schema)

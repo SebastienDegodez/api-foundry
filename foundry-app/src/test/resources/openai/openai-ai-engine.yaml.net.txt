@@ -1,0 +1,11 @@
+API OpenAI-compatible AI engine 1.0.0
+OP POST /chat/completions
+ B {t=object nul=false f=null ex={"model":"gpt-4o-mini","messages":[{"role":"user","content":"1. POST /pastry request.body.price (price)"}]} en=[] min=- max=- mul=- len=-..- pat=- req=[messages, model] p={model:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},messages:{t=array nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i={t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}}} i=-}
+ R 200 media=[application/json] headers=[]
+   C application/json examples=[fills={"id":"chatcmpl-1","object":"chat.completion","model":"gpt-4o-mini","choices":[{"index":0,"message":{"role":"assistant","content":"{\"1\": 12.50}"},"finish_reason":"stop"}]}, huge={"id":"chatcmpl-2","object":"chat.completion","model":"huge-model","choices":[{"index":0,"message":{"role":"assistant","content":"{\"1\": 1e999999999}"},"finish_reason":"stop"}]}, prose={"id":"chatcmpl-3","object":"chat.completion","model":"prose-model","choices":[{"index":0,"message":{"role":"assistant","content":"I would rather not answer."},"finish_reason":"stop"}]}] {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}
+ R 302 media=[application/json] headers=[location]
+   C application/json examples=[redirect={"id":"chatcmpl-5","object":"chat.completion","model":"redirect-model","choices":[{"index":0,"message":{"role":"assistant","content":"{\"1\": 12.50}"},"finish_reason":"stop"}]}] {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}
+ R 429 media=[application/json] headers=[]
+   C application/json examples=[quota={"error":{"message":"quota dépassé","type":"insufficient_quota"}}] {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}
+ R 500 media=[application/json] headers=[]
+   C application/json examples=[failure={"error":{"message":"internal error","type":"server_error"}}] {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}

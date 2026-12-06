@@ -53,6 +53,9 @@ internal sealed class Sw
 
     public SwKind Kind { get; }
 
+    /// <summary>The structure text of the schema the 3.1 dereferencing computed (it clears it when it changes the schema).</summary>
+    public string? StructureText { get; set; }
+
     public bool V31 { get; }
 
     public string? Type { get; set; }
@@ -107,7 +110,9 @@ internal sealed class Sw
     /// <summary>A deep copy of the schema (properties, items, additional properties and combinators included): Java deserializes the fragment of a reference afresh.</summary>
     public Sw Clone()
     {
+        ReadingLimits.Spend();
         var copy = (Sw)MemberwiseClone();
+        copy.StructureText = null;
         copy.Types = Types is null ? null : [.. Types];
         copy.Enum = Enum is null ? null : [.. Enum];
         copy.Required = Required is null ? null : [.. Required];

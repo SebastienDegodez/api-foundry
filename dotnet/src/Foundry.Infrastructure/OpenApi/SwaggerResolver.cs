@@ -116,6 +116,7 @@ internal sealed class SwaggerResolver(SwDocument document)
             return null;
         }
 
+        ReadingLimits.Spend();
         if (resolvedSchemas.TryGetValue(schema, out var known))
         {
             return known;

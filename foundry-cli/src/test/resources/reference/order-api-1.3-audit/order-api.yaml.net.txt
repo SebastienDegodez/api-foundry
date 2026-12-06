@@ -1,0 +1,17 @@
+API Order API 1.3
+OP POST /orders
+ B {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={customerId:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},shippingAddress:{t=null nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}} i=-}
+ R 201 media=[application/json] headers=[]
+   C application/json examples=[created={"orderId":"O-2001","customerId":"C-1042","status":"PLACED"}] {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={orderId:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},customerId:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},status:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}} i=-}
+OP GET /orders/{orderId}
+ P orderId {t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}
+ B -
+ R 200 media=[application/json] headers=[]
+   C application/json examples=[] {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={orderId:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},customerId:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},status:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}} i=-}
+ R 404 media=[] headers=[]
+OP GET /shipments
+ P order_id {t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}
+ B -
+ R 200 media=[application/json] headers=[]
+   C application/json examples=[shipped=[{"carrier":"La Poste","trackingCode":"6A12345678901"}]] {t=array nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i={t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={carrier:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},trackingCode:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}} i=-}}
+ R 400 media=[] headers=[]

@@ -1,0 +1,6 @@
+API Shipping API 1.3.0
+OP POST /shipments
+ B {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={orderId:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},destination:{t=null nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}} i=-}
+ R 201 media=[application/json] headers=[]
+   C application/json examples=[created={"shipmentId":"S-1","status":"PENDING"}] {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={shipmentId:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},status:{t=string nul=false f=null ex=- en=["PENDING", "SHIPPED"] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}} i=-}
+ R 400 media=[] headers=[]

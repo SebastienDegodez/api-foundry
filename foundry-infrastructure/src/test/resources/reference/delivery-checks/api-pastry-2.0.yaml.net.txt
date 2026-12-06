@@ -1,0 +1,16 @@
+API API Pastry 2.0
+OP GET /pastry
+ B -
+ R 200 media=[application/json] headers=[]
+   C application/json examples=[example=[{"name":"Millefeuille","size":"L","price":4.4},{"name":"Eclair Cafe","size":"M","price":2.5}]] {t=array nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i={t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[name, price, size] p={name:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},size:{t=string nul=false f=null ex=- en=["S", "M", "L"] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},price:{t=number nul=false f=double ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}} i=-}}
+OP GET /pastry/{name}
+ P name {t=string nul=false f=null ex="Millefeuille" en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}
+ B -
+ R 200 media=[application/json] headers=[]
+   C application/json examples=[example={"name":"Millefeuille","size":"L","price":4.4}] {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[name, price, size] p={name:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},size:{t=string nul=false f=null ex=- en=["S", "M", "L"] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},price:{t=number nul=false f=double ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}} i=-}
+ R 404 media=[] headers=[]
+OP PATCH /pastry/{name}
+ P name {t=string nul=false f=null ex="Millefeuille" en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}
+ B {t=object nul=false f=null ex={"name":"Millefeuille","size":"L","price":4.6} en=[] min=- max=- mul=- len=-..- pat=- req=[name, price, size] p={name:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},size:{t=string nul=false f=null ex=- en=["S", "M", "L"] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},price:{t=number nul=false f=double ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}} i=-}
+ R 200 media=[application/json] headers=[]
+   C application/json examples=[example={"name":"Millefeuille","size":"L","price":4.6}] {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[name, price, size] p={name:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},size:{t=string nul=false f=null ex=- en=["S", "M", "L"] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},price:{t=number nul=false f=double ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}} i=-}

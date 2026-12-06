@@ -1,0 +1,8 @@
+API S2 1
+OP POST /a
+ P limit {t=integer nul=false f=int32 ex=- en=[] min=1 max=50 mul=- len=-..- pat=- req=[] p={} i=-}
+ B {t=object nul=false f=null ex={"id":1,"name":"n"} en=[] min=- max=- mul=- len=-..- pat=- req=[id] p={id:{t=integer nul=false f=int64 ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},name:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}} i=-}
+ R 200 media=[application/json] headers=[x-rate]
+   C application/json examples=[] {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[id] p={id:{t=integer nul=false f=int64 ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},name:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}} i=-}
+ R 404 media=[application/json] headers=[x-rate]
+   C application/json examples=[one="hello"] {t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}

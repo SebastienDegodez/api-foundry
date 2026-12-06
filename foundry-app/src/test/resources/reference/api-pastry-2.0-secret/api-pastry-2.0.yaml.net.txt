@@ -1,0 +1,11 @@
+API API Pastry 2.0
+OP GET /pastry/{name}
+ P name {t=string nul=false f=null ex="Millefeuille" en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}
+ B -
+ R 200 media=[application/json] headers=[]
+   C application/json examples=[] {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[name, price] p={name:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},price:{t=number nul=false f=null ex=4.4 en=[] min=0.01 max=999.99 mul=- len=-..- pat=- req=[] p={} i=-},description:{t=string nul=false f=null ex="AKIA2E0A8F3B244C9986" en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},size:{t=string nul=false f=null ex=- en=["S", "M", "L"] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},status:{t=string nul=false f=null ex=- en=["AVAILABLE", "SOLD_OUT"] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}} i=-}
+OP PATCH /pastry/{name}
+ P name {t=string nul=false f=null ex="Millefeuille" en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}
+ B {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[name, price] p={name:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},price:{t=number nul=false f=null ex=4.4 en=[] min=0.01 max=999.99 mul=- len=-..- pat=- req=[] p={} i=-},description:{t=string nul=false f=null ex="AKIA2E0A8F3B244C9986" en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},size:{t=string nul=false f=null ex=- en=["S", "M", "L"] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},status:{t=string nul=false f=null ex=- en=["AVAILABLE", "SOLD_OUT"] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}} i=-}
+ R 200 media=[application/json] headers=[]
+   C application/json examples=[] {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[name, price] p={name:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},price:{t=number nul=false f=null ex=4.4 en=[] min=0.01 max=999.99 mul=- len=-..- pat=- req=[] p={} i=-},description:{t=string nul=false f=null ex="AKIA2E0A8F3B244C9986" en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},size:{t=string nul=false f=null ex=- en=["S", "M", "L"] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},status:{t=string nul=false f=null ex=- en=["AVAILABLE", "SOLD_OUT"] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}} i=-}

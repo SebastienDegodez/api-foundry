@@ -1,0 +1,29 @@
+openapi: 3.0.3
+info: {title: F, version: "1"}
+paths:
+  /a:
+    get:
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  big: {allOf: [{type: integer, example: 3000000000}, {example: -7}, {example: 2147483647}, {example: -3000000000}]}
+                  dec: {allOf: [{type: number, example: 0.10}, {example: 1.0}, {example: 1e3}, {example: -2.5}]}
+                  many: {allOf: [{type: string, example: alpha}, {example: beta}, {example: gamma}, {example: delta}, {example: epsilon}, {example: zeta}, {example: eta}, {example: theta}, {example: iota}, {example: kappa}, {example: lambda}, {example: mu}, {example: "né"}, {example: xi}]}
+                  mixed: {allOf: [{example: [1, 2]}, {example: {a: [true, null]}}, {example: false}, {example: "x"}]}
+                  notype: {description: no type}
+                  enumd: {enum: [1, a]}
+                  shared: {$ref: '#/components/schemas/S'}
+components:
+  schemas:
+    S:
+      allOf:
+        - {$ref: '#/components/schemas/T'}
+        - type: object
+          required: [z]
+          properties: {z: {type: string, example: z1}}
+    T: {type: object, required: [t], properties: {t: {type: integer, example: 4}}, example: {t: 4}}

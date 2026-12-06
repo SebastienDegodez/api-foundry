@@ -1,0 +1,10 @@
+API Pastry Orders 1.0
+OP GET /pastry/{name}
+ P name {t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}
+ B -
+ R 200 media=[application/json] headers=[]
+   C application/json examples=[] {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[name, size] p={name:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},size:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=^(S|M|L)$ req=[] p={} i=-}} i=-}
+OP POST /orders
+ B {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[name, size] p={name:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},size:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=^(S|M|L)$ req=[] p={} i=-}} i=-}
+ R 201 media=[application/json] headers=[]
+   C application/json examples=[] {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[name, size] p={name:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},size:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=^(S|M|L)$ req=[] p={} i=-}} i=-}

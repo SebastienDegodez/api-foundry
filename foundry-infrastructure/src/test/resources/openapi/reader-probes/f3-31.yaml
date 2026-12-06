@@ -1,0 +1,36 @@
+openapi: 3.1.0
+info: {title: F, version: "1"}
+paths:
+  /a/{id}:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      responses:
+        "200":
+          $ref: '#/components/responses/Ok'
+        "404":
+          description: no
+          content:
+            application/json:
+              schema: {$ref: '#/$defs/X'}
+components:
+  parameters:
+    Id: {name: id, in: path, required: true, schema: {$ref: '#/components/schemas/Id'}}
+  responses:
+    Ok:
+      description: ok
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              id: {$ref: '#/components/schemas/Id'}
+              pid: {$ref: '#/components/schemas/Holder/properties/inner'}
+              k: {const: k, type: string, examples: [k]}
+              u: {type: [string, integer], enum: [a, 1]}
+              notype: {description: x}
+  schemas:
+    Id: {type: string, format: uuid, example: 6d0f}
+    Holder: {type: object, properties: {inner: {type: integer, multipleOf: 3}}}
+$defs:
+  X: {type: object}

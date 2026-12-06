@@ -1,0 +1,7 @@
+API OpenAI-compatible AI engine keyed 1.0.0
+OP POST /chat/completions
+ B {t=object nul=false f=null ex={"model":"gpt-4o-mini","messages":[{"role":"user","content":"1. POST /pastry request.body.price (price)"}]} en=[] min=- max=- mul=- len=-..- pat=- req=[messages, model] p={model:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},messages:{t=array nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i={t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}}} i=-}
+ R 200 media=[application/json] headers=[]
+   C application/json examples=[authorized={"id":"chatcmpl-4","object":"chat.completion","model":"gpt-4o-mini","choices":[{"index":0,"message":{"role":"assistant","content":"{\"1\": 12.50}"},"finish_reason":"stop"}]}] {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}
+ R 401 media=[application/json] headers=[]
+   C application/json examples=[refused={"error":{"message":"Incorrect API key provided","type":"invalid_request_error"}}] {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}

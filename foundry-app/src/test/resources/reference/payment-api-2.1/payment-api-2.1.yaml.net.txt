@@ -1,0 +1,5 @@
+API Payment API 2.1
+OP DELETE /payments/{paymentId}
+ P paymentId {t=string nul=false f=null ex="PAY-2026-0042" en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}
+ B -
+ R 204 media=[] headers=[]

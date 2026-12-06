@@ -1,0 +1,6 @@
+API 7 null
+OP GET /a
+ B -
+ R 200 media=[application/json] headers=[]
+   C application/json examples=[example=3] -
+ R default media=[] headers=[]

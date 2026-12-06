@@ -1,0 +1,8 @@
+API P 1
+OP PUT /x/{id}
+ P id {t=integer nul=true f=null ex=- en=[] min=0x max=10 mul=0.5 len=-..- pat=- req=[] p={} i=-}
+ B {t=null nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}
+ R 200 media=[application/json] headers=[]
+   C application/json examples=[example={"id":1}] {t=null nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}
+ R 201 media=[application/json] headers=[]
+   C application/json examples=[] {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={me:{t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={me:{t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},many:{t=array nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i={t=null nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}}} i=-},many:{t=array nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i={t=null nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}}} i=-}

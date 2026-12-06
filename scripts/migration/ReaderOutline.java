@@ -104,6 +104,8 @@ public class ReaderOutline {
          return "REFUSED\n";
       } catch (RuntimeException failed) {
          return "FAILED " + failed.getClass().getSimpleName() + "\n";
+      } catch (StackOverflowError overflow) {
+         return "FAILED StackOverflowError\n";
       }
    }
 

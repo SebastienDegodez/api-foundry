@@ -1,0 +1,7 @@
+API S1 1
+OP POST /a
+ P q {t=string nul=true f=null ex=- en=[] min=- max=- mul=- len=2..- pat=- req=[] p={} i=-}
+ P n {t=integer nul=false f=null ex=- en=[] min=3x max=9x mul=- len=-..- pat=- req=[] p={} i=-}
+ P e {t=integer nul=false f=null ex=- en=[1, "a"] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}
+ B {t=object nul=false f=null ex={"x":1.5} en=[] min=- max=- mul=- len=-..- pat=- req=[x] p={x:{t=number nul=true f=double ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}} i=-}
+ R 200 media=[] headers=[]

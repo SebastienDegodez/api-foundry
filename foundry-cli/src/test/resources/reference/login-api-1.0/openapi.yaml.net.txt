@@ -1,0 +1,5 @@
+API Login API 1.0
+OP POST /sessions
+ B {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[login, password] p={login:{t=string nul=false f=null ex="karim" en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},password:{t=string nul=false f=null ex="Tr0ub4dor-3" en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}} i=-}
+ R 201 media=[application/json] headers=[]
+   C application/json examples=[] {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[sessionId] p={sessionId:{t=string nul=false f=null ex="S-1042" en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}} i=-}

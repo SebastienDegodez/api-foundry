@@ -1,0 +1,8 @@
+API P 1
+OP GET /a
+ P q {t=number nul=false f=null ex=- en=[null] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}
+ P r {t=string nul=false f=null ex="Infinity" en=["Infinity", "2.5"] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}
+ P s {t=null nul=false f=null ex="Infinity" en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}
+ P t {t=object nul=false f=null ex={"a":"Infinity"} en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}
+ B -
+ R 200 media=[] headers=[]

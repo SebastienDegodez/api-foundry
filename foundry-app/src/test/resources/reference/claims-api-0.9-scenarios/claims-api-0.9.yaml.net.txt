@@ -1,0 +1,15 @@
+API Claims API 0.9
+OP POST /claims
+ B {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[id, kind] p={id:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},kind:{t=string nul=false f=null ex=- en=["car", "home"] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}} i=-}
+ R 201 media=[application/json] headers=[]
+   C application/json examples=[] {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[id, kind] p={id:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},kind:{t=string nul=false f=null ex=- en=["car", "home"] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}} i=-}
+OP GET /claims/{claimId}
+ P claimId {t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}
+ B -
+ R 200 media=[application/json] headers=[]
+   C application/json examples=[] {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[id, kind] p={id:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},kind:{t=string nul=false f=null ex=- en=["car", "home"] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}} i=-}
+OP POST /claims/{claimId}/close
+ P claimId {t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}
+ B -
+ R 200 media=[application/json] headers=[]
+   C application/json examples=[] {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[id, kind] p={id:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},kind:{t=string nul=false f=null ex=- en=["car", "home"] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}} i=-}

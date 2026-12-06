@@ -1,0 +1,7 @@
+API Order API 1.0
+OP GET /orders/{id}
+ P id {t=string nul=false f=null ex="O-2001" en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}
+ B -
+ R 200 media=[application/json] headers=[]
+   C application/json examples=[] {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[id, storageKey] p={id:{t=string nul=false f=null ex="O-2001" en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},storageKey:{t=string nul=false f=null ex="AKIAIOSFODNN7EXAMPLE" en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}} i=-}
+ R 404 media=[] headers=[]

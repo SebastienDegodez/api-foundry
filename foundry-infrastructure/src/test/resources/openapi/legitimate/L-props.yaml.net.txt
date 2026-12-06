@@ -1,0 +1,5 @@
+API t 1
+OP GET /a
+ B -
+ R 200 media=[application/json] headers=[]
+   C application/json examples=[example={"$id":"urn:x","operationRef":"http://x"}] {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[$id] p={$id:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},operationRef:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},externalValue:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},name:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}} i=-}

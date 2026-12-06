@@ -1,0 +1,7 @@
+API Shop API 1.0
+OP POST /orders
+ B {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[price, size] p={price:{t=number nul=false f=null ex=12.5 en=[] min=0.01 max=999.99 mul=- len=-..- pat=- req=[] p={} i=-},size:{t=string nul=false f=null ex=- en=["S", "M", "L"] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},quantity:{t=integer nul=false f=null ex=1 en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}} i=-}
+ R 201 media=[application/json] headers=[]
+   C application/json examples=[] {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={id:{t=string nul=false f=null ex="C-1042" en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}} i=-}
+ R 400 media=[application/json] headers=[]
+   C application/json examples=[] {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={message:{t=string nul=false f=null ex="invalid order" en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}} i=-}

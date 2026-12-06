@@ -34,6 +34,7 @@ public sealed class SwaggerContractReader : IContractReaderGateway
         SwDocument read;
         List<ContractOperation> operations;
 #pragma warning disable CA1031 // Any failure of reading hostile input is a refusal of the document.
+        ReadingLimits.Begin();
         try
         {
             read = SwaggerDeserializer.Read(tree);

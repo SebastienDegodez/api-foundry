@@ -1,0 +1,5 @@
+API S 1
+OP GET /a
+ B -
+ R 200 media=[application/json] headers=[]
+   C application/json examples=[] {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={k:{t=null nul=false f=null ex=[-3,99999999999999999999,-5000000000,4000000000,12345678901234,77777777777,123456789012345678901234567890] en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}} i=-}

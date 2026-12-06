@@ -1,0 +1,7 @@
+API Order API 1.3
+OP POST /orders
+ B {t=object nul=false f=null ex={"customer":{"email":"lea.durand@example.com"},"reference":"ORD-104233"} en=[] min=- max=- mul=- len=-..- pat=- req=[customer] p={customer:{t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[email] p={email:{t=string nul=false f=email ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}} i=-},reference:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=^ORD-[0-9]{6}$ req=[] p={} i=-}} i=-}
+ R 201 media=[application/json] headers=[]
+   C application/json examples=[example={"id":"C-1042","status":"PENDING"}] {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[id, status] p={id:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},status:{t=string nul=false f=null ex=- en=["PENDING", "PAID"] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}} i=-}
+ R 400 media=[application/json] headers=[]
+   C application/json examples=[example={"title":"Invalid order","status":400}] {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[status, title] p={title:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},status:{t=integer nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}} i=-}

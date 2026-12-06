@@ -6,7 +6,7 @@ namespace Foundry.UnitTest.OpenApi;
 /// The reader reads every reference contract the Java tests read (OpenAPI 3.0 and 3.1, small and large) as the Java reader does:
 /// the outline of what it reads (operations, parameters, bodies, responses, every schema) is the one frozen from the Java reader
 /// by <c>scripts/migration/ReaderOutline.java</c> in <c>docs/migration/golden/openapi-reader/outlines.json</c>. A contract the Java
-/// reader refuses is refused here; the one it fails on with a null pointer (no <c>info</c>) is refused too.
+/// reader refuses is refused here; the ones it fails on with a null pointer (no <c>info</c>) or a stack overflow (a dense graph of references) are refused too.
 /// </summary>
 public sealed class SwaggerContractReaderTests
 {
@@ -28,7 +28,8 @@ public sealed class SwaggerContractReaderTests
     public void ReadsAsTheJavaReaderDoes(string contract)
     {
         var expected = JsonDocument.Parse(RepositoryFiles.Read(Golden)).RootElement.GetProperty(contract).GetProperty("outline").GetString()!;
-        if (expected.StartsWith("FAILED NullPointerException", StringComparison.Ordinal))
+        if (expected.StartsWith("FAILED NullPointerException", StringComparison.Ordinal)
+            || expected.StartsWith("FAILED StackOverflowError", StringComparison.Ordinal))
         {
             expected = "REFUSED\n";
         }
@@ -39,6 +40,6 @@ public sealed class SwaggerContractReaderTests
     [Fact]
     public void FreezesEveryContractTheJavaTestsRead()
     {
-        Assert.Equal(187, Contracts().Count);
+        Assert.Equal(191, Contracts().Count);
     }
 }

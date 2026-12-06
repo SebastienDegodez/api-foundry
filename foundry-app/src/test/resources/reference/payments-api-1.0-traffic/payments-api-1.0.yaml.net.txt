@@ -1,0 +1,6 @@
+API Payments API 1.0
+OP GET /payments/{id}
+ P id {t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}
+ B -
+ R 200 media=[application/json] headers=[]
+   C application/json examples=[] {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[createdAt, id, payer, requestId, status] p={id:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},status:{t=string nul=false f=null ex=- en=["PENDING", "PAID"] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},createdAt:{t=string nul=false f=date-time ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},requestId:{t=string nul=false f=uuid ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},payer:{t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[email, iban] p={email:{t=string nul=false f=email ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},iban:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},holder:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},memo:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}} i=-}} i=-}

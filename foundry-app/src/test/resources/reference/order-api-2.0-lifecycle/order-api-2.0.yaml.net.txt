@@ -1,0 +1,20 @@
+API Order API 2.0
+OP POST /orders
+ B {t=object nul=false f=null ex={"reference":"REF-1"} en=[] min=- max=- mul=- len=-..- pat=- req=[] p={reference:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}} i=-}
+ R 201 media=[application/json] headers=[]
+   C application/json examples=[commande-creee={"id":"ORD-104233","status":"PENDING"}] {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[id, status] p={id:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},status:{t=string nul=false f=null ex=- en=["PENDING", "PAID", "SHIPPED"] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}} i=-}
+OP GET /orders/{orderId}
+ P orderId {t=string nul=false f=null ex="ORD-104233" en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}
+ B -
+ R 200 media=[application/json] headers=[]
+   C application/json examples=[commande-lue={"id":"ORD-104233","status":"PENDING"}] {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[id, status] p={id:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},status:{t=string nul=false f=null ex=- en=["PENDING", "PAID", "SHIPPED"] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}} i=-}
+OP POST /orders/{orderId}/payments
+ P orderId {t=string nul=false f=null ex="ORD-104233" en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}
+ B -
+ R 200 media=[application/json] headers=[]
+   C application/json examples=[commande-payee={"id":"ORD-104233","status":"PAID"}] {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[id, status] p={id:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},status:{t=string nul=false f=null ex=- en=["PENDING", "PAID", "SHIPPED"] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}} i=-}
+OP POST /orders/{orderId}/shipment
+ P orderId {t=string nul=false f=null ex="ORD-104233" en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}
+ B -
+ R 200 media=[application/json] headers=[]
+   C application/json examples=[commande-expediee={"id":"ORD-104233","status":"SHIPPED"}] {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[id, status] p={id:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},status:{t=string nul=false f=null ex=- en=["PENDING", "PAID", "SHIPPED"] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}} i=-}

@@ -1,0 +1,4 @@
+API API Pastry 2.0
+OP POST /pastry
+ B {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[name, price] p={name:{t=string nul=false f=null ex="Millefeuille" en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},price:{t=number nul=false f=null ex=- en=[] min=0.5 max=- mul=0.5 len=-..- pat=- req=[] p={} i=-}} i=-}
+ R 201 media=[] headers=[]

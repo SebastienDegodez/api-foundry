@@ -1,0 +1,6 @@
+API API Pastry HAR 2.0
+OP GET /pastry/{name}
+ P name {t=string nul=false f=null ex="Millefeuille" en=[] min=- max=- mul=- len=-..64 pat=- req=[] p={} i=-}
+ B -
+ R 200 media=[application/json] headers=[]
+   C application/json examples=[example={"name":"Millefeuille","size":"L","price":4.4,"status":"available"}] {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={name:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..64 pat=- req=[] p={} i=-},size:{t=string nul=false f=null ex=- en=["S", "M", "L"] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},price:{t=number nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-},status:{t=string nul=false f=null ex=- en=["available", "unknown"] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}} i=-}

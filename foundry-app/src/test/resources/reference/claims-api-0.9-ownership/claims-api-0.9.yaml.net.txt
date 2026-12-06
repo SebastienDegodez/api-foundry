@@ -1,0 +1,6 @@
+API Claims API 0.9
+OP GET /claims/{claimId}
+ P claimId {t=string nul=false f=null ex="CL-1" en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}
+ B -
+ R 200 media=[application/json] headers=[]
+   C application/json examples=[CL-1={"id":"CL-1"}] {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[id] p={id:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}} i=-}

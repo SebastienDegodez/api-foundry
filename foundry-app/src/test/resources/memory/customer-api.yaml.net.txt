@@ -1,0 +1,4 @@
+API Customer API 1.0
+OP POST /customers
+ B {t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[customer] p={customer:{t=object nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[id] p={id:{t=string nul=false f=null ex=- en=[] min=- max=- mul=- len=-..- pat=- req=[] p={} i=-}} i=-}} i=-}
+ R 201 media=[] headers=[]
