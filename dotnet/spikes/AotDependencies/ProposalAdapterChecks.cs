@@ -2,11 +2,12 @@ using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Archive;
 using Foundry.Infrastructure.Checks;
+using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.Rejections;
 
 namespace AotDependencies;
 
-/// <summary>The production proposal adapters, natively: the delivery checks (JSON schemas, OpenAPI), the rejection filter, the archive.</summary>
+/// <summary>The production proposal adapters, natively: the delivery checks (JSON schemas, OpenAPI), the rejection filter, the archive, the file proposal store (source-generated JSON).</summary>
 internal static class ProposalAdapterChecks
 {
     public static Task Run(string root)
@@ -34,6 +35,23 @@ internal static class ProposalAdapterChecks
         var archive = new ZipArchiveWriter().Pack(files);
         using var zip = new System.IO.Compression.ZipArchive(new MemoryStream(archive));
         Assert.That(zip.Entries.Single().FullName == examples.Path, "the archive does not hold the file");
+
+        var directory = Directory.CreateTempSubdirectory("foundry-proposals-").FullName;
+        try
+        {
+            var team = new TeamSpaceId("payments-team");
+            var proposal = Foundry.Domain.Proposal.Proposal.Submit(new ProposalId("proposal-1"), team,
+                new ProposedContent(new ProposalSubject(ApiIdentity.Of("API Pastry", "2.0"), new FileStem("api-pastry-2.0")), files, new CoverageReport([])),
+                [ReviewItem.Pending(new ReviewItemKey(new OperationKey("GET /pastry"), new ItemName("nominal")), new Provenance("nominal"))]);
+            new FileProposalStore(directory).Save(proposal);
+            var kept = new FileProposalStore(directory).Find(new ProposalId("proposal-1"), team);
+            Assert.That(kept is not null && kept.PendingCount() == 1, "the file store did not give the proposal back");
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+
         return Task.CompletedTask;
     }
 }
