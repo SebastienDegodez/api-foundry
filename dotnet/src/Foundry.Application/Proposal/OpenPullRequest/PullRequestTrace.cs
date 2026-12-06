@@ -33,7 +33,7 @@ public sealed class PullRequestTrace
     /// </summary>
     internal void Trace(DomainProposal proposal, OpenPullRequestCommand command, OpenedPullRequest opened)
     {
-        Ruling ruling = new(Verdict.PullRequestOpened(new DecisionReason(opened.Address.ToString())),
+        Ruling ruling = new(Verdict.PullRequestOpened(new DecisionReason(opened.Address.OriginalString)),
             new DecisionStamp(command.OpenedBy, clock.Now()));
         try
         {

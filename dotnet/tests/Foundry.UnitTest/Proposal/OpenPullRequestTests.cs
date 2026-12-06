@@ -52,6 +52,34 @@ public sealed class OpenPullRequestTests
             log.Messages);
     }
 
+    /// <summary>
+    /// A journal that cannot keep the opening of a pull request (E1.13) never undoes it: the pull request exists on the
+    /// forge, so the person still gets its address (E1.5); the failure is logged. Port of the Java PullRequestTraceTest.
+    /// </summary>
+    [Fact]
+    public void AnOpeningTheJournalCannotKeepStillAnswersThePullRequest()
+    {
+        InMemoryProposalRepository proposals = new();
+        FixedDecisionClock clock = new();
+        new SubmitProposalUseCase(proposals).Handle(new SubmitProposalCommand(Claims.Value, ClaimsQa, "Claims API", "0.9", Claims.Value,
+            [new SubmittedFile("examples/claims-api-0.9.examples.yaml", "kind: APIExamples\n")],
+            [new ReviewItemDraft(Example.Operation, Example.ItemName.Value, "nominal")]));
+        new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), clock)
+            .Handle(new AcceptItemCommand(Claims, ClaimsQa, Example, new Reviewer("Lina")));
+        FullJournal full = new();
+        RecordedWarnings log = new();
+        OpenPullRequestUseCase openPullRequest = new(proposals, proposals, DeliveryGates.Gate(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()),
+            new AnsweringForge(), AdminBindings.DeclaredAndBound(new Declared()), new IdentifyRepositoryOwnerUseCase(new NoBindings()),
+            _ => { }, new PullRequestTrace(full, clock, log), log);
+
+        var opened = openPullRequest.Handle(new OpenPullRequestCommand(Claims, ClaimsQa, RepositoryBranch.Of(Forge.GitHub, ClaimsApi.Value, "main"),
+            new Reviewer("Lina")));
+
+        Assert.Equal(new Uri("https://github.com/claims/claims-api/pull/42"), opened.Address);
+        Assert.Single(full.Asked);
+        Assert.Equal([PullRequestLogTexts.JournalNotKept(Claims.Value, "journal full")], log.Messages);
+    }
+
     public static TheoryData<string?, string> Texts => new()
     {
         { "plain", "plain" },
@@ -63,6 +91,25 @@ public sealed class OpenPullRequestTests
     [Theory]
     [MemberData(nameof(Texts))]
     public void APrintableTextEscapesEveryControlCharacter(string? text, string printable) => Assert.Equal(printable, Printable.Of(text));
+
+    private sealed class AnsweringForge : IPullRequestForgeGateway
+    {
+        public OpenedPullRequest Open(Foundry.Domain.Proposal.PullRequestDelivery delivery) =>
+            new(new Uri("https://github.com/" + delivery.Base().Repository.Value + "/pull/42"), delivery.Branch());
+    }
+
+    private sealed class FullJournal : IDecisionJournalGateway
+    {
+        public List<ProposalItemDecided> Asked { get; } = [];
+
+        public void Record(TeamSpaceId teamSpaceId, ProposalItemDecided decided)
+        {
+            Asked.Add(decided);
+            throw new InvalidOperationException("journal full");
+        }
+
+        public IReadOnlyList<ProposalItemDecided> Decisions(TeamSpaceId teamSpaceId) => [];
+    }
 
     private sealed class PinningForge : IPullRequestForgeGateway
     {
