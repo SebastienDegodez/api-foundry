@@ -276,7 +276,7 @@ _none_
 - [ ] `llm-simulation` (llm-simulation.feature)
 - [x] `microcks-contracts` (microcks-contracts.feature)
 - [x] `nominal-examples` (nominal-examples-zip.feature)
-- [x] `pipeline-generation` (pipeline-generation.feature)
+- [x] `pipeline-generation` (pipeline-generation.feature) — the three scenarios pass on the use cases, and `foundry generate` (EP-015, `Foundry.Cli/GenerateCommand`) proves them end to end on the reference Order API 1.0, the real adapters and a real Microcks (`Cli/GenerateCommandTests`, `Containers/MicrocksGenerateTests`)
 - [ ] `resource-lifecycle` (resource-lifecycle.feature)
 - [ ] `scenario-workflows` (scenario-workflows.feature, workflow-links.feature)
 - [ ] `value-resolution` (value-resolution.feature)

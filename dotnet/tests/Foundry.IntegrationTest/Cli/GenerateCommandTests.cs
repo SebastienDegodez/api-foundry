@@ -1,0 +1,240 @@
+using System.IO.Compression;
+
+namespace Foundry.IntegrationTest.Cli;
+
+/// <summary>
+/// <c>foundry generate</c> in a pipeline (E1.6, E1.10; story « Le pipeline de Karim »), on the reference Order API 1.0 and the
+/// real adapters (OpenAPI reader, generation, checks, archive): the coverage per operation printed, the checked files written
+/// at their repository path or in a ZIP archive, exit code 0; a failed check names itself and writes nothing, exit code 2; a
+/// command that cannot run says why, exit code 1 or 64. The scenarios are those of pipeline-generation.feature
+/// (Foundry.UnitTest/PipelineGeneration), run here through the entry point.
+/// </summary>
+public sealed class GenerateCommandTests : IDisposable
+{
+    private static readonly string[] HelpOptions = ["--contract=<source>", "--out=files|zip", "--output-directory=<directory>", "--team-space=<folder>", "--technique=<code>", "--review-page-url=<url>", "--microcks-url=<url>"];
+
+    private readonly string workspace = Directory.CreateTempSubdirectory("foundry-generate-").FullName;
+
+    private readonly Lazy<string> teamSpace;
+
+    public GenerateCommandTests() => teamSpace = new Lazy<string>(() => TeamSpaces.Karim(workspace));
+
+    private string TeamSpace => teamSpace.Value;
+
+    private string Output => Path.Combine(workspace, "build");
+
+    // S1: Karim obtient la génération et le rapport de couverture par opération sans ouvrir l'IHM
+    [Fact]
+    public void Karims_pipeline_gets_the_coverage_per_operation_and_the_examples_file_at_its_repository_path()
+    {
+        var run = CliRun.Of("generate", "--contract", TeamSpaces.Contract("order-api-1.0"), "--team-space", TeamSpace, "--output-directory", Output, "--language", "fr");
+
+        Assert.True(run.ExitCode == 0, run.Described);
+        var lines = run.Output.Split('\n').Select(line => line.Trim()).ToList();
+        Assert.Equal("Order API 1.0", lines[0]);
+        Assert.Contains("GET /orders : nominal", lines);
+        Assert.Contains("POST /orders : nominal, declared-error", lines);
+        Assert.Contains("GET /orders/{id} : nominal, declared-error", lines);
+        Assert.Contains("PUT /orders/{id} : nominal, declared-error", lines);
+        Assert.Contains("DELETE /orders/{id} : nominal, declared-error", lines);
+        Assert.Contains("POST /orders/{id}/cancel : nominal", lines);
+        Assert.Contains(TeamSpaces.SummaryFrench, lines);
+        Assert.Contains("APIExamples valides contre v1alpha1 : réussi", lines);
+        var examples = Path.Combine(Output, "examples", "order-api-1.0.examples.yaml");
+        Assert.Contains("kind: APIExamples", File.ReadAllText(examples), StringComparison.Ordinal);
+        Assert.Contains("Écrit : " + examples, lines);
+    }
+
+    [Fact]
+    public void The_zip_holds_the_examples_at_their_repository_path()
+    {
+        var run = CliRun.Of("generate", "--contract", TeamSpaces.Contract("order-api-1.0"), "--team-space", TeamSpace, "--out", "ZIP", "--output-directory", Output);
+
+        Assert.True(run.ExitCode == 0, run.Described);
+        var archive = Path.Combine(Output, "order-api-1.0-examples.zip");
+        Assert.Contains("Written: " + archive, run.Output, StringComparison.Ordinal);
+        using var zip = ZipFile.OpenRead(archive);
+        Assert.NotNull(zip.GetEntry("examples/order-api-1.0.examples.yaml"));
+        Assert.False(File.Exists(Path.Combine(Output, "examples", "order-api-1.0.examples.yaml")), "the zip is the only output");
+    }
+
+    [Fact]
+    public void The_report_speaks_the_language_of_LANG_and_English_otherwise()
+    {
+        var arguments = new[] { "generate", "--contract", TeamSpaces.Contract("order-api-1.0"), "--team-space", TeamSpace, "--output-directory", Output };
+
+        var french = CliRun.In(CliRun.French, arguments);
+        var english = CliRun.Of(arguments);
+        var option = CliRun.In(CliRun.French, [.. arguments, "--lang", "en"]);
+
+        Assert.Contains(TeamSpaces.SummaryFrench, french.Output, StringComparison.Ordinal);
+        Assert.Contains(TeamSpaces.SummaryEnglish, english.Output, StringComparison.Ordinal);
+        Assert.Contains(TeamSpaces.SummaryEnglish, option.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Only_the_techniques_asked_for_run()
+    {
+        var run = CliRun.Of("generate", "--contract", TeamSpaces.Contract("order-api-1.0"), "--team-space", TeamSpace, "--output-directory", Output, "--technique", "nominal");
+
+        Assert.True(run.ExitCode == 0, run.Described);
+        Assert.Contains("6/6 operations with a nominal, 0/6 with an error", run.Output, StringComparison.Ordinal);
+    }
+
+    // A flag does not fail the pipeline: a login API's password is only SecretSuspected
+    [Fact]
+    public void A_flagged_check_keeps_the_artefacts_valid()
+    {
+        var run = CliRun.Of("generate", "--contract", TeamSpaces.Contract("login-api-1.0"), "--team-space", TeamSpace, "--output-directory", Output);
+
+        Assert.True(run.ExitCode == 0, run.Described);
+        Assert.Contains("No secret : flagged", run.Output, StringComparison.Ordinal);
+        Assert.True(File.Exists(Path.Combine(Output, "examples", "login-api-1.0.examples.yaml")), run.Described);
+    }
+
+    // S2, on real data: the generated file copies the secret the contract holds
+    [Fact]
+    public void A_secret_copied_from_the_contract_fails_the_pipeline_naming_its_check_and_writes_nothing()
+    {
+        var run = CliRun.Of("generate", "--contract", TeamSpaces.Contract("order-api-1.0-secret"), "--team-space", TeamSpace, "--output-directory", Output, "--language", "fr");
+
+        Assert.True(run.ExitCode == 2, run.Described);
+        Assert.Contains("Contrôle en échec : Absence de secret", run.Errors, StringComparison.Ordinal);
+        Assert.Contains("Rien n'est écrit.", run.Errors, StringComparison.Ordinal);
+        Assert.False(Directory.Exists(Output), "nothing is written when a check fails");
+    }
+
+    public static TheoryData<string, string[], string> UsageErrors => new()
+    {
+        { "unknown option", ["--contract", "x.yaml", "--colour"], "Unknown option: '--colour'" },
+        { "no contract", [], "Missing required option: '--contract=<source>'" },
+        { "unknown output", ["--contract", "x.yaml", "--out", "tar"], "Invalid value for option '--out' (files|zip): expected one of [files, zip] (case-insensitive) but was 'tar'" },
+        { "technique without value", ["--contract", "x.yaml", "--technique"], "Missing required parameter for option '--technique' (<code>)" },
+        { "contract twice", ["--contract", "a", "--contract", "b"], "option '--contract' (<source>) should be specified only once" },
+    };
+
+    [Theory]
+    [MemberData(nameof(UsageErrors))]
+    public void A_command_line_the_CLI_does_not_accept_ends_with_the_usage_code_and_the_usage(string usage, string[] options, string message)
+    {
+        var run = CliRun.Of(["generate", .. options]);
+
+        Assert.True(run.ExitCode == 64, usage + ": " + run.Described);
+        Assert.Contains(message, run.Errors, StringComparison.Ordinal);
+        Assert.Contains("Usage: foundry generate", run.Errors, StringComparison.Ordinal);
+        Assert.Equal(string.Empty, run.Output);
+    }
+
+    [Theory]
+    [InlineData("git:payments/order-api/openapi.yaml", "contract source not supported: git:")]
+    [InlineData("microcks:Order API", "microcks:<API name>:<version>")]
+    public void A_contract_source_the_CLI_does_not_accept_ends_with_the_usage_code_and_its_reason_only(string contract, string message)
+    {
+        var run = CliRun.Of("generate", "--contract", contract, "--team-space", TeamSpace);
+
+        Assert.True(run.ExitCode == 64, run.Described);
+        Assert.Contains(message, run.Errors, StringComparison.Ordinal);
+        Assert.DoesNotContain("Usage:", run.Errors, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_unknown_technique_is_a_usage_error()
+    {
+        var run = CliRun.Of("generate", "--contract", TeamSpaces.Contract("order-api-1.0"), "--team-space", TeamSpace, "--technique", "pairwise");
+
+        Assert.True(run.ExitCode == 64, run.Described);
+        Assert.Equal("unknown technique: pairwise\n", run.Errors);
+    }
+
+    [Theory]
+    [InlineData("--review-page-url", "not a url")]
+    [InlineData("--review-page-url", "foundry.example.com/review")]
+    [InlineData("--microcks-url", "ftp://microcks:8080")]
+    [InlineData("--microcks-url", "http://")]
+    public void An_invalid_address_is_a_usage_error_checked_before_the_contract_is_read(string option, string address)
+    {
+        var run = CliRun.Of("generate", "--contract", "missing.yaml", "--team-space", TeamSpace, option, address);
+
+        Assert.True(run.ExitCode == 64, run.Described);
+        Assert.Equal(option + " needs an absolute http or https address, not: " + address + "\n", run.Errors);
+    }
+
+    [Fact]
+    public void A_team_space_folder_not_named_after_a_team_space_is_a_usage_error()
+    {
+        var folder = Directory.CreateDirectory(Path.Combine(workspace, "Order API")).FullName;
+
+        var run = CliRun.Of("generate", "--contract", TeamSpaces.Contract("order-api-1.0"), "--team-space", folder);
+
+        Assert.True(run.ExitCode == 64, run.Described);
+        Assert.Contains("must be named after its team space", run.Errors, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_team_space_is_the_working_directory_by_default()
+    {
+        var run = CliRun.In(TeamSpace, CliRun.English, "generate", "--contract", TeamSpaces.Contract("order-api-1.0"), "--output-directory", "build");
+
+        Assert.True(run.ExitCode == 0, run.Described);
+        Assert.True(File.Exists(Path.Combine(TeamSpace, "build", "examples", "order-api-1.0.examples.yaml")), run.Described);
+    }
+
+    [Theory]
+    [InlineData("missing.yaml", "file not readable")]
+    [InlineData("microcks:Order API:1.0", "Microcks unavailable")]
+    [InlineData("team-spaces/payments-team/.foundry/config.yaml", "only REST contracts")]
+    public void A_generation_that_cannot_run_ends_with_code_one_and_writes_nothing(string contract, string message)
+    {
+        var run = CliRun.Of("generate", "--contract", contract, "--team-space", TeamSpace, "--output-directory", Output);
+
+        Assert.True(run.ExitCode == 1, run.Described);
+        Assert.Contains(message, run.Errors, StringComparison.Ordinal);
+        Assert.False(Directory.Exists(Output), "nothing is written");
+    }
+
+    [Fact]
+    public void A_team_space_without_seed_cannot_generate()
+    {
+        var seedless = Directory.CreateDirectory(Path.Combine(workspace, "seedless-team")).FullName;
+
+        var run = CliRun.Of("generate", "--contract", TeamSpaces.Contract("order-api-1.0"), "--team-space", seedless);
+
+        Assert.True(run.ExitCode == 1, run.Described);
+        Assert.Contains("seed missing", run.Errors, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_output_directory_that_cannot_be_created_ends_with_code_one()
+    {
+        var file = Path.Combine(workspace, "a-file");
+        File.WriteAllText(file, "not a directory");
+
+        var run = CliRun.Of("generate", "--contract", TeamSpaces.Contract("order-api-1.0"), "--team-space", TeamSpace, "--output-directory", file);
+
+        Assert.True(run.ExitCode == 1, run.Described);
+        Assert.Contains("file not readable", run.Errors, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_help_ends_with_zero_and_lists_the_options_of_the_command()
+    {
+        var run = CliRun.Of("generate", "--help");
+
+        Assert.True(run.ExitCode == 0, run.Described);
+        Assert.StartsWith("Usage: foundry generate", run.Output, StringComparison.Ordinal);
+        Assert.All(
+            HelpOptions,
+            option => Assert.Contains(option, run.Output, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void The_root_command_lists_generate_among_its_commands()
+    {
+        var run = CliRun.Of();
+
+        Assert.True(run.ExitCode == 64, run.Described);
+        Assert.StartsWith("Missing command: generate, review, audit,", run.Errors, StringComparison.Ordinal);
+    }
+
+    public void Dispose() => Directory.Delete(workspace, recursive: true);
+}

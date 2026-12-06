@@ -1,0 +1,55 @@
+using Foundry.Application.Proposal;
+using Foundry.Infrastructure.ContractAudits;
+
+namespace Foundry.Cli;
+
+/// <summary>What <c>--out</c> writes: each checked file at its repository path, or their archive.</summary>
+internal enum OutputFormat
+{
+    Files,
+    Zip,
+}
+
+/// <summary>
+/// Writes the checked files under the output directory, as <c>--out</c> asks: each file at its repository path, or their
+/// archive <c>&lt;file-name stem&gt;-examples.zip</c>. Every path is checked before the first file is written. A file that
+/// cannot be written, or a path that would leave the directory, is refused with <see cref="FileRefusedException"/>.
+/// Answers what it wrote, as absolute paths.
+/// </summary>
+internal sealed class DeliveryFiles(string directory)
+{
+    private readonly string root = Path.GetFullPath(directory).TrimEnd('/');
+
+    public IReadOnlyList<string> Write(OutputFormat format, DeliveryExportViewModel export)
+    {
+        if (format == OutputFormat.Zip)
+        {
+            return [Save(Inside(export.ArchiveName.Value), export.Archive())];
+        }
+        var targets = export.Files.Select(file => (Target: Inside(file.Path), file.Content)).ToList();
+        return [.. targets.Select(file => Save(file.Target, System.Text.Encoding.UTF8.GetBytes(file.Content)))];
+    }
+
+    private static string Save(string target, byte[] content)
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.WriteAllBytes(target, content);
+            return target;
+        }
+        catch (Exception unwritable) when (unwritable is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            throw new FileRefusedException(target, unwritable);
+        }
+    }
+
+    /// <summary>The path under the directory; a path that would leave it is refused.</summary>
+    private string Inside(string path)
+    {
+        var target = Path.GetFullPath(path, root);
+        return target.StartsWith(root + "/", StringComparison.Ordinal)
+            ? target
+            : throw new FileRefusedException("outside the output directory: " + path);
+    }
+}
