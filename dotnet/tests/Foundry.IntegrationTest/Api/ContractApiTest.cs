@@ -49,6 +49,14 @@ public sealed class ContractApiTest(FoundryHost host) : IClassFixture<FoundryHos
     }
 
     [Fact]
+    public async Task A_contract_file_larger_than_10_MB_is_too_large()
+    {
+        using var response = await Upload(new byte[(10 * 1024 * 1024) + 1], "order-api.yaml");
+
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
+    }
+
+    [Fact]
     public async Task A_contract_file_that_is_not_UTF8_text_is_unreadable()
     {
         using var response = await Upload([0x6f, 0x70, 0x65, 0x6e, 0xff, 0xfe, 0x00], "order-api.yaml");

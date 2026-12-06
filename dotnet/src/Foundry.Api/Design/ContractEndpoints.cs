@@ -1,4 +1,5 @@
 using Foundry.Api.Shared;
+using Microsoft.AspNetCore.Mvc;
 using Foundry.Application.Design;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.SharedKernel;
@@ -13,12 +14,16 @@ namespace Foundry.Api.Design;
 /// </summary>
 internal static class ContractEndpoints
 {
+    /// <summary>The largest contract upload, the 10 MB request body Quarkus took by default: past it the request is 413.</summary>
+    private const long LargestUpload = 10 * 1024 * 1024;
+
     public static RouteGroupBuilder MapContracts(this RouteGroupBuilder api)
     {
         // A bearer-token API: no cookie signs the request in, so no cross-site form can forge it.
-        api.MapPost("/contracts", async (IFormFile? contract, InspectContractUseCase inspect, CancellationToken cancellation) =>
-            ContractView.Of(inspect.Inspect(new InspectContractQuery(await ContractUpload.DocumentAsync(contract, cancellation)))))
-            .DisableAntiforgery();
+        api.MapPost("/contracts", async (HttpRequest request, InspectContractUseCase inspect, CancellationToken cancellation) =>
+            ContractView.Of(inspect.Inspect(new InspectContractQuery(await ContractUpload.DocumentAsync(request, cancellation)))))
+            .DisableAntiforgery()
+            .WithMetadata(new RequestSizeLimitAttribute(LargestUpload), new RequestFormLimitsAttribute { MultipartBodyLengthLimit = LargestUpload });
         api.MapGet("/microcks/apis/{name}/{version}", (string name, string version, RetrieveImportedContractUseCase retrieve, InspectContractUseCase inspect) =>
             ContractView.Of(inspect.Inspect(new InspectContractQuery(retrieve.Retrieve(ApiIdentity.Of(name, version))))));
         return api;
