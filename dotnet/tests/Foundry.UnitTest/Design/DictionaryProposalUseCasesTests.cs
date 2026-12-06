@@ -60,7 +60,8 @@ public sealed class DictionaryProposalUseCasesTests
     {
         Assert.Throws<ObservedValueNotFoundException>(() => discard.Handle(new DiscardObservedValueCommand(Claims, "order.status", "SHIPPED", "karim")));
         Assert.Throws<ObservedValueNotFoundException>(() => proposals.Proposed(Values, null, null));
-        Assert.Throws<ObservedValueNotFoundException>(() => proposals.Proposed(Values, "order status", "SHIPPED"));
+        var refusal = Assert.Throws<ObservedValueNotFoundException>(() => proposals.Proposed(Values, "order status", "SHIPPED"));
+        Assert.Equal(("order status", "SHIPPED"), (refusal.Field, refusal.Value));
         Assert.Empty(journal.Memory(Claims).Discarded());
         Assert.Empty(journal.Memory(Values).Discarded());
     }
