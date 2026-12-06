@@ -81,7 +81,7 @@ public sealed partial class LlmSimulationSteps
     [Given(@"^les embeddings déclarent pour « ([^»]+) » un vecteur de (\d+) nombres$")]
     public void TheEmbeddingsDeclare(string input, int dimensions)
     {
-        var vector = string.Join(',', Enumerable.Range(0, dimensions).Select(index => JavaDouble(index % 100 / 1000.0)));
+        var vector = string.Join(',', Enumerable.Range(0, dimensions).Select(index => VectorComponent(index % 100 / 1000.0)));
         contract!.DeclareExchange("les embeddings", "{\"input\":" + Quoted(input) + "}", "{\"data\":[{\"embedding\":[" + vector + "]}]}");
     }
 
@@ -203,7 +203,7 @@ public sealed partial class LlmSimulationSteps
     private static string Quoted(string text) => "\"" + text + "\"";
 
     /// <summary>The small steps of the vector as text: <c>0.0</c>, <c>0.001</c>, <c>0.099</c>.</summary>
-    private static string JavaDouble(double value) =>
+    private static string VectorComponent(double value) =>
         value == Math.Floor(value) ? value.ToString("0.0", CultureInfo.InvariantCulture) : value.ToString("R", CultureInfo.InvariantCulture);
 
     /// <summary>The team space of these scenarios has a seed (story #32): no outcome of story #83 depends on its value.</summary>

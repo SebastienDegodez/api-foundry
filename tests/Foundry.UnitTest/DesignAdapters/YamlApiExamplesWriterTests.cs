@@ -19,7 +19,7 @@ public sealed class YamlApiExamplesWriterTests
     private readonly YamlApiExamplesWriter writer = new();
 
     [Fact]
-    public void TheExamplesOfTheReferenceContractAreTheFileTheJavaWriterGave()
+    public void TheExamplesOfTheReferenceContractAreTheReferenceFile()
     {
         var contract = new OpenApiContractReader().Read(Contracts.Document("reference/delivery-checks/api-pastry-2.0.yaml"));
         var resolution = ValueResolution.Of(new Seed("4211"), ExamplesMode.Complete, ValueLanguage.French, new DigestDrawSource());

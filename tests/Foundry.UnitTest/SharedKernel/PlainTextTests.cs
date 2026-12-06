@@ -14,7 +14,7 @@ public sealed class PlainTextTests
     [InlineData(" ", false)]
     [InlineData("\u0085", false)]
     [InlineData(" a ", false)]
-    public void IsBlankAsJava(string? text, bool blank) => Assert.Equal(blank, PlainText.IsBlank(text));
+    public void IsBlankWhenOnlyWhiteSpace(string? text, bool blank) => Assert.Equal(blank, PlainText.IsBlank(text));
 
     [Fact]
     public void StripKeepsNonBreakingSpaces() => Assert.Equal(" a ", PlainText.Strip(" \t a \u001C "));
@@ -24,11 +24,11 @@ public sealed class PlainTextTests
     [InlineData("microcks", "MicroCKS", true)]
     [InlineData("git", "gît", false)]
     [InlineData("git", "gi", false)]
-    public void EqualsIgnoringCaseAsJava(string left, string right, bool equal) =>
+    public void EqualsIgnoringCaseLetterByLetter(string left, string right, bool equal) =>
         Assert.Equal(equal, PlainText.EqualsIgnoringCase(left, right));
 
     [Fact]
-    public void ASeedOfNonBreakingSpacesIsASeedAsInJava() => Assert.Equal(" ", new Seed(" ").Value);
+    public void ASeedOfNonBreakingSpacesIsASeed() => Assert.Equal(" ", new Seed(" ").Value);
 
     [Theory]
     [InlineData("", new string[0])]
@@ -38,7 +38,7 @@ public sealed class PlainTextTests
     [InlineData("a\r\nb\rc\n\nd", new[] { "a", "b", "c", "", "d" })]
     [InlineData("a\r\n", new[] { "a" })]
     [InlineData("a\u0085b\u2028c", new[] { "a\u0085b\u2028c" })]
-    public void LinesAreCutAsJavaStringLinesDoes(string text, string[] expected) => Assert.Equal(expected, PlainText.Lines(text));
+    public void LinesAreCutAtEveryLineBreak(string text, string[] expected) => Assert.Equal(expected, PlainText.Lines(text));
 
     /// <summary>The root-locale lower case: the word of a final sigma is the one of a word break iterator.</summary>
     [Theory]
@@ -65,7 +65,7 @@ public sealed class PlainTextTests
     [InlineData("\u0391.\u03A3", "\u03B1.\u03C2")]
     [InlineData("A\u03A3.B", "a\u03C3.b")]
     [InlineData("\u0391\u03A3\u0391.\u03A3", "\u03B1\u03C3\u03B1.\u03C2")]
-    public void AFinalSigmaIsFoundInItsWordAsTheJdkDoes(string text, string expected) => Assert.Equal(expected, PlainText.LowerCaseRoot(text));
+    public void AFinalSigmaIsFoundInItsWord(string text, string expected) => Assert.Equal(expected, PlainText.LowerCaseRoot(text));
 
     [Fact]
     public void ManySigmasAreLoweredInOnePass()

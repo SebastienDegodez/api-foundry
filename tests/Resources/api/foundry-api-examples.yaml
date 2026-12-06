@@ -5,8 +5,8 @@
 apiVersion: mocks.microcks.io/v1alpha1
 kind: APIExamples
 metadata:
-  name: Foundry HTTP API (Java, frozen)
-  version: java-frozen
+  name: Foundry HTTP API
+  version: reference
 operations:
   GET /api/messages:
     english:
@@ -368,8 +368,8 @@ operations:
         status: 200
         mediaType: application/json
         body:
-          - name: Foundry HTTP API (Java, frozen)
-            version: java-frozen
+          - name: Foundry HTTP API
+            version: reference
             owners: []
             common: true
             mine: false
@@ -385,12 +385,12 @@ operations:
         mediaType: application/json
         body:
           apis:
-            - apiName: Foundry HTTP API (Java, frozen)
-              apiVersion: java-frozen
+            - apiName: Foundry HTTP API
+              apiVersion: reference
               primary:
                 source: microcks
-                artifact: Foundry HTTP API (Java, frozen)-java-frozen.yaml
-                key: microcks:Foundry HTTP API (Java, frozen)-java-frozen.yaml
+                artifact: Foundry HTTP API-reference.yaml
+                key: microcks:Foundry HTTP API-reference.yaml
               secondary: null
               comparison: not-compared
               operations: 0
@@ -408,24 +408,24 @@ operations:
         status: 200
         mediaType: application/json
         body:
-          apiName: Foundry HTTP API (Java, frozen)
-          apiVersion: java-frozen
+          apiName: Foundry HTTP API
+          apiVersion: reference
           operations:
             - GET /api/messages
   GET /api/microcks/apis/{name}/{version}:
     imported:
       request:
         parameters:
-          name: Foundry HTTP API (Java, frozen)
-          version: java-frozen
+          name: Foundry HTTP API
+          version: reference
         headers:
           Accept: application/json
       response:
         status: 200
         mediaType: application/json
         body:
-          apiName: Foundry HTTP API (Java, frozen)
-          apiVersion: java-frozen
+          apiName: Foundry HTTP API
+          apiVersion: reference
           operations:
             - GET /api/messages
   GET /api/microcks/connection:
@@ -459,7 +459,7 @@ operations:
               state: ALWAYS_ON
           ignored: []
 
-  # EP-014-S05: payments-team's audits, the parity host having audited the Java contract it reads in Microcks.
+  # EP-014-S05: payments-team's audits, the host having audited the contract it reads in Microcks.
   GET /api/audits:
     listed:
       request:
@@ -473,11 +473,11 @@ operations:
           disabledRules:
             - audit.naming v1
           contracts:
-            - key: microcks:Foundry HTTP API (Java, frozen)-java-frozen.yaml
-              apiName: Foundry HTTP API (Java, frozen)
-              apiVersion: java-frozen
+            - key: microcks:Foundry HTTP API-reference.yaml
+              apiName: Foundry HTTP API
+              apiVersion: reference
               source: microcks
-              artifact: Foundry HTTP API (Java, frozen)-java-frozen.yaml
+              artifact: Foundry HTTP API-reference.yaml
               ruleset: payments-team v3
               errors: 0
               warnings: 0
@@ -521,25 +521,25 @@ operations:
     findings:
       request:
         parameters:
-          contract: microcks:Foundry HTTP API (Java, frozen)-java-frozen.yaml
+          contract: microcks:Foundry HTTP API-reference.yaml
         headers:
           Accept: application/json
       response:
         status: 200
         mediaType: application/json
         body:
-          key: microcks:Foundry HTTP API (Java, frozen)-java-frozen.yaml
-          apiName: Foundry HTTP API (Java, frozen)
-          apiVersion: java-frozen
+          key: microcks:Foundry HTTP API-reference.yaml
+          apiName: Foundry HTTP API
+          apiVersion: reference
           source: microcks
-          artifact: Foundry HTTP API (Java, frozen)-java-frozen.yaml
+          artifact: Foundry HTTP API-reference.yaml
           auditedAt: "2026-12-06T09:30:00Z"
           findings: []
   GET /api/audits/sarif:
     report:
       request:
         parameters:
-          contract: microcks:Foundry HTTP API (Java, frozen)-java-frozen.yaml
+          contract: microcks:Foundry HTTP API-reference.yaml
       response:
         status: 200
         mediaType: application/sarif+json
@@ -551,18 +551,18 @@ operations:
     preview:
       request:
         parameters:
-          contract: microcks:Foundry HTTP API (Java, frozen)-java-frozen.yaml
+          contract: microcks:Foundry HTTP API-reference.yaml
         headers:
           Accept: application/json
       response:
         status: 200
         mediaType: application/json
         body:
-          contract: microcks:Foundry HTTP API (Java, frozen)-java-frozen.yaml
-          apiName: Foundry HTTP API (Java, frozen)
-          apiVersion: java-frozen
+          contract: microcks:Foundry HTTP API-reference.yaml
+          apiName: Foundry HTTP API
+          apiVersion: reference
           source: microcks
-          path: Foundry HTTP API (Java, frozen)-java-frozen.yaml
+          path: Foundry HTTP API-reference.yaml
           target:
             forge: ""
             repository: ""
@@ -574,7 +574,7 @@ operations:
           diff: []
           corrections: []
           corrected: 0
-          title: "foundry : corriger foundry-api-java.yaml après son audit"
+          title: "foundry : corriger foundry-api.yaml après son audit"
           body: ""
           revised: ""
           digest: ""

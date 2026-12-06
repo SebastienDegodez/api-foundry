@@ -34,7 +34,7 @@ public sealed class ParameterNameCaseTests
     [InlineData("01c600620061007300690073002d217001490058", "01c60062006100730069007302bc004e007800490064")]
     [InlineData("00480049004400440045004e002801f0002500450044002500410030002500380030006100640064007200650073007300650073", "004500520052")]
     [InlineData("0025007a007a007d014900630061007400650067006f007200690065007300560032002e003101f0", "007a007a02bc004e00630061007400650067006f007200690065007300760032003101f000490064")]
-    public void ProposedNameFollowsJavaUpperCase(string segmentHex, string expectedHex)
+    public void ProposedNameFollowsFullUpperCase(string segmentHex, string expectedHex)
     {
         var segment = new PathSegment(Text(segmentHex));
         if (expectedHex == "004500520052")
@@ -55,7 +55,7 @@ public sealed class ParameterNameCaseTests
     [InlineData("straße", "STRASSE")]
     [InlineData("abc", "ABC")]
     [InlineData("", "")]
-    public void UpperCaseRootWritesTheLettersJavaExpands(string text, string expected) =>
+    public void UpperCaseRootExpandsTheLettersThatBecomeSeveral(string text, string expected) =>
         Assert.Equal(expected, PlainText.UpperCaseRoot(text));
 
     private static string Text(string hex) =>

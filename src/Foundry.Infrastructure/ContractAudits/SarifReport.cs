@@ -1,3 +1,6 @@
+using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Foundry.Domain.Contract;
 
@@ -29,7 +32,18 @@ public sealed class SarifReport(IRuleWording wording)
             ["results"] = new JsonArray([.. audit.Report.Findings.Values.Select(finding => Result(finding, RuleIndex(rules, finding), artifact))]),
         };
         var log = new JsonObject { ["$schema"] = Schema, ["version"] = "2.1.0", ["runs"] = new JsonArray(run) };
-        return JacksonStyleJson.Write(log) + "\n";
+        return Indented(log) + "\n";
+    }
+
+    /// <summary>The log indented, non-ASCII text kept as it is.</summary>
+    private static string Indented(JsonNode log)
+    {
+        using var buffer = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(buffer, new JsonWriterOptions { Indented = true, NewLine = "\n", Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }))
+        {
+            log.WriteTo(writer);
+        }
+        return Encoding.UTF8.GetString(buffer.ToArray());
     }
 
     private JsonObject Driver(ContractAudit audit, IReadOnlyList<RuleCitation> rules) => new()

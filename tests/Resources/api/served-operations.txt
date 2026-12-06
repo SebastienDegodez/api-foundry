@@ -35,7 +35,7 @@ POST /api/team-folder/dictionaries/{name}/preview
 POST /api/team-folder/settings/preview
 GET /api/team-memory
 GET /api/dictionary-proposals
-# EP-014-S05, the contract audits: payments-team's audit of the Java contract read in Microcks, seeded by the parity test.
+# EP-014-S05, the contract audits: payments-team's audit of the HTTP API contract read in Microcks, seeded by the parity test.
 # Left out: POST /api/audits/correction/pull-request (201, and a contract read in Microcks is refused ContractNotInRepository).
 GET /api/audits
 POST /api/audits
@@ -44,7 +44,7 @@ GET /api/audits/findings
 GET /api/audits/sarif
 GET /api/audits/correction
 GET /api/contract-changes
-# EP-014-S03, the input contracts: the parity host's GitHub holds the Java contract at payments/order-api, main, openapi.yaml
+# EP-014-S03, the input contracts: the parity host's GitHub holds the HTTP API contract at payments/order-api, main, openapi.yaml
 # (a double: no forge in the parity host), the repository payments-team's settings allow and its binding names.
 GET /api/contracts/sources
 GET /api/microcks/apis

@@ -198,7 +198,7 @@ public sealed class FoundryInstance : IDisposable
     private static string ProposalPath(string proposalId, string suffix) => "/api/proposals/" + Encoded(proposalId) + suffix;
 
     /// <summary><c>URLEncoder.encode</c> with a space written <c>%20</c>.</summary>
-    private static string Encoded(string value) => JavaUrlEncoder.Encode(value).Replace("+", "%20", StringComparison.Ordinal);
+    private static string Encoded(string value) => Uri.EscapeDataString(value);
 
     private HttpRequestMessage Get(string path, string accept = "application/json") => Request(HttpMethod.Get, path, accept);
 
