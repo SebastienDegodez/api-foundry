@@ -1,0 +1,39 @@
+@scope (section.overview section.zone[aria-labelledby='deliveries-title']) {
+  h3 {
+    margin: 0;
+    color: var(--ink);
+    font-size: 1.1em;
+    font-weight: 600;
+  }
+  p {
+    margin: 0;
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.6em;
+  }
+  .rows li {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5em;
+    flex-wrap: wrap;
+  }
+  .muted,
+  .empty {
+    color: var(--muted);
+    font-size: 0.85em;
+  }
+  .mono {
+    font-family: var(--mono);
+    font-size: 0.85em;
+    color: var(--primary);
+  }
+  .done {
+    color: var(--accepted);
+    font-weight: 600;
+    font-size: 0.85em;
+  }
+}

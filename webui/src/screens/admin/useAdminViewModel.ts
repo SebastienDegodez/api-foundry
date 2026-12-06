@@ -6,7 +6,7 @@
 // provider says where its secret comes from, not the secret).
 // The two readings are asked on their own, so that one that fails (a refusal is shown by the shell) leaves the other
 // zones shown; an answer is dropped when it is no longer the one asked for (a new API, or the end of the screen).
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { AiProviders, AiUsage, FoundryApi } from '../../ports/FoundryApi';
 import { callTime, credentialText, enabledFor, providerRows } from '../../usecases/admin';
 import { engineName } from '../../usecases/context';
@@ -53,8 +53,7 @@ export type AdminViewModel = {
 
 export function useAdminViewModel({ api, labels, language = 'en', teamSpace = '', onBack, onRefusal }: AdminViewModelInput): AdminViewModel {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
-  const notify = useRef({ onBack, onRefusal });
-  notify.current = { onBack, onRefusal };
+  const reportRefusal = useEffectEvent((refusal: Refusal | null) => onRefusal(refusal));
 
   const [providers, setProviders] = useState<AiProviders | null>(null);
   const [usage, setUsage] = useState<AiUsage | null>(null);
@@ -65,7 +64,7 @@ export function useAdminViewModel({ api, labels, language = 'en', teamSpace = ''
     const mine = ++scope.current;
     setProviders(null);
     setUsage(null);
-    const refuse = (error: unknown) => mine === scope.current && notify.current.onRefusal(refusalOf(error));
+    const refuse = (error: unknown) => mine === scope.current && reportRefusal(refusalOf(error));
     api.aiProviders().then(read => mine === scope.current && setProviders(read), refuse);
     api.aiUsage().then(read => mine === scope.current && setUsage(read), refuse);
     return () => {
@@ -81,7 +80,7 @@ export function useAdminViewModel({ api, labels, language = 'en', teamSpace = ''
           text: label('ui.admin.back', teamSpace),
           open: event => {
             event.preventDefault();
-            notify.current.onBack();
+            onBack();
           }
         }
       : null,

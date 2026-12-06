@@ -1,0 +1,24 @@
+# The OpenTelemetry Collector of the demo: receives Greenhouse's traces and exports them to API Foundry's OTLP receiver.
+# The x-foundry-token header names the team space that keeps the traffic (traffic/tokens.properties).
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+
+processors:
+  batch:
+    timeout: 2s
+
+exporters:
+  otlp_http/foundry:
+    endpoint: http://foundry-api:4318
+    headers:
+      x-foundry-token: ${env:FOUNDRY_TEAM_TOKEN}
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: [otlp_http/foundry]

@@ -26,4 +26,21 @@ docker compose -p foundry-sample -f samples/docker-compose/compose.yaml --profil
   generate --contract /contracts/order-api-1.3.yaml --team-space /team --output-directory /out
 ```
 
+## Demo: discover what the contract does not say
+
+Greenhouse, a small plant-care API, sends its HTTP traces to an OpenTelemetry Collector, which exports them to Foundry.
+Its contract `contracts/greenhouse-api-1.0.yaml` is out of date on purpose.
+
+```bash
+docker compose -p foundry-sample -f samples/docker-compose/compose.yaml --profile demo up -d --build --wait
+docker compose -p foundry-sample -f samples/docker-compose/compose.yaml --profile demo run --rm demo-traffic   # plays the session again
+```
+
+Sign in as `nadia`, then open **Contract vs traffic**: a new operation (waterings), a new field (`moisture`), a status
+outside the enum (`flowering`), a missing species and an undocumented 404. **Review** asks who is right.
+
+Without a contract: start Greenhouse under another name, `GREENHOUSE_SERVICE_NAME=greenhouse-lab`, before the `up` above.
+Its flow is listed as unmatched: confirm its path patterns in **Sources**, then **Generate › Contract from traffic**
+builds the contract from what was observed.
+
 No forge is simulated, so pull requests cannot be opened. Details for contributors and agents: [AGENTS.md](AGENTS.md).
