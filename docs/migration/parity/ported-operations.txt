@@ -61,3 +61,12 @@ GET /api/traffic/divergences
 GET /api/traffic/divergences/follow-ups
 GET /api/traffic/path-patterns
 GET /api/traffic/coverage
+# EP-014-S03, the AI engines, the scenario file check, the workflows from scenarios and the Arazzo examples: payments-team
+# (no AI engine on the parity host), the administrator named by the Test-Groups header. Left out: the workflow and contract
+# downloads (application/yaml where the generated contract says JSON, and a digest the example cannot know beforehand).
+GET /api/ai-engines
+GET /api/admin/ai-providers
+GET /api/admin/ai-usage
+POST /api/proposals/scenarios/check
+POST /api/workflows/scenarios
+POST /api/workflows/arazzo-examples
