@@ -12,9 +12,4 @@ public sealed record ExampleProvenance
     public ExampleReuse Reuse { get; }
 
     public IReadOnlyList<PropagatedValue> Values { get; }
-
-    public bool Equals(ExampleProvenance? other) =>
-        other is not null && Reuse == other.Reuse && Values.SequenceEqual(other.Values);
-
-    public override int GetHashCode() => Values.Aggregate(Reuse.GetHashCode(), HashCode.Combine);
 }
