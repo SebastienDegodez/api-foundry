@@ -2,6 +2,7 @@
 // enters through RetrieveProposalUseCase, the query the Review screen and "foundry review list" both call (E5.4), with an
 // in-memory proposal store and the team folders' config.yaml texts in memory, read by Team context's
 // RetrieveConfidenceThresholdUseCase as in production. Every example is an example of GET /pastries/{name}.
+using System.Globalization;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
@@ -99,7 +100,7 @@ public sealed class ConfidenceScoreSteps
     }
 
     [Then(@"^le seuil de la revue est (\d\.\d{2})$")]
-    public void TheThresholdIs(string threshold) => Assert.Equal(new BigDecimal(threshold), review!.Threshold);
+    public void TheThresholdIs(string threshold) => Assert.Equal(threshold, review!.Threshold.ToString(CultureInfo.InvariantCulture));
 
     [Then(@"^« ([^»]+) » est marqué sous le seuil$")]
     public void IsBelowTheThreshold(string example) => Assert.True(Item(example).BelowThreshold, example + " sous le seuil");

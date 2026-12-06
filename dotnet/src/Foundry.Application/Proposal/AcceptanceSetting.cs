@@ -30,6 +30,6 @@ public sealed record AcceptanceSetting(bool Allowed, ReviewThreshold Threshold, 
     /// <summary>The rule the team writes; none when it allows nothing or its threshold is invalid.</summary>
     public AcceptanceRule? Rule()
     {
-        return Allowed && Threshold.Valid ? new AcceptanceRule(Threshold.AsDecimal()) : null;
+        return Allowed && Threshold.Valid ? new AcceptanceRule(Threshold.Value) : null;
     }
 }
