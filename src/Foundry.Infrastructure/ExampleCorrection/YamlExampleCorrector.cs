@@ -93,9 +93,9 @@ public sealed partial class YamlExampleCorrector : IExampleCorrector
 
         var members = Members(parent, segment, path);
         var name = new YamlScalarNode(segment.Name);
-        if (members.Children.ContainsKey(name))
+        if (members.Children.Keys.FirstOrDefault(name.Equals) is { } stored)
         {
-            members.Children[name] = value;
+            members.Children[stored] = value;
             return;
         }
 

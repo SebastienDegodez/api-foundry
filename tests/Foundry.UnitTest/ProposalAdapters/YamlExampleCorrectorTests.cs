@@ -147,6 +147,65 @@ public sealed class YamlExampleCorrectorTests
         Assert.Same(other, files.Last());
     }
 
+    [Fact]
+    public void AValueSharedThroughAnAliasIsCorrectedOnlyWhereThePathLeads()
+    {
+        const string Shared = """
+            operations:
+              PATCH /pastry/{name}:
+                nominal:
+                  request:
+                    body: &base
+                      price: 0.01
+                  response:
+                    body: *base
+
+            """;
+
+        var files = corrector.Corrected(new ProposedFiles([new ProposedFile(Path, Shared)]), Key(Patch, "nominal"), new Correction("request.body.price", "0.10"));
+
+        Assert.Equal("""
+            operations:
+              PATCH /pastry/{name}:
+                nominal:
+                  request:
+                    body:
+                      price: 0.10
+                  response:
+                    body:
+                      price: 0.01
+
+            """, Assert.Single(files).Content);
+    }
+
+    [Fact]
+    public void ACorrectedMemberKeepsItsQuotedName()
+    {
+        const string Quoted = """
+            operations:
+              PATCH /pastry/{name}:
+                nominal:
+                  response:
+                    headers:
+                      "200": a
+
+            """;
+
+        var files = corrector.Corrected(new ProposedFiles([new ProposedFile(Path, Quoted)]), Key(Patch, "nominal"), new Correction("response.headers.200", "z"));
+
+        Assert.Equal(Quoted.Replace("\"200\": a", "\"200\": z", StringComparison.Ordinal), Assert.Single(files).Content);
+    }
+
+    [Fact]
+    public void AJsonValueAsDeepAsAContractMayBeIsWrittenAsJson()
+    {
+        var deep = new string('[', 80) + "1" + new string(']', 80);
+
+        var corrected = Correct(Patch, Boundary, new Correction("request.body.price", deep));
+
+        Assert.DoesNotContain("[[[", corrected, StringComparison.Ordinal);
+    }
+
     private string Correct(string operation, string item, Correction correction) =>
         Assert.Single(corrector.Corrected(new ProposedFiles([new ProposedFile(Path, Proposed)]), Key(operation, item), correction)).Content;
 
