@@ -13,7 +13,7 @@ namespace Foundry.UnitTest.ContractAudits;
 /// bindings, the outline reader, the audit store, the audit log and the clock. The real adapters are proven by the
 /// infrastructure tests (<c>YamlContractOutlinesTests</c>) and, against Microcks in a container, by the integration tests.
 /// </summary>
-internal sealed class InMemorySources :
+internal class InMemorySources :
     IMicrocksContractsGateway,
     IRepositoryContractFilesGateway,
     IRepositoryContractsGateway,

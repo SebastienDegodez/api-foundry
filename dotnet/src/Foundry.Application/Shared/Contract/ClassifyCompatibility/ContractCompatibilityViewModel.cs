@@ -1,4 +1,4 @@
-namespace Foundry.Application.ContractCompatibility;
+namespace Foundry.Application.Shared.Contract;
 
 /// <summary>
 /// The compatibility of a proposed contract with the one it replaces (E1.14), by the algorithm it cites
