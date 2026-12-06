@@ -27,7 +27,7 @@ internal sealed class CoverageTraffic : TimeProvider, IExchangeLog, ITeamTraffic
         {
             ["http.request.method"] = call.Method,
             ["url.path"] = call.Path,
-            ["http.response.status_code"] = "200",
+            ["http.response.status_code"] = call.Status.ToString(CultureInfo.InvariantCulture),
             [SpanAttributes.Service] = service,
             ["http.response.header.content-type"] = "application/json",
             ["http.response.body.content"] = "{}",
@@ -61,6 +61,6 @@ internal sealed class CoverageTraffic : TimeProvider, IExchangeLog, ITeamTraffic
 
     public override DateTimeOffset GetUtcNow() => Now;
 
-    /// <summary>One call a service answered, as its Collector exports it.</summary>
-    internal sealed record Call(string Method, string Path, string? Query);
+    /// <summary>One call a service answered, as its Collector exports it, with <c>200</c> unless it got another status.</summary>
+    internal sealed record Call(string Method, string Path, string? Query, int Status = 200);
 }
