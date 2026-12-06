@@ -1,0 +1,145 @@
+using System.Diagnostics;
+using System.Net;
+using Foundry.Application.Design;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Ai;
+using Foundry.IntegrationTest.Containers;
+
+namespace Foundry.IntegrationTest.Ai;
+
+/// <summary>
+/// The OpenAI-compatible engine against an endpoint simulated by a real Microcks (PRD §11 Tests): its answer, and every
+/// failure of a provider read as no answer, never an error (E4.5), a redirect included; the key sent as a Bearer token;
+/// the skills of the prompt. The request's model picks Microcks' answer, and the keyed service answers only the right key.
+/// Needs Docker (Testcontainers). Port of OpenAiCompatibleEngineIT.java.
+/// </summary>
+[Collection(SharedInfrastructure.MicrocksCollection)]
+public sealed class OpenAiCompatibleEngineTests(SharedInfrastructure infrastructure) : IDisposable
+{
+    private static readonly AiProvider OpenAi = new("openai");
+    private static readonly AiQuestion Price = new(OpenAi, [new AskedField("POST /pastry", "request.body.price", "price", "{\"type\":\"number\",\"minimum\":0.50,\"multipleOf\":0.50}")]);
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
+
+    private readonly string keys = Directory.CreateTempSubdirectory("foundry-openai-keys-").FullName;
+    private readonly List<OpenAiCompatibleEngine> engines = [];
+    private readonly List<string> warnings = [];
+
+    public void Dispose()
+    {
+        engines.ForEach(engine => engine.Dispose());
+        Directory.Delete(keys, recursive: true);
+    }
+
+    [Fact]
+    public void AnswersWithTheModelVersionOfTheProviderAndOneValuePerGap()
+    {
+        var answer = Engine("gpt-4o-mini", Timeout).Fill(Price);
+
+        Assert.Equal(new AiAnswer("gpt-4o-mini", [new AiReply("12.50", null)]), answer);
+    }
+
+    [Fact]
+    public void AQuotaExceededIsNoAnswer() => Assert.Null(Engine("quota-model", Timeout).Fill(Price));
+
+    [Fact]
+    public void AFailureOfTheProviderIsNoAnswer()
+    {
+        Assert.Null(Engine("failing-model", Timeout).Fill(Price));
+        Assert.Contains(warnings, warning => warning.Contains("answered 500", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ANumberOfABillionDigitsIsNoValue() =>
+        Assert.Equal(new AiAnswer("huge-model", [new AiReply(null, null)]), Engine("huge-model", Timeout).Fill(Price));
+
+    [Fact]
+    public void ProseIsNoAnswer() => Assert.Null(Engine("prose-model", Timeout).Fill(Price));
+
+    [Fact]
+    public void AnEndpointLaterThanTheTimeoutIsNoAnswerWithinTheTimeout()
+    {
+        var slow = Engine("gpt-4o-mini", TimeSpan.FromMilliseconds(500), OpenAiSimulation.SlowUrl(infrastructure));
+        var started = Stopwatch.StartNew();
+
+        Assert.Null(slow.Fill(Price));
+
+        Assert.True(started.Elapsed < TimeSpan.FromSeconds(2), "answered after " + started.Elapsed);
+        Assert.Contains(warnings, warning => warning.Contains("did not answer in time", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task AnswersNothingBeyondItsConcurrentCallsWithoutWaiting()
+    {
+        var one = Engine("gpt-4o-mini", Timeout, OpenAiSimulation.SlowUrl(infrastructure));
+        var first = Task.Run(() => one.Fill(Price), TestContext.Current.CancellationToken);
+        await Task.Delay(500, TestContext.Current.CancellationToken);
+        var started = Stopwatch.StartNew();
+
+        Assert.Null(one.Fill(Price));
+
+        Assert.True(started.Elapsed < TimeSpan.FromSeconds(1), "the second call waited: " + started.Elapsed);
+        Assert.Equal("gpt-4o-mini", (await first)?.Model);
+    }
+
+    [Fact]
+    public async Task ARedirectIsNoAnswerItsBodyNeverRead()
+    {
+        using var client = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false });
+        using var content = new StringContent("{\"model\": \"redirect-model\", \"messages\": [{\"role\": \"user\", \"content\": \"1.\"}]}", System.Text.Encoding.UTF8, "application/json");
+        using var redirect = await client.PostAsync(new Uri(OpenAiSimulation.PlainUrl(infrastructure) + "/chat/completions"), content, TestContext.Current.CancellationToken);
+        Assert.Equal(HttpStatusCode.Found, redirect.StatusCode);
+        Assert.Equal("https://elsewhere.example.com/v1/chat/completions", redirect.Headers.Location?.ToString());
+        Assert.Contains("12.50", await redirect.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), StringComparison.Ordinal);
+
+        Assert.Null(Engine("redirect-model", Timeout).Fill(Price));
+    }
+
+    [Fact]
+    public void TheKeyOfItsFileTravelsAsABearerTokenOverTheLoopbackInterface()
+    {
+        var url = OpenAiSimulation.KeyedUrl(infrastructure);
+        Assert.True(url.Host is "localhost" or "127.0.0.1", "the simulation is not on the loopback interface: " + url);
+
+        var keyed = Engine("gpt-4o-mini", Timeout, url, Key(OpenAiSimulation.Key + "\n")).Fill(Price);
+
+        Assert.Equal(new AiAnswer("gpt-4o-mini", [new AiReply("12.50", null)]), keyed);
+        Assert.Null(Engine("gpt-4o-mini", Timeout, url, Key("another-key")).Fill(Price));
+        Assert.Null(Engine("gpt-4o-mini", Timeout, url).Fill(Price));
+    }
+
+    [Fact]
+    public void ASkillOfThePromptShapesTheValuesAndIsNamedByTheAnswer()
+    {
+        var engine = Engine("gpt-4o-mini", Timeout, OpenAiSimulation.SkillsUrl(infrastructure));
+        var skills = new ValueList<AskedSkill>(
+        [
+            new AskedSkill("acme-contract-numbers", "Contract numbers", "contractNumber: CT-AAAA-NNNNNN"),
+            new AskedSkill("payments-iban-rules", "Payment references", "reference: PAY-FR-NNNNNNNN"),
+        ]);
+        var fields = new ValueList<AskedField>([new AskedField("POST /contracts", "request.body.contractNumber", "contractNumber", "{\"type\":\"string\"}"), new AskedField("POST /payments", "request.body.reference", "reference", "{\"type\":\"string\"}")]);
+
+        var shaped = engine.Fill(new AiQuestion(OpenAi, fields, skills));
+        var europe = engine.Fill(new AiQuestion(OpenAi, fields, [skills[0], skills[1] with { Instructions = "reference: PAY-EU-NNNNNNNN" }]));
+        var plain = engine.Fill(new AiQuestion(OpenAi, fields));
+
+        Assert.Equal(
+            new AiAnswer("gpt-4o-mini", [new AiReply("\"CT-2026-000123\"", "acme-contract-numbers"), new AiReply("\"PAY-FR-12345678\"", "payments-iban-rules")]),
+            shaped);
+        Assert.Equal("\"PAY-EU-12345678\"", europe?.Replies[1].Value);
+        Assert.Equal(new AiAnswer("gpt-4o-mini", [new AiReply("\"NO-SKILL-1\"", null), new AiReply(null, null)]), plain);
+    }
+
+    private OpenAiCompatibleEngine Engine(string model, TimeSpan timeout, Uri? url = null, string? key = null)
+    {
+        var engine = new OpenAiCompatibleEngine(url ?? OpenAiSimulation.PlainUrl(infrastructure), model, key, EnabledSpaces.Every(), timeout, 1, warning => { lock (warnings) { warnings.Add(warning); } });
+        engines.Add(engine);
+        return engine;
+    }
+
+    private string Key(string text)
+    {
+        var file = Path.Combine(keys, "key-" + Guid.NewGuid().ToString("N"));
+        File.WriteAllText(file, text);
+        return file;
+    }
+}

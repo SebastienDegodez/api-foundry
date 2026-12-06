@@ -1,0 +1,415 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Text;
+using System.Text.RegularExpressions;
+using Foundry.Application.Design;
+using Foundry.Domain.SharedKernel;
+
+namespace Foundry.Infrastructure.Ai;
+
+/// <summary>
+/// GitHub Copilot CLI as the AI engine of the instance (E4.5, PRD §18): enabled when the instance names an executable it
+/// can run (a path, or a bare name found on <c>PATH</c>) and a model; it answers only for the provider
+/// <c>copilot-cli</c>. Each question runs the executable once as a subprocess, from an argument list and never through a
+/// shell: the prompt is one argument <c>--prompt=…</c>, with <c>-s</c> (only the answer), <c>--model=…</c>, its shell and
+/// write tools denied and its built-in MCP servers disabled, so that a prompt cannot make it act with the instance's
+/// token. It runs in an empty working folder, deleted afterwards, its standard input closed, its errors discarded, and
+/// with an environment holding only <see cref="PassedEnvironment"/>: none of the instance's other secrets, and never
+/// <c>GITHUB_TOKEN</c>, often a pipeline's repository token with other rights than Copilot's. At most
+/// <c>concurrentRuns</c> run at once; a question beyond them is answered nothing. Its standard output is read up to
+/// <see cref="LongestOutput"/> bytes and the run bounded by the timeout: beyond either, the process and the processes it
+/// started are killed and nothing is answered, as for an exit code other than 0, a process that cannot start or an
+/// output without one JSON object. A process it leaves behind, holding the output open, never holds a run nor the
+/// reader: the output is read as far as it was written when the process ended. The prompt holds the gaps only
+/// (operation, path, field name and schema), never a value, and the skills of the company and of the team as
+/// instructions (E4.1): they never add an argument, a tool or a setting, the argument list above being fixed; neither
+/// the prompt nor the output is reported.
+/// </summary>
+public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
+{
+    internal const int LongestOutput = 64 * 1024;
+    internal const int LongestPrompt = AiPrompt.Longest;
+    internal const int ConcurrentRuns = 2;
+
+    /// <summary>The environment variables Copilot CLI needs: its path, home, token, host and proxy.</summary>
+    internal static readonly IReadOnlySet<string> PassedEnvironment = new HashSet<string>(StringComparer.Ordinal)
+    {
+        "PATH", "HOME", "COPILOT_GITHUB_TOKEN", "GH_TOKEN", "COPILOT_HOME", "COPILOT_GH_HOST", "GH_HOST", "HTTPS_PROXY",
+        "HTTP_PROXY", "NO_PROXY", "https_proxy", "http_proxy", "no_proxy", "NODE_EXTRA_CA_CERTS",
+    };
+
+    internal static readonly AiProvider Provider = new("copilot-cli");
+
+    /// <summary>Where its token comes from, as the administrator reads it.</summary>
+    internal const string Token = "COPILOT_GITHUB_TOKEN";
+
+    private static readonly TimeSpan Watch = TimeSpan.FromMilliseconds(20);
+
+    /// <summary>
+    /// How long the output of an ended process may stand still before it is taken as read: what it wrote is in the pipe
+    /// already, and a process it left holding the pipe open never ends the read.
+    /// </summary>
+    private static readonly TimeSpan Idle = TimeSpan.FromSeconds(1);
+
+    private readonly string? executable;
+    private readonly string model;
+    private readonly TimeSpan timeout;
+    private readonly EnabledSpaces spaces;
+    private readonly IReadOnlyDictionary<string, string> environment;
+    private readonly Action<string> warn;
+    private readonly SemaphoreSlim runs;
+
+    /// <summary>The engine of this executable and model, serving every team space, with <see cref="ConcurrentRuns"/> runs at once and the instance's environment.</summary>
+    public CopilotCliEngine(string? command, string? model, TimeSpan timeout)
+        : this(command, model, timeout, ConcurrentRuns, null, EnabledSpaces.Every())
+    {
+    }
+
+    /// <summary>
+    /// The engine of this executable and model; enabled only when both are given, the executable can be run and the model
+    /// is a model name. A relative executable is resolved from the current folder, not from the empty folder it runs in;
+    /// a bare name is looked for on the <c>PATH</c> of the environment.
+    /// </summary>
+    /// <param name="command">The executable, a path or a bare name (<c>foundry.ai.copilot-cli.command</c>).</param>
+    /// <param name="model">The model asked (<c>foundry.ai.copilot-cli.model</c>).</param>
+    /// <param name="timeout">How long a run may take.</param>
+    /// <param name="concurrentRuns">How many runs at once, at least one.</param>
+    /// <param name="environment">The instance's environment, only <see cref="PassedEnvironment"/> of it reaches the process; the process's own by default.</param>
+    /// <param name="spaces">The team spaces it serves.</param>
+    /// <param name="warn">Told why a run gave no answer, never what was asked nor answered; a warning on the standard error by default.</param>
+    public CopilotCliEngine(string? command, string? model, TimeSpan timeout, int concurrentRuns, IReadOnlyDictionary<string, string>? environment, EnabledSpaces spaces, Action<string>? warn = null)
+    {
+        ArgumentNullException.ThrowIfNull(spaces);
+        this.environment = Passed(environment ?? CurrentEnvironment());
+        executable = command is not null && model is not null && ModelName().IsMatch(model) ? Executable(command, this.environment) : null;
+        this.model = model ?? string.Empty;
+        this.timeout = timeout;
+        this.spaces = spaces;
+        this.warn = warn ?? (message => Console.Error.WriteLine("WARNING " + message));
+        runs = new SemaphoreSlim(Math.Max(1, concurrentRuns));
+    }
+
+    public IReadOnlyList<EnabledEngine> Enabled() =>
+        executable is null ? [] : [new EnabledEngine(Provider, model, spaces, new EngineConnection(executable, Token))];
+
+    public AiAnswer? Fill(AiQuestion question)
+    {
+        ArgumentNullException.ThrowIfNull(question);
+        if (executable is null || !Provider.Equals(question.Provider))
+        {
+            return null;
+        }
+
+        if (!runs.Wait(0))
+        {
+            warn("Copilot CLI already runs as many times as allowed: the gaps of this generation stay without AI value");
+            return null;
+        }
+
+        try
+        {
+            return RunAsync(executable, question).GetAwaiter().GetResult();
+        }
+        finally
+        {
+            runs.Release();
+        }
+    }
+
+    public void Dispose() => runs.Dispose();
+
+    private async Task<AiAnswer?> RunAsync(string path, AiQuestion question)
+    {
+        var folder = EmptyFolder();
+        if (folder is null)
+        {
+            return null;
+        }
+
+        try
+        {
+            var output = await OutputAsync(path, folder, AiPrompt.Of(question)).ConfigureAwait(false);
+            using var answer = output is null ? null : AiAnswerText.JsonObject(output);
+            return answer is null ? null : new AiAnswer(model, AiAnswerText.Replies(answer.RootElement, question.Fields.Count));
+        }
+        finally
+        {
+            Delete(folder);
+        }
+    }
+
+    private async Task<string?> OutputAsync(string path, string folder, string prompt)
+    {
+        var start = new ProcessStartInfo(path)
+        {
+            WorkingDirectory = folder,
+            UseShellExecute = false,
+            RedirectStandardInput = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            StandardOutputEncoding = Encoding.UTF8,
+        };
+        foreach (var argument in (string[])["--prompt=" + prompt, "-s", "--model=" + model, "--deny-tool=shell", "--deny-tool=write", "--disable-builtin-mcps"])
+        {
+            start.ArgumentList.Add(argument);
+        }
+
+        start.Environment.Clear();
+        foreach (var (name, value) in environment)
+        {
+            start.Environment[name] = value;
+        }
+
+        Process process;
+        try
+        {
+            process = Process.Start(start) ?? throw new InvalidOperationException("No process");
+        }
+        catch (Exception notStarted) when (notStarted is Win32Exception or InvalidOperationException or IOException)
+        {
+            warn("Copilot CLI could not start: the gaps of this generation stay without AI value");
+            return null;
+        }
+
+        using (process)
+        {
+            using var reading = new CancellationTokenSource();
+            var output = new Capture(process.StandardOutput.BaseStream, reading.Token);
+            _ = Discard(process.StandardError.BaseStream, reading.Token);
+            try
+            {
+                process.StandardInput.Close();
+            }
+            catch (IOException)
+            {
+                return Failed(process, "kept its standard input open");
+            }
+
+            try
+            {
+                return await AnswerAsync(process, output, reading).ConfigureAwait(false);
+            }
+            finally
+            {
+                await reading.CancelAsync().ConfigureAwait(false);
+            }
+        }
+    }
+
+    /// <summary>How it ended: before the deadline, or killed for its time or for too long an output; its output as far as it was written then.</summary>
+    private async Task<string?> AnswerAsync(Process process, Capture output, CancellationTokenSource reading)
+    {
+        var deadline = Stopwatch.StartNew();
+        while (!process.HasExited)
+        {
+            if (deadline.Elapsed >= timeout)
+            {
+                return Failed(process, "did not answer in time");
+            }
+
+            if (output.Length > LongestOutput)
+            {
+                return Failed(process, "gave too long an answer");
+            }
+
+            await Task.WhenAny(process.WaitForExitAsync(), Task.Delay(Watch)).ConfigureAwait(false);
+        }
+
+        await Drained(output).ConfigureAwait(false);
+        await reading.CancelAsync().ConfigureAwait(false);
+        if (process.ExitCode != 0 || output.Length > LongestOutput)
+        {
+            return Failed(process, "ended with exit code " + process.ExitCode + " or too long an answer");
+        }
+
+        return Encoding.UTF8.GetString(output.Bytes());
+    }
+
+    /// <summary>The output read to its end, or as far as it was written when it stood still for <see cref="Idle"/>.</summary>
+    private static async Task Drained(Capture output)
+    {
+        long read;
+        do
+        {
+            read = output.Length;
+            if (await Task.WhenAny(output.Done, Task.Delay(Idle)).ConfigureAwait(false) == output.Done)
+            {
+                return;
+            }
+        }
+        while (output.Length != read);
+    }
+
+    private string? Failed(Process process, string reason)
+    {
+        try
+        {
+            process.Kill(entireProcessTree: true);
+        }
+        catch (Exception alreadyEnded) when (alreadyEnded is InvalidOperationException or Win32Exception)
+        {
+            // It ended on its own meanwhile.
+        }
+
+        warn("Copilot CLI " + reason + ": the gaps of this generation stay without AI value");
+        return null;
+    }
+
+    private static async Task Discard(Stream errors, CancellationToken cancellation)
+    {
+        var buffer = new byte[4096];
+        try
+        {
+            while (await errors.ReadAsync(buffer, cancellation).ConfigureAwait(false) > 0)
+            {
+                // Its errors are discarded.
+            }
+        }
+        catch (Exception unread) when (unread is OperationCanceledException or IOException or ObjectDisposedException)
+        {
+            // Ended or cancelled.
+        }
+    }
+
+    private string? EmptyFolder()
+    {
+        try
+        {
+            return Directory.CreateTempSubdirectory("foundry-copilot-").FullName;
+        }
+        catch (Exception noFolder) when (noFolder is IOException or UnauthorizedAccessException)
+        {
+            warn("No working folder for Copilot CLI: the gaps of this generation stay without AI value");
+            return null;
+        }
+    }
+
+    private void Delete(string folder)
+    {
+        try
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+        catch (Exception undeleted) when (undeleted is IOException or UnauthorizedAccessException)
+        {
+            warn("The working folder of Copilot CLI could not be deleted");
+        }
+    }
+
+    private static Dictionary<string, string> CurrentEnvironment() =>
+        Environment.GetEnvironmentVariables().Cast<System.Collections.DictionaryEntry>()
+            .Where(variable => variable.Key is string && variable.Value is string)
+            .ToDictionary(variable => (string)variable.Key, variable => (string)variable.Value!, StringComparer.Ordinal);
+
+    /// <summary>Only the variables Copilot CLI needs: its path, home, token, host and proxy.</summary>
+    private static Dictionary<string, string> Passed(IReadOnlyDictionary<string, string> environment) =>
+        environment.Where(variable => PassedEnvironment.Contains(variable.Key)).ToDictionary(variable => variable.Key, variable => variable.Value, StringComparer.Ordinal);
+
+    /// <summary>The executable to run, when it can be run: a path as it is, made absolute; a bare name, the first one on the <c>PATH</c>.</summary>
+    private static string? Executable(string command, IReadOnlyDictionary<string, string> environment)
+    {
+        if (command.Length == 0)
+        {
+            return null;
+        }
+
+        if (Path.IsPathRooted(command) || command.Contains(Path.DirectorySeparatorChar, StringComparison.Ordinal) || command.Contains(Path.AltDirectorySeparatorChar, StringComparison.Ordinal))
+        {
+            return Path.GetFullPath(command) is var path && CanRun(path) ? path : null;
+        }
+
+        return environment.GetValueOrDefault("PATH", string.Empty)
+            .Split(Path.PathSeparator, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(folder => Combined(folder, command))
+            .OfType<string>()
+            .FirstOrDefault(CanRun) is { } found ? Path.GetFullPath(found) : null;
+    }
+
+    private static string? Combined(string folder, string command)
+    {
+        try
+        {
+            return Path.Combine(folder, command);
+        }
+        catch (ArgumentException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Whether this is a file the instance can run: any execute permission on Unix, any file elsewhere.</summary>
+    private static bool CanRun(string path)
+    {
+        try
+        {
+            return File.Exists(path)
+                && (OperatingSystem.IsWindows() || (File.GetUnixFileMode(path) & (UnixFileMode.UserExecute | UnixFileMode.GroupExecute | UnixFileMode.OtherExecute)) != 0);
+        }
+        catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
+
+    [GeneratedRegex(@"\A[A-Za-z0-9][A-Za-z0-9._:-]{0,63}\z", RegexOptions.CultureInvariant)]
+    private static partial Regex ModelName();
+
+    /// <summary>The standard output of a run, read up to one byte beyond <see cref="LongestOutput"/>, in the background.</summary>
+    private sealed class Capture
+    {
+        private readonly System.Buffers.ArrayBufferWriter<byte> read = new();
+        private readonly Lock gate = new();
+
+        internal Capture(Stream output, CancellationToken cancellation)
+        {
+            Done = ReadAsync(output, cancellation);
+        }
+
+        /// <summary>Ends when the output does, or when it went beyond its bound, or was cancelled.</summary>
+        internal Task Done { get; }
+
+        internal long Length
+        {
+            get
+            {
+                lock (gate)
+                {
+                    return read.WrittenCount;
+                }
+            }
+        }
+
+        internal byte[] Bytes()
+        {
+            lock (gate)
+            {
+                return read.WrittenSpan.ToArray();
+            }
+        }
+
+        private async Task ReadAsync(Stream output, CancellationToken cancellation)
+        {
+            var buffer = new byte[8192];
+            try
+            {
+                while (Length <= LongestOutput)
+                {
+                    var count = await output.ReadAsync(buffer, cancellation).ConfigureAwait(false);
+                    if (count == 0)
+                    {
+                        return;
+                    }
+
+                    lock (gate)
+                    {
+                        System.Buffers.BuffersExtensions.Write(read, buffer.AsSpan(0, count));
+                    }
+                }
+            }
+            catch (Exception unread) when (unread is OperationCanceledException or IOException or ObjectDisposedException)
+            {
+                // Ended or cancelled: what was read stays.
+            }
+        }
+    }
+}

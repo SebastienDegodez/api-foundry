@@ -1,0 +1,118 @@
+using Foundry.Application.Design;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Ai;
+
+namespace Foundry.UnitTest.AiAdapters;
+
+/// <summary>
+/// The settings of the OpenAI-compatible engine (E4.5): only the instance's, its key never sent in clear nor shown. Its
+/// exchanges with an endpoint are proven against Microcks by <c>OpenAiCompatibleEngineTests</c> of the integration suite.
+/// </summary>
+public sealed class OpenAiCompatibleEngineTests : IDisposable
+{
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(1);
+    private static readonly EnabledSpaces Payments = EnabledSpaces.Only([new TeamSpaceId("payments-team")]);
+    private static readonly AiQuestion Price = new(new AiProvider("openai"), [new AskedField("POST /pastry", "request.body.price", "price", "{\"type\":\"number\"}")]);
+
+    private readonly string folder = Directory.CreateTempSubdirectory("foundry-openai-").FullName;
+
+    public void Dispose() => Directory.Delete(folder, recursive: true);
+
+    [Fact]
+    public void IsEnabledWithItsModelTheSpacesItServesAndWhereItsKeyComesFrom()
+    {
+        var key = Key("sk-test-0123456789\n");
+
+        using var engine = new OpenAiCompatibleEngine(new Uri("https://api.openai.com/v1/"), "gpt-4o-mini", key, Payments, Timeout, 1);
+
+        var enabled = Assert.Single(engine.Enabled());
+        Assert.Equal(new EnabledEngine(new AiProvider("openai"), "gpt-4o-mini", Payments, new EngineConnection("https://api.openai.com/v1/", key)), enabled);
+        Assert.DoesNotContain("sk-test", enabled.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void PlainHttpIsAcceptedWithoutKeyOrOnTheLoopbackInterface()
+    {
+        var key = Key("sk-test");
+
+        using var withoutKey = new OpenAiCompatibleEngine(new Uri("http://ollama.models.svc:11434/v1"), "llama3.1:8b", null, Payments, Timeout, 1);
+        using var loopback = new OpenAiCompatibleEngine(new Uri("http://localhost:8080/v1"), "gpt-4o-mini", key, Payments, Timeout, 1);
+        using var address = new OpenAiCompatibleEngine(new Uri("http://127.0.0.1:8080/v1"), "gpt-4o-mini", key, Payments, Timeout, 1);
+
+        Assert.Single(withoutKey.Enabled());
+        Assert.Single(loopback.Enabled());
+        Assert.Single(address.Enabled());
+    }
+
+    [Theory]
+    [InlineData("http://llm.example.com/v1")]
+    [InlineData("ftp://llm.example.com/v1")]
+    [InlineData("https://user:pass@llm.example.com/v1")]
+    [InlineData("https://llm.example.com/v1?redirect=http://evil")]
+    [InlineData("https://llm.example.com/v1#x")]
+    [InlineData("/v1")]
+    public void AUrlThatWouldLeakTheKeyOrIsNoEndpointStopsTheStart(string url)
+    {
+        var key = Key("sk-test");
+
+        Assert.Throws<ArgumentException>(() => new OpenAiCompatibleEngine(new Uri(url, UriKind.RelativeOrAbsolute), "gpt-4o-mini", key, Payments, Timeout, 1));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("gpt 4; rm -rf")]
+    [InlineData("-model")]
+    [InlineData(null)]
+    public void AModelThatIsNotAModelNameStopsTheStart(string? model) =>
+        Assert.Throws<ArgumentException>(() => new OpenAiCompatibleEngine(new Uri("https://api.openai.com/v1"), model, null, Payments, Timeout, 1));
+
+    [Fact]
+    public void AKeyFileThatHoldsNoKeyStopsTheStart()
+    {
+        var url = new Uri("https://api.openai.com/v1");
+
+        Assert.Throws<ArgumentException>(() => new OpenAiCompatibleEngine(url, "gpt-4o-mini", Path.Combine(folder, "absent"), Payments, Timeout, 1, Quiet));
+        Assert.Throws<ArgumentException>(() => new OpenAiCompatibleEngine(url, "gpt-4o-mini", Key("  \n"), Payments, Timeout, 1, Quiet));
+        Assert.Throws<ArgumentException>(() => new OpenAiCompatibleEngine(url, "gpt-4o-mini", Key(new string('k', 5000)), Payments, Timeout, 1, Quiet));
+        Assert.Throws<ArgumentException>(() => new OpenAiCompatibleEngine(url, "gpt-4o-mini", Key("sk-one\nsk-two"), Payments, Timeout, 1, Quiet));
+    }
+
+    [Fact]
+    public void AnswersOnlyForItsProvider()
+    {
+        using var engine = new OpenAiCompatibleEngine(new Uri("http://localhost:1/v1"), "gpt-4o-mini", null, Payments, Timeout, 1);
+
+        Assert.Null(engine.Fill(new AiQuestion(new AiProvider("copilot-cli"), Price.Fields)));
+    }
+
+    [Fact]
+    public void AnEndpointThatCannotBeReachedIsNoAnswer()
+    {
+        var warnings = new List<string>();
+        using var engine = new OpenAiCompatibleEngine(new Uri("http://localhost:1/v1"), "gpt-4o-mini", null, Payments, Timeout, 1, warnings.Add);
+
+        Assert.Null(engine.Fill(Price));
+        Assert.Contains("could not be reached", Assert.Single(warnings), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AKeyRemovedSinceTheStartIsNoAnswer()
+    {
+        var key = Key("sk-test");
+        using var engine = new OpenAiCompatibleEngine(new Uri("http://localhost:1/v1"), "gpt-4o-mini", key, Payments, Timeout, 1, Quiet);
+        File.Delete(key);
+
+        Assert.Null(engine.Fill(Price));
+    }
+
+    private static void Quiet(string warning)
+    {
+    }
+
+    private string Key(string text)
+    {
+        var file = Path.Combine(folder, "key-" + Guid.NewGuid().ToString("N"));
+        File.WriteAllText(file, text);
+        return file;
+    }
+}
