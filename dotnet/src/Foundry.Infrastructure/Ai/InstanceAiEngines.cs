@@ -1,0 +1,34 @@
+using Foundry.Application.Design;
+
+namespace Foundry.Infrastructure.Ai;
+
+/// <summary>
+/// The AI engines of the instance behind the one gateway (E4.5): their enabled engines together, and each question to the
+/// first engine that enables the question's provider.
+/// </summary>
+public sealed class InstanceAiEngines : IAiEngineGateway, IDisposable
+{
+    private readonly IReadOnlyList<IAiEngineGateway> engines;
+
+    public InstanceAiEngines(IEnumerable<IAiEngineGateway> engines)
+    {
+        this.engines = [.. engines];
+    }
+
+    /// <summary>Disposes the engines that are disposable (the connections and the caps they hold).</summary>
+    public void Dispose()
+    {
+        foreach (var engine in engines.OfType<IDisposable>())
+        {
+            engine.Dispose();
+        }
+    }
+
+    public IReadOnlyList<EnabledEngine> Enabled() => [.. engines.SelectMany(engine => engine.Enabled())];
+
+    public AiAnswer? Fill(AiQuestion question)
+    {
+        ArgumentNullException.ThrowIfNull(question);
+        return engines.FirstOrDefault(engine => engine.Enabled().Any(enabled => enabled.Provider.Equals(question.Provider)))?.Fill(question);
+    }
+}
