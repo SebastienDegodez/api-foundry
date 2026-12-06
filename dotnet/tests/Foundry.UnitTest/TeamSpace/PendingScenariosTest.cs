@@ -26,11 +26,8 @@ public sealed class PendingScenariosTest
         // its scenarios, the walking skeleton included, wait (EP-012-S02).
         // pipeline-generation.feature and languages.feature are the last: their walking skeletons chain CheckDelivery and
         // PreparePullRequestDescription, use cases of the proposal half (EP-011-S11, M4).
-        var lines = Features.Where(feature => !feature.Contains("contract-compatibility", StringComparison.Ordinal)
-                && !feature.Contains("contract-correction", StringComparison.Ordinal)
-                && !feature.Contains("har-import", StringComparison.Ordinal)
-                && !feature.Contains("pipeline-generation", StringComparison.Ordinal)
-                && !feature.Contains("languages", StringComparison.Ordinal))
+        string[] excluded = ["contract-compatibility", "contract-correction", "har-import", "pipeline-generation", "languages"];
+        var lines = Features.Where(feature => !excluded.Contains(Path.GetFileName(feature)[..^".feature.copy".Length], StringComparer.Ordinal))
             .SelectMany(File.ReadAllLines)
             .Select(line => line.Trim())
             .ToList();

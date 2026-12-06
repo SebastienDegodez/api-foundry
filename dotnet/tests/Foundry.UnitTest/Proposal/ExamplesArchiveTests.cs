@@ -22,6 +22,8 @@ public sealed class ExamplesArchiveTests
     private static readonly string Examples = "examples/api-pastry-2.0.examples.yaml";
 
     private readonly InMemoryProposalRepository proposals = new();
+    private static readonly IProposalRepository NoProposal = new NoProposalRepository();
+
     private readonly ScriptedDeliveryChecks checks = new();
 
     [Fact]
@@ -75,13 +77,15 @@ public sealed class ExamplesArchiveTests
     public void AnAbsentProposalIsRefusedByTheThreeQueries()
     {
         var absent = new ProposalId("absent-proposal");
-        var nothingPacked = new FixedArchiveWriter();
+        var nothingPacked = new NothingPacked();
+        var nothingLeaves = DeliveryGates.Gate(new NothingFiltered(), new NothingChecked());
 
-        Assert.Equal(absent, Assert.Throws<ProposalNotFoundException>(() => Download().Handle(new DownloadExamplesArchiveQuery(absent, Payments))).ProposalId);
         Assert.Equal(absent, Assert.Throws<ProposalNotFoundException>(() =>
-            new ReportOperationCoverageUseCase(proposals).Handle(new ReportOperationCoverageQuery(absent, Payments, new ValueList<OperationKey>(new[] { List })))).ProposalId);
+            new DownloadExamplesArchiveUseCase(NoProposal, nothingPacked).Handle(new DownloadExamplesArchiveQuery(absent, Payments))).ProposalId);
         Assert.Equal(absent, Assert.Throws<ProposalNotFoundException>(() =>
-            new ExportDeliveryUseCase(proposals, Gate(), nothingPacked).Handle(new ExportDeliveryQuery(absent, Payments))).ProposalId);
+            new ReportOperationCoverageUseCase(NoProposal).Handle(new ReportOperationCoverageQuery(absent, Payments, new ValueList<OperationKey>(new[] { new OperationKey("GET /pastry") })))).ProposalId);
+        Assert.Equal(absent, Assert.Throws<ProposalNotFoundException>(() =>
+            new ExportDeliveryUseCase(NoProposal, nothingLeaves, nothingPacked).Handle(new ExportDeliveryQuery(absent, Payments))).ProposalId);
     }
 
     private DownloadExamplesArchiveUseCase Download() => new(proposals, new FixedArchiveWriter());
@@ -98,5 +102,31 @@ public sealed class ExamplesArchiveTests
         proposal.Decide(new ReviewItemKey(List, new ItemName("nominal")),
             new Ruling(Verdict.Accepted(), new DecisionStamp(new Reviewer("Claire"), DateTimeOffset.Parse("2026-11-16T10:30:00Z", System.Globalization.CultureInfo.InvariantCulture))));
         proposals.Save(proposal);
+    }
+
+    /// <summary>The repository of AbsentProposalTest: it holds no proposal and fails if anything is saved.</summary>
+    private sealed class NoProposalRepository : IProposalRepository
+    {
+        public IReadOnlyList<Foundry.Domain.Proposal.Proposal> AllIn(TeamSpaceId teamSpaceId) => [];
+
+        public Foundry.Domain.Proposal.Proposal? Find(ProposalId id, TeamSpaceId teamSpaceId) => null;
+
+        public void Save(Foundry.Domain.Proposal.Proposal proposal) => throw new InvalidOperationException("nothing is saved for an absent proposal");
+    }
+
+    private sealed class NothingFiltered : IRejectionFilter
+    {
+        public ProposedFiles WithoutRejected(ProposedFiles files, IReadOnlyList<ReviewItemKey> rejected) =>
+            throw new InvalidOperationException("nothing is filtered for an absent proposal");
+    }
+
+    private sealed class NothingChecked : IDeliveryChecks
+    {
+        public CheckReport Check(DeliveryCandidate candidate) => throw new InvalidOperationException("nothing is checked for an absent proposal");
+    }
+
+    private sealed class NothingPacked : IArchiveWriterGateway
+    {
+        public byte[] Pack(ProposedFiles files) => throw new InvalidOperationException("nothing is packed for an absent proposal");
     }
 }
