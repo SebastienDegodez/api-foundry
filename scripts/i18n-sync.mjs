@@ -4,13 +4,13 @@
 // tomorrow. A key present in one language and missing in another shows up
 // to the user as a raw key, and nothing else catches it before then.
 //
-// Usage: node scripts/migration/i18n-sync.mjs [--used <dir>]... [file...]
+// Usage: node scripts/i18n-sync.mjs [--used <dir>]... [file...]
 
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
 const JAVA_DICTIONARIES = [
   'src/Foundry.Infrastructure/Resources/i18n/messages.properties',

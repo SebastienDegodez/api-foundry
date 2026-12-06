@@ -47,10 +47,10 @@ jobs:
       - name: Test the migration scripts
         run: python3 -m unittest discover -s scripts/migration
       - name: Publish with Native AOT (no trimming or AOT warning) and run the dependency spike
-        run: bash scripts/migration/aot-check.sh
+        run: bash scripts/aot-check.sh
 
   webui:
-    name: React web UI and migration scripts
+    name: React web UI and scripts
     # The React web component and its standalone shell.
     runs-on: ubuntu-latest
     defaults:
@@ -69,9 +69,9 @@ jobs:
         run: npm ci
       - name: Type-check, unit tests and build
         run: npm run typecheck && npm test && npm run build
-      - name: Test the migration scripts
+      - name: Test the scripts
         working-directory: .
-        run: node --test "scripts/migration/*.test.mjs"
+        run: node --test "scripts/*.test.mjs"
       - name: Install the browser of the end-to-end tests
         run: npx playwright install --with-deps chromium
       - name: End-to-end tests on a Microcks-mocked API

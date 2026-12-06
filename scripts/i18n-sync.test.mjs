@@ -9,7 +9,7 @@ import { missingKeys, parseJson, parseProperties, parseResx, usedKeys } from './
 
 const here = dirname(fileURLToPath(import.meta.url));
 const script = join(here, 'i18n-sync.mjs');
-const repo = resolve(here, '..', '..');
+const repo = resolve(here, '..');
 
 test('parseProperties reads keys, skips comments and joins continuation lines', () => {
   const keys = parseProperties([

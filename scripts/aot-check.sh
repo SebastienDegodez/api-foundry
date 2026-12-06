@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Publishes every Native AOT entry point of the .NET solution and fails on the first
 # trimming or AOT warning (IL2xxx, IL3xxx), so that no dependency breaks Native AOT unseen.
-# Usage: scripts/migration/aot-check.sh [output-dir]
+# Usage: scripts/aot-check.sh [output-dir]
 # CI targets linux-x64 only; FOUNDRY_AOT_RID=osx-arm64 runs the same gate on a developer's Mac (objcopy is missing there
 # for linux-x64), which validates nothing about linux-x64.
 set -euo pipefail
 
-root="$(cd "$(dirname "$0")/../.." && pwd)"
+root="$(cd "$(dirname "$0")/.." && pwd)"
 out="${1:-$root/artifacts/aot}"
 mkdir -p "$out"
 out="$(cd "$out" && pwd)"

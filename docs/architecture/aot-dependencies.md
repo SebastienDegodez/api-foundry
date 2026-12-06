@@ -3,7 +3,7 @@
 Every third-party package Foundry ships must survive Native AOT. `spikes/AotDependencies` exercises each risky dependency on reference files of this repository,
 published Native AOT for linux-x64 with `TreatWarningsAsErrors`, `IlcTreatWarningsAsErrors` and `IsAotCompatible`.
 It prints `OK <name>` or `FAIL <name>: reason` per dependency and exits non-zero on any failure.
-`bash scripts/migration/aot-check.sh` publishes it and runs the binary (CI job `dotnet`). No warning is suppressed.
+`bash scripts/aot-check.sh` publishes it and runs the binary (CI job `dotnet`). No warning is suppressed.
 
 | Dependency | Version | AOT | Warnings seen | Choice / alternative |
 | --- | --- | --- | --- | --- |
