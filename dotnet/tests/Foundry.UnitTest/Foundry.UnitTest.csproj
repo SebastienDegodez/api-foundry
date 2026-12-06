@@ -146,4 +146,9 @@
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/team-skills/team-skills.feature"
                           Link="TeamSkillsScenarios/team-skills.feature" />
   </ItemGroup>
+  <!-- EP-011-S14 (#313): the Arazzo examples feature, linked from the Java tree (never copied). -->
+  <ItemGroup>
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/arazzo-examples/arazzo-examples.feature"
+                          Link="ArazzoExamples/arazzo-examples.feature" />
+  </ItemGroup>
 </Project>

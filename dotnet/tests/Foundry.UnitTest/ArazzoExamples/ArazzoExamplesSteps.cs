@@ -1,0 +1,212 @@
+// Bindings of arazzo-examples.feature, from scripts/migration/steps2reqnroll.py on ArazzoExamplesSteps.java: the generation
+// enters through GenerateArazzoExamplesUseCase, wired as the composition root wires it, with the team space's seed; Order
+// API 1.3 is in-memory, in the shapes the workflow contracts gateway (OrderApiWorkflowContract) and the contract reader of a
+// generation (OrderApiRestContract) answer; the existing Arazzo is the table of the scenario (PreparedArazzo). The reading of
+// a real Arazzo document, the swagger-parser reading of the contract and the APIExamples writer are proven by the
+// infrastructure and app tests. Scenario names start with their number (S1_, S2_).
+using System.Text.RegularExpressions;
+using Foundry.Application.Design;
+using Foundry.Application.Proposal;
+using Foundry.Application.Shared.Design;
+using Foundry.Application.Shared.Proposal;
+using Foundry.Application.Shared.TeamContext;
+using Foundry.Domain.Design;
+using Foundry.Domain.Proposal;
+using Foundry.Domain.SharedKernel;
+using Foundry.UnitTest.ContractAudits;
+using Foundry.UnitTest.Design;
+using Foundry.UnitTest.NominalExamples;
+using Foundry.UnitTest.ScenarioWorkflows;
+using Foundry.UnitTest.TeamSpace;
+using Reqnroll;
+
+namespace Foundry.UnitTest.ArazzoExamples;
+
+[Binding]
+public sealed partial class ArazzoExamplesSteps
+{
+    private static readonly TeamSpaceId PaymentsTeam = new("payments-team");
+    private static readonly ProposalId Proposal = new("proposal-52");
+    private static readonly ContractDocument Contract = new("order-api-1.3.yaml", "openapi: 3.0.3");
+
+    private readonly OrderApiWorkflowContract orderApi = new();
+    private readonly OrderApiRestContract restContract = new();
+    private readonly PreparedArazzo arazzo = new();
+    private readonly InMemoryProposalRepository proposals = new();
+    private readonly InMemoryContractReader contractReader = new();
+
+    private ExampleSet written = new([]);
+    private ArazzoExamplesViewModel? completed;
+
+    [Given(@"le contrat Order API 1.3 de l'équipe de Claire, avec ses opérations :")]
+    public void OrderApi(DataTable operations)
+    {
+        foreach (var row in operations.Rows)
+        {
+            orderApi.Operation(row["opération"], row["operationId"], int.Parse(row["succès"], System.Globalization.CultureInfo.InvariantCulture), [], string.Empty);
+            restContract.Operation(row["opération"], row["succès"]);
+        }
+    }
+
+    [Given(@"^le statut d'une commande d'Order API 1.3 est l'un de (.+)$")]
+    public void Statuses(string values)
+    {
+        var statuses = values.Split(',').Select(value => value.Trim()).ToList();
+        foreach (var identifier in new[] { "createOrder", "getOrder" })
+        {
+            orderApi.Enumerate(identifier, "status", statuses);
+        }
+        restContract.Statuses(statuses);
+    }
+
+    [Given(@"^l'exemple accepté « ([^»]+) » de createOrder renvoie l'id ([^ ]+) au statut ([A-Z]+)$")]
+    public void AcceptedCreation(string example, string order, string status)
+    {
+        orderApi.Example("createOrder", example);
+        orderApi.Body("createOrder", example, "/id", order);
+        orderApi.Body("createOrder", example, "/status", status);
+    }
+
+    [Given(@"^l'exemple accepté « ([^»]+) » de getOrder relit ([^ ]+) au statut ([A-Z]+)$")]
+    public void AcceptedRead(string example, string order, string status)
+    {
+        orderApi.Example("getOrder", example);
+        orderApi.Parameter("getOrder", example, "orderId", order);
+        orderApi.Body("getOrder", example, "/id", order);
+        orderApi.Body("getOrder", example, "/status", status);
+    }
+
+    [Given(@"^l'Arazzo « ([^»]+) » décrit le workflow « ([^»]+) » :$")]
+    public void ExistingArazzo(string file, string workflowId, DataTable steps) =>
+        arazzo.Describe(file, workflowId, [.. steps.Rows.Select(row => (IReadOnlyDictionary<string, string>)steps.Header.ToDictionary(column => column, column => row[column]))]);
+
+    [When(@"Claire génère les exemples du workflow")]
+    public void ClaireGenerates()
+    {
+        contractReader.Prepare(Contract.Name, restContract.Contract());
+        var folder = new InMemoryTeamFolder();
+        folder.Configure(PaymentsTeam, "4211");
+        var sources = new InMemorySources();
+        completed = new GenerateArazzoExamplesUseCase(
+            new ApiChangeRights(new ApiOwnership(sources, new IdentifyRepositoryOwnerUseCase(sources)), contractReader),
+            new RetrieveGenerationSettingsUseCase(folder),
+            arazzo,
+            new PreparedWorkflowContracts(orderApi.Contract),
+            contractReader,
+            new WrittenExamples(this),
+            new SubmitProposalUseCase(proposals),
+            new SeededDrawSource()).Generate(new GenerateArazzoExamplesCommand(Proposal.Value, PaymentsTeam, Contract, new ArazzoDocument(arazzo.File, "arazzo: 1.1.0")));
+    }
+
+    [Then(@"chaque étape reçoit un exemple :")]
+    public void EachStepReceivesAnExample(DataTable expected) =>
+        Assert.Equal(
+            [.. expected.Rows.Select(row => expected.Header.Select(column => row[column]).ToList())],
+            Steps().Select(step => new List<string> { step.StepId, step.Operation, step.Example, step.Reuse }).ToList());
+
+    [Then(@"^les étapes « ([^»]+) » et « ([^»]+) » prennent ([^ ]+) = ([^ ]+) de « ([^»]+) »$")]
+    public void TheStepsTake(string first, string second, string parameter, string value, string expression)
+    {
+        foreach (var stepId in new[] { first, second })
+        {
+            Assert.Equal([new ArazzoExamplesViewModel.PropagatedView(parameter, expression, value)], Step(stepId).Values);
+        }
+        foreach (var stepId in new[] { first, second })
+        {
+            Assert.Equal(value, ParameterOf(Designed(stepId), parameter));
+        }
+    }
+
+    [Then(@"^l'étape « ([^»]+) » prend en ([^ ]+) l'id que renvoie l'exemple de « ([^»]+) »$")]
+    public void TheStepTakesTheIdentifierOf(string stepId, string parameter, string producer)
+    {
+        var answered = Field(Designed(producer), "id");
+        Assert.True(answered is not null, "l'exemple de " + producer + " renvoie un id");
+        Assert.Equal(answered, ParameterOf(Designed(stepId), parameter));
+        Assert.Equal(answered, Step(stepId).Values[0].Value);
+    }
+
+    [Then(@"^l'exemple de « ([^»]+) » renvoie le statut ([A-Z]+)$")]
+    public void TheExampleAnswersTheStatus(string stepId, string status) => Assert.Equal(status, Field(Designed(stepId), "status"));
+
+    [Then(@"^(\d+) exemples nouveaux sont proposés en revue, technique « ([^»]+) »$")]
+    public void NewExamplesProposed(int count, string technique)
+    {
+        Assert.True(completed!.Submitted, "une proposition est soumise");
+        var review = new RetrieveProposalUseCase(proposals).Handle(new RetrieveProposalQuery(Proposal, PaymentsTeam));
+        Assert.Equal(count, review.Items.Count);
+        foreach (var item in review.Items)
+        {
+            Assert.Equal(technique, item.Technique);
+        }
+        Assert.Equal(count, written.Stream().Count());
+    }
+
+    [Then(@"^l'étape « ([^»]+) » est signalée ([A-Za-z]+), sur « ([^»]+) »$")]
+    public void TheStepIsFlagged(string stepId, string flag, string detail)
+    {
+        Assert.Equal([flag, detail], [Step(stepId).Flag, Step(stepId).Detail]);
+        Assert.Equal(string.Empty, Step(stepId).Example);
+    }
+
+    [Then(@"^l'étape « ([^»]+) » reçoit tout de même un exemple qui relit ([^ ]+)$")]
+    public void TheStepStillReceivesAnExample(string stepId, string order)
+    {
+        Assert.Equal(string.Empty, Step(stepId).Flag);
+        Assert.Equal(order, ParameterOf(Designed(stepId), "orderId"));
+    }
+
+    [Then(@"^l'étape « ([^»]+) » reçoit l'exemple « ([^»]+) », ([a-z]+)$")]
+    public void TheStepReceivesTheExample(string stepId, string example, string reuse) =>
+        Assert.Equal([example, reuse], [Step(stepId).Example, Step(stepId).Reuse]);
+
+    [Then(@"^aucun exemple nouveau n'est proposé pour « ([^»]+) »$")]
+    public void NoNewExampleFor(string operation) =>
+        Assert.Equal([], written.Stream().Where(example => example.Operation().Value == operation).Select(example => example.Name()).ToList());
+
+    private static string? ParameterOf(Example example, string name)
+    {
+        var found = new System.Text.StringBuilder();
+        example.Request().Parameters.ForEach((parameter, value) =>
+        {
+            if (parameter == name)
+            {
+                found.Append(value.Json.Replace("\"", string.Empty, StringComparison.Ordinal));
+            }
+        });
+        return found.Length == 0 ? null : found.ToString();
+    }
+
+    private static string? Field(Example example, string name)
+    {
+        var match = Regex.Match(example.Response().Payload?.Body?.Json ?? string.Empty, "\"" + Regex.Escape(name) + "\":\"([^\"]+)\"");
+        return match.Success ? match.Groups[1].Value : null;
+    }
+
+    private ValueList<ArazzoExamplesViewModel.ArazzoStepView> Steps()
+    {
+        Assert.NotNull(completed);
+        Assert.Single(completed.Workflows);
+        return completed.Workflows[0].Steps;
+    }
+
+    private ArazzoExamplesViewModel.ArazzoStepView Step(string stepId) =>
+        Steps().FirstOrDefault(step => step.StepId == stepId) ?? throw new Xunit.Sdk.XunitException("aucune étape " + stepId + " dans " + completed);
+
+    private Example Designed(string stepId)
+    {
+        var name = Step(stepId).Example;
+        return written.Stream().FirstOrDefault(example => example.Name() == name)
+            ?? throw new Xunit.Sdk.XunitException("aucun exemple proposé « " + name + " » pour " + stepId);
+    }
+
+    /// <summary>The APIExamples writer: keeps the examples it is given and answers a text naming the API.</summary>
+    private sealed class WrittenExamples(ArazzoExamplesSteps steps) : IApiExamplesWriterGateway
+    {
+        public string Write(ApiIdentity api, ExampleSet examples)
+        {
+            steps.written = examples;
+            return "APIExamples of " + api.DisplayName();
+        }
+    }
+}
