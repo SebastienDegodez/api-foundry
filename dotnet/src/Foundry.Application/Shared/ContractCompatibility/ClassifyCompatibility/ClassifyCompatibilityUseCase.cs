@@ -1,4 +1,3 @@
-using Foundry.Application.ContractAudits;
 using Foundry.Domain.Contract;
 
 namespace Foundry.Application.Shared.ContractCompatibility;
@@ -6,7 +5,7 @@ namespace Foundry.Application.Shared.ContractCompatibility;
 /// <summary>
 /// Classifies how a proposed contract text changes the current one for its consumers (E1.14, E1.12): both texts read
 /// into their shapes by the <see cref="IContractShapes"/> gateway, compared by <c>diff.classifier v1</c>. A text whose
-/// shape cannot be read or is too large (<see cref="ContractNotReadableException"/>), or that the classification fails
+/// shape cannot be read or is too large (<see cref="Foundry.Application.ContractAudits.ContractNotReadableException"/>), or that the classification fails
 /// on, gives the compatibility <c>unavailable</c>, so the preview and the pull request still show what they can. Reads
 /// nothing else, records nothing.
 /// </summary>
