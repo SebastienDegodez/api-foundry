@@ -20,7 +20,7 @@ public sealed class ConsolidateTrafficContractUseCase(
     PathPatterns patterns,
     IGeneratedDocumentWriterGateway writer) : ITrafficContractConsolidation
 {
-    private static readonly ValueList<string> Algorithms = [SchemaInferenceV1.Reference.Text(), PathNamingV2.Reference.Text()];
+    private static readonly ValueList<string> Algorithms = new(new[] { SchemaInferenceV1.Reference.Text(), PathNamingV2.Reference.Text() });
 
     public ConsolidatedContractViewModel Consolidate(ConsolidateTrafficContractQuery query)
     {
