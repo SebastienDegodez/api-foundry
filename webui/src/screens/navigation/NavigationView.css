@@ -64,8 +64,9 @@
     padding: 0.5em 0.75em;
     border-radius: 6px;
   }
-  .grouped .tab:hover:not(:disabled),
-  :scope.grouped .tab:hover:not(:disabled) {
+  /* The current entry keeps its selected colour under the pointer. */
+  .grouped .tab:hover:not(:disabled, [aria-current='page']),
+  :scope.grouped .tab:hover:not(:disabled, [aria-current='page']) {
     background: var(--soft);
   }
   .grouped .tab[aria-current='page'],
