@@ -23,7 +23,7 @@ using Reqnroll;
 namespace Foundry.UnitTest.ArazzoExamples;
 
 [Binding]
-public sealed partial class ArazzoExamplesSteps
+public sealed class ArazzoExamplesSteps
 {
     private static readonly TeamSpaceId PaymentsTeam = new("payments-team");
     private static readonly ProposalId Proposal = new("proposal-52");
@@ -43,7 +43,7 @@ public sealed partial class ArazzoExamplesSteps
     {
         foreach (var row in operations.Rows)
         {
-            orderApi.Operation(row["opération"], row["operationId"], int.Parse(row["succès"], System.Globalization.CultureInfo.InvariantCulture), [], string.Empty);
+            orderApi.Operation(row["opération"], row["operationId"], int.Parse(row["succès"], System.Globalization.NumberStyles.AllowLeadingSign, System.Globalization.CultureInfo.InvariantCulture), [], string.Empty);
             restContract.Operation(row["opération"], row["succès"]);
         }
     }
@@ -51,7 +51,7 @@ public sealed partial class ArazzoExamplesSteps
     [Given(@"^le statut d'une commande d'Order API 1.3 est l'un de (.+)$")]
     public void Statuses(string values)
     {
-        var statuses = values.Split(',').Select(value => value.Trim()).ToList();
+        var statuses = values.TrimEnd(',').Split(',').Select(value => value.Trim()).ToList();
         foreach (var identifier in new[] { "createOrder", "getOrder" })
         {
             orderApi.Enumerate(identifier, "status", statuses);
