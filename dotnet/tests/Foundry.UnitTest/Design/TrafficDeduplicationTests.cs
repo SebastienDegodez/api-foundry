@@ -210,7 +210,7 @@ public sealed class TrafficDeduplicationTests
         return new RestContract(ApiIdentity.Of("API Pastry", "2.0"), new ContractPaths(new ContractOperations([read, create]), new UnresolvedReferences([])));
     }
 
-    private static NumericBound Bound(string value) => new(new BigDecimal(value), false);
+    private static NumericBound Bound(string value) => new(decimal.Parse(value, System.Globalization.CultureInfo.InvariantCulture), false);
 
     private static SchemaSpecification Scalar(string type, EnumeratedValues values, NumericRange range) =>
         new(new DeclaredValues(null, values), new SchemaStructure(SchemaType.Of(type), SchemaMembers.None()), new SchemaConstraints(range, (string?)null));
