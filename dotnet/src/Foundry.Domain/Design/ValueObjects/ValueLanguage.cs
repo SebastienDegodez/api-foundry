@@ -1,4 +1,5 @@
 using System.Globalization;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Domain.Design;
 
@@ -8,6 +9,10 @@ namespace Foundry.Domain.Design;
 /// </summary>
 public abstract class ValueLanguage
 {
+    private static readonly string[] FrenchFirstNames = ["Léa", "Hugo", "Chloé", "Louis", "Emma", "Gabriel", "Manon", "Jules", "Camille", "Arthur"];
+    private static readonly string[] FrenchLastNames = ["Durand", "Martin", "Bernard", "Petit", "Moreau", "Lefèvre", "Garnier", "Roux", "Fournier", "Girard"];
+    private static readonly string[] EnglishFirstNames = ["Emma", "Oliver", "Ava", "Noah", "Mia", "Liam", "Grace", "Ethan", "Chloe", "Henry"];
+    private static readonly string[] EnglishLastNames = ["Smith", "Johnson", "Brown", "Taylor", "Walker", "Wright", "Harris", "Clarke", "Turner", "Parker"];
     private readonly CountryCodes codes;
     private readonly PersonNames names;
 
@@ -43,8 +48,8 @@ public abstract class ValueLanguage
         : ValueLanguage(
             new CountryCodes("FR", "EUR"),
             new PersonNames(
-                ["Léa", "Hugo", "Chloé", "Louis", "Emma", "Gabriel", "Manon", "Jules", "Camille", "Arthur"],
-                ["Durand", "Martin", "Bernard", "Petit", "Moreau", "Lefèvre", "Garnier", "Roux", "Fournier", "Girard"]))
+                new ValueList<string>(FrenchFirstNames),
+                new ValueList<string>(FrenchLastNames)))
     {
         /// <summary>The fictitious range 01 99 00 of the ARCEP.</summary>
         internal override string Phone(IDraws draws) =>
@@ -62,8 +67,8 @@ public abstract class ValueLanguage
         : ValueLanguage(
             new CountryCodes("US", "USD"),
             new PersonNames(
-                ["Emma", "Oliver", "Ava", "Noah", "Mia", "Liam", "Grace", "Ethan", "Chloe", "Henry"],
-                ["Smith", "Johnson", "Brown", "Taylor", "Walker", "Wright", "Harris", "Clarke", "Turner", "Parker"]))
+                new ValueList<string>(EnglishFirstNames),
+                new ValueList<string>(EnglishLastNames)))
     {
         /// <summary>The fictitious range 555-0100 to 555-0199.</summary>
         internal override string Phone(IDraws draws) => "+1 202 555 01" + Padded(draws.Below(100), "D2");

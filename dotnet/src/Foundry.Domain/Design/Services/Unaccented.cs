@@ -229,6 +229,6 @@ internal static class Unaccented
         var trail = index % TrailCount;
         var lead = (char)(LeadBase + (index / (VowelCount * TrailCount)));
         var vowel = (char)(VowelBase + (index % (VowelCount * TrailCount) / TrailCount));
-        return trail == 0 ? new string([lead, vowel]) : new string([lead, vowel, (char)(TrailBase + trail)]);
+        return trail == 0 ? new string(new[] { lead, vowel }) : new string(new[] { lead, vowel, (char)(TrailBase + trail) });
     }
 }
