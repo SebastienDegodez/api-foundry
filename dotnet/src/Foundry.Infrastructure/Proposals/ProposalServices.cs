@@ -18,6 +18,7 @@ using Foundry.Infrastructure.Pending;
 using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.Rejections;
 using Foundry.Infrastructure.Settings;
+using Foundry.Infrastructure.Stores;
 using Foundry.Infrastructure.TeamContext;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -30,7 +31,8 @@ namespace Foundry.Infrastructure.Proposals;
 /// <c>FoundryApp</c> the proposal routes need: the use cases wired to their adapters, built once (singletons, constructor
 /// activation or explicit factories, no reflection). The forges (<c>foundry.github-app.*</c>, <c>foundry.azure-devops.*</c>),
 /// Microcks (<c>foundry.microcks.*</c>) and the team bindings (<c>foundry.*.team-bindings</c>) are read here, a bad setting
-/// stopping the start. Proposals, the decision journal and the automatic merges are kept in the replica's memory. Every
+/// stopping the start. Proposals, the decision journal and the automatic merges are kept in the replica's memory; the contract changes journal, the
+/// path decisions journal and the audits are files (<see cref="StoreServices"/>). Every
 /// adapter not ported yet is a <c>Pending…</c> one of <see cref="Pending"/>, which fails closed; each is swapped here when its
 /// story lands (the contract reader, examples writer and draws of EP-015 among them).
 /// </summary>
@@ -39,6 +41,7 @@ public static class ProposalServices
     public static IServiceCollection AddFoundryProposals(this IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton(TimeProvider.System);
+        services.AddFoundryStores(configuration);
         AddAdapters(services, configuration);
         AddTeamContext(services);
         AddDelivery(services, configuration);
@@ -156,6 +159,7 @@ public static class ProposalServices
             provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IUnitOfWork>(), provider.GetRequiredService<IDecisionJournalGateway>(),
             provider.GetRequiredService<IDecisionClock>(), provider.GetRequiredService<IRejectionFilter>(), provider.GetRequiredService<ProposalLocks>()));
         services.TryAddSingleton<ListDecisionsUseCase>();
+        services.TryAddSingleton<ListContractChangesUseCase>();
         services.TryAddSingleton<RetrieveSourceContractUseCase>();
         services.TryAddSingleton<ReportOperationCoverageUseCase>();
         services.TryAddSingleton<ReportScenarioTracesUseCase>();
