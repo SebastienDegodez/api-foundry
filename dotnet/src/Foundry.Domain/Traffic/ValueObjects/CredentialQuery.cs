@@ -23,7 +23,7 @@ public sealed partial record CredentialQuery
 
     public CredentialQuery(IEnumerable<string> names)
     {
-        Names = names.Select(name => PlainText.Strip(name).ToLowerInvariant()).Where(name => name.Length > 0)
+        Names = names.Select(name => PlainText.LowerCaseRoot(PlainText.Strip(name))).Where(name => name.Length > 0)
             .ToHashSet(StringComparer.Ordinal);
     }
 
@@ -54,7 +54,7 @@ public sealed partial record CredentialQuery
 
     private bool Carries(string parameter) => Names.Contains(Name(parameter));
 
-    private static string Name(string parameter) => PlainText.Strip(Decoded(parameter.Split('=', 2)[0])).ToLowerInvariant();
+    private static string Name(string parameter) => PlainText.LowerCaseRoot(PlainText.Strip(Decoded(parameter.Split('=', 2)[0])));
 
     private static string Value(string parameter) => parameter.Split('=', 2) is [_, var value] ? value : string.Empty;
 

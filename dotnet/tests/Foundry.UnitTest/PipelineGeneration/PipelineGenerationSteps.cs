@@ -1,19 +1,20 @@
 // Bindings of pipeline-generation.feature, from scripts/migration/steps2reqnroll.py on PipelineGenerationSteps.java: the use
 // cases a pipeline run chains, in the order of the CLI (foundry generate): InspectContract, GenerateExamples, CheckDelivery,
 // ReportOperationCoverage, ExportDelivery. The exit code, the printed lines and the real checks are proven by the CLI
-// integration tests, which run the CLI on the reference datasets. The When that chains them calls CheckDelivery, a use case
-// of the proposal half (EP-011-S11, M4): it is bound there, with the proposal store, the delivery gate (DeliveryGates.Gate over
-// KeepFiles and the scripted checks) and the writer of the writer field, and the three scenarios wait in PendingScenarios until then.
+// integration tests, which run the CLI on the reference datasets. Scenario names start with their number (S1_…S3_).
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
+using Foundry.Application.Shared.Proposal;
+using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.UnitTest.DeliveryPreview;
+using Foundry.UnitTest.Design;
 using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.TeamSpace;
 using Reqnroll;
@@ -33,21 +34,20 @@ public sealed partial class PipelineGenerationSteps
     private static readonly Dictionary<string, string> Checks = new() { ["APIExamples valides contre v1alpha1"] = DeliveryCheck.ApiExamplesValid.Code() };
 
     private readonly InMemoryContractReader contractReader = new();
+    private readonly InMemoryProposalRepository proposals = new();
     private readonly InMemoryTeamFolder teamFolder = new();
     private readonly ScriptedDeliveryChecks checks = new();
+    private readonly DeliveryGate gate;
 
     private Func<ApiIdentity, ExampleSet, string> writer = (api, examples) => "apiVersion: mocks.microcks.io/v1alpha1\nkind: APIExamples\n";
-    // Set by the When of the proposal half.
-    private DeliveryVerdict? Verdict { get; set; }
-
-    private OperationCoverageReportViewModel? Coverage { get; set; }
-
-    private DeliveryExportViewModel? Export { get; set; }
-
-    private DeliveryBlockedException? Refusal { get; set; }
+    private DeliveryVerdict? verdict;
+    private OperationCoverageReportViewModel? coverage;
+    private DeliveryExportViewModel? export;
+    private DeliveryBlockedException? refusal;
 
     public PipelineGenerationSteps()
     {
+        gate = DeliveryGates.Gate(DeliveryGates.KeepFiles, checks);
         teamFolder.Configure(TeamSpace, "4211");
         contractReader.Prepare(OrderApiContract.Document().Name, OrderApiContract.RestContract());
     }
@@ -56,26 +56,45 @@ public sealed partial class PipelineGenerationSteps
     [Given(@"^le contrat « ([^»]+) » de six opérations dont quatre déclarent une réponse d'erreur, modifié sur la branche principale$")]
     public void AContractChangedOnTheMainBranch(string contract) => Assert.Equal(OrderApiContract.Name, contract);
 
+    [When("le pipeline de Karim lance la génération")]
+    public void KarimsPipelineRunsTheGeneration()
+    {
+        var overview = new InspectContractUseCase(contractReader).Inspect(new InspectContractQuery(OrderApiContract.Document()));
+        new GenerateExamplesUseCase(new RetrieveGenerationSettingsUseCase(teamFolder), contractReader, new WriterOf(writer),
+                new SubmitProposalUseCase(proposals), AlgorithmCatalog.Of([]), new SeededDrawSource())
+            .Generate(new GenerateExamplesCommand(Proposal.Value, TeamSpace, OrderApiContract.Document()));
+        verdict = new CheckDeliveryUseCase(proposals, gate).Handle(new CheckDeliveryQuery(Proposal.Value, TeamSpace));
+        coverage = new ReportOperationCoverageUseCase(proposals).Handle(new ReportOperationCoverageQuery(Proposal, TeamSpace, overview.Operations));
+        try
+        {
+            export = new ExportDeliveryUseCase(proposals, gate, new FixedArchiveWriter()).Handle(new ExportDeliveryQuery(Proposal, TeamSpace));
+        }
+        catch (DeliveryBlockedException blocked)
+        {
+            refusal = blocked;
+        }
+    }
+
     [Then(@"^le rapport de couverture par opération indique « ([^»]+) »$")]
     public void TheCoverageReportReads(string line)
     {
         var counts = CoverageLine().Match(line);
         Assert.True(counts.Success, line);
-        Assert.NotNull(Coverage);
-        Assert.Equal(int.Parse(counts.Groups[2].Value, CultureInfo.InvariantCulture), Coverage.OperationCount());
-        Assert.Equal(int.Parse(counts.Groups[1].Value, CultureInfo.InvariantCulture), Coverage.WithNominal());
-        Assert.Equal(int.Parse(counts.Groups[4].Value, CultureInfo.InvariantCulture), Coverage.OperationCount());
-        Assert.Equal(int.Parse(counts.Groups[3].Value, CultureInfo.InvariantCulture), Coverage.WithError());
-        Assert.Equal(Coverage.OperationCount(), Coverage.Operations.Count);
+        Assert.NotNull(coverage);
+        Assert.Equal(int.Parse(counts.Groups[2].Value, CultureInfo.InvariantCulture), coverage.OperationCount());
+        Assert.Equal(int.Parse(counts.Groups[1].Value, CultureInfo.InvariantCulture), coverage.WithNominal());
+        Assert.Equal(int.Parse(counts.Groups[4].Value, CultureInfo.InvariantCulture), coverage.OperationCount());
+        Assert.Equal(int.Parse(counts.Groups[3].Value, CultureInfo.InvariantCulture), coverage.WithError());
+        Assert.Equal(coverage.OperationCount(), coverage.Operations.Count);
     }
 
     [Then(@"^le fichier « ([^»]+) » est produit$")]
     public void TheFileIsProduced(string path)
     {
-        Assert.Null(Refusal);
-        Assert.NotNull(Export);
-        Assert.Equal([path], Export.Files.Select(file => file.Path));
-        Assert.Equal(path, Encoding.UTF8.GetString(Export.Archive()));
+        Assert.Null(refusal);
+        Assert.NotNull(export);
+        Assert.Equal([path], export.Files.Select(file => file.Path));
+        Assert.Equal(path, Encoding.UTF8.GetString(export.Archive()));
     }
 
     // S2_Le pipeline de Karim échoue en nommant le contrôle quand un fichier APIExamples produit est invalide
@@ -93,17 +112,17 @@ public sealed partial class PipelineGenerationSteps
     [Then(@"^le contrôle en échec « ([^»]+) » est nommé$")]
     public void TheFailedCheckIsNamed(string check)
     {
-        Assert.NotNull(Verdict);
-        Assert.False(Verdict.Deliverable);
-        Assert.Equal([Checks[check]], Verdict.Checks.Where(result => result.Outcome == "failed").Select(result => result.Check));
+        Assert.NotNull(verdict);
+        Assert.False(verdict.Deliverable);
+        Assert.Equal([Checks[check]], verdict.Checks.Where(result => result.Outcome == "failed").Select(result => result.Check));
     }
 
     [Then(@"aucun fichier n'est produit")]
     public void NoFileIsProduced()
     {
-        Assert.NotNull(Refusal);
-        Assert.Equal([DeliveryCheck.ApiExamplesValid], Refusal.Failed().Select(result => result.Check));
-        Assert.Null(Export);
+        Assert.NotNull(refusal);
+        Assert.Equal([DeliveryCheck.ApiExamplesValid], refusal.Failed().Select(result => result.Check));
+        Assert.Null(export);
     }
 
     // S3_Le pipeline de Karim réussit sur des artefacts valides malgré une implémentation non conforme
@@ -116,8 +135,14 @@ public sealed partial class PipelineGenerationSteps
     [Then(@"la génération est livrable")]
     public void TheGenerationIsDeliverable()
     {
-        Assert.NotNull(Verdict);
-        Assert.True(Verdict.Deliverable);
+        Assert.NotNull(verdict);
+        Assert.True(verdict.Deliverable);
+    }
+
+    /// <summary>The APIExamples writer of the scenario: the lambda its Given may replace.</summary>
+    private sealed class WriterOf(Func<ApiIdentity, ExampleSet, string> write) : IApiExamplesWriterGateway
+    {
+        public string Write(ApiIdentity api, ExampleSet examples) => write(api, examples);
     }
 
     [GeneratedRegex(@"(\d+)/(\d+) opérations avec un nominal, (\d+)/(\d+) avec une erreur")]

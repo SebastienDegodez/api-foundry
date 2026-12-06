@@ -1,3 +1,4 @@
+using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.FoundryInstances;
 using Foundry.Infrastructure.JsonTrees;
 using Foundry.Infrastructure.Messages;
@@ -104,7 +105,7 @@ internal sealed class ReviewCommand(TextWriter output, CliEnvironment environmen
         verdict.Path("checks").Elements().ToList().ForEach(check => Line(Messages.Text(
             "check.line",
             Messages.Required("check." + check.Path("check").AsText()),
-            Messages.Required("outcome." + check.Path("outcome").AsText().ToLowerInvariant()))));
+            Messages.Required("outcome." + PlainText.LowerCaseRoot(check.Path("outcome").AsText())))));
         return ExitCode.Valid;
     }
 

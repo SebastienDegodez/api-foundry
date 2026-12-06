@@ -1,9 +1,8 @@
 // Bindings of delivery-preview.feature, from scripts/migration/steps2reqnroll.py on DeliveryPreviewSteps.java: every
 // scenario enters through the use cases of Proposal and decision (PreviewDelivery, ApproveProposal, CheckDelivery,
-// PreparePullRequestDescription, EditPullRequestDescription), with an in-memory proposal store (also the unit of work)
-// and the scripted double of the gateway IDeliveryChecks. S2 and S4 also download the examples archive
-// (DownloadExamplesArchive, not ported yet): they wait in PendingScenarios, and their two last steps, which read the
-// archive, are not bound until it is.
+// PreparePullRequestDescription, EditPullRequestDescription, DownloadExamplesArchive), with an in-memory proposal store, a
+// recording unit of work and archive writer, and the scripted double of the gateway IDeliveryChecks. The real checks are
+// proven on reference invalid files by the parsed delivery checks tests and end to end by the entry point.
 using System.Diagnostics.CodeAnalysis;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Proposal;
@@ -51,6 +50,8 @@ public sealed class DeliveryPreviewSteps
     };
 
     private readonly InMemoryProposalRepository proposals = new();
+    private readonly List<string> committed = [];
+    private readonly List<string> packed = [];
     private readonly ScriptedDeliveryChecks checks = new();
     private readonly SubmitProposalUseCase submitProposal;
     private readonly AcceptItemUseCase acceptItem;
@@ -59,24 +60,30 @@ public sealed class DeliveryPreviewSteps
     private readonly CheckDeliveryUseCase checkDelivery;
     private readonly PreparePullRequestDescriptionUseCase prepareDescription;
     private readonly EditPullRequestDescriptionUseCase editDescription;
+    private readonly RetrieveProposalUseCase retrieveProposal;
+    private readonly DownloadExamplesArchiveUseCase downloadArchive;
 
     private List<string> fileLines = [];
     private List<ReviewItemDraft> drafts = [];
     private DeliveryPreviewViewModel? preview;
     private DeliveryBlockedException? refusal;
     private PullRequestDescription? description;
+    private int commitsBeforePreview;
 
     public DeliveryPreviewSteps()
     {
-        submitProposal = new SubmitProposalUseCase(proposals);
-        acceptItem = new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock());
+        RecordingUnitOfWork unitOfWork = new(proposals, committed);
+        submitProposal = new SubmitProposalUseCase(unitOfWork);
+        acceptItem = new AcceptItemUseCase(proposals, unitOfWork, new InMemoryDecisionJournal(), new FixedDecisionClock());
         // payments-team writes its pull requests in French (prLanguage: fr).
         var gate = DeliveryGates.Gate(DeliveryGates.KeepFiles, Language.French, checks);
-        approveProposal = new ApproveProposalUseCase(proposals, proposals, gate);
+        approveProposal = new ApproveProposalUseCase(proposals, unitOfWork, gate);
+        retrieveProposal = new RetrieveProposalUseCase(proposals);
+        downloadArchive = new DownloadExamplesArchiveUseCase(proposals, new RecordingArchiveWriter(packed));
         previewDelivery = new PreviewDeliveryUseCase(proposals, gate);
         checkDelivery = new CheckDeliveryUseCase(proposals, gate);
         prepareDescription = new PreparePullRequestDescriptionUseCase(proposals, DeliveryGates.Descriptions(new French()));
-        editDescription = new EditPullRequestDescriptionUseCase(proposals, proposals);
+        editDescription = new EditPullRequestDescriptionUseCase(proposals, unitOfWork);
     }
 
     // S1_Claire voit les fichiers, le diff, la raison et l'algorithme de chaque changement
@@ -158,6 +165,15 @@ public sealed class DeliveryPreviewSteps
         Assert.Equal([new CheckIssue("UnknownProperty", ExamplesFile, property)], failed[0].Findings);
     }
 
+    [Then("la livraison est bloquée")]
+    public void TheDeliveryIsBlocked()
+    {
+        Assert.False(checkDelivery.Handle(new CheckDeliveryQuery(Proposal.Value, Payments)).Deliverable);
+        Assert.False(retrieveProposal.Handle(new RetrieveProposalQuery(Proposal, Payments)).Approved);
+        Assert.Throws<ArchiveUnavailableException>(() => downloadArchive.Handle(new DownloadExamplesArchiveQuery(Proposal, Payments)));
+        Assert.Empty(packed);
+    }
+
     // S3_Claire lit une description de PR groupée par gravité et la modifie
     [Given(@"^une proposition avec un changement cassant et trois compatibles :$")]
     public void AProposalWithOneBreakingAndThreeCompatibleChanges(DataTable changes)
@@ -210,6 +226,7 @@ public sealed class DeliveryPreviewSteps
         drafts = [new ReviewItemDraft(new OperationKey("GET /pastry"), "nominal", "nominal")];
         Submit(ExamplesFile, "kind: APIExamples\nmetadata:\n  name: " + api + "\n");
         AcceptEveryItem();
+        commitsBeforePreview = committed.Count;
         preview = previewDelivery.Handle(new PreviewDeliveryQuery(Proposal, Payments));
     }
 
@@ -217,6 +234,17 @@ public sealed class DeliveryPreviewSteps
     public void ClaireLeavesWithoutApproving()
     {
         // Leaving the preview calls no use case: nothing is approved.
+    }
+
+    [Then("aucun fichier, aucune branche ni aucune archive n'est produit")]
+    public void NothingIsProduced()
+    {
+        Assert.NotNull(preview);
+        Assert.Equal([ExamplesFile], preview.Files.Select(file => file.Path));
+        Assert.Equal(commitsBeforePreview, committed.Count);
+        Assert.False(retrieveProposal.Handle(new RetrieveProposalQuery(Proposal, Payments)).Approved);
+        Assert.Throws<ArchiveUnavailableException>(() => downloadArchive.Handle(new DownloadExamplesArchiveQuery(Proposal, Payments)));
+        Assert.Empty(packed);
     }
 
     private void Submit(string path, string content) =>
@@ -236,6 +264,26 @@ public sealed class DeliveryPreviewSteps
     {
         var identifierAndVersion = text.Split(" v");
         return new AlgorithmReference(identifierAndVersion[0], int.Parse(identifierAndVersion[1], System.Globalization.CultureInfo.InvariantCulture));
+    }
+
+    /// <summary>The unit of work of the scenarios: records each commit, then stores the proposal.</summary>
+    private sealed class RecordingUnitOfWork(InMemoryProposalRepository proposals, List<string> committed) : IUnitOfWork
+    {
+        public void Commit(Foundry.Domain.Proposal.Proposal proposal)
+        {
+            committed.Add("committed");
+            proposals.Save(proposal);
+        }
+    }
+
+    /// <summary>The archive writer of the scenarios: records the paths it packs.</summary>
+    private sealed class RecordingArchiveWriter(List<string> packed) : IArchiveWriterGateway
+    {
+        public byte[] Pack(ProposedFiles files)
+        {
+            packed.AddRange(files.Paths());
+            return [];
+        }
     }
 
     private sealed class French : IPullRequestLanguagesGateway
