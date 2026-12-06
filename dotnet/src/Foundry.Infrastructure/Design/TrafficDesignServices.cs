@@ -14,10 +14,10 @@ using Foundry.Infrastructure.HarImport;
 using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Microcks;
 using Foundry.Infrastructure.OpenApi;
-using Foundry.Infrastructure.Pending;
 using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.Settings;
+using Foundry.Infrastructure.Stores;
 using Foundry.Infrastructure.TeamContext;
 using Foundry.Infrastructure.Traffic;
 using Microsoft.Extensions.Configuration;
@@ -34,8 +34,8 @@ namespace Foundry.Infrastructure.Design;
 /// patterns and the coverage of the contracts. The divergence settings are read from each team's <c>config.yaml</c>
 /// (<see cref="FileSystemTeamFolder"/>), the divergence decisions kept on disk beside the proposals
 /// (<see cref="FileDivergenceDecisionJournal"/>), the services Microcks holds read with its read-only service account, the
-/// previewed contracts kept a short while in the replica's memory. Each port without a production adapter yet is a
-/// <c>Pending…</c> placeholder, registered with <c>TryAdd</c> so that a real adapter composed first takes its place.
+/// previewed contracts kept a short while in the replica's memory; the path decisions and the contract changes are
+/// journaled by the stores (<see cref="StoreServices"/>), the traffic mappings and the first launches read from the team folder.
 /// Needs Traffic observation, the contracts, the proposals and the team space composed too.
 /// </summary>
 public static class TrafficDesignServices
@@ -50,7 +50,7 @@ public static class TrafficDesignServices
         services.TryAddSingleton(TimeProvider.System);
         services.AddFoundryTeamFolder(configuration);
         AddAdapters(services, configuration);
-        AddPlaceholders(services);
+        services.AddFoundryStores(configuration);
         AddFlows(services);
         AddDivergences(services);
         AddContractUpdate(services);
@@ -80,18 +80,10 @@ public static class TrafficDesignServices
         });
     }
 
-    /// <summary>Not ported yet: fail closed until their stories land (see each class).</summary>
-    private static void AddPlaceholders(IServiceCollection services)
-    {
-        services.TryAddSingleton<IPathDecisionJournalGateway, PendingPathDecisionJournal>();
-        services.TryAddSingleton<ITeamTrafficMappingsGateway, PendingTrafficMappings>();
-    }
-
     private static void AddFlows(IServiceCollection services)
     {
         // The contracts each team space reads: Microcks' and those of the repository its first launch declared.
-        services.TryAddSingleton(provider => new RetrieveDeclaredContractFilesUseCase(
-            new UnreadContractDeclarations(provider.GetRequiredService<ITeamSetupsGateway>())));
+        services.TryAddSingleton<RetrieveDeclaredContractFilesUseCase>();
         services.TryAddSingleton<ListTeamContractsUseCase>();
         services.TryAddSingleton<RetrieveTeamContractUseCase>();
         services.TryAddSingleton<RetrieveTeamDictionariesUseCase>();
@@ -126,9 +118,8 @@ public static class TrafficDesignServices
     }
 
     /// <summary>
-    /// The update of a contract to its traffic (E2.10, E2.13): previewed, and its pull request opened once the contract
-    /// change journal (Java's <c>FileContractChangeJournal</c>) is composed; until then the pull request is
-    /// <see cref="AdapterNotPortedException"/> (501) before anything is opened, so that no change leaves Foundry untraced.
+    /// The update of a contract to its traffic (E2.10, E2.13): previewed, and its pull request opened and traced in the
+    /// contract change journal.
     /// </summary>
     private static void AddContractUpdate(IServiceCollection services)
     {
@@ -141,7 +132,7 @@ public static class TrafficDesignServices
             provider.GetRequiredService<IContractUpdateWording>(), provider.GetRequiredService<IPullRequestForgeGateway>(),
             provider.GetRequiredService<IDeliveryChecks>(),
             new ContractChangeTrace(
-                provider.GetService<IContractChangeJournalGateway>() ?? throw new AdapterNotPortedException("contract change journal"),
+                provider.GetRequiredService<IContractChangeJournalGateway>(),
                 provider.GetRequiredService<IDecisionClock>())));
     }
 

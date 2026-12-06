@@ -23,14 +23,17 @@ internal static class TeamYaml
 
     private const string CoreTag = "tag:yaml.org,2002:";
 
-    /// <summary>The root of the first document of a file; <see langword="null"/> when it holds none.</summary>
-    public static YamlNode? ReadFirstDocument(string file)
+    /// <summary>
+    /// The root of the first document of a file; <see langword="null"/> when it holds none. With
+    /// <paramref name="uniqueKeys"/>, a key written twice in one mapping is refused; otherwise its last value is kept.
+    /// </summary>
+    public static YamlNode? ReadFirstDocument(string file, bool uniqueKeys = false)
     {
         try
         {
             using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
             using var reader = new StreamReader(stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true));
-            return ReadFirstDocument(reader);
+            return ReadFirstDocument(reader, uniqueKeys);
         }
         catch (UnauthorizedAccessException denied)
         {
@@ -39,7 +42,7 @@ internal static class TeamYaml
     }
 
     /// <summary>The root of the first document of a text; <see langword="null"/> when it holds none.</summary>
-    public static YamlNode? ReadFirstDocument(TextReader text)
+    public static YamlNode? ReadFirstDocument(TextReader text, bool uniqueKeys = false)
     {
         try
         {
@@ -50,7 +53,7 @@ internal static class TeamYaml
                 return null;
             }
 
-            return Node(parser);
+            return Node(parser, uniqueKeys);
         }
         catch (Exception notYaml) when (notYaml is YamlException or DecoderFallbackException or InvalidOperationException)
         {
@@ -62,7 +65,7 @@ internal static class TeamYaml
     /// The node the parser is at, read with what it holds. Aliases are refused (no team file needs them; resolved, they
     /// make cycles and exponential trees), and so is a mapping key that is not a scalar.
     /// </summary>
-    private static YamlNode Node(IParser parser)
+    private static YamlNode Node(IParser parser, bool uniqueKeys)
     {
         YamlNode node;
         NodeEvent start;
@@ -80,7 +83,7 @@ internal static class TeamYaml
             sequence.Tag = sequenceStart.Tag;
             while (!parser.TryConsume<SequenceEnd>(out _))
             {
-                sequence.Add(Node(parser));
+                sequence.Add(Node(parser, uniqueKeys));
             }
 
             return sequence;
@@ -92,8 +95,13 @@ internal static class TeamYaml
             mapping.Tag = mappingStart.Tag;
             while (!parser.TryConsume<MappingEnd>(out _))
             {
-                var key = Node(parser) as YamlScalarNode ?? throw new IOException("A team YAML file keys its mappings with scalars");
-                mapping.Children[key] = Node(parser);
+                var key = Node(parser, uniqueKeys) as YamlScalarNode ?? throw new IOException("A team YAML file keys its mappings with scalars");
+                if (uniqueKeys && mapping.Children.ContainsKey(key))
+                {
+                    throw new IOException("A key written twice in a team YAML file");
+                }
+
+                mapping.Children[key] = Node(parser, uniqueKeys);
             }
 
             return mapping;
@@ -157,6 +165,10 @@ internal static class TeamYaml
     /// <summary>The text of a scalar as written (<c>7.50</c> stays <c>7.50</c>); <see langword="null"/> for a null, a collection or a missing node.</summary>
     public static string? ScalarText(this YamlNode? node) =>
         node is YamlScalarNode scalar && !(scalar.Tag.IsEmpty && scalar.Style == ScalarStyle.Plain && Null(scalar.Value)) ? scalar.Value : null;
+
+    /// <summary>A null: a plain untagged <c>~</c>, <c>null</c> or nothing, or a scalar tagged <c>!!null</c>.</summary>
+    public static bool IsNull(this YamlNode? node) => node is YamlScalarNode scalar
+        && (scalar.Tag.IsEmpty ? scalar.Style == ScalarStyle.Plain && Null(scalar.Value) : scalar.Tag.Value == CoreTag + "null");
 
     /// <summary>The value of a scalar of this core type: plain and untagged, or tagged with it.</summary>
     private static string? Scalar(YamlNode? node, string type) => node is YamlScalarNode scalar

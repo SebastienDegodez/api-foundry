@@ -1,11 +1,8 @@
 using System.Globalization;
-using Foundry.Application.Design;
 using Foundry.Application.Shared.Design;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.Shared.Traffic;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
-using Foundry.Domain.TeamContext;
 using Foundry.Domain.Traffic;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
@@ -14,17 +11,14 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Foundry.IntegrationTest.Api;
 
 /// <summary>
-/// The host of the traffic routes (EP-014-S06) as it runs: the test team folders on disk, no Microcks and no forge
-/// configured, and each adapter not ported yet a placeholder that fails closed: the first launches (so the repository a
-/// team declared is a source that did not answer), the path decisions journal (no decision, a decision 501), the traffic
-/// mappings (none) and the contract change journal (the update's pull request 501).
+/// The host of the traffic routes (EP-014-S06) as it runs: the test team folders on disk, its journals in a folder of
+/// its own, no Microcks and no forge configured (so Microcks is a source that did not answer).
 /// </summary>
 public class TrafficHost : FoundryHost;
 
 /// <summary>
-/// The same host whose contract sources answer: Microcks holds no API, and no team declared a repository at its first
-/// launch, so the HAR import reads the hosts of no contract instead of refusing; and whose path decisions are kept in
-/// memory, so that a confirmed pattern makes an operation of the contract from traffic.
+/// The same host whose contract sources answer: Microcks holds no API, so the HAR import reads the hosts of no contract
+/// instead of refusing.
 /// </summary>
 public sealed class TrafficSourcesHost : TrafficHost
 {
@@ -33,12 +27,7 @@ public sealed class TrafficSourcesHost : TrafficHost
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         base.ConfigureWebHost(builder);
-        builder.ConfigureTestServices(services =>
-        {
-            services.AddSingleton<IMicrocksContractsGateway, EmptyMicrocks>();
-            services.AddSingleton<ITeamSetupsGateway, NoSetups>();
-            services.AddSingleton<IPathDecisionJournalGateway, InMemoryPathDecisions>();
-        });
+        builder.ConfigureTestServices(services => services.AddSingleton<IMicrocksContractsGateway, EmptyMicrocks>());
     }
 
     private sealed class EmptyMicrocks : IMicrocksContractsGateway
@@ -46,36 +35,6 @@ public sealed class TrafficSourcesHost : TrafficHost
         public IReadOnlyList<ImportedApi> ImportedApis() => [];
 
         public ContractDocument? ContractOf(ApiIdentity api) => null;
-    }
-
-    private sealed class InMemoryPathDecisions : IPathDecisionJournalGateway
-    {
-        private readonly List<(TeamSpaceId TeamSpace, PathPatternDecided Decided)> decisions = [];
-
-        public void Record(TeamSpaceId teamSpaceId, PathPatternDecided decided)
-        {
-            lock (decisions)
-            {
-                decisions.Add((teamSpaceId, decided));
-            }
-        }
-
-        public IReadOnlyList<PathPatternDecided> Decisions(TeamSpaceId teamSpaceId)
-        {
-            lock (decisions)
-            {
-                return [.. decisions.Where(decision => decision.TeamSpace == teamSpaceId).Select(decision => decision.Decided)];
-            }
-        }
-    }
-
-    private sealed class NoSetups : ITeamSetupsGateway
-    {
-        public SetupState State(TeamSpaceId teamSpaceId) => SetupState.FirstLaunch;
-
-        public TeamSetup? Setup(TeamSpaceId teamSpaceId) => null;
-
-        public void Record(TeamSpaceId teamSpaceId, TeamSetup setup) => throw new InvalidOperationException("no first launch in these tests");
     }
 }
 

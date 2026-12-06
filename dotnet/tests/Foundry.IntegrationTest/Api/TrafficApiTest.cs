@@ -25,7 +25,7 @@ public sealed class TrafficApiTest(TrafficHost host, TrafficSourcesHost sources)
         using var response = await host.SendAsync(HttpMethod.Get, "/api/traffic/bindings", "binding-team");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("""{"apis":[],"unmatched":[{"service":"orders-service","host":null,"exchanges":1,"unknownApi":null}],"unlisted":0,"unreached":["microcks","git"]}""",
+        Assert.Equal("""{"apis":[],"unmatched":[{"service":"orders-service","host":null,"exchanges":1,"unknownApi":null}],"unlisted":0,"unreached":["microcks"]}""",
             await response.TextAsync());
     }
 
@@ -35,7 +35,7 @@ public sealed class TrafficApiTest(TrafficHost host, TrafficSourcesHost sources)
         using var response = await host.SendAsync(HttpMethod.Get, "/api/traffic/candidates", "claims-team");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("""{"apis":[],"unreached":["microcks","git"]}""", await response.TextAsync());
+        Assert.Equal("""{"apis":[],"unreached":["microcks"]}""", await response.TextAsync());
     }
 
     [Fact]
@@ -75,7 +75,7 @@ public sealed class TrafficApiTest(TrafficHost host, TrafficSourcesHost sources)
     }
 
     [Fact]
-    public async Task Without_its_path_decisions_journal_the_contract_of_a_flow_holds_only_patterns_to_confirm()
+    public async Task Before_its_patterns_are_confirmed_the_contract_of_a_flow_holds_only_patterns_to_confirm()
     {
         host.Export("shop-team", "orders-service", TrafficCall.Get("/orders/42", OrderJson), TrafficCall.Get("/orders/43", OrderJson));
 
@@ -126,7 +126,7 @@ public sealed class TrafficApiTest(TrafficHost host, TrafficSourcesHost sources)
         await notHar.AssertRefusedAsync(HttpStatusCode.BadRequest, "HarNotReadable");
         Assert.Equal(["0", "32"], (await tooLarge.AssertRefusedAsync(HttpStatusCode.RequestEntityTooLarge, "HarTooLarge")).GetProperty("parameters").Strings());
         var refusal = await unreachable.AssertRefusedAsync(HttpStatusCode.ServiceUnavailable, "HarContractSourcesUnreachable");
-        Assert.Equal(["microcks, git"], refusal.GetProperty("parameters").Strings());
+        Assert.Equal(["microcks"], refusal.GetProperty("parameters").Strings());
         Assert.Equal("30", unreachable.Headers.RetryAfter!.ToString());
     }
 
@@ -185,16 +185,15 @@ public sealed class TrafficApiTest(TrafficHost host, TrafficSourcesHost sources)
     }
 
     [Fact]
-    public async Task The_update_pull_request_is_refused_until_the_contract_change_journal_is_ported()
+    public async Task The_update_pull_request_of_a_contract_the_team_does_not_hold_is_refused()
     {
-        using var response = await host.SendAsync(HttpMethod.Post, "/api/traffic/divergences/contract-update/pull-request?api=order-api&version=1.3&digest=d", "follow-up-team");
+        using var unknown = await host.SendAsync(HttpMethod.Post, "/api/traffic/divergences/contract-update/pull-request?api=order-api&version=1.3&digest=d", "follow-up-team");
 
-        // Opened without its journal, the change would leave Foundry untraced: nothing is opened.
-        Assert.Equal(HttpStatusCode.NotImplemented, response.StatusCode);
+        await unknown.AssertRefusedAsync(HttpStatusCode.NotFound, "DivergenceNotFound");
     }
 
     [Fact]
-    public async Task The_path_patterns_of_the_traffic_are_listed_and_a_decision_waits_for_its_journal()
+    public async Task The_path_patterns_of_the_traffic_are_listed_and_confirmed()
     {
         host.Export("journeys-team", "orders-service", TrafficCall.Get("/orders/42", OrderJson), TrafficCall.Get("/orders/43", OrderJson));
 
@@ -213,7 +212,9 @@ public sealed class TrafficApiTest(TrafficHost host, TrafficSourcesHost sources)
         Assert.Equal(HttpStatusCode.BadRequest, unnamed.StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, uncorrected.StatusCode);
         await unknown.AssertRefusedAsync(HttpStatusCode.NotFound, "PathPatternNotFound");
-        Assert.Equal(HttpStatusCode.NotImplemented, confirmed.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, confirmed.StatusCode);
+        var decided = (await confirmed.JsonAsync()).GetProperty("patterns")[0];
+        Assert.Equal("confirmed", decided.GetProperty("status").GetString());
     }
 
     [Fact]
@@ -224,7 +225,7 @@ public sealed class TrafficApiTest(TrafficHost host, TrafficSourcesHost sources)
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var coverage = await response.JsonAsync();
         Assert.Equal(JsonValueKind.Number, coverage.GetProperty("windowDays").ValueKind);
-        Assert.Equal(["microcks", "git"], coverage.GetProperty("unreached").Strings());
+        Assert.Equal(["microcks"], coverage.GetProperty("unreached").Strings());
     }
 
     [Fact]

@@ -29,12 +29,13 @@ namespace Foundry.Infrastructure.TeamContext;
 /// <c>transitions.yaml</c>, <c>.foundry/memory/</c> the <c>.yaml</c> and <c>.yml</c> ones, each listed in ordinal file-name
 /// order. A dictionary or a memory file that is not UTF-8 text, is larger than <see cref="MaxTextBytes"/>, or whose real
 /// path leaves its team space's folder is refused with <see cref="DictionaryNotReadableException"/> or
-/// <see cref="MemoryFileNotReadableException"/>. The repositories, the contract sources and the
+/// <see cref="MemoryFileNotReadableException"/>. It also tells the primary source of the contracts
+/// (<see cref="ITeamContractSourcesGateway"/>) and how the team follows its divergences up
+/// (<see cref="ITeamDivergenceSettingsGateway"/>). The repositories and the
 /// AI choices Java's class also implements come with their own stories, on the same helpers (<see cref="OwnConfiguration"/>, <see cref="TeamYaml"/>).
 /// </remarks>
-public sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesGateway, ITeamTrafficSettingsGateway, ITeamDivergenceSettingsGateway
+public sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesGateway, ITeamTrafficSettingsGateway, ITeamContractSourcesGateway, ITeamDivergenceSettingsGateway
 {
-    private const string FoundryFolderName = ".foundry";
     private const string ConfigurationFile = "config.yaml";
     private const string DictionariesFolder = "dictionaries";
     private const string MemoryFolder = "memory";
@@ -50,12 +51,11 @@ public sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesG
 
     private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
-    private readonly string directory;
+    private readonly TeamSpaceFolders teamSpaces;
 
     public FileSystemTeamFolder(string directory)
     {
-        ArgumentNullException.ThrowIfNull(directory);
-        this.directory = directory;
+        teamSpaces = new TeamSpaceFolders(directory);
     }
 
     /// <summary>
@@ -276,7 +276,7 @@ public sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesG
 
     /// <summary>The UTF-8 text of a dictionary whose real path stays in its team space; refused otherwise.</summary>
     private string ReadText(TeamSpaceId teamSpaceId, DictionaryName name, string file) =>
-        TeamFiles.RegularFile(file) is { } real && TeamFolder(teamSpaceId) is { } folder && TeamFiles.StartsWith(real, folder)
+        teamSpaces.OwnFile(teamSpaceId, file) is { } real
             ? Utf8Text(real) ?? throw new DictionaryNotReadableException(name)
             : throw new DictionaryNotReadableException(name);
 
@@ -353,21 +353,39 @@ public sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesG
             : DivergenceHandling.Standard();
     }
 
+    /// <summary>
+    /// The primary source it designates for the contracts both Microcks and its repository hold (E2.4, PRD §10):
+    /// <c>sources: {primary: microcks}</c> in its <c>config.yaml</c>, whatever its case, designates Microcks; anything
+    /// else, or nothing, the repository. A file linked out of the team space reads as absent; a file that is not YAML is
+    /// refused with <see cref="IOException"/>, as <see cref="Configuration"/>.
+    /// </summary>
+    public PrimarySource PrimarySource(TeamSpaceId teamSpaceId)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        var file = Path.Combine(FoundryFolder(teamSpaceId), ConfigurationFile);
+        if (OwnConfiguration(teamSpaceId, file) is not { } own)
+        {
+            return Foundry.Domain.SharedKernel.PrimarySource.Git;
+        }
+
+        var primary = TeamYaml.ReadFirstDocument(own).Field("sources").Field("primary");
+        return primary.IsText()
+            ? Foundry.Domain.SharedKernel.PrimarySource.Designated(((YamlScalarNode)primary!).Value!)
+            : Foundry.Domain.SharedKernel.PrimarySource.Git;
+    }
+
     /// <summary>The texts among the items of a list (or the values of a mapping), in their order.</summary>
     private static List<string> Texts(YamlNode? names) =>
         names.Elements().Where(name => name.IsText()).Select(name => ((YamlScalarNode)name).Value!).ToList();
 
-    private string FoundryFolder(TeamSpaceId teamSpaceId) => Path.Combine(directory, teamSpaceId.Value, FoundryFolderName);
+    private string FoundryFolder(TeamSpaceId teamSpaceId) => teamSpaces.FoundryFolder(teamSpaceId);
 
     /// <summary>
     /// The real path of this <c>config.yaml</c> when it is a regular file that stays in the team space's folder, the
     /// path then read (the file checked is the file read); <see langword="null"/> for one linked elsewhere, which reads as
     /// absent (§11 Isolation).
     /// </summary>
-    private string? OwnConfiguration(TeamSpaceId teamSpaceId, string file) =>
-        TeamFiles.RegularFile(file) is { } real && TeamFolder(teamSpaceId) is { } folder && TeamFiles.StartsWith(real, folder)
-            ? real
-            : null;
+    private string? OwnConfiguration(TeamSpaceId teamSpaceId, string file) => teamSpaces.OwnFile(teamSpaceId, file);
 
     /// <summary>
     /// Whether this <c>config.yaml</c> is a file of the team space without content: a valid, empty configuration (nothing
@@ -380,23 +398,11 @@ public sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesG
         {
             var real = TeamFiles.RealPath(file);
             var info = new FileInfo(real);
-            return info.Exists && info.Length == 0 && TeamFolder(teamSpaceId) is { } folder && TeamFiles.StartsWith(real, folder);
+            return info.Exists && info.Length == 0 && teamSpaces.Within(teamSpaceId, real);
         }
         catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException)
         {
             return false;
-        }
-    }
-
-    private string? TeamFolder(TeamSpaceId teamSpaceId)
-    {
-        try
-        {
-            return TeamFiles.RealPath(Path.Combine(directory, teamSpaceId.Value));
-        }
-        catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException)
-        {
-            return null;
         }
     }
 }

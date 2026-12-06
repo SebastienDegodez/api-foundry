@@ -5,6 +5,7 @@ using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
+using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.Traffic;
 using Foundry.Domain.Contract;
 using Foundry.Domain.Design;
@@ -113,6 +114,7 @@ internal static class Refusals
         // Contract audits and their corrections (E1.9, E1.15, E1.18).
         ContractAuditNotFoundException refusal => (404, ContractAuditNotFoundException.Reason, [refusal.Contract]),
         AuditRulesInvalidException refusal => (422, AuditRulesInvalidException.Reason, [refusal.Entry]),
+        AuditRulesNotReadableException => (422, AuditRulesNotReadableException.Reason, []),
         ContractIsSecondarySourceException refusal => (409, ContractIsSecondarySourceException.Reason, [refusal.Contract, refusal.Primary]),
         ContractNotInRepositoryException refusal => (409, ContractNotInRepositoryException.Reason, [refusal.Contract]),
         ContractCorrectionEmptyException refusal => (409, ContractCorrectionEmptyException.Reason, [refusal.Contract]),
