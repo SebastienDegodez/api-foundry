@@ -121,4 +121,18 @@
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/dictionaries/dictionaries.feature"
                           Link="Dictionaries/dictionaries.feature" />
   </ItemGroup>
+  <!-- EP-011-S10 (#309), part A: AI engines and usage, skills, Microcks contracts; linked from the Java tree (never copied). -->
+  <ItemGroup>
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/ai-gap-filling/ai-gap-filling.feature"
+                          Link="AiGapFilling/ai-gap-filling.feature" />
+    <!-- Also copied beside the tests for PendingScenariosTest (S2 previews the delivery: EP-011-S10 proposal half). -->
+    <None Include="../../../foundry-application/src/test/resources/feature/ai-gap-filling/ai-gap-filling.feature"
+          Link="AiGapFilling/ai-gap-filling.feature.copy" CopyToOutputDirectory="PreserveNewest" />
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/ai-provider-administration/ai-provider-administration.feature"
+                          Link="AiProviderAdministration/ai-provider-administration.feature" />
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/microcks-contracts/microcks-contracts.feature"
+                          Link="MicrocksContracts/microcks-contracts.feature" />
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/team-skills/team-skills.feature"
+                          Link="TeamSkillsScenarios/team-skills.feature" />
+  </ItemGroup>
 </Project>
