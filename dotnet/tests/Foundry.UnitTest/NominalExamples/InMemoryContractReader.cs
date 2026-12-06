@@ -1,0 +1,25 @@
+using Foundry.Application.Design;
+using Foundry.Application.Shared.Design;
+using Foundry.Domain.Design;
+
+namespace Foundry.UnitTest.NominalExamples;
+
+/// <summary>
+/// In-memory double of the contract reader: answers the REST contract a scenario prepared for a document, or refuses a
+/// document the scenario declared non-REST. The real reader is proven by the infrastructure and integration tests. Port of
+/// InMemoryContractReader.java.
+/// </summary>
+internal sealed class InMemoryContractReader : IContractReaderGateway
+{
+    private readonly Dictionary<string, RestContract> contracts = [];
+    private readonly HashSet<string> nonRestDocuments = [];
+
+    public void Prepare(string documentName, RestContract contract) => contracts[documentName] = contract;
+
+    public void DeclareNonRest(string documentName) => nonRestDocuments.Add(documentName);
+
+    public RestContract Read(ContractDocument document) =>
+        nonRestDocuments.Contains(document.Name)
+            ? throw new ContractNotSupportedException(document.Name)
+            : contracts[document.Name];
+}

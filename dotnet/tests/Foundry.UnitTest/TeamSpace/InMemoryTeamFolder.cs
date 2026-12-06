@@ -11,7 +11,53 @@ namespace Foundry.UnitTest.TeamSpace;
 /// </summary>
 internal sealed class InMemoryTeamFolder : ITeamFolderGateway
 {
+    private static readonly PullRequestLanguage French = new("fr");
+
+    private readonly Dictionary<TeamSpaceId, DisabledAlgorithms> switchedOff = [];
+    private readonly Dictionary<TeamSpaceId, TeamConfiguration> configurations = [];
     private readonly Dictionary<TeamSpaceId, List<DictionaryName>> dictionaries = [];
+    private readonly Dictionary<TeamSpaceId, List<TeamDictionary>> contents = [];
+
+    /// <summary>A team space whose configuration holds this seed.</summary>
+    public void Configure(TeamSpaceId teamSpaceId, string seed) =>
+        configurations[teamSpaceId] = new TeamConfiguration(new Seed(seed), French);
+
+    /// <summary>A team space whose configuration holds this seed and examples mode.</summary>
+    public void Configure(TeamSpaceId teamSpaceId, string seed, ExamplesMode examples) =>
+        configurations[teamSpaceId] = new TeamConfiguration(new Seed(seed), French, examples);
+
+    /// <summary>A team space whose configuration holds no seed.</summary>
+    public void ConfigureWithoutSeed(TeamSpaceId teamSpaceId) =>
+        configurations[teamSpaceId] = new TeamConfiguration((Seed?)null, French);
+
+    /// <summary>The team space's configuration switches these algorithms off (E1.12).</summary>
+    public void SwitchOff(TeamSpaceId teamSpaceId, params string[] algorithms) =>
+        switchedOff[teamSpaceId] = Foundry.Domain.SharedKernel.DisabledAlgorithms.Of(algorithms);
+
+    /// <summary>A dictionary of the team space targeting this field with these values.</summary>
+    public void AddDictionary(TeamSpaceId teamSpaceId, string name, string field, IReadOnlyList<string> values)
+    {
+        AddDictionary(teamSpaceId, new DictionaryName(name));
+        if (!contents.TryGetValue(teamSpaceId, out var files))
+        {
+            files = contents[teamSpaceId] = [];
+        }
+        files.Add(new TeamDictionary(new DictionaryName(name), field, values));
+    }
+
+    /// <summary>The team changes one value of a dictionary in its repository.</summary>
+    public void ReplaceDictionaryValue(TeamSpaceId teamSpaceId, string name, string before, string after)
+    {
+        var dictionaryName = new DictionaryName(name);
+        var files = contents[teamSpaceId];
+        for (var index = 0; index < files.Count; index++)
+        {
+            var dictionary = files[index];
+            files[index] = dictionary.Name == dictionaryName
+                ? new TeamDictionary(dictionary.Name, dictionary.Field, dictionary.Values.Select(value => value == before ? after : value))
+                : dictionary;
+        }
+    }
 
     public void AddDictionary(TeamSpaceId teamSpaceId, DictionaryName name)
     {
@@ -25,10 +71,13 @@ internal sealed class InMemoryTeamFolder : ITeamFolderGateway
     public void OpenSpace(TeamSpaceId teamSpaceId) => dictionaries.TryAdd(teamSpaceId, []);
 
     public TeamConfiguration Configuration(TeamSpaceId teamSpaceId) =>
-        throw new NotSupportedException("The team space scenarios read the dictionary names only.");
+        configurations.GetValueOrDefault(teamSpaceId) ?? new TeamConfiguration((Seed?)null, French);
 
     public IReadOnlyList<TeamDictionary> ReadDictionaries(TeamSpaceId teamSpaceId) =>
-        throw new NotSupportedException("The team space scenarios read the dictionary names only.");
+        [.. contents.GetValueOrDefault(teamSpaceId) ?? []];
+
+    public DisabledAlgorithms DisabledAlgorithms(TeamSpaceId teamSpaceId) =>
+        switchedOff.GetValueOrDefault(teamSpaceId) ?? Foundry.Domain.SharedKernel.DisabledAlgorithms.None();
 
     public DictionaryNames Dictionaries(TeamSpaceId teamSpaceId) =>
         dictionaries.TryGetValue(teamSpaceId, out var names) ? new DictionaryNames(names) : DictionaryNames.None;
