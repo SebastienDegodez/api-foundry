@@ -119,6 +119,33 @@ public sealed class ReviewCommandLineTests
     [InlineData("99999999999")]
     public void A_text_that_is_not_an_int_is_refused(string text) => Assert.Null(Foundry.Cli.ArgumentScan.ParseInt(text));
 
+    [Fact]
+    public void An_outcome_the_messages_do_not_know_stops_the_workflow_checks_as_Java_does()
+    {
+        var directory = Directory.CreateTempSubdirectory("foundry-workflows-").FullName;
+        File.WriteAllText(Path.Combine(directory, "openapi.yaml"), "openapi: 3.0.0");
+        using var server = new OneAnswer("{\"workflows\":{\"workflows\":[]},\"deliveries\":[{\"file\":\"w.yaml\",\"checks\":{\"checks\":[{\"check\":\"brand-new\",\"outcome\":\"SKIPPED\"}],\"deliverable\":false}}]}");
+
+        var run = CliRun.In(directory, new Dictionary<string, string> { ["FOUNDRY_URL"] = server.Address }, "workflows", "--contract", "openapi.yaml", "--from-traffic");
+
+        Assert.Equal(1, run.ExitCode);
+        Assert.Equal("Checks before delivery · w.yaml\n", run.Output);
+        Assert.Equal("generation impossible: java.util.MissingResourceException: Can't find resource for bundle java.util.PropertyResourceBundle, key outcome.skipped\n", run.Errors);
+        Directory.Delete(directory, true);
+    }
+
+    [Fact]
+    public void An_outcome_the_messages_do_not_know_stops_the_correction_checks_as_Java_does()
+    {
+        using var server = new OneAnswer("{\"checks\":{\"checks\":[{\"check\":\"brand-new\",\"outcome\":\"SKIPPED\"}],\"deliverable\":false},\"deliverable\":false}");
+
+        var run = CliRun.In(new Dictionary<string, string> { ["FOUNDRY_URL"] = server.Address }, "correction", "--contract", "git:a");
+
+        Assert.Equal(1, run.ExitCode);
+        Assert.EndsWith("Checks before delivery\n", run.Output, StringComparison.Ordinal);
+        Assert.Contains("key outcome.skipped", run.Errors, StringComparison.Ordinal);
+    }
+
     private sealed class OneAnswer : IDisposable
     {
         private readonly System.Net.HttpListener listener = new();

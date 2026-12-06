@@ -31,7 +31,7 @@ public sealed class FoundryInstance : IDisposable
     private FoundryInstance(string address, Dictionary<string, string> headers, CommandFiles files)
     {
         // Java's HttpClient does not follow a redirect, and neither does this one: a 3xx is a refusal.
-        client = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, ConnectTimeout = Timeout }) { Timeout = Timeout };
+        client = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, RequestHeaderEncodingSelector = (_, _) => Encoding.Latin1, ConnectTimeout = Timeout }) { Timeout = Timeout };
         baseAddress = address.TrimEnd('/');
         this.headers = headers;
         this.files = files;
@@ -50,11 +50,11 @@ public sealed class FoundryInstance : IDisposable
         {
             throw new ArgumentException("The Foundry URL must use https, it receives your token: " + address, nameof(address));
         }
-        if (token is not null && token.Any(char.IsControl))
+        if (token is not null && token.Any(Refused))
         {
             throw new FoundryHeaderRefusedException("token");
         }
-        if (teamSpace is not null && teamSpace.Any(char.IsControl))
+        if (teamSpace is not null && teamSpace.Any(Refused))
         {
             throw new FoundryHeaderRefusedException("team space");
         }
@@ -151,6 +151,9 @@ public sealed class FoundryInstance : IDisposable
         Json(Send(Post("/api/audits/correction/pull-request?contract=" + Encoded(contract) + "&digest=" + Encoded(digest), null)));
 
     public void Dispose() => client.Dispose();
+
+    /// <summary>A character Java's HttpClient refuses in a header value: below 0x20 but the tab, 0x7F, or outside Latin-1 (the headers are sent as Latin-1).</summary>
+    private static bool Refused(char character) => (character < ' ' && character != '\t') || character == '\u007F' || character > '\u00FF';
 
     private static bool Secure(string scheme, string host) =>
         string.Equals(scheme, "https", StringComparison.OrdinalIgnoreCase)

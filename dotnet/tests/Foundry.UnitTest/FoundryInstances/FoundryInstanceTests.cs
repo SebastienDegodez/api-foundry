@@ -136,6 +136,27 @@ public sealed class FoundryInstanceTests : IDisposable
         Assert.Equal("1234", MessagePattern.Format("{0,number,#}", [1234], "\u202F"));
     }
 
+    [Theory]
+    [InlineData("a\u007Fb")]
+    [InlineData("a\u0100b")]
+    [InlineData("a\u20ACb")]
+    public void A_token_Java_would_refuse_is_refused(string token) =>
+        Assert.Throws<FoundryHeaderRefusedException>(() => FoundryInstance.At("https://foundry.example.com/", token, null, "en", new CommandFiles(work)));
+
+    [Fact]
+    public void A_tab_a_latin1_letter_and_U0085_are_sent_as_Latin1_like_Java()
+    {
+        using var server = new Recorder(200, "{}");
+        using var instance = FoundryInstance.At(server.Address, "a\tb", "t\u00E9", "en", new CommandFiles(work));
+
+        instance.Proposal("p-1");
+        Assert.NotNull(FoundryInstance.At(server.Address, "a\u0085b", null, "en", new CommandFiles(work)));
+
+        var seen = server.Seen.Single();
+        Assert.Equal("Bearer a\tb", seen.Headers["Authorization"]);
+        Assert.Equal("t\u00E9", seen.Headers["Foundry-Team-Space"]);
+    }
+
     [Fact]
     public void A_token_goes_over_https()
     {
