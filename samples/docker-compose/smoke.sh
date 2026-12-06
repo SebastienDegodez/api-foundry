@@ -2,6 +2,7 @@
 # End-to-end smoke test of the running sample stack (README.md). Needs only bash, curl and jq.
 #   ./smoke.sh            exit code 0 when no route is KO
 # Tokens come from Keycloak's direct grant on the dedicated client foundry-smoke (never the web page's client).
+# No -e: a failing route must not stop the run, every call is judged by its status and counted.
 set -uo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
@@ -18,7 +19,7 @@ rows="$work/rows"
 ko=0
 
 token() {
-  curl -fsS "$KEYCLOAK/realms/foundry/protocol/openid-connect/token" \
+  curl -fsS --max-time 30 "$KEYCLOAK/realms/foundry/protocol/openid-connect/token" \
     -d grant_type=password -d client_id=foundry-smoke -d "username=$1" -d "password=$2" | jq -er .access_token
 }
 
@@ -31,11 +32,11 @@ call() {
   shift 5
   local auth=()
   [[ -n "$bearer" ]] && auth=(-H "Authorization: Bearer $bearer")
-  status=$(curl -s -o "$work/body" -w '%{http_code}' --max-time 90 -X "$method" ${auth[@]+"${auth[@]}"} "$@" "$API$path")
+  status=$(curl -s -o "$work/body" -w '%{http_code}' --max-time 90 --connect-timeout 10 -X "$method" ${auth[@]+"${auth[@]}"} "$@" "$API$path")
   local verdict
   if [[ "|$expected|" == *"|$status|"* ]]; then
-    # 501 is the placeholder of an adapter not delivered yet (EP-014-S03); a route not mapped yet answers 404 where the script says so.
-    if [[ "$status" == "501" || "$status" == "$NOT_MAPPED" ]]; then verdict="501-EXPECTED"; else verdict="OK"; fi
+    # 501 is the placeholder of an adapter not delivered yet (EP-014-S03); NOT-MAPPED is a 404 on a route Foundry.Api maps nowhere (checked with grep Map dotnet/src/Foundry.Api).
+    if [[ "$status" == "501" ]]; then verdict="501-EXPECTED"; elif [[ "$status" == "$NOT_MAPPED" ]]; then verdict="NOT-MAPPED"; else verdict="OK"; fi
   else
     verdict="KO"; ko=$((ko + 1))
     echo "KO $method $path -> $status: $(head -c 300 "$work/body")" >> "$work/failures"
@@ -45,8 +46,8 @@ call() {
 
 echo "== tokens"
 NADIA=$(token nadia nadia-password) || { echo "no token for nadia: is the stack up (docker compose -p foundry-sample up -d)?"; exit 2; }
-KARIM=$(token karim karim-password)
-ADA=$(token ada ada-password)
+KARIM=$(token karim karim-password) || { echo "no token for karim"; exit 2; }
+ADA=$(token ada ada-password) || { echo "no token for ada"; exit 2; }
 echo "nadia (payments-team), karim (claims-team), ada (foundry-admins)"
 nadia_groups=$(cut -d. -f2 <<<"$NADIA" | tr '_-' '/+' | base64 -d 2>/dev/null | jq -c '{aud,groups}') && echo "nadia's token: $nadia_groups"
 
@@ -81,11 +82,11 @@ if [[ -n "$proposal" ]]; then
   call "read the proposal" 200 "$NADIA" GET "/api/proposals/$proposal"
   call "review: accept an item" 200 "$NADIA" POST "/api/proposals/$proposal/items/accept" -H 'Content-Type: application/json' \
     -d "$(jq -nc --arg o "$op" --arg i "$item" '{operation:$o,itemName:$i}')"
-  second=$(curl -s -H "Authorization: Bearer $NADIA" "$API/api/proposals/$proposal")
+  second=$(curl -s --max-time 30 -H "Authorization: Bearer $NADIA" "$API/api/proposals/$proposal")
   call "review: reject an item" 200 "$NADIA" POST "/api/proposals/$proposal/items/reject" -H 'Content-Type: application/json' \
     -d "$(jq -nc --argjson p "$second" '{operation:$p.items[1].operation,itemName:$p.items[1].itemName,reason:"not wanted"}')"
   # An approval needs every item decided: accept those still pending.
-  pending=$(curl -s -H "Authorization: Bearer $NADIA" "$API/api/proposals/$proposal" | jq -c '.items[] | select(.decision == "pending") | {operation,itemName}')
+  pending=$(curl -s --max-time 30 -H "Authorization: Bearer $NADIA" "$API/api/proposals/$proposal" | jq -c '.items[] | select(.decision == "pending") | {operation,itemName}')
   while IFS= read -r decided; do
     [[ -n "$decided" ]] && call "review: accept the others" 200 "$NADIA" POST "/api/proposals/$proposal/items/accept" -H 'Content-Type: application/json' -d "$decided"
   done <<<"$pending"
@@ -102,16 +103,22 @@ call "generate from a Microcks API" 200\|201 "$NADIA" POST /api/proposals/microc
 call "generate, the AI fills a gap" 201 "$NADIA" POST /api/proposals -F "contract=@$here/uploads/pastry-ai-gap.yaml" -F technique=nominal
 ai_values=$(jq '[.items[].values[]? | select(.kind == "ai")] | length' "$work/body")
 echo "values the AI engine filled: $ai_values"
-if [[ "$ai_values" -gt 0 ]]; then verdict=OK; else verdict="KNOWN-GAP"; fi
+if [[ "$ai_values" -gt 0 ]]; then verdict=OK
+elif [[ "${EXPECT_AI:-0}" == 1 ]]; then verdict=KO; ko=$((ko + 1)); echo "KO the AI engine filled no value (EXPECT_AI=1)" >> "$work/failures"
+else verdict="KNOWN-GAP"; fi
 printf '%s\t%s\t%s\t%s\n' "AI engine fills the price gap" "(value of kind ai in the proposal)" "-" "$verdict" >> "$rows"
 
 echo "== traffic: OTLP in, observed exchanges, divergences, coverage"
-otlp=$(curl -s -o "$work/otlp" -w '%{http_code}' -X POST "$OTLP/v1/traces" -H 'Content-Type: application/json' -H "x-foundry-token: $TEAM_TOKEN" \
+otlp=$(curl -s -o "$work/otlp" -w '%{http_code}' --max-time 30 -X POST "$OTLP/v1/traces" -H 'Content-Type: application/json' -H "x-foundry-token: $TEAM_TOKEN" \
   --data-binary "@$here/traffic/pastry-session.otlp.json")
-printf '%s\t%s\t%s\t%s\n' "OTLP export (HTTP/JSON)" "POST $OTLP/v1/traces" "$otlp" "$([[ "$otlp" == 200 ]] && echo OK || echo KO)" >> "$rows"
-[[ "$otlp" == 200 ]] || { ko=$((ko + 1)); echo "KO OTLP -> $otlp: $(head -c 300 "$work/otlp")" >> "$work/failures"; }
-printf '%s\t%s\t%s\t%s\n' "OTLP export without token" "POST $OTLP/v1/traces" \
-  "$(curl -s -o /dev/null -w '%{http_code}' -X POST "$OTLP/v1/traces" -H 'Content-Type: application/json' --data-binary '{}')" "(expects 401)" >> "$rows"
+record() { # <label> <request> <status> <expected status> [failure detail]
+  local verdict=OK
+  [[ "$3" == "$4" ]] || { verdict=KO; ko=$((ko + 1)); echo "KO $2 -> $3 (expected $4): ${5:-}" >> "$work/failures"; }
+  printf '%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$verdict" >> "$rows"
+}
+record "OTLP export (HTTP/JSON)" "POST $OTLP/v1/traces" "$otlp" 200 "$(head -c 300 "$work/otlp")"
+record "OTLP export without token" "POST $OTLP/v1/traces" \
+  "$(curl -s -o /dev/null -w '%{http_code}' --max-time 30 -X POST "$OTLP/v1/traces" -H 'Content-Type: application/json' --data-binary '{}')" 401
 sleep 1
 call "traffic reception" 200 "$NADIA" GET /api/traffic
 call "observed exchanges" 200 "$NADIA" GET /api/traffic/exchanges
@@ -122,7 +129,7 @@ call "traffic coverage" 200 "$NADIA" GET /api/traffic/coverage
 call "field divergences" 200 "$NADIA" GET /api/traffic/divergences
 call "divergence follow-ups" 200 "$NADIA" GET /api/traffic/divergences/follow-ups
 call "path patterns" 200 "$NADIA" GET /api/traffic/path-patterns
-call "HAR import" 200\|422 "$NADIA" POST /api/traffic/har -H 'Content-Type: application/json' --data-binary "@$here/traffic/pastry-session.har"
+call "HAR import" 200 "$NADIA" POST /api/traffic/har -H 'Content-Type: application/json' --data-binary "@$here/traffic/pastry-session.har"
 call "contract from traffic (bound flow: 409)" 200\|409 "$NADIA" GET "/api/traffic/contracts?flow=api-pastry"
 
 echo "== contract audits"
@@ -136,13 +143,13 @@ call "audit SARIF" 200 "$NADIA" GET "/api/audits/sarif" --get --data-urlencode "
 call "contract changes" 200 "$NADIA" GET /api/contract-changes
 
 echo "== administration (ada) and the routes of EP-014-S03 not served yet"
-NOT_MAPPED=404  # the Java routes of EP-014-S03 that Foundry.Api does not map yet answer 404
+NOT_MAPPED=404  # routes of the Java API that Foundry.Api maps nowhere yet
 call "AI providers (admin)" "200|404|501" "$ADA" GET /api/admin/ai-providers
 call "AI usage (admin)" "200|404|501" "$ADA" GET /api/admin/ai-usage
 call "AI engines" "200|404|501" "$NADIA" GET /api/ai-engines
 call "Microcks APIs (Generate, Overview)" "200|404|501" "$NADIA" GET /api/microcks/apis
 call "contract sources (Sources screen)" "200|404|501" "$NADIA" GET /api/contracts/sources
-call "AI providers (not admin)" "403|404|501" "$NADIA" GET /api/admin/ai-providers
+call "AI providers (not admin: 403 once mapped)" "403|404" "$NADIA" GET /api/admin/ai-providers
 NOT_MAPPED=none
 
 echo "== refusals"
@@ -150,7 +157,11 @@ call "no token" 401 "" GET /api/team-space
 call "bad token" 401 "garbage" GET /api/team-space
 call "wrong team space" 403 "$KARIM" GET /api/team-space -H "Foundry-Team-Space: $TEAM"
 call "admin names no team space" 400\|403 "$ADA" GET /api/team-space
-call "other team does not see the proposal" "403|404" "$KARIM" GET "/api/proposals/${proposal:-none}"
+if [[ -n "$proposal" ]]; then
+  call "other team does not see the proposal" "403|404" "$KARIM" GET "/api/proposals/$proposal"
+else
+  record "other team does not see the proposal" "(no proposal was created)" SKIPPED 404 "the generation failed, nothing to hide"
+fi
 
 echo
 printf '%-38s %-62s %-6s %s\n' ROUTE REQUEST STATUS VERDICT
@@ -158,7 +169,7 @@ while IFS=$'\t' read -r label request status verdict; do
   printf '%-38s %-62s %-6s %s\n' "$label" "${request:0:62}" "$status" "$verdict"
 done < "$rows"
 echo
-echo "OK: $(grep -c $'\tOK$' "$rows")  501-EXPECTED: $(grep -c $'\t501-EXPECTED$' "$rows")  KNOWN-GAP: $(grep -c $'\tKNOWN-GAP$' "$rows")  KO: $ko"
+echo "OK: $(grep -c $'\tOK$' "$rows")  501-EXPECTED: $(grep -c $'\t501-EXPECTED$' "$rows")  NOT-MAPPED: $(grep -c $'\tNOT-MAPPED$' "$rows")  KNOWN-GAP: $(grep -c $'\tKNOWN-GAP$' "$rows")  KO: $ko"
 [[ -s "$work/failures" ]] && { echo; echo "failures:"; cat "$work/failures"; }
 cp "$rows" "${SMOKE_RESULT:-/dev/null}" 2>/dev/null || true
 exit $(( ko > 0 ))

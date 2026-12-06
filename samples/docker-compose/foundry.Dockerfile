@@ -2,7 +2,7 @@
 # Build context: the repository root (the projects embed files from foundry-app, foundry-cli and foundry-infrastructure):
 #   docker build -f samples/docker-compose/foundry.Dockerfile --target api .
 # Native AOT does not cross-compile: the build runs on the target architecture (TARGETARCH picks amd64 or arm64).
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0-noble AS build
 ARG TARGETARCH
 RUN apt-get update \
  && apt-get install -y --no-install-recommends clang zlib1g-dev \

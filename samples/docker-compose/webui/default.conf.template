@@ -6,7 +6,9 @@ server {
   # The API of Foundry: same origin as the page, so no CORS is needed.
   location /api/ {
     proxy_pass http://${FOUNDRY_API_HOST}:8080;
-    proxy_set_header Host $host;
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
     proxy_set_header Authorization $http_authorization;
     client_max_body_size 16m;
     proxy_read_timeout 120s;
@@ -14,6 +16,9 @@ server {
 
   location /q/ {
     proxy_pass http://${FOUNDRY_API_HOST}:8080;
+    proxy_set_header Host $http_host;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
   }
 
   location = /healthz {

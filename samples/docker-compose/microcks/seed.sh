@@ -5,7 +5,11 @@ set -euo pipefail
 microcks="${MICROCKS_URL:-http://microcks:8080}"
 
 echo "waiting for Microcks at $microcks"
-until curl -fs "$microcks/api/services?page=0&size=1" >/dev/null; do sleep 2; done
+for _ in $(seq 120); do
+  curl -fs --max-time 5 "$microcks/api/services?page=0&size=1" >/dev/null && break
+  sleep 2
+done
+curl -fs --max-time 5 "$microcks/api/services?page=0&size=1" >/dev/null || { echo "Microcks did not answer in time" >&2; exit 1; }
 
 import() {
   echo "importing $1"

@@ -17,12 +17,12 @@ build runs on the architecture of the host (Native AOT does not cross-compile).
 | --- | --- | --- | --- |
 | `webui` | nginx + `webui/` build | http://localhost:8084 | The web page; `/api` goes to `foundry-api`; the OIDC meta tags are written at start |
 | `foundry-api` | `foundry.Dockerfile` (target `api`) | http://localhost:8088, OTLP http://localhost:14318, gRPC `localhost:14317` | Foundry.Api |
-| `keycloak` | `keycloak/keycloak:26.2.5` | http://localhost:8180 (admin/admin) | Realm `foundry`, imported from `keycloak/foundry-realm.json` |
-| `microcks` | `microcks/microcks-uber:1.16.0` | http://localhost:8585 | No authentication, so Foundry needs no service account |
-| `microcks-seed` | .NET SDK image (it has curl) | | Imports `microcks/openai-ai-engine.yaml` (the OpenAI-compatible simulation) and `contracts/*.yaml`; its health check is the readiness of Microcks, whose image ships no shell |
+| `keycloak` | Keycloak (tag in `compose.yaml`) | http://localhost:8180 (admin/admin) | Realm `foundry`, imported from `keycloak/foundry-realm.json` |
+| `microcks` | Microcks uber, JVM (tag in `compose.yaml`) | http://localhost:8585 | No authentication, so Foundry needs no service account |
+| `microcks-seed` | the SDK image (it has curl) | | Imports `microcks/openai-ai-engine.yaml` (the OpenAI-compatible simulation) and `contracts/*.yaml`; its health check is the readiness of Microcks, whose image ships no shell |
 | `foundry-cli` | `foundry.Dockerfile` (target `cli`), profile `cli` | | `foundry generate`, see below |
 
-Host ports 4317, 4318 and 8080 are often taken, hence 14317, 14318, 8088.
+Ports are bound to 127.0.0.1 only. Host ports 4317, 4318 and 8080 are often taken, hence 14317, 14318, 8088.
 
 ## Demo users (password `<name>-password`)
 
@@ -46,14 +46,13 @@ tokens, an OTLP session and a HAR file; `contracts/` are imported in Microcks (O
 
 ## Smoke test
 
-`smoke.sh` prints a table route, status, verdict: `OK`, `501-EXPECTED` (an adapter or route of EP-014-S03 not delivered
-yet: 501, or 404 for a route not mapped), `KNOWN-GAP` (a behaviour not wired yet), `KO` (exit code 1).
+`smoke.sh` prints a table route, status, verdict: `OK`, `501-EXPECTED` (an adapter not delivered yet answers 501), `NOT-MAPPED` (a route of the Java API that Foundry.Api does not map yet answers 404), `KNOWN-GAP` (a behaviour not wired yet; with `EXPECT_AI=1` the AI gap row is `KO` instead), `KO` (exit code 1).
 
 ## `foundry generate`
 
 ```bash
 docker compose -p foundry-sample -f samples/docker-compose/compose.yaml --profile cli run --rm foundry-cli \
-  generate --contract /contracts/order-api-1.3.yaml --team-space /team --output-directory /out   # writes samples/docker-compose/out/
+  generate --contract /contracts/order-api-1.3.yaml --team-space /team --output-directory /out   # on Linux prefix UID=$(id -u) GID=$(id -g); writes samples/docker-compose/out/
 ```
 
 On the Mac: `dotnet publish dotnet/src/Foundry.Cli -c Release -r osx-arm64 -o /tmp/foundry-cli`, then
@@ -62,12 +61,13 @@ On the Mac: `dotnet publish dotnet/src/Foundry.Cli -c Release -r osx-arm64 -o /t
 ## Web page walk
 
 `ui-walk/walk.mjs` (Playwright, `npm i playwright-core`, an installed Chromium) signs in as `nadia`, visits each screen
-and, as `ada`, the Administration. Usage: `node walk.mjs <captures-directory> <contract-file>`; edit the path of Chromium
-at its top.
+and, as `ada`, the Administration. Usage: `node walk.mjs <captures-directory> <contract-file>`; set `CHROMIUM` to an installed browser (Playwright resolves its own otherwise), `FOUNDRY_WEB` for another page address; the exit code is 1 when a screen fails
+
 
 ## Known limits
 
 - Routes still answering 501 or 404 are the ones of EP-014-S03: `/api/skills`, `/api/ai-engines`, `/api/admin/*`,
   `/api/microcks/apis`, `/api/contracts/sources`; the AI engine is configured but `Foundry.Api` does not wire it yet.
+- `team-spaces/` is mounted read only: the Settings save (a pull request on the team folder) needs a forge anyway.
 - No forge (GitHub, Azure DevOps) is simulated: pull requests cannot be opened.
 - Plain HTTP and development settings (`start-dev`, demo passwords) everywhere.
