@@ -6,7 +6,7 @@ internal static class GherkinChecks
 {
     public static Task Parse(string root)
     {
-        var text = Repository.Read(root, "dotnet/features-to-port/flow-binding/flow-binding.feature");
+        var text = Repository.Read(root, "dotnet/tests/Foundry.UnitTest/FlowBindings/flow-binding.feature");
         var document = new Parser().Parse(new StringReader(text));
         var feature = document.Feature ?? throw new InvalidOperationException("no feature");
         var scenarios = feature.Children.OfType<Gherkin.Ast.Scenario>().Count();
