@@ -19,8 +19,11 @@ const SELF = 'scripts/migration/svelte-styles.mjs';
 
 // What each Svelte component becomes: the CSS file beside its React view, the root it is scoped to (selector, and the
 // tag, id and classes the root element carries) and the roots of the components it renders.
-const CONTRACT_COVERAGE = ['.contract-traffic > .coverage-table', '.contract-traffic > .omitted', '.contract-traffic > .empty',
+// ContractCoverage writes no root of its own: its table and lines sit in the Overview's zone or the Divergences' card.
+const CONTRACT_COVERAGE = ['.contract-traffic > table.coverage-table', '.contract-traffic > p.omitted', '.contract-traffic > p.empty',
   '#contract-coverage .scroll > *'];
+const CONTRACT_COVERAGE_ROOTS = [{ tag: 'table', classes: ['coverage-table'] }, { tag: 'p', classes: ['omitted', 'more'] },
+  { tag: 'p', classes: ['empty'] }];
 export const COMPONENTS = [
   { svelte: 'MicrocksFoundry.svelte', css: 'app/App.css', scope: '.foundry', root: { tag: 'div', classes: ['foundry', 'standalone'] },
     children: ['.navigation', '.search', 'main > section', 'main > div > section'] },
@@ -36,7 +39,7 @@ export const COMPONENTS = [
   { svelte: 'screens/overview/OperationCoverage.svelte', css: 'screens/overview/OperationCoverage.css', scope: 'section.zone.operations',
     root: { tag: 'section', classes: ['zone', 'operations'] } },
   { svelte: 'screens/divergences/ContractCoverage.svelte', css: 'screens/divergences/ContractCoverageView.css',
-    scope: '.contract-traffic, #contract-coverage .scroll', root: { classes: [] } },
+    scope: CONTRACT_COVERAGE.join(', '), root: CONTRACT_COVERAGE_ROOTS },
   { svelte: 'screens/Generate.svelte', css: 'screens/generate/GenerateView.css', scope: 'section.generate',
     root: { tag: 'section', classes: ['generate'] } },
   { svelte: 'screens/Review.svelte', css: 'screens/review/ReviewView.css', scope: 'section.review', root: { tag: 'section', classes: ['review'] } },
@@ -44,7 +47,7 @@ export const COMPONENTS = [
   { svelte: 'screens/Workflows.svelte', css: 'screens/workflows/WorkflowsView.css', scope: '#workflows',
     root: { tag: 'section', id: 'workflows', classes: ['workflows'] } },
   { svelte: 'screens/Divergences.svelte', css: 'screens/divergences/DivergencesView.css', scope: '#divergences',
-    root: { tag: 'section', id: 'divergences', classes: ['divergences'] }, children: ['#who-is-right', '#correction', CONTRACT_COVERAGE[3]] },
+    root: { tag: 'section', id: 'divergences', classes: ['divergences'] }, children: ['#who-is-right', '#correction', '#differences', CONTRACT_COVERAGE[3]] },
   { svelte: 'screens/divergences/FollowUp.svelte', css: 'screens/divergences/FollowUpView.css', scope: '#who-is-right',
     root: { tag: 'section', id: 'who-is-right', classes: ['who-is-right'] } },
   { svelte: 'screens/Audit.svelte', css: 'screens/audit/AuditView.css', scope: '#audit', root: { tag: 'section', id: 'audit', classes: ['audit'] },
@@ -174,8 +177,10 @@ function firstCompound(selector) {
   return [selector, ''];
 }
 
-// Whether every tag, id and class of the compound (pseudo-classes aside) is one the root carries.
+// Whether every tag, id and class of the compound (pseudo-classes aside) is one the root carries (one of the roots, for a
+// component that writes several).
 export function namesRoot(compound, rootElement) {
+  if (Array.isArray(rootElement)) return rootElement.some(one => namesRoot(compound, one));
   const plain = compound.replace(/::?[\w-]+(\([^)]*\))?/g, '').replace(/\[[^\]]*\]/g, '');
   if (!plain) return false;
   const tag = /^[a-z][\w-]*/i.exec(plain)?.[0];
@@ -192,8 +197,9 @@ export function scopedSelectors(prelude, rootElement) {
   return splitList(unglobal(prelude)).flatMap(selector => {
     const [first, rest] = firstCompound(selector);
     if (!namesRoot(first, rootElement)) return [selector];
-    const tagless = first.replace(/^[a-z][\w-]*/i, '');
-    return [selector, `:scope${tagless}${rest}`];
+    // A type selector comes first: `section.zone` becomes `section:scope.zone`.
+    const tag = /^[a-z][\w-]*/i.exec(first)?.[0] ?? '';
+    return [selector, `${tag}:scope${first.slice(tag.length)}${rest}`];
   }).join(',\n');
 }
 

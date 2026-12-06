@@ -10,8 +10,13 @@ const card = { tag: 'section', id: 'path-patterns', classes: ['zone', 'card'] };
 
 test('a selector that may start at the root gets its :scope form too', () => {
   assert.equal(scopedSelectors('.card h3, td', card), '.card h3,\n:scope.card h3,\ntd');
-  assert.equal(scopedSelectors('section.zone:hover', card), 'section.zone:hover,\n:scope.zone:hover');
+  assert.equal(scopedSelectors('section.zone:hover', card), 'section.zone:hover,\nsection:scope.zone:hover');
   assert.equal(scopedSelectors('.other .card', card), '.other .card');
+});
+
+test('with several roots, the :scope form keeps the type of the root it names', () => {
+  const roots = [{ tag: 'table', classes: ['coverage-table'] }, { tag: 'p', classes: ['empty'] }];
+  assert.equal(scopedSelectors('table, .empty', roots), 'table,\ntable:scope,\n.empty,\n:scope.empty');
 });
 
 test('only the names the root carries name it', () => {

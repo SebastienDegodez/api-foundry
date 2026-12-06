@@ -78,13 +78,14 @@ export const App = ({ base, host, language, session }: AppProps) => {
   const team = useRepositories(api, Boolean(proposalId));
   // Standalone: the first launch of the team space and the Connections panel (§19 « Foundry autonome », zone 2).
   const connections = useConnections(api, standalone && !administration);
-  // A team space without configuration opens on its first launch (E5.6), once, unless a link named another screen.
+  // A team space without configuration opens on its first launch (E5.6), unless a review link opened a proposal: as in
+  // Svelte, the linked proposal wins.
   const firstLaunch = connections.setup?.firstLaunch === true;
   useEffect(() => {
-    if (firstLaunch) {
+    if (firstLaunch && !linked) {
       setScreen('onboarding');
     }
-  }, [firstLaunch]);
+  }, [firstLaunch, linked]);
   // An API the search of the top bar found: Generate opens with it chosen.
   const [picked, setPicked] = useState<ImportedApi | null>(null);
   // Only the latest question about what waits in the team space counts: a slow older answer is dropped.
@@ -118,7 +119,8 @@ export const App = ({ base, host, language, session }: AppProps) => {
     };
   }, [api, administration]);
   // The divergences of the contracts, the figure beside the Contract vs traffic entry standalone (the navigation grouped): read
-  // once; only the latest reading counts, and none is read inside a host page, which shows a row of tabs without figures.
+  // once, and again once a first launch is recorded; only the latest reading counts, and none is read inside a host page,
+  // which shows a row of tabs without figures.
   const [divergences, setDivergences] = useState<FieldDivergenceList | null>(null);
   useEffect(() => {
     if (!standalone || administration) {
@@ -132,7 +134,7 @@ export const App = ({ base, host, language, session }: AppProps) => {
     return () => {
       current = false;
     };
-  }, [api, standalone, administration]);
+  }, [api, standalone, administration, connections.round]);
   const summarize = useCallback((own: number) => {
     setPending(own);
     refreshOpen();

@@ -16,7 +16,7 @@ export const OverviewView = ({ viewModel }: OverviewViewProps) => {
         </div>
         <p className="tile">
           <strong id="pending-count">{viewModel.pending}</strong>
-          {' '}<span>{label('ui.overview.toReview')}</span>
+          <span>{label('ui.overview.toReview')}</span>
         </p>
       </section>
 

@@ -43,6 +43,7 @@ function answer(url: string, method: string): { status: number; body: unknown } 
   if (url.endsWith('/api/messages')) return { status: 200, body: { language: 'en', messages: labels } };
   if (url.endsWith('/api/team-space')) return teamSpace();
   if (method === 'GET' && url.endsWith('/api/team-space/setup')) return setup();
+  if (method === 'PUT' && url.endsWith('/api/team-space/setup')) return { status: 200, body: { teamSpace: 'acme-payments', firstLaunch: false, withoutMicrocks: false, forge: 'github', repository: 'acme/contracts' } };
   if (url.endsWith('/api/microcks/apis')) return { status: 200, body: [order] };
   if (url.endsWith('/api/microcks/apis/Order%20API/1.3')) return { status: 200, body: { apiName: 'Order API', apiVersion: '1.3', operations: [] } };
   if (method === 'POST' && url.endsWith('/api/proposals/microcks')) return generation();
@@ -156,6 +157,27 @@ describe('App', () => {
       expect(screen.queryByRole('navigation', { name: 'Screens' })).toBeNull();
       fireEvent.click(container.querySelector('section.onboarding button.secondary') as HTMLButtonElement);
       await waitFor(() => expect(container.querySelector('#waiting-title')).not.toBeNull());
+    });
+
+    it('records the first launch, then shows the Overview with the connections and the divergences read again', async () => {
+      setup = () => ({ status: 200, body: { teamSpace: 'acme-payments', firstLaunch: true, withoutMicrocks: false } });
+      const { container } = await mount();
+      const reads = (path: string) => asked.filter(call => call.method === 'GET' && call.url.endsWith(path)).length;
+      const before = { microcks: reads('/api/microcks/apis'), divergences: reads('/api/traffic/divergences') };
+      fireEvent.click(container.querySelector('section.onboarding button.primary') as HTMLButtonElement);
+      await waitFor(() => expect(container.querySelector('#waiting-title')).not.toBeNull());
+      expect(asked.some(call => call.method === 'PUT' && call.url.endsWith('/api/team-space/setup'))).toBe(true);
+      await waitFor(() => expect(reads('/api/microcks/apis')).toBeGreaterThan(before.microcks));
+      expect(reads('/api/traffic/divergences')).toBe(before.divergences + 1);
+      expect(container.querySelector('#connection-repository')?.textContent).toContain('acme/contracts');
+    });
+
+    it('opens the proposal of a review link even when the team space was never set up', async () => {
+      setup = () => ({ status: 200, body: { teamSpace: 'acme-payments', firstLaunch: true, withoutMicrocks: false } });
+      window.history.replaceState(null, '', '/?proposal=prop-0042');
+      const { container } = await mount();
+      await waitFor(() => expect(tab('Review').getAttribute('aria-current')).toBe('page'));
+      expect(container.querySelector('section.onboarding')).toBeNull();
     });
 
     it('says the space works without Microcks, and its link opens the first launch', async () => {
