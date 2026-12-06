@@ -1,0 +1,17 @@
+@scope (section.review #items > li.item > div.score) {
+  :scope {
+    font-family: var(--mono);
+    display: flex;
+    flex-direction: column;
+    gap: 0.15em;
+  }
+  :scope.below .score-value {
+    color: var(--ai);
+  }
+  .below-threshold {
+    font-family: 'IBM Plex Sans', system-ui, sans-serif;
+    font-size: 0.75em;
+    font-weight: 600;
+    color: var(--ai);
+  }
+}

@@ -1,0 +1,70 @@
+@scope (section.review > header.zone-header) {
+  h2 {
+    margin: 0;
+  }
+  code {
+    font-family: var(--mono);
+    font-size: 0.85em;
+  }
+  :scope {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6em;
+    margin-bottom: 0.75em;
+  }
+  .protocol {
+    background: var(--rest);
+    color: var(--on-chip);
+    font-family: var(--mono);
+    font-size: 0.75em;
+    font-weight: 600;
+    padding: 0.15em 0.4em;
+  }
+  .api {
+    background: var(--soft);
+    font-family: var(--mono);
+    font-size: 0.8em;
+    padding: 0.15em 0.4em;
+    margin-left: -0.6em;
+  }
+  .regenerate-ai {
+    margin-left: auto;
+    color: var(--ai);
+    border-color: var(--ai);
+    border-style: dashed;
+    font-weight: 600;
+  }
+  :scope h2 {
+    font-size: 1.3em;
+  }
+  .seed,
+  .proposal-id {
+    color: var(--muted);
+    font-size: 0.8em;
+  }
+  .auto-accept.on {
+    color: var(--accepted);
+  }
+  .auto-accept.paused {
+    color: var(--ai);
+  }
+  .auto-merge.on {
+    color: var(--accepted);
+  }
+  button {
+    font: inherit;
+    font-size: 0.85em;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--muted);
+    border-radius: 4px;
+    padding: 0.3em 0.7em;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
