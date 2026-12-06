@@ -29,5 +29,6 @@
 - Regenerate the `/api/messages` example with `node e2e/messages-example.mjs` after a label change.
 - Check multipart bodies in the adapter tests: Playwright does not report them.
 - Capture each screen light and dark into `e2e-captures/`; never commit a screenshot (`e2e-captures/`, `test-results/`, `playwright-report/` are ignored).
+- Before merging a change meant to leave the screens as they are (a refactoring), run `npm run visual`: every capture must be identical to `origin/main` (Paper and Deep ink, 1280 and 1440 px). It writes `.visual/report.md`, the new captures in `.visual/head/` and the changed pixels in `.visual/diff/`; `scripts/visual-diff.mjs` lists the views and `CHROMIUM_PATH` names another Chrome binary.
 - Run `e2e/microcks.spec.ts` only with `MICROCKS_V2_UI` set to a Microcks v2 `web-ui/app` folder and the local image `microcks-uber:v2-arazzo`; it skips otherwise.
 - Keep `.npmrc`'s `legacy-peer-deps`: npm refuses vitest's peer set without it.

@@ -183,6 +183,19 @@ internal static partial class ContractGuard
         && version is YamlScalarNode { Value: { } number }
         && number.StartsWith("3.", StringComparison.Ordinal);
 
+    /// <summary>A copy of the node with every alias and merge key expanded; <see langword="null"/> when the copy is over the reading limits.</summary>
+    internal static YamlNode? WithoutAliases(YamlNode node)
+    {
+        try
+        {
+            return Expanded(node, new Budget(), 0);
+        }
+        catch (RefusedException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>A copy of the node with every alias and merge key expanded, counting what it builds.</summary>
     private static YamlNode Expanded(YamlNode node, Budget budget, int depth)
     {

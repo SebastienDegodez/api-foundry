@@ -1,0 +1,50 @@
+@scope (#administration > section.card:has(> #ai-providers)) {
+  code {
+    font-family: var(--mono);
+    font-size: 0.85em;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9em;
+  }
+  th {
+    text-align: left;
+    font-size: 0.75em;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 0.4em 0.75em;
+    border-bottom: 1px solid var(--line);
+  }
+  td {
+    padding: 0.7em 0.75em;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  .endpoint {
+    display: block;
+    overflow-wrap: anywhere;
+  }
+  .secret,
+  .model {
+    font-size: 0.85em;
+    color: var(--muted);
+  }
+  .status {
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .status.enabled {
+    font-weight: 600;
+    color: var(--accepted);
+  }
+  #ai-providers tr:not(.configured) td:first-child {
+    color: var(--muted);
+  }
+  .hint {
+    font-size: 0.8em;
+    color: var(--muted);
+    margin: 0.75em 0 0;
+  }
+}

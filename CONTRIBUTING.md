@@ -61,6 +61,7 @@ Work on the web UI in `webui/`:
 npm ci
 npm run typecheck && npm test && npm run build
 npm run e2e    # Playwright journeys against a Microcks-mocked API (e2e/foundry-api.yaml); Docker needed
+npm run visual # pixel diff of every screen against origin/main (light, dark, 1280, 1440); Docker needed
 ```
 
 ### Tests

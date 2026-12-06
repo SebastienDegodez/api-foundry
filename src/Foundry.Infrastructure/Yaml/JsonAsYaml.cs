@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Foundry.Infrastructure.OpenApi;
 using YamlDotNet.Core;
 using YamlDotNet.Core.Events;
 using YamlDotNet.RepresentationModel;
@@ -17,12 +18,15 @@ internal static class JsonAsYaml
         "true", "false", "null", "yes", "no", "on", "off", "y", "n",
     };
 
+    /// <summary>JSON is read as deep as a contract may be (<see cref="ReadingLimits.Depth"/>), as the conformance check reads it.</summary>
+    internal static readonly JsonDocumentOptions Reading = new() { MaxDepth = ReadingLimits.Depth };
+
     /// <summary>The YAML of the JSON <paramref name="json"/>; <see langword="null"/> when it is not wholly JSON.</summary>
     internal static YamlNode? Parsed(string json)
     {
         try
         {
-            using var document = JsonDocument.Parse(json);
+            using var document = JsonDocument.Parse(json, Reading);
             return Node(document.RootElement);
         }
         catch (Exception notJson) when (notJson is JsonException or InvalidOperationException)

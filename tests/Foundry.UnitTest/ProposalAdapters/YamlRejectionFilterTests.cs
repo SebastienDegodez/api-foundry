@@ -107,6 +107,35 @@ public sealed class YamlRejectionFilterTests
         Assert.Same(huge.Single(), filter.WithoutRejected(huge, [Key("GET /pastry", "nominal")]).Single());
     }
 
+    [Fact]
+    public void RejectingTheExampleThatHoldsAnAnchorLeavesItsAliasesWhole()
+    {
+        const string Shared = """
+            operations:
+              GET /pastry:
+                nominal:
+                  response:
+                    body: &pastry
+                      name: Millefeuille
+                other:
+                  response:
+                    body: *pastry
+
+            """;
+
+        var filtered = filter.WithoutRejected(Files(Shared), [Key("GET /pastry", "nominal")]);
+
+        Assert.Equal("""
+            operations:
+              GET /pastry:
+                other:
+                  response:
+                    body:
+                      name: Millefeuille
+
+            """, Assert.Single(filtered).Content);
+    }
+
     private static ProposedFiles Files(string content) => new([new ProposedFile(Path, content)]);
 
     private static ProposalSubject Subject() => new(ApiIdentity.Of("API Pastry", "2.0"), new FileStem("api-pastry-2.0"));

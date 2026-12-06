@@ -10,6 +10,7 @@ using Foundry.Infrastructure.Pending;
 using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.Settings;
+using Foundry.Infrastructure.Stores;
 using Foundry.Infrastructure.Traffic;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -50,13 +51,13 @@ public static class TeamSpaceServices
         services.TryAddSingleton<IPullRequestLanguagesGateway, TeamFolderPullRequestLanguages>();
         services.TryAddSingleton<ITeamFolderWording, MessagesTeamFolderWording>();
         services.TryAddSingleton<ITeamSkillFilesGateway>(_ => new FileSystemTeamSkills(TeamFolderServices.TeamSpacesDirectoryOf(configuration)));
+        services.TryAddSingleton<ISetupJournalGateway>(provider =>
+            new FileSetupJournal(StoreServices.DecisionsDirectoryOf(configuration), provider.GetService<TimeProvider>() ?? TimeProvider.System));
     }
 
     /// <summary>Not built yet: fail closed until their stories land (see each class).</summary>
     private static void AddPlaceholders(IServiceCollection services)
     {
-        services.TryAddSingleton<PendingTeamSetups>();
-        services.TryAddSingleton<ISetupJournalGateway>(provider => provider.GetRequiredService<PendingTeamSetups>());
         services.TryAddSingleton<IMemoryJournalGateway, PendingMemoryJournal>();
     }
 
