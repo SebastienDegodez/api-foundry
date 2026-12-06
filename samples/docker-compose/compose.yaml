@@ -59,7 +59,7 @@ services:
   foundry-api:
     build:
       context: ../..
-      dockerfile: samples/docker-compose/foundry.Dockerfile
+      dockerfile: dotnet/deploy/Dockerfile
       target: api
     environment:
       # Sign-in (PRD H12): Keycloak's realm, the token's audience, the groups claim read as team spaces.
@@ -96,12 +96,7 @@ services:
         condition: service_healthy
       microcks-seed:
         condition: service_healthy
-    healthcheck:
-      test: ["CMD", "curl", "-fs", "http://localhost:8080/q/health/ready"]
-      interval: 5s
-      timeout: 5s
-      retries: 20
-      start_period: 5s
+    # The production image (chiseled: no shell, no curl) cannot check itself: webui's health check is Foundry's readiness.
 
   webui:
     build:
@@ -115,9 +110,10 @@ services:
       - "127.0.0.1:8084:80"
     depends_on:
       foundry-api:
-        condition: service_healthy
+        condition: service_started
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
+      # Through nginx's /q/ route: healthy once nginx serves and Foundry answers ready (up --wait waits for both).
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/q/health/ready"]
       interval: 5s
       timeout: 3s
       retries: 20
@@ -129,7 +125,7 @@ services:
     user: "${UID:-1000}:${GID:-1000}"
     build:
       context: ../..
-      dockerfile: samples/docker-compose/foundry.Dockerfile
+      dockerfile: dotnet/deploy/Dockerfile
       target: cli
     volumes:
       - ./contracts:/contracts:ro
