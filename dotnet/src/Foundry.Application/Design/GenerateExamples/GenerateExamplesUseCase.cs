@@ -34,68 +34,28 @@ public sealed class GenerateExamplesUseCase
         SubmitProposalUseCase submitProposal,
         AlgorithmCatalog catalog,
         IDrawSource draws)
-        : this(retrieveSettings, contractReader, apiExamplesWriter, submitProposal, catalog, draws, new RetrieveAiChoiceUseCase(new NoTeamAiChoices()), new NoAiEngine(), new NoAiUsage())
+        : this(
+            retrieveSettings,
+            contractReader,
+            apiExamplesWriter,
+            submitProposal,
+            catalog,
+            draws,
+            new RetrieveAiChoiceUseCase(new NoTeamAiChoices()),
+            new NoAiEngine(),
+            new NoAiUsage(),
+            new RetrieveTeamSkillsUseCase(ITeamSkillFilesGateway.None()),
+            IAiOutputsGateway.None(),
+            new NoGapFillingLog())
     {
     }
 
     /// <summary>
-    /// The same use case on an instance whose AI engines a team space may choose among those enabled for it, each call
-    /// kept in its journal (E4.5, §11 Audit).
+    /// The same use case on an instance whose AI engines a team space may choose among those enabled for it (E4.5), each
+    /// call kept in its journal (§11 Audit), the AI applying the skills and agents of the company and of the team space
+    /// (E4.1), its outputs, once written, taken again until a person asks for new ones or the operation changes (E1.7),
+    /// and the skills it leaves out and what it could not keep told to <paramref name="log"/>.
     /// </summary>
-    public GenerateExamplesUseCase(
-        RetrieveGenerationSettingsUseCase retrieveSettings,
-        IContractReaderGateway contractReader,
-        IApiExamplesWriterGateway apiExamplesWriter,
-        SubmitProposalUseCase submitProposal,
-        AlgorithmCatalog catalog,
-        IDrawSource draws,
-        RetrieveAiChoiceUseCase retrieveAiChoice,
-        IAiEngineGateway engine,
-        IAiUsageJournalGateway journal)
-        : this(retrieveSettings, contractReader, apiExamplesWriter, submitProposal, catalog, draws, retrieveAiChoice, engine, journal, new RetrieveTeamSkillsUseCase(ITeamSkillFilesGateway.None()))
-    {
-    }
-
-    /// <summary>
-    /// The same use case whose AI applies the skills and agents of the company and of the team space (E4.1), every
-    /// generation asking the AI again: no output is kept.
-    /// </summary>
-    public GenerateExamplesUseCase(
-        RetrieveGenerationSettingsUseCase retrieveSettings,
-        IContractReaderGateway contractReader,
-        IApiExamplesWriterGateway apiExamplesWriter,
-        SubmitProposalUseCase submitProposal,
-        AlgorithmCatalog catalog,
-        IDrawSource draws,
-        RetrieveAiChoiceUseCase retrieveAiChoice,
-        IAiEngineGateway engine,
-        IAiUsageJournalGateway journal,
-        RetrieveTeamSkillsUseCase retrieveSkills)
-        : this(retrieveSettings, contractReader, apiExamplesWriter, submitProposal, catalog, draws, retrieveAiChoice, engine, journal, retrieveSkills, IAiOutputsGateway.None())
-    {
-    }
-
-    /// <summary>
-    /// The same use case whose AI outputs, once written, are taken again until a person asks for new ones or the
-    /// operation changes (E1.7).
-    /// </summary>
-    public GenerateExamplesUseCase(
-        RetrieveGenerationSettingsUseCase retrieveSettings,
-        IContractReaderGateway contractReader,
-        IApiExamplesWriterGateway apiExamplesWriter,
-        SubmitProposalUseCase submitProposal,
-        AlgorithmCatalog catalog,
-        IDrawSource draws,
-        RetrieveAiChoiceUseCase retrieveAiChoice,
-        IAiEngineGateway engine,
-        IAiUsageJournalGateway journal,
-        RetrieveTeamSkillsUseCase retrieveSkills,
-        IAiOutputsGateway aiOutputs)
-        : this(retrieveSettings, contractReader, apiExamplesWriter, submitProposal, catalog, draws, retrieveAiChoice, engine, journal, retrieveSkills, aiOutputs, new NoGapFillingLog())
-    {
-    }
-
-    /// <summary>The same use case, the gaps it leaves out and what it could not keep told to this log.</summary>
     public GenerateExamplesUseCase(
         RetrieveGenerationSettingsUseCase retrieveSettings,
         IContractReaderGateway contractReader,

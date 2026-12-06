@@ -41,18 +41,11 @@ public sealed class AiOutputReuseSteps : ITeamSkillFilesGateway
 
     public AiOutputReuseSteps()
     {
-        generateExamples = new GenerateExamplesUseCase(
-            new RetrieveGenerationSettingsUseCase(teamFolder),
-            contractReader,
-            new EmptyWriter(),
-            new SubmitProposalUseCase(proposals),
-            AlgorithmCatalog.Of([]),
-            new SeededDrawSource(),
-            new RetrieveAiChoiceUseCase(aiChoices),
-            engine,
-            journal,
-            new RetrieveTeamSkillsUseCase(this),
-            new InMemoryAiOutputs());
+        generateExamples = new GenerateExamplesBuilder(teamFolder, contractReader, proposals)
+            .WithAi(aiChoices, engine, journal)
+            .WithSkills(this)
+            .WithOutputs(new InMemoryAiOutputs())
+            .Build();
         retrieveProposal = new RetrieveProposalUseCase(proposals);
     }
 
@@ -159,10 +152,5 @@ public sealed class AiOutputReuseSteps : ITeamSkillFilesGateway
         var path = "request.body." + field;
         return review!.Items.Where(item => item.Key.Operation == operation).SelectMany(item => item.Values).FirstOrDefault(traced => traced.Path == path)
             ?? throw new Xunit.Sdk.XunitException("aucune valeur en " + path + " : " + review.Items);
-    }
-
-    private sealed class EmptyWriter : IApiExamplesWriterGateway
-    {
-        public string Write(ApiIdentity api, ExampleSet examples) => "";
     }
 }

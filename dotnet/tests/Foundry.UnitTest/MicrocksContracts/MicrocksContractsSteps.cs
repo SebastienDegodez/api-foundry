@@ -58,7 +58,7 @@ public sealed class MicrocksContractsSteps
         generateExamples = new GenerateExamplesUseCase(
             new RetrieveGenerationSettingsUseCase(teamFolder),
             contractReader,
-            new NameWriter(),
+            new DisplayNameApiExamplesWriter(),
             new SubmitProposalUseCase(proposals),
             AlgorithmCatalog.Of([]),
             new SeededDrawSource());
@@ -138,11 +138,5 @@ public sealed class MicrocksContractsSteps
     private sealed class NoBindings : IInstanceBindings
     {
         public RepositoryOwners Owners() => RepositoryOwners.None();
-    }
-
-    /// <summary>The Java scenario gave the writer as a lambda returning the API's display name.</summary>
-    private sealed class NameWriter : IApiExamplesWriterGateway
-    {
-        public string Write(ApiIdentity api, ExampleSet examples) => api.DisplayName();
     }
 }
