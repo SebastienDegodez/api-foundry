@@ -243,7 +243,7 @@ public sealed partial class ResourceLifecycleSteps
         return new AlgorithmReference(text[..separator], int.Parse(text[(separator + 2)..], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture));
     }
 
-    [GeneratedRegex(@"\$response\.body#/status == '([^']+)'")]
+    [GeneratedRegex(@"\A\$response\.body#/status == '([^']+)'\z")]
     private static partial Regex StatusCriterion();
 
     [GeneratedRegex("\"status\":\"([^\"]+)\"")]

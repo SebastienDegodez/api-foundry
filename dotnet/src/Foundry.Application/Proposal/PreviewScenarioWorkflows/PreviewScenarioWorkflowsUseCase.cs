@@ -57,7 +57,7 @@ public sealed class PreviewScenarioWorkflowsUseCase(
                 differences.Removed(),
                 added.Count == 0
                     ? []
-                    : differences.Stream().Select(line => new DeliveryPreview.DiffLine(Enum.Parse<DeliveryPreview.LineKind>(line.Change.ToString()), line.Text)).ToValueList(),
+                    : differences.Stream().Select(line => new DeliveryPreviewViewModel.DiffLine(Enum.Parse<DeliveryPreviewViewModel.LineKind>(line.Change.ToString()), line.Text)).ToValueList(),
                 added.Count == 0 ? string.Empty : ContractCorrections.Digest(revised)),
             revised);
     }

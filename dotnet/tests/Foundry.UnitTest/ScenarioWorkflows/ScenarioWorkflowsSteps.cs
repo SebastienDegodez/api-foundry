@@ -6,6 +6,7 @@
 // FlatWorkflowDocuments, one line per scalar; the format checks pass (ScriptedDeliveryChecks). The swagger-parser reader, the
 // YAML writer and the Arazzo schema check are proven by the infrastructure tests and the walking skeleton. Scenario names
 // start with their number (S1_, S2_).
+using Foundry.UnitTest.DeliveryPreview;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Foundry.Application.ContractAudits;

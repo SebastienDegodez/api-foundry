@@ -14,7 +14,7 @@ public sealed record ContractLinksPreview(
     ValueList<ScenarioWorkflows.DeducedLinkView> Refused,
     int AddedLines,
     int RemovedLines,
-    ValueList<DeliveryPreview.DiffLine> Diff,
+    ValueList<DeliveryPreviewViewModel.DiffLine> Diff,
     string Digest)
 {
     /// <summary>No link proposed.</summary>
