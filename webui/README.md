@@ -50,7 +50,7 @@ Node 26 (as in CI). `.npmrc` sets `legacy-peer-deps` (npm 11 fails on vitest 5's
 | Type check | `npm run typecheck` |
 | Tests | `npm test` |
 | Build | `npm run build` → `dist/` (shell) and `dist/component/microcks-foundry.js` (element) |
-| Visual diff against `origin/main` (Docker required) | `npm run visual` (options: `-- --base <ref> --only overview,review`) |
+| Visual diff against `origin/main` (Docker required) | `npm run visual` (options: `-- --base <ref> --only overview,review`; exit 1 when a capture differs, 2 when the run fails) |
 
 ## How it mounts
 

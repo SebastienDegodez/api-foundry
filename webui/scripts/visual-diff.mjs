@@ -1,26 +1,31 @@
 #!/usr/bin/env node
 // Visual diff of the standalone page between a git ref (default origin/main) and the working tree.
 //
-//   node scripts/visual-diff.mjs [--base origin/main] [--out .visual] [--only overview,review]
+//   node scripts/visual-diff.mjs [--base origin/main] [--only overview,review]
 //
 // Builds both pages, serves them with `vite preview` behind the same Microcks mock as the e2e run
 // (e2e/foundry-api.yaml), captures every screen in Paper and Deep ink at 1280 and 1440 pixels wide, and compares
-// the two captures pixel by pixel. Writes <out>/report.md, the working tree's captures in <out>/head/ (for a pull
-// request), and <out>/diff/*.png for each capture that differs.
-// Exit code 1 when a capture differs: a refactoring of the components must leave every pixel where it was.
+// the two captures pixel by pixel. Writes .visual/report.md, the working tree's captures in .visual/head/ (for a pull
+// request), and .visual/diff/*.png for each capture that differs.
+// Exit code 0: every capture identical; 1: a capture differs (a refactoring must leave every pixel where it was);
+// 2: the run itself failed.
 import { execFileSync, spawn } from 'node:child_process';
 import { existsSync, mkdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 
 import { MicrocksContainer } from '@microcks/microcks-testcontainers';
 import { chromium } from '@playwright/test';
 
 const WEBUI = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const VITE = path.join(WEBUI, 'node_modules/vite/bin/vite.js');
+const OUT = path.join(WEBUI, '.visual');
+// The clock of both pages: a relative time (« 3 minutes ago ») then reads the same in both captures.
+const NOW = new Date('2026-06-01T12:00:00Z');
 
 // What a page shows before its capture: a path, then the clicks that open the state shown.
-export const VIEWS = [
+const VIEWS = [
   { name: 'overview', path: '/' },
   { name: 'generate', path: '/#generate' },
   { name: 'generate-traffic', path: '/#generate', clicks: ['input[value="traffic-contract"]'] },
@@ -37,76 +42,92 @@ export const VIEWS = [
 const THEMES = ['paper', 'deep-ink'];
 const WIDTHS = [1280, 1440];
 
-const options = parse(process.argv.slice(2));
-const out = path.resolve(WEBUI, options.out ?? '.visual');
-const only = options.only ? options.only.split(',') : null;
-
-rmSync(out, { recursive: true, force: true });
-mkdirSync(path.join(out, 'diff'), { recursive: true });
-mkdirSync(path.join(out, 'head'), { recursive: true });
-
-const headDist = path.join(out, 'dist-head');
-const baseDist = path.join(out, 'dist-base');
-build(WEBUI, headDist);
-build(extract(options.base ?? 'origin/main', path.join(out, 'base-src')), baseDist);
-
-const microcks = await new MicrocksContainer('quay.io/microcks/microcks-uber:1.16.0-native')
-  .withTmpFs({ '/tmp': 'rw' })
-  .withMainArtifacts([path.join(WEBUI, 'e2e/foundry-api.yaml')])
-  .start();
-const mock = microcks.getRestMockEndpoint('FoundryApi', '1.0.0');
-const servers = [serve(headDist, 4183, mock), serve(baseDist, 4184, mock)];
-// CHROMIUM_PATH: a Chrome binary other than the one this Playwright downloaded (a cloud sandbox, for example).
-const browser = await chromium.launch({
-  ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}),
-  // Software rendering, one colour profile: the same page then gives the same pixels from one capture to the next.
-  args: ['--disable-gpu', '--force-color-profile=srgb', '--font-render-hinting=none', '--disable-partial-raster', '--disable-skia-runtime-opts']
-});
-const rows = [];
 try {
-  await Promise.all([ready('http://localhost:4183/'), ready('http://localhost:4184/')]);
-  for (const view of VIEWS.filter(entry => !only || only.includes(entry.name))) {
-    for (const theme of THEMES) {
-      for (const width of WIDTHS) {
-        const name = `${view.name}-${theme}-${width}`;
-        const head = await capture(browser, 'http://localhost:4183', view, theme, width);
-        const base = await capture(browser, 'http://localhost:4184', view, theme, width);
-        writeFileSync(path.join(out, 'head', `${name}.png`), Buffer.from(head, 'base64'));
-        let result = await compare(browser, base, head);
-        if (result.differing !== 0) {
-          // A second capture of both pages tells a real change from a pixel of anti-aliasing that moved.
-          const again = await compare(browser, await capture(browser, 'http://localhost:4184', view, theme, width),
-            await capture(browser, 'http://localhost:4183', view, theme, width));
-          if (again.differing < result.differing) result = again;
-        }
-        if (result.diff) writeFileSync(path.join(out, 'diff', `${name}.png`), Buffer.from(result.diff, 'base64'));
-        rows.push({ name, ...result });
-        console.log(`${result.differing === 0 ? 'same' : 'DIFF'} ${name} ${result.detail}`);
-      }
-    }
-  }
-} finally {
-  await browser.close();
-  servers.forEach(server => server.kill());
-  await microcks.stop();
+  process.exit(await main(parseArgs({ options: { base: { type: 'string', default: 'origin/main' }, only: { type: 'string' } } }).values));
+} catch (error) {
+  console.error(error);
+  process.exit(2);
 }
 
-const differing = rows.filter(row => row.differing !== 0);
-writeFileSync(path.join(out, 'report.md'), [
-  `# Visual diff: ${options.base ?? 'origin/main'} → working tree`,
-  '',
-  `${rows.length - differing.length} of ${rows.length} captures identical.`,
-  '',
-  '| Capture | Result |',
-  '| --- | --- |',
-  ...rows.map(row => `| ${row.name} | ${row.differing === 0 ? 'identical' : row.detail} |`)
-].join('\n') + '\n');
-process.exit(differing.length === 0 ? 0 : 1);
+async function main({ base: baseRef, only }) {
+  const views = chosen(only);
+  for (const folder of ['head', 'diff', 'dist-head', 'dist-base', 'base-src']) rmSync(path.join(OUT, folder), { recursive: true, force: true });
+  mkdirSync(path.join(OUT, 'diff'), { recursive: true });
+  mkdirSync(path.join(OUT, 'head'), { recursive: true });
 
-function parse(args) {
-  const parsed = {};
-  for (let index = 0; index < args.length; index += 2) parsed[args[index].replace(/^--/, '')] = args[index + 1];
-  return parsed;
+  build(WEBUI, path.join(OUT, 'dist-head'));
+  build(extract(baseRef, path.join(OUT, 'base-src')), path.join(OUT, 'dist-base'));
+
+  const microcks = await new MicrocksContainer('quay.io/microcks/microcks-uber:1.16.0-native')
+    .withTmpFs({ '/tmp': 'rw' })
+    .withMainArtifacts([path.join(WEBUI, 'e2e/foundry-api.yaml')])
+    .start();
+  const servers = [];
+  let browser;
+  try {
+    const mock = microcks.getRestMockEndpoint('FoundryApi', '1.0.0');
+    const pages = { head: serve('dist-head', 4183, mock, servers), base: serve('dist-base', 4184, mock, servers) };
+    await Promise.all(Object.values(pages).map(ready));
+    browser = await chromium.launch({
+      // CHROMIUM_PATH: a Chrome binary other than the one this Playwright downloaded (a cloud sandbox, for example).
+      ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}),
+      // Software rendering, one colour profile: the same page then gives the same pixels from one capture to the next.
+      args: ['--disable-gpu', '--force-color-profile=srgb', '--font-render-hinting=none', '--disable-partial-raster', '--disable-skia-runtime-opts']
+    });
+    const rows = [];
+    for (const view of views) {
+      for (const theme of THEMES) {
+        for (const width of WIDTHS) rows.push(await compareView(browser, pages, { view, theme, width }));
+      }
+    }
+    report(baseRef, rows);
+    return rows.every(row => row.differing === 0) ? 0 : 1;
+  } finally {
+    servers.forEach(server => server.process.kill());
+    await browser?.close().catch(() => {});
+    await microcks.stop();
+  }
+}
+
+function chosen(only) {
+  if (!only) return VIEWS;
+  const names = only.split(',');
+  const unknown = names.filter(name => !VIEWS.some(view => view.name === name));
+  if (unknown.length) throw new Error(`Unknown view ${unknown.join(', ')}; known: ${VIEWS.map(view => view.name).join(', ')}`);
+  return VIEWS.filter(view => names.includes(view.name));
+}
+
+// One view in one theme at one width. A capture that differs is taken again on both sides: the pair with the fewer
+// differing pixels is kept, which tells a real change from a pixel of anti-aliasing that moved.
+async function compareView(browser, pages, shot) {
+  const name = `${shot.view.name}-${shot.theme}-${shot.width}`;
+  const take = async () => {
+    const head = await capture(browser, pages.head, shot);
+    const base = await capture(browser, pages.base, shot);
+    return { head, ...(await compare(browser, base, head)) };
+  };
+  let result = await take();
+  if (result.differing !== 0) {
+    const again = await take();
+    if (again.differing < result.differing) result = again;
+  }
+  writeFileSync(path.join(OUT, 'head', `${name}.png`), Buffer.from(result.head, 'base64'));
+  if (result.diff) writeFileSync(path.join(OUT, 'diff', `${name}.png`), Buffer.from(result.diff, 'base64'));
+  console.log(`${result.differing === 0 ? 'same' : 'DIFF'} ${name} ${result.detail}`);
+  return { name, differing: result.differing, detail: result.detail };
+}
+
+function report(baseRef, rows) {
+  const differing = rows.filter(row => row.differing !== 0);
+  writeFileSync(path.join(OUT, 'report.md'), [
+    `# Visual diff: ${baseRef} → working tree`,
+    '',
+    `${rows.length - differing.length} of ${rows.length} captures identical.`,
+    '',
+    '| Capture | Result |',
+    '| --- | --- |',
+    ...rows.map(row => `| ${row.name} | ${row.detail} |`)
+  ].join('\n') + '\n');
 }
 
 // The webui/ of a ref, with this tree's node_modules (a refactoring changes no dependency).
@@ -120,31 +141,41 @@ function extract(ref, into) {
 }
 
 function build(root, outDir) {
-  execFileSync(process.execPath, [VITE, 'build', '--outDir', outDir, '--emptyOutDir'], { cwd: root, stdio: 'inherit' });
+  execFileSync(process.execPath, [VITE, 'build', '--outDir', outDir, '--emptyOutDir'], { cwd: root, stdio: ['ignore', 'ignore', 'inherit'] });
 }
 
-function serve(dist, port, mock) {
-  return spawn(process.execPath, [VITE, 'preview', '--outDir', dist, '--port', String(port), '--strictPort', '--bypass-lock'],
-    { cwd: WEBUI, env: { ...process.env, FOUNDRY_API_MOCK: mock }, stdio: 'ignore' });
+function serve(dist, port, mock, servers) {
+  const server = {
+    url: `http://localhost:${port}`,
+    process: spawn(process.execPath, [VITE, 'preview', '--outDir', path.join(OUT, dist), '--port', String(port), '--strictPort', '--bypass-lock'],
+      { cwd: WEBUI, env: { ...process.env, FOUNDRY_API_MOCK: mock }, stdio: ['ignore', 'ignore', 'inherit'] }),
+    exited: false
+  };
+  server.process.on('exit', () => { server.exited = true; });
+  servers.push(server);
+  return server;
 }
 
-async function ready(url) {
+// Ready once the page answers through its own proxy to the mock: a server already on the port would not.
+async function ready(server) {
   for (let tries = 0; tries < 120; tries += 1) {
-    if (await fetch(url).then(response => response.ok, () => false)) return;
+    if (server.exited) throw new Error(`vite preview on ${server.url} stopped (port taken?)`);
+    if (await fetch(`${server.url}/api/proposals/open`).then(response => response.ok, () => false)) return;
     await new Promise(resolve => setTimeout(resolve, 500));
   }
-  throw new Error(`${url} did not answer`);
+  throw new Error(`${server.url} did not answer`);
 }
 
-async function capture(browser, origin, view, theme, width) {
+async function capture(browser, server, { view, theme, width }) {
   const context = await browser.newContext({ viewport: { width, height: 900 }, locale: 'en-US', timezoneId: 'UTC',
     reducedMotion: 'reduce' });
-  await context.addInitScript(chosen => {
-    window.localStorage.setItem('foundry.theme', chosen);
+  await context.addInitScript(chosenTheme => {
+    window.localStorage.setItem('foundry.theme', chosenTheme);
     window.localStorage.setItem('foundry.language', 'en');
   }, theme);
   const page = await context.newPage();
-  await page.goto(`${origin}${view.path}`);
+  await page.clock.setFixedTime(NOW);
+  await page.goto(`${server.url}${view.path}`);
   await page.waitForLoadState('networkidle');
   for (const selector of view.clicks ?? []) {
     await page.locator(selector).first().click();
@@ -157,49 +188,51 @@ async function capture(browser, origin, view, theme, width) {
   return png.toString('base64');
 }
 
-// Pixel comparison in a canvas: the differing pixels in red over a faded copy of the base capture.
+// Pixel comparison in a canvas of the larger size: the differing pixels in red over a faded copy of the base capture.
 async function compare(browser, base, head) {
-  if (base === head) return { differing: 0, detail: 'identical' };
+  if (base === head) return { differing: 0, detail: 'identical', diff: null };
   const page = await browser.newPage();
-  const result = await page.evaluate(async ([one, other]) => {
-    const load = source => new Promise((resolve, reject) => {
-      const image = new Image();
-      image.onload = () => resolve(image);
-      image.onerror = reject;
-      image.src = `data:image/png;base64,${source}`;
-    });
-    const [before, after] = await Promise.all([load(one), load(other)]);
-    const width = Math.max(before.width, after.width);
-    const height = Math.max(before.height, after.height);
-    const pixels = image => {
-      const canvas = new OffscreenCanvas(width, height);
-      const context = canvas.getContext('2d');
-      context.drawImage(image, 0, 0);
-      return context.getImageData(0, 0, width, height).data;
-    };
-    const a = pixels(before);
-    const b = pixels(after);
-    const canvas = new OffscreenCanvas(width, height);
-    const context = canvas.getContext('2d');
-    const diff = context.createImageData(width, height);
-    let differing = 0;
-    for (let index = 0; index < a.length; index += 4) {
-      const same = a[index] === b[index] && a[index + 1] === b[index + 1] && a[index + 2] === b[index + 2] && a[index + 3] === b[index + 3];
-      if (!same) differing += 1;
-      diff.data[index] = same ? 255 - (255 - a[index]) / 4 : 255;
-      diff.data[index + 1] = same ? 255 - (255 - a[index + 1]) / 4 : 0;
-      diff.data[index + 2] = same ? 255 - (255 - a[index + 2]) / 4 : 0;
-      diff.data[index + 3] = 255;
-    }
-    context.putImageData(diff, 0, 0);
-    const blob = await canvas.convertToBlob({ type: 'image/png' });
-    const bytes = new Uint8Array(await blob.arrayBuffer());
-    let binary = '';
-    for (let index = 0; index < bytes.length; index += 0x8000) binary += String.fromCharCode(...bytes.subarray(index, index + 0x8000));
-    const size = before.width === after.width && before.height === after.height ? '' : `, size ${before.width}×${before.height} → ${after.width}×${after.height}`;
-    return { differing, total: width * height, size, diff: btoa(binary) };
-  }, [base, head]);
-  await page.close();
-  const percent = ((100 * result.differing) / result.total).toFixed(3);
-  return { differing: result.differing, detail: `${result.differing} px (${percent} %)${result.size}`, diff: result.differing ? result.diff : null };
+  try {
+    const result = await page.evaluate(diffInPage, [base, head]);
+    const percent = ((100 * result.differing) / result.total).toFixed(3);
+    return { differing: result.differing, detail: `${result.differing} px (${percent} %)${result.size}`, diff: result.differing ? result.diff : null };
+  } finally {
+    await page.close();
+  }
+}
+
+// Runs in the browser page: Image, OffscreenCanvas and btoa are the page's.
+async function diffInPage([one, other]) {
+  const load = source => new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve(image);
+    image.onerror = reject;
+    image.src = `data:image/png;base64,${source}`;
+  });
+  const [before, after] = await Promise.all([load(one), load(other)]);
+  const width = Math.max(before.width, after.width);
+  const height = Math.max(before.height, after.height);
+  const pixels = image => {
+    const context = new OffscreenCanvas(width, height).getContext('2d');
+    context.drawImage(image, 0, 0);
+    return context.getImageData(0, 0, width, height).data;
+  };
+  const a = pixels(before);
+  const b = pixels(after);
+  const canvas = new OffscreenCanvas(width, height);
+  const context = canvas.getContext('2d');
+  const diff = context.createImageData(width, height);
+  const faded = value => 255 - (255 - value) / 4;
+  let differing = 0;
+  for (let index = 0; index < a.length; index += 4) {
+    const same = a[index] === b[index] && a[index + 1] === b[index + 1] && a[index + 2] === b[index + 2] && a[index + 3] === b[index + 3];
+    if (!same) differing += 1;
+    diff.data.set(same ? [faded(a[index]), faded(a[index + 1]), faded(a[index + 2]), 255] : [255, 0, 0, 255], index);
+  }
+  context.putImageData(diff, 0, 0);
+  const bytes = new Uint8Array(await (await canvas.convertToBlob({ type: 'image/png' })).arrayBuffer());
+  let binary = '';
+  for (let index = 0; index < bytes.length; index += 0x8000) binary += String.fromCharCode(...bytes.subarray(index, index + 0x8000));
+  const size = before.width === after.width && before.height === after.height ? '' : `, size ${before.width}×${before.height} → ${after.width}×${after.height}`;
+  return { differing, total: width * height, size, diff: btoa(binary) };
 }
