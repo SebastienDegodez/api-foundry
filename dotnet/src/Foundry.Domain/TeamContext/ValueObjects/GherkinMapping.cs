@@ -16,7 +16,7 @@ public sealed record GherkinMapping
 
     public GherkinMapping(string source, OperationKey operation)
     {
-        Source = PlainText.IsBlank(source) ? throw new ArgumentException(SourceMissing, nameof(source)) : source;
+        Source = string.IsNullOrWhiteSpace(source) ? throw new ArgumentException(SourceMissing, nameof(source)) : source;
         Operation = operation ?? throw new ArgumentException(OperationMissing, nameof(operation));
     }
 

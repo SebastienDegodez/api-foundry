@@ -23,7 +23,7 @@ public sealed record MemoryFiles(ValueList<TeamDictionary> Files)
     /// </summary>
     public DictionaryName NewFileFor(MemoryField field)
     {
-        var taken = Files.Select(file => PlainText.LowerCaseRoot(file.Name.Value)).ToHashSet(StringComparer.Ordinal);
-        return Enumerable.Range(1, int.MaxValue).Select(field.FileName).First(name => !taken.Contains(PlainText.LowerCaseRoot(name.Value)));
+        var taken = Files.Select(file => file.Name.Value.ToLowerInvariant()).ToHashSet(StringComparer.Ordinal);
+        return Enumerable.Range(1, int.MaxValue).Select(field.FileName).First(name => !taken.Contains(name.Value.ToLowerInvariant()));
     }
 }
