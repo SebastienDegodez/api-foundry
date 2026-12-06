@@ -2,7 +2,7 @@ using System.Text;
 
 namespace Foundry.Domain.Proposal;
 
-/// <summary>The kebab-case code of an enum constant, as Java's <c>name().toLowerCase().replace('_', '-')</c> wrote it.</summary>
+/// <summary>The kebab-case code of an enum constant: <c>AiSkill</c> is <c>ai-skill</c>.</summary>
 internal static class EnumCodes
 {
     internal static string Kebab(string constant)
