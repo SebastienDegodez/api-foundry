@@ -1,0 +1,16 @@
+{
+  "stryker-config": {
+    "test-runner": "mtp",
+    "configuration": "Release",
+    "reporters": ["cleartext", "json", "html"],
+    "thresholds": { "high": 90, "low": 80, "break": 0 },
+    "since": {
+      "enabled": false,
+      "ignore-changes-in": [
+        "**/*.md", "**/webui/**", "**/docs/**", "**/.github/**", "**/deploy/**", "**/samples/**", "**/scripts/**",
+        "**/spikes/**", "**/src/Foundry.Api/**", "**/src/Foundry.Cli/**", "**/src/Foundry.Infrastructure/**",
+        "**/src/Foundry.Analyzers/**", "**/tests/Foundry.IntegrationTest/**", "**/*.slnx", "**/stryker-config.json"
+      ]
+    }
+  }
+}

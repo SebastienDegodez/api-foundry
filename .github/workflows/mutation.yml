@@ -1,0 +1,123 @@
+name: Mutation
+
+# Stryker.NET on Foundry.Domain + Foundry.Application against Foundry.UnitTest (scripts/mutation.sh).
+# - main: the complete run, one report; its JSON report is cached and kept as the reference of the next pull requests.
+# - pull request: only the mutants of the C# files changed since the base (--since), gate 90 % on them; the last
+#   complete score of main, restored from the cache, is shown beside it.
+on:
+  pull_request:
+    paths:
+      - src/Foundry.Domain/**
+      - src/Foundry.Application/**
+      - tests/Foundry.UnitTest/**
+      - Foundry.Mutation.slnx
+      - stryker-config.json
+      - Directory.Build.props
+      - Directory.Packages.props
+      - global.json
+      - .config/dotnet-tools.json
+      - scripts/mutation.sh
+      - scripts/migration/mutation_summary.py
+      - .github/workflows/mutation.yml
+  push:
+    branches:
+      - main
+    paths:
+      - src/Foundry.Domain/**
+      - src/Foundry.Application/**
+      - tests/Foundry.UnitTest/**
+      - Foundry.Mutation.slnx
+      - stryker-config.json
+      - Directory.Build.props
+      - Directory.Packages.props
+      - global.json
+      - .config/dotnet-tools.json
+      - scripts/mutation.sh
+      - scripts/migration/mutation_summary.py
+      - .github/workflows/mutation.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mutation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  mutation:
+    name: Stryker.NET (Domain + Application)
+    runs-on: ubuntu-latest
+    # The complete run tests about 10 000 mutants on 6 000 tests: hours on a hosted runner.
+    timeout-minutes: 350
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Cache NuGet packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '.config/dotnet-tools.json', 'global.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Complete run (main)
+        if: github.event_name != 'pull_request'
+        env:
+          THRESHOLD: 0 # report only: the gate is on the pull requests
+        run: |
+          bash scripts/mutation.sh full StrykerOutput/full | tee StrykerOutput-summary.txt
+          mkdir -p StrykerOutput/main && cp StrykerOutput/full/reports/mutation-report.json StrykerOutput/main/
+          cp StrykerOutput-summary.txt StrykerOutput/main/summary.txt
+      - name: Keep the complete report of main
+        if: github.event_name != 'pull_request'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: StrykerOutput/main
+          key: stryker-main-${{ github.sha }}
+
+      - name: Restore the last complete report of main
+        if: github.event_name == 'pull_request'
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: StrykerOutput/main
+          key: stryker-main-${{ github.event.pull_request.base.sha }}
+          restore-keys: stryker-main-
+      - name: Changed C# files to mutate or tests
+        if: github.event_name == 'pull_request'
+        id: changed
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          count="$(git diff --name-only "$BASE_SHA"...HEAD -- ':(glob)src/Foundry.Domain/**/*.cs' ':(glob)src/Foundry.Application/**/*.cs' ':(glob)tests/Foundry.UnitTest/**' | wc -l)"
+          echo "count=$count" >> "$GITHUB_OUTPUT"
+      - name: Changed mutants (pull request, --since)
+        if: github.event_name == 'pull_request' && steps.changed.outputs.count != '0'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: bash scripts/mutation.sh since "$BASE_SHA" StrykerOutput/since | tee StrykerOutput-summary.txt
+
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "## Mutation (Domain + Application)"
+            if [ -f StrykerOutput-summary.txt ]; then echo '```'; tail -n 2 StrykerOutput-summary.txt; echo '```'; fi
+            if [ "${{ github.event_name }}" = pull_request ] && [ -f StrykerOutput/main/summary.txt ]; then
+              echo "Last complete run on main:"; echo '```'; tail -n 2 StrykerOutput/main/summary.txt; echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-reports
+          path: |
+            StrykerOutput/**/reports/mutation-report.html
+            StrykerOutput/**/reports/mutation-report.json
+          if-no-files-found: ignore

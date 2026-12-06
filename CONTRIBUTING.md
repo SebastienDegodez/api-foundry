@@ -40,10 +40,13 @@ dotnet test --project tests/Foundry.IntegrationTest -c Release --filter-namespac
 ```
 
 Run the core mutation gate (Stryker.NET, pinned in `.config/dotnet-tools.json`, on `Foundry.Domain` and
-`Foundry.Application` through `Foundry.UnitTest`; it fails under 90 %):
+`Foundry.Application` through `Foundry.UnitTest`, one combined score; it fails under 90 %). On a branch, mutate only
+the files changed since `main`, as the `Mutation` workflow does on a pull request; `full` mutates everything, as it
+does on `main` (hours):
 
 ```shell
-bash scripts/migration/mutation-dotnet.sh
+bash scripts/mutation.sh since origin/main
+bash scripts/mutation.sh full
 ```
 
 Keep the Gherkin runner and the mutation configuration: an empty mutation run must fail.

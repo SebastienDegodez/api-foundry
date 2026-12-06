@@ -1,0 +1,10 @@
+{
+  "stryker-config": {
+    "solution": "Foundry.Mutation.slnx",
+    "test-runner": "mtp",
+    "configuration": "Release",
+    "mutate": ["**/src/Foundry.Domain/**/*.cs", "**/src/Foundry.Application/**/*.cs"],
+    "reporters": ["cleartext", "json", "html"],
+    "thresholds": { "high": 90, "low": 80, "break": 0 }
+  }
+}
