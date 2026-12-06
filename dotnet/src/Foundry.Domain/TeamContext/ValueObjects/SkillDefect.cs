@@ -1,5 +1,3 @@
-using Foundry.Domain.SharedKernel;
-
 namespace Foundry.Domain.TeamContext;
 
 /// <summary>
@@ -66,5 +64,5 @@ public sealed class SkillDefect
     internal bool FoundIn(SkillReading reading) => found(reading);
 
     private static string? Text(string? value) =>
-        value is null || PlainText.Strip(value) is not { Length: > 0 } stripped ? null : stripped;
+        value is null || value.Trim() is not { Length: > 0 } stripped ? null : stripped;
 }

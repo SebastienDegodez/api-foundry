@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 using Foundry.Domain.Proposal;
 using DomainProposal = Foundry.Domain.Proposal.Proposal;
 
@@ -151,7 +150,7 @@ public sealed class MergeAutomaticallyUseCase
                 Stop(merge, proposal, MergeStopCause.ForgeRefused, refused.Message);
             }
         }
-#pragma warning disable CA1031 // Whatever else fails, the merge awaits the next retry, as the Java RuntimeException catch.
+#pragma warning disable CA1031 // Whatever else fails, the merge awaits the next retry.
         catch (Exception unexpected) when (unexpected is not OutOfMemoryException)
 #pragma warning restore CA1031
         {
@@ -163,7 +162,7 @@ public sealed class MergeAutomaticallyUseCase
     {
         if (merge.AwaitedLongerThan(maximumAge, clock.Now()))
         {
-            Stop(merge, proposal, MergeStopCause.Expired, JavaDurationText(maximumAge));
+            Stop(merge, proposal, MergeStopCause.Expired, DurationText(maximumAge));
             return;
         }
 
@@ -283,40 +282,17 @@ public sealed class MergeAutomaticallyUseCase
     }
 
     /// <summary>
-    /// A duration as Java's <c>Duration.toString</c> writes it, which the journal keeps as the reason of an expired merge:
-    /// <c>PT168H</c> for seven days, <c>PT1H30M</c>, <c>PT0.5S</c>, <c>PT0S</c>. A maximum age is never negative.
+    /// A duration in ISO 8601 hours, minutes and seconds, which the journal keeps as the reason of an expired merge:
+    /// <c>PT168H</c> for seven days (the scenarios read it so), <c>PT1H30M</c>, <c>PT0.5S</c>, <c>PT0S</c>. A maximum age
+    /// is never negative. <c>XmlConvert.ToString(TimeSpan)</c> would write days (<c>P7D</c>).
     /// </summary>
-    private static string JavaDurationText(TimeSpan duration)
+    private static string DurationText(TimeSpan duration)
     {
-        if (duration == TimeSpan.Zero)
-        {
-            return "PT0S";
-        }
-
-        long seconds = duration.Ticks / TimeSpan.TicksPerSecond;
-        long fraction = duration.Ticks % TimeSpan.TicksPerSecond;
-        StringBuilder text = new("PT");
-        AppendUnit(text, seconds / 3600, 'H');
-        AppendUnit(text, seconds % 3600 / 60, 'M');
-        if (seconds % 60 == 0 && fraction == 0)
-        {
-            return text.ToString();
-        }
-
-        text.Append((seconds % 60).ToString(CultureInfo.InvariantCulture));
-        if (fraction != 0)
-        {
-            text.Append('.').Append(fraction.ToString("D7", CultureInfo.InvariantCulture).TrimEnd('0'));
-        }
-
-        return text.Append('S').ToString();
-    }
-
-    private static void AppendUnit(StringBuilder text, long amount, char unit)
-    {
-        if (amount != 0)
-        {
-            text.Append(amount.ToString(CultureInfo.InvariantCulture)).Append(unit);
-        }
+        long hours = (long)duration.TotalHours;
+        decimal seconds = duration.Ticks % TimeSpan.TicksPerMinute / (decimal)TimeSpan.TicksPerSecond;
+        string text = (hours > 0 ? hours.ToString(CultureInfo.InvariantCulture) + "H" : "")
+            + (duration.Minutes > 0 ? duration.Minutes.ToString(CultureInfo.InvariantCulture) + "M" : "")
+            + (seconds > 0 ? seconds.ToString("0.#######", CultureInfo.InvariantCulture) + "S" : "");
+        return "PT" + (text.Length == 0 ? "0S" : text);
     }
 }

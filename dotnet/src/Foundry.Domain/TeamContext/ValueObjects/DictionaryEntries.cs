@@ -20,5 +20,5 @@ public sealed record DictionaryEntries
     public ValueList<string> Values { get; }
 
     /// <summary>Whether it lacks a field or a value: its dictionary cannot be read.</summary>
-    internal bool IsUnreadable() => PlainText.IsBlank(Field) || Values.Count == 0;
+    internal bool IsUnreadable() => string.IsNullOrWhiteSpace(Field) || Values.Count == 0;
 }
