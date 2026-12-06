@@ -71,24 +71,24 @@ public sealed partial record ConfigurationText(string Value)
     private string Ending() => Value.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
 
     /// <summary>A top-level <c>autoAccept</c> line, its value up to the end of the line.</summary>
-    [GeneratedRegex(@"^autoAccept:([^\r\n]*)", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"(?<=\A|[\r\n])autoAccept:([^\r\n]*)", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
     private static partial Regex AutomaticAcceptance();
 
     /// <summary>A top-level <c>autoMerge</c> line, its value up to the end of the line.</summary>
-    [GeneratedRegex(@"^autoMerge:([^\r\n]*)", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"(?<=\A|[\r\n])autoMerge:([^\r\n]*)", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
     private static partial Regex AutomaticMerge();
 
     /// <summary>The value <c>true</c>, a comment after it or not.</summary>
     [GeneratedRegex(@"\A[ \t]+true[ \t]*(?:#.*)?\z", RegexOptions.CultureInvariant)]
     private static partial Regex Allowed();
 
-    [GeneratedRegex(@"^(?:---|\.\.\.)(?:[ \t][^\r\n]*)?\r?$", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"(?<=\A|[\r\n])(?:---|\.\.\.)(?:[ \t][^\r\n]*)?\r?(?=[\r\n]|\z)", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
     private static partial Regex DocumentMarker();
 
-    [GeneratedRegex(@"^[ \t]*[^\s#]", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"(?<=\A|[\r\n])[ \t]*[^\s#]", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
     private static partial Regex Content();
 
-    [GeneratedRegex(@"^(confidenceThreshold:[ \t]*)(""[^""\r\n]*""|'[^'\r\n]*'|[^\s#]*)", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
+    [GeneratedRegex(@"(?<=\A|[\r\n])(confidenceThreshold:[ \t]*)(""[^""\r\n]*""|'[^'\r\n]*'|[^\s#]*)", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
     private static partial Regex ThresholdLine();
 
     [GeneratedRegex(@"\A[""']|[""']\z", RegexOptions.CultureInvariant)]

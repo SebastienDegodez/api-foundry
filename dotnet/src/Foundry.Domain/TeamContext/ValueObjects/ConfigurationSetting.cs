@@ -15,7 +15,7 @@ public abstract partial record ConfigurationSetting(string Key)
 {
     private const string Indentation = "  ";
     private const string Value = @"(""[^""\r\n]*""|'[^'\r\n]*'|[^\s#]*)";
-    private const string Comment = @"(?:[ \t]+#[^\r\n]*)?\r?$";
+    private const string Comment = @"(?:[ \t]+#[^\r\n]*)?\r?(?=[\r\n]|\z)";
 
     /// <summary>A key at the top level of the file.</summary>
     public static ConfigurationSetting TopLevel(string key) => new TopLevelSetting(key);
@@ -55,7 +55,7 @@ public abstract partial record ConfigurationSetting(string Key)
         }
 
         private Regex Header(string rest) =>
-            new("^" + Regex.Escape(Block) + ":" + rest, RegexOptions.Multiline | RegexOptions.CultureInvariant);
+            new(@"(?<=\A|[\r\n])" + Regex.Escape(Block) + ":" + rest, RegexOptions.Multiline | RegexOptions.CultureInvariant);
 
         /// <summary>The setting added at the end of the file, with its block.</summary>
         private string Appended(string text, string value)
@@ -98,7 +98,7 @@ public abstract partial record ConfigurationSetting(string Key)
 
         private Match? Found(string key, string rest)
         {
-            var line = new Regex("^(" + Regex.Escape(BlockIndentation() + key) + @":[ \t]*)" + rest, RegexOptions.Multiline | RegexOptions.CultureInvariant)
+            var line = new Regex(@"(?<=\A|[\r\n])(" + Regex.Escape(BlockIndentation() + key) + @":[ \t]*)" + rest, RegexOptions.Multiline | RegexOptions.CultureInvariant)
                 .Match(Text, Span.Start, Span.End - Span.Start);
             return line.Success ? line : null;
         }
@@ -127,10 +127,10 @@ public abstract partial record ConfigurationSetting(string Key)
 
         private bool IsWhole() => Span.Start == 0;
 
-        [GeneratedRegex(@"^[^\s#]", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
+        [GeneratedRegex(@"(?<=\A|[\r\n])[^\s#]", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
         private static partial Regex NextTopLevel();
 
-        [GeneratedRegex(@"^([ \t]+)[^\s#]", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
+        [GeneratedRegex(@"(?<=\A|[\r\n])([ \t]+)[^\s#]", RegexOptions.Multiline | RegexOptions.CultureInvariant)]
         private static partial Regex Indented();
     }
 
