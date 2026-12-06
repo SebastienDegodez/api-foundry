@@ -52,11 +52,13 @@ public sealed class FileDecisionJournal : IDecisionJournalGateway
     {
         try
         {
+            // Stryker disable once String : exception message, the line is skipped and the text only goes to the log (Sebastien, 2026-12-06)
             return JsonSerializer.Deserialize(line, JournalLineJson.Lines.JournalLine)?.Decided()
                 ?? throw new JsonException("an empty line");
         }
         catch (Exception unreadable) when (unreadable is JsonException or FormatException or ArgumentException or InvalidOperationException)
         {
+            // Stryker disable once all : operator log, read by no behaviour (Sebastien, 2026-12-06)
             skipped($"an unreadable line of the decision journal {journal.FileOf(teamSpaceId)}: {unreadable.Message}");
             return null;
         }
@@ -75,6 +77,7 @@ internal sealed record JournalLine(string ProposalId, string Operation, string I
             ruling.Stamp.DecidedAt.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.FFFFFFF'Z'", CultureInfo.InvariantCulture));
     }
 
+    // Stryker disable once String : exception message, the line is skipped and the text only goes to the log (Sebastien, 2026-12-06)
     public ProposalItemDecided Decided() => Required(ProposalId, Operation, ItemName) ? new(
         new DecidedItem(new ProposalId(ProposalId), new ReviewItemKey(new OperationKey(Operation), new ItemName(ItemName))),
         new Ruling(new Verdict(KindOf(Decision), new DecisionReason(Reason)),
@@ -111,6 +114,7 @@ internal sealed record JournalLine(string ProposalId, string Operation, string I
             }
         }
 
+        // Stryker disable once String : exception message, the line is skipped and the text only goes to the log (Sebastien, 2026-12-06)
         throw new FormatException($"a decision this version does not know: {decision}");
     }
 }

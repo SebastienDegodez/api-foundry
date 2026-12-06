@@ -49,6 +49,7 @@ internal static class StoreFiles
         var team = Path.GetDirectoryName(file)!;
         if (IsLink(team) || IsLink(file))
         {
+            // Stryker disable once String : exception message, read by no behaviour (Sebastien, 2026-12-06)
             throw new IOException("The store refuses a link: " + file);
         }
     }
@@ -111,9 +112,14 @@ internal static class StoreFiles
     internal static string ConstantName(string identifier) => identifier.ToUpperInvariant().Replace('-', '_');
 
     /// <summary>The value whose identifier has this Java constant name; refused with <see cref="FormatException"/> otherwise.</summary>
+    // Stryker disable once String : exception message, the line is skipped and the text only goes to the log (Sebastien, 2026-12-06)
     internal static T Named<T>(string? name, IEnumerable<T> values, Func<T, string> identifier) =>
         values.FirstOrDefault(value => ConstantName(identifier(value)) == name)
         ?? throw new FormatException("Unknown " + typeof(T).Name + ": " + name);
+
+    /// <summary>Where a store tells what it skipped by default: a warning on the standard error, for the operator.</summary>
+    // Stryker disable once all : operator log, read by no behaviour (Sebastien, 2026-12-06)
+    internal static void Warn(string message) => Console.Error.WriteLine("WARNING " + message);
 
     internal static bool IsFatal(Exception error) => error is OutOfMemoryException or AccessViolationException;
 

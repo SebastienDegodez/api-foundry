@@ -57,6 +57,7 @@ internal static class TeamYaml
         }
         catch (Exception notYaml) when (notYaml is YamlException or DecoderFallbackException or InvalidOperationException)
         {
+            // Stryker disable once String : exception message, the caller turns it into a refusal with a reason code (Sebastien, 2026-12-06)
             throw new IOException("Not a UTF-8 YAML file", notYaml);
         }
     }
@@ -71,6 +72,7 @@ internal static class TeamYaml
         NodeEvent start;
         if (parser.TryConsume<AnchorAlias>(out _))
         {
+            // Stryker disable once String : exception message, the caller turns it into a refusal with a reason code (Sebastien, 2026-12-06)
             throw new IOException("A team YAML file uses no alias");
         }
         else if (parser.TryConsume<Scalar>(out var scalar))
@@ -95,9 +97,11 @@ internal static class TeamYaml
             mapping.Tag = mappingStart.Tag;
             while (!parser.TryConsume<MappingEnd>(out _))
             {
+                // Stryker disable once String : exception message, the caller turns it into a refusal with a reason code (Sebastien, 2026-12-06)
                 var key = Node(parser, uniqueKeys) as YamlScalarNode ?? throw new IOException("A team YAML file keys its mappings with scalars");
                 if (uniqueKeys && mapping.Children.ContainsKey(key))
                 {
+                    // Stryker disable once String : exception message, the caller turns it into a refusal with a reason code (Sebastien, 2026-12-06)
                     throw new IOException("A key written twice in a team YAML file");
                 }
 
@@ -199,6 +203,7 @@ internal static class TeamYaml
 
             if (parser.Current is MappingStart or SequenceStart && ++depth > MostNesting)
             {
+                // Stryker disable once String : exception message, the caller turns it into a refusal with a reason code (Sebastien, 2026-12-06)
                 throw new IOException($"More than {MostNesting} nested collections in a YAML file");
             }
 
@@ -235,6 +240,7 @@ internal static class TeamYaml
         private int Counted(int characters, int result)
         {
             read += characters;
+            // Stryker disable once String : exception message, the caller turns it into a refusal with a reason code (Sebastien, 2026-12-06)
             return read > MostCharacters ? throw new IOException($"A YAML file of more than {MostCharacters} characters") : result;
         }
     }
