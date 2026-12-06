@@ -83,12 +83,13 @@ public sealed class ArchitectureTests
     /// <summary>
     /// The example generation checks no right itself (§11 Isolation): the <c>Propose*</c> use cases check the API
     /// ownership or the repository owner first, so they are the only ones to run it, and no adapter or entry point
-    /// reaches it around them.
+    /// reaches it around them. The composition root of the proposals (<c>ProposalServices</c>) builds it for them and
+    /// runs nothing.
     /// </summary>
     [Fact]
     public void Only_the_Propose_use_cases_run_the_example_generation() =>
         Assert.Empty(Rules.UsedOnlyBy([Layer.Application, Layer.Infrastructure, Layer.Api, Layer.Cli],
-            "Foundry.Application.Design.GenerateExamplesUseCase", "^Propose[A-Za-z]*UseCase$"));
+            "Foundry.Application.Design.GenerateExamplesUseCase", "^(Propose[A-Za-z]*UseCase|ProposalServices)$"));
 
     // ----- The core draws and formats nothing itself -----
 
