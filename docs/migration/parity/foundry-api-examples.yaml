@@ -544,3 +544,128 @@ operations:
         mediaType: application/json
         body:
           changes: []
+  GET /api/traffic/bindings:
+    unmatched:
+      request:
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          apis: []
+          unmatched:
+            - service: parity-orders
+              host: null
+              exchanges: 2
+              unknownApi: null
+          unlisted: 0
+          unreached:
+            - git
+  GET /api/traffic/candidates:
+    none:
+      request:
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          apis: []
+          unreached:
+            - git
+  GET /api/traffic/contracts:
+    preview:
+      request:
+        parameters:
+          flow: parity-orders
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          contract:
+            flow: parity-orders
+            algorithms:
+              - schema.inference v1
+              - path.naming v2
+            operations: []
+            toConfirm:
+              - method: GET
+                pattern: /orders/{orderId}
+                calls: 2
+            leftOut: 0
+            unread: []
+            document: "openapi: 3.1.0\n"
+          file: parity-orders.yaml
+          digest: "0"
+          checks:
+            deliverable: true
+            checks: []
+  GET /api/traffic/divergences:
+    none:
+      request:
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          algorithm: diff.classifier v1
+          rules: []
+          apis: []
+          unreached:
+            - git
+  GET /api/traffic/divergences/follow-ups:
+    defaults:
+      request:
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          mode: alert-pr-on-demand
+          update: documented-only
+          rules: []
+          apis: []
+          followUps: []
+          alerts: 0
+  GET /api/traffic/path-patterns:
+    proposed:
+      request:
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          algorithm: path.naming v2
+          patterns:
+            - pattern: /orders/{orderId}
+              status: proposed
+              calls: 2
+              observed:
+                - /orders/42
+                - /orders/43
+              parameters: []
+          hidden: 0
+          unreached:
+            - git
+          decisions: []
+  GET /api/traffic/coverage:
+    window:
+      request:
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          windowDays: 7
+          windowHours: 0
+          apis: []
+          apisLeftOut: 0
+          unreached:
+            - git
