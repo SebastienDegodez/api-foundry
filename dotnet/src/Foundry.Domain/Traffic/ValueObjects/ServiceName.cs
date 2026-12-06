@@ -1,5 +1,3 @@
-using Foundry.Domain.SharedKernel;
-
 namespace Foundry.Domain.Traffic;
 
 /// <summary>
@@ -16,14 +14,14 @@ public sealed record ServiceName
 
     public ServiceName(string value)
     {
-        var name = PlainText.Strip(value);
+        var name = value.Trim();
         Value = IsName(name) ? name : throw new ArgumentException(OutOfBounds, nameof(value));
     }
 
     public string Value { get; }
 
     /// <summary>The service name of that text, none when it is blank or too long.</summary>
-    public static ServiceName? Read(string text) => IsName(PlainText.Strip(text)) ? new ServiceName(text) : null;
+    public static ServiceName? Read(string text) => IsName(text.Trim()) ? new ServiceName(text) : null;
 
     private static bool IsName(string name) => name.Length is > 0 and <= Longest;
 }

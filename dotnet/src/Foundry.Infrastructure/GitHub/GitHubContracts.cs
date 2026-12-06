@@ -2,7 +2,6 @@ using System.Text;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
-using Foundry.Infrastructure.HarImport;
 using Foundry.Infrastructure.JsonTrees;
 using Foundry.Infrastructure.Microcks;
 
@@ -92,5 +91,5 @@ internal sealed class GitHubContracts(GitHubApp app) : IRepositoryContractsGatew
     private static bool IsBase64File(JsonTree content) =>
         content.Path("type").AsText() == "file" && content.Path("encoding").AsText() == "base64";
 
-    private static string Decoded(JsonTree content) => Encoding.UTF8.GetString(MimeBase64.Decode(content.Path("content").AsText()));
+    private static string Decoded(JsonTree content) => Encoding.UTF8.GetString(Convert.FromBase64String(content.Path("content").AsText()));
 }
