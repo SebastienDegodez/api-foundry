@@ -1,0 +1,6 @@
+<Project>
+  <!-- The demo pins its own packages in Greenhouse.csproj, not in the repository's central versions. -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
+  </PropertyGroup>
+</Project>
