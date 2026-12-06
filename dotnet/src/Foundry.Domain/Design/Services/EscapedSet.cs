@@ -6,6 +6,6 @@ internal sealed record EscapedSet(CodeUnitSet Set, bool Negated)
     /// <summary>The units the escape matches.</summary>
     internal CodeUnitSet Members() => Negated ? Set.Complement() : Set;
 
-    /// <summary>The escape as a .NET class on its own.</summary>
+    /// <summary>The escape as a .NET pattern on its own.</summary>
     internal string Written() => Set.Class(Negated);
 }
