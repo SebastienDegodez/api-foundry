@@ -20,6 +20,9 @@ updates:
       # that compiler (CS9057). Bump its major together with the SDK in global.json.
       - dependency-name: "Microsoft.CodeAnalysis.CSharp"
         update-types: ["version-update:semver-major"]
+      # Microcks.Testcontainers is compiled against one Testcontainers version; a newer Testcontainers (pulled in by
+      # Testcontainers.Keycloak) breaks it at run time (MissingMethodException). Bump them by hand, together.
+      - dependency-name: "Testcontainers*"
 
   - package-ecosystem: npm
     directory: /webui
