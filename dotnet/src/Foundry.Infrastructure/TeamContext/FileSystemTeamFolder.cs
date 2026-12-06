@@ -44,8 +44,8 @@ public sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesG
     /// <summary>The largest text read whole (a configuration, a dictionary, a memory file): four bytes for each character <see cref="TeamYaml"/> reads.</summary>
     internal const int MaxTextBytes = 4 * TeamYaml.MostCharacters;
 
-    private static readonly string[] DictionaryExtensions = ["csv", "yaml", "yml"];
-    private static readonly string[] MemoryExtensions = ["yaml", "yml"];
+    private static string[] DictionaryExtensions => ["csv", "yaml", "yml"];
+    private static string[] MemoryExtensions => ["yaml", "yml"];
 
     /// <summary>The links (E3.4) and the transitions (E3.5) the team declares: not value dictionaries.</summary>
     private static readonly string[] ReservedFiles = ["links.yaml", "transitions.yaml"];

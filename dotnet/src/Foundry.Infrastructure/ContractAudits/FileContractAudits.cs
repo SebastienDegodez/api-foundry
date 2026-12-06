@@ -31,7 +31,7 @@ public sealed class FileContractAudits : IContractAuditsGateway
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
         this.directory = Path.GetFullPath(directory);
-        this.skipped = skipped ?? (message => Console.Error.WriteLine("WARNING " + message));
+        this.skipped = skipped ?? StoreFiles.Warn;
     }
 
     public void Replace(TeamSpaceId teamSpaceId, SourceKind source, RepositoryName? readFrom, IReadOnlyList<ContractAudited> audited)
@@ -40,7 +40,6 @@ public sealed class FileContractAudits : IContractAuditsGateway
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(audited);
         var file = FileOf(teamSpaceId);
-        StoreFiles.RefuseLinks(file);
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         lock (StoreFiles.InProcess(file))
         {
@@ -99,6 +98,7 @@ public sealed class FileContractAudits : IContractAuditsGateway
         }
         catch (Exception unreadable) when (!StoreFiles.IsFatal(unreadable))
         {
+            // Stryker disable once String : log text; the call itself is the tested "skipped and told" contract (Sebastien, 2026-12-06)
             skipped($"Ignored the unreadable audits {file}: {unreadable.Message}");
             return StoredAudits.None;
         }

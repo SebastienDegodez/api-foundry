@@ -200,13 +200,8 @@ public sealed partial class OpenApiWorkflowContracts : IWorkflowContractsGateway
 
                 return;
             case JsonObject fields:
-                foreach (var field in fields)
+                foreach (var field in fields.TakeWhile(_ => scalars.Count < MostScalars))
                 {
-                    if (scalars.Count >= MostScalars)
-                    {
-                        return;
-                    }
-
                     Flatten(pointer + "/" + field.Key.Replace("~", "~0", StringComparison.Ordinal).Replace("/", "~1", StringComparison.Ordinal), field.Value, depth + 1, scalars);
                 }
 

@@ -88,6 +88,41 @@ public sealed class YamlArazzoReaderTests
     }
 
     [Fact]
+    public void ReadsADocumentOfExactlyOneMebibyte()
+    {
+        var valid = Valid("../order-api-1.3.yaml", string.Empty) + "#";
+
+        var read = reader.Read(Document(valid + new string('x', YamlArazzoReader.Largest - valid.Length)));
+
+        Assert.Equal("place-and-pay", Assert.Single(read.Workflows).WorkflowId);
+    }
+
+    [Fact]
+    public void ReadsADocumentThirtyTwoLevelsDeepAndRefusesOneLevelMoreSayingWhy()
+    {
+        var deep = (int levels) => Valid("../order-api-1.3.yaml", string.Empty)
+            + "x-deep: " + string.Concat(Enumerable.Repeat("{a: ", levels - 1)) + "1" + new string('}', levels - 1) + "\n";
+
+        Assert.Single(reader.Read(Document(deep(YamlArazzoReader.Deepest))).Workflows);
+        Assert.Equal(["not YAML or JSON, or deeper than 32 levels"], Refused(deep(YamlArazzoReader.Deepest + 1)).Findings);
+    }
+
+    [Theory]
+    [InlineData(YamlArazzoReader.Longest, true)]
+    [InlineData(YamlArazzoReader.Longest + 1, false)]
+    public void ReadsAnIdentifierOrAnAddressOfUpToThreeHundredCharactersAndALongerOneAsEmpty(int length, bool read)
+    {
+        var (url, workflowId, stepId) = (new string('u', length), new string('w', length), new string('s', length));
+        var content = Valid(url, $"      - stepId: {stepId}\n        operationId: createOrder\n")
+            .Replace("workflowId: place-and-pay", "workflowId: " + workflowId, StringComparison.Ordinal);
+
+        var written = reader.Read(Document(content));
+
+        var workflow = Assert.Single(written.Workflows);
+        Assert.Equal(read ? (url, workflowId, stepId) : ("", "", ""), (written.Sources[0].Url, workflow.WorkflowId, workflow.Steps[0].StepId));
+    }
+
+    [Fact]
     public void RefusesADocumentThatIsNotYamlOrTooDeep()
     {
         Assert.NotEmpty(Refused("arazzo: [unclosed").Findings);
@@ -147,6 +182,9 @@ public sealed class YamlArazzoReaderTests
     [Fact]
     public void AKeyWrittenTwiceIsRefused() =>
         Assert.NotEmpty(Refused(Valid("../order-api-1.3.yaml", string.Empty) + "workflows: []\n").Findings);
+
+    [Fact]
+    public void ADocumentIsRequired() => Assert.Throws<ArgumentNullException>("document", () => reader.Read(null!));
 
     private ArazzoNotReadableException Refused(string content) =>
         Assert.Throws<ArazzoNotReadableException>(() => reader.Read(Document(content)));

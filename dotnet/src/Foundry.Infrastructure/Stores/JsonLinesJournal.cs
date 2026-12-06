@@ -9,68 +9,99 @@ namespace Foundry.Infrastructure.Stores;
 /// directory: an append holds an exclusive lock of the file and a read a shared one. A file that does not end a line (a
 /// crash tore the last append) gets one before the next append, so that the next line stays readable. A read streams the
 /// lines, a byte that is not UTF-8 (a character torn by a crash) replaced, and gives every line that is not blank; the
-/// journal that reads them skips those it cannot read. A team space reads only its own file (§11 Isolation).
+/// journal that reads them skips those it cannot read; a reader may stop before the end, and an append may first ask what
+/// the file holds, under the same lock. A team space reads only its own file, never through a link (§11 Isolation). An access
+/// waits for another replica holding the file up to the patience (<see cref="StoreFiles.LockPatience"/> by default).
 /// </summary>
-internal sealed class JsonLinesJournal(string directory, string fileName)
+internal sealed class JsonLinesJournal(string directory, string fileName, TimeSpan? patience = null)
 {
     private const byte NewLine = (byte)'\n';
     private static readonly UTF8Encoding Lenient = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: false);
 
     private readonly string directory = Path.GetFullPath(directory);
+    private readonly TimeSpan patience = patience ?? StoreFiles.LockPatience;
 
     /// <summary>The file of this team space's journal.</summary>
     internal string FileOf(TeamSpaceId teamSpaceId) => Path.Combine(directory, teamSpaceId.Value, fileName);
 
     /// <summary>Appends one line (the JSON of one record, without its end of line) and forces it to the disk.</summary>
-    internal void Append(TeamSpaceId teamSpaceId, byte[] line)
+    internal void Append(TeamSpaceId teamSpaceId, byte[] line) => Append(teamSpaceId, line, _ => true);
+
+    /// <summary>
+    /// Appends one line when <paramref name="admits"/>, given the lines the journal holds, accepts it, and forces it to the
+    /// disk: the lines are read and the line appended under one exclusive lock, so that two replicas never both append on
+    /// what they read before the other's line. <paramref name="admits"/> reads the lines as they stream, only within the
+    /// call. Whether the line was appended.
+    /// </summary>
+    internal bool Append(TeamSpaceId teamSpaceId, byte[] line, Func<IEnumerable<string>, bool> admits)
     {
         var file = FileOf(teamSpaceId);
-        StoreFiles.RefuseLinks(file);
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         lock (StoreFiles.InProcess(file))
         {
-            using var stream = StoreFiles.Open(file, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+            using var stream = StoreFiles.Open(file, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, patience);
+            if (!admits(LinesOf(stream)))
+            {
+                return false;
+            }
+
             if (!EndsALine(stream))
             {
                 stream.WriteByte(NewLine);
             }
 
-            stream.Seek(0, SeekOrigin.End);
             stream.Write(line);
             stream.WriteByte(NewLine);
             stream.Flush(flushToDisk: true);
+            return true;
         }
     }
 
     /// <summary>The lines of this team space's journal that are not blank, in the order they were appended; none without a file.</summary>
-    internal IReadOnlyList<string> Lines(TeamSpaceId teamSpaceId)
+    internal IReadOnlyList<string> Lines(TeamSpaceId teamSpaceId) => Read<IReadOnlyList<string>>(teamSpaceId, lines => [.. lines]);
+
+    /// <summary>
+    /// What <paramref name="read"/> takes from the lines of this team space's journal that are not blank, in the order they
+    /// were appended, under a shared lock: it reads them as they stream, only within the call, and may stop before the end;
+    /// no line without a file.
+    /// </summary>
+    internal T Read<T>(TeamSpaceId teamSpaceId, Func<IEnumerable<string>, T> read)
     {
         var file = FileOf(teamSpaceId);
         lock (StoreFiles.InProcess(file))
         {
             if (!File.Exists(file) && !Directory.Exists(file))
             {
-                return [];
+                return read([]);
             }
 
+            FileStream stream;
             try
             {
-                using var stream = StoreFiles.Open(file, FileMode.Open, FileAccess.Read, FileShare.Read);
-                using var reader = new StreamReader(stream, Lenient, detectEncodingFromByteOrderMarks: false);
-                var lines = new List<string>();
-                while (reader.ReadLine() is { } line)
-                {
-                    if (!string.IsNullOrWhiteSpace(line))
-                    {
-                        lines.Add(line);
-                    }
-                }
-
-                return lines;
+                stream = StoreFiles.Open(file, FileMode.Open, FileAccess.Read, FileShare.Read, patience);
             }
             catch (FileNotFoundException)
             {
-                return [];
+                return read([]);
+            }
+
+            using (stream)
+            {
+                return read(LinesOf(stream));
+            }
+        }
+    }
+
+    /// <summary>The lines of the file that are not blank, from its start, a byte that is not UTF-8 replaced.</summary>
+    private static IEnumerable<string> LinesOf(FileStream stream)
+    {
+        stream.Seek(0, SeekOrigin.Begin);
+        using var reader = new StreamReader(stream, Lenient, detectEncodingFromByteOrderMarks: false, leaveOpen: true);
+        while (reader.ReadLine() is { } line)
+        {
+            if (!string.IsNullOrWhiteSpace(line))
+            {
+                yield return line;
             }
         }
     }

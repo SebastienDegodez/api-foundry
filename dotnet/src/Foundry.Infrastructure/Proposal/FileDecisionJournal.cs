@@ -5,28 +5,25 @@ using System.Text.Json.Serialization;
 using Foundry.Application.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Stores;
 
 namespace Foundry.Infrastructure.Proposal;
 
 /// <summary>
 /// The decision journal of each team space, kept on disk so that it survives a restart (E1.13, PRD §11 Audit): one JSON
 /// object per line in <c>&lt;directory&gt;/&lt;team space&gt;/decisions.jsonl</c>, appended, never rewritten, in the
-/// format the Java host wrote (a journal it kept reads on). Several replicas of this host may share the directory: an
-/// append holds the file alone and a read shares it with other reads only, so lines never interleave. Its lock is not the
-/// Java host's (<c>flock</c> against <c>fcntl</c> on Linux): the two hosts never write one directory at the same time. A line it cannot read (torn, or
-/// written by a later version with a decision it does not know) is skipped and reported to <c>skipped</c>; unknown
-/// fields are ignored. A team space reads only its own file (§11 Isolation).
+/// format the Java host wrote (a journal it kept reads on), under an exclusive lock for an append and a shared one for a
+/// read (<see cref="JsonLinesJournal"/>). Its lock is not the Java host's (<c>flock</c> against <c>fcntl</c> on Linux):
+/// the two hosts never write one directory at the same time. A line it cannot read (torn, or written by a later version
+/// with a decision it does not know) is skipped and reported to <c>skipped</c>; unknown fields are ignored. A team space
+/// reads and writes only its own file, never through a link (§11 Isolation).
 /// </summary>
 public sealed class FileDecisionJournal : IDecisionJournalGateway
 {
     private const string FileName = "decisions.jsonl";
-    private static readonly TimeSpan DefaultPatience = TimeSpan.FromSeconds(30);
-    private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(20);
 
-    private readonly string directory;
+    private readonly JsonLinesJournal journal;
     private readonly Action<string> skipped;
-    private readonly TimeSpan patience;
-    private readonly Lock inProcess = new();
 
     /// <param name="directory">The folder holding every team space.</param>
     /// <param name="skipped">Told why a line was skipped.</param>
@@ -34,95 +31,36 @@ public sealed class FileDecisionJournal : IDecisionJournalGateway
     public FileDecisionJournal(string directory, Action<string>? skipped = null, TimeSpan? patience = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
-        this.directory = directory;
+        journal = new JsonLinesJournal(directory, FileName, patience);
         this.skipped = skipped ?? (_ => { });
-        this.patience = patience ?? DefaultPatience;
     }
 
     public void Record(TeamSpaceId teamSpaceId, ProposalItemDecided decided)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         ArgumentNullException.ThrowIfNull(decided);
-        var file = FileOf(teamSpaceId);
-        var line = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(JournalLine.Of(decided), JournalLineJson.Lines.JournalLine) + "\n");
-        lock (inProcess)
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-            using var stream = Patiently(() => new FileStream(file, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None));
-            if (EndsWithATornLine(stream))
-            {
-                // A process stopped mid-line: the decision recorded now starts a line of its own, so only the torn one is lost.
-                stream.WriteByte((byte)'\n');
-            }
-
-            stream.Write(line);
-            stream.Flush(flushToDisk: true);
-        }
+        journal.Append(teamSpaceId, JsonSerializer.SerializeToUtf8Bytes(JournalLine.Of(decided), JournalLineJson.Lines.JournalLine));
     }
 
     public IReadOnlyList<ProposalItemDecided> Decisions(TeamSpaceId teamSpaceId)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
-        var file = FileOf(teamSpaceId);
-        string content;
-        lock (inProcess)
-        {
-            if (!File.Exists(file))
-            {
-                return [];
-            }
-
-            using var stream = Patiently(() => new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read));
-            using var reader = new StreamReader(stream, Encoding.UTF8);
-            content = reader.ReadToEnd();
-        }
-
-        return [.. content.Split('\n').Where(line => !string.IsNullOrWhiteSpace(line)).Select(line => Decided(file, line)).OfType<ProposalItemDecided>()];
+        return [.. journal.Lines(teamSpaceId).Select(line => Decided(teamSpaceId, line)).OfType<ProposalItemDecided>()];
     }
 
-    /// <summary>Whether the last line lacks its line break; leaves the stream at its end.</summary>
-    private static bool EndsWithATornLine(FileStream stream)
-    {
-        if (stream.Length == 0)
-        {
-            stream.Seek(0, SeekOrigin.End);
-            return false;
-        }
-
-        stream.Seek(-1, SeekOrigin.End);
-        return stream.ReadByte() != '\n';
-    }
-
-    private string FileOf(TeamSpaceId teamSpaceId) => Path.Combine(directory, teamSpaceId.Value, FileName);
-
-    private ProposalItemDecided? Decided(string file, string line)
+    private ProposalItemDecided? Decided(TeamSpaceId teamSpaceId, string line)
     {
         try
         {
+            // Stryker disable once String : exception message, the line is skipped and the text only goes to the log (Sebastien, 2026-12-06)
             return JsonSerializer.Deserialize(line, JournalLineJson.Lines.JournalLine)?.Decided()
                 ?? throw new JsonException("an empty line");
         }
         catch (Exception unreadable) when (unreadable is JsonException or FormatException or ArgumentException or InvalidOperationException)
         {
-            skipped($"an unreadable line of the decision journal {file}: {unreadable.Message}");
+            // Stryker disable once String : log text; the call itself is the tested "skipped and told" contract (Sebastien, 2026-12-06)
+            skipped($"an unreadable line of the decision journal {journal.FileOf(teamSpaceId)}: {unreadable.Message}");
             return null;
-        }
-    }
-
-    /// <summary>Opens the file, waiting while another replica holds it, up to the patience.</summary>
-    private FileStream Patiently(Func<FileStream> open)
-    {
-        var deadline = DateTime.UtcNow + patience;
-        while (true)
-        {
-            try
-            {
-                return open();
-            }
-            catch (IOException held) when (held is not FileNotFoundException and not DirectoryNotFoundException && DateTime.UtcNow < deadline)
-            {
-                Thread.Sleep(Pause);
-            }
         }
     }
 }
@@ -139,6 +77,7 @@ internal sealed record JournalLine(string ProposalId, string Operation, string I
             ruling.Stamp.DecidedAt.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.FFFFFFF'Z'", CultureInfo.InvariantCulture));
     }
 
+    // Stryker disable once String : exception message, the line is skipped and the text only goes to the log (Sebastien, 2026-12-06)
     public ProposalItemDecided Decided() => Required(ProposalId, Operation, ItemName) ? new(
         new DecidedItem(new ProposalId(ProposalId), new ReviewItemKey(new OperationKey(Operation), new ItemName(ItemName))),
         new Ruling(new Verdict(KindOf(Decision), new DecisionReason(Reason)),
@@ -175,10 +114,12 @@ internal sealed record JournalLine(string ProposalId, string Operation, string I
             }
         }
 
+        // Stryker disable once String : exception message, the line is skipped and the text only goes to the log (Sebastien, 2026-12-06)
         throw new FormatException($"a decision this version does not know: {decision}");
     }
 }
 
+/// <summary>The JSON of a journal line, generated at build time (Native AOT, no reflection).</summary>
 [JsonSerializable(typeof(JournalLine))]
 internal sealed partial class JournalLineJson : JsonSerializerContext
 {

@@ -27,7 +27,7 @@ public sealed class FileContractChangeJournal : IContractChangeJournalGateway
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
         journal = new JsonLinesJournal(directory, FileName);
-        this.skipped = skipped ?? (message => Console.Error.WriteLine("WARNING " + message));
+        this.skipped = skipped ?? StoreFiles.Warn;
     }
 
     public void Record(TeamSpaceId teamSpaceId, ContractChangeDelivered delivered)
@@ -51,6 +51,7 @@ public sealed class FileContractChangeJournal : IContractChangeJournalGateway
         }
         catch (Exception unreadable) when (!StoreFiles.IsFatal(unreadable))
         {
+            // Stryker disable once String : log text; the call itself is the tested "skipped and told" contract (Sebastien, 2026-12-06)
             skipped($"Skipped an unreadable line of the contract changes journal {journal.FileOf(teamSpaceId)}: {unreadable.Message}");
             return null;
         }

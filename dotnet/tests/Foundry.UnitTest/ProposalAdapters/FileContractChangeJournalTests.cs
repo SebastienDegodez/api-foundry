@@ -101,6 +101,31 @@ public sealed class FileContractChangeJournalTests : IDisposable
         Assert.Empty(skipped);
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void ABlankDirectoryIsRefused(string blank)
+    {
+        Assert.ThrowsAny<ArgumentException>(() => new FileContractChangeJournal(blank));
+    }
+
+    [Theory]
+    [InlineData("Record", "teamSpaceId")]
+    [InlineData("Record", "delivered")]
+    [InlineData("Deliveries", "teamSpaceId")]
+    public void EveryArgumentIsRequired(string member, string parameter)
+    {
+        Action call = (member, parameter) switch
+        {
+            ("Record", "teamSpaceId") => () => Journal().Record(null!,
+                Delivered(ContractChange.Update, "https://github.com/payments/order-api/pull/44", "2026-12-04T10:00:00Z")),
+            ("Record", _) => () => Journal().Record(Payments, null!),
+            _ => () => Journal().Deliveries(null!),
+        };
+
+        Assert.Throws<ArgumentNullException>(parameter, call);
+    }
+
     private FileContractChangeJournal Journal() => new(directory, message => { lock (skipped) { skipped.Add(message); } });
 
     private static ContractChangeDelivered Delivered(ContractChange change, string address, string at) => new(

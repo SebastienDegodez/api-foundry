@@ -1,3 +1,4 @@
+using System.Text;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using Foundry.Infrastructure.TeamContext;
@@ -73,6 +74,17 @@ public sealed class FileSystemTeamMappingsTest : IDisposable
         Write(QaTeam, "traffic:\n  - {service: orders-svc, api: Order API, version: \"1.3\"}\n#" + new string('x', 1_048_576));
 
         Assert.Empty(Mappings().Traffic(QaTeam).Values);
+    }
+
+    [Fact]
+    public void A_file_of_one_mebibyte_is_read_and_one_byte_more_is_not_even_in_fewer_characters()
+    {
+        var shop = new TeamSpaceId("shop-team");
+        Write(QaTeam, Padded(FileSystemTeamMappings.Largest));
+        Write(shop, Padded(FileSystemTeamMappings.Largest + 1));
+
+        Assert.Single(Mappings().Traffic(QaTeam).Values);
+        Assert.Empty(Mappings().Traffic(shop).Values);
     }
 
     [Fact]
@@ -153,9 +165,27 @@ public sealed class FileSystemTeamMappingsTest : IDisposable
         Assert.Single(Mappings().Gherkin(shop).Steps);
     }
 
+    [Theory]
+    [InlineData("Traffic")]
+    [InlineData("Gherkin")]
+    public void A_team_space_is_required(string member)
+    {
+        Action call = member == "Traffic" ? () => Mappings().Traffic(null!) : () => Mappings().Gherkin(null!);
+
+        Assert.Throws<ArgumentNullException>("teamSpaceId", call);
+    }
+
     public void Dispose() => Directory.Delete(directory, recursive: true);
 
     private FileSystemTeamMappings Mappings() => new(directory);
+
+    /// <summary>One traffic entry and a comment of two-byte characters, <paramref name="bytes"/> bytes of UTF-8 in all.</summary>
+    private static string Padded(long bytes)
+    {
+        const string entry = "traffic:\n  - {service: orders-svc, api: Order API, version: \"1.3\"}\n#";
+        var left = (int)(bytes - Encoding.UTF8.GetByteCount(entry));
+        return entry + new string('é', left / 2) + new string('x', left % 2);
+    }
 
     private void Write(TeamSpaceId teamSpace, string content)
     {

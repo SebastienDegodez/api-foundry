@@ -161,6 +161,48 @@ public sealed class FileSystemTeamSetupsTest : IDisposable
     }
 
     [Fact]
+    public void A_configuration_linked_to_a_file_of_its_own_space_is_never_read()
+    {
+        Setups().Record(Payments, Setup(DeliveryChannel.Zip, null));
+        File.Move(Path.Combine(Foundry, "config.yaml"), Path.Combine(Foundry, "kept.yaml"));
+        File.CreateSymbolicLink(Path.Combine(Foundry, "config.yaml"), Path.Combine(Foundry, "kept.yaml"));
+
+        Assert.Null(Setups().Setup(Payments));
+    }
+
+    [Fact]
+    public void A_foundry_folder_linked_inside_its_own_space_is_never_written()
+    {
+        var inside = Directory.CreateDirectory(Path.Combine(directory, "payments-team", "settings")).FullName;
+        Directory.CreateSymbolicLink(Foundry, inside);
+
+        Assert.Throws<TeamSpaceConfiguredInRepositoryException>(() => Setups().Record(Payments, Setup(DeliveryChannel.Zip, null)));
+        Assert.Empty(Directory.EnumerateFileSystemEntries(inside));
+    }
+
+    [Theory]
+    [InlineData(", serviceAccount: foundry-reader", true)]
+    [InlineData("", false)]
+    public void A_microcks_choice_without_its_service_account_shows_no_choice(string account, bool shown)
+    {
+        Write("config.yaml", "setup:\n  contracts: {forge: github, repository: payments/order-api, files: '**/openapi.yaml'}\n  delivery: zip\n"
+            + "  microcks: {url: 'https://microcks.preprod.local'" + account + "}\n");
+
+        Assert.Equal(SetupState.SetUp, Setups().State(Payments));
+        Assert.Equal(shown, Setups().Setup(Payments) is not null);
+    }
+
+    [Fact]
+    public void A_first_launch_adds_its_repository_once_beside_another_allowed_one()
+    {
+        Write("config.yaml", "seed: 4211\nrepositories:\n  github: [payments/old]\nsetup:\n  delivery: zip\n");
+
+        Setups().Record(Payments, Setup(DeliveryChannel.Zip, null));
+
+        Assert.Equal(["payments/old", "payments/order-api"], Allowed(File.ReadAllText(Path.Combine(Foundry, "config.yaml"))));
+    }
+
+    [Fact]
     public void A_mappings_file_linked_elsewhere_is_left_alone()
     {
         var elsewhere = Path.Combine(directory, "other.yaml");
@@ -193,6 +235,24 @@ public sealed class FileSystemTeamSetupsTest : IDisposable
 
         Assert.Equal(SetupState.FirstLaunch, Setups().State(claims));
         Assert.Null(Setups().Setup(claims));
+    }
+
+    [Theory]
+    [InlineData("State", "teamSpaceId")]
+    [InlineData("Setup", "teamSpaceId")]
+    [InlineData("Record", "teamSpaceId")]
+    [InlineData("Record", "setup")]
+    public void Every_argument_is_required(string member, string parameter)
+    {
+        Action call = (member, parameter) switch
+        {
+            ("State", _) => () => Setups().State(null!),
+            ("Setup", _) => () => Setups().Setup(null!),
+            ("Record", "teamSpaceId") => () => Setups().Record(null!, Setup(DeliveryChannel.PullRequests, null)),
+            _ => () => Setups().Record(Payments, null!),
+        };
+
+        Assert.Throws<ArgumentNullException>(parameter, call);
     }
 
     public void Dispose() => Directory.Delete(directory, recursive: true);

@@ -41,6 +41,16 @@ public sealed class FileSystemTeamAuditRulesTest : IDisposable
     }
 
     [Theory]
+    [InlineData("1", 1)]
+    [InlineData("2147483647", int.MaxValue)]
+    public void A_version_from_1_to_the_largest_int_is_read(string written, int version)
+    {
+        Write($"version: {written}\n");
+
+        Assert.Equal(version, Rules().Read(Payments)!.Version);
+    }
+
+    [Theory]
     [InlineData("")]
     [InlineData("[security]\n")]
     [InlineData("version: 0\n")]
@@ -55,6 +65,7 @@ public sealed class FileSystemTeamAuditRulesTest : IDisposable
     [InlineData("levels: {audit.naming: [off]}\n")]
     [InlineData("levels: {audit.naming: disabled\n")]
     [InlineData("version: 4294967297\n")]
+    [InlineData("version: 2147483648\n")]
     [InlineData("version: 2\nversion: 3\n")]
     [InlineData("levels:\n  audit.naming: disabled\n  audit.naming: warning\n")]
     public void Refuses_a_file_of_another_shape(string content)
@@ -101,6 +112,9 @@ public sealed class FileSystemTeamAuditRulesTest : IDisposable
 
         Assert.Throws<AuditRulesNotReadableException>(() => Rules().Read(Payments));
     }
+
+    [Fact]
+    public void A_team_space_is_required() => Assert.Throws<ArgumentNullException>("teamSpaceId", () => Rules().Read(null!));
 
     public void Dispose() => Directory.Delete(directory, recursive: true);
 

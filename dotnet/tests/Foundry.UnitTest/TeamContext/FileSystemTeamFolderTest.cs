@@ -353,6 +353,19 @@ public sealed class FileSystemTeamFolderTest : IDisposable
     }
 
     [Fact]
+    public void A_dictionary_the_host_may_not_read_is_an_input_output_error()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows() || Environment.IsPrivilegedProcess, "Only an unprivileged Unix user is denied a file");
+        Write(Payments, "dictionaries/countries.csv", "country\nfr\n");
+        if (!OperatingSystem.IsWindows())
+        {
+            File.SetUnixFileMode(Path.Combine(directory, "payments-team", ".foundry", "dictionaries", "countries.csv"), UnixFileMode.None);
+        }
+
+        Assert.Throws<IOException>(() => Folder().DictionaryText(Payments, new DictionaryName("countries.csv")));
+    }
+
+    [Fact]
     public void A_dictionary_that_is_not_utf8_text_is_refused_by_every_read()
     {
         WriteBytes(Payments, "dictionaries/countries.csv", NotUtf8);
@@ -537,6 +550,7 @@ public sealed class FileSystemTeamFolderTest : IDisposable
         Assert.Equal(new ConfiguredSettings(true, null, "7", null), folder.ReadConfiguration("traffic:\n  retentionDays: \"7\"\n"));
         Assert.Equal(new ConfiguredSettings(true, null, "soon", null), folder.ReadConfiguration("traffic:\n  retentionDays: soon\n"));
         Assert.Equal(new ConfiguredSettings(true, null, "0", null), folder.ReadConfiguration("traffic:\n  retentionDays: 0\n"));
+        Assert.Equal(new ConfiguredSettings(true, null, "1", 1), folder.ReadConfiguration("traffic:\n  retentionDays: 1\n"));
         Assert.Equal(new ConfiguredSettings(true, null, "45", 45), folder.ReadConfiguration("traffic:\n  retentionDays: 45\n"));
         Assert.Equal(new ConfiguredSettings(true, null, null, null), folder.ReadConfiguration("seed: 1\n"));
         Assert.Equal(new ConfiguredSettings(true, null, null, null), folder.ReadConfiguration(""));
@@ -628,6 +642,62 @@ public sealed class FileSystemTeamFolderTest : IDisposable
             Directory.Delete(outside, recursive: true);
         }
     }
+
+    [Theory]
+    [InlineData("Configuration", "teamSpaceId")]
+    [InlineData("DisabledAlgorithms", "teamSpaceId")]
+    [InlineData("AiProviderOf", "teamSpaceId")]
+    [InlineData("Dictionaries", "teamSpaceId")]
+    [InlineData("ReadDictionaries", "teamSpaceId")]
+    [InlineData("ReadMemory", "teamSpaceId")]
+    [InlineData("DictionaryText", "teamSpaceId")]
+    [InlineData("DictionaryText", "dictionary")]
+    [InlineData("MemoryText", "teamSpaceId")]
+    [InlineData("MemoryText", "file")]
+    [InlineData("ConfigurationTextOf", "teamSpaceId")]
+    [InlineData("ConfigurationUnreadable", "teamSpaceId")]
+    [InlineData("ReadDictionary", "dictionary")]
+    [InlineData("ReadDictionary", "text")]
+    [InlineData("ReadConfiguration", "text")]
+    [InlineData("SettingsOf", "teamSpaceId")]
+    [InlineData("ReceptionOf", "teamSpaceId")]
+    [InlineData("Repositories", "teamSpaceId")]
+    [InlineData("HandlingOf", "teamSpaceId")]
+    [InlineData("PrimarySource", "teamSpaceId")]
+    public void Every_argument_is_required(string member, string parameter)
+    {
+        var folder = Folder();
+        var countries = new DictionaryName("countries.csv");
+        Action call = (member, parameter) switch
+        {
+            ("Configuration", _) => () => folder.Configuration(null!),
+            ("DisabledAlgorithms", _) => () => folder.DisabledAlgorithms(null!),
+            ("AiProviderOf", _) => () => folder.AiProviderOf(null!),
+            ("Dictionaries", _) => () => folder.Dictionaries(null!),
+            ("ReadDictionaries", _) => () => folder.ReadDictionaries(null!),
+            ("ReadMemory", _) => () => folder.ReadMemory(null!),
+            ("DictionaryText", "teamSpaceId") => () => folder.DictionaryText(null!, countries),
+            ("DictionaryText", _) => () => folder.DictionaryText(Payments, null!),
+            ("MemoryText", "teamSpaceId") => () => folder.MemoryText(null!, countries),
+            ("MemoryText", _) => () => folder.MemoryText(Payments, null!),
+            ("ConfigurationTextOf", _) => () => folder.ConfigurationTextOf(null!),
+            ("ConfigurationUnreadable", _) => () => folder.ConfigurationUnreadable(null!),
+            ("ReadDictionary", "dictionary") => () => folder.ReadDictionary(null!, "FR;France\n"),
+            ("ReadDictionary", _) => () => folder.ReadDictionary(countries, null!),
+            ("ReadConfiguration", _) => () => folder.ReadConfiguration(null!),
+            ("SettingsOf", _) => () => folder.SettingsOf(null!),
+            ("ReceptionOf", _) => () => folder.ReceptionOf(null!),
+            ("Repositories", _) => () => folder.Repositories(null!),
+            ("HandlingOf", _) => () => folder.HandlingOf(null!),
+            _ => () => folder.PrimarySource(null!),
+        };
+
+        Assert.Throws<ArgumentNullException>(parameter, call);
+    }
+
+    [Fact]
+    public void The_directory_of_the_team_spaces_is_required() =>
+        Assert.Throws<ArgumentNullException>("directory", () => new TeamSpaceFolders(null!));
 
     public void Dispose() => Directory.Delete(directory, recursive: true);
 

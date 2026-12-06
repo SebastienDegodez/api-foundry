@@ -34,6 +34,10 @@ public sealed class TeamYamlTest
     [InlineData("9223372036854775807", long.MaxValue)]
     [InlineData("9223372036854775808", null)]
     [InlineData("0xffffffffffffffff", null)]
+    [InlineData("0x", null)]
+    [InlineData("0o", null)]
+    [InlineData("0x1G", null)]
+    [InlineData("0o19", null)]
     public void A_whole_number_is_a_core_schema_integer_within_a_long(string written, long? days) =>
         Assert.Equal(days, Traffic($"traffic:\n  retentionDays: {written}\n").Field("retentionDays").Integer());
 
@@ -72,6 +76,24 @@ public sealed class TeamYamlTest
     {
         Assert.NotNull(Read("x: " + new string('[', TeamYaml.MostNesting - 1) + new string(']', TeamYaml.MostNesting - 1) + "\n"));
         Assert.Throws<IOException>(() => Read("x: " + new string('[', 100_000) + new string(']', 100_000) + "\n"));
+    }
+
+    [Fact]
+    public void Sibling_collections_do_not_add_up_to_the_nesting_bound() =>
+        Assert.NotNull(Read("x: [" + string.Join(", ", Enumerable.Repeat("[]", TeamYaml.MostNesting + 6)) + "]\n"));
+
+    [Fact]
+    public void A_folder_is_refused_as_an_input_output_error()
+    {
+        var folder = Directory.CreateTempSubdirectory("team-yaml-").FullName;
+        try
+        {
+            Assert.Throws<IOException>(() => TeamYaml.ReadFirstDocument(folder));
+        }
+        finally
+        {
+            Directory.Delete(folder);
+        }
     }
 
     [Fact]

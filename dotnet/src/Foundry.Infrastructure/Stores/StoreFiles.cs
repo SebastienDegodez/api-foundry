@@ -23,12 +23,13 @@ internal static class StoreFiles
 
     /// <summary>
     /// Opens the file with this share, waiting while another replica holds a lock that excludes it (<see cref="FileShare.None"/>
-    /// is an exclusive lock, any other share a shared one); a missing file or folder is told at once.
+    /// is an exclusive lock, any other share a shared one), up to the patience (<see cref="LockPatience"/> by default); a
+    /// missing file or folder is told at once.
     /// </summary>
-    internal static FileStream Open(string file, FileMode mode, FileAccess access, FileShare share)
+    internal static FileStream Open(string file, FileMode mode, FileAccess access, FileShare share, TimeSpan? patience = null)
     {
         RefuseLinks(file);
-        var giveUp = DateTime.UtcNow + LockPatience;
+        var giveUp = DateTime.UtcNow + (patience ?? LockPatience);
         while (true)
         {
             try
@@ -48,6 +49,7 @@ internal static class StoreFiles
         var team = Path.GetDirectoryName(file)!;
         if (IsLink(team) || IsLink(file))
         {
+            // Stryker disable once String : exception message, read by no behaviour (Sebastien, 2026-12-06)
             throw new IOException("The store refuses a link: " + file);
         }
     }
@@ -110,13 +112,17 @@ internal static class StoreFiles
     internal static string ConstantName(string identifier) => identifier.ToUpperInvariant().Replace('-', '_');
 
     /// <summary>The value whose identifier has this Java constant name; refused with <see cref="FormatException"/> otherwise.</summary>
+    // Stryker disable once String : exception message, the line is skipped and the text only goes to the log (Sebastien, 2026-12-06)
     internal static T Named<T>(string? name, IEnumerable<T> values, Func<T, string> identifier) =>
         values.FirstOrDefault(value => ConstantName(identifier(value)) == name)
         ?? throw new FormatException("Unknown " + typeof(T).Name + ": " + name);
 
+    /// <summary>Where a store tells what it skipped by default: a warning on the standard error, for the operator.</summary>
+    // Stryker disable once all : operator log, read by no behaviour (Sebastien, 2026-12-06)
+    internal static void Warn(string message) => Console.Error.WriteLine("WARNING " + message);
+
     internal static bool IsFatal(Exception error) => error is OutOfMemoryException or AccessViolationException;
 
-    /// <summary>Whether the path is a link, to a file or to a folder.</summary>
-    internal static bool IsLink(string path) =>
-        new FileInfo(path).LinkTarget is not null || new DirectoryInfo(path).LinkTarget is not null;
+    /// <summary>Whether the path is a link, to a file or to a folder (<see cref="FileSystemInfo.LinkTarget"/> reads either).</summary>
+    internal static bool IsLink(string path) => new FileInfo(path).LinkTarget is not null;
 }

@@ -135,6 +135,120 @@ public sealed class OpenApiWorkflowContractsTests
         Assert.Equal("0", read[1].Scalars.Body["/f0"]);
     }
 
+    [Fact]
+    public void AnIncompleteContractIsReadWithADefaultSourceAndWithoutFailing()
+    {
+        var contract = contracts.Read(new ContractDocument("specs/!!!", """
+            openapi: 3.0.3
+            info: {version: "1.0"}
+            paths:
+              /orders:
+                parameters:
+                  - {name: page, in: query, schema: {type: integer}}
+              /carts:
+                get:
+                  operationId: listCarts
+            """));
+
+        Assert.Equal(new WorkflowSource("contract", "../contract.yaml"), contract.Source);
+        var carts = Assert.Single(contract.Operations.Operations);
+        Assert.Equal("GET /carts", carts.Key.Value);
+        Assert.Null(carts.Facts.Behaviour.Answer.Success);
+    }
+
+    [Fact]
+    public void TheFirstSuccessByStatusItsJsonBodyAndItsLinksAreRead()
+    {
+        var contract = contracts.Read(Contracts.Inline("""
+            openapi: 3.0.3
+            info: {title: Shop, version: "1.0"}
+            paths:
+              /carts:
+                post:
+                  responses:
+                    "201":
+                      description: created
+                      content:
+                        application/json:
+                          schema: {type: object, properties: {status: {type: string, enum: [CREATED]}}}
+                    "200":
+                      description: ok
+                      content:
+                        text/plain:
+                          schema: {type: object, properties: {line: {type: string, enum: [PLAIN]}}}
+                        application/json:
+                          schema: {type: object, properties: {status: {type: string, enum: [READY]}}}
+                      links:
+                        empty: {operationId: getCart, parameters: {cartId: null}}
+                        constant: {operationId: getCart, parameters: {page: 42}}
+                        notAPath: {operationRef: "#/components/links/get"}
+                        noPath: {operationRef: "#/paths//get"}
+                        escaped: {operationRef: "#/paths/~1a~0b/get"}
+              /files:
+                get:
+                  responses:
+                    "200":
+                      description: ok
+                      content:
+                        application/xml:
+                          schema: {type: object, properties: {kind: {type: string, enum: [XML]}}}
+            """));
+
+        var answer = Operation(contract, "POST /carts").Facts.Behaviour.Answer;
+        Assert.Equal(new SuccessStatus(200), answer.Success);
+        Assert.Equal([new EnumeratedField("status", ["READY"])], answer.Terms.Fields.Fields);
+        Assert.Equal(
+            [
+                new ContractLink(new LinkTarget("getCart", null), []),
+                new ContractLink(new LinkTarget("getCart", null), [new LinkParameter("page", "42")]),
+                new ContractLink(new LinkTarget(null, null), []),
+                new ContractLink(new LinkTarget(null, null), []),
+                new ContractLink(new LinkTarget(null, new OperationKey("GET /a~b")), []),
+            ],
+            answer.Terms.Links.Links);
+        Assert.Equal([new EnumeratedField("kind", ["XML"])], Operation(contract, "GET /files").Facts.Behaviour.Answer.Terms.Fields.Fields);
+    }
+
+    [Fact]
+    public void AnExampleIsReadByJsonPointerThroughItsArraysAndEscapedKeysToItsDepthBound()
+    {
+        var nested = (string open, int levels) => string.Concat(Enumerable.Repeat(open, levels)) + "1"
+            + new string(open == "[" ? ']' : '}', levels);
+        var contract = contracts.Read(Contracts.Inline($$"""
+            openapi: 3.0.3
+            info: {title: Items, version: "1.0"}
+            paths:
+              /items:
+                get:
+                  responses:
+                    "200":
+                      description: ok
+                      content:
+                        application/json:
+                          examples:
+                            items:
+                              value: {items: [{id: 1}, {id: 2}]}
+                            escaped:
+                              value: {"a/b": 1, "a~b": 2, none: null}
+                            deepest:
+                              value: {{nested("{a: ", OpenApiWorkflowContracts.Deepest)}}
+                            deeper:
+                              value: {{nested("{a: ", OpenApiWorkflowContracts.Deepest + 1)}}
+                            arrays:
+                              value: {{nested("[", 30)}}
+            """));
+
+        var read = Operation(contract, "GET /items").Facts.Behaviour.Examples.Examples;
+        Assert.Equal([KeyValuePair.Create("/items/0/id", "1"), KeyValuePair.Create("/items/1/id", "2")], read[0].Scalars.Body);
+        Assert.Equal([KeyValuePair.Create("/a~1b", "1"), KeyValuePair.Create("/a~0b", "2"), KeyValuePair.Create("/none", "null")], read[1].Scalars.Body);
+        Assert.Equal([KeyValuePair.Create(string.Concat(Enumerable.Repeat("/a", OpenApiWorkflowContracts.Deepest)), "1")], read[2].Scalars.Body);
+        Assert.Empty(read[3].Scalars.Body);
+        Assert.Empty(read[4].Scalars.Body);
+    }
+
+    [Fact]
+    public void AContractIsRequired() => Assert.Throws<ArgumentNullException>("contract", () => contracts.Read(null!));
+
     private static WorkflowOperation Operation(WorkflowContract contract, string key) =>
         contract.Operations.Operations.First(operation => operation.Key.Value == key);
 }

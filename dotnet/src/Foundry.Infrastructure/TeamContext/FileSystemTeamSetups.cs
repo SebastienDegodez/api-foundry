@@ -3,6 +3,7 @@ using System.Text;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
+using Foundry.Infrastructure.Stores;
 using YamlDotNet.Core;
 using YamlDotNet.RepresentationModel;
 
@@ -42,8 +43,6 @@ public sealed class FileSystemTeamSetups : ITeamSetupsGateway
         traffic: []
 
         """;
-
-    private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
 
     private readonly ConcurrentDictionary<string, Lock> locks = new(StringComparer.Ordinal);
     private readonly TeamSpaceFolders teamSpaces;
@@ -91,7 +90,9 @@ public sealed class FileSystemTeamSetups : ITeamSetupsGateway
             Allow(configuration, setup.Contracts.Repository);
             configuration.Children[Key(SetupKey)] = Written(setup);
             var folder = OwnFolder(teamSpaceId);
-            Replace(folder, Yaml(configuration));
+            // The configuration is written beside the old one and moved over it: a crash never leaves an empty config.yaml
+            // (which would read as configured in the repository).
+            StoreFiles.Replace(Path.Combine(folder, ConfigurationFile), Encoding.UTF8.GetBytes(Yaml(configuration)));
             if (setup.WithoutMicrocks())
             {
                 CreateMappings(Path.Combine(folder, MappingsFile));
@@ -220,29 +221,6 @@ public sealed class FileSystemTeamSetups : ITeamSetupsGateway
         return folder;
     }
 
-    /// <summary>
-    /// Writes the configuration beside the old one, flushed to disk, then moves it over: a reader sees the old file or the
-    /// new one, and a crash never leaves an empty <c>config.yaml</c> (which would read as configured in the repository).
-    /// </summary>
-    private static void Replace(string folder, string text)
-    {
-        var written = Path.Combine(folder, ".config-" + Guid.NewGuid().ToString("N") + ".yaml");
-        try
-        {
-            using (var stream = new FileStream(written, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-            {
-                stream.Write(Utf8.GetBytes(text));
-                stream.Flush(flushToDisk: true);
-            }
-
-            File.Move(written, Path.Combine(folder, ConfigurationFile), overwrite: true);
-        }
-        finally
-        {
-            File.Delete(written);
-        }
-    }
-
     /// <summary>Creates <c>mappings.yaml</c> unless something, a link included, is already there.</summary>
     private static void CreateMappings(string file)
     {
@@ -254,7 +232,7 @@ public sealed class FileSystemTeamSetups : ITeamSetupsGateway
         try
         {
             using var stream = new FileStream(file, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-            stream.Write(Utf8.GetBytes(Mappings));
+            stream.Write(Encoding.UTF8.GetBytes(Mappings));
         }
         catch (IOException) when (TeamSpaceFolders.Exists(file))
         {

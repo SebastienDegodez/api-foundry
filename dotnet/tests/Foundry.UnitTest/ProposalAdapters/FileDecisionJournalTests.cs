@@ -112,6 +112,67 @@ public sealed class FileDecisionJournalTests : IDisposable
         Journal().Record(Payments, Decided("nominal-1", Verdict.Rejected(new DecisionReason("taille érronée")), Noon));
 
         Assert.Contains("\"reason\":\"taille érronée\"", File.ReadAllText(Path.Combine(directory, "payments-team", "decisions.jsonl")), StringComparison.Ordinal);
+        Assert.Equal([Decided("nominal-1", Verdict.Rejected(new DecisionReason("taille érronée")), Noon)], Journal().Decisions(Payments));
+    }
+
+    [Fact]
+    public void AFolderWhereTheJournalShouldBeIsRefusedNotReadAsEmpty()
+    {
+        Directory.CreateDirectory(Path.Combine(directory, "payments-team", "decisions.jsonl"));
+
+        Assert.Throws<UnauthorizedAccessException>(() => Journal().Decisions(Payments));
+    }
+
+    [Fact]
+    public void AJournalLinkedOutsideTheStoreIsRefused()
+    {
+        var outside = Directory.CreateTempSubdirectory("foundry-outside-").FullName;
+        try
+        {
+            Directory.CreateSymbolicLink(Path.Combine(directory, Payments.Value), outside);
+
+            Assert.Throws<IOException>(() => Journal().Record(Payments, Decided("nominal-1", Verdict.Accepted(), Noon)));
+            Assert.Empty(Directory.EnumerateFileSystemEntries(outside));
+        }
+        finally
+        {
+            Directory.Delete(outside, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void AJournalHeldByAnotherReplicaBeyondThePatienceIsRefused()
+    {
+        Journal().Record(Payments, Decided("nominal-1", Verdict.Accepted(), Noon));
+        using var held = new FileStream(Path.Combine(directory, "payments-team", "decisions.jsonl"), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+
+        var impatient = new FileDecisionJournal(directory, patience: TimeSpan.Zero);
+
+        Assert.Throws<IOException>(() => impatient.Record(Payments, Decided("nominal-2", Verdict.Accepted(), Noon)));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void ABlankDirectoryIsRefused(string blank)
+    {
+        Assert.ThrowsAny<ArgumentException>(() => new FileDecisionJournal(blank));
+    }
+
+    [Theory]
+    [InlineData("Record", "teamSpaceId")]
+    [InlineData("Record", "decided")]
+    [InlineData("Decisions", "teamSpaceId")]
+    public void EveryArgumentIsRequired(string member, string parameter)
+    {
+        Action call = (member, parameter) switch
+        {
+            ("Record", "teamSpaceId") => () => Journal().Record(null!, Decided("nominal-1", Verdict.Accepted(), Noon)),
+            ("Record", _) => () => Journal().Record(Payments, null!),
+            _ => () => Journal().Decisions(null!),
+        };
+
+        Assert.Throws<ArgumentNullException>(parameter, call);
     }
 
     private FileDecisionJournal Journal() => new(directory, reason => { lock (skipped) { skipped.Add(reason); } });

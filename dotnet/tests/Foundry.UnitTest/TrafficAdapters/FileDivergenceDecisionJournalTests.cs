@@ -67,6 +67,43 @@ public sealed class FileDivergenceDecisionJournalTests : IDisposable
         Assert.Single(skipped);
     }
 
+    [Fact]
+    public void AFolderWhereTheJournalShouldBeIsRefusedNotReadAsEmpty()
+    {
+        Directory.CreateDirectory(Path.Combine(directory, Payments.Value, "divergence-decisions.jsonl"));
+
+        Assert.Throws<UnauthorizedAccessException>(() => Journal().Decisions(Payments, 10));
+    }
+
+    [Fact]
+    public void AJournalLinkedOutsideTheStoreIsRefused()
+    {
+        var outside = Directory.CreateTempSubdirectory("foundry-outside-").FullName;
+        try
+        {
+            Directory.CreateSymbolicLink(Path.Combine(directory, Payments.Value), outside);
+
+            Assert.Throws<IOException>(() => Journal().Record(Payments, Decided("status", DivergenceChoice.ContractOutdated, Noon), 10, _ => true));
+            Assert.Empty(Directory.EnumerateFileSystemEntries(outside));
+        }
+        finally
+        {
+            Directory.Delete(outside, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void AJournalHeldByAnotherReplicaBeyondThePatienceIsRefused()
+    {
+        Journal().Record(Payments, Decided("status", DivergenceChoice.ContractOutdated, Noon), 10, _ => true);
+        using var held = new FileStream(Path.Combine(directory, "payments-team", "divergence-decisions.jsonl"), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+
+        var impatient = new FileDivergenceDecisionJournal(directory, patience: TimeSpan.Zero);
+
+        Assert.Throws<IOException>(() => impatient.Record(Payments, Decided("total", DivergenceChoice.RuleIgnored, Noon), 10, _ => true));
+        Assert.Throws<IOException>(() => impatient.Decisions(Payments, 10));
+    }
+
     private FileDivergenceDecisionJournal Journal() => new(directory, skipped.Add);
 
     private static DivergenceDecided Decided(string field, DivergenceChoice choice, DateTimeOffset at) => new(

@@ -163,6 +163,51 @@ public sealed class FileContractAuditsTests : IDisposable
         }
     }
 
+    [Fact]
+    public void AnAuditsFolderLinkedOutsideTheStoreIsNeverRead()
+    {
+        var outside = Directory.CreateTempSubdirectory("foundry-outside-").FullName;
+        try
+        {
+            audits.Replace(Payments, SourceKind.Git, Former, [Audited(SourceKind.Git, "order.yaml")]);
+            File.Copy(Path.Combine(directory, Payments.Value, "audits.json"), Path.Combine(outside, "audits.json"));
+            Directory.Delete(Path.Combine(directory, Payments.Value), recursive: true);
+            Directory.CreateSymbolicLink(Path.Combine(directory, Payments.Value), outside);
+
+            Assert.Throws<IOException>(() => audits.Kept(Payments));
+        }
+        finally
+        {
+            Directory.Delete(outside, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void ABlankDirectoryIsRefused(string blank)
+    {
+        Assert.ThrowsAny<ArgumentException>(() => new FileContractAudits(blank));
+    }
+
+    [Theory]
+    [InlineData("Replace", "teamSpaceId")]
+    [InlineData("Replace", "source")]
+    [InlineData("Replace", "audited")]
+    [InlineData("Kept", "teamSpaceId")]
+    public void EveryArgumentIsRequired(string member, string parameter)
+    {
+        Action call = (member, parameter) switch
+        {
+            ("Replace", "teamSpaceId") => () => audits.Replace(null!, SourceKind.Git, Former, []),
+            ("Replace", "source") => () => audits.Replace(Payments, null!, Former, []),
+            ("Replace", _) => () => audits.Replace(Payments, SourceKind.Git, Former, null!),
+            _ => () => audits.Kept(null!),
+        };
+
+        Assert.Throws<ArgumentNullException>(parameter, call);
+    }
+
     private FileContractAudits Store() => new(directory, message => { lock (skipped) { skipped.Add(message); } });
 
     private IEnumerable<string> Keys() => [.. audits.Kept(Payments).Audits.Select(audited => audited.Key())];

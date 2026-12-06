@@ -170,6 +170,16 @@ public sealed class FileSystemTeamDeclarationsTest : IDisposable
         Assert.Null(folder.DictionaryText(Payments, new DictionaryName("transitions.yaml")));
     }
 
+    [Theory]
+    [InlineData("Links")]
+    [InlineData("Transitions")]
+    public void A_team_space_is_required(string member)
+    {
+        Action call = member == "Links" ? () => Links().Links(null!) : () => Transitions().Transitions(null!);
+
+        Assert.Throws<ArgumentNullException>("teamSpaceId", call);
+    }
+
     public void Dispose() => Directory.Delete(directory, recursive: true);
 
     private static int Mkfifo(string path)

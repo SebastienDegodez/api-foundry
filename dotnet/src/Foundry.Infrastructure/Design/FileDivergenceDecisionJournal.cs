@@ -1,10 +1,10 @@
 using System.Globalization;
-using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Foundry.Application.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Stores;
 
 namespace Foundry.Infrastructure.Design;
 
@@ -12,20 +12,17 @@ namespace Foundry.Infrastructure.Design;
 /// The divergence decisions of each team space (E2.10, PRD §11 Audit), one <c>divergence-decisions.jsonl</c> per team space
 /// in its folder under <c>foundry.decisions.directory</c>, beside its proposals and their decisions: one JSON line per
 /// decision, appended, never rewritten, with the names the Java host wrote (<c>FileDivergenceDecisionJournal</c>), so that
-/// the journals it kept read on. A decision is checked against what the file holds and appended in one step under
-/// <see cref="FileShare.None"/> (a <c>flock</c> on Linux, waited for while another replica holds it): two replicas
-/// deciding at once never keep a repeated decision twice. A line it cannot read is skipped (and told), never fatal.
+/// the journals it kept read on. A decision is checked against what the file holds and appended in one step under an
+/// exclusive lock (<see cref="JsonLinesJournal"/>, waited for while another replica holds it): two replicas deciding at
+/// once never keep a repeated decision twice. A line it cannot read is skipped (and told), never fatal. A team space reads
+/// and writes only its own file, never through a link (§11 Isolation).
 /// </summary>
 public sealed class FileDivergenceDecisionJournal : IDivergenceDecisionJournalGateway
 {
     private const string FileName = "divergence-decisions.jsonl";
-    private static readonly TimeSpan DefaultPatience = TimeSpan.FromSeconds(30);
-    private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(20);
 
-    private readonly string directory;
+    private readonly JsonLinesJournal journal;
     private readonly Action<string> skipped;
-    private readonly TimeSpan patience;
-    private readonly Lock inProcess = new();
 
     /// <param name="directory">The folder holding every team space.</param>
     /// <param name="skipped">Told why a line was skipped.</param>
@@ -33,9 +30,8 @@ public sealed class FileDivergenceDecisionJournal : IDivergenceDecisionJournalGa
     public FileDivergenceDecisionJournal(string directory, Action<string>? skipped = null, TimeSpan? patience = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
-        this.directory = directory;
+        journal = new JsonLinesJournal(directory, FileName, patience);
         this.skipped = skipped ?? (_ => { });
-        this.patience = patience ?? DefaultPatience;
     }
 
     public bool Record(TeamSpaceId teamSpaceId, DivergenceDecided decided, int limit, Func<IReadOnlyList<DivergenceDecided>, bool> admits)
@@ -43,71 +39,21 @@ public sealed class FileDivergenceDecisionJournal : IDivergenceDecisionJournalGa
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         ArgumentNullException.ThrowIfNull(decided);
         ArgumentNullException.ThrowIfNull(admits);
-        var file = FileOf(teamSpaceId);
-        var line = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(DivergenceLine.Of(decided), DivergenceLineJson.Lines.DivergenceLine) + "\n");
-        lock (inProcess)
-        {
-            Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-            using var stream = Patiently(() => new FileStream(file, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None));
-            if (!admits(Read(stream, file, limit)))
-            {
-                return false;
-            }
-
-            if (stream.Length > 0)
-            {
-                stream.Seek(-1, SeekOrigin.End);
-                if (stream.ReadByte() != '\n')
-                {
-                    // A process stopped mid-line: the decision recorded now starts a line of its own.
-                    stream.WriteByte((byte)'\n');
-                }
-            }
-
-            stream.Seek(0, SeekOrigin.End);
-            stream.Write(line);
-            stream.Flush(flushToDisk: true);
-            return true;
-        }
+        return journal.Append(teamSpaceId, JsonSerializer.SerializeToUtf8Bytes(DivergenceLine.Of(decided), DivergenceLineJson.Lines.DivergenceLine),
+            lines => admits(Decided(teamSpaceId, lines, limit)));
     }
 
     public IReadOnlyList<DivergenceDecided> Decisions(TeamSpaceId teamSpaceId, int limit)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
-        var file = FileOf(teamSpaceId);
-        lock (inProcess)
-        {
-            if (!File.Exists(file))
-            {
-                return [];
-            }
-
-            using var stream = Patiently(() => new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.Read));
-            return Read(stream, file, limit);
-        }
+        return journal.Read(teamSpaceId, lines => Decided(teamSpaceId, lines, limit));
     }
 
-    /// <summary>The decisions of the file from its start, the lines it cannot read left out, at most the limit first.</summary>
-    private List<DivergenceDecided> Read(FileStream stream, string file, int limit)
-    {
-        stream.Seek(0, SeekOrigin.Begin);
-        var reader = new StreamReader(stream, new UTF8Encoding(false), detectEncodingFromByteOrderMarks: false, leaveOpen: true);
-        var decisions = new List<DivergenceDecided>();
-        string? line;
-        while (decisions.Count < limit && (line = reader.ReadLine()) is not null)
-        {
-            if (!string.IsNullOrWhiteSpace(line) && Decided(file, line) is { } decided)
-            {
-                decisions.Add(decided);
-            }
-        }
+    /// <summary>The decisions of the lines, those it cannot read left out, at most the limit first: no line is read past it.</summary>
+    private List<DivergenceDecided> Decided(TeamSpaceId teamSpaceId, IEnumerable<string> lines, int limit) =>
+        [.. lines.Select(line => Decided(teamSpaceId, line)).OfType<DivergenceDecided>().Take(limit)];
 
-        return decisions;
-    }
-
-    private string FileOf(TeamSpaceId teamSpaceId) => Path.Combine(directory, teamSpaceId.Value, FileName);
-
-    private DivergenceDecided? Decided(string file, string line)
+    private DivergenceDecided? Decided(TeamSpaceId teamSpaceId, string line)
     {
         try
         {
@@ -116,25 +62,8 @@ public sealed class FileDivergenceDecisionJournal : IDivergenceDecisionJournalGa
         }
         catch (Exception unreadable) when (unreadable is JsonException or FormatException or ArgumentException or InvalidOperationException)
         {
-            skipped($"an unreadable line of the divergence decisions journal {file}: {unreadable.GetType().Name}");
+            skipped($"an unreadable line of the divergence decisions journal {journal.FileOf(teamSpaceId)}: {unreadable.GetType().Name}");
             return null;
-        }
-    }
-
-    /// <summary>Opens the file, waiting while another replica holds it, up to the patience.</summary>
-    private FileStream Patiently(Func<FileStream> open)
-    {
-        var deadline = DateTime.UtcNow + patience;
-        while (true)
-        {
-            try
-            {
-                return open();
-            }
-            catch (IOException held) when (held is not FileNotFoundException and not DirectoryNotFoundException && DateTime.UtcNow < deadline)
-            {
-                Thread.Sleep(Pause);
-            }
         }
     }
 }

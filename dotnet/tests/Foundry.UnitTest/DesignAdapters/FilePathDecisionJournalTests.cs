@@ -132,6 +132,30 @@ public sealed class FilePathDecisionJournalTests : IDisposable
         File.AppendAllText(FileOf(Payments), line + "\n");
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void ABlankDirectoryIsRefused(string blank)
+    {
+        Assert.ThrowsAny<ArgumentException>(() => new FilePathDecisionJournal(blank));
+    }
+
+    [Theory]
+    [InlineData("Record", "teamSpaceId")]
+    [InlineData("Record", "decided")]
+    [InlineData("Decisions", "teamSpaceId")]
+    public void EveryArgumentIsRequired(string member, string parameter)
+    {
+        Action call = (member, parameter) switch
+        {
+            ("Record", "teamSpaceId") => () => Journal().Record(null!, Confirmed("/carts/{cartId}", "2026-12-03T15:01:00Z")),
+            ("Record", _) => () => Journal().Record(Payments, null!),
+            _ => () => Journal().Decisions(null!),
+        };
+
+        Assert.Throws<ArgumentNullException>(parameter, call);
+    }
+
     private FilePathDecisionJournal Journal() => new(directory, message => { lock (skipped) { skipped.Add(message); } });
 
     private static PathPatternDecided Confirmed(string text, string at) =>

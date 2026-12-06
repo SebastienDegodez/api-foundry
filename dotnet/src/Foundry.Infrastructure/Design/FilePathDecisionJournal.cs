@@ -29,7 +29,7 @@ public sealed class FilePathDecisionJournal : IPathDecisionJournalGateway
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(directory);
         journal = new JsonLinesJournal(directory, FileName);
-        this.skipped = skipped ?? (message => Console.Error.WriteLine("WARNING " + message));
+        this.skipped = skipped ?? StoreFiles.Warn;
     }
 
     public void Record(TeamSpaceId teamSpaceId, PathPatternDecided decided)
@@ -53,6 +53,7 @@ public sealed class FilePathDecisionJournal : IPathDecisionJournalGateway
         }
         catch (Exception unreadable) when (!StoreFiles.IsFatal(unreadable))
         {
+            // Stryker disable once String : log text; the call itself is the tested "skipped and told" contract (Sebastien, 2026-12-06)
             skipped($"Skipped an unreadable line of the path decisions journal {journal.FileOf(teamSpaceId)}: {unreadable.Message}");
             return null;
         }
@@ -73,6 +74,7 @@ internal sealed record PathDecisionLine(string Decision, string Pattern, string 
         {
             PathConfirmation confirmation => new(Confirmed, confirmation.Pattern.Text(), decider, at),
             PathCorrection correction => new(Correction, correction.Proposed.Text(), decider, at, correction.Corrected.Text()),
+            // Stryker disable once String : exception message of a decision no caller can make (Sebastien, 2026-12-06)
             _ => throw new ArgumentException("Unknown path decision " + decided.Decision.GetType().Name, nameof(decided)),
         };
     }
@@ -83,7 +85,9 @@ internal sealed record PathDecisionLine(string Decision, string Pattern, string 
     private IPathDecision PathDecision() => Decision switch
     {
         Confirmed => new PathConfirmation(Parsed(Pattern)),
+        // Stryker disable once String : exception message, the line is skipped and the text only goes to the log (Sebastien, 2026-12-06)
         Correction => new PathCorrection(Parsed(Pattern), Parsed(Corrected ?? throw new FormatException("A correction names the corrected pattern"))),
+        // Stryker disable once String : exception message, the line is skipped and the text only goes to the log (Sebastien, 2026-12-06)
         _ => throw new FormatException("Unknown path decision " + Decision),
     };
 
