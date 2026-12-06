@@ -3,6 +3,7 @@ using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
+using Foundry.Domain.Contract;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
@@ -58,6 +59,14 @@ internal static class Refusals
         RepositoryUnavailableException refusal => (503, RepositoryUnavailableException.Reason, [refusal.Forge.DisplayName]),
         TechniqueNotSupportedException refusal => (422, TechniqueNotSupportedException.Reason, [refusal.Technique]),
         ContractFilePatternInvalidException refusal => (400, ContractFilePatternInvalidException.Reason, [refusal.Text]),
+
+        // Contract audits and their corrections (E1.9, E1.15, E1.18).
+        ContractAuditNotFoundException refusal => (404, ContractAuditNotFoundException.Reason, [refusal.Contract]),
+        AuditRulesInvalidException refusal => (422, AuditRulesInvalidException.Reason, [refusal.Entry]),
+        ContractIsSecondarySourceException refusal => (409, ContractIsSecondarySourceException.Reason, [refusal.Contract, refusal.Primary]),
+        ContractNotInRepositoryException refusal => (409, ContractNotInRepositoryException.Reason, [refusal.Contract]),
+        ContractCorrectionEmptyException refusal => (409, ContractCorrectionEmptyException.Reason, [refusal.Contract]),
+        ContractCorrectionOutdatedException refusal => (409, ContractCorrectionOutdatedException.Reason, [refusal.Contract]),
 
         // API ownership (§11 Isolation): a repository outside the binding answers as one that does not exist.
         ApiOwnedByAnotherTeamException refusal => (403, ApiOwnedByAnotherTeamException.Reason, [refusal.Api.DisplayName(), Teams(refusal.Owner)]),

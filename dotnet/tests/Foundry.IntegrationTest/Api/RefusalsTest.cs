@@ -1,5 +1,7 @@
 using Foundry.Api.Shared;
 using Foundry.Application.Proposal;
+using Foundry.Application.Shared.ContractAudits;
+using Foundry.Domain.Contract;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
@@ -59,10 +61,39 @@ public sealed class RefusalsTest
     }
 
     [Fact]
+    public void An_audit_outside_the_team_space_answers_404_with_the_contract()
+    {
+        var answer = Refusals.Of(new ContractAuditNotFoundException("microcks:Order API:1.3"), Language.English);
+
+        Assert.Equal((404, "ContractAuditNotFound", "no audit of the contract microcks:Order API:1.3 in your team space", "microcks:Order API:1.3"), Flat(answer));
+    }
+
+    [Fact]
+    public void A_secondary_source_names_its_primary_source()
+    {
+        var answer = Refusals.Of(new ContractIsSecondarySourceException("microcks:Order API:1.3", "git:openapi.yaml"), Language.English);
+
+        Assert.Equal(
+            (409, "ContractIsSecondarySource", "microcks:Order API:1.3 is a secondary source: Foundry compares it with its primary source git:openapi.yaml and never changes it", "microcks:Order API:1.3|git:openapi.yaml"),
+            Flat(answer));
+    }
+
+    [Fact]
+    public void The_refusals_of_a_correction_answer_409_and_an_invalid_ruleset_422()
+    {
+        Assert.Equal(409, Refusals.Of(new ContractNotInRepositoryException("microcks:Order API:1.3"), Language.English)?.Status);
+        Assert.Equal(409, Refusals.Of(new ContractCorrectionEmptyException("git:openapi.yaml"), Language.English)?.Status);
+        Assert.Equal((409, "ContractCorrectionOutdated"), Status(Refusals.Of(new ContractCorrectionOutdatedException("git:openapi.yaml"), Language.English)));
+        Assert.Equal((422, "AuditRulesInvalid"), Status(Refusals.Of(new AuditRulesInvalidException("owasp"), Language.English)));
+    }
+
+    [Fact]
     public void An_exception_that_is_no_refusal_is_left_to_the_host()
     {
         Assert.Null(Refusals.Of(new InvalidOperationException("bug"), Language.English));
     }
+
+    private static (int, string) Status(RefusalAnswer? answer) => answer is null ? default : (answer.Status, answer.Refusal.Reason);
 
     private static (int, string, string, string) Flat(RefusalAnswer? answer) =>
         answer is null ? default : (answer.Status, answer.Refusal.Reason, answer.Refusal.Message, string.Join("|", answer.Refusal.Parameters));
