@@ -17,6 +17,7 @@ using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.Shared.Traffic;
 using Foundry.Domain.Contract;
 using Foundry.Domain.Design;
+using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using Foundry.UnitTest.ContractAudits;
@@ -173,6 +174,12 @@ public sealed class ScenarioWorkflowsSteps
             refusal = refused;
         }
     }
+
+    /// <summary>A check of E1.10 finds this from now on: for the refusals no scenario reads (DownloadScenarioWorkflowTests).</summary>
+    internal void TheChecksFind(DeliveryCheck check, CheckFinding finding) => checks.Finds(check, finding);
+
+    /// <summary>What refused the last preview or download, if anything did.</summary>
+    internal Exception? Refusal => refusal;
 
     [When(@"^Claire télécharge le workflow de « ([^»]+) » sans l'avoir prévisualisé$")]
     public void DownloadUnpreviewed(string name) => Fetch(ComposedId(name), () => new string('0', 64));

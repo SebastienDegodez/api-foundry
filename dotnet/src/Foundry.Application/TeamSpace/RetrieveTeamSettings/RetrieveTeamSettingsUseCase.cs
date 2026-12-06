@@ -8,7 +8,6 @@ public sealed class RetrieveTeamSettingsUseCase(ITeamFolderGateway teamFolder)
 {
     public TeamSettingsViewModel Retrieve(TeamSpaceId teamSpaceId)
     {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
         var configuration = teamFolder.Configuration(teamSpaceId);
         return new TeamSettingsViewModel(teamSpaceId.Value, configuration.Seed?.Value, configuration.PullRequestLanguage.Code, configuration.Examples.Text);
     }

@@ -29,6 +29,7 @@ public sealed record MemoryValue
         @"\A(?:(?!(?i:y|n|yes|no|true|false|on|off|null)\z)[A-Za-z][A-Za-z0-9._@+/-]*|-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?)\z");
     public MemoryValue(string text)
     {
+        // Stryker disable once String : exception message, the API answers with the reason code (Sebastien, 2026-12-06)
         Text = Fits(text) ? text : throw new ArgumentException("A memory value has 1 to " + Longest + " characters, none a control one", nameof(text));
     }
 
