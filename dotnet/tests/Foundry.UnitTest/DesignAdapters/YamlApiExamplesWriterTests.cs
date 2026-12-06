@@ -122,8 +122,7 @@ public sealed class YamlApiExamplesWriterTests
     {
         var written = writer.Write(Pastry, Set(Example("GET /p", "nominal", Request(), Response("200", "{\"s\":\"\\ud800x\"}"))));
 
-        Assert.Contains("operations:", written, StringComparison.Ordinal);
-        Assert.NotNull(YamlJson.Read(written));
+        Assert.Equal("{\"s\":\"\\ud800x\"}", (string?)YamlJson.Read(written)!["operations"]!["GET /p"]!["nominal"]!["response"]!["body"]);
     }
 
     [Theory]

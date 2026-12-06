@@ -201,9 +201,9 @@ internal static partial class ContractGuard
     private static bool IsMerge(YamlScalarNode key) => key.Value == Merge && key.Style == ScalarStyle.Plain;
 
     /// <summary>The links of a chain of references, each target being only a reference, that the reader follows (the library is quadratic in them).</summary>
-    private const int LongestReferenceChain = 32;
+    private const int LongestReferenceChain = 8;
 
-    /// <summary>Refuses a bare local <c>$ref</c> whose target is only a reference, itself only a reference, and so on beyond a short chain (or in a loop).</summary>
+    /// <summary>Refuses a local <c>$ref</c> whose target holds one too, and that target's, , and so on beyond a short chain (or in a loop).</summary>
     private static void RefusePointerChains(YamlMappingNode root)
     {
         var pending = new Stack<YamlNode>();
@@ -242,8 +242,11 @@ internal static partial class ContractGuard
         }
     }
 
+    /// <summary>The local pointer a mapping holds as <c>$ref</c>, whatever else it holds (3.1 lets a reference carry siblings).</summary>
     private static string? BareReference(YamlMappingNode node) =>
-        node.Children.Count == 1 && node.Children.First() is { Key: YamlScalarNode { Value: "$ref" }, Value: YamlScalarNode { Value: { } pointer } } && pointer.StartsWith("#/", StringComparison.Ordinal)
+        node.Children.TryGetValue(new YamlScalarNode("$ref"), out var reference)
+        && reference is YamlScalarNode { Value: { } pointer }
+        && pointer.StartsWith("#/", StringComparison.Ordinal)
             ? pointer
             : null;
 

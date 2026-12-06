@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using Foundry.Application.Shared.Design;
+using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.OpenApi;
 
 namespace Foundry.UnitTest.DesignAdapters;
@@ -149,7 +150,7 @@ public sealed class OpenApiContractReaderHostileTests : IDisposable
     }
 
     [Fact]
-    public void AFanOutOfReferencesIsRefusedBeforeItExhaustsTheMemory()
+    public void AFanOutOfReferencesIsReadOnlyDownToTheLimitOfNestedReferences()
     {
         var text = new StringBuilder("openapi: 3.0.3\ninfo: {title: t, version: '1'}\npaths:\n  /a:\n    get:\n      responses:\n        '200':\n          description: ok\n          content:\n            application/json:\n              schema: {$ref: '#/components/schemas/S0'}\ncomponents:\n  schemas:\n");
         for (var level = 0; level < 30; level++)
@@ -160,7 +161,16 @@ public sealed class OpenApiContractReaderHostileTests : IDisposable
 
         text.Append("    S30: {type: string}\n");
 
-        Assert.Throws<ContractNotSupportedException>(() => reader.Read(Contracts.Inline(text.ToString())));
+        var read = Quickly(() => reader.Read(Contracts.Inline(text.ToString())));
+
+        var schema = read.Operation(new OperationKey("GET /a"))!.Specification.Responses.Answering("200")!.Content()!.Body.Schema!;
+        var depth = 0;
+        for (; schema.Structure.Members.Properties.Schema("a") is { } inner; schema = inner)
+        {
+            depth++;
+        }
+
+        Assert.Equal(ReadingLimits.NestedReferences, depth);
     }
 
     [Fact]
@@ -170,11 +180,13 @@ public sealed class OpenApiContractReaderHostileTests : IDisposable
 
         var read = Quickly(() => reader.Read(Contracts.Inline(contract)));
 
-        Assert.Equal(["GET /a"], read.OperationKeys().Select(key => key.Value));
+        var schema = read.Operation(new OperationKey("GET /a"))!.Specification.Responses.Answering("200")!.Content()!.Body.Schema!;
+        Assert.Equal("object", schema.Type.Name);
+        Assert.Equal(["a"], schema.Structure.Members.Properties.Names());
     }
 
     [Fact]
-    public void AnAllOfOfSchemasThatEachNameTheNextThreeTimesIsRefusedOrReadQuickly()
+    public void AnAllOfOfSchemasThatEachNameTheNextThreeTimesIsReadOnceEach()
     {
         var schemas = new StringBuilder();
         for (var level = 0; level < 40; level++)
@@ -185,7 +197,9 @@ public sealed class OpenApiContractReaderHostileTests : IDisposable
 
         schemas.Append("    S40: {type: string}\n");
 
-        Quickly(() => Outcome(() => reader.Read(Contracts.Inline(Referencing("S0", schemas.ToString())))));
+        var read = Quickly(() => reader.Read(Contracts.Inline(Referencing("S0", schemas.ToString()))));
+
+        Assert.Equal("string", read.Operation(new OperationKey("GET /a"))!.Specification.Responses.Answering("200")!.Content()!.Body.Schema!.Type.Name);
     }
 
     [Fact]
@@ -242,21 +256,119 @@ public sealed class OpenApiContractReaderHostileTests : IDisposable
         Assert.Empty(Quickly(() => new OpenApiServerHosts().HostsOf(Contracts.Inline(text))));
     }
 
+    [Fact]
+    public void AChainOf31ReferencesThatEachCarryASiblingIsRefusedQuickly()
+    {
+        var schemas = new StringBuilder();
+        for (var level = 0; level < 20_000; level++)
+        {
+            schemas.Append(System.Globalization.CultureInfo.InvariantCulture, $"    S{level}: {{$ref: '#/components/schemas/S{level + 1}', description: d}}\n");
+        }
+
+        schemas.Append("    S20000: {type: string}\n");
+
+        Quickly(() => Assert.Throws<ContractNotSupportedException>(() => reader.Read(Contracts.Inline(Referencing("S0", schemas.ToString()).Replace("openapi: 3.0.3", "openapi: 3.1.0", StringComparison.Ordinal)))));
+    }
+
+    [Fact]
+    public void ManyReferencesToTheSameShortChainAreReadQuickly()
+    {
+        var chain = new StringBuilder();
+        for (var level = 0; level < 7; level++)
+        {
+            chain.Append(System.Globalization.CultureInfo.InvariantCulture, $"    C{level}: {{$ref: '#/components/schemas/C{level + 1}'}}\n");
+        }
+
+        chain.Append("    C7: {type: string}\n");
+        var properties = string.Join(", ", Enumerable.Range(0, 60_000).Select(index => $"p{index}: {{$ref: '#/components/schemas/C0'}}"));
+        var contract = Referencing("S0", $"    S0: {{type: object, properties: {{{properties}}}}}\n" + chain);
+
+        var read = Quickly(() => reader.Read(Contracts.Inline(contract)));
+
+        var schema = read.Operation(new OperationKey("GET /a"))!.Specification.Responses.Answering("200")!.Content()!.Body.Schema!;
+        Assert.Equal(60_000, schema.Structure.Members.Properties.Names().Count);
+        Assert.Equal("string", schema.Structure.Members.Properties.Schema("p59999")!.Type.Name);
+    }
+
+    [Theory]
+    [InlineData(30)]
+    [InlineData(60)]
+    public void ADomainModelWhoseSchemasAllNameEachOtherIsRead(int schemas)
+    {
+        var model = new StringBuilder();
+        for (var index = 0; index < schemas; index++)
+        {
+            model.Append(System.Globalization.CultureInfo.InvariantCulture, $"    S{index}: {{type: object, properties: {{a: {{$ref: '#/components/schemas/S{(index + 1) % schemas}'}}, b: {{$ref: '#/components/schemas/S{(index + 3) % schemas}'}}, c: {{type: string}}}}}}\n");
+        }
+
+        var read = Quickly(() => reader.Read(Contracts.Inline(Referencing("S0", model.ToString()))));
+
+        var root = read.Operation(new OperationKey("GET /a"))!.Specification.Responses.Answering("200")!.Content()!.Body.Schema!;
+        Assert.Equal(["a", "b", "c"], root.Structure.Members.Properties.Names());
+        Assert.Equal(["a", "b", "c"], root.Structure.Members.Properties.Schema("a")!.Structure.Members.Properties.Names());
+    }
+
+    [Fact]
+    public void ARealisticallyBigContractIsRead()
+    {
+        var text = new StringBuilder("openapi: 3.0.3\ninfo: {title: t, version: '1'}\npaths:\n");
+        for (var path = 0; path < 5000; path++)
+        {
+            text.Append(System.Globalization.CultureInfo.InvariantCulture, $"  /p{path}: {{get: {{responses: {{'200': {{description: ok, content: {{application/json: {{schema: {{$ref: '#/components/schemas/M{path % 500}'}}}}}}}}}}}}}}\n");
+        }
+
+        text.Append("components:\n  schemas:\n");
+        for (var schema = 0; schema < 500; schema++)
+        {
+            text.Append(System.Globalization.CultureInfo.InvariantCulture, $"    M{schema}: {{type: object, properties: {{a: {{$ref: '#/components/schemas/M{(schema + 1) % 500}'}}, b: {{$ref: '#/components/schemas/M{(schema + 7) % 500}'}}, c: {{type: string}}}}}}\n");
+        }
+
+        var read = Quickly(() => reader.Read(Contracts.Inline(text.ToString())));
+
+        Assert.Equal(5000, read.OperationKeys().Count);
+    }
+
+    [Fact]
+    public void AnOrderModelThatReferencesItselfThroughItsCustomerIsReadDownToTheLevelLimit()
+    {
+        var contract = Referencing("Order", """
+                Order: {type: object, properties: {id: {type: string}, customer: {$ref: '#/components/schemas/Customer'}, lines: {type: array, items: {$ref: '#/components/schemas/Line'}}}}
+                Customer: {type: object, properties: {name: {type: string}, address: {$ref: '#/components/schemas/Address'}, orders: {type: array, items: {$ref: '#/components/schemas/Order'}}}}
+                Address: {type: object, properties: {street: {type: string}, country: {$ref: '#/components/schemas/Country'}}}
+                Country: {type: object, properties: {code: {type: string}}}
+                Line: {type: object, properties: {product: {$ref: '#/components/schemas/Product'}}}
+                Product: {type: object, properties: {sku: {type: string}, category: {$ref: '#/components/schemas/Category'}}}
+                Category: {type: object, properties: {label: {type: string}}}
+
+            """);
+
+        var order = reader.Read(Contracts.Inline(contract)).Operation(new OperationKey("GET /a"))!.Specification.Responses.Answering("200")!.Content()!.Body.Schema!;
+
+        var customer = order.Structure.Members.Properties.Schema("customer")!;
+        var address = customer.Structure.Members.Properties.Schema("address")!;
+        Assert.Equal(["street", "country"], address.Structure.Members.Properties.Names());
+        Assert.Empty(address.Structure.Members.Properties.Schema("country")!.Structure.Members.Properties.Names());
+        var again = customer.Structure.Members.Properties.Schema("orders")!.Structure.Members.Items!;
+        Assert.Equal(["id", "customer", "lines"], again.Structure.Members.Properties.Names());
+        Assert.Empty(again.Structure.Members.Properties.Schema("customer")!.Structure.Members.Properties.Names());
+        var product = order.Structure.Members.Properties.Schema("lines")!.Structure.Members.Items!.Structure.Members.Properties.Schema("product")!;
+        Assert.Equal(["sku", "category"], product.Structure.Members.Properties.Names());
+    }
+
+    [Fact]
+    public void ADenseGraphWhoseUnrolledSizeIsHugeIsRefusedQuickly()
+    {
+        var model = new StringBuilder();
+        for (var index = 0; index < 260; index++)
+        {
+            model.Append(System.Globalization.CultureInfo.InvariantCulture, $"    S{index}: {{type: object, properties: {{{string.Join(", ", Enumerable.Range(0, 260).Where(other => other != index).Select(other => $"p{other}: {{$ref: '#/components/schemas/S{other}'}}"))}}}}}\n");
+        }
+
+        Quickly(() => Assert.Throws<ContractNotSupportedException>(() => reader.Read(Contracts.Inline(Referencing("S0", model.ToString())))));
+    }
+
     private static string Referencing(string schema, string schemas) =>
         $"openapi: 3.0.3\ninfo: {{title: t, version: '1'}}\npaths:\n  /a:\n    get:\n      responses:\n        '200':\n          description: ok\n          content:\n            application/json:\n              schema: {{$ref: '#/components/schemas/{schema}'}}\ncomponents:\n  schemas:\n{schemas}";
-
-    private static bool Outcome(Action read)
-    {
-        try
-        {
-            read();
-            return true;
-        }
-        catch (ContractNotSupportedException)
-        {
-            return false;
-        }
-    }
 
     /// <summary>Runs the read and fails when it takes more than ten seconds: every hostile contract is refused or read at once.</summary>
     private static T Quickly<T>(Func<T> read)

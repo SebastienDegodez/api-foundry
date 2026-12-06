@@ -32,7 +32,7 @@ internal sealed class OpenApiSchemas
 
     private static readonly JsonWriterOptions Compact = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
-    private readonly HashSet<string> followed = [];
+    private readonly Dictionary<(string Reference, int Left), Mapping> remembered = [];
     private int mapped;
 
     internal RequestSpecification Request(IList<IOpenApiParameter>? pathParameters, IList<IOpenApiParameter>? operationParameters, IOpenApiRequestBody? body) =>
@@ -118,7 +118,17 @@ internal sealed class OpenApiSchemas
     private static ExampleValue? DeclaredOf(JsonNode? example, IDictionary<string, IOpenApiExample>? named) =>
         Json(example) ?? (named?.Values.FirstOrDefault()?.Value is { } first ? JsonValue(first) : null);
 
-    private SchemaSpecification? Schema(IOpenApiSchema? schema, ExampleValue? declaredExample, int levels)
+    private SchemaSpecification? Schema(IOpenApiSchema? schema, ExampleValue? declaredExample, int levels) =>
+        Map(schema, declaredExample, levels, ReadingLimits.NestedReferences, null)?.Spec;
+
+    /// <summary>
+    /// A schema, as the design sees it, and how many nodes it unrolls to. A reference is followed through at most
+    /// <see cref="ReadingLimits.NestedReferences"/> levels of references, then kept without members; a reference to the
+    /// schema being expanded is kept without members at once (a schema that contains itself). So what a reference expands to
+    /// depends on the reference and the levels left alone, not on the path that led to it: it is expanded once per level,
+    /// however many places name it, and a model whose schemas all name each other costs as many steps as it has references.
+    /// </summary>
+    private Mapping? Map(IOpenApiSchema? schema, ExampleValue? declaredExample, int levels, int left, string? current)
     {
         if (schema is null)
         {
@@ -127,22 +137,28 @@ internal sealed class OpenApiSchemas
 
         Spend();
         var reference = (schema as OpenApiSchemaReference)?.Reference?.Id;
-        if (reference is not null && !followed.Add(reference))
+        if (reference is null)
+        {
+            return levels >= ReadingLimits.SchemaDepth ? Shallow(schema) : Expanded(schema, declaredExample, levels, left, current);
+        }
+
+        if (reference == current || left == 0)
         {
             return Shallow(schema);
         }
 
-        try
+        if (declaredExample is not null)
         {
-            return levels >= ReadingLimits.SchemaDepth ? Shallow(schema) : Mapped(new Facets(schema, Spend), declaredExample, levels);
+            return Expanded(schema, declaredExample, 0, left - 1, reference);
         }
-        finally
+
+        if (!remembered.TryGetValue((reference, left), out var mapping))
         {
-            if (reference is not null)
-            {
-                followed.Remove(reference);
-            }
+            mapping = Expanded(schema, null, 0, left - 1, reference);
+            remembered[(reference, left)] = mapping;
         }
+
+        return mapping;
     }
 
     /// <summary>Charges one schema to the budget of the document: a document of references that fan out is refused.</summary>
@@ -155,31 +171,43 @@ internal sealed class OpenApiSchemas
     }
 
     /// <summary>A schema without its members: where it contains itself, or lies deeper than the reader goes.</summary>
-    private SchemaSpecification Shallow(IOpenApiSchema schema)
+    private Mapping Shallow(IOpenApiSchema schema)
     {
         var facets = new Facets(schema, Spend);
-        return new SchemaSpecification(DeclaredValues.None(), new SchemaStructure(facets.SchemaType(), SchemaMembers.None()));
+        return new Mapping(new SchemaSpecification(DeclaredValues.None(), new SchemaStructure(facets.SchemaType(), SchemaMembers.None())), 1);
     }
 
-    private SchemaSpecification Mapped(Facets facets, ExampleValue? declaredExample, int levels) =>
-        new(
-            new DeclaredValues(declaredExample ?? facets.Example(), new EnumeratedValues(facets.Enumeration())),
-            new SchemaStructure(facets.SchemaType(), Members(facets, levels)),
-            facets.Constraints());
-
-    private SchemaMembers Members(Facets facets, int levels)
+    private Mapping Expanded(IOpenApiSchema schema, ExampleValue? declaredExample, int levels, int left, string? current)
     {
+        var facets = new Facets(schema, Spend);
+        var size = 1L;
         var properties = new List<KeyValuePair<string, SchemaSpecification>>();
         foreach (var property in facets.Properties())
         {
-            if (Schema(property.Value, null, levels + 1) is { } spec)
+            if (Map(property.Value, null, levels + 1, left, current) is { } mapping)
             {
-                properties.Add(new(property.Key, spec));
+                properties.Add(new(property.Key, mapping.Spec));
+                size += mapping.Size;
             }
         }
 
-        return new SchemaMembers(new Properties(properties, facets.Required()), Schema(facets.Items(), null, levels + 1));
+        var items = Map(facets.Items(), null, levels + 1, left, current);
+        size += items?.Size ?? 0;
+        if (size > ReadingLimits.UnrolledSchemaNodes)
+        {
+            throw new TooLargeException();
+        }
+
+        var members = new SchemaMembers(new Properties(properties, facets.Required()), items?.Spec);
+        return new Mapping(
+            new SchemaSpecification(
+                new DeclaredValues(declaredExample ?? facets.Example(), new EnumeratedValues(facets.Enumeration())),
+                new SchemaStructure(facets.SchemaType(), members),
+                facets.Constraints()),
+            size);
     }
+
+    private sealed record Mapping(SchemaSpecification Spec, long Size);
 
     private static ExampleValue? Json(JsonNode? value) => value is null ? null : JsonValue(value);
 
@@ -229,16 +257,18 @@ internal sealed class OpenApiSchemas
                 return;
             }
 
-            ownFirst.Add(schema);
+            // A reference answers every facet by walking its chain: read the schema it names, once.
+            var effective = (schema as OpenApiSchemaReference)?.RecursiveTarget ?? schema;
+            ownFirst.Add(effective);
             if (levels < ReadingLimits.SchemaDepth)
             {
-                foreach (var member in schema.AllOf ?? [])
+                foreach (var member in effective.AllOf ?? [])
                 {
                     Collect(member, levels + 1);
                 }
             }
 
-            membersFirst.Add(schema);
+            membersFirst.Add(effective);
         }
 
         private T? First<T>(Func<IOpenApiSchema, T?> facet)

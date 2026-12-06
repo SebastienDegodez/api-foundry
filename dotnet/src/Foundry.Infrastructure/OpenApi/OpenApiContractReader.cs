@@ -31,7 +31,7 @@ public sealed class OpenApiContractReader : IContractReaderGateway
                 ApiIdentity.Of(info.Title, info.Version),
                 new ContractPaths(new ContractOperations(Operations(api, new OpenApiSchemas())), new UnresolvedReferences([])));
         }
-        catch (Exception unreadable) when (unreadable is OpenApiSchemas.TooLargeException or InvalidOperationException or ArgumentException or KeyNotFoundException or NullReferenceException or InvalidCastException)
+        catch (Exception unreadable) when (unreadable is OpenApiSchemas.TooLargeException or InvalidOperationException)
         {
             throw new ContractNotSupportedException(document.Name);
         }

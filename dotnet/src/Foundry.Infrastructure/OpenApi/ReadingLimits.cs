@@ -20,4 +20,10 @@ internal static class ReadingLimits
 
     /// <summary>The levels of schema inside one another that are mapped; deeper members are left out.</summary>
     internal const int SchemaDepth = 40;
+
+    /// <summary>The levels of references followed one inside another; a reference deeper is kept without members.</summary>
+    internal const int NestedReferences = 3;
+
+    /// <summary>The nodes one schema unrolls to once its references are expanded: what the generation walks.</summary>
+    internal const int UnrolledSchemaNodes = 100_000;
 }
