@@ -156,7 +156,7 @@ public sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesG
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         var file = Path.Combine(FoundryFolder(teamSpaceId), ConfigurationFile);
-        return OwnConfiguration(teamSpaceId, file) is { } own ? Utf8Text(own) : null;
+        return OwnConfiguration(teamSpaceId, file) is { } own ? Utf8Text(own) : EmptyConfiguration(teamSpaceId, file) ? string.Empty : null;
     }
 
     /// <summary>
@@ -352,6 +352,25 @@ public sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesG
         TeamFiles.RegularFile(file) is { } real && TeamFolder(teamSpaceId) is { } folder && TeamFiles.StartsWith(real, folder)
             ? real
             : null;
+
+    /// <summary>
+    /// Whether this <c>config.yaml</c> is a file of the team space without content: a valid, empty configuration (nothing
+    /// is read, so nothing blocks). The file system cannot tell an empty file from a named pipe without opening it, so a
+    /// pipe reads as empty too, and is never opened.
+    /// </summary>
+    private bool EmptyConfiguration(TeamSpaceId teamSpaceId, string file)
+    {
+        try
+        {
+            var real = TeamFiles.RealPath(file);
+            var info = new FileInfo(real);
+            return info.Exists && info.Length == 0 && TeamFolder(teamSpaceId) is { } folder && TeamFiles.StartsWith(real, folder);
+        }
+        catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException)
+        {
+            return false;
+        }
+    }
 
     private string? TeamFolder(TeamSpaceId teamSpaceId)
     {

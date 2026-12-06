@@ -464,6 +464,27 @@ public sealed class FileSystemTeamFolderTest : IDisposable
     }
 
     [Fact]
+    public void An_empty_configuration_is_an_empty_text_and_not_unreadable()
+    {
+        Write(Payments, "config.yaml", string.Empty);
+
+        Assert.Equal(string.Empty, Folder().ConfigurationTextOf(Payments));
+        Assert.False(Folder().ConfigurationUnreadable(Payments));
+        Assert.Null(Folder().Configuration(Payments).Seed);
+    }
+
+    [Fact]
+    public void An_empty_configuration_linked_out_of_its_team_space_is_unreadable()
+    {
+        Write(Claims, "config.yaml", string.Empty);
+        Directory.CreateDirectory(Path.Combine(directory, "payments-team", ".foundry"));
+        File.CreateSymbolicLink(Path.Combine(directory, "payments-team", ".foundry", "config.yaml"), Path.Combine(directory, "claims-team", ".foundry", "config.yaml"));
+
+        Assert.Null(Folder().ConfigurationTextOf(Payments));
+        Assert.True(Folder().ConfigurationUnreadable(Payments));
+    }
+
+    [Fact]
     public void An_absent_configuration_has_no_text_and_is_not_unreadable()
     {
         Assert.Null(Folder().ConfigurationTextOf(Payments));
