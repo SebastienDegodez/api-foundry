@@ -803,7 +803,33 @@ def convert(text: str, accessors: frozenset[str] | set[str] = frozenset()) -> st
     head = [f"using {using};" for using in usings] + notes
     prefix = "\n".join(head) + ("\n\n" if head else "")
     prefix += f"namespace {namespace};\n\n" if namespace else ""
-    return finish(prefix + result)
+    return exception_suffix(finish(prefix + result))
+
+
+EXCEPTION_CLASS = re.compile(r"^(?P<head>[ ]*(?:public |internal )?(?:sealed )?class )(?P<name>\w+)(?= : \w*Exception\b)", re.M)
+
+
+def exception_suffix(text: str) -> str:
+    """A Java exception named without the suffix (DictionaryNotFound extends RuntimeException) becomes
+    DictionaryNotFoundException, as the ported code names them, and its reason code, super("DictionaryNotFound"), the
+    constant Reason the entry points read."""
+    match = EXCEPTION_CLASS.search(text)
+    if not match or match.group("name").endswith("Exception"):
+        return text
+    name = match.group("name")
+    text = re.sub(rf"\b(class|public|internal|private|protected) {name}\b(?=[ (])", rf"\1 {name}Exception", text)
+    if f'base("{name}")' not in text:
+        return text
+    text = text.replace(f'base("{name}")', "base(Reason)")
+    return re.sub(rf"(class {name}Exception[^\n]*\n([ ]*)\{{\n)",
+                  lambda found: found.group(1) + f"{found.group(2)}    /// <summary>The reason code of the refusal.</summary>\n"
+                  f'{found.group(2)}    public const string Reason = "{name}";\n\n', text, count=1)
+
+
+def converted_name(path: Path, converted: str) -> str:
+    """The file name of a converted class: an exception renamed with its suffix is written under its new name."""
+    renamed = re.search(rf"\bclass ({re.escape(path.stem)}Exception)\b", converted)
+    return (renamed.group(1) if renamed else path.stem) + ".cs"
 
 
 def restore_record_components(text: str) -> str:
@@ -829,7 +855,7 @@ def main(argv: list[str]) -> int:
         converted = convert(text, accessors)
         if arguments.output:
             arguments.output.mkdir(parents=True, exist_ok=True)
-            (arguments.output / (path.stem + ".cs")).write_text(converted, encoding="utf-8")
+            (arguments.output / converted_name(path, converted)).write_text(converted, encoding="utf-8")
         else:
             sys.stdout.write(converted)
     todos = 0
