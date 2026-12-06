@@ -114,6 +114,34 @@ public sealed class FileDecisionJournalTests : IDisposable
         Assert.Contains("\"reason\":\"taille érronée\"", File.ReadAllText(Path.Combine(directory, "payments-team", "decisions.jsonl")), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void AJournalLinkedOutsideTheStoreIsRefused()
+    {
+        var outside = Directory.CreateTempSubdirectory("foundry-outside-").FullName;
+        try
+        {
+            Directory.CreateSymbolicLink(Path.Combine(directory, Payments.Value), outside);
+
+            Assert.Throws<IOException>(() => Journal().Record(Payments, Decided("nominal-1", Verdict.Accepted(), Noon)));
+            Assert.Empty(Directory.EnumerateFileSystemEntries(outside));
+        }
+        finally
+        {
+            Directory.Delete(outside, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void AJournalHeldByAnotherReplicaBeyondThePatienceIsRefused()
+    {
+        Journal().Record(Payments, Decided("nominal-1", Verdict.Accepted(), Noon));
+        using var held = new FileStream(Path.Combine(directory, "payments-team", "decisions.jsonl"), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+
+        var impatient = new FileDecisionJournal(directory, patience: TimeSpan.Zero);
+
+        Assert.Throws<IOException>(() => impatient.Record(Payments, Decided("nominal-2", Verdict.Accepted(), Noon)));
+    }
+
     private FileDecisionJournal Journal() => new(directory, reason => { lock (skipped) { skipped.Add(reason); } });
 
     private static ProposalItemDecided Decided(string item, Verdict verdict, DateTimeOffset at) => new(

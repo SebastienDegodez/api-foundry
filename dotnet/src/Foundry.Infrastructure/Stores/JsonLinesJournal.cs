@@ -9,14 +9,16 @@ namespace Foundry.Infrastructure.Stores;
 /// directory: an append holds an exclusive lock of the file and a read a shared one. A file that does not end a line (a
 /// crash tore the last append) gets one before the next append, so that the next line stays readable. A read streams the
 /// lines, a byte that is not UTF-8 (a character torn by a crash) replaced, and gives every line that is not blank; the
-/// journal that reads them skips those it cannot read. A team space reads only its own file (§11 Isolation).
+/// journal that reads them skips those it cannot read. A team space reads only its own file (§11 Isolation). An access
+/// waits for another replica holding the file up to the patience (<see cref="StoreFiles.LockPatience"/> by default).
 /// </summary>
-internal sealed class JsonLinesJournal(string directory, string fileName)
+internal sealed class JsonLinesJournal(string directory, string fileName, TimeSpan? patience = null)
 {
     private const byte NewLine = (byte)'\n';
     private static readonly UTF8Encoding Lenient = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: false);
 
     private readonly string directory = Path.GetFullPath(directory);
+    private readonly TimeSpan patience = patience ?? StoreFiles.LockPatience;
 
     /// <summary>The file of this team space's journal.</summary>
     internal string FileOf(TeamSpaceId teamSpaceId) => Path.Combine(directory, teamSpaceId.Value, fileName);
@@ -29,7 +31,7 @@ internal sealed class JsonLinesJournal(string directory, string fileName)
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         lock (StoreFiles.InProcess(file))
         {
-            using var stream = StoreFiles.Open(file, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+            using var stream = StoreFiles.Open(file, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, patience);
             if (!EndsALine(stream))
             {
                 stream.WriteByte(NewLine);
@@ -55,7 +57,7 @@ internal sealed class JsonLinesJournal(string directory, string fileName)
 
             try
             {
-                using var stream = StoreFiles.Open(file, FileMode.Open, FileAccess.Read, FileShare.Read);
+                using var stream = StoreFiles.Open(file, FileMode.Open, FileAccess.Read, FileShare.Read, patience);
                 using var reader = new StreamReader(stream, Lenient, detectEncodingFromByteOrderMarks: false);
                 var lines = new List<string>();
                 while (reader.ReadLine() is { } line)

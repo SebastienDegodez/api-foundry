@@ -23,12 +23,13 @@ internal static class StoreFiles
 
     /// <summary>
     /// Opens the file with this share, waiting while another replica holds a lock that excludes it (<see cref="FileShare.None"/>
-    /// is an exclusive lock, any other share a shared one); a missing file or folder is told at once.
+    /// is an exclusive lock, any other share a shared one), up to the patience (<see cref="LockPatience"/> by default); a
+    /// missing file or folder is told at once.
     /// </summary>
-    internal static FileStream Open(string file, FileMode mode, FileAccess access, FileShare share)
+    internal static FileStream Open(string file, FileMode mode, FileAccess access, FileShare share, TimeSpan? patience = null)
     {
         RefuseLinks(file);
-        var giveUp = DateTime.UtcNow + LockPatience;
+        var giveUp = DateTime.UtcNow + (patience ?? LockPatience);
         while (true)
         {
             try
