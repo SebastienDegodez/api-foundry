@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Text;
-using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Domain.Design;
 
@@ -8,7 +7,6 @@ namespace Foundry.Domain.Design;
 internal static class JsonStrings
 {
     private const int UnicodeDigits = 4;
-    private const int HexRadix = 16;
 
     /// <summary>The text between quotes, its quotes and backslashes escaped, its controls as <c>\u00XX</c>.</summary>
     internal static string Quoted(string text) => "\"" + string.Concat(text.Select(Escaped)) + "\"";
@@ -47,7 +45,7 @@ internal static class JsonStrings
         if (escaped == 'u')
         {
             var digits = quoted[(index + 2)..(index + 2 + UnicodeDigits)];
-            text.Append(unchecked((char)JavaIntegers.ParseInt(digits, HexRadix)));
+            text.Append((char)ushort.Parse(digits, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture));
             return index + 2 + UnicodeDigits;
         }
 

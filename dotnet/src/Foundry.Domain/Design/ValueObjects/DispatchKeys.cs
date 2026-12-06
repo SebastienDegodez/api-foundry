@@ -1,4 +1,5 @@
-using Foundry.Domain.SharedKernel;
+using System.Globalization;
+
 namespace Foundry.Domain.Design;
 
 /// <summary>
@@ -73,9 +74,9 @@ internal sealed class DispatchKeys
         }
         if (schema.IsNumeric())
         {
-            var first = schema.Range.Minimum is { } least ? least.Value.SetScale(0, RoundingMode.Ceiling) : BigDecimal.One;
+            var first = schema.Range.Minimum is { } least ? decimal.Ceiling(least.Value) : decimal.One;
             return Enumerable.Range(0, NumberedCandidates)
-                .Select(offset => Dispatched(new ExampleValue(first.Add(BigDecimal.ValueOf(offset)).ToPlainString())));
+                .Select(offset => Dispatched(new ExampleValue((first + offset).ToString(CultureInfo.InvariantCulture))));
         }
         if (!schema.IsText())
         {

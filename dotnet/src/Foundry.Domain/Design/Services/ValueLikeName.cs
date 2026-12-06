@@ -169,35 +169,9 @@ internal static class ValueLikeName
         "\u00AA\u00AA \u00BA\u00BA \u02B0\u02B8 \u02C0\u02C1 \u02E0\u02E4 \u0345\u0345 \u037A\u037A \u10FC\u10FC \u1D2C\u1D6A \u1D78\u1D78 \u1D9B\u1DBF \u2071\u2071 \u207F\u207F \u2090\u209C \u2170\u217F \u24D0\u24E9 \u2C7C\u2C7D \uA69C\uA69D \uA770\uA770 \uA7F8\uA7F9 \uAB5C\uAB5F"
             .Split(' ');
 
-    /// <summary>
-    /// Shannon entropy, in bits per character. Java sums the shares of a <c>HashMap</c> of counts, in the order of its
-    /// buckets, with the compensated sum of <c>DoubleStream.sum</c>: both are kept, so that a name on the threshold
-    /// reads the same.
-    /// </summary>
-    private static double Entropy(string name)
-    {
-        var counts = name.GroupBy(character => (int)character).ToList();
-        var buckets = Buckets(counts.Count);
-        return CompensatedSum(
-            counts.OrderBy(count => count.Key & (buckets - 1)).Select(count => (double)count.Count() / name.Length)
-                .Select(share => -share * Math.Log(share) / Math.Log(2)));
-    }
-
-    /// <summary>The size of the table of a Java <c>HashMap</c> of that many entries: 16, doubled past three quarters full.</summary>
-    private static int Buckets(int entries) =>
-        Enumerable.Range(4, 28).Select(power => 1 << power).First(size => entries <= size * 3 / 4);
-
-    /// <summary>The Kahan sum of <c>DoubleStream.sum</c> (<c>Collectors.sumWithCompensation</c> and <c>computeFinalSum</c>).</summary>
-    private static double CompensatedSum(IEnumerable<double> values)
-    {
-        var (sum, compensation) = values.Aggregate(
-            (Sum: 0.0, Compensation: 0.0),
-            (total, value) =>
-            {
-                var corrected = value - total.Compensation;
-                var next = total.Sum + corrected;
-                return (next, next - total.Sum - corrected);
-            });
-        return sum - compensation;
-    }
+    /// <summary>Shannon entropy, in bits per character.</summary>
+    private static double Entropy(string name) =>
+        name.GroupBy(character => character)
+            .Select(group => (double)group.Count() / name.Length)
+            .Sum(share => -share * Math.Log2(share));
 }

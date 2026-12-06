@@ -1,4 +1,3 @@
-using Foundry.Domain.SharedKernel;
 using System.Text.RegularExpressions;
 
 namespace Foundry.Domain.Design;
@@ -14,7 +13,7 @@ internal static partial class SchemaAcceptance
     {
         if (value.IsNumber())
         {
-            return schema.Range.Admits(new BigDecimal(value.Json));
+            return schema.Range.Admits(value);
         }
         if (!value.IsText())
         {

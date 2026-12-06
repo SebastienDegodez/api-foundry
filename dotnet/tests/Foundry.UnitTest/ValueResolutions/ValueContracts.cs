@@ -1,3 +1,4 @@
+using System.Globalization;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 
@@ -47,7 +48,7 @@ internal static class ValueContracts
                 priceExample,
                 [],
                 new SchemaConstraints(
-                    new NumericRange(NumericBound.Inclusive(new BigDecimal(minimum)), NumericBound.Inclusive(new BigDecimal(maximum)), null),
+                    new NumericRange(NumericBound.Inclusive(decimal.Parse(minimum, NumberStyles.Float, CultureInfo.InvariantCulture)), NumericBound.Inclusive(decimal.Parse(maximum, NumberStyles.Float, CultureInfo.InvariantCulture)), null),
                     (string?)null)),
             ["description"] = Scalar("string", null, "\"Pâte feuilletée et crème pâtissière\"", [], SchemaConstraints.None()),
             ["size"] = Scalar("string", null, null, ["\"S\"", "\"M\"", "\"L\""], SchemaConstraints.None()),
