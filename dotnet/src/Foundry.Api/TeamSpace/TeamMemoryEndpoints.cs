@@ -1,0 +1,40 @@
+using Foundry.Api.Security;
+using Foundry.Application.Design;
+using Foundry.Application.TeamSpace;
+
+namespace Foundry.Api.TeamSpace;
+
+/// <summary>
+/// Zones 4 and 5 of the Context screen: the memory of the caller's team space (E4.2, <c>/api/team-memory</c>), the values
+/// of its traffic proposed to its dictionaries (E4.7, <c>/api/dictionary-proposals</c>), each list with the discard for good
+/// of one of its values, and its skills and agents without their instructions (E4.1, <c>GET /api/skills</c>). A body that
+/// names no proposed value, an absent one included, is not found (404). Promoting a value is a team folder change
+/// (<see cref="TeamFolderEndpoints"/>): it leaves only as a pull request.
+/// </summary>
+internal static class TeamMemoryEndpoints
+{
+    public static RouteGroupBuilder MapTeamMemory(this RouteGroupBuilder api)
+    {
+        api.MapGet("/team-memory", (HttpContext context, CallerTeamSpace caller, RetrieveTeamMemoryUseCase memory) =>
+            memory.Handle(new RetrieveTeamMemoryQuery(caller.Of(context))));
+        api.MapPost("/team-memory/discard", (FieldValueInput? input, HttpContext context, CallerTeamSpace caller, DiscardLearnedValueUseCase discard, RetrieveTeamMemoryUseCase memory) =>
+        {
+            var teamSpace = caller.Of(context);
+            discard.Handle(new DiscardLearnedValueCommand(teamSpace, input?.Field!, input?.Value!, Author(context)));
+            return memory.Handle(new RetrieveTeamMemoryQuery(teamSpace));
+        });
+        api.MapGet("/dictionary-proposals", (HttpContext context, CallerTeamSpace caller, ListDictionaryProposalsUseCase proposals) =>
+            proposals.List(caller.Of(context)));
+        api.MapPost("/dictionary-proposals/discard", (FieldValueInput? input, HttpContext context, CallerTeamSpace caller, DiscardObservedValueUseCase discard, ListDictionaryProposalsUseCase proposals) =>
+        {
+            var teamSpace = caller.Of(context);
+            discard.Handle(new DiscardObservedValueCommand(teamSpace, input?.Field, input?.Value, Author(context)));
+            return proposals.List(teamSpace);
+        });
+        api.MapGet("/skills", (HttpContext context, CallerTeamSpace caller, ListTeamSkillsUseCase skills) =>
+            skills.List(caller.Of(context)));
+        return api;
+    }
+
+    private static string Author(HttpContext context) => context.User.Identity?.Name ?? string.Empty;
+}

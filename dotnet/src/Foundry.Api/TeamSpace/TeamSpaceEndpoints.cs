@@ -1,0 +1,49 @@
+using Foundry.Api.Security;
+using Foundry.Application.FirstLaunch;
+using Foundry.Application.TeamSpace;
+using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
+using Foundry.Infrastructure.Settings;
+
+namespace Foundry.Api.TeamSpace;
+
+/// <summary>
+/// The caller's team space (§11 Isolation): its settings and dictionaries (<c>GET /api/team-space</c>,
+/// <c>GET /api/team-space/dictionaries</c>) and its first launch (E5.6, <c>/api/team-space/setup</c>): read it, count the
+/// contract files of a repository on its branch <c>main</c>, record the choices under the caller's name. Without
+/// <c>foundry.github-app.install-url</c>, the page answers no installation link. Translates the request into the domain's
+/// values; the rules live in the use cases.
+/// </summary>
+internal static class TeamSpaceEndpoints
+{
+    private const string Main = "main";
+
+    public static RouteGroupBuilder MapTeamSpace(this RouteGroupBuilder api, IConfiguration configuration)
+    {
+        var installation = FoundrySettings.Text(configuration, "foundry.github-app.install-url") is { } url && !string.IsNullOrWhiteSpace(url) ? url : null;
+        var space = api.MapGroup("/team-space");
+        space.MapGet("", (HttpContext context, CallerTeamSpace caller, RetrieveTeamSettingsUseCase settings) =>
+            settings.Retrieve(caller.Of(context)));
+        space.MapGet("/dictionaries", (HttpContext context, CallerTeamSpace caller, ListDictionariesUseCase dictionaries) =>
+            dictionaries.List(caller.Of(context)));
+        space.MapGet("/setup", (HttpContext context, CallerTeamSpace caller, RetrieveTeamSetupUseCase setup) =>
+            SetupPage.Of(setup.Retrieve(caller.Of(context)), installation));
+        space.MapPut("/setup", (HttpContext context, CallerTeamSpace caller, SetUpTeamSpaceUseCase setUp, SetupChoices? choices) =>
+            SetupPage.Of(setUp.SetUp(SetUp(caller.Of(context), context, choices ?? new SetupChoices(null, null, null, null, null))), installation));
+        space.MapGet("/setup/contracts", (HttpContext context, CallerTeamSpace caller, FindRepositoryContractsUseCase find, string? forge, string? repository, string? files) =>
+            find.Find(new FindRepositoryContractsQuery(caller.Of(context), Branch(forge, repository), new ContractFilePattern(files))));
+        return api;
+    }
+
+    private static SetUpTeamSpaceCommand SetUp(TeamSpaceId teamSpace, HttpContext context, SetupChoices chosen)
+    {
+        // The domain refuses an absent repository or delivery with the text "null", as Java does.
+        var contracts = new ContractSource(new RepositoryName(SetupChoices.ForgeNamed(chosen.Forge), chosen.Repository!), new ContractFilePattern(chosen.ContractFiles));
+        var delivery = new DeliveryPlan(DeliveryChannel.Named(chosen.Delivery!),
+            chosen.Microcks is { } microcks ? MicrocksLink.Of(microcks.Url!, microcks.ServiceAccount!) : null);
+        return new SetUpTeamSpaceCommand(teamSpace, new SetupAuthor(context.User.Identity?.Name), new TeamSetup(contracts, delivery));
+    }
+
+    private static RepositoryBranch Branch(string? forge, string? repository) =>
+        new(new RepositoryName(SetupChoices.ForgeNamed(forge), repository!), new BranchName(Main));
+}
