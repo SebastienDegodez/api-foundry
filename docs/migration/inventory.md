@@ -557,7 +557,7 @@ _none_
 
 - [ ] `AllowedRepositories`
 - [x] `BoundRepositories`
-- [ ] `ConfidenceThreshold`
+- [x] `ConfidenceThreshold`
 - [ ] `ConfidenceThresholdInvalid`
 - [ ] `ConfigurationNotEditable`
 - [ ] `ConfigurationNotFound`

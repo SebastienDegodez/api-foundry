@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Foundry.Domain.Design;
 
 namespace Foundry.Domain.TeamContext;
 
@@ -10,18 +11,26 @@ namespace Foundry.Domain.TeamContext;
 /// request language (<c>prLanguage</c>) and the retention of the traffic (<c>retentionDays</c> of the block <c>traffic</c>)
 /// of the Settings screen (PRD §19, §11 Languages and Données).
 /// </summary>
-public sealed partial record ConfigurationText(string Value)
+public sealed record ConfigurationText(string Value)
 {
     private const string Key = "confidenceThreshold: ";
 
     private static readonly ConfigurationSetting Language = ConfigurationSetting.TopLevel("prLanguage");
     private static readonly ConfigurationSetting Retention = ConfigurationSetting.Under("traffic", "retentionDays");
 
+    private static readonly Regex AutomaticAcceptance = JavaPattern.Finding("(?m)^autoAccept:(.*)$");
+    private static readonly Regex AutomaticMerge = JavaPattern.Finding("(?m)^autoMerge:(.*)$");
+    private static readonly Regex Allowed = JavaPattern.Matching(@"[ \t]+true[ \t]*(?:#.*)?");
+    private static readonly Regex DocumentMarker = JavaPattern.Finding(@"(?m)^(?:---|\.\.\.)(?:[ \t].*)?$");
+    private static readonly Regex Content = JavaPattern.Finding(@"(?m)^[ \t]*[^\s#]");
+    private static readonly Regex ThresholdLine = JavaPattern.Finding(@"(?m)^(confidenceThreshold:[ \t]*)(""[^""\r\n]*""|'[^'\r\n]*'|[^\s#]*)");
+    private static readonly Regex WithoutQuotes = JavaPattern.Finding(@"^[""']|[""']$");
+
     /// <summary>Its threshold; the default one when it names none.</summary>
     public ConfidenceThreshold Threshold()
     {
-        var line = ThresholdLine().Match(Value);
-        return line.Success ? ConfidenceThreshold.Written(WithoutQuotes().Replace(line.Groups[2].Value, "")) : ConfidenceThreshold.Unset();
+        var line = ThresholdLine.Match(Value);
+        return line.Success ? ConfidenceThreshold.Written(WithoutQuotes.Replace(line.Groups[2].Value, "")) : ConfidenceThreshold.Unset();
     }
 
     /// <summary>
@@ -30,19 +39,19 @@ public sealed partial record ConfigurationText(string Value)
     /// <c>confidenceThreshold</c> explicitly, does; an absent key, any other value, a later <c>autoAccept: false</c> and a
     /// second document allow nothing.
     /// </summary>
-    public bool AllowsAutomaticAcceptance() => IsSingleDocument() && ThresholdLine().IsMatch(Value) && AllowedBy(AutomaticAcceptance());
+    public bool AllowsAutomaticAcceptance() => IsSingleDocument() && ThresholdLine.IsMatch(Value) && AllowedBy(AutomaticAcceptance);
 
     /// <summary>
     /// Whether the team also lets Foundry merge on the forge the pull request it opened for a proposal the rule accepted
     /// whole (E4.3, E1.13): only while it allows automatic acceptance, and only by its last top-level <c>autoMerge: true</c>
     /// line; anything else allows nothing.
     /// </summary>
-    public bool AllowsAutomaticMerge() => AllowsAutomaticAcceptance() && AllowedBy(AutomaticMerge());
+    public bool AllowsAutomaticMerge() => AllowsAutomaticAcceptance() && AllowedBy(AutomaticMerge);
 
     /// <summary>The same configuration with this threshold.</summary>
     public ConfigurationText WithThreshold(ConfidenceThreshold threshold)
     {
-        var line = ThresholdLine().Match(Value);
+        var line = ThresholdLine.Match(Value);
         return line.Success
             ? new ConfigurationText(Value[..line.Index] + line.Groups[1].Value + threshold.Text() + Value[(line.Index + line.Length)..])
             : new ConfigurationText(EndedValue() + Key + threshold.Text() + Ending());
@@ -57,37 +66,15 @@ public sealed partial record ConfigurationText(string Value)
     private bool AllowedBy(Regex key)
     {
         var last = key.Matches(Value).Select(line => line.Groups[1].Value).LastOrDefault();
-        return last is not null && Allowed().IsMatch(last);
+        return last is not null && Allowed.IsMatch(last);
     }
 
     /// <summary>No document marker after its first content: a leading <c>---</c> only.</summary>
     private bool IsSingleDocument() =>
-        DocumentMarker().Matches(Value).All(marker => !Content().IsMatch(Value[..marker.Index]));
+        DocumentMarker.Matches(Value).All(marker => !Content.IsMatch(Value[..marker.Index]));
 
     private string EndedValue() => Value.Length == 0 || Value.EndsWith('\n') ? Value : Value + Ending();
 
     /// <summary>The line ending the configuration writes: <c>\r\n</c> when it has one.</summary>
     private string Ending() => Value.Contains("\r\n", StringComparison.Ordinal) ? "\r\n" : "\n";
-
-    [GeneratedRegex(JavaLineAnchors.LineStart + "autoAccept:(" + JavaLineAnchors.AnyCharacter + "*)" + JavaLineAnchors.LineEnd, RegexOptions.CultureInvariant)]
-    private static partial Regex AutomaticAcceptance();
-
-    [GeneratedRegex(JavaLineAnchors.LineStart + "autoMerge:(" + JavaLineAnchors.AnyCharacter + "*)" + JavaLineAnchors.LineEnd, RegexOptions.CultureInvariant)]
-    private static partial Regex AutomaticMerge();
-
-    [GeneratedRegex(@"\A[ \t]+true[ \t]*(?:#" + JavaLineAnchors.AnyCharacter + @"*)?\z", RegexOptions.CultureInvariant)]
-    private static partial Regex Allowed();
-
-    [GeneratedRegex(JavaLineAnchors.LineStart + @"(?:---|\.\.\.)(?:[ \t]" + JavaLineAnchors.AnyCharacter + "*)?" + JavaLineAnchors.LineEnd, RegexOptions.CultureInvariant)]
-    private static partial Regex DocumentMarker();
-
-    [GeneratedRegex(JavaLineAnchors.LineStart + @"[ \t]*" + JavaLineAnchors.NotSpaceNorHash, RegexOptions.CultureInvariant)]
-    private static partial Regex Content();
-
-    [GeneratedRegex(JavaLineAnchors.LineStart + "(confidenceThreshold:[ \\t]*)(\"[^\"\\r\\n]*\"|'[^'\\r\\n]*'|" + JavaLineAnchors.NotSpaceNorHash + "*)", RegexOptions.CultureInvariant)]
-    private static partial Regex ThresholdLine();
-
-    /// <summary>Java <c>replaceAll("^[\"']|[\"']$", "")</c>: a quote opening the text, a quote closing it (before a final line terminator too).</summary>
-    [GeneratedRegex(@"\A[""']|[""'](?=(?:\r\n|[\n\r\u0085\u2028\u2029])?\z)", RegexOptions.CultureInvariant)]
-    private static partial Regex WithoutQuotes();
 }

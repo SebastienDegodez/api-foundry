@@ -22,7 +22,7 @@ public sealed class ListAiUsageUseCase(IAiUsageJournalGateway journal)
         {
             spaces = journal.TeamSpaces();
         }
-        catch (Exception unlisted) when (unlisted is not OperationCanceledException)
+        catch (Exception unlisted) when (unlisted is not OperationCanceledException and not OutOfMemoryException)
         {
             return AiUsageViewModel.Unlisted();
         }
@@ -52,7 +52,7 @@ public sealed class ListAiUsageUseCase(IAiUsageJournalGateway journal)
         {
             return journal.Read(space, query.Since, read.Count);
         }
-        catch (Exception unread) when (unread is not OperationCanceledException)
+        catch (Exception unread) when (unread is not OperationCanceledException and not OutOfMemoryException)
         {
             return false;
         }

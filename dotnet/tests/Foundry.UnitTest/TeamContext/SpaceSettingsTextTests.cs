@@ -47,10 +47,14 @@ public sealed class SpaceSettingsTextTests
         Assert.Equal(revised, new ConfigurationText(configuration).WithLanguage(English).Value);
     }
 
-    [Fact]
-    public void ATrafficBlockWrittenInlineIsNotEditable()
+    // Java's [^\s#] reads \u0085 as content (its \s is ASCII), where .NET's Unicode \s would not.
+    [Theory]
+    [InlineData("traffic: {retentionDays: 30}\n")]
+    [InlineData("traffic:\u0085{retentionDays: 30}\n")]
+    [InlineData("traffic:\u0085\n")]
+    public void ATrafficBlockWrittenInlineIsNotEditable(string configuration)
     {
-        var inline = new ConfigurationText("traffic: {retentionDays: 30}\n");
+        var inline = new ConfigurationText(configuration);
 
         var refused = Assert.Throws<SettingNotEditableException>(() => inline.WithRetention(Fourteen));
 

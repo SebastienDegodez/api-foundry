@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text.RegularExpressions;
+using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamSpace;
 
@@ -12,11 +13,13 @@ namespace Foundry.Domain.TeamContext;
 /// letters, digits, <c>_</c> and <c>-</c> separated by <c>.</c>: any other name is no field of the memory, so an untrusted
 /// name is never learned nor found.
 /// </summary>
-public sealed partial record MemoryField
+public sealed record MemoryField
 {
     internal const int Longest = 128;
 
     private static readonly string[] Places = ["request.parameters.", "request.body.", "response.body."];
+    private static readonly Regex Shape = JavaPattern.Matching(@"[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*");
+    private static readonly Regex Indexes = JavaPattern.Finding(@"\[\d+]");
 
     public MemoryField(string name)
     {
@@ -35,7 +38,7 @@ public sealed partial record MemoryField
     /// </summary>
     public static MemoryField? LearnedAt(string? path)
     {
-        var bare = Indexes().Replace(path ?? "", "");
+        var bare = Indexes.Replace(path ?? "", "");
         return Places.Where(place => bare.StartsWith(place, StringComparison.Ordinal)).Select(place => Named(bare[place.Length..])).FirstOrDefault();
     }
 
@@ -54,11 +57,5 @@ public sealed partial record MemoryField
     /// </summary>
     public DictionaryName FileName(int number) => new(Name + (number > 1 ? "-" + number : "") + ".yaml");
 
-    private static bool Fits([NotNullWhen(true)] string? name) => name is not null && name.Length <= Longest && Shape().IsMatch(name);
-
-    [GeneratedRegex(@"\A[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\z", RegexOptions.CultureInvariant)]
-    private static partial Regex Shape();
-
-    [GeneratedRegex(@"\[[0-9]+]", RegexOptions.CultureInvariant)]
-    private static partial Regex Indexes();
+    private static bool Fits([NotNullWhen(true)] string? name) => name is not null && name.Length <= Longest && Shape.IsMatch(name);
 }

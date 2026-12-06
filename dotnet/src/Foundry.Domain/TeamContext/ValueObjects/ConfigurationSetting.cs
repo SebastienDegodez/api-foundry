@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Foundry.Domain.Design;
 
 namespace Foundry.Domain.TeamContext;
 
@@ -14,8 +15,8 @@ public sealed record ConfigurationSetting(string Block, string Key)
 {
     private const string TopLevelBlock = "";
     private const string Indentation = "  ";
-    private const string Value = "(\"[^\"\\r\\n]*\"|'[^'\\r\\n]*'|" + JavaLineAnchors.NotSpaceNorHash + "*)";
-    private const string Comment = "(?:[ \\t]+#[^\\r\\n]*)?\\r?" + JavaLineAnchors.LineEnd;
+    private const string Value = @"(""[^""\r\n]*""|'[^'\r\n]*'|[^\s#]*)";
+    private const string Comment = @"(?:[ \t]+#[^\r\n]*)?\r?$";
 
     /// <summary>A key at the top level of the file.</summary>
     public static ConfigurationSetting TopLevel(string key) => new(TopLevelBlock, key);
@@ -29,7 +30,7 @@ public sealed record ConfigurationSetting(string Block, string Key)
             ? throw new SettingNotEditableException(Name())
             : (Section(text)?.Written(Key, value, Name()) ?? Appended(text, value));
 
-    private bool HeaderFollowedByValue(string text) => Header("[ \\t]*[^\\s#]").IsMatch(text);
+    private bool HeaderFollowedByValue(string text) => Header(@"[ \t]*[^\s#]").IsMatch(text);
 
     private ConfigurationSection? Section(string text)
     {
@@ -38,12 +39,12 @@ public sealed record ConfigurationSetting(string Block, string Key)
             return ConfigurationSection.Whole(text);
         }
 
-        var header = Header("[ \\t]*(?:#[^\\r\\n]*)?(?:\\r?\\n|\\z)").Match(text);
+        var header = Header(@"[ \t]*(?:#[^\r\n]*)?(?:\r?\n|\z)").Match(text);
         return header.Success ? ConfigurationSection.From(text, header.Index + header.Length) : null;
     }
 
     private Regex Header(string rest) =>
-        new(JavaLineAnchors.LineStart + Regex.Escape(Block) + ":" + rest, RegexOptions.CultureInvariant);
+        JavaPattern.Finding("(?m)^\\Q" + Block + "\\E:" + rest);
 
     /// <summary>The setting added at the end of the file, with its block when it has one.</summary>
     private string Appended(string text, string value)
@@ -62,8 +63,8 @@ public sealed record ConfigurationSetting(string Block, string Key)
     /// <summary>The lines a key is read from: the whole file, or the indented lines of a block, which always start after its header line.</summary>
     private sealed record ConfigurationSection(string Text, SectionSpan Span)
     {
-        private static readonly Regex NextTopLevel = new(JavaLineAnchors.LineStart + JavaLineAnchors.NotSpaceNorHash, RegexOptions.CultureInvariant);
-        private static readonly Regex Indented = new(JavaLineAnchors.LineStart + "([ \\t]+)" + JavaLineAnchors.NotSpaceNorHash, RegexOptions.CultureInvariant);
+        private static readonly Regex NextTopLevel = JavaPattern.Finding(@"(?m)^[^\s#]");
+        private static readonly Regex Indented = JavaPattern.Finding(@"(?m)^([ \t]+)[^\s#]");
 
         internal static ConfigurationSection Whole(string text) => new(text, new SectionSpan(0, text.Length));
 
@@ -94,9 +95,7 @@ public sealed record ConfigurationSetting(string Block, string Key)
 
         private Match? Found(string key, string rest)
         {
-            var line = new Regex(
-                JavaLineAnchors.LineStart + "(" + Regex.Escape(BlockIndentation() + key) + ":[ \\t]*)" + rest,
-                RegexOptions.CultureInvariant).Match(Text, Span.Start, Span.End - Span.Start);
+            var line = JavaPattern.Finding("(?m)^(\\Q" + BlockIndentation() + key + "\\E:[ \\t]*)" + rest).Match(Text, Span.Start, Span.End - Span.Start);
             return line.Success ? line : null;
         }
 
