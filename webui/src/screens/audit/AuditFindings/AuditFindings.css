@@ -1,4 +1,4 @@
-@scope (#findings) {
+@scope (#audit #findings) {
   :scope {
     background: var(--surface);
     border: 1px solid var(--line);

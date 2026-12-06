@@ -1,4 +1,4 @@
-@scope (#fix) {
+@scope (#audit #fix) {
   :scope {
     background: var(--surface);
     border: 1px solid var(--line);
