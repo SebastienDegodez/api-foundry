@@ -1,0 +1,41 @@
+@scope (section.generate .kinds > .kind) {
+  :scope {
+    display: block;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 1em 1.25em;
+    cursor: pointer;
+  }
+  :scope.selected {
+    background: var(--selected);
+    border: 2px solid var(--primary);
+  }
+  .kind-name {
+    font-weight: 600;
+    font-size: 1em;
+    margin-bottom: 0.3em;
+    display: flex;
+    gap: 0.6em;
+    align-items: center;
+  }
+  .line {
+    display: block;
+    margin: 0.2em 0 0.2em 1.6em;
+    font-size: 0.85em;
+  }
+  input {
+    accent-color: var(--primary);
+    margin: 0;
+  }
+  .chip {
+    display: inline-block;
+    margin-top: 0.5em;
+    margin-left: 2em;
+    padding: 0 0.6em;
+    border: 1px solid var(--muted);
+    border-radius: 999px;
+    font-size: 0.75em;
+    background: var(--surface);
+  }
+}

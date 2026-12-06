@@ -35,6 +35,8 @@ const VIEWS = [
   { name: 'workflows', path: '/#workflows' },
   { name: 'divergences', path: '/#divergences' },
   { name: 'audit', path: '/#audit' },
+  { name: 'correction', path: '/#audit', clicks: ['#fix button.primary'] },
+  { name: 'differences', path: '/#audit', clicks: ['#fix button.primary', '#differences-link'] },
   { name: 'sources', path: '/#sources' },
   { name: 'context', path: '/#context' },
   { name: 'context-dictionary', path: '/#context', clicks: ['#dictionaries button[aria-label="Edit currencies.yaml"]'] },

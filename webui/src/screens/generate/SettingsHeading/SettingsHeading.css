@@ -1,0 +1,48 @@
+@scope (section.generate > .settings-heading) {
+  :scope {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 1.75em 0 0.75em;
+  }
+  h3 {
+    margin: 0;
+    font-size: 1.15em;
+  }
+  .actions {
+    display: flex;
+    gap: 0.5em;
+    align-items: center;
+  }
+  .secondary {
+    font: inherit;
+    font-weight: 600;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 0.45em 1em;
+    cursor: pointer;
+  }
+  .secondary:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  a.primary {
+    text-decoration: none;
+  }
+  .primary {
+    font: inherit;
+    font-weight: 600;
+    color: var(--primary-ink);
+    background: var(--primary);
+    border: 1px solid var(--primary);
+    border-radius: 4px;
+    padding: 0.45em 1em;
+    cursor: pointer;
+  }
+  .primary:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+}
