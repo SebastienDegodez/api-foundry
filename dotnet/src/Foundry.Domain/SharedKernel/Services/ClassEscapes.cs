@@ -23,6 +23,9 @@ internal static class ClassEscapes
     private static readonly CodeUnitSet Spaces = CodeUnitSet.Of(" \t\n\u000B\f\r");
     private static readonly CodeUnitSet Blanks = CodeUnitSet.Of(" \t\u00A0\u1680\u180E\u202F\u205F\u3000").Union(CodeUnitSet.Range('\u2000', '\u200A'));
     private static readonly CodeUnitSet LineEnds = CodeUnitSet.Of("\n\u000B\f\r\u0085\u2028\u2029");
+    private static readonly string[] ScriptKeys = ["script=", "sc="];
+    private static readonly string[] BlockKeys = ["block=", "blk="];
+    private static readonly string[] CategoryPrefixes = ["general_category=", "gc=", "Is"];
 
     /// <summary>The ASCII classes <c>\p{Name}</c> of Java's <c>Pattern</c>.</summary>
     private static readonly Dictionary<string, CodeUnitSet> Posix = new(StringComparer.Ordinal)
@@ -117,7 +120,17 @@ internal static class ClassEscapes
     };
 
     /// <summary>The binary properties written with <c>Is</c> (names are not case sensitive); null for another name.</summary>
-    private static CodeUnitSet? Binary(string name, bool folded) => name.StartsWith("Is", StringComparison.Ordinal) ? name[2..].ToUpperInvariant() switch
+    private static CodeUnitSet? Binary(string name, bool folded)
+    {
+        if (!name.StartsWith("Is", StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        return BinaryProperty(name[2..].ToUpperInvariant(), folded);
+    }
+
+    private static CodeUnitSet? BinaryProperty(string name, bool folded) => name switch
     {
         "ALPHABETIC" => Category("L", false).Union(Category("Nl", false)),
         "LETTER" => Category("L", false),
@@ -127,42 +140,49 @@ internal static class ClassEscapes
         "LOWERCASE" => Category(folded ? "LC" : "Ll", false),
         "LATIN" or "LATN" => Latin,
         _ => null,
-    }
-    : null;
+    };
 
     /// <summary>The script Latin, the only one read (<c>\p{IsLatin}</c>, <c>script=Latin</c>, <c>sc=Latin</c>); null for another name.</summary>
     private static CodeUnitSet? Scripted(string name) =>
-        Valued(name, "script=", "sc=") is { } script && script.ToUpperInvariant() is "LATIN" or "LATN" ? Latin : null;
+        Valued(name, ScriptKeys) is { } script && script.ToUpperInvariant() is "LATIN" or "LATN" ? Latin : null;
 
     /// <summary>The block Basic Latin, the only one read (<c>\p{InBasicLatin}</c>, <c>block=BasicLatin</c>, <c>blk=...</c>); null for another name.</summary>
     private static CodeUnitSet? Block(string name) =>
-        (name.StartsWith("In", StringComparison.Ordinal) ? name[2..] : Valued(name, "block=", "blk=")) is { } block
+        (name.StartsWith("In", StringComparison.Ordinal) ? name[2..] : Valued(name, BlockKeys)) is { } block
         && block.Replace(" ", "", StringComparison.Ordinal).Replace("_", "", StringComparison.Ordinal).Equals("BasicLatin", StringComparison.OrdinalIgnoreCase)
             ? CodeUnitSet.Range('\u0000', '\u007F')
             : null;
 
     /// <summary>The value of <c>key=value</c> for one of the keys (not case sensitive); null for another name.</summary>
-    private static string? Valued(string name, string key, string alias) =>
-        name.StartsWith(key, StringComparison.OrdinalIgnoreCase) ? name[key.Length..]
-        : name.StartsWith(alias, StringComparison.OrdinalIgnoreCase) ? name[alias.Length..]
-        : null;
+    private static string? Valued(string name, string[] keys) => After(name, keys, StringComparison.OrdinalIgnoreCase);
 
-    private static string Unprefixed(string name) =>
-        name.StartsWith("general_category=", StringComparison.Ordinal) ? name["general_category=".Length..]
-        : name.StartsWith("gc=", StringComparison.Ordinal) ? name["gc=".Length..]
-        : name.StartsWith("Is", StringComparison.Ordinal) ? name[2..]
-        : name;
+    /// <summary>The name of a general category without its prefix (<c>general_category=</c>, <c>gc=</c>, <c>Is</c>), tried in that order.</summary>
+    private static string Unprefixed(string name) => After(name, CategoryPrefixes, StringComparison.Ordinal) ?? name;
+
+    /// <summary>What follows the first of the prefixes the name starts with; null when it starts with none.</summary>
+    private static string? After(string name, string[] prefixes, StringComparison comparison) =>
+        prefixes.Where(prefix => name.StartsWith(prefix, comparison)).Select(prefix => name[prefix.Length..]).FirstOrDefault();
 
     /// <summary>
     /// The units of a general category (<c>Lu</c>) or of a whole group of them (<c>L</c>); <c>LC</c> is the cased letters, and
     /// <c>Lu</c>, <c>Ll</c> and <c>Lt</c> are too when <paramref name="folded"/>.
     /// </summary>
-    private static CodeUnitSet Category(string name, bool folded) =>
-        folded && name is "Lu" or "Ll" or "Lt" ? Category("LC", false)
-        : name is "LC" ? Category("Lu", false).Union(Category("Ll", false)).Union(Category("Lt", false))
-        : Categories.Any(category => category.StartsWith(name, StringComparison.Ordinal)) && name.Length is 1 or 2
+    private static CodeUnitSet Category(string name, bool folded)
+    {
+        if (folded && name is "Lu" or "Ll" or "Lt")
+        {
+            return Category("LC", false);
+        }
+
+        if (name is "LC")
+        {
+            return Category("Lu", false).Union(Category("Ll", false)).Union(Category("Lt", false));
+        }
+
+        return Categories.Any(category => category.StartsWith(name, StringComparison.Ordinal)) && name.Length is 1 or 2
             ? Computed.GetOrAdd(name, key => CodeUnitSet.Where(unit => Abbreviation(unit).StartsWith(key, StringComparison.Ordinal)))
             : throw new PatternSyntaxException();
+    }
 
     private static string Abbreviation(char unit) => Categories[(int)CharUnicodeInfo.GetUnicodeCategory(unit)];
 }
