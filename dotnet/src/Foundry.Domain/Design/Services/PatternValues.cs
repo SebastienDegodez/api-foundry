@@ -26,9 +26,9 @@ internal static class PatternValues
     }
 
     /// <summary>
-    /// Whether the pattern finds the text, the pattern read as Java reads it (<see cref="JavaPattern"/>). A pattern Java
-    /// refuses (<c>PatternSyntaxException</c>) is a refusal.
+    /// Whether the pattern finds the text, the pattern read as a .NET regular expression (<see cref="UserPattern"/>). A
+    /// pattern .NET does not read is a refusal.
     /// </summary>
     private static bool Finds(string pattern, string text) =>
-        JavaPattern.Compile(pattern)?.Finds(text) ?? throw new UnsupportedPatternException();
+        UserPattern.Compile(pattern)?.Finds(text) ?? throw new UnsupportedPatternException();
 }

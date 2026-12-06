@@ -3,8 +3,8 @@ using System.Text;
 namespace Foundry.Domain.Design;
 
 /// <summary>
-/// Reads a pattern into the parts that write a text it matches: alternatives, sequences, groups (capturing or
-/// <c>(?:)</c>), classes, escapes, <c>.</c>, literals, repetitions and anchors. Each choice is drawn from the field's draws.
+/// Reads a pattern into the parts that write a text it matches: alternatives, sequences, groups (capturing,
+/// <c>(?:)</c> or atomic), classes, escapes, <c>.</c>, literals, repetitions and anchors. Each choice is drawn from the field's draws.
 /// </summary>
 internal sealed class PatternParser
 {
@@ -77,10 +77,13 @@ internal sealed class PatternParser
         };
     }
 
-    /// <summary>A group whose opening parenthesis was just read; only <c>(?:)</c> of the <c>(?</c> groups.</summary>
+    /// <summary>
+    /// A group whose opening parenthesis was just read; of the <c>(?</c> groups, only <c>(?:)</c> and the atomic
+    /// <c>(?&gt;)</c>, which write what their content writes.
+    /// </summary>
     private Node Group()
     {
-        if (cursor.At('?') && !cursor.Skip("?:"))
+        if (cursor.At('?') && !cursor.Skip("?:") && !cursor.Skip("?>"))
         {
             throw new UnsupportedPatternException();
         }

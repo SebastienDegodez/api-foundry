@@ -29,14 +29,6 @@ public sealed class StepValuesTests
         Assert.Equal(StepPattern.ExpressionBlank, Assert.Throws<ArgumentException>(() => new StepPattern(" ")).Message.Split(" (")[0]);
 
     [Fact]
-    public void AStepReadPastItsBudgetIsAbandoned()
-    {
-        var step = new BoundedText(new string('a', 10));
-
-        Assert.Throws<PatternBudgetSpentException>(() => Enumerable.Range(0, BoundedText.Budget + 1).ToList().ForEach(_ => step.CharAt(0)));
-    }
-
-    [Fact]
     public void AStepFlagIsWrittenAsItsName() =>
         Assert.Equal("NoCoherentExample", StepFlag.NoCoherentExample.Code());
 

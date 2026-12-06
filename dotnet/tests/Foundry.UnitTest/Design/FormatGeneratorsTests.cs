@@ -31,10 +31,7 @@ public sealed class FormatGeneratorsTests
         { "integer", "0", false, "100", false, "5.0" },
     };
 
-    /// <summary>
-    /// The patterns of Java's test, as written (Java dialect: <c>b{2,}+</c> is possessive), then two .NET cases: a class
-    /// escape inside brackets and its negation.
-    /// </summary>
+    /// <summary>The patterns of the test, in .NET syntax (<c>(?&gt;b{2,})</c> is atomic), with a class escape inside brackets and its negation.</summary>
     private static string[] GeneratedPatterns { get; } =
     [
         "^ORD-[0-9]{6}$",
@@ -45,7 +42,7 @@ public sealed class FormatGeneratorsTests
         "a.b*c{2,}",
         "(?:FR|BE)-[a-f\\d]{1,3}",
         "x\\.y\\-z\\s\\t",
-        "^a+?b{2,}+[a-]{3}$",
+        "^a+?(?>b{2,})[a-]{3}$",
         "[\\d]{3}",
         "x[^\\d]{3}",
     ];
@@ -143,9 +140,9 @@ public sealed class FormatGeneratorsTests
     [MemberData(nameof(PatternCases))]
     public void ATextMatchesItsPattern(int number, int patternIndex)
     {
-        var java = GeneratedPatterns[patternIndex];
-        var value = Text(SeedOf(number), ValueLanguage.French, "reference", WithPattern(java));
-        Assert.True(JavaPattern.Compile(java)!.Finds(value), java + " " + value);
+        var pattern = GeneratedPatterns[patternIndex];
+        var value = Text(SeedOf(number), ValueLanguage.French, "reference", WithPattern(pattern));
+        Assert.True(UserPattern.Compile(pattern)!.Finds(value), pattern + " " + value);
     }
 
     [Fact]
