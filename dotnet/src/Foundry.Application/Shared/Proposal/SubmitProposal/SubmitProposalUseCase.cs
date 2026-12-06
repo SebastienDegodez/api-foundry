@@ -16,17 +16,14 @@ public sealed class SubmitProposalUseCase
 
     /// <summary>A submission no rule follows: every item awaits a person.</summary>
     public SubmitProposalUseCase(IUnitOfWork unitOfWork)
-        : this(unitOfWork, _ => { })
+        : this(unitOfWork, _ => { }, ISubmissionLog.Silent)
     {
     }
 
-    /// <summary>A submission followed by the team's explicit rule of automatic acceptance (E4.3), once the proposal is committed.</summary>
-    public SubmitProposalUseCase(IUnitOfWork unitOfWork, Action<AcceptAutomaticallyCommand> teamRule)
-        : this(unitOfWork, teamRule, ISubmissionLog.Silent)
-    {
-    }
-
-    /// <summary>A submission followed by the team's rule, whose failure is told to <paramref name="log"/>.</summary>
+    /// <summary>
+    /// A submission followed by the team's explicit rule of automatic acceptance (E4.3), once the proposal is committed;
+    /// a failure of the rule is told to <paramref name="log"/>.
+    /// </summary>
     public SubmitProposalUseCase(IUnitOfWork unitOfWork, Action<AcceptAutomaticallyCommand> teamRule, ISubmissionLog log)
     {
         this.unitOfWork = unitOfWork;

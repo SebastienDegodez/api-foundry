@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace Foundry.Domain.Design;
+namespace Foundry.Domain.SharedKernel;
 
 /// <summary>
 /// A Java regular expression (<c>java.util.regex.Pattern</c>, no flags) written as the .NET one that matches the same
@@ -39,7 +39,7 @@ internal sealed partial class JavaPatternTranslation
     private static readonly string AtWordEdge = "(?:(?<=" + ClassEscapes.WordClass + ")(?!" + ClassEscapes.WordClass + ")|(?<!" + ClassEscapes.WordClass + ")(?=" + ClassEscapes.WordClass + "))";
     private static readonly string NotAtWordEdge = "(?:(?<=" + ClassEscapes.WordClass + ")(?=" + ClassEscapes.WordClass + ")|(?<!" + ClassEscapes.WordClass + ")(?!" + ClassEscapes.WordClass + "))";
 
-    private readonly JavaPatternReader reader;
+    private JavaPatternReader reader;
     private readonly CaptureGroups groups = new();
 
     private JavaPatternTranslation(string java)
@@ -218,7 +218,7 @@ internal sealed partial class JavaPatternTranslation
     private string Inside(ModeScope modes)
     {
         var inner = Alternation(modes.Copy());
-        reader.IgnoresComments = modes.Has(LineModes.Comments);
+        reader = reader.WithComments(modes.Has(LineModes.Comments));
         reader.Expect(')');
         return inner;
     }
@@ -269,7 +269,7 @@ internal sealed partial class JavaPatternTranslation
     {
         var before = modes.FoldsUnicode;
         modes.Apply(Modes(on), Modes(off));
-        reader.IgnoresComments = modes.Has(LineModes.Comments);
+        reader = reader.WithComments(modes.Has(LineModes.Comments));
         return before == modes.FoldsUnicode ? "" : modes.FoldsUnicode ? "(?i)" : "(?-i)";
     }
 
@@ -277,9 +277,9 @@ internal sealed partial class JavaPatternTranslation
     {
         var scope = modes.Copy();
         scope.Apply(Modes(on), Modes(off));
-        reader.IgnoresComments = scope.Has(LineModes.Comments);
+        reader = reader.WithComments(scope.Has(LineModes.Comments));
         var inner = Alternation(scope);
-        reader.IgnoresComments = modes.Has(LineModes.Comments);
+        reader = reader.WithComments(modes.Has(LineModes.Comments));
         reader.Expect(')');
         return "(?" + (modes.FoldsUnicode == scope.FoldsUnicode ? "" : scope.FoldsUnicode ? "i" : "-i") + ":" + inner + ")";
     }

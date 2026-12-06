@@ -12,7 +12,7 @@ namespace Foundry.UnitTest.Design;
 public sealed class ConstraintExampleDesignerTests
 {
     private static readonly ValueResolution Resolution = ValueResolution.Of(new Seed("4211"), ExamplesMode.Complete,
-        ValueLanguage.Fr, new SeededDrawSource());
+        ValueLanguage.French, new SeededDrawSource());
     private static readonly OperationKey List = new("GET /pastry");
     private static readonly OperationKey Order = new("POST /orders");
     private static readonly ExampleLabel Boundaries = ExampleLabel.Of(Technique.BoundaryValues);

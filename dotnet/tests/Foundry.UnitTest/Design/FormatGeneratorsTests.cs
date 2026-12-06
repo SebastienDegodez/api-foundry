@@ -48,7 +48,7 @@ public sealed class FormatGeneratorsTests
     [MemberData(nameof(SeedNumbers))]
     public void AnIbanIsFrenchWithAValidMod97KeyAndRibKey(int number)
     {
-        var iban = Text(SeedOf(number), ValueLanguage.Fr, "iban", Text()).Replace(" ", string.Empty, StringComparison.Ordinal);
+        var iban = Text(SeedOf(number), ValueLanguage.French, "iban", Text()).Replace(" ", string.Empty, StringComparison.Ordinal);
         Assert.True(Matches(iban, "FR[0-9]{25}"), iban);
         var moved = iban[4..] + "1527" + iban[2..4];
         Assert.True((int)(BigInteger.Parse(moved, CultureInfo.InvariantCulture) % 97) == 1, iban);
@@ -62,8 +62,8 @@ public sealed class FormatGeneratorsTests
     public void ASirenAndASiretHaveAValidLuhnKey(int number)
     {
         var seed = SeedOf(number);
-        var siren = Text(seed, ValueLanguage.Fr, "siren", Text());
-        var siret = Text(seed, ValueLanguage.Fr, "company_siret", Text());
+        var siren = Text(seed, ValueLanguage.French, "siren", Text());
+        var siret = Text(seed, ValueLanguage.French, "company_siret", Text());
         Assert.True(Matches(siren, "[0-9]{3} [0-9]{3} [0-9]{3}"), siren);
         Assert.True(Matches(siret, "[0-9]{3} [0-9]{3} [0-9]{3} [0-9]{5}"), siret);
         Assert.True(LuhnValid(siren.Replace(" ", string.Empty, StringComparison.Ordinal)), siren);
@@ -76,8 +76,8 @@ public sealed class FormatGeneratorsTests
     public void AnEmailIsOfTheExampleDomain(int number)
     {
         var seed = SeedOf(number);
-        Assert.True(Matches(Text(seed, ValueLanguage.Fr, "contact", Text("email")), "[a-z]+\\.[a-z]+@example\\.com"));
-        Assert.True(Matches(Text(seed, ValueLanguage.En, "customerEmail", Text()), "[a-z]+\\.[a-z]+@example\\.com"));
+        Assert.True(Matches(Text(seed, ValueLanguage.French, "contact", Text("email")), "[a-z]+\\.[a-z]+@example\\.com"));
+        Assert.True(Matches(Text(seed, ValueLanguage.English, "customerEmail", Text()), "[a-z]+\\.[a-z]+@example\\.com"));
     }
 
     [Theory]
@@ -85,13 +85,13 @@ public sealed class FormatGeneratorsTests
     public void ReservedRangesAreUsedForPhonesAndAddresses(int number)
     {
         var seed = SeedOf(number);
-        Assert.True(Matches(Text(seed, ValueLanguage.Fr, "phone", Text()), "\\+33 1 99 00 [0-9]{2} [0-9]{2}"));
-        Assert.True(Matches(Text(seed, ValueLanguage.En, "phone_number", Text()), "\\+1 202 555 01[0-9]{2}"));
-        var ip = Text(seed, ValueLanguage.Fr, "host", Text("ipv4"));
+        Assert.True(Matches(Text(seed, ValueLanguage.French, "phone", Text()), "\\+33 1 99 00 [0-9]{2} [0-9]{2}"));
+        Assert.True(Matches(Text(seed, ValueLanguage.English, "phone_number", Text()), "\\+1 202 555 01[0-9]{2}"));
+        var ip = Text(seed, ValueLanguage.French, "host", Text("ipv4"));
         Assert.True(Matches(ip, "192\\.0\\.2\\.[0-9]+"), ip);
         var last = Parse(ip["192.0.2.".Length..]);
         Assert.True(last >= 1 && last <= 254, ip);
-        Assert.True(Matches(Text(seed, ValueLanguage.Fr, "link", Text("uri")), "https://example\\.com/link/[0-9]{4}"));
+        Assert.True(Matches(Text(seed, ValueLanguage.French, "link", Text("uri")), "https://example\\.com/link/[0-9]{4}"));
     }
 
     [Theory]
@@ -99,8 +99,8 @@ public sealed class FormatGeneratorsTests
     public void APostalCodeFollowsTheLanguage(int number)
     {
         var seed = SeedOf(number);
-        var french = Text(seed, ValueLanguage.Fr, "postal_code", Text());
-        var american = Text(seed, ValueLanguage.En, "zipCode", Text());
+        var french = Text(seed, ValueLanguage.French, "postal_code", Text());
+        var american = Text(seed, ValueLanguage.English, "zipCode", Text());
         Assert.True(Matches(french, "[0-9]{5}"), french);
         var department = Parse(french[..2]);
         Assert.True(department >= 1 && department <= 95 && department != 20, french);
@@ -112,10 +112,10 @@ public sealed class FormatGeneratorsTests
     public void NamesCountryAndCurrencyFollowTheLanguage(int number)
     {
         var seed = SeedOf(number);
-        Assert.Contains(Text(seed, ValueLanguage.Fr, "firstName", Text()), ValueLanguage.Fr.Names.First);
-        Assert.Contains(Text(seed, ValueLanguage.En, "last_name", Text()), ValueLanguage.En.Names.Last);
-        Assert.Equal("FR", Text(seed, ValueLanguage.Fr, "country", Text()));
-        Assert.Equal("USD", Text(seed, ValueLanguage.En, "currency", Text()));
+        Assert.Contains(Text(seed, ValueLanguage.French, "firstName", Text()), ValueLanguage.French.Names.First);
+        Assert.Contains(Text(seed, ValueLanguage.English, "last_name", Text()), ValueLanguage.English.Names.Last);
+        Assert.Equal("FR", Text(seed, ValueLanguage.French, "country", Text()));
+        Assert.Equal("USD", Text(seed, ValueLanguage.English, "currency", Text()));
     }
 
     [Theory]
@@ -123,9 +123,9 @@ public sealed class FormatGeneratorsTests
     public void AUuidIsOfVersion4AndDatesFallInTheWindow(int number)
     {
         var seed = SeedOf(number);
-        var uuid = Text(seed, ValueLanguage.Fr, "id", Text("uuid"));
-        var date = Text(seed, ValueLanguage.Fr, "day", Text("date"));
-        var dateTime = Text(seed, ValueLanguage.Fr, "at", Text("date-time"));
+        var uuid = Text(seed, ValueLanguage.French, "id", Text("uuid"));
+        var date = Text(seed, ValueLanguage.French, "day", Text("date"));
+        var dateTime = Text(seed, ValueLanguage.French, "at", Text("date-time"));
         Assert.True(Guid.TryParseExact(uuid, "D", out _), uuid);
         Assert.Equal('4', uuid[14]);
         Assert.Contains(uuid[19], "89ab");
@@ -138,14 +138,14 @@ public sealed class FormatGeneratorsTests
     public void ATextMatchesItsPattern(int number, int patternIndex)
     {
         var java = GeneratedPatterns[patternIndex];
-        var value = Text(SeedOf(number), ValueLanguage.Fr, "reference", WithPattern(java));
+        var value = Text(SeedOf(number), ValueLanguage.French, "reference", WithPattern(java));
         Assert.True(JavaPattern.Compile(java)!.Finds(value), java + " " + value);
     }
 
     [Fact]
     public void ARepetitionDrawsItsCountWithinItsBounds()
     {
-        var codes = Enumerable.Range(0, Seeds).Select(number => Text(SeedOf(number), ValueLanguage.Fr, "code", WithPattern("^a?b*c+$"))).ToHashSet();
+        var codes = Enumerable.Range(0, Seeds).Select(number => Text(SeedOf(number), ValueLanguage.French, "code", WithPattern("^a?b*c+$"))).ToHashSet();
         foreach (var code in codes)
         {
             Assert.True(Matches(code, "a?b{0,3}c{1,4}"), code);
@@ -164,7 +164,7 @@ public sealed class FormatGeneratorsTests
             DeclaredValues.None(),
             new SchemaStructure(new SchemaType("string", "email"), SchemaMembers.None()),
             new SchemaConstraints(NumericRange.None(), "^ORD-[0-9]{6}$"));
-        Assert.True(Matches(Text(new Seed("4211"), ValueLanguage.Fr, "iban", schema), "ORD-[0-9]{6}"));
+        Assert.True(Matches(Text(new Seed("4211"), ValueLanguage.French, "iban", schema), "ORD-[0-9]{6}"));
     }
 
     [Fact]
@@ -173,7 +173,7 @@ public sealed class FormatGeneratorsTests
         string[] unreadable = ["(?=a)b", "(a)\\1", "\\bword", "\\p{L}+", "[a-", "a{2", "*a", "a{3,1}", "[^\\w\\s]", "(ab"];
         foreach (var pattern in unreadable)
         {
-            Assert.True(Generate(new Seed("4211"), ValueLanguage.Fr, "code", WithPattern(pattern)) is null, pattern);
+            Assert.True(Generate(new Seed("4211"), ValueLanguage.French, "code", WithPattern(pattern)) is null, pattern);
         }
     }
 
@@ -181,11 +181,11 @@ public sealed class FormatGeneratorsTests
     public void ARepetitionTooLongForAnExampleIsBoundedOrGivesNoValue()
     {
         var seed = new Seed("4211");
-        Assert.True(Matches(Text(seed, ValueLanguage.Fr, "code", WithPattern("^a{0,2147483647}$")), "a{0,1000}"));
-        Assert.True(Matches(Text(seed, ValueLanguage.Fr, "code", WithPattern("^[0-9]{2,2000000000}$")), "[0-9]{2,1000}"));
+        Assert.True(Matches(Text(seed, ValueLanguage.French, "code", WithPattern("^a{0,2147483647}$")), "a{0,1000}"));
+        Assert.True(Matches(Text(seed, ValueLanguage.French, "code", WithPattern("^[0-9]{2,2000000000}$")), "[0-9]{2,1000}"));
         foreach (var pattern in new[] { "a{1001}", "(?:(?:(?:a{1000}){1000}){1000}){1000}" })
         {
-            Assert.True(Generate(seed, ValueLanguage.Fr, "code", WithPattern(pattern)) is null, pattern);
+            Assert.True(Generate(seed, ValueLanguage.French, "code", WithPattern(pattern)) is null, pattern);
         }
     }
 
@@ -197,7 +197,7 @@ public sealed class FormatGeneratorsTests
         var step = multipleOf is null ? new BigDecimal(type == "integer" ? "1" : "0.01") : new BigDecimal(multipleOf);
         foreach (var seedNumber in Enumerable.Range(0, Seeds))
         {
-            var json = Generate(SeedOf(seedNumber), ValueLanguage.Fr, "amount", Number(type, range))!.Value.Json;
+            var json = Generate(SeedOf(seedNumber), ValueLanguage.French, "amount", Number(type, range))!.Value.Json;
             var value = new BigDecimal(json);
             Assert.True(range.Minimum is not { } least || (least.Exclusive ? value.CompareTo(least.Value) > 0 : value.CompareTo(least.Value) >= 0), json);
             Assert.True(range.Maximum is not { } most || (most.Exclusive ? value.CompareTo(most.Value) < 0 : value.CompareTo(most.Value) <= 0), json);
@@ -211,7 +211,7 @@ public sealed class FormatGeneratorsTests
     {
         foreach (var seedNumber in Enumerable.Range(0, Seeds))
         {
-            var value = new BigDecimal(Generate(SeedOf(seedNumber), ValueLanguage.Fr, "count", Number("integer", NumericRange.None()))!.Value.Json);
+            var value = new BigDecimal(Generate(SeedOf(seedNumber), ValueLanguage.French, "count", Number("integer", NumericRange.None()))!.Value.Json);
             Assert.True(value.CompareTo(BigDecimal.One) >= 0 && value.CompareTo(BigDecimal.ValueOf(100)) <= 0);
         }
     }
@@ -221,9 +221,9 @@ public sealed class FormatGeneratorsTests
     {
         var empty = new NumericRange(Bound("5", true), Bound("5", false), null);
         var fractional = new NumericRange(null, null, new BigDecimal("0.5"));
-        Assert.Null(Generate(new Seed("4211"), ValueLanguage.Fr, "n", Number("integer", empty)));
-        Assert.Null(Generate(new Seed("4211"), ValueLanguage.Fr, "n", Number("integer", fractional)));
-        Assert.Null(Generate(new Seed("4211"), ValueLanguage.Fr, "n", Number("boolean", empty)));
+        Assert.Null(Generate(new Seed("4211"), ValueLanguage.French, "n", Number("integer", empty)));
+        Assert.Null(Generate(new Seed("4211"), ValueLanguage.French, "n", Number("integer", fractional)));
+        Assert.Null(Generate(new Seed("4211"), ValueLanguage.French, "n", Number("boolean", empty)));
     }
 
     [Fact]
@@ -234,7 +234,7 @@ public sealed class FormatGeneratorsTests
             Assert.True(
                 Generate(
                     new Seed("4211"),
-                    ValueLanguage.Fr,
+                    ValueLanguage.French,
                     "amount",
                     Number("number", new NumericRange(Bound("1", false), Bound("10", false), new BigDecimal(step)))) is null,
                 step);
@@ -246,27 +246,27 @@ public sealed class FormatGeneratorsTests
     {
         var seed = new Seed("4211");
         var untyped = new SchemaSpecification(DeclaredValues.None(), new SchemaStructure(new SchemaType((string?)null, null), SchemaMembers.None()));
-        Assert.EndsWith("@example.com", Text(seed, ValueLanguage.Fr, "email", untyped), StringComparison.Ordinal);
-        Assert.True(Matches(Generate(seed, ValueLanguage.Fr, "phone", Number("integer", NumericRange.None()))!.Value.Json, "[0-9]+"));
-        Assert.Null(Generate(seed, ValueLanguage.Fr, "email", Number("boolean", NumericRange.None())));
+        Assert.EndsWith("@example.com", Text(seed, ValueLanguage.French, "email", untyped), StringComparison.Ordinal);
+        Assert.True(Matches(Generate(seed, ValueLanguage.French, "phone", Number("integer", NumericRange.None()))!.Value.Json, "[0-9]+"));
+        Assert.Null(Generate(seed, ValueLanguage.French, "email", Number("boolean", NumericRange.None())));
     }
 
     [Fact]
     public void ATeamLanguageOfFrIsFrenchAndAnyOtherEnglish()
     {
-        Assert.Equal(ValueLanguage.Fr, ValueLanguage.Of("fr"));
-        Assert.Equal(ValueLanguage.En, ValueLanguage.Of("en"));
-        Assert.Equal("EUR", ValueLanguage.Fr.Currency());
-        Assert.Equal("US", ValueLanguage.En.Country());
+        Assert.Equal(ValueLanguage.French, ValueLanguage.Of("fr"));
+        Assert.Equal(ValueLanguage.English, ValueLanguage.Of("en"));
+        Assert.Equal("EUR", ValueLanguage.French.Currency());
+        Assert.Equal("US", ValueLanguage.English.Country());
     }
 
     [Fact]
     public void TheSameSeedGivesTheSameValuesAndAnotherSeedOthers()
     {
         string[] fields = ["iban", "email", "siret", "phone"];
-        var first = fields.Select(name => Text(new Seed("4211"), ValueLanguage.Fr, name, Text())).ToList();
-        var again = fields.Select(name => Text(new Seed("4211"), ValueLanguage.Fr, name, Text())).ToList();
-        var other = fields.Select(name => Text(new Seed("4212"), ValueLanguage.Fr, name, Text())).ToList();
+        var first = fields.Select(name => Text(new Seed("4211"), ValueLanguage.French, name, Text())).ToList();
+        var again = fields.Select(name => Text(new Seed("4211"), ValueLanguage.French, name, Text())).ToList();
+        var other = fields.Select(name => Text(new Seed("4212"), ValueLanguage.French, name, Text())).ToList();
         Assert.Equal(first, again);
         Assert.NotEqual(first, other);
     }
@@ -275,7 +275,7 @@ public sealed class FormatGeneratorsTests
     public void TheSameSeedGivesOtherValuesToOtherFields()
     {
         var seed = new Seed("4211");
-        var generators = new FormatGenerators(seed, ValueLanguage.Fr, new SeededDrawSource());
+        var generators = new FormatGenerators(seed, ValueLanguage.French, new SeededDrawSource());
         var order = new ValueField(new OperationKey("POST /orders"), ValuePath.RequestBody().Property("iban"), "iban", Text(), null);
         var refund = new ValueField(new OperationKey("POST /refunds"), ValuePath.RequestBody().Property("iban"), "iban", Text(), null);
         var nested = new ValueField(new OperationKey("POST /orders"), ValuePath.RequestBody().Property("payment").Property("iban"), "iban", Text(), null);

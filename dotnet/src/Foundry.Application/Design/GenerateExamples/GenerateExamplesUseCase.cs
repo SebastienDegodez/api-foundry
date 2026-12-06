@@ -1,3 +1,4 @@
+using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Design;
@@ -33,68 +34,28 @@ public sealed class GenerateExamplesUseCase
         SubmitProposalUseCase submitProposal,
         AlgorithmCatalog catalog,
         IDrawSource draws)
-        : this(retrieveSettings, contractReader, apiExamplesWriter, submitProposal, catalog, draws, new RetrieveAiChoiceUseCase(new NoTeamAiChoices()), new NoAiEngine(), new NoAiUsage())
+        : this(
+            retrieveSettings,
+            contractReader,
+            apiExamplesWriter,
+            submitProposal,
+            catalog,
+            draws,
+            new RetrieveAiChoiceUseCase(new NoTeamAiChoices()),
+            new NoAiEngine(),
+            new NoAiUsage(),
+            new RetrieveTeamSkillsUseCase(ITeamSkillFilesGateway.None()),
+            IAiOutputsGateway.None(),
+            new NoGapFillingLog())
     {
     }
 
     /// <summary>
-    /// The same use case on an instance whose AI engines a team space may choose among those enabled for it, each call
-    /// kept in its journal (E4.5, §11 Audit).
+    /// The same use case on an instance whose AI engines a team space may choose among those enabled for it (E4.5), each
+    /// call kept in its journal (§11 Audit), the AI applying the skills and agents of the company and of the team space
+    /// (E4.1), its outputs, once written, taken again until a person asks for new ones or the operation changes (E1.7),
+    /// and the skills it leaves out and what it could not keep told to <paramref name="log"/>.
     /// </summary>
-    public GenerateExamplesUseCase(
-        RetrieveGenerationSettingsUseCase retrieveSettings,
-        IContractReaderGateway contractReader,
-        IApiExamplesWriterGateway apiExamplesWriter,
-        SubmitProposalUseCase submitProposal,
-        AlgorithmCatalog catalog,
-        IDrawSource draws,
-        RetrieveAiChoiceUseCase retrieveAiChoice,
-        IAiEngineGateway engine,
-        IAiUsageJournalGateway journal)
-        : this(retrieveSettings, contractReader, apiExamplesWriter, submitProposal, catalog, draws, retrieveAiChoice, engine, journal, new RetrieveTeamSkillsUseCase(ITeamSkillFilesGateway.None()))
-    {
-    }
-
-    /// <summary>
-    /// The same use case whose AI applies the skills and agents of the company and of the team space (E4.1), every
-    /// generation asking the AI again: no output is kept.
-    /// </summary>
-    public GenerateExamplesUseCase(
-        RetrieveGenerationSettingsUseCase retrieveSettings,
-        IContractReaderGateway contractReader,
-        IApiExamplesWriterGateway apiExamplesWriter,
-        SubmitProposalUseCase submitProposal,
-        AlgorithmCatalog catalog,
-        IDrawSource draws,
-        RetrieveAiChoiceUseCase retrieveAiChoice,
-        IAiEngineGateway engine,
-        IAiUsageJournalGateway journal,
-        RetrieveTeamSkillsUseCase retrieveSkills)
-        : this(retrieveSettings, contractReader, apiExamplesWriter, submitProposal, catalog, draws, retrieveAiChoice, engine, journal, retrieveSkills, IAiOutputsGateway.None())
-    {
-    }
-
-    /// <summary>
-    /// The same use case whose AI outputs, once written, are taken again until a person asks for new ones or the
-    /// operation changes (E1.7).
-    /// </summary>
-    public GenerateExamplesUseCase(
-        RetrieveGenerationSettingsUseCase retrieveSettings,
-        IContractReaderGateway contractReader,
-        IApiExamplesWriterGateway apiExamplesWriter,
-        SubmitProposalUseCase submitProposal,
-        AlgorithmCatalog catalog,
-        IDrawSource draws,
-        RetrieveAiChoiceUseCase retrieveAiChoice,
-        IAiEngineGateway engine,
-        IAiUsageJournalGateway journal,
-        RetrieveTeamSkillsUseCase retrieveSkills,
-        IAiOutputsGateway aiOutputs)
-        : this(retrieveSettings, contractReader, apiExamplesWriter, submitProposal, catalog, draws, retrieveAiChoice, engine, journal, retrieveSkills, aiOutputs, new NoGapFillingLog())
-    {
-    }
-
-    /// <summary>The same use case, the gaps it leaves out and what it could not keep told to this log.</summary>
     public GenerateExamplesUseCase(
         RetrieveGenerationSettingsUseCase retrieveSettings,
         IContractReaderGateway contractReader,
@@ -126,7 +87,7 @@ public sealed class GenerateExamplesUseCase
         var dictionaries = TeamDictionaryDrafts.Dictionaries(settings, draws);
         var design = aiGapFilling.Design(
             command.TeamSpaceId,
-            catalog.DesignerFor(Enabled(command.Techniques, settings.Disabled)),
+            catalog.DesignerFor(command.Techniques, settings.Disabled),
             contract,
             ValueResolution.Of(settings.Seed, settings.Examples, ValueLanguage.Of(settings.Language), draws)
                 .With(dictionaries)
@@ -147,35 +108,23 @@ public sealed class GenerateExamplesUseCase
             new SubmittedFile(command.Contract.Name, command.Contract.Content)));
     }
 
-    /// <summary>
-    /// The techniques the team left on: one whose algorithm the team switched off is not run, and produces no example
-    /// (E1.12).
-    /// </summary>
-    private static IReadOnlyList<Technique> Enabled(IReadOnlyList<Technique> techniques, DisabledAlgorithms disabled) =>
-        [.. techniques.Where(technique => technique.Algorithm() is not { } algorithm || !disabled.Disables(algorithm))];
-
     private static CoverageGapDraft Draft(CoverageGap gap) =>
         new(gap.Operation(), gap.Field(), gap.Label().Technique.Text, gap.Label().Algorithm(), gap.Reason().Text());
 
     private static SubmittedNotice Notice(DesignNotice notice) => new(notice.Operation, notice.Reason.Text());
 
-    /// <summary>
-    /// The examples file, and apart the AI examples file headed by its mention when an example holds a value the AI
-    /// proposed (E4.4); the examples file is left out only when every example went to the AI file.
-    /// </summary>
+    /// <summary>The examples file and the AI examples file headed by its mention, as the design separates them (E4.4).</summary>
     private ValueList<SubmittedFile> Files(ApiIdentity api, ApiSlug slug, ExampleSet examples)
     {
-        var suggested = examples.SuggestedByAi();
-        var others = examples.WithoutAi();
-        var aiFile = new AiExamplesFile(slug);
+        var separated = SeparatedExamples.Of(examples);
         var files = new List<SubmittedFile>();
-        if (!others.IsEmpty() || suggested.IsEmpty())
+        if (separated.WritesExamplesFile())
         {
-            files.Add(new SubmittedFile(new ExamplesFileName(slug).Path(), apiExamplesWriter.Write(api, others)));
+            files.Add(new SubmittedFile(new ExamplesFileName(slug).Path(), apiExamplesWriter.Write(api, separated.Plain)));
         }
-        if (!suggested.IsEmpty())
+        if (separated.WritesAiFile())
         {
-            files.Add(new SubmittedFile(aiFile.Path(), AiExamplesFile.Flagged(apiExamplesWriter.Write(api, suggested))));
+            files.Add(new SubmittedFile(new AiExamplesFile(slug).Path(), AiExamplesFile.Flagged(apiExamplesWriter.Write(api, separated.SuggestedByAi))));
         }
         return [.. files];
     }

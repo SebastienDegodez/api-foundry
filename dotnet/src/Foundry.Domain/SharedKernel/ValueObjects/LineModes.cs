@@ -1,4 +1,4 @@
-namespace Foundry.Domain.Design;
+namespace Foundry.Domain.SharedKernel;
 
 /// <summary>The Java flags that change how a pattern is read from the point they are set to the end of their group.</summary>
 [Flags]

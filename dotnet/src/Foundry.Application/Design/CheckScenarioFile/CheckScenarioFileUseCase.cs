@@ -1,3 +1,5 @@
+using Foundry.Application.Shared.Design;
+
 namespace Foundry.Application.Design;
 
 /// <summary>

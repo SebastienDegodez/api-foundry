@@ -11,27 +11,21 @@ namespace Foundry.Domain.Design;
 /// </summary>
 public sealed class PromotedMemory : IValueSource
 {
-    private readonly FieldDraws draws;
-    private readonly IReadOnlyList<MemoryFile> files;
+    private readonly RankedFiles files;
 
     /// <summary>The team's memory files, drawing from the source keyed by its seed.</summary>
     public PromotedMemory(Seed seed, IEnumerable<MemoryFile> files, IDrawSource source)
     {
-        draws = new FieldDraws(seed, source);
-        this.files = [.. files];
+        this.files = new RankedFiles(seed, files, source);
     }
 
     public ValueRank Rank => ValueRank.Memory;
 
-    public ResolvedValue? ValueOf(ValueField field) =>
-        files.Where(file => file.Targets(field))
-            .Select(file => file.ValueFor(field, draws.Of(file.Source(), field)))
-            .FirstOrDefault(value => value is not null);
+    public ResolvedValue? ValueOf(ValueField field) => files.ValueOf(field);
 
     /// <summary>
     /// Every value of the files that target the field, for a path parameter that needs another value than the first
     /// (PRD §5).
     /// </summary>
-    public IEnumerable<ResolvedValue> AlternativesOf(ValueField field) =>
-        files.Where(file => file.Targets(field)).SelectMany(file => file.ValuesFor(field, draws.Of(file.Source(), field)));
+    public IEnumerable<ResolvedValue> AlternativesOf(ValueField field) => files.AlternativesOf(field);
 }

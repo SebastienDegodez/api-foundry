@@ -56,6 +56,42 @@ public sealed class ArchitectureTests
     public void Application_features_use_no_other_feature_but_shared() =>
         Assert.Empty(Rules.FeaturesAreIndependent(Layer.Application, "Foundry.Application."));
 
+    /// <summary>
+    /// The published shared code uses no feature folder. Known gaps, outside the Test design core and left to their
+    /// owners: the scenario workflows read ports kept in Design (IScenarioReaderGateway, IWorkflowContractsGateway,
+    /// IGeneratedDocumentWriterGateway) and the contract correction uses ContractAudits' exceptions and ports.
+    /// </summary>
+    [Fact]
+    public void Application_shared_uses_no_feature() =>
+        Assert.Empty(Rules.SharedUsesNoFeature(Layer.Application, "Foundry.Application.", "Shared",
+            "Foundry.Application.Shared.Design.ComposeScenarioWorkflowsUseCase",
+            "Foundry.Application.Shared.Design.ReportTransitionCoverageUseCase",
+            "Foundry.Application.Shared.ContractAudits.ProposeContractLinksUseCase",
+            "Foundry.Application.Shared.Contract.CorrectContractUseCase"));
+
+    /// <summary>
+    /// A bounded context of the domain uses only itself and the shared kernel (the Java packages <c>design</c>,
+    /// <c>teamcontext</c>... import only <c>shared</c>). Known gap, outside the Test design core: TeamContext uses
+    /// <c>TeamSpace.DictionaryName(s)</c>, a type of Java's <c>teamcontext</c> package placed in TeamSpace.
+    /// </summary>
+    [Fact]
+    public void Domain_contexts_use_no_other_context_but_the_shared_kernel() =>
+        Assert.Empty(Rules.FeaturesAreIndependent(Layer.Domain, "Foundry.Domain.", "SharedKernel", ("TeamContext", "TeamSpace")));
+
+    [Fact]
+    public void Domain_shared_kernel_uses_no_context() =>
+        Assert.Empty(Rules.SharedUsesNoFeature(Layer.Domain, "Foundry.Domain.", "SharedKernel"));
+
+    /// <summary>
+    /// The example generation checks no right itself (§11 Isolation): the <c>Propose*</c> use cases check the API
+    /// ownership or the repository owner first, so they are the only ones to run it, and no adapter or entry point
+    /// reaches it around them.
+    /// </summary>
+    [Fact]
+    public void Only_the_Propose_use_cases_run_the_example_generation() =>
+        Assert.Empty(Rules.UsedOnlyBy([Layer.Application, Layer.Infrastructure, Layer.Api, Layer.Cli],
+            "Foundry.Application.Design.GenerateExamplesUseCase", "^Propose[A-Za-z]*UseCase$"));
+
     // ----- The core draws and formats nothing itself -----
 
     [Fact]

@@ -11,7 +11,7 @@ namespace Foundry.UnitTest.Design;
 /// </summary>
 public sealed class AiGapsTests
 {
-    private static readonly ValueResolution RanksOneToFive = ValueResolution.Of(new Seed("4211"), ExamplesMode.Complete, ValueLanguage.Fr, new SeededDrawSource());
+    private static readonly ValueResolution RanksOneToFive = ValueResolution.Of(new Seed("4211"), ExamplesMode.Complete, ValueLanguage.French, new SeededDrawSource());
     private static readonly ValueOrigin Copilot = ValueOrigin.SuggestedBy(new AiProvider("copilot-cli"), "gpt-4.1");
     private static readonly ValueOrigin Generated = new(ValueRank.Generators, "generators.format v1");
 
@@ -181,12 +181,26 @@ public sealed class AiGapsTests
         guessing.Resolve(label);
         var skill = ValueOrigin.SuggestedBy(new AiProvider("copilot-cli"), "gpt-4.1", "acme-contract-numbers");
 
-        var values = gaps.Filled([new GapAnswer("\"CT-2026-000123\"", skill), new GapAnswer("12.25", Copilot), new GapAnswer("\"Eclair\"", Copilot)]);
+        GapAnswer?[] answers = [new GapAnswer("\"CT-2026-000123\"", skill), new GapAnswer("12.25", Copilot), new GapAnswer("\"Eclair\"", Copilot)];
+        var values = gaps.Filled(answers);
 
         Assert.Equal(new ResolvedValue(new ExampleValue("\"CT-2026-000123\""), skill), values.ValueOf(reference));
         Assert.Null(values.ValueOf(price));
         Assert.Equal(new ResolvedValue(new ExampleValue("\"Eclair\""), Copilot), values.ValueOf(label));
-        Assert.Equal(new AiScore(2, 3), gaps.ScoreOf(values));
+        Assert.Equal(new AiScore(2, 3), ValueGaps.ScoreOf(AnsweredGap.Paired(gaps.Fields(), answers)));
+    }
+
+    /// <summary>
+    /// .NET only: the score counts the gaps asked, never the gaps of the design (a call that asks again only part of them),
+    /// and an answer missing for a gap asked scores nothing.
+    /// </summary>
+    [Fact]
+    public void TheScoreCountsTheGapsAskedOnly()
+    {
+        ValueField[] asked = [Text("label"), Text("reference")];
+
+        Assert.Equal(new AiScore(1, 2), ValueGaps.ScoreOf(AnsweredGap.Paired(asked, [new GapAnswer("\"Eclair\"", Copilot)])));
+        Assert.Equal(new AiScore(0, 2), ValueGaps.ScoreOf(AnsweredGap.Paired(asked, [])));
     }
 
     [Fact]

@@ -1,6 +1,6 @@
-using Foundry.Domain.Design;
+using Foundry.Domain.SharedKernel;
 
-namespace Foundry.UnitTest.Design;
+namespace Foundry.UnitTest.SharedKernel;
 
 /// <summary>
 /// User patterns are Java regular expressions. Each case gives what <c>Pattern.compile(pattern).matcher(text).find()</c>

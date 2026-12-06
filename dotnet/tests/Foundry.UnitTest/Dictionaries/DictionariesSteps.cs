@@ -41,7 +41,7 @@ public sealed class DictionariesSteps
         generateExamples = new GenerateExamplesUseCase(
             new RetrieveGenerationSettingsUseCase(teamFolder),
             contractReader,
-            new NameWriter(),
+            new DisplayNameApiExamplesWriter(),
             new SubmitProposalUseCase(proposals),
             AlgorithmCatalog.Of([]),
             new SeededDrawSource());
@@ -147,10 +147,4 @@ public sealed class DictionariesSteps
     private List<ProposalNote> UnusedDictionaries() => [.. review!.Notes.Where(note => UnusedDictionary == note.Reason)];
 
     private ValueProvenance ResponseValue(OperationKey operation, string field) => Value(Item(review!, operation), "response.body." + field);
-
-    /// <summary>The Java scenario wrote <c>api.displayName()</c> as the content of the examples file.</summary>
-    private sealed class NameWriter : IApiExamplesWriterGateway
-    {
-        public string Write(ApiIdentity api, ExampleSet examples) => api.DisplayName();
-    }
 }

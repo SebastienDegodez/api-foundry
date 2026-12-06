@@ -36,21 +36,16 @@ public sealed class WrittenAiOutputs
         [.. gaps.Where(gap => Written(gap.Operation, gaps, askedWith) is null)];
 
     /// <summary>
-    /// One answer per gap, in their order: the answer just given for a gap asked (the answers given follow the gaps
-    /// asked), the written answer for any other.
+    /// Each gap with its answer, in their order: the answer just given for a gap asked, the written answer for any other.
     /// </summary>
-    public IReadOnlyList<GapAnswer?> Answers(
-        IReadOnlyList<ValueField> gaps,
-        AskedWith askedWith,
-        IReadOnlyList<ValueField> asked,
-        IReadOnlyList<GapAnswer?> given)
+    public IReadOnlyList<AnsweredGap> Answers(IReadOnlyList<ValueField> gaps, AskedWith askedWith, IReadOnlyList<AnsweredGap> asked)
     {
-        var fresh = Fresh(asked, given);
+        var fresh = Fresh(asked);
         return
         [
-            .. gaps.Select(gap => fresh.TryGetValue(gap.Address, out var answer)
-                ? answer
-                : Written(gap.Operation, gaps, askedWith)?.AnswerOf(gap)),
+            .. gaps.Select(gap => new AnsweredGap(
+                gap,
+                fresh.TryGetValue(gap.Address, out var answer) ? answer : Written(gap.Operation, gaps, askedWith)?.AnswerOf(gap))),
         ];
     }
 
@@ -60,43 +55,37 @@ public sealed class WrittenAiOutputs
     /// skills takes them again. A refused answer is not written: its gap stays unanswered until the operation changes
     /// or a person asks for the AI again.
     /// </summary>
-    public WrittenAiOutputs With(IReadOnlyList<ValueField> asked, AskedWith askedWith, IReadOnlyList<GapAnswer?> given)
+    public WrittenAiOutputs With(IReadOnlyList<AnsweredGap> asked, AskedWith askedWith)
     {
-        var fresh = Fresh(asked, given);
         var next = new OrderedDictionary<OperationKey, AnsweredOperation>();
         foreach (var (key, value) in operations)
         {
             next[key] = value;
         }
-        foreach (var operation in asked.Select(gap => gap.Operation).Distinct())
+        foreach (var operation in asked.Select(answered => answered.Gap.Operation).Distinct())
         {
-            next[operation] = Rewritten(operation, asked, askedWith, fresh);
+            next[operation] = Rewritten(operation, asked, askedWith);
         }
         return new WrittenAiOutputs(next.Values);
     }
 
-    private static AnsweredOperation Rewritten(
-        OperationKey operation,
-        IReadOnlyList<ValueField> asked,
-        AskedWith askedWith,
-        Dictionary<FieldAddress, GapAnswer?> fresh) =>
+    private static AnsweredOperation Rewritten(OperationKey operation, IReadOnlyList<AnsweredGap> asked, AskedWith askedWith) =>
         new(
-            OperationPrint.Of(operation, asked, askedWith),
-            asked.Where(gap => gap.Operation.Equals(operation))
-                .Where(gap => fresh[gap.Address] is { } answer && new ProposedValue(answer.Json).Fits(gap))
-                .ToDictionary(gap => gap.Path, gap => fresh[gap.Address]!));
+            OperationPrint.Of(operation, [.. asked.Select(answered => answered.Gap)], askedWith),
+            asked.Where(answered => answered.Gap.Operation.Equals(operation) && answered.Accepted())
+                .ToDictionary(answered => answered.Gap.Path, answered => answered.Answer!));
 
     private AnsweredOperation? Written(OperationKey operation, IReadOnlyList<ValueField> gaps, AskedWith askedWith) =>
         operations.GetValueOrDefault(operation) is { } written && written.Print.Equals(OperationPrint.Of(operation, gaps, askedWith))
             ? written
             : null;
 
-    private static Dictionary<FieldAddress, GapAnswer?> Fresh(IReadOnlyList<ValueField> asked, IReadOnlyList<GapAnswer?> given)
+    private static Dictionary<FieldAddress, GapAnswer?> Fresh(IReadOnlyList<AnsweredGap> asked)
     {
         var fresh = new Dictionary<FieldAddress, GapAnswer?>();
-        foreach (var index in Enumerable.Range(0, asked.Count))
+        foreach (var answered in asked)
         {
-            fresh[asked[index].Address] = index < given.Count ? given[index] : null;
+            fresh[answered.Gap.Address] = answered.Answer;
         }
         return fresh;
     }

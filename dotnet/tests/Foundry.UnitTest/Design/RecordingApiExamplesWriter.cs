@@ -2,7 +2,7 @@ using Foundry.Application.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.UnitTest.DeclaredErrors;
+namespace Foundry.UnitTest.Design;
 
 /// <summary>
 /// Double of the APIExamples writer: keeps the examples it is asked to write, so a scenario reads their requests and

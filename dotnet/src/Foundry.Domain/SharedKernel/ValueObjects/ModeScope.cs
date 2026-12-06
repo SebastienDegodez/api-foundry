@@ -1,4 +1,4 @@
-namespace Foundry.Domain.Design;
+namespace Foundry.Domain.SharedKernel;
 
 /// <summary>
 /// The inline flags of a group that change how its pattern is read (<c>(?s)</c>, <c>(?m)</c>, <c>(?d)</c>, <c>(?i)</c>,

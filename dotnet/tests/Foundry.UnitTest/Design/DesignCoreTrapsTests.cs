@@ -16,6 +16,11 @@ public sealed class DesignCoreTrapsTests
         Assert.Equal(expected, ScenarioReference.Normalized(name));
 
     [Fact]
+    public void AHeaderNameIsLoweredLikeJavaLocaleRootWhereTheDottedCapitalIBecomesIAndACombiningDot() =>
+        Assert.True(new DeclaredHeaders(new Dictionary<string, IReadOnlyList<string>> { ["200"] = ["X-F\u0130eld"] })
+            .Declares("200", "x-fi\u0307eld"));
+
+    [Fact]
     public void ANameWithoutLetterOrDigitIsNamedScenario() =>
         Assert.Equal("features/pastry.feature#scenario", ScenarioReference.Of("features/pastry.feature", "!!!").Text());
 

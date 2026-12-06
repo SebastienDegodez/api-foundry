@@ -66,12 +66,8 @@ public sealed class ListAiUsageUseCase(IAiUsageJournalGateway journal)
 
         public void Count(AiCallEntry entry)
         {
-            if (!counts.TryGetValue(entry.Call.Provider, out var count))
-            {
-                count = counts[entry.Call.Provider] = new CallCount(entry.At);
-            }
-
-            count.Add(entry.At);
+            var provider = entry.Call.Provider;
+            counts[provider] = counts.TryGetValue(provider, out var count) ? count.With(entry.At) : CallCount.Of(entry.At);
             Keep(entry);
         }
 
@@ -105,27 +101,15 @@ public sealed class ListAiUsageUseCase(IAiUsageJournalGateway journal)
         }
     }
 
-    /// <summary>The calls of one provider and the time of its first.</summary>
-    private sealed class CallCount(DateTimeOffset first, long calls)
+    /// <summary>The calls of one provider and the time of its first. Immutable: a call more is another count.</summary>
+    private sealed record CallCount(DateTimeOffset First, long Calls)
     {
-        public CallCount(DateTimeOffset first)
-            : this(first, 0)
-        {
-        }
+        /// <summary>The count of a first call at this time.</summary>
+        public static CallCount Of(DateTimeOffset at) => new(at, 1);
 
-        public DateTimeOffset First { get; private set; } = first;
-
-        public long Calls { get; private set; } = calls;
+        /// <summary>This count with one call more at this time.</summary>
+        public CallCount With(DateTimeOffset at) => new(at < First ? at : First, Calls + 1);
 
         public CallCount Plus(CallCount other) => new(other.First < First ? other.First : First, Calls + other.Calls);
-
-        public void Add(DateTimeOffset at)
-        {
-            Calls++;
-            if (at < First)
-            {
-                First = at;
-            }
-        }
     }
 }

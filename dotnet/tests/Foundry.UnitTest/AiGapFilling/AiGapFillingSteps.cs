@@ -41,16 +41,10 @@ public sealed class AiGapFillingSteps
 
     public AiGapFillingSteps()
     {
-        generateExamples = new GenerateExamplesUseCase(
-            new RetrieveGenerationSettingsUseCase(teamFolder),
-            contractReader,
-            new ListingWriter(),
-            new SubmitProposalUseCase(proposals),
-            AlgorithmCatalog.Of([]),
-            new SeededDrawSource(),
-            new RetrieveAiChoiceUseCase(aiChoices),
-            engine,
-            new InMemoryAiUsageJournal());
+        generateExamples = new GenerateExamplesBuilder(teamFolder, contractReader, proposals)
+            .WritingWith(new ListingWriter())
+            .WithAi(aiChoices, engine, new InMemoryAiUsageJournal())
+            .Build();
         retrieveProposal = new RetrieveProposalUseCase(proposals);
         previewDelivery = new PreviewDeliveryUseCase(proposals, DeliveryGates.Gate(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()));
     }

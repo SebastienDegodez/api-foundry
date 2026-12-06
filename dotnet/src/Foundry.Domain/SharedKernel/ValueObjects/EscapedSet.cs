@@ -1,4 +1,4 @@
-namespace Foundry.Domain.Design;
+namespace Foundry.Domain.SharedKernel;
 
 /// <summary>What <c>\d</c>, <c>\W</c>, <c>\p{Alpha}</c>, <c>\P{L}</c>... stand for: a set, taken or left out.</summary>
 internal sealed record EscapedSet(CodeUnitSet Set, bool Negated)
