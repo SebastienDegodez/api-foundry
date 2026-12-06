@@ -61,7 +61,7 @@ internal sealed class GlobReader
         {
             throw new ArgumentException("a character class is closed by ]");
         }
-        string body = text.Substring(position, close);
+        string body = text[position..close];
         position = close + 1;
         return GlobCharacterClass.Of(body);
     }
