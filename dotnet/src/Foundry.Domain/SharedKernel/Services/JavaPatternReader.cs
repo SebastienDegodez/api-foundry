@@ -3,49 +3,54 @@ using System.Runtime.CompilerServices;
 namespace Foundry.Domain.SharedKernel;
 
 /// <summary>
-/// The text of a Java pattern and the place reached in it while it is translated. In comments mode (<c>(?x)</c>) white
-/// space and <c>#</c> comments are skipped before every read, but not after a backslash. A pattern nested deeper than
-/// <see cref="MaximumDepth"/> is refused (the translation recurses once per level).
+/// Reads the text of a Java pattern from the place reached by its translation. In comments mode (<c>(?x)</c>) white
+/// space and <c>#</c> comments are skipped before every read, but not after a backslash. A change of mode is another
+/// reader on the same position (<see cref="WithComments"/>): the reader itself holds no state of its own.
 /// </summary>
 internal sealed class JavaPatternReader
 {
     /// <summary>How many groups and classes may be open at once.</summary>
-    internal const int MaximumDepth = 100;
+    internal const int MaximumDepth = PatternPosition.MaximumDepth;
 
-    private readonly PatternSource source;
-    private readonly Place place = new();
+    private readonly PatternText text;
+    private readonly PatternPosition position;
 
     internal JavaPatternReader(string text)
+        : this(new PatternText(text, false), new PatternPosition())
     {
-        source = new PatternSource(text);
+    }
+
+    private JavaPatternReader(PatternText text, PatternPosition position)
+    {
+        this.text = text;
+        this.position = position;
     }
 
     /// <summary>Whether white space and comments are skipped (<c>(?x)</c>).</summary>
-    internal bool IgnoresComments
-    {
-        get => source.IgnoresComments;
-        set => source.IgnoresComments = value;
-    }
+    internal bool IgnoresComments => text.IgnoresComments;
 
-    internal bool AtEnd => Position() >= source.Text.Length;
+    internal bool AtEnd => Position() >= text.Length;
 
-    internal bool At(char expected) => !AtEnd && source.Text[place.Position] == expected;
+    /// <summary>A reader on the same position that skips white space and comments, or not.</summary>
+    internal JavaPatternReader WithComments(bool ignored) => ignored == text.IgnoresComments ? this : new JavaPatternReader(text.WithComments(ignored), position);
 
-    internal bool At(string expected) => source.Text.AsSpan(Position()).StartsWith(expected, StringComparison.Ordinal);
+    internal bool At(char expected) => !AtEnd && text[position.Place] == expected;
+
+    internal bool At(string expected) => text.StartsWith(Position(), expected);
 
     /// <summary>The character <paramref name="ahead"/> characters on, none past the end.</summary>
-    internal char? Peek(int ahead) => Position() + ahead < source.Text.Length ? source.Text[place.Position + ahead] : null;
+    internal char? Peek(int ahead) => Position() + ahead < text.Length ? text[position.Place + ahead] : null;
 
     /// <summary>The next character, read; a pattern that stops here is refused.</summary>
-    internal char Next() => AtEnd ? throw new PatternSyntaxException() : source.Text[place.Position++];
+    internal char Next() => AtEnd ? throw new PatternSyntaxException() : text[position.Advance(1)];
 
     /// <summary>The character after a backslash, read as it is (white space and <c>#</c> are not skipped).</summary>
-    internal char NextEscaped() => place.Position < source.Text.Length ? source.Text[place.Position++] : throw new PatternSyntaxException();
+    internal char NextEscaped() => position.Place < text.Length ? text[position.Advance(1)] : throw new PatternSyntaxException();
 
     internal bool Skip(char expected)
     {
         var found = At(expected);
-        place.Position += found ? 1 : 0;
+        position.Advance(found ? 1 : 0);
         return found;
     }
 
@@ -60,31 +65,28 @@ internal sealed class JavaPatternReader
     /// <summary>The next <paramref name="count"/> characters, read; a pattern that stops before is refused.</summary>
     internal string Take(int count)
     {
-        var taken = place.Position + count <= source.Text.Length ? source.Text.Substring(place.Position, count) : throw new PatternSyntaxException();
-        place.Position += count;
+        var start = position.Place;
+        var taken = start + count <= text.Length ? text.Text.Substring(start, count) : throw new PatternSyntaxException();
+        position.Advance(count);
         return taken;
     }
 
     /// <summary>The characters that satisfy the predicate, read.</summary>
     internal string TakeWhile(Func<char, bool> predicate)
     {
-        var end = place.Position;
-        while (end < source.Text.Length && predicate(source.Text[end]))
-        {
-            end++;
-        }
-
-        var taken = source.Text[place.Position..end];
-        place.Position = end;
-        return taken;
+        var start = position.Place;
+        var end = text.End(start, predicate);
+        position.MoveTo(end);
+        return text.Text[start..end];
     }
 
     /// <summary>The text up to the closing character, both read; a pattern without it is refused.</summary>
     internal string UpTo(char closing)
     {
-        var close = source.Text.IndexOf(closing, place.Position);
-        var taken = close < 0 ? throw new PatternSyntaxException() : source.Text[place.Position..close];
-        place.Position = close + 1;
+        var start = position.Place;
+        var close = text.Text.IndexOf(closing, start);
+        var taken = close < 0 ? throw new PatternSyntaxException() : text.Text[start..close];
+        position.MoveTo(close + 1);
         return taken;
     }
 
@@ -92,60 +94,17 @@ internal sealed class JavaPatternReader
     internal void Enter()
     {
         RuntimeHelpers.EnsureSufficientExecutionStack();
-        place.Depth++;
-        if (place.Depth > MaximumDepth)
-        {
-            throw new PatternSyntaxException();
-        }
+        position.Enter();
     }
 
     /// <summary>The group or class opened last is closed.</summary>
-    internal void Leave() => place.Depth--;
+    internal void Leave() => position.Leave();
 
     /// <summary>The place of the next character, after the white space and comments of the comments mode.</summary>
     private int Position()
     {
-        var settled = place.Position;
-        var next = source.IgnoresComments ? Past(settled) : settled;
-        while (next != settled)
-        {
-            settled = next;
-            next = Past(settled);
-        }
-
-        place.Position = settled;
+        var settled = text.Settled(position.Place);
+        position.MoveTo(settled);
         return settled;
-    }
-
-    /// <summary>The place after the white space, then after one comment (up to its line terminator), from <paramref name="from"/>.</summary>
-    private int Past(int from)
-    {
-        var spaces = End(from, character => character is ' ' or '\t' or '\n' or '\u000B' or '\f' or '\r');
-        return spaces < source.Text.Length && source.Text[spaces] == '#' ? End(spaces, character => character is not ('\n' or '\r' or '\u0085' or '\u2028' or '\u2029')) : spaces;
-    }
-
-    private int End(int from, Func<char, bool> predicate)
-    {
-        var end = from;
-        while (end < source.Text.Length && predicate(source.Text[end]))
-        {
-            end++;
-        }
-
-        return end;
-    }
-
-    private sealed class PatternSource(string text)
-    {
-        internal string Text { get; } = text;
-
-        internal bool IgnoresComments { get; set; }
-    }
-
-    private sealed class Place
-    {
-        internal int Position { get; set; }
-
-        internal int Depth { get; set; }
     }
 }
