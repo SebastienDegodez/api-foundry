@@ -1,4 +1,3 @@
-
 namespace Foundry.Domain.Traffic;
 
 /// <summary>

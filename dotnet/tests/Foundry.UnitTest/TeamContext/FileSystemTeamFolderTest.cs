@@ -97,6 +97,21 @@ public sealed class FileSystemTeamFolderTest : IDisposable
     }
 
     [Fact]
+    public void A_link_through_another_teams_folder_then_back_up_is_not_read()
+    {
+        // payments-team/.foundry/s -> claims-team/.foundry/sub, and config.yaml -> s/../decoy: the file system reads
+        // claims-team/.foundry/decoy, not the payments-team decoy a textual ".." would point to
+        Write(Claims, "sub/keep.yaml", "x: 1\n");
+        Write(Claims, "decoy", "traffic:\n  enabled: false\n");
+        Write(Payments, "decoy", "traffic:\n  enabled: true\n");
+        var foundry = Path.Combine(directory, "payments-team", ".foundry");
+        Directory.CreateSymbolicLink(Path.Combine(foundry, "s"), Path.Combine(directory, "claims-team", ".foundry", "sub"));
+        File.CreateSymbolicLink(Path.Combine(foundry, "config.yaml"), Path.Combine("s", "..", "decoy"));
+
+        Assert.Equal(ReceptionSwitch.On, Folder().ReceptionOf(Payments));
+    }
+
+    [Fact]
     public void A_configuration_linked_to_a_file_of_its_own_team_space_is_read()
     {
         Write(Payments, "shared/config.yaml", "traffic:\n  enabled: false\n");
@@ -117,7 +132,7 @@ public sealed class FileSystemTeamFolderTest : IDisposable
 
         Assert.Equal(ReceptionSwitch.On, Folder().ReceptionOf(Payments));
         Assert.Equal(TrafficSettings.Standard(), Folder().SettingsOf(Claims));
-        Assert.False(TeamFiles.IsRegularFile(Path.Combine(directory, "claims-team", ".foundry", "dangling.yaml")));
+        Assert.Null(TeamFiles.RegularFile(Path.Combine(directory, "claims-team", ".foundry", "dangling.yaml")));
     }
 
     [Theory]

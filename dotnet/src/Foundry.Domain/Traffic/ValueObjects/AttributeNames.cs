@@ -1,4 +1,3 @@
-
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Domain.Traffic;

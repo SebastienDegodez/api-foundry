@@ -50,7 +50,7 @@ internal static class TeamYaml
                 return null;
             }
 
-            return Node(parser, new Dictionary<string, YamlNode>(StringComparer.Ordinal));
+            return Node(parser);
         }
         catch (Exception notYaml) when (notYaml is YamlException or DecoderFallbackException or InvalidOperationException)
         {
@@ -58,14 +58,17 @@ internal static class TeamYaml
         }
     }
 
-    /// <summary>The node the parser is at, read with what it holds; an alias is its anchor's node.</summary>
-    private static YamlNode Node(IParser parser, Dictionary<string, YamlNode> anchors)
+    /// <summary>
+    /// The node the parser is at, read with what it holds. Aliases are refused (no team file needs them; resolved, they
+    /// make cycles and exponential trees), and so is a mapping key that is not a scalar.
+    /// </summary>
+    private static YamlNode Node(IParser parser)
     {
         YamlNode node;
         NodeEvent start;
-        if (parser.TryConsume<AnchorAlias>(out var alias))
+        if (parser.TryConsume<AnchorAlias>(out _))
         {
-            return anchors.TryGetValue(alias.Value.Value, out var anchored) ? anchored : throw new IOException($"No anchor {alias.Value} in a YAML file");
+            throw new IOException("A team YAML file uses no alias");
         }
         else if (parser.TryConsume<Scalar>(out var scalar))
         {
@@ -74,10 +77,10 @@ internal static class TeamYaml
         else if (parser.TryConsume<SequenceStart>(out var sequenceStart))
         {
             var sequence = new YamlSequenceNode();
-            Anchor(sequence, sequenceStart, anchors);
+            sequence.Tag = sequenceStart.Tag;
             while (!parser.TryConsume<SequenceEnd>(out _))
             {
-                sequence.Add(Node(parser, anchors));
+                sequence.Add(Node(parser));
             }
 
             return sequence;
@@ -86,27 +89,18 @@ internal static class TeamYaml
         {
             var mappingStart = parser.Consume<MappingStart>();
             var mapping = new YamlMappingNode();
-            Anchor(mapping, mappingStart, anchors);
+            mapping.Tag = mappingStart.Tag;
             while (!parser.TryConsume<MappingEnd>(out _))
             {
-                var key = Node(parser, anchors);
-                mapping.Children[key] = Node(parser, anchors);
+                var key = Node(parser) as YamlScalarNode ?? throw new IOException("A team YAML file keys its mappings with scalars");
+                mapping.Children[key] = Node(parser);
             }
 
             return mapping;
         }
 
-        Anchor(node, start, anchors);
-        return node;
-    }
-
-    private static void Anchor(YamlNode node, NodeEvent start, Dictionary<string, YamlNode> anchors)
-    {
         node.Tag = start.Tag;
-        if (!start.Anchor.IsEmpty)
-        {
-            anchors[start.Anchor.Value] = node;
-        }
+        return node;
     }
 
     /// <summary>The field of a mapping; <see langword="null"/> for anything else.</summary>

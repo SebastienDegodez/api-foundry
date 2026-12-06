@@ -42,12 +42,12 @@ public sealed class FileSystemTeamFolder : ITeamTrafficSettingsGateway
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         var file = Path.Combine(FoundryFolder(teamSpaceId), ConfigurationFile);
-        if (!OwnConfiguration(teamSpaceId, file))
+        if (OwnConfiguration(teamSpaceId, file) is not { } own)
         {
             return TrafficSettings.Standard();
         }
 
-        var traffic = TeamYaml.ReadFirstDocument(file).Field("traffic");
+        var traffic = TeamYaml.ReadFirstDocument(own).Field("traffic");
         var aliases = traffic.Field("bodyAliases");
         return new TrafficSettings(
             BodyAttributes.WithAliases(Texts(aliases.Field("request")), Texts(aliases.Field("response"))),
@@ -64,12 +64,12 @@ public sealed class FileSystemTeamFolder : ITeamTrafficSettingsGateway
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         var file = Path.Combine(FoundryFolder(teamSpaceId), ConfigurationFile);
-        if (!OwnConfiguration(teamSpaceId, file))
+        if (OwnConfiguration(teamSpaceId, file) is not { } own)
         {
             return ReceptionSwitch.On;
         }
 
-        return TeamYaml.ReadFirstDocument(file).Field("traffic").Field("enabled").Boolean() == false ? ReceptionSwitch.Off : ReceptionSwitch.On;
+        return TeamYaml.ReadFirstDocument(own).Field("traffic").Field("enabled").Boolean() == false ? ReceptionSwitch.Off : ReceptionSwitch.On;
     }
 
     /// <summary>The texts among the items of a list (or the values of a mapping), in their order.</summary>
@@ -79,10 +79,24 @@ public sealed class FileSystemTeamFolder : ITeamTrafficSettingsGateway
     private string FoundryFolder(TeamSpaceId teamSpaceId) => Path.Combine(directory, teamSpaceId.Value, FoundryFolderName);
 
     /// <summary>
-    /// Whether this <c>config.yaml</c> is a regular file whose real path stays in the team space's folder: one linked
-    /// elsewhere reads as absent (§11 Isolation).
+    /// The real path of this <c>config.yaml</c> when it is a regular file that stays in the team space's folder, the
+    /// path then read (the file checked is the file read); <see langword="null"/> for one linked elsewhere, which reads as
+    /// absent (§11 Isolation).
     /// </summary>
-    private bool OwnConfiguration(TeamSpaceId teamSpaceId, string file) =>
-        TeamFiles.IsRegularFile(file)
-        && TeamFiles.StartsWith(TeamFiles.RealPath(file), TeamFiles.RealPath(Path.Combine(directory, teamSpaceId.Value)));
+    private string? OwnConfiguration(TeamSpaceId teamSpaceId, string file) =>
+        TeamFiles.RegularFile(file) is { } real && TeamFolder(teamSpaceId) is { } folder && TeamFiles.StartsWith(real, folder)
+            ? real
+            : null;
+
+    private string? TeamFolder(TeamSpaceId teamSpaceId)
+    {
+        try
+        {
+            return TeamFiles.RealPath(Path.Combine(directory, teamSpaceId.Value));
+        }
+        catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
 }

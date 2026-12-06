@@ -10,47 +10,64 @@ internal static class TeamFiles
     private const int MostLinks = 40;
 
     /// <summary>
-    /// Whether the path leads, links followed, to a file with content: a directory, a dangling link, an empty file, a
-    /// named pipe or a device (which report no length) do not; reading a named pipe would block.
+    /// The real path of a file with content (links followed, every name resolved by the file system before a <c>..</c>
+    /// after it applies); <see langword="null"/> for a directory, a dangling link, an empty file, a named pipe or a device
+    /// (which report no length: reading a named pipe would block), or a path that cannot be read.
     /// </summary>
-    public static bool IsRegularFile(string path)
+    public static string? RegularFile(string path)
     {
         try
         {
-            var file = new FileInfo(RealPath(path));
-            return file.Exists && file.Length > 0;
+            var real = RealPath(path);
+            var file = new FileInfo(real);
+            return file.Exists && file.Length > 0 ? real : null;
         }
-        catch (IOException)
+        catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException)
         {
-            return false;
+            return null;
         }
     }
 
-    /// <summary>The absolute path, every link of it resolved; refused with <see cref="IOException"/> when it does not exist.</summary>
+    /// <summary>
+    /// The absolute path, every link of it resolved name by name, as the file system resolves it: a <c>..</c> goes up
+    /// from the folder a link led to, never from the link's own name. Refused with <see cref="IOException"/> when a name
+    /// does not exist, or past <see cref="MostLinks"/> links.
+    /// </summary>
     public static string RealPath(string path)
     {
+        var absolute = Path.IsPathRooted(path) ? path : Path.Combine(Directory.GetCurrentDirectory(), path);
+        var current = Path.GetPathRoot(absolute)!;
+        var pending = new LinkedList<string>(Names(absolute[current.Length..]));
         var links = 0;
-        return RealPath(Path.GetFullPath(path), ref links);
-    }
-
-    /// <summary>Whether a path lies in a directory, name by name: <c>/a/team-2</c> does not lie in <c>/a/team</c>.</summary>
-    public static bool StartsWith(string path, string directory) =>
-        path == directory || path.StartsWith(Path.EndsInDirectorySeparator(directory) ? directory : directory + Path.DirectorySeparatorChar, StringComparison.Ordinal);
-
-    private static string RealPath(string fullPath, ref int links)
-    {
-        var current = Path.GetPathRoot(fullPath)!;
-        foreach (var name in fullPath[current.Length..].Split(Path.DirectorySeparatorChar, StringSplitOptions.RemoveEmptyEntries))
+        while (pending.First is { } first)
         {
+            pending.RemoveFirst();
+            var name = first.Value;
+            if (name == ".")
+            {
+                continue;
+            }
+
+            if (name == "..")
+            {
+                current = Path.GetDirectoryName(current) ?? current;
+                continue;
+            }
+
             var candidate = Path.Combine(current, name);
             if (new FileInfo(candidate).LinkTarget is { } target)
             {
                 if (++links > MostLinks)
                 {
-                    throw new IOException($"Too many links in {fullPath}");
+                    throw new IOException($"Too many links in {path}");
                 }
 
-                current = RealPath(Path.GetFullPath(target, current), ref links);
+                foreach (var targetName in Names(target).Reverse())
+                {
+                    pending.AddFirst(targetName);
+                }
+
+                current = Path.IsPathRooted(target) ? Path.GetPathRoot(target)! : current;
             }
             else if (File.Exists(candidate) || Directory.Exists(candidate))
             {
@@ -64,4 +81,12 @@ internal static class TeamFiles
 
         return current;
     }
+
+    /// <summary>Whether a path lies in a directory, name by name: <c>/a/team-2</c> does not lie in <c>/a/team</c>.</summary>
+    public static bool StartsWith(string path, string directory) =>
+        path == directory || path.StartsWith(Path.EndsInDirectorySeparator(directory) ? directory : directory + Path.DirectorySeparatorChar, StringComparison.Ordinal);
+
+    private static string[] Names(string path) =>
+        (Path.IsPathRooted(path) ? path[Path.GetPathRoot(path)!.Length..] : path)
+            .Split([Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar], StringSplitOptions.RemoveEmptyEntries);
 }

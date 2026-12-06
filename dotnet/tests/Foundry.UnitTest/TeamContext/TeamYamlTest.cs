@@ -41,7 +41,6 @@ public sealed class TeamYamlTest
     [InlineData("[a, 1, true, null, ~, '', 1.5, [x], {k: v}, '42', !!str 7]", "a,,42,7")]
     [InlineData("{k: a, l: b}", "a,b")]
     [InlineData("a", "")]
-    [InlineData("[&y a, *y]", "a,a")]
     public void The_texts_are_the_string_scalars_among_the_items(string written, string texts)
     {
         var request = Traffic($"traffic:\n  bodyAliases:\n    request: {written}\n").Field("bodyAliases").Field("request");
@@ -62,6 +61,10 @@ public sealed class TeamYamlTest
     [InlineData("traffic:\n\tenabled: false\n")]
     [InlineData("traffic:\n  enabled: *nope\n")]
     [InlineData("{{{ x")]
+    [InlineData("traffic:\n  bodyAliases:\n    request: [&y a, *y]\n")]
+    [InlineData("? &a [*a]\n: v\n")]
+    [InlineData("? [a]\n: v\n")]
+    [InlineData("&k traffic: x\n*k : y\n")]
     public void What_is_not_yaml_is_refused(string written) => Assert.Throws<IOException>(() => Read(written));
 
     [Fact]
