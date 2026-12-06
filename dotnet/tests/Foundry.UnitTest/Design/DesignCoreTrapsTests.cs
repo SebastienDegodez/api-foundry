@@ -16,6 +16,10 @@ public sealed class DesignCoreTrapsTests
         Assert.Equal(expected, ScenarioReference.Normalized(name));
 
     [Fact]
+    public void AFieldNameIsLoweredLikeJavaLocaleRootWhereTheDottedCapitalIKeepsItsI() =>
+        Assert.Equal("field", ValueField.Normalized("F\u0130eld"));
+
+    [Fact]
     public void ANameWithoutLetterOrDigitIsNamedScenario() =>
         Assert.Equal("features/pastry.feature#scenario", ScenarioReference.Of("features/pastry.feature", "!!!").Text());
 
