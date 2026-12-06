@@ -192,6 +192,18 @@
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/azure-devops-repositories/azure-devops-repositories.feature"
                           Link="AzureDevOpsRepositories/azure-devops-repositories.feature" />
   </ItemGroup>
+  <!-- EP-013-S03 (#286): the decision journal feature, linked from the Java tree (never copied). -->
+  <ItemGroup>
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/decision-journal/decision-journal.feature"
+                          Link="DecisionJournal/decision-journal.feature" />
+  </ItemGroup>
+
+  <!-- EP-013-S10 (#293), AC-01 coverage: the coverage feature, linked from the Java tree (never copied). -->
+  <ItemGroup>
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/coverage/coverage.feature"
+                          Link="Coverage/coverage.feature" />
+  </ItemGroup>
+
   <!-- EP-013-S01 (#284) and EP-013-S02 (#285): the open proposals, the review decisions and the example editor, linked from
        the Java tree (never copied); the two review features are also copied beside the tests for PendingScenariosTest
        (their journal and team memory steps wait for EP-013-S03 #286 and the team memory story). -->

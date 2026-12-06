@@ -3,12 +3,13 @@
 // PreviewContractCorrectionUseCase of Proposal and decision, wired to Contract governance's CorrectContractUseCase and
 // ClassifyCompatibilityUseCase as a composition root wires them; every gateway is the in-memory CorrectionSources, whose
 // editor answers the version of Order API a scenario says Foundry proposes and whose shape reader answers the shapes of
-// OrderShapes. S8 opens the pull request of the preview (OpenContractCorrectionPullRequest) and waits in PendingScenarios
-// for the pull request side (M4).
+// OrderShapes. S8 opens the pull request of the preview through OpenContractCorrectionPullRequestUseCase, on the forge
+// double of CorrectionSources.
 using System.Diagnostics.CodeAnalysis;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Contract;
+using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Contract;
@@ -18,6 +19,7 @@ using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using Foundry.UnitTest.ContractAudits;
 using Foundry.UnitTest.ContractCorrection;
+using Foundry.UnitTest.DecisionJournal;
 using Foundry.UnitTest.DeliveryPreview;
 using Foundry.UnitTest.TeamContext;
 using Reqnroll;
@@ -40,6 +42,7 @@ public sealed class ContractCompatibilitySteps
     private readonly CorrectionSources sources = new();
     private readonly AuditContractsUseCase auditContracts;
     private readonly PreviewContractCorrectionUseCase preview;
+    private readonly OpenContractCorrectionPullRequestUseCase openPullRequest;
     private string version = string.Empty;
     private string current = string.Empty;
     private ContractCorrectionPreviewViewModel? previewed;
@@ -70,6 +73,15 @@ public sealed class ContractCompatibilitySteps
             new EnglishLanguages(),
             new CompatibilityWording(),
             new ScriptedDeliveryChecks());
+        openPullRequest = new OpenContractCorrectionPullRequestUseCase(
+            correctContract,
+            new ClassifyCompatibilityUseCase(sources),
+            AdminBindings.DeclaredAndBound(sources),
+            new EnglishLanguages(),
+            new CompatibilityWording(),
+            sources,
+            new ScriptedDeliveryChecks(),
+            new ContractChangeTrace(new InMemoryContractChangeJournal(), new FixedDecisionClock()));
     }
 
     [Given(@"^Order API 1\.3\.0 dans « openapi\.yaml » du dépôt payments/order-api de payments-team, auditée$")]
@@ -100,6 +112,13 @@ public sealed class ContractCompatibilitySteps
     public void InesOpensThePreviewOf(string contract) =>
         previewed = preview.Preview(new PreviewContractCorrectionQuery(PaymentsTeam, contract.Trim(), Ines));
 
+    [When(@"^Inès ouvre la pull request de la prévisualisation de « (.*)»$")]
+    public void InesOpensThePullRequestOfThePreviewOf(string contract)
+    {
+        InesOpensThePreviewOf(contract);
+        openPullRequest.Handle(new OpenContractCorrectionPullRequestCommand(PaymentsTeam, previewed!.Contract, previewed.Digest, Ines));
+    }
+
     [Given(@"^la version que Foundry propose est trop grande pour être comparée$")]
     public void FoundryProposesATooLargeContract()
     {
@@ -122,6 +141,10 @@ public sealed class ContractCompatibilitySteps
     [Then(@"^« diff.classifier v1 » marque le contrat risqué pour les clients, en avertissement$")]
     public void TheClassifierMarksTheContractRisky() =>
         Assert.Equal(["diff.classifier v1", "risky"], [Compatibility().Algorithm, Compatibility().Compatibility]);
+
+    [Then(@"^la description de la pull request dit le contrat cassant, par « diff\.classifier v1 », avec la version 2\.0\.0 suggérée$")]
+    public void ThePullRequestSaysItBreaks() =>
+        Assert.Equal("breaking by diff.classifier v1, 1.3.0 → 2.0.0", sources.Opened()[0].Description().Body.Value);
 
     [Then(@"^les changements sont :$")]
     public void TheChangesAre(DataTable table) =>

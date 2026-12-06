@@ -171,5 +171,9 @@ public sealed class ConfidenceScoreSteps
 
         public TeamDictionary ReadDictionary(DictionaryName dictionary, string text) =>
             throw new NotSupportedException("no dictionary is read to score a review");
+
+        public string? MemoryText(TeamSpaceId teamSpaceId, DictionaryName file) => null;
+
+        public ConfiguredSettings ReadConfiguration(string text) => ConfiguredSettings.Unread();
     }
 }

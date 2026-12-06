@@ -22,8 +22,15 @@ internal sealed record FieldPartition(string Text)
     /// The partition of a path or query value, a JSON string, read as its parameter's type reads it (<c>42</c> a
     /// number for an <c>integer</c>): a text that is no value of that type is outside.
     /// </summary>
-    internal static FieldPartition OfText(SchemaSpecification schema, ExampleValue? observed) =>
-        observed is null ? Absent : Typed(schema, observed) is { } json ? Judged(schema, json) : Outside;
+    internal static FieldPartition OfText(SchemaSpecification schema, ExampleValue? observed)
+    {
+        if (observed is null)
+        {
+            return Absent;
+        }
+
+        return Typed(schema, observed) is { } json ? Judged(schema, json) : Outside;
+    }
 
     /// <summary>
     /// Why a value read from a JSON body is outside its schema, the judgement above (E2.9): its type (<c>null</c>

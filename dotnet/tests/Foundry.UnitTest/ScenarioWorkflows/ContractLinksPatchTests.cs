@@ -1,4 +1,3 @@
-using Foundry.Application.ContractAudits;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.ContractAudits;
 using Workflows = Foundry.Application.Shared.Design.ScenarioWorkflows;

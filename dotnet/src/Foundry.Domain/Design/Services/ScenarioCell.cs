@@ -8,9 +8,6 @@ namespace Foundry.Domain.Design;
 /// </summary>
 internal static class ScenarioCell
 {
-    private const string BooleanName = "boolean";
-    private const string IntegerName = "integer";
-    private static readonly HashSet<string> Numbers = ["number", IntegerName];
     private static readonly HashSet<string> Booleans = ["true", "false"];
 
     /// <summary>
@@ -20,12 +17,12 @@ internal static class ScenarioCell
     /// </summary>
     internal static ExampleValue Json(SchemaSpecification schema, string text)
     {
-        var type = schema.Type.Name;
-        if (BooleanName == type && Booleans.Contains(text))
+        var type = schema.Type;
+        if (type.IsBoolean() && Booleans.Contains(text))
         {
             return new ExampleValue(text);
         }
-        return Number(text) is { } number && type is not null && Numbers.Contains(type)
+        return Number(text) is { } number && type.IsNumeric()
             ? new ExampleValue(number.ToString())
             : new ExampleValue(JsonText.Quoted(text));
     }
@@ -58,17 +55,17 @@ internal static class ScenarioCell
 
     private static bool ByType(SchemaSpecification schema, string text)
     {
-        var type = schema.Type.Name;
-        if (BooleanName == type)
+        var type = schema.Type;
+        if (type.IsBoolean())
         {
             return Booleans.Contains(text);
         }
-        if (type is null || !Numbers.Contains(type))
+        if (!type.IsNumeric())
         {
             return true;
         }
         return Number(text) is { } number
-            && (IntegerName != type || number.StripTrailingZeros().Scale <= 0)
+            && (!type.IsInteger() || number.StripTrailingZeros().Scale <= 0)
             && schema.Range.Admits(number);
     }
 

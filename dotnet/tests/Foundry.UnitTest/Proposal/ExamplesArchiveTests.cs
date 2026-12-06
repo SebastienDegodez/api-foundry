@@ -39,7 +39,7 @@ public sealed class ExamplesArchiveTests
     }
 
     [Fact]
-    public void AnAbsentProposalIsRefusedByTheThreeQueries()
+    public void AnAbsentProposalIsRefusedByEveryProposalQuery()
     {
         var absent = new ProposalId("absent-proposal");
         var nothingPacked = new NothingPacked();
@@ -49,6 +49,10 @@ public sealed class ExamplesArchiveTests
             new DownloadExamplesArchiveUseCase(NoProposal, nothingPacked).Handle(new DownloadExamplesArchiveQuery(absent, Payments))).ProposalId);
         Assert.Equal(absent, Assert.Throws<ProposalNotFoundException>(() =>
             new ReportOperationCoverageUseCase(NoProposal).Handle(new ReportOperationCoverageQuery(absent, Payments, new ValueList<OperationKey>(new[] { new OperationKey("GET /pastry") })))).ProposalId);
+        Assert.Equal(absent, Assert.Throws<ProposalNotFoundException>(() =>
+            new RetrieveSourceContractUseCase(NoProposal).Handle(new RetrieveSourceContractQuery(absent, Payments))).ProposalId);
+        Assert.Equal(absent, Assert.Throws<ProposalNotFoundException>(() =>
+            new ReportScenarioTracesUseCase(NoProposal).Handle(new ReportScenarioTracesQuery(absent, Payments))).ProposalId);
         Assert.Equal(absent, Assert.Throws<ProposalNotFoundException>(() =>
             new ExportDeliveryUseCase(NoProposal, nothingLeaves, nothingPacked).Handle(new ExportDeliveryQuery(absent, Payments))).ProposalId);
     }

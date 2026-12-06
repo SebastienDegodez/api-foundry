@@ -109,6 +109,27 @@ public sealed class CounterExampleTests
         Assert.Contains(Fixtures + ".Features.Alpha.UsesBeta", violations);
     }
 
+    [Fact]
+    public void Feature_rule_leaves_out_a_tolerated_gap()
+    {
+        var violations = Rules.FeaturesAreIndependent(new Layer(Here, Fixtures + ".Features"), Fixtures + ".Features.", "Shared", ("Alpha", "Beta"));
+
+        Assert.DoesNotContain(Fixtures + ".Features.Alpha.UsesBeta", violations);
+    }
+
+    [Fact]
+    public void Shared_rule_fails_on_a_shared_type_that_uses_a_feature() =>
+        Assert.Contains(Fixtures + ".Features.Shared.SharedUsingAlpha",
+            Rules.SharedUsesNoFeature(new Layer(Here, Fixtures + ".Features"), Fixtures + ".Features."));
+
+    [Fact]
+    public void Guarded_entry_rule_fails_on_a_type_that_runs_the_guarded_use_case_around_its_guard()
+    {
+        var violations = Rules.UsedOnlyBy([Application], Fixtures + ".Application.GuardedUseCase", "^Propose[A-Za-z]*UseCase$");
+
+        Assert.Equal([Fixtures + ".Application.UnguardedCaller"], violations);
+    }
+
     // ----- Draws and text -----
 
     [Theory]

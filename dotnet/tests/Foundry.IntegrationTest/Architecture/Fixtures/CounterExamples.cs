@@ -133,6 +133,20 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Application
     {
         public object Use() => new MemoryStream();
     }
+
+    /// <summary>A use case that checks no right itself: only its guarding <c>Propose*</c> use case may run it.</summary>
+    internal sealed class GuardedUseCase;
+
+    internal sealed class ProposeGuardedUseCase
+    {
+        public object Use() => new GuardedUseCase();
+    }
+
+    /// <summary>Counter-example: a type that runs the guarded use case around its guard.</summary>
+    internal sealed class UnguardedCaller
+    {
+        public object Use() => new GuardedUseCase();
+    }
 }
 
 namespace Foundry.IntegrationTest.Architecture.Fixtures.Infrastructure
@@ -221,4 +235,10 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Features.Beta
 namespace Foundry.IntegrationTest.Architecture.Fixtures.Features.Shared
 {
     internal sealed class SharedType;
+
+    /// <summary>Counter-example: the shared feature that uses a feature.</summary>
+    internal sealed class SharedUsingAlpha
+    {
+        public object Use() => new Alpha.UsesBeta();
+    }
 }

@@ -25,13 +25,10 @@ public sealed class ValueGaps : IValueSource
     public IReadOnlyList<ValueField> Fields() => [.. fields.Values];
 
     /// <summary>
-    /// The score of the call that gave these values: the gaps whose answer was accepted, out of the gaps asked (§11
-    /// Audit).
+    /// The score of a call (§11 Audit): the gaps asked whose answer the field's schema accepts
+    /// (<see cref="AnsweredGap.Accepted"/>), out of the gaps asked; a call that answered nothing scores none of them.
     /// </summary>
-    public AiScore ScoreOf(AiValues filled) => new(filled.Accepted(), fields.Count);
-
-    /// <summary>The score of a call that answered nothing: none of the gaps asked.</summary>
-    public AiScore Unanswered() => new(0, fields.Count);
+    public static AiScore ScoreOf(IReadOnlyList<AnsweredGap> asked) => new(asked.Count(gap => gap.Accepted()), asked.Count);
 
     /// <summary>
     /// The AI's answers, one per gap in their order, as the values of rank 6 with this origin: an answer is kept only
@@ -45,16 +42,13 @@ public sealed class ValueGaps : IValueSource
     /// The AI's answers, one per gap in their order, each with its own origin (the skill it applied, E4.1), kept as
     /// <see cref="Filled(ValueOrigin, IReadOnlyList{string})"/> keeps them.
     /// </summary>
-    public AiValues Filled(IReadOnlyList<GapAnswer?> answers)
-    {
-        var gaps = Fields();
-        return new AiValues(
-            new GapAnswers(
-                Enumerable.Range(0, Math.Min(gaps.Count, answers.Count))
-                    .Where(index => answers[index] is { } answer && new ProposedValue(answer.Json).Fits(gaps[index]))
-                    .Select(index => KeyValuePair.Create(gaps[index].Address, Accepted(answers[index]!)))
-                    .ToList()));
-    }
+    public AiValues Filled(IReadOnlyList<GapAnswer?> answers) => Accepted(AnsweredGap.Paired(Fields(), answers));
 
-    private static ResolvedValue Accepted(GapAnswer answer) => new(new ProposedValue(answer.Json).Value(), answer.Origin);
+    /// <summary>The accepted answers of the gaps, as the values of rank 6, each with its own origin.</summary>
+    public static AiValues Accepted(IReadOnlyList<AnsweredGap> answered) =>
+        new(
+            new GapAnswers(
+                answered.Where(gap => gap.Accepted())
+                    .Select(gap => KeyValuePair.Create(gap.Gap.Address, new ResolvedValue(new ProposedValue(gap.Answer!.Json).Value(), gap.Answer.Origin)))
+                    .ToList()));
 }

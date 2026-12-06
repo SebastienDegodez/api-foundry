@@ -108,19 +108,12 @@ public sealed class AiOutputReuseTests
     private void Generate(RestContract contract, IAiOutputsGateway store, IAiUsageJournalGateway journal)
     {
         contractReader.Prepare(ClaimsAiContracts.Document(contract).Name, contract);
-        new GenerateExamplesUseCase(
-            new RetrieveGenerationSettingsUseCase(teamFolder),
-            contractReader,
-            new EmptyWriter(),
-            new SubmitProposalUseCase(proposals),
-            AlgorithmCatalog.Of([]),
-            new SeededDrawSource(),
-            new RetrieveAiChoiceUseCase(aiChoices),
-            engine,
-            journal,
-            new RetrieveTeamSkillsUseCase(new Skills(() => skills)),
-            store,
-            warnings)
+        new GenerateExamplesBuilder(teamFolder, contractReader, proposals)
+            .WithAi(aiChoices, engine, journal)
+            .WithSkills(new Skills(() => skills))
+            .WithOutputs(store)
+            .LoggingTo(warnings)
+            .Build()
             .Generate(new GenerateExamplesCommand(Proposal, Claims, ClaimsAiContracts.Document(contract)));
     }
 
@@ -131,11 +124,6 @@ public sealed class AiOutputReuseTests
             .Items.Where(item => item.Key.Operation == operation)
             .SelectMany(item => item.Values)
             .First(traced => traced.Path == path);
-    }
-
-    private sealed class EmptyWriter : IApiExamplesWriterGateway
-    {
-        public string Write(ApiIdentity api, ExampleSet examples) => "";
     }
 
     private sealed class Skills(Func<List<SkillReading>> read) : ITeamSkillFilesGateway

@@ -11,31 +11,25 @@ namespace Foundry.Domain.Design;
 /// </summary>
 public sealed class TeamDictionaries : IValueSource
 {
-    private readonly FieldDraws draws;
+    private readonly RankedFiles ranked;
     private readonly IReadOnlyList<DictionaryFile> dictionaries;
 
     /// <summary>The team's dictionaries, drawing from the source of draws keyed by the team's seed.</summary>
     public TeamDictionaries(Seed seed, IReadOnlyList<DictionaryFile> dictionaries, IDrawSource source)
     {
-        draws = new FieldDraws(seed, source);
         this.dictionaries = [.. dictionaries];
+        ranked = new RankedFiles(seed, this.dictionaries, source);
     }
 
     public ValueRank Rank => ValueRank.Dictionary;
 
-    public ResolvedValue? ValueOf(ValueField field) =>
-        dictionaries.Where(dictionary => dictionary.Targets(field))
-            .Select(dictionary => dictionary.ValueFor(field, draws.Of(dictionary.Source(), field)))
-            .OfType<ResolvedValue>()
-            .FirstOrDefault();
+    public ResolvedValue? ValueOf(ValueField field) => ranked.ValueOf(field);
 
     /// <summary>
     /// Every value of the dictionaries that target the field, each dictionary in the order its draws give, for a
     /// path parameter that needs another value than the first (PRD §5).
     /// </summary>
-    public IEnumerable<ResolvedValue> AlternativesOf(ValueField field) =>
-        dictionaries.Where(dictionary => dictionary.Targets(field))
-            .SelectMany(dictionary => dictionary.ValuesFor(field, draws.Of(dictionary.Source(), field)));
+    public IEnumerable<ResolvedValue> AlternativesOf(ValueField field) => ranked.AlternativesOf(field);
 
     /// <summary>The dictionaries whose targeted field the contract does not have.</summary>
     public IReadOnlyList<UnusedDictionaryTarget> UnusedIn(RestContract contract)
