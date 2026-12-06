@@ -8,7 +8,7 @@
 // one shown: a slow answer never overwrites what the person sees now. Every action targets the proposal shown now.
 // What the person typed is never lost to a slower answer: a saved description only replaces the text when the text still
 // is the one that was sent.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { DeliveryPreview, FoundryApi, OpenedPullRequest, PullRequestText, Repository, ReviewedProposal } from '../../ports/FoundryApi';
 import { chosenRepository, repositoryOption } from '../../usecases/context';
 import { labelOf, refusalOf, refusalText, techniqueLabel, type Labels, type Refusal } from '../../usecases/labels';
@@ -84,9 +84,10 @@ export const usePreviewViewModel = ({
 }: PreviewViewModelInput): PreviewViewModel => {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const notify = useRef({ onBack, onChanged, onRefusal });
-  useEffect(() => {
+  // Written during the commit, before any answer or click can read it.
+  useLayoutEffect(() => {
     notify.current = { onBack, onChanged, onRefusal };
-  });
+  }, [onBack, onChanged, onRefusal]);
   const refuse = (error: unknown) => notify.current.onRefusal(refusalOf(error));
 
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
