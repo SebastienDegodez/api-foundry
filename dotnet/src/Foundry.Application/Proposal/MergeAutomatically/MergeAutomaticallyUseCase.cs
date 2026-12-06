@@ -282,17 +282,10 @@ public sealed class MergeAutomaticallyUseCase
     }
 
     /// <summary>
-    /// A duration in ISO 8601 hours, minutes and seconds, which the journal keeps as the reason of an expired merge:
-    /// <c>PT168H</c> for seven days (the scenarios read it so), <c>PT1H30M</c>, <c>PT0.5S</c>, <c>PT0S</c>. A maximum age
-    /// is never negative. <c>XmlConvert.ToString(TimeSpan)</c> would write days (<c>P7D</c>).
+    /// The maximum age in ISO 8601 whole hours, which the journal keeps as the reason of an expired merge: <c>PT168H</c>
+    /// for the seven days of <see cref="DefaultMaximumAge"/> (the scenarios read it so). <c>XmlConvert.ToString(TimeSpan)</c>
+    /// would write days (<c>P7D</c>).
     /// </summary>
-    private static string DurationText(TimeSpan duration)
-    {
-        long hours = (long)duration.TotalHours;
-        decimal seconds = duration.Ticks % TimeSpan.TicksPerMinute / (decimal)TimeSpan.TicksPerSecond;
-        string text = (hours > 0 ? hours.ToString(CultureInfo.InvariantCulture) + "H" : "")
-            + (duration.Minutes > 0 ? duration.Minutes.ToString(CultureInfo.InvariantCulture) + "M" : "")
-            + (seconds > 0 ? seconds.ToString("0.#######", CultureInfo.InvariantCulture) + "S" : "");
-        return "PT" + (text.Length == 0 ? "0S" : text);
-    }
+    private static string DurationText(TimeSpan duration) =>
+        "PT" + ((long)duration.TotalHours).ToString(CultureInfo.InvariantCulture) + "H";
 }

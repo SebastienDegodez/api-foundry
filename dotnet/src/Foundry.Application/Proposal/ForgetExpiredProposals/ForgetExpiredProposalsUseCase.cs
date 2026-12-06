@@ -19,7 +19,6 @@ public sealed class ForgetExpiredProposalsUseCase(
 
     public void Handle(ForgetExpiredProposalsCommand command)
     {
-        ArgumentNullException.ThrowIfNull(command);
         var now = clock.GetUtcNow();
         foreach (var teamSpace in proposals.TeamSpaces())
         {
