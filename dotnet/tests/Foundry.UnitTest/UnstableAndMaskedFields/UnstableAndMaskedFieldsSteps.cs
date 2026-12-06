@@ -235,22 +235,4 @@ public sealed partial class UnstableAndMaskedFieldsSteps
 
     [GeneratedRegex("^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$")]
     private static partial Regex IbanShape();
-
-    /// <summary>
-    /// The examples the proposal wrote, kept as the <see cref="IApiExamplesWriterGateway"/> port received them; the
-    /// APIExamples YAML writer itself is proven by the infrastructure tests.
-    /// </summary>
-    private sealed class WrittenExamples : IApiExamplesWriterGateway
-    {
-        private ExampleSet examples = new([]);
-
-        public string Write(ApiIdentity api, ExampleSet written)
-        {
-            examples = written;
-            return api.DisplayName();
-        }
-
-        public Example Only(string operation) =>
-            Assert.Single(examples.Stream(), example => example.Operation().Value == operation);
-    }
 }
