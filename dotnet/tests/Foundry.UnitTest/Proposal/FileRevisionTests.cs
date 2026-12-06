@@ -30,6 +30,12 @@ public sealed class FileRevisionTests
             differences.Stream().Where(line => line.Change == LineChange.Unchanged).ToList());
     }
 
+    // Lines added around the only common line keep it: the table holds the longest common sequence after each pair
+    [Fact]
+    public void LinesAddedAroundTheOnlyCommonLineKeepIt() =>
+        Assert.Equal([Added("x"), Added("y"), Kept("a"), Added("z")],
+            new FileRevision("a\n", "x\ny\na\nz\n").Differences().Stream().ToList());
+
     [Fact]
     public void RemovedLinesAtTheEndAreRemoved()
     {
