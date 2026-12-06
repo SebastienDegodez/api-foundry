@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Foundry.Domain.Contract;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Shared;
 using Foundry.Infrastructure.Traffic;
 
 namespace Foundry.Infrastructure.ContractCorrection;

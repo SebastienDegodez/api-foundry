@@ -2,6 +2,7 @@ using System.Buffers.Binary;
 using System.Text;
 using Foundry.Application.Traffic;
 using Foundry.Domain.Traffic;
+using Foundry.Infrastructure.Shared;
 
 namespace Foundry.Infrastructure.Traffic;
 
