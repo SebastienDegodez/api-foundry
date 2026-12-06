@@ -16,7 +16,10 @@ internal sealed record YamlDocument(JsonNode? Tree, string? Unreadable)
 {
     private const int ExpandedNodes = 1_000_000;
 
-    internal static YamlDocument Read(string text)
+    internal static YamlDocument Read(string text) => Read(text, ExpandedNodes);
+
+    /// <summary>Reads the text within a node budget of its own, for a reader whose documents are small (an Arazzo file).</summary>
+    internal static YamlDocument Read(string text, int expandedNodes)
     {
         if (!ContractGuard.IsWithinLimits(text))
         {
@@ -36,7 +39,7 @@ internal sealed record YamlDocument(JsonNode? Tree, string? Unreadable)
                 return new YamlDocument(null, "the file is empty");
             }
 
-            var budget = new[] { ExpandedNodes };
+            var budget = new[] { expandedNodes };
             return new YamlDocument(Node(stream.Documents[0].RootNode, budget, 0), null);
         }
         catch (Exception unreadable) when (unreadable is YamlException or ArgumentException or InvalidOperationException or InvalidDataException)

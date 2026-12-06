@@ -96,6 +96,16 @@ public sealed class YamlArazzoReaderTests
     }
 
     [Fact]
+    public void RefusesAnAliasBombOfAFewHundredBytes()
+    {
+        var thirty = (string item) => "[" + string.Join(", ", Enumerable.Repeat(item, 30)) + "]";
+        var bomb = "x-bomb:\n  l0: &a0 " + thirty("x") + "\n  l1: &a1 " + thirty("*a0") + "\n  l2: &a2 " + thirty("*a1") + "\n  l3: " + thirty("*a2") + "\n";
+
+        Assert.True(bomb.Length < 1000);
+        Assert.NotEmpty(Refused(bomb).Findings);
+    }
+
+    [Fact]
     public void RefusesADocumentThatFailsTheArazzoCheck()
     {
         var refusal = Refused("""

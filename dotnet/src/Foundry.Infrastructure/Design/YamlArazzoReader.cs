@@ -29,6 +29,12 @@ public sealed class YamlArazzoReader : IArazzoReaderGateway
     private const int LongestFinding = 200;
     private const string CheckedAs = "document.arazzo.yaml";
 
+    /// <summary>
+    /// The nodes an Arazzo document may expand to, aliases included: far above a real workflow file, far below what an
+    /// alias bomb of a few hundred bytes would allocate. Read first, so the schema check only ever sees a bounded document.
+    /// </summary>
+    private const int ExpandedNodes = 50_000;
+
     public WrittenWorkflows Read(ArazzoDocument document)
     {
         ArgumentNullException.ThrowIfNull(document);
@@ -50,7 +56,7 @@ public sealed class YamlArazzoReader : IArazzoReaderGateway
 
     private static JsonObject Tree(ArazzoDocument document)
     {
-        var read = YamlDocument.Read(document.Content);
+        var read = YamlDocument.Read(document.Content, ExpandedNodes);
         if (read.Unreadable is not null || Depth(read.Tree) > Deepest)
         {
             throw Refused(document, ["not YAML or JSON, or deeper than " + Deepest + " levels"]);
