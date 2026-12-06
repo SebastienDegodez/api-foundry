@@ -337,7 +337,7 @@ _none_
 - [x] `BoundedText`
 - [x] `BuiltInAlgorithms`
 - [x] `CallAttachment`
-- [ ] `CallComparison`
+- [x] `CallComparison`
 - [x] `CallCount`
 - [x] `CallFindings`
 - [x] `CallMarks`
@@ -354,8 +354,8 @@ _none_
 - [x] `CharacterClass`
 - [x] `CheckDigits`
 - [x] `ChosenExample`
-- [ ] `ComparedCall`
-- [ ] `ComparedCalls`
+- [x] `ComparedCall`
+- [x] `ComparedCalls`
 - [ ] `CompletedStep`
 - [ ] `CompletedWorkflow`
 - [ ] `CompletedWorkflows`
@@ -622,7 +622,7 @@ _none_
 - [x] `OperationAnswer`
 - [x] `OperationBehaviour`
 - [ ] `OperationCalls`
-- [ ] `OperationComparison`
+- [x] `OperationComparison`
 - [x] `OperationFacts`
 - [x] `OperationFindings`
 - [x] `OperationInference`
@@ -1251,7 +1251,7 @@ Ported so far (the other classes of this list are ticked here when their story l
 - [ ] `contract-from-traffic` (contract-from-traffic.feature)
 - [x] `contract-traffic-coverage` (contract-traffic-coverage.feature) — EP-012: `Design/MeasureContractCoverage` (`ContractCoverageViewModel`), domain `TrafficCoverage`; all 15 scenarios green
 - [ ] `divergence-follow-up` (divergence-follow-up.feature)
-- [ ] `field-divergences` (field-divergences.feature)
+- [x] `field-divergences` (field-divergences.feature) — EP-012: `Design/ListFieldDivergences` (`FieldDivergenceListViewModel`), domain `ComparedCalls`, `OperationComparison`, `CallComparison`; all 9 scenarios green
 - [ ] `har-import` (har-import.feature) — EP-012-S02: HAR reader `HarRecordings` ported (`Foundry.Infrastructure/HarImport`, Java `HarRecordingsTest` ported on the same reference files); Test design's open host service `ListServedHosts` ported (`Shared/Design/ListServedHostsUseCase`, `ServedHostNames`, port `IContractServers`, no OpenAPI servers adapter yet); 11 of the 13 scenarios bound and passing, S6 and S11 pending until the traffic candidates and the proposal are ported
 - [x] `path-patterns` (path-patterns.feature) — EP-012: `Design/ListPathPatterns`, `ConfirmPathPattern`, `CorrectPathPattern`, `PathPatterns`, `PathDecisionRecorder`; all 14 scenarios green
 - [ ] `traffic-deduplication` (traffic-deduplication.feature)
