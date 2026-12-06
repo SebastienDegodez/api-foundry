@@ -197,4 +197,10 @@
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/decision-journal/decision-journal.feature"
                           Link="DecisionJournal/decision-journal.feature" />
   </ItemGroup>
+
+  <!-- EP-013-S10 (#293), AC-01 coverage: the coverage feature, linked from the Java tree (never copied). -->
+  <ItemGroup>
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/coverage/coverage.feature"
+                          Link="Coverage/coverage.feature" />
+  </ItemGroup>
 </Project>

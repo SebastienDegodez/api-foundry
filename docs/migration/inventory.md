@@ -834,7 +834,7 @@ _none_
 
 - [ ] `automatic-acceptance` (automatic-acceptance.feature)
 - [ ] `automatic-merge` (automatic-merge.feature)
-- [ ] `coverage` (coverage.feature)
+- [x] `coverage` (coverage.feature)
 - [x] `decision-journal` (decision-journal.feature)
 - [ ] `open-proposals` (open-proposals.feature)
 - [ ] `proposal-review` (example-editor.feature, review-decisions.feature)
