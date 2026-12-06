@@ -137,6 +137,15 @@ public sealed class ListAiUsageTests
     }
 
     [Fact]
+    public void ACancelledReadStopsTheListingInsteadOfNamingTheJournalUnreadable()
+    {
+        journal.Keep(Payments, Since, Openai);
+        journal.Cancelled.Add(Payments);
+
+        Assert.Throws<OperationCanceledException>(() => new ListAiUsageUseCase(journal).List(new ListAiUsageQuery(Since)));
+    }
+
+    [Fact]
     public void AProvidersFirstCallIsTheEarliestEvenWhenTheJournalIsNotInOrder()
     {
         journal.Keep(Payments, Since.AddSeconds(120), Openai);
@@ -214,6 +223,8 @@ public sealed class ListAiUsageTests
 
         public HashSet<TeamSpaceId> Failing { get; } = [];
 
+        public HashSet<TeamSpaceId> Cancelled { get; } = [];
+
         public bool Unlisted { get; set; }
 
         public void Keep(TeamSpaceId teamSpaceId, DateTimeOffset at, AiProvider provider, string input = "POST /pastry request.body.price (price)")
@@ -231,6 +242,11 @@ public sealed class ListAiUsageTests
         public bool Read(TeamSpaceId teamSpaceId, DateTimeOffset since, Action<AiCallEntry> reader)
         {
             Asked.Add(since);
+            if (Cancelled.Contains(teamSpaceId))
+            {
+                throw new OperationCanceledException();
+            }
+
             if (Failing.Contains(teamSpaceId))
             {
                 throw new InvalidOperationException("the journal cannot be read");

@@ -617,6 +617,21 @@ public sealed class ArazzoExampleDesignerTests
     }
 
     [Fact]
+    public void ACriterionOnTheIdIsAnsweredEvenWhenThePathParameterCannotTakeThatValue()
+    {
+        var rest = Rest(Schemas.Patterned("^X-[0-9]+$", "\"X-0\""));
+
+        var completed = ArazzoExampleDesigner.Complete(
+            new WrittenWorkflows([Workflow("w", new WrittenStep("nine", InputRead("$response.body#/id == 'ORD-9'")))], [OrderApi]),
+            new ArazzoContract(Orders(), rest),
+            Resolution);
+
+        var designed = Given(completed, 0).Chosen.Example;
+        Assert.Equal("ORD-9", designed.Scalars.Body["/id"]);
+        Assert.StartsWith("X-", designed.Scalars.Parameters["orderId"], StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ADrawnIdentifierIsAnsweredByTheBodyEvenWhenTheStepAsksNothingOfTheResponse()
     {
         var step = new WrittenStep("read", new WrittenCall(new WrittenOperation("getOrder", null), Exchange(Map("orderId", "$inputs.orderId"), Map(), [])));
