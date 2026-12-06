@@ -1,6 +1,6 @@
 using Foundry.Domain.Contract;
 
-namespace Foundry.Application.ContractAudits;
+namespace Foundry.Application.Shared.ContractAudits;
 
 /// <summary>
 /// Gateway: « Apply these edits to this contract text, changing nothing else. » (E1.15) The text is never

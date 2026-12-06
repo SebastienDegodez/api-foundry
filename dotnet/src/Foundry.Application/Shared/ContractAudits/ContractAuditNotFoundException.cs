@@ -1,4 +1,4 @@
-namespace Foundry.Application.ContractAudits;
+namespace Foundry.Application.Shared.ContractAudits;
 
 /// <summary>Refusal: the team space has no audit of this contract: never audited, or not its to see (§11 Isolation).</summary>
 public sealed class ContractAuditNotFoundException(string contract) : Exception(Reason)

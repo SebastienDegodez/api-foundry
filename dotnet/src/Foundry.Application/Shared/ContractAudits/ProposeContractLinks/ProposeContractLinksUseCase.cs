@@ -1,4 +1,3 @@
-using Foundry.Application.ContractAudits;
 using Foundry.Domain.Contract;
 using Foundry.Domain.SharedKernel;
 

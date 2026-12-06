@@ -1,4 +1,4 @@
-namespace Foundry.Application.ContractAudits;
+namespace Foundry.Application.Shared.ContractAudits;
 
 /// <summary>Why a contract cannot be read for an audit.</summary>
 public enum ContractNotReadableReason

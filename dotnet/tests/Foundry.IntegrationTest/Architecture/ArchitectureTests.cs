@@ -59,15 +59,13 @@ public sealed class ArchitectureTests
     /// <summary>
     /// The published shared code uses no feature folder. Known gaps, outside the Test design core and left to their
     /// owners: the scenario workflows read ports kept in Design (IScenarioReaderGateway, IWorkflowContractsGateway,
-    /// IGeneratedDocumentWriterGateway) and the contract correction uses ContractAudits' exceptions and ports.
+    /// IGeneratedDocumentWriterGateway).
     /// </summary>
     [Fact]
     public void Application_shared_uses_no_feature() =>
         Assert.Empty(Rules.SharedUsesNoFeature(Layer.Application, "Foundry.Application.", "Shared",
             "Foundry.Application.Shared.Design.ComposeScenarioWorkflowsUseCase",
-            "Foundry.Application.Shared.Design.ReportTransitionCoverageUseCase",
-            "Foundry.Application.Shared.ContractAudits.ProposeContractLinksUseCase",
-            "Foundry.Application.Shared.Contract.CorrectContractUseCase"));
+            "Foundry.Application.Shared.Design.ReportTransitionCoverageUseCase"));
 
     /// <summary>
     /// A bounded context of the domain uses only itself and the shared kernel (the Java packages <c>design</c>,

@@ -3,7 +3,7 @@ using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Contract;
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.ContractAudits;
+namespace Foundry.Application.Shared.ContractAudits;
 
 /// <summary>
 /// The audits a team space may see (API ownership rule, §11 Isolation): its repository's, while the administrator still
