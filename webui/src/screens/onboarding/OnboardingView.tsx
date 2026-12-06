@@ -44,7 +44,7 @@ export function OnboardingView({ viewModel: vm }: OnboardingViewProps) {
             <span className="chip">{label('ui.setup.required')}</span>
           </header>
           <label className="field" htmlFor="forge">{label('ui.setup.contracts.forge')}</label>
-          {' '}<select id="forge" value={contracts.forge.value} onChange={event => contracts.forge.choose(event.target.value)}>
+          {' '}<select className="foundry-select" id="forge" value={contracts.forge.value} onChange={event => contracts.forge.choose(event.target.value)}>
             {contracts.forge.options.map(option => <option key={option.value} value={option.value}>{option.text}</option>)}
           </select>
           {' '}<label className="field" htmlFor="repository">{label('ui.setup.contracts.repository')}</label>

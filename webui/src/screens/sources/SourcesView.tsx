@@ -1,3 +1,4 @@
+import { FilePicker } from '../../app/FilePicker';
 import type { ReactNode } from 'react';
 import type { SourcesViewModel } from './useSourcesViewModel';
 
@@ -68,14 +69,9 @@ export const SourcesView = ({ viewModel: vm, contracts, patterns }: SourcesViewP
             <p className="har-intro">{label('ui.sources.har.intro')}</p>
             <p id="har-masking" className="masking" role="note">{label('ui.sources.har.masking')}</p>
             <span className="har-file">{label('ui.sources.har.file')}</span>
-            {' '}<span className="har-pick">
-              <label className="secondary pick">
-                {label('ui.sources.har.choose')}
-                {' '}<input id="har-file" type="file" accept=".har,.json,.gz,application/json"
-                  onChange={event => har.choose(event.currentTarget.files?.[0] ?? null)} />
-              </label>
-              {' '}<code id="har-name">{har.fileName}</code>
-            </span>
+            {' '}<FilePicker id="har-file" accept=".har,.json,.gz,application/json" nameId="har-name" shown={har.fileName}
+              chooseText={label('ui.sources.har.choose')} noneText={label('ui.sources.har.none')}
+              onChoose={files => har.choose(files[0] ?? null)} />
             {' '}<button type="submit" className="primary" disabled={har.submitDisabled}>{har.submitText}</button>
             {har.report ? <p id="har-report" className="report" role="status">{har.report}</p> : null}
           </form>
@@ -85,7 +81,7 @@ export const SourcesView = ({ viewModel: vm, contracts, patterns }: SourcesViewP
             <>
               <label className="filter">
                 {label('ui.ownership.filter')}
-                {' '}<select id="candidates-filter" value={candidates.filter} onChange={event => candidates.setFilter(event.target.value)}>
+                {' '}<select className="foundry-select" id="candidates-filter" value={candidates.filter} onChange={event => candidates.setFilter(event.target.value)}>
                   {candidates.options.map(option => <option key={option.value} value={option.value}>{option.text}</option>)}
                 </select>
               </label>

@@ -48,7 +48,7 @@ export const PreviewView = ({ viewModel: vm }: PreviewViewProps) => {
             <div className="chips target">
               <label className="chip" htmlFor="pull-request-target">
                 {label('ui.preview.target')}
-                {' '}<select id="pull-request-target" value={target.value} onChange={event => target.choose(event.target.value)} disabled={target.disabled}>
+                {' '}<select className="foundry-select" id="pull-request-target" value={target.value} onChange={event => target.choose(event.target.value)} disabled={target.disabled}>
                   {target.options.map(option => <option key={option.value} value={option.value}>{option.text}</option>)}
                 </select>
               </label>
