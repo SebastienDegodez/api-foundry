@@ -44,6 +44,10 @@ on:
 permissions:
   contents: read
 
+defaults:
+  run:
+    shell: bash # -eo pipefail: a failure piped into tee still fails the step
+
 # A new push cancels the run of a pull request; on main the runs queue, so that each complete run ends and saves.
 concurrency:
   group: mutation-${{ github.ref }}
@@ -127,11 +131,16 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           git diff --name-only "$BASE_SHA"...HEAD > StrykerOutput/changed.txt
-          count="$(grep -cE '^(src/Foundry\.(Domain|Application)/.*\.cs|tests/Foundry\.UnitTest/.*\.(cs|feature))$' StrykerOutput/changed.txt || true)"
-          echo "count=$count" >> "$GITHUB_OUTPUT"
+          if grep -qE '^(src/Foundry\.(Domain|Application)/.*\.cs|tests/Foundry\.UnitTest/.*\.(cs|feature))$' StrykerOutput/changed.txt; then
+            mutate=true
+          else
+            mutate=false
+          fi
+          echo "C# or Gherkin of Domain, Application or UnitTest changed: $mutate"
+          echo "mutate=$mutate" >> "$GITHUB_OUTPUT"
       - name: Changed mutants (--since), gate 90 %
         id: since
-        if: steps.changed.outputs.count != '0'
+        if: steps.changed.outputs.mutate == 'true'
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: bash scripts/mutation.sh since "$BASE_SHA" StrykerOutput/since | tee StrykerOutput/since-summary.txt
