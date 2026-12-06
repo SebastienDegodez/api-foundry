@@ -8,6 +8,9 @@
   <ItemGroup>
     <!-- Reads OpenAPI as a YAML node tree that keeps lines (docs/migration/aot-dependencies.md: Native AOT without warning). -->
     <PackageReference Include="YamlDotNet" />
+    <!-- The OpenAPI 3.0 and 3.1 document model (M6 adapters): Native AOT safe, see docs/migration/aot-dependencies.md. -->
+    <PackageReference Include="Microsoft.OpenApi" />
+    <PackageReference Include="Microsoft.OpenApi.YamlReader" />
     <!-- The composition of the adapters (AddFoundry… extensions) the entry points call: Program.cs stays minimal. -->
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" />
