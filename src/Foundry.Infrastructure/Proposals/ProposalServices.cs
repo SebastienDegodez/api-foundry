@@ -20,7 +20,6 @@ using Foundry.Infrastructure.GitHub;
 using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Microcks;
 using Foundry.Infrastructure.OpenApi;
-using Foundry.Infrastructure.Pending;
 using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.Rejections;
 using Foundry.Infrastructure.Settings;
@@ -91,12 +90,11 @@ public static class ProposalServices
 
         services.AddFoundryWorkflowReaders();
 
-        // The delivery checks and the editing of the proposed APIExamples files; the conformance of an edited value is not
-        // built yet: it fails closed (501).
+        // The delivery checks and the editing of the proposed APIExamples files, an edited value held against the contract.
         services.TryAddSingleton<IDeliveryChecks, ParsedDeliveryChecks>();
         services.TryAddSingleton<IRejectionFilter, YamlRejectionFilter>();
         services.TryAddSingleton<IExampleCorrector, YamlExampleCorrector>();
-        services.TryAddSingleton<IValueConformance, PendingValueConformance>();
+        services.TryAddSingleton<IValueConformance, ContractValueConformance>();
         services.TryAddSingleton<IApiExamplesWriterGateway, YamlApiExamplesWriter>();
         services.TryAddSingleton<IDrawSource, DigestDrawSource>();
 

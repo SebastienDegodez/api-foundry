@@ -6,9 +6,9 @@ namespace Foundry.IntegrationTest.Api;
 /// Zones 4 and 5 of the Context screen through the host (EP-014-S02, E4.1, E4.2, E5.5): the team memory and its discards
 /// (<c>/api/team-memory</c>), the skills of the team space (<c>GET /api/skills</c>) and the validation of a value typed in the
 /// example editor (<c>POST /api/proposals/{id}/items/validation</c>). The skill files are read from disk, on a team spaces
-/// directory of their own (<see cref="TeamSpaceSkillsHost"/>). The memory journal and the proposal store have no adapter yet:
-/// on the real host the memory remembers nothing and a discard and the validation answer 501; their happy paths run on
-/// doubles.
+/// directory of their own (<see cref="TeamSpaceSkillsHost"/>). The memory journal has no adapter yet: on the real host the
+/// memory remembers nothing and a discard answers 501; its happy paths run on doubles. The validation's verdicts are tested
+/// with the review routes (<see cref="ProposalReviewApiTest"/>).
 /// </summary>
 public sealed class TeamSpaceMemoryApiTest(TeamSpaceHost host, TeamSpaceDoublesHost doubles, TeamSpaceSkillsHost skillFiles)
     : IClassFixture<TeamSpaceHost>, IClassFixture<TeamSpaceDoublesHost>, IClassFixture<TeamSpaceSkillsHost>

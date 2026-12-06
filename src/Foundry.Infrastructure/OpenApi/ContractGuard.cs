@@ -81,6 +81,27 @@ internal static partial class ContractGuard
         return writer.ToString();
     }
 
+    /// <summary>
+    /// The reference that leaves the document and for which the guard refuses it (a <c>$ref</c> to a URL or a file, an
+    /// example's <c>externalValue</c>); <see langword="null"/> when the guard lets it through or refuses it for another reason.
+    /// </summary>
+    internal static string? ReferenceLeaving(string text)
+    {
+        try
+        {
+            Guard(text);
+            return null;
+        }
+        catch (RefusedException refused)
+        {
+            return refused.Reference;
+        }
+        catch (Exception unreadable) when (unreadable is YamlException or ArgumentException or InvalidOperationException or InvalidCastException)
+        {
+            return null;
+        }
+    }
+
     /// <summary>Whether the text is within the limits of size, depth, nodes and documents, measured on the parser's events: no tree is built.</summary>
     internal static bool IsWithinLimits(string text)
     {
@@ -408,7 +429,7 @@ internal static partial class ContractGuard
     {
         if (alwaysLeaves || value is not YamlScalarNode { Value: { } reference } || !reference.StartsWith('#'))
         {
-            throw new RefusedException();
+            throw new RefusedException((value as YamlScalarNode)?.Value ?? string.Empty);
         }
     }
 
@@ -435,9 +456,10 @@ internal static partial class ContractGuard
         var mapping = (value as YamlMappingNode)?.Children
             .FirstOrDefault(entry => ((YamlScalarNode)entry.Key).Value == "mapping").Value as YamlMappingNode;
         var targets = mapping?.Children.Values ?? [];
-        if (targets.Any(target => target is not YamlScalarNode { Value: { } text } || !(text.StartsWith('#') || SchemaName().IsMatch(text))))
+        var leaving = targets.FirstOrDefault(target => target is not YamlScalarNode { Value: { } text } || !(text.StartsWith('#') || SchemaName().IsMatch(text)));
+        if (leaving is not null)
         {
-            throw new RefusedException();
+            throw new RefusedException((leaving as YamlScalarNode)?.Value ?? string.Empty);
         }
     }
 
@@ -457,7 +479,9 @@ internal static partial class ContractGuard
         }
     }
 
-    private sealed class RefusedException : Exception
+    /// <summary>A refusal of the guard; for a reference that leaves the document, that reference.</summary>
+    private sealed class RefusedException(string? reference = null) : Exception
     {
+        internal string? Reference { get; } = reference;
     }
 }

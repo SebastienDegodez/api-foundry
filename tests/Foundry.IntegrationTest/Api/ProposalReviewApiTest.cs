@@ -121,15 +121,54 @@ public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<Foun
     }
 
     [Fact]
-    public async Task A_correction_is_refused_until_the_conformance_of_its_value_is_judged_on_this_host()
+    public async Task A_correction_is_written_into_the_example_of_its_item_and_journaled()
     {
         var id = Proposals.Seed(host.Services);
 
-        var (status, _) = await Send(HttpMethod.Post, $"/api/proposals/{id}/items/correct",
+        var (status, proposal) = await Send(HttpMethod.Post, $"/api/proposals/{id}/items/correct",
             new { operation = Proposals.Operation, itemName = Proposals.Nominal, path = "request.parameters.id", value = "43" });
+        var (_, journal) = await Send(HttpMethod.Get, $"/api/decisions?proposal={id}");
 
-        // The corrected value's conformance to the contract is not judged yet: never taken as conforming.
-        Assert.Equal(HttpStatusCode.NotImplemented, status);
+        Assert.Equal(HttpStatusCode.OK, status);
+        var content = proposal.GetProperty("files")[0].GetProperty("content").GetString();
+        Assert.Contains("          id: 43\n", content, StringComparison.Ordinal);
+        Assert.Contains("          id: 404\n", content, StringComparison.Ordinal);
+        Assert.Equal("request.parameters.id: 42 → 43", Assert.Single(journal.GetProperty("entries").EnumerateArray()).GetProperty("reason").GetString());
+    }
+
+    [Fact]
+    public async Task A_correction_the_contract_refuses_is_refused_and_changes_nothing()
+    {
+        var id = Proposals.SeedWithContract(host.Services);
+
+        var (status, refusal) = await Send(HttpMethod.Post, $"/api/proposals/{id}/items/correct",
+            new { operation = Proposals.Operation, itemName = Proposals.Nominal, path = "request.parameters.id", value = "0" });
+        var (_, journal) = await Send(HttpMethod.Get, $"/api/decisions?proposal={id}");
+        var (_, proposal) = await Send(HttpMethod.Get, $"/api/proposals/{id}");
+
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "CorrectedValueOutOfContract"), (status, Proposals.Refusal(refusal)));
+        Assert.Contains("request.parameters.id", refusal.GetProperty("message").GetString(), StringComparison.Ordinal);
+        Assert.Contains("below the minimum 1", refusal.GetProperty("message").GetString(), StringComparison.Ordinal);
+        Assert.Empty(journal.GetProperty("entries").EnumerateArray());
+        Assert.Contains("          id: 42\n", proposal.GetProperty("files")[0].GetProperty("content").GetString(), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("7", true, null, null)]
+    [InlineData("0", false, "BelowMinimum", "1")]
+    [InlineData("many", false, "WrongType", "integer")]
+    [InlineData("", false, "RequiredField", "")]
+    public async Task A_value_typed_in_the_example_editor_is_held_against_the_contract(string value, bool conforms, string? reason, string? detail)
+    {
+        var id = Proposals.SeedWithContract(host.Services);
+
+        var (status, verdict) = await Send(HttpMethod.Post, $"/api/proposals/{id}/items/validation",
+            new { operation = Proposals.Operation, itemName = Proposals.Nominal, path = "request.parameters.id", value });
+
+        Assert.Equal((HttpStatusCode.OK, conforms), (status, verdict.GetProperty("conforms").GetBoolean()));
+        Assert.Equal(
+            reason is null ? [] : [(reason, detail)],
+            verdict.GetProperty("findings").EnumerateArray().Select(finding => ((string?)finding.GetProperty("reason").GetString(), finding.GetProperty("detail").GetString())));
     }
 
     [Fact]

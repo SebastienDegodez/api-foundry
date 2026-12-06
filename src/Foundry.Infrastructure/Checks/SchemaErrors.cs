@@ -5,8 +5,11 @@ using Json.Schema;
 
 namespace Foundry.Infrastructure.Checks;
 
-/// <summary>One thing a document does wrong against a schema: the keyword that refused, where, and why.</summary>
-internal sealed record SchemaError(string Keyword, string EvaluationPath, string InstanceLocation, string Message)
+/// <summary>
+/// One thing a document does wrong against a schema: the keyword that refused, where, and why; and the JSON pointer, in the
+/// schema's text, of the schema that holds the keyword.
+/// </summary>
+internal sealed record SchemaError(string Keyword, string EvaluationPath, string InstanceLocation, string Message, string SchemaLocation = "")
 {
     /// <summary>The name of the property a refusing <c>additionalProperties</c> is about: the last segment of its place.</summary>
     internal string Property() =>
@@ -39,10 +42,13 @@ internal static partial class SchemaErrors
         JsonSchema.FromText(WithoutFragmentIds(JsonNode.Parse(text)!).ToJsonString(), new BuildOptions { SchemaRegistry = new SchemaRegistry() });
 
     /// <summary>The errors kept for the document: the leaves, every failing <c>oneOf</c> replaced by its closest alternative.</summary>
-    internal static IReadOnlyList<SchemaError> Explained(JsonSchema schema, JsonNode? document)
+    internal static IReadOnlyList<SchemaError> Explained(JsonSchema schema, JsonNode? document) => Explained(schema, document, false);
+
+    /// <summary>The errors kept for the document, a <c>format</c> the library knows checked when <paramref name="formats"/>.</summary>
+    internal static IReadOnlyList<SchemaError> Explained(JsonSchema schema, JsonNode? document, bool formats)
     {
         using var element = JsonDocument.Parse(document?.ToJsonString() ?? "null", new JsonDocumentOptions { MaxDepth = Foundry.Infrastructure.OpenApi.ReadingLimits.Depth + 8 });
-        var results = schema.Evaluate(element.RootElement, new EvaluationOptions { OutputFormat = OutputFormat.List });
+        var results = schema.Evaluate(element.RootElement, new EvaluationOptions { OutputFormat = OutputFormat.List, RequireFormatValidation = formats });
         if (results.IsValid)
         {
             return [];
@@ -50,7 +56,7 @@ internal static partial class SchemaErrors
 
         var errors = (results.Details ?? [])
             .Where(detail => detail.Errors is not null)
-            .SelectMany(detail => detail.Errors!.Select(error => new SchemaError(error.Key, detail.EvaluationPath.ToString(), detail.InstanceLocation.ToString(), error.Value)))
+            .SelectMany(detail => detail.Errors!.Select(error => new SchemaError(error.Key, detail.EvaluationPath.ToString(), detail.InstanceLocation.ToString(), error.Value, Uri.UnescapeDataString(detail.SchemaLocation?.Fragment.TrimStart('#') ?? string.Empty))))
             .ToList();
         var failing = errors.Where(error => error.Keyword == OneOf).OrderBy(error => error.EvaluationPath.Length).ToList();
         var kept = errors.Where(error => !Aggregates.Contains(error.Keyword) && error.Keyword != OneOf && !IsInAPassingAlternative(error, failing)).ToList();

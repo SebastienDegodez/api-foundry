@@ -1,5 +1,3 @@
-using System.Globalization;
-using System.Text.RegularExpressions;
 using Foundry.Domain.Proposal;
 using Foundry.Infrastructure.Yaml;
 using YamlDotNet.RepresentationModel;
@@ -16,7 +14,7 @@ namespace Foundry.Infrastructure.ExampleCorrection;
 /// does not hold the item's example is delivered as proposed; an edited one is emitted again from its YAML node tree after
 /// the comment lines that opened it, as the rejection filter does.
 /// </summary>
-public sealed partial class YamlExampleCorrector : IExampleCorrector
+public sealed class YamlExampleCorrector : IExampleCorrector
 {
     public ProposedFiles Corrected(ProposedFiles files, ReviewItemKey key, Correction correction)
     {
@@ -49,7 +47,7 @@ public sealed partial class YamlExampleCorrector : IExampleCorrector
     /// <summary>Writes the value at the path; every step is checked before the last one writes.</summary>
     private static void Write(YamlNode example, string path, YamlNode value)
     {
-        var segments = Segments(path);
+        var segments = ExampleSegment.Of(path);
         if (segments.Count == 0)
         {
             throw new CorrectedPathNotWritableException(path);
@@ -59,13 +57,7 @@ public sealed partial class YamlExampleCorrector : IExampleCorrector
         Set(parent, segments[^1], value, path);
     }
 
-    /// <summary>The names and indexes of a path: <c>response.body[0].name</c> is <c>response</c>, <c>body</c>, <c>[0]</c>, <c>name</c>.</summary>
-    private static List<Segment> Segments(string path) =>
-        [.. SegmentPattern().Matches(path).Select(match => match.Groups["name"].Success
-            ? new Segment(match.Groups["name"].Value, null)
-            : new Segment(null, match.Groups["index"].Value))];
-
-    private static YamlNode Child(YamlNode parent, Segment segment, string path)
+    private static YamlNode Child(YamlNode parent, ExampleSegment segment, string path)
     {
         if (parent is YamlSequenceNode list)
         {
@@ -83,7 +75,7 @@ public sealed partial class YamlExampleCorrector : IExampleCorrector
         return child;
     }
 
-    private static void Set(YamlNode parent, Segment segment, YamlNode value, string path)
+    private static void Set(YamlNode parent, ExampleSegment segment, YamlNode value, string path)
     {
         if (parent is YamlSequenceNode list)
         {
@@ -103,23 +95,17 @@ public sealed partial class YamlExampleCorrector : IExampleCorrector
     }
 
     /// <summary>The object a name leads into; a list or a scalar holds no member.</summary>
-    private static YamlMappingNode Members(YamlNode parent, Segment segment, string path) =>
+    private static YamlMappingNode Members(YamlNode parent, ExampleSegment segment, string path) =>
         parent is YamlMappingNode members && segment.Name is not null
             ? members
             : throw new CorrectedPathNotWritableException(path);
 
     /// <summary>The position an index names in a list, within its bounds.</summary>
-    private static int Index(YamlSequenceNode list, Segment segment, string path) =>
-        int.TryParse(segment.Index, NumberStyles.None, CultureInfo.InvariantCulture, out var index) && index < list.Children.Count
-            ? index
+    private static int Index(YamlSequenceNode list, ExampleSegment segment, string path) =>
+        segment.IsIndex && segment.Index < list.Children.Count
+            ? segment.Index
             : throw new CorrectedPathNotWritableException(path);
 
     /// <summary>The value as the YAML of its JSON; as a text when it is not wholly JSON.</summary>
     private static YamlNode Value(string text) => JsonAsYaml.Parsed(text) ?? JsonAsYaml.Text(text);
-
-    /// <summary>One step of a path: a member's name, or a list's index.</summary>
-    private readonly record struct Segment(string? Name, string? Index);
-
-    [GeneratedRegex(@"(?<name>[^.\[\]]+)|\[(?<index>[0-9]+)\]", RegexOptions.CultureInvariant)]
-    private static partial Regex SegmentPattern();
 }
