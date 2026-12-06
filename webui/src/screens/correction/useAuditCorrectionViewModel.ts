@@ -9,7 +9,7 @@
 // The screen shows the preview it was given for as long as it lives: whoever shows another correction mounts it again.
 // Opening the pull request creates something remote: while it runs Back and the differences are disabled, and its answer
 // (the link of the pull request, or the refusal) is always shown, never dropped by something the person does next.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CorrectionPreview, FoundryApi, OpenedPullRequest } from '../../ports/FoundryApi';
 import { correctedFileName, compatibilityChange, correctionChecks, hunks, proposedBy, reason, suggestedVersion, verdictMark } from '../../usecases/correction';
 import { diffKind, diffLine } from '../../usecases/context';
@@ -63,12 +63,14 @@ export type AuditCorrectionViewModel = {
   checks: { check: string; outcome: string; name: string; findings: string[]; outcomeText: string }[];
 };
 
-export function useAuditCorrectionViewModel({
+export const useAuditCorrectionViewModel = ({
   api, labels, preview, onBack, crumb = null, openPullRequest, saveFile
-}: AuditCorrectionViewModelInput): AuditCorrectionViewModel {
+}: AuditCorrectionViewModelInput): AuditCorrectionViewModel => {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const notify = useRef({ onBack, openPullRequest, saveFile, api });
-  notify.current = { onBack, openPullRequest, saveFile, api };
+  useLayoutEffect(() => {
+    notify.current = { onBack, openPullRequest, saveFile, api };
+  }, [onBack, openPullRequest, saveFile, api]);
   const [view, setView] = useState<'changes' | 'differences'>('changes');
   const [opened, setOpened] = useState<OpenedPullRequest | null>(null);
   // The refusal as it came, written again whenever the language changes.
@@ -111,15 +113,16 @@ export function useAuditCorrectionViewModel({
   const { compatibility } = preview;
   const version = suggestedVersion(label, compatibility);
   const verdictText = label(`ui.compatibility.verdict.${compatibility.compatibility}`);
+  const verdictLine = `${verdictText} · ${version}`;
   const changes = compatibility.changes.map(change => compatibilityChange(label, change));
   const alert = (() => {
     switch (compatibility.compatibility) {
       case 'breaking':
-        return { className: 'alert breaking', role: 'alert' as const, strong: `✕ ${verdictText} · ${version}`, text: label('ui.compatibility.alert.breaking') };
+        return { className: 'alert breaking', role: 'alert' as const, strong: `✕ ${verdictLine}`, text: label('ui.compatibility.alert.breaking') };
       case 'unavailable':
         return { className: 'alert risky', role: 'status' as const, strong: `! ${verdictText}`, text: version };
       case 'risky':
-        return { className: 'alert risky', role: 'status' as const, strong: `! ${verdictText} · ${version}`, text: label('ui.compatibility.alert.risky') };
+        return { className: 'alert risky', role: 'status' as const, strong: `! ${verdictLine}`, text: label('ui.compatibility.alert.risky') };
       default:
         return null;
     }
@@ -165,7 +168,7 @@ export function useAuditCorrectionViewModel({
       added: `+${preview.addedLines}`,
       removed: `−${preview.removedLines}`,
       verdict: compatibility.compatibility,
-      verdictText: `${verdictText} · ${version}`,
+      verdictText: verdictLine,
       differencesLink: changes.length > 0
     },
     diff: {
@@ -189,7 +192,7 @@ export function useAuditCorrectionViewModel({
     compatibility: {
       algorithm: compatibility.algorithm,
       verdict: compatibility.compatibility,
-      text: `${verdictText} · ${version}`,
+      text: verdictLine,
       changes: changes.map((change, index) => ({
         key: `${index}`,
         verdict: change.verdict,
@@ -208,4 +211,4 @@ export function useAuditCorrectionViewModel({
       outcomeText: `${check.mark} ${check.result}`
     }))
   };
-}
+};
