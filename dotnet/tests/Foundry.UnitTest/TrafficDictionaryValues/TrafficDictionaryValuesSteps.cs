@@ -86,11 +86,11 @@ public sealed class TrafficDictionaryValuesSteps
 
     [When(@"^Claire ouvre les propositions de dictionnaire$")]
     public void ClaireOpensTheDictionaryProposals() =>
-        proposals = listProposals.Handle(new ListDictionaryProposalsQuery(ClaireTeam));
+        proposals = listProposals.List(ClaireTeam);
 
     [When(@"^un membre de « ([^»]+) » ouvre les propositions de dictionnaire$")]
     public void AMemberOfAnotherTeamOpensTheDictionaryProposals(string teamSpace) =>
-        proposals = listProposals.Handle(new ListDictionaryProposalsQuery(new TeamSpaceId(teamSpace)));
+        proposals = listProposals.List(new TeamSpaceId(teamSpace));
 
     [When(@"^Claire accepte « ([^»]+) » de « ([^»]+) » et prévisualise la PR$")]
     public void ClaireAcceptsAndPreviews(string value, string field) =>
@@ -107,12 +107,12 @@ public sealed class TrafficDictionaryValuesSteps
 
     [Then(@"^« ([^»]+) » de « ([^»]+) » est proposé au dictionnaire « ([^»]+) » avec (\d+) observations$")]
     public void TheValueIsProposedToTheDictionary(string value, string field, string dictionary, int observations) =>
-        Assert.Equal([new DictionaryProposalListViewModel.ProposedValue(field, value, observations, dictionary)], proposals!.Proposed);
+        Assert.Equal([new DictionaryProposalListViewModel.ProposedTrafficValue(field, value, observations, dictionary)], proposals!.Proposed);
 
     [Then(@"^aucune valeur n'est proposée au dictionnaire$")]
     public void NoValueIsProposed()
     {
-        var read = proposals ?? listProposals.Handle(new ListDictionaryProposalsQuery(ClaireTeam));
+        var read = proposals ?? listProposals.List(ClaireTeam);
         Assert.Empty(read.Proposed);
     }
 

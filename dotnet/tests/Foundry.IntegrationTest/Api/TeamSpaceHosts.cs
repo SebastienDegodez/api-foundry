@@ -1,0 +1,171 @@
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using Foundry.Application.FirstLaunch;
+using Foundry.Application.Proposal;
+using Foundry.Application.Shared.Design;
+using Foundry.Application.Shared.TeamContext;
+using Foundry.Domain.Proposal;
+using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Foundry.IntegrationTest.Api;
+
+/// <summary>
+/// The host of the team space routes (EP-014-S02) as it runs: the test team folders on disk, the team bindings of the Java
+/// test profile (<c>%test.foundry.*.team-bindings</c>), no forge configured, and each adapter not ported yet a placeholder
+/// that fails closed (501).
+/// </summary>
+public class TeamSpaceHost : FoundryHost
+{
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        ArgumentNullException.ThrowIfNull(builder);
+        base.ConfigureWebHost(builder);
+        builder.UseSetting("foundry:github:team-bindings",
+            "payments-team=payments/order-api,payments-team=payments/order-api-read-only,payments-team=payments/unknown-api,"
+            + "audit-team=payments/order-api,binding-team=payments/order-api,payments-qa-team=payments/order-api,"
+            + "values-team=payments/order-api,claims-team=claims/claims-api");
+        builder.UseSetting("foundry:azure-devops:team-bindings", "payments-team=contoso/Payments/*");
+    }
+}
+
+/// <summary>
+/// The same host whose adapters not ported yet, and the forge, are doubles: the first launches and their journal, the
+/// files of a branch, the repositories a team folder allows, the pull requests opened, the skill files and the memory
+/// journal, each kept in memory, so that the route, the use case and the real team folder are proven together.
+/// </summary>
+public sealed class TeamSpaceDoublesHost : TeamSpaceHost
+{
+    public InMemorySetups Setups { get; } = new();
+
+    public InMemoryMemoryJournal Memory { get; } = new();
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        base.ConfigureWebHost(builder);
+        builder.ConfigureTestServices(services =>
+        {
+            services.AddSingleton<ITeamSetupsGateway>(Setups);
+            services.AddSingleton<ISetupJournalGateway>(Setups);
+            services.AddSingleton<IMemoryJournalGateway>(Memory);
+            services.AddSingleton<IRepositoryContractFilesGateway, BranchFiles>();
+            services.AddSingleton<ITeamRepositoriesGateway, NamedRepositories>();
+            services.AddSingleton<IPullRequestForgeGateway, OpeningForge>();
+            services.AddSingleton<ITeamSkillFilesGateway, TeamSkillFiles>();
+        });
+    }
+
+    /// <summary>The first launches recorded, and who ran each.</summary>
+    public sealed class InMemorySetups : ITeamSetupsGateway, ISetupJournalGateway
+    {
+        private readonly Dictionary<TeamSpaceId, TeamSetup> setups = [];
+
+        public List<string> Journal { get; } = [];
+
+        public SetupState State(TeamSpaceId teamSpaceId) => setups.ContainsKey(teamSpaceId) ? SetupState.SetUp : SetupState.FirstLaunch;
+
+        public TeamSetup? Setup(TeamSpaceId teamSpaceId) => setups.GetValueOrDefault(teamSpaceId);
+
+        public void Record(TeamSpaceId teamSpaceId, TeamSetup setup) => setups[teamSpaceId] = setup;
+
+        public void Record(TeamSpaceId teamSpaceId, SetupAuthor author, TeamSetup setup) => Journal.Add(teamSpaceId.Value + " by " + author.Name);
+    }
+
+    /// <summary>The memory journal of every team space, appended in memory.</summary>
+    public sealed class InMemoryMemoryJournal : IMemoryJournalGateway
+    {
+        private readonly List<(TeamSpaceId TeamSpace, MemoryEntry Entry)> entries = [];
+
+        public void Record(TeamSpaceId teamSpaceId, MemoryEntry entry, string author) => entries.Add((teamSpaceId, entry));
+
+        public TeamMemory Memory(TeamSpaceId teamSpaceId) =>
+            new(new ValueList<MemoryEntry>(entries.Where(entry => entry.TeamSpace == teamSpaceId).Select(entry => entry.Entry)));
+
+        /// <summary>The value confirmed in these proposals.</summary>
+        public void Confirm(string teamSpace, string field, string value, params string[] proposals)
+        {
+            foreach (var proposal in proposals)
+            {
+                Record(new TeamSpaceId(teamSpace), MemoryEntry.Confirmed(LearnedValue.Named(field, value)!, proposal), "claire");
+            }
+        }
+    }
+
+    /// <summary>Every branch holds the same three files.</summary>
+    private sealed class BranchFiles : IRepositoryContractFilesGateway
+    {
+        public RepositoryFiles? FilesOn(RepositoryBranch branch) => new(["README.md", "api/order-api.yaml", "api/shop-api.yaml"], false);
+    }
+
+    /// <summary>Every team space's settings name <c>payments/order-api</c> on GitHub.</summary>
+    private sealed class NamedRepositories : ITeamRepositoriesGateway
+    {
+        public AllowedRepositories Repositories(TeamSpaceId teamSpaceId) => new([new RepositoryName(Forge.GitHub, "payments/order-api")]);
+    }
+
+    /// <summary>The forge opens pull request 43 of its base repository on the branch Foundry chose.</summary>
+    private sealed class OpeningForge : IPullRequestForgeGateway
+    {
+        public OpenedPullRequest Open(PullRequestDelivery delivery) =>
+            new(new Uri("https://github.com/payments/order-api/pull/43"), delivery.Branches.Head);
+    }
+
+    /// <summary>One skill of the team space.</summary>
+    private sealed class TeamSkillFiles : ITeamSkillFilesGateway
+    {
+        public IReadOnlyList<SkillReading> SkillsOf(TeamSpaceId teamSpaceId) =>
+        [
+            new(new SkillSource(new SkillPlace(SkillScope.Team, ".foundry/skills/claims-tone/SKILL.md"), SkillVersion.AtCommit("0a1b2c3d4e5f60718293a4b5c6d7e8f901234567")),
+                new SkillContent(new SkillHeading("claims-tone", "Tone of the claims"), "Write as a claims handler.")),
+        ];
+    }
+}
+
+/// <summary>The requests of the team space tests: a caller of these groups, in a language, with a JSON body.</summary>
+internal static class TeamSpaceRequests
+{
+    public static async Task<HttpResponseMessage> SendAsync(this FoundryHost host, HttpMethod method, string path, string? groups,
+        object? body = null, string? language = null)
+    {
+        using var client = host.CreateClient();
+        using var request = new HttpRequestMessage(method, path);
+        if (groups is not null)
+        {
+            request.Headers.Add(TestIdentity.Header, groups);
+        }
+
+        if (language is not null)
+        {
+            request.Headers.Add("Accept-Language", language);
+        }
+
+        if (body is not null)
+        {
+            request.Content = new StringContent(body as string ?? JsonSerializer.Serialize(body), Encoding.UTF8, "application/json");
+        }
+
+        return await client.SendAsync(request, TestContext.Current.CancellationToken);
+    }
+
+    public static async Task<JsonElement> JsonAsync(this HttpResponseMessage response) =>
+        await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
+
+    public static async Task<string> TextAsync(this HttpResponseMessage response) =>
+        await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken);
+
+    /// <summary>A refusal: its status and its reason; its JSON, for its message.</summary>
+    public static async Task<JsonElement> AssertRefusedAsync(this HttpResponseMessage response, System.Net.HttpStatusCode status, string reason)
+    {
+        Assert.Equal(status, response.StatusCode);
+        var refusal = await response.JsonAsync();
+        Assert.Equal(reason, refusal.GetProperty("reason").GetString());
+        return refusal;
+    }
+
+    public static string[] Strings(this JsonElement array, string? property = null) =>
+        [.. array.EnumerateArray().Select(element => (property is null ? element : element.GetProperty(property)).GetString()!)];
+}

@@ -7,42 +7,37 @@ using static Foundry.Application.Design.DictionaryProposalListViewModel;
 namespace Foundry.Application.Design;
 
 /// <summary>
-/// Handles <see cref="ListDictionaryProposalsQuery"/> (E4.7): the values of the exchanges the team space keeps
-/// (<c>ListObservedExchanges</c>, Traffic observation) proposed to its dictionaries (<c>RetrieveTeamDictionaries</c>), but
-/// those discarded for good (<c>RetrieveDiscardedValues</c>, Team context), by <see cref="DictionaryProposals"/>. Only the
-/// caller's team space is read (§11 Isolation); nothing is stored: the proposals are computed again on each call. Refused
-/// with <c>DictionaryNotReadable</c> when a dictionary cannot be read.
+/// Lists the values of the exchanges the team space keeps (Traffic observation) proposed to its dictionaries (Team context),
+/// but those discarded for good, by <see cref="DictionaryProposals"/> (E4.7). Only the caller's team space is read (§11
+/// Isolation); nothing is stored: the proposals are computed again on each call. Refused with <c>DictionaryNotReadable</c>
+/// when a dictionary cannot be read.
 /// </summary>
 public sealed class ListDictionaryProposalsUseCase(
     ListObservedExchangesUseCase exchanges,
     RetrieveTeamDictionariesUseCase dictionaries,
     RetrieveDiscardedValuesUseCase discarded)
 {
-    public DictionaryProposalListViewModel Handle(ListDictionaryProposalsQuery query) =>
-        new(Proposals(query.TeamSpaceId).Shown().Select(View).ToValueList(), DictionaryProposals.Threshold);
+    public DictionaryProposalListViewModel List(TeamSpaceId teamSpaceId) =>
+        new(Proposals(teamSpaceId).Shown().Select(View).ToValueList(), DictionaryProposals.Threshold);
 
     /// <summary>
     /// The proposal of this value of this field; refused with <see cref="ObservedValueNotFoundException"/> when the team
     /// space does not propose it, a value out of bounds or of another team space included.
     /// </summary>
-    public ProposedValue Proposed(TeamSpaceId teamSpaceId, string field, string value)
+    public ProposedTrafficValue Proposed(TeamSpaceId teamSpaceId, string? field, string? value) =>
+        TrafficValue.Named(field, value) is { } named && Proposals(teamSpaceId).Proposal(named) is { } proposal
+            ? View(proposal)
+            : throw new ObservedValueNotFoundException(field ?? "null", value ?? "null");
+
+    private DictionaryProposals Proposals(TeamSpaceId teamSpaceId)
     {
-        var named = TrafficValue.Named(field, value);
-        var proposal = named is null ? null : Proposals(teamSpaceId).Proposal(named);
-        return proposal is null ? throw new ObservedValueNotFoundException(field, value) : View(proposal);
-    }
-
-    private DictionaryProposals Proposals(TeamSpaceId teamSpaceId) =>
-        DictionaryProposals.Of(
-            exchanges.List(teamSpaceId).Select(exchange => new ExchangeBodies(exchange.RequestBody, exchange.ResponseBody)),
-            Targets(teamSpaceId));
-
-    /// <summary>Where Team context tells the team's dictionaries and its discards.</summary>
-    private ProposalTargets Targets(TeamSpaceId teamSpaceId) =>
-        new(
+        var bodies = exchanges.List(teamSpaceId).Select(exchange => new ExchangeBodies(exchange.RequestBody, exchange.ResponseBody));
+        var targets = new ProposalTargets(
             dictionaries.Retrieve(teamSpaceId).Select(dictionary => new DictionaryFile(dictionary.Name, dictionary.Field, dictionary.Values)),
             discarded.Retrieve(teamSpaceId).Select(value => TrafficValue.Named(value.Field, value.Value)).OfType<TrafficValue>());
+        return DictionaryProposals.Of(bodies, targets);
+    }
 
-    private static ProposedValue View(DictionaryProposal proposal) =>
+    private static ProposedTrafficValue View(DictionaryProposal proposal) =>
         new(proposal.Value.Field, proposal.Value.Value, proposal.Observations, proposal.Dictionary);
 }

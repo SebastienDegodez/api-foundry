@@ -127,11 +127,11 @@ public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<Foun
     {
         var id = Proposals.Seed(host.Services);
 
-        var (status, refusal) = await Send(HttpMethod.Post, $"/api/proposals/{id}/items/correct",
+        var (status, _) = await Send(HttpMethod.Post, $"/api/proposals/{id}/items/correct",
             new { operation = Proposals.Operation, itemName = Proposals.Nominal, path = "request.parameters.id", value = "43" });
 
-        Assert.Equal((HttpStatusCode.UnprocessableEntity, "CorrectedPathNotWritable"), (status, Proposals.Refusal(refusal)));
-        Assert.Equal(["request.parameters.id"], refusal.GetProperty("parameters").EnumerateArray().Select(parameter => parameter.GetString()));
+        // The corrected value's conformance to the contract is not judged yet: never taken as conforming.
+        Assert.Equal(HttpStatusCode.NotImplemented, status);
     }
 
     [Fact]
@@ -176,7 +176,7 @@ public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<Foun
         var (written, edited) = await Send(HttpMethod.Put, $"/api/proposals/{id}/pull-request-description", new { title = "Order API examples", body = "Reviewed." });
 
         Assert.Equal(HttpStatusCode.OK, read);
-        Assert.Equal("en", prepared.GetProperty("language").GetString());
+        Assert.Equal("fr", prepared.GetProperty("language").GetString()); // payments-team's prLanguage, read from its team folder
         Assert.False(prepared.GetProperty("edited").GetBoolean());
         Assert.Equal(HttpStatusCode.OK, written);
         Assert.Equal(("Order API examples", "Reviewed.", true),
