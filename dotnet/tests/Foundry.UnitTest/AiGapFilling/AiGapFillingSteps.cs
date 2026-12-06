@@ -2,9 +2,8 @@
 // with an in-memory team folder and AI choice, generating through GenerateExamplesUseCase with the AI simulated at its port
 // (SimulatedAiEngine), reading each example's values and origins in the proposal review (RetrieveProposalUseCase). The
 // examples file writer lists, per example, its operation and name. Scenario names start with their number (S1_…S3_).
-// S2 previews the delivery (PreviewDelivery, the proposal half of EP-011-S10, M4): its three steps, "Karim prévisualise la
-// livraison", "l'exemple de … est dans le fichier …" and "le fichier … porte la mention …", are bound with the preview,
-// and S2 waits in PendingScenarios until then.
+// S2 previews the delivery (PreviewDeliveryUseCase): "Karim prévisualise la livraison", "l'exemple de … est dans le
+// fichier …" and "le fichier … porte la mention …".
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Proposal;
@@ -13,6 +12,7 @@ using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.UnitTest.AiProviderAdministration;
+using Foundry.UnitTest.DeliveryPreview;
 using Foundry.UnitTest.Design;
 using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.TeamSpace;
@@ -32,10 +32,12 @@ public sealed class AiGapFillingSteps
     private readonly InMemoryProposalRepository proposals = new();
     private readonly GenerateExamplesUseCase generateExamples;
     private readonly RetrieveProposalUseCase retrieveProposal;
+    private readonly PreviewDeliveryUseCase previewDelivery;
 
     private TeamSpaceId? teamSpace;
     private RestContract? contract;
     private ProposalReviewViewModel? review;
+    private DeliveryPreviewViewModel? preview;
 
     public AiGapFillingSteps()
     {
@@ -50,6 +52,7 @@ public sealed class AiGapFillingSteps
             engine,
             new InMemoryAiUsageJournal());
         retrieveProposal = new RetrieveProposalUseCase(proposals);
+        previewDelivery = new PreviewDeliveryUseCase(proposals, DeliveryGates.Gate(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()));
     }
 
     [Given(@"^l'espace ([a-z-]+) a la graine (\d+) et autorise l'IA « ([^»]+) »$")]
@@ -88,6 +91,9 @@ public sealed class AiGapFillingSteps
         review = retrieveProposal.Handle(new RetrieveProposalQuery(new ProposalId(Proposal), teamSpace!));
     }
 
+    [When(@"Karim prévisualise la livraison")]
+    public void KarimPreviews() => preview = previewDelivery.Handle(new PreviewDeliveryQuery(new ProposalId(Proposal), teamSpace!));
+
     [Then(@"^l'exemple de « ([^»]+) » envoie « ([^»]+) » = ([\d.]+)$")]
     public void TheExampleSendsTheValue(string operation, string field, string value) =>
         Assert.Equal(value, Value(AiContracts.Operation(operation), field).Value());
@@ -95,6 +101,20 @@ public sealed class AiGapFillingSteps
     [Then(@"^l'origine de « ([^»]+) » est « IA » avec le fournisseur « ([^»]+) » et le modèle « ([^»]+) »$")]
     public void TheOriginIsTheAiWithItsProviderAndModel(string field, string provider, string model) =>
         Assert.Equal("ai " + provider + " " + model, Value(AiContracts.CreatePastry, field).Origin());
+
+    [Then(@"^l'exemple de « ([^»]+) » est dans le fichier « ([^»]+) »$")]
+    public void TheExampleIsInTheFile(string operation, string path)
+    {
+        var example = AiContracts.Operation(operation).Value + " nominal";
+        Assert.Contains("+" + example, Lines(path));
+        foreach (var other in preview!.Files.Where(file => file.Path != path))
+        {
+            Assert.DoesNotContain("+" + example, Lines(other.Path));
+        }
+    }
+
+    [Then(@"^le fichier « ([^»]+) » porte la mention « ([^»]+) »$")]
+    public void TheFileCarriesTheMention(string path, string mention) => Assert.Equal("+# " + mention, Lines(path)[0]);
 
     [Then(@"aucun appel IA n'est fait")]
     public void NoAiCallIsMade() => Assert.Empty(engine.Questions());
@@ -111,6 +131,11 @@ public sealed class AiGapFillingSteps
     [Then(@"^l'origine du « ([^»]+) » envoyé cite « ([^»]+) »$")]
     public void TheOriginOfTheFieldCites(string field, string origin) =>
         Assert.Equal(origin, Value(AiContracts.CreatePastry, field).Origin());
+
+    private List<string> Lines(string path) =>
+        [.. (preview!.Files.FirstOrDefault(file => file.Path == path)
+            ?? throw new Xunit.Sdk.XunitException("aucun fichier " + path + " : " + string.Join(", ", preview.Files.Select(file => file.Path)))).Diff
+            .Select(line => (line.Kind == DeliveryPreviewViewModel.LineKind.Added ? "+" : " ") + line.Text)];
 
     private ValueProvenance Value(OperationKey operation, string field)
     {

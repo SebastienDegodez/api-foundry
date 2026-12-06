@@ -136,14 +136,19 @@
   <ItemGroup>
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/ai-gap-filling/ai-gap-filling.feature"
                           Link="AiGapFilling/ai-gap-filling.feature" />
-    <!-- Also copied beside the tests for PendingScenariosTest (S2 previews the delivery: EP-011-S10 proposal half). -->
-    <None Include="../../../foundry-application/src/test/resources/feature/ai-gap-filling/ai-gap-filling.feature"
-          Link="AiGapFilling/ai-gap-filling.feature.copy" CopyToOutputDirectory="PreserveNewest" />
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/ai-provider-administration/ai-provider-administration.feature"
                           Link="AiProviderAdministration/ai-provider-administration.feature" />
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/microcks-contracts/microcks-contracts.feature"
                           Link="MicrocksContracts/microcks-contracts.feature" />
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/team-skills/team-skills.feature"
                           Link="TeamSkillsScenarios/team-skills.feature" />
+  </ItemGroup>
+  <!-- EP-011-S10 (#309), proposal half: confidence-score, linked from the Java tree (never copied). -->
+  <ItemGroup>
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/confidence-score/confidence-score.feature"
+                          Link="ConfidenceScore/confidence-score.feature" />
+    <!-- Also copied beside the tests for PendingScenariosTest (S11 asks the examples from the traffic: not ported yet). -->
+    <None Include="../../../foundry-application/src/test/resources/feature/confidence-score/confidence-score.feature"
+          Link="ConfidenceScore/confidence-score.feature.copy" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
