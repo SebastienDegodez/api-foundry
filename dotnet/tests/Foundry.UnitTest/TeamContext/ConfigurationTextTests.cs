@@ -83,4 +83,13 @@ public sealed class ConfigurationTextTests
     {
         Assert.Equal(revised, new ConfigurationText(configuration).WithThreshold(Ninety).Value);
     }
+
+    /// <summary>YAML ends a line at a lone carriage return too: a later line written after one is still read.</summary>
+    [Fact]
+    public void ALineAfterALoneCarriageReturnIsRead()
+    {
+        Assert.False(new ConfigurationText("confidenceThreshold: 0.9\rautoAccept: true\rautoAccept: false\r").AllowsAutomaticAcceptance());
+        Assert.False(new ConfigurationText("confidenceThreshold: 0.9\rautoAccept: true\r---\rautoAccept: true\r").AllowsAutomaticAcceptance());
+        Assert.True(new ConfigurationText("confidenceThreshold: 0.9\rautoAccept: true\r").AllowsAutomaticAcceptance());
+    }
 }

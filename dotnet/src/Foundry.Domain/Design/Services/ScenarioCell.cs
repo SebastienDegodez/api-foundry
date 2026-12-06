@@ -46,12 +46,12 @@ internal static class ScenarioCell
         schema.Enumeration.Accepts(Json(schema, text)) && ByType(schema, text) && (schema.Pattern is not { } pattern || Matches(pattern, text));
 
     /// <summary>
-    /// Whether the text matches the contract's pattern; a pattern Java cannot read judges nothing, as the generators
+    /// Whether the text matches the contract's pattern; a pattern .NET cannot read judges nothing, as the generators
     /// give it no value either.
     /// </summary>
     private static bool Matches(string pattern, string text)
     {
-        return JavaPattern.Compile(pattern)?.Finds(text) ?? true;
+        return UserPattern.Compile(pattern)?.Finds(text) ?? true;
     }
 
     private static bool ByType(SchemaSpecification schema, string text)

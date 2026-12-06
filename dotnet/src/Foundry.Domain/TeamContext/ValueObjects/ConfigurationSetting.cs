@@ -14,7 +14,7 @@ public abstract record ConfigurationSetting(string Key)
 {
     private const string Indentation = "  ";
     private const string Value = @"(""[^""\r\n]*""|'[^'\r\n]*'|[^\s#]*)";
-    private const string Comment = @"(?:[ \t]+#[^\r\n]*)?\r?$";
+    private const string Comment = @"(?:[ \t]+#[^\r\n]*)?\r?(?=[\r\n]|\z)";
 
     /// <summary>A key at the top level of the file.</summary>
     public static ConfigurationSetting TopLevel(string key) => new TopLevelSetting(key);
@@ -54,7 +54,7 @@ public abstract record ConfigurationSetting(string Key)
         }
 
         private Regex Header(string rest) =>
-            new("^" + Regex.Escape(Block) + ":" + rest, RegexOptions.Multiline);
+            new(@"(?<=\A|[\r\n])" + Regex.Escape(Block) + ":" + rest, RegexOptions.Multiline);
 
         /// <summary>The setting added at the end of the file, with its block.</summary>
         private string Appended(string text, string value)
@@ -68,8 +68,8 @@ public abstract record ConfigurationSetting(string Key)
     /// <summary>The lines a key is read from: the whole file, or the indented lines of a block, which always start after its header line.</summary>
     private sealed record ConfigurationSection(string Text, SectionSpan Span)
     {
-        private static readonly Regex NextTopLevel = new(@"^[^\s#]", RegexOptions.Multiline);
-        private static readonly Regex Indented = new(@"^([ \t]+)[^\s#]", RegexOptions.Multiline);
+        private static readonly Regex NextTopLevel = new(@"(?<=\A|[\r\n])[^\s#]", RegexOptions.Multiline);
+        private static readonly Regex Indented = new(@"(?<=\A|[\r\n])([ \t]+)[^\s#]", RegexOptions.Multiline);
 
         internal static ConfigurationSection Whole(string text) => new(text, new SectionSpan(0, text.Length));
 
@@ -100,7 +100,7 @@ public abstract record ConfigurationSetting(string Key)
 
         private Match? Found(string key, string rest)
         {
-            var line = new Regex("^(" + Regex.Escape(BlockIndentation() + key) + @":[ \t]*)" + rest, RegexOptions.Multiline).Match(Text, Span.Start, Span.End - Span.Start);
+            var line = new Regex(@"(?<=\A|[\r\n])(" + Regex.Escape(BlockIndentation() + key) + @":[ \t]*)" + rest, RegexOptions.Multiline).Match(Text, Span.Start, Span.End - Span.Start);
             return line.Success ? line : null;
         }
 
