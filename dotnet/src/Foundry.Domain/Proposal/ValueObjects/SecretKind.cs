@@ -74,6 +74,13 @@ internal static class SecretKinds
         return kind.FoundIn(text);
     }
 
-    /// <summary>A pattern of .NET's dialect; <c>value</c> names the text that is the secret.</summary>
-    private static Regex Pattern(string pattern) => new(pattern, RegexOptions.CultureInvariant);
+    /// <summary>A word boundary between ASCII word characters only.</summary>
+    /// <remarks>.NET's <c>\b</c> counts accented letters as word characters, so a key glued to one
+    /// (<c>cléAKIA…</c>) would escape detection; a secret scanner errs on the side of finding it.</remarks>
+    private const string AsciiBoundary =
+        "(?:(?<=[A-Za-z0-9_])(?![A-Za-z0-9_])|(?<![A-Za-z0-9_])(?=[A-Za-z0-9_]))";
+
+    /// <summary>A pattern of .NET's dialect, <c>\b</c> read as an ASCII boundary; <c>value</c> names the text that is the secret.</summary>
+    private static Regex Pattern(string pattern) =>
+        new(pattern.Replace(@"\b", AsciiBoundary, StringComparison.Ordinal), RegexOptions.CultureInvariant);
 }
