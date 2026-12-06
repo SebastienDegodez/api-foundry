@@ -87,11 +87,11 @@ export const DivergencesView = ({ viewModel: vm, correction, coverage, followUp 
                 {detail.observed.map(observed => (
                   <li key={observed.key} data-field={observed.field}>
                     <code>{observed.place}</code>
-                    <span className="observed">{observed.text}</span>
-                    <span className="traces">
+                    {' '}<span className="observed">{observed.text}</span>
+                    {' '}<span className="traces">
                       {observed.traces.map(trace => <code key={trace.key} className="trace" title={trace.trace}>{trace.text}</code>)}
-                      {observed.none ? <span className="muted">{observed.none}</span> : null}
-                      {observed.more ? <span className="muted">{observed.more}</span> : null}
+                      {' '}{observed.none ? <span className="muted">{observed.none}</span> : null}
+                      {' '}{observed.more ? <span className="muted">{observed.more}</span> : null}
                     </span>
                   </li>
                 ))}
@@ -133,7 +133,7 @@ export const DivergencesView = ({ viewModel: vm, correction, coverage, followUp 
                         <td className="api">{row.api}</td>
                         <td>
                           <code className="operation">{row.operation}</code>
-                          {row.unread ? <span className="unread">{row.unread}</span> : null}
+                          {' '}{row.unread ? <span className="unread">{row.unread}</span> : null}
                         </td>
                         <td className="finding">{row.finding}</td>
                         <td className={row.impact.className}>{row.impact.text}</td>
@@ -166,9 +166,9 @@ export const DivergencesView = ({ viewModel: vm, correction, coverage, followUp 
               {secondaries.rows.map(source => (
                 <li key={source.key} data-api={source.key}>
                   <span className="api">{source.api}</span>
-                  <span className="chip">{source.secondary}</span>
-                  <span className="against">{source.against}</span>
-                  <span className={`comparison ${source.comparison.kind}`}>{source.comparison.text}</span>
+                  {' '}<span className="chip">{source.secondary}</span>
+                  {' '}<span className="against">{source.against}</span>
+                  {' '}<span className={`comparison ${source.comparison.kind}`}>{source.comparison.text}</span>
                 </li>
               ))}
               {secondaries.none ? <li className="muted">{label('ui.divergences.secondary.none')}</li> : null}
@@ -196,7 +196,7 @@ export const DivergencesView = ({ viewModel: vm, correction, coverage, followUp 
                           <tr className="flow" data-service={flow.service}>
                             <td>
                               <code className="service">{flow.service}</code>
-                              {flow.unknownApi ? <span className="unknown-api">{flow.unknownApi}</span> : null}
+                              {' '}{flow.unknownApi ? <span className="unknown-api">{flow.unknownApi}</span> : null}
                             </td>
                             <td><code className="host">{flow.host}</code></td>
                             <td className="number">{flow.exchanges}</td>
@@ -209,7 +209,7 @@ export const DivergencesView = ({ viewModel: vm, correction, coverage, followUp 
                             <tr className="mapping">
                               <td colSpan={4}>
                                 <label htmlFor="mapping-api">{flow.panel.label}</label>
-                                <select id="mapping-api" value={flow.panel.value} onChange={event => flow.panel?.choose(Number(event.target.value))}>
+                                {' '}<select id="mapping-api" value={flow.panel.value} onChange={event => flow.panel?.choose(Number(event.target.value))}>
                                   {flow.panel.options.map((option, index) => <option key={option.key} value={index}>{option.text}</option>)}
                                 </select>
                                 <pre id="mapping-snippet" tabIndex={-1} ref={flow.panel.snippetNode}><code>{flow.panel.snippet}</code></pre>

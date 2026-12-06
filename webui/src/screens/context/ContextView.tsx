@@ -33,7 +33,7 @@ export const ContextView = ({ viewModel: vm }: ContextViewProps) => {
                   <td className="version">{row.version}</td>
                   <td className="level">
                     <input type="checkbox" checked={row.checked} disabled aria-label={row.ariaLabel} />
-                    <span className={`state ${row.stateClass}`}>{row.stateText}</span>
+                    {' '}<span className={`state ${row.stateClass}`}>{row.stateText}</span>
                   </td>
                 </tr>
               ))}
@@ -114,7 +114,7 @@ export const ContextView = ({ viewModel: vm }: ContextViewProps) => {
                 <p className="hint">{label('ui.context.contentHint')}</p>
                 <div className="buttons">
                   <button type="button" className="primary" disabled={zones.dictionaries.editor.disabled} onClick={zones.dictionaries.editor.preview}>{label('ui.context.previewPullRequest')}</button>
-                  <button type="button" disabled={zones.dictionaries.editor.disabled} onClick={zones.dictionaries.editor.cancel}>{label('ui.context.cancel')}</button>
+                  {' '}<button type="button" disabled={zones.dictionaries.editor.disabled} onClick={zones.dictionaries.editor.cancel}>{label('ui.context.cancel')}</button>
                 </div>
                 {zones.dictionaries.editor.refused ? <p className="refused" role="alert">{zones.dictionaries.editor.refused}</p> : null}
                 {zones.dictionaries.editor.flags.length ? (
@@ -150,7 +150,7 @@ export const ContextView = ({ viewModel: vm }: ContextViewProps) => {
                           <td className="seen">{row.seen}</td>
                           <td className="actions">
                             <button type="button" aria-label={row.promoteLabel} onClick={row.promote}>{label('ui.context.memory.promote')}</button>
-                            <button type="button" aria-label={row.discardLabel} onClick={row.discard}>{label('ui.context.memory.discard')}</button>
+                            {' '}<button type="button" aria-label={row.discardLabel} onClick={row.discard}>{label('ui.context.memory.discard')}</button>
                           </td>
                         </tr>
                       ))}
@@ -185,7 +185,7 @@ export const ContextView = ({ viewModel: vm }: ContextViewProps) => {
                           <td className="dictionary"><code>{row.dictionary}</code></td>
                           <td className="actions">
                             <button type="button" aria-label={row.promoteLabel} onClick={row.promote}>{label('ui.context.memory.promote')}</button>
-                            <button type="button" aria-label={row.discardLabel} onClick={row.discard}>{label('ui.context.memory.discard')}</button>
+                            {' '}<button type="button" aria-label={row.discardLabel} onClick={row.discard}>{label('ui.context.memory.discard')}</button>
                           </td>
                         </tr>
                       ))}
@@ -222,7 +222,7 @@ export const ContextView = ({ viewModel: vm }: ContextViewProps) => {
                         <tr key={row.key}>
                           <td className="skill-name">
                             <code>{row.name}</code>
-                            {row.agent ? <> <span className="kind">{label('ui.context.skills.agent')}</span></> : null}
+                            {row.agent ? <span className="kind">{label('ui.context.skills.agent')}</span> : null}
                           </td>
                           <td>
                             {row.origin}
@@ -256,7 +256,7 @@ export const ContextView = ({ viewModel: vm }: ContextViewProps) => {
             <h3 id="ai-heading">{label('ui.context.ai')}</h3>
             <p className="hint">
               {label('ui.context.ai.intro')} {label('ui.context.ai.administered')}{' '}
-              <a href={zones.ai.administration.href} onClick={zones.ai.administration.open}>{label('ui.context.ai.administration')}</a>
+              {' '}<a href={zones.ai.administration.href} onClick={zones.ai.administration.open}>{label('ui.context.ai.administration')}</a>
               {label('ui.context.ai.administeredAfter')}
             </p>
             {zones.ai.engines ? (
@@ -290,7 +290,7 @@ export const ContextView = ({ viewModel: vm }: ContextViewProps) => {
               <h4 id="threshold-heading">{label('ui.context.threshold')}</h4>
               <div className="slider">
                 <label className="hidden" htmlFor="threshold">{label('ui.context.threshold')}</label>
-                <input id="threshold" type="range" min="0" max="1" step="0.01" value={zones.ai.threshold.value} disabled={zones.ai.threshold.disabled}
+                {' '}<input id="threshold" type="range" min="0" max="1" step="0.01" value={zones.ai.threshold.value} disabled={zones.ai.threshold.disabled}
                   onChange={event => zones.ai.threshold.setValue(event.target.value)} />
                 <output htmlFor="threshold">{zones.ai.threshold.output}</output>
               </div>
@@ -312,16 +312,16 @@ export const ContextView = ({ viewModel: vm }: ContextViewProps) => {
           <div className="chips">
             {change.chips.target ? <span className="chip">{label('ui.context.target')} <code>{change.chips.target}</code></span> : null}
             <span className="chip">{label('ui.context.base')} <code>{change.chips.base}</code></span>
-            <span className="chip">{label('ui.context.branch')} <code>{change.chips.branch}</code></span>
+            {' '}<span className="chip">{label('ui.context.branch')} <code>{change.chips.branch}</code></span>
           </div>
           <div className="top">
             <section className="card" aria-labelledby="change-files-heading">
               <h4 id="change-files-heading">{label('ui.preview.files', 1)}</h4>
               <div className="file">
                 <code>{change.file.path}</code>
-                <span className="file-line">
+                {' '}<span className="file-line">
                   <span className="status">{label('ui.preview.file.modified')}</span>
-                  <span className="lines"><span className="added-count">{change.file.added}</span> <span className="removed-count">{change.file.removed}</span></span>
+                  {' '}<span className="lines"><span className="added-count">{change.file.added}</span> <span className="removed-count">{change.file.removed}</span></span>
                 </span>
               </div>
             </section>
@@ -333,8 +333,8 @@ export const ContextView = ({ viewModel: vm }: ContextViewProps) => {
           <section className="card pull-request" aria-labelledby="change-pull-request-heading">
             <h4 id="change-pull-request-heading">{label('ui.preview.pullRequest')}</h4>
             <label htmlFor="change-title">{label('ui.preview.title')}</label>
-            <input id="change-title" type="text" readOnly value={change.pullRequest.title} />
-            <label htmlFor="change-body">{label('ui.preview.description')}</label>
+            {' '}<input id="change-title" type="text" readOnly value={change.pullRequest.title} />
+            {' '}<label htmlFor="change-body">{label('ui.preview.description')}</label>
             <textarea id="change-body" rows={change.pullRequest.bodyRows} readOnly value={change.pullRequest.body} />
             {change.pullRequest.flags.length ? (
               <ul id="change-flags" className="flags" aria-label={label('ui.context.flags')}>
@@ -345,14 +345,14 @@ export const ContextView = ({ viewModel: vm }: ContextViewProps) => {
               <div className="target">
                 <div>
                   <label htmlFor="change-target">{label('ui.context.target')}</label>
-                  <select id="change-target" value={change.pullRequest.target.value}
+                  {' '}<select id="change-target" value={change.pullRequest.target.value}
                     onChange={event => change.pullRequest.target?.choose(event.target.value)}>
                     {change.pullRequest.target.options.map(option => <option key={option.value} value={option.value}>{option.text}</option>)}
                   </select>
                 </div>
                 <div>
                   <label htmlFor="change-base">{label('ui.context.base')}</label>
-                  <input id="change-base" type="text" value={change.pullRequest.target.base}
+                  {' '}<input id="change-base" type="text" value={change.pullRequest.target.base}
                     onChange={event => change.pullRequest.target?.setBase(event.target.value)} />
                 </div>
                 <button type="button" className="primary" disabled={change.pullRequest.target.disabled}

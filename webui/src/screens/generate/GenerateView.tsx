@@ -26,9 +26,9 @@ export const GenerateView = ({ viewModel }: GenerateViewProps) => {
                 aria-labelledby={`kind-${entry.value}`} onChange={() => viewModel.chooseKind(entry.value)} />
               <span id={`kind-${entry.value}`}>{label(entry.title)}</span>
             </span>
-            <span className="line"><strong>{label('ui.generate.from')}</strong> {label(`${entry.title}.from`)}</span>
-            <span className="line"><strong>{label('ui.generate.gives')}</strong> {label(`${entry.title}.gives`)}</span>
-            <span className="chip">{label('ui.generate.noAi')}</span>
+            {' '}<span className="line"><strong>{label('ui.generate.from')}</strong> {label(`${entry.title}.from`)}</span>
+            {' '}<span className="line"><strong>{label('ui.generate.gives')}</strong> {label(`${entry.title}.gives`)}</span>
+            {' '}<span className="chip">{label('ui.generate.noAi')}</span>
           </div>
         ))}
       </div>
@@ -87,7 +87,7 @@ export const GenerateView = ({ viewModel }: GenerateViewProps) => {
                       <span className={capacity.yes ? 'yes' : 'aside'}>
                         {capacity.yes ? `✓ ${capacity.text}` : capacity.text}
                       </span>
-                      {capacity.detail ? <span className="detail">{capacity.detail}</span> : null}
+                      {' '}{capacity.detail ? <span className="detail">{capacity.detail}</span> : null}
                     </td>
                   ))}
                   <td>{row.workflows}</td>
@@ -120,7 +120,7 @@ export const GenerateView = ({ viewModel }: GenerateViewProps) => {
           <section className="card">
             <h4>{label('ui.trafficContract.step.flow')}</h4>
             <label htmlFor="traffic-flow">{label('ui.trafficContract.flow')}</label>
-            <select id="traffic-flow" value={traffic.flow} onChange={event => traffic.selectFlow(event.target.value)}>
+            {' '}<select id="traffic-flow" value={traffic.flow} onChange={event => traffic.selectFlow(event.target.value)}>
               <option value="">{label('ui.trafficContract.chooseFlow')}</option>
               {traffic.flows.map(name => <option key={name} value={name}>{name}</option>)}
             </select>
@@ -139,7 +139,7 @@ export const GenerateView = ({ viewModel }: GenerateViewProps) => {
                 <article key={operation.key} className="operation" data-operation={operation.key}>
                   <p className="operation-name">
                     <span className="method">{operation.method}</span> <code className="path">{operation.path}</code>
-                    <span className="calls">{operation.calls}</span>
+                    {' '}<span className="calls">{operation.calls}</span>
                   </p>
                   {operation.fields.length > 0 ? (
                     <table>
@@ -192,7 +192,7 @@ export const GenerateView = ({ viewModel }: GenerateViewProps) => {
                 {traffic.preview.checks.map(check => (
                   <li key={check.check} data-check={check.check} className={check.outcome}>
                     <span>{check.name}</span> <strong>{check.result}</strong>
-                    {check.findings.map((finding, index) => <span key={index} className="finding">{finding}</span>)}
+                    {' '}{check.findings.map((finding, index) => <span key={index} className="finding">{finding}</span>)}
                   </li>
                 ))}
               </ul>
@@ -210,7 +210,7 @@ export const GenerateView = ({ viewModel }: GenerateViewProps) => {
                 title={actions.regenerateTitle} onClick={actions.regenerate}>
                 {label('ui.generate.regenerateAi')}
               </button>
-              <button id="generate" type="button" className="primary" disabled={actions.generateDisabled}
+              {' '}<button id="generate" type="button" className="primary" disabled={actions.generateDisabled}
                 title={actions.generateTitle} onClick={actions.generate}>
                 {label('ui.generate')}
               </button>
@@ -221,14 +221,14 @@ export const GenerateView = ({ viewModel }: GenerateViewProps) => {
             <section className="card">
               <h4 id="step-contract">{label('ui.generate.step.contract')}</h4>
               <label htmlFor="contract">{label('ui.contract')}</label>
-              <input id="contract" key={contract.fileInputKey} type="file" accept=".yaml,.yml,.json"
+              {' '}<input id="contract" key={contract.fileInputKey} type="file" accept=".yaml,.yml,.json"
                 onChange={event => contract.loadFile(event.target.files?.[0] ?? null)} />
               <label htmlFor="microcks-filter">{label('ui.ownership.filter')}</label>
-              <select id="microcks-filter" value={contract.filter} onChange={event => contract.chooseFilter(event.target.value)}>
+              {' '}<select id="microcks-filter" value={contract.filter} onChange={event => contract.chooseFilter(event.target.value)}>
                 {contract.filters.map(option => <option key={option.value} value={option.value}>{option.text}</option>)}
               </select>
-              <label htmlFor="microcks-api">{label('ui.microcks.api')}</label>
-              <select id="microcks-api" value={contract.chosenIndex} onChange={event => contract.chooseApi(event.target.value)}>
+              {' '}<label htmlFor="microcks-api">{label('ui.microcks.api')}</label>
+              {' '}<select id="microcks-api" value={contract.chosenIndex} onChange={event => contract.chooseApi(event.target.value)}>
                 <option value="">{label('ui.microcks.choose')}</option>
                 {contract.apis.map(option => <option key={option.text} value={option.value}>{option.text}</option>)}
               </select>
@@ -267,7 +267,7 @@ export const GenerateView = ({ viewModel }: GenerateViewProps) => {
               </ul>
               <label className={`drop${scenarios.ready ? '' : ' disabled'}`}>
                 <span>{label('ui.generate.scenarios.drop')}</span>
-                <input id="features" key={scenarios.inputKey} type="file" accept=".feature" multiple disabled={!scenarios.ready}
+                {' '}<input id="features" key={scenarios.inputKey} type="file" accept=".feature" multiple disabled={!scenarios.ready}
                   aria-label={label('ui.generate.scenarios.files')}
                   onChange={event => scenarios.attach([...(event.target.files ?? [])])} />
               </label>

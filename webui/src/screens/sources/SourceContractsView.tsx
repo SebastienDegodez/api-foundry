@@ -32,7 +32,7 @@ export const SourceContractsView = ({ viewModel: vm }: SourceContractsViewProps)
                     {row.secondary ? (
                       <>
                         <span className="chip">{row.secondary.text}</span>
-                        <span className={`comparison ${row.secondary.comparison}`}>{row.secondary.comparisonText}</span>
+                        {' '}<span className={`comparison ${row.secondary.comparison}`}>{row.secondary.comparisonText}</span>
                       </>
                     ) : (
                       <span className="muted">{label('ui.flows.none')}</span>

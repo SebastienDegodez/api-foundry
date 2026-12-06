@@ -41,23 +41,23 @@ export const PreviewView = ({ viewModel: vm }: PreviewViewProps) => {
         <>
           <div className="chips">
             <span className="chip">{label('ui.preview.proposedBy')} <code>{vm.chips.proposedBy}</code></span>
-            {vm.chips.noAi ? <span className="chip">{label('ui.preview.noAi')}</span> : null}
+            {' '}{vm.chips.noAi ? <span className="chip">{label('ui.preview.noAi')}</span> : null}
             <span className="chip decision">{label('ui.preview.decision')}</span>
           </div>
           {target ? (
             <div className="chips target">
               <label className="chip" htmlFor="pull-request-target">
                 {label('ui.preview.target')}
-                <select id="pull-request-target" value={target.value} onChange={event => target.choose(event.target.value)} disabled={target.disabled}>
+                {' '}<select id="pull-request-target" value={target.value} onChange={event => target.choose(event.target.value)} disabled={target.disabled}>
                   {target.options.map(option => <option key={option.value} value={option.value}>{option.text}</option>)}
                 </select>
               </label>
-              <label className="chip" htmlFor="pull-request-base">
+              {' '}<label className="chip" htmlFor="pull-request-base">
                 {label('ui.preview.base')}
-                <input id="pull-request-base" type="text" value={target.base} size={8} disabled={target.disabled}
+                {' '}<input id="pull-request-base" type="text" value={target.base} size={8} disabled={target.disabled}
                   onChange={event => target.setBase(event.target.value)} />
               </label>
-              {target.branch ? <span className="chip branch">{label('ui.preview.branch')} <code>{target.branch}</code></span> : null}
+              {' '}{target.branch ? <span className="chip branch">{label('ui.preview.branch')} <code>{target.branch}</code></span> : null}
             </div>
           ) : null}
 
@@ -69,9 +69,9 @@ export const PreviewView = ({ viewModel: vm }: PreviewViewProps) => {
                   <li key={row.path}>
                     <button type="button" className="file" aria-pressed={row.pressed} onClick={row.select}>
                       <code>{row.path}</code>
-                      <span className="file-line">
+                      {' '}<span className="file-line">
                         <span className={`status ${row.status}`}>{row.statusText}</span>
-                        <span className="lines"><span className="added-count">{row.added}</span> <span className="removed-count">{row.removed}</span></span>
+                        {' '}<span className="lines"><span className="added-count">{row.added}</span> <span className="removed-count">{row.removed}</span></span>
                       </span>
                     </button>
                   </li>
@@ -95,7 +95,7 @@ export const PreviewView = ({ viewModel: vm }: PreviewViewProps) => {
             <section className="card" aria-labelledby="preview-pull-request-heading">
               <h3 id="preview-pull-request-heading">{label('ui.preview.pullRequest')}</h3>
               <label htmlFor="preview-title">{label('ui.preview.title')}</label>
-              <input id="preview-title" type="text" value={description.title} onChange={event => description.setTitle(event.target.value)} />
+              {' '}<input id="preview-title" type="text" value={description.title} onChange={event => description.setTitle(event.target.value)} />
               <label htmlFor="preview-body">{label('ui.preview.description')}</label>
               <textarea id="preview-body" rows={12} value={description.body} onChange={event => description.setBody(event.target.value)} />
               <button id="preview-save" type="button" disabled={description.disabled} onClick={description.save}>{label('ui.preview.save')}</button>

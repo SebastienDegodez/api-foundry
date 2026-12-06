@@ -48,7 +48,7 @@ describe('SourcesView', () => {
   it('writes the listener, its token masked with the rotation disabled, its attributes and its report', () => {
     const { container } = draw();
     expect(container.querySelector('#traffic-listener.zone.card')?.getAttribute('aria-labelledby')).toBe('traffic-listener-title');
-    expect(container.querySelector('p#reception-status.status.receiving[role="status"]')?.textContent).toBe('Receiving');
+    expect(container.querySelector('p#reception-status.status.receiving[role="status"]')?.textContent).toBe(' Receiving');
     expect(container.querySelector('#reception-status .dot[aria-hidden="true"]')).not.toBeNull();
     const protocols = [...container.querySelectorAll<HTMLElement>('ul.protocols li')];
     expect(protocols.map(item => [item.querySelector('.protocol-name')?.textContent, item.querySelector('code.address')?.textContent, item.querySelector<HTMLInputElement>('input')?.checked, item.querySelector<HTMLInputElement>('input')?.disabled]))

@@ -10,7 +10,7 @@ const Panels = ({ row, label }: { row: ItemRow; label: ReviewViewModel['label'] 
         {row.editor.fields.map(field => (
           <div key={field.path} className={`field${field.refused ? ' refused' : ''}`}>
             <label htmlFor={field.id}><code>{field.path}</code></label>
-            <input id={field.id} type="text" value={field.value} onChange={event => field.change(event.target.value)}
+            {' '}<input id={field.id} type="text" value={field.value} onChange={event => field.change(event.target.value)}
               aria-invalid={field.invalid ? 'true' : 'false'} aria-describedby={field.describedBy} />
             {field.conformance ? (
               <p id={field.conformance.id} className={`conformance ${field.conformance.tone}`} role="status">
@@ -24,8 +24,8 @@ const Panels = ({ row, label }: { row: ItemRow; label: ReviewViewModel['label'] 
           <button type="button" className="primary" disabled={row.editor.blocked} onClick={row.editor.acceptCorrected}>
             {label('ui.accept')}
           </button>
-          <button type="submit" disabled={row.editor.blocked}>{label('ui.correct.save')}</button>
-          <button type="button" onClick={row.editor.cancel}>{label('ui.cancel')}</button>
+          {' '}<button type="submit" disabled={row.editor.blocked}>{label('ui.correct.save')}</button>
+          {' '}<button type="button" onClick={row.editor.cancel}>{label('ui.cancel')}</button>
         </div>
       </form>
     ) : null}
@@ -33,11 +33,11 @@ const Panels = ({ row, label }: { row: ItemRow; label: ReviewViewModel['label'] 
       <form className="panel" aria-label={row.rejecter.heading} onSubmit={event => { event.preventDefault(); row.rejecter?.submit(); }}>
         <label className="field">
           <span>{label('ui.reject.reason')}</span>
-          <input type="text" value={row.rejecter.reason} onChange={event => row.rejecter?.setReason(event.target.value)} />
+          {' '}<input type="text" value={row.rejecter.reason} onChange={event => row.rejecter?.setReason(event.target.value)} />
         </label>
         <div className="actions">
           <button type="submit" className="danger" disabled={row.rejecter.disabled}>{label('ui.reject.confirm')}</button>
-          <button type="button" onClick={row.rejecter.cancel}>{label('ui.cancel')}</button>
+          {' '}<button type="button" onClick={row.rejecter.cancel}>{label('ui.cancel')}</button>
         </div>
       </form>
     ) : null}
@@ -54,10 +54,10 @@ export const ReviewView = ({ viewModel: vm }: ReviewViewProps) => {
     <section className="review" aria-labelledby="review-heading">
       <header className="zone-header">
         <span className="protocol">REST</span>
-        <span className="api">{header.apiName} {header.apiVersion}</span>
+        {' '}<span className="api">{header.apiName} {header.apiVersion}</span>
         <h2 id="review-heading">{label('ui.review.heading')}</h2>
         <span className="proposal-id">{label('ui.review.proposal')} <code>{header.proposalId}</code></span>
-        <span className="seed">
+        {' '}<span className="seed">
           {label('ui.review.seed')} <code>foundry.seed = {header.seed}</code>
           {' · '}
           <span id="auto-accept" className={`auto-accept ${header.autoAccept.tone}`}>{header.autoAccept.text}</span>
@@ -84,7 +84,7 @@ export const ReviewView = ({ viewModel: vm }: ReviewViewProps) => {
       {vm.withdrawal ? (
         <p id="withdrawal" className="withdrawal" role="status">
           {label('ui.decision.withdrawalProposed')}{' '}
-          <button type="button" onClick={vm.withdrawal.open}>{label('ui.decision.withdrawalOpen')}</button>
+          {' '}<button type="button" onClick={vm.withdrawal.open}>{label('ui.decision.withdrawalOpen')}</button>
         </p>
       ) : null}
 
@@ -103,26 +103,26 @@ export const ReviewView = ({ viewModel: vm }: ReviewViewProps) => {
             {vm.thresholdInvalid ? <p className="threshold-invalid" role="alert">⚠ {vm.thresholdInvalid}</p> : null}
             <div className="row heading" aria-hidden="true">
               <span>{label('ui.review.column.example')}</span>
-              <span>{label('ui.review.column.technique')}</span>
-              <span>{label('ui.review.column.origins')}</span>
-              <span>{label('ui.review.column.trace')}</span>
-              <span>{label('ui.review.column.score')}</span>
-              <span>{label('ui.review.column.decision')}</span>
+              {' '}<span>{label('ui.review.column.technique')}</span>
+              {' '}<span>{label('ui.review.column.origins')}</span>
+              {' '}<span>{label('ui.review.column.trace')}</span>
+              {' '}<span>{label('ui.review.column.score')}</span>
+              {' '}<span>{label('ui.review.column.decision')}</span>
             </div>
             <ul id="items" aria-labelledby="examples-heading">
               {vm.rows.map(row => (
                 <li key={row.key} id={row.key} className={`row item ${row.decision}${row.selected ? ' selected' : ''}${row.ai ? ' ai' : ''}`}>
                   <div className="example">
                     <span className="number">#{row.number}</span>
-                    <code className="operation">{row.operation}</code>
-                    <button type="button" className="item-name" aria-pressed={row.selected} onClick={row.select}>{row.itemName}</button>
-                    {row.ai ? <span className="ai-generated">{label('ui.review.aiGenerated')}</span> : null}
-                    {row.outside ? <span className="outside">⚠ {row.outside}</span> : null}
+                    {' '}<code className="operation">{row.operation}</code>
+                    {' '}<button type="button" className="item-name" aria-pressed={row.selected} onClick={row.select}>{row.itemName}</button>
+                    {' '}{row.ai ? <span className="ai-generated">{label('ui.review.aiGenerated')}</span> : null}
+                    {' '}{row.outside ? <span className="outside">⚠ {row.outside}</span> : null}
                   </div>
                   <div className="technique-cell">
                     <span className="technique">{row.technique}</span>
-                    {row.subtitle ? <span className="class-subtitle">{row.subtitle}</span> : null}
-                    {row.algorithm ? <code className="algorithm">{row.algorithm}</code> : null}
+                    {' '}{row.subtitle ? <span className="class-subtitle">{row.subtitle}</span> : null}
+                    {' '}{row.algorithm ? <code className="algorithm">{row.algorithm}</code> : null}
                   </div>
                   <div className="origins">
                     {row.origins.map(origin => <span key={origin.kind} className={`origin origin-${origin.kind}`}>{origin.text}</span>)}
@@ -136,7 +136,7 @@ export const ReviewView = ({ viewModel: vm }: ReviewViewProps) => {
                     {row.score.value ? (
                       <>
                         <span className="score-value">{row.score.value}</span>
-                        {row.score.below ? <span className="below-threshold">{row.score.belowText}</span> : null}
+                        {' '}{row.score.below ? <span className="below-threshold">{row.score.belowText}</span> : null}
                       </>
                     ) : <span aria-hidden="true">—</span>}
                   </div>
@@ -145,8 +145,8 @@ export const ReviewView = ({ viewModel: vm }: ReviewViewProps) => {
                     {row.pending && !row.editor ? (
                       <div className="actions">
                         <button type="button" className="primary" onClick={row.accept}>{label('ui.accept')}</button>
-                        <button type="button" onClick={row.edit}>{label('ui.edit')}</button>
-                        <button type="button" onClick={row.startRejecting}>{label('ui.reject')}</button>
+                        {' '}<button type="button" onClick={row.edit}>{label('ui.edit')}</button>
+                        {' '}<button type="button" onClick={row.startRejecting}>{label('ui.reject')}</button>
                       </div>
                     ) : null}
                     {row.decided ? (
@@ -223,7 +223,7 @@ export const ReviewView = ({ viewModel: vm }: ReviewViewProps) => {
                 <section className={`confidence${why.confidence.below ? ' below' : ''}`} aria-labelledby="confidence-heading">
                   <h4 id="confidence-heading">
                     {why.confidence.heading}
-                    {why.confidence.belowHeading ? <span className="below-threshold">{why.confidence.belowHeading}</span> : null}
+                    {' '}{why.confidence.belowHeading ? <span className="below-threshold">{why.confidence.belowHeading}</span> : null}
                   </h4>
                   {!why.confidence.none ? (
                     <table className="shares">

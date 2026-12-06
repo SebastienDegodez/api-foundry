@@ -69,7 +69,7 @@ export function moved(index: number, step: number, count: number) {
 }
 
 // What the page read of the first launch: whether Microcks was skipped, the repository and its forge.
-export type Setup = { withoutMicrocks?: boolean; repository?: string | null; forge?: string };
+export type Setup = { withoutMicrocks?: boolean; repository?: string | null; forge?: string | null };
 
 export type ConnectionsRead = {
   setup?: Setup | null;

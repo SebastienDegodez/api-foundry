@@ -120,14 +120,14 @@ export const OverviewView = ({ viewModel }: OverviewViewProps) => {
                   {viewModel.techniqueCoverage.bars.map(bar => (
                     <li key={bar.code}>
                       <span className="technique-name">{bar.name}</span>
-                      <span className="figure">{bar.figure}</span>
-                      <span className="bar" aria-hidden="true"><span className="fill" style={{ width: bar.width }} /></span>
+                      {' '}<span className="figure">{bar.figure}</span>
+                      {' '}<span className="bar" aria-hidden="true"><span className="fill" style={{ width: bar.width }} /></span>
                     </li>
                   ))}
                   <li id="state-transitions">
                     <span className="technique-name">{viewModel.techniqueCoverage.transitions.name}</span>
-                    <span className="figure">{viewModel.techniqueCoverage.transitions.figure}</span>
-                    <span className="bar" aria-hidden="true">
+                    {' '}<span className="figure">{viewModel.techniqueCoverage.transitions.figure}</span>
+                    {' '}<span className="bar" aria-hidden="true">
                       <span className="fill" style={{ width: viewModel.techniqueCoverage.transitions.width }} />
                     </span>
                     {viewModel.techniqueCoverage.transitions.missing.map(missing => (
@@ -136,8 +136,8 @@ export const OverviewView = ({ viewModel }: OverviewViewProps) => {
                   </li>
                   <li>
                     <span className="technique-name">{viewModel.techniqueCoverage.gherkin.name}</span>
-                    <span className="figure">{viewModel.techniqueCoverage.gherkin.figure}</span>
-                    <span className="bar" aria-hidden="true">
+                    {' '}<span className="figure">{viewModel.techniqueCoverage.gherkin.figure}</span>
+                    {' '}<span className="bar" aria-hidden="true">
                       <span className="fill" style={{ width: viewModel.techniqueCoverage.gherkin.width }} />
                     </span>
                   </li>
@@ -163,7 +163,7 @@ export const OverviewView = ({ viewModel }: OverviewViewProps) => {
                         {pullRequest.file && <> <code>{pullRequest.file}</code></>}
                       </span>
                     </span>
-                    <span className="done">{pullRequest.status}</span>
+                    {' '}<span className="done">{pullRequest.status}</span>
                   </li>
                 ))}
               </ul>
@@ -176,7 +176,7 @@ export const OverviewView = ({ viewModel }: OverviewViewProps) => {
                       <span className="muted">{label('ui.overview.deliveries.zip')}</span>{' '}
                       <a className="mono" href={archive.href} data-download="">{archive.name}</a>
                     </span>
-                    <span className="done">✓ {label('ui.overview.deliveries.ready')}</span>
+                    {' '}<span className="done">✓ {label('ui.overview.deliveries.ready')}</span>
                   </li>
                 ))}
               </ul>

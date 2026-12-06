@@ -54,7 +54,7 @@ export const PathPatternsView = ({ viewModel: vm }: PathPatternsViewProps) => {
                         {row.confirm.text}
                       </button>
                     ) : null}
-                    {row.correct ? (
+                    {' '}{row.correct ? (
                       <button type="button" className="link" disabled={row.correct.disabled}
                         aria-label={row.correct.ariaLabel} ref={row.correct.node} onClick={row.correct.run}>
                         {row.correct.text}
@@ -67,13 +67,13 @@ export const PathPatternsView = ({ viewModel: vm }: PathPatternsViewProps) => {
                     <td colSpan={6}>
                       <form onSubmit={row.correction.save}>
                         <label htmlFor="corrected-pattern">{row.correction.label}</label>
-                        <input id="corrected-pattern" type="text" spellCheck={false} autoComplete="off"
+                        {' '}<input id="corrected-pattern" type="text" spellCheck={false} autoComplete="off"
                           value={row.correction.value} onChange={event => row.correction?.setValue(event.target.value)}
                           ref={row.correction.inputNode} />
                         <button type="submit" className="primary" disabled={row.correction.saveDisabled}>
                           {label('ui.sources.patterns.save')}
                         </button>
-                        <button type="button" className="secondary" onClick={row.correction.cancel}>
+                        {' '}<button type="button" className="secondary" onClick={row.correction.cancel}>
                           {label('ui.sources.patterns.cancel')}
                         </button>
                         <p className="hint">{label('ui.sources.patterns.correctHint')}</p>
@@ -95,7 +95,7 @@ export const PathPatternsView = ({ viewModel: vm }: PathPatternsViewProps) => {
             {journal.rows.map(row => (
               <li key={row.key}>
                 <span>{row.text}</span>
-                <time dateTime={row.datetime}>{row.time}</time>
+                {' '}<time dateTime={row.datetime}>{row.time}</time>
               </li>
             ))}
             {journal.rows.length === 0 ? <li className="muted">{label('ui.sources.patterns.journal.none')}</li> : null}

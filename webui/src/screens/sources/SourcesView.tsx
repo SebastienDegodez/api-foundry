@@ -27,16 +27,16 @@ export const SourcesView = ({ viewModel: vm, contracts, patterns }: SourcesViewP
           <h3 id="traffic-listener-title">{label('ui.sources.listener')}</h3>
           <p id="reception-status" className={`status ${listener.status.kind}`} role="status">
             <span className="dot" aria-hidden="true" />
-            {listener.status.text}
+            {' '}{listener.status.text}
           </p>
           <ul className="protocols">
             {listener.protocols.map(protocol => (
               <li key={protocol.key}>
                 <label>
                   <input type="checkbox" checked={protocol.received} disabled readOnly />
-                  <span className="protocol-name">{protocol.name}</span>
+                  {' '}<span className="protocol-name">{protocol.name}</span>
                 </label>
-                <code className="address">{protocol.address}</code>
+                {' '}<code className="address">{protocol.address}</code>
               </li>
             ))}
           </ul>
@@ -44,7 +44,7 @@ export const SourcesView = ({ viewModel: vm, contracts, patterns }: SourcesViewP
           <h4>{label('ui.sources.token')}</h4>
           <p className="token">
             <code id="team-token">{listener.token}</code>
-            <button type="button" className="secondary" disabled title={label('ui.sources.rotateByAdministrator')}>
+            {' '}<button type="button" className="secondary" disabled title={label('ui.sources.rotateByAdministrator')}>
               {label('ui.sources.rotate')}
             </button>
           </p>
@@ -68,15 +68,15 @@ export const SourcesView = ({ viewModel: vm, contracts, patterns }: SourcesViewP
             <p className="har-intro">{label('ui.sources.har.intro')}</p>
             <p id="har-masking" className="masking" role="note">{label('ui.sources.har.masking')}</p>
             <span className="har-file">{label('ui.sources.har.file')}</span>
-            <span className="har-pick">
+            {' '}<span className="har-pick">
               <label className="secondary pick">
                 {label('ui.sources.har.choose')}
-                <input id="har-file" type="file" accept=".har,.json,.gz,application/json"
+                {' '}<input id="har-file" type="file" accept=".har,.json,.gz,application/json"
                   onChange={event => har.choose(event.currentTarget.files?.[0] ?? null)} />
               </label>
-              <code id="har-name">{har.fileName}</code>
+              {' '}<code id="har-name">{har.fileName}</code>
             </span>
-            <button type="submit" className="primary" disabled={har.submitDisabled}>{har.submitText}</button>
+            {' '}<button type="submit" className="primary" disabled={har.submitDisabled}>{har.submitText}</button>
             {har.report ? <p id="har-report" className="report" role="status">{har.report}</p> : null}
           </form>
 
@@ -85,7 +85,7 @@ export const SourcesView = ({ viewModel: vm, contracts, patterns }: SourcesViewP
             <>
               <label className="filter">
                 {label('ui.ownership.filter')}
-                <select id="candidates-filter" value={candidates.filter} onChange={event => candidates.setFilter(event.target.value)}>
+                {' '}<select id="candidates-filter" value={candidates.filter} onChange={event => candidates.setFilter(event.target.value)}>
                   {candidates.options.map(option => <option key={option.value} value={option.value}>{option.text}</option>)}
                 </select>
               </label>
@@ -96,7 +96,7 @@ export const SourcesView = ({ viewModel: vm, contracts, patterns }: SourcesViewP
                       <span className="chip">REST</span>
                       <span className="api">{candidate.api}</span>
                     </span>
-                    <span className="count">{candidate.count}</span>
+                    {' '}<span className="count">{candidate.count}</span>
                     {candidate.ownership ? (
                       <span className={candidate.ownership.className} role="note" title={candidate.ownership.title}>
                         {candidate.ownership.chip}
@@ -121,7 +121,7 @@ export const SourcesView = ({ viewModel: vm, contracts, patterns }: SourcesViewP
           <h4>{label('ui.sources.guardrails')}</h4>
           <label className="guardrail">
             <input type="checkbox" checked disabled readOnly />
-            {label('ui.sources.guardrail.serverSpans')}
+            {' '}{label('ui.sources.guardrail.serverSpans')}
           </label>
         </section>
       </div>
