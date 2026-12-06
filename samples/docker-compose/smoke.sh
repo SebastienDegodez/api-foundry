@@ -112,8 +112,13 @@ probe_failed() {
   ko=$((ko + 1)); echo "KO $1: $3" >> "$work/failures"
   printf '%s\t%s\t%s\t%s\n' "$1" "$2" "-" "PROBE-FAILED" >> "$rows"
 }
-# Calls Microcks counted today on the LLM simulation; empty when the metric cannot be read.
-ai_calls() { curl -fsS --max-time 10 --connect-timeout 5 "$MICROCKS/api/metrics/invocations/OpenAI-compatible%20AI%20engine/1.0.0" | jq -er '.dailyCount' 2>/dev/null; }
+# Calls Microcks counted today on the LLM simulation; empty when the metric cannot be read. Microcks answers 200 with an
+# empty body for a service not invoked yet today: that is 0 calls.
+ai_calls() {
+  local body
+  body=$(curl -fsS --max-time 10 --connect-timeout 5 "$MICROCKS/api/metrics/invocations/OpenAI-compatible%20AI%20engine/1.0.0") || return 1
+  if [[ -z "${body//[[:space:]]/}" ]]; then echo 0; else jq -er '.dailyCount' <<<"$body" 2>/dev/null; fi
+}
 # Calls the AI usage journal holds over its window, every provider; empty when it cannot be read.
 journal_calls() {
   curl -fsS --max-time 10 --connect-timeout 5 -H "Authorization: Bearer $ADA" "$API/api/admin/ai-usage" | jq -er '[.providers[].calls] | add // 0' 2>/dev/null
