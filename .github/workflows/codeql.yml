@@ -12,28 +12,8 @@ permissions:
   contents: read
 
 jobs:
-  changes:
-    name: Detect Java changes
-    # Java is frozen during the .NET migration: analyze it only when it changes (always on schedule).
-    runs-on: ubuntu-latest
-    outputs:
-      java: ${{ steps.filter.outputs.java }}
-    steps:
-      - name: Checkout
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-      - name: Compare with the base
-        id: filter
-        env:
-          EVENT_NAME: ${{ github.event_name }}
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          BEFORE_SHA: ${{ github.event.before }}
-        run: bash .github/scripts/java-changed.sh .github/workflows/codeql.yml
-
   analyze:
     name: Analyze (${{ matrix.language }})
-    needs: changes
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -43,22 +23,20 @@ jobs:
       fail-fast: false
       matrix:
         language:
-          - java # CodeQL alias of its java-kotlin extractor; the project has no Kotlin.
+          - csharp
+          - javascript-typescript
           - actions
     steps:
       - name: Checkout
-        if: matrix.language != 'java' || needs.changes.outputs.java == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Initialize CodeQL
-        if: matrix.language != 'java' || needs.changes.outputs.java == 'true'
         uses: github/codeql-action/init@915412ff23e8b7659517e607487dbeae018f2934 # v4
         with:
           languages: ${{ matrix.language }}
-          # Java is analyzed from sources: no Maven build needed.
+          # Analyzed from sources: no build needed.
           build-mode: none
           queries: security-extended
       - name: Analyze
-        if: matrix.language != 'java' || needs.changes.outputs.java == 'true'
         uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v4
         with:
           category: /language:${{ matrix.language }}

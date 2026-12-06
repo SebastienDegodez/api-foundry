@@ -13,8 +13,8 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
 
 const JAVA_DICTIONARIES = [
-  'foundry-app/src/main/resources/i18n/messages.properties',
-  'foundry-app/src/main/resources/i18n/messages_fr.properties'
+  'src/Foundry.Infrastructure/Resources/i18n/messages.properties',
+  'src/Foundry.Infrastructure/Resources/i18n/messages_fr.properties'
 ];
 
 // A line ending with an odd number of backslashes continues on the next

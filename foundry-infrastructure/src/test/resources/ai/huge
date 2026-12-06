@@ -1,3 +1,0 @@
-#!/bin/sh
-# Stands in for a Copilot CLI whose answer holds a number of a billion digits once written out, then a plain one.
-echo '{"1": 1e999999999, "2": 12.50, "3": 1e-999999999}'

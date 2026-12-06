@@ -7,13 +7,13 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
-out="${1:-$root/dotnet/artifacts/aot}"
+out="${1:-$root/artifacts/aot}"
 mkdir -p "$out"
 out="$(cd "$out" && pwd)"
 rid="${FOUNDRY_AOT_RID:-linux-x64}"
 entry_points=(src/Foundry.Api/Foundry.Api.csproj src/Foundry.Cli/Foundry.Cli.csproj spikes/AotDependencies/AotDependencies.csproj)
 
-cd "$root/dotnet"
+cd "$root"
 for project in "${entry_points[@]}"; do
   name="$(basename "$project" .csproj)"
   log="$(mktemp)"
@@ -38,7 +38,7 @@ echo "Running the AotDependencies spike"
 # The command line must also work as a native binary: foundry audit on the golden contracts (EP-015-S01) gives the very
 # console report, SARIF report and exit code of the Java command line (docs/migration/golden/audit).
 echo "Running foundry audit on the golden contracts"
-reference="$root/foundry-cli/src/test/resources/reference"
+reference="$root/tests/Resources/cli/reference"
 golden="$root/docs/migration/golden/audit"
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
@@ -81,7 +81,7 @@ echo "Native Foundry instance commands: help identical, unreachable instance ref
 echo "Running foundry generate on the reference contracts"
 team="$work/generate/payments-team"
 mkdir -p "$team/.foundry"
-cp "$root/foundry-cli/src/test/resources/team-spaces/payments-team/.foundry/config.yaml" "$team/.foundry/config.yaml"
+cp "$root/tests/Resources/cli/team-spaces/payments-team/.foundry/config.yaml" "$team/.foundry/config.yaml"
 (cd "$team" && LANG=en_US.UTF-8 "$cli" generate --contract "$reference/order-api-1.0/openapi.yaml" --output-directory build > "$work/generate/out.txt")
 grep -qF "6/6 operations with a nominal, 4/6 with an error" "$work/generate/out.txt" || { cat "$work/generate/out.txt"; echo "Unexpected coverage report"; exit 1; }
 grep -q "kind: APIExamples" "$team/build/examples/order-api-1.0.examples.yaml" || { echo "No examples file written"; exit 1; }

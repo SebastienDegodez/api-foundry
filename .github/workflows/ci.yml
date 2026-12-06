@@ -32,7 +32,6 @@ jobs:
 
   dotnet:
     name: .NET build, test and Native AOT
-    # Migration to .NET (EP-009): the .NET solution grows beside the Java one until the switch.
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -42,9 +41,9 @@ jobs:
         with:
           global-json-file: global.json
       - name: Build
-        run: dotnet build dotnet/Foundry.slnx --configuration Release
+        run: dotnet build Foundry.slnx --configuration Release
       - name: Test
-        run: dotnet test --solution dotnet/Foundry.slnx --configuration Release --no-build
+        run: dotnet test --solution Foundry.slnx --configuration Release --no-build
       - name: Test the migration scripts
         run: python3 -m unittest discover -s scripts/migration
       - name: Publish with Native AOT (no trimming or AOT warning) and run the dependency spike
@@ -52,8 +51,7 @@ jobs:
 
   webui:
     name: React web UI and migration scripts
-    # Story #227 (EP-009-S04): the React web component and its standalone shell,
-    # beside the Svelte one until the migration ends.
+    # The React web component and its standalone shell.
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -83,7 +81,7 @@ jobs:
     name: Install on kind
     needs: changes
     if: needs.changes.outputs.deploy == 'true'
-    # EP-014-S07: the .NET Native AOT image (dotnet/deploy/Dockerfile) and its Helm chart (dotnet/deploy/helm/foundry),
+    # EP-014-S07: the .NET Native AOT image (deploy/Dockerfile) and its Helm chart (deploy/helm/foundry),
     # installed on an ephemeral kind cluster beside Keycloak and Microcks, then the compose sample's smoke test.
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -99,7 +97,7 @@ jobs:
           version: v3.19.0
       - name: Lint and render the chart
         run: |
-          chart=dotnet/deploy/helm/foundry
+          chart=deploy/helm/foundry
           helm lint --strict "$chart" --set oidc.authServerUrl=https://sso.example/realms/foundry \
             --set decisions.volume.persistentVolumeClaim.claimName=foundry-decisions
           helm template foundry "$chart" --set oidc.authServerUrl=https://sso.example/realms/foundry --set replicaCount=1 \

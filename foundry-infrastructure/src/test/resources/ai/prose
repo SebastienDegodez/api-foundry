@@ -1,3 +1,0 @@
-#!/bin/sh
-# Stands in for a Copilot CLI that answers no JSON object.
-echo 'I cannot help with that.'

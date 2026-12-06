@@ -1,6 +1,6 @@
 # Foundry on .NET, with Keycloak, Microcks and the web page
 
-One `docker compose` project that runs the .NET Foundry (`dotnet/`, Native AOT) the way a team would: sign-in by Keycloak,
+One `docker compose` project that runs the .NET Foundry (Native AOT) the way a team would: sign-in by Keycloak,
 contracts and an AI simulation in Microcks, the web page in front. It is a sample for a laptop, not a deployment.
 
 ```bash
@@ -16,11 +16,11 @@ build runs on the architecture of the host (Native AOT does not cross-compile).
 | Service | Image | URL | What it is |
 | --- | --- | --- | --- |
 | `webui` | nginx + `webui/` build | http://localhost:8084 | The web page; `/api` and `/q` go to `foundry-api`; the OIDC meta tags are written at start; its health check is Foundry's readiness (the chiseled image has no curl) |
-| `foundry-api` | `dotnet/deploy/Dockerfile` (target `api`, chiseled, the production image) | http://localhost:8088, OTLP http://localhost:14318, gRPC `localhost:14317` | Foundry.Api |
+| `foundry-api` | `deploy/Dockerfile` (target `api`, chiseled, the production image) | http://localhost:8088, OTLP http://localhost:14318, gRPC `localhost:14317` | Foundry.Api |
 | `keycloak` | Keycloak (tag in `compose.yaml`) | http://localhost:8180 (admin/admin) | Realm `foundry`, imported from `keycloak/foundry-realm.json` |
 | `microcks` | Microcks uber, JVM (tag in `compose.yaml`) | http://localhost:8585 | No authentication, so Foundry needs no service account |
 | `microcks-seed` | the SDK image (it has curl) | | Imports `microcks/openai-ai-engine.yaml` (the OpenAI-compatible simulation) and `contracts/*.yaml`; its health check is the readiness of Microcks, whose image ships no shell |
-| `foundry-cli` | `dotnet/deploy/Dockerfile` (target `cli`), profile `cli` | | `foundry generate`, see below |
+| `foundry-cli` | `deploy/Dockerfile` (target `cli`), profile `cli` | | `foundry generate`, see below |
 
 Ports are bound to 127.0.0.1 only. Host ports 4317, 4318 and 8080 are often taken, hence 14317, 14318, 8088.
 
@@ -55,7 +55,7 @@ docker compose -p foundry-sample -f samples/docker-compose/compose.yaml --profil
   generate --contract /contracts/order-api-1.3.yaml --team-space /team --output-directory /out   # on Linux prefix UID=$(id -u) GID=$(id -g); writes samples/docker-compose/out/
 ```
 
-On the Mac: `dotnet publish dotnet/src/Foundry.Cli -c Release -r osx-arm64 -o /tmp/foundry-cli`, then
+On the Mac: `dotnet publish src/Foundry.Cli -c Release -r osx-arm64 -o /tmp/foundry-cli`, then
 `/tmp/foundry-cli/foundry generate --contract "microcks:Order API:1.3" --microcks-url http://localhost:8585 --team-space samples/docker-compose/team-spaces/payments-team`.
 
 ## Web page walk

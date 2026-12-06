@@ -1,5 +1,0 @@
-#!/bin/sh
-# Stands in for Copilot CLI: prints prose around one JSON object, as a model may. No network, no file written.
-echo 'Sure, here are the values:'
-echo '{"1": 12.50, "2": "Millefeuille", "3": {"nested": true}, "4": true}'
-echo 'Hope it helps.'

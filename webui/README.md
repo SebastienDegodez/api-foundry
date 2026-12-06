@@ -1,7 +1,6 @@
-# API Foundry web UI (React skeleton)
+# API Foundry web UI
 
-React 19 + TypeScript front of API Foundry (story #227), built beside the Svelte front of `foundry-app/src/main/webui/`
-(the reference until the migration ends). It ships as the custom element `<microcks-foundry>` and as a standalone shell.
+React 19 + TypeScript front of API Foundry. It ships as the custom element `<microcks-foundry>` and as a standalone shell.
 
 ## Layout
 
@@ -42,7 +41,7 @@ The Administration screen (`screens/admin/`, #277, `#admin` opens it alone witho
 
 ## Commands
 
-Node 22. `.npmrc` sets `legacy-peer-deps` (npm 11 fails on vitest 5's peer set otherwise).
+Node 26 (as in CI). `.npmrc` sets `legacy-peer-deps` (npm 11 fails on vitest 5's peer set otherwise).
 
 | Goal | Command |
 | --- | --- |

@@ -7,9 +7,9 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
-out="${1:-$root/dotnet/tests/Foundry.UnitTest/StrykerOutput/m5}"
+out="${1:-$root/tests/Foundry.UnitTest/StrykerOutput/m5}"
 mkdir -p "$out" && out="$(cd "$out" && pwd)"   # absolute, on macOS too (no GNU realpath -m)
-(cd "$root/dotnet" && dotnet tool restore >/dev/null)
+(cd "$root" && dotnet tool restore >/dev/null)
 files=(
   Stores/StoreFiles.cs Stores/JsonLinesJournal.cs
   Proposal/FileContractChangeJournal.cs Proposal/FileDecisionJournal.cs
@@ -21,7 +21,7 @@ files=(
 )
 mutate=()
 for f in "${files[@]}"; do mutate+=(--mutate "**/Foundry.Infrastructure/$f"); done
-cd "$root/dotnet/tests/Foundry.UnitTest"
+cd "$root/tests/Foundry.UnitTest"
 # Only a former Stryker output is emptied: any other non-empty folder is refused.
 if [ -n "$(ls -A "$out")" ] && [ -z "$(find "$out" -maxdepth 3 -name mutation-report.json -print -quit)" ]; then
   echo "refused: $out is not empty and holds no Stryker report" >&2; exit 1
