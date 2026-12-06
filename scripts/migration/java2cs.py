@@ -126,9 +126,18 @@ def rewrite_calls(text: str, name: str, rewrite) -> str:
     return text
 
 
+def is_range_atom(bound: str) -> bool:
+    """A bound that `..` binds correctly without parentheses: no operator outside the brackets of a call."""
+    top_level, depth = "", 0
+    for character in bound:
+        depth += (character in "([") - (character in ")]")
+        top_level += character if depth == 0 else ""
+    return re.fullmatch(r"[\w.]*", top_level.replace("(", "").replace(")", "").replace("[", "").replace("]", "")) is not None
+
+
 def substring_range(arguments: str) -> str:
     """Java `substring(begin[, end])` takes an end index where C# `Substring` takes a length: write a range instead."""
-    parts = split_arguments(arguments)
+    parts = [part if is_range_atom(part) else f"({part})" for part in split_arguments(arguments)]
     if len(parts) == 1:
         return f"[{parts[0]}..]"
     if len(parts) == 2:

@@ -57,8 +57,11 @@ class Substrings(unittest.TestCase):
         self.assertIn("name[5..Size(1, 2)]", converted.replace("size(", "Size("))
         self.assertNotIn("Substring", converted)
 
+    def test_substring_end_expression_is_parenthesised(self):
+        self.assertIn("name[0..(n - 1)]", snippet("String f(String name, int n) { return name.substring(0, n - 1); }"))
+
     def test_substring_from_a_start_becomes_an_open_range(self):
-        self.assertIn("name[at + 1..]", snippet("String f(String name, int at) { return name.substring(at + 1); }"))
+        self.assertIn("name[(at + 1)..]", snippet("String f(String name, int at) { return name.substring(at + 1); }"))
 
 
 class Patterns(unittest.TestCase):

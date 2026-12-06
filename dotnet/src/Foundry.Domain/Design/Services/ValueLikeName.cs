@@ -154,7 +154,9 @@ internal static class ValueLikeName
 
     /// <summary>
     /// Shannon entropy, in bits per character, summed as Java sums it: over a <c>HashMap</c> of the counts, so in the
-    /// order of its buckets, with <c>DoubleStream.sum</c>'s compensated summation.
+    /// order of its buckets, with <c>DoubleStream.sum</c>'s compensated summation. The bucket order is reimplemented
+    /// without Java's treeify resize (it needs at least nine non-ASCII characters in one bucket); that could only change
+    /// the order of the summands, hence the floating sum by rounding.
     /// </summary>
     private static double Entropy(string name)
     {

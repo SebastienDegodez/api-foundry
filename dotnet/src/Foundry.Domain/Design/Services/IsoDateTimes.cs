@@ -5,7 +5,7 @@ namespace Foundry.Domain.Design;
 /// (<c>ISO_OFFSET_DATE_TIME</c>), read by the JDK 21 grammar rather than .NET's, which accepts other forms: ASCII digits
 /// only, a four-digit year (a year of more digits needs a sign and a longer text than the callers read), months and
 /// days resolved strictly (no 30 February), <c>HH:mm[:ss[.f{0,9}]]</c> with hours 0-23, a case-insensitive <c>T</c> and
-/// <c>Z</c>, and an offset read leniently (<c>+HH</c>, <c>+HHmm</c>, <c>+HH:mm</c>, <c>+HHmmss</c>, <c>+HH:mm:ss</c>)
+/// <c>Z</c>, and an offset read leniently (<c>+HH</c>, <c>+HH:mm</c>, <c>+HH:mm:ss</c>; never without colons: <c>+0100</c> is refused)
 /// within ±18:00. The whole text must be read.
 /// </summary>
 internal static class IsoDateTimes
@@ -94,28 +94,26 @@ internal static class IsoDateTimes
         return text[at] is '+' or '-' ? SignedOffset(text, at + 1) : -1;
     }
 
-    /// <summary>Hours, then minutes and seconds each optional, with colons when the fourth character is one.</summary>
+    /// <summary>Hours, then minutes after a colon, then seconds after a second colon; without a colon it stops at the hours.</summary>
     private static int SignedOffset(string text, int at)
     {
-        bool colon = at + 2 < text.Length && text[at + 2] == ':';
         int hours = Digits(text, at, 2);
         if (hours is < 0 or > 59)
         {
             return -1;
         }
 
-        (int minutes, int afterMinutes) = OffsetPart(text, at + 2, colon);
-        (int seconds, int end) = minutes < 0 ? (0, afterMinutes) : OffsetPart(text, afterMinutes, colon);
+        (int minutes, int afterMinutes) = OffsetPart(text, at + 2);
+        (int seconds, int end) = minutes < 0 ? (0, afterMinutes) : OffsetPart(text, afterMinutes);
         int total = (hours * 3600) + (Math.Max(minutes, 0) * 60) + seconds;
         return hours > 23 || total > MostOffsetSeconds ? -1 : end;
     }
 
-    /// <summary>Two digits up to 59, after a colon when colons are read; (-1, at) when absent.</summary>
-    private static (int Value, int End) OffsetPart(string text, int at, bool colon)
+    /// <summary>A colon and two digits up to 59; (-1, at) when absent.</summary>
+    private static (int Value, int End) OffsetPart(string text, int at)
     {
-        int start = colon ? at + 1 : at;
-        int value = !colon || Literal(text, at, ':') ? Digits(text, start, 2) : -1;
-        return value is >= 0 and <= 59 ? (value, start + 2) : (-1, at);
+        int value = Literal(text, at, ':') ? Digits(text, at + 1, 2) : -1;
+        return value is >= 0 and <= 59 ? (value, at + 3) : (-1, at);
     }
 
     private static bool Literal(string text, int at, char literal) => at < text.Length && text[at] == literal;
