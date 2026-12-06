@@ -1024,7 +1024,7 @@ _none_
 
 `AcceptAutomatically`, `AcceptAutomaticallyHandler`, `AcceptItem`, `AcceptItemHandler`, `AcceptanceSetting`, `ApproveProposal`, `ApproveProposalHandler`, `ArchiveWriter`, `AutomaticMergeReview`, `AutomaticMerges`, `CancelAutomaticAcceptance`, `CancelAutomaticAcceptanceHandler`, `CheckDelivery`, `CheckDeliveryHandler`, `CheckIssue`, `CheckVerdict`, `ConfidenceThresholdEdit`, `ConfidenceThresholds`, `ContractChangeHistory`, `ContractChangeJournal`, `ContractChangeTrace`, `ContractCorrectionEmpty`, `ContractCorrectionOutdated`, `ContractCorrectionPreview`, `ContractCorrectionWording`, `ContractCorrections`, `ContractLinksFile`, `ContractLinksOutdated`, `ContractLinksPatch`, `ContractLinksPreview`, `ContractNotInRepository`, `ContractUpdateWording`, `CorrectItem`, `CorrectItemHandler`, `CorrectionPreviews`, `CorrectionPullRequests`, `CoverageGapDraft`, `DecisionClock`, `DecisionEntry`, `DecisionHistory`, `DecisionJournal`, `DeliveryExport`, `DeliveryGate`, `DeliveryPreview`, `DeliveryPreviewBuilder`, `DeliveryVerdict`, `DictionaryAddition`, `DictionaryEdit`, `DownloadContractLinks`, `DownloadContractLinksHandler`, `DownloadExamplesArchive`, `DownloadExamplesArchiveHandler`, `DownloadScenarioWorkflow`, `DownloadScenarioWorkflowHandler`, `DownloadTrafficContract`, `DownloadTrafficContractHandler`, `DownloadTrafficWorkflow`, `DownloadTrafficWorkflowHandler`, `EditPullRequestDescription`, `EditPullRequestDescriptionHandler`, `ExamplesArchive`, `ExportDelivery`, `ExportDeliveryHandler`, `ForgeMergeOutcome`, `ForgeMergeResult`, `ForgePermissionMissing`, `ForgePullRequestStatus`, `ForgeRepositoryNotFound`, `ForgeRulesRefused`, `ForgeUnavailable`, `ForgetExpiredProposals`, `ForgetExpiredProposalsHandler`, `ItemDecisions`, `KeptProposals`, `ListContractChanges`, `ListContractChangesHandler`, `ListDecisions`, `ListDecisionsHandler`, `MemoryPromotion`, `MergeAutomatically`, `MergeAutomaticallyHandler`, `MergeEligibility`, `MergeReadiness`, `NoteDraft`, `OpenContractCorrectionPullRequest`, `OpenContractCorrectionPullRequestHandler`, `OpenContractUpdatePullRequest`, `OpenContractUpdatePullRequestHandler`, `OpenProposalsSummary`, `OpenPullRequest`, `OpenPullRequestHandler`, `OpenTeamFolderPullRequest`, `OpenTeamFolderPullRequestHandler`, `OpenedPullRequest`, `OperationCoverage`, `OperationCoverageReport`, `PreparePullRequestDescription`, `PreparePullRequestDescriptionHandler`, `PreviewContractCorrection`, `PreviewContractCorrectionHandler`, `PreviewContractUpdate`, `PreviewContractUpdateHandler`, `PreviewDelivery`, `PreviewDeliveryHandler`, `PreviewScenarioWorkflows`, `PreviewScenarioWorkflowsHandler`, `PreviewTeamFolderChange`, `PreviewTeamFolderChangeHandler`, `PreviewTrafficContract`, `PreviewTrafficContractHandler`, `PreviewTrafficWorkflows`, `PreviewTrafficWorkflowsHandler`, `PreviewedTrafficContracts`, `Printable`, `ProposalLocks`, `ProposalNoteDraft`, `ProposalRetention`, `ProposalReview`, `ProposalReviewBuilder`, `PullRequestBranchExists`, `PullRequestDescription`, `PullRequestDescriptionBuilder`, `PullRequestDescriptions`, `PullRequestForge`, `PullRequestLanguages`, `PullRequestMarkdown`, `PullRequestMerges`, `PullRequestRefused`, `PullRequestTrace`, `PullRequestWording`, `RejectItem`, `RejectItemHandler`, `ReportOperationCoverage`, `ReportOperationCoverageHandler`, `ReportScenarioTraces`, `ReportScenarioTracesHandler`, `RetrieveAutomaticMerge`, `RetrieveAutomaticMergeHandler`, `RetrieveProposal`, `RetrieveProposalHandler`, `RetrieveSourceContract`, `RetrieveSourceContractHandler`, `ReviewItemDraft`, `ReviewPage`, `ReviewThreshold`, `ScenarioDraft`, `ScenarioTraceReport`, `ScenarioTraces`, `ScenarioWorkflowFile`, `ScenarioWorkflowOutdated`, `ScenarioWorkflowsPreview`, `ScheduleAutomaticMerge`, `SpaceSettingsEdit`, `SubmitProposal`, `SubmitProposalHandler`, `SubmittedFile`, `SubmittedNotice`, `SummarizeOpenProposals`, `SummarizeOpenProposalsHandler`, `TeamAcceptanceRules`, `TeamFolderChangePreview`, `TeamFolderChanges`, `TeamFolderEdit`, `TeamFolderOutdated`, `TeamFolderWording`, `TechniqueCode`, `TechniquesByOperation`, `TrafficContractDelivery`, `TrafficContractEmpty`, `TrafficContractFile`, `TrafficContractOutdated`, `TrafficContractPreview`, `TrafficWorkflowsPreview`, `UnitOfWork`, `ValidateEditedValue`, `ValidateEditedValueHandler`, `ValueDraft`, `WorkflowDelivery`
 
-Ported so far (the other classes of this list are ticked here when their story lands): EP-011-S13 (the preview of the correction of a contract, #312, without its pull request): `ContractCorrectionPreview` (`ContractCorrectionPreviewViewModel`), `ContractCorrectionWording` (`IContractCorrectionWording`), `ContractCorrections`, `ContractCorrectionEmpty`, `ContractCorrectionOutdated`, `ContractNotInRepository`, `CorrectionPreviews`, `PreviewContractCorrection` and `PreviewContractCorrectionHandler` (`PreviewContractCorrectionQuery`, `PreviewContractCorrectionUseCase`). `CorrectionPullRequests`, `OpenContractCorrectionPullRequest(Handler)`, `ContractChangeJournal` and `ContractChangeTrace` wait for the pull request side (M4: `PullRequestForge`, `OpenedPullRequest`, `Printable`).
+Ported so far (the other classes of this list are ticked here when their story lands): EP-011-S13 (the preview of the correction of a contract, #312, without its pull request): `ContractCorrectionPreview` (`ContractCorrectionPreviewViewModel`), `ContractCorrectionWording` (`IContractCorrectionWording`), `ContractCorrections`, `ContractCorrectionEmpty`, `ContractCorrectionOutdated`, `ContractNotInRepository`, `CorrectionPreviews`, `PreviewContractCorrection` and `PreviewContractCorrectionHandler` (`PreviewContractCorrectionQuery`, `PreviewContractCorrectionUseCase`). `CorrectionPullRequests`, `OpenContractCorrectionPullRequest(Handler)`, `ContractChangeJournal` and `ContractChangeTrace` wait for the pull request side (M4: `PullRequestForge`, `OpenedPullRequest`, `Printable`). EP-013-S07 and S09 (the team folder edition, #290, #292): `TeamFolderEdit` (an abstract record) with `DictionaryEdit`, `ConfidenceThresholdEdit`, `MemoryPromotion`, `DictionaryAddition` and `SpaceSettingsEdit`, `TeamFolderChanges`, `TeamFolderWording` (`ITeamFolderWording`), `TeamFolderChangePreview` (`TeamFolderChangePreviewViewModel`), `PreviewTeamFolderChange` and `PreviewTeamFolderChangeHandler` (`PreviewTeamFolderChangeQuery`, `PreviewTeamFolderChangeUseCase`), `OpenTeamFolderPullRequest` and `OpenTeamFolderPullRequestHandler` (`OpenTeamFolderPullRequestCommand`, `OpenTeamFolderPullRequestUseCase`).
 
 ## teamcontext
 
@@ -1032,9 +1032,9 @@ Ported so far (the other classes of this list are ticked here when their story l
 
 - [ ] `dictionaries` (dictionaries.feature)
 - [ ] `first-launch` (first-launch.feature)
-- [ ] `space-settings` (space-settings.feature)
-- [ ] `team-folder-editing` (team-folder-editing.feature)
-- [ ] `team-memory` (team-memory.feature)
+- [x] `space-settings` (space-settings.feature)
+- [x] `team-folder-editing` (team-folder-editing.feature)
+- [x] `team-memory` (team-memory.feature)
 - [x] `team-skills` (team-skills.feature)
 - [x] `team-space` (team-space.feature)
 
@@ -1076,8 +1076,8 @@ Ported so far (the other classes of this list are ticked here when their story l
 - [x] `BoundRepositories`
 - [x] `ConfidenceThreshold`
 - [ ] `ConfidenceThresholdInvalid`
-- [ ] `ConfigurationNotEditable`
-- [ ] `ConfigurationNotFound`
+- [x] `ConfigurationNotEditable`
+- [x] `ConfigurationNotFound`
 - [x] `ConfigurationSetting`
 - [x] `ConfigurationText`
 - [x] `Confirmations`
@@ -1086,23 +1086,23 @@ Ported so far (the other classes of this list are ticked here when their story l
 - [x] `DeliveryChannelNotSupported`
 - [x] `DeliveryPlan`
 - [x] `DictionaryEntries`
-- [ ] `DictionaryLineEmpty`
+- [x] `DictionaryLineEmpty`
 - [x] `DictionaryName`
-- [ ] `DictionaryNotFound`
+- [x] `DictionaryNotFound`
 - [x] `DictionaryNotReadable`
-- [ ] `DictionaryText`
+- [x] `DictionaryText`
 - [x] `GenerationPreferences`
 - [ ] `GherkinMapping`
 - [ ] `GherkinMappings`
 - [x] `LearnedValue`
-- [ ] `LearnedValueNotFound`
+- [x] `LearnedValueNotFound`
 - [x] `MemoryEntry`
 - [x] `MemoryField`
-- [ ] `MemoryFileNotReadable`
+- [x] `MemoryFileNotReadable`
 - [x] `MemoryFiles`
 - [x] `MemoryMark`
 - [x] `MemoryProposal`
-- [ ] `MemoryText`
+- [x] `MemoryText`
 - [x] `MemoryValue`
 - [x] `MemoryVerdict`
 - [x] `MicrocksAddressInvalid`
@@ -1153,8 +1153,8 @@ Ported so far (the other classes of this list are ticked here when their story l
 - [x] `DeclaredContractFiles`
 - [x] `DictionaryList`
 - [x] `DictionaryValues`
-- [ ] `DiscardLearnedValue`
-- [ ] `DiscardLearnedValueHandler`
+- [x] `DiscardLearnedValue`
+- [x] `DiscardLearnedValueHandler`
 - [ ] `DiscardTeamValue`
 - [ ] `DiscardTeamValueHandler`
 - [ ] `DiscardedValue`
@@ -1196,16 +1196,16 @@ Ported so far (the other classes of this list are ticked here when their story l
 - [ ] `RetrieveGherkinMappingsHandler`
 - [x] `RetrievePrimarySource`
 - [x] `RetrievePrimarySourceHandler`
-- [ ] `RetrieveSpaceSettings`
-- [ ] `RetrieveSpaceSettingsHandler`
+- [x] `RetrieveSpaceSettings`
+- [x] `RetrieveSpaceSettingsHandler`
 - [ ] `RetrieveTeamDictionaries`
 - [ ] `RetrieveTeamDictionariesHandler`
-- [ ] `RetrieveTeamFolder`
-- [ ] `RetrieveTeamFolderHandler`
+- [x] `RetrieveTeamFolder`
+- [x] `RetrieveTeamFolderHandler`
 - [ ] `RetrieveTeamLinks`
 - [ ] `RetrieveTeamLinksHandler`
-- [ ] `RetrieveTeamMemory`
-- [ ] `RetrieveTeamMemoryHandler`
+- [x] `RetrieveTeamMemory`
+- [x] `RetrieveTeamMemoryHandler`
 - [ ] `RetrieveTeamSettings`
 - [ ] `RetrieveTeamSettingsHandler`
 - [ ] `RetrieveTeamSetup`
@@ -1216,25 +1216,25 @@ Ported so far (the other classes of this list are ticked here when their story l
 - [ ] `RetrieveTeamTransitionsHandler`
 - [ ] `RetrieveTrafficMappings`
 - [ ] `RetrieveTrafficMappingsHandler`
-- [ ] `ReviseTeamFolder`
+- [x] `ReviseTeamFolder`
 - [ ] `SetUpTeamSpace`
 - [ ] `SetUpTeamSpaceHandler`
 - [ ] `SetupJournal`
 - [ ] `SetupOverview`
-- [ ] `SpaceSettings`
+- [x] `SpaceSettings`
 - [x] `TeamAiChoices`
 - [x] `TeamAuditRules`
 - [x] `TeamBindings`
 - [x] `TeamContractSources`
 - [x] `TeamFolder`
 - [x] `TeamFolderFiles`
-- [ ] `TeamFolderOverview`
-- [ ] `TeamFolderRevision`
+- [x] `TeamFolderOverview`
+- [x] `TeamFolderRevision`
 - [ ] `TeamLinkFiles`
 - [ ] `TeamLinks`
 - [ ] `TeamMappings`
 - [ ] `TeamMemoryFull`
-- [ ] `TeamMemoryOverview`
+- [x] `TeamMemoryOverview`
 - [x] `TeamRepositories`
 - [ ] `TeamSettings`
 - [x] `TeamSetups`
