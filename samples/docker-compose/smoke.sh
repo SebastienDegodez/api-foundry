@@ -7,6 +7,7 @@ set -uo pipefail
 
 here="$(cd "$(dirname "$0")" && pwd)"
 API="${FOUNDRY_API:-http://localhost:8088}"
+MICROCKS="${MICROCKS_URL:-http://localhost:8585}"
 KEYCLOAK="${KEYCLOAK_URL:-http://localhost:8180}"
 OTLP="${FOUNDRY_OTLP_HTTP:-http://localhost:14318}"
 TEAM_TOKEN="${FOUNDRY_TEAM_TOKEN:-fdy_5b0e9c71d4a2e83f2a}"
@@ -23,8 +24,6 @@ token() {
     -d grant_type=password -d client_id=foundry-smoke -d "username=$1" -d "password=$2" | jq -er .access_token
 }
 
-NOT_MAPPED=none
-
 # call <label> <expected statuses, | separated; 501 means "501 expected, not delivered yet"> <token> <method> <path> [curl args...]
 # The body of the answer is kept in $work/body, its status in $status.
 call() {
@@ -35,8 +34,8 @@ call() {
   status=$(curl -s -o "$work/body" -w '%{http_code}' --max-time 90 --connect-timeout 10 -X "$method" ${auth[@]+"${auth[@]}"} "$@" "$API$path")
   local verdict
   if [[ "|$expected|" == *"|$status|"* ]]; then
-    # 501 is the placeholder of an adapter not delivered yet (EP-014-S03); NOT-MAPPED is a 404 on a route Foundry.Api maps nowhere (checked with grep Map dotnet/src/Foundry.Api).
-    if [[ "$status" == "501" ]]; then verdict="501-EXPECTED"; elif [[ "$status" == "$NOT_MAPPED" ]]; then verdict="NOT-MAPPED"; else verdict="OK"; fi
+    # 501 is the placeholder of an adapter not delivered yet (EP-014-S03).
+    if [[ "$status" == "501" ]]; then verdict="501-EXPECTED"; else verdict="OK"; fi
   else
     verdict="KO"; ko=$((ko + 1))
     echo "KO $method $path -> $status: $(head -c 300 "$work/body")" >> "$work/failures"
@@ -100,13 +99,59 @@ if [[ -n "$proposal" ]]; then
   call "automatic merge status" 200\|404\|409 "$NADIA" GET "/api/proposals/$proposal/automatic-merge"
 fi
 call "generate from a Microcks API" 200\|201 "$NADIA" POST /api/proposals/microcks -F name="Order API" -F version=1.3
-call "generate, the AI fills a gap" 201 "$NADIA" POST /api/proposals -F "contract=@$here/uploads/pastry-ai-gap.yaml" -F technique=nominal
-ai_values=$(jq '[.items[].values[]? | select(.kind == "ai")] | length' "$work/body")
+# ai_verdict <label> <request> <passed: 0|1> <failure text>: OK, else KO with EXPECT_AI=1, else KNOWN-GAP.
+ai_verdict() {
+  local verdict
+  if [[ "$3" == 1 ]]; then verdict=OK
+  elif [[ "${EXPECT_AI:-0}" == 1 ]]; then verdict=KO; ko=$((ko + 1)); echo "KO $4 (EXPECT_AI=1)" >> "$work/failures"
+  else verdict="KNOWN-GAP"; fi
+  printf '%s\t%s\t%s\t%s\n' "$1" "$2" "-" "$verdict" >> "$rows"
+}
+# probe_failed <label> <request> <why>: a probe that cannot be read is a failure, never a known gap.
+probe_failed() {
+  ko=$((ko + 1)); echo "KO $1: $3" >> "$work/failures"
+  printf '%s\t%s\t%s\t%s\n' "$1" "$2" "-" "PROBE-FAILED" >> "$rows"
+}
+# Calls Microcks counted today on the LLM simulation; empty when the metric cannot be read. Microcks answers 200 with an
+# empty body for a service not invoked yet today: that is 0 calls.
+ai_calls() {
+  local body
+  body=$(curl -fsS --max-time 10 --connect-timeout 5 "$MICROCKS/api/metrics/invocations/OpenAI-compatible%20AI%20engine/1.0.0") || return 1
+  if [[ -z "${body//[[:space:]]/}" ]]; then echo 0; else jq -er '.dailyCount' <<<"$body" 2>/dev/null; fi
+}
+# Calls the AI usage journal holds over its window, every provider; empty when it cannot be read.
+journal_calls() {
+  curl -fsS --max-time 10 --connect-timeout 5 -H "Authorization: Bearer $ADA" "$API/api/admin/ai-usage" | jq -er '[.providers[].calls] | add // 0' 2>/dev/null
+}
+calls_before=$(ai_calls || true)
+journal_before=$(journal_calls || true)
+# regenerateAi: every gap is asked again, so outputs kept on the volume by an earlier run never stand in for this one.
+call "generate, the AI fills a gap" 201 "$NADIA" POST /api/proposals -F "contract=@$here/uploads/pastry-ai-gap.yaml" -F technique=nominal -F regenerateAi=true
+ai_values=$(jq '[.items[].values[]? | select(.kind == "ai")] | length' "$work/body" 2>/dev/null || echo 0)
 echo "values the AI engine filled: $ai_values"
-if [[ "$ai_values" -gt 0 ]]; then verdict=OK
-elif [[ "${EXPECT_AI:-0}" == 1 ]]; then verdict=KO; ko=$((ko + 1)); echo "KO the AI engine filled no value (EXPECT_AI=1)" >> "$work/failures"
-else verdict="KNOWN-GAP"; fi
-printf '%s\t%s\t%s\t%s\n' "AI engine fills the price gap" "(value of kind ai in the proposal)" "-" "$verdict" >> "$rows"
+ai_verdict "AI engine fills the price gap" "(value of kind ai in the proposal)" "$(( ai_values > 0 ))" "the AI engine filled no value"
+# Microcks counts its invocations asynchronously: wait up to 10 s for the count to move.
+calls_after=""
+if [[ -n "$calls_before" ]]; then
+  for _ in $(seq 1 10); do
+    calls_after=$(ai_calls || true)
+    [[ -n "$calls_after" && "$calls_after" -gt "$calls_before" ]] && break
+    sleep 1
+  done
+fi
+echo "calls Microcks saw on the AI simulation: ${calls_before:-?} -> ${calls_after:-?}"
+if [[ -z "$calls_before" || -z "$calls_after" ]]; then
+  probe_failed "Microcks invoked by the AI engine" "(invocations of OpenAI-compatible AI engine)" "the Microcks invocation metric cannot be read"
+else
+  ai_verdict "Microcks invoked by the AI engine" "(invocations of OpenAI-compatible AI engine)" "$(( calls_after > calls_before ))" "Microcks saw no call on the AI simulation"
+fi
+journal_after=$(journal_calls || true)
+echo "calls in the AI usage journal: ${journal_before:-?} -> ${journal_after:-?}"
+if [[ -z "$journal_before" || -z "$journal_after" ]]; then
+  probe_failed "AI usage journal keeps this call" "(providers of /api/admin/ai-usage)" "the AI usage journal cannot be read"
+else
+  ai_verdict "AI usage journal keeps this call" "(providers of /api/admin/ai-usage)" "$(( journal_after > journal_before ))" "the AI usage journal kept no new call"
+fi
 
 echo "== traffic: OTLP in, observed exchanges, divergences, coverage"
 otlp=$(curl -s -o "$work/otlp" -w '%{http_code}' --max-time 30 -X POST "$OTLP/v1/traces" -H 'Content-Type: application/json' -H "x-foundry-token: $TEAM_TOKEN" \
@@ -142,15 +187,13 @@ call "audit findings" 200 "$NADIA" GET "/api/audits/findings" --get --data-urlen
 call "audit SARIF" 200 "$NADIA" GET "/api/audits/sarif" --get --data-urlencode "contract=$contract"
 call "contract changes" 200 "$NADIA" GET /api/contract-changes
 
-echo "== administration (ada) and the routes of EP-014-S03 not served yet"
-NOT_MAPPED=404  # routes of the Java API that Foundry.Api maps nowhere yet
-call "AI providers (admin)" "200|404|501" "$ADA" GET /api/admin/ai-providers
-call "AI usage (admin)" "200|404|501" "$ADA" GET /api/admin/ai-usage
-call "AI engines" "200|404|501" "$NADIA" GET /api/ai-engines
-call "Microcks APIs (Generate, Overview)" "200|404|501" "$NADIA" GET /api/microcks/apis
-call "contract sources (Sources screen)" "200|404|501" "$NADIA" GET /api/contracts/sources
-call "AI providers (not admin: 403 once mapped)" "403|404" "$NADIA" GET /api/admin/ai-providers
-NOT_MAPPED=none
+echo "== administration (ada), AI engines, Microcks lists"
+call "AI providers (admin)" 200 "$ADA" GET /api/admin/ai-providers
+call "AI usage (admin)" 200 "$ADA" GET /api/admin/ai-usage
+call "AI engines" 200 "$NADIA" GET /api/ai-engines
+call "Microcks APIs (Generate, Overview)" 200 "$NADIA" GET /api/microcks/apis
+call "contract sources (Sources screen)" 200 "$NADIA" GET /api/contracts/sources
+call "AI providers (not admin)" 403 "$NADIA" GET /api/admin/ai-providers
 
 echo "== refusals"
 call "no token" 401 "" GET /api/team-space
@@ -169,7 +212,7 @@ while IFS=$'\t' read -r label request status verdict; do
   printf '%-38s %-62s %-6s %s\n' "$label" "${request:0:62}" "$status" "$verdict"
 done < "$rows"
 echo
-echo "OK: $(grep -c $'\tOK$' "$rows")  501-EXPECTED: $(grep -c $'\t501-EXPECTED$' "$rows")  NOT-MAPPED: $(grep -c $'\tNOT-MAPPED$' "$rows")  KNOWN-GAP: $(grep -c $'\tKNOWN-GAP$' "$rows")  KO: $ko"
+echo "OK: $(grep -c $'\tOK$' "$rows")  501-EXPECTED: $(grep -c $'\t501-EXPECTED$' "$rows")  KNOWN-GAP: $(grep -c $'\tKNOWN-GAP$' "$rows")  KO: $ko"
 [[ -s "$work/failures" ]] && { echo; echo "failures:"; cat "$work/failures"; }
 cp "$rows" "${SMOKE_RESULT:-/dev/null}" 2>/dev/null || true
 exit $(( ko > 0 ))
