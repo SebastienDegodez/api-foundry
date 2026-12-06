@@ -41,9 +41,6 @@ internal sealed partial class AiGapFilling(
     IAiOutputsGateway outputs,
     IGapFillingLog log)
 {
-    /// <summary>What no written output was asked with: the score counts the answers just given.</summary>
-    private static readonly AskedWith Nothing = new("", []);
-
     internal ExampleDesign Design(
         TeamSpaceId teamSpaceId, ExampleDesigner designer, RestContract contract, ValueResolution resolution, AiRegeneration regeneration)
     {
@@ -96,7 +93,7 @@ internal sealed partial class AiGapFilling(
         IReadOnlyList<GapAnswer?> given = [];
         if (asked.Count != 0)
         {
-            var answered = Asked(asking, skills, gaps, asked);
+            var answered = Asked(asking, skills, asked);
             if (answered is not null)
             {
                 Write(asking, api, current => current.With(asked, askedWith, answered));
@@ -111,15 +108,13 @@ internal sealed partial class AiGapFilling(
     /// The engine's answers about the gaps asked, in their order, once its call is journaled; none when it answered
     /// nothing or its call could not be journaled.
     /// </summary>
-    private List<GapAnswer?>? Asked(Asking asking, TeamSkills skills, ValueGaps gaps, IReadOnlyList<ValueField> asked)
+    private List<GapAnswer?>? Asked(Asking asking, TeamSkills skills, IReadOnlyList<ValueField> asked)
     {
         var enabled = asking.Enabled;
         var fields = new ValueList<AskedField>(asked.Select(AskedFieldOf));
         var answer = engine.Fill(new AiQuestion(enabled.Provider, fields, [.. skills.Skills.Select(AskedSkillOf)]));
         var given = answer is null ? null : Answers(enabled, answer, skills);
-        var score = given is null
-            ? new AiScore(0, asked.Count)
-            : new AiScore(gaps.ScoreOf(gaps.Filled(WrittenAiOutputs.None().Answers(gaps.Fields(), Nothing, asked, given))).Accepted, asked.Count);
+        var score = ValueGaps.ScoreOf(asked, given ?? []);
         var kept = journal.Record(
             asking.TeamSpaceId,
             new AiCalled(enabled.Provider, answer?.Model ?? enabled.Model, AiCallSkills.Of(skills), AiCallInput.Of(fields), score, asking.Reason()));

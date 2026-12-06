@@ -25,13 +25,14 @@ public sealed class ValueGaps : IValueSource
     public IReadOnlyList<ValueField> Fields() => [.. fields.Values];
 
     /// <summary>
-    /// The score of the call that gave these values: the gaps whose answer was accepted, out of the gaps asked (§11
-    /// Audit).
+    /// The score of a call (§11 Audit): the gaps asked whose answer, given in their order, the field's schema accepts
+    /// (<see cref="ProposedValue"/>), out of the gaps asked; a call that answered nothing scores none of them.
     /// </summary>
-    public AiScore ScoreOf(AiValues filled) => new(filled.Accepted(), fields.Count);
-
-    /// <summary>The score of a call that answered nothing: none of the gaps asked.</summary>
-    public AiScore Unanswered() => new(0, fields.Count);
+    public static AiScore ScoreOf(IReadOnlyList<ValueField> asked, IReadOnlyList<GapAnswer?> given) =>
+        new(
+            Enumerable.Range(0, Math.Min(asked.Count, given.Count))
+                .Count(index => given[index] is { } answer && new ProposedValue(answer.Json).Fits(asked[index])),
+            asked.Count);
 
     /// <summary>
     /// The AI's answers, one per gap in their order, as the values of rank 6 with this origin: an answer is kept only
