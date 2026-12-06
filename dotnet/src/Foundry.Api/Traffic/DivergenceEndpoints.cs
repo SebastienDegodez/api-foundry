@@ -1,3 +1,4 @@
+using Foundry.Api.ContractAudits;
 using Foundry.Api.Proposals;
 using Foundry.Api.Security;
 using Foundry.Api.Shared;
@@ -40,14 +41,14 @@ internal static class DivergenceEndpoints
         divergences.MapGet("/contract-update", (string? api, string? version, HttpContext context, CallerTeamSpace caller, PreviewContractUpdateUseCase preview) =>
         {
             var asking = ProposalCaller.Of(context, caller);
-            return ContractCorrectionPreviewView.Of(preview.Preview(new PreviewContractUpdateQuery(asking.TeamSpace, Api(api, version), asking.Reviewer)));
+            return ContractUpdatePreviewView.Of(preview.Preview(new PreviewContractUpdateQuery(asking.TeamSpace, Api(api, version), asking.Reviewer)));
         });
         divergences.MapPost("/contract-update/pull-request", (string? api, string? version, string? digest, HttpContext context, CallerTeamSpace caller,
             IServiceProvider services) =>
         {
             var asking = ProposalCaller.Of(context, caller);
             var identity = Api(api, version);
-            var previewed = string.IsNullOrWhiteSpace(digest) ? throw new PreviewDigestMissingException() : digest;
+            var previewed = PreviewDigestMissingException.Required(digest);
             var opened = services.GetRequiredService<OpenContractUpdatePullRequestUseCase>()
                 .Handle(new OpenContractUpdatePullRequestCommand(asking.TeamSpace, identity, previewed, asking.Reviewer));
             return TypedResults.Created(opened.Address, new OpenedPullRequestView(opened.Address.ToString(), opened.Branch.Value));
@@ -98,7 +99,7 @@ internal sealed record FollowUpsView(
 /// The preview of a contract updated to its traffic, as Java writes its <c>ContractCorrectionPreview</c>: each diff line's
 /// kind by its Java name (<c>ADDED</c>, <c>REMOVED</c>, <c>UNCHANGED</c>).
 /// </summary>
-internal sealed record ContractCorrectionPreviewView(
+internal sealed record ContractUpdatePreviewView(
     string Contract,
     string ApiName,
     string ApiVersion,
@@ -109,7 +110,7 @@ internal sealed record ContractCorrectionPreviewView(
     string Branch,
     int AddedLines,
     int RemovedLines,
-    IReadOnlyList<ContractCorrectionPreviewView.CorrectionLineView> Diff,
+    IReadOnlyList<ContractUpdatePreviewView.CorrectionLineView> Diff,
     IReadOnlyList<Foundry.Application.Shared.Contract.FindingCorrectionViewModel> Corrections,
     long Corrected,
     string Title,
@@ -122,7 +123,7 @@ internal sealed record ContractCorrectionPreviewView(
     /// <summary>One line of the diff: its kind and its text.</summary>
     internal sealed record CorrectionLineView(string Kind, string Text);
 
-    public static ContractCorrectionPreviewView Of(ContractCorrectionPreviewViewModel preview) => new(preview.Contract, preview.ApiName, preview.ApiVersion,
+    public static ContractUpdatePreviewView Of(ContractCorrectionPreviewViewModel preview) => new(preview.Contract, preview.ApiName, preview.ApiVersion,
         preview.Source, preview.Path, preview.Target, preview.Deliverable, preview.Branch, preview.AddedLines, preview.RemovedLines,
         [.. preview.Diff.Select(line => new CorrectionLineView(EnumText.Upper(line.Kind), line.Text))], preview.Corrections, preview.Corrected, preview.Title,
         preview.Body, preview.Revised, preview.Digest, preview.Compatibility, preview.Checks);

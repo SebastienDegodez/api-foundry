@@ -1,11 +1,13 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Foundry.Api.ContractAudits;
 using Foundry.Api.Design;
 using Foundry.Api.Settings;
 using Foundry.Api.Proposals;
 using Foundry.Api.TeamSpace;
 using Foundry.Api.Traffic;
+using Foundry.Application.ContractAudits;
 using Foundry.Application.Design;
 using Foundry.Application.FirstLaunch;
 using Foundry.Application.Proposal;
@@ -63,6 +65,12 @@ namespace Foundry.Api.Shared;
 [JsonSerializable(typeof(DictionaryProposalListViewModel))]
 [JsonSerializable(typeof(EditedValueInput))]
 [JsonSerializable(typeof(ConformanceView))]
+// EP-014-S05: the contract audits, their correction and the contract changes.
+[JsonSerializable(typeof(AuditOverviewView))]
+[JsonSerializable(typeof(AuditRuleListViewModel))]
+[JsonSerializable(typeof(ContractAuditView))]
+[JsonSerializable(typeof(ContractCorrectionPreviewView))]
+[JsonSerializable(typeof(ContractChangesView))]
 // EP-014-S06: the traffic.
 [JsonSerializable(typeof(TrafficFlowBindingsViewModel))]
 [JsonSerializable(typeof(TrafficCandidatesView))]
@@ -75,7 +83,7 @@ namespace Foundry.Api.Shared;
 [JsonSerializable(typeof(FollowUpView))]
 [JsonSerializable(typeof(DivergenceDecisionRequest))]
 [JsonSerializable(typeof(MicrocksTestProposalViewModel))]
-[JsonSerializable(typeof(ContractCorrectionPreviewView))]
+[JsonSerializable(typeof(ContractUpdatePreviewView))]
 [JsonSerializable(typeof(PathPatternsView))]
 [JsonSerializable(typeof(PathPatternRequest))]
 [JsonSerializable(typeof(ContractCoverageViewModel))]

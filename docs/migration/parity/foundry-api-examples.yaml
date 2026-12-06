@@ -406,6 +406,144 @@ operations:
               state: ALWAYS_ON
           ignored: []
 
+  # EP-014-S05: payments-team's audits, the parity host having audited the Java contract it reads in Microcks.
+  GET /api/audits:
+    listed:
+      request:
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          ruleset: payments-team v3
+          disabledRules:
+            - audit.naming v1
+          contracts:
+            - key: microcks:Foundry HTTP API (Java, frozen)-java-frozen.yaml
+              apiName: Foundry HTTP API (Java, frozen)
+              apiVersion: java-frozen
+              source: microcks
+              artifact: Foundry HTTP API (Java, frozen)-java-frozen.yaml
+              ruleset: payments-team v3
+              errors: 0
+              warnings: 0
+              auditedAt: "2026-12-06T09:30:00Z"
+              common: true
+              role: primary
+          unreached: []
+          unreadable: []
+  POST /api/audits:
+    audited:
+      request:
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          ruleset: payments-team v3
+          disabledRules:
+            - audit.naming v1
+          contracts: []
+          unreached: []
+          unreadable: []
+  GET /api/audits/rules:
+    ruleset:
+      request:
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          ruleset: payments-team v3
+          rules:
+            - rule: audit.naming
+              version: 1
+              family: naming
+              setting: disabled
+              category: ""
+  GET /api/audits/findings:
+    findings:
+      request:
+        parameters:
+          contract: microcks:Foundry HTTP API (Java, frozen)-java-frozen.yaml
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          key: microcks:Foundry HTTP API (Java, frozen)-java-frozen.yaml
+          apiName: Foundry HTTP API (Java, frozen)
+          apiVersion: java-frozen
+          source: microcks
+          artifact: Foundry HTTP API (Java, frozen)-java-frozen.yaml
+          auditedAt: "2026-12-06T09:30:00Z"
+          findings: []
+  GET /api/audits/sarif:
+    report:
+      request:
+        parameters:
+          contract: microcks:Foundry HTTP API (Java, frozen)-java-frozen.yaml
+      response:
+        status: 200
+        mediaType: application/sarif+json
+        body:
+          $schema: https://json.schemastore.org/sarif-2.1.0.json
+          version: 2.1.0
+          runs: []
+  GET /api/audits/correction:
+    preview:
+      request:
+        parameters:
+          contract: microcks:Foundry HTTP API (Java, frozen)-java-frozen.yaml
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          contract: microcks:Foundry HTTP API (Java, frozen)-java-frozen.yaml
+          apiName: Foundry HTTP API (Java, frozen)
+          apiVersion: java-frozen
+          source: microcks
+          path: Foundry HTTP API (Java, frozen)-java-frozen.yaml
+          target:
+            forge: ""
+            repository: ""
+            base: ""
+          deliverable: false
+          branch: ""
+          addedLines: 0
+          removedLines: 0
+          diff: []
+          corrections: []
+          corrected: 0
+          title: "foundry : corriger foundry-api-java.yaml après son audit"
+          body: ""
+          revised: ""
+          digest: ""
+          compatibility:
+            algorithm: diff.classifier v1
+            compatibility: unchanged
+            currentVersion: ""
+            suggestedVersion: ""
+            changes: []
+          checks:
+            deliverable: true
+            checks: []
+  GET /api/contract-changes:
+    none:
+      request:
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          changes: []
   GET /api/traffic/bindings:
     unmatched:
       request:

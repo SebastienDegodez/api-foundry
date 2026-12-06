@@ -65,9 +65,3 @@ internal sealed class ContractFileMissingException() : Exception(Reason)
 /// its <c>BadRequestException</c>.
 /// </summary>
 internal sealed class MalformedRequestException(string message) : Exception(message);
-
-/// <summary>Refusal of a request that names no digest of the preview it delivers: a bad request (<c>PreviewDigestMissing</c>).</summary>
-internal sealed class PreviewDigestMissingException() : Exception(Reason)
-{
-    public const string Reason = "PreviewDigestMissing";
-}

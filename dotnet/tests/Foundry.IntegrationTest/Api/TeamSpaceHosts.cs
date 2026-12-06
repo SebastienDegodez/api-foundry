@@ -125,14 +125,19 @@ public sealed class TeamSpaceDoublesHost : TeamSpaceHost
     }
 }
 
-/// <summary>The requests of the team space tests: a caller of these groups, in a language, with a JSON body.</summary>
+/// <summary>The requests of the team space tests: a caller of these groups, in a language, with a JSON body, in a team space it names.</summary>
 internal static class TeamSpaceRequests
 {
     public static async Task<HttpResponseMessage> SendAsync(this FoundryHost host, HttpMethod method, string path, string? groups,
-        object? body = null, string? language = null)
+        object? body = null, string? language = null, string? team = null)
     {
         using var client = host.CreateClient();
         using var request = new HttpRequestMessage(method, path);
+        if (team is not null)
+        {
+            request.Headers.Add("Foundry-Team-Space", team);
+        }
+
         if (groups is not null)
         {
             request.Headers.Add(TestIdentity.Header, groups);

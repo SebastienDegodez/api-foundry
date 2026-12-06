@@ -35,12 +35,20 @@ POST /api/team-folder/dictionaries/{name}/preview
 POST /api/team-folder/settings/preview
 GET /api/team-memory
 GET /api/dictionary-proposals
+# EP-014-S05, the contract audits: payments-team's audit of the Java contract read in Microcks, seeded by the parity test.
+# Left out: POST /api/audits/correction/pull-request (201, and a contract read in Microcks is refused ContractNotInRepository).
+GET /api/audits
+POST /api/audits
+GET /api/audits/rules
+GET /api/audits/findings
+GET /api/audits/sarif
+GET /api/audits/correction
+GET /api/contract-changes
 # EP-014-S06, the traffic: the routes whose parity host (payments-team, one flow without contract) answers 200.
-# Left out: the five exchanges, candidates and listener routes already above or answering 201 (POST candidates), the
-# contract and workflow files (application/yaml), the workflow preview (an upload whose API owner decides), the HAR import
-# (503 while the first-launch journal is a placeholder: the declared repository is a source that did not answer), the
-# divergence decision, test proposal and contract update (404: no divergence on this host), its pull request (201, 501
-# until the contract change journal), and the path pattern decisions (501 until the path decisions journal).
+# Left out: the exchanges and listener routes already above, POST candidates (201), the contract and workflow files
+# (application/yaml), the workflow preview (an upload), the HAR import (503: no source of payments-team answers on the
+# parity host), the divergence decision, test proposal and contract update (404: no divergence on this host), its pull
+# request (201), and the path pattern decisions (a write the parity run would leave in the shared journal).
 GET /api/traffic/bindings
 GET /api/traffic/candidates
 GET /api/traffic/contracts
