@@ -80,14 +80,14 @@ internal abstract class DynamicForm
 
     private sealed class UuidForm : DynamicForm
     {
-        private static readonly int[] Dashes = [8, 13, 18, 23];
-
         protected override bool Recognises(string text) =>
             text.Length == 36
-            && Enumerable.Range(0, text.Length).All(at => Dashes.Contains(at) ? text[at] == '-' : IsHexadecimal(text[at]));
+            && Enumerable.Range(0, text.Length).All(at => IsDash(at) ? text[at] == '-' : IsHexadecimal(text[at]));
 
         protected override ExampleValue? ExpressionFor(string first, SchemaSpecification schema) =>
             ExampleValue.OfText("{{ uuid() }}");
+
+        private static bool IsDash(int at) => at is 8 or 13 or 18 or 23;
     }
 
     private sealed class NonceForm : DynamicForm

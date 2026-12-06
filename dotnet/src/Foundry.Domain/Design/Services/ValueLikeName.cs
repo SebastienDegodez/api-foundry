@@ -35,7 +35,6 @@ internal static class ValueLikeName
 
     private static readonly string[] KeyPrefixes = ["AIza", "eyJ"];
     private static readonly string[] AwsPrefixes = ["AKIA", "ASIA"];
-    private static readonly int[] UuidDashes = [8, 13, 18, 23];
 
     internal static bool Reads(string name) =>
         Email(name) || Uuid(name) || Date(name) || Number(name) || Secret(name) || Aws(name) || HexadecimalRun(name)
@@ -50,9 +49,12 @@ internal static class ValueLikeName
     private static bool Uuid(string name)
     {
         string lower = PlainText.LowerCaseRoot(name);
-        return name.Length == UuidLength && UuidDashes.All(index => lower[index] == '-')
+        return name.Length == UuidLength && Enumerable.Range(0, UuidLength).Where(IsUuidDash).All(index => lower[index] == '-')
             && lower.Where(character => character != '-').All(character => Hexadecimal.Contains(character, StringComparison.Ordinal));
     }
+
+    /// <summary>The places of the dashes of a UUID; a pattern, since a constant array lands in a nested compiler type.</summary>
+    private static bool IsUuidDash(int index) => index is 8 or 13 or 18 or 23;
 
     /// <summary><c>2024-01-31</c>, at its start.</summary>
     private static bool Date(string name) =>
