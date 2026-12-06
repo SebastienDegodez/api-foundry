@@ -1,0 +1,63 @@
+using Foundry.Application.Shared.TeamContext;
+using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
+using Foundry.Domain.TeamSpace;
+
+namespace Foundry.UnitTest.TeamFolderEditing;
+
+/// <summary>
+/// In-memory team folders of the acceptance tests, as texts (internal gateway, in-memory by policy): each team space's
+/// dictionaries and configuration file. A dictionary text is read as one CSV column, its first non-blank line the field;
+/// the real CSV and YAML reader is proven by the infrastructure tests. Port of InMemoryTeamFolderTexts.java.
+/// </summary>
+internal sealed class InMemoryTeamFolderTexts : ITeamFolderGateway, ITeamFolderFilesGateway
+{
+    private readonly Dictionary<TeamSpaceId, SortedDictionary<string, string>> dictionaries = [];
+    private readonly Dictionary<TeamSpaceId, string> configurations = [];
+
+    public void Dictionary(TeamSpaceId teamSpaceId, string name, string text)
+    {
+        if (!dictionaries.TryGetValue(teamSpaceId, out var texts))
+        {
+            texts = dictionaries[teamSpaceId] = new SortedDictionary<string, string>(StringComparer.Ordinal);
+        }
+
+        texts[name] = text;
+    }
+
+    public void Configure(TeamSpaceId teamSpaceId, string text) => configurations[teamSpaceId] = text;
+
+    public TeamConfiguration Configuration(TeamSpaceId teamSpaceId) => new((Seed?)null, new PullRequestLanguage("fr"));
+
+    public DictionaryNames Dictionaries(TeamSpaceId teamSpaceId) => new(Texts(teamSpaceId).Keys.Select(name => new DictionaryName(name)));
+
+    public IReadOnlyList<TeamDictionary> ReadDictionaries(TeamSpaceId teamSpaceId) =>
+        [.. Texts(teamSpaceId).Select(entry => ReadDictionary(new DictionaryName(entry.Key), entry.Value))];
+
+    public string? DictionaryText(TeamSpaceId teamSpaceId, DictionaryName dictionary) => Texts(teamSpaceId).GetValueOrDefault(dictionary.Value);
+
+    public string? ConfigurationTextOf(TeamSpaceId teamSpaceId) => configurations.GetValueOrDefault(teamSpaceId);
+
+    public TeamDictionary ReadDictionary(DictionaryName dictionary, string text)
+    {
+        var lines = PlainText.Lines(text).Select(line => line.Trim()).Where(line => line.Length > 0).ToList();
+        if (lines.Count == 0)
+        {
+            throw new DictionaryNotReadableException(dictionary);
+        }
+
+        return new TeamDictionary(dictionary, lines[0], lines[1..]);
+    }
+
+    private IReadOnlyDictionary<string, string> Texts(TeamSpaceId teamSpaceId) =>
+        dictionaries.TryGetValue(teamSpaceId, out var texts) ? texts : new Dictionary<string, string>();
+
+    /// <summary>The Java default: a configuration this double holds is never unreadable.</summary>
+    public bool ConfigurationUnreadable(TeamSpaceId teamSpaceId) => false;
+
+    /// <summary>The Java default: no memory file.</summary>
+    public string? MemoryText(TeamSpaceId teamSpaceId, DictionaryName file) => null;
+
+    /// <summary>The Java default: the settings are not read.</summary>
+    public ConfiguredSettings ReadConfiguration(string text) => ConfiguredSettings.Unread();
+}

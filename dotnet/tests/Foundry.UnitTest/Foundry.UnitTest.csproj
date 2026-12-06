@@ -219,4 +219,14 @@
     <None Include="../../../foundry-application/src/test/resources/feature/proposal-review/example-editor.feature"
           Link="ProposalReview/example-editor.feature.copy" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+
+  <!-- EP-013-S07 (#290) and EP-013-S09 (#292): team-folder-editing, space-settings and team-memory, linked from the Java tree (never copied). -->
+  <ItemGroup>
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/team-folder-editing/team-folder-editing.feature"
+                          Link="TeamFolderEditing/team-folder-editing.feature" />
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/space-settings/space-settings.feature"
+                          Link="SpaceSettings/space-settings.feature" />
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/team-memory/team-memory.feature"
+                          Link="TeamMemoryScenarios/team-memory.feature" />
+  </ItemGroup>
 </Project>
