@@ -115,6 +115,9 @@ public sealed class RecordingTest
     [InlineData("size=S&keyword=k", "", "size=S&keyword=k")]
     [InlineData("apikey=1&apikey=***", "apikey", "")]
     [InlineData("%ZZ=1&api_key=%ZZ", "api_key", "%ZZ=1")]
+    [InlineData("=s3cr3t&size=S", "", "=s3cr3t&size=S")]
+    [InlineData("size=S&&access_token=***", "", "size=S")]
+    [InlineData("access_token&size=S", "", "size=S")]
     public void A_credential_query_parameter_is_exposed_unless_masked_and_never_kept(string query, string exposed, string kept)
     {
         var recording = new Recording([Call("api-pastry.preprod.local", "/pastry?" + query)], new IgnoredEntries(0));
