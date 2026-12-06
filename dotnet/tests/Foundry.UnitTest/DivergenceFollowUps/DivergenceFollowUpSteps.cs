@@ -73,6 +73,7 @@ public sealed class DivergenceFollowUpSteps
     private ContractCorrectionPreviewViewModel? previewed;
     private OpenedPullRequest? openedPullRequest;
     private Exception? refusal;
+    private Exception? decisionRefusal;
     private int journaledBefore;
 
     public DivergenceFollowUpSteps()
@@ -390,12 +391,12 @@ public sealed class DivergenceFollowUpSteps
     [Then(@"^la décision est refusée : « ([^»]+) », rien n'est écrit$")]
     public void TheDecisionIsRefused(string reason)
     {
-        AssertRefused(reason);
+        AssertRefused(reason, decisionRefusal);
         Assert.Equal(journaledBefore, doubles.Journal(ShopTeam).Count + doubles.Journal(PaymentsTeam).Count);
     }
 
     [Then(@"^la demande est refusée : « ([^»]+) »$")]
-    public void TheRequestIsRefused(string reason) => AssertRefused(reason);
+    public void TheRequestIsRefused(string reason) => AssertRefused(reason, refusal);
 
     [Then(@"^la prévisualisation de la PR d'Order API 1\.3 laisse « ([^»]+) » en l'état : « ([^»]+) »$")]
     public void ThePreviewLeavesIt(string place, string outcome)
@@ -419,6 +420,7 @@ public sealed class DivergenceFollowUpSteps
     private void Decide(TeamSpaceId teamSpaceId, string place, string operation, string choice, Decider decider)
     {
         refusal = null;
+        decisionRefusal = null;
         decided = null;
         var (part, location, name) = Parsed(place);
         var rule = Rule(location, part).Identifier();
@@ -433,6 +435,7 @@ public sealed class DivergenceFollowUpSteps
         catch (Exception refused) when (refused is not Xunit.Sdk.XunitException)
         {
             refusal = refused;
+            decisionRefusal = refused;
         }
     }
 
@@ -511,7 +514,8 @@ public sealed class DivergenceFollowUpSteps
         }
     }
 
-    private void AssertRefused(string reason)
+    /// <summary>The decision keeps its own refusal: a preview or proposal step that follows it never hides or replaces it.</summary>
+    private static void AssertRefused(string reason, Exception? refusal)
     {
         Assert.Equal(reason.Trim(), refusal?.Message ?? "none");
         if (reason.Trim() == DivergenceDecisionsFullException.Reason)
