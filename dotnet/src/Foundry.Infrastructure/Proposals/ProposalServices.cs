@@ -181,7 +181,10 @@ public static class ProposalServices
         services.TryAddSingleton(provider => new GenerateExamplesUseCase(
             provider.GetRequiredService<RetrieveGenerationSettingsUseCase>(), provider.GetRequiredService<IContractReaderGateway>(),
             provider.GetRequiredService<IApiExamplesWriterGateway>(), provider.GetRequiredService<SubmitProposalUseCase>(),
-            provider.GetRequiredService<AlgorithmCatalog>(), provider.GetRequiredService<IDrawSource>()));
+            provider.GetRequiredService<AlgorithmCatalog>(), provider.GetRequiredService<IDrawSource>(),
+            provider.GetRequiredService<RetrieveAiChoiceUseCase>(), provider.GetRequiredService<IAiEngineGateway>(),
+            provider.GetRequiredService<IAiUsageJournalGateway>(), new RetrieveTeamSkillsUseCase(provider.GetRequiredService<ITeamSkillFilesGateway>()),
+            provider.GetRequiredService<IAiOutputsGateway>(), provider.GetRequiredService<IGapFillingLog>()));
         services.TryAddSingleton<ScenarioLinks>();
         services.TryAddSingleton<GenerateExamplesFromScenariosUseCase>();
         services.TryAddSingleton<ProposeContractExamplesUseCase>();

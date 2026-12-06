@@ -1,4 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- The code [LibraryImport] generates for libc open(2) (PatientFile: no symbolic link followed, no blocking read). -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Foundry.UnitTest" />
   </ItemGroup>

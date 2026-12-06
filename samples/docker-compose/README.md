@@ -46,7 +46,7 @@ tokens, an OTLP session and a HAR file; `contracts/` are imported in Microcks (O
 
 ## Smoke test
 
-`smoke.sh` prints a table route, status, verdict: `OK`, `501-EXPECTED` (an adapter not delivered yet answers 501), `NOT-MAPPED` (a route of the Java API that Foundry.Api does not map yet answers 404), `KNOWN-GAP` (a behaviour not wired yet; with `EXPECT_AI=1` the AI gap row is `KO` instead), `KO` (exit code 1).
+`smoke.sh` prints a table route, status, verdict: `OK`, `501-EXPECTED` (an adapter not delivered yet answers 501), `KNOWN-GAP` (the three AI rows when the AI engine is not called: no value of kind `ai`, no new Microcks invocation of the LLM simulation, no new call in the AI usage journal; with `EXPECT_AI=1` they are `KO` instead), `PROBE-FAILED` (a metric the script cannot read, counted as a failure), `KO` (exit code 1). The AI generation asks every gap again (`regenerateAi`) and the AI rows compare counts before and after it, so a rerun on a stack whose volumes already hold outputs and calls still tests this run.
 
 ## `foundry generate`
 
