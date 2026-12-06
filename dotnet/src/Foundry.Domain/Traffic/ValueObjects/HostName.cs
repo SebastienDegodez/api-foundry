@@ -13,7 +13,7 @@ public sealed record HostName
 
     public HostName(string value)
     {
-        var name = PlainText.Strip(value).ToLowerInvariant();
+        var name = PlainText.LowerCaseRoot(PlainText.Strip(value));
         Value = name.Length == 0 ? throw new ArgumentException(Blank, nameof(value)) : name;
     }
 
