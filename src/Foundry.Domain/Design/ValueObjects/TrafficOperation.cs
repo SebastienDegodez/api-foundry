@@ -8,6 +8,9 @@ namespace Foundry.Domain.Design;
 /// </summary>
 public sealed record TrafficOperation
 {
+    /// <summary>The methods OpenAPI names: a set, not a string switch, which the compiler hashes in Debug through a type of its own.</summary>
+    private static readonly HashSet<string> OpenApiMethods = ["GET", "PUT", "POST", "DELETE", "OPTIONS", "HEAD", "PATCH", "TRACE"];
+
     public TrafficOperation(string method, PathPattern pattern)
     {
         Method = PlainText.UpperCaseRoot(method);
@@ -21,5 +24,5 @@ public sealed record TrafficOperation
     internal string Key() => Method + " " + Pattern.Text();
 
     /// <summary>Whether OpenAPI names its method.</summary>
-    internal bool Described() => Method is "GET" or "PUT" or "POST" or "DELETE" or "OPTIONS" or "HEAD" or "PATCH" or "TRACE";
+    internal bool Described() => OpenApiMethods.Contains(Method);
 }

@@ -4,7 +4,7 @@ Detected = Killed + Timeout; undetected = Survived + NoCoverage; other statuses 
 as Stryker does. A test counts as Gherkin when Reqnroll generated it: Stryker lists only the tests it finds in source
 files, so a killer id missing from `testFiles` is a generated scenario test; a listed name containing "Feature." counts
 too. Exit code 1 when the combined score is under the threshold, when no mutant was tested, or when a report lists no
-test at all: Stryker then mapped no test to the mutants (wrong Stryker version, see mutation-dotnet.sh), so neither the
+test at all: Stryker then mapped no test to the mutants (wrong Stryker version, see scripts/mutation.sh), so neither the
 score nor the Gherkin share can be trusted.
 """
 import argparse
