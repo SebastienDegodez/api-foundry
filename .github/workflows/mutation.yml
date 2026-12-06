@@ -127,7 +127,7 @@ jobs:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
           git diff --name-only "$BASE_SHA"...HEAD > StrykerOutput/changed.txt
-          count="$(grep -cE '^(src/Foundry\.(Domain|Application)/.*\.cs|tests/Foundry\.UnitTest/.*)$' StrykerOutput/changed.txt || true)"
+          count="$(grep -cE '^(src/Foundry\.(Domain|Application)/.*\.cs|tests/Foundry\.UnitTest/.*\.(cs|feature))$' StrykerOutput/changed.txt || true)"
           echo "count=$count" >> "$GITHUB_OUTPUT"
       - name: Changed mutants (--since), gate 90 %
         id: since
