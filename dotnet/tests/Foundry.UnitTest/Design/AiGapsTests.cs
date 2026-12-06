@@ -11,7 +11,7 @@ namespace Foundry.UnitTest.Design;
 /// </summary>
 public sealed class AiGapsTests
 {
-    private static readonly ValueResolution RanksOneToFive = ValueResolution.Of(new Seed("4211"), ExamplesMode.Complete, ValueLanguage.Fr, new SeededDrawSource());
+    private static readonly ValueResolution RanksOneToFive = ValueResolution.Of(new Seed("4211"), ExamplesMode.Complete, ValueLanguage.French, new SeededDrawSource());
     private static readonly ValueOrigin Copilot = ValueOrigin.SuggestedBy(new AiProvider("copilot-cli"), "gpt-4.1");
     private static readonly ValueOrigin Generated = new(ValueRank.Generators, "generators.format v1");
 
