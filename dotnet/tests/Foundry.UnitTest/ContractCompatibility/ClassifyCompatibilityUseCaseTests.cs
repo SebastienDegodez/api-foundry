@@ -1,5 +1,5 @@
 using Foundry.Application.ContractAudits;
-using Foundry.Application.ContractCompatibility;
+using Foundry.Application.Shared.ContractCompatibility;
 using Foundry.Domain.Contract;
 
 namespace Foundry.UnitTest.ContractCompatibility;

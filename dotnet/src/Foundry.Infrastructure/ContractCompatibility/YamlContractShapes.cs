@@ -1,6 +1,6 @@
 using System.Text;
 using Foundry.Application.ContractAudits;
-using Foundry.Application.ContractCompatibility;
+using Foundry.Application.Shared.ContractCompatibility;
 using Foundry.Domain.Contract;
 using YamlDotNet.Core;
 using Foundry.Infrastructure.ContractAudits;

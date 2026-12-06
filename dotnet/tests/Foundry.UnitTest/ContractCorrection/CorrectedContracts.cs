@@ -27,6 +27,9 @@ internal static class CorrectedContracts
     /// <summary>The reference contract: both defects.</summary>
     public static string WithBothDefects() => Compatibility.ContractReferences.Read(Compatibility.ContractReferences.OrderApiCorrection, "openapi.yaml");
 
+    /// <summary>The corrected version of every variant.</summary>
+    public static string Corrected() => Compatibility.ContractReferences.Read(Compatibility.ContractReferences.OrderApiCorrection, "openapi.corrected.yaml");
+
     /// <summary>The outline of a variant: its lines shifted by <paramref name="shift"/>, the reference of line 24 as written, and whether POST /orders declares its 400.</summary>
     public static ContractOutline Outline(int shift, string written, bool declares400)
     {
