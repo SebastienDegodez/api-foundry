@@ -9,7 +9,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Design;
-using Foundry.Application.Shared.ContractCompatibility;
+using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.Shared.Traffic;
@@ -17,6 +17,7 @@ using Foundry.Domain.Contract;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
+using Foundry.UnitTest.ContractAudits;
 using Foundry.UnitTest.ContractCorrection;
 using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.TrafficReception;
@@ -77,7 +78,7 @@ public sealed class FlowBindingSteps
             teamContracts,
             sources,
             new TeamRulesets(new RetrieveAuditRuleChoicesUseCase(new NoAuditRuleChoices())),
-            sources,
+            new StoppedClock(),
             sources,
             ownedAudits,
             sources);

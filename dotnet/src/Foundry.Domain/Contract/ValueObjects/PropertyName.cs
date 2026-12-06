@@ -25,7 +25,7 @@ public sealed partial record PropertyName
     /// <c>order_id</c> and <c>order-id</c> are all <c>order id</c>.
     /// </summary>
     public string Words() =>
-        string.Join(' ', WordBoundary().Split(Spelling).Where(word => word.Length > 0).Select(word => word.ToLowerInvariant()));
+        string.Join(' ', WordBoundary().Split(Spelling).Where(word => word.Length > 0).Select(PlainText.LowerCaseRoot));
 
     [GeneratedRegex("[_\\-\x20\t\n\x0B\f\r.]+|(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")]
     private static partial Regex WordBoundary();

@@ -1,6 +1,6 @@
 using Foundry.Application.ContractAudits;
 using System.Diagnostics;
-using Foundry.Application.Shared.ContractCompatibility;
+using Foundry.Application.Shared.Contract;
 using Foundry.Domain.Contract;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ContractCompatibility;

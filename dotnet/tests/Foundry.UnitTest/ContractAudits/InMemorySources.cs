@@ -13,7 +13,7 @@ namespace Foundry.UnitTest.ContractAudits;
 /// bindings, the outline reader, the audit store, the audit log and the clock. The real adapters are proven by the
 /// infrastructure tests (<c>YamlContractOutlinesTests</c>) and, against Microcks in a container, by the integration tests.
 /// </summary>
-internal sealed class InMemorySources :
+internal class InMemorySources :
     IMicrocksContractsGateway,
     IRepositoryContractFilesGateway,
     IRepositoryContractsGateway,
@@ -35,6 +35,7 @@ internal sealed class InMemorySources :
     private readonly Dictionary<TeamSpaceId, TeamSetup> setups = [];
     private readonly Dictionary<TeamSpaceId, List<RepositoryScope>> bindings = [];
     private readonly Dictionary<ApiIdentity, RepositoryName> importers = [];
+    private readonly Dictionary<ApiIdentity, List<string>> labels = [];
     private readonly Dictionary<string, ContractOutline> outlines = [];
     private readonly Dictionary<TeamSpaceId, List<ContractAudited>> audits = [];
     private readonly Dictionary<TeamSpaceId, RepositoryName> repositoriesReadByAudit = [];
@@ -102,10 +103,21 @@ internal sealed class InMemorySources :
     /// <summary>The API's main artifact is imported into Microcks from this repository.</summary>
     public void ImportFrom(ApiIdentity api, RepositoryName repository) => importers[api] = repository;
 
+    /// <summary>A label of the API, <c>key=value</c>, as its APIMetadata sets it in Microcks.</summary>
+    public void Label(ApiIdentity api, string label)
+    {
+        if (!labels.TryGetValue(api, out var written))
+        {
+            labels[api] = written = [];
+        }
+
+        written.Add(label);
+    }
+
     public IReadOnlyList<ImportedApi> ImportedApis()
     {
         AnswerIfRunning();
-        return [.. imported.Keys.Select(api => new ImportedApi(api, importers.TryGetValue(api, out var importer) ? [importer] : [], []))];
+        return [.. imported.Keys.Select(api => new ImportedApi(api, importers.TryGetValue(api, out var importer) ? [importer] : [], labels.GetValueOrDefault(api) ?? []))];
     }
 
     public ContractDocument? ContractOf(ApiIdentity api)

@@ -74,7 +74,7 @@ internal static class OtlpRequest
     /// </summary>
     public static TraceEncoding? TraceEncodingOf(HttpRequest request)
     {
-        var mediaType = MediaType(Header(request, "Content-Type")).ToLowerInvariant();
+        var mediaType = PlainText.LowerCaseRoot(MediaType(Header(request, "Content-Type")));
         return MediaTypes.TryGetValue(mediaType, out var encoding) ? encoding : null;
     }
 

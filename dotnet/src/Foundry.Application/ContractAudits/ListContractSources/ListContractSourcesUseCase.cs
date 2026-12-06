@@ -1,4 +1,4 @@
-using Foundry.Application.Shared.ContractCompatibility;
+using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.SharedKernel;

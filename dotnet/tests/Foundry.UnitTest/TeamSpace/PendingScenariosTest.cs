@@ -24,9 +24,8 @@ public sealed class PendingScenariosTest
         // contract-correction.feature is the same: its walking skeleton reads the preview (EP-011-S13 #312).
         // har-import.feature is the other: its Background needs Test design's ListServedHosts (not ported yet), so all
         // its scenarios, the walking skeleton included, wait (EP-012-S02).
-        var lines = Features.Where(feature => !feature.Contains("contract-compatibility", StringComparison.Ordinal)
-                && !feature.Contains("contract-correction", StringComparison.Ordinal)
-                && !feature.Contains("har-import", StringComparison.Ordinal))
+        string[] excluded = ["contract-compatibility", "contract-correction", "har-import"];
+        var lines = Features.Where(feature => !excluded.Contains(Path.GetFileName(feature)[..^".feature.copy".Length], StringComparer.Ordinal))
             .SelectMany(File.ReadAllLines)
             .Select(line => line.Trim())
             .ToList();
