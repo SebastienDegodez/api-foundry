@@ -124,7 +124,7 @@ _none_
 - [ ] `ContractAudited`
 - [x] `ContractChange`
 - [x] `ContractCorrector`
-- [ ] `ContractDeparture`
+- [x] `ContractDeparture`
 - [x] `ContractEdit`
 - [ ] `ContractMark`
 - [ ] `ContractMarks`
@@ -140,7 +140,7 @@ _none_
 - [ ] `DeclaredResponse`
 - [ ] `DeclaredResponses`
 - [x] `DepartedField`
-- [ ] `DepartureCause`
+- [x] `DepartureCause`
 - [ ] `DisabledRules`
 - [x] `EnumExtension`
 - [ ] `ErrorResponsesRule`
@@ -206,9 +206,9 @@ _none_
 - [ ] `SourceKind`
 - [ ] `SpellingDistance`
 - [x] `StatusDeclaration`
-- [ ] `TrafficCorrection`
-- [ ] `TrafficCorrectionPlan`
-- [ ] `TrafficCorrector`
+- [x] `TrafficCorrection`
+- [x] `TrafficCorrectionPlan`
+- [x] `TrafficCorrector`
 - [x] `VersionBump`
 
 ### Application classes (43)
@@ -254,8 +254,8 @@ _none_
 - [ ] `RetrieveContractAuditHandler`
 - [ ] `SourceRoles`
 - [ ] `TeamRulesets`
-- [ ] `UpdateContractToTraffic`
-- [ ] `UpdateContractToTrafficHandler`
+- [x] `UpdateContractToTraffic`
+- [x] `UpdateContractToTrafficHandler`
 
 ## design
 
@@ -337,7 +337,7 @@ _none_
 - [x] `BoundedText`
 - [x] `BuiltInAlgorithms`
 - [x] `CallAttachment`
-- [ ] `CallComparison`
+- [x] `CallComparison`
 - [x] `CallCount`
 - [x] `CallFindings`
 - [x] `CallMarks`
@@ -354,8 +354,8 @@ _none_
 - [x] `CharacterClass`
 - [x] `CheckDigits`
 - [x] `ChosenExample`
-- [ ] `ComparedCall`
-- [ ] `ComparedCalls`
+- [x] `ComparedCall`
+- [x] `ComparedCalls`
 - [ ] `CompletedStep`
 - [ ] `CompletedWorkflow`
 - [ ] `CompletedWorkflows`
@@ -622,7 +622,7 @@ _none_
 - [x] `OperationAnswer`
 - [x] `OperationBehaviour`
 - [x] `OperationCalls`
-- [ ] `OperationComparison`
+- [x] `OperationComparison`
 - [x] `OperationFacts`
 - [x] `OperationFindings`
 - [x] `OperationInference`
@@ -1250,8 +1250,8 @@ Ported so far (the other classes of this list are ticked here when their story l
 
 - [x] `contract-from-traffic` (contract-from-traffic.feature) — its eleven scenarios run (`ContractFromTraffic/`), the document written by `YamlGeneratedDocuments` (YamlDotNet emitter) and read back by YamlDotNet
 - [x] `contract-traffic-coverage` (contract-traffic-coverage.feature) — EP-012: `Design/MeasureContractCoverage` (`ContractCoverageViewModel`), domain `TrafficCoverage`; all 15 scenarios green
-- [ ] `divergence-follow-up` (divergence-follow-up.feature)
-- [ ] `field-divergences` (field-divergences.feature)
+- [x] `divergence-follow-up` (divergence-follow-up.feature) — EP-012: `Design/DecideDivergence`, `ListDivergenceFollowUps`, `ProposeMicrocksTest`, `RetrieveContractDepartures` (`Shared/Design/IContractDepartures`), `Shared/Contract/UpdateContractToTraffic`, `Proposal/PreviewContractUpdate` and `OpenContractUpdatePullRequest`, domain `TrafficCorrector`; all 14 scenarios (outline examples counted) green
+- [x] `field-divergences` (field-divergences.feature) — EP-012: `Design/ListFieldDivergences` (`FieldDivergenceListViewModel`), domain `ComparedCalls`, `OperationComparison`, `CallComparison`; all 9 scenarios green
 - [x] `har-import` (har-import.feature) — EP-012: S6 and S11 bound through `TrafficCandidates` and `ProposeTrafficExamplesUseCase`, 13 of 13 run; EP-012-S02: HAR reader `HarRecordings` ported (`Foundry.Infrastructure/HarImport`, Java `HarRecordingsTest` ported on the same reference files); Test design's open host service `ListServedHosts` ported (`Shared/Design/ListServedHostsUseCase`, `ServedHostNames`, port `IContractServers`, no OpenAPI servers adapter yet)
 - [x] `path-patterns` (path-patterns.feature) — EP-012: `Design/ListPathPatterns`, `ConfirmPathPattern`, `CorrectPathPattern`, `PathPatterns`, `PathDecisionRecorder`; all 14 scenarios green
 - [x] `traffic-deduplication` (traffic-deduplication.feature) — EP-012: 3 of 3 scenarios through `ListTrafficCandidatesUseCase`, `ProposeTrafficExamplesUseCase` (`TrafficCandidatesNotFoundException`), `SubmitProposalUseCase`, `RetrieveProposalUseCase`

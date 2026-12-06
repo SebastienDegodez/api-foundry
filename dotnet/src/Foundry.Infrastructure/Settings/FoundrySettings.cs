@@ -31,4 +31,27 @@ public static class FoundrySettings
 
         return environment.ToString();
     }
+
+    /// <summary>A duration as Quarkus writes it: <c>500ms</c>, <c>5s</c>, <c>2m</c>, <c>1h</c>, a bare number of seconds, or ISO-8601 (<c>PT5S</c>).</summary>
+    public static TimeSpan Duration(IConfiguration configuration, string name, string standard)
+    {
+        var text = (Text(configuration, name) is { Length: > 0 } value ? value : standard).Trim();
+        if (text.StartsWith("PT", StringComparison.OrdinalIgnoreCase))
+        {
+            return System.Xml.XmlConvert.ToTimeSpan(text.ToUpperInvariant());
+        }
+
+        var (number, unit) = text.EndsWith("ms", StringComparison.Ordinal)
+            ? (text[..^2], "ms")
+            : char.IsAsciiLetter(text[^1]) ? (text[..^1], text[^1..]) : (text, "s");
+        var amount = double.Parse(number, NumberStyles.Float, CultureInfo.InvariantCulture);
+        return unit switch
+        {
+            "ms" => TimeSpan.FromMilliseconds(amount),
+            "s" => TimeSpan.FromSeconds(amount),
+            "m" => TimeSpan.FromMinutes(amount),
+            "h" => TimeSpan.FromHours(amount),
+            _ => throw new ArgumentException($"{name}: {text} is no duration", nameof(name)),
+        };
+    }
 }
