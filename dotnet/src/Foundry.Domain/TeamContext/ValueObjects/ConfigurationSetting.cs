@@ -11,54 +11,60 @@ namespace Foundry.Domain.TeamContext;
 /// written inline, or a value line holding more than the value and a comment, cannot be changed line by line:
 /// <see cref="SettingNotEditableException"/>. What the file then reads is checked by the YAML reader of the runtime, not here.
 /// </summary>
-public sealed record ConfigurationSetting(string Block, string Key)
+public abstract record ConfigurationSetting(string Key)
 {
-    private const string TopLevelBlock = "";
     private const string Indentation = "  ";
     private const string Value = @"(""[^""\r\n]*""|'[^'\r\n]*'|[^\s#]*)";
     private const string Comment = @"(?:[ \t]+#[^\r\n]*)?\r?$";
 
     /// <summary>A key at the top level of the file.</summary>
-    public static ConfigurationSetting TopLevel(string key) => new(TopLevelBlock, key);
+    public static ConfigurationSetting TopLevel(string key) => new TopLevelSetting(key);
 
     /// <summary>A key of a top-level block.</summary>
-    public static ConfigurationSetting Under(string block, string key) => new(block, key);
+    public static ConfigurationSetting Under(string block, string key) => new BlockSetting(block, key);
 
     /// <summary>That text with this value written for the setting.</summary>
-    public string WrittenIn(string text, string value) =>
-        !IsTopLevel() && HeaderFollowedByValue(text)
-            ? throw new SettingNotEditableException(Name())
-            : (Section(text)?.Written(Key, value, Name()) ?? Appended(text, value));
+    public abstract string WrittenIn(string text, string value);
 
-    private bool HeaderFollowedByValue(string text) => Header(@"[ \t]*[^\s#]").IsMatch(text);
-
-    private ConfigurationSection? Section(string text)
+    /// <summary>A key at the top level: read and written in the whole file.</summary>
+    private sealed record TopLevelSetting(string Key) : ConfigurationSetting(Key)
     {
-        if (IsTopLevel())
+        public override string WrittenIn(string text, string value) => ConfigurationSection.Whole(text).Written(Key, value, Key);
+    }
+
+    /// <summary>A key of a top-level block written as a block: read and written in the indented lines of its block.</summary>
+    private sealed record BlockSetting(string Block, string Key) : ConfigurationSetting(Key)
+    {
+        /// <summary><c>traffic.retentionDays</c>.</summary>
+        private string Name => Block + "." + Key;
+
+        public override string WrittenIn(string text, string value)
         {
-            return ConfigurationSection.Whole(text);
+            if (Header(@"[ \t]*[^\s#]").IsMatch(text))
+            {
+                throw new SettingNotEditableException(Name);
+            }
+
+            return Section(text)?.Written(Key, value, Name) ?? Appended(text, value);
         }
 
-        var header = Header(@"[ \t]*(?:#[^\r\n]*)?(?:\r?\n|\z)").Match(text);
-        return header.Success ? ConfigurationSection.From(text, header.Index + header.Length) : null;
+        private ConfigurationSection? Section(string text)
+        {
+            var header = Header(@"[ \t]*(?:#[^\r\n]*)?(?:\r?\n|\z)").Match(text);
+            return header.Success ? ConfigurationSection.From(text, header.Index + header.Length) : null;
+        }
+
+        private Regex Header(string rest) =>
+            JavaPattern.Finding("(?m)^\\Q" + Block + "\\E:" + rest);
+
+        /// <summary>The setting added at the end of the file, with its block.</summary>
+        private string Appended(string text, string value)
+        {
+            var ending = ConfigurationSection.EndingOf(text);
+            var ended = text.Length == 0 || text.EndsWith('\n') ? text : text + ending;
+            return ended + Block + ":" + ending + Indentation + Key + ": " + value + ending;
+        }
     }
-
-    private Regex Header(string rest) =>
-        JavaPattern.Finding("(?m)^\\Q" + Block + "\\E:" + rest);
-
-    /// <summary>The setting added at the end of the file, with its block when it has one.</summary>
-    private string Appended(string text, string value)
-    {
-        var ending = ConfigurationSection.EndingOf(text);
-        var ended = text.Length == 0 || text.EndsWith('\n') ? text : text + ending;
-        var line = Key + ": " + value + ending;
-        return ended + (IsTopLevel() ? line : Block + ":" + ending + Indentation + line);
-    }
-
-    /// <summary><c>prLanguage</c>, <c>traffic.retentionDays</c>.</summary>
-    private string Name() => IsTopLevel() ? Key : Block + "." + Key;
-
-    private bool IsTopLevel() => Block.Length == 0;
 
     /// <summary>The lines a key is read from: the whole file, or the indented lines of a block, which always start after its header line.</summary>
     private sealed record ConfigurationSection(string Text, SectionSpan Span)
@@ -114,7 +120,7 @@ public sealed record ConfigurationSetting(string Block, string Key)
         {
             if (IsWhole())
             {
-                return TopLevelBlock;
+                return "";
             }
 
             var indented = Indented.Match(Text, Span.Start, Span.End - Span.Start);
