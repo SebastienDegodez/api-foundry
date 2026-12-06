@@ -1,11 +1,13 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Foundry.Api.ContractAudits;
 using Foundry.Api.Design;
 using Foundry.Api.Settings;
 using Foundry.Api.Proposals;
 using Foundry.Api.TeamSpace;
 using Foundry.Api.Traffic;
+using Foundry.Application.ContractAudits;
 using Foundry.Application.Design;
 using Foundry.Application.FirstLaunch;
 using Foundry.Application.Shared.Traffic;
@@ -61,6 +63,12 @@ namespace Foundry.Api.Shared;
 [JsonSerializable(typeof(DictionaryProposalListViewModel))]
 [JsonSerializable(typeof(EditedValueInput))]
 [JsonSerializable(typeof(ConformanceView))]
+// EP-014-S05: the contract audits, their correction and the contract changes.
+[JsonSerializable(typeof(AuditOverviewView))]
+[JsonSerializable(typeof(AuditRuleListViewModel))]
+[JsonSerializable(typeof(ContractAuditView))]
+[JsonSerializable(typeof(ContractCorrectionPreviewView))]
+[JsonSerializable(typeof(ContractChangesView))]
 internal sealed partial class FoundryJsonContext : JsonSerializerContext;
 
 internal static class FoundryJson
