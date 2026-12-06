@@ -1,0 +1,97 @@
+using System.Globalization;
+using Foundry.Application.Proposal;
+using Foundry.Application.Shared.ContractAudits;
+using Foundry.Application.Shared.Design;
+using Foundry.Application.Shared.TeamContext;
+using Foundry.Application.Shared.Traffic;
+using Foundry.Domain.Design;
+using Foundry.Domain.SharedKernel;
+using Foundry.Domain.Traffic;
+using Foundry.UnitTest.ContractCorrection;
+using Foundry.UnitTest.DeliveryPreview;
+using Foundry.UnitTest.NominalExamples;
+using Foundry.UnitTest.ScenarioWorkflows;
+
+namespace Foundry.UnitTest.TrafficWorkflows;
+
+/// <summary>
+/// The edges of the workflows from traffic that the scenarios leave open: a header the response carries, a failed call, a
+/// call nothing correlates, the header's name refused, a download no preview gave. The contract and the doubles are those of
+/// traffic-workflows.feature.
+/// </summary>
+public sealed class TrafficWorkflowEdgesTests
+{
+    private static readonly TeamSpaceId Team = new("payments-team");
+    private static readonly ContractDocument Contract = new("order-api-1.3.yaml", "openapi: 3.0.3");
+
+    private readonly CorrelatedTraffic traffic = new();
+    private readonly ComposeTrafficWorkflowsUseCase compose;
+
+    public TrafficWorkflowEdgesTests()
+    {
+        var sources = new CorrectionSources();
+        var reader = new InMemoryContractReader();
+        reader.Prepare(Contract.Name, ContractMother.RestContract("Order API 1.3", [new OperationKey("POST /orders")]));
+        var orderApi = new OrderApiWorkflowContract();
+        orderApi.Operation("POST /orders", "createOrder", 201, ["commande-creee"], "getOrder orderId=$response.body#/id");
+        orderApi.Operation("GET /orders/{orderId}", "getOrder", 200, ["commande-relue"], string.Empty);
+        compose = new ComposeTrafficWorkflowsUseCase(
+            new ApiChangeRights(new ApiOwnership(sources, new IdentifyRepositoryOwnerUseCase(sources)), reader),
+            new PreparedWorkflowContracts(orderApi.Contract),
+            new FlatWorkflowDocuments(),
+            new RetrieveTeamLinksUseCase(new ClaireLinks(Team)),
+            new ListObservedExchangesUseCase(traffic, traffic, traffic));
+    }
+
+    [Fact]
+    public void AHeaderTheResponseCarriesCorrelatesAndAFailedCallIsNoStep()
+    {
+        Export(
+            Call("GET", "/orders/A", 500, "http.request.header.x-correlation-id", "j-1"),
+            Call("POST", "/orders", 201, "http.response.header.x-correlation-id", "j-1"),
+            Call("GET", "/orders/A", 200, "http.response.header.x-correlation-id", "j-1"));
+
+        var workflow = Build(new CorrelationView("", false)).Workflows[0];
+
+        Assert.Equal(["POST /orders", "GET /orders/{orderId}"], workflow.Workflow.Steps.Select(step => step.Operation));
+        Assert.Equal("x-correlation-id", workflow.Journey.Correlation);
+    }
+
+    [Fact]
+    public void TheCallsNothingCorrelatesAreCountedAndAnInvalidHeaderIsRefused()
+    {
+        Export(
+            Call("POST", "/orders", 201, "http.request.header.x-other", "j-1"),
+            Call("GET", "/orders/A", 200, "http.request.header.x-other", "j-1"));
+
+        Assert.Equal([new Application.Shared.Design.ScenarioWorkflows.UnreadView("uncorrelated", 2)], Build(new CorrelationView("", false)).Unread);
+        Assert.Throws<CorrelationHeaderInvalidException>(() => Build(new CorrelationView("x correlation", true)));
+    }
+
+    [Fact]
+    public void ADownloadOfAWorkflowNoPreviewGaveIsOutdated()
+    {
+        var download = new DownloadTrafficWorkflowUseCase(compose, new ScriptedDeliveryChecks());
+
+        var outdated = Assert.Throws<ScenarioWorkflowOutdatedException>(() => download.Download(
+            new DownloadTrafficWorkflowQuery(Team, Contract, new CorrelationView("", true), "traffic-createorder", new string('0', 64))));
+        Assert.Equal("traffic-createorder", outdated.WorkflowId);
+    }
+
+    private Application.Shared.Design.TrafficWorkflows Build(CorrelationView correlation) =>
+        compose.Compose(new ComposeTrafficWorkflowsQuery(Team, Contract, correlation));
+
+    private void Export(params Span[] spans) =>
+        traffic.Append(Team, new ReceivedTraffic(DateTimeOffset.Parse("2026-12-04T09:00:00Z", CultureInfo.InvariantCulture), new Spans(spans).Receive(BodyAttributes.Standard())));
+
+    private static Span Call(string method, string path, int status, string header, string value) =>
+        new(SpanKind.Server, new SpanAttributes(new Dictionary<string, string>
+        {
+            ["http.request.method"] = method,
+            ["url.path"] = path,
+            ["http.response.status_code"] = status.ToString(CultureInfo.InvariantCulture),
+            ["http.response.body.content"] = """{"id":"A"}""",
+            [header] = value,
+            [SpanAttributes.Trace] = $"{path.Length + status:x32}",
+        }));
+}

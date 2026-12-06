@@ -381,7 +381,7 @@ _none_
 - [x] `ContractUpdateMode`
 - [x] `ContractValues`
 - [x] `ContractWithoutOperation`
-- [ ] `CorrelatedCall`
+- [x] `CorrelatedCall`
 - [x] `CorrelationHeader`
 - [x] `CorrelationHeaderInvalid`
 - [x] `CorrelationRule`
@@ -534,9 +534,9 @@ _none_
 - [x] `InferenceBudget`
 - [x] `InferredField`
 - [x] `Journey`
-- [ ] `JourneyFinder`
+- [x] `JourneyFinder`
 - [x] `JourneyVariants`
-- [ ] `JourneyWorkflow`
+- [x] `JourneyWorkflow`
 - [x] `Journeys`
 - [x] `JsonCursor`
 - [x] `JsonMembers`
@@ -743,11 +743,11 @@ _none_
 - [ ] `StepGrounding`
 - [x] `StepHeading`
 - [x] `StepId`
-- [ ] `StepOutcome`
+- [x] `StepOutcome`
 - [x] `StepPattern`
 - [ ] `StepPatterns`
 - [ ] `StepRequirements`
-- [ ] `StepVerdict`
+- [x] `StepVerdict`
 - [ ] `StepWiring`
 - [x] `SuccessStatus`
 - [x] `SyntheticValues`
@@ -1257,7 +1257,7 @@ Ported so far (the other classes of this list are ticked here when their story l
 - [x] `traffic-deduplication` (traffic-deduplication.feature) — EP-012: 3 of 3 scenarios through `ListTrafficCandidatesUseCase`, `ProposeTrafficExamplesUseCase` (`TrafficCandidatesNotFoundException`), `SubmitProposalUseCase`, `RetrieveProposalUseCase`
 - [ ] `traffic-dictionary-values` (traffic-dictionary-values.feature)
 - [x] `traffic-reception` (reception-without-hindrance.feature, traffic-reception.feature) — EP-012: S4, S5, S8, S9 bound through `ListTrafficCandidatesUseCase` and `ProposeTrafficExamplesUseCase`, 17 of 17 run; EP-012-S01: reception scenarios; EP-012-S03: OTLP readers, in-memory queue and exchange log, configured tokens ported (Foundry.Infrastructure/Traffic); EP-012-S04: OTLP receiver (HTTP 4318, gRPC 4317) ported in Foundry.Api/Traffic (`OtlpReceiver`, `OtlpGrpc`, `OtlpRequest`, `OtlpAnswer`, `OtlpSlots`, `OtlpConnections`, `ConnectionCount`, `OtlpLimits`, the receiver part of `TrafficWiring`)
-- [ ] `traffic-workflows` (traffic-workflows.feature)
+- [x] `traffic-workflows` (traffic-workflows.feature)
 - [x] `unstable-and-masked-fields` (unstable-and-masked-fields.feature) — EP-012: 6 of 6 scenarios through `ProposeTrafficExamplesUseCase` and `RetrieveGenerationSettingsUseCase.RetrieveIfSeeded`
 
 ### HTTP routes (18)

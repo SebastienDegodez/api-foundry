@@ -1,0 +1,76 @@
+using Foundry.Application.Proposal;
+using Foundry.Application.Shared.Traffic;
+using Foundry.Domain.Proposal;
+using Foundry.Infrastructure.Settings;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace Foundry.Api.Proposals;
+
+/// <summary>
+/// Composition root of the retention of proposals (EP-008-S06 AC-03, EP-015, PRD §11 Données, H3), Java's
+/// <c>ProposalRetentionWiring</c> and <c>ExpiredProposalsPurge</c>: the use case over the registered proposal store (the
+/// one that keeps the proposals, whichever it is) and the team folders' settings, run by <see cref="ExpiredProposalsPurge"/>
+/// every <c>foundry.proposals.purge-interval</c> (<c>FOUNDRY_PROPOSALS_PURGE_INTERVAL</c>): ISO-8601 (<c>PT10M</c>, the
+/// default) or <c>hh:mm:ss</c>; zero or negative, as <c>PT0S</c>, switches the purge off.
+/// </summary>
+internal static class ProposalPurgeComposition
+{
+    public const string Setting = "foundry.proposals.purge-interval";
+
+    public static IServiceCollection AddFoundryProposalPurge(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.TryAddSingleton(TimeProvider.System);
+        services.TryAddSingleton<IKeptProposalsGateway>(provider => provider.GetRequiredService<IProposalRepository>() as IKeptProposalsGateway
+            ?? throw new InvalidOperationException("The registered proposal store does not keep proposals beyond the request (IKeptProposalsGateway)"));
+        services.TryAddSingleton<IProposalRetentionLog, LoggedProposalRetention>();
+        services.TryAddSingleton(provider => new ForgetExpiredProposalsUseCase(
+            provider.GetRequiredService<ITeamTrafficSettingsGateway>(), provider.GetRequiredService<IKeptProposalsGateway>(),
+            provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<IProposalRetentionLog>()));
+        services.AddHostedService(provider =>
+        {
+            var interval = IntervalOf(configuration);
+            // Resolved once, here, when the purge is on: a missing gateway stops the start, not the first round.
+            Action round = interval > TimeSpan.Zero
+                ? RoundOf(provider.GetRequiredService<ForgetExpiredProposalsUseCase>())
+                : () => { };
+            return new ExpiredProposalsPurge(round, interval, provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILogger<ExpiredProposalsPurge>>());
+        });
+        return services;
+    }
+
+    private static Action RoundOf(ForgetExpiredProposalsUseCase forget) => () => forget.Handle(new ForgetExpiredProposalsCommand());
+
+    /// <summary>The longest wait a <see cref="PeriodicTimer"/> takes, in milliseconds.</summary>
+    private const long MostMilliseconds = uint.MaxValue - 1L;
+
+    /// <summary>
+    /// The interval between two rounds: <c>PT10M</c> unless set, read as any Foundry duration (<see cref="FoundryDurations"/>).
+    /// Zero or negative switches the purge off; above zero it is from 1 ms to the longest wait of a <see cref="PeriodicTimer"/>,
+    /// else the start is refused.
+    /// </summary>
+    internal static TimeSpan IntervalOf(IConfiguration configuration)
+    {
+        var text = FoundrySettings.Text(configuration, Setting) is { Length: > 0 } value ? value : "PT10M";
+        var interval = Read(text);
+        if (interval <= TimeSpan.Zero)
+        {
+            return interval;
+        }
+
+        return interval >= TimeSpan.FromMilliseconds(1) && interval.TotalMilliseconds <= MostMilliseconds
+            ? interval
+            : throw new InvalidOperationException($"{Setting} must be zero (off) or from 1 ms to {MostMilliseconds} ms, not '{Printable.Of(text)}'");
+    }
+
+    private static TimeSpan Read(string text)
+    {
+        try
+        {
+            return FoundryDurations.Parse(text);
+        }
+        catch (Exception unreadable) when (unreadable is FormatException or OverflowException or ArgumentException)
+        {
+            throw new InvalidOperationException($"{Setting} is not a duration: '{Printable.Of(text)}' (10m, 600, 500ms, PT10M)", unreadable);
+        }
+    }
+}
