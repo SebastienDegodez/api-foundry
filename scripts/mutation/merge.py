@@ -4,7 +4,7 @@ Stryker.NET 5.2.0 cannot do it (its --with-baseline gives no result back for the
 file the pull request changed, or whose mutants the --since run tested again (a changed test covers them), takes the
 result of the pull request; every other file keeps the result of main; a file deleted by the pull request disappears.
 File paths are made relative to the repository (from `src/` or `tests/`), so the two runs can come from different
-folders. Test files are united: they only tell `mutation_summary.py` which killers are Gherkin scenarios.
+folders. Test files are united: they only tell `summary.py` which killers are Gherkin scenarios.
 """
 import argparse
 import json

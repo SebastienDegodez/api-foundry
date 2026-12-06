@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import mutation_merge  # noqa: E402
+import merge as mutation_merge  # noqa: E402
 
 MAIN_ROOT = "/home/runner/work/api-foundry/api-foundry/"
 PR_ROOT = "/tmp/checkout/"

@@ -9,7 +9,7 @@
 | Test | `dotnet test --solution Foundry.slnx -c Release` (global.json at the root selects the test platform) |
 | Format | `dotnet format Foundry.slnx` |
 | Native AOT gate | `bash scripts/migration/aot-check.sh` |
-| Mutation (Domain and Application, 90 %) | `bash scripts/mutation.sh since origin/main` (changed files), `bash scripts/mutation.sh full` (everything) |
+| Mutation (Domain and Application, 90 %) | `bash scripts/mutation/mutation.sh since origin/main` (changed files), `bash scripts/mutation/mutation.sh full` (everything) |
 
 A runnable sample (Keycloak, Microcks, web page, smoke test) is in `samples/docker-compose/README.md`.
 

@@ -1,9 +1,9 @@
 name: Mutation
 
-# Stryker.NET on Foundry.Domain + Foundry.Application against Foundry.UnitTest (scripts/mutation.sh).
-# - main: the complete run, one report, kept on the `memory` branch (scripts/mutation-memory.sh): only this job writes.
+# Stryker.NET on Foundry.Domain + Foundry.Application against Foundry.UnitTest (scripts/mutation/mutation.sh).
+# - main: the complete run, one report, kept on the `memory` branch (scripts/mutation/memory.sh): only this job writes.
 # - pull request: only the mutants of the files changed since the base (--since), gate 90 % on them; merged with the
-#   report of main read from `memory` (scripts/migration/mutation_merge.py), it also gives the complete score.
+#   report of main read from `memory` (scripts/mutation/merge.py), it also gives the complete score.
 on:
   pull_request:
     paths:
@@ -16,10 +16,10 @@ on:
       - Directory.Packages.props
       - global.json
       - .config/dotnet-tools.json
-      - scripts/mutation.sh
-      - scripts/mutation-memory.sh
-      - scripts/migration/mutation_summary.py
-      - scripts/migration/mutation_merge.py
+      - scripts/mutation/mutation.sh
+      - scripts/mutation/memory.sh
+      - scripts/mutation/summary.py
+      - scripts/mutation/merge.py
       - .github/workflows/mutation.yml
   push:
     branches:
@@ -34,10 +34,10 @@ on:
       - Directory.Packages.props
       - global.json
       - .config/dotnet-tools.json
-      - scripts/mutation.sh
-      - scripts/mutation-memory.sh
-      - scripts/migration/mutation_summary.py
-      - scripts/migration/mutation_merge.py
+      - scripts/mutation/mutation.sh
+      - scripts/mutation/memory.sh
+      - scripts/mutation/summary.py
+      - scripts/mutation/merge.py
       - .github/workflows/mutation.yml
   workflow_dispatch:
 
@@ -80,7 +80,7 @@ jobs:
           THRESHOLD: 0 # report only: the gate is on the pull requests
         run: |
           mkdir -p StrykerOutput
-          bash scripts/mutation.sh full StrykerOutput/full | tee StrykerOutput/summary.txt
+          bash scripts/mutation/mutation.sh full StrykerOutput/full | tee StrykerOutput/summary.txt
       - name: Save to the memory branch
         if: github.ref == 'refs/heads/main'
         run: |
@@ -88,7 +88,7 @@ jobs:
           gzip -c StrykerOutput/full/reports/mutation-report.json > StrykerOutput/memory/mutation-report.json.gz
           tail -n 2 StrykerOutput/summary.txt > StrykerOutput/memory/summary.txt
           echo "$GITHUB_SHA" > StrykerOutput/memory/sha.txt
-          bash scripts/mutation-memory.sh save StrykerOutput/memory "$GITHUB_SHA"
+          bash scripts/mutation/memory.sh save StrykerOutput/memory "$GITHUB_SHA"
       - name: Summary
         if: always()
         run: |
@@ -123,7 +123,7 @@ jobs:
           restore-keys: nuget-${{ runner.os }}-
       - name: Load the complete report of main (memory branch)
         run: |
-          bash scripts/mutation-memory.sh load StrykerOutput/main
+          bash scripts/mutation/memory.sh load StrykerOutput/main
           if [ -f StrykerOutput/main/mutation-report.json.gz ]; then gunzip -f StrykerOutput/main/mutation-report.json.gz; fi
       - name: Changed files
         id: changed
@@ -144,15 +144,15 @@ jobs:
         if: steps.changed.outputs.mutate == 'true'
         env:
           BASE_SHA: ${{ steps.changed.outputs.base }}
-        run: bash scripts/mutation.sh since "$BASE_SHA" StrykerOutput/since | tee StrykerOutput/since-summary.txt
+        run: bash scripts/mutation/mutation.sh since "$BASE_SHA" StrykerOutput/since | tee StrykerOutput/since-summary.txt
       - name: Complete score (main + this pull request)
         if: always() && steps.since.outcome != 'skipped' && hashFiles('StrykerOutput/main/mutation-report.json') != ''
         run: |
-          python3 scripts/migration/mutation_merge.py --main StrykerOutput/main/mutation-report.json \
+          python3 scripts/mutation/merge.py --main StrykerOutput/main/mutation-report.json \
             --changed StrykerOutput/changed.txt --output StrykerOutput/merged-report.json \
             StrykerOutput/since/Foundry.Domain/reports/mutation-report.json \
             StrykerOutput/since/Foundry.Application/reports/mutation-report.json
-          python3 scripts/migration/mutation_summary.py --threshold 0 --label "Complete (main + this pull request)" \
+          python3 scripts/mutation/summary.py --threshold 0 --label "Complete (main + this pull request)" \
             StrykerOutput/merged-report.json | tee StrykerOutput/merged-summary.txt
       - name: Summary
         if: always()

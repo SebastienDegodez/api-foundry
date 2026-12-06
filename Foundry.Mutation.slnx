@@ -1,5 +1,5 @@
 <Solution>
-  <!-- Mutation testing (scripts/mutation.sh full): the two projects Stryker mutates and the only test project it runs.
+  <!-- Mutation testing (scripts/mutation/mutation.sh full): the two projects Stryker mutates and the only test project it runs.
        Foundry.IntegrationTest (Testcontainers, Microcks) stays out: Stryker's solution mode runs every test project. -->
   <Folder Name="/src/">
     <Project Path="src/Foundry.Application/Foundry.Application.csproj" />

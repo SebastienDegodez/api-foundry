@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-import mutation_summary  # noqa: E402
+import summary as mutation_summary  # noqa: E402
 
 
 def report(mutants, tests):
