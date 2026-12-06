@@ -3,7 +3,6 @@ using System.Text;
 using System.Text.Json;
 using Foundry.Application.Traffic;
 using Foundry.Domain.SharedKernel;
-using Foundry.Infrastructure.Shared.Json;
 using Foundry.Domain.Traffic;
 using HttpMethod = Foundry.Domain.Traffic.HttpMethod;
 
@@ -17,15 +16,14 @@ namespace Foundry.Infrastructure.HarImport;
 /// <c>content.text</c>, decoded first when its <c>encoding</c> is <c>base64</c>. An entry that is no HTTP call (no
 /// absolute <c>http</c> or <c>https</c> URL, a status outside 100–599, as a request the browser cancelled) is ignored and
 /// counted. A body longer than its bound, or not UTF-8 once decoded, is left out, a base64 body before it is decoded.
-/// Untrusted input (§11 Innocuité): walked token by token (<see cref="HarJson"/>, the constraints the Java reader gave
-/// Jackson's streaming parser), nesting at most <see cref="MostNesting"/> deep, a value at most
+/// Untrusted input (§11 Innocuité): walked token by token (<see cref="HarJson"/>), nesting at most <see cref="MostNesting"/> deep, a value at most
 /// <see cref="MostValueCharacters"/> characters, at most <see cref="MostTokens"/> tokens: of each entry only the fields an
 /// exchange needs are read, every other value skipped unread, at most <see cref="MostHeaders"/> headers a message (the
 /// others skipped), so that no entry is ever held as a tree. A field it reads, met twice in one object (two
 /// <c>headers</c> of one request), is <see cref="RecordingFieldRepeatedException"/>; the headers of a message hold at most
 /// <see cref="MostValueCharacters"/> characters, beyond, <see cref="RecordingTooLargeException"/>. At most the entries
 /// given, beyond, <see cref="RecordingTooLargeException"/>; what is not a HAR, <see cref="RecordingNotReadableException"/>,
-/// whose message never quotes the file. The caller bounds the bytes. Port of the Java <c>HarRecordings</c>.
+/// whose message never quotes the file. The caller bounds the bytes.
 /// </summary>
 /// <param name="entryLimit">At most that many entries.</param>
 /// <param name="bodyLimit">Each body at most that many characters.</param>
@@ -45,7 +43,7 @@ public sealed class HarRecordings(int entryLimit, int bodyLimit) : IRecordingRea
     {
         try
         {
-            var json = new HarJson(JsonSource.Utf8(file.Span));
+            var json = new HarJson(file.Span);
             Expect(json.Next() ? json.Token : JsonTokenType.None, JsonTokenType.StartObject);
             Recording? recording = null;
             var read = new HashSet<string>(StringComparer.Ordinal);
@@ -67,13 +65,9 @@ public sealed class HarRecordings(int entryLimit, int bodyLimit) : IRecordingRea
             Expect(json.Next() ? json.Token : JsonTokenType.None, JsonTokenType.None);
             return recording ?? throw NotAHar();
         }
-        catch (JsonException notAHar)
+        catch (Exception notAHar) when (notAHar is JsonException or InvalidOperationException)
         {
             throw new RecordingNotReadableException(notAHar);
-        }
-        catch (DecoderFallbackException unreadable)
-        {
-            throw new RecordingNotReadableException(unreadable);
         }
     }
 
@@ -117,7 +111,7 @@ public sealed class HarRecordings(int entryLimit, int bodyLimit) : IRecordingRea
         {
             message.HeaderCount++;
             var header = message.HeaderCount <= MostHeaders ? Pair(ref json) : SkippedPair(ref json);
-            var name = PlainText.LowerCaseRoot(PlainText.Strip(header.GetValueOrDefault("name", "")));
+            var name = header.GetValueOrDefault("name", "").Trim().ToLowerInvariant();
             var value = header.GetValueOrDefault("value", "");
             message.HeaderCharacters += name.Length + (long)value.Length;
             if (message.HeaderCharacters > MostValueCharacters)
@@ -167,35 +161,13 @@ public sealed class HarRecordings(int entryLimit, int bodyLimit) : IRecordingRea
         return pair;
     }
 
-    private static JavaUri? Url(string text)
-    {
-        var url = JavaUri.Parse(text);
-        return url is { Scheme: { } scheme, Host: not null } && PlainText.LowerCaseRoot(scheme) is "http" or "https" ? url : null;
-    }
+    /// <summary>The absolute <c>http</c> or <c>https</c> URL the text holds; none for any other.</summary>
+    private static Uri? Url(string text) =>
+        Uri.TryCreate(text, UriKind.Absolute, out var url) && url.Scheme is "http" or "https" && url.Host.Length > 0 ? url : null;
 
-    /// <summary>Java's <c>Integer.parseInt(text.strip())</c>, 0 where it throws.</summary>
-    private static int Status(string text)
-    {
-        var digits = PlainText.Strip(text);
-        var negative = digits.StartsWith('-');
-        var unsigned = negative || digits.StartsWith('+') ? digits[1..] : digits;
-        if (unsigned.Length == 0 || !unsigned.All(char.IsDigit))
-        {
-            return 0;
-        }
-
-        var value = 0L;
-        foreach (var digit in unsigned)
-        {
-            value = (value * 10) + CharUnicodeInfo.GetDecimalDigitValue(digit);
-            if (value > int.MaxValue + 1L)
-            {
-                return 0;
-            }
-        }
-
-        return negative ? (int)-value : value > int.MaxValue ? 0 : (int)value;
-    }
+    /// <summary>The status the text holds, a whole number, blanks around it ignored; 0 for any other text.</summary>
+    private static int Status(string text) =>
+        int.TryParse(text.Trim(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var status) ? status : 0;
 
     private Recording Log(ref HarJson json)
     {
@@ -341,7 +313,7 @@ public sealed class HarRecordings(int entryLimit, int bodyLimit) : IRecordingRea
     private MessageBody? Body(Dictionary<string, string> content)
     {
         var text = content.GetValueOrDefault("text", "");
-        var encoded = PlainText.EqualsIgnoringCase(Base64, content.GetValueOrDefault("encoding", ""));
+        var encoded = string.Equals(Base64, content.GetValueOrDefault("encoding", ""), StringComparison.OrdinalIgnoreCase);
         var body = encoded ? Decoded(text) : text;
         return body is { Length: > 0 } && body.Length <= bodyLimit ? new MessageBody(body) : null;
     }
@@ -359,13 +331,9 @@ public sealed class HarRecordings(int entryLimit, int bodyLimit) : IRecordingRea
 
         try
         {
-            return StrictUtf8.GetString(MimeBase64.Decode(encoded));
+            return StrictUtf8.GetString(Convert.FromBase64String(encoded));
         }
-        catch (FormatException)
-        {
-            return null;
-        }
-        catch (DecoderFallbackException)
+        catch (Exception undecodable) when (undecodable is FormatException or DecoderFallbackException)
         {
             return null;
         }
@@ -398,7 +366,7 @@ public sealed class HarRecordings(int entryLimit, int bodyLimit) : IRecordingRea
 
         public RecordedCall? Call()
         {
-            var method = PlainText.Strip(Request.Scalars.GetValueOrDefault("method", ""));
+            var method = Request.Scalars.GetValueOrDefault("method", "").Trim();
             var status = Status(Response.Scalars.GetValueOrDefault("status", ""));
             var url = Url(Request.Scalars.GetValueOrDefault("url", ""));
             if (method.Length == 0 || status < LowestStatus || status > HighestStatus || url is null)
@@ -406,13 +374,14 @@ public sealed class HarRecordings(int entryLimit, int bodyLimit) : IRecordingRea
                 return null;
             }
 
-            var path = url.RawPath is { Length: > 0 } raw ? raw : "/";
+            var path = url.AbsolutePath;
+            var query = url.Query is ['?', .. var asked] ? asked : null;
             var exchange = new Exchange(
                 new ExchangeRequest(
-                    new RequestLine(new HttpMethod(PlainText.UpperCaseRoot(method)), new RequestTarget(path, url.RawQuery)),
+                    new RequestLine(new HttpMethod(method.ToUpperInvariant()), new RequestTarget(path, query)),
                     new HttpMessage(Request.JoinedHeaders(), Request.Body)),
                 new ExchangeResponse(new StatusCode(status), new HttpMessage(Response.JoinedHeaders(), Response.Body)));
-            return new RecordedCall(new HostName(url.Host!), exchange);
+            return new RecordedCall(new HostName(url.Host), exchange);
         }
     }
 }
