@@ -11,7 +11,6 @@ namespace Foundry.UnitTest.Design;
 public sealed partial class LifecyclePathsTests
 {
     private static readonly EnumeratedField Status = new("status", ["PENDING", "PAID", "SHIPPED", "CANCELLED"]);
-    private static readonly WorkflowSource Source = new("order-api", "../order-api-2.0.yaml");
     private static readonly WorkflowOperation Change = Operation("POST /orders/{orderId}/events", "change", [Status]);
 
     [Fact]

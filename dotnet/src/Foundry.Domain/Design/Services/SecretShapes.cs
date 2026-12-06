@@ -10,8 +10,7 @@ namespace Foundry.Domain.Design;
 /// </summary>
 internal static class SecretShapes
 {
-    private const string AsciiBoundary = @"(?:(?<=[A-Za-z0-9_])(?![A-Za-z0-9_])|(?<![A-Za-z0-9_])(?=[A-Za-z0-9_]))";
-
+    /// <summary>Matched as a whole, as Java's <c>matches()</c>.</summary>
     private static readonly Regex Placeholder = Shape(
         @"\A(?:(?i)<[^>]*>|\$\{[^}]*}|\{\{[^}]*}}|\*+|x{3,}|\.{3}|changeme|change-me|placeholder|redacted|example)\z");
 
@@ -30,12 +29,16 @@ internal static class SecretShapes
         Shape("""(?i)\bx-api-key["']?[ \t]*[:=][ \t]*["']?(?<value>[0-9a-f]{32,})\b"""),
     ];
 
-    /// <summary>Whether the text holds a secret that is not a placeholder.</summary>
+    /// <summary>
+    /// Whether the text holds a secret that is not a placeholder. The translation numbers Java's named groups, and
+    /// <c>value</c> is the only group of each shape, so it is group 1.
+    /// </summary>
     internal static bool Shown(string text) =>
-        Shapes.Any(shape => shape.Matches(text).Select(match => match.Groups["value"].Value).Any(value => !Placeholder.IsMatch(value)));
+        Shapes.Any(shape => shape.Matches(text).Select(match => match.Groups[1].Value).Any(value => !Placeholder.IsMatch(value)));
 
-    /// <summary>Java 21's <c>\b</c> is ASCII-only and its <c>\s</c> is <c>[ \t\n\x0B\f\r]</c>; .NET's are Unicode.</summary>
-    private static Regex Shape(string pattern) => new(
-        pattern.Replace(@"\b", AsciiBoundary, StringComparison.Ordinal).Replace(@"[^\s""',]", @"[^ \t\n\x0B\f\r""',]", StringComparison.Ordinal),
-        RegexOptions.CultureInvariant);
+    /// <summary>
+    /// Read in Java's dialect (<see cref="JavaPatternTranslation"/>): <c>(?i)</c> folds ASCII letters only, <c>\b</c> is
+    /// ASCII-only and <c>\s</c> is <c>[ \t\n\x0B\f\r]</c>, where .NET's fold the Kelvin sign and are Unicode.
+    /// </summary>
+    private static Regex Shape(string pattern) => new(JavaPatternTranslation.Of(pattern), RegexOptions.CultureInvariant);
 }

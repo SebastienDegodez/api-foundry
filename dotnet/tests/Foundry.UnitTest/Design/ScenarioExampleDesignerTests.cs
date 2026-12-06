@@ -228,9 +228,7 @@ public sealed class ScenarioExampleDesignerTests
 
         Assert.Equal(new ScenarioRows([Row("Eclair", "M")]), rows);
 
-        // Java also asserts UnsupportedOperationException on rows().getFirst().put(..): a row is an IReadOnlyDictionary here,
-        // so a write does not compile.
-        Assert.IsAssignableFrom<IReadOnlyDictionary<string, string>>(rows.Rows[0]);
+        Assert.Throws<NotSupportedException>(() => ((IDictionary<string, string>)rows.Rows[0])["size"] = "S");
     }
 
     [Fact]

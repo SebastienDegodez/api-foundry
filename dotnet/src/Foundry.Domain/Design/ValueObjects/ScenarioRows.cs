@@ -1,3 +1,5 @@
+using System.Collections.ObjectModel;
+
 namespace Foundry.Domain.Design;
 
 /// <summary>
@@ -7,7 +9,7 @@ namespace Foundry.Domain.Design;
 public sealed record ScenarioRows
 {
     public ScenarioRows(IEnumerable<IEnumerable<KeyValuePair<string, string>>> rows) =>
-        Rows = [.. rows.Select(row => (IReadOnlyDictionary<string, string>)new OrderedDictionary<string, string>(row))];
+        Rows = [.. rows.Select(row => (IReadOnlyDictionary<string, string>)new ReadOnlyDictionary<string, string>(new OrderedDictionary<string, string>(row)))];
 
     public IReadOnlyList<IReadOnlyDictionary<string, string>> Rows { get; }
 
