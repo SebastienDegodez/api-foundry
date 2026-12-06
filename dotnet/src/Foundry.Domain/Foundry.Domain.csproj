@@ -14,5 +14,6 @@
   <!-- ImplicitAlternatives is internal; its own tests read it. -->
   <ItemGroup>
     <InternalsVisibleTo Include="Foundry.UnitTest" />
+    <InternalsVisibleTo Include="Foundry.Application" />
   </ItemGroup>
 </Project>
