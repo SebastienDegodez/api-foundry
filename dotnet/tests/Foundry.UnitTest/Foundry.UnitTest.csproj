@@ -147,6 +147,20 @@
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/team-skills/team-skills.feature"
                           Link="TeamSkillsScenarios/team-skills.feature" />
   </ItemGroup>
+  <!-- EP-011-S14 (#313): the Arazzo examples feature, linked from the Java tree (never copied). -->
+  <ItemGroup>
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/arazzo-examples/arazzo-examples.feature"
+                          Link="ArazzoExamples/arazzo-examples.feature" />
+  </ItemGroup>
+  <!-- EP-011-S15 (#314): the features of the scenario workflows, their links and the resource lifecycle, linked from the Java tree (never copied). -->
+  <ItemGroup>
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/scenario-workflows/scenario-workflows.feature"
+                          Link="ScenarioWorkflows/scenario-workflows.feature" />
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/scenario-workflows/workflow-links.feature"
+                          Link="ScenarioWorkflows/workflow-links.feature" />
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/resource-lifecycle/resource-lifecycle.feature"
+                          Link="ResourceLifecycle/resource-lifecycle.feature" />
+  </ItemGroup>
   <!-- EP-011-S10 (#309), proposal half: confidence-score, linked from the Java tree (never copied). -->
   <ItemGroup>
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/confidence-score/confidence-score.feature"
