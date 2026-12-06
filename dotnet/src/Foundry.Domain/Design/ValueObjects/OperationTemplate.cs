@@ -16,7 +16,7 @@ public sealed partial record OperationTemplate(OperationKey Operation)
     {
         string[] template = Segments(Path());
         string[] concrete = Segments(call.Path);
-        string method = call.Method.ToUpperInvariant();
+        string method = PlainText.UpperCaseRoot(call.Method);
         bool matches = Method() == method && template.Length == concrete.Length
             && Enumerable.Range(0, template.Length).All(index => Fits(template[index], concrete[index]));
         return matches ? new OperationMatch(Operation, Values(template, concrete)) : null;
