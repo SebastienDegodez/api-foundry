@@ -1,0 +1,312 @@
+using Foundry.Application.Shared.Design;
+using Foundry.Domain.Design;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.OpenApi;
+
+namespace Foundry.UnitTest.DesignAdapters;
+
+/// <summary>What the generation reads of an OpenAPI 3.0 or 3.1 contract, on the repository's reference contracts and on small ones.</summary>
+public sealed class OpenApiContractReaderTests
+{
+    private readonly OpenApiContractReader reader = new();
+
+    [Fact]
+    public void TheReferenceContractGivesItsApiAndItsOperationsInContractOrder()
+    {
+        var contract = reader.Read(Contracts.Document("reference/delivery-checks/api-pastry-2.0.yaml"));
+
+        Assert.Equal(ApiIdentity.Of("API Pastry", "2.0"), contract.Api);
+        Assert.Equal(
+            ["GET /pastry", "GET /pastry/{name}", "PATCH /pastry/{name}"],
+            contract.OperationKeys().Select(key => key.Value));
+    }
+
+    [Fact]
+    public void ParametersRequestBodiesAndResponsesAreMappedWithTheirDeclaredExamples()
+    {
+        var contract = reader.Read(Contracts.Document("reference/delivery-checks/api-pastry-2.0.yaml"));
+
+        var read = contract.Operation(new OperationKey("GET /pastry/{name}"))!.Specification;
+        Assert.Equal(["name"], read.Request.Parameters.Names());
+        Assert.Equal(new ExampleValue("\"Millefeuille\""), read.Request.Parameters.Schema("name")!.Declared.Example);
+        var found = read.Responses.Answering("200")!;
+        Assert.Equal(new MediaType("application/json"), found.Content()!.MediaType);
+        var pastry = found.Content()!.Body.Schema!;
+        Assert.Equal("object", pastry.Type.Name);
+        Assert.Equal(["name", "size", "price"], pastry.Structure.Members.Properties.Names());
+        Assert.Equal(new ExampleValue("{\"name\":\"Millefeuille\",\"size\":\"L\",\"price\":4.4}"), found.Content()!.Body.Examples.First());
+        Assert.Null(read.Responses.Answering("404")!.Content());
+
+        var list = contract.Operation(new OperationKey("GET /pastry"))!.Specification.Responses.Answering("200")!.Content()!.Body.Schema!;
+        Assert.Equal("array", list.Type.Name);
+        Assert.Equal(["name", "size", "price"], list.Structure.Members.Items!.Structure.Members.Properties.Names());
+
+        var update = contract.Operation(new OperationKey("PATCH /pastry/{name}"))!.Specification;
+        Assert.Equal(["name", "size", "price"], update.Request.Body!.Structure.Members.Properties.Names());
+    }
+
+    [Fact]
+    public void AnOperationOfAPathComesInTheOrderTheContractWritesThem()
+    {
+        var contract = reader.Read(Contracts.Of("3.0.3", "  /orders:\n    post: {responses: {\"201\": {description: ok}}}\n    get: {responses: {\"200\": {description: ok}}}\n  /a:\n    delete: {responses: {\"204\": {description: ok}}}\n"));
+
+        Assert.Equal(["POST /orders", "GET /orders", "DELETE /a"], contract.OperationKeys().Select(key => key.Value));
+    }
+
+    [Fact]
+    public void OnlyPathAndQueryParametersAreExampleParametersAPathOneFirst()
+    {
+        var contract = reader.Read(Contracts.Of("3.0.3", """
+              /orders/{id}:
+                parameters:
+                  - {name: id, in: path, required: true, schema: {type: string}}
+                  - {name: size, in: query, schema: {type: string}}
+                get:
+                  parameters:
+                    - {name: id, in: header, schema: {type: integer}}
+                    - {name: id, in: query, schema: {type: boolean}}
+                    - {name: session, in: cookie, schema: {type: string}}
+                    - {name: size, in: query, schema: {type: integer}}
+                  responses:
+                    "200": {description: found}
+            """));
+
+        var parameters = contract.Operation(new OperationKey("GET /orders/{id}"))!.Specification.Request.Parameters;
+
+        Assert.Equal(["id", "size"], parameters.Names());
+        Assert.Equal("string", parameters.Schema("id")!.Type.Name);
+        Assert.Equal("integer", parameters.Schema("size")!.Type.Name);
+    }
+
+    [Theory]
+    [InlineData("3.0.3", "{type: string, nullable: true}", true)]
+    [InlineData("3.1.0", "{type: [string, \"null\"]}", true)]
+    [InlineData("3.0.3", "{type: string}", false)]
+    [InlineData("3.1.0", "{type: string}", false)]
+    public void AFieldIsNullableWhenItsContractSaysSo(string version, string schema, bool nullable)
+    {
+        var contract = reader.Read(Contracts.Of(version, $"  /orders:\n    get:\n      responses:\n        \"200\":\n          description: found\n          content:\n            application/json:\n              schema:\n                type: object\n                properties:\n                  status: {schema}\n"));
+
+        var status = contract.Operation(new OperationKey("GET /orders"))!.Specification.Responses.Answering("200")!.Content()!.Body.Schema!
+            .Structure.Members.Properties.Schema("status")!;
+
+        Assert.Equal("string", status.Type.Name);
+        Assert.Equal(nullable, status.Type.Declared.Nullable);
+    }
+
+    [Fact]
+    public void TheHeadersAResponseDeclaresAreKeptByStatusInAnyCase()
+    {
+        var contract = reader.Read(Contracts.Of("3.0.3", """
+              /orders:
+                post:
+                  responses:
+                    "201":
+                      description: created
+                      headers:
+                        X-Order-Version: {schema: {type: string}}
+                    4XX:
+                      description: refused
+                      headers:
+                        X-Refusal: {schema: {type: string}}
+            """));
+        var responses = contract.Operation(new OperationKey("POST /orders"))!.Specification.Responses;
+
+        Assert.True(responses.DeclaresHeader(responses.Answering("201")!, "x-order-version"));
+        Assert.False(responses.DeclaresHeader(responses.Answering("201")!, "x-refusal"));
+        Assert.True(responses.DeclaresHeader(responses.Answering("409")!, "X-REFUSAL"));
+    }
+
+    [Fact]
+    public void TheConstraintsOf30AreRead()
+    {
+        var number = Property("3.0.3", "{type: number, minimum: 1, maximum: 9.50, exclusiveMaximum: true, multipleOf: 0.25}");
+        var text = Property("3.0.3", "{type: string, format: email, minLength: 3, maxLength: 40, pattern: '^[a-z]+$'}");
+
+        Assert.Equal(new NumericBound(new BigDecimal("1"), false), number.Range.Minimum);
+        Assert.Equal(new NumericBound(new BigDecimal("9.50"), true), number.Range.Maximum);
+        Assert.Equal(new BigDecimal("0.25"), number.Range.MultipleOf);
+        Assert.Equal(new LengthRange(3, 40), text.Length);
+        Assert.Equal("^[a-z]+$", text.Pattern);
+        Assert.Equal("email", text.Format);
+    }
+
+    [Fact]
+    public void TheConstraintsOf31AreReadAndItsExamplesStandForTheExample()
+    {
+        var number = Property("3.1.0", "{type: integer, exclusiveMinimum: 0, maximum: 10, examples: [7, 8]}");
+
+        Assert.Equal(new NumericBound(new BigDecimal("0"), true), number.Range.Minimum);
+        Assert.Equal(new NumericBound(new BigDecimal("10"), false), number.Range.Maximum);
+        Assert.Equal(new ExampleValue("7"), number.Declared.Example);
+    }
+
+    [Fact]
+    public void EnumeratedValuesAndASchemaExampleAreKeptAsJsonText()
+    {
+        var size = Property("3.0.3", "{type: string, enum: [S, M, \"L\"], example: M}");
+
+        Assert.Equal(new ExampleValue("\"M\""), size.Declared.Example);
+        Assert.Equal(["\"S\"", "\"M\"", "\"L\""], size.Enumeration.First(10).Select(value => value.Json));
+    }
+
+    [Fact]
+    public void AllOfIsMergedIntoOneSchemaItsMembersFirst()
+    {
+        var contract = reader.Read(Contracts.Inline("""
+            openapi: 3.0.3
+            info: {title: Order API, version: "1.3"}
+            paths:
+              /orders:
+                get:
+                  responses:
+                    "200":
+                      description: found
+                      content:
+                        application/json:
+                          schema:
+                            allOf:
+                              - $ref: '#/components/schemas/Base'
+                              - type: object
+                                required: [status]
+                                properties:
+                                  status: {type: string}
+            components:
+              schemas:
+                Base:
+                  type: object
+                  required: [id]
+                  properties:
+                    id: {type: string}
+            """));
+
+        var order = contract.Operation(new OperationKey("GET /orders"))!.Specification.Responses.Answering("200")!.Content()!.Body.Schema!;
+
+        Assert.Equal("object", order.Type.Name);
+        Assert.Equal(["id", "status"], order.Structure.Members.Properties.Names());
+        Assert.Equal(["id", "status"], order.Structure.Members.Properties.Required());
+    }
+
+    [Fact]
+    public void ASchemaThatContainsItselfIsReadOnceThenLeftWithoutMembers()
+    {
+        var contract = reader.Read(Contracts.Inline("""
+            openapi: 3.0.3
+            info: {title: Tree API, version: "1"}
+            paths:
+              /tree:
+                get:
+                  responses:
+                    "200":
+                      description: found
+                      content:
+                        application/json:
+                          schema: {$ref: '#/components/schemas/Node'}
+            components:
+              schemas:
+                Node:
+                  type: object
+                  properties:
+                    name: {type: string}
+                    children: {type: array, items: {$ref: '#/components/schemas/Node'}}
+            """));
+
+        var node = contract.Operation(new OperationKey("GET /tree"))!.Specification.Responses.Answering("200")!.Content()!.Body.Schema!;
+        var inner = node.Structure.Members.Properties.Schema("children")!.Structure.Members.Items!;
+
+        Assert.Equal(["name", "children"], node.Structure.Members.Properties.Names());
+        Assert.Equal("object", inner.Type.Name);
+        Assert.Empty(inner.Structure.Members.Properties.Names());
+    }
+
+    [Theory]
+    [InlineData("L-alias")]
+    [InlineData("L-merge")]
+    [InlineData("L-props")]
+    public void ALegitimateContractIsReadWhateverItsAliasesMergeKeysAndPropertyNames(string name)
+    {
+        var contract = reader.Read(Contracts.Document($"openapi/legitimate/{name}.yaml"));
+
+        var response = contract.Operation(contract.OperationKeys()[0])!.Specification.Responses.Answering("200")!;
+        Assert.NotNull(response.Content());
+    }
+
+    [Fact]
+    public void AMergedKeyIsReadAsIfItWereWrittenWhereItIsUsed()
+    {
+        var contract = reader.Read(Contracts.Document("openapi/legitimate/L-merge.yaml"));
+
+        var content = contract.Operation(new OperationKey("GET /a"))!.Specification.Responses.Answering("200")!.Content()!;
+
+        Assert.Equal("string", content.Body.Schema!.Type.Name);
+    }
+
+    [Fact]
+    public void AReferenceWrittenInExampleDataIsDataNotARefusal()
+    {
+        var contract = reader.Read(Contracts.Inline("""
+            openapi: 3.1.0
+            info: {title: t, version: '1'}
+            paths:
+              /x:
+                get:
+                  parameters:
+                    - name: q
+                      in: query
+                      schema: {type: object, default: {$ref: 'http://127.0.0.1:9/default'}}
+                      example: {$ref: 'http://127.0.0.1:9/parameter'}
+                  responses:
+                    '200':
+                      description: ok
+                      content:
+                        application/json:
+                          schema:
+                            type: object
+                            examples: [{$ref: 'http://127.0.0.1:9/listed'}]
+                            properties:
+                              link: {type: object, example: {$ref: '../link.json'}}
+                          examples:
+                            linked:
+                              value: {$ref: 'http://127.0.0.1:9/value'}
+            """));
+
+        Assert.Equal(["GET /x"], contract.OperationKeys().Select(key => key.Value));
+    }
+
+    [Fact]
+    public void ANonAsciiExampleKeepsItsCharacters()
+    {
+        var text = Property("3.0.3", "{type: string, example: \"crème brûlée <3\"}");
+
+        Assert.Equal(new ExampleValue("\"crème brûlée <3\""), text.Declared.Example);
+    }
+
+    [Theory]
+    [InlineData("swagger: '2.0'\ninfo: {title: t, version: '1'}\npaths: {}\n")]
+    [InlineData("asyncapi: 2.6.0\ninfo: {title: t, version: '1'}\nchannels: {}\n")]
+    [InlineData("openapi: 4.0.0\ninfo: {title: t, version: '1'}\npaths: {}\n")]
+    [InlineData("just some text")]
+    [InlineData(": : not yaml [")]
+    [InlineData("")]
+    [InlineData("- a\n- b\n")]
+    [InlineData("openapi: 3.0.3\ninfo: {title: t, version: '1'}\npaths: {}\n---\nopenapi: 3.0.3\n")]
+    [InlineData("openapi: 3.0.3\ninfo: {title: t, version: '1'}\ninfo: {title: u, version: '2'}\npaths: {}\n")]
+    [InlineData("openapi: 3.0.3\npaths: {/a: {get: {responses: {'200': {description: ok}}}}}\n")]
+    public void ADocumentThatIsNoOpenApi3ContractIsNotSupported(string content)
+    {
+        var refused = Assert.Throws<ContractNotSupportedException>(() => reader.Read(Contracts.Inline(content)));
+
+        Assert.Equal("api.yaml", refused.DocumentName);
+    }
+
+    [Fact]
+    public void AContractWithoutOperationIsRefusedByTheDomain()
+    {
+        Assert.Throws<ContractWithoutOperationException>(() => reader.Read(Contracts.Inline("openapi: 3.0.3\ninfo: {title: t, version: '1'}\npaths: {}\n")));
+    }
+
+    private SchemaSpecification Property(string version, string schema) =>
+        reader.Read(Contracts.Of(version, $"  /orders:\n    get:\n      responses:\n        \"200\":\n          description: found\n          content:\n            application/json:\n              schema:\n                type: object\n                properties:\n                  field: {schema}\n"))
+            .Operation(new OperationKey("GET /orders"))!.Specification.Responses.Answering("200")!.Content()!.Body.Schema!
+            .Structure.Members.Properties.Schema("field")!;
+}

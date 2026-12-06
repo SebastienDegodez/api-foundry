@@ -12,6 +12,9 @@
   <ItemGroup>
     <!-- Reads OpenAPI as a YAML node tree that keeps lines (docs/migration/aot-dependencies.md: Native AOT without warning). -->
     <PackageReference Include="YamlDotNet" />
+    <!-- The OpenAPI 3.0 and 3.1 document model (M6 adapters): Native AOT safe, see docs/migration/aot-dependencies.md. -->
+    <PackageReference Include="Microsoft.OpenApi" />
+    <PackageReference Include="Microsoft.OpenApi.YamlReader" />
   </ItemGroup>
   <!-- The message files of the Java application, read as they are: the same keys, one source until the Java is removed. -->
   <ItemGroup>
