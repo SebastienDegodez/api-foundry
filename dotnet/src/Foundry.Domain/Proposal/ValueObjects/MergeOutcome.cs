@@ -6,7 +6,7 @@ namespace Foundry.Domain.Proposal;
 /// </summary>
 public sealed record MergeOutcome(MergeStopCause? Cause, string Words)
 {
-    internal static readonly MergeOutcome None = new(null, "");
+    internal static MergeOutcome None => new(null, "");
 
     public string Words { get; } = Words ?? "";
 }

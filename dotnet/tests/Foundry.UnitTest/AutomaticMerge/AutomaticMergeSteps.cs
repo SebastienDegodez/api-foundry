@@ -48,6 +48,7 @@ public sealed class AutomaticMergeSteps
     private readonly MergeAutomaticallyUseCase mergeAutomatically;
     private readonly CancelAutomaticAcceptanceUseCase cancel;
     private readonly ConcurrentQueue<string> happenings = new();
+    private readonly RetryLog retryLog = new();
     private readonly SubmitProposalUseCase submitProposal;
     private readonly Dictionary<string, List<ValueDraft>> proposed = [];
 
@@ -67,7 +68,7 @@ public sealed class AutomaticMergeSteps
         owners = new IdentifyRepositoryOwnerUseCase(new InstanceBindings(() => new RepositoryOwners(bindings)));
         mergeJournal = new FlakyJournal(journal);
         mergeAutomatically = new MergeAutomaticallyUseCase(proposals, merges, new MergeEligibility(rules, gate, access, owners),
-            forge, mergeJournal, clock, locks);
+            forge, mergeJournal, clock, locks, retryLog);
         cancel = new CancelAutomaticAcceptanceUseCase(proposals, proposals, journal, clock, filter, locks);
         submitProposal = new SubmitProposalUseCase(proposals,
             new AcceptAutomaticallyUseCase(proposals, proposals, journal, clock, gate, rules).Handle, ISubmissionLog.Silent);
@@ -232,6 +233,16 @@ public sealed class AutomaticMergeSteps
         withdrawal = cancel.Handle(new CancelAutomaticAcceptanceCommand(Proposal, team!, Key(example), new Reviewer("Karim"),
             new ProposalId("withdrawal-1")));
 
+    /// <summary>What the operator log said was left to the next retry: for the paths no scenario reads (MergeAutomaticallyTests).</summary>
+    internal IReadOnlyList<string> LeftToTheNextRetry => retryLog.Proposals;
+
+    /// <summary>The forge will say the pull request is ready with this head, then answer the merge it is asked.</summary>
+    internal void TheForgeWillSayReadyThenAnswer(string head, ForgeMergeOutcome outcome)
+    {
+        TheForgeWillSayReady(head);
+        forge.AnswersNextMerge(outcome, "");
+    }
+
     [Then(@"^la forge a fusionné la PR en attendant la tête « ([^»]+) »$")]
     public void TheForgeMerged(string head) => Assert.Equal([head], forge.MergedHeads);
 
@@ -328,6 +339,16 @@ public sealed class AutomaticMergeSteps
 
     private static AcceptanceSetting Setting(AutomaticAcceptanceSetting setting) =>
         new(setting.Allowed, new ReviewThreshold(setting.Threshold.Threshold.Value, setting.Threshold.Valid), setting.MergeAllowed);
+
+    /// <summary>The operator log of the automatic merge: the proposals it left to the next retry.</summary>
+    private sealed class RetryLog : IAutomaticMergeLog
+    {
+        private readonly ConcurrentQueue<string> proposals = new();
+
+        public IReadOnlyList<string> Proposals => [.. proposals];
+
+        public void AwaitsNextRetry(string proposalId, string? failure) => proposals.Enqueue(proposalId);
+    }
 
     /// <summary>The team's rule, read again on every question.</summary>
     private sealed class Rules(Func<TeamSpaceId, AcceptanceSetting> of) : ITeamAcceptanceRules

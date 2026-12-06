@@ -14,7 +14,7 @@ internal static class ContentChecks
     private const string PullRequestTitle = "pull-request/title";
     private const string PullRequestBody = "pull-request/body";
 
-    private static readonly IReadOnlyList<string> AiFileSuffixes = [".ai-examples.yaml", ".ai-examples.yml"];
+    private static IReadOnlyList<string> AiFileSuffixes => new[] { ".ai-examples.yaml", ".ai-examples.yml" };
 
     internal static IReadOnlyList<CheckResult> Of(DeliveryContent content)
     {

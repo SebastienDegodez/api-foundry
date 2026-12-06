@@ -5,6 +5,7 @@ using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.Shared.Traffic;
 using Foundry.Domain.Design;
+using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.Traffic;
 using Foundry.UnitTest.ContractCorrection;
@@ -76,6 +77,22 @@ public sealed class TrafficWorkflowEdgesTests
         var outdated = Assert.Throws<ScenarioWorkflowOutdatedException>(() => download.Download(
             new DownloadTrafficWorkflowQuery(Team, Contract, new CorrelationView("", true), "traffic-createorder", new string('0', 64))));
         Assert.Equal("traffic-createorder", outdated.WorkflowId);
+    }
+
+    [Fact]
+    public void ADownloadOfAPreviewedWorkflowTheChecksBlockIsRefused()
+    {
+        Export(
+            Call("POST", "/orders", 201, "http.request.header.x-correlation-id", "j-1"),
+            Call("GET", "/orders/A", 200, "http.request.header.x-correlation-id", "j-1"));
+        var correlation = new CorrelationView("x-correlation-id", true);
+        var workflow = Build(correlation).Workflows[0].Workflow;
+        var checks = new ScriptedDeliveryChecks();
+        checks.Finds(DeliveryCheck.ArazzoValid, new CheckFinding(FindingReason.SchemaViolation, workflow.File, "steps"));
+
+        var blocked = Assert.Throws<DeliveryBlockedException>(() => new DownloadTrafficWorkflowUseCase(compose, checks).Download(
+            new DownloadTrafficWorkflowQuery(Team, Contract, correlation, workflow.WorkflowId, ContractCorrections.Digest(workflow.Document))));
+        Assert.Equal([DeliveryCheck.ArazzoValid], blocked.Failed().Select(result => result.Check));
     }
 
     private Application.Shared.Design.TrafficWorkflows Build(CorrelationView correlation) =>
