@@ -176,7 +176,8 @@ public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<Foun
         var (written, edited) = await Send(HttpMethod.Put, $"/api/proposals/{id}/pull-request-description", new { title = "Order API examples", body = "Reviewed." });
 
         Assert.Equal(HttpStatusCode.OK, read);
-        Assert.Equal("en", prepared.GetProperty("language").GetString());
+        // payments-team writes its pull requests in French (prLanguage: fr in its .foundry/config.yaml).
+        Assert.Equal("fr", prepared.GetProperty("language").GetString());
         Assert.False(prepared.GetProperty("edited").GetBoolean());
         Assert.Equal(HttpStatusCode.OK, written);
         Assert.Equal(("Order API examples", "Reviewed.", true),

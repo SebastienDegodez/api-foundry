@@ -1,6 +1,7 @@
 using Foundry.Api.Shared;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.ContractAudits;
+using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Contract;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
@@ -98,6 +99,14 @@ public sealed class RefusalsTest
         Assert.Equal(
             (422, "AuditRulesInvalid", "unknown set, rule or level owasp in .foundry/rules/audit.yaml, or a rule of a set not turned on: the sets are security, the levels error, warning and disabled", "owasp"),
             Flat(Refusals.Of(new AuditRulesInvalidException("owasp"), Language.English)));
+    }
+
+    [Fact]
+    public void An_unreadable_audit_ruleset_answers_422_without_parameter()
+    {
+        Assert.Equal(
+            (422, "AuditRulesNotReadable", ".foundry/rules/audit.yaml not readable: version (a whole number from 1), sets (a list of names) and levels (rule: error, warning or disabled)", ""),
+            Flat(Refusals.Of(new AuditRulesNotReadableException(), Language.English)));
     }
 
     [Fact]
