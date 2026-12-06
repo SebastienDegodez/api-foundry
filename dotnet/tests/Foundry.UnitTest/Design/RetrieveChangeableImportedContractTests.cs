@@ -1,0 +1,56 @@
+namespace Foundry.UnitTest.Design;
+
+using Foundry.Application.Shared.Design;
+using Foundry.Application.Shared.TeamContext;
+using Foundry.Domain.Design;
+using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
+
+/// <summary>
+/// The API ownership rule on an imported API a generation from scenarios names (§11 Isolation): its owner decides before
+/// its contract is read.
+/// </summary>
+public sealed class RetrieveChangeableImportedContractTests
+{
+    private static readonly ApiIdentity Shop = ApiIdentity.Of("Shop API", "1.0");
+    private static readonly RepositoryName ShopRepository = new(Forge.GitHub, "shop/shop-api");
+
+    private readonly FakeMicrocks microcks = new();
+
+    [Fact]
+    public void TheOwningTeamReadsTheContract()
+    {
+        var contract = UseCase().Retrieve(new TeamSpaceId("shop-team"), Shop);
+
+        Assert.Equal("shop.yaml", contract.Name);
+    }
+
+    [Fact]
+    public void AnotherTeamIsRefusedBeforeTheContractIsRead()
+    {
+        Assert.Throws<ApiOwnedByAnotherTeamException>(() => UseCase().Retrieve(new TeamSpaceId("payments-team"), Shop));
+        Assert.Empty(microcks.Read);
+    }
+
+    private RetrieveChangeableImportedContractUseCase UseCase() =>
+        new(new ApiOwnership(microcks, new IdentifyRepositoryOwnerUseCase(new ShopBindings())), new RetrieveImportedContractUseCase(microcks));
+
+    private sealed class ShopBindings : IInstanceBindings
+    {
+        public RepositoryOwners Owners() =>
+            new([new TeamBinding(new TeamSpaceId("shop-team"), new RepositoryScope(Forge.GitHub, "shop/*"))]);
+    }
+
+    private sealed class FakeMicrocks : IMicrocksContractsGateway
+    {
+        public List<ApiIdentity> Read { get; } = [];
+
+        public IReadOnlyList<ImportedApi> ImportedApis() => [new ImportedApi(Shop, [ShopRepository], [])];
+
+        public ContractDocument? ContractOf(ApiIdentity api)
+        {
+            Read.Add(api);
+            return new ContractDocument("shop.yaml", "title: Shop API");
+        }
+    }
+}
