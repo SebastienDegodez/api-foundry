@@ -50,14 +50,16 @@ public sealed class TeamSpaceApiTest(TeamSpaceHost host, TeamSpaceDoublesHost do
     }
 
     [Fact]
-    public async Task The_first_launch_is_not_ported_yet_on_the_real_host()
+    public async Task On_the_real_host_the_first_launch_is_read_from_the_team_folder_and_waits_for_its_journal()
     {
         using var read = await host.SendAsync(HttpMethod.Get, "/api/team-space/setup", "claims-team");
         using var recorded = await host.SendAsync(HttpMethod.Put, "/api/team-space/setup", "claims-team",
             new { repository = "claims/claims-api", contractFiles = "api/*.yaml", delivery = "zip" });
 
-        Assert.Equal(HttpStatusCode.NotImplemented, read.StatusCode);
-        Assert.Equal(HttpStatusCode.NotImplemented, recorded.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, read.StatusCode);
+        Assert.Equal("claims-team", (await read.JsonAsync()).GetProperty("teamSpace").GetString());
+        // claims-team's folder already holds its configuration: a first launch is refused, nothing is written.
+        await recorded.AssertRefusedAsync(HttpStatusCode.Conflict, "TeamSpaceConfiguredInRepository");
     }
 
     [Fact]

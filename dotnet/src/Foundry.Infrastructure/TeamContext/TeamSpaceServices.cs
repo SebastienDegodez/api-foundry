@@ -55,7 +55,6 @@ public static class TeamSpaceServices
     {
         services.TryAddSingleton<ITeamRepositoriesGateway, PendingTeamRepositories>();
         services.TryAddSingleton<PendingTeamSetups>();
-        services.TryAddSingleton<ITeamSetupsGateway>(provider => provider.GetRequiredService<PendingTeamSetups>());
         services.TryAddSingleton<ISetupJournalGateway>(provider => provider.GetRequiredService<PendingTeamSetups>());
         services.TryAddSingleton<IMemoryJournalGateway, PendingMemoryJournal>();
         services.TryAddSingleton<ITeamSkillFilesGateway, PendingTeamSkills>();

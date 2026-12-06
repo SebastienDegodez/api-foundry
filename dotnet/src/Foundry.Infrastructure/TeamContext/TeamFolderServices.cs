@@ -10,7 +10,9 @@ namespace Foundry.Infrastructure.TeamContext;
 /// <summary>
 /// Composition of the team folders: one <see cref="FileSystemTeamFolder"/> reading each team space's <c>.foundry/</c>
 /// under <c>foundry.team-spaces.directory</c> (<c>FOUNDRY_TEAM_SPACES_DIRECTORY</c>, else <c>team-spaces</c>, Java's
-/// default), for every port it implements.
+/// default), for every port it implements, and beside it, on the same directory, the first launch
+/// (<see cref="FileSystemTeamSetups"/>), the audit rules (<see cref="FileSystemTeamAuditRules"/>) and the traffic mappings
+/// (<see cref="FileSystemTeamMappings"/>).
 /// </summary>
 public static class TeamFolderServices
 {
@@ -22,6 +24,10 @@ public static class TeamFolderServices
         services.TryAddSingleton<ITeamFolderGateway>(provider => provider.GetRequiredService<FileSystemTeamFolder>());
         services.TryAddSingleton<ITeamFolderFilesGateway>(provider => provider.GetRequiredService<FileSystemTeamFolder>());
         services.TryAddSingleton<ITeamTrafficSettingsGateway>(provider => provider.GetRequiredService<FileSystemTeamFolder>());
+        services.TryAddSingleton<ITeamContractSourcesGateway>(provider => provider.GetRequiredService<FileSystemTeamFolder>());
+        services.TryAddSingleton<ITeamSetupsGateway>(_ => new FileSystemTeamSetups(TeamSpacesDirectoryOf(configuration)));
+        services.TryAddSingleton<ITeamAuditRulesGateway>(_ => new FileSystemTeamAuditRules(TeamSpacesDirectoryOf(configuration)));
+        services.TryAddSingleton<ITeamTrafficMappingsGateway>(_ => new FileSystemTeamMappings(TeamSpacesDirectoryOf(configuration)));
         return services;
     }
 

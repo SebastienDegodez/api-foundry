@@ -1,0 +1,221 @@
+using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
+using Foundry.Infrastructure.TeamContext;
+using YamlDotNet.RepresentationModel;
+
+namespace Foundry.UnitTest.TeamContext;
+
+/// <summary>
+/// The first launch recorded in the team space's <c>.foundry/config.yaml</c> (E5.6, PRD §10): read back, other keys kept,
+/// the repository allowed and a seed written; a configuration written by hand, unreadable or reached through a link is
+/// never overwritten (§11 Isolation); concurrent runs leave one whole file. Java: <c>FileSystemTeamSetupsTest</c>.
+/// </summary>
+public sealed class FileSystemTeamSetupsTest : IDisposable
+{
+    private static readonly TeamSpaceId Payments = new("payments-team");
+    private static readonly RepositoryName OrderApi = new(Forge.GitHub, "payments/order-api");
+
+    private readonly string directory = Directory.CreateTempSubdirectory("team-spaces").FullName;
+
+    private string Foundry => Path.Combine(directory, "payments-team", ".foundry");
+
+    [Fact]
+    public void A_space_without_configuration_is_at_its_first_launch()
+    {
+        Assert.Equal(SetupState.FirstLaunch, Setups().State(Payments));
+        Assert.Null(Setups().Setup(Payments));
+    }
+
+    [Fact]
+    public void A_configuration_written_by_hand_is_not_a_first_launch()
+    {
+        Write("config.yaml", "seed: 4211\n");
+
+        Assert.Equal(SetupState.ConfiguredInRepository, Setups().State(Payments));
+        Assert.Null(Setups().Setup(Payments));
+    }
+
+    [Fact]
+    public void The_first_launch_is_recorded_with_the_repository_allowed_and_a_seed_and_read_back()
+    {
+        var chosen = Setup(DeliveryChannel.PullRequests, MicrocksLink.Of("https://microcks.preprod.local", "foundry-reader"));
+
+        Setups().Record(Payments, chosen);
+
+        Assert.Equal(SetupState.SetUp, Setups().State(Payments));
+        Assert.Equal(chosen, Setups().Setup(Payments));
+        var configuration = File.ReadAllText(Path.Combine(Foundry, "config.yaml"));
+        Assert.Equal(["payments/order-api"], Allowed(configuration));
+        Assert.Contains("url: https://microcks.preprod.local\n", configuration, StringComparison.Ordinal);
+        Assert.Equal(new Seed("payments-team"), new FileSystemTeamFolder(directory).Configuration(Payments).Seed);
+        Assert.False(File.Exists(Path.Combine(Foundry, "mappings.yaml")));
+    }
+
+    [Fact]
+    public void A_second_launch_keeps_the_seed_other_keys_and_repositories_without_duplicates()
+    {
+        Write("config.yaml", "seed: 4211\nprLanguage: fr\nrepositories:\n  github: [payments/order-api, payments/old]\nsetup:\n  delivery: zip\n");
+
+        Setups().Record(Payments, Setup(DeliveryChannel.Zip, null));
+
+        var configuration = File.ReadAllText(Path.Combine(Foundry, "config.yaml"));
+        Assert.Contains("seed: 4211", configuration, StringComparison.Ordinal);
+        Assert.Contains("prLanguage: fr", configuration, StringComparison.Ordinal);
+        // Once allowed under repositories, once chosen under setup.contracts.
+        Assert.Equal(2, configuration.Split("payments/order-api").Length - 1);
+        Assert.Contains("payments/old", configuration, StringComparison.Ordinal);
+        Assert.Contains("microcks: skipped", configuration, StringComparison.Ordinal);
+        Assert.Contains("traffic: skipped", configuration, StringComparison.Ordinal);
+        Assert.Contains("ai: none", configuration, StringComparison.Ordinal);
+        Assert.Equal(Setup(DeliveryChannel.Zip, null), Setups().Setup(Payments));
+        Assert.Equal(new Seed("4211"), new FileSystemTeamFolder(directory).Configuration(Payments).Seed);
+    }
+
+    [Fact]
+    public void A_seed_that_reads_as_a_number_stays_a_text()
+    {
+        var team = new TeamSpaceId("4211");
+
+        Setups().Record(team, Setup(DeliveryChannel.Zip, null));
+
+        Assert.Contains("seed: \"4211\"", File.ReadAllText(Path.Combine(directory, "4211", ".foundry", "config.yaml")), StringComparison.Ordinal);
+        Assert.Equal(new Seed("4211"), new FileSystemTeamFolder(directory).Configuration(team).Seed);
+    }
+
+    [Fact]
+    public void Microcks_skipped_writes_the_traffic_mappings_only_when_there_are_none()
+    {
+        Setups().Record(Payments, Setup(DeliveryChannel.Zip, null));
+        Assert.Contains("traffic: []", File.ReadAllText(Path.Combine(Foundry, "mappings.yaml")), StringComparison.Ordinal);
+        Assert.Empty(new FileSystemTeamMappings(directory).Traffic(Payments).Values);
+
+        Write("mappings.yaml", "gherkin: {}\n");
+        Setups().Record(Payments, Setup(DeliveryChannel.Zip, null));
+        Assert.Equal("gherkin: {}\n", File.ReadAllText(Path.Combine(Foundry, "mappings.yaml")));
+    }
+
+    [Fact]
+    public void A_new_run_replaces_the_repository_of_the_previous_one_instead_of_adding_it()
+    {
+        var refunds = new RepositoryName(Forge.GitHub, "payments/refunds");
+
+        Setups().Record(Payments, Setup(DeliveryChannel.Zip, null));
+        Setups().Record(Payments, Setup(refunds, DeliveryChannel.Zip, null));
+
+        var configuration = File.ReadAllText(Path.Combine(Foundry, "config.yaml"));
+        Assert.Equal(["payments/refunds"], Allowed(configuration));
+        Assert.DoesNotContain("payments/order-api", configuration, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("seed: [4211\n")]
+    [InlineData("- a list\n")]
+    [InlineData("just text\n")]
+    public void A_present_but_unreadable_configuration_is_configured_in_the_repository_and_never_overwritten(string text)
+    {
+        Write("config.yaml", text);
+
+        Assert.Equal(SetupState.ConfiguredInRepository, Setups().State(Payments));
+        Assert.Null(Setups().Setup(Payments));
+        Assert.Throws<TeamSpaceConfiguredInRepositoryException>(() => Setups().Record(Payments, Setup(DeliveryChannel.Zip, null)));
+        Assert.Equal(text, File.ReadAllText(Path.Combine(Foundry, "config.yaml")));
+        Assert.False(File.Exists(Path.Combine(Foundry, "mappings.yaml")));
+    }
+
+    [Fact]
+    public void A_setup_edited_into_something_unreadable_is_still_set_up_but_shows_no_choice()
+    {
+        Write("config.yaml", "setup:\n  contracts: {forge: svn}\n  delivery: zip\n");
+
+        Assert.Equal(SetupState.SetUp, Setups().State(Payments));
+        Assert.Null(Setups().Setup(Payments));
+    }
+
+    [Fact]
+    public void A_foundry_folder_linked_elsewhere_is_never_read_nor_written()
+    {
+        var elsewhere = Directory.CreateDirectory(Path.Combine(directory, "claims-team", ".foundry")).FullName;
+        File.WriteAllText(Path.Combine(elsewhere, "config.yaml"), "seed: 1\nsetup: {}\n");
+        Directory.CreateDirectory(Path.Combine(directory, "payments-team"));
+        Directory.CreateSymbolicLink(Foundry, elsewhere);
+
+        Assert.Equal(SetupState.ConfiguredInRepository, Setups().State(Payments));
+        Assert.Throws<TeamSpaceConfiguredInRepositoryException>(() => Setups().Record(Payments, Setup(DeliveryChannel.Zip, null)));
+        Assert.Equal("seed: 1\nsetup: {}\n", File.ReadAllText(Path.Combine(elsewhere, "config.yaml")));
+        Assert.False(File.Exists(Path.Combine(elsewhere, "mappings.yaml")));
+    }
+
+    [Fact]
+    public void A_configuration_linked_elsewhere_is_never_read_nor_written()
+    {
+        var elsewhere = Path.Combine(directory, "other.yaml");
+        File.WriteAllText(elsewhere, "seed: 1\nsetup: {}\n");
+        Directory.CreateDirectory(Foundry);
+        File.CreateSymbolicLink(Path.Combine(Foundry, "config.yaml"), elsewhere);
+
+        Assert.Equal(SetupState.ConfiguredInRepository, Setups().State(Payments));
+        Assert.Null(Setups().Setup(Payments));
+        Assert.Throws<TeamSpaceConfiguredInRepositoryException>(() => Setups().Record(Payments, Setup(DeliveryChannel.Zip, null)));
+        Assert.Equal("seed: 1\nsetup: {}\n", File.ReadAllText(elsewhere));
+    }
+
+    [Fact]
+    public void A_mappings_file_linked_elsewhere_is_left_alone()
+    {
+        var elsewhere = Path.Combine(directory, "other.yaml");
+        File.WriteAllText(elsewhere, "kept\n");
+        Directory.CreateDirectory(Foundry);
+        File.CreateSymbolicLink(Path.Combine(Foundry, "mappings.yaml"), elsewhere);
+
+        Setups().Record(Payments, Setup(DeliveryChannel.Zip, null));
+
+        Assert.Equal("kept\n", File.ReadAllText(elsewhere));
+    }
+
+    [Fact]
+    public async Task Concurrent_runs_of_one_team_space_leave_one_whole_configuration_and_no_temporary_file()
+    {
+        var setups = Setups();
+
+        await Task.WhenAll(Enumerable.Range(0, 32).Select(_ => Task.Run(() => setups.Record(Payments, Setup(DeliveryChannel.Zip, null)), TestContext.Current.CancellationToken)));
+
+        Assert.Equal(Setup(DeliveryChannel.Zip, null), setups.Setup(Payments));
+        Assert.Equal(["config.yaml", "mappings.yaml"], Directory.EnumerateFileSystemEntries(Foundry).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void The_setups_of_two_team_spaces_stay_apart()
+    {
+        var claims = new TeamSpaceId("claims-team");
+
+        Setups().Record(Payments, Setup(DeliveryChannel.Zip, null));
+
+        Assert.Equal(SetupState.FirstLaunch, Setups().State(claims));
+        Assert.Null(Setups().Setup(claims));
+    }
+
+    public void Dispose() => Directory.Delete(directory, recursive: true);
+
+    private static TeamSetup Setup(DeliveryChannel channel, MicrocksLink? microcks) => Setup(OrderApi, channel, microcks);
+
+    private static TeamSetup Setup(RepositoryName repository, DeliveryChannel channel, MicrocksLink? microcks) =>
+        new(new ContractSource(repository, new ContractFilePattern("**/openapi.{yaml,json}")), new DeliveryPlan(channel, microcks));
+
+    private FileSystemTeamSetups Setups() => new(directory);
+
+    private void Write(string file, string text)
+    {
+        Directory.CreateDirectory(Foundry);
+        File.WriteAllText(Path.Combine(Foundry, file), text);
+    }
+
+    /// <summary>The GitHub repositories the configuration allows, read as YAML.</summary>
+    private static List<string> Allowed(string configuration)
+    {
+        var yaml = new YamlStream();
+        yaml.Load(new StringReader(configuration));
+        var repositories = (YamlMappingNode)((YamlMappingNode)yaml.Documents[0].RootNode).Children[new YamlScalarNode("repositories")];
+        return [.. ((YamlSequenceNode)repositories.Children[new YamlScalarNode("github")]).Children.Select(name => ((YamlScalarNode)name).Value!)];
+    }
+}

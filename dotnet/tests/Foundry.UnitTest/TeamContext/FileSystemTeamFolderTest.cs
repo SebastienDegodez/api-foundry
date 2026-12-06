@@ -638,6 +638,39 @@ public sealed class FileSystemTeamFolderTest : IDisposable
         return process.ExitCode;
     }
 
+    [Fact]
+    public void Sources_primary_microcks_designates_microcks_and_anything_else_the_repository()
+    {
+        var shop = new TeamSpaceId("shop-team");
+        Write(Payments, "config.yaml", "sources:\n  primary: microcks\n");
+        Write(Claims, "config.yaml", "sources:\n  primary: gitlab\n");
+        Write(shop, "config.yaml", "sources:\n  primary: [microcks]\n");
+
+        Assert.Equal(
+            [PrimarySource.Microcks, PrimarySource.Git, PrimarySource.Git, PrimarySource.Git],
+            [Folder().PrimarySource(Payments), Folder().PrimarySource(Claims), Folder().PrimarySource(shop), Folder().PrimarySource(new TeamSpaceId("unknown-team"))]);
+    }
+
+    [Fact]
+    public void Microcks_in_any_case_is_microcks()
+    {
+        Write(Payments, "config.yaml", "sources:\n  primary: MicroCKS\n");
+
+        Assert.Same(PrimarySource.Microcks, Folder().PrimarySource(Payments));
+    }
+
+    [Fact]
+    public void A_configuration_linked_to_another_teams_file_designates_no_primary_source()
+    {
+        Write(Claims, "config.yaml", "sources:\n  primary: microcks\n");
+        var link = Path.Combine(directory, "payments-team", ".foundry", "config.yaml");
+        Directory.CreateDirectory(Path.GetDirectoryName(link)!);
+        File.CreateSymbolicLink(link, Path.Combine(directory, "claims-team", ".foundry", "config.yaml"));
+
+        Assert.Same(PrimarySource.Git, Folder().PrimarySource(Payments));
+        Assert.Same(PrimarySource.Microcks, Folder().PrimarySource(Claims));
+    }
+
     private FileSystemTeamFolder Folder() => new(directory);
 
     private void Large(string path)
