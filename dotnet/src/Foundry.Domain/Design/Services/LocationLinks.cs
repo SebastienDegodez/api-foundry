@@ -16,7 +16,7 @@ namespace Foundry.Domain.Design;
 /// member whose name is not plain or reads as a value feeds nothing: only names leave the deduction, never an observed value
 /// (§11 Données).
 /// </summary>
-public static class LocationLinks
+public static partial class LocationLinks
 {
     public const int MostCalls = 1000;
     internal const int LongestLocation = 2048;
@@ -26,11 +26,6 @@ public static class LocationLinks
     private const string Root = "/";
     private const string Body = "$response.body#/";
 
-    private static readonly Regex Relative = JavaPattern.Matching("(/(?:[^/?#][^?#]*+)?)(?:[?#].*)?");
-    private static readonly Regex Absolute = JavaPattern.Matching(
-        "(?:[A-Za-z][A-Za-z0-9+.\\-]*:)?//(?:\\[[0-9A-Fa-f:.]++\\]|[^/?#\\[\\]]*+)(?::[0-9]*+)?(/[^?#]*)?(?:[?#].*)?");
-    private static readonly Regex MemberName = JavaPattern.Matching("[A-Za-z0-9_\\-]{1,64}");
-    private static readonly Regex WholeNumber = JavaPattern.Matching("-?[0-9]{1,18}");
     private static readonly PathDecisions NoDecision = new([]);
 
     public static DeducedLinks Deduce(WorkflowOperations operations, IReadOnlyList<LocationCall> calls)
@@ -57,7 +52,7 @@ public static class LocationLinks
         var written = PlainText.Strip(location);
         return written.Length > LongestLocation
             ? null
-            : new[] { Relative, Absolute }.Select(pattern => pattern.Match(written)).FirstOrDefault(matched => matched.Success)
+            : new[] { Relative(), Absolute() }.Select(pattern => pattern.Match(written)).FirstOrDefault(matched => matched.Success)
                 is { } found
                 ? (found.Groups[1].Success ? found.Groups[1].Value : Root)
                 : null;
@@ -117,12 +112,12 @@ public static class LocationLinks
     /// <summary>The first plain member whose value is that identifier.</summary>
     private static string? Member(JsonMembers members, string identifier) =>
         members.Names().Select(quoted => quoted[1..^1])
-            .Where(name => MemberName.IsMatch(name) && SafeName.Writable(name))
+            .Where(name => MemberName().IsMatch(name) && SafeName.Writable(name))
             .FirstOrDefault(name => members.Member(name) is { } value && Holds(value, identifier));
 
     /// <summary>Whether a member's JSON value is that identifier, as text or as a number.</summary>
     private static bool Holds(string value, string identifier) =>
-        value == JsonMembers.Quoted(identifier) || (WholeNumber.IsMatch(identifier) && value == identifier);
+        value == JsonMembers.Quoted(identifier) || (WholeNumber().IsMatch(identifier) && value == identifier);
 
     private static DeducedLink Deduced(WorkflowOperations operations, StepChain chain, LinkTally tally)
     {
@@ -181,4 +176,20 @@ public static class LocationLinks
         private static string MostSeen(OrderedDictionary<string, int> expressions) =>
             expressions.Aggregate((best, next) => next.Value > best.Value ? next : best).Key;
     }
+
+    /// <summary>A path, its query and fragment apart.</summary>
+    [GeneratedRegex(@"\A(/(?:[^/?#](?>[^?#]*))?)(?:[?#].*)?\z", RegexOptions.CultureInvariant)]
+    private static partial Regex Relative();
+
+    /// <summary>An absolute URL or a network-path reference: its path, its query and fragment apart.</summary>
+    [GeneratedRegex(
+        @"\A(?:[A-Za-z][A-Za-z0-9+.\-]*:)?//(?:\[(?>[0-9A-Fa-f:.]+)\]|(?>[^/?#\[\]]*))(?::(?>[0-9]*))?(/[^?#]*)?(?:[?#].*)?\z",
+        RegexOptions.CultureInvariant)]
+    private static partial Regex Absolute();
+
+    [GeneratedRegex(@"\A[A-Za-z0-9_\-]{1,64}\z", RegexOptions.CultureInvariant)]
+    private static partial Regex MemberName();
+
+    [GeneratedRegex(@"\A-?[0-9]{1,18}\z", RegexOptions.CultureInvariant)]
+    private static partial Regex WholeNumber();
 }
