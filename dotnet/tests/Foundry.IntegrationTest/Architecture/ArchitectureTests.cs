@@ -73,6 +73,16 @@ public sealed class ArchitectureTests
     public void Domain_shared_kernel_uses_no_context() =>
         Assert.Empty(Rules.SharedUsesNoFeature(Layer.Domain, "Foundry.Domain.", "SharedKernel"));
 
+    /// <summary>
+    /// The example generation checks no right itself (§11 Isolation): the <c>Propose*</c> use cases check the API
+    /// ownership or the repository owner first, so they are the only ones to run it, and no adapter or entry point
+    /// reaches it around them.
+    /// </summary>
+    [Fact]
+    public void Only_the_Propose_use_cases_run_the_example_generation() =>
+        Assert.Empty(Rules.UsedOnlyBy([Layer.Application, Layer.Infrastructure, Layer.Api, Layer.Cli],
+            "Foundry.Application.Design.GenerateExamplesUseCase", "^Propose[A-Za-z]*UseCase$"));
+
     // ----- The core draws and formats nothing itself -----
 
     [Fact]

@@ -122,6 +122,14 @@ public sealed class CounterExampleTests
         Assert.Contains(Fixtures + ".Features.Shared.SharedUsingAlpha",
             Rules.SharedUsesNoFeature(new Layer(Here, Fixtures + ".Features"), Fixtures + ".Features."));
 
+    [Fact]
+    public void Guarded_entry_rule_fails_on_a_type_that_runs_the_guarded_use_case_around_its_guard()
+    {
+        var violations = Rules.UsedOnlyBy([Application], Fixtures + ".Application.GuardedUseCase", "^Propose[A-Za-z]*UseCase$");
+
+        Assert.Equal([Fixtures + ".Application.UnguardedCaller"], violations);
+    }
+
     // ----- Draws and text -----
 
     [Theory]
