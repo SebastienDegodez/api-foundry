@@ -118,7 +118,7 @@ public sealed class AiApiTest(AiApiTest.AiHost host) : IClassFixture<AiApiTest.A
         };
     }
 
-    /// <summary>The same endpoint with a timeout that is no duration.</summary>
+    /// <summary>A host whose composition forgot the log of the gaps the AI filled.</summary>
     private sealed class HostWithoutGapFillingLog : FoundryHost
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -128,6 +128,7 @@ public sealed class AiApiTest(AiApiTest.AiHost host) : IClassFixture<AiApiTest.A
         }
     }
 
+    /// <summary>The same endpoint with a timeout that is no duration.</summary>
     private sealed class BrokenAiHost : FoundryHost
     {
         protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
