@@ -39,6 +39,11 @@ internal sealed class RefusalHandler(IOptions<JsonOptions> json) : IExceptionHan
         }
 
         httpContext.Response.StatusCode = answer.Status;
+        if (answer.RetryAfterSeconds is { } seconds)
+        {
+            httpContext.Response.Headers.RetryAfter = seconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
+
         await httpContext.Response.WriteAsJsonAsync(answer.Refusal, json.Value.SerializerOptions.GetTypeInfo(typeof(Refusal)), "application/json", cancellationToken);
         return true;
     }

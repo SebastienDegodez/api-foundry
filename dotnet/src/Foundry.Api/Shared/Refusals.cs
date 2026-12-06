@@ -1,11 +1,13 @@
 using Foundry.Api.ContractAudits;
 using Foundry.Api.Proposals;
 using Foundry.Api.Security;
+using Foundry.Api.Traffic;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
+using Foundry.Application.Traffic;
 using Foundry.Domain.Contract;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
@@ -43,6 +45,26 @@ internal static class Refusals
         {
             var why = string.Join("; ", outOfContract.Findings.Stream().Select(finding => Conformance(finding, MessageBundle.For(language))));
             return Answer(StatusCodes.Status422UnprocessableEntity, CorrectedValueOutOfContractException.Reason, [outOfContract.Path, why], language);
+        }
+
+        if (exception is HarCarriesCredentialsException credentials)
+        {
+            // Each credential the file carries, named in the person's language.
+            var messages = MessageBundle.For(language);
+            var named = string.Join(", ", credentials.Headers.Select(name => messages.Text("HarCredential.header", name))
+                .Concat(credentials.QueryParameters.Select(name => messages.Text("HarCredential.queryParameter", name))));
+            return Answer(StatusCodes.Status422UnprocessableEntity, HarCarriesCredentialsException.Reason, [named], language);
+        }
+
+        if (exception is HarImportsBusyException)
+        {
+            return Answer(StatusCodes.Status429TooManyRequests, HarImportsBusyException.Reason, [], language) with { RetryAfterSeconds = 1 };
+        }
+
+        if (exception is ContractSourcesUnreachableException unreachable)
+        {
+            return Answer(StatusCodes.Status503ServiceUnavailable, "HarContractSourcesUnreachable", [string.Join(", ", unreachable.Sources)], language)
+                with { RetryAfterSeconds = 30 };
         }
 
         return Mapped(exception) is var (status, reason, parameters) ? Answer(status, reason, parameters, language) : null;
@@ -148,6 +170,37 @@ internal static class Refusals
         ConfigurationNotEditableException => (422, ConfigurationNotEditableException.Reason, []),
         SettingNotEditableException refusal => (422, SettingNotEditableException.Reason, [refusal.Setting]),
         ConfigurationNotFoundException => (404, ConfigurationNotFoundException.Reason, []),
+
+        // Traffic: candidates, contract and workflows from traffic (E2.3, E2.4, E3.1).
+        TrafficCandidatesNotFoundException refusal => (404, TrafficCandidatesNotFoundException.Reason, [refusal.Api.DisplayName()]),
+        TrafficFlowNotFoundException refusal => (404, "TrafficFlowNotFound", [refusal.Flow]),
+        TrafficFlowBoundException refusal => (409, "TrafficFlowBound", [refusal.Flow, refusal.Api.DisplayName()]),
+        TrafficContractOutdatedException refusal => (409, "TrafficContractOutdated", [refusal.Flow]),
+        TrafficContractEmptyException refusal => (409, "TrafficContractEmpty", [refusal.Flow]),
+        CorrelationHeaderInvalidException => (400, CorrelationHeaderInvalidException.Reason, []),
+        ScenarioWorkflowOutdatedException refusal => (409, "ScenarioWorkflowOutdated", [refusal.WorkflowId]),
+
+        // The HAR import (E2.17, §11 Innocuité): never the file's content.
+        HarFileMissingException => (400, HarFileMissingException.Reason, []),
+        HarNotReadableException or RecordingNotReadableException => (400, "HarNotReadable", []),
+        RecordingFieldRepeatedException refusal => (400, "HarFieldRepeated", [refusal.Field]),
+        RecordingTooLargeException refusal => (413, refusal.Bound switch
+        {
+            RecordingBound.Entries => "HarTooManyEntries",
+            RecordingBound.ValueCharacters => "HarValueTooLong",
+            _ => "HarTooManyTokens",
+        }, [Text(refusal.Limit)]),
+        HarTooLargeException refusal => (413, HarTooLargeException.Reason, [Text(refusal.FileMebibytes), Text(refusal.InflatedMebibytes)]),
+
+        // Field divergences and their follow-up (E2.10), path patterns (E2.12).
+        DivergenceNotFoundException => (404, DivergenceNotFoundException.Reason, []),
+        DivergenceChoiceUnknownException => (400, DivergenceChoiceUnknownException.Reason, []),
+        DivergenceDecisionsFullException refusal => (409, DivergenceDecisionsFullException.Reason, [refusal.Limit]),
+        MicrocksServiceNotFoundException refusal => (404, MicrocksServiceNotFoundException.Reason, [refusal.Api]),
+        PathPatternNotFoundException refusal => (404, PathPatternNotFoundException.Reason, [refusal.Pattern]),
+        PathPatternInvalidException refusal => (400, PathPatternInvalidException.Reason, [refusal.Text]),
+        PathCorrectionInvalidException refusal => (400, PathCorrectionInvalidException.Reason, [refusal.Proposed, refusal.Corrected]),
+        PathDecisionsFullException refusal => (409, PathDecisionsFullException.Reason, [refusal.Limit]),
 
         // Scenario files (E1.3, §11 Innocuité).
         TooManyScenarioFilesException refusal => (413, TooManyScenarioFilesException.Reason, [refusal.Most]),

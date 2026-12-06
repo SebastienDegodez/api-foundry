@@ -12,7 +12,7 @@ namespace Foundry.Application.Proposal;
 /// is escaped, a mention (<c>@team</c>) included, and kept on one line, so it can neither open a link nor a heading.
 /// Foundry's text keeps to GitHub's limits: a title or body too long for them is cut, and the body says so.
 /// </summary>
-internal sealed class PullRequestMarkdown
+internal sealed partial class PullRequestMarkdown
 {
     private const string Ellipsis = "…";
 
@@ -20,9 +20,11 @@ internal sealed class PullRequestMarkdown
     /// The signs Markdown reads, but an underscore inside a word (<c>SOLD_OUT</c>, <c>order_id</c>): GitHub never reads
     /// it as emphasis, so it stays as the producer wrote it.
     /// </summary>
-    private static readonly Regex Markdown = new(@"[\\`*\[\]#<>!|~@]|(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])");
+    [GeneratedRegex(@"[\\`*\[\]#<>!|~@]|(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])")]
+    private static partial Regex Markdown { get; }
 
-    private static readonly Regex NotBackticks = new("[^`]+");
+    [GeneratedRegex("[^`]+")]
+    private static partial Regex NotBackticks { get; }
 
     private readonly IPullRequestWording wording;
     private readonly ReviewPage reviewPage;

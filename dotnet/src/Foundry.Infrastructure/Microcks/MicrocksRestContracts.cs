@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using Foundry.Application.Design;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -15,12 +16,15 @@ namespace Foundry.Infrastructure.Microcks;
 /// it); a main-artifact importer whose last import failed (<c>lastImportError</c>) no longer names its APIs, so its
 /// repository is kept as unlinked for the APIs whose source artifact is its file, which never become common nor another
 /// importer's that way; its labels are the service's <c>metadata.labels</c>, as <c>key=value</c> (API ownership rule).
+/// The service of an API gives the test Foundry proposes (E2.10): its identifier and the path of Microcks' test launcher
+/// for it, <c>/tests/create?service=&lt;id&gt;</c>, Foundry never launching it (principles 5 and 7).
 /// </summary>
-public sealed class MicrocksRestContracts : IMicrocksContractsGateway
+public sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicrocksServicesGateway
 {
     private const int PageSize = 100;
     private const string Rest = "REST";
     private const string OpenApi = "OPEN_API_SPEC";
+    private const string TestLauncher = "/tests/create?service=";
 
     private static readonly Uri GitHubApi = new("https://api.github.com");
     private static readonly Uri AzureDevOps = new("https://dev.azure.com");
@@ -56,6 +60,12 @@ public sealed class MicrocksRestContracts : IMicrocksContractsGateway
 
     public ContractDocument? ContractOf(ApiIdentity api) =>
         RestServices().FirstOrDefault(candidate => Identity(candidate) == api) is { } service ? Contract(service, api) : null;
+
+    public MicrocksService? ServiceOf(ApiIdentity api) =>
+        RestServices().FirstOrDefault(candidate => Identity(candidate) == api) is { } service
+        && service.Path("id").AsText() is { Length: > 0 } identifier && !string.IsNullOrWhiteSpace(identifier)
+            ? new MicrocksService(identifier, new Uri(TestLauncher + JavaUrlEncoder.Encode(identifier), UriKind.Relative))
+            : null;
 
     private static ImportedApi Imported(JsonTree service, Dictionary<ApiIdentity, List<RepositoryName>> imported, Dictionary<ApiIdentity, List<RepositoryName>> unlinked)
     {

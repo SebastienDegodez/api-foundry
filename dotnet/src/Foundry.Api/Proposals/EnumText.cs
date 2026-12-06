@@ -13,6 +13,9 @@ internal static class EnumText
 
     public static string Upper<T>(T value) where T : struct, Enum => Constant(value.ToString());
 
+    /// <summary>The Java name in lower case, its underscores as hyphens: <c>PREVIOUS_SEGMENT</c> → <c>previous-segment</c>.</summary>
+    public static string Kebab<T>(T value) where T : struct, Enum => Lower(value).Replace('_', '-');
+
     private static string Constant(string name)
     {
         var constant = new StringBuilder(name.Length + 4);
