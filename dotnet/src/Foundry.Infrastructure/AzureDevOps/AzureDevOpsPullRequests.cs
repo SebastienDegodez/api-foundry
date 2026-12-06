@@ -178,7 +178,7 @@ internal sealed class AzureDevOpsPullRequests(AzureDevOpsApi api, IForgeLog log)
         private string? Head(BranchName branch)
         {
             var name = Heads + branch.Value;
-            var refs = RefusedWrite(Api.Get(Target.Path() + "/refs?filter=" + AzureDevOpsApi.Encoded("heads/" + branch.Value))).Path("value");
+            var refs = RefusedWrite(Api.Get(Target.Path() + "/refs?filter=" + Uri.EscapeDataString("heads/" + branch.Value))).Path("value");
             return refs.Elements().Where(found => found.Path("name").AsText() == name).Select(found => found.Path("objectId").AsText()).FirstOrDefault();
         }
 
@@ -280,7 +280,7 @@ internal sealed class AzureDevOpsPullRequests(AzureDevOpsApi api, IForgeLog log)
         }
 
         private AzureDevOpsAnswer Item(string path, string @base) =>
-            Api.Get(Target.Path() + "/items?path=" + AzureDevOpsApi.Encoded(path)
+            Api.Get(Target.Path() + "/items?path=" + Uri.EscapeDataString(path)
                 + "&versionDescriptor.versionType=commit&versionDescriptor.version=" + @base);
 
         /// <summary>Whether the base commit holds this file already.</summary>

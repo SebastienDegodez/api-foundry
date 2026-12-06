@@ -1,7 +1,6 @@
 using System.Text.Json.Nodes;
 using Foundry.Infrastructure.Forges;
 using Foundry.Infrastructure.JsonTrees;
-using Foundry.Infrastructure.Microcks;
 
 namespace Foundry.Infrastructure.AzureDevOps;
 
@@ -32,9 +31,6 @@ internal sealed class AzureDevOpsApi
         @base = ForgeHttp.Base(api);
         this.token = token;
     }
-
-    /// <summary>A query parameter's value, encoded.</summary>
-    public static string Encoded(string value) => JavaUrlEncoder.Encode(value);
 
     public AzureDevOpsAnswer Get(string path) => Send(HttpMethod.Get, path, null);
 

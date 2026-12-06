@@ -124,7 +124,7 @@ internal sealed class AzureDevOpsPullRequestMerges(AzureDevOpsApi api) : IPullRe
         private bool PoliciesApproved(string number)
         {
             var evaluations = Accepted(Api.Get(Repository.PolicyEvaluations() + "?artifactId="
-                + AzureDevOpsApi.Encoded("vstfs:///CodeReview/CodeReviewId/" + Project + "/" + number))).Path("value");
+                + Uri.EscapeDataString("vstfs:///CodeReview/CodeReviewId/" + Project + "/" + number))).Path("value");
             return evaluations.Elements()
                 .Where(evaluation => evaluation.Path("configuration").Path("isEnabled").AsBoolean(false)
                     && evaluation.Path("configuration").Path("isBlocking").AsBoolean(false))
