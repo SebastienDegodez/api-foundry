@@ -13,8 +13,8 @@ internal static class PendingScenarios
 {
     public static IReadOnlyList<string> Names { get; } =
     [
-        "S2_Karim obtient des fichiers identiques en générant deux fois avec la graine 4211",
-        "S3_Karim est refusé quand il génère sans graine dans la configuration",
+        // ai-gap-filling.feature: S2 previews the delivery (PreviewDelivery, DeliveryPreview): EP-011-S10 proposal half (M4).
+        "S2_Karim retrouve l'exemple produit par l'IA dans le fichier .ai-examples.yaml signalé",
 
         // api-ownership.feature: the scenarios that generate examples or send a contract file
         // wait for EP-011 (design/GenerateExamples) / proposal stack. S10 lists the APIs, then generates.

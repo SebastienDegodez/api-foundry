@@ -1,0 +1,37 @@
+using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
+
+namespace Foundry.Application.Shared.TeamContext;
+
+/// <summary>
+/// Retrieves the confidence threshold of the team space, under which a review item is marked (E4.3, E5.3), from the team
+/// space's own <c>config.yaml</c>, read again on every call (§11 Isolation): its key <c>confidenceThreshold</c>, the
+/// default 0.80 when the key or the file is absent. A value that is not a threshold, or a file that cannot be read (an I/O
+/// error, text that is not UTF-8, a link out of the team space), gives the default marked not valid: the Context screen
+/// shows it to be fixed (E5.3) and a review never fails on it. The Java <c>RetrieveConfidenceThreshold</c> query only
+/// carried the team space.
+/// </summary>
+public sealed class RetrieveConfidenceThresholdUseCase(ITeamFolderFilesGateway files)
+{
+    public ConfidenceThresholdSetting Retrieve(TeamSpaceId teamSpaceId)
+    {
+        try
+        {
+            RequireReadable(teamSpaceId);
+            var configuration = new ConfigurationText(files.ConfigurationTextOf(teamSpaceId) ?? "");
+            return ConfidenceThresholdSetting.Written(configuration.Threshold());
+        }
+        catch (Exception unreadable) when (unreadable is ConfidenceThresholdInvalidException or TeamFolderUnreadableException)
+        {
+            return ConfidenceThresholdSetting.Invalid();
+        }
+    }
+
+    private void RequireReadable(TeamSpaceId teamSpaceId)
+    {
+        if (files.ConfigurationUnreadable(teamSpaceId))
+        {
+            throw new TeamFolderUnreadableException();
+        }
+    }
+}

@@ -1,0 +1,128 @@
+// Bindings of ai-gap-filling.feature, from scripts/migration/steps2reqnroll.py on AiGapFillingSteps.java: Karim's team space
+// with an in-memory team folder and AI choice, generating through GenerateExamplesUseCase with the AI simulated at its port
+// (SimulatedAiEngine), reading each example's values and origins in the proposal review (RetrieveProposalUseCase). The
+// examples file writer lists, per example, its operation and name. Scenario names start with their number (S1_…S3_).
+// S2 previews the delivery (PreviewDelivery, the proposal half of EP-011-S10, M4): its three steps, "Karim prévisualise la
+// livraison", "l'exemple de … est dans le fichier …" and "le fichier … porte la mention …", are bound with the preview,
+// and S2 waits in PendingScenarios until then.
+using Foundry.Application.Design;
+using Foundry.Application.Proposal;
+using Foundry.Application.Shared.Proposal;
+using Foundry.Application.Shared.TeamContext;
+using Foundry.Domain.Design;
+using Foundry.Domain.Proposal;
+using Foundry.Domain.SharedKernel;
+using Foundry.UnitTest.AiProviderAdministration;
+using Foundry.UnitTest.Design;
+using Foundry.UnitTest.NominalExamples;
+using Foundry.UnitTest.TeamSpace;
+using Reqnroll;
+
+namespace Foundry.UnitTest.AiGapFilling;
+
+[Binding]
+public sealed class AiGapFillingSteps
+{
+    private const string Proposal = "ai-gap-filling-1";
+
+    private readonly InMemoryTeamFolder teamFolder = new();
+    private readonly InMemoryTeamAiChoices aiChoices = new();
+    private readonly SimulatedAiEngine engine = new();
+    private readonly InMemoryContractReader contractReader = new();
+    private readonly InMemoryProposalRepository proposals = new();
+    private readonly GenerateExamplesUseCase generateExamples;
+    private readonly RetrieveProposalUseCase retrieveProposal;
+
+    private TeamSpaceId? teamSpace;
+    private RestContract? contract;
+    private ProposalReviewViewModel? review;
+
+    public AiGapFillingSteps()
+    {
+        generateExamples = new GenerateExamplesUseCase(
+            new RetrieveGenerationSettingsUseCase(teamFolder),
+            contractReader,
+            new ListingWriter(),
+            new SubmitProposalUseCase(proposals),
+            AlgorithmCatalog.Of([]),
+            new SeededDrawSource(),
+            new RetrieveAiChoiceUseCase(aiChoices),
+            engine,
+            new InMemoryAiUsageJournal());
+        retrieveProposal = new RetrieveProposalUseCase(proposals);
+    }
+
+    [Given(@"^l'espace ([a-z-]+) a la graine (\d+) et autorise l'IA « ([^»]+) »$")]
+    public void TheSpaceHasTheSeedAndAllowsTheAi(string space, string seed, string provider)
+    {
+        teamSpace = new TeamSpaceId(space);
+        teamFolder.Configure(teamSpace, seed);
+        aiChoices.Choose(teamSpace, new AiProvider(provider));
+    }
+
+    [Given(@"^l'espace ([a-z-]+) a la graine (\d+) sans IA$")]
+    public void TheSpaceHasTheSeedWithoutAi(string space, string seed)
+    {
+        teamSpace = new TeamSpaceId(space);
+        teamFolder.Configure(teamSpace, seed);
+    }
+
+    [Given(@"^l'instance active Copilot CLI avec le modèle « ([^»]+) »$")]
+    public void TheInstanceEnablesCopilotCliWithTheModel(string model) => engine.Enable(new AiProvider("copilot-cli"), model);
+
+    [Given(@"^l'API Pastry 2.0 où « ([^»]+) » envoie un « price » sans exemple, sans maximum ni dictionnaire$")]
+    public void ApiPastryWhosePriceHasNoExampleNoMaximumNoDictionary(string operation)
+    {
+        AiContracts.Operation(operation);
+        contract = AiContracts.PastryWithAPriceWithoutMaximum();
+        contractReader.Prepare(AiContracts.Document(contract).Name, contract);
+    }
+
+    [Given(@"^l'IA propose ([\d.]+) pour « ([^»]+) »$")]
+    public void TheAiProposesTheValueFor(string value, string field) => engine.Proposes(field, value);
+
+    [When(@"Karim génère les exemples de son espace")]
+    public void KarimGenerates()
+    {
+        generateExamples.Generate(new GenerateExamplesCommand(Proposal, teamSpace!, AiContracts.Document(contract!)));
+        review = retrieveProposal.Handle(new RetrieveProposalQuery(new ProposalId(Proposal), teamSpace!));
+    }
+
+    [Then(@"^l'exemple de « ([^»]+) » envoie « ([^»]+) » = ([\d.]+)$")]
+    public void TheExampleSendsTheValue(string operation, string field, string value) =>
+        Assert.Equal(value, Value(AiContracts.Operation(operation), field).Value());
+
+    [Then(@"^l'origine de « ([^»]+) » est « IA » avec le fournisseur « ([^»]+) » et le modèle « ([^»]+) »$")]
+    public void TheOriginIsTheAiWithItsProviderAndModel(string field, string provider, string model) =>
+        Assert.Equal("ai " + provider + " " + model, Value(AiContracts.CreatePastry, field).Origin());
+
+    [Then(@"aucun appel IA n'est fait")]
+    public void NoAiCallIsMade() => Assert.Empty(engine.Questions());
+
+    [Then(@"^la génération est complète, l'exemple de « ([^»]+) » envoyant « ([^»]+) » = ([\d.]+)$")]
+    public void TheGenerationIsCompleteWithTheValue(string operation, string field, string value)
+    {
+        Assert.Equal(
+            ["request.body.name", "request.body.price"],
+            review!.Items.SelectMany(item => item.Values).Select(traced => traced.Path).Order(StringComparer.Ordinal));
+        TheExampleSendsTheValue(operation, field, value);
+    }
+
+    [Then(@"^l'origine du « ([^»]+) » envoyé cite « ([^»]+) »$")]
+    public void TheOriginOfTheFieldCites(string field, string origin) =>
+        Assert.Equal(origin, Value(AiContracts.CreatePastry, field).Origin());
+
+    private ValueProvenance Value(OperationKey operation, string field)
+    {
+        var path = "request.body." + field;
+        return review!.Items.Where(item => item.Key.Operation == operation).SelectMany(item => item.Values).FirstOrDefault(traced => traced.Path == path)
+            ?? throw new Xunit.Sdk.XunitException("aucune valeur en " + path + " : " + review.Items);
+    }
+
+    /// <summary>An examples file as the test writer writes it: one line per example, its operation and its name.</summary>
+    private sealed class ListingWriter : IApiExamplesWriterGateway
+    {
+        public string Write(ApiIdentity api, ExampleSet examples) =>
+            string.Join("\n", examples.Stream().Select(example => example.Operation().Value + " " + example.Name()));
+    }
+}

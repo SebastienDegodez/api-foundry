@@ -1,0 +1,40 @@
+using Foundry.Application.Shared.Design;
+using Foundry.Domain.Design;
+using Foundry.Domain.SharedKernel;
+
+namespace Foundry.UnitTest.MicrocksContracts;
+
+/// <summary>
+/// In-memory double of the Microcks gateway: the APIs a scenario imported, or no answer at all once the scenario stops
+/// Microcks. The real connector is proven against a Microcks in a container by the integration tests (§11 Tests). Port of
+/// InMemoryMicrocks.java.
+/// </summary>
+internal sealed class InMemoryMicrocks : IMicrocksContractsGateway
+{
+    private readonly OrderedDictionary<ApiIdentity, ContractDocument> imported = [];
+    private bool stopped;
+
+    public void ImportApi(ApiIdentity api, ContractDocument contract) => imported[api] = contract;
+
+    public void Stop() => stopped = true;
+
+    public IReadOnlyList<ImportedApi> ImportedApis()
+    {
+        AnswerIfRunning();
+        return [.. imported.Keys.Select(ImportedApi.Of)];
+    }
+
+    public ContractDocument? ContractOf(ApiIdentity api)
+    {
+        AnswerIfRunning();
+        return imported.GetValueOrDefault(api);
+    }
+
+    private void AnswerIfRunning()
+    {
+        if (stopped)
+        {
+            throw new MicrocksUnavailableException();
+        }
+    }
+}
