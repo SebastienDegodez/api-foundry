@@ -33,15 +33,9 @@ internal static class PendingScenarios
         "S6_Les échanges importés deviennent des candidats d'API Pastry 2.0, comme ceux de l'OTLP",
         "S11_Le HAR d'une API d'une autre équipe donne des candidats, mais leur proposition est refusée",
 
-        // review-decisions.feature: S1 to S4 read the decision journal through the query ListDecisions (DecisionEntry,
-        // DecisionHistory), which the decision journal story ports (EP-013-S03 #286); S5 runs.
-        "S1_Claire accepte « Millefeuille found » en un clic",
-        "S2_Claire corrige le prix de « Price at minimum » de 0.01 à 0.10",
-        "S3_L'exemple corrigé est accepté et l'exemple rejeté avec son motif ne part pas",
-        "S4_Une valeur que l'exemple ne porte pas ne se corrige pas",
-
-        // example-editor.feature: S1 checks what the correction teaches the team memory (its double RecordedMemoryJournal
-        // comes with the team memory story) and S2 also reads the decision journal (ListDecisions, EP-013-S03 #286); S3 runs.
+        // example-editor.feature: S1 checks what the correction teaches the team memory and S2 that a refused correction
+        // teaches it nothing; both read the team memory double RecordedMemoryJournal (team folder story, PR #381, not on
+        // main yet); S3 runs.
         "S1_Le prix passé de 0.01 à 0.10 passe la validation et l'exemple corrigé s'accepte",
         "S2_La taille XL est refusée en direct, hors de l'enum S, M, L",
     ];

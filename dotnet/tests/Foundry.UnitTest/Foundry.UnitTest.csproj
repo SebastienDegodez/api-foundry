@@ -206,7 +206,7 @@
 
   <!-- EP-013-S01 (#284) and EP-013-S02 (#285): the open proposals, the review decisions and the example editor, linked from
        the Java tree (never copied); the two review features are also copied beside the tests for PendingScenariosTest
-       (their journal and team memory steps wait for EP-013-S03 #286 and the team memory story). -->
+       (example-editor's team memory steps wait for the RecordedMemoryJournal double, PR #381). -->
   <ItemGroup>
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/open-proposals/open-proposals.feature"
                           Link="OpenProposals/open-proposals.feature" />

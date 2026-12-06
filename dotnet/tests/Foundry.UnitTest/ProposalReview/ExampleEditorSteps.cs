@@ -1,9 +1,8 @@
 // Bindings of example-editor.feature, from scripts/migration/steps2reqnroll.py on ExampleEditorSteps.java: the editor asks
 // the query ValidateEditedValue at each keystroke, as the Review screen does (E5.5), and a correction goes through
 // CorrectItem; the contract's schema is the one the steps state (ContractRules), the examples are line-based files
-// (LineExamples). The two steps that read the team memory (the double RecordedMemoryJournal of team memory) or the decision
-// journal (ListDecisions, EP-013-S03 #286) wait for those stories: they stay pending, and S1 and S2 are listed in
-// PendingScenarios.
+// (LineExamples). The two steps that read the team memory wait for its double RecordedMemoryJournal (team folder story,
+// PR #381, not on main yet): they stay pending, and S1 and S2 are listed in PendingScenarios.
 using System.Diagnostics.CodeAnalysis;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Proposal;
@@ -71,7 +70,7 @@ public sealed class ExampleEditorSteps
         Assert.True(findings.Conforms(), "conforms: " + findings);
     }
 
-    // Asserts what the correction teaches the team memory (RecordedMemoryJournal, team memory story, not ported yet).
+    // Asserts what the correction teaches the team memory (its double RecordedMemoryJournal, PR #381, not on main yet).
     [Then(@"^Claire accepte « ([^»]+) » corrigé avec « ([^»]+) » à « ([^»]+) »$")]
     public void ClaireAcceptsTheCorrectedExample(string example, string path, string value) => throw new PendingStepException();
 
@@ -89,7 +88,8 @@ public sealed class ExampleEditorSteps
         Assert.Equal([new ConformanceFinding(ConformanceReason.RequiredField, "")], findings.Findings);
     }
 
-    // Reads the decision journal (ListDecisions, EP-013-S03 #286) and the team memory (RecordedMemoryJournal): not ported yet.
+    // Also asserts the refused correction teaches the team memory nothing (its double RecordedMemoryJournal, PR #381, not
+    // on main yet).
     [Then(@"^la correction de « ([^»]+) » à « ([^»]+) » est refusée hors contrat : « ([^»]+) » reste en attente sans décision au journal$")]
     public void TheCorrectionIsRefusedOutOfContract(string path, string value, string example) => throw new PendingStepException();
 }

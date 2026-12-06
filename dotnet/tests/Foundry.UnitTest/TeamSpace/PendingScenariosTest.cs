@@ -23,7 +23,7 @@ public sealed class PendingScenariosTest
         // is not ported yet (EP-010-S04, EP-013), so its walking skeleton waits with the eight other scenarios.
         // contract-correction.feature is the same: its walking skeleton reads the preview (EP-011-S13 #312).
         // example-editor.feature waits the same way: its walking skeleton reads the team memory (its RecordedMemoryJournal
-        // double, team folder story #381, not on main yet).
+        // double, team folder story PR #381, not on main yet).
         string[] excluded = ["contract-compatibility", "contract-correction", "example-editor"];
         var lines = Features.Where(feature => !excluded.Contains(Path.GetFileName(feature)[..^".feature.copy".Length], StringComparer.Ordinal))
             .SelectMany(File.ReadAllLines)

@@ -2,8 +2,6 @@
 // scenario enters through the commands and queries of Proposal and decision that the Review screen and « foundry review »
 // both call (E5.4), with an in-memory proposal store and journal, a fixed clock and line-based examples files
 // (LineExamples). « Price at minimum » is an example of PATCH /pastries/{name}, every other one of GET /pastries/{name}.
-// The steps that read the decision journal through the query ListDecisions wait for the decision journal story (EP-013-S03
-// #286): they stay pending, and their scenarios are listed in PendingScenarios.
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
@@ -36,6 +34,7 @@ public sealed class ReviewDecisionsSteps
     private readonly CorrectItemUseCase correctItem;
     private readonly ApproveProposalUseCase approveProposal;
     private readonly RetrieveProposalUseCase retrieveProposal;
+    private readonly ListDecisionsUseCase listDecisions;
     private readonly DownloadExamplesArchiveUseCase downloadArchive;
 
     private readonly List<(string Example, List<ValueDraft> Values)> proposed = [];
@@ -52,6 +51,7 @@ public sealed class ReviewDecisionsSteps
             new ExampleEditing(new NoFindings(), examples));
         approveProposal = new ApproveProposalUseCase(proposals, proposals, DeliveryGates.Gate(examples, new ScriptedDeliveryChecks()));
         retrieveProposal = new RetrieveProposalUseCase(proposals);
+        listDecisions = new ListDecisionsUseCase(journal, proposals);
         downloadArchive = new DownloadExamplesArchiveUseCase(proposals, new JoinedLines());
     }
 
@@ -74,9 +74,15 @@ public sealed class ReviewDecisionsSteps
         acceptItem.Handle(new AcceptItemCommand(Pastry, Payments, Key(example), new Reviewer("Claire")));
     }
 
-    // Reads the journal entry through ListDecisions (EP-013-S03 #286, not ported yet).
     [Then(@"^« ([^»]+) » est accepté par (\w+) à (\d{2}:\d{2}) le (\d{4}-\d{2}-\d{2})$")]
-    public void IsAcceptedBy(string example, string reviewer, string time, string date) => throw new PendingStepException();
+    public void IsAcceptedBy(string example, string reviewer, string time, string date)
+    {
+        Assert.Equal(Decision.Accepted, Item(example).Decision);
+        var entry = LatestEntry(example);
+        Assert.Equal(VerdictKind.Accepted, entry.Decision);
+        Assert.Equal(new Reviewer(reviewer), entry.Reviewer);
+        Assert.Equal(Instant(date, time), entry.DecidedAt);
+    }
 
     [Then(@"^« ([^»]+) » reste en attente$")]
     public void StaysPending(string example) => Assert.Equal(Decision.Pending, Item(example).Decision);
@@ -107,9 +113,14 @@ public sealed class ReviewDecisionsSteps
         Assert.Contains(LineExamples.Line(Key(example), path, value), PlainText.Lines(Retrieve().Files[0].Content));
     }
 
-    // Reads the journal entry through ListDecisions (EP-013-S03 #286, not ported yet).
     [Then(@"^le journal de la revue garde la correction de (\w+) sur « ([^»]+) » : « ([^»]+) »$")]
-    public void TheJournalKeepsTheCorrection(string reviewer, string example, string reason) => throw new PendingStepException();
+    public void TheJournalKeepsTheCorrection(string reviewer, string example, string reason)
+    {
+        var entry = LatestEntry(example);
+        Assert.Equal(VerdictKind.Corrected, entry.Decision);
+        Assert.Equal(new Reviewer(reviewer), entry.Reviewer);
+        Assert.Equal(new DecisionReason(reason), entry.Reason);
+    }
 
     // S3_L'exemple corrigé est accepté et l'exemple rejeté avec son motif ne part pas
     [Given(@"^Claire a corrigé « ([^»]+) » de « ([^»]+) » à « ([^»]+) »$")]
@@ -138,9 +149,15 @@ public sealed class ReviewDecisionsSteps
         Assert.DoesNotContain(delivered, line => line.Contains(rejected, StringComparison.Ordinal));
     }
 
-    // Reads the journal entry through ListDecisions (EP-013-S03 #286, not ported yet).
     [Then(@"^le journal de la revue garde le rejet de (\w+) sur « ([^»]+) » avec le motif « ([^»]+) »$")]
-    public void TheJournalKeepsTheRejection(string reviewer, string example, string reason) => throw new PendingStepException();
+    public void TheJournalKeepsTheRejection(string reviewer, string example, string reason)
+    {
+        var entry = LatestEntry(example);
+        Assert.Equal(VerdictKind.Rejected, entry.Decision);
+        Assert.Equal(new Reviewer(reviewer), entry.Reviewer);
+        Assert.Equal(new DecisionReason(reason), entry.Reason);
+        Assert.Equal(Decision.Rejected, Item(example).Decision);
+    }
 
     // S4_Une valeur que l'exemple ne porte pas ne se corrige pas
     [Then(@"^la correction est refusée : « ([^»]+) » ne porte pas « ([^»]+) »$")]
@@ -151,9 +168,8 @@ public sealed class ReviewDecisionsSteps
         Assert.DoesNotContain(Item(example).Values, value => value.Origin() == ReviewerOrigin);
     }
 
-    // Reads the journal through ListDecisions (EP-013-S03 #286, not ported yet).
     [Then(@"^le journal de la revue ne garde aucune décision$")]
-    public void TheJournalKeepsNoDecision() => throw new PendingStepException();
+    public void TheJournalKeepsNoDecision() => Assert.Empty(listDecisions.Handle(ListDecisionsQuery.On(Payments, Pastry)).Entries);
 
     // S5_Un exemple accepté puis corrigé attend de nouveau une décision
     [Given(@"^Claire a accepté « ([^»]+) »$")]
@@ -183,6 +199,15 @@ public sealed class ReviewDecisionsSteps
     private ProposalReviewViewModel Retrieve() => retrieveProposal.Handle(new RetrieveProposalQuery(Pastry, Payments));
 
     private ProposalReviewViewModel.Item Item(string example) => Retrieve().Items.First(item => item.Key == Key(example));
+
+    private DecisionEntry LatestEntry(string example)
+    {
+        var entries = listDecisions.Handle(ListDecisionsQuery.On(Payments, Pastry)).Entries
+            .Where(entry => entry.Item == Key(example))
+            .ToList();
+        Assert.True(entries.Count > 0, "le journal garde une décision sur " + example);
+        return entries[0];
+    }
 
     private static ReviewItemKey Key(string example)
     {
