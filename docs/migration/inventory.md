@@ -362,9 +362,9 @@ _none_
 - [ ] `ComposedStep`
 - [ ] `ComposedWorkflows`
 - [x] `ConflictingSources`
-- [ ] `ConsolidatedDocument`
-- [ ] `ConsolidatedOperation`
-- [ ] `ConsolidationReport`
+- [x] `ConsolidatedDocument`
+- [x] `ConsolidatedOperation`
+- [x] `ConsolidationReport`
 - [x] `Constraint`
 - [ ] `ConstraintExampleDesigner`
 - [x] `ConstraintViolation`
@@ -621,7 +621,7 @@ _none_
 - [x] `OperationAddress`
 - [x] `OperationAnswer`
 - [x] `OperationBehaviour`
-- [ ] `OperationCalls`
+- [x] `OperationCalls`
 - [ ] `OperationComparison`
 - [x] `OperationFacts`
 - [x] `OperationFindings`
@@ -667,7 +667,7 @@ _none_
 - [x] `PatternStatus`
 - [x] `PatternToConfirm`
 - [x] `PatternValues`
-- [ ] `PatternedCall`
+- [x] `PatternedCall`
 - [x] `Payload`
 - [x] `PendingCalls`
 - [x] `PercentDecoding`
@@ -687,7 +687,7 @@ _none_
 - [x] `PullRequestTiming`
 - [x] `QueryNames`
 - [x] `QueryPairs`
-- [ ] `QueryTally`
+- [x] `QueryTally`
 - [x] `Repetition`
 - [x] `RequestField`
 - [x] `RequestSpec`
@@ -761,7 +761,7 @@ _none_
 - [x] `TraceFallback`
 - [x] `TracedExchange`
 - [x] `TracedLink`
-- [ ] `TrafficConsolidation`
+- [x] `TrafficConsolidation`
 - [x] `TrafficCoverage`
 - [x] `TrafficDeduplication`
 - [x] `TrafficOperation`
@@ -1248,7 +1248,7 @@ Ported so far (the other classes of this list are ticked here when their story l
 
 ### Feature folders (11)
 
-- [ ] `contract-from-traffic` (contract-from-traffic.feature)
+- [x] `contract-from-traffic` (contract-from-traffic.feature) — its eleven scenarios run (`ContractFromTraffic/`), the document written by `YamlGeneratedDocuments` (YamlDotNet emitter) and read back by YamlDotNet
 - [x] `contract-traffic-coverage` (contract-traffic-coverage.feature) — EP-012: `Design/MeasureContractCoverage` (`ContractCoverageViewModel`), domain `TrafficCoverage`; all 15 scenarios green
 - [ ] `divergence-follow-up` (divergence-follow-up.feature)
 - [ ] `field-divergences` (field-divergences.feature)
