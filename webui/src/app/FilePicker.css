@@ -6,11 +6,15 @@
     gap: 0.6em;
     max-width: 100%;
     vertical-align: middle;
+    /* The size of the page's text (:host), whatever the block that holds it. */
+    font-size: 15px;
+    line-height: 1.5;
   }
-  .file-picker-button {
+  .file-picker .file-picker-button {
     position: relative;
     flex: none;
     font: inherit;
+    font-size: 15px;
     font-weight: 600;
     color: var(--ink);
     background: var(--surface);
@@ -45,6 +49,7 @@
   }
   select.foundry-select {
     font: inherit;
+    font-size: 15px;
     color: var(--ink);
     background: var(--surface);
     border: 1px solid var(--line);
