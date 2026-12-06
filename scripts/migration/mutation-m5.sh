@@ -13,7 +13,7 @@ mkdir -p "$out" && out="$(cd "$out" && pwd)"   # absolute, on macOS too (no GNU 
 files=(
   Stores/StoreFiles.cs Stores/JsonLinesJournal.cs
   Proposal/FileContractChangeJournal.cs Proposal/FileDecisionJournal.cs
-  Design/FilePathDecisionJournal.cs ContractAudits/FileContractAudits.cs
+  Design/FilePathDecisionJournal.cs Design/FileDivergenceDecisionJournal.cs ContractAudits/FileContractAudits.cs
   TeamContext/DeclarationFiles.cs TeamContext/FileSystemTeamAuditRules.cs TeamContext/FileSystemTeamFolder.cs
   TeamContext/FileSystemTeamLinks.cs TeamContext/FileSystemTeamMappings.cs TeamContext/FileSystemTeamSetups.cs
   TeamContext/FileSystemTeamTransitions.cs TeamContext/TeamSpaceFolders.cs TeamContext/TeamYaml.cs
@@ -22,6 +22,10 @@ files=(
 mutate=()
 for f in "${files[@]}"; do mutate+=(--mutate "**/Foundry.Infrastructure/$f"); done
 cd "$root/dotnet/tests/Foundry.UnitTest"
+# Only a former Stryker output is emptied: any other non-empty folder is refused.
+if [ -n "$(ls -A "$out")" ] && [ -z "$(find "$out" -maxdepth 3 -name mutation-report.json -print -quit)" ]; then
+  echo "refused: $out is not empty and holds no Stryker report" >&2; exit 1
+fi
 find "$out" -mindepth 1 -delete
 dotnet tool run dotnet-stryker --test-runner mtp --project Foundry.Infrastructure.csproj --output "$out" \
   --reporter cleartext --reporter json --reporter html "${mutate[@]}"

@@ -98,7 +98,7 @@ public sealed class FileContractAudits : IContractAuditsGateway
         }
         catch (Exception unreadable) when (!StoreFiles.IsFatal(unreadable))
         {
-            // Stryker disable once all : operator log, read by no behaviour (Sebastien, 2026-12-06)
+            // Stryker disable once String : log text; the call itself is the tested "skipped and told" contract (Sebastien, 2026-12-06)
             skipped($"Ignored the unreadable audits {file}: {unreadable.Message}");
             return StoredAudits.None;
         }

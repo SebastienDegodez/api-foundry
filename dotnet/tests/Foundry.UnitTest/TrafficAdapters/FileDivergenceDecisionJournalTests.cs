@@ -68,6 +68,14 @@ public sealed class FileDivergenceDecisionJournalTests : IDisposable
     }
 
     [Fact]
+    public void AFolderWhereTheJournalShouldBeIsRefusedNotReadAsEmpty()
+    {
+        Directory.CreateDirectory(Path.Combine(directory, Payments.Value, "divergence-decisions.jsonl"));
+
+        Assert.Throws<UnauthorizedAccessException>(() => Journal().Decisions(Payments, 10));
+    }
+
+    [Fact]
     public void AJournalLinkedOutsideTheStoreIsRefused()
     {
         var outside = Directory.CreateTempSubdirectory("foundry-outside-").FullName;

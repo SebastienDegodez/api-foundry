@@ -39,7 +39,7 @@ public sealed class FileDecisionJournal : IDecisionJournalGateway
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         ArgumentNullException.ThrowIfNull(decided);
-        journal.Append(teamSpaceId, JsonSerializer.SerializeToUtf8Bytes(JournalLine.Of(decided), JournalLineJson.Default.JournalLine));
+        journal.Append(teamSpaceId, JsonSerializer.SerializeToUtf8Bytes(JournalLine.Of(decided), JournalLineJson.Lines.JournalLine));
     }
 
     public IReadOnlyList<ProposalItemDecided> Decisions(TeamSpaceId teamSpaceId)
@@ -53,12 +53,12 @@ public sealed class FileDecisionJournal : IDecisionJournalGateway
         try
         {
             // Stryker disable once String : exception message, the line is skipped and the text only goes to the log (Sebastien, 2026-12-06)
-            return JsonSerializer.Deserialize(line, JournalLineJson.Default.JournalLine)?.Decided()
+            return JsonSerializer.Deserialize(line, JournalLineJson.Lines.JournalLine)?.Decided()
                 ?? throw new JsonException("an empty line");
         }
         catch (Exception unreadable) when (unreadable is JsonException or FormatException or ArgumentException or InvalidOperationException)
         {
-            // Stryker disable once all : operator log, read by no behaviour (Sebastien, 2026-12-06)
+            // Stryker disable once String : log text; the call itself is the tested "skipped and told" contract (Sebastien, 2026-12-06)
             skipped($"an unreadable line of the decision journal {journal.FileOf(teamSpaceId)}: {unreadable.Message}");
             return null;
         }
@@ -119,7 +119,13 @@ internal sealed record JournalLine(string ProposalId, string Operation, string I
     }
 }
 
-/// <summary>The JSON of a journal line, generated at build time (Native AOT, no reflection): camel-case names.</summary>
-[JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
+/// <summary>The JSON of a journal line, generated at build time (Native AOT, no reflection).</summary>
 [JsonSerializable(typeof(JournalLine))]
-internal sealed partial class JournalLineJson : JsonSerializerContext;
+internal sealed partial class JournalLineJson : JsonSerializerContext
+{
+    /// <summary>camelCase names, the text as it is (no <c>\uXXXX</c> for accents), as Jackson wrote the lines.</summary>
+    public static JournalLineJson Lines { get; } = new(new JsonSerializerOptions(JsonSerializerDefaults.Web)
+    {
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    });
+}

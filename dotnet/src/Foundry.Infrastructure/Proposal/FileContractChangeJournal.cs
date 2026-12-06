@@ -51,7 +51,7 @@ public sealed class FileContractChangeJournal : IContractChangeJournalGateway
         }
         catch (Exception unreadable) when (!StoreFiles.IsFatal(unreadable))
         {
-            // Stryker disable once all : operator log, read by no behaviour (Sebastien, 2026-12-06)
+            // Stryker disable once String : log text; the call itself is the tested "skipped and told" contract (Sebastien, 2026-12-06)
             skipped($"Skipped an unreadable line of the contract changes journal {journal.FileOf(teamSpaceId)}: {unreadable.Message}");
             return null;
         }
