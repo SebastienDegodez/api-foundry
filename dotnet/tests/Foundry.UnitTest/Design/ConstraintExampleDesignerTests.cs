@@ -143,6 +143,19 @@ public sealed class ConstraintExampleDesignerTests
     }
 
     [Fact]
+    public void ReportsNothingWhenEveryValueIsValidAndNoResponseGivesAnExample()
+    {
+        var partitions = new ConstraintExampleDesigner(ExampleLabel.Of(Technique.EquivalencePartitions), new EquivalencePartitionsV1());
+        var request = new RequestSpecification(ParameterSpecifications.None(),
+            Schemas.Object("gift", Schemas.Enumerated("boolean", "true", "false")));
+
+        var design = Run(partitions, Contract(new ContractOperation(Order, Specification(request, "404"))), Resolution);
+
+        Assert.Empty(Lines(design));
+        Assert.Empty(Gaps(design));
+    }
+
+    [Fact]
     public void TakesTheDeclared422WhenNo400IsDeclared()
     {
         var request = new RequestSpecification(ParameterSpecifications.None(), Schemas.Object("limit", Limit));
