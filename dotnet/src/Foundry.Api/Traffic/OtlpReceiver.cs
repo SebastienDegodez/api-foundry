@@ -2,7 +2,11 @@ using System.Collections.Concurrent;
 using System.Net;
 using Foundry.Application.Traffic;
 using Foundry.Domain.SharedKernel;
+using Microsoft.AspNetCore.Hosting.Server;
+using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
+using Microsoft.AspNetCore.Server.Kestrel.Transport.Sockets;
+using Microsoft.Extensions.Options;
 
 namespace Foundry.Api.Traffic;
 
@@ -45,7 +49,8 @@ internal sealed partial class OtlpReceiver(
     private readonly OtlpConnections connections = new(limits, clock);
     private ListenOptions? httpEndpoint;
     private ListenOptions? grpcEndpoint;
-    private WebApplication? server;
+    private KestrelServer? server;
+    private ServiceProvider? services;
     private ITimer? housekeeping;
     private readonly ConcurrentDictionary<long, Task> keeping = new();
     private long kept;
@@ -67,25 +72,28 @@ internal sealed partial class OtlpReceiver(
 
     public async Task StartAsync(CancellationToken cancellationToken)
     {
-        var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());
-        builder.Services.AddSingleton<ILoggerFactory>(new OtlpLoggers(loggers));
-        builder.Services.AddSingleton(typeof(ILogger<>), typeof(Logger<>));
-        builder.WebHost.UseKestrelCore().ConfigureKestrel(kestrel =>
+        // A Kestrel server built by hand, not a second host: a host built while a test's WebApplicationFactory listens for
+        // the host of the entry point would be taken for it (the factory's listener is process wide).
+        var serverLoggers = new OtlpLoggers(loggers);
+        services = new ServiceCollection().AddSingleton<ILoggerFactory>(serverLoggers)
+            .AddSingleton(typeof(ILogger<>), typeof(Logger<>)).BuildServiceProvider();
+        var kestrel = new KestrelServerOptions
         {
-            kestrel.AddServerHeader = false;
+            ApplicationServices = services,
+            AddServerHeader = false,
             // The gRPC calls an HTTP/2 connection carries by prior knowledge keep their :scheme http (Http2PriorKnowledge).
-            kestrel.AllowAlternateSchemes = true;
-            kestrel.Limits.KeepAliveTimeout = 2 * limits.ReadTimeout;
-            kestrel.Limits.MinRequestBodyDataRate = null;
-            kestrel.Limits.MaxRequestHeadersTotalSize = MostHeaderBytes;
-            kestrel.Limits.Http2.MaxStreamsPerConnection = limits.ConcurrentExports;
-            httpEndpoint = Listen(kestrel, limits.Port, HttpProtocols.Http1);
-            grpcEndpoint = Listen(kestrel, limits.GrpcPort, HttpProtocols.Http1AndHttp2);
-        });
-        var app = builder.Build();
-        app.Run(Handle);
-        await app.StartAsync(cancellationToken);
-        server = app;
+            AllowAlternateSchemes = true,
+        };
+        kestrel.Limits.KeepAliveTimeout = 2 * limits.ReadTimeout;
+        kestrel.Limits.MinRequestBodyDataRate = null;
+        kestrel.Limits.MaxRequestHeadersTotalSize = MostHeaderBytes;
+        kestrel.Limits.Http2.MaxStreamsPerConnection = limits.ConcurrentExports;
+        httpEndpoint = Listen(kestrel, limits.Port, HttpProtocols.Http1);
+        grpcEndpoint = Listen(kestrel, limits.GrpcPort, HttpProtocols.Http1AndHttp2);
+
+        var started = new KestrelServer(Options.Create(kestrel), new SocketTransportFactory(Options.Create(new SocketTransportOptions()), serverLoggers), serverLoggers);
+        await started.StartAsync(new OtlpApplication(Handle), cancellationToken);
+        server = started;
         housekeeping = clock.CreateTimer(_ => Forget(), null, ForgetEvery, ForgetEvery);
         LogListening(logger, limits.Host, Port, OtlpRequest.Traces, GrpcPort);
     }
@@ -120,9 +128,10 @@ internal sealed partial class OtlpReceiver(
     public async ValueTask DisposeAsync()
     {
         housekeeping?.Dispose();
-        if (server is not null)
+        server?.Dispose();
+        if (services is not null)
         {
-            await server.DisposeAsync();
+            await services.DisposeAsync();
         }
     }
 
@@ -358,4 +367,16 @@ internal sealed partial class OtlpReceiver(
 
     [LoggerMessage(Level = LogLevel.Error, Message = "OTLP export not received")]
     private static partial void LogNotReceived(ILogger logger, Exception failure);
+}
+
+/// <summary>The receiver's requests, each answered by its handler, with no middleware.</summary>
+internal sealed class OtlpApplication(RequestDelegate handle) : IHttpApplication<HttpContext>
+{
+    public HttpContext CreateContext(IFeatureCollection contextFeatures) => new DefaultHttpContext(contextFeatures);
+
+    public Task ProcessRequestAsync(HttpContext context) => handle(context);
+
+    public void DisposeContext(HttpContext context, Exception? exception)
+    {
+    }
 }
