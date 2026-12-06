@@ -1,7 +1,7 @@
 using Foundry.Application.ContractAudits;
 using Foundry.Domain.Contract;
 
-namespace Foundry.Application.ContractCompatibility;
+namespace Foundry.Application.Shared.Contract;
 
 /// <summary>
 /// Classifies how a proposed contract text changes the current one for its consumers (E1.14, E1.12): both texts read

@@ -1,6 +1,6 @@
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.ContractAudits;
+namespace Foundry.Application.Shared.Contract;
 
 /// <summary>
 /// Query: the corrected version of a contract the caller's team space audited, by its key (<c>git:openapi.yaml</c>)
