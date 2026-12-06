@@ -23,7 +23,8 @@ internal sealed class InMemorySources :
     IContractOutlines,
     IContractAuditsGateway,
     IContractAuditLog,
-    ITeamAuditRulesGateway
+    ITeamAuditRulesGateway,
+    IContractEditor
 {
     public static readonly DateTimeOffset Now = DateTimeOffset.Parse("2026-12-03T14:02:00Z", System.Globalization.CultureInfo.InvariantCulture);
 
@@ -40,6 +41,8 @@ internal sealed class InMemorySources :
     private readonly Dictionary<TeamSpaceId, RepositoryName> repositoriesReadByAudit = [];
     private readonly List<RepositoryName> read = [];
     private readonly Dictionary<TeamSpaceId, AuditRuleChoices> rules = [];
+    private readonly Dictionary<string, string> revisions = [];
+    private readonly List<IReadOnlyList<IContractEdit>> edits = [];
     private bool microcksStopped;
 
     public List<string> Left { get; } = [];
@@ -160,6 +163,19 @@ internal sealed class InMemorySources :
 
     public AuditsKept Kept(TeamSpaceId teamSpaceId) =>
         new([.. audits.GetValueOrDefault(teamSpaceId) ?? []], repositoriesReadByAudit.GetValueOrDefault(teamSpaceId));
+
+    /// <summary>The text the editor answers for this content.</summary>
+    public void Revise(string content, string revised) => revisions[content] = revised;
+
+    /// <summary>The edits the editor was given, one list per call.</summary>
+    public IReadOnlyList<IReadOnlyList<IContractEdit>> Edits() => [.. edits];
+
+    /// <summary>The revised text a scenario registered for this content, else the content with every edit refused.</summary>
+    public EditedContract Edit(string content, IReadOnlyList<IContractEdit> given)
+    {
+        edits.Add([.. given]);
+        return revisions.TryGetValue(content, out var revised) ? new EditedContract(revised, []) : new EditedContract(content, [.. given]);
+    }
 
     public void LeftOut(string key, string reason) => Left.Add(key + ": " + reason);
 
