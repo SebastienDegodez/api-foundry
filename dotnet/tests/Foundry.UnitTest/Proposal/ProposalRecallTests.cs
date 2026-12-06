@@ -57,6 +57,20 @@ public sealed class ProposalRecallTests
     }
 
     [Fact]
+    public void AProposalComesBackWithItsEditedDescriptionItsNotesAndItsNotices()
+    {
+        Aggregate proposal = Submitted();
+        proposal.EditPullRequestDescription(new PullRequestText("foundry: examples", "reviewed"));
+        Recorded recorded = new();
+        Recalled(proposal).RecordTo(recorded);
+        Assert.Contains(new PullRequestText("foundry: examples", "reviewed"), recorded.Told);
+        Assert.Equal([new ProposalNote("ContractUnreadable", ["api-pastry-2.0.yaml"])],
+            recorded.Told.OfType<IReadOnlyList<ProposalNote>>().Single());
+        Assert.Equal([new Notice(new OperationKey("DELETE /pastry/{name}"), "NoExample")],
+            recorded.Told.OfType<IReadOnlyList<Notice>>().Single());
+    }
+
+    [Fact]
     public void ARecallWithoutIdentityOrDeliveryIsRefused()
     {
         ProposalRecall withoutIdentity = new();

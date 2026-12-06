@@ -28,7 +28,7 @@ public sealed class AutomaticAcceptanceSteps
 
     private static readonly OperationKey Operation = new("POST /orders");
 
-    private readonly InMemoryProposalRepository proposals = new();
+    private readonly InMemoryProposalRepository proposals = InMemoryProposalRepository.KeepingObjects();
     private readonly InMemoryDecisionJournal journal = new();
     private readonly FixedDecisionClock clock = new();
     private readonly ScriptedDeliveryChecks checks = new();

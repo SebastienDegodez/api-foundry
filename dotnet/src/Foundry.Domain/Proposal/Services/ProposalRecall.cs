@@ -51,6 +51,7 @@ public sealed class ProposalRecall : IProposalRecording
 
     public ProposalAggregate Proposal()
     {
+        // Stryker disable once String : exception message, the API answers with the reason code (Sebastien, 2026-12-06)
         return ProposalAggregate.Recalled(
             identity ?? throw new InvalidOperationException("A proposal needs its identity"), content.Reviewed());
     }
@@ -94,6 +95,7 @@ public sealed class ProposalRecall : IProposalRecording
 
         private DeliveryDraft Draft()
         {
+            // Stryker disable once String : exception message, the API answers with the reason code (Sebastien, 2026-12-06)
             return draft ?? throw new InvalidOperationException("A proposal needs its delivery");
         }
     }

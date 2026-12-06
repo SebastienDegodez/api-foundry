@@ -41,6 +41,22 @@ public sealed class OpenContractCorrectionPullRequestTests
         Assert.Equal(1, journal.Asked);
     }
 
+    [Fact]
+    public void ACorrectionThatChangesNoLineOpensNoPullRequest()
+    {
+        var sources = new CorrectionSources();
+        sources.SetUp(PaymentsTeam, new TeamSetup(new ContractSource(OrderRepository, new ContractFilePattern(File)), new DeliveryPlan(DeliveryChannel.Zip, null)));
+        sources.Bind(PaymentsTeam, new RepositoryScope(Forge.GitHub, "payments/*"));
+        sources.Allow(PaymentsTeam, OrderRepository);
+        sources.Commit(ContractLocation.Of(Forge.GitHub, OrderRepository.Value, "main", File), Corrected(), Outline(0, Address, true));
+        var wiring = new CorrectionWiring(sources);
+        var previewed = wiring.Preview("git:" + File);
+        var openPullRequest = wiring.OpenPullRequest(new ContractChangeTrace(new InMemoryContractChangeJournal(), new FixedDecisionClock()));
+
+        Assert.Equal("git:" + File, Assert.Throws<ContractCorrectionEmptyException>(() => openPullRequest.Handle(
+            new OpenContractCorrectionPullRequestCommand(PaymentsTeam, previewed.Contract, previewed.Digest, new Reviewer("ines")))).Contract);
+    }
+
     private sealed class FullJournal : IContractChangeJournalGateway
     {
         public int Asked { get; private set; }

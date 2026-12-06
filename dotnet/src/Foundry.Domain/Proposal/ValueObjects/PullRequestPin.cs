@@ -7,6 +7,7 @@ namespace Foundry.Domain.Proposal;
 /// </summary>
 public sealed record PullRequestPin(string Number, MergeCommit Head)
 {
+    // Stryker disable once String : exception message, the API answers with the reason code (Sebastien, 2026-12-06)
     public string Number { get; } = string.IsNullOrWhiteSpace(Number)
         ? throw new ArgumentException("A pull request has a number", nameof(Number))
         : Number;

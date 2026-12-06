@@ -133,7 +133,7 @@ public static class ProposalServices
         services.TryAddSingleton(provider => new MergeAutomaticallyUseCase(
             provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IAutomaticMerges>(), provider.GetRequiredService<MergeEligibility>(),
             provider.GetRequiredService<IPullRequestMergesGateway>(), provider.GetRequiredService<IDecisionJournalGateway>(), provider.GetRequiredService<IDecisionClock>(),
-            provider.GetRequiredService<ProposalLocks>(), MergeAutomaticallyUseCase.DefaultMaximumAge));
+            provider.GetRequiredService<ProposalLocks>()));
         services.TryAddSingleton(provider => new OpenPullRequestUseCase(
             provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IUnitOfWork>(), provider.GetRequiredService<DeliveryGate>(),
             provider.GetRequiredService<IPullRequestForgeGateway>(), provider.GetRequiredService<RepositoryAccess>(), provider.GetRequiredService<IdentifyRepositoryOwnerUseCase>(),

@@ -8,6 +8,7 @@ namespace Foundry.Domain.Proposal;
 /// </summary>
 public sealed record AcceptanceRule(decimal Threshold)
 {
+    // Stryker disable once String : exception message, the API answers with the reason code (Sebastien, 2026-12-06)
     public decimal Threshold { get; } = Threshold is < 0 or > 1
         ? throw new ArgumentException("A threshold lies between 0 and 1", nameof(Threshold))
         : Threshold;
@@ -21,6 +22,7 @@ public sealed record AcceptanceRule(decimal Threshold)
 
     internal DecisionReason ReasonFor(Provenance provenance)
     {
+        // Stryker disable once String : exception message, the API answers with the reason code (Sebastien, 2026-12-06)
         decimal score = provenance.Confidence().Score() ?? throw new InvalidOperationException("No score");
         return new DecisionReason(ConfidenceScore.Plain(score) + " ≥ " + ConfidenceScore.Plain(Threshold));
     }
