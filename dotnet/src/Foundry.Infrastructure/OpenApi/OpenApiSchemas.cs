@@ -33,6 +33,9 @@ internal sealed class OpenApiSchemas
     private static readonly JsonWriterOptions Compact = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     private readonly Dictionary<(string Reference, int Left), Mapping> remembered = [];
+    private readonly Dictionary<string, int> components = [];
+    private readonly Dictionary<string, OpenApiSchemaReference> known = [];
+    private int nextComponent;
     private int mapped;
 
     internal RequestSpecification Request(IList<IOpenApiParameter>? pathParameters, IList<IOpenApiParameter>? operationParameters, IOpenApiRequestBody? body) =>
@@ -119,16 +122,20 @@ internal sealed class OpenApiSchemas
         Json(example) ?? (named?.Values.FirstOrDefault()?.Value is { } first ? JsonValue(first) : null);
 
     private SchemaSpecification? Schema(IOpenApiSchema? schema, ExampleValue? declaredExample, int levels) =>
-        Map(schema, declaredExample, levels, ReadingLimits.NestedReferences, null)?.Spec;
+        Map(schema, declaredExample, levels, ReadingLimits.NestedReferences, null, 0)?.Spec;
 
     /// <summary>
-    /// A schema, as the design sees it, and how many nodes it unrolls to. A reference is followed through at most
-    /// <see cref="ReadingLimits.NestedReferences"/> levels of references, then kept without members; a reference to the
-    /// schema being expanded is kept without members at once (a schema that contains itself). So what a reference expands to
-    /// depends on the reference and the levels left alone, not on the path that led to it: it is expanded once per level,
-    /// however many places name it, and a model whose schemas all name each other costs as many steps as it has references.
+    /// A schema, as the design sees it, and how many nodes it unrolls to. The references of a document form a graph, and
+    /// a reference is followed according to where it leads: to a schema outside the cycle the expanding one belongs to
+    /// (an edge that is on no cycle) it is always followed in full, and what it expands to is remembered, since it does not
+    /// depend on the path that led there; within a cycle (Order, Customer, Order…) it is followed through at most
+    /// <see cref="ReadingLimits.NestedReferences"/> levels, then kept without members, and a reference to the schema being
+    /// expanded is kept without members at once. What a reference expands to depends on the reference and the cyclic levels
+    /// left alone, so it is expanded once per level however many places name it: a model whose schemas all name each other
+    /// costs as many steps as it has references. Hostile fan-out is bounded by the unrolled size of one schema and the
+    /// document's budget; a chain of references nested more than <see cref="ReadingLimits.ReferenceDepth"/> deep is refused.
     /// </summary>
-    private Mapping? Map(IOpenApiSchema? schema, ExampleValue? declaredExample, int levels, int left, string? current)
+    private Mapping? Map(IOpenApiSchema? schema, ExampleValue? declaredExample, int levels, int left, string? current, int depth)
     {
         if (schema is null)
         {
@@ -136,29 +143,140 @@ internal sealed class OpenApiSchemas
         }
 
         Spend();
-        var reference = (schema as OpenApiSchemaReference)?.Reference?.Id;
-        if (reference is null)
+        if (schema is not OpenApiSchemaReference { Reference.Id: { } reference } named)
         {
-            return levels >= ReadingLimits.SchemaDepth ? Shallow(schema) : Expanded(schema, declaredExample, levels, left, current);
+            return levels >= ReadingLimits.SchemaDepth ? Shallow(schema) : Expanded(schema, declaredExample, levels, left, current, depth);
         }
 
-        if (reference == current || left == 0)
+        var component = ComponentOf(named);
+        var cyclic = current is not null && components[current] == component;
+        if (reference == current || (cyclic && left == 0))
         {
             return Shallow(schema);
         }
 
-        if (declaredExample is not null)
+        if (depth >= ReadingLimits.ReferenceDepth)
         {
-            return Expanded(schema, declaredExample, 0, left - 1, reference);
+            throw new TooLargeException();
         }
 
-        if (!remembered.TryGetValue((reference, left), out var mapping))
+        var entering = cyclic ? left : ReadingLimits.NestedReferences;
+        if (declaredExample is not null)
         {
-            mapping = Expanded(schema, null, 0, left - 1, reference);
-            remembered[(reference, left)] = mapping;
+            return Expanded(schema, declaredExample, 0, entering - 1, reference, depth + 1);
+        }
+
+        if (!remembered.TryGetValue((reference, entering), out var mapping))
+        {
+            mapping = Expanded(schema, null, 0, entering - 1, reference, depth + 1);
+            remembered[(reference, entering)] = mapping;
         }
 
         return mapping;
+    }
+
+    /// <summary>The cycle a reference belongs to, found once for the references it leads to (Tarjan's algorithm, no recursion).</summary>
+    private int ComponentOf(OpenApiSchemaReference reference)
+    {
+        var id = reference.Reference.Id!;
+        known.TryAdd(id, reference);
+        if (!components.ContainsKey(id))
+        {
+            FindComponents(id);
+        }
+
+        return components[id];
+    }
+
+    private void FindComponents(string start)
+    {
+        var order = new Dictionary<string, int>();
+        var low = new Dictionary<string, int>();
+        var open = new Stack<string>();
+        var onOpen = new HashSet<string>();
+        var work = new Stack<(string Id, List<string> Next, int[] Position)>();
+
+        void Enter(string id)
+        {
+            order[id] = low[id] = order.Count;
+            open.Push(id);
+            onOpen.Add(id);
+            work.Push((id, Leads(known[id]), [0]));
+        }
+
+        Enter(start);
+        while (work.Count > 0)
+        {
+            var (id, next, position) = work.Peek();
+            if (position[0] < next.Count)
+            {
+                var successor = next[position[0]++];
+                if (components.ContainsKey(successor))
+                {
+                    continue;
+                }
+
+                if (!order.TryGetValue(successor, out var seen))
+                {
+                    Enter(successor);
+                }
+                else if (onOpen.Contains(successor))
+                {
+                    low[id] = Math.Min(low[id], seen);
+                }
+
+                continue;
+            }
+
+            work.Pop();
+            if (work.Count > 0)
+            {
+                var parent = work.Peek().Id;
+                low[parent] = Math.Min(low[parent], low[id]);
+            }
+
+            if (low[id] == order[id])
+            {
+                var component = nextComponent++;
+                string member;
+                do
+                {
+                    member = open.Pop();
+                    onOpen.Remove(member);
+                    components[member] = component;
+                }
+                while (member != id);
+            }
+        }
+    }
+
+    /// <summary>The references a reference's schema names directly: in its properties, items and <c>allOf</c> members, inline schemas read through.</summary>
+    private List<string> Leads(OpenApiSchemaReference reference)
+    {
+        var ids = new List<string>();
+        Collect(reference.RecursiveTarget, ids, 0);
+        return ids;
+    }
+
+    private void Collect(IOpenApiSchema? schema, List<string> ids, int levels)
+    {
+        if (schema is null || levels > ReadingLimits.Depth)
+        {
+            return;
+        }
+
+        foreach (var part in (schema.AllOf ?? []).Concat(schema.Properties?.Values ?? []).Append(schema.Items))
+        {
+            if (part is OpenApiSchemaReference { Reference.Id: { } id } named)
+            {
+                known.TryAdd(id, named);
+                ids.Add(id);
+            }
+            else
+            {
+                Collect(part, ids, levels + 1);
+            }
+        }
     }
 
     /// <summary>Charges one schema to the budget of the document: a document of references that fan out is refused.</summary>
@@ -177,21 +295,21 @@ internal sealed class OpenApiSchemas
         return new Mapping(new SchemaSpecification(DeclaredValues.None(), new SchemaStructure(facets.SchemaType(), SchemaMembers.None())), 1);
     }
 
-    private Mapping Expanded(IOpenApiSchema schema, ExampleValue? declaredExample, int levels, int left, string? current)
+    private Mapping Expanded(IOpenApiSchema schema, ExampleValue? declaredExample, int levels, int left, string? current, int depth)
     {
         var facets = new Facets(schema, Spend);
         var size = 1L;
         var properties = new List<KeyValuePair<string, SchemaSpecification>>();
         foreach (var property in facets.Properties())
         {
-            if (Map(property.Value, null, levels + 1, left, current) is { } mapping)
+            if (Map(property.Value, null, levels + 1, left, current, depth) is { } mapping)
             {
                 properties.Add(new(property.Key, mapping.Spec));
                 size += mapping.Size;
             }
         }
 
-        var items = Map(facets.Items(), null, levels + 1, left, current);
+        var items = Map(facets.Items(), null, levels + 1, left, current, depth);
         size += items?.Size ?? 0;
         if (size > ReadingLimits.UnrolledSchemaNodes)
         {

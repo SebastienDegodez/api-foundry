@@ -150,7 +150,7 @@ public sealed class OpenApiContractReaderHostileTests : IDisposable
     }
 
     [Fact]
-    public void AFanOutOfReferencesIsReadOnlyDownToTheLimitOfNestedReferences()
+    public void AFanOutOfReferencesThatNeverCycleIsRefusedForItsUnrolledSize()
     {
         var text = new StringBuilder("openapi: 3.0.3\ninfo: {title: t, version: '1'}\npaths:\n  /a:\n    get:\n      responses:\n        '200':\n          description: ok\n          content:\n            application/json:\n              schema: {$ref: '#/components/schemas/S0'}\ncomponents:\n  schemas:\n");
         for (var level = 0; level < 30; level++)
@@ -161,16 +161,7 @@ public sealed class OpenApiContractReaderHostileTests : IDisposable
 
         text.Append("    S30: {type: string}\n");
 
-        var read = Quickly(() => reader.Read(Contracts.Inline(text.ToString())));
-
-        var schema = read.Operation(new OperationKey("GET /a"))!.Specification.Responses.Answering("200")!.Content()!.Body.Schema!;
-        var depth = 0;
-        for (; schema.Structure.Members.Properties.Schema("a") is { } inner; schema = inner)
-        {
-            depth++;
-        }
-
-        Assert.Equal(ReadingLimits.NestedReferences, depth);
+        Quickly(() => Assert.Throws<ContractNotSupportedException>(() => reader.Read(Contracts.Inline(text.ToString()))));
     }
 
     [Fact]
@@ -329,7 +320,22 @@ public sealed class OpenApiContractReaderHostileTests : IDisposable
     }
 
     [Fact]
-    public void AnOrderModelThatReferencesItselfThroughItsCustomerIsReadDownToTheLevelLimit()
+    public void AMutualCycleIsFollowedThroughTheLimitOfNestedReferencesThenKeptWithoutMembers()
+    {
+        var read = Quickly(() => reader.Read(Contracts.Inline(Referencing("A", "    A: {type: object, properties: {name: {type: string}, b: {$ref: '#/components/schemas/B'}}}\n    B: {type: object, properties: {name: {type: string}, a: {$ref: '#/components/schemas/A'}}}\n"))));
+
+        var schema = read.Operation(new OperationKey("GET /a"))!.Specification.Responses.Answering("200")!.Content()!.Body.Schema!;
+        var depth = 0;
+        for (; schema.Structure.Members.Properties.Names().Count > 0; depth++)
+        {
+            schema = schema.Structure.Members.Properties.Schema(depth % 2 == 0 ? "b" : "a") ?? schema.Structure.Members.Properties.Schema("name")!;
+        }
+
+        Assert.Equal(ReadingLimits.NestedReferences, depth);
+    }
+
+    [Fact]
+    public void AnOrderModelThatReferencesItselfThroughItsCustomerIsReadToItsLeavesAndItsCycleCut()
     {
         var contract = Referencing("Order", """
                 Order: {type: object, properties: {id: {type: string}, customer: {$ref: '#/components/schemas/Customer'}, lines: {type: array, items: {$ref: '#/components/schemas/Line'}}}}
@@ -347,12 +353,13 @@ public sealed class OpenApiContractReaderHostileTests : IDisposable
         var customer = order.Structure.Members.Properties.Schema("customer")!;
         var address = customer.Structure.Members.Properties.Schema("address")!;
         Assert.Equal(["street", "country"], address.Structure.Members.Properties.Names());
-        Assert.Empty(address.Structure.Members.Properties.Schema("country")!.Structure.Members.Properties.Names());
+        Assert.Equal(["code"], address.Structure.Members.Properties.Schema("country")!.Structure.Members.Properties.Names());
         var again = customer.Structure.Members.Properties.Schema("orders")!.Structure.Members.Items!;
         Assert.Equal(["id", "customer", "lines"], again.Structure.Members.Properties.Names());
         Assert.Empty(again.Structure.Members.Properties.Schema("customer")!.Structure.Members.Properties.Names());
         var product = order.Structure.Members.Properties.Schema("lines")!.Structure.Members.Items!.Structure.Members.Properties.Schema("product")!;
         Assert.Equal(["sku", "category"], product.Structure.Members.Properties.Names());
+        Assert.Equal(["label"], product.Structure.Members.Properties.Schema("category")!.Structure.Members.Properties.Names());
     }
 
     [Fact]

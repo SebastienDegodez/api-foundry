@@ -292,6 +292,26 @@ public sealed class OpenApiContractReaderTests
         Assert.Equal(new ExampleValue("null"), operation.Responses.Answering("200")!.Content()!.Body.Examples.First());
     }
 
+    [Theory]
+    [InlineData(5)]
+    [InlineData(8)]
+    public void AChainOfReferencesThatNeverCyclesIsMappedToItsDeepestRequiredProperty(int levels)
+    {
+        var schemas = string.Concat(Enumerable.Range(0, levels).Select(level => $"    L{level}: {{type: object, required: [name], properties: {{name: {{type: string}}, next: {{$ref: '#/components/schemas/L{level + 1}'}}}}}}\n"))
+            + $"    L{levels}: {{type: object, required: [name], properties: {{name: {{type: string}}}}}}\n";
+        var contract = reader.Read(Contracts.Inline($"openapi: 3.0.3\ninfo: {{title: t, version: '1'}}\npaths:\n  /a:\n    get:\n      responses:\n        '200':\n          description: ok\n          content:\n            application/json:\n              schema: {{$ref: '#/components/schemas/L0'}}\ncomponents:\n  schemas:\n{schemas}"));
+
+        var schema = contract.Operation(new OperationKey("GET /a"))!.Specification.Responses.Answering("200")!.Content()!.Body.Schema!;
+        for (var level = 0; level < levels; level++)
+        {
+            Assert.Equal(["name"], schema.Structure.Members.Properties.Required());
+            schema = schema.Structure.Members.Properties.Schema("next")!;
+        }
+
+        Assert.Equal(["name"], schema.Structure.Members.Properties.Required());
+        Assert.Equal(["name"], schema.Structure.Members.Properties.Names());
+    }
+
     [Fact]
     public void ANonAsciiExampleKeepsItsCharacters()
     {
