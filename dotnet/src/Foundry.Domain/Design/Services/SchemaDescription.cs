@@ -1,4 +1,5 @@
-using Foundry.Domain.SharedKernel;
+using System.Globalization;
+
 namespace Foundry.Domain.Design;
 
 /// <summary>
@@ -18,9 +19,9 @@ internal static class SchemaDescription
             Text("pattern", schema.Pattern),
             Bound("minimum", range.Minimum),
             Bound("maximum", range.Maximum),
-            Number("multipleOf", range.MultipleOf?.ToPlainString()),
-            Number("minLength", length.Minimum?.ToString(System.Globalization.CultureInfo.InvariantCulture)),
-            Number("maxLength", length.Maximum?.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            Number("multipleOf", range.MultipleOf?.ToString(CultureInfo.InvariantCulture)),
+            Number("minLength", length.Minimum?.ToString(CultureInfo.InvariantCulture)),
+            Number("maxLength", length.Maximum?.ToString(CultureInfo.InvariantCulture)),
         };
         return "{" + string.Join(",", parts.OfType<string>()) + "}";
     }
@@ -33,7 +34,7 @@ internal static class SchemaDescription
     private static string? Bound(string key, NumericBound? bound) =>
         bound is null
             ? null
-            : JsonText.Quoted(key) + ":" + bound.Value.ToPlainString()
+            : JsonText.Quoted(key) + ":" + bound.Value.ToString(CultureInfo.InvariantCulture)
                 + (bound.Exclusive ? "," + JsonText.Quoted("exclusive" + Capitalized(key)) + ":true" : string.Empty);
 
     private static string Capitalized(string key) => char.ToUpperInvariant(key[0]) + key[1..];

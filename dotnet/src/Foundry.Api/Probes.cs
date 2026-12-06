@@ -22,10 +22,10 @@ internal static class Probes
 
     public static WebApplication MapFoundryProbes(this WebApplication app)
     {
-        app.MapHealthChecks("/q/health", Options(_ => true));
-        app.MapHealthChecks("/q/health/live", Options(check => check.Tags.Contains(Live)));
-        app.MapHealthChecks("/q/health/ready", Options(check => check.Tags.Contains(Ready)));
-        app.MapHealthChecks("/q/health/started", Options(check => check.Tags.Contains(Started)));
+        app.MapHealthChecks("/q/health", Options(_ => true)).AllowAnonymous();
+        app.MapHealthChecks("/q/health/live", Options(check => check.Tags.Contains(Live))).AllowAnonymous();
+        app.MapHealthChecks("/q/health/ready", Options(check => check.Tags.Contains(Ready))).AllowAnonymous();
+        app.MapHealthChecks("/q/health/started", Options(check => check.Tags.Contains(Started))).AllowAnonymous();
         return app;
     }
 

@@ -69,6 +69,9 @@
     <None Include="../../../docs/migration/golden/cli/instance/**/*" Link="Cli/golden/cli/instance/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- The paths of the Foundry HTTP API the simulation of an instance answers: checked against the contract of the Java API. -->
     <None Include="../../../docs/migration/foundry-api-java.yaml" Link="Cli/golden/cli/instance/foundry-api-java.yaml" CopyToOutputDirectory="PreserveNewest" />
+    <!-- The parity contract (EP-014): the Java API's OpenAPI, the requests Microcks sends and the operations ported so far. -->
+    <None Include="../../../docs/migration/foundry-api-java.yaml" Link="Migration/foundry-api-java.yaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../docs/migration/parity/*" Link="Migration/parity/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
