@@ -1,5 +1,11 @@
 using System.Text;
+using Foundry.Application.Proposal;
+using Foundry.Domain.Proposal;
+using Foundry.Domain.SharedKernel;
 using Foundry.IntegrationTest.Api;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
 using Microcks.Testcontainers;
 using Microcks.Testcontainers.Model;
 
@@ -16,6 +22,10 @@ public sealed class ParityContractTest(SharedInfrastructure infrastructure)
 {
     private const string Service = "Foundry HTTP API (Java, frozen):java-frozen";
 
+    /// <summary>The proposals the examples of the proposal routes review, one per route that changes it.</summary>
+    private static readonly string[] SeededProposals =
+        ["parity-review", "parity-accept", "parity-reject", "parity-approval", "parity-archive", "parity-description"];
+
     [Fact]
     public async Task Microcks_finds_the_dotnet_host_true_to_the_contract_of_the_Java_API_on_every_ported_operation()
     {
@@ -23,6 +33,15 @@ public sealed class ParityContractTest(SharedInfrastructure infrastructure)
         using var host = new ParityHost(infrastructure.Microcks.GetHttpEndpoint().ToString());
         host.UseKestrel(infrastructure.HostPort);
         host.StartServer();
+        foreach (var proposal in SeededProposals)
+        {
+            Proposals.Seed(host.Services, proposal, Proposals.TeamSpace);
+        }
+
+        Proposals.AcceptBoth(host.Services, "parity-approval");
+        Proposals.AcceptBoth(host.Services, "parity-archive");
+        host.Services.GetRequiredService<ApproveProposalUseCase>().Handle(new ApproveProposalCommand(new ProposalId("parity-archive"), new TeamSpaceId(Proposals.TeamSpace)));
+
         infrastructure.Microcks.ImportAsMainArtifact(Migration("foundry-api-java.yaml"));
         infrastructure.Microcks.ImportAsSecondaryArtifact(Migration("parity", "foundry-api-examples.yaml"));
 
@@ -66,7 +85,8 @@ public sealed class ParityContractTest(SharedInfrastructure infrastructure)
 
     /// <summary>
     /// The host as the parity test serves it: OIDC off, every request made by Karim of payments-team, reading the shared
-    /// Microcks, which holds the Java contract itself as an imported API.
+    /// Microcks, which holds the Java contract itself as an imported API; the format checks of E1.10, not ported yet, pass,
+    /// so that a reviewed proposal is approved.
     /// </summary>
     private sealed class ParityHost(string microcks) : FoundryHost
     {
@@ -77,5 +97,11 @@ public sealed class ParityContractTest(SharedInfrastructure infrastructure)
             ["foundry.microcks.url"] = microcks,
             ["foundry.microcks.timeout"] = "10s",
         };
+
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            base.ConfigureWebHost(builder);
+            builder.ConfigureTestServices(services => services.AddSingleton<IDeliveryChecks, Proposals.PassingFormatChecks>());
+        }
     }
 }

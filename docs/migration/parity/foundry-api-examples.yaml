@@ -67,6 +67,177 @@ operations:
         status: 200
         mediaType: application/json
         body: []
+  GET /api/proposals/open:
+    summary:
+      request:
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          openProposals: 7
+          pendingItems: 14
+          values: 7
+          aiValues: 0
+  GET /api/decisions:
+    journal:
+      request:
+        parameters:
+          proposal: parity-review
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          entries: []
+          automaticAcceptance: false
+          automaticMerge: false
+  GET /api/proposals/{id}:
+    proposal:
+      request:
+        parameters:
+          id: parity-review
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          proposalId: parity-review
+          apiName: Order API
+          apiVersion: "1.3"
+  POST /api/proposals/{id}/items/accept:
+    accepted:
+      request:
+        parameters:
+          id: parity-accept
+        headers:
+          Content-Type: application/json
+        body:
+          operation: GET /orders/{id}
+          itemName: nominal-1
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          proposalId: parity-accept
+          pendingCount: 1
+  POST /api/proposals/{id}/items/reject:
+    rejected:
+      request:
+        parameters:
+          id: parity-reject
+        headers:
+          Content-Type: application/json
+        body:
+          operation: GET /orders/{id}
+          itemName: declared-error-404
+          reason: not ours
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          proposalId: parity-reject
+          pendingCount: 1
+  POST /api/proposals/{id}/approval:
+    approved:
+      request:
+        parameters:
+          id: parity-approval
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          proposalId: parity-approval
+          pendingCount: 0
+          approved: true
+  GET /api/proposals/{id}/archive:
+    approved:
+      request:
+        parameters:
+          id: parity-archive
+      response:
+        status: 200
+        mediaType: application/zip
+        body: UEsFBgAAAAAAAAAAAAAAAAAAAAAAAA==
+  GET /api/proposals/{id}/pull-request-description:
+    prepared:
+      request:
+        parameters:
+          id: parity-review
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          language: en
+          title: Examples for Order API 1.3
+          body: ""
+          edited: false
+  PUT /api/proposals/{id}/pull-request-description:
+    rewritten:
+      request:
+        parameters:
+          id: parity-description
+        headers:
+          Content-Type: application/json
+        body:
+          title: Order API examples
+          body: Reviewed.
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          language: en
+          title: Order API examples
+          body: Reviewed.
+          edited: true
+  GET /api/proposals/{id}/preview:
+    preview:
+      request:
+        parameters:
+          id: parity-review
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          proposalId: parity-review
+          api: Order API 1.3
+          approved: false
+  GET /api/proposals/{id}/checks:
+    checks:
+      request:
+        parameters:
+          id: parity-review
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          deliverable: false
+          checks: []
+  GET /api/proposals/{id}/coverage:
+    coverage:
+      request:
+        parameters:
+          id: parity-review
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          operationCount: 0
+          withNominal: 0
+          withError: 0
+  GET /api/proposals/{id}/automatic-merge:
+    none:
+      request:
+        parameters:
+          id: parity-review
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          allowed: false
+          state: none
+          address: null
+          cause: null
+          detail: null
   POST /api/contracts:
     uploaded:
       request:
@@ -128,3 +299,4 @@ operations:
               version: 1
               state: ALWAYS_ON
           ignored: []
+

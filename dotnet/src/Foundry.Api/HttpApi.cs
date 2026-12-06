@@ -1,9 +1,11 @@
 using Foundry.Api.Design;
+using Foundry.Api.Proposals;
 using Foundry.Api.Security;
 using Foundry.Api.Settings;
 using Foundry.Api.Shared;
 using Foundry.Api.Traffic;
 using Foundry.Infrastructure.Design;
+using Foundry.Infrastructure.Proposals;
 
 namespace Foundry.Api;
 
@@ -18,6 +20,7 @@ internal static class HttpApi
         services.AddFoundrySecurity(configuration);
         services.AddFoundryJson();
         services.AddFoundryContracts(configuration);
+        services.AddFoundryProposals(configuration);
         services.AddExceptionHandler<RefusalHandler>();
         services.AddProblemDetails();
         return services;
@@ -27,12 +30,17 @@ internal static class HttpApi
     {
         app.UseExceptionHandler();
         app.UseFoundrySecurity();
-        app.MapGroup("/api").RequireAuthorization()
+        var api = app.MapGroup("/api").RequireAuthorization()
             .MapMessages()
             .MapContracts()
             .MapAlgorithms()
             .MapMicrocksConnection(app.Configuration)
-            .MapTraffic(app.Configuration);
+            .MapTraffic(app.Configuration)
+            .MapProposalOverview();
+        api.MapGroup("/proposals")
+            .MapProposalGeneration()
+            .MapProposalReview()
+            .MapProposalDelivery();
         return app;
     }
 }

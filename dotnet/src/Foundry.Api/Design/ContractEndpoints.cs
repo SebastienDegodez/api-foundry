@@ -19,10 +19,11 @@ internal static class ContractEndpoints
 
     public static RouteGroupBuilder MapContracts(this RouteGroupBuilder api)
     {
-        // A bearer-token API: no cookie signs the request in, so no cross-site form can forge it.
+        // The form is read in the handler (no form binding, hence no antiforgery); another body is answered 415.
         api.MapPost("/contracts", async (HttpRequest request, InspectContractUseCase inspect, CancellationToken cancellation) =>
-            ContractView.Of(inspect.Inspect(new InspectContractQuery(await ContractUpload.DocumentAsync(request, cancellation)))))
-            .DisableAntiforgery()
+                request.HasFormContentType
+                    ? Results.Ok(ContractView.Of(inspect.Inspect(new InspectContractQuery(await ContractUpload.DocumentAsync(request, cancellation)))))
+                    : Results.StatusCode(StatusCodes.Status415UnsupportedMediaType))
             .WithMetadata(new RequestSizeLimitAttribute(LargestUpload), new RequestFormLimitsAttribute { MultipartBodyLengthLimit = LargestUpload });
         api.MapGet("/microcks/apis/{name}/{version}", (string name, string version, RetrieveImportedContractUseCase retrieve, InspectContractUseCase inspect) =>
             ContractView.Of(inspect.Inspect(new InspectContractQuery(retrieve.Retrieve(ApiIdentity.Of(name, version))))));

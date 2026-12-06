@@ -90,11 +90,12 @@ public sealed class ArchitectureTests
     /// ownership or the repository owner first, so they are the only ones to run it, and no adapter or entry point
     /// reaches it around them. The one other is <c>RunPipelineGenerationUseCase</c> (<c>foundry generate</c>, E1.6): it
     /// checks no ownership because it runs on the local team folder of the person who runs it.
+    /// The composition root of the proposals (<c>ProposalServices</c>) builds it for them and runs nothing.
     /// </summary>
     [Fact]
     public void Only_the_Propose_use_cases_run_the_example_generation() =>
         Assert.Empty(Rules.UsedOnlyBy([Layer.Application, Layer.Infrastructure, Layer.Api, Layer.Cli],
-            "Foundry.Application.Design.GenerateExamplesUseCase", Rules.GenerationEntries));
+            "Foundry.Application.Design.GenerateExamplesUseCase", Rules.GenerationEntries + @"|^Foundry\.Infrastructure\.Proposals\.ProposalServices$"));
 
     // ----- The core draws and formats nothing itself -----
 

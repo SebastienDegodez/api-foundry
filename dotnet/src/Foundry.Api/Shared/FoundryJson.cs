@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using Foundry.Api.Design;
 using Foundry.Api.Settings;
+using Foundry.Api.Proposals;
 using Foundry.Api.Traffic;
 using Foundry.Application.Design;
 using Foundry.Application.Shared.Traffic;
@@ -22,6 +23,21 @@ namespace Foundry.Api.Shared;
 [JsonSerializable(typeof(MicrocksConnectionView))]
 [JsonSerializable(typeof(TrafficView))]
 [JsonSerializable(typeof(IReadOnlyList<ObservedExchange>))]
+[JsonSerializable(typeof(ProposalView))]
+[JsonSerializable(typeof(ScenarioProposalView))]
+[JsonSerializable(typeof(CancellationView))]
+[JsonSerializable(typeof(DeliveryPreviewView))]
+[JsonSerializable(typeof(DeliveryVerdictView))]
+[JsonSerializable(typeof(PullRequestDescriptionView))]
+[JsonSerializable(typeof(OpenedPullRequestView))]
+[JsonSerializable(typeof(AutomaticMergeView))]
+[JsonSerializable(typeof(CoverageView))]
+[JsonSerializable(typeof(DecisionHistoryView))]
+[JsonSerializable(typeof(OpenProposalsSummary))]
+[JsonSerializable(typeof(ItemDecision))]
+[JsonSerializable(typeof(ItemCorrection))]
+[JsonSerializable(typeof(PullRequestTextInput))]
+[JsonSerializable(typeof(PullRequestTarget))]
 internal sealed partial class FoundryJsonContext : JsonSerializerContext;
 
 internal static class FoundryJson
