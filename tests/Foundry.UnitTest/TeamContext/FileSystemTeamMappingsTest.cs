@@ -8,7 +8,7 @@ namespace Foundry.UnitTest.TeamContext;
 /// <summary>
 /// The section <c>traffic</c> of <c>.foundry/mappings.yaml</c> (E2.4, PRD §10, §14): its entries in file order, each bad
 /// one skipped alone, the version as written; no file, no section, an unreadable, too large or foreign file reads as no
-/// mapping (§11 Isolation). Java: <c>FileSystemTeamMappingsTest</c> (its traffic part).
+/// mapping (§11 Isolation).
 /// </summary>
 public sealed class FileSystemTeamMappingsTest : IDisposable
 {

@@ -1,4 +1,3 @@
-// Ported from foundry-app/src/main/webui/src/lib/flows.js by scripts/migration/svelte2react.mjs
 import type { ApiSources, ArtifactSource, ContractSources, Correspondence, TrafficBindings } from '../ports/FoundryApi';
 import type { Label } from './labels';
 // What the Sources screen (zone 2) and the Contract vs traffic screen (zones 4

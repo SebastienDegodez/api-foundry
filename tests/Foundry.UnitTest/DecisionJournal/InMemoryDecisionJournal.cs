@@ -6,7 +6,7 @@ namespace Foundry.UnitTest.DecisionJournal;
 
 /// <summary>
 /// In-memory decision journal of the acceptance tests (internal gateway, in-memory by policy): one list per team space, in
-/// the order decisions were kept. Port of InMemoryDecisionJournal.java.
+/// the order decisions were kept.
 /// </summary>
 internal sealed class InMemoryDecisionJournal : IDecisionJournalGateway
 {

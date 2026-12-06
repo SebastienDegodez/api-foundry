@@ -4,8 +4,8 @@ using System.Xml;
 namespace Foundry.Infrastructure.Settings;
 
 /// <summary>
-/// A duration as Quarkus writes it: a plain number is seconds, else a number and <c>ms</c>, <c>s</c>, <c>m</c>, <c>h</c> or
-/// <c>d</c> (<c>500ms</c>, <c>5s</c>, <c>10m</c>, <c>1d</c>), or ISO-8601 (<c>PT5S</c>, in either case).
+/// A duration: a plain number is seconds, else a number and <c>ms</c>, <c>s</c>, <c>m</c>, <c>h</c> or <c>d</c>
+/// (<c>500ms</c>, <c>5s</c>, <c>10m</c>, <c>1d</c>), or ISO-8601 (<c>PT5S</c>, in either case).
 /// </summary>
 public static class FoundryDurations
 {

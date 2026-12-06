@@ -5,7 +5,7 @@ namespace Foundry.UnitTest.Design;
 
 /// <summary>
 /// The catalogue's branches no scenario reaches: a technique whose algorithm is not declared, the nominal technique, the
-/// declaration order. Port of AlgorithmCatalogTest.java.
+/// declaration order.
 /// </summary>
 public sealed class AlgorithmCatalogTests
 {

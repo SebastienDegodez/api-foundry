@@ -22,7 +22,7 @@ Trigger: the person opens the Sources screen (zone 3), or opens the candidates o
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `ListTrafficCandidates` (`application.design.query`) | `TeamSpaceId: TeamSpaceId` |
+| Trigger | Query | `ListTrafficCandidates` (`Foundry.Application.Design`) | `TeamSpaceId: TeamSpaceId` |
 | Reads | Query | `ListObservedExchanges` (Traffic observation), `ListTeamContracts` | as in [Traffic reception](../traffic-reception/README.md) |
 | Outcome | Read Model | `TrafficCandidateList` | `Apis: list of ApiTrafficCandidates` (`Api`, `Source`, `Owner`, `Contract`, `Cases: ObservedCases`: per class its candidate `Example` and `Calls: count`), `Unreached: list of text` |
 
@@ -48,7 +48,7 @@ Trigger: the person clicks « Open candidates » on one API (Sources, zone 3).
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Command | `ProposeTrafficExamples` (`application.design.command`) | `ProposalId`, `TeamSpaceId`, `Api: ApiIdentity` |
+| Trigger | Command | `ProposeTrafficExamples` (`Foundry.Application.Design`) | `ProposalId`, `TeamSpaceId`, `Api: ApiIdentity` |
 | Reads | Query | `ListTrafficCandidates` | as above |
 | State change | Domain Event | `ProposalSubmitted` (Proposal and decision, through `SubmitProposal`) | one review item per class (`ReviewItemDraft`, `ObservedCalls: count`), the examples file of the API, the contract |
 | Outcome | Read Model | `ProposalReview` | per item `RepresentedCalls` (in `TraceSource`, beside the scenario), its notes (`OutsideContract`, `IncompleteExchange`), `traffic.dedup v1` |

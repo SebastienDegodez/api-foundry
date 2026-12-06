@@ -4,8 +4,8 @@ using System.Runtime.CompilerServices;
 namespace Foundry.Domain.SharedKernel;
 
 /// <summary>
-/// An immutable list that compares by its items, in order, as a Java <c>List</c> does: a C# record holding one is equal to
-/// another holding the same items. Built by a collection expression (<c>[.. items]</c>). Shared kernel.
+/// An immutable list that compares by its items, in order: a C# record holding one is equal to another holding the same
+/// items. Built by a collection expression (<c>[.. items]</c>). Shared kernel.
 /// </summary>
 [CollectionBuilder(typeof(ValueLists), nameof(ValueLists.Create))]
 public sealed class ValueList<T> : IReadOnlyList<T>, IEquatable<ValueList<T>>
@@ -29,7 +29,7 @@ public sealed class ValueList<T> : IReadOnlyList<T>, IEquatable<ValueList<T>>
 
     public override bool Equals(object? obj) => Equals(obj as ValueList<T>);
 
-    /// <summary>As Java's <c>List.toString</c>: <c>[a, b]</c>.</summary>
+    /// <summary>Written <c>[a, b]</c>.</summary>
     public override string ToString() => "[" + string.Join(", ", items) + "]";
 
     public override int GetHashCode() => items.Aggregate(0, HashCode.Combine);

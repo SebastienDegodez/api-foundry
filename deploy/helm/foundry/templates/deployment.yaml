@@ -194,7 +194,7 @@ spec:
             {{- end }}
             {{- end }}
             {{- end }}
-          # Foundry.Api/Probes.cs serves the Java paths. Probes depend on Foundry alone, never on Microcks (PRD §11 Innocuité).
+          # Foundry.Api/Probes.cs serves these paths. Probes depend on Foundry alone, never on Microcks (PRD §11 Innocuité).
           startupProbe:
             httpGet:
               path: /q/health/started

@@ -2,7 +2,7 @@ namespace Foundry.Infrastructure.GitHub;
 
 /// <summary>
 /// The GitHub App private key file mounted from an existing Kubernetes Secret (PRD §11 Déploiement). Only its presence is
-/// checked: its content is never read here, so it can never be shown. Port of the Java <c>githubapp.GitHubAppPrivateKeyFile</c>.
+/// checked: its content is never read here, so it can never be shown.
 /// </summary>
 public sealed class GitHubAppPrivateKeyFile(string path)
 {

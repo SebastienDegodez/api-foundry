@@ -10,18 +10,17 @@ using Foundry.Infrastructure.Stores;
 namespace Foundry.Infrastructure.Design;
 
 /// <summary>
-/// The AI outputs of each team space, kept on disk so that they survive a restart and every replica sharing the directory
-/// takes them again (E1.7, PRD §11 Scalability): one JSON document per provider and API version in
-/// <c>&lt;directory&gt;/&lt;team space&gt;/ai-outputs/&lt;SHA-256 of provider, API and version&gt;.json</c> (Java's names: the hash
-/// makes the file name safe for any API name). A change reads the current document again and writes the next one beside it,
-/// then moves it in place, all under the lock of the team space's outputs (a <see cref="Lock"/> in this process, an exclusive
-/// <c>ai-outputs.dotnet.lock</c> file for the other replicas): two generations never lose each other's outputs, a reader sees the
-/// former or the next document whole, and a crash while writing keeps the former. A document that is a link, larger than
-/// <see cref="LargestDocument"/> bytes, not JSON, or written for another provider, API or version counts as no output, reported
-/// to <c>skipped</c>: the AI is asked again and the next output replaces it; so does a next document beyond that size (it is
-/// not kept, the AI is asked again). A folder or a file that cannot be read or written, or a lock not obtained in time, is
-/// an <see cref="IOException"/> from <see cref="Update"/>, and no output from <see cref="Written"/>. A team space reads only
-/// its own documents (§11 Isolation).
+/// The AI outputs of each team space, kept on disk so that they survive a restart and every replica sharing the directory takes
+/// them again (E1.7, PRD §11 Scalability): one JSON document per provider and API version in <c>&lt;directory&gt;/&lt;team
+/// space&gt;/ai-outputs/&lt;SHA-256 of provider, API and version&gt;.json</c> (the hash makes the file name safe for any API name).
+/// A change reads the current document again and writes the next one beside it, then moves it in place, all under the lock of the
+/// team space's outputs (a <see cref="Lock"/> in this process, an exclusive <c>ai-outputs.dotnet.lock</c> file for the other
+/// replicas): two generations never lose each other's outputs, a reader sees the former or the next document whole, and a crash
+/// while writing keeps the former. A document that is a link, larger than <see cref="LargestDocument"/> bytes, not JSON, or written
+/// for another provider, API or version counts as no output, reported to <c>skipped</c>: the AI is asked again and the next output
+/// replaces it; so does a next document beyond that size (it is not kept, the AI is asked again). A folder or a file that cannot be
+/// read or written, or a lock not obtained in time, is an <see cref="IOException"/> from <see cref="Update"/>, and no output from
+/// <see cref="Written"/>. A team space reads only its own documents (§11 Isolation).
 /// </summary>
 public sealed class FileAiOutputs : IAiOutputsGateway
 {
@@ -29,8 +28,8 @@ public sealed class FileAiOutputs : IAiOutputsGateway
     internal const int LargestDocument = 16 * 1024 * 1024;
 
     private const string Outputs = "ai-outputs";
-    // Not Java's ai-outputs.lock: a file lock of .NET (flock) and one of Java (fcntl) do not exclude each other, so the two
-    // runtimes must not share a directory; and a lock file here always holds a byte, published by a move, which tells it from a named pipe.
+    // Named ai-outputs.dotnet.lock: a file lock of .NET (flock) does not exclude an fcntl one, so no other runtime's lock may share the
+    // directory; and a lock file here always holds a byte, published by a move, which tells it from a named pipe.
     private const string LockName = "ai-outputs.dotnet.lock";
 
     private readonly string directory;
@@ -209,7 +208,7 @@ public sealed class FileAiOutputs : IAiOutputsGateway
     }
 }
 
-/// <summary>The AI outputs of one provider for one API version, as a file (the names of Java's document). Additions only.</summary>
+/// <summary>The AI outputs of one provider for one API version, as a file. Additions only.</summary>
 internal sealed record AiOutputsDocument(string Provider, string Api, string Version, List<AiOutputsOperation> Operations)
 {
     internal static AiOutputsDocument Of(AiProvider provider, ApiIdentity api, WrittenAiOutputs outputs) =>

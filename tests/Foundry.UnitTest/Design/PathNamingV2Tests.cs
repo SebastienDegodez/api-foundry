@@ -7,7 +7,6 @@ namespace Foundry.UnitTest.Design;
 /// <summary>
 /// <c>path.naming v2</c> and the decisions of a person (E2.8, E2.12, PRD §8): the technical cases the acceptance criteria do
 /// not decide one by one (which segment is variable, the singular, the ranks, the shape a correction keeps), swept here.
-/// Port of PathNamingV2Test.java, 15 tests.
 /// </summary>
 public sealed class PathNamingV2Tests
 {

@@ -1,4 +1,3 @@
-// Ported from foundry-app/src/main/webui/src/lib/editor.test.js by scripts/migration/svelte2react.mjs
 import { describe, expect, it } from 'vitest';
 import { asEdited, blocked, changes, CHECKING, latestOnly, verdictOf } from './editor';
 

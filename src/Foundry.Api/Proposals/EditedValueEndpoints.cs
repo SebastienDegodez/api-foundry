@@ -11,7 +11,7 @@ namespace Foundry.Api.Proposals;
 /// The example editor of the Review screen asks, at each keystroke, what the schema of the contract says of the value typed
 /// (E5.5): <c>POST /api/proposals/{id}/items/validation</c> with the item's <c>operation</c> and <c>itemName</c>, the
 /// <c>path</c> of the value and the <c>value</c> typed so far, empty when the person emptied the field. Changes nothing. A
-/// body without its item or its path is a bad request (400, no body, as JAX-RS answers Java's <c>BadRequestException</c>).
+/// body without its item or its path is a bad request (400, no body).
 /// </summary>
 internal static class EditedValueEndpoints
 {

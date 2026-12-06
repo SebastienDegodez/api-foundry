@@ -50,7 +50,7 @@ public sealed partial record OperationTemplate(OperationKey Operation)
     [GeneratedRegex("\\{([^}/]+)}", RegexOptions.CultureInvariant)]
     private static partial Regex Parameter();
 
-    /// <summary>Java <c>matches()</c> of the same expression: the whole segment.</summary>
+    /// <summary>The same expression, matching the whole segment.</summary>
     [GeneratedRegex("^\\{([^}/]+)}\\z", RegexOptions.CultureInvariant)]
     private static partial Regex WholeParameter();
 }

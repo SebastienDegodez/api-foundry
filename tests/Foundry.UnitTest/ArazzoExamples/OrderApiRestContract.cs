@@ -8,7 +8,7 @@ namespace Foundry.UnitTest.ArazzoExamples;
 /// Order API 1.3 as the Background describes it, in the shape the contract reader of a generation answers: each operation
 /// with its path parameters and its success response, an order (<c>id</c> and a <c>status</c> the contract enumerates) or a
 /// payment (<c>id</c>, its schema example <c>PAY-5531</c>). The swagger-parser reading of the reference Order API 1.3 is
-/// proven by the app tests. Port of OrderApiRestContract.java.
+/// proven by the app tests.
 /// </summary>
 internal sealed partial class OrderApiRestContract
 {

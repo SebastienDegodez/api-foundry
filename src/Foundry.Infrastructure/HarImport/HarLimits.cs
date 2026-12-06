@@ -4,7 +4,7 @@ using Microsoft.Extensions.Configuration;
 namespace Foundry.Infrastructure.HarImport;
 
 /// <summary>
-/// The bounds of the HAR import (E2.17, §11 Innocuité), sized for the chart's 512 MiB pod, as Java's <c>foundry.har.*</c>:
+/// The bounds of the HAR import (E2.17, §11 Innocuité), sized for the chart's 512 MiB pod, settings <c>foundry.har.*</c>:
 /// the largest file it reads (<c>max-file-size</c>, 8 MiB, under the 10 MiB a request may carry), how far a gzip file may
 /// inflate (<c>max-inflated-size</c>, 32 MiB, and no more than <c>max-inflation-ratio</c> times its size, at least 1 MiB),
 /// how many entries it reads (<c>max-entries</c>), how long one body may be (<c>max-body-characters</c>), and how many

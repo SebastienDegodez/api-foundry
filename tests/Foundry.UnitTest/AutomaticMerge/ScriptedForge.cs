@@ -7,8 +7,7 @@ namespace Foundry.UnitTest.AutomaticMerge;
 /// Double of the forge gateways for automatic-merge.feature: it opens every pull request as #42 of payments/order-api at
 /// the commit a1b2c3d Foundry pushed, answers the status the scenario scripts (#42 unless it scripts another number), runs
 /// what the scenario does while the status is read, and merges into 9f8e7d6 unless the scenario scripts a moved head or a
-/// refusal. The GitHub and Azure DevOps adapters are proven against Microcks with the forge adapters. Port of
-/// ScriptedForge.java.
+/// refusal. The GitHub and Azure DevOps adapters are proven against Microcks with the forge adapters.
 /// </summary>
 internal sealed class ScriptedForge : IPullRequestForgeGateway, IPullRequestMergesGateway
 {

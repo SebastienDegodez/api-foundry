@@ -3,7 +3,6 @@ namespace Foundry.UnitTest.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 
-/// <summary>Port of AutomaticMergeTest.java.</summary>
 public sealed class AutomaticMergeTests
 {
     private static readonly ProposalId Proposal = new("7f3a9c2e");

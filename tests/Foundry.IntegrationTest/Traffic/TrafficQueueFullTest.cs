@@ -7,10 +7,9 @@ using static Foundry.IntegrationTest.Traffic.OtlpExports;
 namespace Foundry.IntegrationTest.Traffic;
 
 /// <summary>
-/// A full queue between reception and keeping (E2.1, NFR-004; FR-201, AC-02): the replica's queue holds its 4 096 spans
-/// (its default <c>foundry.traffic.queue-spans</c>), so a Collector's export is refused, 429 with
-/// <c>Retry-After: 1</c> over HTTP, <c>UNAVAILABLE</c> with a <c>RetryInfo</c> of 1 s over gRPC, quickly (a loose guard, trait <c>Category=Timing</c>), so that it never
-/// waits on Foundry; once the queue is emptied, the same export is received (Java: <c>TrafficQueueFullIT</c>).
+/// A full queue between reception and keeping (E2.1, NFR-004; FR-201, AC-02): the replica's queue holds its 4 096 spans (its default
+/// <c>foundry.traffic.queue-spans</c>), so a Collector's export is refused, 429 with <c>Retry-After: 1</c> over HTTP, <c>UNAVAILABLE</c> with a <c>RetryInfo</c> of 1 s
+/// over gRPC, quickly (a loose guard, trait <c>Category=Timing</c>), so that it never waits on Foundry; once the queue is emptied, the same export is received.
 /// </summary>
 [Collection(OtlpReceiverTests.Name)]
 public sealed class TrafficQueueFullTest(OtlpHost host)

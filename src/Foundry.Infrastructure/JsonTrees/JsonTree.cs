@@ -4,10 +4,9 @@ using System.Numerics;
 namespace Foundry.Infrastructure.JsonTrees;
 
 /// <summary>
-/// A JSON answer of Microcks or of a Foundry instance, read as Jackson's tree (<c>ObjectMapper.readTree</c>, 2.21) reads it: a missing or mistyped
-/// field is empty, never an error; an empty body is a missing node; the first value counts and what follows it is ignored;
-/// a repeated key keeps its last value; an object is iterated like an array, by its values; a lone surrogate of a string
-/// is kept. Native AOT: no reflection, the text is read by <see cref="JsonTreeReader"/>.
+/// A JSON answer of Microcks or of a Foundry instance, read as a lenient tree: a missing or mistyped field is empty, never an error; an empty body
+/// is a missing node; the first value counts and what follows it is ignored; a repeated key keeps its last value; an object is iterated like an
+/// array, by its values; a lone surrogate of a string is kept. Native AOT: no reflection, the text is read by <see cref="JsonTreeReader"/>.
 /// </summary>
 public sealed class JsonTree
 {
@@ -55,7 +54,7 @@ public sealed class JsonTree
     /// <summary>The first value of this text, a missing node for a text with nothing but white space; <see cref="FormatException"/> when it is not JSON.</summary>
     public static JsonTree Read(string json) => new JsonTreeReader(json).First();
 
-    /// <summary>The elements of an array, the values of an object (Jackson iterates both); nothing for any other node.</summary>
+    /// <summary>The elements of an array, the values of an object; nothing for any other node.</summary>
     public IEnumerable<JsonTree> Elements() => kind switch
     {
         Kind.Array => items,
@@ -63,14 +62,14 @@ public sealed class JsonTree
         _ => [],
     };
 
-    /// <summary>The element of an array at this index; a missing node for any other node or an index out of range (Jackson's <c>path(int)</c>).</summary>
+    /// <summary>The element of an array at this index; a missing node for any other node or an index out of range.</summary>
     public JsonTree Path(int index) => kind == Kind.Array && index >= 0 && index < items.Count ? items[index] : Missing;
 
     public IEnumerable<KeyValuePair<string, JsonTree>> Properties() => kind == Kind.Object ? members : [];
 
     public JsonTree Path(string name) => kind == Kind.Object && members.TryGetValue(name, out var found) ? found : Missing;
 
-    /// <summary>The field as text: a string as it is, a number as Jackson writes it (<c>1.50</c> is <c>1.5</c>), a boolean, <c>null</c> for a JSON null, empty for a missing field or a container.</summary>
+    /// <summary>The field as text: a string as it is, a number in its shortest form (<c>1.50</c> is <c>1.5</c>), a boolean, <c>null</c> for a JSON null, empty for a missing field or a container.</summary>
     public string AsText() => kind switch
     {
         Kind.Text => text,
@@ -82,13 +81,13 @@ public sealed class JsonTree
         _ => string.Empty,
     };
 
-    /// <summary>Whether this is a JSON string (Jackson's <c>isTextual</c>).</summary>
+    /// <summary>Whether this is a JSON string.</summary>
     public bool IsTextual => kind == Kind.Text;
 
-    /// <summary>Whether this holds nothing: no element, no member, and every value, null or missing node (Jackson's <c>isEmpty</c>).</summary>
+    /// <summary>Whether this holds nothing: no element, no member, and every value, null or missing node.</summary>
     public bool IsEmpty => kind switch { Kind.Array => items.Count == 0, Kind.Object => members.Count == 0, _ => true };
 
-    /// <summary>The number of elements of an array or members of an object, 0 for any other node (Jackson's <c>size</c>).</summary>
+    /// <summary>The number of elements of an array or members of an object, 0 for any other node.</summary>
     public int Count => kind switch { Kind.Array => items.Count, Kind.Object => members.Count, _ => 0 };
 
     public string AsText(string absent) => kind is Kind.Missing or Kind.Null ? absent : AsText();
@@ -103,7 +102,7 @@ public sealed class JsonTree
         _ => absent,
     };
 
-    /// <summary>A number as Jackson's <c>asLong</c>: an integer wraps like <c>BigInteger.longValue</c>, a real is truncated, a text is read as Jackson reads it, a boolean is 1 or 0; otherwise the default.</summary>
+    /// <summary>A number as a long: an integer keeps its low 64 bits, a real is truncated, a text is read as a number, a boolean is 1 or 0; otherwise the default.</summary>
     public long AsLong(long absent) => kind switch
     {
         Kind.True => 1,
@@ -114,7 +113,7 @@ public sealed class JsonTree
         _ => absent,
     };
 
-    /// <summary>A number as Jackson's <c>asInt</c>: an integer keeps its low 32 bits, a real is truncated and saturated, a text is read as Jackson reads it (out of range, the default), a boolean is 1 or 0; otherwise the default.</summary>
+    /// <summary>A number as an int: an integer keeps its low 32 bits, a real is truncated and saturated, a text is read as a number (out of range, the default), a boolean is 1 or 0; otherwise the default.</summary>
     public int AsInt(int absent) => kind switch
     {
         Kind.True => 1,

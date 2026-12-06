@@ -2,7 +2,7 @@
 
 The instance administrator enables AI providers, GitHub Copilot CLI and an OpenAI-compatible endpoint, each for every team space or for named ones; a team space chooses one of those enabled for it, or none; every AI call is journaled with its input, skill, score and model version, read by the administrator and kept apart per team space (E4.5, §11 Audit, §11 Isolation).
 
-Contexts: [Test design](../design.md) (the `AiEngine` gateway and its adapters, the journal), [Team context](../teamcontext.md) (unchanged: `RetrieveAiChoice` still reads the key `ai` of `config.yaml`), entry point (the Administration screen and its access). Tactical design: [design.md](../../../architecture/design.md) § Gateways (`AiEngine`, `AiUsageJournal`) and § Domain services (`AiScore`), shared kernel `EnabledSpaces` ([context-map.md](../../../architecture/context-map.md)). Builds on [AI gap filling](../ai-gap-filling/README.md). PRD: E4.5, §11 Audit, §11 Isolation, §19 (Administration : fournisseurs IA).
+Contexts: [Test design](../design.md) (the `IAiEngineGateway` gateway and its adapters, the journal), [Team context](../teamcontext.md) (unchanged: `RetrieveAiChoice` still reads the key `ai` of `config.yaml`), entry point (the Administration screen and its access). Tactical design: [design.md](../../../architecture/design.md) § Gateways (`IAiEngineGateway`, `IAiUsageJournalGateway`) and § Domain services (`AiScore`), shared kernel `EnabledSpaces` ([context-map.md](../../../architecture/context-map.md)). Builds on [AI gap filling](../ai-gap-filling/README.md). PRD: E4.5, §11 Audit, §11 Isolation, §19 (Administration : fournisseurs IA).
 
 ```mermaid
 timeline

@@ -9,7 +9,7 @@ namespace Foundry.UnitTest.ScenarioWorkflows;
 /// In-memory exchange log, traffic settings and clock of the payments team (the exchange log is an internal gateway,
 /// in-memory by policy): an export is kept as the OTLP reception keeps it, its spans read by the domain into exchanges with
 /// their response headers and bodies. The OTLP readers are proven by the infrastructure tests, the reception by the
-/// integration tests. Port of PaymentsTraffic.java.
+/// integration tests.
 /// </summary>
 internal sealed class PaymentsTraffic : TimeProvider, IExchangeLog, ITeamTrafficSettingsGateway
 {

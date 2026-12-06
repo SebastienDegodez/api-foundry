@@ -1,8 +1,8 @@
-// Bindings of generate-scenarios.feature, from scripts/migration/steps2reqnroll.py on GenerateScenariosSteps.java: Lina's team
-// space with an in-memory team folder and no mapping (her scenarios link by their tags), the scenarios of a file read by an
-// in-memory scenario reader (a file that is not Gherkin holds none, as the io.cucumber:gherkin reader answers), each attached
-// file checked through the CheckScenarioFile query, then the generation through GenerateExamplesFromScenarios with the
-// accepted files, read in the proposal review (RetrieveProposal). Scenario names start with their number (S1_, S2_).
+// Bindings of generate-scenarios.feature: Lina's team space with an in-memory team folder and no mapping (her scenarios link
+// by their tags), the scenarios of a file read by an in-memory scenario reader (a file that is not Gherkin holds none, as the
+// io.cucumber:gherkin reader answers), each attached file checked through the CheckScenarioFile query, then the generation
+// through GenerateExamplesFromScenarios with the accepted files, read in the proposal review (RetrieveProposal). Scenario
+// names start with their number (S1_, S2_).
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Proposal;
@@ -113,19 +113,19 @@ public sealed class GenerateScenariosSteps
     private ScenarioFileSummary Attached(string path) =>
         check.Check(new CheckScenarioFileQuery(LinasTeam, ClaimsContracts.Document, files[path]));
 
-    /// <summary>The team has no mapping: <c>teamSpace -> GherkinMappings.none()</c> in Java.</summary>
+    /// <summary>The team has no mapping.</summary>
     private sealed class NoMappings : ITeamMappingsGateway
     {
         public GherkinMappings Gherkin(TeamSpaceId teamSpaceId) => GherkinMappings.None();
     }
 
-    /// <summary>The scenarios of a file: <c>feature -> scenarios.getOrDefault(feature.path(), List.of())</c> in Java.</summary>
+    /// <summary>The scenarios of a file, none when the scenario gave none.</summary>
     private sealed class PreparedScenarios(Dictionary<string, List<Scenario>> scenarios) : IScenarioReaderGateway
     {
         public IReadOnlyList<Scenario> Read(FeatureDocument feature) => scenarios.GetValueOrDefault(feature.Path) ?? [];
     }
 
-    /// <summary>The examples writer of Java's <c>(api, examples) -> api.displayName()</c>.</summary>
+    /// <summary>The examples writer: answers the API's display name.</summary>
     private sealed class ApiDisplayNameWriter : IApiExamplesWriterGateway
     {
         public string Write(ApiIdentity api, ExampleSet examples) => api.DisplayName();

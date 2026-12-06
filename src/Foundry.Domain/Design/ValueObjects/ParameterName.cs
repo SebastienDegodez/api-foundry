@@ -7,7 +7,7 @@ namespace Foundry.Domain.Design;
 /// <summary>
 /// The name of a path parameter (<c>orderId</c>): a letter or <c>_</c> first, then letters, digits, <c>_</c>, <c>-</c>
 /// or <c>.</c>; refused with <see cref="PathPatternInvalidException"/> otherwise (E2.8). Letters and digits are
-/// Unicode's, read by code point (Java <c>\p{L}</c>, <c>\p{Nd}</c>).
+/// Unicode's, read by code point (<c>\p{L}</c>, <c>\p{Nd}</c>).
 /// </summary>
 public sealed record ParameterName
 {
@@ -24,7 +24,7 @@ public sealed record ParameterName
 
     public string Value { get; }
 
-    /// <summary>Java <c>[\p{L}_][\p{L}\p{Nd}_.-]*</c>, whole.</summary>
+    /// <summary>The expression <c>[\p{L}_][\p{L}\p{Nd}_.-]*</c>, whole.</summary>
     internal static bool Valid(string value)
     {
         var runes = value.EnumerateRunes().ToList();
@@ -42,7 +42,8 @@ public sealed record ParameterName
         return words.Count != 0 ? new ParameterName(CamelCase(words) + IdentifierSuffix) : Identifier;
     }
 
-    /// <summary>The runs of letters and digits: Java's split on <c>[^\p{L}\p{Nd}]+</c>, empty parts left out.</summary>
+    /// <summary>The runs of letters and digits: the text split on <c>[^\p{L}\p{Nd}]+</c>, empty parts left
+    /// out.</summary>
     private static string[] Words(string text) =>
         string.Concat(text.EnumerateRunes().Select(rune => Rune.IsLetter(rune) || Rune.IsDigit(rune) ? rune.ToString() : "\0"))
             .Split('\0', StringSplitOptions.RemoveEmptyEntries);

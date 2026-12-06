@@ -12,7 +12,7 @@ internal static class ObservedName
 
     internal static bool Listable(string name) => Plain(name) && !SecretShapes.Shown(name) && !ValueLikeName.Reads(name);
 
-    /// <summary>Java <c>[A-Za-z0-9_.$-]{1,64}</c>, whole.</summary>
+    /// <summary>The expression <c>[A-Za-z0-9_.$-]{1,64}</c>, whole.</summary>
     private static bool Plain(string name) =>
         name.Length is >= 1 and <= Longest && name.All(character => char.IsAsciiLetterOrDigit(character) || character is '_' or '.' or '$' or '-');
 }

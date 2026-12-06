@@ -1,0 +1,72 @@
+# The operations of foundry-api.yaml the host serves, as Microcks names them (VERB /path).
+# ParityContractTest (Foundry.IntegrationTest) tests exactly these: one line more with each new route.
+# Microcks validates an answer only on a status the contract declares (200 here, no refusal): a route whose test host
+# can only refuse, or that answers 201 where the contract says 200, is left out (the four generations, pull-request,
+# items/cancel-acceptance and items/correct).
+GET /api/messages
+GET /api/traffic
+GET /api/traffic/exchanges
+POST /api/contracts
+GET /api/microcks/apis/{name}/{version}
+GET /api/microcks/connection
+GET /api/algorithms
+GET /api/proposals/open
+GET /api/decisions
+GET /api/proposals/{id}
+POST /api/proposals/{id}/items/accept
+POST /api/proposals/{id}/items/reject
+POST /api/proposals/{id}/approval
+GET /api/proposals/{id}/archive
+GET /api/proposals/{id}/pull-request-description
+PUT /api/proposals/{id}/pull-request-description
+GET /api/proposals/{id}/preview
+GET /api/proposals/{id}/checks
+GET /api/proposals/{id}/coverage
+GET /api/proposals/{id}/automatic-merge
+# EP-014-S02, the team space: the routes whose parity host (payments-team, adapters not ported fail closed) answers 200.
+# Left out: the first launch, the skills, the edited value's validation (501 until the conformance is ported, 404 for an unknown proposal), setup/contracts (503,
+# no forge in the parity host), the five pull-request routes (201, and deny by default until the team folder's repositories
+# are read), the discards and the memory and dictionary-value previews (404: nothing to discard or promote on this host).
+GET /api/team-space
+GET /api/team-space/dictionaries
+GET /api/team-folder
+GET /api/team-folder/settings
+POST /api/team-folder/dictionaries/{name}/preview
+POST /api/team-folder/settings/preview
+GET /api/team-memory
+GET /api/dictionary-proposals
+# EP-014-S05, the contract audits: payments-team's audit of the Java contract read in Microcks, seeded by the parity test.
+# Left out: POST /api/audits/correction/pull-request (201, and a contract read in Microcks is refused ContractNotInRepository).
+GET /api/audits
+POST /api/audits
+GET /api/audits/rules
+GET /api/audits/findings
+GET /api/audits/sarif
+GET /api/audits/correction
+GET /api/contract-changes
+# EP-014-S03, the input contracts: the parity host's GitHub holds the Java contract at payments/order-api, main, openapi.yaml
+# (a double: no forge in the parity host), the repository payments-team's settings allow and its binding names.
+GET /api/contracts/sources
+GET /api/microcks/apis
+GET /api/repositories/contract
+# EP-014-S06, the traffic: the routes whose parity host (payments-team, one flow without contract) answers 200.
+# Left out: the exchanges and listener routes already above, POST candidates (201), the contract and workflow files
+# (application/yaml), the workflow preview (an upload), the HAR import (503: no source of payments-team answers on the
+# parity host), the divergence decision, test proposal and contract update (404: no divergence on this host), its pull
+# request (201), and the path pattern decisions (a write the parity run would leave in the shared journal).
+GET /api/traffic/bindings
+GET /api/traffic/candidates
+GET /api/traffic/contracts
+GET /api/traffic/divergences
+GET /api/traffic/divergences/follow-ups
+GET /api/traffic/path-patterns
+GET /api/traffic/coverage
+# EP-014-S03, the AI engines, the scenario file check, the workflows from scenarios and the Arazzo examples: payments-team
+# (no AI engine on the parity host), the administrator named by the Test-Groups header. Left out: the workflow and contract
+# downloads (application/yaml where the generated contract says JSON, and a digest the example cannot know beforehand).
+GET /api/ai-engines
+GET /api/admin/ai-providers
+GET /api/admin/ai-usage
+POST /api/proposals/scenarios/check
+POST /api/workflows/scenarios
+POST /api/workflows/arazzo-examples

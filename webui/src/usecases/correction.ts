@@ -1,7 +1,6 @@
-// Ported from foundry-app/src/main/webui/src/lib/correction.js: the corrected version of an audited contract (PRD §19,
-// Audit des contrats, zone 4, and Prévisualisation avant PR, zone 3; E1.9, E1.15), read from the HTTP resources: the page
-// shows the patch Foundry computed, it never edits a contract itself. The paths of the resources are the HTTP adapter's, a
-// line of a hunk is written by context.ts's diffLine.
+// The corrected version of an audited contract (PRD §19, Audit des contrats, zone 4, and Prévisualisation avant PR, zone
+// 3; E1.9, E1.15), read from the HTTP resources: the page shows the patch Foundry computed, it never edits a contract
+// itself. The paths of the resources are the HTTP adapter's, a line of a hunk is written by context.ts's diffLine.
 import type {
   CheckVerdict,
   CompatibilityChange,

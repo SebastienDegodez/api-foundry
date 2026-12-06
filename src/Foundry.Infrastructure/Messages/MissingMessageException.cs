@@ -1,6 +1,6 @@
 namespace Foundry.Infrastructure.Messages;
 
-/// <summary>A message the bundle does not have, where the command line cannot do without it (Java's <c>MissingResourceException</c>).</summary>
+/// <summary>A message the bundle does not have, where the command line cannot do without it.</summary>
 public sealed class MissingMessageException : Exception
 {
     public MissingMessageException(string key)

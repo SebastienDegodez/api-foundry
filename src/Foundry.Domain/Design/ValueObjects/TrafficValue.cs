@@ -49,7 +49,7 @@ public sealed record TrafficValue
     /// <summary>The last segment of its field, the name a dictionary targets.</summary>
     internal string Name() => Field[(Field.LastIndexOf('.') + 1)..];
 
-    /// <summary>Java <c>[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*</c>, whole.</summary>
+    /// <summary>The expression <c>[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*</c>, whole.</summary>
     private static bool FitsField(string field) =>
         field.Length <= Longest
         && field.Split('.').All(segment => segment.Length > 0 && segment.All(character => char.IsAsciiLetterOrDigit(character) || character is '_' or '-'));
@@ -57,7 +57,7 @@ public sealed record TrafficValue
     private static bool FitsValue(string value) =>
         !PlainText.IsBlank(value) && value.Length <= Longest && !value.EnumerateRunes().Any(Control);
 
-    /// <summary>Java <c>[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]</c>, read by code point.</summary>
+    /// <summary>The class <c>[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]</c>, read by code point.</summary>
     private static bool Control(Rune character) =>
         Rune.GetUnicodeCategory(character) is UnicodeCategory.Control or UnicodeCategory.Format
             or UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator;

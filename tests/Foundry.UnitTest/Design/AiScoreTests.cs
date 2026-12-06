@@ -4,7 +4,7 @@ namespace Foundry.UnitTest.Design;
 
 /// <summary>
 /// The score of an AI call journaled with it (§11 Audit, story #57 AC-03): the share of the gaps asked whose answer was
-/// accepted, two decimals, half up. Port of AiScoreTest.java.
+/// accepted, two decimals, half up.
 /// </summary>
 public sealed class AiScoreTests
 {

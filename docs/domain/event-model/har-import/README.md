@@ -23,9 +23,9 @@ Trigger: the person chooses a `.har` file (JSON, or gzip-compressed) in zone 3 o
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Command | `ImportHarFile` (`application.traffic.command`) | `TeamSpaceId` (the caller's), `File: stream` (bounded, inflated as it is read when gzip) |
-| Reads | Port | `RecordingReader` (`HarRecordings`), `ApiHosts` (through `ListServedHosts`, Test design), `TeamTrafficSettings`, `TrafficClock` | the calls of the HAR; the hosts of the contracts; the retention |
-| State change | Domain Event | `TrafficReceived` (a `ReceivedTraffic` appended to the `ExchangeLog`) | `ReceivedAt: time`, `Reception` (`Exchanges`, no ignored span) |
+| Trigger | Command | `ImportHarFile` (`Foundry.Application.Traffic`) | `TeamSpaceId` (the caller's), `File: stream` (bounded, inflated as it is read when gzip) |
+| Reads | Port | `IRecordingReaderGateway` (`HarRecordings`), `IApiHosts` (through `ListServedHosts`, Test design), `ITeamTrafficSettingsGateway`, `TimeProvider` | the calls of the HAR; the hosts of the contracts; the retention |
+| State change | Domain Event | `TrafficReceived` (a `ReceivedTraffic` appended to the `IExchangeLog`) | `ReceivedAt: time`, `Reception` (`Exchanges`, no ignored span) |
 | Outcome | Read Model | `HarImportReport` | `Exchanges: count`, `Ignored: count`, `Incomplete: count` |
 
 Rules:
@@ -60,12 +60,12 @@ Observed: `Exchanges`, `Ignored`, `Incomplete` per import.
 
 ## Read the hosts of the contracts of a team space
 
-Trigger: `ImportHarFile`, through its port `ApiHosts`, which the composition root wires to Test design's open host service.
+Trigger: `ImportHarFile`, through its port `IApiHosts`, which the composition root wires to Test design's open host service.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `ListServedHosts` (`application.design.api`) | `TeamSpaceId` |
-| Reads | Query, Port | `ListTeamContracts`; `ContractServers` (`OpenApiServerHosts`) | the contracts of the team space; the hosts their servers name |
+| Trigger | Query | `ListServedHosts` (`Foundry.Application.Shared.Design`) | `TeamSpaceId` |
+| Reads | Query, Port | `ListTeamContracts`; `IContractServers` (`OpenApiServerHosts`) | the contracts of the team space; the hosts their servers name |
 | Outcome | Read Model | `ServedHostNames` | `Hosts: list of text`, lower-case, sorted, without duplicates; `Unreached: list of text`, the sources that did not answer (`microcks`, `git`); `QueryKeys: list of text`, the `name` of each `apiKey` security scheme `in: query` the contracts declare, lower-case, sorted |
 
 Rules: every contract the team space sees, whichever team owns its API: the scope only decides what traffic is kept; who may propose its candidates stays the [API ownership](../api-ownership/README.md) rule of the candidates, so a HAR of another team's API gives candidates shown with their owner, and their proposal is refused (`ApiOwnedByAnotherTeam`, 403). The query names the sources it could not read rather than refuse; the composition root turns them into `ContractSourcesUnreachable` for the import.

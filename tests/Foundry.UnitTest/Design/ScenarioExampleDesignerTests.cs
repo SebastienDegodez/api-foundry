@@ -5,7 +5,7 @@ namespace Foundry.UnitTest.Design;
 
 /// <summary>
 /// The examples scenarios produce (story #18, E1.3): one per Examples row, rank 2 of PRD §9 under the contract, a row
-/// outside the contract noted <c>OutsideContract</c> and never written. Port of ScenarioExampleDesignerTest.java.
+/// outside the contract noted <c>OutsideContract</c> and never written.
 /// </summary>
 public sealed class ScenarioExampleDesignerTests
 {

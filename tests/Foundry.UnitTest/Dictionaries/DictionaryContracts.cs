@@ -7,7 +7,7 @@ namespace Foundry.UnitTest.Dictionaries;
 /// Builds the contracts of dictionaries.feature in business words: « API Pastry 2.0 » whose pastry name declares no
 /// example, « Order API 1.3 » whose customer postal code declares none and which has no VAT number. Only the fields the
 /// steps name decide an outcome; the price and the email are there to make the contract realistic and take their value from
-/// another rank. Port of DictionaryContracts.java.
+/// another rank.
 /// </summary>
 internal static class DictionaryContracts
 {

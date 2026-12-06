@@ -4,10 +4,9 @@ using System.Text.Json;
 namespace Foundry.IntegrationTest.Api;
 
 /// <summary>
-/// The caller's team space and its first launch (EP-014-S02, E5.6) through the host: <c>GET /api/team-space</c>,
-/// <c>GET /api/team-space/dictionaries</c> and <c>/api/team-space/setup</c>, read from the caller's own team folder on disk
-/// (§11 Isolation). The first launch's adapters are not ported (501 on the real host): their happy paths run on doubles.
-/// Java: <c>TeamSpaceApi</c>, <c>FirstLaunchIsolationIT</c>.
+/// The caller's team space and its first launch (EP-014-S02, E5.6) through the host: <c>GET /api/team-space</c>, <c>GET
+/// /api/team-space/dictionaries</c> and <c>/api/team-space/setup</c>, read from the caller's own team folder on disk (§11
+/// Isolation). The first launch has no adapter yet (501 on the real host): its happy paths run on doubles.
 /// </summary>
 public sealed class TeamSpaceApiTest(TeamSpaceHost host, TeamSpaceDoublesHost doubles) : IClassFixture<TeamSpaceHost>, IClassFixture<TeamSpaceDoublesHost>
 {

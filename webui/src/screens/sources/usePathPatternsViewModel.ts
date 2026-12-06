@@ -1,12 +1,11 @@
 // The ViewModel of the path patterns zone of the Sources screen (PRD §19, Sources, zone 2; E2.8, E2.12): the path
 // patterns of the space's traffic, their parameters named by path.naming v2 after the contract, the team's dictionary or
 // the segment before, each confirmed or corrected once by a person, and the journal of these decisions. Every pattern,
-// name and status comes from the HTTP resources.
-// Every answer is dropped when the API changes or the screen ends before it comes. A decision always targets what the
-// screen shows at the click: the pattern of the row, the text typed in the correction; its answer closes the correction
-// only when that correction is still open on the same pattern with the same text, so that a correction opened or
-// retyped meanwhile is kept. The focus moves as the Svelte front moves it: onto the input when a correction opens; when
-// it closes, onto the row of the pattern saved, else the button that opened it, else the title.
+// name and status comes from the HTTP resources. Every answer is dropped when the API changes or the screen ends before
+// it comes. A decision always targets what the screen shows at the click: the pattern of the row, the text typed in the
+// correction; its answer closes the correction only when that correction is still open on the same pattern with the same
+// text, so that a correction opened or retyped meanwhile is kept. The focus moves onto the input when a correction
+// opens; when it closes, onto the row of the pattern saved, else the button that opened it, else the title.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { FoundryApi, PathPatterns } from '../../ports/FoundryApi';

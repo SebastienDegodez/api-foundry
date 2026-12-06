@@ -99,6 +99,13 @@ describe('the pull requests delivered (zone 8)', () => {
     expect(forgeOf('https://git.example.org/o/r/pull/5')).toBe('git.example.org');
     expect(forgeOf('https://')).toBe('');
   });
+
+  it('tells Azure DevOps by its own host only, never by a host that merely ends like it', () => {
+    expect(forgeOf('https://dev.azure.com/contoso/p/_git/r/pullrequest/7')).toBe('azure-devops');
+    expect(forgeOf('https://contoso.visualstudio.com/p/_git/r/pullrequest/7')).toBe('azure-devops');
+    expect(forgeOf('https://notdev.azure.com/o/r/pull/5')).toBe('notdev.azure.com');
+    expect(forgeOf('https://evilvisualstudio.com/o/r/pull/5')).toBe('evilvisualstudio.com');
+  });
 });
 
 describe('the links of the pull requests delivered (zone 8)', () => {

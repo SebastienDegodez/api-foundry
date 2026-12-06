@@ -7,7 +7,7 @@ namespace Foundry.UnitTest.AiProviderAdministration;
 /// <summary>
 /// The usage the administrator reads (§11 Audit, story #57 AC-03): the journals of every team space, only the calls since
 /// the period's start, counted by provider and the latest listed newest first, at most fifty, whatever the journals hold; a
-/// journal that cannot be read is named, the others still read. Port of ListAiUsageHandlerTest.java.
+/// journal that cannot be read is named, the others still read.
 /// </summary>
 public sealed class ListAiUsageTests
 {
@@ -171,8 +171,8 @@ public sealed class ListAiUsageTests
         Assert.Equal([new ProviderCalls(Openai, 2), new ProviderCalls(Copilot, 1)], usage.Providers);
     }
 
-    // Not in the Java test: the ties of the Java heap. 60 calls of the same time: java.util.PriorityQueue (a binary heap)
-    // keeps the 50 latest and lists them 59, 1, 2, ... 49 (measured on the JDK); a 4-ary heap would not.
+    // Ties: 60 calls of the same time. A binary heap keeps the 50 latest and lists them 59, 1, 2, ... 49; a 4-ary heap
+    // would not.
     [Fact]
     public void CallsOfTheSameTimeAreKeptAndListedAsTheJavaHeapDoes()
     {

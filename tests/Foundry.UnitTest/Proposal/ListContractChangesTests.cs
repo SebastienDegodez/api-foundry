@@ -5,7 +5,7 @@ using Foundry.UnitTest.DecisionJournal;
 
 namespace Foundry.UnitTest.Proposal;
 
-/// <summary>The contract changes of a team space, most recent first (E1.13, §11 Isolation). Port of ListContractChangesTest.java.</summary>
+/// <summary>The contract changes of a team space, most recent first (E1.13, §11 Isolation).</summary>
 public sealed class ListContractChangesTests
 {
     private static readonly TeamSpaceId Payments = new("payments-team");

@@ -1,4 +1,3 @@
-// Ported from foundry-app/src/main/webui/src/lib/review.js by scripts/migration/svelte2react.mjs
 import type { AutomaticMerge, Confidence, DecisionEntry, ItemKey, ReviewedProposal } from '../ports/FoundryApi';
 import type { Label } from './labels';
 

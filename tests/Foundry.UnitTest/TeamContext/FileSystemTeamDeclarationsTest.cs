@@ -11,7 +11,6 @@ namespace Foundry.UnitTest.TeamContext;
 /// The links (E3.4) and the transitions (E3.5, §14) a team space declares in <c>.foundry/dictionaries/links.yaml</c> and
 /// <c>transitions.yaml</c>: entries in file order, a value that is not a text read as empty; no file, a broken, too large,
 /// linked, foreign file, a folder or a named pipe reads as none at once (§11 Isolation); neither is a value dictionary.
-/// Java: <c>FileSystemTeamLinksTest</c>, <c>FileSystemTeamTransitionsTest</c>.
 /// </summary>
 public sealed class FileSystemTeamDeclarationsTest : IDisposable
 {

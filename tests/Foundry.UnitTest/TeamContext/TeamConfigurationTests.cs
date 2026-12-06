@@ -6,7 +6,7 @@ namespace Foundry.UnitTest.TeamContext;
 
 /// <summary>
 /// The PR language, the examples mode and the dictionary names of a team folder: branches no acceptance criterion of
-/// stories #32 and #16 reaches (teamcontext.md § Value objects). Port of TeamConfigurationTest.java.
+/// stories #32 and #16 reaches (teamcontext.md § Value objects).
 /// </summary>
 public sealed class TeamConfigurationTests
 {

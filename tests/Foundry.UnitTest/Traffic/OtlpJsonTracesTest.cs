@@ -7,8 +7,7 @@ namespace Foundry.UnitTest.Traffic;
 
 /// <summary>
 /// The JSON encoding of OTLP read into spans (E2.1): the recorded pastry session, <c>pastry-session.otlp.json</c>, gives
-/// the very spans its protobuf encoding gives; untrusted input is refused, never read past its bounds. Java:
-/// OtlpJsonTracesTest.
+/// the very spans its protobuf encoding gives; untrusted input is refused, never read past its bounds.
 /// </summary>
 public sealed class OtlpJsonTracesTest
 {

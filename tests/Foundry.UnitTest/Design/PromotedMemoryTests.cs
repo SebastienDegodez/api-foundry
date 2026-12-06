@@ -6,7 +6,7 @@ namespace Foundry.UnitTest.Design;
 /// <summary>
 /// Rank 4 of PRD §9, the promoted memory of a team (E4.2): a file of <c>.foundry/memory/</c> targets the fields whose
 /// path ends with its field, segment by segment, ignoring case; the first file holding a value of the field's type
-/// answers, drawn with the team's seed, and is cited. Port of PromotedMemoryTest.java.
+/// answers, drawn with the team's seed, and is cited.
 /// </summary>
 public sealed class PromotedMemoryTests
 {

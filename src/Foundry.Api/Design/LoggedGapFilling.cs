@@ -4,9 +4,9 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Api.Design;
 
 /// <summary>
-/// The log of the AI gap filling in the HTTP host (the Java <c>System.Logger</c> of <c>AiGapFilling</c>): the team space, the
-/// file and the reason are structured arguments of the log entry, never concatenated into its message. The file arrives with
-/// its control characters already written <c>?</c> by the use case.
+/// The log of the AI gap filling in the HTTP host: the team space, the file and the reason are structured arguments of the
+/// log entry, never concatenated into its message. The file arrives with its control characters already written <c>?</c> by
+/// the use case.
 /// </summary>
 internal sealed partial class LoggedGapFilling(ILogger<LoggedGapFilling> logger) : IGapFillingLog
 {

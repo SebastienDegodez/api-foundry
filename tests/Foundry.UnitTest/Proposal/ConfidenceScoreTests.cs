@@ -4,7 +4,6 @@ using System.Globalization;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 
-/// <summary>Port of ConfidenceScoreTest.java.</summary>
 public sealed class ConfidenceScoreTests
 {
     [Theory]

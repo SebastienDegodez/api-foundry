@@ -54,7 +54,7 @@ public sealed class OpenPullRequestTests
 
     /// <summary>
     /// A journal that cannot keep the opening of a pull request (E1.13) never undoes it: the pull request exists on the
-    /// forge, so the person still gets its address (E1.5); the failure is logged. Port of the Java PullRequestTraceTest.
+    /// forge, so the person still gets its address (E1.5); the failure is logged.
     /// </summary>
     [Fact]
     public void AnOpeningTheJournalCannotKeepStillAnswersThePullRequest()

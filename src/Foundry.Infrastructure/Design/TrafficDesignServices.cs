@@ -27,16 +27,14 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Foundry.Infrastructure.Design;
 
 /// <summary>
-/// Composition of the traffic routes (EP-014-S06), the part of Java's <c>FoundryApp</c> they need (<c>TrafficWiring</c>,
-/// <c>TrafficContractWiring</c>, <c>DivergencesWiring</c>, <c>DivergenceFollowUpWiring</c>, <c>PathPatternWiring</c>,
-/// <c>ContractCoverageWiring</c>, <c>ContractUpdateWiring</c>): the binding of the flows, the traffic candidates, the
-/// contract and the workflows built from traffic, the HAR import, the field divergences and their follow-up, the path
-/// patterns and the coverage of the contracts. The divergence settings are read from each team's <c>config.yaml</c>
-/// (<see cref="FileSystemTeamFolder"/>), the divergence decisions kept on disk beside the proposals
-/// (<see cref="FileDivergenceDecisionJournal"/>), the services Microcks holds read with its read-only service account, the
-/// previewed contracts kept a short while in the replica's memory; the path decisions and the contract changes are
-/// journaled by the stores (<see cref="StoreServices"/>), the traffic mappings and the first launches read from the team folder.
-/// Needs Traffic observation, the contracts, the proposals and the team space composed too.
+/// Composition of the traffic routes (EP-014-S06): the binding of the flows, the traffic candidates, the contract and the
+/// workflows built from traffic, the HAR import, the field divergences and their follow-up, the path patterns and the coverage
+/// of the contracts. The divergence settings are read from each team's <c>config.yaml</c> (<see cref="FileSystemTeamFolder"/>),
+/// the divergence decisions kept on disk beside the proposals (<see cref="FileDivergenceDecisionJournal"/>), the services
+/// Microcks holds read with its read-only service account, the previewed contracts kept a short while in the replica's memory;
+/// the path decisions and the contract changes are journaled by the stores (<see cref="StoreServices"/>), the traffic mappings
+/// and the first launches read from the team folder. Needs Traffic observation, the contracts, the proposals and the team space
+/// composed too.
 /// </summary>
 public static class TrafficDesignServices
 {

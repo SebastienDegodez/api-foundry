@@ -2,7 +2,7 @@ using Foundry.Domain.TeamContext;
 
 namespace Foundry.UnitTest.TeamContext;
 
-/// <summary>What a correction teaches the memory of a team space (E4.2, §11 Données): the field and the value, or nothing. Port of LearnedValueTest.java.</summary>
+/// <summary>What a correction teaches the memory of a team space (E4.2, §11 Données): the field and the value, or nothing.</summary>
 public sealed class LearnedValueTests
 {
     private static readonly LearnedValue Customer = LearnedValue.Named("customer.id", "CUS-20931")!;

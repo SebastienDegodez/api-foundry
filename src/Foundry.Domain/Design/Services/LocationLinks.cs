@@ -78,7 +78,7 @@ public static partial class LocationLinks
             ? new Sighting(new StepChain(producer.Operation, target.Operation), Expressions(target.Values, call.Answer.Body))
             : null;
 
-    /// <summary>The <c>Location</c> a call answered; Java refuses a missing one with a <c>NullPointerException</c>.</summary>
+    /// <summary>The <c>Location</c> a call answered; a missing one is refused.</summary>
     private static string Located(LocationCall call) =>
         call.Answer.Location ?? throw new ArgumentNullException(nameof(call), "A located call answers a Location header");
 

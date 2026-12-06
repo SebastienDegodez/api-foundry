@@ -6,8 +6,7 @@ namespace Foundry.UnitTest.MicrocksContracts;
 
 /// <summary>
 /// In-memory double of the Microcks gateway: the APIs a scenario imported, or no answer at all once the scenario stops
-/// Microcks. The real connector is proven against a Microcks in a container by the integration tests (§11 Tests). Port of
-/// InMemoryMicrocks.java.
+/// Microcks. The real connector is proven against a Microcks in a container by the integration tests (§11 Tests).
 /// </summary>
 internal sealed class InMemoryMicrocks : IMicrocksContractsGateway
 {

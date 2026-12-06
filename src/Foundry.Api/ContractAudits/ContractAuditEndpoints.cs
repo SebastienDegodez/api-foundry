@@ -11,10 +11,10 @@ using Foundry.Infrastructure.ContractAudits;
 namespace Foundry.Api.ContractAudits;
 
 /// <summary>
-/// The contract audit of the caller's team space (E1.9, E1.19, Java's <c>AuditResource</c>): run it on every contract
-/// Foundry finds in Microcks and in the team's repository, list the audited contracts, read the rules it audits with, the
-/// findings of one, download them as SARIF. The SARIF report is in English whatever the person's language: it is an
-/// artefact (§11 Langues). A missing <c>contract</c> is the text <c>null</c>, as Java's <c>String.valueOf</c> reads it.
+/// The contract audit of the caller's team space (E1.9, E1.19): run it on every contract Foundry finds in Microcks and in
+/// the team's repository, list the audited contracts, read the rules it audits with, the findings of one, download them
+/// as SARIF. The SARIF report is in English whatever the person's language: it is an artefact (§11 Langues). A missing
+/// <c>contract</c> is the text <c>null</c>.
 /// </summary>
 internal static partial class ContractAuditEndpoints
 {

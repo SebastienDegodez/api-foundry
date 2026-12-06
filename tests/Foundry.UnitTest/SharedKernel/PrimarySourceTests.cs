@@ -2,7 +2,7 @@ using Foundry.Domain.SharedKernel;
 
 namespace Foundry.UnitTest.SharedKernel;
 
-/// <summary>The primary source a team designates (E2.4, PRD §10): the repository unless Microcks. Port of PrimarySourceTest.java.</summary>
+/// <summary>The primary source a team designates (E2.4, PRD §10): the repository unless Microcks.</summary>
 public sealed class PrimarySourceTests
 {
     [Theory]

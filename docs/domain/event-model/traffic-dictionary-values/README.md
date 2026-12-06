@@ -70,7 +70,7 @@ Context: Proposal and decision, the circuit of [Team folder editing](../team-fol
 | Then | Query | `PreviewTeamFolderChange` | `TeamSpaceId`, `Edit: DictionaryAddition (Dictionary: text, Value: text)`, `Author: Reviewer` |
 | Then | Command | `OpenTeamFolderPullRequest` | `TeamSpaceId`, `Edit: DictionaryAddition`, `Author: Reviewer`, `Base: RepositoryBranch` |
 | Then | Query | `ReviseTeamFolder` (dictionary value) | to Team context: `TeamSpaceId`, `Dictionary`, `Value` |
-| Then | Gateway | `PullRequestForge` | the one revised dictionary, as in [Open the pull request of a change](../team-folder-editing/README.md#open-the-pull-request-of-a-change) |
+| Then | Gateway | `IPullRequestForgeGateway` | the one revised dictionary, as in [Open the pull request of a change](../team-folder-editing/README.md#open-the-pull-request-of-a-change) |
 | Outcome | Read Model | `TeamFolderChangePreview`, `OpenedPullRequest` | `Path` = `.foundry/dictionaries/order-status.csv`, one added line `SHIPPED` |
 
 Rules:

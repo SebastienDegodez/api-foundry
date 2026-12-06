@@ -6,7 +6,7 @@ namespace Foundry.UnitTest.TeamSkillsScenarios;
 /// <summary>
 /// The contract of team-skills.feature in business words: « API Order » where creating a contract sends a
 /// <c>contractNumber</c> and a <c>paymentReference</c>, two texts without example, format, pattern or dictionary: gaps that
-/// no rank of PRD §9 before the AI fills, so that only the skills decide their shape. Port of OrderContracts.java.
+/// no rank of PRD §9 before the AI fills, so that only the skills decide their shape.
 /// </summary>
 internal static class OrderContracts
 {

@@ -5,7 +5,7 @@ namespace Foundry.UnitTest.Design;
 
 /// <summary>
 /// The scalar values of a designed example, read as those of a named example of the contract (E3.8): parameters by name,
-/// success body by JSON pointer. Port of DesignedScalarsTest.java.
+/// success body by JSON pointer.
 /// </summary>
 public sealed class DesignedScalarsTests
 {

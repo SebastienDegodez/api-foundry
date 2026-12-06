@@ -5,9 +5,9 @@ using System.Text;
 namespace Foundry.Infrastructure.JsonTrees;
 
 /// <summary>
-/// Reads the first JSON value of a text as Jackson 2.21 does with its defaults (strict JSON, no comment, no trailing comma,
-/// no leading zero, no <c>NaN</c>; at most 1000 levels, 1000 characters in a number, 20 million in a string, 50000 in a name):
-/// what follows that first value is not read. Anything else is a <see cref="FormatException"/>.
+/// Reads the first JSON value of a text with strict defaults (strict JSON, no comment, no trailing comma, no leading zero, no
+/// <c>NaN</c>; at most 1000 levels, 1000 characters in a number, 20 million in a string, 50000 in a name): what follows that
+/// first value is not read. Anything else is a <see cref="FormatException"/>.
 /// </summary>
 internal sealed class JsonTreeReader(string json)
 {

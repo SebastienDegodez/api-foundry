@@ -11,8 +11,7 @@ namespace Foundry.Infrastructure.Messages;
 /// E1.21): each change explained finding by finding with the rule's own message, then the findings left as they are and
 /// why, then the compatibility of the corrected contract and its suggested version (E1.14). Every text read from the
 /// contract (its path, references, operations and names) is written as code on one line, its own backticks removed, so
-/// that a contract can never write Markdown, a link or an <c>@mention</c> into the pull request. Java's
-/// <c>MessagesContractCorrectionWording</c>.
+/// that a contract can never write Markdown, a link or an <c>@mention</c> into the pull request.
 /// </summary>
 public sealed partial class MessagesContractCorrectionWording : IContractCorrectionWording
 {

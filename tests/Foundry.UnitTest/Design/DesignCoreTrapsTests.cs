@@ -3,7 +3,7 @@ using Foundry.Domain.SharedKernel;
 
 namespace Foundry.UnitTest.Design;
 
-/// <summary>Java-versus-.NET traps of the design core: accents, number-free text rules, Java whitespace, order.</summary>
+/// <summary>Traps of the design core on .NET: accents, number-free text rules, white space, order.</summary>
 public sealed class DesignCoreTrapsTests
 {
     [Theory]

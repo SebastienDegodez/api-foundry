@@ -1,10 +1,9 @@
-// Bindings of contract-compatibility.feature, from scripts/migration/steps2reqnroll.py on ContractCompatibilitySteps.java:
-// the scenarios audit the contracts of payments-team with AuditContractsUseCase, then enter through
-// PreviewContractCorrectionUseCase of Proposal and decision, wired to Contract governance's CorrectContractUseCase and
-// ClassifyCompatibilityUseCase as a composition root wires them; every gateway is the in-memory CorrectionSources, whose
-// editor answers the version of Order API a scenario says Foundry proposes and whose shape reader answers the shapes of
-// OrderShapes. S8 opens the pull request of the preview through OpenContractCorrectionPullRequestUseCase, on the forge
-// double of CorrectionSources.
+// Bindings of contract-compatibility.feature: the scenarios audit the contracts of payments-team with
+// AuditContractsUseCase, then enter through PreviewContractCorrectionUseCase of Proposal and decision, wired to Contract
+// governance's CorrectContractUseCase and ClassifyCompatibilityUseCase as a composition root wires them; every gateway is
+// the in-memory CorrectionSources, whose editor answers the version of Order API a scenario says Foundry proposes and
+// whose shape reader answers the shapes of OrderShapes. S8 opens the pull request of the preview through
+// OpenContractCorrectionPullRequestUseCase, on the forge double of CorrectionSources.
 using System.Diagnostics.CodeAnalysis;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Proposal;

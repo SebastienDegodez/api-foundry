@@ -6,8 +6,7 @@ namespace Foundry.IntegrationTest.Api;
 /// <summary>
 /// <c>GET /api/algorithms</c> (E1.12, zone 2 of the Context screen): the eight algorithms Foundry brings, each with its
 /// version and its state for the caller's team space, read from that team's own <c>disabledAlgorithms</c> (§11
-/// Isolation), and the names that switch nothing off, with why. Java: <c>AlgorithmResource</c>,
-/// <c>CatalogueRepositoriesDeliveriesJourneyIT</c> (AC-01).
+/// Isolation), and the names that switch nothing off, with why. (AC-01)
 /// </summary>
 public sealed class AlgorithmApiTest(FoundryHost host) : IClassFixture<FoundryHost>
 {

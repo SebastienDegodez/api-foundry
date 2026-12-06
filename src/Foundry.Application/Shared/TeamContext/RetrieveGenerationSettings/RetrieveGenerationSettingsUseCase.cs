@@ -7,9 +7,8 @@ namespace Foundry.Application.Shared.TeamContext;
 /// What a generation of this team space needs from its configuration (E1.7, E1.16, PRD §9), from the team space's own
 /// folder: its seed, refused with <see cref="SeedMissingException"/> when it has none, its examples mode and its
 /// language, the pull request language until the space has one of its own, its dictionaries, its promoted memory files
-/// and the algorithms it switched off, read again on every call (E1.1, E4.2, E1.12). The Java
-/// <c>RetrieveGenerationSettings</c> query only carried the team space; the configuration is read once per call here,
-/// where Java read it twice.
+/// and the algorithms it switched off, read again on every call (E1.1, E4.2, E1.12). The configuration is read once
+/// per call.
 /// </summary>
 public sealed class RetrieveGenerationSettingsUseCase(ITeamFolderGateway teamFolder)
 {

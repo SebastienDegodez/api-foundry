@@ -2,7 +2,7 @@
 
 The pull request of a proposal is described in its team space's language, whoever prepares it; file paths are never translated. Its changes are grouped by severity, each breaking change linked to its review, and a person can rewrite the description before approval (E1.10, E1.20).
 
-Context: [Proposal and decision](../proposal.md). Tactical design: [proposal.md](../../../architecture/proposal.md) § Use cases (`PreparePullRequestDescription`, `EditPullRequestDescription`), § Gateway (`PullRequestLanguages`), § Invariants P-I6. PRD: E1.10, E1.20, E1.21, §11 Langues.
+Context: [Proposal and decision](../proposal.md). Tactical design: [proposal.md](../../../architecture/proposal.md) § Use cases (`PreparePullRequestDescription`, `EditPullRequestDescription`), § Gateway (`IPullRequestLanguagesGateway`), § Invariants P-I6. PRD: E1.10, E1.20, E1.21, §11 Langues.
 
 ```mermaid
 timeline
@@ -18,7 +18,7 @@ timeline
 
 ## Prepare the pull request description
 
-Trigger: a person preparing the pull request of a proposal. The language is the team space's, answered by the gateway `PullRequestLanguages`; the person's own language is not an input.
+Trigger: a person preparing the pull request of a proposal. The language is the team space's, answered by the gateway `IPullRequestLanguagesGateway`; the person's own language is not an input.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |

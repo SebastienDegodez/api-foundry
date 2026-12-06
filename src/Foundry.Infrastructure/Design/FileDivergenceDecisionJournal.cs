@@ -12,11 +12,11 @@ namespace Foundry.Infrastructure.Design;
 /// <summary>
 /// The divergence decisions of each team space (E2.10, PRD §11 Audit), one <c>divergence-decisions.jsonl</c> per team space
 /// in its folder under <c>foundry.decisions.directory</c>, beside its proposals and their decisions: one JSON line per
-/// decision, appended, never rewritten, with the names the Java host wrote (<c>FileDivergenceDecisionJournal</c>), so that
-/// the journals it kept read on. A decision is checked against what the file holds and appended in one step under an
-/// exclusive lock (<see cref="JsonLinesJournal"/>, waited for while another replica holds it): two replicas deciding at
-/// once never keep a repeated decision twice. A line it cannot read is skipped (and told), never fatal. A team space reads
-/// and writes only its own file, never through a link (§11 Isolation).
+/// decision, appended, never rewritten, with stable names, so that the journals already kept read on. A decision is checked
+/// against what the file holds and appended in one step under an exclusive lock (<see cref="JsonLinesJournal"/>, waited for
+/// while another replica holds it): two replicas deciding at once never keep a repeated decision twice. A line it cannot
+/// read is skipped (and told), never fatal. A team space reads and writes only its own file, never through a link (§11
+/// Isolation).
 /// </summary>
 public sealed class FileDivergenceDecisionJournal : IDivergenceDecisionJournalGateway
 {
@@ -72,7 +72,7 @@ public sealed class FileDivergenceDecisionJournal : IDivergenceDecisionJournalGa
     }
 }
 
-/// <summary>One divergence decision as a line of the journal file, with the names and texts the Java host wrote. Additions only.</summary>
+/// <summary>One divergence decision as a line of the journal file. Additions only.</summary>
 internal sealed record DivergenceLine(
     string? Api,
     string? Version,
@@ -123,8 +123,8 @@ internal sealed record DivergenceLine(
 internal sealed partial class DivergenceLineJson : JsonSerializerContext
 {
     /// <summary>
-    /// camelCase names, the text as it is (no <c>\uXXXX</c> for accents), as Jackson wrote the lines. Built at each read, so
-    /// that no value is fixed in a static initializer: a journal keeps the one it built.
+    /// camelCase names, the text as it is (no <c>\uXXXX</c> for accents). Built at each read, so that no value is fixed in a
+    /// static initializer: a journal keeps the one it built.
     /// </summary>
     public static DivergenceLineJson Lines => new(new JsonSerializerOptions(JsonSerializerDefaults.Web)
     {

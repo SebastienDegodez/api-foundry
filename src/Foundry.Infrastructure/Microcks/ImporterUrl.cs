@@ -4,8 +4,8 @@ using System.Text;
 namespace Foundry.Infrastructure.Microcks;
 
 /// <summary>
-/// An importer's repository URL read as Java's <c>URI</c> reads it, which the forge rules depend on: the host, the port,
-/// and the raw path normalized as the forge resolves it when Microcks fetches the file. Refused with
+/// An importer's repository URL read by the rules of RFC 2396, which the forge rules depend on: the host, the port, and
+/// the raw path normalized as the forge resolves it when Microcks fetches the file. Refused with
 /// <see cref="ArgumentException"/> when it is not a URI (a space, a character no URI holds, a broken percent escape).
 /// </summary>
 internal sealed class ImporterUrl
@@ -117,9 +117,9 @@ internal sealed class ImporterUrl
     }
 
     /// <summary>
-    /// The host and port of an authority, as <c>java.net.URI</c> reads a server-based one; one that is not (a host name
-    /// Java refuses, a port that is not an <c>int</c>, a second <c>@</c>) has no host, unless it holds a bracket, which
-    /// no other kind of authority accepts: the URL is then not a URI.
+    /// The host and port of an authority, read as a server-based one; one that is not (a host name refused, a port that
+    /// is not an <c>int</c>, a second <c>@</c>) has no host, unless it holds a bracket, which no other kind of
+    /// authority accepts: the URL is then not a URI.
     /// </summary>
     private static (string? Host, int Port) Server(string authority)
     {
@@ -161,7 +161,7 @@ internal sealed class ImporterUrl
         return parts.Length == 4 && parts.All(part => part.Length is >= 1 and <= 3 && part.All(char.IsAsciiDigit) && int.Parse(part, CultureInfo.InvariantCulture) <= 255);
     }
 
-    /// <summary>A host name as <c>java.net.URI</c> reads it: labels of letters, digits and inner dashes, the last one starting with a letter when there are several.</summary>
+    /// <summary>A host name: labels of letters, digits and inner dashes, the last one starting with a letter when there are several.</summary>
     private static bool Hostname(string host)
     {
         var position = 0;

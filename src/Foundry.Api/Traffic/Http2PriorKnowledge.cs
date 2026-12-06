@@ -8,16 +8,15 @@ using Microsoft.AspNetCore.Http.Features;
 namespace Foundry.Api.Traffic;
 
 /// <summary>
-/// Serves HTTP/2 by prior knowledge and HTTP/1.1 on one port without TLS, as the Java gRPC receiver does (vert.x
-/// <c>setHttp2ClearTextEnabled</c>), so that an HTTP/1.1 request there is answered 415 rather than dropped. Kestrel speaks
-/// only HTTP/1.1 on a cleartext <c>Http1AndHttp2</c> endpoint, for want of ALPN: this connection middleware peeks at the
-/// first bytes and, when they are the HTTP/2 connection preface, gives the connection the application protocol
-/// <c>h2</c> that ALPN would have negotiated; the bytes stay unread for Kestrel.
-/// Checked against Kestrel of ASP.NET Core 10.0 (runtime 10.0.15): its <c>HttpConnection</c> chooses HTTP/2 on an
-/// <c>Http1AndHttp2</c> endpoint from <see cref="ITlsApplicationProtocolFeature"/> alone. The connection is not TLS for
-/// all that: the receiver reads neither <c>:scheme</c> (kept <c>http</c>, <c>AllowAlternateSchemes</c>) nor
-/// <c>HttpRequest.IsHttps</c>, which this feature would make true. Kestrel still logs at startup that HTTP/2 is disabled on
-/// this endpoint; the receiver drops that one warning (<see cref="OtlpLoggers"/>). Check again on a Kestrel upgrade.
+/// Serves HTTP/2 by prior knowledge and HTTP/1.1 on one port without TLS, so that an HTTP/1.1 request there is answered 415
+/// rather than dropped. Kestrel speaks only HTTP/1.1 on a cleartext <c>Http1AndHttp2</c> endpoint, for want of ALPN: this
+/// connection middleware peeks at the first bytes and, when they are the HTTP/2 connection preface, gives the connection
+/// the application protocol <c>h2</c> that ALPN would have negotiated; the bytes stay unread for Kestrel. Checked against
+/// Kestrel of ASP.NET Core 10.0 (runtime 10.0.15): its <c>HttpConnection</c> chooses HTTP/2 on an <c>Http1AndHttp2</c>
+/// endpoint from <see cref="ITlsApplicationProtocolFeature"/> alone. The connection is not TLS for all that: the receiver
+/// reads neither <c>:scheme</c> (kept <c>http</c>, <c>AllowAlternateSchemes</c>) nor <c>HttpRequest.IsHttps</c>, which this
+/// feature would make true. Kestrel still logs at startup that HTTP/2 is disabled on this endpoint; the receiver drops that
+/// one warning (<see cref="OtlpLoggers"/>). Check again on a Kestrel upgrade.
 /// </summary>
 internal static class Http2PriorKnowledge
 {

@@ -6,9 +6,9 @@ namespace Foundry.IntegrationTest.Traffic;
 
 /// <summary>
 /// The OTLP receiver through HTTP (E2.1, E2.2, E2.7; FR-201, FR-202): the reception of the session, the body attributes a
-/// team configured, the isolation of the team spaces, and the refusals of an untrusted input, none of them a 500 (Java:
-/// <c>TrafficReceptionApiIT</c>; the candidates come with their route). The receiver keeps what every test sent: each test
-/// reads what its own export changed.
+/// team configured, the isolation of the team spaces, and the refusals of an untrusted input, none of them a 500 (the
+/// candidates come with their route). The receiver keeps what every test sent: each test reads what its own export
+/// changed.
 /// </summary>
 [Collection(OtlpReceiverTests.Name)]
 public sealed class TrafficReceptionApiTest(OtlpHost host)

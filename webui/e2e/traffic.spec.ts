@@ -1,10 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 
 // The Contract vs traffic screen, against the Microcks mock of e2e/foundry-api.yaml. Every endpoint has one example, served
-// whatever the request: four divergences (three of POST /payments, one of GET /payments/{paymentId}), the follow-up of
-// the first, the coverage and the bindings the Sources screen reads too, and one decision, one test proposal and one
-// contract update whichever divergence is asked about. The requests are checked in the browser (page.waitForRequest):
-// their addresses and bodies are the ones the Java resources read.
+// whatever the request: four divergences (three of POST /payments, one of GET /payments/{paymentId}), the follow-up of the
+// first, the coverage and the bindings the Sources screen reads too, and one decision, one test proposal and one contract
+// update whichever divergence is asked about. The requests are checked in the browser (page.waitForRequest): their
+// addresses and bodies are the ones the HTTP API contract names.
 
 const call = (page: Page, method: string, suffix: string) =>
   page.waitForRequest(request => request.method() === method && request.url().includes(suffix));

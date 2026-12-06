@@ -10,11 +10,11 @@ namespace Foundry.Infrastructure.TeamContext;
 
 /// <summary>
 /// Composition of the team folders: one <see cref="FileSystemTeamFolder"/> reading each team space's <c>.foundry/</c>
-/// under <c>foundry.team-spaces.directory</c> (<c>FOUNDRY_TEAM_SPACES_DIRECTORY</c>, else <c>team-spaces</c>, Java's
-/// default), for every port it implements (the allowed repositories among them), and beside it, on the same directory,
-/// the first launch (<see cref="FileSystemTeamSetups"/>), the audit rules (<see cref="FileSystemTeamAuditRules"/>), the
-/// Gherkin and traffic mappings (<see cref="FileSystemTeamMappings"/>), the declared links
-/// (<see cref="FileSystemTeamLinks"/>) and transitions (<see cref="FileSystemTeamTransitions"/>).
+/// under <c>foundry.team-spaces.directory</c> (<c>FOUNDRY_TEAM_SPACES_DIRECTORY</c>, else <c>team-spaces</c>), for
+/// every port it implements (the allowed repositories among them), and beside it, on the same directory, the first
+/// launch (<see cref="FileSystemTeamSetups"/>), the audit rules (<see cref="FileSystemTeamAuditRules"/>), the Gherkin
+/// and traffic mappings (<see cref="FileSystemTeamMappings"/>), the declared links (<see cref="FileSystemTeamLinks"/>)
+/// and transitions (<see cref="FileSystemTeamTransitions"/>).
 /// </summary>
 public static class TeamFolderServices
 {

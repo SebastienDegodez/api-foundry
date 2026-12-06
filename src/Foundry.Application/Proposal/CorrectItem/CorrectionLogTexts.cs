@@ -2,7 +2,7 @@ using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Proposal;
 
-/// <summary>The warning of a correction, worded exactly as the Java <c>CorrectItemHandler</c> log line was.</summary>
+/// <summary>The warning of a correction.</summary>
 public static class CorrectionLogTexts
 {
     /// <summary>The team memory did not learn a correction.</summary>

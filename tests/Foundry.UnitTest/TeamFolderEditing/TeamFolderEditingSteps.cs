@@ -1,7 +1,7 @@
-// Bindings of team-folder-editing.feature, from scripts/migration/steps2reqnroll.py on TeamFolderEditingSteps.java: Claire's
-// team folder held as texts in memory, the edits entering through the use cases of Team context (RetrieveTeamFolder) and of
-// Proposal and decision (PreviewTeamFolderChange, OpenTeamFolderPullRequest), and an in-memory delivery port recording each
-// pull request. Scenario names start with their number (S1_, S2_).
+// Bindings of team-folder-editing.feature: Claire's team folder held as texts in memory, the edits entering through the use
+// cases of Team context (RetrieveTeamFolder) and of Proposal and decision (PreviewTeamFolderChange,
+// OpenTeamFolderPullRequest), and an in-memory delivery port recording each pull request. Scenario names start with their
+// number (S1_, S2_).
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.TeamSpace;

@@ -1,16 +1,16 @@
 namespace Foundry.IntegrationTest.Cli;
 
 /// <summary>
-/// Ports ScreenCommandLineTest.java: the command lines of the actions of the screens beyond the review (E5.4): traffic and
-/// HAR, divergences, Arazzo workflows, the correction of an audit and the pull request. A command line they do not accept
-/// ends with 64 before anything is sent, a Foundry instance that does not answer with 1, in the person's language. Their
-/// results against an instance are proven by <see cref="InstanceGoldenTests"/>.
+/// The command lines of the actions of the screens beyond the review (E5.4): traffic and HAR, divergences, Arazzo
+/// workflows, the correction of an audit and the pull request. A command line they do not accept ends with 64 before
+/// anything is sent, a Foundry instance that does not answer with 1, in the person's language. Their results against an
+/// instance are proven by <see cref="InstanceGoldenTests"/>.
 /// </summary>
 public sealed class ScreenCommandLineTests
 {
     private const string Nowhere = "http://127.0.0.1:9/";
 
-    /// <summary>The root help lists the commands there are: the Java one lists <c>generate</c> too, which waits for the core it runs.</summary>
+    /// <summary>The root help lists the commands there are: not <c>generate</c>, which waits for the core it runs.</summary>
     [Fact]
     public void Every_action_of_the_screens_is_a_command()
     {

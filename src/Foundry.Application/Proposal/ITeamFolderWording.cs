@@ -4,7 +4,7 @@ namespace Foundry.Application.Proposal;
 
 /// <summary>
 /// Port of the words of the pull request of a team folder change in a language (E5.3, E1.21): the entry point owns the
-/// message files. Port of the Java <c>TeamFolderWording</c>.
+/// message files.
 /// </summary>
 public interface ITeamFolderWording
 {

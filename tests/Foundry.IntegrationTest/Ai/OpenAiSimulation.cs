@@ -9,7 +9,7 @@ namespace Foundry.IntegrationTest.Ai;
 /// no provider: every answer is Microcks', and the request's model picks it (its JSON_BODY dispatcher). Three other
 /// contracts: one that answers three seconds late, one that answers only the request whose Authorization header carries
 /// the key <see cref="Key"/> (SCRIPT dispatcher), 401 otherwise, and one whose answer depends on the skills the prompt
-/// holds. Port of the Java <c>OpenAiSimulation</c> and <c>SkillsSimulation</c> endpoints.
+/// holds.
 /// </summary>
 internal static class OpenAiSimulation
 {

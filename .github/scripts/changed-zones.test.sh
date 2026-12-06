@@ -17,16 +17,17 @@ expect() {
 }
 
 expect "webui" webui/src/screens/Overview.tsx
-expect "webui" scripts/migration/i18n-sync.mjs
+expect "webui" scripts/i18n-sync.mjs
 expect "deploy dotnet" src/Foundry.Api/Program.cs
 expect "dotnet" tests/Foundry.UnitTest/Features/x.feature
-expect "dotnet" docs/migration/parity/ported-operations.txt
-expect "dotnet" scripts/migration/layout.py
+expect "dotnet" tests/Resources/api/served-operations.txt
+expect "dotnet" scripts/aot-check.sh
+expect "dotnet" scripts/mutation/merge.py
 expect "deploy dotnet webui" src/Foundry.Infrastructure/Resources/i18n/messages.properties
 expect "deploy" deploy/helm/foundry/values.yaml
 expect "deploy" samples/kind/install.sh
 expect "deploy dotnet" Directory.Packages.props
-expect "" README.md docs/architecture/solution.md docs/migration/lessons/m5-host.md
+expect "" README.md docs/architecture/solution.md docs/architecture/pitfalls.md
 expect "actions deploy dotnet webui" .github/workflows/ci.yml
 expect "actions deploy dotnet webui" .github/scripts/changed-zones.sh
 expect "actions" .github/dependabot.yml

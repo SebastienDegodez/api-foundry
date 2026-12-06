@@ -2,7 +2,7 @@ using System.Text;
 
 namespace Foundry.Infrastructure.Microcks;
 
-/// <summary>Java's <c>URLEncoder.encode(text, UTF_8)</c>: letters, digits and <c>.-*_</c> kept, a space a <c>+</c>, the rest percent-encoded; a lone surrogate becomes <c>?</c>.</summary>
+/// <summary>Form URL encoding in UTF-8: letters, digits and <c>.-*_</c> kept, a space a <c>+</c>, the rest percent-encoded; a lone surrogate becomes <c>?</c>.</summary>
 internal static class JavaUrlEncoder
 {
     public static string Encode(string text)

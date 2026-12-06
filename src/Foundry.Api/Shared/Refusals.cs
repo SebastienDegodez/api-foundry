@@ -20,8 +20,8 @@ namespace Foundry.Api.Shared;
 
 /// <summary>
 /// The refusals of the core and of the entry point as HTTP answers, in one place, with the statuses, reasons and
-/// parameters of Java's <c>RefusalMappers</c>; the message is the reason's text in the request's language. Two refusals
-/// carry a parameter worded in that language: <c>DeliveryBlocked</c> (each failed check and what it found) and
+/// parameters of the HTTP API contract; the message is the reason's text in the request's language. Two refusals carry
+/// a parameter worded in that language: <c>DeliveryBlocked</c> (each failed check and what it found) and
 /// <c>CorrectedValueOutOfContract</c> (why the schema refuses the value). Any other exception is no refusal: the host
 /// answers it.
 /// </summary>
@@ -31,7 +31,7 @@ internal static class Refusals
     {
         if (exception is RetentionDaysInvalidException retention)
         {
-            // Java builds this one without parameters, its message naming the bound it breaks.
+            // This one has no parameters, its message naming the bound it breaks.
             var message = MessageBundle.For(language).Text(RetentionDaysInvalidException.Reason + "." + retention.Bound.ToString().ToUpperInvariant(),
                 retention.Text, RetentionDays.Minimum(), RetentionDays.Maximum());
             return new RefusalAnswer(StatusCodes.Status422UnprocessableEntity, new Refusal(RetentionDaysInvalidException.Reason, message, []));

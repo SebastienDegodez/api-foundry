@@ -1,9 +1,8 @@
-// Bindings of automatic-acceptance.feature, from scripts/migration/steps2reqnroll.py on AutomaticAcceptanceSteps.java: a
-// proposal enters through SubmitProposalUseCase, followed by the team's rule as the composition root wires it
-// (AcceptAutomaticallyUseCase, the rule read by Team context's RetrieveAutomaticAcceptanceUseCase from the team folder's
-// config.yaml held in memory); the cancellation through CancelAutomaticAcceptanceUseCase, the command the Review screen
-// calls. Every example is an example of POST /orders, one line each in the proposal's file, which LineRejectionFilter
-// edits as the YAML filter edits APIExamples.
+// Bindings of automatic-acceptance.feature: a proposal enters through SubmitProposalUseCase, followed by the team's rule
+// as the composition root wires it (AcceptAutomaticallyUseCase, the rule read by Team context's
+// RetrieveAutomaticAcceptanceUseCase from the team folder's config.yaml held in memory); the cancellation through
+// CancelAutomaticAcceptanceUseCase, the command the Review screen calls. Every example is an example of POST /orders,
+// one line each in the proposal's file, which LineRejectionFilter edits as the YAML filter edits APIExamples.
 using System.Globalization;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Proposal;
@@ -69,7 +68,7 @@ public sealed class AutomaticAcceptanceSteps
     [Given(@"^le fichier « \.foundry/config\.yaml » de « ([^»]+) » ne se lit pas$")]
     public void TheConfigurationCannotBeRead(string teamSpace) => configurations[new TeamSpaceId(teamSpace)] = Unreadable;
 
-    // Reqnroll binds only the groups that matched: each Java step with an optional « et N valeurs « … » » part is bound
+    // Reqnroll binds only the groups that matched: each step with an optional « et N valeurs « … » » part is bound
     // twice, without it and with it.
     [Given(@"^une génération de « ([^»]+) » propose « ([^»]+) » avec (\d+) valeurs? « ([^»]+) »$")]
     public void AGenerationProposes(string teamSpace, string example, int count, string origin) =>

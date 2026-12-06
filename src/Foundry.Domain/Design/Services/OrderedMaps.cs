@@ -1,8 +1,8 @@
 namespace Foundry.Domain.Design;
 
 /// <summary>
-/// What the Java <c>LinkedHashMap</c> copies of the design types need: a copy that keeps the order of insertion, and the
-/// equality of two maps by their entries, whatever their order, as <c>Map.equals</c> reads it.
+/// What the ordered maps of the design types need: a copy that keeps the order of insertion, and the equality of two
+/// maps by their entries, whatever their order.
 /// </summary>
 internal static class OrderedMaps
 {

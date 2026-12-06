@@ -15,7 +15,7 @@ public sealed class RecordingTooLargeException(RecordingBound bound, long limit)
     public long Limit { get; } = limit;
 }
 
-/// <summary>The bounds a HAR reader keeps (Java <c>RecordingTooLarge.Bound</c>).</summary>
+/// <summary>The bounds a HAR reader keeps.</summary>
 public enum RecordingBound
 {
     Entries,

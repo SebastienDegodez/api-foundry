@@ -7,7 +7,7 @@ namespace Foundry.UnitTest.AiProviderAdministration;
 
 /// <summary>
 /// The engines a team space is offered (E4.5, story #57 AC-02): those the instance enables for it, and its choice only when
-/// it is one of them. Port of ListAiEnginesHandlerTest.java.
+/// it is one of them.
 /// </summary>
 public sealed class ListAiEnginesTests
 {

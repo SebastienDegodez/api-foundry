@@ -1,8 +1,8 @@
 namespace Foundry.Application.Proposal;
 
 /// <summary>
-/// The warning of the opening of a contract correction's pull request, worded exactly as the Java
-/// <c>ContractChangeTrace</c> log line was, every value made <see cref="Printable"/>.
+/// The warning of the opening of a contract correction's pull request, every value made
+/// <see cref="Printable"/>.
 /// </summary>
 public static class ContractChangeLogTexts
 {

@@ -6,7 +6,7 @@ namespace Foundry.UnitTest.ArazzoExamples;
 /// <summary>
 /// Double of the <see cref="IArazzoReaderGateway"/> gateway: answers the workflow the scenario describes as a table,
 /// whatever document is read. The bounded reading of a real document after the <c>arazzo-1.1</c> check is proven by the
-/// infrastructure tests and the app ones. Port of PreparedArazzo.java.
+/// infrastructure tests and the app ones.
 /// </summary>
 internal sealed class PreparedArazzo : IArazzoReaderGateway
 {

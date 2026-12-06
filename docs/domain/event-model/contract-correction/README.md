@@ -21,7 +21,7 @@ timeline
 
 ## Read a contract of the team space
 
-Context: Test design. Trigger: Contract governance, before it corrects a contract it audited, through the open host service `application.design.api`.
+Context: Test design. Trigger: Contract governance, before it corrects a contract it audited, through the open host service `Foundry.Application.Shared.Design`.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
@@ -36,7 +36,7 @@ Rules:
 
 ## Correct an audited contract
 
-Context: Contract governance. Trigger: Proposal and decision, through the open host service `application.contract.api`, when a person asks for the corrected version (zone 4 of the Audit screen).
+Context: Contract governance. Trigger: Proposal and decision, through the open host service `Foundry.Application.Shared.Contract`, when a person asks for the corrected version (zone 4 of the Audit screen).
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
@@ -74,7 +74,7 @@ Context: Proposal and decision. Trigger: a person clicks « Preview diff and ope
 | --- | --- | --- | --- |
 | Trigger | Query | `PreviewContractCorrection` | `TeamSpaceId: TeamSpaceId`, `Contract: text`, `Author: Reviewer` |
 | Then | Query | `CorrectContract` | to Contract governance |
-| Then | Gateway | `DeliveryChecks` | `Candidate: DeliveryCandidate` (no file; the corrected text as its contract; the title and body) |
+| Then | Gateway | `IDeliveryChecks` | `Candidate: DeliveryCandidate` (no file; the corrected text as its contract; the title and body) |
 | Outcome | Read Model | `ContractCorrectionPreview` | `Contract: text`, `ApiName`, `ApiVersion`, `Source: text`, `Path: text`, `Repository: RepositoryBranch?`, `Deliverable: yes/no`, `Branch: text`, `AddedLines`, `RemovedLines`, `Diff: list of (Kind: added \| removed \| unchanged, Text)`, `Corrections: list of FindingCorrectionView`, `Corrected: count`, `Title: text`, `Body: text`, `Revised: text`, `Digest: text` (the SHA-256 of the target forge, repository, branch and file path with `Revised`, so a preview for one target never opens a pull request on another), `Compatibility: ContractCompatibility` ([contract compatibility](../contract-compatibility/README.md#show-the-compatibility-in-the-preview)), `Checks: DeliveryVerdict` (`Deliverable: yes/no`, `Checks: list of (Check: code, Outcome: passed \| flagged \| failed, Findings)`) |
 
 Rules:
@@ -82,7 +82,7 @@ Rules:
 - The diff is the line difference between the current and the corrected text ([team folder editing](../team-folder-editing/README.md#preview-the-pull-request-of-a-change)): a reference corrected is one line removed and one added; a response added is its lines added, nothing removed.
 - `Deliverable` is yes only for a contract of the team's repository (`git`) that the team space reaches (`repositories` of `.foundry/config.yaml` and the administrator's binding, `RepositoryAccess`) and of which at least one finding is corrected: only the primary source is changed (E2.4), and Foundry never writes to Microcks. A contract read in Microcks is previewed and its corrected text can be downloaded.
 - The branch is `foundry/<file-name stem>-<first eight hexadecimal digits of the SHA-256 of the corrected text>`: the same correction always proposes the same branch, so it opens one pull request at most. Empty when nothing is corrected.
-- Title and body are written in the team space's pull request language (`PullRequestLanguages`): the title names the file; the body explains each change finding by finding, its line, its rule and version, then the findings not corrected and why, then the compatibility of the corrected contract (E1.14), then who asked for it.
+- Title and body are written in the team space's pull request language (`IPullRequestLanguagesGateway`): the title names the file; the body explains each change finding by finding, its line, its rule and version, then the findings not corrected and why, then the compatibility of the corrected contract (E1.14), then who asked for it.
 - The checks of E1.10 run as before any delivery (zone 5 of the pull request preview, « Checks before opening »): the corrected text is read as the contract of the delivery (OpenAPI still valid, operation keys), the title and body are searched for secrets, never the contract itself, whose example tokens (a jwt.io sample, AWS's documentation key) and `password` properties are the team's own; no APIExamples file leaves with a correction, so none is listed, and the contract is never taken for an unrecognised file. The card shows only for a deliverable correction (a contract read in Microcks is downloaded, never opened as a pull request). The checks that read only APIExamples files have nothing to read and show « Not applicable ». The pull request opens only when no check fails (below).
 - Nothing is written anywhere.
 
@@ -98,8 +98,8 @@ Context: Proposal and decision. Trigger: the person opens the pull request from 
 | --- | --- | --- | --- |
 | Trigger | Command | `OpenContractCorrectionPullRequest` | `TeamSpaceId: TeamSpaceId`, `Contract: text`, `Previewed: text` (the `Digest` of the preview the person read), `Author: Reviewer` |
 | Then | Query | `CorrectContract` | to Contract governance, again |
-| Then | Gateway | `DeliveryChecks` | the same candidate as the preview; a failed check refuses with `DeliveryBlocked` (HTTP 409, P-I5) |
-| Then | Gateway | `PullRequestForge` | `Delivery: PullRequestDelivery (Branches: PullRequestBranches (Base: the contract's repository and branch main, Head: the branch of the preview), Change: PullRequestChange (Files: the one corrected file at its path, expecting the base to hold the current text; Description: the title and body of the preview))` |
+| Then | Gateway | `IDeliveryChecks` | the same candidate as the preview; a failed check refuses with `DeliveryBlocked` (HTTP 409, P-I5) |
+| Then | Gateway | `IPullRequestForgeGateway` | `Delivery: PullRequestDelivery (Branches: PullRequestBranches (Base: the contract's repository and branch main, Head: the branch of the preview), Change: PullRequestChange (Files: the one corrected file at its path, expecting the base to hold the current text; Description: the title and body of the preview))` |
 | Outcome | Read Model | `OpenedPullRequest` | `Address: text`, `Branch: BranchName` |
 
 Rules:

@@ -2,7 +2,7 @@ using Foundry.Domain.SharedKernel;
 
 namespace Foundry.UnitTest.SharedKernel;
 
-/// <summary>The name of an AI provider a team space chooses (E4.5). Port of AiProviderTest.java.</summary>
+/// <summary>The name of an AI provider a team space chooses (E4.5).</summary>
 public sealed class AiProviderTests
 {
     [Theory]

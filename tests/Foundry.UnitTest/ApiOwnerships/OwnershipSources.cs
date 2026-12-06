@@ -12,7 +12,7 @@ namespace Foundry.UnitTest.ApiOwnerships;
 /// In-memory doubles of what the ownership rule reads: Microcks' imported APIs with the repository of their main
 /// artifact's importer and their labels, the administrator's bindings, and the audit store; no team space has a
 /// repository of contracts here. The real Microcks importers are read against a Microcks in a container by the
-/// integration tests (§11 Tests). Ported from OwnershipSources.java.
+/// integration tests (§11 Tests).
 /// </summary>
 internal sealed class OwnershipSources :
     IMicrocksContractsGateway,

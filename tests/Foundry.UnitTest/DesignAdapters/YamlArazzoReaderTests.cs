@@ -5,8 +5,8 @@ using Foundry.Infrastructure.Design;
 namespace Foundry.UnitTest.DesignAdapters;
 
 /// <summary>
-/// The bounded reading of an existing Arazzo document (E3.8, §11 Données), the cases of JacksonArazzoReaderTest.java: the
-/// reference <c>payer-une-commande.arazzo.yaml</c> read step by step, and every hostile document refused with
+/// The bounded reading of an existing Arazzo document (E3.8, §11 Données): the reference
+/// <c>payer-une-commande.arazzo.yaml</c> read step by step, and every hostile document refused with
 /// <see cref="ArazzoNotReadableException"/>, never fetched nor followed.
 /// </summary>
 public sealed class YamlArazzoReaderTests
@@ -191,7 +191,7 @@ public sealed class YamlArazzoReaderTests
 
     private static ArazzoDocument Document(string content) => new("place-and-pay.arazzo.yaml", content);
 
-    /// <summary>Java's <c>String.indent(4)</c>: four spaces before each line.</summary>
+    /// <summary>Four spaces before each line.</summary>
     private static string Indented(string steps) =>
         string.Concat(steps.Split('\n').Select(line => "    " + line + "\n"));
 

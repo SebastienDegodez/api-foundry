@@ -3,7 +3,6 @@ namespace Foundry.UnitTest.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 
-/// <summary>Port of DeliveryChecksTest.java.</summary>
 public sealed class DeliveryChecksTests
 {
     private const string Examples = "examples/api-pastry-2.0.examples.yaml";

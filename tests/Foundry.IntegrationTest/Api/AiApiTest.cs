@@ -11,10 +11,10 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Foundry.IntegrationTest.Api;
 
 /// <summary>
-/// The AI engines (EP-014-S03, E4.5), as Java's <c>AiEngineResource</c> and <c>AiAdministrationResource</c> answer them: a
-/// team space reads the engines the instance enables for it and the one its <c>.foundry/config.yaml</c> chose, never an
-/// engine enabled for other team spaces only (§11 Isolation); only an administrator reads the providers and the AI calls of
-/// the last thirty days (§11 Audit). An AI setting that cannot be used stops the start, naming it.
+/// The AI engines (EP-014-S03, E4.5): a team space reads the engines the instance enables for it and the one its
+/// <c>.foundry/config.yaml</c> chose, never an engine enabled for other team spaces only (§11 Isolation); only an
+/// administrator reads the providers and the AI calls of the last thirty days (§11 Audit). An AI setting that cannot be
+/// used stops the start, naming it.
 /// </summary>
 public sealed class AiApiTest(AiApiTest.AiHost host) : IClassFixture<AiApiTest.AiHost>
 {

@@ -4,7 +4,7 @@ namespace Foundry.UnitTest.TeamContext;
 
 /// <summary>
 /// The pull request language and the retention of <c>.foundry/config.yaml</c> (PRD §19 Settings, §10), revised without
-/// touching any other line (E5.3); a line it would not revise as written is refused. Port of SpaceSettingsTextTest.java.
+/// touching any other line (E5.3); a line it would not revise as written is refused.
 /// </summary>
 public sealed class SpaceSettingsTextTests
 {

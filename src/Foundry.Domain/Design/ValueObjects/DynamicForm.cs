@@ -4,8 +4,8 @@ namespace Foundry.Domain.Design;
 /// The form of an observed text that may change at every call, and the Microcks expression that serves a new one each
 /// time (E2.14): a date and time, a date, a UUID, a nonce, the latter only for a field whose schema lets any random text
 /// of its length through. Traffic is untrusted: only a JSON string of at most <see cref="Longest"/> characters has a
-/// form, told by its characters or by the <c>java.time</c> ISO grammar (<see cref="IsoDateTimes"/>), whose failure only
-/// means « not this form »; no pattern of a contract is run on it.
+/// form, told by its characters or by the ISO-8601 grammar (<see cref="IsoDateTimes"/>), whose failure only means « not
+/// this form »; no pattern of a contract is run on it.
 /// </summary>
 internal abstract class DynamicForm
 {
@@ -55,7 +55,7 @@ internal abstract class DynamicForm
 
     private static bool IsAsciiLetterOrDigit(char character) => char.IsAsciiLetterOrDigit(character);
 
-    /// <summary>Java <c>Character.digit(c, 16) &gt;= 0</c>: a Unicode decimal digit, or a Latin letter a-f, ASCII or fullwidth.</summary>
+    /// <summary>A hexadecimal digit: a Unicode decimal digit, or a Latin letter a-f, ASCII or fullwidth.</summary>
     private static bool IsHexadecimal(char character) =>
         char.IsDigit(character) || char.IsAsciiHexDigit(character)
         || character is >= 'Ａ' and <= 'Ｆ' or >= 'ａ' and <= 'ｆ';

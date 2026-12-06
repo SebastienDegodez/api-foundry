@@ -1,9 +1,8 @@
-// Bindings of ai-gap-filling.feature, from scripts/migration/steps2reqnroll.py on AiGapFillingSteps.java: Karim's team space
-// with an in-memory team folder and AI choice, generating through GenerateExamplesUseCase with the AI simulated at its port
-// (SimulatedAiEngine), reading each example's values and origins in the proposal review (RetrieveProposalUseCase). The
-// examples file writer lists, per example, its operation and name. Scenario names start with their number (S1_…S3_).
-// S2 previews the delivery (PreviewDeliveryUseCase): "Karim prévisualise la livraison", "l'exemple de … est dans le
-// fichier …" and "le fichier … porte la mention …".
+// Bindings of ai-gap-filling.feature: Karim's team space with an in-memory team folder and AI choice, generating through
+// GenerateExamplesUseCase with the AI simulated at its port (SimulatedAiEngine), reading each example's values and origins
+// in the proposal review (RetrieveProposalUseCase). The examples file writer lists, per example, its operation and name.
+// Scenario names start with their number (S1_…S3_). S2 previews the delivery (PreviewDeliveryUseCase): "Karim prévisualise
+// la livraison", "l'exemple de … est dans le fichier …" and "le fichier … porte la mention …".
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Proposal;

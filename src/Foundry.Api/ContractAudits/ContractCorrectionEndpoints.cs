@@ -5,11 +5,11 @@ using Foundry.Application.Proposal;
 namespace Foundry.Api.ContractAudits;
 
 /// <summary>
-/// The corrected version of an audited contract of the caller's team space (E1.9, E1.15, Java's
-/// <c>ContractCorrectionResource</c>): its preview, and its pull request opened onto the repository the contract was read
-/// from, its primary source (E2.4). Nothing is written but that pull request, and only when the person opens it, holding
-/// the patch her preview showed: the request names its digest (400 <c>PreviewDigestMissing</c> without one), and a
-/// correction that changed since is refused. The pull request is opened in the caller's name.
+/// The corrected version of an audited contract of the caller's team space (E1.9, E1.15): its preview, and its pull
+/// request opened onto the repository the contract was read from, its primary source (E2.4). Nothing is written but that
+/// pull request, and only when the person opens it, holding the patch her preview showed: the request names its digest
+/// (400 <c>PreviewDigestMissing</c> without one), and a correction that changed since is refused. The pull request is
+/// opened in the caller's name.
 /// </summary>
 internal static class ContractCorrectionEndpoints
 {
@@ -31,7 +31,7 @@ internal static class ContractCorrectionEndpoints
     }
 }
 
-/// <summary>The pull requests the caller's team space opened to correct or update a contract (E1.13, Java's <c>ContractChangeResource</c>), most recent first. Read only.</summary>
+/// <summary>The pull requests the caller's team space opened to correct or update a contract (E1.13), most recent first. Read only.</summary>
 internal static class ContractChangeEndpoints
 {
     public static RouteGroupBuilder MapContractChanges(this RouteGroupBuilder api)

@@ -1,10 +1,10 @@
 namespace Foundry.IntegrationTest.Cli;
 
 /// <summary>
-/// Ports what CommandLineTest.java decides for the commands that drive a Foundry instance: the usage code (64) for a
-/// command line the command line does not accept, an address checked before anything is read or sent, and help that ends
-/// with 0. The rows of that Java class that run <c>generate</c> (git source, Microcks API, technique, team space folder, the
-/// impossible generations, the report language, the archive) wait for the core they run.
+/// Decides for the commands that drive a Foundry instance: the usage code (64) for a command line the command line does not
+/// accept, an address checked before anything is read or sent, and help that ends with 0. The rows that run <c>generate</c>
+/// (git source, Microcks API, technique, team space folder, the impossible generations, the report language, the archive)
+/// wait for the core they run.
 /// </summary>
 public sealed class InstanceCommandLineTests
 {

@@ -12,8 +12,7 @@ namespace Foundry.UnitTest.Design;
 /// <summary>
 /// The values of a team space's traffic proposed to its dictionaries, and their discard for good (E4.7): computed from the
 /// exchanges it keeps and its own dictionaries, a discarded value never proposed again; a value it does not propose, another
-/// team space's included, is <see cref="ObservedValueNotFoundException"/> and nothing is journaled (§11 Isolation). Port of
-/// ListDictionaryProposalsHandler and DiscardObservedValueHandler.
+/// team space's included, is <see cref="ObservedValueNotFoundException"/> and nothing is journaled (§11 Isolation).
 /// </summary>
 public sealed class DictionaryProposalUseCasesTests
 {

@@ -1,4 +1,3 @@
-// Ported from foundry-app/src/main/webui/src/lib/editor.js by scripts/migration/svelte2react.mjs
 import type { Conformance } from '../ports/FoundryApi';
 // The example editor of the Review screen (E5.5): what the person changed,
 // what the contract says of each value typed, and whether the example can be

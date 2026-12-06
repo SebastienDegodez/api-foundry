@@ -1,10 +1,8 @@
-// Ported from foundry-app/src/main/webui/src/lib/scenarioFiles.js by scripts/migration/svelte2react.mjs
-// Step 2 of Generate (PRD §19 Générer zone 5, E1.3): the .feature files
-// attached, each checked against the chosen contract before it is sent. A
-// file is « checking », « accepted » (its scenarios and the operations they
-// link to; sent while it stays ticked) or « refused » (its reason; never sent).
-// Every text derives from the current label, so it follows the language.
-// The forms and the paths of the checks and of the generation are the HTTP adapter's.
+// Step 2 of Generate (PRD §19 Générer zone 5, E1.3): the .feature files attached, each checked against
+// the chosen contract before it is sent. A file is « checking », « accepted » (its scenarios and the
+// operations they link to; sent while it stays ticked) or « refused » (its reason; never sent). Every
+// text derives from the current label, so it follows the language. The forms and the paths of the
+// checks and of the generation are the HTTP adapter's.
 import type { ScenarioFileSummary } from '../ports/FoundryApi';
 import type { Label } from './labels';
 

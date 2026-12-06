@@ -5,7 +5,7 @@ namespace Foundry.UnitTest.Design;
 /// <summary>
 /// A test source of draws: SplitMix64 started from a 64-bit FNV-1a hash of the key's text. Deterministic and well
 /// spread, so that the properties of the generators hold over many seeds; the production source lives in the
-/// infrastructure. Port of SeededDrawSource.java.
+/// infrastructure.
 /// </summary>
 public sealed class SeededDrawSource : IDrawSource
 {

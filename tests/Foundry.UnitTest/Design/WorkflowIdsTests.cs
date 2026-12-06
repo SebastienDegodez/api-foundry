@@ -4,8 +4,7 @@ namespace Foundry.UnitTest.Design;
 
 /// <summary>
 /// The ids of the workflows of one request (E3.3): a journey's starts with <c>traffic-</c>, which no scenario or
-/// lifecycle takes, so no two workflows share a file; a long name is cut before its rank, never the rank itself. Port
-/// of WorkflowIdsTest.java.
+/// lifecycle takes, so no two workflows share a file; a long name is cut before its rank, never the rank itself.
 /// </summary>
 public sealed class WorkflowIdsTests
 {

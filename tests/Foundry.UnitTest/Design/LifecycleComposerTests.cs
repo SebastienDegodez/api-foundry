@@ -6,7 +6,7 @@ namespace Foundry.UnitTest.Design;
 
 /// <summary>
 /// One workflow per path of each lifecycle (E3.5, E3.4): its steps grounded as the steps of a scenario, its id, title and
-/// reference, and what the bounds left. Port of LifecycleComposerTest.java.
+/// reference, and what the bounds left.
 /// </summary>
 public sealed class LifecycleComposerTests
 {

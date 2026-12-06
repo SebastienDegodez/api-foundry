@@ -5,8 +5,8 @@ namespace Foundry.IntegrationTest.Forges;
 
 /// <summary>
 /// Azure DevOps simulated by the shared Microcks of the run (PRD §11 Tests): the description of the Azure DevOps REST API
-/// Foundry calls, its JS dispatchers and its answers, linked from the Java tests (<c>azure-devops/*.yaml</c>), and the
-/// tokens its dispatchers know. Port of the Java <c>AzureDevOpsSimulation</c>.
+/// Foundry calls, its JS dispatchers and its answers, linked from tests/Resources (<c>azure-devops/*.yaml</c>), and the
+/// tokens its dispatchers know.
 /// </summary>
 internal static class AzureDevOpsSimulation
 {

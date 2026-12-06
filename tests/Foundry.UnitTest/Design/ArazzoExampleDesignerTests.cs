@@ -7,7 +7,7 @@ namespace Foundry.UnitTest.Design;
 /// <summary>
 /// The examples of the steps of an existing Arazzo (E3.8, E3.4): each step on the operation it names, the identifier of
 /// an earlier step's example propagated to its parameter, an accepted example reused, else one designed, and the steps no
-/// example can be given flagged. Port of ArazzoExampleDesignerTest.java.
+/// example can be given flagged.
 /// </summary>
 public sealed class ArazzoExampleDesignerTests
 {

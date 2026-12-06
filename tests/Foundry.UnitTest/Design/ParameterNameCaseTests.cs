@@ -6,10 +6,10 @@ using Xunit;
 namespace Foundry.UnitTest.Design;
 
 /// <summary>
-/// The name a path segment proposes, as the JDK writes it: the first letter of each word after the first is upper-cased with
-/// <c>toUpperCase(Locale.ROOT)</c>, which writes <c>ŉ</c> as <c>ʼN</c>, <c>ß</c> as <c>SS</c>, <c>ﬁ</c> as <c>FI</c>, <c>ı</c> as
-/// <c>I</c> and <c>ſ</c> as <c>S</c>. Inputs and expected outputs are the UTF-16 code units in hex, measured on the JDK from
-/// random segments (the expected <c>004500520052</c> is the refusal the Java run printed as <c>ERR</c>).
+/// The name a path segment proposes: the first letter of each word after the first is upper-cased in the root locale, which
+/// writes <c>ŉ</c> as <c>ʼN</c>, <c>ß</c> as <c>SS</c>, <c>ﬁ</c> as <c>FI</c>, <c>ı</c> as <c>I</c> and <c>ſ</c> as <c>S</c>.
+/// Inputs and expected outputs are the UTF-16 code units in hex, measured from random segments (the expected <c>004500520052</c>
+/// is the refusal, <c>ERR</c>).
 /// </summary>
 public sealed class ParameterNameCaseTests
 {

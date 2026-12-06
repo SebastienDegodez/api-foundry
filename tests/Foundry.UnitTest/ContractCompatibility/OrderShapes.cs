@@ -4,17 +4,17 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.UnitTest.ContractCompatibility;
 
 /// <summary>
-/// The reference contracts of the compatibility, <c>reference/order-api-1.3-compatibility/</c> (port of OrderShapes.java):
-/// Order API 1.3.0 (<c>openapi.yaml</c>), whose creation of an order requires <c>customer.id</c> and
-/// <c>customer.email</c> and whose responses give a <c>status</c> PENDING or PAID, and the versions Foundry may propose;
-/// and their shapes as the <c>IContractShapes</c> gateway reads them (the infrastructure test classifies the same files).
+/// The reference contracts of the compatibility, <c>reference/order-api-1.3-compatibility/</c>: Order API 1.3.0
+/// (<c>openapi.yaml</c>), whose creation of an order requires <c>customer.id</c> and <c>customer.email</c> and whose
+/// responses give a <c>status</c> PENDING or PAID, and the versions Foundry may propose; and their shapes as the
+/// <c>IContractShapes</c> gateway reads them (the infrastructure test classifies the same files).
 /// </summary>
 internal static class OrderShapes
 {
     private static readonly OperationKey Create = new("POST /orders");
     private static readonly OperationKey Read = new("GET /orders/{orderId}");
 
-    /// <summary>A version of Order API: its file and what it changes in the shape (a Java enum with a field per constant).</summary>
+    /// <summary>A version of Order API: its file and what it changes in the shape.</summary>
     internal sealed class Variant
     {
         public static readonly Variant Current = new("openapi.yaml", ["PENDING", "PAID"], ["id", "email"], true);

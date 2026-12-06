@@ -5,10 +5,9 @@ using System.Text.Json;
 namespace Foundry.IntegrationTest.Api;
 
 /// <summary>
-/// The team space of a request (§11 Isolation, PRD H12), as Java's <c>CallerTeamSpace</c> resolves it: the caller's
-/// <c>groups</c> are their team spaces, the <c>Foundry-Team-Space</c> header names the one they work in, else their only
-/// one; the administrators' group is never a team space. A refusal answers the Java <c>Refusal</c> JSON (reason, message
-/// in the request's language, parameters). Java: <c>TeamSpaceApiIT</c>'s access control.
+/// The team space of a request (§11 Isolation, PRD H12): the caller's <c>groups</c> are their team spaces, the
+/// <c>Foundry-Team-Space</c> header names the one they work in, else their only one; the administrators' group is never
+/// a team space. A refusal answers the <c>Refusal</c> JSON (reason, message in the request's language, parameters).
 /// </summary>
 public sealed class CallerTeamSpaceTest(FoundryHost host) : IClassFixture<FoundryHost>
 {

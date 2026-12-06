@@ -6,8 +6,7 @@ namespace Foundry.UnitTest.ScenarioWorkflows;
 
 /// <summary>
 /// The step patterns of the <c>.foundry/mappings.yaml</c> of Claire's team (internal gateway, in-memory by policy); another
-/// team space has none. The file-system reader is proven by the infrastructure tests and the walking skeleton. Port of
-/// ClaireMappings.java.
+/// team space has none. The file-system reader is proven by the infrastructure tests and the walking skeleton.
 /// </summary>
 internal sealed class ClaireMappings(TeamSpaceId teamSpaceId) : ITeamMappingsGateway
 {

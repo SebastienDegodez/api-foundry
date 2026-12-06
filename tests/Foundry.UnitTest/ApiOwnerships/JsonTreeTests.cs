@@ -3,8 +3,7 @@ using Foundry.Infrastructure.JsonTrees;
 namespace Foundry.UnitTest.ApiOwnerships;
 
 /// <summary>
-/// The JSON answers of Microcks read as Jackson 2.21.8's <c>ObjectMapper.readTree</c> reads them. Every expected value below
-/// was produced by a scratch Java program against Jackson 2.21.8 (JDK 21).
+/// The JSON answers of Microcks read as a lenient tree.
 /// </summary>
 public sealed class JsonTreeTests
 {

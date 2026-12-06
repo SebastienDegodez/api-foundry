@@ -1,7 +1,7 @@
-// Bindings of github-repositories.feature, ported from GitHubRepositoriesSteps.java: the scenarios enter through the use
-// cases of Test design (RetrieveRepositoryContract, InspectContract, GenerateExamples, ProposeRepositoryContractExamples) and
-// of Proposal and decision (OpenPullRequest), with an in-memory repository, an in-memory delivery port and the scripted
-// double of the gateway IDeliveryChecks. Scenario names start with their number (S1_…S9_).
+// Bindings of github-repositories.feature: the scenarios enter through the use cases of Test design
+// (RetrieveRepositoryContract, InspectContract, GenerateExamples, ProposeRepositoryContractExamples) and of Proposal and
+// decision (OpenPullRequest), with an in-memory repository, an in-memory delivery port and the scripted double of the gateway
+// IDeliveryChecks. Scenario names start with their number (S1_…S9_).
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Design;

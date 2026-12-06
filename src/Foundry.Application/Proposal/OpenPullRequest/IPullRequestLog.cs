@@ -1,9 +1,8 @@
 namespace Foundry.Application.Proposal;
 
 /// <summary>
-/// Port: where the opening of a pull request says what went wrong after the forge opened it (the Java
-/// <c>System.Logger</c> of <c>OpenPullRequestHandler</c> and <c>PullRequestTrace</c>); the opening stands. It names the
-/// proposal and the failure's message, worded by <see cref="PullRequestLogTexts"/>.
+/// Port: where the opening of a pull request says what went wrong after the forge opened it; the opening stands. It
+/// names the proposal and the failure's message, worded by <see cref="PullRequestLogTexts"/>.
 /// </summary>
 public interface IPullRequestLog
 {

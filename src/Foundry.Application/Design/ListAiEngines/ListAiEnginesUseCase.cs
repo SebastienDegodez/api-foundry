@@ -6,7 +6,7 @@ namespace Foundry.Application.Design;
 /// <summary>
 /// Lists the AI engines the instance enables for the team space, and the one it chose among them (E4.5, §11 Isolation).
 /// A provider enabled for other team spaces only is never listed, and a choice of a provider not enabled for it is no
-/// choice. The Java <c>ListAiEngines</c> query only carried the team space.
+/// choice.
 /// </summary>
 public sealed class ListAiEnginesUseCase(IAiEngineGateway engine, RetrieveAiChoiceUseCase retrieveChoice)
 {

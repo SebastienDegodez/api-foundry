@@ -1,4 +1,3 @@
-// Ported from foundry-app/src/main/webui/src/lib/contractCoverage.test.js by scripts/migration/svelte2react.mjs
 import { describe, expect, it } from 'vitest';
 import { OVERVIEW_ROWS, additionSnippet, coverageRows, findingText, impactText, omittedLines, shownRows,
   windowText, type CoverageRow } from './contractCoverage';

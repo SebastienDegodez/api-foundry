@@ -5,7 +5,7 @@ namespace Foundry.Application.Proposal;
 
 /// <summary>
 /// The pull requests each team space opened to correct or update a contract, an append-only log (E1.13, PRD §11 Audit).
-/// Additions only: a reader ignores what it does not know. Port of the Java <c>ContractChangeJournal</c>.
+/// Additions only: a reader ignores what it does not know.
 /// </summary>
 public interface IContractChangeJournalGateway
 {

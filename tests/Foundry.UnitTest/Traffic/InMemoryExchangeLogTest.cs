@@ -5,7 +5,7 @@ using HttpMethod = Foundry.Domain.Traffic.HttpMethod;
 
 namespace Foundry.UnitTest.Traffic;
 
-/// <summary>The exchange log kept per team space in the replica's memory (§11). Java: InMemoryExchangeLogTest.</summary>
+/// <summary>The exchange log kept per team space in the replica's memory (§11).</summary>
 public sealed class InMemoryExchangeLogTest
 {
     private static readonly TeamSpaceId Payments = new("payments-team");

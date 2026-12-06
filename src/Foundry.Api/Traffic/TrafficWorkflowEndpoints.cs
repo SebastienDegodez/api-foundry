@@ -16,7 +16,7 @@ namespace Foundry.Api.Traffic;
 /// </summary>
 internal static class TrafficWorkflowEndpoints
 {
-    /// <summary>The largest upload, the 10 MB request body Quarkus took by default: past it the request is 413.</summary>
+    /// <summary>The largest upload, a 10 MB request body: past it the request is 413.</summary>
     private const long LargestUpload = 10 * 1024 * 1024;
 
     public static RouteGroupBuilder MapTrafficWorkflows(this RouteGroupBuilder api)
@@ -52,7 +52,7 @@ internal static class TrafficWorkflowEndpoints
 
     private static string? Field(IFormCollection form, string name) => form.TryGetValue(name, out var value) ? value.ToString() : null;
 
-    /// <summary>The multipart form of an upload, as Java consumes it; any other body is none (415). Past its limit, 413.</summary>
+    /// <summary>The multipart form of an upload; any other body is none (415). Past its limit, 413.</summary>
     private static async Task<IFormCollection?> MultipartFormOf(HttpRequest request)
     {
         if (!request.HasFormContentType || !request.ContentType!.StartsWith("multipart/form-data", StringComparison.OrdinalIgnoreCase))

@@ -1,4 +1,3 @@
-// Ported from foundry-app/src/main/webui/src/lib/aiRegeneration.test.js by scripts/migration/svelte2react.mjs.
 // The form cases (« asks the AI again with the same fields, the form given left as it was », « asks it once, whatever
 // the form already said ») and the path case (« to the same path ») moved to adapters/httpFoundryApi.test.ts: the
 // form and the paths are the adapter's.

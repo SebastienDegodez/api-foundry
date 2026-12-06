@@ -1,7 +1,6 @@
-// Bindings of declared-errors.feature, from scripts/migration/steps2reqnroll.py on DeclaredErrorsSteps.java: every scenario
-// enters through GenerateExamplesUseCase and reads the outcome in the proposal review (technique of each item, notices) and
-// in the examples handed to the APIExamples writer (request values, response status). Scenario names start with their number
-// (S1_…S3_).
+// Bindings of declared-errors.feature: every scenario enters through GenerateExamplesUseCase and reads the outcome in the
+// proposal review (technique of each item, notices) and in the examples handed to the APIExamples writer (request values,
+// response status). Scenario names start with their number (S1_…S3_).
 using System.Text.RegularExpressions;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;

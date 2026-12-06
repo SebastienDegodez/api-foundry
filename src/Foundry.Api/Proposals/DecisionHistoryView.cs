@@ -9,7 +9,7 @@ namespace Foundry.Api.Proposals;
 /// </summary>
 internal sealed record DecisionHistoryView(IReadOnlyList<DecisionHistoryView.EntryView> Entries, bool AutomaticAcceptance, bool AutomaticMerge)
 {
-    /// <summary>One decision of the journal; its time as Java's <c>Instant</c> writes it.</summary>
+    /// <summary>One decision of the journal; its time in ISO-8601, UTC.</summary>
     internal sealed record EntryView(
         string ProposalId,
         string Operation,

@@ -1,7 +1,7 @@
-// Bindings of dictionaries.feature, from scripts/migration/steps2reqnroll.py on DictionariesSteps.java: Claire's team space
-// with an in-memory team folder holding her dictionaries, generating through GenerateExamplesUseCase and reading the values,
-// their origins and the proposal's notes in the review (RetrieveProposalUseCase). The CSV and YAML files themselves are read
-// by the infrastructure tests. Scenario names start with their number (S1_…S3_).
+// Bindings of dictionaries.feature: Claire's team space with an in-memory team folder holding her dictionaries, generating
+// through GenerateExamplesUseCase and reading the values, their origins and the proposal's notes in the review
+// (RetrieveProposalUseCase). The CSV and YAML files themselves are read by the infrastructure tests. Scenario names start
+// with their number (S1_…S3_).
 using System.Globalization;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;

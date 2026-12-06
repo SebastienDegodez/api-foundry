@@ -1,8 +1,8 @@
 namespace Foundry.Application.Shared.Proposal;
 
 /// <summary>
-/// Port: where a submission says that the team's rule of automatic acceptance failed after the proposal was committed
-/// (the Java handler wrote a warning to the system logger). It names the proposal, never the content.
+/// Port: where a submission says that the team's rule of automatic acceptance failed after the proposal was
+/// committed. It names the proposal, never the content.
 /// </summary>
 public interface ISubmissionLog
 {

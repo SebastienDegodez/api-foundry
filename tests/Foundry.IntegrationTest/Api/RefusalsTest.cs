@@ -11,8 +11,8 @@ using Foundry.Domain.TeamSpace;
 namespace Foundry.IntegrationTest.Api;
 
 /// <summary>
-/// The refusals of the core as HTTP answers, one place for all, as Java's <c>RefusalMappers</c> writes them: the status,
-/// the reason, the message of the request's language and the parameters as text.
+/// The refusals of the core as HTTP answers, one place for all: the status, the reason, the message of the request's
+/// language and the parameters as text.
 /// </summary>
 public sealed class RefusalsTest
 {

@@ -3,7 +3,7 @@ using Foundry.Domain.SharedKernel;
 
 namespace Foundry.UnitTest.ContractCompatibility;
 
-/// <summary>The places, the facts and the changes of a shape compare by what they hold (E1.14), as Java's records do.</summary>
+/// <summary>The places, the facts and the changes of a shape compare by what they hold (E1.14).</summary>
 public sealed class ShapeValueTests
 {
     private static readonly FactPlace Create = FactPlace.Of(new OperationKey("POST /orders"));

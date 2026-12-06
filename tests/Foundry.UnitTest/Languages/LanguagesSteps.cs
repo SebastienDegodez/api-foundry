@@ -1,6 +1,6 @@
-// Bindings of languages.feature, from scripts/migration/steps2reqnroll.py on LanguagesSteps.java: every scenario enters
-// through the use cases of Test design and Proposal and decision, with in-memory doubles of their gateways. The text a person
-// reads lives in the message files of the entry point: LanguagesApiIT and LanguagesJourneyIT assert it in French and in English.
+// Bindings of languages.feature: every scenario enters through the use cases of Test design and Proposal and decision, with
+// in-memory doubles of their gateways. The text a person reads lives in the message files of the entry point: LanguagesApiIT and
+// LanguagesJourneyIT assert it in French and in English.
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Proposal;

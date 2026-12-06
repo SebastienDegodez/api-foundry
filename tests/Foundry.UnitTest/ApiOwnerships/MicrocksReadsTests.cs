@@ -8,9 +8,8 @@ using Foundry.Infrastructure.Microcks;
 namespace Foundry.UnitTest.ApiOwnerships;
 
 /// <summary>
-/// What the reader of Microcks does with what a Microcks answers, as Java's <c>MicrocksReads</c> does: against a local
-/// server that answers exactly the bytes, status and headers the test says (no redirect followed, a body read as Jackson reads it,
-/// a token lifetime never an overflow).
+/// What the reader of Microcks does with what a Microcks answers: against a local server that answers exactly the bytes, status
+/// and headers the test says (no redirect followed, a body read as a lenient JSON tree, a token lifetime never an overflow).
 /// </summary>
 public sealed class MicrocksReadsTests
 {
@@ -138,7 +137,7 @@ public sealed class MicrocksReadsTests
 
         var imported = Assert.Single(Reader(microcks).ImportedApis());
 
-        // "TRUE" is not true in Jackson: the importer j is switched off, so only the active i names the API.
+        // "TRUE" is not true: the importer j is switched off, so only the active i names the API.
         Assert.Equal([new RepositoryName(Forge.GitHub, "payments/order-api")], imported.Repositories);
     }
 

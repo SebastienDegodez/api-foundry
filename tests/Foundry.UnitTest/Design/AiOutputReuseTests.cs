@@ -16,7 +16,7 @@ namespace Foundry.UnitTest.Design;
 /// <summary>
 /// What the reuse of the AI outputs does when its store or the journal fails, or when there is nothing to ask (E1.7, §11
 /// Audit): the generation always completes, a failure is logged, and an AI value never comes without its trace. Outcomes of
-/// the reuse itself are proven by ai-output-reuse.feature. Port of AiOutputReuseTest.java.
+/// the reuse itself are proven by ai-output-reuse.feature.
 /// </summary>
 public sealed class AiOutputReuseTests
 {
@@ -131,7 +131,7 @@ public sealed class AiOutputReuseTests
         public IReadOnlyList<SkillReading> SkillsOf(TeamSpaceId teamSpaceId) => read();
     }
 
-    /// <summary>The warnings of the gap filling, worded by the production texts, as the Java test listened to the logger.</summary>
+    /// <summary>The warnings of the gap filling, worded by the production texts.</summary>
     private sealed class RecordedWarnings : IGapFillingLog
     {
         internal List<string> Messages { get; } = [];

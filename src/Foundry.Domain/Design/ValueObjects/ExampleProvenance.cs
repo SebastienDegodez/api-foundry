@@ -13,6 +13,6 @@ public sealed record ExampleProvenance
 
     public ExampleReuse Reuse { get; }
 
-    /// <summary>Compared by content, as Java's <c>List.equals</c>.</summary>
+    /// <summary>Compared by content, in order.</summary>
     public ValueList<PropagatedValue> Values { get; }
 }

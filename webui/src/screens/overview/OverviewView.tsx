@@ -3,8 +3,8 @@ import type { OverviewViewModel } from './useOverviewViewModel';
 
 export type OverviewViewProps = { viewModel: OverviewViewModel };
 
-// The overview (PRD §19, Vue d'ensemble): the same zones and ids as the Svelte front.
-// Zone 6 is ContractCoverage.svelte (compact), zone 7 is overview/OperationCoverage.svelte and overview/Coverage.svelte.
+// The overview (PRD §19, Vue d'ensemble): its zones and ids. Zone 6 is the coverage of the contracts (compact), zone 7
+// the coverage of the operations and of the proposal.
 export const OverviewView = ({ viewModel }: OverviewViewProps) => {
   const { label } = viewModel;
   return (

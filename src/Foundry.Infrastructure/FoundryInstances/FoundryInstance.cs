@@ -10,13 +10,13 @@ namespace Foundry.Infrastructure.FoundryInstances;
 
 /// <summary>
 /// The HTTP resources of a shared Foundry instance, as <c>foundry review</c> calls them (E5.4): proposals live in that
-/// instance, so the command line decides on them through the same resources, hence the same commands, as the Review
-/// screen. Each exchange carries the person's bearer token, when given, the team space they work in
-/// (<c>Foundry-Team-Space</c>) and their language (<c>Accept-Language</c>), so that a refusal comes back in it. The token
-/// only travels over HTTPS; plain HTTP is accepted on the loopback interface only. Each exchange is bounded by the
-/// timeout; no answer in time is <see cref="FoundryUnreachableException"/>, an answer outside 2xx is
-/// <see cref="FoundryRefusedException"/>. The token never appears in a message. Answers are read as Jackson's tree reads them
-/// (<see cref="JsonTree"/>), so that a missing or mistyped field is empty, never an error.
+/// instance, so the command line decides on them through the same resources, hence the same commands, as the Review screen.
+/// Each exchange carries the person's bearer token, when given, the team space they work in (<c>Foundry-Team-Space</c>) and
+/// their language (<c>Accept-Language</c>), so that a refusal comes back in it. The token only travels over HTTPS; plain HTTP
+/// is accepted on the loopback interface only. Each exchange is bounded by the timeout; no answer in time is
+/// <see cref="FoundryUnreachableException"/>, an answer outside 2xx is <see cref="FoundryRefusedException"/>. The token never
+/// appears in a message. Answers are read as a lenient tree (<see cref="JsonTree"/>), so that a missing or mistyped field is
+/// empty, never an error.
 /// </summary>
 public sealed class FoundryInstance : IDisposable
 {
@@ -30,7 +30,7 @@ public sealed class FoundryInstance : IDisposable
 
     private FoundryInstance(string address, Dictionary<string, string> headers, CommandFiles files)
     {
-        // Java's HttpClient does not follow a redirect, and neither does this one: a 3xx is a refusal.
+        // A redirect is not followed: a 3xx is a refusal.
         client = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, RequestHeaderEncodingSelector = (_, _) => Encoding.Latin1, ConnectTimeout = Timeout }) { Timeout = Timeout };
         baseAddress = address.TrimEnd('/');
         this.headers = headers;
@@ -152,7 +152,7 @@ public sealed class FoundryInstance : IDisposable
 
     public void Dispose() => client.Dispose();
 
-    /// <summary>A character Java's HttpClient refuses in a header value: below 0x20 but the tab, 0x7F, or outside Latin-1 (the headers are sent as Latin-1).</summary>
+    /// <summary>A character refused in a header value: below 0x20 but the tab, 0x7F, or outside Latin-1 (the headers are sent as Latin-1).</summary>
     private static bool Refused(char character) => (character < ' ' && character != '\t') || character == '\u007F' || character > '\u00FF';
 
     private static bool Secure(string scheme, string host) =>

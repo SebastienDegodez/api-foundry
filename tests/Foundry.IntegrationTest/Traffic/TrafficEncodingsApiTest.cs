@@ -6,10 +6,10 @@ namespace Foundry.IntegrationTest.Traffic;
 
 /// <summary>
 /// The OTLP receiver in its three encodings (E2.1, E2.5; FR-201, FR-205): the same read of Eclair exported by gRPC on its
-/// own port, by HTTP/protobuf and by HTTP/JSON gives three identical exchanges; a team space that switched its reception
-/// off refuses every encoding with a retry delay past a Collector's retries, and keeps nothing; untrusted gRPC and JSON
-/// input is refused without a 500, nor a gRPC <c>INTERNAL</c> or <c>UNKNOWN</c> (Java: <c>TrafficEncodingsApiIT</c>, what it
-/// reads through <c>/api/traffic</c> read from the exchange log).
+/// own port, by HTTP/protobuf and by HTTP/JSON gives three identical exchanges; a team space that switched its reception off
+/// refuses every encoding with a retry delay past a Collector's retries, and keeps nothing; untrusted gRPC and JSON input is
+/// refused without a 500, nor a gRPC <c>INTERNAL</c> or <c>UNKNOWN</c> (what <c>/api/traffic</c> would show read from the
+/// exchange log).
 /// </summary>
 [Collection(OtlpReceiverTests.Name)]
 public sealed class TrafficEncodingsApiTest(OtlpHost host)
@@ -74,8 +74,8 @@ public sealed class TrafficEncodingsApiTest(OtlpHost host)
         Assert.Equal(0, ReceivedTraffic.Exchanges(host, "paused-team"));
     }
 
-    // AC-03, §11 Innocuité: a switched-off team space's export is refused before its payload is inflated, as Java's lazy
-    // payload stream is never read: a gzip bomb, which would answer 413 once inflated, answers 503 with the delay
+    // AC-03, §11 Innocuité: a switched-off team space's export is refused before its payload is inflated, the payload
+    // never read: a gzip bomb, which would answer 413 once inflated, answers 503 with the delay
     [Fact]
     public async Task AC03_a_gzip_bomb_sent_to_a_team_space_that_switched_its_reception_off_is_refused_unread_with_the_delay()
     {

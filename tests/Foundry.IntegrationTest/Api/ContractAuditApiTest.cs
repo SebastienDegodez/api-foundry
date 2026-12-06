@@ -4,10 +4,9 @@ using System.Text.Json;
 namespace Foundry.IntegrationTest.Api;
 
 /// <summary>
-/// The contract audit routes of the HTTP host (EP-014-S05, Java's <c>AuditResource</c>, <c>ContractAuditApiIT</c> and
-/// <c>TeamAuditRulesApiIT</c>): audit-team audits Order API in Microcks and in its repository, reads each finding with its
-/// rule, version and place, downloads them as SARIF; each team audits with its own rules; another team space sees none of
-/// these audits (§11 Isolation).
+/// The contract audit routes of the HTTP host (EP-014-S05): audit-team audits Order API in Microcks and in its repository,
+/// reads each finding with its rule, version and place, downloads them as SARIF; each team audits with its own rules;
+/// another team space sees none of these audits (§11 Isolation).
 /// </summary>
 public sealed class ContractAuditApiTest
 {

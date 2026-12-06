@@ -6,8 +6,8 @@ using Foundry.Infrastructure.OpenApi;
 namespace Foundry.UnitTest.ProposalAdapters;
 
 /// <summary>
-/// The checks of E1.10 on real files: the reference files of the Java tree, one invalid file per check, each failing its own
-/// check and only that check (the behaviour of Java's <c>ParsedDeliveryChecksTest</c> and <c>ArazzoSchemaCheckTest</c>).
+/// The checks of E1.10 on real files: the reference files of tests/Resources, one invalid file per check, each failing its
+/// own check and only that check.
 /// </summary>
 public sealed class ParsedDeliveryChecksTests
 {

@@ -3,7 +3,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Foundry.IntegrationTest.ProposalPurge;
 
-/// <summary>The scheduled purge of expired proposals as a hosted service (EP-015, Java <c>ExpiredProposalsPurge</c>).</summary>
+/// <summary>The scheduled purge of expired proposals as a hosted service (EP-015).</summary>
 public sealed class ExpiredProposalsPurgeTest : IDisposable
 {
     private static readonly TimeSpan Interval = TimeSpan.FromMinutes(10);

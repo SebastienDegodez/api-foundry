@@ -1,7 +1,7 @@
-// Bindings of review-decisions.feature, from scripts/migration/steps2reqnroll.py on ReviewDecisionsSteps.java: every
-// scenario enters through the commands and queries of Proposal and decision that the Review screen and « foundry review »
-// both call (E5.4), with an in-memory proposal store and journal, a fixed clock and line-based examples files
-// (LineExamples). « Price at minimum » is an example of PATCH /pastries/{name}, every other one of GET /pastries/{name}.
+// Bindings of review-decisions.feature: every scenario enters through the commands and queries of Proposal and decision
+// that the Review screen and « foundry review » both call (E5.4), with an in-memory proposal store and journal, a fixed
+// clock and line-based examples files (LineExamples). « Price at minimum » is an example of PATCH /pastries/{name}, every
+// other one of GET /pastries/{name}.
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
@@ -218,13 +218,13 @@ public sealed class ReviewDecisionsSteps
     private static DateTimeOffset Instant(string date, string time) =>
         DateTimeOffset.Parse(date + "T" + time + ":00Z", CultureInfo.InvariantCulture);
 
-    /// <summary>The conformance of these scenarios: every value conforms (the Java lambda <c>(delivery, key, edit) -> none()</c>).</summary>
+    /// <summary>The conformance of these scenarios: every value conforms.</summary>
     private sealed class NoFindings : IValueConformance
     {
         public ConformanceFindings Judge(ProposedDelivery delivery, ReviewItemKey key, ValueEdit edit) => ConformanceFindings.None();
     }
 
-    /// <summary>The archive of these scenarios: the contents of its files, one after the other (the Java lambda).</summary>
+    /// <summary>The archive of these scenarios: the contents of its files, one after the other.</summary>
     private sealed class JoinedLines : IArchiveWriterGateway
     {
         public byte[] Pack(ProposedFiles files) => Encoding.UTF8.GetBytes(string.Join("\n", files.Select(file => file.Content)));

@@ -8,7 +8,7 @@ namespace Foundry.UnitTest.Design;
 
 /// <summary>
 /// The team's mappings as Test design reads them (story #18): a reference the team wrote without <c>feature#scenario</c>
-/// names no scenario, links nothing and leaves the other references working. Port of ScenarioLinksTest.java.
+/// names no scenario, links nothing and leaves the other references working.
 /// </summary>
 public sealed class ScenarioLinksTests
 {

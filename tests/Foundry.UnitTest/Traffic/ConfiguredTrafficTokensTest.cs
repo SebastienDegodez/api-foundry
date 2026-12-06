@@ -4,7 +4,7 @@ using Foundry.Infrastructure.Traffic;
 
 namespace Foundry.UnitTest.Traffic;
 
-/// <summary>The team tokens an administrator issued in a file (E2.7). Java: ConfiguredTrafficTokensTest.</summary>
+/// <summary>The team tokens an administrator issued in a file (E2.7).</summary>
 public sealed class ConfiguredTrafficTokensTest : IDisposable
 {
     private static readonly TeamSpaceId Payments = new("payments-team");

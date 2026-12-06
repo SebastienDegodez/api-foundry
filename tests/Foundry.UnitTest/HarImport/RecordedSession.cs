@@ -5,7 +5,7 @@ namespace Foundry.UnitTest.HarImport;
 
 /// <summary>
 /// The calls of a HAR file, as the HAR reader gives them, in business words: a browser session on API Pastry and its CDN,
-/// some of its requests or responses carrying a header the scenario names (Java: RecordedSession).
+/// some of its requests or responses carrying a header the scenario names.
 /// </summary>
 internal sealed record RecordedSession(IReadOnlyList<RecordedCall> Calls)
 {

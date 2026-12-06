@@ -1,6 +1,7 @@
 namespace Foundry.UnitTest.ContractCompatibility;
 
-/// <summary>The reference contracts, linked from the Java tree into the output folder (never copied into the repository).</summary>
+/// <summary>The reference contracts, linked from tests/Resources into the output folder (never copied into the
+/// repository).</summary>
 internal static class ContractReferences
 {
     public const string OrderApi = "order-api-1.3-compatibility";

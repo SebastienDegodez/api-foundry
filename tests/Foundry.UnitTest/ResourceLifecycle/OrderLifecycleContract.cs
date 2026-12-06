@@ -7,8 +7,7 @@ namespace Foundry.UnitTest.ResourceLifecycle;
 /// <summary>
 /// Order API 2.0 as the Background describes it, in the shape the contract reader of a generation answers: each operation
 /// with its path parameters and its success response, whose body is an order, an <c>id</c> and a <c>status</c> the contract
-/// enumerates. The swagger-parser reading of the reference Order API 2.0 is proven by the app tests. Port of
-/// OrderLifecycleContract.java.
+/// enumerates. The swagger-parser reading of the reference Order API 2.0 is proven by the app tests.
 /// </summary>
 internal sealed partial class OrderLifecycleContract
 {

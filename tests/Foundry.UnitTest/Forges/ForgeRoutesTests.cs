@@ -8,8 +8,7 @@ using Foundry.Infrastructure.Forges;
 namespace Foundry.UnitTest.Forges;
 
 /// <summary>
-/// A repository is reached by the gateway of its forge (E1.1, E1.5); a forge without one is unavailable, naming it. Ported
-/// 1:1 from ForgeRoutesTest.java.
+/// A repository is reached by the gateway of its forge (E1.1, E1.5); a forge without one is unavailable, naming it.
 /// </summary>
 public sealed class ForgeRoutesTests
 {

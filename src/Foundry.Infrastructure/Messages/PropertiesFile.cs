@@ -3,7 +3,7 @@ using System.Text;
 
 namespace Foundry.Infrastructure.Messages;
 
-/// <summary>Reads a Java <c>.properties</c> file: <c>key=value</c> lines, comments, continuation lines and escapes.</summary>
+/// <summary>Reads a <c>.properties</c> file: <c>key=value</c> lines, comments, continuation lines and escapes.</summary>
 internal static class PropertiesFile
 {
     public static Dictionary<string, string> Read(string content)

@@ -4,7 +4,6 @@ using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Aggregate = Foundry.Domain.Proposal.Proposal;
 
-/// <summary>Port of ProposalRecallTest.java.</summary>
 public sealed class ProposalRecallTests
 {
     private static readonly ProposalId ProposalIdentifier = new("proposal-1");

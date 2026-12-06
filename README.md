@@ -211,7 +211,7 @@ revue, pull request…) et ses codes de retour.
 ## Démarrer
 
 Aucune release n'est encore publiée : API Foundry se construit depuis les sources, avec le SDK .NET indiqué par
-`global.json`, Node 26 pour l'interface web, et Docker pour l'image et les tests d'intégration.
+`global.json`, Node (version de la CI) pour l'interface web, et Docker pour l'image et les tests d'intégration.
 
 ```shell
 dotnet build Foundry.slnx -c Release                       # construire

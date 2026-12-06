@@ -282,7 +282,7 @@ public sealed class FileAiUsageJournal : IAiUsageJournalGateway
     }
 }
 
-/// <summary>One AI call as a line of the journal file (the names of Java's journal). Additions only.</summary>
+/// <summary>One AI call as a line of the journal file. Additions only.</summary>
 internal sealed record AiCallLine(string At, string Provider, string? Model = null, string? Skill = null, string? Input = null, int Accepted = 0, int Asked = 0, string? Reason = null)
 {
     internal static AiCallLine Of(DateTimeOffset at, AiCalled call) => new(

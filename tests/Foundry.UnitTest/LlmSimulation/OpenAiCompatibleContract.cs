@@ -5,10 +5,9 @@ namespace Foundry.UnitTest.LlmSimulation;
 
 /// <summary>
 /// Builds, step by step, the OpenAI-compatible contract a scenario of llm-simulation.feature names, in business words: its
-/// operations, the exchanges and error responses they declare, the stream a request offers. The contract declares only
-/// what the steps say; every response is <c>application/json</c>, none describes an event stream. The reference contract of
-/// the API (<c>openai.yaml</c>) is the full version, read by the real reader in the integration tests. Port of
-/// OpenAiCompatibleContract.java.
+/// operations, the exchanges and error responses they declare, the stream a request offers. The contract declares only what
+/// the steps say; every response is <c>application/json</c>, none describes an event stream. The reference contract of the
+/// API (<c>openai.yaml</c>) is the full version, read by the real reader in the integration tests.
 /// </summary>
 internal sealed class OpenAiCompatibleContract(string name)
 {

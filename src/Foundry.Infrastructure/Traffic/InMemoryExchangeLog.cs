@@ -12,8 +12,7 @@ namespace Foundry.Infrastructure.Traffic;
 /// <c>receptions</c> receptions and <c>characters</c> characters, and all team spaces together at most
 /// <c>allCharacters</c>, the oldest reception forgotten first, of the team space then of the replica, so that no
 /// Collector, nor all of them, can exhaust the replica's memory (§11 Innocuité). The last reception is kept even alone
-/// over the bound: the receiver already bounds one export. Safe for the receiver's threads (one lock, where the Java
-/// methods were <c>synchronized</c>).
+/// over the bound: the receiver already bounds one export. Safe for the receiver's threads (one lock).
 /// </summary>
 public sealed class InMemoryExchangeLog(int receptions, long characters, long allCharacters) : IExchangeLog
 {
@@ -56,7 +55,7 @@ public sealed class InMemoryExchangeLog(int receptions, long characters, long al
 
     private sealed record Bounds(int Receptions, long Characters, long AllCharacters);
 
-    /// <summary>One reception kept and what it costs; equal only to itself, as the Java identity comparison read it.</summary>
+    /// <summary>One reception kept and what it costs; equal only to itself.</summary>
     private sealed class Kept(ReceivedTraffic traffic, long characters)
     {
         public ReceivedTraffic Traffic { get; } = traffic;

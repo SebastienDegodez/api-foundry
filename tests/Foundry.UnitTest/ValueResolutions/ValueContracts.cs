@@ -5,9 +5,9 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.UnitTest.ValueResolutions;
 
 /// <summary>
-/// Builds the contracts of value-resolution.feature in business words: « API Pastry 2.0 » with its pastry of five fields,
-/// « Order API 1.3 » with a customer email and a payment IBAN. Only the values the steps name decide an outcome; the others
-/// (a description, the sizes, the statuses) only give each field a contract value. Port of ValueContracts.java.
+/// Builds the contracts of value-resolution.feature in business words: « API Pastry 2.0 » with its pastry of five fields, «
+/// Order API 1.3 » with a customer email and a payment IBAN. Only the values the steps name decide an outcome; the others
+/// (a description, the sizes, the statuses) only give each field a contract value.
 /// </summary>
 internal static class ValueContracts
 {

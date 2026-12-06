@@ -2,7 +2,7 @@ using Foundry.Domain.SharedKernel;
 
 namespace Foundry.UnitTest.SharedKernel;
 
-/// <summary>A team space names one team folder and no other (context-map.md § Shared kernel). Port of TeamSpaceIdTest.java.</summary>
+/// <summary>A team space names one team folder and no other (context-map.md § Shared kernel).</summary>
 public sealed class TeamSpaceIdTests
 {
     [Theory]

@@ -1,9 +1,7 @@
-// Ported from foundry-app/src/main/webui/src/lib/aiRegeneration.js by scripts/migration/svelte2react.mjs
-// « Regenerate AI » (E1.7, 2nd sentence): the AI outputs are written once and
-// regenerated only on request. A generation is sent again asking the AI about
-// every gap instead of taking again what it already wrote, and Foundry journals
-// the call as a requested regeneration. The form field that says so is the HTTP
-// adapter's (FoundryApi.generate).
+// « Regenerate AI » (E1.7, 2nd sentence): the AI outputs are written once and regenerated only on
+// request. A generation is sent again asking the AI about every gap instead of taking again what it
+// already wrote, and Foundry journals the call as a requested regeneration. The form field that says so
+// is the HTTP adapter's (FoundryApi.generate).
 import type { Proposal } from '../ports/FoundryApi';
 import { aiGenerated } from './review';
 

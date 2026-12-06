@@ -1,11 +1,10 @@
 namespace Foundry.Api.Traffic;
 
 /// <summary>
-/// The gzip header (RFC 1952) as the JDK 21 <c>GZIPInputStream</c> constructor reads it, before a byte is inflated: the
-/// magic <c>1f 8b</c> and the method 8, else "Not in GZIP format" or "Unsupported compression method"; the flags' extra
-/// field, file name and comment skipped; the header CRC16 checked when flagged, else "Corrupt GZIP header"; a body that
-/// ends first, <see cref="EndOfStreamException"/>. Each refusal answers 400, as Java's <c>ZipException</c> and
-/// <c>EOFException</c> do.
+/// The gzip header (RFC 1952) read at once, before a byte is inflated: the magic <c>1f 8b</c> and the method 8, else
+/// "Not in GZIP format" or "Unsupported compression method"; the flags' extra field, file name and comment skipped; the
+/// header CRC16 checked when flagged, else "Corrupt GZIP header"; a body that ends first,
+/// <see cref="EndOfStreamException"/>. Each refusal answers 400.
 /// </summary>
 internal static class GzipHeader
 {

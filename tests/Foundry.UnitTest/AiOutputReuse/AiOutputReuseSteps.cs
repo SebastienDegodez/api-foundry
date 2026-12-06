@@ -1,8 +1,7 @@
-// Bindings of ai-output-reuse.feature, from scripts/migration/steps2reqnroll.py on AiOutputReuseSteps.java: Lina's team space
-// with an in-memory team folder, AI choice, journal and AI outputs (InMemoryAiOutputs), generating through
-// GenerateExamplesUseCase with the AI simulated at its port (SimulatedAiEngine), and reading each example's values and
-// origins in the proposal review (RetrieveProposalUseCase). Each generation is a proposal of its own. Scenario names start
-// with their number (S1_…S5_).
+// Bindings of ai-output-reuse.feature: Lina's team space with an in-memory team folder, AI choice, journal and AI outputs
+// (InMemoryAiOutputs), generating through GenerateExamplesUseCase with the AI simulated at its port (SimulatedAiEngine), and
+// reading each example's values and origins in the proposal review (RetrieveProposalUseCase). Each generation is a proposal
+// of its own. Scenario names start with their number (S1_…S5_).
 using System.Globalization;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
@@ -49,7 +48,7 @@ public sealed class AiOutputReuseSteps : ITeamSkillFilesGateway
         retrieveProposal = new RetrieveProposalUseCase(proposals);
     }
 
-    /// <summary>The Java scenario gave the skills as a lambda: the skills of every team space are the ones the steps said.</summary>
+    /// <summary>The skills of every team space are the ones the steps said.</summary>
     IReadOnlyList<SkillReading> ITeamSkillFilesGateway.SkillsOf(TeamSpaceId teamSpaceId) => skills;
 
     [Given(@"^l'espace de Lina, ([a-z-]+), a la graine (\d+) et autorise l'IA « ([^»]+) »$")]

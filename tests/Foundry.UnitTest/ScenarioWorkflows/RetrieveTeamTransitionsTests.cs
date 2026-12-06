@@ -6,7 +6,6 @@ namespace Foundry.UnitTest.ScenarioWorkflows;
 /// <summary>
 /// The transitions a team declares in <c>.foundry/dictionaries/transitions.yaml</c> (E3.5, §14), within the bounds of a
 /// hostile file: 200 entries, 100 characters a text; an entry over them, missing a part or going nowhere is skipped alone.
-/// Port of RetrieveTeamTransitionsTest.java.
 /// </summary>
 public sealed class RetrieveTeamTransitionsTests
 {

@@ -6,7 +6,7 @@ namespace Foundry.UnitTest.Design;
 /// <summary>
 /// The workflow of a journey (E3.1, E3.3): its proposed sequence grounded as a scenario's steps, its id and title from
 /// the operations, at most 20 steps, and its document marked with what correlates it, never a value of the traffic (§11
-/// Données). Port of JourneyWorkflowTest.java.
+/// Données).
 /// </summary>
 public sealed class JourneyWorkflowTests
 {

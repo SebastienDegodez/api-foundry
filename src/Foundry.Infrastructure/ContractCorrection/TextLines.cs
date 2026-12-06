@@ -45,7 +45,7 @@ internal sealed record Removal(int Line) : ILineChange
 
 /// <summary>
 /// A text as its lines and the line ending of each, so that it is joined again byte for byte; the last line has no
-/// ending when the text has no final one. Lines are cut where SnakeYAML cuts them (also at U+0085, U+2028 and U+2029).
+/// ending when the text has no final one. Lines are cut at every YAML line break (also at U+0085, U+2028 and U+2029).
 /// </summary>
 internal sealed class TextLines
 {
@@ -137,7 +137,7 @@ internal sealed class TextLines
 
     public string Joined() => string.Concat(lines.Zip(endings, (line, ending) => line + ending));
 
-    /// <summary>Java's <c>String.stripLeading</c>.</summary>
+    /// <summary>The text without its leading white space.</summary>
     public static string StripLeading(string text)
     {
         var start = 0;
@@ -148,7 +148,7 @@ internal sealed class TextLines
         return text[start..];
     }
 
-    /// <summary>Java's <c>String.stripTrailing</c>.</summary>
+    /// <summary>The text without its trailing white space.</summary>
     public static string StripTrailing(string text)
     {
         var end = text.Length;

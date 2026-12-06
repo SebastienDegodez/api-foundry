@@ -1,9 +1,9 @@
 namespace Foundry.Domain.Design;
 
 /// <summary>
-/// A Java <c>CASE_INSENSITIVE</c> or <c>(?i)</c> expression folds ASCII letters only, where .NET's
-/// <c>IgnoreCase</c> folds Unicode (the Kelvin sign matches <c>k</c>): such an expression is written in lower case and
-/// run on the text with its ASCII letters lowered, which keeps every index.
+/// A case-insensitive expression here folds ASCII letters only, where .NET's <c>IgnoreCase</c> folds Unicode (the
+/// Kelvin sign matches <c>k</c>): such an expression is written in lower case and run on the text with its ASCII
+/// letters lowered, which keeps every index.
 /// </summary>
 internal static class AsciiCase
 {

@@ -106,7 +106,7 @@ public sealed class TooManyFieldsAnalyzerTests
         }
         """);
 
-    [Fact(Skip = "FA001 hole confirmed: the analyzer counts type.GetMembers() only. The fix (operation-based capture count, inherited source fields, see docs/migration/lessons/m2-design-a.md) reports ValueComposer and GlobReader, outside the Test design core: left to their owners")]
+    [Fact(Skip = "FA001 hole confirmed: the analyzer counts type.GetMembers() only. The fix (operation-based capture count, inherited source fields, see docs/architecture/pitfalls.md) reports ValueComposer and GlobReader, outside the Test design core: left to their owners")]
     public Task Inherited_fields_of_a_source_base_count() => AnalyzerHarness.Verify<TooManyFieldsAnalyzer>("""
         abstract class Node
         {
@@ -130,7 +130,7 @@ public sealed class TooManyFieldsAnalyzerTests
         }
         """);
 
-    [Fact(Skip = "FA001 hole confirmed: the analyzer counts type.GetMembers() only. The fix (operation-based capture count, inherited source fields, see docs/migration/lessons/m2-design-a.md) reports ValueComposer and GlobReader, outside the Test design core: left to their owners")]
+    [Fact(Skip = "FA001 hole confirmed: the analyzer counts type.GetMembers() only. The fix (operation-based capture count, inherited source fields, see docs/architecture/pitfalls.md) reports ValueComposer and GlobReader, outside the Test design core: left to their owners")]
     public Task Primary_constructor_parameters_captured_by_members_count() => AnalyzerHarness.Verify<TooManyFieldsAnalyzer>("""
         sealed class {|FA001:Captured|}(int first, int second)
         {
@@ -152,7 +152,7 @@ public sealed class TooManyFieldsAnalyzerTests
         }
         """);
 
-    [Fact(Skip = "FA001 hole confirmed: the analyzer counts type.GetMembers() only. The fix (operation-based capture count, inherited source fields, see docs/migration/lessons/m2-design-a.md) reports ValueComposer and GlobReader, outside the Test design core: left to their owners")]
+    [Fact(Skip = "FA001 hole confirmed: the analyzer counts type.GetMembers() only. The fix (operation-based capture count, inherited source fields, see docs/architecture/pitfalls.md) reports ValueComposer and GlobReader, outside the Test design core: left to their owners")]
     public Task A_parameter_captured_by_a_derived_class_adds_to_the_inherited_fields() => AnalyzerHarness.Verify<TooManyFieldsAnalyzer>("""
         abstract class Node(int next)
         {

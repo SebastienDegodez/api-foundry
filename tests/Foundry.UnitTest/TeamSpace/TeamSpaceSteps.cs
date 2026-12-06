@@ -1,6 +1,5 @@
-// Bindings of team-space.feature, from scripts/migration/steps2reqnroll.py on TeamSpaceSteps.java: two team spaces on one
-// instance, each with its in-memory team folder, entering through the use cases of Team context and Test design. Scenario
-// names start with their number (S1_…S3_).
+// Bindings of team-space.feature: two team spaces on one instance, each with its in-memory team folder, entering through
+// the use cases of Team context and Test design. Scenario names start with their number (S1_…S3_).
 using System.Globalization;
 using System.Text;
 using Foundry.Application.Design;

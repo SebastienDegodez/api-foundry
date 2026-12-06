@@ -7,7 +7,6 @@ namespace Foundry.UnitTest.ScenarioWorkflows;
 /// Claire's feature files: each path with its <c>Background</c> steps and its scenarios, read back as the Gherkin reader
 /// reads them, each scenario keeping the background steps apart from its own (in-memory double of the scenario reader; the
 /// real reader is proven by the Gherkin reader tests and the walking skeleton on the reference <c>order-flow.feature</c>).
-/// Port of ClaireFeatures.java.
 /// </summary>
 internal sealed class ClaireFeatures : IScenarioReaderGateway
 {

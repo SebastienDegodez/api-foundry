@@ -2,7 +2,6 @@ namespace Foundry.UnitTest.Proposal;
 
 using Foundry.Domain.Proposal;
 
-/// <summary>Port of RevisedFileTest.java.</summary>
 public sealed class RevisedFileTests
 {
     private static readonly DocumentPath TestLogins = new(".foundry/dictionaries/test-logins.yaml");

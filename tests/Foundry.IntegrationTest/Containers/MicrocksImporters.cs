@@ -9,8 +9,7 @@ namespace Foundry.IntegrationTest.Containers;
 /// Declares, in a real Microcks, the importer job of an API already imported (API ownership rule): <c>POST /api/jobs</c>
 /// with its repository URL and the service it imported, as Microcks records an importer once it ran. Microcks never
 /// fetches the URL when a job is created, and the shared container switches its scheduled refresh off, so the tests need
-/// no network, and Foundry reads the job exactly as Microcks serves it (<c>GET /api/jobs</c>). Ported from
-/// MicrocksImporters.java.
+/// no network, and Foundry reads the job exactly as Microcks serves it (<c>GET /api/jobs</c>).
 /// </summary>
 internal sealed class MicrocksImporters(Uri microcks)
 {

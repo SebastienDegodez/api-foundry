@@ -1,4 +1,3 @@
-// Ported from foundry-app/src/main/webui/src/lib/examples.js by scripts/migration/svelte2react.mjs
 import { isMap, isScalar, isSeq, parseDocument, Scalar } from 'yaml';
 
 // The example of one item, as zone 4 of the Review screen previews it: its

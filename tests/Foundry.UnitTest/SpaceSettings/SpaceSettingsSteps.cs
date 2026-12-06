@@ -1,7 +1,7 @@
-// Bindings of space-settings.feature, from scripts/migration/steps2reqnroll.py on SpaceSettingsSteps.java: Karim's team
-// folder held as texts in memory, the settings read through Team context (RetrieveSpaceSettings) and changed through the
-// team folder circuit of Proposal and decision (PreviewTeamFolderChange, OpenTeamFolderPullRequest) with an in-memory forge
-// recording each pull request. Scenario names start with their number (S1_, S2_).
+// Bindings of space-settings.feature: Karim's team folder held as texts in memory, the settings read through Team context
+// (RetrieveSpaceSettings) and changed through the team folder circuit of Proposal and decision (PreviewTeamFolderChange,
+// OpenTeamFolderPullRequest) with an in-memory forge recording each pull request. Scenario names start with their number
+// (S1_, S2_).
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.TeamSpace;

@@ -1,10 +1,9 @@
-// Bindings of api-ownership.feature and api-owner-unknown.feature, from scripts/migration/steps2reqnroll.py on
-// ApiOwnershipSteps.java: the API ownership rule at the use-case level (§11 Isolation, E1.1, E1.5, E1.9). An API belongs to
-// the team space an administrator bound the repository of its Microcks importer to; every team reads every API; only a team
-// the owner admits changes it and sees its audit; an API without an owner is common. The steps of the scenarios that
-// generate examples or send a contract file go through ProposeImportedApiExamplesUseCase, ProposeContractExamplesUseCase and
-// ProposeScenarioExamplesUseCase, with the in-memory proposal store. The correction (CorrectContractUseCase, EP-010-S04) is
-// bound.
+// Bindings of api-ownership.feature and api-owner-unknown.feature: the API ownership rule at the use-case level (§11
+// Isolation, E1.1, E1.5, E1.9). An API belongs to the team space an administrator bound the repository of its Microcks
+// importer to; every team reads every API; only a team the owner admits changes it and sees its audit; an API without an
+// owner is common. The steps of the scenarios that generate examples or send a contract file go through
+// ProposeImportedApiExamplesUseCase, ProposeContractExamplesUseCase and ProposeScenarioExamplesUseCase, with the in-memory
+// proposal store. The correction (CorrectContractUseCase, EP-010-S04) is bound.
 using System.Diagnostics.CodeAnalysis;
 using System.Text.RegularExpressions;
 using Foundry.Application.ContractAudits;

@@ -22,7 +22,7 @@ Trigger: the person opens the Sources screen (zone 3), or opens the candidates o
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `ListTrafficCandidates` (`application.design.query`) | `TeamSpaceId: TeamSpaceId` |
+| Trigger | Query | `ListTrafficCandidates` (`Foundry.Application.Design`) | `TeamSpaceId: TeamSpaceId` |
 | Reads | Query | `ListObservedExchanges` (Traffic observation), `ListTeamContracts` | as in [Traffic reception](../traffic-reception/README.md) |
 | Outcome | Read Model | `TrafficCandidateList` | per class its candidate `Example`, each unstable response field written as a Microcks expression, its value traced `Origin` = `microcks expression` |
 
@@ -44,7 +44,7 @@ Rules (E2.14):
 - A body string the sender sent holding `{{` (`"Hello {{ request.body }}"`) keeps its observed value, unescaped, and the candidate is noted `ObservedTemplate` on its path, so the reviewer tells it from an expression Foundry wrote; Microcks will read it as a template.
 - Only response body fields become expressions: a request parameter or body field keeps its observed value, since Microcks matches requests on them (PRD §5).
 - The expression is traced: `Origin` = `microcks expression`, kind `expression` in the review.
-- Bounded on untrusted traffic (§11 Données): one comparison per declared field per call, against the value the class keeps; a form is told from at most 128 characters of a JSON string, by its characters or by `java.time` parsing whose failure only means « not this form »; no `pattern` of a contract is run on an observed value.
+- Bounded on untrusted traffic (§11 Données): one comparison per declared field per call, against the value the class keeps; a form is told from at most 128 characters of a JSON string, by its characters or by the ISO-8601 grammar (`IsoDateTimes`), whose failure only means « not this form »; no `pattern` of a contract is run on an observed value.
 
 Observed: in `TrafficCandidateList`, the candidate of 40 reads of `GET /payments/P-1` holds `createdAt` = `{{ now(yyyy-MM-dd'T'HH:mm:ssXXX) }}`, `requestId` = `{{ uuid() }}`, `status` = `PAID`, `id` = `P-1`.
 
@@ -54,7 +54,7 @@ Trigger: the person clicks « Open candidates » on one API (Sources, zone 3).
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Command | `ProposeTrafficExamples` (`application.design.command`) | `ProposalId`, `TeamSpaceId`, `Api: ApiIdentity` |
+| Trigger | Command | `ProposeTrafficExamples` (`Foundry.Application.Design`) | `ProposalId`, `TeamSpaceId`, `Api: ApiIdentity` |
 | Reads | Query | `ListTrafficCandidates`; `RetrieveGenerationSettings` (Team context, only when a candidate holds a masked value) | `Seed`, `ExamplesMode`, `Language`, `Dictionaries` |
 | State change | Domain Event | `ProposalSubmitted` (Proposal and decision, through `SubmitProposal`) | one review item per class, its values with their origin (`ValueDraft`), its notes (`NoteDraft`), the examples file of the API |
 | Outcome | Read Model | `ProposalReview` | `Items[].Values: list of (Path, Value, Origin)`, `Items[].Notes: list of (Path, Reason: one of MaskedValueToComplete, ObservedTemplate, OutsideContract, IncompleteExchange)`, `Notes: list of (Reason: MaskedValuesWithoutSeed)` |

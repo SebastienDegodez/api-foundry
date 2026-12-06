@@ -89,8 +89,8 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
         engine = new EnabledEngine(Provider, model, spaces, new EngineConnection(checkedUrl.OriginalString, keyFile ?? string.Empty));
         completions = new Uri(checkedUrl.OriginalString.TrimEnd('/') + "/chat/completions", UriKind.Absolute);
         this.timeout = timeout;
-        // As Java's HttpClient (no proxy unless one is set in the JVM, none here): the instance's endpoint is reached
-        // directly, never through an environment proxy; connections are renewed so that a moved endpoint is found again.
+        // No proxy: the instance's endpoint is reached directly, never through an environment proxy; connections are
+        // renewed so that a moved endpoint is found again.
         client = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, ConnectTimeout = timeout, UseProxy = false, PooledConnectionLifetime = TimeSpan.FromMinutes(2) }) { Timeout = Timeout.InfiniteTimeSpan };
         calls = new SemaphoreSlim(Math.Max(1, concurrentCalls));
     }

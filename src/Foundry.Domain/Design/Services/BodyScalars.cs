@@ -67,7 +67,7 @@ internal static partial class BodyScalars
         return Literal().IsMatch(value.Json) ? value.Json : null;
     }
 
-    /// <summary>Java <c>true|false|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?</c>, whole, <c>\d</c> ASCII.</summary>
+    /// <summary>The expression <c>true|false|-?\d+(?:\.\d+)?(?:[eE][+-]?\d+)?</c>, whole, <c>\d</c> ASCII.</summary>
     [GeneratedRegex("^(?:true|false|-?[0-9]+(?:\\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)\\z", RegexOptions.CultureInvariant)]
     private static partial Regex Literal();
 }

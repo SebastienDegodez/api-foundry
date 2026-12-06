@@ -13,10 +13,10 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Foundry.IntegrationTest.Api;
 
 /// <summary>
-/// What leaves Foundry once a proposal is reviewed (EP-014-S04), as Java's <c>ProposalResource</c> (approval, archive)
-/// and <c>PullRequestResource</c> answer it. The host's format checks and team folder are not ported yet: here, doubles
-/// stand for them (every format check passes, payments-team's folder names payments/order-api) and for the forge, which
-/// opens pull request 7; every other adapter is the host's own.
+/// What leaves Foundry once a proposal is reviewed (EP-014-S04): approval, archive and pull request. The host's format
+/// checks and team folder have no adapter yet: here, doubles stand for them (every format check passes, payments-team's
+/// folder names payments/order-api) and for the forge, which opens pull request 7; every other adapter is the host's
+/// own.
 /// </summary>
 public sealed class ProposalDeliveryApiTest(ProposalDeliveryApiTest.DeliveryHost host) : IClassFixture<ProposalDeliveryApiTest.DeliveryHost>
 {
@@ -92,7 +92,7 @@ public sealed class ProposalDeliveryApiTest(ProposalDeliveryApiTest.DeliveryHost
         return await Proposals.SendAsync(client, Proposals.Request(method, route, json: json));
     }
 
-    /// <summary>The host, payments-team bound to payments/order-api, with the doubles of the adapters not ported yet.</summary>
+    /// <summary>The host, payments-team bound to payments/order-api, with the doubles of the adapters not built yet.</summary>
     public sealed class DeliveryHost : FoundryHost
     {
         protected override void ConfigureWebHost(IWebHostBuilder builder)

@@ -37,7 +37,7 @@ internal static class TeamSpaceEndpoints
 
     private static SetUpTeamSpaceCommand SetUp(TeamSpaceId teamSpace, HttpContext context, SetupChoices chosen)
     {
-        // The domain refuses an absent repository or delivery with the text "null", as Java does.
+        // The domain refuses an absent repository or delivery with the text "null".
         var contracts = new ContractSource(new RepositoryName(SetupChoices.ForgeNamed(chosen.Forge), chosen.Repository!), new ContractFilePattern(chosen.ContractFiles));
         var delivery = new DeliveryPlan(DeliveryChannel.Named(chosen.Delivery!),
             chosen.Microcks is { } microcks ? MicrocksLink.Of(microcks.Url!, microcks.ServiceAccount!) : null);

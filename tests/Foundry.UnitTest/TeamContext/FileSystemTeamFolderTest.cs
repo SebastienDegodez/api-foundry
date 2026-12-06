@@ -9,8 +9,8 @@ namespace Foundry.UnitTest.TeamContext;
 
 /// <summary>
 /// The team folders of an instance, read from disk (teamcontext.md § Gateway): what a team's <c>config.yaml</c> sets for
-/// its traffic, its configuration, its dictionaries and its memory, and the folder's isolation. Java:
-/// <c>FileSystemTeamFolderTest</c>, as the behaviour of each member, in temporary directories.
+/// its traffic, its configuration, its dictionaries and its memory, and the folder's isolation. The behaviour of each
+/// member, in temporary directories.
 /// </summary>
 public sealed class FileSystemTeamFolderTest : IDisposable
 {

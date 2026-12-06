@@ -20,9 +20,8 @@ internal sealed record OptionHelp(string[] Names, string? Parameter, string Desc
 internal sealed record CommandHelp(string Path, string Description, IReadOnlyList<OptionHelp> Options, IReadOnlyList<(string Name, string Description)> Commands);
 
 /// <summary>
-/// The usage help of a command, laid out as the Java command line (picocli) lays it out, so that the help of both is the
-/// same text: an 80 column synopsis, the description, the options sorted by name with their words wrapped under a column,
-/// then the commands.
+/// The usage help of a command, laid out as picocli lays it out: an 80 column synopsis, the description, the options
+/// sorted by name with their words wrapped under a column, then the commands.
 /// </summary>
 internal static class UsageHelp
 {
@@ -102,8 +101,8 @@ internal static class UsageHelp
     /// <summary>
     /// The text filled greedily into lines of at most <paramref name="width"/> characters, the first after <paramref name="first"/>,
     /// the next after <paramref name="next"/> (both count in the width), as picocli fills a column: segment by segment, a segment
-    /// being what Java's line <c>BreakIterator</c> cuts (a word with the spaces after it, or a word cut after a stop, a comma or a
-    /// closing bracket), its trailing spaces counting; a hyphen never breaks a line.
+    /// being what a line break iterator cuts (a word with the spaces after it, or a word cut after a stop, a comma or a closing
+    /// bracket), its trailing spaces counting; a hyphen never breaks a line.
     /// </summary>
     private static List<string> Wrapped(string text, int width, string first, string next)
     {
@@ -127,8 +126,8 @@ internal static class UsageHelp
     private const string AfterWord = "!%),.:;?]}\u2019\u2014";
 
     /// <summary>
-    /// Where Java's line <c>BreakIterator</c> allows a break, for the characters the help texts use: after a run of spaces, after
-    /// a punctuation that closes a word (<c>. , : ; ! ? % ) ] }</c>) when a word follows at once, except between the digits of a
+    /// Where a line break iterator allows a break, for the characters the help texts use: after a run of spaces, after a
+    /// punctuation that closes a word (<c>. , : ; ! ? % ) ] }</c>) when a word follows at once, except between the digits of a
     /// number, and before an opening bracket that follows a word.
     /// </summary>
     private static List<string> Segments(string text)

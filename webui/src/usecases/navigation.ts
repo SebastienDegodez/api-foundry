@@ -1,4 +1,3 @@
-// Ported from foundry-app/src/main/webui/src/lib/navigation.js by scripts/migration/svelte2react.mjs
 import type { Label } from './labels';
 // The navigation of Foundry standalone (PRD §19 « Foundry autonome », zones 1
 // and 2): the screens grouped as the mock-up groups them, the search of the
@@ -116,10 +115,10 @@ function trafficState(traffic: { apis?: { calls: number }[] } | null | undefined
   return (traffic?.apis ?? []).some(api => api.calls > 0) ? 'receiving' : 'silent';
 }
 
-// The screens the React front has ported so far; the others come with their own issues. The Svelte front lists all.
+// The screens the React front shows so far; the others come with their own issues.
 export const AVAILABLE_SCREENS = [HOME, 'generate', 'review', 'workflows', 'divergences', 'audit', 'sources', 'context', 'settings', 'admin'];
 
-// The screen the page opens on: standalone, the one its link names (« #generate ») when it is ported; inside Microcks,
+// The screen the page opens on: standalone, the one its link names (« #generate ») when it is built; inside Microcks,
 // the Overview. The Review has no link of its own: it needs a proposal (« ?proposal=<id> », or one Generate created).
 export function openingScreen(hash: string | null | undefined, standalone: boolean, available: string[] = AVAILABLE_SCREENS) {
   const linked = standalone ? linkedScreen(hash) : HOME;

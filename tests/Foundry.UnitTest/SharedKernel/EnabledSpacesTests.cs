@@ -2,7 +2,7 @@ using Foundry.Domain.SharedKernel;
 
 namespace Foundry.UnitTest.SharedKernel;
 
-/// <summary>The team spaces an AI provider serves (E4.5, §11 Isolation). Port of EnabledSpacesTest.java.</summary>
+/// <summary>The team spaces an AI provider serves (E4.5, §11 Isolation).</summary>
 public sealed class EnabledSpacesTests
 {
     private static readonly TeamSpaceId Payments = new("payments-team");

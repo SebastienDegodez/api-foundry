@@ -1,10 +1,9 @@
 namespace Foundry.Domain.Design;
 
 /// <summary>
-/// Java's <c>Character.isLowerCase</c> and <c>isUpperCase</c> on a UTF-16 unit: the general category <c>Ll</c> (or
-/// <c>Lu</c>) as .NET reads it, plus the Unicode property <c>Other_Lowercase</c> (or <c>Other_Uppercase</c>) of the
-/// basic plane, which .NET's <c>char.IsLower</c> and <c>char.IsUpper</c> leave out (<c>ª</c>, <c>ʰ</c>, <c>ⓐ</c>,
-/// <c>Ⅰ</c>).
+/// Lower and upper case of a UTF-16 unit: the general category <c>Ll</c> (or <c>Lu</c>) as .NET reads it, plus the
+/// Unicode property <c>Other_Lowercase</c> (or <c>Other_Uppercase</c>) of the basic plane, which .NET's
+/// <c>char.IsLower</c> and <c>char.IsUpper</c> leave out (<c>ª</c>, <c>ʰ</c>, <c>ⓐ</c>, <c>Ⅰ</c>).
 /// </summary>
 internal static class JavaCharacters
 {

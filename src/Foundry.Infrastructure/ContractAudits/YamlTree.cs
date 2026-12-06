@@ -30,9 +30,8 @@ internal sealed class YamlSequence(int line) : YamlNode(line)
 }
 
 /// <summary>
-/// Composes the single YAML document of a text into a <see cref="YamlNode"/> tree, as SnakeYAML's <c>compose</c> does (a stream of several documents is refused, as it refuses it: "expected a single document in the stream"): an
-/// alias is the very node its anchor named (so a recursive anchor makes a loop), and the number of aliases of collections
-/// and the depth of the nesting are bounded before anything walks the tree.
+/// Composes the single YAML document of a text into a <see cref="YamlNode"/> tree (a stream of several documents is refused: "expected a single document in the stream"): an alias is the very node its anchor named (so a
+/// recursive anchor makes a loop), and the number of aliases of collections and the depth of the nesting are bounded before anything walks the tree.
 /// </summary>
 internal sealed class YamlTree
 {

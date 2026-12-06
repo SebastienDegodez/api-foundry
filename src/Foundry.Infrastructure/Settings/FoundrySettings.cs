@@ -5,10 +5,9 @@ using Microsoft.Extensions.Configuration;
 namespace Foundry.Infrastructure.Settings;
 
 /// <summary>
-/// Reads a Java setting (<c>foundry.otlp.http.port</c>) from the configuration: under its own key, its dots read as
-/// sections (<c>foundry:otlp:http:port</c>), or from the environment variable MicroProfile Config maps it to
-/// (<c>FOUNDRY_OTLP_HTTP_PORT</c>: upper case, every other character than a letter or a digit an underscore), so that the
-/// Helm chart sets the same variables for both hosts.
+/// Reads a setting (<c>foundry.otlp.http.port</c>) from the configuration: under its own key, its dots read as sections
+/// (<c>foundry:otlp:http:port</c>), or from its environment variable (<c>FOUNDRY_OTLP_HTTP_PORT</c>: upper case, every
+/// other character than a letter or a digit an underscore), the one the Helm chart sets.
 /// </summary>
 public static class FoundrySettings
 {
@@ -57,7 +56,7 @@ public static class FoundrySettings
         return environment.ToString();
     }
 
-    /// <summary>A duration as Quarkus writes it: <c>500ms</c>, <c>5s</c>, <c>2m</c>, <c>1h</c>, a bare number of seconds, or ISO-8601 (<c>PT5S</c>).</summary>
+    /// <summary>A duration written as <c>500ms</c>, <c>5s</c>, <c>2m</c>, <c>1h</c>, a bare number of seconds, or ISO-8601 (<c>PT5S</c>).</summary>
     public static TimeSpan Duration(IConfiguration configuration, string name, string standard)
     {
         var text = (Text(configuration, name) is { Length: > 0 } value ? value : standard).Trim();

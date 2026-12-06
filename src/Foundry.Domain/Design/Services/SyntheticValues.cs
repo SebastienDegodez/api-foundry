@@ -7,8 +7,8 @@ namespace Foundry.Domain.Design;
 /// examples, so it never enriches a dictionary. An e-mail address or a URI whose host is <c>example.com</c>,
 /// <c>example.org</c>, <c>example.net</c> or below them, or under the top-level domains <c>example</c>, <c>test</c>,
 /// <c>invalid</c>, <c>localhost</c>; an IPv4 address of <c>192.0.2.0/24</c>, <c>198.51.100.0/24</c> or
-/// <c>203.0.113.0/24</c>, alone or as the host of a URI. Only Foundry's own fixed expressions read the value (Java's,
-/// case-insensitive on ASCII letters only, <c>\d</c> and <c>\s</c> ASCII, <c>.</c> stopping at line terminators).
+/// <c>203.0.113.0/24</c>, alone or as the host of a URI. Only Foundry's own fixed expressions read the value
+/// (case-insensitive on ASCII letters only, <c>\d</c> and <c>\s</c> ASCII, <c>.</c> stopping at line terminators).
 /// </summary>
 internal static partial class SyntheticValues
 {

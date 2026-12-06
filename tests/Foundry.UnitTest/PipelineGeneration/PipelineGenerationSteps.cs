@@ -1,7 +1,7 @@
-// Bindings of pipeline-generation.feature, from scripts/migration/steps2reqnroll.py on PipelineGenerationSteps.java: the use
-// cases a pipeline run chains, in the order of the CLI (foundry generate): InspectContract, GenerateExamples, CheckDelivery,
-// ReportOperationCoverage, ExportDelivery. The exit code, the printed lines and the real checks are proven by the CLI
-// integration tests, which run the CLI on the reference datasets. Scenario names start with their number (S1_…S3_).
+// Bindings of pipeline-generation.feature: the use cases a pipeline run chains, in the order of the CLI (foundry generate):
+// InspectContract, GenerateExamples, CheckDelivery, ReportOperationCoverage, ExportDelivery. The exit code, the printed
+// lines and the real checks are proven by the CLI integration tests, which run the CLI on the reference datasets. Scenario
+// names start with their number (S1_…S3_).
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;

@@ -2,7 +2,7 @@ using Foundry.Infrastructure.Microcks;
 
 namespace Foundry.UnitTest.ApiOwnerships;
 
-/// <summary>Ported 1:1 from LoggedTextTest, MicrocksAddressTest and MicrocksServiceAccountTest (Java).</summary>
+/// <summary>The reader of Microcks: its logged texts, its address and its service account.</summary>
 public sealed class MicrocksReaderTests
 {
     private const string Secret = "foundry-reader-secret";

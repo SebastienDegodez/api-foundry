@@ -6,18 +6,17 @@ using Foundry.Domain.Design;
 namespace Foundry.UnitTest.Design;
 
 /// <summary>
-/// .NET only: <see cref="Unaccented"/> stands for Java's <c>Normalizer.normalize(text, NFD).replaceAll("\\p{M}", "")</c>
-/// (ScenarioReference, PersonNames), which the invariant globalization of the domain cannot run. This test project has
-/// ICU, so every character of the BMP is checked against the .NET normalization. Each difference was measured against
-/// the JDK 21 too (a dump of the whole BMP): the table never changes on a test's say, Java decides.
+/// <see cref="Unaccented"/> strips the accents by its own table of canonical decompositions (ScenarioReference,
+/// PersonNames), since the invariant globalization of the domain cannot normalize. This test project has ICU, so every
+/// character of the BMP is checked against the .NET normalization; the table never changes on a test's say.
 /// </summary>
 public sealed class UnaccentedTests
 {
     /// <summary>
-    /// The characters the table answers differently from the NFD of .NET, all of them differences from Java as well:
-    /// CJK compatibility ideographs whose canonical decomposition is a supplementary ideograph, which the table (one BMP
-    /// character to one) leaves as they are, where Java and .NET write the surrogate pair (U+FA6C gives U+242EE).
-    /// Known gaps, kept: no dictionary or scenario name writes them.
+    /// The characters the table answers differently from the NFD of .NET: CJK compatibility ideographs whose canonical
+    /// decomposition is a supplementary ideograph, which the table (one BMP character to one) leaves as they are, where
+    /// .NET writes the surrogate pair (U+FA6C gives U+242EE). Known gaps, kept: no dictionary or scenario name writes
+    /// them.
     /// </summary>
     private static readonly HashSet<char> DifferentFromJava = ['𤋮', '𢡊', '𢡄', '𣏕', '𥉉', '𥳐', '𧻓'];
 
@@ -49,8 +48,8 @@ public sealed class UnaccentedTests
     }
 
     /// <summary>
-    /// U+0897 ARABIC PEPET, a combining mark since Unicode 16: the table drops it with the marks .NET knows, where the
-    /// JDK 21 (Unicode 15) does not know it as a mark and keeps it. A runtime difference, kept.
+    /// U+0897 ARABIC PEPET, a combining mark since Unicode 16: the table drops it with the marks .NET knows, where a
+    /// Unicode 15 runtime does not know it as a mark and keeps it. A runtime difference, kept.
     /// </summary>
     [Fact]
     public void AMarkNewerThanJava21IsDroppedWhereJavaKeepsIt() => Assert.Equal("", Unaccented.Of("ࢗ"));

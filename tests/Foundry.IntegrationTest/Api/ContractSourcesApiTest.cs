@@ -7,12 +7,10 @@ namespace Foundry.IntegrationTest.Api;
 /// The input contracts read from Microcks and the repositories (EP-014-S03, E1.1, E2.4), on the host of the audit routes
 /// (<see cref="ContractAuditHost"/>: Microcks holds Order API 1.3, owned by the teams bound to <c>payments/order-api</c>,
 /// and Payment API 2.1, owned by claims-team; <c>payments/order-api</c> holds Order API at <c>openapi.yaml</c> on
-/// <c>main</c>): the primary and secondary source of each contract of the caller's team space
-/// (<c>GET /api/contracts/sources</c>), every API Microcks imported with its owners (<c>GET /api/microcks/apis</c>), and
-/// the overview of a contract file on a branch (<c>GET /api/repositories/contract</c>), a repository the team space does
-/// not reach refused as an absent file (§11 Isolation). Java: <c>ContractSourcesResource</c>,
-/// <c>MicrocksContractResource</c>, <c>RepositoryContractResource</c>, <c>FlowBindingApiIT</c>, <c>ApiOwnershipApiIT</c>,
-/// <c>GitHubRepositoriesApiIT</c>.
+/// <c>main</c>): the primary and secondary source of each contract of the caller's team space (<c>GET
+/// /api/contracts/sources</c>), every API Microcks imported with its owners (<c>GET /api/microcks/apis</c>), and the
+/// overview of a contract file on a branch (<c>GET /api/repositories/contract</c>), a repository the team space does not
+/// reach refused as an absent file (§11 Isolation).
 /// </summary>
 public sealed class ContractSourcesApiTest(ContractAuditHost host) : IClassFixture<ContractAuditHost>
 {

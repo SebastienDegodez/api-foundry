@@ -6,15 +6,14 @@ namespace Foundry.Infrastructure.ContractAudits;
 
 /// <summary>
 /// The contract files the command line reads (<c>foundry audit --contract file</c>, E1.1) and the SARIF report it writes
-/// (E1.19). Text is UTF-8, as the Java command line reads it: a byte that is not UTF-8 refuses the file, a byte order mark
-/// stays in the text. A file that cannot be read or written is refused with <see cref="FileRefusedException"/>, whose
-/// message is the path as written.
+/// (E1.19). Text is UTF-8: a byte that is not UTF-8 refuses the file, a byte order mark stays in the text. A file that
+/// cannot be read or written is refused with <see cref="FileRefusedException"/>, whose message is the path as written.
 /// </summary>
 public sealed partial class ContractFiles(string workingDirectory)
 {
     private static readonly UTF8Encoding Strict = new(false, true);
 
-    /// <summary>The path as Java's <c>Path.toString()</c> writes it: repeated separators are one, a trailing one is dropped.</summary>
+    /// <summary>The path as written, normalized: repeated separators are one, a trailing one is dropped.</summary>
     public static string Displayed(string path)
     {
         var single = DoubleSeparators().Replace(path, "/");

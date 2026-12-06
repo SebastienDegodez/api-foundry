@@ -10,7 +10,7 @@ namespace Foundry.Domain.Design;
 /// <see cref="LinkedContract"/> (<see cref="TransitionFinder"/>; a lifecycle whose examples were not all compared counted
 /// <c>pair</c>). Pure and deterministic.
 /// </summary>
-/// <remarks>A static class: the Java instance method reads no instance data (CA1822), so <c>new StateTransitionsV1().lifecycles(c)</c> is <c>StateTransitionsV1.Lifecycles(c)</c>.</remarks>
+/// <remarks>A static class: the algorithm reads no instance data (CA1822).</remarks>
 public static class StateTransitionsV1
 {
     internal const int MostLifecycles = 5;

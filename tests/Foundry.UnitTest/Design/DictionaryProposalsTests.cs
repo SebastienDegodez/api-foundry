@@ -4,8 +4,7 @@ namespace Foundry.UnitTest.Design;
 
 /// <summary>
 /// The values of the traffic proposed to the team's dictionaries (E4.7): counted by exchange, observed at least twice,
-/// to the first dictionary that targets their field and lacks them, never discarded; the most observed first. Port of
-/// DictionaryProposalsTest.java.
+/// to the first dictionary that targets their field and lacks them, never discarded; the most observed first.
 /// </summary>
 public sealed class DictionaryProposalsTests
 {

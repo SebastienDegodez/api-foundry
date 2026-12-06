@@ -9,8 +9,7 @@ namespace Foundry.UnitTest.TrafficReception;
 /// <summary>
 /// In-memory doubles of the contract sources of a team space: Microcks, the forge, the team setups and the administrator's
 /// bindings. The real adapters are proven by the infrastructure tests and, against Microcks in a container, by the
-/// integration tests (§11 Tests). Java: InMemoryContracts (its <c>commit</c> and <c>setUp</c> come with the scenarios
-/// that read a repository).
+/// integration tests (§11 Tests). A commit and a setup come with the scenarios that read a repository.
 /// </summary>
 internal sealed class InMemoryContracts :
     IMicrocksContractsGateway,

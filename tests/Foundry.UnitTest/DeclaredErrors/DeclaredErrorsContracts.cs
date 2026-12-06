@@ -7,7 +7,7 @@ namespace Foundry.UnitTest.DeclaredErrors;
 /// Builds the one-operation contracts the scenarios of declared-errors.feature name, in business words. The operation
 /// declares its success response; the scenario adds what it decides: a « non trouvée » response, a required field in a
 /// format with a validation error response, or no error response at all. The values the scenarios do not decide are those
-/// of the reference contracts (API Pastry 2.0, Order API 1.3, Payment API 2.1). Port of DeclaredErrorsContracts.java.
+/// of the reference contracts (API Pastry 2.0, Order API 1.3, Payment API 2.1).
 /// </summary>
 internal static class DeclaredErrorsContracts
 {

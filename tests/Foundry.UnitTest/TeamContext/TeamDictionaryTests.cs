@@ -3,7 +3,7 @@ using Foundry.Domain.TeamSpace;
 
 namespace Foundry.UnitTest.TeamContext;
 
-/// <summary>A dictionary names its field and holds a value (teamcontext.md § Value objects). Port of TeamDictionaryTest.java.</summary>
+/// <summary>A dictionary names its field and holds a value (teamcontext.md § Value objects).</summary>
 public sealed class TeamDictionaryTests
 {
     private static readonly DictionaryName Cities = new("cities.yaml");

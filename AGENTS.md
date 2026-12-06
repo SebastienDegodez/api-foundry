@@ -12,7 +12,7 @@
 ## Repository structure
 
 ```text
-Foundry.slnx                ← .NET 10 solution (Directory.Build.props, Directory.Packages.props, global.json at the root)
+Foundry.slnx                ← .NET solution (Directory.Build.props, Directory.Packages.props, global.json at the root)
 src/
   Foundry.Domain/           ← core: model, rules, algorithms (no package, no I/O)
   Foundry.Application/      ← use cases and the interfaces they need, one folder per feature
@@ -24,12 +24,12 @@ tests/
   Foundry.UnitTest/         ← Gherkin features beside their Reqnroll bindings, unit and analyzer tests
   Foundry.IntegrationTest/  ← host, CLI, Testcontainers (Microcks, Keycloak), architecture rules (NetArchTest)
   Resources/                ← shared test data: reference datasets, simulations, team spaces, CLI inputs
-webui/                      ← React web component <microcks-foundry> and its standalone shell
+webui/                      ← React web component <microcks-foundry> and its standalone shell (rules: webui/AGENTS.md)
 deploy/                     ← Native AOT chiseled image (Dockerfile) and Helm chart (helm/foundry)
-samples/                    ← runnable samples (docker-compose: Foundry with Keycloak, Microcks, web UI; kind: the chart on kind)
-spikes/AotDependencies/     ← Native AOT check of the dependencies, run by scripts/migration/aot-check.sh
+samples/                    ← runnable samples (docker-compose, rules in its AGENTS.md; kind: the chart on kind)
+spikes/AotDependencies/     ← Native AOT check of the dependencies, run by scripts/aot-check.sh
+scripts/                    ← scripts with their tests (AOT gate, i18n-sync)
 scripts/mutation/           ← mutation pipeline: Stryker.NET run, memory branch, report merge and summary (with tests)
-scripts/migration/          ← reusable scripts with their tests (AOT gate, mutation, i18n-sync, layout…)
 docs/PRD.md                 ← product requirements (locked)
 docs/design/                ← proposals not yet decided
 docs/domain/event-model/    ← one folder per feature, plus one index per bounded context
@@ -45,7 +45,7 @@ skraft-config.json          ← Skraft V2 component and gate commands
 | Format | `dotnet format Foundry.slnx` (check: `--verify-no-changes`) |
 | Architecture rules only (Docker needed: the shared containers start) | `dotnet test --project tests/Foundry.IntegrationTest -c Release --filter-namespace "Foundry.IntegrationTest.Architecture"` |
 | Core mutation gate (Stryker.NET, 90 %): changed files / complete run | `bash scripts/mutation/mutation.sh since origin/main` / `bash scripts/mutation/mutation.sh full` |
-| Native AOT gate | `bash scripts/migration/aot-check.sh` |
+| Native AOT gate | `bash scripts/aot-check.sh` |
 | Web UI: install, type check, unit tests, build | `npm ci`, `npm run typecheck`, `npm test`, `npm run build` in `webui/` |
 | Web UI end-to-end (Playwright, Microcks-mocked API) | `npm run e2e` in `webui/` |
 
@@ -56,7 +56,7 @@ Keep this table and the `commands` block of `skraft-config.json` identical in me
 - Use the .NET SDK `global.json` names (it also selects Microsoft Testing Platform); GitHub Actions read it through `setup-dotnet`'s `global-json-file`.
 - Set package versions only in `Directory.Packages.props` (central package management); never write a version in a `.csproj` or in documentation. Local tools (Stryker.NET) are pinned in `.config/dotnet-tools.json`.
 - Production projects are Native AOT compatible and treat every warning as an error; never suppress a trimming or AOT warning to pass the gate.
-- Use Node 26 for `webui/`, as CI does.
+- Use the Node version CI uses for `webui/` (`node-version` in `.github/workflows/ci.yml`).
 - Run `dotnet format Foundry.slnx` before every commit that touches C#; `dotnet format Foundry.slnx --verify-no-changes` and the tests must pass.
 - Never bypass the `.githooks/pre-push` hook.
 

@@ -7,7 +7,6 @@ namespace Foundry.UnitTest.UnstableAndMaskedFields;
 /// Payments API 1.0 as the scenarios read it, without any example so that no value comes from the contract: reading a
 /// payment answers its id, its status (PENDING or PAID), its createdAt (date-time) and its requestId (uuid); creating one
 /// sends a customer (email in format email, name) and an IBAN and answers 201 with the payment's id and status.
-/// Java: PaymentsContract.
 /// </summary>
 internal static class PaymentsContract
 {

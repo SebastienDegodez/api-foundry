@@ -2,7 +2,6 @@ namespace Foundry.UnitTest.Proposal;
 
 using Foundry.Domain.Proposal;
 
-/// <summary>Port of CorrectionTest.java.</summary>
 public sealed class CorrectionTests
 {
     [Theory]

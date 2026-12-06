@@ -1,10 +1,10 @@
 namespace Foundry.IntegrationTest.Cli;
 
 /// <summary>
-/// The exit codes the command line decides besides the checks (DESIGN, pipeline-generation README): 64 for a command line
-/// it does not accept, a source not supported among them (<c>git:</c>, until its connector), 1 for a run that cannot happen;
-/// the person's language for the report; and the root command. Ports the audit and root cases of CommandLineTest.java
-/// and ScreenCommandLineTest.java; the reasons are the ones the Java command line (picocli) gives.
+/// The exit codes the command line decides besides the checks (DESIGN, pipeline-generation README): 64 for a command line it
+/// does not accept, a source not supported among them (<c>git:</c>, until its connector), 1 for a run that cannot happen;
+/// the person's language for the report; and the root command. The reasons are the ones picocli gives, as the golden outputs
+/// pin them.
 /// </summary>
 public sealed class CommandLineTests
 {

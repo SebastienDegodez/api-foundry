@@ -10,7 +10,7 @@ internal sealed class EmptyApiExamplesWriter : IApiExamplesWriterGateway
     public string Write(ApiIdentity api, ExampleSet examples) => "";
 }
 
-/// <summary>Double of the APIExamples writer: the Java scenarios wrote <c>api.displayName()</c> as the content of the file.</summary>
+/// <summary>Double of the APIExamples writer: the API's display name is the content of the file.</summary>
 internal sealed class DisplayNameApiExamplesWriter : IApiExamplesWriterGateway
 {
     public string Write(ApiIdentity api, ExampleSet examples) => api.DisplayName();

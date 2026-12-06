@@ -20,8 +20,8 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Foundry.Api;
 
 /// <summary>
-/// The HTTP API of Foundry under <c>/api</c>, at the contract of the Java API (<c>docs/migration/foundry-api-java.yaml</c>):
-/// signed in by OIDC, refusals answered in one place, JSON generated at build time, one route group per feature.
+/// The HTTP API of Foundry under <c>/api</c>, true to the HTTP API contract: signed in by OIDC, refusals answered in one
+/// place, JSON generated at build time, one route group per feature.
 /// </summary>
 internal static class HttpApi
 {

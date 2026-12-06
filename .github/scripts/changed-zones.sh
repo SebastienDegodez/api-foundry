@@ -12,8 +12,8 @@
 set -euo pipefail
 
 declare -A patterns=(
-  [dotnet]='^(src/|tests/|spikes/|Foundry[^/]*\.slnx$|Directory\.(Build|Packages)\.props$|global\.json$|\.editorconfig$|\.config/|stryker-config\.json$|scripts/[^/]*\.sh$|scripts/migration/([^/]*\.(py|sh|txt)$|testdata/)|docs/migration/(foundry-api-java\.yaml$|golden/|parity/))'
-  [webui]='^(webui/|scripts/migration/[^/]*\.mjs$|src/.*/(Resources/[^/]*\.resx|i18n/[^/]+\.(properties|json))$)'
+  [dotnet]='^(src/|tests/|spikes/|Foundry[^/]*\.slnx$|Directory\.(Build|Packages)\.props$|global\.json$|\.editorconfig$|\.config/|stryker-config\.json$|scripts/[^/]*\.sh$|scripts/mutation/)'
+  [webui]='^(webui/|scripts/[^/]*\.mjs$|src/.*/(Resources/[^/]*\.resx|i18n/[^/]+\.(properties|json))$)'
   [deploy]='^(src/|deploy/|Directory\.(Build|Packages)\.props$|\.editorconfig$|global\.json$|samples/kind/|samples/docker-compose/(smoke\.sh$|keycloak/|contracts/|microcks/|team-spaces/|traffic/))'
   [actions]='^\.github/'
 )

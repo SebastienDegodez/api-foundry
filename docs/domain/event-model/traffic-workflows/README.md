@@ -20,18 +20,18 @@ timeline
 
 ## Compose the workflows of the correlated traffic
 
-Context: Test design. Trigger: Proposal and decision, through the open host service `application.design.api`, when a person builds the workflows of a contract from the team's traffic (Workflows screen, zone 1, « Build from traffic », with the correlation of zone 4). Before composing, Test design checks that the team may change the API of the contract (API ownership).
+Context: Test design. Trigger: Proposal and decision, through the open host service `Foundry.Application.Shared.Design`, when a person builds the workflows of a contract from the team's traffic (Workflows screen, zone 1, « Build from traffic », with the correlation of zone 4). Before composing, Test design checks that the team may change the API of the contract (API ownership).
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `ComposeTrafficWorkflows` (`application.design.api`) | `TeamSpaceId: TeamSpaceId`, `Contract: ContractDocument`, `Correlation: CorrelationView` (`Header: text` — `x-correlation-id`, the default when blank —, `TraceFallback: yes/no`) |
-| Reads | Gateway | `WorkflowContracts` | what the contract offers a workflow (unchanged) |
+| Trigger | Query | `ComposeTrafficWorkflows` (`Foundry.Application.Shared.Design`) | `TeamSpaceId: TeamSpaceId`, `Contract: ContractDocument`, `Correlation: CorrelationView` (`Header: text` — `x-correlation-id`, the default when blank —, `TraceFallback: yes/no`) |
+| Reads | Gateway | `IWorkflowContractsGateway` | what the contract offers a workflow (unchanged) |
 | Reads | Query | `ListObservedExchanges` (Traffic observation) | the exchanges the team space keeps, in the order they were kept, with their request and response headers and their trace id |
 | Reads | Query | `RetrieveTeamLinks` (Team context) | the links the team declares (unchanged) |
 | Then | Domain service | `LocationLinks` | the links the `Location` header shows (unchanged) |
 | Then | Domain service | `JourneyFinder` | the sessions of the correlated calls, then the journeys: `Journeys` |
 | Then | Domain service | `WorkflowComposer` | one `JourneyWorkflow` per journey, its steps grounded as a scenario's |
-| Then | Gateway | `GeneratedDocumentWriter` | the document of each built workflow as YAML text |
+| Then | Gateway | `IGeneratedDocumentWriterGateway` | the document of each built workflow as YAML text |
 | Outcome | Read Model | `TrafficWorkflows` | `Workflows: list of TrafficWorkflowView` (`Workflow: ScenarioWorkflowView` — its `Scenario` and `WorkflowId` the workflow's id `traffic-createorder`, its `Name` the operations of its steps, `createOrder → payOrder → getOrder → getPayment`, its `Feature` empty, its `BuiltFrom` `traffic`, its steps with their `Text` the operation, `POST /orders` —, `Journey: JourneyView` (`Correlation: text` — `x-correlation-id`, or `trace_id` —, `Review: yes/no`, `Sessions: count` — 18 —, `TraceSessions: count` — those of them only `trace_id` correlates —, `Variants: list of (Operations: list of OperationKey, Sessions: count, TraceSessions: count)`)), `Unread: list of (Kind, Count)` (`call`, `uncorrelated`, `single`, `session`, `variant`) |
 
 Rules of the composition (E3.1, §14 H9):
@@ -61,9 +61,9 @@ Context: Proposal and decision. Trigger: the person picks the contract, sets the
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `PreviewTrafficWorkflows` (`application.proposal.query`) | `TeamSpaceId`, `Contract: ContractDocument`, `Correlation: CorrelationView` |
+| Trigger | Query | `PreviewTrafficWorkflows` (`Foundry.Application.Proposal`) | `TeamSpaceId`, `Contract: ContractDocument`, `Correlation: CorrelationView` |
 | Then | Query | `ComposeTrafficWorkflows` | to Test design |
-| Then | Gateway | `DeliveryChecks` | per built workflow, its `DeliveryCandidate` (its file, the contract it is built from), as for a scenario's |
+| Then | Gateway | `IDeliveryChecks` | per built workflow, its `DeliveryCandidate` (its file, the contract it is built from), as for a scenario's |
 | Outcome | Read Model | `TrafficWorkflowsPreview` | `Workflows: TrafficWorkflows`, `Deliveries: list of (Scenario, WorkflowId, File, Digest: SHA-256 of the document, Checks: DeliveryVerdict)` |
 
 Rules: the checks of E1.10 run as before any delivery, the `arazzo-1.1` check among them (« Structure validated by Foundry »). Nothing is kept: the download builds again from the same inputs. The links a workflow from traffic chains through the `Location` header are not proposed to the contract here: [Workflows from Gherkin scenarios](../scenario-workflows/README.md#propose-the-links-deduced-from-traffic) proposes them.
@@ -76,8 +76,8 @@ Context: Proposal and decision. Trigger: the person clicks « Download .arazzo.y
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `DownloadTrafficWorkflow` (`application.proposal.query`) | `TeamSpaceId`, `Contract`, `Correlation`, `WorkflowId: text`, `Previewed: text` (the `Digest` the person read) |
-| Then | Query, Gateway | `ComposeTrafficWorkflows`, `DeliveryChecks` | the same composition, then the checks |
+| Trigger | Query | `DownloadTrafficWorkflow` (`Foundry.Application.Proposal`) | `TeamSpaceId`, `Contract`, `Correlation`, `WorkflowId: text`, `Previewed: text` (the `Digest` the person read) |
+| Then | Query, Gateway | `ComposeTrafficWorkflows`, `IDeliveryChecks` | the same composition, then the checks |
 | Outcome | Read Model | `ScenarioWorkflowFile` | `Name: text` (`traffic-createorder.arazzo.yaml`), `Content: text` (YAML) |
 
 Rules: the file is the document the person previewed; when the journey no longer gives that workflow or its document's digest is not the one previewed (new traffic, another correlation, the contract or the links changed), `ScenarioWorkflowOutdated`: the person previews again. A document a check fails on is `DeliveryBlocked`.

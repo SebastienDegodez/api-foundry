@@ -4,7 +4,7 @@ namespace Foundry.UnitTest.Design;
 
 /// <summary>
 /// A type that admits <c>null</c> (<c>nullable: true</c> in OpenAPI 3.0, <c>type: [string, "null"]</c> in 3.1) puts an
-/// observed <c>null</c> in its valid partition; a type that does not, outside it (E2.16). Port of NullableTypeTest.java.
+/// observed <c>null</c> in its valid partition; a type that does not, outside it (E2.16).
 /// </summary>
 public sealed class NullableTypeTests
 {

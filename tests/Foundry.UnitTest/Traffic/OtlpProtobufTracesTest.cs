@@ -16,8 +16,8 @@ namespace Foundry.UnitTest.Traffic;
 
 /// <summary>
 /// The OTLP protobuf encoding read into spans (E2.1, E2.7), with the recorded traces of a pastry session,
-/// <c>pastry-session.otlp.json</c> (linked from the Java test resources): 12 HTTP server spans of API Pastry, 11 carrying
-/// their response body under the alias <c>response_body</c>, and 30 database query spans. Java: OtlpProtobufTracesTest.
+/// <c>pastry-session.otlp.json</c> (linked from tests/Resources): 12 HTTP server spans of API Pastry, 11 carrying their
+/// response body under the alias <c>response_body</c>, and 30 database query spans.
 /// </summary>
 public sealed partial class OtlpProtobufTracesTest
 {
@@ -289,7 +289,7 @@ public sealed partial class OtlpProtobufTracesTest
 
     private static IReadOnlyList<Span> Spans(byte[] payload) => OtlpProtobufTraces.Spans(payload);
 
-    /// <summary>The recorded session (Java: OtlpProtobufTracesTest.PastrySession).</summary>
+    /// <summary>The recorded session.</summary>
     internal static partial class PastrySession
     {
         /// <summary>

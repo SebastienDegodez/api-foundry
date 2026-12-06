@@ -4,7 +4,7 @@ namespace Foundry.UnitTest.SharedKernel;
 
 /// <summary>
 /// The names of a repository and of a branch (E1.1, E1.5): segments of git names every forge reads alike, anything else
-/// refused before a forge is asked. Port of RepositoryBranchTest.java.
+/// refused before a forge is asked.
 /// </summary>
 public sealed class RepositoryBranchTests
 {

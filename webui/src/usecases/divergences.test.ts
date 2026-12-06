@@ -1,4 +1,3 @@
-// Ported from foundry-app/src/main/webui/src/lib/divergences.test.js by scripts/migration/svelte2react.mjs
 import { describe, expect, it } from 'vitest';
 import { FILTERS, declaredText, divergenceRows, fieldOf, filterCounts, filtered, findingText,
   impactText, levelText, observedText, operationImpactText, operations, placeText, traceText,

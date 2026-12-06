@@ -1,7 +1,6 @@
-// Ported from foundry-app/src/main/webui/src/lib/context.js: the Context screen (PRD §19, Contexte; E5.3) as pure
-// functions, what the person reads of the team folder and of the pull request a change would open. Every rule of the
-// change (empty line, threshold range, changed lines) is Foundry's: the screen only shows its answers. The name of the
-// forge on the button is overview.ts's forgeName.
+// The Context screen (PRD §19, Contexte; E5.3) as pure functions, what the person reads of the team folder and of the
+// pull request a change would open. Every rule of the change (empty line, threshold range, changed lines) is
+// Foundry's: the screen only shows its answers. The name of the forge on the button is overview.ts's forgeName.
 import type {
   AiEngines,
   AlgorithmRow,

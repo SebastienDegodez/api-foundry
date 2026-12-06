@@ -9,7 +9,7 @@ namespace Foundry.UnitTest.ScenarioWorkflows;
 
 /// <summary>
 /// The transition coverage never fails on its contract (E3.5): one that is not OpenAPI 3.x, or one without lifecycle,
-/// reports none on none, whatever the team declares. Port of ReportTransitionCoverageTest.java.
+/// reports none on none, whatever the team declares.
 /// </summary>
 public sealed class ReportTransitionCoverageTests
 {

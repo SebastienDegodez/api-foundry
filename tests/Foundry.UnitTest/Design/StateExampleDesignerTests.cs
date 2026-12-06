@@ -5,7 +5,7 @@ namespace Foundry.UnitTest.Design;
 
 /// <summary>
 /// One example per state of the resource a <c>GET</c> reads, with the technique « transitions d'états » (E3.5, §8
-/// <c>state.transitions v1</c>). Port of StateExampleDesignerTest.java.
+/// <c>state.transitions v1</c>).
 /// </summary>
 public sealed class StateExampleDesignerTests
 {

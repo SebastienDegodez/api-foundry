@@ -1,4 +1,3 @@
-// Ported from foundry-app/src/main/webui/src/lib/trafficContract.test.js by scripts/migration/svelte2react.mjs
 import { describe, expect, it } from 'vitest';
 import { checkRows, downloadable, operationRows, toConfirmRows, unmatchedFlows, unreadRows }
   from './trafficContract';

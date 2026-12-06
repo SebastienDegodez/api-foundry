@@ -1,9 +1,8 @@
 namespace Foundry.Application.Proposal;
 
 /// <summary>
-/// Port: where the team's rule of automatic merge says what it could not do and leaves to the next retry (the Java
-/// <c>System.Logger</c> of <c>MergeAutomaticallyHandler</c>). It names the proposal and the failure's message, worded by
-/// <see cref="AutomaticMergeLogTexts"/>.
+/// Port: where the team's rule of automatic merge says what it could not do and leaves to the next retry. It names the
+/// proposal and the failure's message, worded by <see cref="AutomaticMergeLogTexts"/>.
 /// </summary>
 public interface IAutomaticMergeLog
 {

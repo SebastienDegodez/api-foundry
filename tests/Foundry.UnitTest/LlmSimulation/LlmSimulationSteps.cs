@@ -1,7 +1,6 @@
-// Bindings of llm-simulation.feature, from scripts/migration/steps2reqnroll.py on LlmSimulationSteps.java: every scenario
-// enters through GenerateExamplesUseCase with an OpenAI-compatible contract and reads the outcome in the examples handed to
-// the APIExamples writer (request and response bodies, status) and in the proposal review (technique of each item,
-// notices). Scenario names start with their number (S1_…S3_).
+// Bindings of llm-simulation.feature: every scenario enters through GenerateExamplesUseCase with an OpenAI-compatible
+// contract and reads the outcome in the examples handed to the APIExamples writer (request and response bodies, status) and
+// in the proposal review (technique of each item, notices). Scenario names start with their number (S1_…S3_).
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Foundry.Application.Design;
@@ -203,7 +202,7 @@ public sealed partial class LlmSimulationSteps
 
     private static string Quoted(string text) => "\"" + text + "\"";
 
-    /// <summary>Java <c>String.valueOf(double)</c> of the small steps of the vector: <c>0.0</c>, <c>0.001</c>, <c>0.099</c>.</summary>
+    /// <summary>The small steps of the vector as text: <c>0.0</c>, <c>0.001</c>, <c>0.099</c>.</summary>
     private static string JavaDouble(double value) =>
         value == Math.Floor(value) ? value.ToString("0.0", CultureInfo.InvariantCulture) : value.ToString("R", CultureInfo.InvariantCulture);
 

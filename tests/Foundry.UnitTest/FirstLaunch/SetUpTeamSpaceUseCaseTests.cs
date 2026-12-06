@@ -7,10 +7,9 @@ using Foundry.Domain.TeamContext;
 namespace Foundry.UnitTest.FirstLaunch;
 
 /// <summary>
-/// Ports SetUpTeamSpaceTest.java: the first launch beyond its scenarios (E5.6, §11 Isolation, §11 Audit): a space
-/// configured in its repository is refused, Microcks recorded is shown, each run is journaled, and only a repository an
-/// administrator bound to the team space is counted or chosen; any other is refused as unknown, whatever the state of the
-/// first launch.
+/// The first launch beyond its scenarios (E5.6, §11 Isolation, §11 Audit): a space configured in its repository is
+/// refused, Microcks recorded is shown, each run is journaled, and only a repository an administrator bound to the team
+/// space is counted or chosen; any other is refused as unknown, whatever the state of the first launch.
 /// </summary>
 public sealed class SetUpTeamSpaceUseCaseTests
 {

@@ -6,7 +6,7 @@ namespace Foundry.Infrastructure.ContractAudits;
 
 /// <summary>
 /// The words of the rules (E1.21): from the command line's message files (<c>audit.*</c>), or from the HTTP API's
-/// (<c>ui.audit.*</c>, Java's <c>MessagesRuleWording</c>, see <see cref="OfHttpApi"/>).
+/// (<c>ui.audit.*</c>, see <see cref="OfHttpApi"/>).
 /// </summary>
 public sealed class MessageRuleWording(MessageBundle messages, string prefix) : IRuleWording
 {

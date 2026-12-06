@@ -3,7 +3,7 @@ using Foundry.Infrastructure.Messages;
 
 namespace Foundry.UnitTest.Messages;
 
-/// <summary>The Java message files, read as they are: same keys in both languages, and the message format of the files.</summary>
+/// <summary>The message files, read as they are: same keys in both languages, and the message format of the files.</summary>
 public sealed class MessageBundleTests
 {
     [Fact]

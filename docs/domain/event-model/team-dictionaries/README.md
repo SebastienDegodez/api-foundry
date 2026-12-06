@@ -2,7 +2,7 @@
 
 A team keeps value dictionaries in `.foundry/dictionaries/`; generations draw from them at rank 3 of PRD §9 and report the ones they cannot use.
 
-Contexts: [Team context](../teamcontext.md), [Test design](../design.md), [Proposal and decision](../proposal.md). Tactical design: [teamcontext.md](../../../architecture/teamcontext.md) § Gateway (`TeamFolder`), [design.md](../../../architecture/design.md) § Domain services (`TeamDictionaries`). PRD: E1.1, E1.8, §11 Isolation.
+Contexts: [Team context](../teamcontext.md), [Test design](../design.md), [Proposal and decision](../proposal.md). Tactical design: [teamcontext.md](../../../architecture/teamcontext.md) § Gateway (`ITeamFolderGateway`), [design.md](../../../architecture/design.md) § Domain services (`TeamDictionaries`). PRD: E1.1, E1.8, §11 Isolation.
 
 ```mermaid
 timeline

@@ -1,4 +1,3 @@
-// Ported from foundry-app/src/main/webui/src/lib/admin.js by scripts/migration/svelte2react.mjs
 import type { AiProvider, AiProviders } from '../ports/FoundryApi';
 import type { Label } from './labels';
 // The Administration screen of the AI providers (PRD §19, Administration :
