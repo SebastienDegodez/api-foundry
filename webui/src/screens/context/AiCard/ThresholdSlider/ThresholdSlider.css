@@ -1,0 +1,64 @@
+@scope (#context > .columns > #ai-optional > section.threshold) {
+  h4 {
+    font-size: 0.75em;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 0 0.5em;
+  }
+  .hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  button {
+    font: inherit;
+    font-weight: 600;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--muted);
+    border-radius: 4px;
+    padding: 0.4em 0.9em;
+    cursor: pointer;
+  }
+  .primary {
+    color: var(--primary-ink);
+    background: var(--primary);
+    border-color: var(--primary);
+  }
+  label {
+    display: block;
+    font-size: 0.75em;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0.75em 0 0.3em;
+  }
+  .hint {
+    font-size: 0.8em;
+    color: var(--muted);
+    margin: 0.4em 0 0.75em;
+  }
+  .refused {
+    font-size: 0.85em;
+    color: var(--rejected);
+    margin: 0.6em 0 0;
+  }
+  .slider {
+    display: flex;
+    gap: 1em;
+    align-items: center;
+  }
+  .slider input {
+    flex: 1;
+    accent-color: var(--primary);
+  }
+  output {
+    font-family: var(--mono);
+    font-size: 0.9em;
+  }
+}
