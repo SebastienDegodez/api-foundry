@@ -110,4 +110,16 @@ public sealed class ContractCorrectionApiTest
         await (await host.SendAsync(HttpMethod.Post, "/api/audits/correction/pull-request?contract=git:openapi.yaml&digest=abc", Groups, team: "claims-team"))
             .AssertRefusedAsync(HttpStatusCode.NotFound, "ContractAuditNotFound");
     }
+
+    // §11 Isolation: a caller naming a team space they are not a member of corrects nothing.
+    [Fact]
+    public async Task A_caller_outside_the_named_team_space_opens_no_pull_request()
+    {
+        using var host = new ContractAuditHost();
+        await ContractAuditApiTest.Audit(host, "audit-team");
+
+        await (await host.SendAsync(HttpMethod.Post, "/api/audits/correction/pull-request?contract=git:openapi.yaml&digest=abc", "claims-team", team: "audit-team"))
+            .AssertRefusedAsync(HttpStatusCode.Forbidden, "NotATeamSpaceMember");
+        Assert.Empty((await (await host.SendAsync(HttpMethod.Get, "/api/contract-changes", Groups, team: "audit-team")).JsonAsync()).GetProperty("changes").EnumerateArray());
+    }
 }
