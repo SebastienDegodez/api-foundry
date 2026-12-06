@@ -1,0 +1,322 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "foundry.fullname" . }}
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "foundry.labels" . | nindent 4 }}
+spec:
+  {{- if and (gt (int .Values.replicaCount) 1) (not .Values.decisions.volume) }}
+  {{- fail "decisions.volume is required when replicaCount > 1: every replica appends to the same decision journal, so name a volume they all share (a ReadWriteMany persistentVolumeClaim)" }}
+  {{- end }}
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "foundry.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "foundry.selectorLabels" . | nindent 8 }}
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      # Foundry never calls the Kubernetes API.
+      automountServiceAccountToken: false
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        # The chiseled image's own user (app, 1654), and the group of the mounted Secret files so that it reads them.
+        runAsUser: 1654
+        runAsGroup: 1654
+        fsGroup: 1654
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: foundry
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            runAsNonRoot: true
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+            - name: otlp-grpc
+              containerPort: 4317
+              protocol: TCP
+            - name: otlp-http
+              containerPort: 4318
+              protocol: TCP
+          env:
+            # Stand-alone authentication (PRD H12): Foundry is a client of this OIDC provider.
+            - name: FOUNDRY_OIDC_AUTH_SERVER_URL
+              value: {{ required "oidc.authServerUrl: Foundry needs the issuer URL of its OIDC provider" .Values.oidc.authServerUrl | quote }}
+            # Only tokens whose aud claim names Foundry (E5.6); another client's token is refused. The .NET host checks
+            # bearer tokens only: no client id nor secret (oidc.clientId and oidc.existingSecret are not rendered).
+            - name: FOUNDRY_OIDC_AUDIENCE
+              value: {{ .Values.oidc.audience | quote }}
+            # E4.5: the OIDC group of the instance's administrators.
+            - name: FOUNDRY_ADMIN_GROUP
+              value: {{ .Values.adminGroup | quote }}
+            {{- with .Values.hostOrigins }}
+            # Integrated in Microcks (E5.6): the exact origins allowed to call Foundry cross-origin.
+            - name: FOUNDRY_HOST_ORIGINS
+              value: {{ join "," . | quote }}
+            {{- end }}
+            - name: FOUNDRY_TEAM_SPACES_DIRECTORY
+              value: {{ include "foundry.teamSpacesDir" . | quote }}
+            - name: FOUNDRY_DECISIONS_DIRECTORY
+              value: {{ include "foundry.decisionsDir" . | quote }}
+            {{- if .Values.ingress.enabled }}
+            # A pull request links each breaking change to the review page at the ingress host (E1.20).
+            - name: FOUNDRY_REVIEW_PAGE_URL
+              value: {{ printf "%s://%s/" (ternary "https" "http" (gt (len .Values.ingress.tls) 0)) .Values.ingress.host | quote }}
+            {{- end }}
+            {{- if .Values.githubApp.existingSecret }}
+            - name: FOUNDRY_GITHUB_APP_PRIVATE_KEY_PATH
+              value: {{ printf "%s/private-key.pem" (include "foundry.githubAppKeyDir" .) | quote }}
+            {{- end }}
+            # GitHub App (E1.1, E1.5): reads contracts, opens pull requests at the explicit API URL.
+            {{- with .Values.githubApp.appId }}
+            {{- if not $.Values.githubApp.existingSecret }}
+            {{- fail "githubApp.existingSecret is required when githubApp.appId is set: Foundry signs as the App with its private key" }}
+            {{- end }}
+            - name: FOUNDRY_GITHUB_APP_ID
+              # int64: a YAML number of seven digits would otherwise render as 1.234567e+06.
+              value: {{ . | int64 | quote }}
+            {{- end }}
+            - name: FOUNDRY_GITHUB_URL
+              value: {{ .Values.githubApp.apiUrl | quote }}
+            {{- with .Values.githubApp.installUrl }}
+            # First launch (E5.6): the link of « Install GitHub App »; unset, the page asks for the administrator.
+            - name: FOUNDRY_GITHUB_APP_INSTALL_URL
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.teamSpaces.githubBindings }}
+            # First launch (E5.6, §11 Isolation): the repositories each team space may name, deny by default.
+            {{- $bindings := list }}
+            {{- range $team, $scopes := . }}
+            {{- range $scopes }}
+            {{- $bindings = append $bindings (printf "%s=%s" $team .) }}
+            {{- end }}
+            {{- end }}
+            - name: FOUNDRY_GITHUB_TEAM_BINDINGS
+              value: {{ join "," $bindings | quote }}
+            {{- end }}
+            # Azure DevOps (E1.1, E1.5): reads contracts, opens pull requests at the explicit URL, with its token file.
+            {{- if .Values.azureDevOps.existingSecret }}
+            - name: FOUNDRY_AZURE_DEVOPS_TOKEN_PATH
+              value: {{ printf "%s/token" (include "foundry.azureDevOpsTokenDir" .) | quote }}
+            {{- end }}
+            - name: FOUNDRY_AZURE_DEVOPS_TOKEN_KIND
+              value: {{ .Values.azureDevOps.tokenKind | quote }}
+            - name: FOUNDRY_AZURE_DEVOPS_URL
+              value: {{ .Values.azureDevOps.apiUrl | quote }}
+            {{- with .Values.teamSpaces.azureDevOpsBindings }}
+            # §11 Isolation, API ownership: the Azure DevOps repositories each team space may name, deny by default.
+            {{- $bindings := list }}
+            {{- range $team, $scopes := . }}
+            {{- range $scopes }}
+            {{- $bindings = append $bindings (printf "%s=%s" $team .) }}
+            {{- end }}
+            {{- end }}
+            - name: FOUNDRY_AZURE_DEVOPS_TEAM_BINDINGS
+              value: {{ join "," $bindings | quote }}
+            {{- end }}
+            {{- with .Values.microcks.url }}
+            - name: FOUNDRY_MICROCKS_URL
+              value: {{ . | quote }}
+            {{- end }}
+            # Read-only service account of Microcks (E1.1): Foundry only reads its imported APIs.
+            {{- with .Values.microcks.tokenUrl }}
+            - name: FOUNDRY_MICROCKS_TOKEN_URL
+              value: {{ . | quote }}
+            {{- end }}
+            - name: FOUNDRY_MICROCKS_CLIENT_ID
+              value: {{ .Values.microcks.clientId | quote }}
+            {{- with .Values.microcks.consoleUrl }}
+            - name: FOUNDRY_MICROCKS_CONSOLE_URL
+              value: {{ . | quote }}
+            {{- end }}
+            {{- if .Values.microcks.existingSecret }}
+            {{- if not .Values.microcks.tokenUrl }}
+            {{- fail "microcks.tokenUrl is required when microcks.existingSecret is set: Foundry sends the client secret only to the configured Keycloak token endpoint" }}
+            {{- end }}
+            - name: FOUNDRY_MICROCKS_CLIENT_SECRET_PATH
+              value: {{ printf "%s/client-secret" (include "foundry.microcksSecretDir" .) | quote }}
+            {{- end }}
+            # Connections of the OTLP receiver (PRD E2.1, §11 Innocuité).
+            - name: FOUNDRY_OTLP_HTTP_MAX_CONNECTIONS
+              value: {{ .Values.otlp.maxConnections | quote }}
+            - name: FOUNDRY_OTLP_HTTP_MAX_CONNECTIONS_PER_ADDRESS
+              value: {{ .Values.otlp.maxConnectionsPerAddress | quote }}
+            # The queue between the reception of exports and their keeping (PRD E2.1, §11 Scalabilité).
+            - name: FOUNDRY_TRAFFIC_QUEUE_SPANS
+              value: {{ .Values.traffic.queueSpans | quote }}
+            {{- with .Values.otlp.endpoint }}
+            # The OTLP endpoint the Sources screen shows the teams.
+            - name: FOUNDRY_OTLP_ENDPOINT
+              value: {{ . | quote }}
+            {{- end }}
+            {{- if .Values.traffic.tokens.existingSecret }}
+            # E2.7: the team tokens, a file of the existing Secret; without it every export is refused.
+            - name: FOUNDRY_TRAFFIC_TOKENS_PATH
+              value: {{ printf "%s/tokens" (include "foundry.trafficTokensDir" .) | quote }}
+            {{- end }}
+            {{- with .Values.ai.openai }}
+            {{- if .url }}
+            # AI engine: an OpenAI-compatible endpoint for the team spaces listed.
+            {{- if not .model }}
+            {{- fail "ai.openai.model is required when ai.openai.url is set" }}
+            {{- end }}
+            - name: FOUNDRY_AI_OPENAI_URL
+              value: {{ .url | quote }}
+            - name: FOUNDRY_AI_OPENAI_MODEL
+              value: {{ .model | quote }}
+            - name: FOUNDRY_AI_OPENAI_SPACES
+              value: {{ .spaces | quote }}
+            - name: FOUNDRY_AI_OPENAI_TIMEOUT
+              value: {{ .timeout | quote }}
+            - name: FOUNDRY_AI_OPENAI_CONCURRENT_CALLS
+              value: {{ .concurrentCalls | quote }}
+            {{- if .existingSecret }}
+            - name: FOUNDRY_AI_OPENAI_KEY_PATH
+              value: {{ printf "%s/api-key" (include "foundry.openAiKeyDir" $) | quote }}
+            {{- end }}
+            {{- end }}
+            {{- end }}
+          # Foundry.Api/Probes.cs serves the Java paths. Probes depend on Foundry alone, never on Microcks (PRD §11 Innocuité).
+          startupProbe:
+            httpGet:
+              path: /q/health/started
+              port: http
+            periodSeconds: 2
+            failureThreshold: 60
+          livenessProbe:
+            httpGet:
+              path: /q/health/live
+              port: http
+            periodSeconds: 10
+            failureThreshold: 3
+          readinessProbe:
+            httpGet:
+              path: /q/health/ready
+              port: http
+            periodSeconds: 10
+            failureThreshold: 3
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            # The only writable paths of a read-only root: temporary files (large forms are buffered there) and the volumes.
+            - name: tmp
+              mountPath: /tmp
+            - name: team-spaces
+              mountPath: {{ include "foundry.teamSpacesDir" . }}
+            - name: decisions
+              mountPath: {{ include "foundry.decisionsDir" . }}
+            {{- if .Values.traffic.tokens.existingSecret }}
+            - name: traffic-tokens
+              mountPath: {{ include "foundry.trafficTokensDir" . }}
+              readOnly: true
+            {{- end }}
+            {{- if and .Values.ai.openai.url .Values.ai.openai.existingSecret }}
+            - name: openai
+              mountPath: {{ include "foundry.openAiKeyDir" . }}
+              readOnly: true
+            {{- end }}
+            {{- if .Values.microcks.existingSecret }}
+            - name: microcks
+              mountPath: {{ include "foundry.microcksSecretDir" . }}
+              readOnly: true
+            {{- end }}
+            {{- if .Values.githubApp.existingSecret }}
+            - name: github-app
+              mountPath: {{ include "foundry.githubAppKeyDir" . }}
+              readOnly: true
+            {{- end }}
+            {{- if .Values.azureDevOps.existingSecret }}
+            - name: azure-devops
+              mountPath: {{ include "foundry.azureDevOpsTokenDir" . }}
+              readOnly: true
+            {{- end }}
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: team-spaces
+          {{- if .Values.teamSpaces.volume }}
+          {{- toYaml .Values.teamSpaces.volume | nindent 10 }}
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+        - name: decisions
+          {{- if .Values.decisions.volume }}
+          {{- toYaml .Values.decisions.volume | nindent 10 }}
+          {{- else }}
+          emptyDir: {}
+          {{- end }}
+        {{- if .Values.traffic.tokens.existingSecret }}
+        - name: traffic-tokens
+          secret:
+            secretName: {{ .Values.traffic.tokens.existingSecret }}
+            defaultMode: 0440
+            items:
+              - key: {{ .Values.traffic.tokens.key }}
+                path: tokens
+        {{- end }}
+        {{- if and .Values.ai.openai.url .Values.ai.openai.existingSecret }}
+        - name: openai
+          secret:
+            secretName: {{ .Values.ai.openai.existingSecret }}
+            defaultMode: 0440
+            items:
+              - key: {{ .Values.ai.openai.keyKey }}
+                path: api-key
+        {{- end }}
+        {{- if .Values.microcks.existingSecret }}
+        - name: microcks
+          secret:
+            secretName: {{ .Values.microcks.existingSecret }}
+            defaultMode: 0440
+            items:
+              - key: {{ .Values.microcks.clientSecretKey }}
+                path: client-secret
+        {{- end }}
+        {{- if .Values.githubApp.existingSecret }}
+        - name: github-app
+          secret:
+            secretName: {{ .Values.githubApp.existingSecret }}
+            defaultMode: 0440
+            items:
+              - key: {{ .Values.githubApp.privateKeyKey }}
+                path: private-key.pem
+        {{- end }}
+        {{- if .Values.azureDevOps.existingSecret }}
+        - name: azure-devops
+          secret:
+            secretName: {{ .Values.azureDevOps.existingSecret }}
+            defaultMode: 0440
+            items:
+              - key: {{ .Values.azureDevOps.tokenKey }}
+                path: token
+        {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
