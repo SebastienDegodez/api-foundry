@@ -19,6 +19,7 @@ internal static class HttpApi
         services.AddFoundrySecurity(configuration);
         services.AddFoundryJson();
         services.AddFoundryProposals(configuration);
+        services.AddFoundryProposalPurge(configuration);
         // EP-014-S02: after any composition that registers real adapters for its placeholders (TryAdd).
         services.AddFoundryTeamSpace(configuration);
         services.AddExceptionHandler<RefusalHandler>();
