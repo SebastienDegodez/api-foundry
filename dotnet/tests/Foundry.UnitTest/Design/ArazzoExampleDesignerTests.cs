@@ -559,6 +559,158 @@ public sealed class ArazzoExampleDesignerTests
         Assert.Null(values.ValueOf(new ValueField(new OperationKey("POST /orders/{orderId}/payments"), id, "id", Schemas.Scalar("string"), null)));
     }
 
+    [Fact]
+    public void AnObjectOrAnArrayTakesNoPropagatedValueWhateverItsName()
+    {
+        var values = new StepRequirements([new PropagatedValue("order", new PropagatedSource("x", "x"))], []).Source();
+
+        Assert.Null(values.ValueOf(new ValueField(new OperationKey("GET /orders"), ValuePath.ResponseBody().Property("order"), "order", Schemas.Object("id", Schemas.Scalar("string")), null)));
+        Assert.Null(values.ValueOf(new ValueField(new OperationKey("GET /orders"), ValuePath.ResponseBody().Property("order"), "order", Schemas.Array(Schemas.Scalar("string")), null)));
+    }
+
+    [Fact]
+    public void TheIdTakesTheValueWrittenForAFieldOfItsNameBeforeTheIdentifierOfThePath()
+    {
+        var values = new StepRequirements(
+            [
+                new PropagatedValue("orderId", new PropagatedSource("ORD-1", "ORD-1")),
+                new PropagatedValue("id", new PropagatedSource("ORD-2", "ORD-2")),
+            ],
+            []).Source();
+
+        Assert.Equal(
+            ExampleValue.OfText("ORD-2"),
+            values.ValueOf(new ValueField(new OperationKey(GetOrder), ValuePath.ResponseBody().Property("id"), "id", Schemas.Scalar("string"), null))?.Value);
+    }
+
+    [Fact]
+    public void OnlyTheIdentifierOfThePathTakesTheValueACriterionAsksOfTheId()
+    {
+        var values = new StepRequirements([new PropagatedValue("id", new PropagatedSource("ORD-2", "ORD-2"))], []).Source();
+
+        Assert.Equal(
+            ExampleValue.OfText("ORD-2"),
+            values.ValueOf(new ValueField(new OperationKey(GetOrder), ValuePath.Parameter("orderId"), "orderId", Schemas.Scalar("string"), null))?.Value);
+        Assert.Null(values.ValueOf(new ValueField(new OperationKey(GetOrder), ValuePath.ResponseBody().Property("status"), "status", Schemas.Scalar("string"), null)));
+        Assert.Null(values.ValueOf(new ValueField(new OperationKey(GetOrder), ValuePath.Parameter("page"), "page", Schemas.Scalar("string"), null)));
+    }
+
+    [Fact]
+    public void ADrawnIdentifierIsAnsweredByTheBodyEvenWhenTheStepSetsAnotherParameter()
+    {
+        const string Line = "GET /orders/{orderId}/lines/{lineId}";
+        var parameters = new OrderedDictionary<string, SchemaSpecification>
+        {
+            ["orderId"] = Schemas.WithExample("string", null, "\"ORD-0\""),
+            ["lineId"] = Schemas.WithExample("string", null, "\"L-1\""),
+        };
+        var rest = RestOf(Rest(Line, new ParameterSpecifications(parameters), Order()));
+        var step = new WrittenStep(
+            "read",
+            new WrittenCall(new WrittenOperation("getLine", null), Exchange(Map("orderId", "ORD-5", "lineId", "$inputs.lineId"), Map(), [Paid])));
+
+        var completed = Complete(Contract(Operation(Line, "getLine", [StatusField], [])), rest, Workflow("w", step));
+
+        var designed = Given(completed, 0).Chosen.Example;
+        Assert.Equal("ORD-5", designed.Scalars.Parameters["orderId"]);
+        Assert.Equal(designed.Scalars.Parameters["lineId"], designed.Scalars.Body["/id"]);
+    }
+
+    [Fact]
+    public void ADrawnIdentifierIsAnsweredByTheBodyEvenWhenTheStepAsksNothingOfTheResponse()
+    {
+        var step = new WrittenStep("read", new WrittenCall(new WrittenOperation("getOrder", null), Exchange(Map("orderId", "$inputs.orderId"), Map(), [])));
+
+        var completed = Complete(Orders(), Rest(), Workflow("w", step));
+
+        var designed = Given(completed, 0).Chosen.Example;
+        Assert.Equal(designed.Scalars.Parameters["orderId"], designed.Scalars.Body["/id"]);
+    }
+
+    [Fact]
+    public void AStepOnAnOperationTheRestContractGivesNoSuccessResponseIsFlaggedNotFailed()
+    {
+        var rest = RestOf(
+            new ContractOperation(
+                new OperationKey(GetOrder),
+                new OperationSpecification(
+                    new RequestSpecification(ParameterSpecifications.None(), null),
+                    new ResponseSpecifications([new ResponseSpecification("404", (DeclaredContent?)null)]))));
+
+        var completed = Complete(Orders(), rest, Workflow("w", new WrittenStep("read", InputRead(Paid))));
+
+        Assert.Equal(new FlaggedStep(StepFlag.NoExample, GetOrder), Outcome(completed, 0));
+    }
+
+    [Fact]
+    public void AStepOnAPathParameterTheRestContractDoesNotDeclareStillGetsItsExample()
+    {
+        var rest = RestOf(Rest(GetOrder, ParameterSpecifications.None(), Order()));
+
+        var completed = Complete(Orders(), rest, Workflow("w", new WrittenStep("read", InputRead(Paid))));
+
+        Assert.IsType<GivenExample>(Outcome(completed, 0));
+    }
+
+    [Fact]
+    public void AnOperationWithoutPathParameterIsNeverServedElsewhereSoAnotherStateGetsItsOwnExample()
+    {
+        var step = new WrittenStep("pay", new WrittenCall(new WrittenOperation("createOrder", null), Exchange(Map(), Map(), [Paid])));
+
+        var completed = Complete(Orders(), Rest(), Workflow("w", step));
+
+        Assert.Equal(ExampleReuse.Designed, Given(completed, 0).Provenance.Reuse);
+    }
+
+    [Fact]
+    public void AnExampleSharingOnlyOneOfTwoPathParametersWithAnotherIsNotServedElsewhere()
+    {
+        const string Line = "GET /orders/{orderId}/lines/{lineId}";
+        var onlyOrder = new SchemaSpecification(
+            new DeclaredValues(null, new EnumeratedValues([new ExampleValue("\"ORD-0\"")])),
+            new SchemaStructure(SchemaType.Of("string"), SchemaMembers.None()));
+        var parameters = new OrderedDictionary<string, SchemaSpecification>
+        {
+            ["orderId"] = onlyOrder,
+            ["lineId"] = Schemas.WithExample("string", null, "\"L-1\""),
+        };
+        var rest = RestOf(Rest(Line, new ParameterSpecifications(parameters), Order()));
+        var contract = Contract(
+            Operation(Line, "getLine", [StatusField], [Example("lue", Map("orderId", "ORD-0", "lineId", "L-1"), Map("/id", "L-1", "/status", "CREATED"))]));
+        var step = new WrittenStep(
+            "read",
+            new WrittenCall(new WrittenOperation("getLine", null), Exchange(Map("orderId", "$inputs.orderId", "lineId", "$inputs.lineId"), Map(), [Paid])));
+
+        var completed = Complete(contract, rest, Workflow("w", step));
+
+        var designed = Given(completed, 0).Chosen.Example;
+        Assert.Equal("ORD-0", designed.Scalars.Parameters["orderId"]);
+        Assert.NotEqual("L-1", designed.Scalars.Parameters["lineId"]);
+    }
+
+    [Fact]
+    public void TwoExamplesDesignedForTheSameOperationAndStepNameGetDistinctNames()
+    {
+        var contract = Orders();
+
+        var completed = Complete(
+            contract,
+            Rest(),
+            Workflow("place", new WrittenStep("read", LiteralRead("ORD-7"))),
+            Workflow("place", new WrittenStep("read", LiteralRead("ORD-8"))));
+
+        Assert.Equal(["arazzo place read", "arazzo place read-2"], completed.Designed.Stream().Select(example => example.Name()));
+    }
+
+    private static SchemaSpecification Order() =>
+        Schemas.Object("id", Schemas.Scalar("string"), "status", Schemas.Scalar("string"), "total", Schemas.Scalar("number"));
+
+    private static RestContract RestOf(params ContractOperation[] operations) =>
+        new(ApiIdentity.Of("Order API", "1.3"), new ContractPaths(new ContractOperations([Rest(CreateOrder, ParameterSpecifications.None(), Order()), .. operations]), new UnresolvedReferences([])));
+
+    private static CompletedWorkflows Complete(WorkflowContract contract, RestContract rest, params WrittenWorkflow[] workflows) =>
+        ArazzoExampleDesigner.Complete(new WrittenWorkflows([.. workflows], [OrderApi]), new ArazzoContract(contract, rest), Resolution);
+
     private static CompletedWorkflows Complete(WorkflowContract contract, params WrittenWorkflow[] workflows) =>
         ArazzoExampleDesigner.Complete(new WrittenWorkflows([.. workflows], [OrderApi]), new ArazzoContract(contract, Rest()), Resolution);
 

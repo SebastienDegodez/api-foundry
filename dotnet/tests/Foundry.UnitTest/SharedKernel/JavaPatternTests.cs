@@ -686,6 +686,15 @@ public sealed class JavaPatternTests
         Assert.Null(JavaPattern.Compile(new string('(', 20_000) + "a" + new string(')', 20_000)));
 
     [Fact]
+    public void AGroupNameUsedTwiceIsNotRead() => Assert.Null(JavaPattern.Compile("(?<year>a)(?<year>b)"));
+
+    [Theory]
+    [InlineData(99, true)]
+    [InlineData(100, false)]
+    public void GroupsNestedWithTheAlternationAroundThemAtMostOneHundredDeepAreRead(int depth, bool read) =>
+        Assert.Equal(read, JavaPattern.Compile(string.Concat(Enumerable.Repeat("(?:", depth)) + "a" + new string(')', depth)) is not null);
+
+    [Fact]
     public void ANestedNonCapturingGroupInsideTheLimitIsRead()
     {
         var compiled = JavaPattern.Compile(string.Concat(Enumerable.Repeat("(?:", 90)) + "a" + new string(')', 90));

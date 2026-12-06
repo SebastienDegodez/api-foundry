@@ -28,6 +28,7 @@ public sealed class FormatGeneratorsTests
         { "number", null, false, null, false, null },
         { "integer", "10", false, "10", false, null },
         { "number", "1.005", false, "1.02", false, null },
+        { "integer", "0", false, "100", false, "5.0" },
     };
 
     /// <summary>The patterns of Java's test, as written (Java dialect: <c>b{2,}+</c> is possessive).</summary>
@@ -42,6 +43,8 @@ public sealed class FormatGeneratorsTests
         "(?:FR|BE)-[a-f\\d]{1,3}",
         "x\\.y\\-z\\s\\t",
         "^a+?b{2,}+[a-]{3}$",
+        "[\\d]{3}",
+        "x[^\\d]{3}",
     ];
 
     [Theory]
@@ -168,6 +171,30 @@ public sealed class FormatGeneratorsTests
     }
 
     [Fact]
+    public void ARepetitionBetweenTwoCountsDrawsUpToTheSecondNotJustAFewMoreThanTheFirst()
+    {
+        var codes = Enumerable.Range(0, Seeds).Select(number => Text(SeedOf(number), ValueLanguage.French, "code", WithPattern("^a{2,8}$"))).ToHashSet();
+
+        Assert.All(codes, code => Assert.True(Matches(code, "a{2,8}"), code));
+        Assert.Contains(codes, code => code.Length > 5);
+    }
+
+    [Fact]
+    public void AnAnchorInTheMiddleOfAPatternGivesNoValueSinceNoTextCanBeFoundByIt()
+    {
+        Assert.Null(Generate(new Seed("4211"), ValueLanguage.French, "code", WithPattern("a$b")));
+    }
+
+    [Fact]
+    public void AFormatTakesPrecedenceOverTheName()
+    {
+        var value = Text(new Seed("4211"), ValueLanguage.French, "iban", Text("email"));
+
+        Assert.Contains('@', value);
+        Assert.False(value.StartsWith("FR", StringComparison.Ordinal), value);
+    }
+
+    [Fact]
     public void AnUnreadablePatternGivesNoValue()
     {
         string[] unreadable = ["(?=a)b", "(a)\\1", "\\bword", "\\p{L}+", "[a-", "a{2", "*a", "a{3,1}", "[^\\w\\s]", "(ab"];
@@ -183,6 +210,7 @@ public sealed class FormatGeneratorsTests
         var seed = new Seed("4211");
         Assert.True(Matches(Text(seed, ValueLanguage.French, "code", WithPattern("^a{0,2147483647}$")), "a{0,1000}"));
         Assert.True(Matches(Text(seed, ValueLanguage.French, "code", WithPattern("^[0-9]{2,2000000000}$")), "[0-9]{2,1000}"));
+        Assert.True(Matches(Text(seed, ValueLanguage.French, "code", WithPattern("^a{1000}$")), "a{1000}"));
         foreach (var pattern in new[] { "a{1001}", "(?:(?:(?:a{1000}){1000}){1000}){1000}" })
         {
             Assert.True(Generate(seed, ValueLanguage.French, "code", WithPattern(pattern)) is null, pattern);

@@ -59,6 +59,36 @@ public sealed class TeamDictionariesTests
         Assert.Null(Dictionaries(postalCodes).ValueOf(Field("postalCity", Scalar("string"))));
     }
 
+    [Theory]
+    [InlineData("line0", "LINE-0")]
+    [InlineData("line9", "line.9")]
+    [InlineData("az", "A-Z")]
+    [InlineData("ab", "a/b")]
+    [InlineData("ab", "a:b")]
+    [InlineData("ab", "a@b")]
+    [InlineData("ab", "a[b")]
+    [InlineData("ab", "a`b")]
+    [InlineData("ab", "a{b")]
+    [InlineData("a0z9", "a_0 z_9")]
+    public void ADictionaryTargetsAFieldWhoseNameDiffersOnlyByCaseAndByCharactersThatAreNotLettersNorDigits(string target, string field)
+    {
+        var dictionary = new DictionaryFile("d.csv", target, ["v"]);
+
+        Assert.NotNull(Dictionaries(dictionary).ValueOf(Field(field, Scalar("string"))));
+    }
+
+    [Theory]
+    [InlineData("line0", "line")]
+    [InlineData("line9", "line")]
+    [InlineData("linea", "line")]
+    [InlineData("linez", "line")]
+    public void ADictionaryDoesNotTargetAFieldWhoseNameLacksALetterOrADigitOfIts(string target, string field)
+    {
+        var dictionary = new DictionaryFile("d.csv", target, ["v"]);
+
+        Assert.Null(Dictionaries(dictionary).ValueOf(Field(field, Scalar("string"))));
+    }
+
     [Fact]
     public void TheFirstDictionaryWithAValueOfTheTypeAnswers()
     {
@@ -110,6 +140,33 @@ public sealed class TeamDictionariesTests
             new DictionaryFile("vat-numbers.yaml", "vatNumber", ["FR01404833048"]));
 
         Assert.Equal([new UnusedDictionaryTarget("vat-numbers.yaml", "vatNumber")], dictionaries.UnusedIn(Contract()));
+    }
+
+    [Fact]
+    public void ADictionaryOfAPropertyOfAnObjectParameterOrOfTheRequestBodyIsUsed()
+    {
+        var filter = new OrderedDictionary<string, SchemaSpecification> { ["region"] = Scalar("string") };
+        var body = new OrderedDictionary<string, SchemaSpecification> { ["quantity"] = Scalar("integer") };
+        var contract = new RestContract(
+            ApiIdentity.Of("API Pastry", "2.0"),
+            new ContractPaths(
+                new ContractOperations(
+                [
+                    new ContractOperation(
+                        new OperationKey("POST /pastry"),
+                        new OperationSpecification(
+                            new RequestSpecification(
+                                new ParameterSpecifications(new OrderedDictionary<string, SchemaSpecification> { ["filter"] = Object(filter) }),
+                                Object(body)),
+                            new ResponseSpecifications([]))),
+                ]),
+                new UnresolvedReferences([])));
+        var dictionaries = Dictionaries(
+            new DictionaryFile("regions.csv", "region", ["Nord"]),
+            new DictionaryFile("quantities.csv", "quantity", ["3"]),
+            new DictionaryFile("cities.csv", "city", ["Lille"]));
+
+        Assert.Equal([new UnusedDictionaryTarget("cities.csv", "city")], dictionaries.UnusedIn(contract));
     }
 
     /// <summary>
