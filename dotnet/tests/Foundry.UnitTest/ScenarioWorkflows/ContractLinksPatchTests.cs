@@ -59,6 +59,17 @@ public sealed class ContractLinksPatchTests
         Assert.Equal("order-api-1.3.yaml", outdated.Contract);
     }
 
+    // Whatever the editor wrote while refusing every link, the contract stays its own text
+    [Fact]
+    public void AContractWithNoLinkAddedIsItsOwnContentWhateverTheEditorWrote()
+    {
+        var none = Handler(new Editor((content, edits) => new EditedContract(content + "# x\n", [.. edits]))).Patch(Contract, [Order]);
+
+        Assert.Equal([Order], none.Preview.Refused);
+        Assert.Equal(Contract.Content, none.Revised);
+        Assert.Equal(0, none.Preview.AddedLines);
+    }
+
     [Fact]
     public void AContractTheEditorCannotReadRefusesEveryLinkAndNoLinkAsksNothing()
     {
