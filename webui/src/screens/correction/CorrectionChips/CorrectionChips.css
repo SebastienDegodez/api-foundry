@@ -1,0 +1,27 @@
+@scope (#correction > div.chips) {
+  code {
+    font-family: var(--mono);
+    font-size: 0.85em;
+  }
+  :scope {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5em;
+    margin: 0.75em 0 0;
+  }
+  .chip {
+    font-size: 0.8em;
+    border: 1px solid var(--muted);
+    border-radius: 999px;
+    padding: 0.15em 0.7em;
+    background: var(--surface);
+  }
+  .chip.decision {
+    border-color: var(--primary);
+  }
+}
+@scope (#correction > div.chips + div.chips) {
+  :scope {
+    margin-bottom: 1em;
+  }
+}

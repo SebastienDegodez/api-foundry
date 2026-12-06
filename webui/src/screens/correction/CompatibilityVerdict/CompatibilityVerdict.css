@@ -1,0 +1,75 @@
+@scope (#correction > .top > section.diff > #compatibility-heading, #correction > .top > section.diff > #compatibility-verdict, #correction > .top > section.diff > #compatibility-changes, #correction > .top > section.diff > #compatibility-none) {
+  code {
+    font-family: var(--mono);
+    font-size: 0.85em;
+  }
+  h4:scope {
+    font-size: 0.75em;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 1em 0 0.5em;
+  }
+  .link {
+    font: inherit;
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--primary);
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  #differences-link {
+    margin-left: 0.5em;
+    font-weight: 500;
+  }
+  button {
+    font: inherit;
+    font-weight: 600;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--muted);
+    border-radius: 4px;
+    padding: 0.5em 1em;
+    cursor: pointer;
+  }
+  .where,
+  .where:scope {
+    color: var(--muted);
+  }
+  .verdict:scope {
+    font-size: 0.85em;
+    font-weight: 600;
+    color: var(--accepted);
+  }
+  .verdict.breaking:scope {
+    color: var(--rejected);
+  }
+  .verdict.risky:scope,
+  .verdict.unavailable:scope {
+    color: var(--ai);
+  }
+  .verdict.unchanged:scope {
+    color: var(--muted);
+  }
+  #compatibility-verdict:scope {
+    margin: 0 0 0.5em;
+  }
+  #compatibility-changes:scope {
+    margin: 0;
+    padding-left: 1.2em;
+    display: grid;
+    gap: 0.4em;
+    font-size: 0.9em;
+  }
+  .change-verdict {
+    font-weight: 600;
+    color: var(--accepted);
+  }
+  .breaking .change-verdict {
+    color: var(--rejected);
+  }
+  .risky .change-verdict {
+    color: var(--ai);
+  }
+}
