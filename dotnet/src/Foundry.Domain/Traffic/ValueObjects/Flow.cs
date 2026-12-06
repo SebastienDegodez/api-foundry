@@ -1,5 +1,3 @@
-using Foundry.Domain.SharedKernel;
-
 namespace Foundry.Domain.Traffic;
 
 /// <summary>
@@ -16,7 +14,7 @@ public sealed record Flow(ServiceName? Service, HostName? Host)
 
     /// <summary>The flow these observed texts name: a blank or too long service name, or host, reads as unknown (§11 Données).</summary>
     public static Flow Observed(string? service, string? host) =>
-        new(service is null ? null : ServiceName.Read(service), host is null ? null : ReadHost(PlainText.Strip(host)));
+        new(service is null ? null : ServiceName.Read(service), host is null ? null : ReadHost(host.Trim()));
 
     private static HostName? ReadHost(string name) => name.Length > 0 && name.Length <= LongestHost ? new HostName(name) : null;
 }

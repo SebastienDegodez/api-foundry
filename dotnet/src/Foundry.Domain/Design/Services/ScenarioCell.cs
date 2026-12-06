@@ -1,3 +1,4 @@
+using System.Globalization;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Domain.Design;
@@ -23,7 +24,7 @@ internal static class ScenarioCell
             return new ExampleValue(text);
         }
         return Number(text) is { } number && type.IsNumeric()
-            ? new ExampleValue(number.ToString())
+            ? new ExampleValue(number.ToString(CultureInfo.InvariantCulture))
             : new ExampleValue(JsonText.Quoted(text));
     }
 
@@ -65,34 +66,11 @@ internal static class ScenarioCell
             return true;
         }
         return Number(text) is { } number
-            && (!type.IsInteger() || number.StripTrailingZeros().Scale <= 0)
+            && (!type.IsInteger() || number % 1 == 0)
             && schema.Range.Admits(number);
     }
 
-    private static BigDecimal? Number(string text)
-    {
-        try
-        {
-            return new BigDecimal(JavaTrim(text));
-        }
-        catch (FormatException)
-        {
-            return null;
-        }
-    }
-
-    private static string JavaTrim(string text)
-    {
-        var start = 0;
-        var end = text.Length;
-        while (start < end && text[start] <= ' ')
-        {
-            start++;
-        }
-        while (end > start && text[end - 1] <= ' ')
-        {
-            end--;
-        }
-        return text[start..end];
-    }
+    /// <summary>The text as a number, blanks around it ignored: <c>+5</c>, <c>05</c>, <c>.5</c>, <c>1e3</c>; none else.</summary>
+    private static decimal? Number(string text) =>
+        decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) ? number : null;
 }

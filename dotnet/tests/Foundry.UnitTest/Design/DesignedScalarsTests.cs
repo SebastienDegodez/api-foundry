@@ -30,6 +30,32 @@ public sealed class DesignedScalarsTests
         Assert.Equal(4, scalars.Scalars.Body.Count);
     }
 
+    [Theory]
+    [InlineData(15, true)]
+    [InlineData(16, false)]
+    public void ObjectsAreFollowedDownToTheSixteenthLevelOnly(int levels, bool read)
+    {
+        var nested = string.Concat(Enumerable.Repeat("{\"a\":", levels)) + "1" + string.Concat(Enumerable.Repeat("}", levels));
+
+        var scalars = DesignedScalars.Of(ExampleOf(new Dictionary<string, ExampleValue>(), "{\"deep\":" + nested + "}"));
+
+        Assert.Equal(read, scalars.Scalars.Body.ContainsKey("/deep" + string.Concat(Enumerable.Repeat("/a", levels))));
+    }
+
+    [Fact]
+    public void ABackslashInAMemberNameIsOneBackslashOfItsPointer()
+    {
+        var scalars = DesignedScalars.Of(ExampleOf(new Dictionary<string, ExampleValue>(), "{\"p\\\\q\":1}"));
+
+        Assert.Equal("1", scalars.Scalars.Body["/p\\q"]);
+    }
+
+    [Fact]
+    public void ABodyThatIsAnArrayOfTextHoldsNoScalar()
+    {
+        Assert.Empty(DesignedScalars.Of(ExampleOf(new Dictionary<string, ExampleValue>(), "[\"a\",\"b\"]")).Scalars.Body);
+    }
+
     [Fact]
     public void AResponseWithoutBodyHoldsNoScalar()
     {

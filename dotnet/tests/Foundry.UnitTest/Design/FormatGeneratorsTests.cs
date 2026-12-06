@@ -28,9 +28,10 @@ public sealed class FormatGeneratorsTests
         { "number", null, false, null, false, null },
         { "integer", "10", false, "10", false, null },
         { "number", "1.005", false, "1.02", false, null },
+        { "integer", "0", false, "100", false, "5.0" },
     };
 
-    /// <summary>The patterns of the test, in .NET syntax (<c>(?&gt;b{2,})</c> is atomic, as Java's possessive <c>b{2,}+</c> was).</summary>
+    /// <summary>The patterns of the test, in .NET syntax (<c>(?&gt;b{2,})</c> is atomic), with a class escape inside brackets and its negation.</summary>
     private static string[] GeneratedPatterns { get; } =
     [
         "^ORD-[0-9]{6}$",
@@ -42,6 +43,8 @@ public sealed class FormatGeneratorsTests
         "(?:FR|BE)-[a-f\\d]{1,3}",
         "x\\.y\\-z\\s\\t",
         "^a+?(?>b{2,})[a-]{3}$",
+        "[\\d]{3}",
+        "x[^\\d]{3}",
     ];
 
     [Theory]
@@ -168,6 +171,30 @@ public sealed class FormatGeneratorsTests
     }
 
     [Fact]
+    public void ARepetitionBetweenTwoCountsDrawsUpToTheSecondNotJustAFewMoreThanTheFirst()
+    {
+        var codes = Enumerable.Range(0, Seeds).Select(number => Text(SeedOf(number), ValueLanguage.French, "code", WithPattern("^a{2,8}$"))).ToHashSet();
+
+        Assert.All(codes, code => Assert.True(Matches(code, "a{2,8}"), code));
+        Assert.Contains(codes, code => code.Length > 5);
+    }
+
+    [Fact]
+    public void AnAnchorInTheMiddleOfAPatternGivesNoValueSinceNoTextCanBeFoundByIt()
+    {
+        Assert.Null(Generate(new Seed("4211"), ValueLanguage.French, "code", WithPattern("a$b")));
+    }
+
+    [Fact]
+    public void AFormatTakesPrecedenceOverTheName()
+    {
+        var value = Text(new Seed("4211"), ValueLanguage.French, "iban", Text("email"));
+
+        Assert.Contains('@', value);
+        Assert.False(value.StartsWith("FR", StringComparison.Ordinal), value);
+    }
+
+    [Fact]
     public void AnUnreadablePatternGivesNoValue()
     {
         string[] unreadable = ["(?=a)b", "(a)\\1", "\\bword", "\\p{L}+", "[a-", "a{2", "*a", "a{3,1}", "[^\\w\\s]", "(ab"];
@@ -183,6 +210,7 @@ public sealed class FormatGeneratorsTests
         var seed = new Seed("4211");
         Assert.True(Matches(Text(seed, ValueLanguage.French, "code", WithPattern("^a{0,2147483647}$")), "a{0,1000}"));
         Assert.True(Matches(Text(seed, ValueLanguage.French, "code", WithPattern("^[0-9]{2,2000000000}$")), "[0-9]{2,1000}"));
+        Assert.True(Matches(Text(seed, ValueLanguage.French, "code", WithPattern("^a{1000}$")), "a{1000}"));
         foreach (var pattern in new[] { "a{1001}", "(?:(?:(?:a{1000}){1000}){1000}){1000}" })
         {
             Assert.True(Generate(seed, ValueLanguage.French, "code", WithPattern(pattern)) is null, pattern);
@@ -193,15 +221,15 @@ public sealed class FormatGeneratorsTests
     [MemberData(nameof(Ranges))]
     public void ANumberRespectsItsBoundsAndStep(string type, string? minimum, bool exclusiveMinimum, string? maximum, bool exclusiveMaximum, string? multipleOf)
     {
-        var range = new NumericRange(Bound(minimum, exclusiveMinimum), Bound(maximum, exclusiveMaximum), multipleOf is null ? null : new BigDecimal(multipleOf));
-        var step = multipleOf is null ? new BigDecimal(type == "integer" ? "1" : "0.01") : new BigDecimal(multipleOf);
+        var range = new NumericRange(Bound(minimum, exclusiveMinimum), Bound(maximum, exclusiveMaximum), multipleOf is null ? null : decimal.Parse(multipleOf, NumberStyles.Float, CultureInfo.InvariantCulture));
+        var step = multipleOf is null ? (type == "integer" ? 1m : 0.01m) : decimal.Parse(multipleOf, NumberStyles.Float, CultureInfo.InvariantCulture);
         foreach (var seedNumber in Enumerable.Range(0, Seeds))
         {
             var json = Generate(SeedOf(seedNumber), ValueLanguage.French, "amount", Number(type, range))!.Value.Json;
-            var value = new BigDecimal(json);
-            Assert.True(range.Minimum is not { } least || (least.Exclusive ? value.CompareTo(least.Value) > 0 : value.CompareTo(least.Value) >= 0), json);
-            Assert.True(range.Maximum is not { } most || (most.Exclusive ? value.CompareTo(most.Value) < 0 : value.CompareTo(most.Value) <= 0), json);
-            Assert.Equal(0, value.Remainder(step).Signum());
+            var value = decimal.Parse(json, NumberStyles.Float, CultureInfo.InvariantCulture);
+            Assert.True(range.Minimum is not { } least || (least.Exclusive ? value > least.Value : value >= least.Value), json);
+            Assert.True(range.Maximum is not { } most || (most.Exclusive ? value < most.Value : value <= most.Value), json);
+            Assert.Equal(0m, value % step);
             Assert.Equal(type == "integer", !json.Contains('.', StringComparison.Ordinal));
         }
     }
@@ -211,8 +239,8 @@ public sealed class FormatGeneratorsTests
     {
         foreach (var seedNumber in Enumerable.Range(0, Seeds))
         {
-            var value = new BigDecimal(Generate(SeedOf(seedNumber), ValueLanguage.French, "count", Number("integer", NumericRange.None()))!.Value.Json);
-            Assert.True(value.CompareTo(BigDecimal.One) >= 0 && value.CompareTo(BigDecimal.ValueOf(100)) <= 0);
+            var value = decimal.Parse(Generate(SeedOf(seedNumber), ValueLanguage.French, "count", Number("integer", NumericRange.None()))!.Value.Json, NumberStyles.Float, CultureInfo.InvariantCulture);
+            Assert.True(value >= 1m && value <= 100m);
         }
     }
 
@@ -220,7 +248,7 @@ public sealed class FormatGeneratorsTests
     public void AnEmptyRangeOrAFractionalIntegerStepGivesNoValue()
     {
         var empty = new NumericRange(Bound("5", true), Bound("5", false), null);
-        var fractional = new NumericRange(null, null, new BigDecimal("0.5"));
+        var fractional = new NumericRange(null, null, 0.5m);
         Assert.Null(Generate(new Seed("4211"), ValueLanguage.French, "n", Number("integer", empty)));
         Assert.Null(Generate(new Seed("4211"), ValueLanguage.French, "n", Number("integer", fractional)));
         Assert.Null(Generate(new Seed("4211"), ValueLanguage.French, "n", Number("boolean", empty)));
@@ -236,7 +264,7 @@ public sealed class FormatGeneratorsTests
                     new Seed("4211"),
                     ValueLanguage.French,
                     "amount",
-                    Number("number", new NumericRange(Bound("1", false), Bound("10", false), new BigDecimal(step)))) is null,
+                    Number("number", new NumericRange(Bound("1", false), Bound("10", false), decimal.Parse(step, NumberStyles.Float, CultureInfo.InvariantCulture)))) is null,
                 step);
         }
     }
@@ -337,5 +365,5 @@ public sealed class FormatGeneratorsTests
             new SchemaStructure(SchemaType.Of(type), SchemaMembers.None()),
             new SchemaConstraints(range, (string?)null));
 
-    private static NumericBound? Bound(string? value, bool exclusive) => value is null ? null : new NumericBound(new BigDecimal(value), exclusive);
+    private static NumericBound? Bound(string? value, bool exclusive) => value is null ? null : new NumericBound(decimal.Parse(value, NumberStyles.Float, CultureInfo.InvariantCulture), exclusive);
 }

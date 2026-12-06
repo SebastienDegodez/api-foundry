@@ -39,6 +39,22 @@ public sealed class AiCallSkillsTests
         Assert.True(AiCallSkills.Of(SevenSkills(61)).Length <= AiCallSkills.Longest);
     }
 
+    [Theory]
+    [InlineData(34, " … and 2 more", 496)]
+    [InlineData(35, " … and 3 more", 460)]
+    public void ASkillIsKeptWhenItsCitationFitsExactlyInTheRoomLeftBeforeTheMoreMention(int eighth, string ending, int keptLength)
+    {
+        var skills = TeamSkills.Loaded(
+            Enumerable.Range(0, 7).Select(index => Skill(SkillScope.Team, (char)('a' + index) + new string('x', 63), ""))
+                .Append(Skill(SkillScope.Team, "h" + new string('x', eighth - 1), ""))
+                .Concat(Enumerable.Range(0, 2).Select(index => Skill(SkillScope.Team, (char)('i' + index) + new string('x', 63), ""))));
+
+        var named = AiCallSkills.Of(skills);
+
+        Assert.Equal(keptLength + ending.Length, named.Length);
+        Assert.EndsWith(ending, named, StringComparison.Ordinal);
+    }
+
     /// <summary>Six names of 64 characters and one of the given length, each cited with a commit.</summary>
     private static TeamSkills SevenSkills(int last)
     {

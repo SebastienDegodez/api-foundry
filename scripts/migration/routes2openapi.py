@@ -23,6 +23,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import inventory  # noqa: E402
 
 INJECTED = ("@Context", "@Inject", "@HeaderParam", "@CookieParam", "@BeanParam")
+# Types RESTEasy Reactive injects without @Context: never a request body.
+CONTEXT_TYPES = ("HttpHeaders", "UriInfo", "Request", "SecurityContext", "HttpServerRequest")
+COLLECTIONS = ("List<", "Set<", "Collection<")
 
 
 
@@ -32,6 +35,8 @@ def response_schema(returns):
         return {"type": "string", "x-java-type": returns}
     if returns == "byte[]":
         return {"type": "string", "format": "binary", "x-java-type": returns}
+    if returns.startswith(COLLECTIONS):
+        return {"type": "array", "x-java-type": returns}
     return {"type": "object", "x-java-type": returns}
 
 def split_parameters(text):
@@ -68,7 +73,7 @@ def operation(verb, path, produces, consumes, file, signature):
         if kind:
             annotation, pname, rest = kind.groups()
             java_type = rest.rsplit(" ", 1)[0].strip()
-            is_list = java_type.startswith(("List<", "Set<", "Collection<"))
+            is_list = java_type.startswith(COLLECTIONS)
             if annotation in ("PathParam", "RestPath"):
                 declared.discard(pname)
                 listed.append({"name": pname, "in": "path", "required": True, "schema": {"type": "string"}})
@@ -80,7 +85,8 @@ def operation(verb, path, produces, consumes, file, signature):
                 inner = {"type": "string", "format": "binary"} if file_part else {"type": "string"}
                 form.append((pname, {"type": "array", "items": inner} if is_list else inner))
         elif not parameter.startswith(INJECTED) and not parameter.startswith("@"):
-            body = parameter.rsplit(" ", 1)[0].strip()
+            java_type = parameter.rsplit(" ", 1)[0].strip()
+            body = body if java_type in CONTEXT_TYPES else java_type
     for pname in sorted(declared):  # path variable without @PathParam (e.g. bean-bound)
         listed.append({"name": pname, "in": "path", "required": True, "schema": {"type": "string"}})
     op = {"operationId": f"{file.removesuffix('.java')}_{name}", "x-java-resource": file, "parameters": listed}

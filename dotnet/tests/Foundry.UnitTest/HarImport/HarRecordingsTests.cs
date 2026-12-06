@@ -253,6 +253,33 @@ public sealed class HarRecordingsTests
         Assert.Equal(3, recording.Ignored.Count);
     }
 
+    [Theory]
+    [InlineData("Https://API.Local:8443/x?b=1", "api.local /x ?b=1")]
+    [InlineData("http://api.local", "api.local /")]
+    [InlineData("http://api.local/a?", "api.local /a ?")]
+    [InlineData("ftp://api.local/a", null)]
+    [InlineData("/a", null)]
+    [InlineData("not a url", null)]
+    public void AnAbsoluteHttpUrlGivesTheHostPathAndQueryOfTheCall(string url, string? call)
+    {
+        var recording = reader.Recording(Har(Entry("get", url, 200)));
+
+        Assert.Equal(call, recording.Calls.Select(found => found.Host.Value + " " + found.Exchange.Request.Line.Target.Path
+            + (found.Exchange.Request.Line.Target.Query is { } query ? " ?" + query : "")).SingleOrDefault());
+        Assert.All(recording.Calls, found => Assert.Equal("GET", found.Exchange.Request.Line.Method.Value));
+    }
+
+    [Theory]
+    [InlineData("eyJhIjoxfQ==", "{\"a\":1}")]
+    [InlineData("YWJj\\r\\nZGVm", "abcdef")]
+    [InlineData("not base64", null)]
+    public void ABase64BodyIsDecodedLineBreaksIgnored(string encoded, string? body) =>
+        Assert.Equal(body, reader.Recording(Har(Base64Entry(encoded))).Calls[0].Exchange.Response.Message.Body?.Content);
+
+    [Fact]
+    public void AFileWithAUtf8ByteOrderMarkIsRead() =>
+        Assert.Single(reader.Recording((byte[])[0xEF, 0xBB, 0xBF, .. Har(Entry("GET", "http://api.local/a", 200))]).Calls);
+
     private static string Entry(string method, string url, int status) =>
         "{\"request\":{\"method\":\"" + method + "\",\"url\":\"" + url + "\",\"headers\":[{\"name\":"
         + "\":authority\",\"value\":\"api.local\"}],\"postData\":{\"text\":\"\"}},"

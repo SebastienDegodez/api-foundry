@@ -330,13 +330,6 @@ paths:
     get:
       operationId: "MessagesResource_messages"
       x-java-resource: "MessagesResource.java"
-      requestBody:
-        required: true
-        content:
-          application/json:
-            schema:
-              type: "object"
-              x-java-type: "HttpHeaders"
       responses:
         "200":
           description: "OK"
@@ -359,7 +352,7 @@ paths:
           content:
             application/json:
               schema:
-                type: "object"
+                type: "array"
                 x-java-type: "List<ImportedApiView>"
         default:
           description: "Error mapped by the Java exception mappers"
@@ -1053,7 +1046,7 @@ paths:
           application/json:
             schema:
               type: "object"
-              x-java-type: "HttpHeaders"
+              x-java-type: "ThresholdInput"
       responses:
         "200":
           description: "OK"
@@ -1105,7 +1098,7 @@ paths:
           application/json:
             schema:
               type: "object"
-              x-java-type: "HttpHeaders"
+              x-java-type: "DictionaryInput"
       responses:
         "200":
           description: "OK"
@@ -1157,7 +1150,7 @@ paths:
           application/json:
             schema:
               type: "object"
-              x-java-type: "HttpHeaders"
+              x-java-type: "MemoryInput"
       responses:
         "200":
           description: "OK"
@@ -1203,7 +1196,7 @@ paths:
           application/json:
             schema:
               type: "object"
-              x-java-type: "HttpHeaders"
+              x-java-type: "MemoryInput"
       responses:
         "200":
           description: "OK"
@@ -1265,7 +1258,7 @@ paths:
           application/json:
             schema:
               type: "object"
-              x-java-type: "HttpHeaders"
+              x-java-type: "SettingsInput"
       responses:
         "200":
           description: "OK"
@@ -1733,7 +1726,7 @@ paths:
           content:
             application/json:
               schema:
-                type: "object"
+                type: "array"
                 x-java-type: "List<ObservedExchange>"
         default:
           description: "Error mapped by the Java exception mappers"

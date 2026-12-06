@@ -13,6 +13,10 @@ public sealed class ContractOperationsTests
     private static readonly OperationKey ReadPastry = new("GET /pastry/{name}");
 
     [Fact]
+    public void RefusesAContractThatDeclaresNoOperation() =>
+        Assert.Throws<ContractWithoutOperationException>(() => new ContractOperations([]));
+
+    [Fact]
     public void RefusesAContractThatDeclaresAnOperationTwice()
     {
         var refusal = Assert.Throws<DuplicateOperationException>(() => new ContractOperations(

@@ -1,5 +1,3 @@
-using Foundry.Domain.SharedKernel;
-
 namespace Foundry.Domain.Traffic;
 
 /// <summary>
@@ -13,7 +11,7 @@ public sealed record HostName
 
     public HostName(string value)
     {
-        var name = PlainText.LowerCaseRoot(PlainText.Strip(value));
+        var name = value.Trim().ToLowerInvariant();
         Value = name.Length == 0 ? throw new ArgumentException(Blank, nameof(value)) : name;
     }
 

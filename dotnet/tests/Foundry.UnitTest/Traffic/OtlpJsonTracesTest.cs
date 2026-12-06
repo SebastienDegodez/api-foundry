@@ -171,67 +171,61 @@ public sealed class OtlpJsonTracesTest
             new Spans(Spans(json)).Receive(BodyAttributes.Standard()).Exchanges.All.Select(exchange => exchange.Flow.Service?.Value ?? "-"));
     }
 
-    [Fact]
-    public void Keeps_an_escaped_lone_surrogate_as_jackson_reads_it()
+    [Theory]
+    [InlineData("\"a\\ud83d\"")]
+    [InlineData("\"a\u00e9\"", false)]
+    public void Refuses_a_string_that_is_no_unicode_text(string value, bool refused = true)
     {
-        var span = Only("{\"resourceSpans\":[{\"scopeSpans\":[{\"spans\":[{\"attributes\":["
-            + "{\"key\":\"k\",\"value\":{\"stringValue\":\"a\\ud83d\"}},{\"key\":\"\\udc00\",\"value\":{\"stringValue\":\"x\"}}]}]}]}]}");
+        var json = "{\"resourceSpans\":[{\"scopeSpans\":[{\"spans\":[{\"attributes\":[{\"key\":\"k\",\"value\":{\"stringValue\":" + value + "}}]}]}]}]}";
 
-        Assert.Equal(new SpanAttributes(new Dictionary<string, string> { ["k"] = "a\ud83d", ["\udc00"] = "x" }), span.Attributes);
+        if (refused)
+        {
+            Assert.Throws<TracesNotReadableException>(() => Spans(json));
+        }
+        else
+        {
+            Assert.Single(Spans(json));
+        }
     }
 
     [Fact]
-    public void Reads_the_utf8_of_a_string_as_jackson_does()
+    public void Refuses_a_string_that_is_no_utf8()
     {
-        Assert.Equal(new SpanAttributes(new Dictionary<string, string> { ["k"] = "a\0b" }), OnlyOf(Attribute("{\"stringValue\":\"a", [0xC0, 0x80], "b\"}")).Attributes);
-        Assert.Equal(new SpanAttributes(new Dictionary<string, string> { ["k"] = "x" }), OnlyOf(Attribute("{\"other\":\"a", [0xED, 0xA0, 0x80], "\",\"stringValue\":\"x\"}")).Attributes);
+        Assert.Throws<TracesNotReadableException>(() => reader.Spans(TraceEncoding.Json, Attribute("{\"stringValue\":\"a", [0xC0, 0x80], "b\"}")));
         Assert.Throws<TracesNotReadableException>(() => reader.Spans(TraceEncoding.Json, Attribute("{\"stringValue\":\"a", [0xED, 0xA0, 0x80], "\"}")));
-        Assert.Throws<TracesNotReadableException>(() => reader.Spans(TraceEncoding.Json, Attribute("{\"other\":\"a", [0xFF], "\",\"stringValue\":\"x\"}")));
     }
 
     [Theory]
-    [InlineData("-0", "0.0")]
-    [InlineData("-0.0", "-0.0")]
-    [InlineData("-0e0", "-0.0")]
-    public void Reads_an_integer_double_from_the_integer_so_minus_zero_is_zero(string number, string text) =>
+    [InlineData("3.2", "3.2")]
+    [InlineData("200.0", "200")]
+    [InlineData("1e21", "1E+21")]
+    [InlineData("\"NaN\"", "NaN")]
+    [InlineData("\"-Infinity\"", "-Infinity")]
+    public void Writes_a_double_as_its_shortest_round_trip_text(string number, string text) =>
         Assert.Equal(
             new SpanAttributes(new Dictionary<string, string> { ["k"] = text }),
             Only("{\"resourceSpans\":[{\"scopeSpans\":[{\"spans\":[{\"attributes\":[{\"key\":\"k\",\"value\":{\"doubleValue\":"
                 + number + "}}]}]}]}]}").Attributes);
 
     [Fact]
-    public void Bounds_a_name_by_its_utf8_bytes_once_unescaped()
+    public void Bounds_a_field_name()
     {
         string Named(string name) => "{\"resourceSpans\":[{\"scopeSpans\":[{\"spans\":[{\"" + name + "\":1}]}]}]}";
 
-        Assert.Single(Spans(Named(string.Concat(Enumerable.Repeat("\\u20ac", 16_666)))));
-        Assert.Throws<TracesNotReadableException>(() => Spans(Named(new string('\u20ac', 16_667))));
-        Assert.Throws<TracesNotReadableException>(() => Spans(Named(string.Concat(Enumerable.Repeat("\\u20ac", 16_667)))));
+        Assert.Single(Spans(Named(new string('n', OtlpJsonTraces.LongestName))));
+        Assert.Throws<TracesNotReadableException>(() => Spans(Named(new string('n', OtlpJsonTraces.LongestName + 1))));
     }
-
-    [Theory]
-    [InlineData("null")]
-    [InlineData("null garbage")]
-    [InlineData("null:")]
-    [InlineData("null]")]
-    [InlineData("null[")]
-    public void A_root_null_ends_the_export_whatever_follows_a_separator(string json) => Assert.Empty(Spans(json));
-
-    [Theory]
-    [InlineData("nullgarbage")]
-    [InlineData("null1")]
-    [InlineData("null_")]
-    [InlineData("null\u00e9")]
-    [InlineData("null\u00a0")]
-    public void Refuses_a_root_null_glued_to_what_could_continue_it(string json) =>
-        Assert.Throws<TracesNotReadableException>(() => Spans(json));
 
     [Fact]
-    public void Tests_the_character_after_a_root_null_of_a_utf16_export()
-    {
-        Assert.Empty(reader.Spans(TraceEncoding.Json, Encoding.BigEndianUnicode.GetBytes("null\u00a0x")));
-        Assert.Throws<TracesNotReadableException>(() => reader.Spans(TraceEncoding.Json, Encoding.BigEndianUnicode.GetBytes("null\u00e9")));
-    }
+    public void A_root_null_holds_no_span_and_reads_with_a_byte_order_mark() =>
+        Assert.Empty(reader.Spans(TraceEncoding.Json, new byte[] { 0xEF, 0xBB, 0xBF, (byte)'n', (byte)'u', (byte)'l', (byte)'l' }));
+
+    [Theory]
+    [InlineData("null garbage")]
+    [InlineData("nullgarbage")]
+    [InlineData("{} {}")]
+    public void Refuses_what_follows_the_export(string json) =>
+        Assert.Throws<TracesNotReadableException>(() => Spans(json));
 
     private static byte[] Attribute(string before, byte[] raw, string after) =>
         [.. Encoding.UTF8.GetBytes("{\"resourceSpans\":[{\"scopeSpans\":[{\"spans\":[{\"attributes\":[{\"key\":\"k\",\"value\":" + before), .. raw,

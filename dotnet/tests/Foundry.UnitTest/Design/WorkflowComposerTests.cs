@@ -167,6 +167,18 @@ public sealed partial class WorkflowComposerTests
     }
 
     [Fact]
+    public void AStepPatternOfTwoHundredCharactersIsReadAndOneMoreIsCounted()
+    {
+        var patterns = StepPatterns.Of(
+            [
+                new(new StepPattern(new string('x', 200)), new OperationKey("GET /ping")),
+                new(new StepPattern(new string('y', 201)), new OperationKey("GET /ping")),
+            ]);
+
+        Assert.Equal((1, 1), (patterns.Patterns.Count, patterns.Unread));
+    }
+
+    [Fact]
     public void HostileScenariosStepsAndPatternsAreBoundedAndCounted()
     {
         var mappings = new List<ScenarioMappings.PatternMapping>

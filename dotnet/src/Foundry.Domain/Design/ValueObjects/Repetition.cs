@@ -1,3 +1,4 @@
+using System.Globalization;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Domain.Design;
@@ -73,8 +74,9 @@ internal sealed record Repetition
         return new Repetition(minimum, maximum.Length == 0 ? minimum + UnboundedExtra : Number(maximum));
     }
 
-    /// <summary>Java's <c>Integer.parseInt</c> of the stripped text: an optional sign and Unicode decimal digits.</summary>
-    private static int Number(string text) => JavaIntegers.ParseInt(PlainText.Strip(text), Radix);
+    /// <summary>A whole number, an optional sign and ASCII digits between blanks; a <see cref="FormatException"/> or an <see cref="OverflowException"/> else.</summary>
+    private static int Number(string text) =>
+        int.Parse(text, NumberStyles.AllowLeadingWhite | NumberStyles.AllowTrailingWhite | NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
 
     private static void SkipMark(PatternCursor cursor) => cursor.Skip('?');
 }

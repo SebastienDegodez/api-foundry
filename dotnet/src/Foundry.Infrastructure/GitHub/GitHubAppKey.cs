@@ -4,7 +4,6 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using Foundry.Domain.SharedKernel;
-using Foundry.Infrastructure.HarImport;
 
 namespace Foundry.Infrastructure.GitHub;
 
@@ -94,7 +93,7 @@ public sealed partial class GitHubAppKey
         }
         try
         {
-            var der = MimeBase64.Decode(match.Groups[2].Value);
+            var der = Convert.FromBase64String(match.Groups[2].Value);
             using var rsa = RSA.Create();
             if (match.Groups[1].Success)
             {
