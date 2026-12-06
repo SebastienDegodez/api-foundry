@@ -22,7 +22,8 @@ namespace Foundry.Infrastructure.TeamContext;
 /// first launch, the team folder and its pull requests, the team memory, the skills, the values the traffic proposes to
 /// the dictionaries and the validation of an edited value. Each team's <c>.foundry/</c> folder is read from disk by
 /// <see cref="FileSystemTeamFolder"/> under <c>foundry.team-spaces.directory</c> (registered with <c>AddSingleton</c>: the
-/// real adapter overrides any placeholder composed before it); the forges by <see cref="ForgeServices"/>; the team bindings
+/// real adapter overrides any placeholder composed before it); the company's and each team's skills by
+/// <see cref="FileSystemTeamSkills"/> under the same directory; the forges by <see cref="ForgeServices"/>; the team bindings
 /// by <see cref="ConfiguredTeamBindings"/>. Each port without a production adapter yet is a <c>Pending…</c> placeholder
 /// that fails closed, registered with <c>TryAdd</c> so that a real adapter composed first takes its place. Needs Traffic
 /// observation (<c>AddFoundryTrafficObservation</c>) for the exchanges the dictionary proposals read.
@@ -48,6 +49,7 @@ public static class TeamSpaceServices
         services.TryAddSingleton<IInstanceBindings>(provider => provider.GetRequiredService<ConfiguredTeamBindings>());
         services.TryAddSingleton<IPullRequestLanguagesGateway, TeamFolderPullRequestLanguages>();
         services.TryAddSingleton<ITeamFolderWording, MessagesTeamFolderWording>();
+        services.TryAddSingleton<ITeamSkillFilesGateway>(_ => new FileSystemTeamSkills(TeamFolderServices.TeamSpacesDirectoryOf(configuration)));
     }
 
     /// <summary>Not ported yet: fail closed until their stories land (see each class).</summary>
@@ -56,7 +58,6 @@ public static class TeamSpaceServices
         services.TryAddSingleton<PendingTeamSetups>();
         services.TryAddSingleton<ISetupJournalGateway>(provider => provider.GetRequiredService<PendingTeamSetups>());
         services.TryAddSingleton<IMemoryJournalGateway, PendingMemoryJournal>();
-        services.TryAddSingleton<ITeamSkillFilesGateway, PendingTeamSkills>();
     }
 
     private static void AddUseCases(IServiceCollection services)

@@ -125,6 +125,50 @@ public sealed class TeamSpaceDoublesHost : TeamSpaceHost
     }
 }
 
+/// <summary>
+/// The real host on a team spaces directory of its own, in a temporary folder: the company's skill in the directory's own
+/// <c>.foundry/skills/</c>, and payments-qa-team's skill, malformed skill and agent in its folder, a git checkout at
+/// <see cref="Commit"/>, so that the skills route reads them from disk through <c>FileSystemTeamSkills</c>.
+/// </summary>
+public sealed class TeamSpaceSkillsHost : TeamSpaceHost
+{
+    public const string Commit = "a41f9c2e0d4b4a1c9f8e7d6c5b4a39281706f5e4";
+
+    private readonly string directory = Directory.CreateTempSubdirectory("foundry-team-skills").FullName;
+
+    public TeamSpaceSkillsHost()
+    {
+        Write(".foundry/skills/acme-contract-numbers/SKILL.md",
+            "---\nname: acme-contract-numbers\ndescription: Contract numbers in the house format\n---\nEvery `contractNumber` is `CT-2026-000123`.\n");
+        Write("payments-qa-team/.foundry/skills/payments-iban-rules/SKILL.md",
+            "---\nname: payments-iban-rules\ndescription: Payment references of the payments team\n---\nEvery `paymentReference` is `PAY-FR-` then eight digits.\n");
+        Write("payments-qa-team/.foundry/skills/reviewer.agent.md",
+            "---\nname: reviewer\ndescription: Reviews values before they are proposed\ntools: ['shell']\n---\nPrefer values a clerk would recognise.\n");
+        Write("payments-qa-team/.foundry/skills/broken-skill/SKILL.md", "---\nname: broken-skill\n---\nAlways write broken values.\n");
+        Write("payments-qa-team/.git/HEAD", "ref: refs/heads/main\n");
+        Write("payments-qa-team/.git/refs/heads/main", Commit + "\n");
+    }
+
+    protected override IReadOnlyDictionary<string, string> Settings =>
+        new Dictionary<string, string> { ["foundry.team-spaces.directory"] = directory };
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (disposing && Directory.Exists(directory))
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    private void Write(string file, string text)
+    {
+        var path = Path.Combine(directory, file);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        File.WriteAllText(path, text);
+    }
+}
+
 /// <summary>The requests of the team space tests: a caller of these groups, in a language, with a JSON body, in a team space it names.</summary>
 internal static class TeamSpaceRequests
 {

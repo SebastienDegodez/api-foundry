@@ -77,6 +77,11 @@
     <None Include="../../../foundry-app/src/test/resources/reference/shipping-api-1.3.0-compatibility/*.yaml"
           Link="ContractCompatibility/reference/shipping-api-1.3.0-compatibility/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- The reference skills and agents of a company and two team spaces (FileSystemTeamSkillsTest), read where they are. -->
+  <ItemGroup>
+    <None Include="../../../foundry-infrastructure/src/test/resources/reference/team-skills/**/*"
+          Link="TeamContext/reference/team-skills/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
   <!-- The Gherkin features live beside their bindings; Reqnroll picks them up in place. Each is also copied beside the
        tests for PendingScenariosTest, under another extension so that Reqnroll never generates a second test class. -->
   <ItemGroup>
