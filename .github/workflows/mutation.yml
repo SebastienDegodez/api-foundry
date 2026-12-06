@@ -127,10 +127,11 @@ jobs:
           if [ -f StrykerOutput/main/mutation-report.json.gz ]; then gunzip -f StrykerOutput/main/mutation-report.json.gz; fi
       - name: Changed files
         id: changed
-        env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        # The checkout is the merge commit of the pull request: its first parent is main as it is now (the event's base sha
+        # can be older, and would bring the commits merged on main since then into the diff).
         run: |
-          git diff --name-only "$BASE_SHA"...HEAD > StrykerOutput/changed.txt
+          echo "base=$(git rev-parse HEAD^1)" >> "$GITHUB_OUTPUT"
+          git diff --name-only HEAD^1 HEAD > StrykerOutput/changed.txt
           if grep -qE '^(src/Foundry\.(Domain|Application)/.*\.cs|tests/Foundry\.UnitTest/.*\.(cs|feature))$' StrykerOutput/changed.txt; then
             mutate=true
           else
@@ -142,7 +143,7 @@ jobs:
         id: since
         if: steps.changed.outputs.mutate == 'true'
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ steps.changed.outputs.base }}
         run: bash scripts/mutation.sh since "$BASE_SHA" StrykerOutput/since | tee StrykerOutput/since-summary.txt
       - name: Complete score (main + this pull request)
         if: always() && steps.since.outcome != 'skipped' && hashFiles('StrykerOutput/main/mutation-report.json') != ''
