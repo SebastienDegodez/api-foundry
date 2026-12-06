@@ -33,6 +33,12 @@ internal static class OpenApiOutline
         {
             return "REFUSED\n";
         }
+#pragma warning disable CA1031 // the outline reports any other failure by its name, as the Java outline does
+        catch (Exception failed)
+#pragma warning restore CA1031
+        {
+            return "FAILED " + failed.GetType().Name.Replace("Exception", string.Empty, StringComparison.Ordinal) + "\n";
+        }
     }
 
     private static void Operation(StringBuilder outline, ContractOperation operation)

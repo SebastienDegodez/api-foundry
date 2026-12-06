@@ -1,0 +1,101 @@
+openapi: 3.0.3
+info: {title: S4, version: "1"}
+paths:
+  /a:
+    get:
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  int:
+                    allOf:
+                      - {type: integer, example: 'one'}
+                      - {type: integer, example: 'two'}
+                      - {type: integer, example: 3}
+                      - {type: integer, example: 4000000000}
+                      - {type: integer, example: 5.5}
+                      - {type: integer, example: true}
+                      - {type: integer, example: false}
+                      - {type: integer, example: 'zeta'}
+                      - {type: integer, example: 'alpha'}
+                      - {type: integer, example: -7}
+                      - {type: integer, example: 12345678901234}
+                      - {type: integer, example: 0.1}
+                      - {type: integer, example: 'Beta'}
+                      - {type: integer, example: 'gamma'}
+                      - {type: integer, example: 99}
+                      - {type: integer, example: 2.50}
+                      - {type: integer, example: 'x y'}
+                      - {type: integer, example: {k: 1}}
+                      - {type: integer, example: [1, 2]}
+                      - {type: integer, example: 1e3}
+                  num:
+                    allOf:
+                      - {type: number, example: 'one'}
+                      - {type: number, example: 'two'}
+                      - {type: number, example: 3}
+                      - {type: number, example: 4000000000}
+                      - {type: number, example: 5.5}
+                      - {type: number, example: true}
+                      - {type: number, example: false}
+                      - {type: number, example: 'zeta'}
+                      - {type: number, example: 'alpha'}
+                      - {type: number, example: -7}
+                      - {type: number, example: 12345678901234}
+                      - {type: number, example: 0.1}
+                      - {type: number, example: 'Beta'}
+                      - {type: number, example: 'gamma'}
+                      - {type: number, example: 99}
+                      - {type: number, example: 2.50}
+                      - {type: number, example: 'x y'}
+                      - {type: number, example: {k: 1}}
+                      - {type: number, example: [1, 2]}
+                      - {type: number, example: 1e3}
+                  str:
+                    allOf:
+                      - {type: string, example: 'one'}
+                      - {type: string, example: 'two'}
+                      - {type: string, example: 3}
+                      - {type: string, example: 4000000000}
+                      - {type: string, example: 5.5}
+                      - {type: string, example: true}
+                      - {type: string, example: false}
+                      - {type: string, example: 'zeta'}
+                      - {type: string, example: 'alpha'}
+                      - {type: string, example: -7}
+                      - {type: string, example: 12345678901234}
+                      - {type: string, example: 0.1}
+                      - {type: string, example: 'Beta'}
+                      - {type: string, example: 'gamma'}
+                      - {type: string, example: 99}
+                      - {type: string, example: 2.50}
+                      - {type: string, example: 'x y'}
+                      - {type: string, example: {k: 1}}
+                      - {type: string, example: [1, 2]}
+                      - {type: string, example: 1e3}
+                  none:
+                    allOf:
+                      - {example: 'one'}
+                      - {example: 'two'}
+                      - {example: 3}
+                      - {example: 4000000000}
+                      - {example: 5.5}
+                      - {example: true}
+                      - {example: false}
+                      - {example: 'zeta'}
+                      - {example: 'alpha'}
+                      - {example: -7}
+                      - {example: 12345678901234}
+                      - {example: 0.1}
+                      - {example: 'Beta'}
+                      - {example: 'gamma'}
+                      - {example: 99}
+                      - {example: 2.50}
+                      - {example: 'x y'}
+                      - {example: {k: 1}}
+                      - {example: [1, 2]}
+                      - {example: 1e3}

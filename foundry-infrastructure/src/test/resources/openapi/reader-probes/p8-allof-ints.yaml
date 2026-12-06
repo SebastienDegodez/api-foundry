@@ -1,0 +1,15 @@
+openapi: 3.0.3
+info: {title: P, version: "1"}
+paths:
+  /a:
+    get:
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  i: {allOf: [{type: number, example: 1.5}, {example: 20}, {example: true}]}
+                  o: {allOf: [{type: object, example: {k: 1}}, {example: {j: 2}}]}

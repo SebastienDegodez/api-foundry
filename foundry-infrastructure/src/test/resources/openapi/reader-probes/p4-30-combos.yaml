@@ -1,0 +1,29 @@
+openapi: 3.0.3
+info: {title: P, version: "1"}
+paths:
+  /c:
+    post:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                pay:
+                  oneOf:
+                    - $ref: '#/components/schemas/Card'
+                    - $ref: '#/components/schemas/Iban'
+                  discriminator: {propertyName: kind}
+                both:
+                  allOf:
+                    - $ref: '#/components/schemas/Card'
+                  oneOf:
+                    - $ref: '#/components/schemas/Iban'
+                n: {type: number, exclusiveMinimum: true, minimum: 0, nullable: true}
+                m: {type: object, additionalProperties: {type: integer}}
+      responses:
+        "204": {description: none}
+components:
+  schemas:
+    Card: {type: object, required: [number, kind], properties: {kind: {type: string}, number: {type: string, example: "4111"}}}
+    Iban: {type: object, required: [iban], properties: {kind: {type: string}, iban: {type: string, example: FR76}}}

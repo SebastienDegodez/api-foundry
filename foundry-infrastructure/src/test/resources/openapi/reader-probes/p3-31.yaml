@@ -1,0 +1,44 @@
+openapi: 3.1.0
+info: {title: P, version: "1"}
+paths:
+  /x/{id}:
+    parameters:
+      - {name: id, in: path, required: true, schema: {type: [integer, "null"], exclusiveMinimum: 0, maximum: 10, multipleOf: 0.5}}
+    put:
+      requestBody:
+        content:
+          application/json:
+            schema:
+              allOf:
+                - $ref: '#/components/schemas/Base'
+                - type: object
+                  properties:
+                    extra: {type: [string, "null"], examples: [e1, e2], enum: [e1, e2, null]}
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema:
+                oneOf:
+                  - $ref: '#/components/schemas/Base'
+                  - {type: string, const: k}
+              example: {id: 1}
+        "201":
+          description: ok
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Self'}
+components:
+  schemas:
+    Base:
+      type: object
+      required: [id]
+      properties:
+        id: {type: integer, format: int64, minimum: 1, example: 5}
+        tags: {type: array, items: {type: string, maxLength: 4}}
+    Self:
+      type: object
+      properties:
+        me: {$ref: '#/components/schemas/Self'}
+        many: {type: array, items: {$ref: '#/components/schemas/Self'}}

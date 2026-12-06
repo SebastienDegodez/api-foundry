@@ -1,0 +1,58 @@
+openapi: 3.0.3
+info: {title: P, version: "1"}
+paths:
+  /tree:
+    post:
+      parameters:
+        - $ref: '#/components/parameters/Q'
+      requestBody:
+        $ref: '#/components/requestBodies/NodeBody'
+      responses:
+        "200":
+          $ref: '#/components/responses/Ok'
+        "400":
+          description: bad
+          headers:
+            X-Rate:
+              $ref: '#/components/headers/Rate'
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Pair'}
+              examples:
+                one: {$ref: '#/components/examples/One'}
+components:
+  parameters:
+    Q: {name: q, in: query, schema: {$ref: '#/components/schemas/Code'}}
+  requestBodies:
+    NodeBody:
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Node'}
+  responses:
+    Ok:
+      description: ok
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Node'}
+  headers:
+    Rate: {schema: {type: integer}}
+  examples:
+    One: {value: {a: {b: null}}}
+  schemas:
+    Code: {type: string, pattern: '^[A-Z]{3}$', minLength: 3, maxLength: 3}
+    Node:
+      type: object
+      required: [name]
+      properties:
+        name: {type: string}
+        children: {type: array, items: {$ref: '#/components/schemas/Node'}}
+        parent: {$ref: '#/components/schemas/Node'}
+    Pair:
+      type: object
+      properties:
+        a: {$ref: '#/components/schemas/B'}
+    B:
+      type: object
+      nullable: true
+      properties:
+        b: {$ref: '#/components/schemas/Pair'}

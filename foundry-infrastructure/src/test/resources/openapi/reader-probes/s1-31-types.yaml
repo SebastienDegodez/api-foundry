@@ -1,0 +1,16 @@
+openapi: 3.1.0
+info: {title: S1, version: "1"}
+paths:
+  /a:
+    post:
+      parameters:
+        - {name: q, in: query, schema: {type: [string, "null"], const: fixed, minLength: 2}}
+        - {name: n, in: query, schema: {type: integer, exclusiveMinimum: 3, exclusiveMaximum: 9, minimum: 1}}
+        - {name: e, in: query, schema: {type: [integer, string], enum: [1, "a"], examples: [1]}}
+      requestBody:
+        content:
+          application/json:
+            schema: {type: object, required: [x], properties: {x: {type: [number, "null"], format: double}}}
+            example: {x: 1.5}
+      responses:
+        "200": {description: ok}

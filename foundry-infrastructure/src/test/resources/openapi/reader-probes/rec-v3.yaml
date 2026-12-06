@@ -1,0 +1,22 @@
+openapi: 3.1.0
+info: {title: P, version: "1"}
+paths:
+  /s:
+    get:
+      responses:
+        "201":
+          description: ok
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Self'}
+components:
+  schemas:
+    Self:
+      type: object
+      properties:
+        a: {$ref: '#/components/schemas/Other'}
+    Other:
+      type: object
+      properties:
+        back: {$ref: '#/components/schemas/Self'}
+        x: {type: string}

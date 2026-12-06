@@ -1,0 +1,48 @@
+openapi: 3.0.3
+info: {title: S2, version: "1"}
+paths:
+  /a:
+    parameters:
+      - $ref: '#/components/parameters/Limit'
+    post:
+      requestBody: {$ref: '#/components/requestBodies/Item'}
+      responses:
+        "200": {$ref: '#/components/responses/Ok'}
+        "404":
+          description: missing
+          headers:
+            X-Rate: {$ref: '#/components/headers/Rate'}
+          content:
+            application/json:
+              schema: {type: string}
+              examples:
+                one: {$ref: '#/components/examples/One'}
+components:
+  parameters:
+    Limit: {name: limit, in: query, schema: {type: integer, format: int32, minimum: 1, maximum: 50}}
+  requestBodies:
+    Item:
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Item'}
+          examples:
+            ok: {value: {id: 1, name: n}}
+  responses:
+    Ok:
+      description: ok
+      headers:
+        X-Rate: {$ref: '#/components/headers/Rate'}
+      content:
+        application/json:
+          schema: {$ref: '#/components/schemas/Item'}
+  headers:
+    Rate: {schema: {type: integer}}
+  examples:
+    One: {value: "hello"}
+  schemas:
+    Item:
+      type: object
+      required: [id]
+      properties:
+        id: {type: integer, format: int64}
+        name: {type: string}

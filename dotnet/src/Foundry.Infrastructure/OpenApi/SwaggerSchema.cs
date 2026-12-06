@@ -28,8 +28,8 @@ internal enum SwKind
     Json,
 }
 
-/// <summary>A declared value as swagger-parser holds it: how Jackson writes it, its <c>toString</c>, whether it is a <c>String</c>.</summary>
-internal sealed record Ex(string Json, string Text, bool IsString);
+/// <summary>A declared value as swagger-parser holds it: how Jackson writes it, its <c>toString</c>, whether it is a <c>String</c>, and the <c>hashCode</c> of the Java object.</summary>
+internal sealed record Ex(string Json, string Text, bool IsString, int Hash = 0);
 
 /// <summary>A named example of a media type or a parameter.</summary>
 internal sealed class SwExample
@@ -104,6 +104,30 @@ internal sealed class Sw
 
     public List<Sw>? AnyOf { get; set; }
 
+    /// <summary>A deep copy of the schema (properties, items, additional properties and combinators included): Java deserializes the fragment of a reference afresh.</summary>
+    public Sw Clone()
+    {
+        var copy = (Sw)MemberwiseClone();
+        copy.Types = Types is null ? null : [.. Types];
+        copy.Enum = Enum is null ? null : [.. Enum];
+        copy.Required = Required is null ? null : [.. Required];
+        copy.Items = Items?.Clone();
+        copy.AdditionalProperties = AdditionalProperties is Sw additional ? additional.Clone() : AdditionalProperties;
+        if (Properties is not null)
+        {
+            copy.Properties = new OrderedDictionary<string, Sw>(StringComparer.Ordinal);
+            foreach (var property in Properties)
+            {
+                copy.Properties[property.Key] = property.Value.Clone();
+            }
+        }
+
+        copy.AllOf = AllOf?.Select(member => member.Clone()).ToList();
+        copy.OneOf = OneOf?.Select(member => member.Clone()).ToList();
+        copy.AnyOf = AnyOf?.Select(member => member.Clone()).ToList();
+        return copy;
+    }
+
     /// <summary><c>SchemaTypeUtil.createSchema(type, format)</c>.</summary>
     public static Sw Create(string? type, string? format) => type switch
     {
@@ -165,7 +189,7 @@ internal sealed class Sw
         {
             SwKind.Integer => SwCasts.AsInteger(value.Text),
             SwKind.Number => SwCasts.AsNumber(value.Text),
-            SwKind.Boolean => new Ex(string.Equals(value.Text, "true", StringComparison.OrdinalIgnoreCase) ? "true" : "false", value.Text, false),
+            SwKind.Boolean => new Ex(string.Equals(value.Text, "true", StringComparison.OrdinalIgnoreCase) ? "true" : "false", value.Text, false, JavaHash.Of(string.Equals(value.Text, "true", StringComparison.OrdinalIgnoreCase))),
             SwKind.String or SwKind.Password or SwKind.Email => SwCasts.AsString(value.Text),
             SwKind.ByteArray or SwKind.Binary => SwCasts.AsBytes(value.Text),
             SwKind.Date => value.IsString ? SwCasts.AsDate(value.Text) : null,
@@ -182,7 +206,7 @@ internal static partial class SwCasts
     /// <summary><c>Long.parseLong</c> of the text.</summary>
     public static Ex? AsInteger(string text) =>
         IntegerText().IsMatch(text) && long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number)
-            ? new Ex(number.ToString(CultureInfo.InvariantCulture), number.ToString(CultureInfo.InvariantCulture), false)
+            ? new Ex(number.ToString(CultureInfo.InvariantCulture), number.ToString(CultureInfo.InvariantCulture), false, JavaHash.Of(number))
             : null;
 
     /// <summary><c>new BigDecimal(text)</c>, written in plain notation.</summary>
@@ -191,7 +215,7 @@ internal static partial class SwCasts
         try
         {
             var number = new BigDecimal(text);
-            return new Ex(number.ToPlainString(), number.ToString(), false);
+            return new Ex(number.ToPlainString(), number.ToString(), false, JavaHash.Of(number));
         }
         catch (Exception unreadable) when (unreadable is FormatException or ArgumentException or OverflowException)
         {
@@ -199,7 +223,7 @@ internal static partial class SwCasts
         }
     }
 
-    public static Ex AsString(string text) => new(Quoted(text), text, true);
+    public static Ex AsString(string text) => new(Quoted(text), text, true, JavaHash.Of(text));
 
     /// <summary>The bytes of the text, as Jackson writes a <c>byte[]</c>: Base64.</summary>
     public static Ex AsBytes(string text) => new(Quoted(Convert.ToBase64String(Encoding.UTF8.GetBytes(text))), text, false);

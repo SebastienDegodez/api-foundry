@@ -105,7 +105,7 @@ internal sealed class Doc
 
     /// <summary>
     /// A number read as an example: an integer as it is, a fraction as <c>new BigDecimal(Double.toString(d))</c> in plain
-    /// notation; a double that is not finite is refused (<see cref="FormatException"/>), as <c>NumberFormatException</c> refuses the document.
+    /// notation; a double that is not finite as Jackson writes it, a quoted <c>Infinity</c>.
     /// </summary>
     public string ExampleJson()
     {
@@ -114,12 +114,7 @@ internal sealed class Doc
             return Json();
         }
 
-        if (!double.IsFinite(RealValue))
-        {
-            throw new FormatException("A number that is not finite");
-        }
-
-        return new BigDecimal(JavaDouble.ToString(RealValue)).ToPlainString();
+        return double.IsFinite(RealValue) ? new BigDecimal(JavaDouble.ToString(RealValue)).ToPlainString() : Json();
     }
 
     private void Write(StringBuilder text)

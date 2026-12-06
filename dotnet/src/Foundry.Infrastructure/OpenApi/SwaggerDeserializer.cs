@@ -66,6 +66,9 @@ internal sealed class SwDocument
 {
     public bool HasInfo { get; set; }
 
+    /// <summary>Whether the document is OpenAPI 3.1 (swagger-parser dereferences it before it resolves it).</summary>
+    public bool V31 { get; set; }
+
     public string? Title { get; set; }
 
     public string? Version { get; set; }
@@ -85,8 +88,9 @@ internal sealed class SwDocument
 
 /// <summary>
 /// What swagger-parser's <c>OpenAPIDeserializer</c> makes of the tree, for what the contract reader reads. Tolerant as it is: a
-/// value of the wrong type is ignored, never an error. A number that is not finite as an example refuses the document
-/// (<see cref="FormatException"/>), as <c>BigDecimal.valueOf</c> does.
+/// value of the wrong type is ignored, never an error. A number that is not finite (<c>1e400</c>) gives no
+/// <c>BigDecimal</c> bound and an example written as the quoted text <c>Infinity</c>; <c>.inf</c> and <c>.nan</c> are refused
+/// earlier, with the document.
 /// </summary>
 internal sealed class SwaggerDeserializer(bool v31)
 {
@@ -101,7 +105,7 @@ internal sealed class SwaggerDeserializer(bool v31)
 
     private SwDocument Document(Doc root)
     {
-        var document = new SwDocument();
+        var document = new SwDocument { V31 = v31 };
         if (root.Get("info") is { IsObject: true } info)
         {
             document.HasInfo = true;
@@ -300,10 +304,23 @@ internal sealed class SwaggerDeserializer(bool v31)
 
         return node.Kind switch
         {
-            DocKind.Text => new Ex(SwCasts.Quoted(node.TextValue!), node.TextValue!, true),
-            DocKind.Float => new Ex(node.ExampleJson(), new BigDecimal(JavaDouble.ToString(node.RealValue)).ToString(), false),
-            _ => new Ex(node.Json(), node.ScalarText(), false),
+            DocKind.Text => new Ex(SwCasts.Quoted(node.TextValue!), node.TextValue!, true, JavaHash.Of(node.TextValue!)),
+            DocKind.Float => FloatExample(node),
+            DocKind.Boolean => new Ex(node.Json(), node.ScalarText(), false, JavaHash.Of(node.BooleanValue)),
+            DocKind.Integer => new Ex(node.Json(), node.ScalarText(), false, JavaHash.OfInteger(node.IntegerValue)),
+            _ => new Ex(node.Json(), node.ScalarText(), false, JavaHash.OfNode(node)),
         };
+    }
+
+    private static Ex FloatExample(Doc node)
+    {
+        if (!double.IsFinite(node.RealValue))
+        {
+            return new Ex(node.Json(), JavaDouble.ToString(node.RealValue), false, JavaHash.Of(node.RealValue));
+        }
+
+        var number = new BigDecimal(JavaDouble.ToString(node.RealValue));
+        return new Ex(node.ExampleJson(), number.ToString(), false, JavaHash.Of(number));
     }
 
     /// <summary><c>getString</c>: any scalar as its text, none for a container or a null.</summary>
@@ -331,9 +348,9 @@ internal sealed class SwaggerDeserializer(bool v31)
         if (allOf is not null || anyOf is not null || oneOf is not null)
         {
             schema = new Sw(SwKind.Composed, false);
-            schema.AllOf = allOf is null ? null : Members(allOf);
-            schema.AnyOf = anyOf is null ? null : Members(anyOf);
-            schema.OneOf = oneOf is null ? null : Members(oneOf);
+            schema.AllOf = allOf is null ? null : NonEmpty(Members(allOf));
+            schema.AnyOf = anyOf is null ? null : NonEmpty(Members(anyOf));
+            schema.OneOf = oneOf is null ? null : NonEmpty(Members(oneOf));
         }
 
         if (node.Get("items") is { } items && items.Kind is DocKind.Object or DocKind.Array)
@@ -395,8 +412,38 @@ internal sealed class SwaggerDeserializer(bool v31)
             schema.Type = GetString(node, "type");
         }
 
+        InferTypeFromEnum(schema, node);
         return schema;
     }
+
+    /// <summary>swagger-parser's <c>inferSchemaType</c>: a schema with an <c>enum</c> and no usable type takes the kind of its first non-null value.</summary>
+    private static void InferTypeFromEnum(Sw schema, Doc node)
+    {
+        var untyped = schema.V31 ? schema.Types is null || schema.Types.Count == 0 : schema.Type is null;
+        if (!untyped || node.Get("enum") is not { IsArray: true } values)
+        {
+            return;
+        }
+
+        var kind = values.Items.FirstOrDefault(item => item.Kind != DocKind.Null)?.Kind;
+        var inferred = kind switch
+        {
+            DocKind.Integer or DocKind.Float => "number",
+            DocKind.Boolean => "boolean",
+            _ => "string",
+        };
+        if (schema.V31)
+        {
+            schema.Types = [inferred];
+        }
+        else
+        {
+            schema.Type = inferred;
+        }
+    }
+
+    /// <summary>An empty combinator list adds no member in swagger-parser, so the schema has none.</summary>
+    private static List<Sw>? NonEmpty(List<Sw> members) => members.Count == 0 ? null : members;
 
     private List<Sw> Members(Doc list) => [.. list.Items.Where(item => item.IsObject).Select(Schema).OfType<Sw>()];
 
@@ -411,8 +458,8 @@ internal sealed class SwaggerDeserializer(bool v31)
 
         schema.Types = node.Get("type") switch
         {
-            { IsText: true } single => [single.TextValue!],
-            { IsArray: true } many => [.. many.Items.Where(item => item.IsText).Select(item => item.TextValue!)],
+            { IsArray: true } many => [.. many.Items.Where(item => item.Kind is not (DocKind.Array or DocKind.Object or DocKind.Null)).Select(item => item.ScalarText())],
+            { Kind: not (DocKind.Object or DocKind.Null) } single => [single.ScalarText()],
             _ => null,
         };
         if (node.Get("required") is { IsArray: true } required)
@@ -445,6 +492,7 @@ internal sealed class SwaggerDeserializer(bool v31)
             schema.SetExample(example);
         }
 
+        InferTypeFromEnum(schema, node);
         return schema;
     }
 
@@ -460,8 +508,8 @@ internal sealed class SwaggerDeserializer(bool v31)
             schema.AddEnumItem(item.Kind switch
             {
                 DocKind.Null => null,
-                DocKind.Text => new Ex(SwCasts.Quoted(item.TextValue!), item.TextValue!, true),
-                _ => new Ex(item.Json(), item.ScalarText(), false),
+                DocKind.Text => new Ex(SwCasts.Quoted(item.TextValue!), item.TextValue!, true, JavaHash.Of(item.TextValue!)),
+                _ => new Ex(item.Json(), item.ScalarText(), false, JavaHash.OfNode(item)),
             });
         }
     }
@@ -500,7 +548,7 @@ internal sealed class SwaggerDeserializer(bool v31)
         {
             DocKind.Integer => new BigDecimal(node.IntegerValue, 0),
             DocKind.Float when double.IsFinite(node.RealValue) => new BigDecimal(JavaDouble.ToString(node.RealValue)),
-            DocKind.Float => throw new FormatException("A number that is not finite"),
+            DocKind.Float => null,
             _ => null,
         };
     }

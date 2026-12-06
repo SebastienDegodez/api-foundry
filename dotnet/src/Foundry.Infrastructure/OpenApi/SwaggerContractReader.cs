@@ -29,21 +29,27 @@ public sealed class SwaggerContractReader : IContractReaderGateway
             throw new ContractNotSupportedException(document.Name);
         }
 
+        // Fail closed: a document the port cannot read in every detail is refused, never read half-way and never an unexpected
+        // exception of the host (swagger-parser itself answers a document it cannot make sense of with no contract).
         SwDocument read;
+        List<ContractOperation> operations;
+#pragma warning disable CA1031 // Any failure of reading hostile input is a refusal of the document.
         try
         {
             read = SwaggerDeserializer.Read(tree);
             new SwaggerResolver(read).ResolveAll();
+            operations = read.HasInfo ? Operations(read) : [];
         }
-        catch (Exception unreadable) when (unreadable is FormatException or NullReferenceException)
+        catch (Exception)
         {
             throw new ContractNotSupportedException(document.Name);
         }
+#pragma warning restore CA1031
 
         return read.HasInfo
             ? new RestContract(
-                ApiIdentity.Of(read.Title!, read.Version!),
-                new ContractPaths(new ContractOperations(Operations(read)), new UnresolvedReferences([])))
+                ApiIdentity.Of(read.Title!, read.Version ?? "null"),
+                new ContractPaths(new ContractOperations(operations), new UnresolvedReferences([])))
             : throw new ContractNotSupportedException(document.Name);
     }
 

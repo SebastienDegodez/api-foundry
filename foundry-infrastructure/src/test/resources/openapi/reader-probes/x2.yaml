@@ -1,0 +1,9 @@
+openapi: 3.0.3
+info: {title: P, version: "1"}
+paths:
+  /a:
+    get:
+      parameters:
+        - {name: q, in: query, schema: {type: object, additionalProperties: true, properties: {a: {type: string}}}}
+      responses:
+        "200": {description: ok}

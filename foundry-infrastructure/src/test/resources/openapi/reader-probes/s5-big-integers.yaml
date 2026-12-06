@@ -1,0 +1,22 @@
+openapi: 3.0.3
+info: {title: S, version: "1"}
+paths:
+  /a:
+    get:
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  k:
+                    allOf:
+                      - {example: 99999999999999999999}
+                      - {example: 123456789012345678901234567890}
+                      - {example: -3}
+                      - {example: 77777777777}
+                      - {example: 4000000000}
+                      - {example: -5000000000}
+                      - {example: 12345678901234}

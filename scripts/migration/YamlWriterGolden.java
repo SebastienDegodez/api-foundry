@@ -55,6 +55,9 @@ public class YamlWriterGolden {
    }
 
    private static String write(JsonNode golden) {
+      if (golden.has("examples")) {
+         return writeSeveral(golden);
+      }
       SequencedMap<String, ExampleValue> parameters = new LinkedHashMap<>();
       golden.get("params").properties()
             .forEach(entry -> parameters.put(entry.getKey(), new ExampleValue(entry.getValue().asText())));
@@ -65,5 +68,30 @@ public class YamlWriterGolden {
                   new ExampleResponse(golden.get("status").asText(),
                         Optional.of(new Payload(new MediaType(golden.get("media").asText()), Optional.of(body))))));
       return new YamlApiExamplesWriter().write(ApiIdentity.of("Order API", "1.0"), new ExampleSet(List.of(example)));
+   }
+
+   /**
+    * The structural cases: an API of its own name and version, several examples over several operations, an empty
+    * request, a response without payload, a payload without body, names that YAML quotes. A null "body" is no body;
+    * a null "media" is no payload; a null "payloadBody" with a "media" is a payload without body.
+    */
+   private static String writeSeveral(JsonNode golden) {
+      List<Example> examples = new java.util.ArrayList<>();
+      for (JsonNode item : golden.get("examples")) {
+         SequencedMap<String, ExampleValue> parameters = new LinkedHashMap<>();
+         item.get("params").properties()
+               .forEach(entry -> parameters.put(entry.getKey(), new ExampleValue(entry.getValue().asText())));
+         Optional<ExampleValue> body = item.get("body").isNull() ? Optional.empty() : Optional.of(new ExampleValue(item.get("body").asText()));
+         Optional<ExampleValue> payloadBody = item.get("payloadBody").isNull() ? Optional.empty()
+               : Optional.of(new ExampleValue(item.get("payloadBody").asText()));
+         Optional<Payload> payload = item.get("media").isNull() ? Optional.empty()
+               : Optional.of(new Payload(new MediaType(item.get("media").asText()), payloadBody));
+         examples.add(new Example(new ExampleKey(new OperationKey(item.get("operation").asText()), new ExampleName(item.get("name").asText())),
+               ExampleLabel.of(Technique.NOMINAL),
+               new ExampleExchange(new ExampleRequest(new ExampleParameters(parameters), body),
+                     new ExampleResponse(item.get("status").asText(), payload))));
+      }
+      return new YamlApiExamplesWriter().write(ApiIdentity.of(golden.get("api").get(0).asText(), golden.get("api").get(1).asText()),
+            new ExampleSet(examples));
    }
 }

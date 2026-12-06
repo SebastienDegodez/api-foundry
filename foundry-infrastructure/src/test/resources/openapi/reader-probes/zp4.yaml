@@ -1,0 +1,11 @@
+openapi: 3.0.3
+info: {title: 7, version: [1]}
+paths:
+  /a:
+    get:
+      responses:
+        200:
+          description: ok
+          headers: [a]
+          content: {application/json: {examples: [1, 2], example: 3}}
+        default: {$ref: '#/components/responses/Nope'}

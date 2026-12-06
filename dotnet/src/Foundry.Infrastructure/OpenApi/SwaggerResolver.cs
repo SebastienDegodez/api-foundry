@@ -18,17 +18,29 @@ internal sealed class SwaggerResolver(SwDocument document)
     /// <summary><c>resolveFully(openAPI)</c>: every path, then its operations in <c>readOperations</c> order.</summary>
     public void ResolveAll()
     {
-        foreach (var path in document.Paths?.Values ?? Enumerable.Empty<SwPath>())
+        if (document.V31)
         {
-            for (var at = 0; at < path.Parameters.Count; at++)
-            {
-                path.Parameters[at] = Parameter(path.Parameters[at]);
-            }
+            new Dereferencer31(document).Run();
+        }
 
-            foreach (var operation in path.Operations.Select(operation => operation.Value))
+        try
+        {
+            foreach (var path in document.Paths?.Values ?? Enumerable.Empty<SwPath>())
             {
-                Operation(operation);
+                for (var at = 0; at < path.Parameters.Count; at++)
+                {
+                    path.Parameters[at] = Parameter(path.Parameters[at]);
+                }
+
+                foreach (var operation in path.Operations.Select(operation => operation.Value))
+                {
+                    Operation(operation);
+                }
             }
+        }
+        catch (ResolutionAbortedException)
+        {
+            // Java: an exception of resolveFully ends it where it is; what it has not reached stays unresolved.
         }
     }
 
@@ -66,7 +78,7 @@ internal sealed class SwaggerResolver(SwDocument document)
         }
     }
 
-    /// <summary><c>resolveExample</c>: a named example that is a reference becomes the example it names; one that names none is a failure (Java: <c>NullPointerException</c>).</summary>
+    /// <summary><c>resolveExample</c>: a named example that is a reference becomes the example it names; one that names none stays as it is (a reference with no value).</summary>
     private void ResolveExamples(SwMedia media)
     {
         if (media.Examples is null)
@@ -78,7 +90,7 @@ internal sealed class SwaggerResolver(SwDocument document)
         {
             if (media.Examples[name].Ref is { } reference)
             {
-                media.Examples[name] = document.Examples.GetValueOrDefault(DefinitionName(reference)) ?? throw new FormatException(reference);
+                media.Examples[name] = document.Examples.GetValueOrDefault(DefinitionName(reference)) ?? media.Examples[name];
             }
         }
     }
@@ -174,11 +186,8 @@ internal sealed class SwaggerResolver(SwDocument document)
         return Properties(result);
     }
 
-    private Sw Impl31(Sw schema)
-    {
-        schema.Items = Resolve(schema.Items);
-        return Properties(schema);
-    }
+    /// <summary>A 3.1 schema is a <c>JsonSchema</c>: none of the classes <c>resolveSchemaImpl</c> tells apart, so only its properties are resolved (its items were dereferenced before).</summary>
+    private Sw Impl31(Sw schema) => Properties(schema);
 
     private Sw Reference(Sw schema, string reference)
     {
@@ -186,9 +195,21 @@ internal sealed class SwaggerResolver(SwDocument document)
         string key;
         if (reference.Contains("/properties/", StringComparison.Ordinal))
         {
-            var parent = document.Schemas.GetValueOrDefault(reference.Split('/')[3]);
+            // reference.split("/")[3], then the parent's properties: an index out of bounds or a null pointer ends the resolution.
+            var parts = reference.Split('/').ToList();
+            while (parts.Count > 0 && parts[^1].Length == 0)
+            {
+                parts.RemoveAt(parts.Count - 1);
+            }
+
+            var parent = parts.Count > 3 ? document.Schemas.GetValueOrDefault(parts[3]) : null;
+            if (parent?.Properties is null)
+            {
+                throw new ResolutionAbortedException();
+            }
+
             key = DefinitionName(reference);
-            target = parent?.Properties?.GetValueOrDefault(key);
+            target = parent.Properties.GetValueOrDefault(key);
         }
         else
         {
@@ -229,13 +250,32 @@ internal sealed class SwaggerResolver(SwDocument document)
 
         foreach (var entry in resolved)
         {
-            schema.AddProperty(entry.Key, ReferenceEquals(entry.Value.Properties, schema.Properties) && entry.Value.Properties is not null
-                ? new Sw(SwKind.Object, false) { Type = "object" }
-                : entry.Value);
+            if (ReferenceEquals(entry.Value.Properties, schema.Properties) && entry.Value.Properties is not null)
+            {
+                schema.AddProperty(entry.Key, new Sw(SwKind.Object, false) { Type = "object" });
+                continue;
+            }
+
+            // ParseOptions.explicitObjectSchema (on by default): a property that declares no type is an object.
+            if (!HasType(entry.Value))
+            {
+                if (entry.Value.V31)
+                {
+                    (entry.Value.Types ??= []).Add("object");
+                }
+                else
+                {
+                    entry.Value.Type = "object";
+                }
+            }
+
+            schema.AddProperty(entry.Key, entry.Value);
         }
 
         return schema;
     }
+
+    private static bool HasType(Sw schema) => schema.V31 ? schema.Types is { Count: > 0 } : schema.Type is not null;
 
     private Sw Composed(Sw composed)
     {
@@ -374,13 +414,25 @@ internal sealed class SwaggerResolver(SwDocument document)
     }
 }
 
-/// <summary>The iteration order of a Java <c>HashMap</c> or <c>HashSet</c> of strings or integers: by bucket, then by insertion.</summary>
+/// <summary>
+/// The iteration order of a Java <c>HashMap</c> or <c>HashSet</c>: by bucket of the table, then by insertion. A set filled by
+/// <c>add</c> starts with 16 buckets and doubles when it holds more than three quarters of them; a map filled by
+/// <c>putAll</c> sizes its table once, for the whole.
+/// </summary>
 internal static class JavaHashOrder
 {
     public static OrderedDictionary<string, Sw> Of(OrderedDictionary<string, Sw> properties)
     {
         var map = new OrderedDictionary<string, Sw>(StringComparer.Ordinal);
-        foreach (var name in OfNames(properties.Keys))
+        var names = properties.Keys.ToList();
+        var wanted = (int)((names.Count / 0.75f) + 1f);
+        var capacity = 1;
+        while (capacity < wanted)
+        {
+            capacity <<= 1;
+        }
+
+        foreach (var name in Ordered(names, names.Select(JavaHash.Of).ToList(), capacity))
         {
             map[name] = properties[name];
         }
@@ -388,37 +440,47 @@ internal static class JavaHashOrder
         return map;
     }
 
+    /// <summary>The names of a <c>HashSet</c> they were added to.</summary>
     public static IReadOnlyList<string> OfNames(IEnumerable<string> names)
     {
         var distinct = names.Distinct().ToList();
-        return [.. Ordered(distinct, distinct.Select(Hash).ToList())];
+        return [.. Ordered(distinct, distinct.Select(JavaHash.Of).ToList(), AddedCapacity(distinct.Count))];
     }
 
+    /// <summary>The examples of a <c>HashSet</c> they were added to.</summary>
     public static IReadOnlyList<Ex> OfExamples(List<Ex> examples) =>
-        [.. Ordered(examples, examples.Select(example => example.IsString ? Hash(example.Text) : int.TryParse(example.Text, out var number) ? number : 0).ToList())];
+        [.. Ordered(examples, examples.Select(example => example.Hash).ToList(), AddedCapacity(examples.Count))];
 
-    private static IEnumerable<T> Ordered<T>(List<T> items, List<int> hashes)
+    private static int AddedCapacity(int size)
     {
-        var capacity = 1;
-        var wanted = (int)((items.Count / 0.75f) + 1f);
-        while (capacity < wanted)
+        var capacity = 16;
+        while (size > capacity * 3 / 4)
         {
             capacity <<= 1;
         }
 
-        return items.Select((item, at) => (item, at, bucket: (hashes[at] ^ (int)((uint)hashes[at] >> 16)) & (capacity - 1)))
-            .OrderBy(entry => entry.bucket).ThenBy(entry => entry.at).Select(entry => entry.item);
+        return capacity;
     }
 
-    /// <summary><c>String.hashCode</c>.</summary>
-    private static int Hash(string text)
-    {
-        var hash = 0;
-        foreach (var character in text)
-        {
-            hash = unchecked((31 * hash) + character);
-        }
+    private static IEnumerable<T> Ordered<T>(List<T> items, List<int> hashes, int capacity) =>
+        items.Select((item, at) => (item, at, bucket: (hashes[at] ^ (int)((uint)hashes[at] >> 16)) & (capacity - 1)))
+            .OrderBy(entry => entry.bucket).ThenBy(entry => entry.at).Select(entry => entry.item);
+}
 
-        return hash;
+/// <summary>The end of <c>resolveFully</c> where Java's would have thrown (an index out of bounds, a null pointer).</summary>
+internal sealed class ResolutionAbortedException : Exception
+{
+    public ResolutionAbortedException()
+    {
+    }
+
+    public ResolutionAbortedException(string message)
+        : base(message)
+    {
+    }
+
+    public ResolutionAbortedException(string message, Exception innerException)
+        : base(message, innerException)
+    {
     }
 }

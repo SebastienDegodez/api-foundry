@@ -39,6 +39,6 @@ public sealed class SwaggerContractReaderTests
     [Fact]
     public void FreezesEveryContractTheJavaTestsRead()
     {
-        Assert.True(Contracts().Count >= 100);
+        Assert.Equal(187, Contracts().Count);
     }
 }

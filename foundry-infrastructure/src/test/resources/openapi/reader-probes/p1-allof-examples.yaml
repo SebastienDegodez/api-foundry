@@ -1,0 +1,21 @@
+openapi: 3.0.3
+info: {title: P, version: "1"}
+paths:
+  /a:
+    get:
+      responses:
+        "200":
+          description: ok
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  s:
+                    allOf:
+                      - {type: string, example: a}
+                      - {example: d}
+                  r:
+                    allOf:
+                      - {type: object, required: [zeta, alpha, mid, b], properties: {zeta: {type: string}, alpha: {type: string}, mid: {type: string}, b: {type: string}}}
+                      - {type: object, properties: {c: {type: integer, example: 3}}}
