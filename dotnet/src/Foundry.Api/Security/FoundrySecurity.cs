@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Foundry.Infrastructure.Settings;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
@@ -38,7 +39,8 @@ internal static class FoundrySecurity
                 NameClaimType = "preferred_username",
             };
         });
-        services.AddAuthorization();
+        // Closed by default, as Quarkus protects /* but its probes: a route mapped outside /api is never anonymous by mistake.
+        services.AddAuthorization(options => options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build());
         services.AddSingleton(new FoundryAdministrators(FoundrySettings.Text(configuration, "foundry.admin.group") is { Length: > 0 } group ? group : "foundry-admins"));
         services.AddSingleton<CallerTeamSpace>();
         var origins = (Setting(configuration, "FOUNDRY_HOST_ORIGINS") ?? string.Empty)
