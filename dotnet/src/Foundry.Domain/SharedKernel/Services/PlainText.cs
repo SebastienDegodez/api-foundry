@@ -109,6 +109,14 @@ public static class PlainText
     private static bool IsCased(char character) =>
         char.IsUpper(character) || char.IsLower(character) || CharUnicodeInfo.GetUnicodeCategory(character) == UnicodeCategory.TitlecaseLetter;
 
+    /// <summary>
+    /// <c>String.toUpperCase(Locale.ROOT)</c>: the invariant upper case, but a letter that Java writes as several
+    /// (<c>ß</c> is <c>SS</c>, <c>ŉ</c> is <c>ʼN</c>, the ligatures and the Greek with iota subscript) is written as Java writes
+    /// it (<see cref="UpperCaseExpansions"/>), and <c>ı</c> and <c>ſ</c> are <c>I</c> and <c>S</c> as in Java.
+    /// </summary>
+    public static string UpperCaseRoot(string text) =>
+        string.Concat(text.Select(character => UpperCaseExpansions.Of.GetValueOrDefault(character) ?? character.ToString())).ToUpperInvariant();
+
     public static bool EqualsIgnoringCase(string left, string right) =>
         left.Length == right.Length && left.Zip(right).All(pair => SameLetter(pair.First, pair.Second));
 

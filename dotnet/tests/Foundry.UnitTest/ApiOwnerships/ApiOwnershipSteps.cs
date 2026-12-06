@@ -2,18 +2,27 @@
 // ApiOwnershipSteps.java: the API ownership rule at the use-case level (§11 Isolation, E1.1, E1.5, E1.9). An API belongs to
 // the team space an administrator bound the repository of its Microcks importer to; every team reads every API; only a team
 // the owner admits changes it and sees its audit; an API without an owner is common. The steps of the scenarios that
-// generate examples or send a contract file are not bound: those scenarios wait for EP-011 in PendingScenarios. The
-// correction (CorrectContractUseCase, EP-010-S04) is bound.
+// generate examples or send a contract file go through ProposeImportedApiExamplesUseCase, ProposeContractExamplesUseCase and
+// ProposeScenarioExamplesUseCase, with the in-memory proposal store. The correction (CorrectContractUseCase, EP-010-S04) is
+// bound.
 using System.Diagnostics.CodeAnalysis;
 using System.Text.RegularExpressions;
 using Foundry.Application.ContractAudits;
+using Foundry.Application.Design;
 using Foundry.Application.ImportedApis;
+using Foundry.Application.Proposal;
+using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Contract;
+using Foundry.Domain.Design;
+using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using Foundry.UnitTest.ContractAudits;
+using Foundry.UnitTest.Design;
+using Foundry.UnitTest.NominalExamples;
+using Foundry.UnitTest.TeamSpace;
 using Reqnroll;
 
 namespace Foundry.UnitTest.ApiOwnerships;
@@ -24,9 +33,19 @@ public sealed partial class ApiOwnershipSteps
 {
     private const string Common = "commune";
 
+    private static readonly string[] SharingTeams = ["payments-team", "shipping-team"];
+
     private readonly OwnershipSources sources = new();
+    private readonly InMemoryContractReader contractReader = new();
+    private readonly InMemoryTeamFolder teamFolder = new();
+    private readonly InMemoryProposalRepository proposals = new();
     private readonly Dictionary<string, ApiIdentity> outlined = [];
     private readonly ListImportedApisUseCase listImportedApis;
+    private readonly GenerateExamplesUseCase generateExamples;
+    private readonly ProposeImportedApiExamplesUseCase proposeExamples;
+    private readonly ApiChangeRights rights;
+    private readonly ProposeContractExamplesUseCase proposeFileExamples;
+    private readonly ProposeScenarioExamplesUseCase proposeScenarioExamples;
     private readonly ListContractAuditsUseCase listAudits;
     private readonly AuditContractsUseCase auditContracts;
     private readonly RetrieveContractAuditUseCase retrieveAudit;
@@ -42,6 +61,25 @@ public sealed partial class ApiOwnershipSteps
         var primary = new RetrievePrimarySourceUseCase(new GitIsPrimary());
         var owned = new OwnedAudits(sources, ownership, declaredFiles, primary);
         listImportedApis = new ListImportedApisUseCase(ownership);
+        generateExamples = new GenerateExamplesUseCase(
+            new RetrieveGenerationSettingsUseCase(teamFolder),
+            contractReader,
+            new ExamplesNamedAfterTheApi(),
+            new SubmitProposalUseCase(proposals),
+            AlgorithmCatalog.Of([]),
+            new SeededDrawSource());
+        proposeExamples = new ProposeImportedApiExamplesUseCase(ownership, new RetrieveImportedContractUseCase(sources), generateExamples);
+        rights = new ApiChangeRights(ownership, contractReader);
+        proposeFileExamples = new ProposeContractExamplesUseCase(rights, generateExamples);
+        proposeScenarioExamples = new ProposeScenarioExamplesUseCase(
+            rights,
+            new GenerateExamplesFromScenariosUseCase(
+                new RetrieveGenerationSettingsUseCase(teamFolder),
+                contractReader,
+                new ScenarioLinks(new RetrieveGherkinMappingsUseCase(new NoMappings()), new NoScenarioRead()),
+                new ExamplesNamedAfterTheApi(),
+                new SubmitProposalUseCase(proposals),
+                new SeededDrawSource()));
         listAudits = new ListContractAuditsUseCase(owned);
         auditContracts = new AuditContractsUseCase(
             new ListTeamContractsUseCase(ownership, sources, declaredFiles, new RepositoryDeclaration(sources), sources, sources),
@@ -101,6 +139,54 @@ public sealed partial class ApiOwnershipSteps
             expected.Rows.Select(row => new List<string> { row["API"], row["propriétaire"], row["modifiable"], string.Join(',', Labels(row)) }).ToList(),
             listed.Select(owned => new List<string> { owned.Api.DisplayName(), Owner(owned), Modifiable(owned, caller), string.Join(',', owned.Labels) }).ToList());
     }
+
+    [When(@"{word} génère les exemples de {word} {word} {word}")]
+    public void ATeamGeneratesTheExamples(string team, string name, string apiName, string version)
+    {
+        var api = ApiIdentity.Of(name + " " + apiName, version);
+        var caller = new TeamSpaceId(team);
+        Attempt(() => proposeExamples.Handle(new ProposeImportedApiExamplesCommand(team + "-" + api.Name.Value, caller, api, [])));
+    }
+
+    [Then(@"la génération est refusée : {word} {word} {word} appartient à {word}")]
+    public void TheGenerationIsRefused(string name, string apiName, string version, string owner) =>
+        AssertRefused(ApiIdentity.Of(name + " " + apiName, version), owner);
+
+    [Then(@"{word} n'a aucune proposition")]
+    public void TheTeamHasNoProposal(string team) => Assert.Empty(proposals.AllIn(new TeamSpaceId(team)));
+
+    [Then(@"payments-team et shipping-team ont chacune une proposition de Payment API 2.1")]
+    public void BothTeamsHaveAProposal() =>
+        Assert.Equal(
+            [Api("Payment API 2.1"), Api("Payment API 2.1")],
+            SharingTeams
+                .Select(team => new RetrieveProposalUseCase(proposals)
+                    .Handle(new RetrieveProposalQuery(new ProposalId(team + "-Payment API"), new TeamSpaceId(team))).Subject.Api)
+                .ToList());
+
+    [When(@"{word} envoie le contrat d'Order API 1.3 en fichier")]
+    public void ATeamSendsTheOrderContractAsAFile(string team) =>
+        Attempt(() => proposeFileExamples.Handle(new GenerateExamplesCommand(team + "-file", new TeamSpaceId(team), Contract(Api("Order API 1.3")), [])));
+
+    [When(@"{word} envoie le contrat d'Order API 1.3 avec ses scénarios Gherkin")]
+    public void ATeamSendsTheOrderContractWithItsScenarios(string team) =>
+        Attempt(() => proposeScenarioExamples.Handle(
+            new GenerateExamplesFromScenariosCommand(team + "-scenarios", new TeamSpaceId(team), Contract(Api("Order API 1.3")), new ValueList<FeatureDocument>([]))));
+
+    [When(@"{word} envoie le contrat de Claims API 0.9 en fichier")]
+    public void ATeamSendsAContractMicrocksDoesNotHold(string team)
+    {
+        var claims = Api("Claims API 0.9");
+        contractReader.Prepare(OwnershipSources.Artifact(claims), ContractMother.RestContract(claims.DisplayName(), [new OperationKey("GET /claims")]));
+        teamFolder.Configure(new TeamSpaceId(team), "4211");
+        Attempt(() => proposeFileExamples.Handle(new GenerateExamplesCommand(team + "-file", new TeamSpaceId(team), Contract(claims), [])));
+    }
+
+    [Then(@"{word} a une proposition de Claims API 0.9")]
+    public void TheTeamHasAProposalOfClaims(string team) =>
+        Assert.Equal(
+            Api("Claims API 0.9"),
+            new RetrieveProposalUseCase(proposals).Handle(new RetrieveProposalQuery(new ProposalId(team + "-file"), new TeamSpaceId(team))).Subject.Api);
 
     [Given(@"{word} a audité ses contrats")]
     [When(@"{word} audite ses contrats")]
@@ -182,6 +268,50 @@ public sealed partial class ApiOwnershipSteps
             listed.Select(owned => new List<string> { owned.Api.DisplayName(), OwnerOrUnknown(owned), Modifiable(owned, caller) }).ToList());
     }
 
+    [When(@"{word} envoie en fichier le contrat de {word} {word} {word}")]
+    public void ATeamSendsAContractAsAFile(string team, string name, string apiName, string version)
+    {
+        var api = ApiIdentity.Of(name + " " + apiName, version);
+        refused = () => proposeFileExamples.Handle(new GenerateExamplesCommand(team + "-file", new TeamSpaceId(team), Contract(api), []));
+    }
+
+    [Then(@"la modification est refusée : le propriétaire de {word} {word} {word} est inconnu")]
+    public void TheChangeIsRefusedForAnUnknownOwner(string name, string apiName, string version)
+    {
+        var refusal = Assert.Throws<ApiOwnerUnknownException>(refused!);
+        Assert.Equal(ApiIdentity.Of(name + " " + apiName, version), refusal.Api);
+    }
+
+    [Then(@"{word} lit le contrat de {word} {word} {word}")]
+    public void TheTeamReadsTheContract(string team, string name, string apiName, string version)
+    {
+        var api = ApiIdentity.Of(name + " " + apiName, version);
+        Assert.Equal(OwnershipSources.Content(api), new RetrieveImportedContractUseCase(sources).Retrieve(api).Content);
+    }
+
+    private void Attempt(Action change)
+    {
+        refused = change;
+        try
+        {
+            change();
+            refused = null;
+        }
+        catch (Exception refusal) when (refusal is ApiOwnedByAnotherTeamException or ApiOwnerUnknownException)
+        {
+            refused = () => throw refusal;
+        }
+    }
+
+    private static ContractDocument Contract(ApiIdentity api) => new(OwnershipSources.Artifact(api), OwnershipSources.Content(api));
+
+    private void AssertRefused(ApiIdentity api, string owner)
+    {
+        var refusal = Assert.Throws<ApiOwnedByAnotherTeamException>(refused!);
+        Assert.Equal(api, refusal.Api);
+        Assert.Equal([new TeamSpaceId(owner)], refusal.Owner.Teams);
+    }
+
     private static string Modifiable(OwnedApi owned, TeamSpaceId caller) => owned.Owner.Admits(caller) ? "oui" : "non";
 
     private static string OwnerOrUnknown(OwnedApi owned) => owned.Owner.IsUnknown() ? "inconnu" : Owner(owned);
@@ -202,6 +332,11 @@ public sealed partial class ApiOwnershipSteps
     {
         sources.ImportApi(new ImportedApi(api, repositories, labels));
         outlined[OwnershipSources.Content(api)] = api;
+        contractReader.Prepare(OwnershipSources.Artifact(api), ContractMother.RestContract(api.DisplayName(), [new OperationKey("GET /items")]));
+        foreach (var team in SharingTeams)
+        {
+            teamFolder.Configure(new TeamSpaceId(team), "4211");
+        }
     }
 
     private static ApiIdentity Api(string displayed)
@@ -229,6 +364,23 @@ public sealed partial class ApiOwnershipSteps
     private sealed class UnchangedEditor : IContractEditor
     {
         public EditedContract Edit(string content, IReadOnlyList<IContractEdit> edits) => new(content, []);
+    }
+
+    /// <summary>The writer of the scenarios: the file is the name of the API (<c>(api, examples) -> api.displayName()</c>).</summary>
+    private sealed class ExamplesNamedAfterTheApi : IApiExamplesWriterGateway
+    {
+        public string Write(ApiIdentity api, ExampleSet examples) => api.DisplayName();
+    }
+
+    private sealed class NoMappings : ITeamMappingsGateway
+    {
+        public GherkinMappings Gherkin(TeamSpaceId teamSpaceId) => GherkinMappings.None();
+    }
+
+    private sealed class NoScenarioRead : IScenarioReaderGateway
+    {
+        public IReadOnlyList<Scenario> Read(FeatureDocument feature) =>
+            throw new InvalidOperationException("no scenario of another team's API is read");
     }
 
     private sealed class NoAuditRuleChoices : ITeamAuditRulesGateway

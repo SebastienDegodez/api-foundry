@@ -3,9 +3,8 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Domain.TeamContext;
 
 /// <summary>
-/// The repositories a team space may read contracts from and open pull requests into (E1.1, E1.5, §11 Isolation): those
-/// its <c>.foundry/config.yaml</c> names, on their forge. Deny by default: a team space that names none reaches no
-/// repository.
+/// The repositories a team space may read contracts from and open pull requests into (E1.1, E1.5, §11 Isolation): those its
+/// <c>.foundry/config.yaml</c> names, on their forge. Deny by default: a team space that names none reaches no repository.
 /// </summary>
 public sealed class AllowedRepositories
 {

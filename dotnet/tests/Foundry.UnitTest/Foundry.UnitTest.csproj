@@ -114,6 +114,10 @@
                           Link="ValueResolutions/value-resolution.feature" />
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/declared-errors/declared-errors.feature"
                           Link="DeclaredErrors/declared-errors.feature" />
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/boundaries-partitions/boundaries-partitions.feature"
+                          Link="BoundariesPartitions/boundaries-partitions.feature" />
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/algorithm-catalogue/algorithm-catalogue.feature"
+                          Link="AlgorithmCatalogue/algorithm-catalogue.feature" />
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/llm-simulation/llm-simulation.feature"
                           Link="LlmSimulation/llm-simulation.feature" />
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/ai-output-reuse/ai-output-reuse.feature"
@@ -160,5 +164,20 @@
           Link="DeliveryPreview/delivery-preview.feature.copy" CopyToOutputDirectory="PreserveNewest" />
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/pull-request-delivery/pull-request-from-review.feature"
                           Link="PullRequestDelivery/pull-request-from-review.feature" />
+  </ItemGroup>
+  <!-- EP-011-S11 (#310), part A: the examples archive, the pipeline generation and the languages, linked from the Java tree (never copied). Also copied beside the tests for PendingScenariosTest: S2, S3 of nominal-examples-zip, the three of pipeline-generation and S1, S2 of languages wait for the proposal half (EP-011-S11, M4). -->
+  <ItemGroup>
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/nominal-examples/nominal-examples-zip.feature"
+                          Link="NominalExamples/nominal-examples-zip.feature" />
+    <None Include="../../../foundry-application/src/test/resources/feature/nominal-examples/nominal-examples-zip.feature"
+          Link="NominalExamples/nominal-examples-zip.feature.copy" CopyToOutputDirectory="PreserveNewest" />
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/pipeline-generation/pipeline-generation.feature"
+                          Link="PipelineGeneration/pipeline-generation.feature" />
+    <None Include="../../../foundry-application/src/test/resources/feature/pipeline-generation/pipeline-generation.feature"
+          Link="PipelineGeneration/pipeline-generation.feature.copy" CopyToOutputDirectory="PreserveNewest" />
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/languages/languages.feature"
+                          Link="Languages/languages.feature" />
+    <None Include="../../../foundry-application/src/test/resources/feature/languages/languages.feature"
+          Link="Languages/languages.feature.copy" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

@@ -11,6 +11,5 @@ namespace Foundry.Application.Shared.TeamContext;
 public sealed class RepositoryAccess(ITeamRepositoriesGateway teamRepositories, ITeamBindings bindings)
 {
     public bool Allows(TeamSpaceId teamSpaceId, RepositoryName repository) =>
-        teamRepositories.Repositories(teamSpaceId).Allows(repository)
-            && bindings.RepositoriesOf(teamSpaceId).Covers(repository);
+        teamRepositories.Repositories(teamSpaceId).Allows(repository) && bindings.RepositoriesOf(teamSpaceId).Covers(repository);
 }
