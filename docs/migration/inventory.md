@@ -1155,9 +1155,9 @@ Ported so far (the other classes of this list are ticked here when their story l
 - [x] `DictionaryValues`
 - [x] `DiscardLearnedValue`
 - [x] `DiscardLearnedValueHandler`
-- [ ] `DiscardTeamValue`
-- [ ] `DiscardTeamValueHandler`
-- [ ] `DiscardedValue`
+- [x] `DiscardTeamValue`
+- [x] `DiscardTeamValueHandler`
+- [x] `DiscardedValue`
 - [x] `GenerationSeed`
 - [x] `GenerationSettings`
 - [x] `IdentifyRepositoryOwner`
@@ -1186,8 +1186,8 @@ Ported so far (the other classes of this list are ticked here when their story l
 - [x] `RetrieveDeclaredContractFilesHandler`
 - [x] `RetrieveDisabledAlgorithms`
 - [x] `RetrieveDisabledAlgorithmsHandler`
-- [ ] `RetrieveDiscardedValues`
-- [ ] `RetrieveDiscardedValuesHandler`
+- [x] `RetrieveDiscardedValues`
+- [x] `RetrieveDiscardedValuesHandler`
 - [x] `RetrieveGenerationSeed`
 - [x] `RetrieveGenerationSeedHandler`
 - [x] `RetrieveGenerationSettings`
@@ -1255,7 +1255,7 @@ Ported so far (the other classes of this list are ticked here when their story l
 - [x] `har-import` (har-import.feature) — EP-012: S6 and S11 bound through `TrafficCandidates` and `ProposeTrafficExamplesUseCase`, 13 of 13 run; EP-012-S02: HAR reader `HarRecordings` ported (`Foundry.Infrastructure/HarImport`, Java `HarRecordingsTest` ported on the same reference files); Test design's open host service `ListServedHosts` ported (`Shared/Design/ListServedHostsUseCase`, `ServedHostNames`, port `IContractServers`, no OpenAPI servers adapter yet)
 - [x] `path-patterns` (path-patterns.feature) — EP-012: `Design/ListPathPatterns`, `ConfirmPathPattern`, `CorrectPathPattern`, `PathPatterns`, `PathDecisionRecorder`; all 14 scenarios green
 - [x] `traffic-deduplication` (traffic-deduplication.feature) — EP-012: 3 of 3 scenarios through `ListTrafficCandidatesUseCase`, `ProposeTrafficExamplesUseCase` (`TrafficCandidatesNotFoundException`), `SubmitProposalUseCase`, `RetrieveProposalUseCase`
-- [ ] `traffic-dictionary-values` (traffic-dictionary-values.feature)
+- [x] `traffic-dictionary-values` (traffic-dictionary-values.feature) — EP-012: all 8 scenarios through `Design/ListDictionaryProposals` (`ListDictionaryProposalsUseCase`, `DictionaryProposalListViewModel`), `Design/DiscardObservedValue`, Team context's `Shared/TeamContext/DiscardTeamValue` and `RetrieveDiscardedValues`, the team folder PR stack of EP-013 (`DictionaryAddition`, `PreviewTeamFolderChangeUseCase`, `OpenTeamFolderPullRequestUseCase`); domain already on main; endpoints `/api/dictionary-proposals` not yet (no memory journal adapter in .NET)
 - [x] `traffic-reception` (reception-without-hindrance.feature, traffic-reception.feature) — EP-012: S4, S5, S8, S9 bound through `ListTrafficCandidatesUseCase` and `ProposeTrafficExamplesUseCase`, 17 of 17 run; EP-012-S01: reception scenarios; EP-012-S03: OTLP readers, in-memory queue and exchange log, configured tokens ported (Foundry.Infrastructure/Traffic); EP-012-S04: OTLP receiver (HTTP 4318, gRPC 4317) ported in Foundry.Api/Traffic (`OtlpReceiver`, `OtlpGrpc`, `OtlpRequest`, `OtlpAnswer`, `OtlpSlots`, `OtlpConnections`, `ConnectionCount`, `OtlpLimits`, the receiver part of `TrafficWiring`)
 - [ ] `traffic-workflows` (traffic-workflows.feature)
 - [x] `unstable-and-masked-fields` (unstable-and-masked-fields.feature) — EP-012: 6 of 6 scenarios through `ProposeTrafficExamplesUseCase` and `RetrieveGenerationSettingsUseCase.RetrieveIfSeeded`
