@@ -50,7 +50,7 @@ internal sealed class ArgumentScan
     public string? Value(OptionModel option) => levels.Select(level => level.Values.GetValueOrDefault(option)).LastOrDefault(value => value is not null);
 
     /// <summary>The number of this option, none when it is not written.</summary>
-    public int? Number(OptionModel option) => Value(option) is { } text ? int.Parse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture) : null;
+    public int? Number(OptionModel option) => Value(option) is { } text ? ParseInt(text) : null;
 
     /// <summary>Whether this flag was given, and not as <c>=false</c>.</summary>
     public bool Flag(OptionModel option) => levels.Any(level => level.Flags.TryGetValue(option, out var on) && on);
@@ -179,11 +179,19 @@ internal sealed class ArgumentScan
         return next;
     }
 
-    /// <summary>Java's <c>Integer.parseInt</c>: an optional sign, ASCII digits, within the range of an int.</summary>
-    private static bool IsInt(string text)
+    /// <summary>Java's <c>Integer.parseInt</c>: an optional sign, decimal digits of any script (Unicode category Nd), within the range of an int.</summary>
+    private static bool IsInt(string text) => ParseInt(text) is not null;
+
+    /// <summary>The int Java's <c>Integer.parseInt</c> reads in this text, none when it refuses it.</summary>
+    internal static int? ParseInt(string text)
     {
         var digits = text.Length > 0 && text[0] is '+' or '-' ? text[1..] : text;
-        return digits.Length > 0 && digits.All(char.IsAsciiDigit) && int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out _);
+        if (digits.Length == 0 || !digits.All(character => char.GetUnicodeCategory(character) == UnicodeCategory.DecimalDigitNumber))
+        {
+            return null;
+        }
+        var ascii = (text.Length > digits.Length ? text[..1] : string.Empty) + string.Concat(digits.Select(character => CharUnicodeInfo.GetDecimalDigitValue(character).ToString(CultureInfo.InvariantCulture)));
+        return int.TryParse(ascii, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number) ? number : null;
     }
 
     /// <summary>

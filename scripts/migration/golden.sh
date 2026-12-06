@@ -143,7 +143,15 @@ instance_cases() {
   trap 'docker stop "$container" > /dev/null 2>&1 || true; rm -rf "$WORK"' EXIT
   local port
   port="$(docker port "$container" 8080/tcp | head -1 | sed 's/.*://')"
-  until curl -sf "http://127.0.0.1:$port/api/health" > /dev/null; do sleep 2; done
+  local waited=0
+  until curl -sf "http://127.0.0.1:$port/api/health" > /dev/null; do
+    if [ "$waited" -ge 120 ]; then
+      echo "Microcks did not answer on port $port within 120 s (container $container)" >&2
+      exit 1
+    fi
+    sleep 2
+    waited=$((waited + 2))
+  done
   curl -sf -X POST "http://127.0.0.1:$port/api/artifact/upload?mainArtifact=true" \
     -F "file=@$INSTANCE/foundry-instance.openapi.yaml" > /dev/null
   local url="http://127.0.0.1:$port/rest/Foundry+Instance+Simulation/1.0"

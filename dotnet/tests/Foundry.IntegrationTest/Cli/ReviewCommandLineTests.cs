@@ -70,4 +70,90 @@ public sealed class ReviewCommandLineTests
         Assert.True(run.ExitCode == 1, run.Errors);
         Assert.Contains("Foundry unreachable at http://127.0.0.1:9", run.Errors, StringComparison.Ordinal);
     }
+
+    [Theory]
+    [InlineData("FOUNDRY_TOKEN", "a\r\nX-Evil: 1")]
+    [InlineData("FOUNDRY_TEAM_SPACE", "t\r\nX-Evil: 2")]
+    public void A_header_value_with_a_control_character_is_refused_without_showing_it(string variable, string value)
+    {
+        var run = CliRun.In(new Dictionary<string, string> { [variable] = value, ["FOUNDRY_URL"] = Nowhere }, "review", "list", "--proposal", "p-1");
+
+        Assert.True(run.ExitCode == 1, run.Errors);
+        Assert.DoesNotContain("X-Evil", run.Output + run.Errors, StringComparison.Ordinal);
+        Assert.DoesNotContain("\r", run.Output + run.Errors, StringComparison.Ordinal);
+        Assert.Contains("control character", run.Errors, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void An_item_number_is_read_with_any_unicode_decimal_digit_as_Java_reads_it()
+    {
+        var run = CliRun.In(new Dictionary<string, string> { ["FOUNDRY_URL"] = Nowhere }, "review", "accept", "--proposal", "p-1", "--item", "\uFF12");
+
+        Assert.True(run.ExitCode == 1, run.Errors);
+    }
+
+    [Fact]
+    public void A_check_the_messages_do_not_know_is_a_generation_impossible_refusal()
+    {
+        using var server = new OneAnswer("{\"files\":[],\"changes\":[],\"checks\":[{\"check\":\"unknown\",\"outcome\":\"PASSED\"}]}");
+        var run = CliRun.In(new Dictionary<string, string> { ["FOUNDRY_URL"] = server.Address }, "review", "preview", "--proposal", "p-1");
+
+        Assert.True(run.ExitCode == 1, run.Errors);
+        Assert.Contains("java.util.MissingResourceException: Can't find resource for bundle java.util.PropertyResourceBundle, key check.unknown", run.Errors, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("12", 12)]
+    [InlineData("-3", -3)]
+    [InlineData("\uFF12\uFF13", 23)]
+    [InlineData("\u0663", 3)]
+    [InlineData("+5", 5)]
+    public void An_int_is_read_with_any_decimal_digit_as_Java_reads_it(string text, int expected) =>
+        Assert.Equal(expected, Foundry.Cli.ArgumentScan.ParseInt(text));
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("-")]
+    [InlineData("1a")]
+    [InlineData("\u00B2")]
+    [InlineData("99999999999")]
+    public void A_text_that_is_not_an_int_is_refused(string text) => Assert.Null(Foundry.Cli.ArgumentScan.ParseInt(text));
+
+    private sealed class OneAnswer : IDisposable
+    {
+        private readonly System.Net.HttpListener listener = new();
+
+        public OneAnswer(string body)
+        {
+            using var probe = new System.Net.Sockets.TcpListener(System.Net.IPAddress.Loopback, 0);
+            probe.Start();
+            var port = ((System.Net.IPEndPoint)probe.LocalEndpoint).Port;
+            probe.Stop();
+            Address = "http://127.0.0.1:" + port + "/";
+            listener.Prefixes.Add(Address);
+            listener.Start();
+            _ = Task.Run(() =>
+            {
+                while (listener.IsListening)
+                {
+                    try
+                    {
+                        var context = listener.GetContext();
+                        var bytes = System.Text.Encoding.UTF8.GetBytes(body);
+                        context.Response.ContentType = "application/json";
+                        context.Response.OutputStream.Write(bytes);
+                        context.Response.Close();
+                    }
+                    catch (Exception ex) when (ex is System.Net.HttpListenerException or ObjectDisposedException or InvalidOperationException)
+                    {
+                        return;
+                    }
+                }
+            });
+        }
+
+        public string Address { get; }
+
+        public void Dispose() => listener.Close();
+    }
 }

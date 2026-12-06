@@ -50,6 +50,14 @@ public sealed class FoundryInstance : IDisposable
         {
             throw new ArgumentException("The Foundry URL must use https, it receives your token: " + address, nameof(address));
         }
+        if (token is not null && token.Any(char.IsControl))
+        {
+            throw new FoundryHeaderRefusedException("token");
+        }
+        if (teamSpace is not null && teamSpace.Any(char.IsControl))
+        {
+            throw new FoundryHeaderRefusedException("team space");
+        }
         var headers = new Dictionary<string, string> { ["Accept-Language"] = language };
         if (token is not null)
         {

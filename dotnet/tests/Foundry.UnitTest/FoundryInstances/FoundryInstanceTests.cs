@@ -103,6 +103,40 @@ public sealed class FoundryInstanceTests : IDisposable
         Assert.Throws<ArgumentException>(() => FoundryInstance.At(address, "tok", null, "en", new CommandFiles(work)));
 
     [Fact]
+    public void A_token_with_a_control_character_is_refused_and_never_shown()
+    {
+        var refusal = Assert.Throws<FoundryHeaderRefusedException>(() => FoundryInstance.At("https://foundry.example.com/", "a\r\nX-Evil: 1", null, "en", new CommandFiles(work)));
+
+        Assert.DoesNotContain("Evil", refusal.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_team_space_with_a_control_character_is_refused_and_never_shown()
+    {
+        var refusal = Assert.Throws<FoundryHeaderRefusedException>(() => FoundryInstance.At("https://foundry.example.com/", null, "t\r\nX-Evil: 2", "en", new CommandFiles(work)));
+
+        Assert.DoesNotContain("Evil", refusal.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_required_message_the_bundle_lacks_is_refused_where_a_plain_one_echoes_its_key()
+    {
+        var bundle = MessageBundle.ForCommandLine(Foundry.Domain.SharedKernel.Language.English);
+
+        Assert.Equal("nope.nothing", bundle.Text("nope.nothing"));
+        Assert.Throws<MissingMessageException>(() => bundle.Required("nope.nothing"));
+        Assert.NotEqual("check.line", bundle.Required("check.line", "a", "b"));
+    }
+
+    [Fact]
+    public void A_number_is_grouped_by_the_language_of_any_bundle()
+    {
+        Assert.Equal("1,234", MessagePattern.Format("{0}", [1234], ","));
+        Assert.Equal("1\u202F234", MessagePattern.Format("{0}", [1234], "\u202F"));
+        Assert.Equal("1234", MessagePattern.Format("{0,number,#}", [1234], "\u202F"));
+    }
+
+    [Fact]
     public void A_token_goes_over_https()
     {
         using var instance = FoundryInstance.At("https://foundry.example.com/", "tok", null, "en", new CommandFiles(work));

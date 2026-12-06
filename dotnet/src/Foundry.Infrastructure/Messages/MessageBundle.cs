@@ -49,6 +49,10 @@ public sealed class MessageBundle
     /// <summary>The text of this key, or the fallback when the bundle has none.</summary>
     public string TextOr(string key, string fallback) => texts.ContainsKey(key) ? Text(key) : fallback;
 
+    /// <summary>The text of this key with its arguments; <see cref="MissingMessageException"/> when the bundle has none, as Java's <c>ResourceBundle.getString</c>.</summary>
+    public string Required(string key, params object[] arguments) =>
+        texts.TryGetValue(key, out var pattern) ? MessagePattern.Format(pattern, arguments, grouping) : throw new MissingMessageException(key);
+
     /// <summary>The text of this key with its arguments; the key itself when the bundle has none.</summary>
     public string Text(string key, params object[] arguments) =>
         texts.TryGetValue(key, out var pattern) ? MessagePattern.Format(pattern, arguments, grouping) : key;

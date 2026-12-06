@@ -103,8 +103,8 @@ internal sealed class ReviewCommand(TextWriter output, CliEnvironment environmen
         Line(Messages.Text("checks.heading"));
         verdict.Path("checks").Elements().ToList().ForEach(check => Line(Messages.Text(
             "check.line",
-            Messages.Text("check." + check.Path("check").AsText()),
-            Messages.Text("outcome." + check.Path("outcome").AsText().ToLowerInvariant()))));
+            Messages.Required("check." + check.Path("check").AsText()),
+            Messages.Required("outcome." + check.Path("outcome").AsText().ToLowerInvariant()))));
         return ExitCode.Valid;
     }
 
@@ -135,7 +135,7 @@ internal sealed class ReviewCommand(TextWriter output, CliEnvironment environmen
     }
 
     private string ItemLine(int number, JsonTree item) =>
-        Messages.Text("review.item", number, Messages.Text("decision." + item.Path("decision").AsText()), item.Path("operation").AsText(), item.Path("itemName").AsText(), item.Path("technique").AsText(), Score(item.Path("confidence")));
+        Messages.Text("review.item", number, Messages.Required("decision." + item.Path("decision").AsText()), item.Path("operation").AsText(), item.Path("itemName").AsText(), item.Path("technique").AsText(), Score(item.Path("confidence")));
 
     /// <summary>The item's confidence score, marked when below the team's threshold (E4.3); a dash for an item without score or a Foundry that gives none.</summary>
     private string Score(JsonTree confidence)
@@ -162,7 +162,7 @@ internal sealed class ReviewCommand(TextWriter output, CliEnvironment environmen
         {
             var merge = foundry.AutomaticMerge(proposalId);
             var state = merge.Path("state").AsText("none");
-            return state == "none" ? null : Messages.Text("review.merge." + state, merge.Path("address").AsText(string.Empty), merge.Path("detail").AsText(string.Empty), merge.Path("cause").AsText(string.Empty));
+            return state == "none" ? null : Messages.Required("review.merge." + state, merge.Path("address").AsText(string.Empty), merge.Path("detail").AsText(string.Empty), merge.Path("cause").AsText(string.Empty));
         }
         catch (FoundryRefusedException)
         {
