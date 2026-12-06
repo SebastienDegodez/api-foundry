@@ -1,5 +1,4 @@
 using System.Text;
-using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Infrastructure.AzureDevOps;
 
@@ -57,7 +56,7 @@ public sealed class AzureDevOpsToken
     {
         try
         {
-            var text = PlainText.Strip(File.ReadAllText(file, new UTF8Encoding(false, true)));
+            var text = File.ReadAllText(file, new UTF8Encoding(false, true)).Trim();
             return text.Length == 0 ? null : text;
         }
         catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)

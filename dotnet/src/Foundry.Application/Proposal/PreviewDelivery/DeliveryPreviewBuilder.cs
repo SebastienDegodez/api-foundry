@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 
@@ -64,10 +63,10 @@ internal sealed class DeliveryPreviewBuilder : IProposalDescription
         return new DeliveryPreviewViewModel.FilePreview(file.Path, diff.Count, 0, diff);
     }
 
-    /// <summary>Java's <c>String.lines()</c>: split on <c>\n</c>, <c>\r</c> or <c>\r\n</c>, no trailing empty line.</summary>
+    /// <summary>The lines of a text, cut at <c>\n</c>, <c>\r</c> or <c>\r\n</c>: a final line break leaves no empty line.</summary>
     private static string[] Lines(string text)
     {
-        string[] lines = Regex.Split(text, "\r\n|\r|\n");
+        string[] lines = text.Split(["\r\n", "\r", "\n"], StringSplitOptions.None);
         return lines[^1].Length == 0 ? lines[..^1] : lines;
     }
 }
