@@ -11,7 +11,7 @@
 // never overwrites what the person sees now.
 // Zone 6 opens the Preview: « Open preview » always, « Open PR » (named after the forge of the first repository the team
 // space reaches) only while an example is accepted and a repository is reached; why not is written under the bar.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { AutomaticMerge, DecisionEntry, FoundryApi, ItemKey, Repository, ReviewedProposal, TeamSettings } from '../../ports/FoundryApi';
 import { offeredRegeneration, type Regeneration } from '../../usecases/aiRegeneration';
 import { asEdited, blocked, changes, CHECKING, latestOnly, verdictOf, type Verdict } from '../../usecases/editor';
@@ -179,13 +179,15 @@ export type ReviewViewModel = {
   };
 };
 
-export function useReviewViewModel({
+export const useReviewViewModel = ({
   api, labels, language, settings, proposalId, focusItem, regeneration, onRegenerated, onOpened, onUnavailable, onChanged, onRefusal,
   repositories, repositoriesRefused, onPreview
-}: ReviewViewModelInput): ReviewViewModel {
+}: ReviewViewModelInput): ReviewViewModel => {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const notify = useRef({ onRegenerated, onOpened, onUnavailable, onChanged, onRefusal, onPreview });
-  notify.current = { onRegenerated, onOpened, onUnavailable, onChanged, onRefusal, onPreview };
+  useLayoutEffect(() => {
+    notify.current = { onRegenerated, onOpened, onUnavailable, onChanged, onRefusal, onPreview };
+  }, [onRegenerated, onOpened, onUnavailable, onChanged, onRefusal, onPreview]);
   const refuse = (error: unknown) => notify.current.onRefusal(refusalOf(error));
 
   const [proposal, setProposal] = useState<ReviewedProposal | null>(null);
@@ -216,8 +218,6 @@ export function useReviewViewModel({
   const shownOnce = useRef(false);
   // The proposal the review link named, whose item is selected once.
   const focusedFor = useRef<string | null>(null);
-  const proposalNow = useRef<string>(proposalId);
-  proposalNow.current = proposalId;
 
   const putEditing = (next: string | null) => {
     editingNow.current = next;
@@ -650,4 +650,4 @@ export function useReviewViewModel({
         : unavailable ? { className: 'unavailable', alert: false, text: label(unavailable) } : null
     }
   };
-}
+};
