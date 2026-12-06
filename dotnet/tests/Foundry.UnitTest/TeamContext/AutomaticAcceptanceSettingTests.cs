@@ -41,7 +41,7 @@ public sealed class AutomaticAcceptanceSettingTests
     [Fact]
     public void TheRuleExistsOnlyWhenAllowedWithAValidThreshold()
     {
-        var ninety = new ReviewThreshold(new BigDecimal("0.90"), true);
+        var ninety = new ReviewThreshold(0.90m, true);
 
         Assert.Equal(new AcceptanceRule(0.90m), new AcceptanceSetting(true, ninety).Rule());
         Assert.Null(new AcceptanceSetting(false, ninety).Rule());
