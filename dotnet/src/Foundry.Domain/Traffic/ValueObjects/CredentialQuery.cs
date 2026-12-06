@@ -1,7 +1,3 @@
-using System.Globalization;
-using System.Text;
-using System.Text.RegularExpressions;
-using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Domain.Traffic;
 
@@ -14,7 +10,7 @@ namespace Foundry.Domain.Traffic;
 /// refuses a credential parameter whose value, decoded, is not masked as a credential header's is, and keeps none of
 /// them.
 /// </summary>
-public sealed partial record CredentialQuery
+public sealed record CredentialQuery
 {
     private const char And = '&';
 
@@ -23,7 +19,7 @@ public sealed partial record CredentialQuery
 
     public CredentialQuery(IEnumerable<string> names)
     {
-        Names = names.Select(name => PlainText.LowerCaseRoot(PlainText.Strip(name))).Where(name => name.Length > 0)
+        Names = names.Select(name => name.Trim().ToLowerInvariant()).Where(name => name.Length > 0)
             .ToHashSet(StringComparer.Ordinal);
     }
 
@@ -54,24 +50,10 @@ public sealed partial record CredentialQuery
 
     private bool Carries(string parameter) => Names.Contains(Name(parameter));
 
-    private static string Name(string parameter) => PlainText.LowerCaseRoot(PlainText.Strip(Decoded(parameter.Split('=', 2)[0])));
+    private static string Name(string parameter) => Decoded(parameter.Split('=', 2)[0]).Trim().ToLowerInvariant();
 
     private static string Value(string parameter) => parameter.Split('=', 2) is [_, var value] ? value : string.Empty;
 
-    /// <summary>
-    /// Percent-decoded as UTF-8, <c>+</c> a space, leniently: a bad escape keeps the text as written (Java's
-    /// <c>URLDecoder</c>).
-    /// </summary>
-    private static string Decoded(string text) =>
-        BadEscape().IsMatch(text) ? text : Escapes().Replace(text.Replace('+', ' '), escapes => Utf8(escapes.Value));
-
-    private static string Utf8(string escapes) =>
-        Encoding.UTF8.GetString([.. escapes.Split('%', StringSplitOptions.RemoveEmptyEntries)
-            .Select(hexadecimal => byte.Parse(hexadecimal, NumberStyles.HexNumber, CultureInfo.InvariantCulture))]);
-
-    [GeneratedRegex("%(?![0-9A-Fa-f]{2})", RegexOptions.CultureInvariant)]
-    private static partial Regex BadEscape();
-
-    [GeneratedRegex("(?:%[0-9A-Fa-f]{2})+", RegexOptions.CultureInvariant)]
-    private static partial Regex Escapes();
+    /// <summary>Percent-decoded as UTF-8, <c>+</c> a space, leniently: a bad escape is kept as written.</summary>
+    private static string Decoded(string text) => Uri.UnescapeDataString(text.Replace('+', ' '));
 }

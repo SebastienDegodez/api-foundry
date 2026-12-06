@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using Foundry.Application.Traffic;
-using Foundry.Domain.SharedKernel;
 using Foundry.Domain.Traffic;
 using HttpMethod = Foundry.Domain.Traffic.HttpMethod;
 
