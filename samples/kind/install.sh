@@ -224,6 +224,7 @@ forward "$namespace" "pod/$pod" 14318:4318
 status=0
 NO_PROXY="127.0.0.1,localhost${NO_PROXY:+,$NO_PROXY}" no_proxy="127.0.0.1,localhost${no_proxy:+,$no_proxy}" \
   FOUNDRY_API=http://127.0.0.1:18088 KEYCLOAK_URL=http://127.0.0.1:18180 FOUNDRY_OTLP_HTTP=http://127.0.0.1:14318 \
+  MICROCKS_URL=http://127.0.0.1:18585 \
   bash "$sample/smoke.sh" || status=$?
 for p in $(kubectl -n "$namespace" get pods -l app.kubernetes.io/name=foundry -o name); do
   restarts=$(kubectl -n "$namespace" get "$p" -o jsonpath='{.status.containerStatuses[0].restartCount}')
