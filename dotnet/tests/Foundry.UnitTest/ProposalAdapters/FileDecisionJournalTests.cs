@@ -83,6 +83,37 @@ public sealed class FileDecisionJournalTests : IDisposable
         Assert.Empty(skipped);
     }
 
+    [Fact]
+    public void ADecisionRecordedAfterATornLineStartsALineOfItsOwn()
+    {
+        Directory.CreateDirectory(Path.Combine(directory, "payments-team"));
+        File.WriteAllText(Path.Combine(directory, "payments-team", "decisions.jsonl"), "{\"proposalId\":\"pro");
+
+        Journal().Record(Payments, Decided("nominal-1", Verdict.Accepted(), Noon));
+
+        Assert.Equal([Decided("nominal-1", Verdict.Accepted(), Noon)], Journal().Decisions(Payments));
+        Assert.Single(skipped);
+    }
+
+    [Fact]
+    public void ALineWithoutItsItemIsSkipped()
+    {
+        Directory.CreateDirectory(Path.Combine(directory, "payments-team"));
+        File.WriteAllText(Path.Combine(directory, "payments-team", "decisions.jsonl"),
+            """{"proposalId":"proposal-1","operation":"GET /orders/{id}","decision":"ACCEPTED","reason":"","reviewer":"Nadia","decidedAt":"2026-12-06T12:00:00Z"}""" + "\n");
+
+        Assert.Empty(Journal().Decisions(Payments));
+        Assert.Single(skipped);
+    }
+
+    [Fact]
+    public void AnAccentedReasonIsWrittenAsItIs()
+    {
+        Journal().Record(Payments, Decided("nominal-1", Verdict.Rejected(new DecisionReason("taille érronée")), Noon));
+
+        Assert.Contains("\"reason\":\"taille érronée\"", File.ReadAllText(Path.Combine(directory, "payments-team", "decisions.jsonl")), StringComparison.Ordinal);
+    }
+
     private FileDecisionJournal Journal() => new(directory, reason => { lock (skipped) { skipped.Add(reason); } });
 
     private static ProposalItemDecided Decided(string item, Verdict verdict, DateTimeOffset at) => new(

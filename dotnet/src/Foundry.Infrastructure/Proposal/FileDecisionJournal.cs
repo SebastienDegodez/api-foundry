@@ -11,8 +11,9 @@ namespace Foundry.Infrastructure.Proposal;
 /// <summary>
 /// The decision journal of each team space, kept on disk so that it survives a restart (E1.13, PRD §11 Audit): one JSON
 /// object per line in <c>&lt;directory&gt;/&lt;team space&gt;/decisions.jsonl</c>, appended, never rewritten, in the
-/// format the Java host wrote (a journal it kept reads on). Several replicas may share the directory: an append holds the
-/// file alone and a read shares it with other reads only, so lines never interleave. A line it cannot read (torn, or
+/// format the Java host wrote (a journal it kept reads on). Several replicas of this host may share the directory: an
+/// append holds the file alone and a read shares it with other reads only, so lines never interleave. Its lock is not the
+/// Java host's (<c>flock</c> against <c>fcntl</c> on Linux): the two hosts never write one directory at the same time. A line it cannot read (torn, or
 /// written by a later version with a decision it does not know) is skipped and reported to <c>skipped</c>; unknown
 /// fields are ignored. A team space reads only its own file (§11 Isolation).
 /// </summary>
@@ -43,11 +44,17 @@ public sealed class FileDecisionJournal : IDecisionJournalGateway
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         ArgumentNullException.ThrowIfNull(decided);
         var file = FileOf(teamSpaceId);
-        var line = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(JournalLine.Of(decided), JournalLineJson.Default.JournalLine) + "\n");
+        var line = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(JournalLine.Of(decided), JournalLineJson.Lines.JournalLine) + "\n");
         lock (inProcess)
         {
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-            using var stream = Patiently(() => new FileStream(file, FileMode.Append, FileAccess.Write, FileShare.None));
+            using var stream = Patiently(() => new FileStream(file, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None));
+            if (EndsWithATornLine(stream))
+            {
+                // A process stopped mid-line: the decision recorded now starts a line of its own, so only the torn one is lost.
+                stream.WriteByte((byte)'\n');
+            }
+
             stream.Write(line);
             stream.Flush(flushToDisk: true);
         }
@@ -73,13 +80,26 @@ public sealed class FileDecisionJournal : IDecisionJournalGateway
         return [.. content.Split('\n').Where(line => !string.IsNullOrWhiteSpace(line)).Select(line => Decided(file, line)).OfType<ProposalItemDecided>()];
     }
 
+    /// <summary>Whether the last line lacks its line break; leaves the stream at its end.</summary>
+    private static bool EndsWithATornLine(FileStream stream)
+    {
+        if (stream.Length == 0)
+        {
+            stream.Seek(0, SeekOrigin.End);
+            return false;
+        }
+
+        stream.Seek(-1, SeekOrigin.End);
+        return stream.ReadByte() != '\n';
+    }
+
     private string FileOf(TeamSpaceId teamSpaceId) => Path.Combine(directory, teamSpaceId.Value, FileName);
 
     private ProposalItemDecided? Decided(string file, string line)
     {
         try
         {
-            return JsonSerializer.Deserialize(line, JournalLineJson.Default.JournalLine)?.Decided()
+            return JsonSerializer.Deserialize(line, JournalLineJson.Lines.JournalLine)?.Decided()
                 ?? throw new JsonException("an empty line");
         }
         catch (Exception unreadable) when (unreadable is JsonException or FormatException or ArgumentException or InvalidOperationException)
@@ -119,10 +139,13 @@ internal sealed record JournalLine(string ProposalId, string Operation, string I
             ruling.Stamp.DecidedAt.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss.FFFFFFF'Z'", CultureInfo.InvariantCulture));
     }
 
-    public ProposalItemDecided Decided() => new(
+    public ProposalItemDecided Decided() => Required(ProposalId, Operation, ItemName) ? new(
         new DecidedItem(new ProposalId(ProposalId), new ReviewItemKey(new OperationKey(Operation), new ItemName(ItemName))),
         new Ruling(new Verdict(KindOf(Decision), new DecisionReason(Reason)),
-            new DecisionStamp(new Reviewer(Reviewer), DateTimeOffset.Parse(DecidedAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal))));
+            new DecisionStamp(new Reviewer(Reviewer), DateTimeOffset.Parse(DecidedAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal))))
+        : throw new FormatException("a decision without its proposal, operation or item");
+
+    private static bool Required(params string?[] values) => values.All(value => !string.IsNullOrEmpty(value));
 
     /// <summary>The verdict as the file names it: <c>AUTOMATICALLY_ACCEPTED</c> for <see cref="VerdictKind.AutomaticallyAccepted"/>.</summary>
     private static string DecisionName(VerdictKind kind)
@@ -156,6 +179,12 @@ internal sealed record JournalLine(string ProposalId, string Operation, string I
     }
 }
 
-[JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
 [JsonSerializable(typeof(JournalLine))]
-internal sealed partial class JournalLineJson : JsonSerializerContext;
+internal sealed partial class JournalLineJson : JsonSerializerContext
+{
+    /// <summary>camelCase names, the text as it is (no <c>\uXXXX</c> for accents), as Jackson wrote the lines.</summary>
+    public static JournalLineJson Lines { get; } = new(new JsonSerializerOptions(JsonSerializerDefaults.Web)
+    {
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    });
+}
