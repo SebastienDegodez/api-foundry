@@ -34,9 +34,9 @@ export type CompatibilityDifferencesViewModel = {
   none: string;
 };
 
-export function useCompatibilityDifferencesViewModel({
+export const useCompatibilityDifferencesViewModel = ({
   labels, crumb, preview, onBack, onAudit
-}: CompatibilityDifferencesViewModelInput): CompatibilityDifferencesViewModel {
+}: CompatibilityDifferencesViewModelInput): CompatibilityDifferencesViewModel => {
   const label = (key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters);
   const { compatibility } = preview;
   return {
@@ -66,4 +66,4 @@ export function useCompatibilityDifferencesViewModel({
     })),
     none: compatibility.compatibility === 'unavailable' ? label('ui.compatibility.unavailable') : label('ui.compatibility.none')
   };
-}
+};

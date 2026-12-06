@@ -1,12 +1,6 @@
-@scope (#differences) {
-  h2,
-  h3,
-  h4 {
+@scope (#differences) to (:scope > article.operation) {
+  h2 {
     margin: 0;
-  }
-  code {
-    font-family: var(--mono);
-    font-size: 0.85em;
   }
   .crumbs {
     font-size: 0.85em;
@@ -44,102 +38,6 @@
     border-radius: 4px;
     padding: 0.5em 1em;
     cursor: pointer;
-  }
-  .operation {
-    margin-bottom: 1.5em;
-  }
-  .title {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.6em;
-    font-weight: 400;
-  }
-  .api-chip {
-    display: inline-flex;
-    font-family: var(--mono);
-    font-size: 0.8em;
-  }
-  .protocol {
-    background: var(--rest);
-    color: var(--on-chip);
-    font-weight: 600;
-    padding: 0.3em 0.45em;
-    border-radius: 3px 0 0 3px;
-  }
-  .api {
-    background: var(--soft);
-    padding: 0.3em 0.45em;
-    border-radius: 0 3px 3px 0;
-  }
-  .operation-name {
-    font-size: 1.35em;
-    font-weight: 500;
-  }
-  .verdict-chip {
-    font-size: 0.95em;
-    font-weight: 600;
-    color: var(--accepted);
-  }
-  .verdict-chip.breaking,
-  .impact.breaking {
-    color: var(--rejected);
-  }
-  .verdict-chip.risky,
-  .impact.risky {
-    color: var(--ai);
-  }
-  .chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5em;
-    margin: 0.6em 0 0.9em;
-  }
-  .chip {
-    font-size: 0.8em;
-    border: 1px solid var(--muted);
-    border-radius: 999px;
-    padding: 0.15em 0.7em;
-    background: var(--surface);
-  }
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 1em 1.25em;
-    overflow-x: auto;
-  }
-  .card h4 {
-    font-size: 1.15em;
-    margin-bottom: 0.75em;
-  }
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 0.95em;
-  }
-  th {
-    text-align: left;
-    font-size: 0.75em;
-    font-weight: 600;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--muted);
-    padding: 0.5em 0.75em 0.75em 0;
-    border-bottom: 1px solid var(--line);
-  }
-  td {
-    padding: 0.8em 0.75em 0.8em 0;
-    border-bottom: 1px solid var(--line);
-    vertical-align: top;
-  }
-  tbody tr:last-child td {
-    border-bottom: none;
-  }
-  .impact {
-    font-weight: 600;
-    white-space: nowrap;
-    color: var(--accepted);
   }
   .none {
     color: var(--muted);

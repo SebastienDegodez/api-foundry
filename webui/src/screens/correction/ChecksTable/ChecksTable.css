@@ -1,0 +1,65 @@
+@scope (#correction > .bottom > section.checks) {
+  h3 {
+    margin: 0;
+  }
+  :scope {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 1em 1.25em;
+    min-width: 0;
+  }
+  :scope h3 {
+    font-size: 1.15em;
+    margin-bottom: 0.75em;
+  }
+  .outcome {
+    display: block;
+    color: var(--accepted);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95em;
+  }
+  th {
+    text-align: left;
+    font-size: 0.75em;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 0.5em 0.75em 0.75em 0;
+    border-bottom: 1px solid var(--line);
+  }
+  td {
+    padding: 0.75em 0.75em 0.75em 0;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  :scope .outcome {
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--accepted);
+  }
+  :scope .failed .outcome,
+  .finding {
+    color: var(--rejected);
+  }
+  :scope .not-applicable .outcome {
+    color: var(--muted);
+    font-weight: 400;
+  }
+  :scope .flagged .outcome {
+    color: var(--ai);
+  }
+  .finding {
+    margin: 0.2em 0 0;
+    font-size: 0.85em;
+  }
+  .hint {
+    margin: 0.75em 0 0;
+    font-size: 0.85em;
+    color: var(--muted);
+  }
+}
