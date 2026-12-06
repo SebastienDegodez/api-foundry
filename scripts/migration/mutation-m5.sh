@@ -17,7 +17,7 @@ files=(
   TeamContext/DeclarationFiles.cs TeamContext/FileSystemTeamAuditRules.cs TeamContext/FileSystemTeamFolder.cs
   TeamContext/FileSystemTeamLinks.cs TeamContext/FileSystemTeamMappings.cs TeamContext/FileSystemTeamSetups.cs
   TeamContext/FileSystemTeamTransitions.cs TeamContext/TeamSpaceFolders.cs TeamContext/TeamYaml.cs
-  Checks/YamlDocument.cs Design/GherkinScenarioReader.cs Design/YamlArazzoReader.cs Design/OpenApiWorkflowContracts.cs
+  Checks/YamlDocument.cs Yaml/CoreSchemaScalar.cs Design/GherkinScenarioReader.cs Design/YamlArazzoReader.cs Design/OpenApiWorkflowContracts.cs
 )
 mutate=()
 for f in "${files[@]}"; do mutate+=(--mutate "**/Foundry.Infrastructure/$f"); done

@@ -1,6 +1,5 @@
-using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
 using System.Text;
+using Foundry.Infrastructure.Yaml;
 using YamlDotNet.Core;
 using YamlDotNet.Core.Events;
 using YamlDotNet.RepresentationModel;
@@ -11,8 +10,8 @@ namespace Foundry.Infrastructure.TeamContext;
 /// Reads a team's YAML file with YamlDotNet's representation model (no reflection serializer: Native AOT safe), within
 /// bounds fit for a configuration file: strict UTF-8, the first document only (what follows it is never read), at most
 /// <see cref="MostCharacters"/> characters read and <see cref="MostNesting"/> nested collections. Anything refused is an
-/// <see cref="IOException"/>. Its scalars are typed as YAML 1.2's core schema types them (<see cref="Boolean"/>,
-/// <see cref="Integer"/>, <see cref="IsText"/>).
+/// <see cref="IOException"/>. Its scalars are typed as YAML 1.2's core schema types them (<see cref="CoreSchemaScalar"/>,
+/// shared with <c>YamlDocument</c>: <see cref="Boolean"/>, <see cref="Integer"/>, <see cref="IsText"/>).
 /// </summary>
 internal static class TeamYaml
 {
@@ -21,8 +20,6 @@ internal static class TeamYaml
 
     /// <summary>The nested collections read at most.</summary>
     internal const int MostNesting = 64;
-
-    private const string CoreTag = "tag:yaml.org,2002:";
 
     /// <summary>
     /// The root of the first document of a file; <see langword="null"/> when it holds none. With
@@ -130,64 +127,25 @@ internal static class TeamYaml
 
     /// <summary>A boolean: <c>true</c>, <c>True</c>, <c>TRUE</c> and their <c>false</c> forms, plain or tagged <c>!!bool</c>.</summary>
     public static bool? Boolean(this YamlNode? node) =>
-        Scalar(node, "bool") is { } value
-            ? value switch
-            {
-                "true" or "True" or "TRUE" => true,
-                "false" or "False" or "FALSE" => false,
-                _ => null,
-            }
-            : null;
+        Typed(node, CoreSchemaType.Boolean) is { } value ? CoreSchemaScalar.Boolean(value) : null;
 
     /// <summary>A whole number within a long: decimal, <c>0o</c> octal or <c>0x</c> hexadecimal, plain or tagged <c>!!int</c>.</summary>
-    public static long? Integer(this YamlNode? node)
-    {
-        if (Scalar(node, "int") is not { } value)
-        {
-            return null;
-        }
+    public static long? Integer(this YamlNode? node) =>
+        Typed(node, CoreSchemaType.Integer) is { } value ? CoreSchemaScalar.Integer(value) : null;
 
-        try
-        {
-            return value switch
-            {
-                ['0', 'x', .. var hex] when hex.Length > 0 && hex.All(char.IsAsciiHexDigit) => checked((long)ulong.Parse(hex, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture)),
-                ['0', 'o', .. var octal] when octal.Length > 0 && octal.All(digit => char.IsBetween(digit, '0', '7')) => Convert.ToInt64(octal, 8),
-                _ => long.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number) ? number : null,
-            };
-        }
-        catch (Exception tooLarge) when (tooLarge is OverflowException)
-        {
-            return null;
-        }
-    }
-
-    /// <summary>A string: a quoted scalar, one tagged <c>!!str</c> or <c>!</c>, or a plain one no other core type reads.</summary>
-    public static bool IsText(this YamlNode? node) => node is YamlScalarNode scalar && (scalar.Tag.IsEmpty
-        ? scalar.Style is not ScalarStyle.Plain || !(Null(scalar.Value) || Boolean(node) is not null || Integer(node) is not null || Float(scalar.Value))
-        : scalar.Tag.Value is "!" or CoreTag + "str");
+    /// <summary>A string: a quoted scalar, one tagged <c>!!str</c>, <c>!</c> or outside the core schema, or a plain one no other core type reads.</summary>
+    public static bool IsText(this YamlNode? node) => Typed(node, CoreSchemaType.String) is not null;
 
     /// <summary>The text of a scalar as written (<c>7.50</c> stays <c>7.50</c>); <see langword="null"/> for a null, a collection or a missing node.</summary>
     public static string? ScalarText(this YamlNode? node) =>
-        node is YamlScalarNode scalar && !(scalar.Tag.IsEmpty && scalar.Style == ScalarStyle.Plain && Null(scalar.Value)) ? scalar.Value : null;
+        node is YamlScalarNode scalar && CoreSchemaScalar.TypeOf(scalar) != CoreSchemaType.Null ? scalar.Value : null;
 
-    /// <summary>A null: a plain untagged <c>~</c>, <c>null</c> or nothing, or a scalar tagged <c>!!null</c>.</summary>
-    public static bool IsNull(this YamlNode? node) => node is YamlScalarNode scalar
-        && (scalar.Tag.IsEmpty ? scalar.Style == ScalarStyle.Plain && Null(scalar.Value) : scalar.Tag.Value == CoreTag + "null");
+    /// <summary>A null: a plain untagged <c>~</c>, <c>null</c>, <c>Null</c>, <c>NULL</c> or nothing, or a scalar tagged <c>!!null</c>.</summary>
+    public static bool IsNull(this YamlNode? node) => Typed(node, CoreSchemaType.Null) is not null;
 
-    /// <summary>The value of a scalar of this core type: plain and untagged, or tagged with it.</summary>
-    private static string? Scalar(YamlNode? node, string type) => node is YamlScalarNode scalar
-        && (scalar.Tag.IsEmpty ? scalar.Style == ScalarStyle.Plain : scalar.Tag.Value == CoreTag + type)
-            ? scalar.Value ?? string.Empty
-            : null;
-
-    private static bool Null([NotNullWhen(false)] string? value) => value is null or "" or "~" or "null" or "Null" or "NULL";
-
-    /// <summary>A float of the core schema; called after <see cref="Null"/>, so never with an empty value.</summary>
-    private static bool Float(string value) =>
-        value is ".inf" or ".Inf" or ".INF" or "+.inf" or "-.inf" or ".nan" or ".NaN" or ".NAN"
-        || ((char.IsAsciiDigit(value[^1]) || value[^1] == '.')
-            && double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out _));
+    /// <summary>The value of a scalar of this core schema type; <see langword="null"/> for any other node.</summary>
+    private static string? Typed(YamlNode? node, CoreSchemaType type) =>
+        node is YamlScalarNode scalar && CoreSchemaScalar.TypeOf(scalar) == type ? scalar.Value ?? string.Empty : null;
 
     /// <summary>The parser, refusing more than <see cref="MostNesting"/> nested collections.</summary>
     private sealed class BoundedParser(IParser parser) : IParser
