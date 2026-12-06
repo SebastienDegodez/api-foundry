@@ -6,6 +6,7 @@ namespace Foundry.Application.Shared.Design;
 /// </summary>
 public sealed class TrafficFlowNotFoundException : Exception
 {
+    // Stryker disable once String : exception message, the API answers with the reason code (Sebastien, 2026-12-06)
     public TrafficFlowNotFoundException(string flow)
         : base("No traffic of " + flow + " in this team space")
     {
