@@ -33,4 +33,21 @@ public sealed class BoundaryValueObjectsTests
 
         Assert.Equal([finding], new ConformanceFindings([finding]).Stream());
     }
+
+    [Fact]
+    public void ProposedFilesEqualOnlyTheSameFiles()
+    {
+        ProposedFiles files = new([new ProposedFile("examples/a.yaml", "a")]);
+
+        Assert.True(files.Equals(new ProposedFiles([new ProposedFile("examples/a.yaml", "a")])));
+        Assert.False(files.Equals(new ProposedFiles([new ProposedFile("examples/a.yaml", "b")])));
+        Assert.False(files.Equals(null));
+    }
+
+    [Fact]
+    public void AContractChangeIsReadFromItsTextAndAnyOtherTextIsRefused()
+    {
+        Assert.Equal(ContractChange.Update, ContractChanges.WithText("update"));
+        Assert.Throws<ArgumentException>(() => ContractChanges.WithText("merge"));
+    }
 }
