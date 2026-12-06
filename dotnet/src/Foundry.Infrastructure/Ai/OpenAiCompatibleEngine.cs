@@ -44,6 +44,10 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
     private readonly HttpClient client;
     private readonly SemaphoreSlim calls;
 
+    // Cancelled by Dispose, never disposed: it holds no resource a call could not do without (no wait handle is taken), and
+    // a call that began just before the shutdown must still be able to link to it and to release the cap.
+    private readonly CancellationTokenSource shutdown = new();
+
     /// <summary>The engine of this endpoint and model, with its key file if any, serving these team spaces; refused when the settings are not usable.</summary>
     /// <param name="url">The base URL of the endpoint (<c>foundry.ai.openai.url</c>).</param>
     /// <param name="model">The model asked (<c>foundry.ai.openai.model</c>).</param>
@@ -89,7 +93,7 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
     public AiAnswer? Fill(AiQuestion question)
     {
         ArgumentNullException.ThrowIfNull(question);
-        if (!Provider.Equals(question.Provider))
+        if (!Provider.Equals(question.Provider) || shutdown.IsCancellationRequested)
         {
             return null;
         }
@@ -110,15 +114,20 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
         }
     }
 
+    /// <summary>
+    /// Ends the calls in flight, which answer none, and closes the connections; a question asked afterwards answers none.
+    /// The cap is not disposed: a call ending after the shutdown still releases it.
+    /// </summary>
     public void Dispose()
     {
+        shutdown.Cancel();
         client.Dispose();
-        calls.Dispose();
     }
 
     private async Task<AiAnswer?> AskAsync(AiQuestion question)
     {
-        using var deadline = new CancellationTokenSource(timeout);
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(shutdown.Token);
+        deadline.CancelAfter(timeout);
         try
         {
             using var request = await RequestAsync(question, deadline.Token).ConfigureAwait(false);
@@ -135,6 +144,10 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
             }
 
             return Answer(body, question);
+        }
+        catch (Exception stopped) when (shutdown.IsCancellationRequested && !Stores.StoreFiles.IsFatal(stopped))
+        {
+            return Failed("was stopped by the shutdown");
         }
         catch (OperationCanceledException)
         {

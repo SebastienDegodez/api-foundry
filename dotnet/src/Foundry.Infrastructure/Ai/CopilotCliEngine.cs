@@ -60,6 +60,10 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
     private readonly Action<string> warn;
     private readonly SemaphoreSlim runs;
 
+    // Cancelled by Dispose, never disposed: a run that began just before the shutdown must still be able to link to it and
+    // to release the cap, and it holds no resource (no wait handle is taken).
+    private readonly CancellationTokenSource shutdown = new();
+
     /// <summary>The engine of this executable and model, serving every team space, with <see cref="ConcurrentRuns"/> runs at once and the instance's environment.</summary>
     public CopilotCliEngine(string? command, string? model, TimeSpan timeout)
         : this(command, model, timeout, ConcurrentRuns, null, EnabledSpaces.Every())
@@ -97,7 +101,7 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
     public AiAnswer? Fill(AiQuestion question)
     {
         ArgumentNullException.ThrowIfNull(question);
-        if (executable is null || !Provider.Equals(question.Provider))
+        if (executable is null || !Provider.Equals(question.Provider) || shutdown.IsCancellationRequested)
         {
             return null;
         }
@@ -118,7 +122,11 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
         }
     }
 
-    public void Dispose() => runs.Dispose();
+    /// <summary>
+    /// Ends the runs in flight (their process killed), which answer none; a question asked afterwards answers none. The cap
+    /// is not disposed: a run ending after the shutdown still releases it.
+    /// </summary>
+    public void Dispose() => shutdown.Cancel();
 
     private async Task<AiAnswer?> RunAsync(string path, AiQuestion question)
     {
@@ -181,7 +189,8 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
         using (process)
         {
             using var reading = new CancellationTokenSource();
-            using var deadline = new CancellationTokenSource(timeout);
+            using var deadline = CancellationTokenSource.CreateLinkedTokenSource(shutdown.Token);
+            deadline.CancelAfter(timeout);
             var output = new Capture(process.StandardOutput.BaseStream, deadline, reading.Token);
             _ = Discard(process.StandardError.BaseStream, reading.Token);
             try
@@ -217,7 +226,7 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
         }
         catch (OperationCanceledException)
         {
-            return Failed(process, output.Length > LongestOutput ? "gave too long an answer" : "did not answer in time");
+            return Failed(process, output.Length > LongestOutput ? "gave too long an answer" : shutdown.IsCancellationRequested ? "was stopped by the shutdown" : "did not answer in time");
         }
 
         if (process.ExitCode != 0 || output.Length > LongestOutput)
