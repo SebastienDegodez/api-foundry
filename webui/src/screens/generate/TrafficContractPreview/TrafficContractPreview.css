@@ -1,0 +1,108 @@
+@scope (section.generate > #traffic-contract) {
+  :scope {
+    margin-top: 1em;
+  }
+  h4 {
+    margin: 0 0 0.75em;
+    font-size: 1.1em;
+  }
+  .caption {
+    font-size: 0.75em;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin: 1em 0 0.25em;
+  }
+  .status {
+    color: var(--ai);
+    font-size: 0.85em;
+    margin: 0.25em 0 0;
+  }
+  .status:empty {
+    display: none;
+  }
+  .operation {
+    border-top: 1px solid var(--line);
+    padding: 0.75em 0;
+  }
+  .operation-name {
+    margin: 0 0 0.5em;
+    display: flex;
+    gap: 0.6em;
+    align-items: baseline;
+    flex-wrap: wrap;
+  }
+  .method {
+    font-weight: 700;
+    font-family: var(--mono);
+  }
+  .path {
+    font-family: var(--mono);
+  }
+  .calls {
+    color: var(--muted);
+    font-size: 0.85em;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.85em;
+  }
+  th {
+    text-align: left;
+    font-size: 0.8em;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    color: var(--muted);
+    border-bottom: 1px solid var(--line);
+    padding: 0.3em 0.5em;
+  }
+  td {
+    border-bottom: 1px solid var(--line);
+    padding: 0.3em 0.5em;
+    overflow-wrap: anywhere;
+  }
+  .conflict {
+    color: var(--ai);
+    font-weight: 600;
+  }
+  .checks {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  .checks li {
+    display: flex;
+    gap: 0.6em;
+    flex-wrap: wrap;
+    padding: 0.2em 0;
+  }
+  .checks .failed strong {
+    color: var(--ai);
+  }
+  .unread {
+    margin: 0.25em 0 0;
+    padding-left: 1.2em;
+    color: var(--muted);
+    font-size: 0.85em;
+  }
+  .finding {
+    flex-basis: 100%;
+    font-size: 0.85em;
+    color: var(--muted);
+  }
+  .command {
+    font-family: var(--mono);
+    font-size: 0.8em;
+    background: var(--soft);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 0.75em;
+    overflow-x: auto;
+    margin: 0;
+  }
+  #traffic-contract-document {
+    max-height: 24em;
+  }
+}

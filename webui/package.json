@@ -12,7 +12,8 @@
     "build": "vite build && vite build --mode component",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "e2e": "playwright test --trace off"
+    "e2e": "playwright test --trace off",
+    "visual": "node scripts/visual-diff.mjs"
   },
   "dependencies": {
     "react": "19.3.1",

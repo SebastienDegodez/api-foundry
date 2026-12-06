@@ -1,0 +1,59 @@
+@scope (#preview > .bottom > section.card[aria-labelledby='preview-pull-request-heading']) {
+  h3 {
+    margin: 0;
+  }
+  button {
+    font: inherit;
+    font-weight: 600;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--muted);
+    border-radius: 4px;
+    padding: 0.5em 1em;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  :scope {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 1em 1.25em;
+    min-width: 0;
+  }
+  :scope h3 {
+    font-size: 1.15em;
+    margin-bottom: 0.75em;
+  }
+  label {
+    display: block;
+    font-size: 0.75em;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0.75em 0 0.3em;
+  }
+  input,
+  textarea {
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    font: inherit;
+    color: var(--ink);
+    padding: 0.5em 0.75em;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--soft);
+  }
+  textarea {
+    font-family: var(--mono);
+    font-size: 0.85em;
+  }
+  #preview-save {
+    margin-top: 0.75em;
+  }
+  button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}

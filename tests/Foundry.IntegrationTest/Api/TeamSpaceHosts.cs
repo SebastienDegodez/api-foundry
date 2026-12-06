@@ -169,6 +169,33 @@ public sealed class TeamSpaceSkillsHost : TeamSpaceHost
     }
 }
 
+/// <summary>
+/// The real host on team spaces and decisions directories of its own, in temporary folders, both empty: every team space
+/// is at its first launch, which writes its team folder and appends its line to the setup journal on disk.
+/// </summary>
+public sealed class FirstLaunchHost : TeamSpaceHost
+{
+    public string TeamSpaces { get; } = Directory.CreateTempSubdirectory("foundry-first-launch").FullName;
+
+    public string Decisions { get; } = Directory.CreateTempSubdirectory("foundry-first-launch-decisions").FullName;
+
+    protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
+    {
+        ["foundry.team-spaces.directory"] = TeamSpaces,
+        ["foundry.decisions.directory"] = Decisions,
+    };
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (disposing)
+        {
+            Directory.Delete(TeamSpaces, recursive: true);
+            Directory.Delete(Decisions, recursive: true);
+        }
+    }
+}
+
 /// <summary>The requests of the team space tests: a caller of these groups, in a language, with a JSON body, in a team space it names.</summary>
 internal static class TeamSpaceRequests
 {

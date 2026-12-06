@@ -7,6 +7,32 @@ Kubernetes first (PRD §11 Déploiement, NFR-005, story #8). Deployment involves
 - `deploy/Dockerfile` builds `Foundry.Api` and `Foundry.Cli` with Native AOT and puts them on Ubuntu's chiseled runtime-deps base: no shell, no package manager, a non-root user (1654). Target `api` is the server image (HTTP on 8080, OTLP on 4318 and 4317), which the release workflow publishes; target `cli` holds the `foundry` command line; target `binaries` exports both executables. Native AOT builds for the architecture of the machine that builds.
 - `deploy/helm/foundry/` is the Helm chart. It deploys a stateless `Deployment` (replicas, bounded CPU and memory), a `Service` with the HTTP port and the OTLP ports 4317 (gRPC) and 4318 (HTTP), and an `Ingress` for the HTTP API. The web page (`webui/`) is static and served apart, for instance by an nginx as in `samples/docker-compose/`. `samples/kind/install.sh` installs the chart on kind; the capture sidecar (PRD N09) will have its own chart.
 
+## Key settings
+
+The settings an operator sets first, by system. Each Helm value becomes the environment variable beside it; a secret is always a file mounted from an existing `Secret`, never a value.
+
+| System | Helm value | Variable | Role |
+|---|---|---|---|
+| OIDC (sign-in) | `oidc.authServerUrl` | `FOUNDRY_OIDC_AUTH_SERVER_URL` | Issuer of the people's tokens; required |
+| | `oidc.audience` | `FOUNDRY_OIDC_AUDIENCE` | Audience every bearer token must name |
+| | `adminGroup` | `FOUNDRY_ADMIN_GROUP` | OIDC group of the instance's administrators |
+| | `hostOrigins` | `FOUNDRY_HOST_ORIGINS` | Microcks' origin, when Foundry is embedded in it |
+| Microcks | `microcks.url` | `FOUNDRY_MICROCKS_URL` | Microcks base URL |
+| | `microcks.tokenUrl` | `FOUNDRY_MICROCKS_TOKEN_URL` | Token endpoint of Microcks' realm; empty: Microcks without OIDC, read anonymously |
+| | `microcks.clientId` | `FOUNDRY_MICROCKS_CLIENT_ID` | Read-only client (`foundry-reader`) |
+| | `microcks.existingSecret` | `FOUNDRY_MICROCKS_CLIENT_SECRET_PATH` | Its client secret |
+| GitHub App | `githubApp.appId` | `FOUNDRY_GITHUB_APP_ID` | App ID; empty: no GitHub repository |
+| | `githubApp.existingSecret` | `FOUNDRY_GITHUB_APP_PRIVATE_KEY_PATH` | The App's PEM private key |
+| | `githubApp.apiUrl` | `FOUNDRY_GITHUB_URL` | github.com or a GitHub Enterprise Server API |
+| | `githubApp.installUrl` | `FOUNDRY_GITHUB_APP_INSTALL_URL` | Link a team follows to install the App |
+| | `teamSpaces.githubBindings` | `FOUNDRY_GITHUB_TEAM_BINDINGS` | Owners or repositories each team space may reach (deny by default) |
+| Azure DevOps | `azureDevOps.existingSecret` | `FOUNDRY_AZURE_DEVOPS_TOKEN_PATH` | The token; empty: no Azure DevOps repository |
+| | `azureDevOps.tokenKind` | `FOUNDRY_AZURE_DEVOPS_TOKEN_KIND` | `pat` or `bearer` (Microsoft Entra) |
+| | `azureDevOps.apiUrl` | `FOUNDRY_AZURE_DEVOPS_URL` | dev.azure.com or an Azure DevOps Server |
+| | `teamSpaces.azureDevOpsBindings` | `FOUNDRY_AZURE_DEVOPS_TEAM_BINDINGS` | Organizations, projects or repositories each team space may reach (deny by default) |
+
+Planned ([#464](https://github.com/SebastienDegodez/api-foundry/issues/464)): cookie sign-in gives Foundry two confidential OIDC clients, each with a client secret or a private key (JWK): one for the people's sign-in, one to read Microcks with the person's identity.
+
 ## Secrets
 
 The chart never creates a `Secret` and its values hold no secret: they name an existing `Secret` and its key. The pod mounts that key as a read-only file and Foundry receives only the file path (`foundry.github-app.private-key-path`, `foundry.azure-devops.token-path`, `foundry.microcks.client-secret-path`, `foundry.ai.openai.key-path`, `foundry.traffic.tokens-path`). The values schema refuses any other key under `githubApp`, `azureDevOps`, `oidc` and `microcks`. Foundry only checks bearer tokens and has no OIDC client secret: the web page signs in itself, with PKCE.

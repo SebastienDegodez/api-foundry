@@ -1,0 +1,51 @@
+@scope (section.generate > .steps > section.card:has(> #step-techniques)) {
+  h4 {
+    margin: 0 0 0.75em;
+    font-size: 1.1em;
+  }
+  fieldset {
+    border: none;
+    padding: 0;
+    margin: 0;
+    display: grid;
+    gap: 0.5em;
+  }
+  legend {
+    font-size: 0.75em;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin-bottom: 0.4em;
+  }
+  .check {
+    display: flex;
+    gap: 0.5em;
+    align-items: center;
+  }
+  .check input {
+    accent-color: var(--primary);
+    width: 1em;
+    height: 1em;
+  }
+  .caption {
+    font-size: 0.75em;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    margin: 1em 0 0.25em;
+  }
+  .sources {
+    margin: 0;
+    font-size: 0.9em;
+  }
+  .seed {
+    margin: 0;
+    padding: 0.4em 0.6em;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--soft);
+    font-family: var(--mono);
+  }
+}

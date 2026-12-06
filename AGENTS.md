@@ -48,6 +48,7 @@ skraft-config.json          ← Skraft V2 component and gate commands
 | Native AOT gate | `bash scripts/aot-check.sh` |
 | Web UI: install, type check, unit tests, build | `npm ci`, `npm run typecheck`, `npm test`, `npm run build` in `webui/` |
 | Web UI end-to-end (Playwright, Microcks-mocked API) | `npm run e2e` in `webui/` |
+| Web UI pixel diff against `origin/main` (Docker needed) | `npm run visual` in `webui/` |
 
 Keep this table and the `commands` block of `skraft-config.json` identical in meaning.
 

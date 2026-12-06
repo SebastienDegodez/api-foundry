@@ -34,3 +34,19 @@
 ## Web page walk
 
 - Run `ui-walk/walk.mjs <captures-directory> <contract-file>` (Playwright, installed Chromium via `CHROMIUM`, `FOUNDRY_WEB` for another address); it exits 1 when a screen fails.
+
+## OpenTelemetry demo (profile `demo`)
+
+- Keep `greenhouse/` out of Foundry's build: no project in `Foundry.slnx`, no tests; its own `Directory.Build.props` and
+  `Directory.Packages.props` stop the repository's from applying. Only its Dockerfile builds it.
+- Write the bodies and content types on the server span after OpenTelemetry's names (`http.request.body.content`,
+  `http.response.body.content`, `http.request.header.content-type`): ASP.NET Core's instrumentation records neither.
+- Name the service with `OTEL_SERVICE_NAME`: `greenhouse-api` binds the flow to the contract `Greenhouse API` by name; any other
+  name leaves the flow unmatched.
+- Keep `contracts/greenhouse-api-1.0.yaml` behind the service: no waterings, no `moisture`, no `flowering`, no 404, a
+  required species. These gaps are the demo.
+- Keep in mind that `microcks-seed` and the kind sample import every file of `contracts/`: Greenhouse API is in
+  Microcks without the profile too. `smoke.sh` picks its contracts by name, so it does not depend on their number.
+- Keep its `servers` host different from the service's host (`greenhouse`), so that the host binds no flow.
+- Export from the Collector with `otlp_http` to `foundry-api:4318`, the `payments-team` token in `x-foundry-token`.
+- Keep `greenhouse/traffic.sh` deterministic: the same calls in the same order on each run.
