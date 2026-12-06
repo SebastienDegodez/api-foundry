@@ -65,6 +65,14 @@ public sealed class TrafficConsolidationTests
     }
 
     [Fact]
+    public void AMemberSeenNullThenAsTextIsANullableStringNeverAConflict()
+    {
+        var consolidated = consolidation.Consolidate([PostCall("{\"note\":null}", "{}"), PostCall("{\"note\":\"ring twice\"}", "{}")]);
+
+        Assert.Equal(["request note 2/2 string 1, null 1"], Fields(consolidated));
+    }
+
+    [Fact]
     public void AtMostTenStatusesInTheOrderTheyCameTheCallsOfTheOthersCounted()
     {
         var calls = Enumerable.Range(0, 13)

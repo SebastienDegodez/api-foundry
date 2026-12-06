@@ -101,6 +101,15 @@ public sealed class SpansTest
     }
 
     [Fact]
+    public void Span_attributes_are_equal_only_when_each_of_their_values_is()
+    {
+        var read = new SpanAttributes(Read);
+
+        Assert.Equal(read, new SpanAttributes(new Dictionary<string, string>(Read)));
+        Assert.NotEqual(read, new SpanAttributes(new Dictionary<string, string>(Read) { ["url.path"] = "/pastry/Eclair" }));
+    }
+
+    [Fact]
     public void The_report_counts_exchanges_ignored_spans_and_incomplete_exchanges()
     {
         var complete = new Span(SpanKind.Server, new SpanAttributes(new Dictionary<string, string>(Read) { ["http.response.body.content"] = "{}" }));
