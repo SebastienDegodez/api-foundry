@@ -47,7 +47,7 @@ internal sealed class ParsedContract
 
             return new ParsedContract(source, result.Document, messages);
         }
-        catch (Exception unreadable) when (unreadable is ContractNotSupportedException or InvalidOperationException or ArgumentException)
+        catch (Exception)
         {
             return new ParsedContract(source, null, ["not an OpenAPI 3 document, or one the checks refuse to read"]);
         }

@@ -37,7 +37,7 @@ internal sealed record YamlDocument(JsonNode? Tree, string? Unreadable)
             }
 
             var budget = new[] { ExpandedNodes };
-            return new YamlDocument(Node(stream.Documents[0].RootNode, budget), null);
+            return new YamlDocument(Node(stream.Documents[0].RootNode, budget, 0), null);
         }
         catch (Exception unreadable) when (unreadable is YamlException or ArgumentException or InvalidOperationException or InvalidDataException)
         {
@@ -45,8 +45,13 @@ internal sealed record YamlDocument(JsonNode? Tree, string? Unreadable)
         }
     }
 
-    private static JsonNode? Node(YamlNode node, int[] budget)
+    private static JsonNode? Node(YamlNode node, int[] budget, int depth)
     {
+        if (depth > ReadingLimits.Depth)
+        {
+            throw new InvalidDataException("the document is nested too deeply");
+        }
+
         if (--budget[0] < 0)
         {
             throw new InvalidDataException("the document expands to too many nodes");
@@ -54,20 +59,20 @@ internal sealed record YamlDocument(JsonNode? Tree, string? Unreadable)
 
         return node switch
         {
-            YamlMappingNode mapping => Mapping(mapping, budget),
-            YamlSequenceNode sequence => new JsonArray([.. sequence.Children.Select(child => Node(child, budget))]),
+            YamlMappingNode mapping => Mapping(mapping, budget, depth),
+            YamlSequenceNode sequence => new JsonArray([.. sequence.Children.Select(child => Node(child, budget, depth + 1))]),
             YamlScalarNode scalar => Scalar(scalar),
             _ => throw new InvalidDataException("an unknown node"),
         };
     }
 
-    private static JsonObject Mapping(YamlMappingNode mapping, int[] budget)
+    private static JsonObject Mapping(YamlMappingNode mapping, int[] budget, int depth)
     {
         var members = new JsonObject();
         foreach (var member in mapping.Children)
         {
             var key = member.Key as YamlScalarNode ?? throw new InvalidDataException("a key is not a scalar");
-            members.Add(key.Value ?? string.Empty, Node(member.Value, budget));
+            members.Add(key.Value ?? string.Empty, Node(member.Value, budget, depth + 1));
         }
 
         return members;

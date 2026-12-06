@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.OpenApi;
 using YamlDotNet.Core;
 using YamlDotNet.RepresentationModel;
 using Foundry.Domain.Proposal;
@@ -43,6 +44,11 @@ public sealed class YamlRejectionFilter : IRejectionFilter
     private static YamlStream Read(string content)
     {
         var stream = new YamlStream();
+        if (!ContractGuard.IsWithinLimits(content))
+        {
+            return stream;
+        }
+
         try
         {
             using var reader = new StringReader(content);

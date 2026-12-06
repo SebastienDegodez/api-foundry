@@ -99,6 +99,14 @@ public sealed class YamlRejectionFilterTests
         Assert.Equal(files, filter.WithoutRejected(files, [Key("GET /pastry", "nominal")]));
     }
 
+    [Fact]
+    public void AFileOverTheSizeLimitIsLeftAsItIsNotParsed()
+    {
+        var huge = new ProposedFiles([new ProposedFile(Path, "operations:\n  GET /pastry:\n    nominal: {}\n#" + new string('x', 3 * 1024 * 1024))]);
+
+        Assert.Same(huge.Single(), filter.WithoutRejected(huge, [Key("GET /pastry", "nominal")]).Single());
+    }
+
     private static ProposedFiles Files(string content) => new([new ProposedFile(Path, content)]);
 
     private static ProposalSubject Subject() => new(ApiIdentity.Of("API Pastry", "2.0"), new FileStem("api-pastry-2.0"));

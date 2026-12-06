@@ -41,7 +41,7 @@ internal static partial class SchemaErrors
     /// <summary>The errors kept for the document: the leaves, every failing <c>oneOf</c> replaced by its closest alternative.</summary>
     internal static IReadOnlyList<SchemaError> Explained(JsonSchema schema, JsonNode? document)
     {
-        using var element = JsonDocument.Parse(document?.ToJsonString() ?? "null");
+        using var element = JsonDocument.Parse(document?.ToJsonString() ?? "null", new JsonDocumentOptions { MaxDepth = Foundry.Infrastructure.OpenApi.ReadingLimits.Depth + 8 });
         var results = schema.Evaluate(element.RootElement, new EvaluationOptions { OutputFormat = OutputFormat.List });
         if (results.IsValid)
         {

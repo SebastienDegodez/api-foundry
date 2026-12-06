@@ -24,6 +24,10 @@ internal static class ProposalAdapterChecks
         var invalid = new ProposedFiles([new ProposedFile(examples.Path, Repository.Read(root, dataset + "api-examples-v1alpha1/api-pastry-2.0.examples.yaml"))]);
         Assert.That(!checks.Check(Candidate(invalid)).Deliverable(), "an unknown property passed the checks");
 
+        var arazzo = Repository.Read(root, "foundry-infrastructure/src/test/resources/reference/arazzo-order-flow/payer-une-commande.arazzo.yaml");
+        Assert.That(checks.Check(Candidate(new ProposedFiles([examples, new ProposedFile("arazzo/a.arazzo.yaml", arazzo)]))).Deliverable(), "the reference workflow failed the checks");
+        Assert.That(!checks.Check(Candidate(new ProposedFiles([examples, new ProposedFile("arazzo/a.arazzo.yaml", arazzo.Replace("arazzo: 1.1.0", "arazzo: 2.0.0", StringComparison.Ordinal))]))).Deliverable(), "an invalid workflow passed the checks");
+
         var filtered = new YamlRejectionFilter().WithoutRejected(files, [new ReviewItemKey(new OperationKey("GET /pastry"), new ItemName("nominal"))]);
         Assert.That(!filtered.Single().Content.Contains("GET /pastry:", StringComparison.Ordinal) && checks.Check(Candidate(filtered)).Deliverable(), "the rejected example was not removed");
 

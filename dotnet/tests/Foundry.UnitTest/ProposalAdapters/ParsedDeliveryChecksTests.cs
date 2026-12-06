@@ -119,7 +119,7 @@ public sealed class ParsedDeliveryChecksTests
     }
 
     [Fact]
-    public void AContractWithAnExternalReferenceIsCheckedWithoutFollowingIt()
+    public void AContractWithAnExternalReferenceIsInvalid()
     {
         var report = checks.Check(Candidate([ValidExamples], new SourceContract("api-pastry-2.0.yaml",
             "openapi: 3.0.3\ninfo: {title: t, version: '1'}\npaths:\n  /x: {$ref: 'http://127.0.0.1:9/x'}\n")));
@@ -217,14 +217,59 @@ public sealed class ParsedDeliveryChecksTests
     }
 
     [Fact]
-    public void ADocumentThatExpandsPastTheBudgetIsUnreadableNotAnExplosion()
+    public void ADocumentThatExpandsPastTheBudgetIsRefusedForItsSize()
     {
         var laughs = "a: &a [x, x, x, x, x, x, x, x, x, x]\n"
             + string.Concat(Enumerable.Range(0, 8).Select(level => $"b{level}: &b{level} [{string.Join(", ", Enumerable.Repeat(level == 0 ? "*a" : $"*b{level - 1}", 10))}]\n"));
 
         var report = checks.Check(Candidate([new ProposedFile(ExamplesFile, laughs)], Contract));
 
+        Assert.Contains("too many nodes", report.Results()[1].Findings[0].Detail(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AnAnchorThatContainsItselfIsRefusedNotAStackOverflow()
+    {
+        var report = checks.Check(Candidate([new ProposedFile(ExamplesFile, "a: &a [*a]\n")], Contract));
+
+        Assert.Contains("nested too deeply", report.Results()[1].Findings[0].Detail(), StringComparison.Ordinal);
         Assert.Equal(FindingReason.SchemaViolation, report.Results()[1].Findings[0].Reason);
+    }
+
+    [Fact]
+    public void AMappingThatContainsItselfThroughAnAliasIsRefused()
+    {
+        var report = checks.Check(Candidate([new ProposedFile(ExamplesFile, "a: &a\n  b: *a\n")], Contract));
+
+        Assert.Contains("nested too deeply", report.Results()[1].Findings[0].Detail(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ADeepChainOfAliasesIsRefusedNotWalked()
+    {
+        var chain = "l0: &l0 [x]\n" + string.Concat(Enumerable.Range(1, 150).Select(level => $"l{level}: &l{level} [*l{level - 1}]\n"));
+
+        var report = checks.Check(Candidate([new ProposedFile(ExamplesFile, chain)], Contract));
+
+        Assert.Contains("nested too deeply", report.Results()[1].Findings[0].Detail(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ADocumentNestedSeventyDeepGivesAFindingNotAnException()
+    {
+        var deep = string.Concat(Enumerable.Range(0, 70).Select(level => new string(' ', level * 2) + "k:\n")) + new string(' ', 140) + "v: 1\n";
+
+        var report = checks.Check(Candidate([new ProposedFile(ExamplesFile, "apiVersion: mocks.microcks.io/v1alpha1\nx:\n" + string.Join("\n", deep.Split('\n').Select(line => "  " + line)))], Contract));
+
+        Assert.NotEmpty(report.Results()[1].Findings);
+    }
+
+    [Fact]
+    public void AContractThatThrowsWhileBeingReadIsInvalidNotAnException()
+    {
+        var report = checks.Check(Candidate([ValidExamples], new SourceContract("api-pastry-2.0.yaml", "openapi: 3.0.3\ninfo: [unclosed\n")));
+
+        Assert.Equal(FindingReason.OpenApiInvalid, report.Failed()[0].Findings[0].Reason);
     }
 
     private static ProposedFiles Arazzo(string content) => new([new ProposedFile(ArazzoFile, content)]);
