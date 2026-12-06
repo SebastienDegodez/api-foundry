@@ -15,6 +15,10 @@ internal static class FlatDocument
         return lines;
     }
 
+    /// <summary>The lines under that prefix, the prefix taken off.</summary>
+    internal static List<string> Under(IDocumentNode document, string prefix) =>
+        [.. Lines(document).Where(line => line.StartsWith(prefix, StringComparison.Ordinal)).Select(line => line[prefix.Length..])];
+
     private static void Flatten(string at, IDocumentNode node, List<string> lines)
     {
         switch (node)
@@ -47,6 +51,8 @@ internal static class FlatDocument
             case DocumentFlag flag:
                 lines.Add(at + ": " + (flag.Value ? "true" : "false"));
                 break;
+            default:
+                throw new InvalidOperationException("Not a node of a generated document: " + node.GetType().Name);
         }
     }
 }

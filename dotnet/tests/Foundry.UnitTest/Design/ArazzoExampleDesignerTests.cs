@@ -7,9 +7,7 @@ namespace Foundry.UnitTest.Design;
 /// <summary>
 /// The examples of the steps of an existing Arazzo (E3.8, E3.4): each step on the operation it names, the identifier of
 /// an earlier step's example propagated to its parameter, an accepted example reused, else one designed, and the steps no
-/// example can be given flagged. Port of ArazzoExampleDesignerTest.java, without
-/// theTechniqueOfAnExistingWorkflowIsSelectedByNoCode (its second assertion needs <c>AlgorithmCatalog</c>, which is not
-/// ported yet).
+/// example can be given flagged. Port of ArazzoExampleDesignerTest.java.
 /// </summary>
 public sealed class ArazzoExampleDesignerTests
 {
@@ -632,4 +630,11 @@ public sealed class ArazzoExampleDesignerTests
 
     private static Dictionary<string, string> Sorted(IReadOnlyDictionary<string, string> values) =>
         values.ToDictionary(pair => pair.Key, pair => pair.Value);
+
+    [Fact]
+    public void TheTechniqueOfAnExistingWorkflowIsSelectedByNoCode()
+    {
+        Assert.Throws<TechniqueNotSupportedException>(() => Technique.WithText("arazzo"));
+        Assert.Throws<TechniqueNotSupportedException>(() => AlgorithmCatalog.Of([]).TechniqueFor(Technique.Arazzo));
+    }
 }
