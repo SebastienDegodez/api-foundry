@@ -1,0 +1,32 @@
+using Foundry.Domain.SharedKernel;
+
+namespace Foundry.Domain.Design;
+
+/// <summary>
+/// What techniques designed, in design order: the examples, and the report of the fields they could not cover (E1.2,
+/// E1.12) and of the notices on operations they report instead of inventing an example (E1.2).
+/// </summary>
+public sealed record ExampleDesign(ExampleSet Examples, DesignReport Report)
+{
+    public ExampleDesign(ExampleSet examples, ValueList<CoverageGap> gaps, ValueList<DesignNotice> notices)
+        : this(examples, new DesignReport(gaps, notices))
+    {
+    }
+
+    public static ExampleDesign None() => Of([]);
+
+    /// <summary>A design of these examples, with nothing to report.</summary>
+    internal static ExampleDesign Of(IReadOnlyList<Example> examples) => new(new ExampleSet(examples), DesignReport.None());
+
+    /// <summary>The fields the techniques could not cover, in design order.</summary>
+    public ValueList<CoverageGap> Gaps() => Report.Gaps;
+
+    /// <summary>The notices on operations, in design order.</summary>
+    public ValueList<DesignNotice> Notices() => Report.Notices;
+
+    /// <summary>This design followed by the other one.</summary>
+    public ExampleDesign Plus(ExampleDesign other) => new(Examples.Plus(other.Examples), Report.Plus(other.Report));
+
+    /// <summary>This design keeping only the examples the predicate accepts.</summary>
+    internal ExampleDesign Keeping(Func<Example, bool> kept) => new(Examples.Keeping(kept), Report);
+}

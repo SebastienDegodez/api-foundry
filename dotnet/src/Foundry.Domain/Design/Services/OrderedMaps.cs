@@ -28,5 +28,5 @@ internal static class OrderedMaps
     /// <summary>A hash that does not depend on the order of the entries.</summary>
     internal static int EntriesHash<TKey, TValue>(IReadOnlyDictionary<TKey, TValue> entries)
         where TKey : notnull =>
-        entries.Sum(entry => HashCode.Combine(entry.Key, entry.Value));
+        entries.Aggregate(0, (sum, entry) => unchecked(sum + HashCode.Combine(entry.Key, entry.Value)));
 }

@@ -21,7 +21,7 @@ public sealed record WrittenExchange
         other is not null && Results.Equals(other.Results) && SameParameters(other);
 
     public override int GetHashCode() =>
-        Parameters.Sum(pair => HashCode.Combine(pair.Key, pair.Value)) ^ Results.GetHashCode();
+        Parameters.Aggregate(0, (sum, pair) => unchecked(sum + HashCode.Combine(pair.Key, pair.Value))) ^ Results.GetHashCode();
 
     private bool SameParameters(WrittenExchange other) =>
         Parameters.Count == other.Parameters.Count
