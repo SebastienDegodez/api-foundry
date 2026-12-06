@@ -79,12 +79,14 @@ export type PreviewViewModel = {
 const NO_FILE = { path: '', diff: [] as DeliveryPreview['files'][number]['diff'] };
 const SIGN = { added: '+', removed: '-', unchanged: ' ' };
 
-export function usePreviewViewModel({
+export const usePreviewViewModel = ({
   api, labels, proposalId, repositories, repositoriesRefused, onBack, onChanged, onRefusal
-}: PreviewViewModelInput): PreviewViewModel {
+}: PreviewViewModelInput): PreviewViewModel => {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const notify = useRef({ onBack, onChanged, onRefusal });
-  notify.current = { onBack, onChanged, onRefusal };
+  useEffect(() => {
+    notify.current = { onBack, onChanged, onRefusal };
+  });
   const refuse = (error: unknown) => notify.current.onRefusal(refusalOf(error));
 
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
@@ -378,4 +380,4 @@ export function usePreviewViewModel({
       count: line.check === 'operation-keys' && line.outcome === 'passed' ? ` · ${label('ui.preview.ofCount', operations, operations)}` : null
     }))
   };
-}
+};
