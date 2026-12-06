@@ -56,12 +56,9 @@ internal static partial class ContractGuard
             throw new RefusedException();
         }
 
-        Measure(text);
         var stream = new YamlStream();
-        using (var reader = new StringReader(text))
-        {
-            stream.Load(reader);
-        }
+        var measured = new Measured(new Parser(new StringReader(text)));
+        stream.Load(measured);
 
         var root = stream.Documents.Count == 1 ? stream.Documents[0].RootNode as YamlMappingNode : null;
         if (root is null || !IsOpenApi3(root))
@@ -69,10 +66,16 @@ internal static partial class ContractGuard
             throw new RefusedException();
         }
 
-        var budget = new Budget();
-        var plain = (YamlMappingNode)Expanded(root, budget, 0);
+        // A text that names no anchor, alias or merge key is already plain YAML: its tree is checked as it is and the text
+        // handed back as it came, without a copy of the tree or a second text of the same size.
+        var plain = measured.Repeats ? (YamlMappingNode)Expanded(root, new Budget(), 0) : root;
         Scan(plain, Role.Keywords, false);
         RefusePointerChains(plain);
+        if (!measured.Repeats)
+        {
+            return text;
+        }
+
         using var writer = new StringWriter();
         new YamlStream(new YamlDocument(plain)).Save(new Emitter(writer, EmitterSettings.Default.WithBestWidth(int.MaxValue)), false);
         return writer.ToString();
@@ -100,24 +103,55 @@ internal static partial class ContractGuard
     /// <summary>The events of the text, one by one, without building a tree: its depth, its nodes and its documents.</summary>
     private static void Measure(string text)
     {
-        var parser = new Parser(new StringReader(text));
-        var depth = 0;
-        var events = 0;
-        var documents = 0;
+        var parser = new Measured(new Parser(new StringReader(text)));
         while (parser.MoveNext())
         {
+        }
+    }
+
+    /// <summary>
+    /// A parser that measures the events as it hands them on, so the text is read once: a text beyond the limits is refused
+    /// at the event that crosses them, before the tree that would hold it grows any further.
+    /// </summary>
+    private sealed class Measured(IParser inner) : IParser
+    {
+        private int depth;
+        private int events;
+        private int documents;
+
+        /// <summary>Whether the text names an anchor or an alias, or holds a merge key: what has to be expanded before the OpenAPI reader sees it.</summary>
+        internal bool Repeats { get; private set; }
+
+        public ParsingEvent? Current => inner.Current;
+
+        public bool MoveNext()
+        {
+            if (!inner.MoveNext())
+            {
+                return false;
+            }
+
             events++;
-            depth += parser.Current switch
+            depth += inner.Current switch
             {
                 MappingStart or SequenceStart => 1,
                 MappingEnd or SequenceEnd => -1,
                 _ => 0,
             };
-            documents += parser.Current is DocumentStart ? 1 : 0;
+            documents += inner.Current is DocumentStart ? 1 : 0;
+            Repeats |= inner.Current switch
+            {
+                AnchorAlias => true,
+                NodeEvent { Anchor.IsEmpty: false } => true,
+                Scalar { Value: Merge, Style: ScalarStyle.Plain } => true,
+                _ => false,
+            };
             if (depth > ReadingLimits.Depth || events > ReadingLimits.ParsedNodes || documents > 1)
             {
                 throw new RefusedException();
             }
+
+            return true;
         }
     }
 
@@ -207,13 +241,14 @@ internal static partial class ContractGuard
     private static void RefusePointerChains(YamlMappingNode root)
     {
         var pending = new Stack<YamlNode>();
+        var verified = new HashSet<string>(StringComparer.Ordinal);
         pending.Push(root);
         while (pending.Count > 0)
         {
             var node = pending.Pop();
             if (node is YamlMappingNode mapping)
             {
-                RefuseLongChain(root, mapping);
+                RefuseLongChain(root, mapping, verified);
                 mapping.Children.Values.ToList().ForEach(pending.Push);
             }
             else if (node is YamlSequenceNode sequence)
@@ -223,8 +258,17 @@ internal static partial class ContractGuard
         }
     }
 
-    private static void RefuseLongChain(YamlMappingNode root, YamlMappingNode start)
+    /// <summary>
+    /// The links a chain has depend only on the pointer it starts with, so a pointer whose chain was followed once is not
+    /// followed again however many references name it.
+    /// </summary>
+    private static void RefuseLongChain(YamlMappingNode root, YamlMappingNode start, HashSet<string> verified)
     {
+        if (BareReference(start) is not { } first || !verified.Add(first))
+        {
+            return;
+        }
+
         var current = start;
         for (var links = 0; BareReference(current) is { } pointer; links++)
         {
