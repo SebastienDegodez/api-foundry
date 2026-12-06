@@ -7,10 +7,18 @@ using Foundry.Infrastructure.OpenApi;
 
 namespace Foundry.UnitTest.DesignAdapters;
 
+/// <summary>The tests that bound the time a hostile contract takes run alone: a bound is meant for the reader, not for the tests that share its CPU.</summary>
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class HostileContracts
+{
+    public const string Name = "Hostile contracts, one at a time";
+}
+
 /// <summary>
 /// A contract is hostile input (§11 Isolation): a reference to a URL or to a file of the server is never followed. A local
 /// server counts the connections it receives while the hostile contracts of the Java tests are read: it must receive none.
 /// </summary>
+[Collection(HostileContracts.Name)]
 public sealed class OpenApiContractReaderHostileTests : IDisposable
 {
     private readonly OpenApiContractReader reader = new();
@@ -219,6 +227,33 @@ public sealed class OpenApiContractReaderHostileTests : IDisposable
         schemas.Append("    S20000: {type: string}\n");
 
         Quickly(() => Assert.Throws<ContractNotSupportedException>(() => reader.Read(Contracts.Inline(Referencing("S0", schemas.ToString())))));
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void ALongChainOfReferencesWithTaggedKeysIsRefusedQuickly(bool taggedReference, bool taggedName)
+    {
+        var keyword = taggedReference ? "!!str $ref" : "$ref";
+        var schemas = new StringBuilder();
+        for (var level = 0; level < 20_000; level++)
+        {
+            var name = taggedName && level > 0 ? $"!!str S{level}" : $"S{level}";
+            schemas.Append(System.Globalization.CultureInfo.InvariantCulture, $"    {name}: {{{keyword}: '#/components/schemas/S{level + 1}'}}\n");
+        }
+
+        schemas.Append("    S20000: {type: string}\n");
+
+        Quickly(() => Assert.Throws<ContractNotSupportedException>(() => reader.Read(Contracts.Inline(Referencing("S0", schemas.ToString())))));
+    }
+
+    [Fact]
+    public void APlainTextOfMoreThanAMillionNodesIsRefused()
+    {
+        var items = string.Join(",", Enumerable.Repeat("a", 1_100_000));
+        var contract = Referencing("S0", "    S0: {type: string}\n") + "x-many: [" + items + "]\n";
+
+        Quickly(() => Assert.Throws<ContractNotSupportedException>(() => reader.Read(Contracts.Inline(contract))));
     }
 
     [Fact]

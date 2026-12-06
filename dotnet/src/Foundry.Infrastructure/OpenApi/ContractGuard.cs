@@ -118,6 +118,7 @@ internal static partial class ContractGuard
         private int depth;
         private int events;
         private int documents;
+        private int nodes;
 
         /// <summary>Whether the text names an anchor or an alias, or holds a merge key: what has to be expanded before the OpenAPI reader sees it.</summary>
         internal bool Repeats { get; private set; }
@@ -146,7 +147,8 @@ internal static partial class ContractGuard
                 Scalar { Value: Merge, Style: ScalarStyle.Plain } => true,
                 _ => false,
             };
-            if (depth > ReadingLimits.Depth || events > ReadingLimits.ParsedNodes || documents > 1)
+            nodes += inner.Current is Scalar or MappingStart or SequenceStart or AnchorAlias ? 1 : 0;
+            if (depth > ReadingLimits.Depth || nodes > ReadingLimits.ExpandedNodes || events > ReadingLimits.ParsedNodes || documents > 1)
             {
                 throw new RefusedException();
             }
@@ -242,13 +244,14 @@ internal static partial class ContractGuard
     {
         var pending = new Stack<YamlNode>();
         var verified = new HashSet<string>(StringComparer.Ordinal);
+        var names = new Dictionary<YamlMappingNode, Dictionary<string, YamlNode>>(ReferenceEqualityComparer.Instance);
         pending.Push(root);
         while (pending.Count > 0)
         {
             var node = pending.Pop();
             if (node is YamlMappingNode mapping)
             {
-                RefuseLongChain(root, mapping, verified);
+                RefuseLongChain(root, mapping, verified, names);
                 mapping.Children.Values.ToList().ForEach(pending.Push);
             }
             else if (node is YamlSequenceNode sequence)
@@ -262,7 +265,7 @@ internal static partial class ContractGuard
     /// The links a chain has depend only on the pointer it starts with, so a pointer whose chain was followed once is not
     /// followed again however many references name it.
     /// </summary>
-    private static void RefuseLongChain(YamlMappingNode root, YamlMappingNode start, HashSet<string> verified)
+    private static void RefuseLongChain(YamlMappingNode root, YamlMappingNode start, HashSet<string> verified, Dictionary<YamlMappingNode, Dictionary<string, YamlNode>> names)
     {
         if (BareReference(start) is not { } first || !verified.Add(first))
         {
@@ -277,7 +280,7 @@ internal static partial class ContractGuard
                 throw new RefusedException();
             }
 
-            if (Target(root, pointer) is not YamlMappingNode next)
+            if (Target(root, pointer, names) is not YamlMappingNode next)
             {
                 return;
             }
@@ -288,21 +291,20 @@ internal static partial class ContractGuard
 
     /// <summary>The local pointer a mapping holds as <c>$ref</c>, whatever else it holds (3.1 lets a reference carry siblings).</summary>
     private static string? BareReference(YamlMappingNode node) =>
-        node.Children.TryGetValue(new YamlScalarNode("$ref"), out var reference)
-        && reference is YamlScalarNode { Value: { } pointer }
+        node.Children.FirstOrDefault(entry => entry.Key is YamlScalarNode { Value: "$ref" }).Value is YamlScalarNode { Value: { } pointer }
         && pointer.StartsWith("#/", StringComparison.Ordinal)
             ? pointer
             : null;
 
     /// <summary>The node a local JSON pointer names; none when it names nothing.</summary>
-    private static YamlNode? Target(YamlMappingNode root, string pointer)
+    private static YamlNode? Target(YamlMappingNode root, string pointer, Dictionary<YamlMappingNode, Dictionary<string, YamlNode>> names)
     {
         YamlNode? node = root;
         foreach (var token in pointer[2..].Split('/').Select(token => Uri.UnescapeDataString(token).Replace("~1", "/", StringComparison.Ordinal).Replace("~0", "~", StringComparison.Ordinal)))
         {
             node = node switch
             {
-                YamlMappingNode mapping when mapping.Children.TryGetValue(new YamlScalarNode(token), out var child) => child,
+                YamlMappingNode mapping when Named(mapping, names).TryGetValue(token, out var child) => child,
                 YamlSequenceNode sequence when int.TryParse(token, out var index) && index >= 0 && index < sequence.Children.Count => sequence.Children[index],
                 _ => null,
             };
@@ -313,6 +315,29 @@ internal static partial class ContractGuard
         }
 
         return node;
+    }
+
+    /// <summary>
+    /// The children of a mapping by the text of their keys, whatever tag a key carries (the OpenAPI reader reads
+    /// <c>!!str $ref</c> as <c>$ref</c>, and the tree's own equality tells them apart); built once per mapping looked into.
+    /// </summary>
+    private static Dictionary<string, YamlNode> Named(YamlMappingNode mapping, Dictionary<YamlMappingNode, Dictionary<string, YamlNode>> names)
+    {
+        if (!names.TryGetValue(mapping, out var byText))
+        {
+            byText = new Dictionary<string, YamlNode>(StringComparer.Ordinal);
+            foreach (var entry in mapping.Children)
+            {
+                if (entry.Key is YamlScalarNode { Value: { } text })
+                {
+                    byText.TryAdd(text, entry.Value);
+                }
+            }
+
+            names[mapping] = byText;
+        }
+
+        return byText;
     }
 
     private enum Role
