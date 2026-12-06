@@ -16,7 +16,8 @@ internal sealed class LineRejectionFilter : IRejectionFilter
             file.Path, string.Join("\n", Lines(file.Content).Where(line => !dropped.Contains(line))))));
     }
 
-    private static IEnumerable<string> Lines(string text)
+    /// <summary>The lines of a text as Java's <c>String.lines()</c> reads them: blank lines kept, no trailing empty line.</summary>
+    public static IEnumerable<string> Lines(string text)
     {
         using var reader = new StringReader(text);
         while (reader.ReadLine() is { } line)

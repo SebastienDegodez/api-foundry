@@ -137,7 +137,7 @@ public sealed class DecisionJournalSteps
     public void TheDeliveredArchiveHoldsOnly(string proposal, string kept, string rejected)
     {
         var archive = downloadArchive.Handle(new DownloadExamplesArchiveQuery(ProposalOf(proposal), Payments));
-        var delivered = Encoding.UTF8.GetString(archive.Content.Span).Split('\n', StringSplitOptions.RemoveEmptyEntries);
+        var delivered = LineRejectionFilter.Lines(Encoding.UTF8.GetString(archive.Content.Span)).ToList();
         Assert.Equal([LineRejectionFilter.Line(Key(kept))], delivered);
         Assert.DoesNotContain(LineRejectionFilter.Line(Key(rejected)), delivered);
     }
