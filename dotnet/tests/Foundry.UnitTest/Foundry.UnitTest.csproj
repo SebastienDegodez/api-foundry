@@ -114,6 +114,10 @@
                           Link="ValueResolutions/value-resolution.feature" />
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/declared-errors/declared-errors.feature"
                           Link="DeclaredErrors/declared-errors.feature" />
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/boundaries-partitions/boundaries-partitions.feature"
+                          Link="BoundariesPartitions/boundaries-partitions.feature" />
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/algorithm-catalogue/algorithm-catalogue.feature"
+                          Link="AlgorithmCatalogue/algorithm-catalogue.feature" />
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/llm-simulation/llm-simulation.feature"
                           Link="LlmSimulation/llm-simulation.feature" />
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/ai-output-reuse/ai-output-reuse.feature"
