@@ -2,7 +2,6 @@ using Foundry.Application.Proposal;
 using Foundry.Cli;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
-using Foundry.Infrastructure.ContractAudits;
 
 namespace Foundry.IntegrationTest.Cli;
 
@@ -23,7 +22,7 @@ public sealed class DeliveryFilesTests : IDisposable
             new ValueList<ProposedFile>([new ProposedFile("examples/order-api-1.0.examples.yaml", "kind: APIExamples\n"), new ProposedFile("../escaped.yaml", "kind: APIExamples\n")]),
             []);
 
-        Assert.Throws<FileRefusedException>(() => new DeliveryFiles(output).Write(OutputFormat.Files, export));
+        Assert.Throws<FileNotWritableException>(() => new DeliveryFiles(output).Write(OutputFormat.Files, export));
 
         Assert.False(File.Exists(Path.Combine(output, "examples", "order-api-1.0.examples.yaml")), "no file is written");
         Assert.False(File.Exists(Path.Combine(workspace, "escaped.yaml")), "nothing leaves the output directory");
@@ -33,27 +32,27 @@ public sealed class DeliveryFilesTests : IDisposable
     public void The_archive_is_written_under_its_name_and_the_files_at_their_repository_path()
     {
         var export = new DeliveryExportViewModel(new ArchiveName("a-examples.zip"), new ValueList<ProposedFile>([new ProposedFile("examples/a.examples.yaml", "kind: APIExamples\n")]), [1, 2, 3]);
-        var output = Path.Combine(workspace, "build");
+        var output = workspace + "/build";
 
         var zip = new DeliveryFiles(output).Write(OutputFormat.Zip, export);
         var files = new DeliveryFiles(output).Write(OutputFormat.Files, export);
 
-        Assert.Equal([Path.Combine(output, "a-examples.zip")], zip);
+        Assert.Equal([workspace + "/build/a-examples.zip"], zip);
         Assert.Equal([1, 2, 3], File.ReadAllBytes(zip[0]));
-        Assert.Equal([Path.Combine(output, "examples", "a.examples.yaml")], files);
+        Assert.Equal([workspace + "/build/examples/a.examples.yaml"], files);
         Assert.Equal("kind: APIExamples\n", File.ReadAllText(files[0]));
     }
 
     [Theory]
-    [InlineData("payments-team", "payments-team")]
-    [InlineData("teams/payments-team/", "payments-team")]
-    [InlineData("../payments-team", "payments-team")]
-    public void A_folder_named_after_a_team_space_is_that_team_space(string folder, string name)
+    [InlineData("payments-team", "payments-team", "")]
+    [InlineData("teams/payments-team/", "payments-team", "/teams")]
+    [InlineData("teams/../payments-team", "payments-team", "")]
+    public void A_folder_named_after_a_team_space_is_that_team_space(string folder, string name, string parent)
     {
         var teamSpace = TeamSpaceFolder.Of(folder, workspace);
 
         Assert.Equal(name, teamSpace.TeamSpace.Value);
-        Assert.Equal(Path.GetDirectoryName(Path.GetFullPath(folder, workspace).TrimEnd('/')), teamSpace.Directory);
+        Assert.Equal(workspace + parent, teamSpace.Directory);
     }
 
     [Theory]

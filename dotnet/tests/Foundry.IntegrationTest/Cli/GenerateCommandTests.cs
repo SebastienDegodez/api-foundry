@@ -212,7 +212,7 @@ public sealed class GenerateCommandTests : IDisposable
         var run = CliRun.Of("generate", "--contract", TeamSpaces.Contract("order-api-1.0"), "--team-space", TeamSpace, "--output-directory", file);
 
         Assert.True(run.ExitCode == 1, run.Described);
-        Assert.Contains("file not readable", run.Errors, StringComparison.Ordinal);
+        Assert.Contains("cannot write the file: ", run.Errors, StringComparison.Ordinal);
     }
 
     [Fact]

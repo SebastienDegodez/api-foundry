@@ -1,3 +1,4 @@
+using Foundry.Application.PipelineGeneration;
 using Foundry.Application.Proposal;
 using Foundry.Infrastructure.Messages;
 
@@ -10,9 +11,7 @@ namespace Foundry.Cli;
 /// </summary>
 internal sealed class PipelineReport(MessageBundle messages, TextWriter output, TextWriter errors)
 {
-    private const string Failed = "failed";
-
-    public void Print(PipelineResult result)
+    public void Print(PipelineGenerationViewModel result)
     {
         var overview = result.Overview;
         Out(messages.Text("report.api", overview.ApiName, overview.ApiVersion));
@@ -33,7 +32,7 @@ internal sealed class PipelineReport(MessageBundle messages, TextWriter output, 
     /// <summary>The failed checks, named, and nothing written: exit code 2.</summary>
     public int NotWritten(DeliveryVerdict verdict)
     {
-        verdict.Checks.Where(check => check.Outcome == Failed).ToList().ForEach(PrintFailed);
+        verdict.Checks.Where(check => check.HasFailed()).ToList().ForEach(PrintFailed);
         errors.Write(messages.Text("report.nothing-written") + "\n");
         return ExitCode.CheckFailed;
     }

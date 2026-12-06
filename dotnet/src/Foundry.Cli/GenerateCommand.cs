@@ -35,8 +35,8 @@ internal sealed class GenerateCommand(TextWriter output, TextWriter errors, CliE
         var result = pipeline.Run(document, techniques);
         var report = new PipelineReport(Messages, output, errors);
         report.Print(result);
-        return result.Verdict.Deliverable
-            ? report.Written(new DeliveryFiles(Path.GetFullPath(scan.Value(model.OutputDirectory) ?? ".", workingDirectory)).Write(format, pipeline.Export()))
+        return result.Export is { } export
+            ? report.Written(new DeliveryFiles(Path.GetFullPath(scan.Value(model.OutputDirectory) ?? ".", workingDirectory)).Write(format, export))
             : report.NotWritten(result.Verdict);
     }
 

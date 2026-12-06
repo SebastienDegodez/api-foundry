@@ -7,9 +7,10 @@ namespace Foundry.IntegrationTest.Containers;
 /// <summary>
 /// <c>foundry generate --contract microcks:&lt;API name&gt;:&lt;version&gt;</c> (E1.1, E1.6, principle 7 of the PRD) against the
 /// real Microcks of the run: the Order API 1.0 contract is imported there and read by the command line from it; its
-/// implementation, a Microcks mock that answers an object where the contract declares an array, fails Microcks'
-/// conformance test run with the very examples the command line wrote. The exit code stays 0: it reflects the artefacts
-/// only (S3 of pipeline-generation.feature). An API Microcks does not hold ends with exit code 1.
+/// implementation, a Microcks mock that answers an object where the contract declares an array, is shown non-conforming
+/// by a conformance test the test itself runs with the very examples the command line wrote: the command line runs no
+/// conformance test and its exit code stays 0, since it reflects the artefacts only (S3 of pipeline-generation.feature).
+/// An API Microcks does not hold ends with exit code 1.
 /// </summary>
 [Collection(SharedInfrastructure.MicrocksCollection)]
 public sealed class MicrocksGenerateTests(SharedInfrastructure infrastructure) : IDisposable

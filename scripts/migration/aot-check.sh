@@ -91,4 +91,6 @@ code=$?
 set -e
 [ "$code" -eq 2 ] || { echo "Unexpected exit code $code for a secret in the examples"; exit 1; }
 [ ! -e "$team/refused" ] || { echo "Files written despite a failed check"; exit 1; }
+(cd "$team" && LANG=en_US.UTF-8 "$cli" generate --contract "$reference/order-api-1.0/openapi.yaml" --out zip --output-directory archive >/dev/null)
+[ -s "$team/archive/order-api-1.0-examples.zip" ] || { echo "No archive written by --out zip"; exit 1; }
 echo "Native foundry generate: coverage report, examples file and failed check as the tests"

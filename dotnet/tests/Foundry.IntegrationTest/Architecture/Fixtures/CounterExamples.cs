@@ -142,6 +142,18 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Application
         public object Use() => new GuardedUseCase();
     }
 
+    /// <summary>The pipeline use case, the one other entry the rule allows.</summary>
+    internal sealed class RunPipelineGenerationUseCase
+    {
+        public object Use() => new GuardedUseCase();
+    }
+
+    /// <summary>Counter-example: another class, named as the pipeline's old composition class, that runs the guarded use case.</summary>
+    internal sealed class GenerationPipeline
+    {
+        public object Use() => new GuardedUseCase();
+    }
+
     /// <summary>Counter-example: a type that runs the guarded use case around its guard.</summary>
     internal sealed class UnguardedCaller
     {
