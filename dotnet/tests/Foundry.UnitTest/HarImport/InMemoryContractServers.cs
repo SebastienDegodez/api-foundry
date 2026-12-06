@@ -14,6 +14,8 @@ internal sealed class InMemoryContractServers : IContractServers
 
     public void Serve(string documentName, string host) => hosts[documentName] = [host];
 
+    public void ServeAt(string documentName, params string[] names) => hosts[documentName] = names;
+
     public void ServeNowhere(string documentName) => hosts[documentName] = [];
 
     public void DeclareQueryKey(string documentName, string name) => queryKeys[documentName] = [name];
