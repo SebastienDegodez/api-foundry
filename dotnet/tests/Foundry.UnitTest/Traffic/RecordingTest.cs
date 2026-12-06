@@ -154,6 +154,17 @@ public sealed class RecordingTest
     }
 
     [Fact]
+    public void A_blank_name_a_contract_declares_makes_no_unnamed_parameter_a_credential()
+    {
+        var blankDeclared = ServedHosts.Named(["api-pastry.preprod.local"],
+            [new KeyValuePair<string, IEnumerable<string>>("api-pastry.preprod.local", ["  "])]);
+        var recording = new Recording([Call("api-pastry.preprod.local", "/pastry?=s3cr3t&size=S")], new IgnoredEntries(0));
+
+        Assert.Empty(recording.ExposedCredentials(blankDeclared).QueryParameters);
+        Assert.Equal("=s3cr3t&size=S", recording.Within(blankDeclared).Exchanges.All.First().Request.Line.Target.Query);
+    }
+
+    [Fact]
     public void A_name_one_contract_declares_is_no_credential_at_a_host_that_contract_is_not_served_at()
     {
         var recording = new Recording([Call("api-orders.preprod.local", "/orders?subscription-key=abc")], new IgnoredEntries(0));
