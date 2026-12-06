@@ -30,12 +30,12 @@ namespace Foundry.Infrastructure.TeamContext;
 /// order. A dictionary or a memory file that is not UTF-8 text, is larger than <see cref="MaxTextBytes"/>, or whose real
 /// path leaves its team space's folder is refused with <see cref="DictionaryNotReadableException"/> or
 /// <see cref="MemoryFileNotReadableException"/>. It also tells the primary source of the contracts
-/// (<see cref="ITeamContractSourcesGateway"/>), how the team follows its divergences up
-/// (<see cref="ITeamDivergenceSettingsGateway"/>) and the AI provider it chose (<see cref="ITeamAiChoicesGateway"/>, key
-/// <c>ai</c>, E4.5). The repositories Java's class also implements come with their own story, on the same helpers
-/// (<see cref="OwnConfiguration"/>, <see cref="TeamYaml"/>).
+/// (<see cref="ITeamContractSourcesGateway"/>), the repositories it allows (<see cref="ITeamRepositoriesGateway"/>), how
+/// the team follows its divergences up (<see cref="ITeamDivergenceSettingsGateway"/>) and the AI provider it chose
+/// (<see cref="ITeamAiChoicesGateway"/>, key <c>ai</c>, E4.5), on the same helpers (<see cref="OwnConfiguration"/>,
+/// <see cref="TeamYaml"/>).
 /// </remarks>
-public sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesGateway, ITeamTrafficSettingsGateway, ITeamContractSourcesGateway, ITeamDivergenceSettingsGateway, ITeamAiChoicesGateway
+public sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesGateway, ITeamTrafficSettingsGateway, ITeamContractSourcesGateway, ITeamRepositoriesGateway, ITeamDivergenceSettingsGateway, ITeamAiChoicesGateway
 {
     private const string ConfigurationFile = "config.yaml";
     private const string DictionariesFolder = "dictionaries";
@@ -363,6 +363,42 @@ public sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesG
         }
 
         return TeamYaml.ReadFirstDocument(own).Field("traffic").Field("enabled").Boolean() == false ? ReceptionSwitch.Off : ReceptionSwitch.On;
+    }
+
+    /// <summary>
+    /// The repositories its <c>config.yaml</c> allows, by forge (E1.1, E1.5, §11 Isolation):
+    /// <c>repositories: {github: [payments/order-api], azure-devops: [contoso/Payments/order-api]}</c>, forge after forge
+    /// (GitHub, then Azure DevOps), each in file order. Deny by default: no file, a file linked out of the team space, no
+    /// key, a forge Foundry does not know, an item that is not text or not one of its forge's repository names allows
+    /// nothing. A file that is not YAML or not UTF-8 text is refused with <see cref="IOException"/>, as
+    /// <see cref="Configuration"/>.
+    /// </summary>
+    public AllowedRepositories Repositories(TeamSpaceId teamSpaceId)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        var file = Path.Combine(FoundryFolder(teamSpaceId), ConfigurationFile);
+        if (OwnConfiguration(teamSpaceId, file) is not { } own)
+        {
+            return AllowedRepositories.None();
+        }
+
+        var byForge = TeamYaml.ReadFirstDocument(own).Field("repositories");
+        return new AllowedRepositories(
+            new[] { Forge.GitHub, Forge.AzureDevOps }.SelectMany(forge => Texts(byForge.Field(forge.Identifier))
+                .Select(name => RepositoryOf(forge, name)).OfType<RepositoryName>()));
+    }
+
+    /// <summary>The repository of this name on this forge; none for a text that is not one of its repository names.</summary>
+    private static RepositoryName? RepositoryOf(Forge forge, string name)
+    {
+        try
+        {
+            return new RepositoryName(forge, name);
+        }
+        catch (RepositoryLocationInvalidException)
+        {
+            return null;
+        }
     }
 
     /// <summary>

@@ -1,5 +1,6 @@
 using System.Globalization;
 using Foundry.Application.Design;
+using Foundry.Application.ImportedApis;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.Proposal;
@@ -11,6 +12,7 @@ using Foundry.Infrastructure.ApiExamples;
 using Foundry.Infrastructure.Archive;
 using Foundry.Infrastructure.AzureDevOps;
 using Foundry.Infrastructure.Checks;
+using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Draws;
 using Foundry.Infrastructure.Forges;
 using Foundry.Infrastructure.GitHub;
@@ -37,7 +39,7 @@ namespace Foundry.Infrastructure.Proposals;
 /// stopping the start. Proposals, the decision journal and the automatic merges are kept in the replica's memory; the contract changes journal, the
 /// path decisions journal and the audits are files (<see cref="StoreServices"/>). Every
 /// adapter not ported yet is a <c>Pending…</c> one of <see cref="Pending"/>, which fails closed; each is swapped here when its
-/// story lands (the contract reader, examples writer and draws of EP-015 among them).
+/// story lands (the Gherkin reader and the workflow contracts among them).
 /// </summary>
 public static class ProposalServices
 {
@@ -82,24 +84,21 @@ public static class ProposalServices
         }));
         services.TryAddSingleton(_ => MicrocksOf(configuration));
         services.TryAddSingleton<IContractReaderGateway, OpenApiContractReader>();
+        // The APIExamples file and the seeded draws, as the command line writes and draws them.
+        services.TryAddSingleton<IApiExamplesWriterGateway, YamlApiExamplesWriter>();
+        services.TryAddSingleton<IDrawSource, DigestDrawSource>();
         services.AddFoundryTeamFolder(configuration);
 
+        services.AddFoundryWorkflowReaders();
+
         // Not ported yet: fail closed until their stories land.
-        services.TryAddSingleton<IWorkflowContractsGateway, PendingWorkflowContracts>();
         services.TryAddSingleton<IDeliveryChecks, ParsedDeliveryChecks>();
         services.TryAddSingleton<PendingYamlEditing>();
         services.TryAddSingleton<IRejectionFilter, YamlRejectionFilter>();
         services.TryAddSingleton<IExampleCorrector>(provider => provider.GetRequiredService<PendingYamlEditing>());
         services.TryAddSingleton<IValueConformance>(provider => provider.GetRequiredService<PendingYamlEditing>());
-        services.TryAddSingleton<PendingGeneration>();
         services.TryAddSingleton<IApiExamplesWriterGateway, YamlApiExamplesWriter>();
         services.TryAddSingleton<IDrawSource, DigestDrawSource>();
-        services.TryAddSingleton<IScenarioReaderGateway>(provider => provider.GetRequiredService<PendingGeneration>());
-        services.TryAddSingleton<EmptyTeamFolder>();
-        services.TryAddSingleton<ITeamMappingsGateway>(provider => provider.GetRequiredService<EmptyTeamFolder>());
-        services.TryAddSingleton<ITeamRepositoriesGateway>(provider => provider.GetRequiredService<EmptyTeamFolder>());
-        services.TryAddSingleton<ITeamLinkFilesGateway>(provider => provider.GetRequiredService<EmptyTeamFolder>());
-        services.TryAddSingleton<ITeamTransitionFilesGateway>(provider => provider.GetRequiredService<EmptyTeamFolder>());
 
         // The team folder's settings are not read yet (EP-015): no automatic acceptance, no threshold, deny by default.
         services.TryAddSingleton(ITeamAcceptanceRules.Denied);
@@ -111,6 +110,7 @@ public static class ProposalServices
         services.TryAddSingleton<IdentifyRepositoryOwnerUseCase>();
         services.TryAddSingleton<RepositoryAccess>();
         services.TryAddSingleton<ApiOwnership>();
+        services.TryAddSingleton<ListImportedApisUseCase>();
         services.TryAddSingleton<ApiChangeRights>();
         services.TryAddSingleton<RetrieveGenerationSettingsUseCase>();
         services.TryAddSingleton<RetrieveGherkinMappingsUseCase>();

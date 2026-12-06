@@ -6,7 +6,7 @@ namespace Foundry.Domain.TeamContext;
 /// </summary>
 public sealed record PullRequestLanguage
 {
-    private static readonly string[] Supported = ["fr", "en"];
+    private static string[] Supported => new[] { "fr", "en" };
 
     public PullRequestLanguage(string code)
     {

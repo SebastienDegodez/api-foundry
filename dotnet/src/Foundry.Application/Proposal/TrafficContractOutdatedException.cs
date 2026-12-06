@@ -6,6 +6,7 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed class TrafficContractOutdatedException : Exception
 {
+    // Stryker disable once String : exception message, the API answers with the reason code (Sebastien, 2026-12-06)
     public TrafficContractOutdatedException(string flow)
         : base("The contract of " + flow + " changed since it was previewed")
     {

@@ -127,6 +127,22 @@ public sealed class AiServicesTests : IDisposable
     }
 
     [Fact]
+    public void TheAiOutputsAreKeptUnderTheDecisionsDirectory()
+    {
+        using var provider = Provider(new Dictionary<string, string?> { ["foundry:decisions:directory"] = Path.Combine(directory, "decisions") });
+        var api = ApiIdentity.Of("API Pastry", "2.0");
+        var outputs = provider.GetRequiredService<IAiOutputsGateway>();
+        var operation = new AnsweredOperation(
+            new OperationPrint(new OperationKey("POST /pastry"), new string('a', 64)),
+            new Dictionary<ValuePath, GapAnswer> { [new ValuePath("request.body.price")] = new("12.50", ValueOrigin.SuggestedBy(new AiProvider("openai"), "gpt-4o-mini")) });
+
+        outputs.Update(new TeamSpaceId("payments-team"), new AiProvider("openai"), api, _ => new WrittenAiOutputs([operation]));
+
+        Assert.Single(outputs.Written(new TeamSpaceId("payments-team"), new AiProvider("openai"), api).Operations);
+        Assert.Single(Directory.GetFiles(Path.Combine(directory, "decisions", "payments-team", "ai-outputs")));
+    }
+
+    [Fact]
     public void WhatAHostRegisteredFirstIsKept()
     {
         var services = new ServiceCollection();

@@ -28,21 +28,21 @@ internal enum SecretKind
 /// <summary>The patterns, codes and findings of the <see cref="SecretKind"/> values.</summary>
 internal static partial class SecretKinds
 {
-    private static readonly Dictionary<SecretKind, string> Codes =
-        new()
-        {
-            [SecretKind.PrivateKey] = "private-key",
-            [SecretKind.GithubToken] = "github-token",
-            [SecretKind.AwsAccessKey] = "aws-access-key",
-            [SecretKind.SlackToken] = "slack-token",
-            [SecretKind.StripeKey] = "stripe-key",
-            [SecretKind.GoogleApiKey] = "google-api-key",
-            [SecretKind.JsonWebToken] = "json-web-token",
-            [SecretKind.Authorization] = "authorization",
-            [SecretKind.Password] = "password",
-            [SecretKind.ClientSecret] = "client-secret",
-            [SecretKind.ApiKey] = "api-key",
-        };
+    private static string Code(this SecretKind kind) => kind switch
+    {
+        SecretKind.PrivateKey => "private-key",
+        SecretKind.GithubToken => "github-token",
+        SecretKind.AwsAccessKey => "aws-access-key",
+        SecretKind.SlackToken => "slack-token",
+        SecretKind.StripeKey => "stripe-key",
+        SecretKind.GoogleApiKey => "google-api-key",
+        SecretKind.JsonWebToken => "json-web-token",
+        SecretKind.Authorization => "authorization",
+        SecretKind.Password => "password",
+        SecretKind.ClientSecret => "client-secret",
+        SecretKind.ApiKey => "api-key",
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, null),
+    };
 
     internal static bool IsIn(this SecretKind kind, ScannedText text)
     {
@@ -52,14 +52,14 @@ internal static partial class SecretKinds
 
     internal static CheckFinding FoundIn(this SecretKind kind, ScannedText text)
     {
-        return new CheckFinding(FindingReason.SecretFound, text.Path.Value, Codes[kind]);
+        return new CheckFinding(FindingReason.SecretFound, text.Path.Value, kind.Code());
     }
 
     internal static CheckFinding FoundInExample(this SecretKind kind, ScannedText text)
     {
         if (kind is SecretKind.Authorization or SecretKind.Password or SecretKind.ClientSecret or SecretKind.ApiKey)
         {
-            return new CheckFinding(FindingReason.SecretSuspected, text.Path.Value, Codes[kind]);
+            return new CheckFinding(FindingReason.SecretSuspected, text.Path.Value, kind.Code());
         }
 
         return kind.FoundIn(text);

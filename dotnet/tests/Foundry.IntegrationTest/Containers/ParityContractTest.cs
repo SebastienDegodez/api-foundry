@@ -1,6 +1,8 @@
 using System.Text;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Proposal;
+using Foundry.Application.Shared.Design;
+using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.IntegrationTest.Api;
@@ -98,7 +100,7 @@ public sealed class ParityContractTest(SharedInfrastructure infrastructure)
     /// <summary>
     /// The host as the parity test serves it: OIDC off, every request made by Karim of payments-team, reading the shared
     /// Microcks, which holds the Java contract itself as an imported API; the format checks of E1.10, not ported yet, pass,
-    /// so that a reviewed proposal is approved.
+    /// so that a reviewed proposal is approved; GitHub holds the Java contract in the one repository payments-team reaches.
     /// </summary>
     private sealed class ParityHost(string microcks) : FoundryHost
     {
@@ -108,12 +110,24 @@ public sealed class ParityContractTest(SharedInfrastructure infrastructure)
         {
             ["foundry.microcks.url"] = microcks,
             ["foundry.microcks.timeout"] = "10s",
+            ["foundry.github.team-bindings"] = "payments-team=payments/order-api",
         };
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             base.ConfigureWebHost(builder);
-            builder.ConfigureTestServices(services => services.AddSingleton<IDeliveryChecks, Proposals.PassingFormatChecks>());
+            builder.ConfigureTestServices(services => services
+                .AddSingleton<IDeliveryChecks, Proposals.PassingFormatChecks>()
+                .AddSingleton<IRepositoryContractsGateway, JavaContractOnGitHub>());
         }
+    }
+
+    /// <summary>GitHub as the parity host reads it: <c>payments/order-api</c> holds the Java contract at <c>openapi.yaml</c> on <c>main</c>.</summary>
+    private sealed class JavaContractOnGitHub : IRepositoryContractsGateway
+    {
+        private static readonly ContractLocation JavaContract = ContractLocation.Of(Forge.GitHub, "payments/order-api", "main", "openapi.yaml");
+
+        public ContractDocument? ContractAt(ContractLocation location) =>
+            location == JavaContract ? new ContractDocument("openapi.yaml", File.ReadAllText(Migration("foundry-api-java.yaml"))) : null;
     }
 }

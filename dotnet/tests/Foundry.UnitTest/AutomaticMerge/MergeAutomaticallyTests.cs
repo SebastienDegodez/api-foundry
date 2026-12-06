@@ -48,9 +48,38 @@ public sealed class MergeAutomaticallyTests
         merge.TheForgeFailsWhileTheStatusIsRead(new InvalidOperationException("forge unreachable"));
         merge.FoundryRetries();
         merge.TheMergeIs("awaiting");
+        Assert.Equal(["7f3a9c2e-order-api"], merge.LeftToTheNextRetry);
         merge.TheForgeWillSayReady("a1b2c3d");
         merge.FoundryRetries();
         merge.TheMergeIs("merged");
+    }
+
+    // The stop for a moved head ends the attempt: nothing more is tried on the stopped merge, nothing left to a retry
+    [Fact]
+    public void AMergeStoppedForAMovedHeadGoesNoFurther()
+    {
+        AutomaticMergeSteps merge = AwaitingTheForge();
+        merge.TheForgeWillSayReady("e4f5a6b");
+        merge.FoundryRetries();
+        merge.TheMergeIs("stopped");
+        merge.TheForgeMergedNothing();
+        merge.TheJournalKeeps(Team, Example, "automatic_merge_stopped", "team rule", "11:02", "head-changed · #42 · e4f5a6b");
+        Assert.Empty(merge.LeftToTheNextRetry);
+    }
+
+    // The forge merged what the rule asked: the merge is the rule's, never also stopped as merged by a person
+    [Fact]
+    public void AMergeTheRuleAskedThatTheForgeSaysMergedIsMergedAndNothingMore()
+    {
+        AutomaticMergeSteps merge = AwaitingTheForge();
+        merge.TheForgeWillSayReadyThenAnswer("a1b2c3d", ForgeMergeOutcome.Pending);
+        merge.FoundryRetries();
+        merge.TheMergeIs("merging");
+        merge.TheForgeWillSayMerged("9f8e7d6", "a1b2c3d");
+        merge.FoundryRetries();
+        merge.TheMergeIs("merged");
+        merge.TheJournalKeeps(Team, Example, "automatically_merged", "team rule", "11:02", ScriptedForge.Address + " · 9f8e7d6");
+        Assert.Empty(merge.LeftToTheNextRetry);
     }
 
     [Fact]

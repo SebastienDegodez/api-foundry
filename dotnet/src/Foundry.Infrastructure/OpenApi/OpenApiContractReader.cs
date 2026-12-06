@@ -37,7 +37,8 @@ public sealed class OpenApiContractReader : IContractReaderGateway
         }
     }
 
-    private static OpenApiDocument Parsed(ContractDocument document, string text)
+    /// <summary>The document the library reads from the guarded text; a refusal when it reads none.</summary>
+    internal static OpenApiDocument Parsed(ContractDocument document, string text)
     {
         var settings = new OpenApiReaderSettings { LoadExternalRefs = false };
         settings.AddYamlReader();

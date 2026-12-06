@@ -11,8 +11,8 @@ namespace AotDependencies;
 
 /// <summary>
 /// The production AI adapters, natively (EP-014-S03): the OpenAI-compatible engine over HTTP against a local listener
-/// (source-written JSON, the answer read as a bounded JSON document), Copilot CLI as a process of a script, and the usage
-/// journal (source-generated JSON, file locks).
+/// (source-written JSON, the answer read as a bounded JSON document), Copilot CLI as a process of a script, the usage
+/// journal (source-generated JSON, file locks) and the AI outputs store (source-generated JSON, file locks, atomic move).
 /// </summary>
 internal static class AiAdapterChecks
 {
@@ -24,6 +24,7 @@ internal static class AiAdapterChecks
         await OpenAiEngine();
         CopilotEngine();
         Journal();
+        Outputs();
     }
 
     private static async Task OpenAiEngine()
@@ -86,6 +87,27 @@ internal static class AiAdapterChecks
             Assert.That(journal.Record(team, call), "the call was not kept");
             var read = new List<AiCallEntry>();
             Assert.That(journal.Read(team, DateTimeOffset.MinValue, read.Add) && read.Single().Call == call && journal.TeamSpaces().Single() == team, "the call was not read back");
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
+    private static void Outputs()
+    {
+        var directory = Directory.CreateTempSubdirectory("foundry-ai-outputs-aot-").FullName;
+        try
+        {
+            var team = new TeamSpaceId("payments-team");
+            var api = ApiIdentity.Of("API Pastry", "2.0");
+            var outputs = new FileAiOutputs(directory);
+            var operation = new AnsweredOperation(
+                new OperationPrint(new OperationKey("POST /pastry"), new string('a', 64)),
+                new Dictionary<ValuePath, GapAnswer> { [new ValuePath("request.body.price")] = new("12.50", ValueOrigin.SuggestedBy(OpenAi, "gpt-4o-mini")) });
+            outputs.Update(team, OpenAi, api, _ => new WrittenAiOutputs([operation]));
+            var read = new FileAiOutputs(directory).Written(team, OpenAi, api).Operations.Single();
+            Assert.That(read.Print == operation.Print && read.Answers.Single().Value.Json == "12.50", "the AI outputs were not read back");
         }
         finally
         {

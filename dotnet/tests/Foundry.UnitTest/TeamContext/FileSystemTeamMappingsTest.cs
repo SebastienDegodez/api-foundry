@@ -87,6 +87,72 @@ public sealed class FileSystemTeamMappingsTest : IDisposable
         Assert.Single(Mappings().Traffic(shop).Values);
     }
 
+    [Fact]
+    public void Reads_the_scenario_references_and_the_step_patterns_in_file_order()
+    {
+        Write(QaTeam, """
+            gherkin:
+              scenarios:
+                - ref: features/pastry.feature#commander-un-millefeuille
+                  operation: GET /pastry/{name}
+              steps:
+                - pattern: "Claire commande un {name} taille {size}"
+                  operation: POST /orders
+                - pattern: "Claire paie"
+                - operation: POST /payments
+            """);
+
+        Assert.Equal(
+            new GherkinMappings(
+                [new GherkinMapping("features/pastry.feature#commander-un-millefeuille", new OperationKey("GET /pastry/{name}"))],
+                [new GherkinMapping("Claire commande un {name} taille {size}", new OperationKey("POST /orders"))]),
+            Mappings().Gherkin(QaTeam));
+    }
+
+    [Fact]
+    public void No_file_or_no_section_reads_as_no_Gherkin_mapping()
+    {
+        Assert.Equal(GherkinMappings.None(), Mappings().Gherkin(QaTeam));
+
+        Write(QaTeam, "flows: []\n");
+
+        Assert.Equal(GherkinMappings.None(), Mappings().Gherkin(QaTeam));
+    }
+
+    [Fact]
+    public void An_unreadable_too_large_or_foreign_file_reads_as_no_Gherkin_mapping_and_an_entry_that_is_no_text_is_skipped()
+    {
+        Write(QaTeam, "gherkin: { steps: [ {pattern: Claire paie\n");
+        Assert.Equal(GherkinMappings.None(), Mappings().Gherkin(QaTeam));
+
+        Write(QaTeam, "gherkin:\n  steps:\n    - {pattern: Claire paie, operation: POST /payments}\n#" + new string('x', 1_048_576));
+        Assert.Equal(GherkinMappings.None(), Mappings().Gherkin(QaTeam));
+
+        Write(QaTeam, """
+            gherkin:
+              steps:
+                - pattern: [Claire, paie]
+                  operation: POST /payments
+                - pattern: Claire relit le paiement
+                  operation: {verb: GET}
+                - pattern: "  "
+                  operation: GET /payments
+                - pattern: Claire paie la commande
+                  operation: POST /orders/{orderId}/payments
+            """);
+        Assert.Equal(
+            new GherkinMappings([], [new GherkinMapping("Claire paie la commande", new OperationKey("POST /orders/{orderId}/payments"))]),
+            Mappings().Gherkin(QaTeam));
+
+        var shop = new TeamSpaceId("shop-team");
+        Write(shop, "gherkin:\n  steps:\n    - {pattern: Karim achète, operation: POST /carts}\n");
+        var own = Path.Combine(directory, "qa-team", ".foundry", "mappings.yaml");
+        File.Delete(own);
+        File.CreateSymbolicLink(own, Path.Combine(directory, "shop-team", ".foundry", "mappings.yaml"));
+        Assert.Equal(GherkinMappings.None(), Mappings().Gherkin(QaTeam));
+        Assert.Single(Mappings().Gherkin(shop).Steps);
+    }
+
     public void Dispose() => Directory.Delete(directory, recursive: true);
 
     private FileSystemTeamMappings Mappings() => new(directory);

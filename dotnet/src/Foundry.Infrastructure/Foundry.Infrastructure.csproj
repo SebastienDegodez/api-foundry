@@ -13,6 +13,8 @@
     <PackageReference Include="Microsoft.OpenApi.YamlReader" />
     <!-- The JSON schemas of the delivery checks (APIExamples v1alpha1, Arazzo): Native AOT safe through Evaluate on a JsonElement, see docs/migration/aot-dependencies.md. -->
     <PackageReference Include="JsonSchema.Net" />
+    <!-- Cucumber's Gherkin parser, the scenarios of a feature document (EP-014-S03): Native AOT safe, see docs/migration/aot-dependencies.md. -->
+    <PackageReference Include="Gherkin" />
     <!-- The composition of the adapters (AddFoundry… extensions) the entry points call: Program.cs stays minimal. -->
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" />

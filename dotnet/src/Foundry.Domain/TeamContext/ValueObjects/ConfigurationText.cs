@@ -14,8 +14,8 @@ public sealed partial record ConfigurationText(string Value)
 {
     private const string Key = "confidenceThreshold: ";
 
-    private static readonly ConfigurationSetting Language = ConfigurationSetting.TopLevel("prLanguage");
-    private static readonly ConfigurationSetting Retention = ConfigurationSetting.Under("traffic", "retentionDays");
+    private static ConfigurationSetting Language => ConfigurationSetting.TopLevel("prLanguage");
+    private static ConfigurationSetting Retention => ConfigurationSetting.Under("traffic", "retentionDays");
 
     [GeneratedRegex(@"(?<=\A|[\r\n])autoAccept:([^\r\n]*)", RegexOptions.Multiline)]
     private static partial Regex AutomaticAcceptance { get; }

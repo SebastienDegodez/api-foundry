@@ -6,9 +6,8 @@ namespace Foundry.IntegrationTest.Api;
 
 /// <summary>
 /// The generation routes (EP-014-S04), as Java's <c>ProposalResource</c>, <c>RepositoryProposalResource</c> and
-/// <c>MicrocksProposalResource</c> refuse what they cannot generate from. A generation also needs the contract reader,
-/// the examples writer and the draws of EP-015, not on this host yet: the host refuses every contract as unreadable until
-/// they land, so that only the refusals are proven here.
+/// <c>MicrocksProposalResource</c> refuse what they cannot generate from, and a contract upload generated end to end on the
+/// host's own reader, APIExamples writer and seeded draws (201, the proposal and its items).
 /// </summary>
 public sealed class ProposalGenerationApiTest(FoundryHost host) : IClassFixture<FoundryHost>
 {
@@ -34,6 +33,20 @@ public sealed class ProposalGenerationApiTest(FoundryHost host) : IClassFixture<
         var (status, refusal) = await Post("/api/proposals", Contract(Encoding.UTF8.GetBytes("openapi: 3.0.3\n")));
 
         Assert.Equal((HttpStatusCode.UnprocessableEntity, "ContractNotSupported"), (status, Proposals.Refusal(refusal)));
+    }
+
+    [Fact]
+    public async Task An_uploaded_contract_is_generated_into_a_proposal_to_review()
+    {
+        var contract = await File.ReadAllBytesAsync(Containers.SharedInfrastructure.Simulation("reference/order-api-1.3-microcks/order-api-1.3.yaml"), TestContext.Current.CancellationToken);
+        var form = Contract(contract);
+        form.Add(new StringContent("nominal"), "technique");
+
+        var (status, proposal) = await Post("/api/proposals", form);
+
+        Assert.Equal(HttpStatusCode.Created, status);
+        Assert.Equal(("Order API", "1.3"), (proposal.GetProperty("apiName").GetString(), proposal.GetProperty("apiVersion").GetString()));
+        Assert.NotEmpty(proposal.GetProperty("items").EnumerateArray());
     }
 
     [Fact]

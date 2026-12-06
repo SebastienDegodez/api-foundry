@@ -53,7 +53,6 @@ public static class TeamSpaceServices
     /// <summary>Not ported yet: fail closed until their stories land (see each class).</summary>
     private static void AddPlaceholders(IServiceCollection services)
     {
-        services.TryAddSingleton<ITeamRepositoriesGateway, PendingTeamRepositories>();
         services.TryAddSingleton<PendingTeamSetups>();
         services.TryAddSingleton<ISetupJournalGateway>(provider => provider.GetRequiredService<PendingTeamSetups>());
         services.TryAddSingleton<IMemoryJournalGateway, PendingMemoryJournal>();

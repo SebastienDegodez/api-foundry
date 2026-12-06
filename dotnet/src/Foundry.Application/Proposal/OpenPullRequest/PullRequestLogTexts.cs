@@ -14,9 +14,9 @@ public static class PullRequestLogTexts
     }
 
     /// <summary>The journal could not keep the pull request opened.</summary>
+    // Stryker disable once all : operator log text, not mutated (Sebastien, 2026-12-06)
     public static string JournalNotKept(string proposalId, string? failure)
     {
-        // Stryker disable once String : operator log text, not mutated (Sebastien, 2026-12-06)
         return "The pull request of proposal " + Printable.Of(proposalId) + " opened; the journal could not keep it: "
             + Printable.Of(failure);
     }
