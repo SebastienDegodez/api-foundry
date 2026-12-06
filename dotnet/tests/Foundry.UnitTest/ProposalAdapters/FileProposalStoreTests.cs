@@ -495,7 +495,7 @@ public sealed class FileProposalStoreTests : IDisposable
     }
 
     [Fact]
-    public void TheDocumentAndTheLockFileOfAnExpiredProposalAreRemovedAndTheOthersKept()
+    public void TheDocumentOfAnExpiredProposalIsRemovedItsLockFileAndTheOthersStay()
     {
         Store(Monday.AddDays(-8)).Save(Submitted("proposal-old"));
         Store(Monday.AddDays(-1)).Save(Submitted("proposal-recent"));
@@ -507,7 +507,7 @@ public sealed class FileProposalStoreTests : IDisposable
         Store().ForgetSubmittedBefore(Payments, Monday.AddDays(-7));
 
         Assert.False(File.Exists(old));
-        Assert.False(File.Exists(old + ".lock"));
+        Assert.True(File.Exists(old + ".lock"));
         Assert.True(File.Exists(recent));
         Assert.True(File.Exists(recent + ".lock"));
         Assert.Equal([new ProposalId("proposal-recent")], IdsOf(Store().AllIn(Payments)));
@@ -547,7 +547,7 @@ public sealed class FileProposalStoreTests : IDisposable
 
         Assert.Null(restarted.Find(One, Payments));
         Assert.Empty(restarted.AllIn(Payments));
-        Assert.Empty(Directory.GetFiles(Path.Combine(directory, "payments-team", "proposals")));
+        Assert.Empty(Directory.GetFiles(Path.Combine(directory, "payments-team", "proposals"), "*.json"));
     }
 
     [Fact]
@@ -680,35 +680,118 @@ public sealed class FileProposalStoreTests : IDisposable
     }
 
     [Fact]
-    public async Task ASaveDuringForgettingNeverLeavesAHalfDeletedOrCorruptProposal()
+    public async Task ASaveDuringForgettingLosesNothingFreshAndNeverWritesAForgottenProposalBack()
     {
         using var giveUp = new CancellationTokenSource(TimeSpan.FromSeconds(60));
+        var fresh = new ProposalId("proposal-fresh");
         for (var round = 0; round < 15; round++)
         {
             Store(Monday.AddDays(-8)).Save(Submitted("proposal-1"));
+            Store(Monday).Save(Submitted("proposal-fresh"));
             var forgetting = Task.Run(() => Store().ForgetSubmittedBefore(Payments, Monday.AddDays(-7)), giveUp.Token);
             var saving = Task.Run(() =>
             {
-                var store = Store(Monday.AddDays(-8));
-                try
-                {
-                    var loaded = store.Find(One, Payments);
-                    loaded?.Decide(ReadPayment, ByKarim);
-                    store.Save(loaded ?? Submitted("proposal-1"));
-                }
-                catch (ProposalChangedMeanwhileException)
-                {
-                    // forgotten first: the late save is refused, never written back
-                }
+                var store = Store(Monday);
+                var old = store.Find(One, Payments);
+                old?.Decide(ReadPayment, ByKarim);
+                var recent = store.Find(fresh, Payments)!;
+                recent.Decide(ReadPayment, ByKarim);
+                store.Save(recent);
+                TrySave(store, old);
             }, giveUp.Token);
 
             await Task.WhenAll(forgetting, saving);
 
-            var found = Store().Find(One, Payments);
-            Assert.True(found is null || found.PendingCount() >= 0);
+            Assert.Equal(1, Store().Find(fresh, Payments)!.PendingCount());
             Assert.Empty(skipped);
             Store().ForgetSubmittedBefore(Payments, Monday.AddDays(-7));
-            Assert.Empty(Store().AllIn(Payments));
+            Assert.Equal([fresh], IdsOf(Store().AllIn(Payments)));
+            Store(Monday).Save(Submitted("proposal-fresh")); // start the next round from a fresh proposal
+        }
+    }
+
+    private static void TrySave(FileProposalStore store, Aggregate? proposal)
+    {
+        try
+        {
+            if (proposal is not null)
+            {
+                store.Save(proposal);
+            }
+        }
+        catch (ProposalChangedMeanwhileException)
+        {
+            // forgotten first: the late save is refused, never written back
+        }
+    }
+
+    [Fact]
+    public async Task ForgettingSkipsAProposalWhoseLockStaysHeldAndForgetsTheOthers()
+    {
+        Store(Monday.AddDays(-8)).Save(Submitted("proposal-1"));
+        Store(Monday.AddDays(-8)).Save(Submitted("proposal-2"));
+        using var held = new FileStream(Document(One) + ".lock", FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
+
+        await Task.Run(() => Store(lockPatience: TimeSpan.FromMilliseconds(200)).ForgetSubmittedBefore(Payments, Monday.AddDays(-7)),
+            TestContext.Current.CancellationToken);
+
+        Assert.True(File.Exists(Document(One)));
+        Assert.False(File.Exists(Document(new ProposalId("proposal-2"))));
+        Assert.Contains(skipped, line => line.Contains("another replica", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task AProposalsFolderSwappedForALinkWhileForgettingWaitsIsNeverDeletedThrough()
+    {
+        var outside = Directory.CreateTempSubdirectory("foundry-outside-").FullName;
+        try
+        {
+            Store(Monday.AddDays(-8)).Save(Submitted("proposal-1"));
+            var proposals = Path.Combine(directory, "payments-team", "proposals");
+            File.Copy(Document(One), Path.Combine(outside, Path.GetFileName(Document(One))));
+            using var held = new FileStream(Document(One) + ".lock", FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
+            var forgetting = Task.Run(() => Store(lockPatience: TimeSpan.FromSeconds(20)).ForgetSubmittedBefore(Payments, Monday.AddDays(-7)),
+                TestContext.Current.CancellationToken);
+            await Task.Delay(400, TestContext.Current.CancellationToken);
+            Directory.Move(proposals, proposals + ".moved");
+            Directory.CreateSymbolicLink(proposals, outside);
+            held.Dispose();
+
+            await forgetting.WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
+
+            Assert.True(File.Exists(Path.Combine(outside, Path.GetFileName(Document(One)))));
+            Assert.Equal([Path.GetFileName(Document(One))], Directory.GetFiles(outside).Select(Path.GetFileName));
+            Assert.NotEmpty(skipped);
+        }
+        finally
+        {
+            Directory.Delete(outside, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void ADocumentAbsentOrLinkedIsNeverAnExpiredOneByItsWriteTime()
+    {
+        Store(Monday.AddDays(-8)).Save(Submitted("proposal-1"));
+        var outside = Directory.CreateTempSubdirectory("foundry-outside-").FullName;
+        try
+        {
+            var target = Path.Combine(outside, "t.json");
+            File.WriteAllText(target, "not json");
+            File.SetLastWriteTimeUtc(target, Monday.AddYears(-1).UtcDateTime);
+            var linked = Path.Combine(Path.GetDirectoryName(Document(One))!, new string('a', 64) + ".json");
+            File.CreateSymbolicLink(linked, target);
+
+            Store().ForgetSubmittedBefore(Payments, Monday);
+
+            Assert.True(File.Exists(target));
+            Assert.NotNull(new FileInfo(linked).LinkTarget);
+            Assert.False(File.Exists(Document(One)));
+            Assert.False(File.Exists(linked + ".lock"));
+        }
+        finally
+        {
+            Directory.Delete(outside, recursive: true);
         }
     }
 

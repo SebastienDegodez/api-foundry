@@ -26,8 +26,9 @@ namespace Foundry.Infrastructure.Proposal;
 /// only its own proposals (P-I4, §11 Isolation).
 /// </para>
 /// <see cref="ForgetSubmittedBefore"/> forgets, one proposal at a time under that same lock, the proposals first
-/// submitted before a time (the retention, PRD §11 Données, H3): the document and its <c>.lock</c> file go, a link is
-/// never followed nor removed, and nothing outside <c>&lt;directory&gt;/&lt;team space&gt;/proposals</c> is touched.
+/// submitted before a time (the retention, PRD §11 Données, H3): the document goes and its <c>.lock</c> file stays (a lock
+/// file removed while held would let two replicas hold two files of one name), a failure on one document is reported to
+/// <c>skipped</c> and the next is tried, a link is never followed nor removed, and nothing outside <c>&lt;directory&gt;/&lt;team space&gt;/proposals</c> is touched.
 /// <see cref="RepositoryUnitOfWork"/> makes it the unit of work of a command.
 /// </summary>
 public sealed class FileProposalStore : IProposalRepository, IKeptProposalsGateway
@@ -157,27 +158,47 @@ public sealed class FileProposalStore : IProposalRepository, IKeptProposalsGatew
             return;
         }
 
-        foreach (var document in Directory.EnumerateFiles(proposals, "*" + Suffix).Order(StringComparer.Ordinal))
+        foreach (var document in Directory.EnumerateFiles(proposals, "*" + Suffix).Order(StringComparer.Ordinal).ToList())
         {
             ForgetIfExpired(document, oldestKept);
         }
     }
 
+    /// <summary>
+    /// One document: a failure (lock not obtained in time, a file the system refuses, a link met) is reported to
+    /// <c>skipped</c> and leaves the document for the next round, the next document is still tried.
+    /// </summary>
     private void ForgetIfExpired(string document, DateTimeOffset oldestKept)
     {
-        if (IsLink(document))
+        try
         {
-            return;
+            ForgetUnderLock(document, oldestKept);
+        }
+        catch (Exception failed) when (!IsFatal(failed))
+        {
+            skipped(Printable.Of($"Did not forget the proposal {document}: {failed.Message}"));
+        }
+    }
+
+    private void ForgetUnderLock(string document, DateTimeOffset oldestKept)
+    {
+        if (!File.Exists(document) || IsLinked(document))
+        {
+            return; // gone already, or a link: no lock file is created for it
         }
 
-        var lockFile = document + ".lock";
-        lock (InProcessLocks.GetOrAdd(document, _ => new Lock()))
+        var inProcess = InProcessLocks.GetOrAdd(document, _ => new Lock());
+        lock (inProcess)
         {
-            using var exclusive = Exclusive(lockFile);
+            using var exclusive = Exclusive(document + ".lock");
             if (SubmittedAt(document) is { } submitted && submitted < oldestKept)
             {
                 File.Delete(document);
-                RemoveWhileHeld(lockFile);
+                // The lock file stays, and is never removed while held: a replica waiting on the old file and one creating
+                // a new file of the same name would both think they hold the lock. The in-process entry can go: the lock
+                // file is the mutual exclusion, this object only saves the wait; a thread already holding it still
+                // contends on the lock file.
+                InProcessLocks.TryRemove(document, out _);
             }
         }
     }
@@ -188,7 +209,7 @@ public sealed class FileProposalStore : IProposalRepository, IKeptProposalsGatew
     /// </summary>
     private DateTimeOffset? SubmittedAt(string document)
     {
-        if (!File.Exists(document) || IsLink(document))
+        if (!File.Exists(document) || IsLinked(document))
         {
             return null;
         }
@@ -197,21 +218,11 @@ public sealed class FileProposalStore : IProposalRepository, IKeptProposalsGatew
         return stored is null ? File.GetLastWriteTimeUtc(document) : stored.Submitted();
     }
 
-    /// <summary>
-    /// The lock file goes while its lock is still held, after the document: a request that locks the same name afterwards
-    /// creates a new file, and finds no document. Where the system refuses to remove an open file the lock file stays,
-    /// which is harmless.
-    /// </summary>
-    private static void RemoveWhileHeld(string lockFile)
+    /// <summary>The document, its proposals folder or its team folder is a link.</summary>
+    private static bool IsLinked(string document)
     {
-        try
-        {
-            File.Delete(lockFile);
-        }
-        catch (IOException)
-        {
-            // an open file cannot be removed on every system: it is removed by a later round
-        }
+        var proposals = Path.GetDirectoryName(document)!;
+        return IsLink(document) || IsLink(proposals) || IsLink(Path.GetDirectoryName(proposals)!);
     }
 
     private static bool HoldsProposals(string team)
@@ -228,7 +239,7 @@ public sealed class FileProposalStore : IProposalRepository, IKeptProposalsGatew
             return new TeamSpaceId(name);
         }
 
-        skipped($"Skipped {team}, which names no team space");
+        skipped(Printable.Of($"Skipped {team}, which names no team space"));
         return null;
     }
 
@@ -329,14 +340,10 @@ public sealed class FileProposalStore : IProposalRepository, IKeptProposalsGatew
     /// <summary>The exclusive lock the other replicas honour: a file nobody else may open meanwhile, locked by byte range too.</summary>
     private FileStream Exclusive(string lockFile)
     {
-        if (IsLink(lockFile))
-        {
-            throw new IOException("The proposal store refuses a link: " + lockFile);
-        }
-
         var giveUp = DateTime.UtcNow + lockPatience;
         while (true)
         {
+            RefuseLinks(lockFile); // again at each try: a folder may be swapped for a link while we wait
             var held = TryHold(lockFile);
             if (held is not null)
             {
