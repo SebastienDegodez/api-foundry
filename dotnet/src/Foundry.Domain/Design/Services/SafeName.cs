@@ -7,10 +7,11 @@ namespace Foundry.Domain.Design;
 /// Whether a text taken from a hostile contract or feature may be written into a workflow document: not too long, no
 /// control character or quote, not shaped like a secret, not reading as a value (§11 Données).
 /// </summary>
-internal static class SafeName
+internal static partial class SafeName
 {
     /// <summary><c>\p{Cntrl}</c> is the ASCII control characters, found anywhere in the text.</summary>
-    private static readonly Regex Unwritable = new(@"[\x00-\x1F\x7F'""\\]", RegexOptions.CultureInvariant);
+    [GeneratedRegex(@"[\x00-\x1F\x7F'""\\]", RegexOptions.CultureInvariant)]
+    private static partial Regex Unwritable { get; }
 
     internal static bool Writable(string text) => Writable(text, NamedValue.Longest);
 

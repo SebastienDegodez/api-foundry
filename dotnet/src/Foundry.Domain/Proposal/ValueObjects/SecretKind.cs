@@ -26,49 +26,40 @@ internal enum SecretKind
 }
 
 /// <summary>The patterns, codes and findings of the <see cref="SecretKind"/> values.</summary>
-internal static class SecretKinds
+internal static partial class SecretKinds
 {
-    private static readonly Regex Placeholder = Pattern(
-        @"\A(?:(?i)<[^>]*>|\$\{[^}]*}|\{\{[^}]*}}|\*+|x{3,}|\.{3}|changeme|change-me|placeholder|redacted|example)\z");
-
-    private static readonly Dictionary<SecretKind, (string Code, Regex Pattern)> Definitions =
+    private static readonly Dictionary<SecretKind, string> Codes =
         new()
         {
-            [SecretKind.PrivateKey] = ("private-key", Pattern("""(?<value>-----BEGIN [A-Z ]*PRIVATE KEY-----)""")),
-            [SecretKind.GithubToken] = ("github-token",
-                Pattern("""\b(?<value>gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{22,})""")),
-            [SecretKind.AwsAccessKey] = ("aws-access-key", Pattern("""\b(?<value>(?:AKIA|ASIA)[0-9A-Z]{16})\b""")),
-            [SecretKind.SlackToken] = ("slack-token", Pattern("""\b(?<value>xox[abposr]-[A-Za-z0-9-]{10,})""")),
-            [SecretKind.StripeKey] = ("stripe-key", Pattern("""\b(?<value>[rs]k_live_[0-9A-Za-z]{16,})""")),
-            [SecretKind.GoogleApiKey] = ("google-api-key", Pattern("""\b(?<value>AIza[0-9A-Za-z_-]{35})""")),
-            [SecretKind.JsonWebToken] = ("json-web-token",
-                Pattern("""\b(?<value>eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,})""")),
-            [SecretKind.Authorization] = ("authorization",
-                Pattern("""(?i)\bauthorization["']?[ \t]*[:=][ \t]*["']?(?:(?:bearer|basic|token|digest)[ \t]+)?(?<value>[^\s"',]+)""")),
-            [SecretKind.Password] = ("password",
-                Pattern("""(?i)(?:password|passwd|pwd)["']?[ \t]*[:=][ \t]*["']?(?!(?:true|false|null)(?![^\s"',]))(?<value>[^\s"',]+)""")),
-            [SecretKind.ClientSecret] = ("client-secret",
-                Pattern("""(?i)client[_-]?secret["']?[ \t]*[:=][ \t]*["']?(?<value>[0-9a-f]{32,})\b""")),
-            [SecretKind.ApiKey] = ("api-key",
-                Pattern("""(?i)\bx-api-key["']?[ \t]*[:=][ \t]*["']?(?<value>[0-9a-f]{32,})\b""")),
+            [SecretKind.PrivateKey] = "private-key",
+            [SecretKind.GithubToken] = "github-token",
+            [SecretKind.AwsAccessKey] = "aws-access-key",
+            [SecretKind.SlackToken] = "slack-token",
+            [SecretKind.StripeKey] = "stripe-key",
+            [SecretKind.GoogleApiKey] = "google-api-key",
+            [SecretKind.JsonWebToken] = "json-web-token",
+            [SecretKind.Authorization] = "authorization",
+            [SecretKind.Password] = "password",
+            [SecretKind.ClientSecret] = "client-secret",
+            [SecretKind.ApiKey] = "api-key",
         };
 
     internal static bool IsIn(this SecretKind kind, ScannedText text)
     {
-        return Definitions[kind].Pattern.Matches(text.Text.Value)
+        return Regex.Matches(text.Text.Value, kind.Pattern(), RegexOptions.CultureInvariant)
             .Any(match => !Placeholder.IsMatch(match.Groups["value"].Value));
     }
 
     internal static CheckFinding FoundIn(this SecretKind kind, ScannedText text)
     {
-        return new CheckFinding(FindingReason.SecretFound, text.Path.Value, Definitions[kind].Code);
+        return new CheckFinding(FindingReason.SecretFound, text.Path.Value, Codes[kind]);
     }
 
     internal static CheckFinding FoundInExample(this SecretKind kind, ScannedText text)
     {
         if (kind is SecretKind.Authorization or SecretKind.Password or SecretKind.ClientSecret or SecretKind.ApiKey)
         {
-            return new CheckFinding(FindingReason.SecretSuspected, text.Path.Value, Definitions[kind].Code);
+            return new CheckFinding(FindingReason.SecretSuspected, text.Path.Value, Codes[kind]);
         }
 
         return kind.FoundIn(text);
@@ -80,7 +71,31 @@ internal static class SecretKinds
     private const string AsciiBoundary =
         "(?:(?<=[A-Za-z0-9_])(?![A-Za-z0-9_])|(?<![A-Za-z0-9_])(?=[A-Za-z0-9_]))";
 
-    /// <summary>A pattern of .NET's dialect, <c>\b</c> read as an ASCII boundary; <c>value</c> names the text that is the secret.</summary>
-    private static Regex Pattern(string pattern) =>
-        new(pattern.Replace(@"\b", AsciiBoundary, StringComparison.Ordinal), RegexOptions.CultureInvariant);
+    /// <summary>Matched as a whole.</summary>
+    [GeneratedRegex(@"\A(?:(?i)<[^>]*>|\$\{[^}]*}|\{\{[^}]*}}|\*+|x{3,}|\.{3}|changeme|change-me|placeholder|redacted|example)\z", RegexOptions.CultureInvariant)]
+    private static partial Regex Placeholder { get; }
+
+    /// <summary>The pattern of the kind, <c>\b</c> read as an ASCII boundary.</summary>
+    /// <remarks>Read when asked, so the regex is built on first use and kept in .NET's regex cache: the shapes are
+    /// written in the dialect of <c>Design.SecretShapes</c>, which a test pins literal by literal, and the rewritten
+    /// boundary is no compile-time constant a generated regex could take.</remarks>
+    private static string Pattern(this SecretKind kind) =>
+        kind.Shape().Replace(@"\b", AsciiBoundary, StringComparison.Ordinal);
+
+    /// <summary>A pattern of .NET's dialect; <c>value</c> names the text that is the secret.</summary>
+    private static string Shape(this SecretKind kind) => kind switch
+    {
+        SecretKind.PrivateKey => """(?<value>-----BEGIN [A-Z ]*PRIVATE KEY-----)""",
+        SecretKind.GithubToken => """\b(?<value>gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{22,})""",
+        SecretKind.AwsAccessKey => """\b(?<value>(?:AKIA|ASIA)[0-9A-Z]{16})\b""",
+        SecretKind.SlackToken => """\b(?<value>xox[abposr]-[A-Za-z0-9-]{10,})""",
+        SecretKind.StripeKey => """\b(?<value>[rs]k_live_[0-9A-Za-z]{16,})""",
+        SecretKind.GoogleApiKey => """\b(?<value>AIza[0-9A-Za-z_-]{35})""",
+        SecretKind.JsonWebToken => """\b(?<value>eyJ[A-Za-z0-9_-]{8,}\.eyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,})""",
+        SecretKind.Authorization => """(?i)\bauthorization["']?[ \t]*[:=][ \t]*["']?(?:(?:bearer|basic|token|digest)[ \t]+)?(?<value>[^\s"',]+)""",
+        SecretKind.Password => """(?i)(?:password|passwd|pwd)["']?[ \t]*[:=][ \t]*["']?(?!(?:true|false|null)(?![^\s"',]))(?<value>[^\s"',]+)""",
+        SecretKind.ClientSecret => """(?i)client[_-]?secret["']?[ \t]*[:=][ \t]*["']?(?<value>[0-9a-f]{32,})\b""",
+        SecretKind.ApiKey => """(?i)\bx-api-key["']?[ \t]*[:=][ \t]*["']?(?<value>[0-9a-f]{32,})\b""",
+        _ => throw new KeyNotFoundException(kind.ToString()),
+    };
 }
