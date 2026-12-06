@@ -1,18 +1,15 @@
 using Foundry.Api.Traffic;
-using Foundry.Application.Shared.Traffic;
-using Foundry.Domain.SharedKernel;
-using Foundry.Domain.Traffic;
 using Foundry.IntegrationTest.Api;
 using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Foundry.IntegrationTest.Traffic;
 
 /// <summary>
 /// The Api host every OTLP receiver test shares, as the Java <c>@QuarkusTest</c>s share one application: the test settings
-/// of <c>application.properties</c> (read timeout 2 s, 24 connections, the test token file), and the traffic settings of
-/// the Java test team folders the receiver tests read (<see cref="TestTeamFolders"/>).
+/// of <c>application.properties</c> (read timeout 2 s, 24 connections, the test token file, the Java test team folders
+/// <c>foundry-app/src/test/resources/team-spaces</c>, linked: payments-team reads its response bodies also from
+/// <c>response_body</c>, paused-team switched its reception off).
 /// </summary>
 public sealed class OtlpHost : FoundryHost
 {
@@ -28,23 +25,7 @@ public sealed class OtlpHost : FoundryHost
         builder.UseSetting("foundry:otlp:http:max-connections", "24");
         builder.UseSetting("foundry:otlp:http:max-connections-per-address", "24");
         builder.UseSetting("foundry:traffic:tokens-path", Path.Combine(AppContext.BaseDirectory, "Simulations", "traffic", "tokens.properties"));
-        builder.ConfigureTestServices(services => services.AddSingleton<ITeamTrafficSettingsGateway, TestTeamFolders>());
-    }
-
-    /// <summary>
-    /// What the Java test team folders (<c>foundry-app/src/test/resources/team-spaces</c>) set for the traffic the receiver
-    /// tests send: payments-team reads its response bodies also from <c>response_body</c> and keeps 7 days, paused-team
-    /// switched its reception off, every other team space the standard settings. The adapter that reads those folders
-    /// (Java's <c>FileSystemTeamFolder</c>) comes with the team context (M4).
-    /// </summary>
-    private sealed class TestTeamFolders : ITeamTrafficSettingsGateway
-    {
-        public TrafficSettings SettingsOf(TeamSpaceId teamSpaceId) => teamSpaceId.Value == "payments-team"
-            ? new TrafficSettings(BodyAttributes.WithAliases([], ["response_body"]), RetentionPeriod.OfDays(7))
-            : TrafficSettings.Standard();
-
-        public ReceptionSwitch ReceptionOf(TeamSpaceId teamSpaceId) =>
-            teamSpaceId.Value == "paused-team" ? ReceptionSwitch.Off : ReceptionSwitch.On;
+        builder.UseSetting("foundry:team-spaces:directory", Path.Combine(AppContext.BaseDirectory, "Simulations", "team-spaces"));
     }
 }
 
