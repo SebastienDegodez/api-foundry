@@ -23,7 +23,7 @@ internal static class GenerationEndpoints
     {
         proposals.MapPost("", async (HttpContext context, CallerTeamSpace caller, ProposeContractExamplesUseCase propose, RetrieveProposalUseCase retrieve) =>
         {
-            if (await FormOf(context.Request) is not { } form)
+            if (await MultipartFormOf(context.Request) is not { } form)
             {
                 return Results.StatusCode(StatusCodes.Status415UnsupportedMediaType);
             }
@@ -34,17 +34,17 @@ internal static class GenerationEndpoints
                 Techniques(form), Regeneration(form)));
             return Created(id, ProposalEndpoints.Review(retrieve, new ProposalId(id), asking));
         });
-        proposals.MapPost("/scenarios", async (HttpContext context, CallerTeamSpace caller, RetrieveImportedContractUseCase imported,
+        proposals.MapPost("/scenarios", async (HttpContext context, CallerTeamSpace caller, RetrieveChangeableImportedContractUseCase imported,
             ProposeScenarioExamplesUseCase propose, TraceScenariosUseCase trace, RetrieveProposalUseCase retrieve) =>
         {
-            if (await FormOf(context.Request) is not { } form)
+            if (await MultipartFormOf(context.Request) is not { } form)
             {
                 return Results.StatusCode(StatusCodes.Status415UnsupportedMediaType);
             }
 
             var asking = ProposalCaller.Of(context, caller);
             var id = NewProposalId();
-            var contract = await ScenarioContractAsync(form, imported, context.RequestAborted);
+            var contract = await ScenarioContractAsync(form, asking.TeamSpace, imported, context.RequestAborted);
             var features = await ScenarioUploads.DocumentsAsync(form.Files.GetFiles("features"), [.. form["featurePaths"].Select(path => path ?? string.Empty)], context.RequestAborted);
             propose.Handle(new GenerateExamplesFromScenariosCommand(id, asking.TeamSpace, contract, [.. features]));
             var coverage = trace.Trace(new TraceScenariosQuery(asking.TeamSpace, contract, [.. features]));
@@ -83,8 +83,15 @@ internal static class GenerationEndpoints
 
     private static Microsoft.AspNetCore.Http.HttpResults.Created<T> Created<T>(string id, T view) => TypedResults.Created("/api/proposals/" + id, view);
 
+    /// <summary>The form of the request, multipart or URL-encoded (the repository and Microcks generations).</summary>
     private static async Task<IFormCollection?> FormOf(HttpRequest request) =>
         request.HasFormContentType ? await request.ReadFormAsync(request.HttpContext.RequestAborted) : null;
+
+    /// <summary>The multipart form of an upload (contract, features), as Java consumes it; a URL-encoded body is none.</summary>
+    private static async Task<IFormCollection?> MultipartFormOf(HttpRequest request) =>
+        request.HasFormContentType && request.ContentType!.StartsWith("multipart/form-data", StringComparison.OrdinalIgnoreCase)
+            ? await request.ReadFormAsync(request.HttpContext.RequestAborted)
+            : null;
 
     private static string? Field(IFormCollection form, string name) => form.TryGetValue(name, out var value) ? value.ToString() : null;
 
@@ -95,13 +102,13 @@ internal static class GenerationEndpoints
 
     /// <summary>
     /// The contract of a generation from scenarios: the uploaded file, else the API Microcks imported named by
-    /// <c>name</c> and <c>version</c> (step 2 of Generate, PRD §19); the generation then checks the team may change it.
+    /// <c>name</c> and <c>version</c> (step 2 of Generate, PRD §19), once its owner admits the team.
     /// </summary>
-    private static async Task<ContractDocument> ScenarioContractAsync(IFormCollection form, RetrieveImportedContractUseCase imported, CancellationToken cancellation)
+    private static async Task<ContractDocument> ScenarioContractAsync(IFormCollection form, TeamSpaceId team, RetrieveChangeableImportedContractUseCase imported, CancellationToken cancellation)
     {
         var upload = form.Files.GetFile("contract");
         return upload is null && Field(form, "name") is { } name && Field(form, "version") is { } version && !string.IsNullOrWhiteSpace(name) && !string.IsNullOrWhiteSpace(version)
-            ? imported.Retrieve(ApiIdentity.Of(name, version))
+            ? imported.Retrieve(team, ApiIdentity.Of(name, version))
             : await ContractUpload.DocumentAsync(upload, cancellation);
     }
 }

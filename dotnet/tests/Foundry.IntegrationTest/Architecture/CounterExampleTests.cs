@@ -125,7 +125,7 @@ public sealed class CounterExampleTests
     [Fact]
     public void Guarded_entry_rule_fails_on_a_type_that_runs_the_guarded_use_case_around_its_guard()
     {
-        var violations = Rules.UsedOnlyBy([Application], Fixtures + ".Application.GuardedUseCase", "^Propose[A-Za-z]*UseCase$");
+        var violations = Rules.UsedOnlyBy([Application], Fixtures + ".Application.GuardedUseCase", @"\.Propose[A-Za-z]*UseCase$");
 
         Assert.Equal([Fixtures + ".Application.UnguardedCaller"], violations);
     }

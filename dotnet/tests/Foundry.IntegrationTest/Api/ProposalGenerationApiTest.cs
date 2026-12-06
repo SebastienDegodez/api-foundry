@@ -45,6 +45,14 @@ public sealed class ProposalGenerationApiTest(FoundryHost host) : IClassFixture<
     }
 
     [Fact]
+    public async Task A_contract_upload_needs_a_multipart_form()
+    {
+        var (status, _) = await Post("/api/proposals", new FormUrlEncodedContent([new("technique", "nominal")]));
+
+        Assert.Equal(HttpStatusCode.UnsupportedMediaType, status);
+    }
+
+    [Fact]
     public async Task A_generation_from_scenarios_without_contract_is_a_bad_request()
     {
         var (status, refusal) = await Post("/api/proposals/scenarios", new MultipartFormDataContent

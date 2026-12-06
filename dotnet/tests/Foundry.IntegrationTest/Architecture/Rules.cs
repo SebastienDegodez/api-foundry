@@ -88,14 +88,14 @@ internal static class Rules
             .ResideInNamespaceMatching($"^{System.Text.RegularExpressions.Regex.Escape(root + feature)}(\\.|$)");
 
     /// <summary>
-    /// The types of the layers that use <paramref name="type"/> (a full name) and whose name does not match
+    /// The types of the layers that use <paramref name="type"/> (a full name) and whose full name does not match
     /// <paramref name="allowedNames"/>; the type and its nested types are left out.
     /// </summary>
     public static string[] UsedOnlyBy(IEnumerable<Layer> layers, string type, string allowedNames) =>
     [
         .. layers.SelectMany(layer => layer.BusinessTypes().And().HaveDependencyOn(type).GetTypes())
             .Where(user => !user.FullName!.StartsWith(type, StringComparison.Ordinal)
-                && !System.Text.RegularExpressions.Regex.IsMatch(user.Name, allowedNames))
+                && !System.Text.RegularExpressions.Regex.IsMatch(user.FullName!, allowedNames))
             .Select(user => user.FullName!)
             .Order(StringComparer.Ordinal),
     ];

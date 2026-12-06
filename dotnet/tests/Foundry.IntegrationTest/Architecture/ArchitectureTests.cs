@@ -89,7 +89,7 @@ public sealed class ArchitectureTests
     [Fact]
     public void Only_the_Propose_use_cases_run_the_example_generation() =>
         Assert.Empty(Rules.UsedOnlyBy([Layer.Application, Layer.Infrastructure, Layer.Api, Layer.Cli],
-            "Foundry.Application.Design.GenerateExamplesUseCase", "^(Propose[A-Za-z]*UseCase|ProposalServices)$"));
+            "Foundry.Application.Design.GenerateExamplesUseCase", @"^Foundry\.Application\..*\.Propose[A-Za-z]*UseCase$|^Foundry\.Infrastructure\.Proposals\.ProposalServices$"));
 
     // ----- The core draws and formats nothing itself -----
 

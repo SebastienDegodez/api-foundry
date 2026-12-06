@@ -17,5 +17,5 @@ public sealed class PendingGeneration : IApiExamplesWriterGateway, IDrawSource, 
 
     public IReadOnlyList<Scenario> Read(FeatureDocument feature) => throw NotPorted("Gherkin reader");
 
-    private static InvalidOperationException NotPorted(string adapter) => new($"the {adapter} is not available on this host yet");
+    private static AdapterNotPortedException NotPorted(string adapter) => new(adapter);
 }

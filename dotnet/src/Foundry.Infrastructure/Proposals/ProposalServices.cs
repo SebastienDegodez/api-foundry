@@ -106,6 +106,7 @@ public static class ProposalServices
         services.TryAddSingleton<RetrieveTeamTransitionsUseCase>();
         services.TryAddSingleton<RetrieveDisabledAlgorithmsUseCase>();
         services.TryAddSingleton<RetrieveImportedContractUseCase>();
+        services.TryAddSingleton<RetrieveChangeableImportedContractUseCase>();
         services.TryAddSingleton<RetrieveRepositoryContractUseCase>();
     }
 
