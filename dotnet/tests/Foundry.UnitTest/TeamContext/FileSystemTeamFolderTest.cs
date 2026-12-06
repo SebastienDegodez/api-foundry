@@ -153,7 +153,7 @@ public sealed class FileSystemTeamFolderTest : IDisposable
     }
 
     [Fact]
-    public void A_configuration_of_more_than_two_gibibytes_is_read_as_java_reads_it()
+    public void A_configuration_of_more_than_two_gibibytes_reads_its_first_document()
     {
         var file = Path.Combine(directory, "payments-team", ".foundry", "config.yaml");
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);

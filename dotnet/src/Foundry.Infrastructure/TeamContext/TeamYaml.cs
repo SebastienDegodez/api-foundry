@@ -1,0 +1,231 @@
+using System.Globalization;
+using System.Text;
+using YamlDotNet.Core;
+using YamlDotNet.Core.Events;
+using YamlDotNet.RepresentationModel;
+
+namespace Foundry.Infrastructure.TeamContext;
+
+/// <summary>
+/// Reads a team's YAML file with YamlDotNet's representation model (no reflection serializer: Native AOT safe), within
+/// bounds fit for a configuration file: strict UTF-8, the first document only (what follows it is never read), at most
+/// <see cref="MostCharacters"/> characters read and <see cref="MostNesting"/> nested collections. Anything refused is an
+/// <see cref="IOException"/>. Its scalars are typed as YAML 1.2's core schema types them (<see cref="Boolean"/>,
+/// <see cref="Integer"/>, <see cref="IsText"/>).
+/// </summary>
+internal static class TeamYaml
+{
+    /// <summary>The characters read at most: far beyond any team configuration.</summary>
+    internal const int MostCharacters = 1024 * 1024;
+
+    /// <summary>The nested collections read at most.</summary>
+    internal const int MostNesting = 64;
+
+    private const string CoreTag = "tag:yaml.org,2002:";
+
+    /// <summary>The root of the first document of a file; <see langword="null"/> when it holds none.</summary>
+    public static YamlNode? ReadFirstDocument(string file)
+    {
+        try
+        {
+            using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            using var reader = new StreamReader(stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true));
+            return ReadFirstDocument(reader);
+        }
+        catch (UnauthorizedAccessException denied)
+        {
+            throw new IOException(denied.Message, denied);
+        }
+    }
+
+    /// <summary>The root of the first document of a text; <see langword="null"/> when it holds none.</summary>
+    public static YamlNode? ReadFirstDocument(TextReader text)
+    {
+        try
+        {
+            var parser = new BoundedParser(new Parser(new BoundedReader(text)));
+            parser.Consume<StreamStart>();
+            if (!parser.TryConsume<DocumentStart>(out _))
+            {
+                return null;
+            }
+
+            return Node(parser, new Dictionary<string, YamlNode>(StringComparer.Ordinal));
+        }
+        catch (Exception notYaml) when (notYaml is YamlException or DecoderFallbackException or InvalidOperationException)
+        {
+            throw new IOException("Not a UTF-8 YAML file", notYaml);
+        }
+    }
+
+    /// <summary>The node the parser is at, read with what it holds; an alias is its anchor's node.</summary>
+    private static YamlNode Node(IParser parser, Dictionary<string, YamlNode> anchors)
+    {
+        YamlNode node;
+        NodeEvent start;
+        if (parser.TryConsume<AnchorAlias>(out var alias))
+        {
+            return anchors.TryGetValue(alias.Value.Value, out var anchored) ? anchored : throw new IOException($"No anchor {alias.Value} in a YAML file");
+        }
+        else if (parser.TryConsume<Scalar>(out var scalar))
+        {
+            (node, start) = (new YamlScalarNode(scalar.Value) { Style = scalar.Style }, scalar);
+        }
+        else if (parser.TryConsume<SequenceStart>(out var sequenceStart))
+        {
+            var sequence = new YamlSequenceNode();
+            Anchor(sequence, sequenceStart, anchors);
+            while (!parser.TryConsume<SequenceEnd>(out _))
+            {
+                sequence.Add(Node(parser, anchors));
+            }
+
+            return sequence;
+        }
+        else
+        {
+            var mappingStart = parser.Consume<MappingStart>();
+            var mapping = new YamlMappingNode();
+            Anchor(mapping, mappingStart, anchors);
+            while (!parser.TryConsume<MappingEnd>(out _))
+            {
+                var key = Node(parser, anchors);
+                mapping.Children[key] = Node(parser, anchors);
+            }
+
+            return mapping;
+        }
+
+        Anchor(node, start, anchors);
+        return node;
+    }
+
+    private static void Anchor(YamlNode node, NodeEvent start, Dictionary<string, YamlNode> anchors)
+    {
+        node.Tag = start.Tag;
+        if (!start.Anchor.IsEmpty)
+        {
+            anchors[start.Anchor.Value] = node;
+        }
+    }
+
+    /// <summary>The field of a mapping; <see langword="null"/> for anything else.</summary>
+    public static YamlNode? Field(this YamlNode? node, string name) =>
+        node is YamlMappingNode mapping && mapping.Children.TryGetValue(new YamlScalarNode(name), out var value) ? value : null;
+
+    /// <summary>The items of a sequence, or the values of a mapping; nothing for anything else.</summary>
+    public static IEnumerable<YamlNode> Elements(this YamlNode? node) => node switch
+    {
+        YamlSequenceNode sequence => sequence.Children,
+        YamlMappingNode mapping => mapping.Children.Values,
+        _ => [],
+    };
+
+    /// <summary>A boolean: <c>true</c>, <c>True</c>, <c>TRUE</c> and their <c>false</c> forms, plain or tagged <c>!!bool</c>.</summary>
+    public static bool? Boolean(this YamlNode? node) =>
+        Scalar(node, "bool") is { } value
+            ? value switch
+            {
+                "true" or "True" or "TRUE" => true,
+                "false" or "False" or "FALSE" => false,
+                _ => null,
+            }
+            : null;
+
+    /// <summary>A whole number within a long: decimal, <c>0o</c> octal or <c>0x</c> hexadecimal, plain or tagged <c>!!int</c>.</summary>
+    public static long? Integer(this YamlNode? node)
+    {
+        if (Scalar(node, "int") is not { } value)
+        {
+            return null;
+        }
+
+        try
+        {
+            return value switch
+            {
+                ['0', 'x', .. var hex] when hex.Length > 0 && hex.All(char.IsAsciiHexDigit) => checked((long)ulong.Parse(hex, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture)),
+                ['0', 'o', .. var octal] when octal.Length > 0 && octal.All(digit => char.IsBetween(digit, '0', '7')) => Convert.ToInt64(octal, 8),
+                _ => long.TryParse(value, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var number) ? number : null,
+            };
+        }
+        catch (Exception tooLarge) when (tooLarge is OverflowException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>A string: a quoted scalar, one tagged <c>!!str</c> or <c>!</c>, or a plain one no other core type reads.</summary>
+    public static bool IsText(this YamlNode? node) => node is YamlScalarNode scalar && (scalar.Tag.IsEmpty
+        ? scalar.Style is not ScalarStyle.Plain || !(Null(scalar.Value) || Boolean(node) is not null || Integer(node) is not null || Float(scalar.Value))
+        : scalar.Tag.Value is "!" or CoreTag + "str");
+
+    /// <summary>The value of a scalar of this core type: plain and untagged, or tagged with it.</summary>
+    private static string? Scalar(YamlNode? node, string type) => node is YamlScalarNode scalar
+        && (scalar.Tag.IsEmpty ? scalar.Style == ScalarStyle.Plain : scalar.Tag.Value == CoreTag + type)
+            ? scalar.Value ?? string.Empty
+            : null;
+
+    private static bool Null(string? value) => value is null or "" or "~" or "null" or "Null" or "NULL";
+
+    private static bool Float(string? value) =>
+        value is ".inf" or ".Inf" or ".INF" or "+.inf" or "-.inf" or ".nan" or ".NaN" or ".NAN"
+        || (value is { Length: > 0 } && (char.IsAsciiDigit(value[^1]) || value[^1] == '.')
+            && double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out _));
+
+    /// <summary>The parser, refusing more than <see cref="MostNesting"/> nested collections.</summary>
+    private sealed class BoundedParser(IParser parser) : IParser
+    {
+        private int depth;
+
+        public ParsingEvent? Current => parser.Current;
+
+        public bool MoveNext()
+        {
+            if (!parser.MoveNext())
+            {
+                return false;
+            }
+
+            if (parser.Current is MappingStart or SequenceStart && ++depth > MostNesting)
+            {
+                throw new IOException($"More than {MostNesting} nested collections in a YAML file");
+            }
+
+            if (parser.Current is MappingEnd or SequenceEnd)
+            {
+                depth--;
+            }
+
+            return true;
+        }
+    }
+
+    /// <summary>The text, refusing to read past <see cref="MostCharacters"/> characters.</summary>
+    private sealed class BoundedReader(TextReader text) : TextReader
+    {
+        private int read;
+
+        public override int Peek() => text.Peek();
+
+        public override int Read()
+        {
+            var character = text.Read();
+            return Counted(character >= 0 ? 1 : 0, character);
+        }
+
+        public override int Read(char[] buffer, int index, int count) => Read(buffer.AsSpan(index, count));
+
+        public override int Read(Span<char> buffer)
+        {
+            var count = text.Read(buffer);
+            return Counted(count, count);
+        }
+
+        private int Counted(int characters, int result)
+        {
+            read += characters;
+            return read > MostCharacters ? throw new IOException($"A YAML file of more than {MostCharacters} characters") : result;
+        }
+    }
+}
