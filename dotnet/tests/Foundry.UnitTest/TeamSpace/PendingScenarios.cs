@@ -13,8 +13,10 @@ internal static class PendingScenarios
 {
     public static IReadOnlyList<string> Names { get; } =
     [
-        // ai-gap-filling.feature: S2 previews the delivery (PreviewDelivery, DeliveryPreview): EP-011-S10 proposal half (M4).
-        "S2_Karim retrouve l'exemple produit par l'IA dans le fichier .ai-examples.yaml signalé",
+        // confidence-score.feature: S11 asks the examples of an API from the observed traffic (ProposeTrafficExamples,
+        // TrafficCandidates of Test design; its steps are those of unstable-and-masked-fields): not ported yet. The
+        // other ten scenarios run through RetrieveProposal.
+        "S11_Un exemple tiré du trafic a un score qui pèse chaque valeur reçue, celle masquée à compléter comprise",
 
         // api-ownership.feature: the scenarios that generate examples or send a contract file
         // wait for EP-011 (design/GenerateExamples) / proposal stack. S10 lists the APIs, then generates.
