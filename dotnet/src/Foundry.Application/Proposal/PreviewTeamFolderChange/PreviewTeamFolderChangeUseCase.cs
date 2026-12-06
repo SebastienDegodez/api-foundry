@@ -1,0 +1,29 @@
+using Foundry.Application.Shared.TeamContext;
+using Foundry.Domain.SharedKernel;
+using static Foundry.Application.Proposal.DeliveryPreviewViewModel;
+
+namespace Foundry.Application.Proposal;
+
+/// <summary>
+/// Handles <see cref="PreviewTeamFolderChangeQuery"/> (E5.3): the pull request the edit would open, its file, branch, diff,
+/// title and body, and the flags of its no-secret check. An edit a generation could not read is refused, so no pull request
+/// is prepared; nothing is written.
+/// </summary>
+public sealed class PreviewTeamFolderChangeUseCase(ReviseTeamFolder revise, IPullRequestLanguagesGateway languages, ITeamFolderWording wording)
+{
+    private readonly TeamFolderChanges changes = new(revise, languages, wording);
+
+    public TeamFolderChangePreviewViewModel Handle(PreviewTeamFolderChangeQuery query)
+    {
+        var change = changes.Prepare(query.TeamSpaceId, query.Edit, query.Author);
+        return new TeamFolderChangePreviewViewModel(
+            change.File.Path.Value,
+            change.File.Branch().Value,
+            change.Differences.Added(),
+            change.Differences.Removed(),
+            change.Differences.Stream().Select(line => new DiffLine(Enum.Parse<LineKind>(line.Change.ToString()), line.Text)).ToValueList(),
+            change.Description.Title.Value,
+            change.Description.Body.Value,
+            change.Flags);
+    }
+}
