@@ -132,5 +132,46 @@ services:
       - ./team-spaces/payments-team:/team:ro
       - ./out:/out
 
+  # Demo (profile "demo"): Greenhouse sends its HTTP traces to an OpenTelemetry Collector, which exports them to Foundry.
+  # Its contract, contracts/greenhouse-api-1.0.yaml, lags behind it: Foundry shows what the traffic adds.
+  #   docker compose -p foundry-sample -f samples/docker-compose/compose.yaml --profile demo up -d --build --wait
+  greenhouse:
+    profiles: ["demo"]
+    build:
+      context: greenhouse
+    environment:
+      # greenhouse-api binds the flow to the contract "Greenhouse API"; any other name leaves it without a contract.
+      OTEL_SERVICE_NAME: ${GREENHOUSE_SERVICE_NAME:-greenhouse-api}
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_BSP_SCHEDULE_DELAY: "1000"
+    ports:
+      - "127.0.0.1:8090:8080"
+    depends_on:
+      - otel-collector
+
+  otel-collector:
+    profiles: ["demo"]
+    image: otel/opentelemetry-collector:0.166.0
+    command: ["--config=/etc/otelcol/config.yaml"]
+    environment:
+      FOUNDRY_TEAM_TOKEN: fdy_5b0e9c71d4a2e83f2a
+    volumes:
+      - ./otel-collector/config.yaml:/etc/otelcol/config.yaml:ro
+    depends_on:
+      webui:
+        condition: service_healthy
+
+  # Plays the session once, then exits: docker compose ... --profile demo run --rm demo-traffic plays it again.
+  demo-traffic:
+    profiles: ["demo"]
+    image: curlimages/curl:8.17.0
+    entrypoint: ["/bin/sh", "/traffic.sh"]
+    volumes:
+      - ./greenhouse/traffic.sh:/traffic.sh:ro
+    depends_on:
+      greenhouse:
+        condition: service_started
+
 volumes:
   foundry-decisions:
