@@ -56,6 +56,10 @@ public sealed class ArchitectureTests
     public void Application_features_use_no_other_feature_but_shared() =>
         Assert.Empty(Rules.FeaturesAreIndependent(Layer.Application, "Foundry.Application."));
 
+    [Fact]
+    public void Application_shared_uses_no_feature() =>
+        Assert.Empty(Rules.SharedUsesNoFeature(Layer.Application, "Foundry.Application."));
+
     /// <summary>
     /// A bounded context of the domain uses only itself and the shared kernel (the Java packages <c>design</c>,
     /// <c>teamcontext</c>... import only <c>shared</c>). Known gap, outside the Test design core: TeamContext uses
