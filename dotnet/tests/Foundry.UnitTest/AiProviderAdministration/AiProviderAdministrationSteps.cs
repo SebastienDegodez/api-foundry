@@ -46,16 +46,9 @@ public sealed class AiProviderAdministrationSteps
     public AiProviderAdministrationSteps()
     {
         var retrieveAiChoice = new RetrieveAiChoiceUseCase(aiChoices);
-        generateExamples = new GenerateExamplesUseCase(
-            new RetrieveGenerationSettingsUseCase(teamFolder),
-            contractReader,
-            new EmptyWriter(),
-            new SubmitProposalUseCase(proposals),
-            AlgorithmCatalog.Of([]),
-            new SeededDrawSource(),
-            retrieveAiChoice,
-            engine,
-            journal);
+        generateExamples = new GenerateExamplesBuilder(teamFolder, contractReader, proposals)
+            .WithAi(retrieveAiChoice, engine, journal)
+            .Build();
         listAiEngines = new ListAiEnginesUseCase(engine, retrieveAiChoice);
     }
 
@@ -192,10 +185,5 @@ public sealed class AiProviderAdministrationSteps
     {
         Assert.False(usage!.Latest.Count == 0, "aucun appel journalisé");
         return usage.Latest[0];
-    }
-
-    private sealed class EmptyWriter : IApiExamplesWriterGateway
-    {
-        public string Write(ApiIdentity api, ExampleSet examples) => "";
     }
 }

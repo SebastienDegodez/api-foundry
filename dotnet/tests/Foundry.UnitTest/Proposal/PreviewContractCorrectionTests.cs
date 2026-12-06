@@ -1,6 +1,5 @@
 using System.Security.Cryptography;
 using System.Text;
-using Foundry.Application.ContractAudits;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.Design;

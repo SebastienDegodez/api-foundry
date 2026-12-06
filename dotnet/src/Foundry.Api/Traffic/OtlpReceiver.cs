@@ -62,6 +62,9 @@ internal sealed partial class OtlpReceiver(
     /// <summary>The connections open now, for the tests of the connections.</summary>
     public int Connections() => connections.Open();
 
+    /// <summary>The connections closed because no request came within the read timeout, for the tests of the connections.</summary>
+    public long ExpiredConnections() => connections.Expired();
+
     public async Task StartAsync(CancellationToken cancellationToken)
     {
         var builder = WebApplication.CreateEmptyBuilder(new WebApplicationOptions());

@@ -14,7 +14,7 @@ public sealed class NominalExampleDesignerTests
     private static readonly MediaType Json = new("application/json");
     private static readonly RequestSpecification NoRequest = new(ParameterSpecifications.None(), null);
     private static readonly ValueResolution Complete = ValueResolution.Of(new Seed("4211"), ExamplesMode.Complete,
-        ValueLanguage.Fr, new SeededDrawSource());
+        ValueLanguage.French, new SeededDrawSource());
 
     public static TheoryData<string, SchemaSpecification?, DeclaredExamples, string?> ResponseBodies()
     {
@@ -195,7 +195,7 @@ public sealed class NominalExampleDesignerTests
     }
 
     private static readonly ValueResolution RequiredOnly = ValueResolution.Of(new Seed("4211"), ExamplesMode.RequiredOnly,
-        ValueLanguage.Fr, new SeededDrawSource());
+        ValueLanguage.French, new SeededDrawSource());
 
     private static ExampleDesign Design(RestContract contract, ValueResolution? resolution = null) =>
         Run(new NominalExampleDesigner(), contract, resolution ?? Complete);

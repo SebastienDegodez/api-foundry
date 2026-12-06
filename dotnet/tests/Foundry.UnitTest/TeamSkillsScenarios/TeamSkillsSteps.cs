@@ -46,17 +46,10 @@ public sealed class TeamSkillsSteps
 
     public TeamSkillsSteps()
     {
-        generateExamples = new GenerateExamplesUseCase(
-            new RetrieveGenerationSettingsUseCase(teamFolder),
-            contractReader,
-            new EmptyWriter(),
-            new SubmitProposalUseCase(proposals),
-            AlgorithmCatalog.Of([]),
-            new SeededDrawSource(),
-            new RetrieveAiChoiceUseCase(aiChoices),
-            engine,
-            journal,
-            new RetrieveTeamSkillsUseCase(skillFiles));
+        generateExamples = new GenerateExamplesBuilder(teamFolder, contractReader, proposals)
+            .WithAi(aiChoices, engine, journal)
+            .WithSkills(skillFiles)
+            .Build();
         retrieveProposal = new RetrieveProposalUseCase(proposals);
         listSkills = new ListTeamSkillsUseCase(skillFiles);
     }
@@ -188,10 +181,5 @@ public sealed class TeamSkillsSteps
         var path = "request.body." + field;
         return review!.Items.Where(item => item.Key.Operation == OrderContracts.CreateContract).SelectMany(item => item.Values).FirstOrDefault(traced => traced.Path == path)
             ?? throw new Xunit.Sdk.XunitException("aucune valeur en " + path + " : " + review.Items);
-    }
-
-    private sealed class EmptyWriter : IApiExamplesWriterGateway
-    {
-        public string Write(ApiIdentity api, ExampleSet examples) => "";
     }
 }

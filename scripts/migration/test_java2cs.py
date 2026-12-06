@@ -153,6 +153,19 @@ class Patterns(unittest.TestCase):
         self.assertIn("French, English", out)
         self.assertIn("TODO(java2cs): constant arguments", out)
 
+    def test_an_exception_named_without_its_suffix_gets_it_and_its_reason_constant(self):
+        out = java2cs.convert('package a;\npublic final class DictionaryNotFound extends RuntimeException {\n'
+                              '   public DictionaryNotFound(String name) {\n      super("DictionaryNotFound");\n   }\n}\n')
+        self.assertIn("public sealed class DictionaryNotFoundException : Exception", out)
+        self.assertIn('public const string Reason = "DictionaryNotFound";', out)
+        self.assertIn("public DictionaryNotFoundException(string name) : base(Reason)", out)
+        self.assertEqual("DictionaryNotFoundException.cs", java2cs.converted_name(Path("DictionaryNotFound.java"), out))
+
+    def test_an_exception_already_suffixed_keeps_its_name(self):
+        out = java2cs.convert('package a;\npublic final class SeedMissingException extends IllegalStateException {\n}\n')
+        self.assertIn("class SeedMissingException : InvalidOperationException", out)
+        self.assertNotIn("ExceptionException", out)
+
 
 if __name__ == "__main__":
     unittest.main()

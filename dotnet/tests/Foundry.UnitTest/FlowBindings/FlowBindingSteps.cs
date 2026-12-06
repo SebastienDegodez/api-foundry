@@ -8,6 +8,7 @@
 // a correction reads it (OpenContractCorrectionPullRequest, EP-011-S13 #312, not ported), no scenario of this feature.
 using System.Diagnostics.CodeAnalysis;
 using Foundry.Application.ContractAudits;
+using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Design;
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.Design;

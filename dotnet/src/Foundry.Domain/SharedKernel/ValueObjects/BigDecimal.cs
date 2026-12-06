@@ -122,7 +122,13 @@ public sealed class BigDecimal : IEquatable<BigDecimal>
     {
         var digits = BigInteger.Abs(unscaled).ToString(CultureInfo.InvariantCulture);
         var adjusted = -(long)scale + digits.Length - 1;
-        return scale >= 0 && adjusted >= SmallestPlainAdjustedExponent ? ToPlainString() : (unscaled.Sign < 0 ? "-" : "") + Scientific(digits, adjusted);
+        if (scale >= 0 && adjusted >= SmallestPlainAdjustedExponent)
+        {
+            return ToPlainString();
+        }
+
+        var sign = unscaled.Sign < 0 ? "-" : "";
+        return sign + Scientific(digits, adjusted);
     }
 
     private static string Scientific(string digits, long adjusted)
@@ -204,8 +210,12 @@ public sealed class BigDecimal : IEquatable<BigDecimal>
         var unsigned = text.TrimStart('-', '+');
         var valid = text.Length - unsigned.Length <= 1 && unsigned.Length > 0 && unsigned.All(IsDecimalDigit);
         var significant = valid ? Ascii(unsigned).TrimStart('0') : string.Empty;
-        return !valid || significant.Length > 10
-            ? throw new FormatException(text)
-            : (text.StartsWith('-') ? -1 : 1) * (significant.Length == 0 ? 0L : long.Parse(significant, CultureInfo.InvariantCulture));
+        if (!valid || significant.Length > 10)
+        {
+            throw new FormatException(text);
+        }
+
+        var magnitude = significant.Length == 0 ? 0L : long.Parse(significant, CultureInfo.InvariantCulture);
+        return text.StartsWith('-') ? -magnitude : magnitude;
     }
 }

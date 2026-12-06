@@ -103,8 +103,7 @@ public sealed class PromotedMemoryTests
     [Fact]
     public void TheValuesOfAFileCanBeReadTwice()
     {
-        var draws = new SeededDrawSource().DrawsFor(new DrawKey(TeamSeed, "twice"));
-        var values = Customers.ValuesFor(Field("request.body.customer.id", "string"), draws);
+        var values = Memory(Customers).AlternativesOf(Field("request.body.customer.id", "string"));
 
         Assert.Equal(2, values.Count());
         Assert.Equal(2, values.Count());

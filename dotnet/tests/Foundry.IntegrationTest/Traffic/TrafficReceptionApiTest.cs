@@ -147,8 +147,9 @@ public sealed class TrafficReceptionApiTest(OtlpHost host)
     {
         await AwaitConnectionsAsync(0);
         List<Socket> idle = [];
-        // before the idle timeout (4 s in tests): the read timeout closes them
-        var closedBy = DateTimeOffset.UtcNow.AddMilliseconds(3_500);
+        // the read timeout (2 s in tests) closes them, before Kestrel's idle timeout (4 s) would: counted by the receiver,
+        // not measured on the clock of a shared runner
+        var expiredBefore = host.Receiver.ExpiredConnections();
         try
         {
             for (var index = 0; index < 24; index++)
@@ -164,10 +165,11 @@ public sealed class TrafficReceptionApiTest(OtlpHost host)
 
             foreach (var socket in idle)
             {
-                Assert.True(ClosedWithin(socket, (int)Math.Max(1, (closedBy - DateTimeOffset.UtcNow).TotalMilliseconds)));
+                Assert.True(ClosedWithin(socket, 10_000));
             }
 
             await AwaitConnectionsAsync(0);
+            Assert.Equal(expiredBefore + idle.Count, host.Receiver.ExpiredConnections());
             Assert.Equal(200, (int)(await ExportAsync(host, PaymentsToken, Session())).StatusCode);
         }
         finally

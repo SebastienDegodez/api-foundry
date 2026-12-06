@@ -22,14 +22,14 @@ public abstract class ValueLanguage
         this.names = names;
     }
 
-    public static ValueLanguage Fr { get; } = new French();
+    public static ValueLanguage French { get; } = new FrenchLanguage();
 
-    public static ValueLanguage En { get; } = new English();
+    public static ValueLanguage English { get; } = new EnglishLanguage();
 
     internal PersonNames Names => names;
 
     /// <summary>The language a team space names: <c>fr</c> is French, any other English.</summary>
-    public static ValueLanguage Of(string code) => code == "fr" ? Fr : En;
+    public static ValueLanguage Of(string code) => code == "fr" ? French : English;
 
     internal abstract string Phone(IDraws draws);
 
@@ -44,7 +44,7 @@ public abstract class ValueLanguage
     /// <summary>The ISO codes of a country and of its currency.</summary>
     private sealed record CountryCodes(string Country, string Currency);
 
-    private sealed class French()
+    private sealed class FrenchLanguage()
         : ValueLanguage(
             new CountryCodes("FR", "EUR"),
             new PersonNames(
@@ -63,7 +63,7 @@ public abstract class ValueLanguage
         }
     }
 
-    private sealed class English()
+    private sealed class EnglishLanguage()
         : ValueLanguage(
             new CountryCodes("US", "USD"),
             new PersonNames(

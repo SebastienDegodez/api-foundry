@@ -92,6 +92,8 @@ public sealed partial record SchemaType(DeclaredType Declared, string? Format)
 
     internal bool IsNumeric() => IntegerName == Name || NumberName == Name;
 
+    internal bool IsInteger() => IntegerName == Name;
+
     /// <summary>
     /// One violation of each constraint it declares: its type, then its format when the format has a known invalid
     /// value (E1.17).

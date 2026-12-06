@@ -5,7 +5,7 @@ namespace Foundry.UnitTest.TeamContext;
 /// <summary>What a correction teaches the memory of a team space (E4.2, §11 Données): the field and the value, or nothing. Port of LearnedValueTest.java.</summary>
 public sealed class LearnedValueTests
 {
-    private static readonly LearnedValue Customer = new(new MemoryField("customer.id"), new MemoryValue("CUS-20931"));
+    private static readonly LearnedValue Customer = LearnedValue.Named("customer.id", "CUS-20931")!;
 
     [Fact]
     public void ACorrectionTeachesItsFieldAndItsValue()
@@ -29,4 +29,9 @@ public sealed class LearnedValueTests
         Assert.Null(LearnedValue.Named("customer.id", null));
         Assert.Null(LearnedValue.Named(null, "CUS-20931"));
     }
+
+    /// <summary>Java parity: a value named by a person is taken as named; only a correction filters credentials.</summary>
+    [Fact]
+    public void ANamedValueIsTakenAsNamedEvenOnACredentialField() =>
+        Assert.NotNull(LearnedValue.Named("user.password", "Secret123"));
 }

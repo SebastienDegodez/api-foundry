@@ -18,7 +18,7 @@ public sealed class ScenarioExampleDesignerTests
     private static readonly ValueResolution Resolution = ValueResolution.Of(
         new Seed("4211"),
         ExamplesMode.Complete,
-        ValueLanguage.Fr,
+        ValueLanguage.French,
         new SeededDrawSource());
 
     [Fact]

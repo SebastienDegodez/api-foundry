@@ -10,7 +10,7 @@ namespace Foundry.UnitTest.Design;
 public sealed class ValueResolutionTests
 {
     private static readonly ValueResolution ContractAndGenerators =
-        ValueResolution.Of(new Seed("4211"), ExamplesMode.Complete, ValueLanguage.Fr, new SeededDrawSource());
+        ValueResolution.Of(new Seed("4211"), ExamplesMode.Complete, ValueLanguage.French, new SeededDrawSource());
 
     [Fact]
     public void TheGeneratorsAnswerWhenNoEarlierRankDoes()
