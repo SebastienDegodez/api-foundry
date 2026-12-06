@@ -1,0 +1,107 @@
+using System.Net;
+using System.Text;
+using System.Text.Json;
+
+namespace Foundry.IntegrationTest.Api;
+
+/// <summary>
+/// The generation routes (EP-014-S04), as Java's <c>ProposalResource</c>, <c>RepositoryProposalResource</c> and
+/// <c>MicrocksProposalResource</c> refuse what they cannot generate from. A generation also needs the contract reader,
+/// the examples writer and the draws of EP-015, not on this host yet: the host refuses every contract as unreadable until
+/// they land, so that only the refusals are proven here.
+/// </summary>
+public sealed class ProposalGenerationApiTest(FoundryHost host) : IClassFixture<FoundryHost>
+{
+    [Fact]
+    public async Task A_generation_without_contract_file_is_a_bad_request()
+    {
+        var (status, refusal) = await Post("/api/proposals", new MultipartFormDataContent { { new StringContent("nominal"), "technique" } });
+
+        Assert.Equal((HttpStatusCode.BadRequest, "ContractFileMissing"), (status, Proposals.Refusal(refusal)));
+    }
+
+    [Fact]
+    public async Task A_contract_that_is_not_UTF8_text_is_unreadable()
+    {
+        var (status, refusal) = await Post("/api/proposals", Contract([0xC3, 0x28]));
+
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "ContractNotReadable"), (status, Proposals.Refusal(refusal)));
+    }
+
+    [Fact]
+    public async Task A_generation_from_a_contract_waits_for_the_contract_reader()
+    {
+        var (status, refusal) = await Post("/api/proposals", Contract(Encoding.UTF8.GetBytes("openapi: 3.0.3\n")));
+
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "ContractNotReadable"), (status, Proposals.Refusal(refusal)));
+    }
+
+    [Fact]
+    public async Task A_generation_needs_a_form()
+    {
+        var (status, _) = await Post("/api/proposals", new StringContent("{}", Encoding.UTF8, "application/json"));
+
+        Assert.Equal(HttpStatusCode.UnsupportedMediaType, status);
+    }
+
+    [Fact]
+    public async Task A_contract_upload_needs_a_multipart_form()
+    {
+        var (status, _) = await Post("/api/proposals", new FormUrlEncodedContent([new("technique", "nominal")]));
+
+        Assert.Equal(HttpStatusCode.UnsupportedMediaType, status);
+    }
+
+    [Fact]
+    public async Task A_generation_from_scenarios_without_contract_is_a_bad_request()
+    {
+        var (status, refusal) = await Post("/api/proposals/scenarios", new MultipartFormDataContent
+        {
+            { new ByteArrayContent(Encoding.UTF8.GetBytes("Feature: orders\n  Scenario: read\n")), "features", "orders.feature" },
+        });
+
+        Assert.Equal((HttpStatusCode.BadRequest, "ContractFileMissing"), (status, Proposals.Refusal(refusal)));
+    }
+
+    [Fact]
+    public async Task More_than_twenty_feature_files_are_refused()
+    {
+        var form = Contract(Encoding.UTF8.GetBytes("openapi: 3.0.3\n"));
+        foreach (var rank in Enumerable.Range(1, 21))
+        {
+            form.Add(new ByteArrayContent(Encoding.UTF8.GetBytes("Feature: f\n")), "features", $"f{rank}.feature");
+        }
+
+        var (status, refusal) = await Post("/api/proposals/scenarios", form);
+
+        Assert.Equal((HttpStatusCode.RequestEntityTooLarge, "TooManyScenarioFiles"), (status, Proposals.Refusal(refusal)));
+    }
+
+    [Fact]
+    public async Task A_generation_from_an_imported_API_needs_Microcks()
+    {
+        var (status, refusal) = await Post("/api/proposals/microcks", new FormUrlEncodedContent([new("name", "Order API"), new("version", "1.3")]));
+
+        Assert.Equal((HttpStatusCode.ServiceUnavailable, "MicrocksUnavailable"), (status, Proposals.Refusal(refusal)));
+    }
+
+    [Fact]
+    public async Task A_generation_from_a_repository_the_team_does_not_reach_is_refused()
+    {
+        var (status, refusal) = await Post("/api/proposals/repository", new FormUrlEncodedContent(
+            [new("repository", "payments/order-api"), new("branch", "main"), new("path", "openapi/order-api.yaml")]));
+
+        Assert.Equal(HttpStatusCode.NotFound, status);
+        Assert.Equal("RepositoryContractNotFound", Proposals.Refusal(refusal));
+    }
+
+    private static MultipartFormDataContent Contract(byte[] content) => new() { { new ByteArrayContent(content), "contract", "order-api-1.3.yaml" } };
+
+    private async Task<(HttpStatusCode Status, JsonElement Body)> Post(string route, HttpContent content)
+    {
+        using var client = host.CreateClient();
+        var request = Proposals.Request(HttpMethod.Post, route);
+        request.Content = content;
+        return await Proposals.SendAsync(client, request);
+    }
+}

@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.RegularExpressions;
 using Foundry.Domain.SharedKernel;
 
@@ -19,9 +20,13 @@ public sealed partial record StepPattern
     /// <summary>The reason given when the expression is blank.</summary>
     public const string ExpressionBlank = "step-pattern-has-an-expression";
 
+    /// <summary>The expression as a regular expression, compiled once, at its first match.</summary>
+    private readonly Lazy<CompiledStep> compiled;
+
     public StepPattern(string expression)
     {
         Expression = PlainText.IsBlank(expression) ? throw new ArgumentException(ExpressionBlank, nameof(expression)) : expression;
+        compiled = new Lazy<CompiledStep>(() => CompiledStep.Of(Expression));
     }
 
     public string Expression { get; }
@@ -29,46 +34,79 @@ public sealed partial record StepPattern
     /// <summary>How many <c>{parameter}</c> the expression holds, typed or not.</summary>
     internal int ParameterCount() => Parameter().Count(Expression);
 
-    /// <summary>The values a step captures by field name, if the whole step matches.</summary>
-    internal IReadOnlyDictionary<string, string>? Match(string step) => Captured(new WholeText(step));
+    /// <summary>The values a step captures by field name, if the whole step matches; none when the match is abandoned.</summary>
+    internal IReadOnlyDictionary<string, string>? Match(string step) => Attempt(step).Captured;
 
     /// <summary>
-    /// The values a step captures by field name, if the whole step matches; the match is abandoned
-    /// (<see cref="PatternBudgetSpentException"/>) past the budget of <see cref="BoundedText"/>.
+    /// The values a step captures by field name, if the whole step matches; the match is abandoned past
+    /// <see cref="UserPattern.MatchTimeout"/>, which a step expression, read without backtracking, never reaches in practice.
     /// </summary>
-    internal IReadOnlyDictionary<string, string>? Match(BoundedText step) => Captured(step);
-
-    private OrderedDictionary<string, string>? Captured(IStepText step)
+    internal (IReadOnlyDictionary<string, string>? Captured, bool Abandoned) Attempt(string step)
     {
-        List<string> names = [];
-        var expression = RegularExpression(names);
-        var spans = StepMatcher.Matches(expression.Compiled(), expression.Groups, step);
-        return spans is null ? null : Named(names, spans, step);
-    }
-
-    private static OrderedDictionary<string, string> Named(List<string> names, (int Start, int End)[] spans, IStepText step)
-    {
-        var captured = new OrderedDictionary<string, string>();
-        Enumerable.Range(1, names.Count).Where(group => !Types.Contains(names[group - 1]))
-            .ToList().ForEach(group => captured[names[group - 1]] = step.SubSequence(spans[group - 1].Start, spans[group - 1].End));
-        return captured;
-    }
-
-    /// <summary>The expression as an anchored regular expression; the parameter names in order.</summary>
-    private StepMatcher.Expression RegularExpression(List<string> names)
-    {
-        var regularExpression = new StepMatcher.Expression();
-        var literal = 0;
-        foreach (Match parameter in Parameter().Matches(Expression))
+        try
         {
-            regularExpression.Quoted(Expression[literal..parameter.Index]);
-            var name = parameter.Groups[1].Value.Trim(Trimmed);
-            names.Add(name);
-            regularExpression.Parameter(name);
-            literal = parameter.Index + parameter.Length;
+            return (compiled.Value.Captured(step), false);
+        }
+        catch (RegexMatchTimeoutException)
+        {
+            return (null, true);
+        }
+    }
+
+    public bool Equals(StepPattern? other) => other is not null && Expression == other.Expression;
+
+    public override int GetHashCode() => Expression.GetHashCode(StringComparison.Ordinal);
+
+    /// <summary>
+    /// The expression as an anchored .NET regular expression, read without backtracking: its literal text escaped, each
+    /// parameter a group (<c>(.*)</c>, <c>(-?[0-9]+)</c>, <c>(-?[0-9]*\.?[0-9]+)</c>, <c>(\S+)</c>, <c>"([^"]*)"</c>, else
+    /// <c>(.+?)</c>), and the parameter names in group order.
+    /// </summary>
+    private sealed class CompiledStep(Regex regex, IReadOnlyList<string> names)
+    {
+        internal static CompiledStep Of(string expression)
+        {
+            var written = new StringBuilder(@"\A");
+            var names = new List<string>();
+            var literal = 0;
+            foreach (Match parameter in Parameter().Matches(expression))
+            {
+                written.Append(Regex.Escape(expression[literal..parameter.Index]));
+                var name = parameter.Groups[1].Value.Trim(Trimmed);
+                names.Add(name);
+                written.Append(Group(name));
+                literal = parameter.Index + parameter.Length;
+            }
+
+            written.Append(Regex.Escape(expression[literal..])).Append(@"\z");
+            return new CompiledStep(
+                new Regex(written.ToString(), RegexOptions.CultureInvariant | RegexOptions.NonBacktracking, UserPattern.MatchTimeout),
+                names);
         }
 
-        return regularExpression.Quoted(Expression[literal..]);
+        internal OrderedDictionary<string, string>? Captured(string step)
+        {
+            var match = regex.Match(step);
+            if (!match.Success)
+            {
+                return null;
+            }
+
+            var captured = new OrderedDictionary<string, string>();
+            Enumerable.Range(1, names.Count).Where(group => !Types.Contains(names[group - 1]))
+                .ToList().ForEach(group => captured[names[group - 1]] = match.Groups[group].Value);
+            return captured;
+        }
+
+        private static string Group(string type) => type switch
+        {
+            "" => "(.*)",
+            "int" => "(-?[0-9]+)",
+            "float" => @"(-?[0-9]*\.?[0-9]+)",
+            "word" => @"(\S+)",
+            "string" => "\"([^\"]*)\"",
+            _ => "(.+?)",
+        };
     }
 
     [GeneratedRegex("\\{([^{}]*)}")]

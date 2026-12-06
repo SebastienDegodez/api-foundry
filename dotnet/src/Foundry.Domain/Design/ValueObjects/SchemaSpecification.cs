@@ -79,7 +79,7 @@ public sealed record SchemaSpecification(DeclaredValues Declared, SchemaDefiniti
     /// <summary>A string, or a schema that declares no type.</summary>
     internal bool IsText() => Structure.Type.IsText();
 
-    internal JavaPattern? CompiledPattern() => Constraints.CompiledPattern();
+    internal UserPattern? CompiledPattern() => Constraints.CompiledPattern();
 
     /// <summary>One violation per constraint, walked from this field through its object properties in contract order (E1.17).</summary>
     internal IEnumerable<ConstraintViolation> Violations(FieldPath field) => OwnViolations(field).Concat(MemberViolations(field));
