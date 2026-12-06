@@ -7,7 +7,7 @@
 // A choice is a write: while it runs the divergence, the choice and the buttons are disabled (and the screen disables its
 // Back), so that nothing the person does next changes what it was sent for, and its answer is always shown. Every action
 // targets the divergence the select shows at the click. The answer of a screen that ended is dropped.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CorrectionPreview, DivergenceFollowUps, FollowUp, FoundryApi, MicrocksTestProposal } from '../../ports/FoundryApi';
 import { placeText, type Operation } from '../../usecases/divergences';
 import {
@@ -39,7 +39,7 @@ export type FollowUpViewModel = {
   proposal: { heading: string; service: string; link: { href: string | null; text: string }; unchanged: string } | null;
 };
 
-export function useFollowUpViewModel({ api, labels, operation, followUps, onAnswered, onPreview, onBusy, onRefusal }: FollowUpViewModelInput): FollowUpViewModel {
+export const useFollowUpViewModel = ({ api, labels, operation, followUps, onAnswered, onPreview, onBusy, onRefusal }: FollowUpViewModelInput): FollowUpViewModel => {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const [chosen, setChosen] = useState(0);
   const [choice, setChoice] = useState(CONTRACT_OUTDATED);
@@ -47,7 +47,10 @@ export function useFollowUpViewModel({ api, labels, operation, followUps, onAnsw
   const [busy, setBusy] = useState(false);
 
   const now = useRef({ api, operation, chosen, choice, onAnswered, onPreview, onBusy, onRefusal });
-  now.current = { api, operation, chosen, choice, onAnswered, onPreview, onBusy, onRefusal };
+  // Written during the commit, before any answer or click reads it (handlers read it too: no useEffectEvent).
+  useLayoutEffect(() => {
+    now.current = { api, operation, chosen, choice, onAnswered, onPreview, onBusy, onRefusal };
+  }, [api, operation, chosen, choice, onAnswered, onPreview, onBusy, onRefusal]);
   const alive = useRef(true);
   const sending = useRef(false);
   useEffect(() => {
@@ -161,4 +164,4 @@ export function useFollowUpViewModel({ api, labels, operation, followUps, onAnsw
         }
       : null
   };
-}
+};
