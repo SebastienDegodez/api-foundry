@@ -97,6 +97,19 @@ public sealed class ContractApiTest(FoundryHost host) : IClassFixture<FoundryHos
         Assert.Equal("Microcks indisponible", refusal.GetProperty("message").GetString());
     }
 
+    [Fact]
+    public async Task A_multipart_body_without_boundary_is_a_bad_request_not_too_large()
+    {
+        using var client = host.CreateClient();
+        using var request = Request(HttpMethod.Post, "/api/contracts", "payments-team");
+        request.Content = new ByteArrayContent("openapi: 3.0.3"u8.ToArray());
+        request.Content.Headers.TryAddWithoutValidation("Content-Type", "multipart/form-data");
+
+        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
     internal static string[] Sorted(IEnumerable<string> operations) => [.. operations.Order(StringComparer.Ordinal)];
 
     internal static HttpRequestMessage Request(HttpMethod method, string path, string? groups)

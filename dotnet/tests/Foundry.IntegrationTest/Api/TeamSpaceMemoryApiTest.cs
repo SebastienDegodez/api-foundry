@@ -5,11 +5,13 @@ namespace Foundry.IntegrationTest.Api;
 /// <summary>
 /// Zones 4 and 5 of the Context screen through the host (EP-014-S02, E4.1, E4.2, E5.5): the team memory and its discards
 /// (<c>/api/team-memory</c>), the skills of the team space (<c>GET /api/skills</c>) and the validation of a value typed in the
-/// example editor (<c>POST /api/proposals/{id}/items/validation</c>). The memory journal, the skill files and the proposal
-/// store are not ported: on the real host the memory remembers nothing and a discard, the skills and the validation answer
-/// 501; their happy paths run on doubles. Java: <c>TeamMemoryApiIT</c>, <c>TeamSkillsIT</c>.
+/// example editor (<c>POST /api/proposals/{id}/items/validation</c>). The skill files are read from disk, on a team spaces
+/// directory of their own (<see cref="TeamSpaceSkillsHost"/>). The memory journal and the proposal store are not ported:
+/// on the real host the memory remembers nothing and a discard and the validation answer 501; their happy paths run on
+/// doubles. Java: <c>TeamMemoryApiIT</c>, <c>TeamSkillsIT</c>.
 /// </summary>
-public sealed class TeamSpaceMemoryApiTest(TeamSpaceHost host, TeamSpaceDoublesHost doubles) : IClassFixture<TeamSpaceHost>, IClassFixture<TeamSpaceDoublesHost>
+public sealed class TeamSpaceMemoryApiTest(TeamSpaceHost host, TeamSpaceDoublesHost doubles, TeamSpaceSkillsHost skillFiles)
+    : IClassFixture<TeamSpaceHost>, IClassFixture<TeamSpaceDoublesHost>, IClassFixture<TeamSpaceSkillsHost>
 {
     private const string Claire = "payments-qa-team";
 
@@ -47,11 +49,26 @@ public sealed class TeamSpaceMemoryApiTest(TeamSpaceHost host, TeamSpaceDoublesH
     }
 
     [Fact]
-    public async Task The_skills_are_not_ported_yet_on_the_real_host()
+    public async Task A_team_space_whose_folders_hold_no_skill_lists_none_on_the_real_host()
     {
         using var response = await host.SendAsync(HttpMethod.Get, "/api/skills", Claire);
 
-        Assert.Equal(HttpStatusCode.NotImplemented, response.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal("""{"skills":[],"refused":[]}""", await response.TextAsync());
+    }
+
+    [Fact]
+    public async Task The_company_and_team_skill_files_are_read_from_disk_with_their_commit_and_the_malformed_one_refused()
+    {
+        using var response = await skillFiles.SendAsync(HttpMethod.Get, "/api/skills", Claire);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(
+            """{"skills":[{"name":"acme-contract-numbers","from":"company","kind":"skill","file":".foundry/skills/acme-contract-numbers/SKILL.md","description":"Contract numbers in the house format","commit":null},"""
+            + """{"name":"payments-iban-rules","from":"team","kind":"skill","file":".foundry/skills/payments-iban-rules/SKILL.md","description":"Payment references of the payments team","commit":"a41f9c2e0d4b4a1c9f8e7d6c5b4a39281706f5e4"},"""
+            + """{"name":"reviewer","from":"team","kind":"agent","file":".foundry/skills/reviewer.agent.md","description":"Reviews values before they are proposed","commit":"a41f9c2e0d4b4a1c9f8e7d6c5b4a39281706f5e4"}],"refused":"""
+            + """[{"from":"team","file":".foundry/skills/broken-skill/SKILL.md","reason":"SkillDescriptionMissing"}]}""",
+            await response.TextAsync());
     }
 
     [Fact]

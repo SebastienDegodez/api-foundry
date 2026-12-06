@@ -30,6 +30,7 @@ internal static class HttpApi
         services.AddFoundrySecurity(configuration);
         services.AddFoundryJson();
         services.AddFoundryContracts(configuration);
+        services.TryAddSingleton<IGapFillingLog, LoggedGapFilling>();
         services.AddFoundryProposals(configuration);
         services.AddFoundryProposalPurge(configuration);
         // EP-014-S05: after the proposals, whose Microcks, forges, bindings and checks it reads.
@@ -53,6 +54,9 @@ internal static class HttpApi
     {
         // An AI setting that cannot be used stops the start, naming it, rather than the first call to an engine.
         _ = app.Services.GetRequiredService<IAiEngineGateway>();
+        // A composition that misses what a generation needs (AI adapters and use cases, the gap filling log) stops the
+        // start too, rather than the first generation.
+        _ = app.Services.GetRequiredService<ProposeContractExamplesUseCase>();
         app.UseExceptionHandler();
         app.UseFoundrySecurity();
         var api = app.MapGroup("/api").RequireAuthorization()
