@@ -1,4 +1,3 @@
-using Foundry.Domain.SharedKernel;
 using System.Text.RegularExpressions;
 
 namespace Foundry.Domain.Design;
@@ -6,8 +5,8 @@ namespace Foundry.Domain.Design;
 /// <summary>
 /// A value the AI proposed for a gap, untrusted (E4.5): it fits its field only when it is a JSON number, string or
 /// boolean of at most 512 characters that the field's schema accepts: type, enumeration, range, <c>multipleOf</c>,
-/// known format, pattern and length. A number's exponent has at most three digits, checked before any arithmetic:
-/// <c>1E+999999999</c> would otherwise cost a division of a billion digits, or fail it.
+/// known format, pattern and length. A number's exponent has at most three digits, and a number no <see cref="decimal"/>
+/// holds (<c>1E+999</c>) fits no field whose schema declares bounds or a <c>multipleOf</c>.
 /// </summary>
 internal sealed partial record ProposedValue(string Json)
 {
@@ -23,7 +22,7 @@ internal sealed partial record ProposedValue(string Json)
 
     private bool IsBoundedNumber() => Value().IsNumber() && !LongExponent().IsMatch(Json);
 
-    private bool IsMultiple(SchemaSpecification schema) => !Value().IsNumber() || schema.Range.IsMultiple(new BigDecimal(Json));
+    private bool IsMultiple(SchemaSpecification schema) => !Value().IsNumber() || schema.Range.IsMultiple(Value());
 
     [GeneratedRegex("\\A\"([^\"\\\\\\x00-\\x1F\\x7F]|\\\\[^\\n\\r\\u0085\\u2028\\u2029])*\"\\z")]
     private static partial Regex QuotedText();

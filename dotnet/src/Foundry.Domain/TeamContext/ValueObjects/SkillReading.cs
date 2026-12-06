@@ -1,5 +1,3 @@
-using Foundry.Domain.SharedKernel;
-
 namespace Foundry.Domain.TeamContext;
 
 /// <summary>
@@ -16,7 +14,7 @@ public sealed record SkillReading(SkillSource Source, SkillContent? Content)
 
     internal SkillHeading? Heading() => Content?.Heading;
 
-    internal SkillName? Name() => Heading()?.Name is { } name ? SkillName.Named(PlainText.Strip(name)) : null;
+    internal SkillName? Name() => Heading()?.Name is { } name ? SkillName.Named(name.Trim()) : null;
 
     internal int Characters() => Content?.Characters() ?? 0;
 

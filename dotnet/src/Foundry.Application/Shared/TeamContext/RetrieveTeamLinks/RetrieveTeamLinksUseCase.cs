@@ -23,11 +23,11 @@ public sealed class RetrieveTeamLinksUseCase(ITeamLinkFilesGateway files)
             .Concat(parameters.SelectMany(entry => new[] { entry.Key, entry.Value }))
             .All(Written);
 
-    private static bool Written(string? text) => text is not null && !PlainText.IsBlank(text) && text.Length <= LongestText;
+    private static bool Written(string? text) => text is not null && !string.IsNullOrWhiteSpace(text) && text.Length <= LongestText;
 
     private static TeamLinks.TeamLinkView View(ITeamLinkFilesGateway.DeclaredLink link) =>
         new(
-            PlainText.Strip(link.Operation!),
-            PlainText.Strip(link.Target!),
-            link.Parameters!.Select(entry => new TeamLinks.ParameterView(PlainText.Strip(entry.Key), PlainText.Strip(entry.Value!))).ToValueList());
+            link.Operation!.Trim(),
+            link.Target!.Trim(),
+            link.Parameters!.Select(entry => new TeamLinks.ParameterView(entry.Key.Trim(), entry.Value!.Trim())).ToValueList());
 }

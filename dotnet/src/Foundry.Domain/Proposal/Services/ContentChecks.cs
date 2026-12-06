@@ -101,7 +101,7 @@ internal static class ContentChecks
 
     private static IEnumerable<string> Header(ProposedFile file)
     {
-        return TextLines.Of(file.Content).Select(PlainText.Strip).SkipWhile(line => line.Length == 0)
+        return TextLines.Of(file.Content).Select(text => text.Trim()).SkipWhile(line => line.Length == 0)
             .TakeWhile(line => line.Length == 0 || line.StartsWith('#'));
     }
 }

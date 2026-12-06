@@ -338,7 +338,7 @@ public sealed class UnstableAndMaskedFieldsTests
             ["email"] = Scalar(new SchemaType("string", "email"), NumericRange.None()),
             ["name"] = text,
             ["nonce"] = text,
-            ["quantity"] = Scalar(SchemaType.Of("integer"), new NumericRange(new NumericBound(BigDecimal.One, false), new NumericBound(BigDecimal.Ten, false))),
+            ["quantity"] = Scalar(SchemaType.Of("integer"), new NumericRange(new NumericBound(1m, false), new NumericBound(10m, false))),
         };
         var paid = new OrderedDictionary<string, SchemaSpecification>
         {

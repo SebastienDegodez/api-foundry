@@ -97,7 +97,7 @@ public sealed class AutomaticMerge
 
     private static string Reason(MergeStopCause cause, MergeOutcome outcome)
     {
-        return PlainText.IsBlank(outcome.Words) ? cause.Code() : cause.Code() + " · " + outcome.Words;
+        return string.IsNullOrWhiteSpace(outcome.Words) ? cause.Code() : cause.Code() + " · " + outcome.Words;
     }
 
     private void RequireAwaiting()

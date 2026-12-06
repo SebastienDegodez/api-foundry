@@ -20,10 +20,9 @@ internal sealed class PullRequestMarkdown
     /// The signs Markdown reads, but an underscore inside a word (<c>SOLD_OUT</c>, <c>order_id</c>): GitHub never reads
     /// it as emphasis, so it stays as the producer wrote it.
     /// </summary>
-    private static readonly Regex Markdown = Java(@"[\\`*\[\]#<>!|~@]|(?<![\p{Alnum}])_|_(?![\p{Alnum}])");
+    private static readonly Regex Markdown = new(@"[\\`*\[\]#<>!|~@]|(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])");
 
-    private static readonly Regex LineBreak = Java(@"\R");
-    private static readonly Regex NotBackticks = Java("[^`]+");
+    private static readonly Regex NotBackticks = new("[^`]+");
 
     private readonly IPullRequestWording wording;
     private readonly ReviewPage reviewPage;
@@ -114,10 +113,9 @@ internal sealed class PullRequestMarkdown
         return fence + padding + line + padding + fence;
     }
 
+    /// <summary>The text on one line: each line break, whatever its kind, a space.</summary>
     private static string OneLine(string text)
     {
-        return LineBreak.Replace(text, " ");
+        return text.ReplaceLineEndings(" ");
     }
-
-    private static Regex Java(string pattern) => JavaPattern.Finding(pattern);
 }
