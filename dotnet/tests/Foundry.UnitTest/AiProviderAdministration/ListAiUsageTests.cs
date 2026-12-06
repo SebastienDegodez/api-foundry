@@ -122,6 +122,46 @@ public sealed class ListAiUsageTests
         Assert.Empty(new ListAiUsageUseCase(new Journal()).List(new ListAiUsageQuery(Since)).Unreadable);
     }
 
+    [Fact]
+    public void NamesAJournalThatFailsWhileBeingReadAndCountsNoneOfItsCalls()
+    {
+        journal.Keep(Payments, Since, Openai);
+        journal.Keep(Claims, Since.AddSeconds(60), Copilot);
+        journal.Failing.Add(Claims);
+
+        var usage = new ListAiUsageUseCase(journal).List(new ListAiUsageQuery(Since));
+
+        Assert.Equal([Claims], usage.Unreadable);
+        Assert.Equal([new ProviderCalls(Openai, 1)], usage.Providers);
+        Assert.Equal([Payments], usage.Latest.Select(entry => entry.TeamSpaceId).ToList());
+    }
+
+    [Fact]
+    public void AProvidersFirstCallIsTheEarliestEvenWhenTheJournalIsNotInOrder()
+    {
+        journal.Keep(Payments, Since.AddSeconds(120), Openai);
+        journal.Keep(Payments, Since.AddSeconds(60), Copilot);
+        journal.Keep(Payments, Since, Openai);
+
+        var usage = new ListAiUsageUseCase(journal).List(new ListAiUsageQuery(Since));
+
+        Assert.Equal([new ProviderCalls(Openai, 2), new ProviderCalls(Copilot, 1)], usage.Providers);
+    }
+
+    [Theory]
+    [InlineData(0, 90)]
+    [InlineData(90, 0)]
+    public void AProviderOfTwoSpacesIsCountedOnceWithTheEarliestOfTheirFirstCalls(int paymentsAt, int claimsAt)
+    {
+        journal.Keep(Payments, Since.AddSeconds(paymentsAt), Openai);
+        journal.Keep(Claims, Since.AddSeconds(claimsAt), Openai);
+        journal.Keep(Claims, Since.AddSeconds(45), Copilot);
+
+        var usage = new ListAiUsageUseCase(journal).List(new ListAiUsageQuery(Since));
+
+        Assert.Equal([new ProviderCalls(Openai, 2), new ProviderCalls(Copilot, 1)], usage.Providers);
+    }
+
     // Not in the Java test: the ties of the Java heap. 60 calls of the same time: java.util.PriorityQueue (a binary heap)
     // keeps the 50 latest and lists them 59, 1, 2, ... 49 (measured on the JDK); a 4-ary heap would not.
     [Fact]
@@ -172,6 +212,8 @@ public sealed class ListAiUsageTests
 
         public HashSet<TeamSpaceId> Unreadable { get; } = [];
 
+        public HashSet<TeamSpaceId> Failing { get; } = [];
+
         public bool Unlisted { get; set; }
 
         public void Keep(TeamSpaceId teamSpaceId, DateTimeOffset at, AiProvider provider, string input = "POST /pastry request.body.price (price)")
@@ -189,6 +231,11 @@ public sealed class ListAiUsageTests
         public bool Read(TeamSpaceId teamSpaceId, DateTimeOffset since, Action<AiCallEntry> reader)
         {
             Asked.Add(since);
+            if (Failing.Contains(teamSpaceId))
+            {
+                throw new InvalidOperationException("the journal cannot be read");
+            }
+
             foreach (var entry in calls.GetValueOrDefault(teamSpaceId) ?? [])
             {
                 if (entry.At >= since)
