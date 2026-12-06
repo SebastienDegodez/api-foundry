@@ -9,8 +9,8 @@ namespace Foundry.Application.Proposal;
 /// it with a valid threshold (deny by default), and only when the checks of E1.10 find nothing, neither failed nor
 /// flagged, on what the proposal would let out, so never with a secret; the checks are read under the proposal's lock,
 /// with the acceptance. Each acceptance is appended to the team space's journal in the name of the rule before its item
-/// changes, then the proposal is committed: an acceptance the journal could not keep leaves its item pending (PRD §11
-/// Audit). Nothing is written to any repository.
+/// changes, then the proposal is committed, also when the journal fails partway: the acceptances it kept are saved, and
+/// the one it could not keep leaves its item, and the next ones, pending (PRD §11 Audit). Nothing is written to any repository.
 /// </summary>
 public sealed class AcceptAutomaticallyUseCase(
     IProposalRepository proposals,
@@ -37,8 +37,14 @@ public sealed class AcceptAutomaticallyUseCase(
 
     private void Accept(DomainProposal proposal, AcceptanceRule rule, AcceptAutomaticallyCommand command)
     {
-        proposal.AcceptAutomatically(rule, clock.Now(), new AcceptanceSafeguards(() => Checked(proposal, command),
-            decided => journal.Record(command.TeamSpaceId, decided)));
-        unitOfWork.Commit(proposal);
+        try
+        {
+            proposal.AcceptAutomatically(rule, clock.Now(), new AcceptanceSafeguards(() => Checked(proposal, command),
+                decided => journal.Record(command.TeamSpaceId, decided)));
+        }
+        finally
+        {
+            unitOfWork.Commit(proposal);
+        }
     }
 }
