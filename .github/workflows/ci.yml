@@ -86,6 +86,7 @@ jobs:
     # EP-014-S07: the .NET Native AOT image (dotnet/deploy/Dockerfile) and its Helm chart (dotnet/deploy/helm/foundry),
     # installed on an ephemeral kind cluster beside Keycloak and Microcks, then the compose sample's smoke test.
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     env:
       FOUNDRY_IMAGE: foundry:ci
       KIND_CLUSTER: foundry
@@ -119,6 +120,7 @@ jobs:
       - name: Show the cluster state
         if: failure()
         run: |
+          set +e
           kubectl get all --all-namespaces
           kubectl -n foundry describe pods
           kubectl -n foundry logs --selector app.kubernetes.io/name=foundry --tail=200 --prefix

@@ -148,6 +148,11 @@
         "pattern": "^https?://[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:[0-9]{1,5})?$"
       }
     },
+    "reviewPageUrl": {
+      "description": "Address of the review page of a breaking change (E1.20); empty: pull requests carry no link.",
+      "type": "string",
+      "pattern": "^(https?://.+)?$"
+    },
     "teamSpaces": {
       "type": "object",
       "additionalProperties": false,

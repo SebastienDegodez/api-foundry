@@ -26,7 +26,7 @@ work=$(mktemp -d)
 forwards=()
 
 cleanup() {
-  for pid in "${forwards[@]}"; do kill "$pid" 2>/dev/null || true; done
+  for pid in ${forwards[@]+"${forwards[@]}"}; do kill "$pid" 2>/dev/null || true; done
   rm -rf "$work"
 }
 trap cleanup EXIT
@@ -34,6 +34,7 @@ trap cleanup EXIT
 fail() {
   echo "FAIL: $*" >&2
   kubectl -n "$namespace" get pods -o wide >&2 || true
+  for log in "$work"/*.log; do [[ -f $log ]] && { echo "--- $log" >&2; tail -n 50 "$log" >&2; }; done
   exit 1
 }
 
@@ -182,8 +183,12 @@ spec:
       storage: 64Mi
 YAML
 
+# The tag is what follows the last `:` after the last `/` (a registry port is not a tag); none: latest.
+repository=$image tag=latest
+if [[ ${image##*/} == *:* ]]; then repository=${image%:*} tag=${image##*:}; fi
+
 jq -n --argjson items "$items" --arg issuer "$issuer" --arg microcks "$microcks_in_cluster" \
-  --arg repository "${image%:*}" --arg tag "${image##*:}" '{
+  --arg repository "$repository" --arg tag "$tag" '{
   image: {repository: $repository, tag: $tag, pullPolicy: "Never"},
   ingress: {enabled: false},
   oidc: {authServerUrl: $issuer},

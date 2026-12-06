@@ -128,6 +128,11 @@ adminGroup: foundry-admins
 # IPv6 literal. Empty: no other origin may call Foundry.
 hostOrigins: []
 
+# Address of the web page that reviews a breaking change (E1.20); a pull request
+# Foundry opens links each breaking change to it. The .NET host serves no web
+# page: leave empty until a page is deployed (no link is written then).
+reviewPageUrl: ""
+
 # Team spaces: one folder per team space, each with its .foundry/ folder (settings
 # and dictionaries), mounted writable: a stand-alone team space's first launch
 # records its choices in .foundry/config.yaml (E5.6).

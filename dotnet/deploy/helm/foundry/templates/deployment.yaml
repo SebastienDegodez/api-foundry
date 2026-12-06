@@ -76,10 +76,10 @@ spec:
               value: {{ include "foundry.teamSpacesDir" . | quote }}
             - name: FOUNDRY_DECISIONS_DIRECTORY
               value: {{ include "foundry.decisionsDir" . | quote }}
-            {{- if .Values.ingress.enabled }}
-            # A pull request links each breaking change to the review page at the ingress host (E1.20).
+            {{- with .Values.reviewPageUrl }}
+            # A pull request links each breaking change to the review page (E1.20).
             - name: FOUNDRY_REVIEW_PAGE_URL
-              value: {{ printf "%s://%s/" (ternary "https" "http" (gt (len .Values.ingress.tls) 0)) .Values.ingress.host | quote }}
+              value: {{ . | quote }}
             {{- end }}
             {{- if .Values.githubApp.existingSecret }}
             - name: FOUNDRY_GITHUB_APP_PRIVATE_KEY_PATH

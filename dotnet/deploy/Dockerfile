@@ -41,9 +41,11 @@ USER 1654
 # No HEALTHCHECK: the image has no client to call itself. Kubernetes probes /q/health/{started,live,ready}; the compose
 # sample checks the readiness through the web page's nginx.
 FROM runtime AS api
-# The program is root's and read only; only the decision journal's default directory belongs to the app user.
+# The program is root's and read only; only the decision journal's directory belongs to the app user.
 COPY --from=build --chown=1654:1654 /out/data/ /data/
 COPY --from=build /out/api/ ./
+# The host's own default (a relative `decisions`) would land in the read-only /app.
+ENV FOUNDRY_DECISIONS_DIRECTORY=/data/decisions
 EXPOSE 8080 4317 4318
 ENTRYPOINT ["/app/Foundry.Api"]
 
