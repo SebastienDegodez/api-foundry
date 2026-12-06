@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Domain.Design;
 
@@ -13,9 +14,9 @@ public sealed partial record ExampleValue(string Json)
 
     internal bool IsNumber() => NumberPattern().IsMatch(Json);
 
-    /// <summary>The JSON number as a <see cref="decimal"/>; none for another value or a number out of its range (<c>1e40</c>).</summary>
+    /// <summary>The JSON number as a <see cref="decimal"/>; none for another value or a number it cannot hold exactly (<c>1e40</c>, <c>1e-50</c>).</summary>
     internal decimal? Number() =>
-        IsNumber() && decimal.TryParse(Json, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) ? number : null;
+        IsNumber() ? ExactDecimal.Parse(Json, NumberStyles.Float) : null;
 
     internal bool IsText() => Json.Length >= 2 && Json[0] == '"' && Json[^1] == '"';
 

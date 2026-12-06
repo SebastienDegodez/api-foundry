@@ -1,3 +1,4 @@
+using Foundry.Domain.SharedKernel;
 using System.Globalization;
 
 namespace Foundry.Domain.TeamContext;
@@ -25,7 +26,7 @@ public sealed record ConfidenceThreshold(decimal Value)
     /// <summary>The threshold as written or typed, blanks around it ignored (<c>0.9</c>, <c>0.90</c>, <c>.9</c>).</summary>
     public static ConfidenceThreshold Written(string text)
     {
-        return decimal.TryParse(text.Trim(), Plain, CultureInfo.InvariantCulture, out var value)
+        return ExactDecimal.Parse(text.Trim(), Plain) is { } value
             ? new ConfidenceThreshold(value)
             : throw new ConfidenceThresholdInvalidException(text);
     }

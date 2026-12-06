@@ -176,4 +176,18 @@ public sealed class DesignCoreTrapsTests
         Assert.Equal(question, OperationPrint.Sha256("a\uDC00b"));
         Assert.Equal(Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData("a\U0001F600b"u8)), OperationPrint.Sha256("a\uD83D\uDE00b"));
     }
+
+    /// <summary>A number a decimal cannot hold exactly is no number to compare, so it never passes a rule it breaks.</summary>
+    [Theory]
+    [InlineData("1e-50")]
+    [InlineData("0.50000000000000000000000000001")]
+    [InlineData("1e40")]
+    public void ANumberADecimalWouldRoundIsNotCompared(string json) => Assert.Null(new ExampleValue(json).Number());
+
+    [Theory]
+    [InlineData("0.5", "0.5")]
+    [InlineData("1e3", "1000")]
+    [InlineData("0.50000000000000000000000000000", "0.5")]
+    public void ANumberADecimalHoldsIsRead(string json, string expected) =>
+        Assert.Equal(decimal.Parse(expected, System.Globalization.CultureInfo.InvariantCulture), new ExampleValue(json).Number());
 }

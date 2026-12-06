@@ -51,4 +51,16 @@ public sealed class ConfidenceThresholdTests
     {
         Assert.Equal("0.80", ConfidenceThreshold.Unset().Text());
     }
+
+    /// <summary>At most two decimals: a text a decimal would round in silence is refused, never read as a near value.</summary>
+    [Theory]
+    [InlineData("1.0000000000000000000000000000001")]
+    [InlineData("0.80000000000000000000000000001")]
+    [InlineData("0.0000000000000000000000000000000000000001")]
+    public void AnExcessOfDigitsIsRefusedNamingTheText(string typed)
+    {
+        var refused = Assert.Throws<ConfidenceThresholdInvalidException>(() => ConfidenceThreshold.Written(typed));
+
+        Assert.Equal(typed, refused.Text);
+    }
 }

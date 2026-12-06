@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Domain.Design;
 
@@ -17,9 +18,7 @@ internal static partial class ScalarText
 
     /// <summary>The JSON number the text writes, as a <see cref="decimal"/>; none for another text or a number out of its range.</summary>
     private static decimal? Number(string text) =>
-        JsonNumber().IsMatch(text) && decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var number)
-            ? number
-            : null;
+        JsonNumber().IsMatch(text) ? ExactDecimal.Parse(text, NumberStyles.Float) : null;
 
     [GeneratedRegex("^-?(?>0|[1-9][0-9]*)(?>\\.[0-9]+)?(?>[eE][+-]?[0-9]+)?\\z")]
     private static partial Regex JsonNumber();
