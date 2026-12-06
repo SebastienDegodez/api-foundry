@@ -63,13 +63,10 @@ internal sealed class DeliveryPreviewBuilder : IProposalDescription
         return new DeliveryPreviewViewModel.FilePreview(file.Path, diff.Count, 0, diff);
     }
 
-    /// <summary>The lines of a text as <see cref="StringReader.ReadLine"/> reads them: no trailing empty line.</summary>
-    private static IEnumerable<string> Lines(string text)
+    /// <summary>The lines of a text, cut at <c>\n</c>, <c>\r</c> or <c>\r\n</c>: a final line break leaves no empty line.</summary>
+    private static string[] Lines(string text)
     {
-        using StringReader reader = new(text);
-        while (reader.ReadLine() is { } line)
-        {
-            yield return line;
-        }
+        string[] lines = text.Split(["\r\n", "\r", "\n"], StringSplitOptions.None);
+        return lines[^1].Length == 0 ? lines[..^1] : lines;
     }
 }

@@ -36,7 +36,7 @@ public sealed record DictionaryText(string Value)
     public DictionaryText CheckedFor(DictionaryName name)
     {
         var lines = Lines();
-        var blank = Enumerable.Range(0, lines.Count).FirstOrDefault(index => string.IsNullOrWhiteSpace(lines[index]), -1);
+        var blank = Enumerable.Range(0, lines.Length).FirstOrDefault(index => string.IsNullOrWhiteSpace(lines[index]), -1);
         return blank < 0 ? this : throw new DictionaryLineEmptyException(name, blank + 1);
     }
 
@@ -53,16 +53,10 @@ public sealed record DictionaryText(string Value)
     }
 
     /// <summary>Its lines, cut at <c>\n</c>, <c>\r</c> or <c>\r\n</c>; the end of the last line is not a line.</summary>
-    private List<string> Lines()
+    private string[] Lines()
     {
-        using StringReader reader = new(Value);
-        List<string> lines = [];
-        while (reader.ReadLine() is { } line)
-        {
-            lines.Add(line);
-        }
-
-        return lines;
+        string[] lines = Value.Split(["\r\n", "\r", "\n"], StringSplitOptions.None);
+        return lines[^1].Length == 0 ? lines[..^1] : lines;
     }
 
     /// <summary>The ending of its last ended line: <c>\r\n</c> or <c>\n</c>.</summary>
