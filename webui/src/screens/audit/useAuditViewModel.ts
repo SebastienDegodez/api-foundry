@@ -8,7 +8,7 @@
 // was chosen since (the findings and their correction go together), and every answer ends with the screen. The audit a
 // person runs is the one answer never dropped by something else: while it runs the contracts cannot be opened, and the
 // correction cannot be previewed; the preview opens on the correction the screen shows, as it was read.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { AuditOverview, ContractAudit, CorrectionPreview, FoundryApi } from '../../ports/FoundryApi';
 import {
   commonNote, disabledText, explanation, lastAudit, messageParts, sourceFile, sourceText, tally, where, type MessagePart
@@ -69,10 +69,12 @@ export type AuditViewModel = {
   closeCorrection: () => void;
 };
 
-export function useAuditViewModel({ api, labels, onAudited, onRefusal }: AuditViewModelInput): AuditViewModel {
+export const useAuditViewModel = ({ api, labels, onAudited, onRefusal }: AuditViewModelInput): AuditViewModel => {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const notify = useRef({ onAudited, onRefusal });
-  notify.current = { onAudited, onRefusal };
+  useLayoutEffect(() => {
+    notify.current = { onAudited, onRefusal };
+  }, [onAudited, onRefusal]);
   const refuse = (error: unknown) => notify.current.onRefusal(refusalOf(error));
 
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
@@ -94,7 +96,9 @@ export function useAuditViewModel({ api, labels, onAudited, onRefusal }: AuditVi
   const showing = useRef(0);
   const busy = useRef(false);
   const selectedNow = useRef(selected);
-  selectedNow.current = selected;
+  useLayoutEffect(() => {
+    selectedNow.current = selected;
+  }, [selected]);
 
   // The findings of a contract, then its correction beside them. Resolves with false when something newer took the place
   // of this answer (nothing is shown), and rejects only when the answer is still the one waited for.
@@ -310,4 +314,4 @@ export function useAuditViewModel({ api, labels, onAudited, onRefusal }: AuditVi
     correcting: previewing,
     closeCorrection: () => setPreviewing(null)
   };
-}
+};
