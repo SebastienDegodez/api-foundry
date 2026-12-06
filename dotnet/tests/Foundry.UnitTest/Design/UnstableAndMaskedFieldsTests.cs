@@ -233,6 +233,17 @@ public sealed class UnstableAndMaskedFieldsTests
     }
 
     [Fact]
+    public void AMaskedValueIsResolvedWhenOnlyOneClassAmongOthersHoldsOne()
+    {
+        var cases = new ObservedCalls([Read("P-1", "{\"note\":\"ok\"}"), Pay("{\"email\":\"***\",\"name\":\"Léa\",\"quantity\":1}", "{}")]).CasesFor(Payments);
+
+        var paid = cases.Unmasked(Resolution).Candidates().Stream().Single(candidate => candidate.Request().Body is not null);
+
+        var email = (Member(RequestBody(paid), "email") ?? throw new InvalidOperationException("no email")).Text();
+        Assert.True(email.EndsWith("@example.com", StringComparison.Ordinal), email);
+    }
+
+    [Fact]
     public void WithoutResolutionEveryMaskedBodyFieldIsKeptAndNotedToComplete()
     {
         var cases = new ObservedCalls([Pay("{\"email\":\"***\",\"name\":\"Léa\",\"quantity\":1}", "{}")]).CasesFor(Payments);

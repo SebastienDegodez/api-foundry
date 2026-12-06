@@ -59,8 +59,10 @@ public sealed class DictionaryProposalUseCasesTests
     public void A_value_another_team_space_or_nobody_proposes_is_not_found_and_nothing_is_journaled()
     {
         Assert.Throws<ObservedValueNotFoundException>(() => discard.Handle(new DiscardObservedValueCommand(Claims, "order.status", "SHIPPED", "karim")));
-        Assert.Throws<ObservedValueNotFoundException>(() => proposals.Proposed(Values, null, null));
-        Assert.Throws<ObservedValueNotFoundException>(() => proposals.Proposed(Values, "order status", "SHIPPED"));
+        var unnamed = Assert.Throws<ObservedValueNotFoundException>(() => proposals.Proposed(Values, null, null));
+        Assert.Equal(((string?)null, (string?)null), (unnamed.Field, unnamed.Value));
+        var refusal = Assert.Throws<ObservedValueNotFoundException>(() => proposals.Proposed(Values, "order status", "SHIPPED"));
+        Assert.Equal(("order status", "SHIPPED"), (refusal.Field, refusal.Value));
         Assert.Empty(journal.Memory(Claims).Discarded());
         Assert.Empty(journal.Memory(Values).Discarded());
     }

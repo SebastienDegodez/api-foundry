@@ -39,7 +39,7 @@ public sealed record ObservedCall(ObservedRequest Request, ObservedResponse Resp
         match.Values.WithParameters(Request.Input.QueryParameters());
 
     private static ObservedDocument Document(ObservedBody? body) =>
-        body is null ? ObservedDocument.Empty : ObservedDocument.Of(body.Value().Json);
+        body is null ? ObservedDocument.Empty() : ObservedDocument.Of(body.Value().Json);
 
     private IEnumerable<ValueNote> Notes() =>
         Response.Body is null ? [new ValueNote(ValuePath.ResponseBody(), Incomplete)] : [];

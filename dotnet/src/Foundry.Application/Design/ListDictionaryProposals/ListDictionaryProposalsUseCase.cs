@@ -27,7 +27,7 @@ public sealed class ListDictionaryProposalsUseCase(
     public ProposedTrafficValue Proposed(TeamSpaceId teamSpaceId, string? field, string? value) =>
         TrafficValue.Named(field, value) is { } named && Proposals(teamSpaceId).Proposal(named) is { } proposal
             ? View(proposal)
-            : throw new ObservedValueNotFoundException(field ?? "null", value ?? "null");
+            : throw new ObservedValueNotFoundException(field, value);
 
     private DictionaryProposals Proposals(TeamSpaceId teamSpaceId)
     {

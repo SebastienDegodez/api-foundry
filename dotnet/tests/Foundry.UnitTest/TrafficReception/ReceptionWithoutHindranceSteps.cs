@@ -112,8 +112,8 @@ public sealed class ReceptionWithoutHindranceSteps
     {
         var exchanges = ExchangesOf(PaymentsTeam);
         Assert.Equal(count, exchanges.Count);
-        Assert.Single(exchanges.Distinct());
         var exchange = exchanges[0];
+        Assert.All(exchanges, other => Assert.Equivalent(exchange, other, strict: true));
         Assert.Equal((method, path, status, body), (exchange.Method, exchange.Path, exchange.Status, exchange.ResponseBody));
     }
 

@@ -43,6 +43,19 @@ public sealed class JourneyFinderTests
     }
 
     [Fact]
+    public void AmongSequencesAsManyHeaderSessionsFollowTheOneMostSessionsFollowIsProposed()
+    {
+        Sessions("h", 0, 1, PlaceAndPay);
+        Sessions("h", 1, 1, ["POST /orders", "GET /orders/{id}"]);
+        Sessions("t", 2, 2, ["POST /orders", "GET /orders/{id}"]);
+
+        var journey = JourneyFinder.Find(Operations(), Fallback, calls).Items[0];
+
+        Assert.Equal(["POST /orders", "GET /orders/{id}"], Names(journey.Proposed));
+        Assert.Equal(new SessionTally(1, 2), journey.Proposed.Tally);
+    }
+
+    [Fact]
     public void VariantsAreListedMostSessionsFirstThenFirstObservedAndJourneysByTheirFirstOperation()
     {
         Sessions("h", 0, 1, ["POST /orders", "GET /orders/{id}", "DELETE /orders/{id}"]);

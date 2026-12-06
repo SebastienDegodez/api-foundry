@@ -7,29 +7,32 @@ namespace Foundry.Domain.Design;
 /// </summary>
 internal sealed class ObservedDocument
 {
-    internal static readonly ObservedDocument Empty = new(JsonMembers.Of(""));
-
     private readonly JsonMembers members;
+    private readonly bool carried;
 
-    private ObservedDocument(JsonMembers members)
+    private ObservedDocument(JsonMembers members, bool carried)
     {
         this.members = members;
+        this.carried = carried;
     }
+
+    /// <summary>No body: the call carried none, or one that ends before it closes.</summary>
+    internal static ObservedDocument Empty() => new(JsonMembers.None(), carried: false);
 
     internal static ObservedDocument Of(string json)
     {
         try
         {
-            return new ObservedDocument(JsonMembers.Of(json));
+            return new ObservedDocument(JsonMembers.Of(json), carried: true);
         }
         catch (Exception malformed) when (malformed is IndexOutOfRangeException or ArgumentOutOfRangeException)
         {
-            return Empty;
+            return Empty();
         }
     }
 
     /// <summary>Whether the call carried this body, readable or not.</summary>
-    internal bool Carried() => !ReferenceEquals(this, Empty);
+    internal bool Carried() => carried;
 
     /// <summary>The value at that path of the body, if it carries one; null otherwise.</summary>
     internal ExampleValue? At(FieldPath path)

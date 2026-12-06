@@ -8,6 +8,7 @@ namespace Foundry.Application.Shared.Design;
 /// </summary>
 public sealed class TrafficFlowBoundException : Exception
 {
+    // Stryker disable once String : exception message, the API answers with the reason code (Sebastien, 2026-12-06)
     public TrafficFlowBoundException(string flow, ApiIdentity api)
         : base(flow + " is bound to " + api.DisplayName())
     {

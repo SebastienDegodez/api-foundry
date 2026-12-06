@@ -163,7 +163,7 @@ internal static class Refusals
         ExamplesModeNotSupportedException refusal => (422, ExamplesModeNotSupportedException.Reason, [refusal.Mode]),
         DictionaryNotReadableException refusal => (422, DictionaryNotReadableException.Reason, [refusal.Name.Value]),
         LearnedValueNotFoundException refusal => (404, LearnedValueNotFoundException.Reason, [refusal.Field, refusal.Value]),
-        ObservedValueNotFoundException refusal => (404, ObservedValueNotFoundException.Reason, [refusal.Field, refusal.Value]),
+        ObservedValueNotFoundException refusal => (404, ObservedValueNotFoundException.Reason, [refusal.Field ?? string.Empty, refusal.Value ?? string.Empty]),
         MemoryFileNotReadableException refusal => (422, MemoryFileNotReadableException.Reason, [refusal.Name.Value]),
         DictionaryNotFoundException refusal => (404, DictionaryNotFoundException.Reason, [refusal.Name]),
         DictionaryLineEmptyException refusal => (422, DictionaryLineEmptyException.Reason, [refusal.Name.Value, Text(refusal.Line)]),
