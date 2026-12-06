@@ -14,6 +14,7 @@ using Foundry.Infrastructure.Forges;
 using Foundry.Infrastructure.GitHub;
 using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Microcks;
+using Foundry.Infrastructure.OpenApi;
 using Foundry.Infrastructure.Pending;
 using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.Rejections;
@@ -49,10 +50,15 @@ public static class ProposalServices
 
     private static void AddAdapters(IServiceCollection services, IConfiguration configuration)
     {
-        services.TryAddSingleton<InMemoryProposalStore>();
-        services.TryAddSingleton<IProposalRepository>(provider => provider.GetRequiredService<InMemoryProposalStore>());
-        services.TryAddSingleton<IUnitOfWork>(provider => provider.GetRequiredService<InMemoryProposalStore>());
-        services.TryAddSingleton<IDecisionJournalGateway, InMemoryDecisionJournal>();
+        // One JSON document per proposal under foundry.decisions.directory, shared by the replicas (Java's FileProposalStore).
+        services.TryAddSingleton(provider => new FileProposalStore(DecisionsDirectoryOf(configuration),
+            provider.GetRequiredService<TimeProvider>(), reason => Console.Error.WriteLine("proposal skipped: " + reason)));
+        services.TryAddSingleton<IProposalRepository>(provider => provider.GetRequiredService<FileProposalStore>());
+        services.TryAddSingleton<IKeptProposalsGateway>(provider => provider.GetRequiredService<FileProposalStore>());
+        services.TryAddSingleton<IUnitOfWork, RepositoryUnitOfWork>();
+        // One decisions.jsonl per team space in the same folder, appended (Java's FileDecisionJournal).
+        services.TryAddSingleton<IDecisionJournalGateway>(_ => new FileDecisionJournal(DecisionsDirectoryOf(configuration),
+            reason => Console.Error.WriteLine("decision skipped: " + reason)));
         services.TryAddSingleton<IDecisionClock, SystemDecisionClock>();
         services.TryAddSingleton<IArchiveWriterGateway, ZipArchiveWriter>();
         services.TryAddSingleton<IAutomaticMerges, InMemoryAutomaticMerges>();
@@ -63,21 +69,17 @@ public static class ProposalServices
             FoundrySettings.Text(configuration, "foundry.azure-devops.team-bindings")));
         services.TryAddSingleton<ITeamBindings>(provider => provider.GetRequiredService<ConfiguredTeamBindings>());
         services.TryAddSingleton<IInstanceBindings>(provider => provider.GetRequiredService<ConfiguredTeamBindings>());
-        services.TryAddSingleton(_ => GitHubOf(configuration));
-        services.TryAddSingleton(_ => AzureDevOpsOf(configuration));
-        services.TryAddSingleton(provider => ForgeRoutesOf(provider.GetRequiredService<GitHubAccess>(), provider.GetRequiredService<AzureDevOpsAccess>()));
-        services.TryAddSingleton<IRepositoryContractsGateway>(provider => provider.GetRequiredService<ForgeRoutes>());
-        services.TryAddSingleton<IPullRequestForgeGateway>(provider => provider.GetRequiredService<ForgeRoutes>());
+        services.AddFoundryForges(configuration);
         services.TryAddSingleton<IPullRequestMergesGateway>(provider => new ForgeMergeRoutes(new Dictionary<Forge, IPullRequestMergesGateway>
         {
             [Forge.GitHub] = provider.GetRequiredService<GitHubAccess>().Merges,
             [Forge.AzureDevOps] = provider.GetRequiredService<AzureDevOpsAccess>().Merges,
         }));
         services.TryAddSingleton(_ => MicrocksOf(configuration));
+        services.TryAddSingleton<IContractReaderGateway, OpenApiContractReader>();
         services.AddFoundryTeamFolder(configuration);
 
         // Not ported yet: fail closed until their stories land.
-        services.TryAddSingleton<IContractReaderGateway, PendingContractReader>();
         services.TryAddSingleton<IWorkflowContractsGateway, PendingWorkflowContracts>();
         services.TryAddSingleton<IDeliveryChecks, ParsedDeliveryChecks>();
         services.TryAddSingleton<PendingYamlEditing>();
@@ -184,30 +186,6 @@ public static class ProposalServices
         services.TryAddSingleton<InspectContractUseCase>();
     }
 
-    private static GitHubAccess GitHubOf(IConfiguration configuration)
-    {
-        if (FoundrySettings.Text(configuration, "foundry.github-app.id") is not { Length: > 0 } appId)
-        {
-            return GitHubAccess.None();
-        }
-
-        var key = FoundrySettings.Text(configuration, "foundry.github-app.private-key-path") is { Length: > 0 } path
-            ? GitHubAppKey.FromFile(appId, path)
-            : throw new InvalidOperationException("foundry.github-app.private-key-path is required with foundry.github-app.id");
-        return GitHubAccess.Of(Address(configuration, "foundry.github.url", "https://api.github.com"), Timeout(configuration, "foundry.github.timeout", "5s"), key);
-    }
-
-    private static AzureDevOpsAccess AzureDevOpsOf(IConfiguration configuration) =>
-        FoundrySettings.Text(configuration, "foundry.azure-devops.token-path") is { Length: > 0 } tokenPath
-            ? AzureDevOpsAccess.Of(Address(configuration, "foundry.azure-devops.url", "https://dev.azure.com"), Timeout(configuration, "foundry.azure-devops.timeout", "5s"),
-                AzureDevOpsToken.FromFile(tokenPath, FoundrySettings.Text(configuration, "foundry.azure-devops.token-kind") ?? "pat"))
-            : AzureDevOpsAccess.None();
-
-    private static ForgeRoutes ForgeRoutesOf(GitHubAccess gitHub, AzureDevOpsAccess azureDevOps) => new(
-        new Dictionary<Forge, IRepositoryContractsGateway> { [Forge.GitHub] = gitHub.Contracts, [Forge.AzureDevOps] = azureDevOps.Contracts },
-        new Dictionary<Forge, IPullRequestForgeGateway> { [Forge.GitHub] = gitHub.PullRequests, [Forge.AzureDevOps] = azureDevOps.PullRequests },
-        new Dictionary<Forge, IRepositoryContractFilesGateway> { [Forge.GitHub] = gitHub.Files, [Forge.AzureDevOps] = azureDevOps.Files });
-
     /// <summary>Microcks at <c>foundry.microcks.url</c>, read with its service account; without an address, none.</summary>
     private static IMicrocksContractsGateway MicrocksOf(IConfiguration configuration)
     {
@@ -219,7 +197,7 @@ public static class ProposalServices
         var tokenUrl = FoundrySettings.Text(configuration, "foundry.microcks.token-url") is { Length: > 0 } token ? new Uri(token) : null;
         var account = MicrocksServiceAccount.WithSecretFile(tokenUrl, FoundrySettings.Text(configuration, "foundry.microcks.client-id") ?? "foundry-reader",
             FoundrySettings.Text(configuration, "foundry.microcks.client-secret-path") is { Length: > 0 } secret ? secret : null);
-        return new MicrocksRestContracts(new Uri(url), Timeout(configuration, "foundry.microcks.timeout", "2s"), account,
+        return new MicrocksRestContracts(new Uri(url), FoundrySettings.Duration(configuration, "foundry.microcks.timeout", "2s"), account,
             new ImporterRepositories(Address(configuration, "foundry.github.url", "https://api.github.com"), Address(configuration, "foundry.azure-devops.url", "https://dev.azure.com")),
             new ConsoleImporterLog());
     }
@@ -227,23 +205,10 @@ public static class ProposalServices
     private static Uri Address(IConfiguration configuration, string name, string standard) =>
         new(FoundrySettings.Text(configuration, name) is { Length: > 0 } address ? address : standard);
 
-    /// <summary>A duration as Quarkus writes it: <c>500ms</c>, <c>5s</c>, <c>2m</c>, or ISO-8601 (<c>PT5S</c>).</summary>
-    internal static TimeSpan Timeout(IConfiguration configuration, string name, string standard)
-    {
-        var text = (FoundrySettings.Text(configuration, name) is { Length: > 0 } value ? value : standard).Trim();
-        if (text.StartsWith("PT", StringComparison.OrdinalIgnoreCase))
-        {
-            return System.Xml.XmlConvert.ToTimeSpan(text);
-        }
-
-        var (number, unit) = text.EndsWith("ms", StringComparison.Ordinal) ? (text[..^2], "ms") : (text.TrimEnd('s', 'm', 'h'), text[^1..]);
-        var amount = double.Parse(number, NumberStyles.Float, CultureInfo.InvariantCulture);
-        return unit switch
-        {
-            "ms" => TimeSpan.FromMilliseconds(amount),
-            "m" => TimeSpan.FromMinutes(amount),
-            "h" => TimeSpan.FromHours(amount),
-            _ => TimeSpan.FromSeconds(amount),
-        };
-    }
+    /// <summary>A duration as Quarkus writes it, see <see cref="FoundryDurations"/>.</summary>
+    internal static TimeSpan Timeout(IConfiguration configuration, string name, string standard) =>
+        FoundryDurations.Parse(FoundrySettings.Text(configuration, name) is { Length: > 0 } value ? value : standard);
+    /// <summary>The folder of the proposals and decisions (<c>foundry.decisions.directory</c>, <c>decisions</c> by default as in Java).</summary>
+    public static string DecisionsDirectoryOf(IConfiguration configuration) =>
+        FoundrySettings.Text(configuration, "foundry.decisions.directory") is { Length: > 0 } directory ? directory : "decisions";
 }

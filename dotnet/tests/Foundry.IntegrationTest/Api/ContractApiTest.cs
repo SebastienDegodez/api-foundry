@@ -1,0 +1,126 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using Foundry.IntegrationTest.Containers;
+
+namespace Foundry.IntegrationTest.Api;
+
+/// <summary>
+/// <c>POST /api/contracts</c> (E1.1, E1.11): an uploaded contract file, multipart field <c>contract</c>, shown as its API
+/// name, version and operation keys; no file is a bad request, a file that is not UTF-8 text is unreadable, a contract that
+/// is not OpenAPI 3.x is refused. Without Microcks configured, its imported APIs are unavailable while an uploaded contract
+/// stays usable. Java: <c>ContractResource</c>, <c>MicrocksContractsApiIT</c> (S2).
+/// </summary>
+public sealed class ContractApiTest(FoundryHost host) : IClassFixture<FoundryHost>
+{
+    internal static readonly string[] OrderOperations =
+        ["POST /orders", "GET /orders", "GET /orders/{id}", "PUT /orders/{id}", "DELETE /orders/{id}", "POST /orders/{id}/cancel"];
+
+    [Fact]
+    public async Task An_uploaded_contract_shows_its_API_its_version_and_its_operations()
+    {
+        var contract = await File.ReadAllBytesAsync(SharedInfrastructure.Simulation("reference/order-api-1.3-microcks/order-api-1.3.yaml"), TestContext.Current.CancellationToken);
+
+        using var response = await Upload(contract, "order-api-1.3.yaml");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var view = await Body(response);
+        Assert.Equal("Order API", view.GetProperty("apiName").GetString());
+        Assert.Equal("1.3", view.GetProperty("apiVersion").GetString());
+        Assert.Equal(Sorted(OrderOperations), Sorted(view.GetProperty("operations").EnumerateArray().Select(operation => operation.GetString() ?? string.Empty)));
+    }
+
+    [Fact]
+    public async Task A_request_without_contract_file_is_a_bad_request()
+    {
+        using var client = host.CreateClient();
+        using var form = new MultipartFormDataContent { { new StringContent("Order API"), "name" } };
+        using var request = Request(HttpMethod.Post, "/api/contracts", "payments-team");
+        request.Content = form;
+
+        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        var refusal = await Body(response);
+        Assert.Equal("ContractFileMissing", refusal.GetProperty("reason").GetString());
+        Assert.Equal("the request carries no contract file", refusal.GetProperty("message").GetString());
+    }
+
+    [Fact]
+    public async Task A_contract_file_larger_than_10_MB_is_too_large()
+    {
+        using var response = await Upload(new byte[(10 * 1024 * 1024) + 1], "order-api.yaml");
+
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task A_contract_file_that_is_not_UTF8_text_is_unreadable()
+    {
+        using var response = await Upload([0x6f, 0x70, 0x65, 0x6e, 0xff, 0xfe, 0x00], "order-api.yaml");
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+        Assert.Equal("ContractNotReadable", (await Body(response)).GetProperty("reason").GetString());
+    }
+
+    [Fact]
+    public async Task A_contract_that_is_not_OpenAPI_is_refused()
+    {
+        using var response = await Upload(Encoding.UTF8.GetBytes("asyncapi: 2.6.0\ninfo:\n  title: Events\n  version: '1'\nchannels: {}\n"), "events.yaml");
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, response.StatusCode);
+        Assert.Equal("ContractNotSupported", (await Body(response)).GetProperty("reason").GetString());
+    }
+
+    [Fact]
+    public async Task An_anonymous_caller_cannot_upload_a_contract()
+    {
+        using var response = await Upload(Encoding.UTF8.GetBytes("openapi: 3.0.3"), "order-api.yaml", groups: null);
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Without_Microcks_its_imported_APIs_are_unavailable()
+    {
+        using var client = host.CreateClient();
+        using var request = Request(HttpMethod.Get, "/api/microcks/apis/Order API/1.3", "payments-team");
+        request.Headers.Add("Accept-Language", "fr");
+
+        using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        var refusal = await Body(response);
+        Assert.Equal("MicrocksUnavailable", refusal.GetProperty("reason").GetString());
+        Assert.Equal("Microcks indisponible", refusal.GetProperty("message").GetString());
+    }
+
+    internal static string[] Sorted(IEnumerable<string> operations) => [.. operations.Order(StringComparer.Ordinal)];
+
+    internal static HttpRequestMessage Request(HttpMethod method, string path, string? groups)
+    {
+        var request = new HttpRequestMessage(method, path);
+        if (groups is not null)
+        {
+            request.Headers.Add(TestIdentity.Header, groups);
+        }
+
+        return request;
+    }
+
+    internal static async Task<JsonElement> Body(HttpResponseMessage response) =>
+        await response.Content.ReadFromJsonAsync<JsonElement>(TestContext.Current.CancellationToken);
+
+    private async Task<HttpResponseMessage> Upload(byte[] contract, string fileName, string? groups = "payments-team")
+    {
+        using var client = host.CreateClient();
+        using var file = new ByteArrayContent(contract);
+        file.Headers.ContentType = new MediaTypeHeaderValue("application/yaml");
+        using var form = new MultipartFormDataContent { { file, "contract", fileName } };
+        using var request = Request(HttpMethod.Post, "/api/contracts", groups);
+        request.Content = form;
+        return await client.SendAsync(request, TestContext.Current.CancellationToken);
+    }
+}

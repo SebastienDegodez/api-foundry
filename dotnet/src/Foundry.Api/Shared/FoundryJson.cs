@@ -1,9 +1,15 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Foundry.Api.Design;
+using Foundry.Api.Settings;
 using Foundry.Api.Proposals;
+using Foundry.Api.TeamSpace;
 using Foundry.Api.Traffic;
+using Foundry.Application.Design;
+using Foundry.Application.FirstLaunch;
 using Foundry.Application.Shared.Traffic;
+using Foundry.Application.TeamSpace;
 
 namespace Foundry.Api.Shared;
 
@@ -15,6 +21,9 @@ namespace Foundry.Api.Shared;
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
 [JsonSerializable(typeof(Refusal))]
 [JsonSerializable(typeof(UiMessages))]
+[JsonSerializable(typeof(AlgorithmListViewModel))]
+[JsonSerializable(typeof(ContractView))]
+[JsonSerializable(typeof(MicrocksConnectionView))]
 [JsonSerializable(typeof(TrafficView))]
 [JsonSerializable(typeof(IReadOnlyList<ObservedExchange>))]
 [JsonSerializable(typeof(ProposalView))]
@@ -32,6 +41,26 @@ namespace Foundry.Api.Shared;
 [JsonSerializable(typeof(ItemCorrection))]
 [JsonSerializable(typeof(PullRequestTextInput))]
 [JsonSerializable(typeof(PullRequestTarget))]
+// EP-014-S02: the team space.
+[JsonSerializable(typeof(TeamSettingsViewModel))]
+[JsonSerializable(typeof(ListDictionariesViewModel))]
+[JsonSerializable(typeof(SetupPage))]
+[JsonSerializable(typeof(SetupChoices))]
+[JsonSerializable(typeof(FoundContractsViewModel))]
+[JsonSerializable(typeof(TeamFolderOverviewViewModel))]
+[JsonSerializable(typeof(SpaceSettingsViewModel))]
+[JsonSerializable(typeof(TeamFolderChangeView))]
+[JsonSerializable(typeof(TeamFolderPullRequestView))]
+[JsonSerializable(typeof(DictionaryInput))]
+[JsonSerializable(typeof(ThresholdInput))]
+[JsonSerializable(typeof(MemoryInput))]
+[JsonSerializable(typeof(SettingsInput))]
+[JsonSerializable(typeof(FieldValueInput))]
+[JsonSerializable(typeof(TeamMemoryOverviewViewModel))]
+[JsonSerializable(typeof(TeamSkillListViewModel))]
+[JsonSerializable(typeof(DictionaryProposalListViewModel))]
+[JsonSerializable(typeof(EditedValueInput))]
+[JsonSerializable(typeof(ConformanceView))]
 internal sealed partial class FoundryJsonContext : JsonSerializerContext;
 
 internal static class FoundryJson
@@ -41,5 +70,8 @@ internal static class FoundryJson
         {
             options.SerializerOptions.Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping;
             options.SerializerOptions.TypeInfoResolverChain.Insert(0, FoundryJsonContext.Default);
+            // Jackson writes an enum by its Java name: ALWAYS_ON.
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<AlgorithmListViewModel.AlgorithmState>(JsonNamingPolicy.SnakeCaseUpper));
+            options.SerializerOptions.Converters.Add(new JsonStringEnumConverter<AlgorithmListViewModel.IgnoredReason>(JsonNamingPolicy.SnakeCaseUpper));
         });
 }

@@ -1,8 +1,13 @@
+using Foundry.Api.Design;
 using Foundry.Api.Proposals;
 using Foundry.Api.Security;
+using Foundry.Api.Settings;
 using Foundry.Api.Shared;
+using Foundry.Api.TeamSpace;
 using Foundry.Api.Traffic;
+using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Proposals;
+using Foundry.Infrastructure.TeamContext;
 
 namespace Foundry.Api;
 
@@ -16,7 +21,11 @@ internal static class HttpApi
     {
         services.AddFoundrySecurity(configuration);
         services.AddFoundryJson();
+        services.AddFoundryContracts(configuration);
         services.AddFoundryProposals(configuration);
+        services.AddFoundryProposalPurge(configuration);
+        // EP-014-S02: after any composition that registers real adapters for its placeholders (TryAdd).
+        services.AddFoundryTeamSpace(configuration);
         services.AddExceptionHandler<RefusalHandler>();
         services.AddProblemDetails();
         return services;
@@ -28,8 +37,15 @@ internal static class HttpApi
         app.UseFoundrySecurity();
         var api = app.MapGroup("/api").RequireAuthorization()
             .MapMessages()
+            .MapContracts()
+            .MapAlgorithms()
+            .MapMicrocksConnection(app.Configuration)
             .MapTraffic(app.Configuration)
-            .MapProposalOverview();
+            .MapProposalOverview()
+            .MapTeamSpace(app.Configuration)
+            .MapTeamFolder()
+            .MapTeamMemory()
+            .MapEditedValueValidation();
         api.MapGroup("/proposals")
             .MapProposalGeneration()
             .MapProposalReview()

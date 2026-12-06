@@ -6,8 +6,7 @@ namespace Foundry.Infrastructure.Pending;
 
 /// <summary>
 /// Stands for the adapters a generation needs past the contract reader until they land (EP-015, PR #388: the APIExamples
-/// writer and the seeded draws; Java's <c>CucumberScenarioReader</c>): never reached while
-/// <see cref="PendingContractReader"/> refuses every contract, each one says so if it is.
+/// writer and the seeded draws; Java's <c>CucumberScenarioReader</c>): a generation that reaches one is answered 501.
 /// </summary>
 public sealed class PendingGeneration : IApiExamplesWriterGateway, IDrawSource, IScenarioReaderGateway
 {
