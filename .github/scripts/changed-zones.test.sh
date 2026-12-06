@@ -22,6 +22,7 @@ expect "deploy dotnet" src/Foundry.Api/Program.cs
 expect "dotnet" tests/Foundry.UnitTest/Features/x.feature
 expect "dotnet" docs/migration/parity/ported-operations.txt
 expect "dotnet" scripts/migration/layout.py
+expect "deploy dotnet webui" src/Foundry.Infrastructure/Resources/i18n/messages.properties
 expect "deploy" deploy/helm/foundry/values.yaml
 expect "deploy" samples/kind/install.sh
 expect "deploy dotnet" Directory.Packages.props

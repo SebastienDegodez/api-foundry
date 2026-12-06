@@ -2,7 +2,8 @@
 # Tells the CI which zones of the repository a push or a pull request changed, so that each job runs only when what it
 # checks changed. Writes one `<zone>=true|false` line per zone to $GITHUB_OUTPUT (or stdout without it):
 #   dotnet  - the .NET solution, its tests and the files they read (build, tests, Native AOT, CodeQL C#)
-#   webui   - the React web UI and its scripts (type-check, unit tests, build, Playwright, CodeQL JS/TS)
+#   webui   - the React web UI and its scripts, and the back-end dictionaries i18n-sync.test.mjs compares (type-check,
+#             unit tests, build, Playwright, CodeQL JS/TS)
 #   deploy  - what the "Install on kind" job deploys: the .NET host, its image and chart, the kind and compose samples
 #   actions - the workflows and their scripts (CodeQL Actions)
 # A change of the CI itself (workflows, scripts) turns every zone on. Any doubt (no base, unknown event) => every zone on.
@@ -12,7 +13,7 @@ set -euo pipefail
 
 declare -A patterns=(
   [dotnet]='^(src/|tests/|spikes/|Foundry[^/]*\.slnx$|Directory\.(Build|Packages)\.props$|global\.json$|\.editorconfig$|\.config/|stryker-config\.json$|scripts/[^/]*\.sh$|scripts/migration/([^/]*\.(py|sh|txt)$|testdata/)|docs/migration/(foundry-api-java\.yaml$|golden/|parity/))'
-  [webui]='^(webui/|scripts/migration/[^/]*\.mjs$)'
+  [webui]='^(webui/|scripts/migration/[^/]*\.mjs$|src/.*/(Resources/[^/]*\.resx|i18n/[^/]+\.(properties|json))$)'
   [deploy]='^(src/|deploy/|Directory\.(Build|Packages)\.props$|\.editorconfig$|global\.json$|samples/kind/|samples/docker-compose/(smoke\.sh$|keycloak/|contracts/|microcks/|team-spaces/|traffic/))'
   [actions]='^\.github/'
 )
