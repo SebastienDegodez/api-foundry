@@ -65,13 +65,13 @@ internal sealed partial class AiGapFilling(
     private static partial Regex Unprintable();
 
     private static List<GapAnswer?> Answers(EnabledEngine enabled, AiAnswer given, TeamSkills skills) =>
-        [.. Enumerable.Range(0, given.Values.Count).Select(index => given.Values[index] is { } json ? new GapAnswer(json, OriginOf(enabled, given, skills, index)) : null)];
+        [.. given.Replies.Select(reply => reply.Value is { } json ? new GapAnswer(json, OriginOf(enabled, given.Model, reply.Skill, skills)) : null)];
 
     /// <summary>The skill an answer names when it is one of those sent, the provider and model alone otherwise.</summary>
-    private static ValueOrigin OriginOf(EnabledEngine enabled, AiAnswer given, TeamSkills skills, int index) =>
-        given.SkillAt(index) is { } name && skills.Cited(name) is { } cited
-            ? ValueOrigin.SuggestedBy(enabled.Provider, given.Model, cited.Citation())
-            : ValueOrigin.SuggestedBy(enabled.Provider, given.Model);
+    private static ValueOrigin OriginOf(EnabledEngine enabled, string model, string? skill, TeamSkills skills) =>
+        skill is { } name && skills.Cited(name) is { } cited
+            ? ValueOrigin.SuggestedBy(enabled.Provider, model, cited.Citation())
+            : ValueOrigin.SuggestedBy(enabled.Provider, model);
 
     private static AskedSkill AskedSkillOf(TeamSkill skill) => new(skill.Name.Value, skill.Description, skill.Instructions);
 
@@ -90,40 +90,40 @@ internal sealed partial class AiGapFilling(
         var askedWith = new AskedWith(asking.Enabled.Model, [.. skills.Skills.Select(Sent)]);
         var written = WrittenOf(asking, api);
         var asked = asking.Regeneration == AiRegeneration.Requested ? gaps.Fields() : written.Unwritten(gaps.Fields(), askedWith);
-        IReadOnlyList<GapAnswer?> given = [];
+        IReadOnlyList<AnsweredGap> answered = [];
         if (asked.Count != 0)
         {
-            var answered = Asked(asking, skills, asked);
-            if (answered is not null)
+            var fresh = Asked(asking, skills, asked);
+            if (fresh is not null)
             {
-                Write(asking, api, current => current.With(asked, askedWith, answered));
+                Write(asking, api, current => current.With(fresh, askedWith));
             }
-            given = answered ?? [];
+            answered = fresh ?? AnsweredGap.Paired(asked, []);
         }
-        var answers = written.Answers(gaps.Fields(), askedWith, asked, given);
-        return designer.Design(contract, resolution.With(gaps.Filled(answers)));
+        var answers = written.Answers(gaps.Fields(), askedWith, answered);
+        return designer.Design(contract, resolution.With(ValueGaps.Accepted(answers)));
     }
 
     /// <summary>
     /// The engine's answers about the gaps asked, in their order, once its call is journaled; none when it answered
     /// nothing or its call could not be journaled.
     /// </summary>
-    private List<GapAnswer?>? Asked(Asking asking, TeamSkills skills, IReadOnlyList<ValueField> asked)
+    private IReadOnlyList<AnsweredGap>? Asked(Asking asking, TeamSkills skills, IReadOnlyList<ValueField> asked)
     {
         var enabled = asking.Enabled;
         var fields = new ValueList<AskedField>(asked.Select(AskedFieldOf));
         var answer = engine.Fill(new AiQuestion(enabled.Provider, fields, [.. skills.Skills.Select(AskedSkillOf)]));
-        var given = answer is null ? null : Answers(enabled, answer, skills);
-        var score = ValueGaps.ScoreOf(asked, given ?? []);
+        var given = AnsweredGap.Paired(asked, answer is null ? [] : Answers(enabled, answer, skills));
+        var score = ValueGaps.ScoreOf(given);
         var kept = journal.Record(
             asking.TeamSpaceId,
             new AiCalled(enabled.Provider, answer?.Model ?? enabled.Model, AiCallSkills.Of(skills), AiCallInput.Of(fields), score, asking.Reason()));
-        if (kept)
+        if (!kept)
         {
-            return given;
+            log.CallNotJournaled(asking.TeamSpaceId);
+            return null;
         }
-        log.CallNotJournaled(asking.TeamSpaceId);
-        return null;
+        return answer is null ? null : given;
     }
 
     private WrittenAiOutputs WrittenOf(Asking asking, ApiIdentity api)

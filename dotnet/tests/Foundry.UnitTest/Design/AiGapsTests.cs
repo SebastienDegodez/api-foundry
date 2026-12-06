@@ -187,7 +187,7 @@ public sealed class AiGapsTests
         Assert.Equal(new ResolvedValue(new ExampleValue("\"CT-2026-000123\""), skill), values.ValueOf(reference));
         Assert.Null(values.ValueOf(price));
         Assert.Equal(new ResolvedValue(new ExampleValue("\"Eclair\""), Copilot), values.ValueOf(label));
-        Assert.Equal(new AiScore(2, 3), ValueGaps.ScoreOf(gaps.Fields(), answers));
+        Assert.Equal(new AiScore(2, 3), ValueGaps.ScoreOf(AnsweredGap.Paired(gaps.Fields(), answers)));
     }
 
     /// <summary>
@@ -199,8 +199,8 @@ public sealed class AiGapsTests
     {
         ValueField[] asked = [Text("label"), Text("reference")];
 
-        Assert.Equal(new AiScore(1, 2), ValueGaps.ScoreOf(asked, [new GapAnswer("\"Eclair\"", Copilot)]));
-        Assert.Equal(new AiScore(0, 2), ValueGaps.ScoreOf(asked, []));
+        Assert.Equal(new AiScore(1, 2), ValueGaps.ScoreOf(AnsweredGap.Paired(asked, [new GapAnswer("\"Eclair\"", Copilot)])));
+        Assert.Equal(new AiScore(0, 2), ValueGaps.ScoreOf(AnsweredGap.Paired(asked, [])));
     }
 
     [Fact]

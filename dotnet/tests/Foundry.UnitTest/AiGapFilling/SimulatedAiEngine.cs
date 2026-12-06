@@ -53,7 +53,6 @@ internal sealed class SimulatedAiEngine : IAiEngineGateway
             ? null
             : new AiAnswer(
                 engine.Model,
-                [.. question.Fields.Select(field => proposals.GetValueOrDefault(field.Name))],
-                [.. question.Fields.Select(field => citations.GetValueOrDefault(field.Name))]);
+                [.. question.Fields.Select(field => new AiReply(proposals.GetValueOrDefault(field.Name), citations.GetValueOrDefault(field.Name)))]);
     }
 }
