@@ -63,7 +63,7 @@ Keep this table and the `commands` block of `skraft-config.json` identical in me
 ## Test placement rules
 
 - Unit tests: `*Test`, run by Surefire. Integration tests: `*IT`, run by Failsafe during `mvn verify`.
-- Gherkin features: `foundry-application/src/test/resources/feature/<name>/`.
+- Gherkin features: beside their Reqnroll bindings in `dotnet/tests/Foundry.UnitTest/<Feature>/`; those not ported yet in `dotnet/features-to-port/<name>/` (move them in with `git mv` when their story binds them).
 - Gherkin bindings: `foundry-application/src/test/java/io/github/qa/foundry/application/feature/<name>/`.
 - End-to-end journeys through the web page: `*IT` in `foundry-app`, driving a browser with Playwright through its Quarkus extension.
 - Reference datasets (an input contract and its expected output files): `src/test/resources/reference/<dataset>/` of the module whose test reads them.
