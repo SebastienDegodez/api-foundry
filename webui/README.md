@@ -13,6 +13,7 @@ Use the Node version CI uses (`node-version` in `.github/workflows/ci.yml`).
 | Type check, tests | `npm run typecheck`, `npm test` |
 | Build | `npm run build` → `dist/` (page) and `dist/component/microcks-foundry.js` (element) |
 | End-to-end tests (Docker needed) | `npm run build && npm run e2e` |
+| Pixel diff of every screen against `origin/main` (Docker needed) | `npm run visual` |
 
 ## Use it
 
