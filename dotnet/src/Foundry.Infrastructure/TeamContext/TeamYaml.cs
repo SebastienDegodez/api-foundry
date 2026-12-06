@@ -154,6 +154,10 @@ internal static class TeamYaml
         ? scalar.Style is not ScalarStyle.Plain || !(Null(scalar.Value) || Boolean(node) is not null || Integer(node) is not null || Float(scalar.Value))
         : scalar.Tag.Value is "!" or CoreTag + "str");
 
+    /// <summary>The text of a scalar as written (<c>7.50</c> stays <c>7.50</c>); <see langword="null"/> for a null, a collection or a missing node.</summary>
+    public static string? ScalarText(this YamlNode? node) =>
+        node is YamlScalarNode scalar && !(scalar.Tag.IsEmpty && scalar.Style == ScalarStyle.Plain && Null(scalar.Value)) ? scalar.Value : null;
+
     /// <summary>The value of a scalar of this core type: plain and untagged, or tagged with it.</summary>
     private static string? Scalar(YamlNode? node, string type) => node is YamlScalarNode scalar
         && (scalar.Tag.IsEmpty ? scalar.Style == ScalarStyle.Plain : scalar.Tag.Value == CoreTag + type)

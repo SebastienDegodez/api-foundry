@@ -1,5 +1,4 @@
 using System.Text.RegularExpressions;
-using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Domain.Proposal;
 
@@ -57,7 +56,7 @@ internal static class SecretKinds
     internal static bool IsIn(this SecretKind kind, ScannedText text)
     {
         return Definitions[kind].Pattern.Matches(text.Text.Value)
-            .Any(match => !Placeholder.IsMatch(match.Groups[1].Value));
+            .Any(match => !Placeholder.IsMatch(match.Groups["value"].Value));
     }
 
     internal static CheckFinding FoundIn(this SecretKind kind, ScannedText text)
@@ -75,10 +74,13 @@ internal static class SecretKinds
         return kind.FoundIn(text);
     }
 
-    /// <summary>
-    /// The patterns are Java's: <see cref="JavaPatternTranslation"/> keeps Java 21's ASCII-only
-    /// <c>\b</c>, <c>\s</c> and <c>(?i)</c> (.NET would fold the Kelvin sign into <c>k</c>). Named groups come back numbered,
-    /// so <c>value</c>, the only group of each pattern, is group 1.
-    /// </summary>
-    private static Regex Pattern(string pattern) => new(JavaPatternTranslation.Of(pattern), RegexOptions.CultureInvariant);
+    /// <summary>A word boundary between ASCII word characters only.</summary>
+    /// <remarks>.NET's <c>\b</c> counts accented letters as word characters, so a key glued to one
+    /// (<c>cléAKIA…</c>) would escape detection; a secret scanner errs on the side of finding it.</remarks>
+    private const string AsciiBoundary =
+        "(?:(?<=[A-Za-z0-9_])(?![A-Za-z0-9_])|(?<![A-Za-z0-9_])(?=[A-Za-z0-9_]))";
+
+    /// <summary>A pattern of .NET's dialect, <c>\b</c> read as an ASCII boundary; <c>value</c> names the text that is the secret.</summary>
+    private static Regex Pattern(string pattern) =>
+        new(pattern.Replace(@"\b", AsciiBoundary, StringComparison.Ordinal), RegexOptions.CultureInvariant);
 }

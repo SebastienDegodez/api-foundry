@@ -18,10 +18,10 @@ public sealed class RetrieveTeamTransitionsUseCase(ITeamTransitionFilesGateway f
 
     private static bool Readable(ITeamTransitionFilesGateway.DeclaredTransition transition) =>
         new[] { transition.Field, transition.From, transition.To }.All(Written)
-        && PlainText.Strip(transition.From!) != PlainText.Strip(transition.To!);
+        && transition.From!.Trim() != transition.To!.Trim();
 
-    private static bool Written(string? text) => text is not null && !PlainText.IsBlank(text) && text.Length <= LongestText;
+    private static bool Written(string? text) => text is not null && !string.IsNullOrWhiteSpace(text) && text.Length <= LongestText;
 
     private static TeamTransitions.TeamTransitionView View(ITeamTransitionFilesGateway.DeclaredTransition transition) =>
-        new(PlainText.Strip(transition.Field!), PlainText.Strip(transition.From!), PlainText.Strip(transition.To!));
+        new(transition.Field!.Trim(), transition.From!.Trim(), transition.To!.Trim());
 }

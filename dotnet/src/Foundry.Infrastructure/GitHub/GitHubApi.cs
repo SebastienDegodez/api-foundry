@@ -1,5 +1,4 @@
 using System.Text.Json.Nodes;
-using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Forges;
 using Foundry.Infrastructure.JsonTrees;
 
@@ -57,5 +56,5 @@ internal sealed class GitHubApi
     ];
 
     /// <summary>The JSON body; none when there is no body. A body that is not JSON is <see cref="FormatException"/>.</summary>
-    private static JsonTree Body(string text) => PlainText.IsBlank(text) ? JsonTree.Missing : JsonTree.Read(text);
+    private static JsonTree Body(string text) => string.IsNullOrWhiteSpace(text) ? JsonTree.Missing : JsonTree.Read(text);
 }

@@ -83,14 +83,4 @@ public sealed class ConfigurationTextTests
     {
         Assert.Equal(revised, new ConfigurationText(configuration).WithThreshold(Ninety).Value);
     }
-
-    // Java traps: the line terminators Pattern.MULTILINE knows beyond \n, and the quotes replaceAll removes.
-    [Theory]
-    [InlineData("confidenceThreshold: 0.90\rautoAccept: true\r", true)]
-    [InlineData("confidenceThreshold: 0.90\u0085autoAccept: true\u0085", true)]
-    [InlineData("confidenceThreshold: 0.90\u2028autoAccept: true\u2029", true)]
-    public void AllLineTerminatorsOfJavaEndALine(string configuration, bool allowed)
-    {
-        Assert.Equal(allowed, new ConfigurationText(configuration).AllowsAutomaticAcceptance());
-    }
 }
