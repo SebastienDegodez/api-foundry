@@ -125,9 +125,10 @@ public sealed class CounterExampleTests
     [Fact]
     public void Guarded_entry_rule_fails_on_a_type_that_runs_the_guarded_use_case_around_its_guard()
     {
-        var violations = Rules.UsedOnlyBy([Application], Fixtures + ".Application.GuardedUseCase", "^Propose[A-Za-z]*UseCase$");
+        var violations = Rules.UsedOnlyBy([Application], Fixtures + ".Application.GuardedUseCase", Rules.GenerationEntries);
 
-        Assert.Equal([Fixtures + ".Application.UnguardedCaller"], violations);
+        // The Propose* and the pipeline use cases pass; a class that merely bears the pipeline's old name fails too.
+        Assert.Equal([Fixtures + ".Application.GenerationPipeline", Fixtures + ".Application.UnguardedCaller"], violations);
     }
 
     // ----- Draws and text -----

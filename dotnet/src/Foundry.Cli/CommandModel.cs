@@ -16,8 +16,10 @@ internal enum OptionKind
 /// </summary>
 internal sealed class OptionModel
 {
-    public OptionModel(string[] names, string? parameter, string descriptionKey, OptionKind kind, bool required)
+    public OptionModel(string[] names, string? parameter, string descriptionKey, OptionKind kind, bool required, string[]? choices = null, bool repeatable = false)
     {
+        Choices = choices;
+        Repeatable = repeatable;
         Names = names;
         Parameter = parameter;
         DescriptionKey = descriptionKey;
@@ -40,6 +42,12 @@ internal sealed class OptionModel
     public OptionKind Kind { get; }
 
     public bool Required { get; }
+
+    /// <summary>The only values the option takes, compared without regard to case; none when it takes any text.</summary>
+    public string[]? Choices { get; }
+
+    /// <summary>Whether the option may be given several times, each time one more value.</summary>
+    public bool Repeatable { get; }
 
     /// <summary>The option as System.CommandLine knows it.</summary>
     public Option Declared { get; }
@@ -97,7 +105,7 @@ internal sealed class CommandNode
 }
 
 /// <summary>
-/// The commands and options System.CommandLine reads: <c>foundry</c> and its commands (<c>audit</c>, <c>review</c> and its
+/// The commands and options System.CommandLine reads: <c>foundry</c> and its commands (<c>generate</c>, <c>audit</c>, <c>review</c> and its
 /// own, <c>traffic</c>, <c>divergences</c>, <c>workflows</c>, <c>correction</c>, <c>pr</c>). Their words are laid out by
 /// <see cref="UsageHelp"/>, never by System.CommandLine.
 /// </summary>
@@ -135,6 +143,12 @@ internal sealed class CommandModel
         Output = Text(["--output"], "<file>", "option.output");
         Title = Text(["--title"], "<text>", "option.title");
         BodyFile = Text(["--body-file"], "<file>", "option.body-file");
+        OutputDirectory = Text(["--output-directory"], "<directory>", "option.output-directory");
+        Out = new OptionModel(["--out"], "files|zip", "option.out", OptionKind.Text, false, choices: ["files", "zip"]);
+        TeamSpace = Text(["--team-space"], "<folder>", "option.team-space");
+        Technique = new OptionModel(["--technique"], "<code>", "option.technique", OptionKind.Text, false, repeatable: true);
+        ReviewPageUrl = Text(["--review-page-url"], Instance, "option.review-page-url");
+        Generate = Add("generate", Root, "usage.description", [Contract, Out, OutputDirectory, TeamSpace, Technique, AuditLanguage, ReviewPageUrl, MicrocksClientId, MicrocksClientSecretFile, MicrocksTokenUrl, MicrocksUrl]);
         Review = Add("review", Root, "foundry.review.usage.description", []);
         List = Add("list", Review, "foundry.review.list.usage.description", review);
         Accept = Add("accept", Review, "foundry.review.accept.usage.description", [.. review, Item]);
@@ -154,7 +168,6 @@ internal sealed class CommandModel
         FromTraffic = new OptionModel(["--from-traffic"], null, "option.from-traffic", OptionKind.Flag, false);
         Arazzo = Text(["--arazzo"], "<file>", "option.arazzo");
         Header = Text(["--header"], "<name>", "option.header");
-        OutputDirectory = Text(["--output-directory"], "<directory>", "option.output-directory");
         Workflows = Add("workflows", Root, "foundry.workflows.usage.description", [WorkflowContract, FromTraffic, Arazzo, Header, OutputDirectory, .. instance]);
         CorrectionContract = Text(["--contract"], "<key>", "option.audited-contract", required: true);
         Open = new OptionModel(["--open"], null, "option.open", OptionKind.Flag, false);
@@ -166,6 +179,8 @@ internal sealed class CommandModel
     }
 
     public CommandNode Root { get; }
+
+    public CommandNode Generate { get; }
 
     public CommandNode Audit { get; }
 
@@ -198,6 +213,14 @@ internal sealed class CommandModel
     public CommandNode PullRequest { get; }
 
     public OptionModel Contract { get; }
+
+    public OptionModel Out { get; }
+
+    public OptionModel TeamSpace { get; }
+
+    public OptionModel Technique { get; }
+
+    public OptionModel ReviewPageUrl { get; }
 
     public OptionModel Sarif { get; }
 

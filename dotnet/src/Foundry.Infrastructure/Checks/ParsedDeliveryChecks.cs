@@ -1,0 +1,51 @@
+using Foundry.Domain.Proposal;
+
+namespace Foundry.Infrastructure.Checks;
+
+/// <summary>
+/// The checks of E1.10 that read file formats: the contract through Microsoft.OpenApi, the APIExamples files against the
+/// v1alpha1 JSON schema of Microcks and their operation keys against the contract, the Arazzo files against the Arazzo JSON
+/// schema; the domain adds its checks on the files' text. Nothing is kept between two calls.
+/// </summary>
+public sealed class ParsedDeliveryChecks : IDeliveryChecks
+{
+    public CheckReport Check(DeliveryCandidate candidate)
+    {
+        ArgumentNullException.ThrowIfNull(candidate);
+        return Check(candidate, ParsedContract.Of(candidate.Contract));
+    }
+
+    /// <summary>Each candidate against its contract, each contract read once for the call: a preview checks each of its workflows against the same contract.</summary>
+    public IReadOnlyList<CheckReport> CheckEach(IReadOnlyList<DeliveryCandidate> candidates)
+    {
+        var parsed = new Dictionary<SourceContract, ParsedContract>();
+        return [.. candidates.Select(candidate => Check(candidate, ParsedFor(parsed, candidate.Contract)))];
+    }
+
+    private static ParsedContract ParsedFor(Dictionary<SourceContract, ParsedContract> parsed, SourceContract? contract)
+    {
+        if (contract is null)
+        {
+            return ParsedContract.Of(null);
+        }
+
+        if (!parsed.TryGetValue(contract, out var known))
+        {
+            known = parsed[contract] = ParsedContract.Of(contract);
+        }
+
+        return known;
+    }
+
+    private static CheckReport Check(DeliveryCandidate candidate, ParsedContract contract)
+    {
+        var files = ApiExamplesFile.Of(candidate.Files());
+        return candidate.Report(
+        [
+            contract.Validity(),
+            ApiExamplesSchemaCheck.Check(candidate.Files()),
+            contract.OperationKeys(files),
+            ArazzoSchemaCheck.Check(candidate.Files()),
+        ]);
+    }
+}

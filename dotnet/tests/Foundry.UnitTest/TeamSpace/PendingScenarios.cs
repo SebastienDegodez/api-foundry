@@ -13,25 +13,7 @@ internal static class PendingScenarios
 {
     public static IReadOnlyList<string> Names { get; } =
     [
-        // confidence-score.feature: S11 asks the examples of an API from the observed traffic (ProposeTrafficExamples,
-        // TrafficCandidates of Test design; its steps are those of unstable-and-masked-fields): not ported yet. The
-        // other ten scenarios run through RetrieveProposal.
-        "S11_Un exemple tiré du trafic a un score qui pèse chaque valeur reçue, celle masquée à compléter comprise",
-
-        // traffic-reception.feature: these four open the traffic candidates of an API through Test design
-        // (ListTrafficCandidates, ProposeTrafficExamples, ListTeamContracts, the contract reader) and Proposal and
-        // decision (SubmitProposal, RetrieveProposal), with Team context's owner of a repository and the generation
-        // settings. The reception itself (EP-012-S01) is ported and its other scenarios run; these wait for the
-        // stories that port Test design's traffic candidates and the proposal.
-        "S4_Les échanges reçus deviennent des candidats rattachés à leur opération sans trafic brut dans le fichier proposé",
-        "S5_Une API d'une autre équipe a ses candidats montrés avec son équipe, jamais proposés ; une API commune se propose",
-        "S8_Une API du dépôt lié à l'équipe est la sienne : ses candidats viennent de son dépôt, sans avertissement",
-        "S9_Ouvrir les candidats d'une API que le trafic n'a pas atteinte est refusé",
-
-        // har-import.feature: S6 and S11 open Test design's traffic candidates (TrafficCandidates, TrafficFlows) and the
-        // proposal (ProposeTrafficExamples, SubmitProposal), not ported yet; the other eleven run.
-        "S6_Les échanges importés deviennent des candidats d'API Pastry 2.0, comme ceux de l'OTLP",
-        "S11_Le HAR d'une API d'une autre équipe donne des candidats, mais leur proposition est refusée",
+        // None pending: every scenario of the linked features runs.
     ];
 
     [BeforeScenario(Order = int.MinValue)]

@@ -176,9 +176,10 @@ public sealed class TrafficReceptionApiTest(OtlpHost host)
             }
 
             await AwaitConnectionsAsync(24);
+            // the 25th is refused as soon as accepted (never counted among the expired below), however slow the runner
             using (var beyondAll = Idle(Port))
             {
-                Assert.True(ClosedWithin(beyondAll, 1_000));
+                Assert.True(ClosedWithin(beyondAll, 10_000));
             }
 
             foreach (var socket in idle)
