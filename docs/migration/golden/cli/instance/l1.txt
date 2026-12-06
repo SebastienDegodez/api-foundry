@@ -1,0 +1,12 @@
+--- stdout
+Proposal p-1: Order API 1.0
+#1  accepted  GET /orders  listOrders-200  (nominal)  0.92
+#2  accepted by team rule  POST /orders  createOrder-201  (nominal)  0.88
+#3  pending  GET /orders/{id}  getOrder-404  (declared-error)  0.41 below the threshold
+#4  rejected  DELETE /orders/{id}  deleteOrder-204  (nominal)  —
+#5  withdrawn  PUT /orders/{id}  updateOrder-200  (boundary-values)  —
+2 accepted · 1 rejected · 1 pending · 1 withdrawn
+Auto-merge by team rule: waiting for the forge (https://github.com/payments/order-api/pull/42)
+--- stderr
+--- files
+--- exit code: 0

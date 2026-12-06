@@ -1,0 +1,278 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Text;
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using Foundry.Infrastructure.JsonTrees;
+using Foundry.Infrastructure.Microcks;
+
+namespace Foundry.Infrastructure.FoundryInstances;
+
+/// <summary>
+/// The HTTP resources of a shared Foundry instance, as <c>foundry review</c> calls them (E5.4): proposals live in that
+/// instance, so the command line decides on them through the same resources, hence the same commands, as the Review
+/// screen. Each exchange carries the person's bearer token, when given, the team space they work in
+/// (<c>Foundry-Team-Space</c>) and their language (<c>Accept-Language</c>), so that a refusal comes back in it. The token
+/// only travels over HTTPS; plain HTTP is accepted on the loopback interface only. Each exchange is bounded by the
+/// timeout; no answer in time is <see cref="FoundryUnreachableException"/>, an answer outside 2xx is
+/// <see cref="FoundryRefusedException"/>. The token never appears in a message. Answers are read as Jackson's tree reads them
+/// (<see cref="JsonTree"/>), so that a missing or mistyped field is empty, never an error.
+/// </summary>
+public sealed class FoundryInstance : IDisposable
+{
+    private static readonly string[] Loopback = ["localhost", "127.0.0.1", "[::1]", "::1"];
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
+
+    private readonly HttpClient client;
+    private readonly string baseAddress;
+    private readonly Dictionary<string, string> headers;
+    private readonly CommandFiles files;
+
+    private FoundryInstance(string address, Dictionary<string, string> headers, CommandFiles files)
+    {
+        // Java's HttpClient does not follow a redirect, and neither does this one: a 3xx is a refusal.
+        client = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, ConnectTimeout = Timeout }) { Timeout = Timeout };
+        baseAddress = address.TrimEnd('/');
+        this.headers = headers;
+        this.files = files;
+    }
+
+    /// <summary>
+    /// The instance at this address (<c>https://foundry.example.com/</c>, base path kept, an absolute http or https address
+    /// with a host as <see cref="HttpAddresses"/> reads it), called as the person holding this token, in this team space and
+    /// language; a token over plain HTTP outside the loopback interface is refused before anything is sent
+    /// (<see cref="ArgumentException"/>).
+    /// </summary>
+    public static FoundryInstance At(string address, string? token, string? teamSpace, string language, CommandFiles files)
+    {
+        var (scheme, host) = HttpAddresses.Parts(address) ?? throw new ArgumentException("Not an http or https address: " + address, nameof(address));
+        if (token is not null && !Secure(scheme, host))
+        {
+            throw new ArgumentException("The Foundry URL must use https, it receives your token: " + address, nameof(address));
+        }
+        var headers = new Dictionary<string, string> { ["Accept-Language"] = language };
+        if (token is not null)
+        {
+            headers["Authorization"] = "Bearer " + token;
+        }
+        if (teamSpace is not null)
+        {
+            headers["Foundry-Team-Space"] = teamSpace;
+        }
+        return new FoundryInstance(address, headers, files);
+    }
+
+    /// <summary>The proposal, as the Review screen reads it.</summary>
+    public JsonTree Proposal(string proposalId) => Json(Send(Get(ProposalPath(proposalId, string.Empty))));
+
+    /// <summary>Takes a decision on an item: <c>accept</c>, <c>reject</c> or <c>correct</c>, with its JSON body; answers the proposal after it.</summary>
+    public JsonTree Decide(string proposalId, string decision, IReadOnlyList<KeyValuePair<string, string>> body) =>
+        Json(Send(Posted(ProposalPath(proposalId, "/items/" + decision), body)));
+
+    /// <summary>Approves the proposal; answers it once approved.</summary>
+    public JsonTree Approve(string proposalId) => Json(Send(Post(ProposalPath(proposalId, "/approval"), null)));
+
+    /// <summary>The ZIP archive of an approved proposal.</summary>
+    public byte[] Archive(string proposalId) =>
+        Send(Get(ProposalPath(proposalId, "/archive"), "application/zip, application/json")).Body;
+
+    /// <summary>The delivery preview: files, their diff and the changes.</summary>
+    public JsonTree Preview(string proposalId) => Json(Send(Get(ProposalPath(proposalId, "/preview"))));
+
+    /// <summary>The verdict of the checks of E1.10 on the proposal.</summary>
+    public JsonTree Checks(string proposalId) => Json(Send(Get(ProposalPath(proposalId, "/checks"))));
+
+    /// <summary>Whether the team allows the automatic merge of its pull requests, and where the one of this proposal stands (E4.3).</summary>
+    public JsonTree AutomaticMerge(string proposalId) => Json(Send(Get(ProposalPath(proposalId, "/automatic-merge"))));
+
+    /// <summary>The pull request description of the proposal.</summary>
+    public JsonTree Description(string proposalId) => Json(Send(Get(ProposalPath(proposalId, "/pull-request-description"))));
+
+    /// <summary>Replaces the pull request description; answers it once saved.</summary>
+    public JsonTree Describe(string proposalId, string title, string body)
+    {
+        var text = Object([new("title", title), new("body", body)]);
+        var request = Request(HttpMethod.Put, ProposalPath(proposalId, "/pull-request-description"), "application/json");
+        request.Content = Content(Encoding.UTF8.GetBytes(text), "application/json");
+        return Json(Send(request));
+    }
+
+    /// <summary>Opens the pull request of the proposal onto this base branch of this repository, on its forge (E1.5); answers its address and its branch.</summary>
+    public JsonTree OpenPullRequest(string proposalId, string forge, string repository, string @base) =>
+        Json(Send(Posted(ProposalPath(proposalId, "/pull-request"), [new("forge", forge), new("repository", repository), new("base", @base)])));
+
+    /// <summary>Imports a HAR file into the traffic of the team space (E2.17).</summary>
+    public JsonTree ImportHar(string har)
+    {
+        var request = Request(HttpMethod.Post, "/api/traffic/har", "application/json");
+        request.Content = Content(files.ReadBytes(har), "application/json");
+        return Json(Send(request));
+    }
+
+    /// <summary>The field-level divergences between the contracts of the team space and their traffic (E2.9, E2.11).</summary>
+    public JsonTree Divergences() => Json(Send(Get("/api/traffic/divergences")));
+
+    /// <summary>
+    /// The Arazzo workflows the traffic of the team space gives for this contract, previewed with their checks (E3.1); the
+    /// default correlation header when none is named.
+    /// </summary>
+    public JsonTree TrafficWorkflows(string contract, string? header) =>
+        Json(Send(Multipart("/api/workflows/traffic", WorkflowParts(contract, header), "application/json")));
+
+    /// <summary>The file of one previewed workflow, rebuilt from the same inputs (E3.1).</summary>
+    public string TrafficWorkflowFile(string contract, string? header, string workflow, string previewed)
+    {
+        var parts = WorkflowParts(contract, header);
+        parts.Add(("workflow", Part.Text(workflow)));
+        parts.Add(("previewed", Part.Text(previewed)));
+        return Text(Send(Multipart("/api/workflows/traffic/file", parts, "application/yaml, application/json")));
+    }
+
+    /// <summary>The examples of the steps of an existing Arazzo document (E3.8), with the proposal of the new ones when one is submitted.</summary>
+    public JsonTree ArazzoExamples(string contract, string arazzo)
+    {
+        List<(string, Part)> parts = [("contract", Part.File(contract, files.ReadBytes(contract))), ("arazzo", Part.File(arazzo, files.ReadBytes(arazzo)))];
+        return Json(Send(Multipart("/api/workflows/arazzo-examples", parts, "application/json")));
+    }
+
+    /// <summary>The corrected version of an audited contract, previewed (E1.9, E1.15).</summary>
+    public JsonTree Correction(string contract) => Json(Send(Get("/api/audits/correction?contract=" + Encoded(contract))));
+
+    /// <summary>Opens the pull request of the corrected contract, holding the patch whose preview had this digest (E1.15).</summary>
+    public JsonTree OpenCorrection(string contract, string digest) =>
+        Json(Send(Post("/api/audits/correction/pull-request?contract=" + Encoded(contract) + "&digest=" + Encoded(digest), null)));
+
+    public void Dispose() => client.Dispose();
+
+    private static bool Secure(string scheme, string host) =>
+        string.Equals(scheme, "https", StringComparison.OrdinalIgnoreCase)
+        || (string.Equals(scheme, "http", StringComparison.OrdinalIgnoreCase) && Loopback.Contains(host, StringComparer.Ordinal));
+
+    private List<(string Name, Part Part)> WorkflowParts(string contract, string? header) =>
+        [("contract", Part.File(contract, files.ReadBytes(contract))), ("header", Part.Text(header ?? string.Empty)), ("traceFallback", Part.Text("true"))];
+
+    private HttpRequestMessage Multipart(string path, List<(string Name, Part Part)> parts, string accept)
+    {
+        var boundary = "foundry-" + Guid.NewGuid();
+        using var body = new MemoryStream();
+        parts.ForEach(part => part.Part.WriteTo(body, boundary, part.Name));
+        body.Write(Encoding.UTF8.GetBytes("--" + boundary + "--\r\n"));
+        var request = Request(HttpMethod.Post, path, accept);
+        request.Content = Content(body.ToArray(), "multipart/form-data; boundary=" + boundary);
+        return request;
+    }
+
+    /// <summary>One part of a multipart body: a field's text, or a file with its name.</summary>
+    private sealed record Part(string? Filename, byte[] Content)
+    {
+        public static Part Text(string value) => new(null, Encoding.UTF8.GetBytes(value));
+
+        public static Part File(string file, byte[] content) => new(CommandFiles.FileName(file), content);
+
+        public void WriteTo(MemoryStream body, string boundary, string name)
+        {
+            var head = new StringBuilder("--").Append(boundary).Append("\r\n").Append("Content-Disposition: form-data; name=\"").Append(name).Append('"');
+            if (Filename is not null)
+            {
+                head.Append("; filename=\"").Append(Filename.Replace("\"", string.Empty, StringComparison.Ordinal).Replace("\r", string.Empty, StringComparison.Ordinal).Replace("\n", string.Empty, StringComparison.Ordinal))
+                    .Append("\"\r\n").Append("Content-Type: application/octet-stream");
+            }
+            head.Append("\r\n\r\n");
+            body.Write(Encoding.UTF8.GetBytes(head.ToString()));
+            body.Write(Content);
+            body.Write("\r\n"u8);
+        }
+    }
+
+    private static string ProposalPath(string proposalId, string suffix) => "/api/proposals/" + Encoded(proposalId) + suffix;
+
+    /// <summary><c>URLEncoder.encode</c> with a space written <c>%20</c>.</summary>
+    private static string Encoded(string value) => JavaUrlEncoder.Encode(value).Replace("+", "%20", StringComparison.Ordinal);
+
+    private HttpRequestMessage Get(string path, string accept = "application/json") => Request(HttpMethod.Get, path, accept);
+
+    private HttpRequestMessage Post(string path, string? json)
+    {
+        var request = Request(HttpMethod.Post, path, "application/json");
+        if (json is not null)
+        {
+            request.Content = Content(Encoding.UTF8.GetBytes(json), "application/json");
+        }
+        return request;
+    }
+
+    private HttpRequestMessage Posted(string path, IReadOnlyList<KeyValuePair<string, string>> body) => Post(path, Object(body));
+
+    private static string Object(IReadOnlyList<KeyValuePair<string, string>> members)
+    {
+        using var stream = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(stream, new JsonWriterOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }))
+        {
+            writer.WriteStartObject();
+            members.ToList().ForEach(member => writer.WriteString(member.Key, member.Value));
+            writer.WriteEndObject();
+        }
+        return Encoding.UTF8.GetString(stream.ToArray());
+    }
+
+    private static ByteArrayContent Content(byte[] bytes, string contentType)
+    {
+        var content = new ByteArrayContent(bytes);
+        content.Headers.TryAddWithoutValidation("Content-Type", contentType);
+        return content;
+    }
+
+    private HttpRequestMessage Request(HttpMethod method, string path, string accept)
+    {
+        var request = new HttpRequestMessage(method, baseAddress + path);
+        request.Headers.TryAddWithoutValidation("Accept", accept);
+        headers.ToList().ForEach(header => request.Headers.TryAddWithoutValidation(header.Key, header.Value));
+        return request;
+    }
+
+    private Answer Send(HttpRequestMessage request)
+    {
+        try
+        {
+            using var response = client.Send(request, HttpCompletionOption.ResponseContentRead);
+            using var stream = response.Content.ReadAsStream();
+            using var buffer = new MemoryStream();
+            stream.CopyTo(buffer);
+            var answer = new Answer((int)response.StatusCode, buffer.ToArray());
+            return answer.Status is < 200 or >= 300 ? throw Refused(answer) : answer;
+        }
+        catch (Exception unreachable) when (unreachable is HttpRequestException or TaskCanceledException or OperationCanceledException or IOException or InvalidOperationException or NotSupportedException)
+        {
+            throw new FoundryUnreachableException(baseAddress, unreachable);
+        }
+        finally
+        {
+            request.Dispose();
+        }
+    }
+
+    private static FoundryRefusedException Refused(Answer answer)
+    {
+        var refusal = Read(Encoding.UTF8.GetString(answer.Body));
+        return new FoundryRefusedException(answer.Status, refusal.Path("reason").AsText(string.Empty), refusal.Path("message").AsText(string.Empty));
+    }
+
+    private static string Text(Answer answer) => Encoding.UTF8.GetString(answer.Body);
+
+    private static JsonTree Json(Answer answer) => Read(Text(answer));
+
+    /// <summary>The JSON body; none when there is no body or it is not JSON (a page).</summary>
+    private static JsonTree Read(string text)
+    {
+        try
+        {
+            return string.IsNullOrWhiteSpace(text) ? JsonTree.Missing : JsonTree.Read(text);
+        }
+        catch (FormatException)
+        {
+            return JsonTree.Missing;
+        }
+    }
+
+    private sealed record Answer(int Status, byte[] Body);
+}

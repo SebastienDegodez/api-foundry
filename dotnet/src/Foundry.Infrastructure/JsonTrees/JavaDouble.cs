@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace Foundry.Infrastructure.Microcks;
+namespace Foundry.Infrastructure.JsonTrees;
 
 /// <summary>Java's number text rules, which Jackson follows: <c>Double.toString</c>, <c>Double.parseDouble</c> and <c>NumberInput.parseAsLong</c>.</summary>
 internal static class JavaDouble

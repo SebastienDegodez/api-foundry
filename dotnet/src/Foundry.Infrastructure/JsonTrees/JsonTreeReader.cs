@@ -2,14 +2,14 @@ using System.Globalization;
 using System.Numerics;
 using System.Text;
 
-namespace Foundry.Infrastructure.Microcks;
+namespace Foundry.Infrastructure.JsonTrees;
 
 /// <summary>
 /// Reads the first JSON value of a text as Jackson 2.21 does with its defaults (strict JSON, no comment, no trailing comma,
 /// no leading zero, no <c>NaN</c>; at most 1000 levels, 1000 characters in a number, 20 million in a string, 50000 in a name):
 /// what follows that first value is not read. Anything else is a <see cref="FormatException"/>.
 /// </summary>
-internal sealed class MicrocksJsonReader(string json)
+internal sealed class JsonTreeReader(string json)
 {
     private const int MaxDepth = 1000;
     private const int MaxNumber = 1000;
@@ -18,12 +18,12 @@ internal sealed class MicrocksJsonReader(string json)
 
     private int position;
 
-    public MicrocksJson First()
+    public JsonTree First()
     {
         SkipSpace();
         if (position >= json.Length)
         {
-            return MicrocksJson.Missing;
+            return JsonTree.Missing;
         }
         var start = position;
         var value = Value(1);
@@ -35,27 +35,27 @@ internal sealed class MicrocksJsonReader(string json)
         return value;
     }
 
-    private MicrocksJson Value(int depth) => position >= json.Length ? throw Broken("Unexpected end-of-input") : json[position] switch
+    private JsonTree Value(int depth) => position >= json.Length ? throw Broken("Unexpected end-of-input") : json[position] switch
     {
         '{' => Members(depth),
         '[' => Elements(depth),
-        '"' => MicrocksJson.Of(Text(MaxText)),
-        't' => Literal("true", MicrocksJson.True),
-        'f' => Literal("false", MicrocksJson.False),
-        'n' => Literal("null", MicrocksJson.Null),
+        '"' => JsonTree.Of(Text(MaxText)),
+        't' => Literal("true", JsonTree.True),
+        'f' => Literal("false", JsonTree.False),
+        'n' => Literal("null", JsonTree.Null),
         '-' or (>= '0' and <= '9') => Number(),
         _ => throw Broken("Unexpected character"),
     };
 
-    private MicrocksJson Members(int depth)
+    private JsonTree Members(int depth)
     {
         Deeper(depth);
         position++;
-        var members = new Dictionary<string, MicrocksJson>();
+        var members = new Dictionary<string, JsonTree>();
         SkipSpace();
         if (Take('}'))
         {
-            return MicrocksJson.Of(members);
+            return JsonTree.Of(members);
         }
         do
         {
@@ -69,18 +69,18 @@ internal sealed class MicrocksJsonReader(string json)
         }
         while (Take(','));
         Expect('}');
-        return MicrocksJson.Of(members);
+        return JsonTree.Of(members);
     }
 
-    private MicrocksJson Elements(int depth)
+    private JsonTree Elements(int depth)
     {
         Deeper(depth);
         position++;
-        var items = new List<MicrocksJson>();
+        var items = new List<JsonTree>();
         SkipSpace();
         if (Take(']'))
         {
-            return MicrocksJson.Of(items);
+            return JsonTree.Of(items);
         }
         do
         {
@@ -90,10 +90,10 @@ internal sealed class MicrocksJsonReader(string json)
         }
         while (Take(','));
         Expect(']');
-        return MicrocksJson.Of(items);
+        return JsonTree.Of(items);
     }
 
-    private MicrocksJson Literal(string word, MicrocksJson value)
+    private JsonTree Literal(string word, JsonTree value)
     {
         if (string.CompareOrdinal(json, position, word, 0, word.Length) != 0)
         {
@@ -107,7 +107,7 @@ internal sealed class MicrocksJsonReader(string json)
         return value;
     }
 
-    private MicrocksJson Number()
+    private JsonTree Number()
     {
         var start = position;
         var real = false;
@@ -128,8 +128,8 @@ internal sealed class MicrocksJsonReader(string json)
         var written = json[start..position];
         return written.Length > MaxNumber
             ? throw Broken("Number length exceeds the maximum")
-            : real ? MicrocksJson.Of(double.Parse(written, NumberStyles.Float, CultureInfo.InvariantCulture))
-            : MicrocksJson.Of(BigInteger.Parse(written, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture));
+            : real ? JsonTree.Of(double.Parse(written, NumberStyles.Float, CultureInfo.InvariantCulture))
+            : JsonTree.Of(BigInteger.Parse(written, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture));
     }
 
     private void Digits(bool leadingZeroAlone)

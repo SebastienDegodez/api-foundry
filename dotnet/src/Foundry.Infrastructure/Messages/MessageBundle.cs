@@ -14,29 +14,31 @@ namespace Foundry.Infrastructure.Messages;
 public sealed class MessageBundle
 {
     private readonly IReadOnlyDictionary<string, string> texts;
+    private readonly string grouping;
 
-    private MessageBundle(IReadOnlyDictionary<string, string> texts)
+    private MessageBundle(IReadOnlyDictionary<string, string> texts, string grouping)
     {
         this.texts = texts;
+        this.grouping = grouping;
     }
 
     /// <summary>The bundle of this language.</summary>
     public static MessageBundle For(Language language)
     {
-        return Load(language == Language.French ? "i18n/messages_fr.properties" : "i18n/messages.properties");
+        return Load(language == Language.French ? "i18n/messages_fr.properties" : "i18n/messages.properties", language);
     }
 
-    private static MessageBundle Load(string resource)
+    private static MessageBundle Load(string resource, Language language)
     {
         using var stream = typeof(MessageBundle).Assembly.GetManifestResourceStream(resource)
             ?? throw new InvalidOperationException("Message file not embedded: " + resource);
         using var reader = new StreamReader(stream, Encoding.UTF8);
-        return new MessageBundle(PropertiesFile.Read(reader.ReadToEnd()));
+        return new MessageBundle(PropertiesFile.Read(reader.ReadToEnd()), language == Language.French ? "\u202f" : ",");
     }
 
     /// <summary>The bundle of the command line (<c>cli-messages</c>) in this language.</summary>
     public static MessageBundle ForCommandLine(Language language) =>
-        Load(language == Language.French ? "i18n/cli-messages_fr.properties" : "i18n/cli-messages.properties");
+        Load(language == Language.French ? "i18n/cli-messages_fr.properties" : "i18n/cli-messages.properties", language);
 
     /// <summary>Every key of the bundle.</summary>
     public IEnumerable<string> Keys => texts.Keys;
@@ -44,7 +46,10 @@ public sealed class MessageBundle
     /// <summary>The text of this key as the file writes it, without reading it as a <c>MessageFormat</c> pattern (a usage help shows the text as is); the key itself when the bundle has none.</summary>
     public string Raw(string key) => texts.TryGetValue(key, out var text) ? text : key;
 
+    /// <summary>The text of this key, or the fallback when the bundle has none.</summary>
+    public string TextOr(string key, string fallback) => texts.ContainsKey(key) ? Text(key) : fallback;
+
     /// <summary>The text of this key with its arguments; the key itself when the bundle has none.</summary>
     public string Text(string key, params object[] arguments) =>
-        texts.TryGetValue(key, out var pattern) ? MessagePattern.Format(pattern, arguments) : key;
+        texts.TryGetValue(key, out var pattern) ? MessagePattern.Format(pattern, arguments, grouping) : key;
 }

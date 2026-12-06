@@ -1,0 +1,5 @@
+--- stdout
+--- stderr
+Proposal p-missing not found
+--- files
+--- exit code: 1

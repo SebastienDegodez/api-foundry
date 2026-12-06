@@ -13,7 +13,7 @@ internal sealed record OptionHelp(string[] Names, string? Parameter, string Desc
     public string LongText => string.Join(", ", Longs) + (Parameter is null ? string.Empty : "=" + Parameter);
 
     /// <summary>The option as the synopsis writes it, by its shortest long name.</summary>
-    public string Synopsis => Longs.First() + (Parameter is null ? string.Empty : "=" + Parameter);
+    public string Synopsis => Longs.OrderBy(name => name.Length).First() + (Parameter is null ? string.Empty : "=" + Parameter);
 }
 
 /// <summary>A command as the usage help shows it: its path, its words, its options and its subcommands.</summary>
@@ -43,15 +43,15 @@ internal static class UsageHelp
 
     private static List<string> Synopsis(CommandHelp command)
     {
-        var options = Sorted(command.Options);
-        var shorts = options.Where(option => option.Short is not null && option.Parameter is null && !option.Required).Select(option => option.Short![1..]);
+        // picocli's order: the short flags clustered, then the options by arity (flags first), then by name; a required one has no brackets.
+        var clustered = command.Options.Where(option => option.Short is not null && option.Parameter is null && !option.Required).OrderBy(Key, Comparer).ToList();
+        var rest = command.Options.Except(clustered).OrderBy(option => option.Parameter is null ? 0 : 1).ThenBy(Key, Comparer).ToList();
         var elements = new List<string>();
-        if (shorts.Any())
+        if (clustered.Count > 0)
         {
-            elements.Add("[-" + string.Concat(shorts) + "]");
+            elements.Add("[-" + string.Concat(clustered.Select(option => option.Short![1..])) + "]");
         }
-        elements.AddRange(options.Where(option => option.Required).Select(option => option.Synopsis));
-        elements.AddRange(options.Where(option => !option.Required && (option.Short is null || option.Parameter is not null)).Select(option => "[" + option.Synopsis + "]"));
+        elements.AddRange(rest.Select(option => option.Required ? option.Synopsis : "[" + option.Synopsis + "]"));
         if (command.Commands.Count > 0)
         {
             elements.Add("[COMMAND]");
@@ -73,7 +73,7 @@ internal static class UsageHelp
         var head = (option.Short is { } shortName ? "  " + shortName + ", " : new string(' ', OptionIndent)) + option.LongText;
         var lines = Wrapped(option.Description, Width - descriptionColumn, string.Empty, "  ");
         var indent = new string(' ', descriptionColumn);
-        if (option.LongText.Length > longColumn)
+        if (option.LongText.Length > longColumn + Gap - 1)
         {
             return [head, .. lines.Select(line => indent + line)];
         }
@@ -92,28 +92,88 @@ internal static class UsageHelp
                 .Select((line, index) => index == 0 ? ("  " + entry.Name).PadRight(column) + line : new string(' ', column) + line))];
     }
 
-    private static List<OptionHelp> Sorted(IReadOnlyList<OptionHelp> options) =>
-        [.. options.OrderBy(option => option.Longs.First().TrimStart('-').ToLowerInvariant(), StringComparer.Ordinal)];
+    private static List<OptionHelp> Sorted(IReadOnlyList<OptionHelp> options) => [.. options.OrderBy(Key, Comparer)];
 
-    /// <summary>The words filled greedily into lines of at most <paramref name="width"/> characters, the first after <paramref name="first"/>, the next after <paramref name="next"/> (both count in the width).</summary>
+    private static readonly StringComparer Comparer = StringComparer.Ordinal;
+
+    /// <summary>What picocli sorts an option by: its shortest name without the dashes, in lower case (<c>-V</c> sorts as <c>v</c>).</summary>
+    private static string Key(OptionHelp option) => option.Names.OrderBy(name => name.Length).First().TrimStart('-').ToLowerInvariant();
+
+    /// <summary>
+    /// The text filled greedily into lines of at most <paramref name="width"/> characters, the first after <paramref name="first"/>,
+    /// the next after <paramref name="next"/> (both count in the width), as picocli fills a column: segment by segment, a segment
+    /// being what Java's line <c>BreakIterator</c> cuts (a word with the spaces after it, or a word cut after a stop, a comma or a
+    /// closing bracket), its trailing spaces counting; a hyphen never breaks a line.
+    /// </summary>
     private static List<string> Wrapped(string text, int width, string first, string next)
     {
         var lines = new List<string>();
         var line = new StringBuilder(first);
-        var empty = true;
-        foreach (var word in text.Split(' ', StringSplitOptions.RemoveEmptyEntries))
+        var placed = false;
+        foreach (var segment in Segments(text))
         {
-            var lead = empty ? 0 : 1;
-            if (!empty && line.Length + lead + word.Length > width)
+            if (placed && line.Length + segment.Length > width)
             {
-                lines.Add(line.ToString());
+                lines.Add(line.ToString().TrimEnd());
                 line = new StringBuilder(next);
-                lead = 0;
             }
-            line.Append(lead == 1 ? " " : string.Empty).Append(word);
-            empty = false;
+            line.Append(segment);
+            placed = true;
         }
-        lines.Add(line.ToString());
+        lines.Add(line.ToString().TrimEnd());
         return lines;
+    }
+
+    private const string AfterWord = "!%),.:;?]}\u2019\u2014";
+
+    /// <summary>
+    /// Where Java's line <c>BreakIterator</c> allows a break, for the characters the help texts use: after a run of spaces, after
+    /// a punctuation that closes a word (<c>. , : ; ! ? % ) ] }</c>) when a word follows at once, except between the digits of a
+    /// number, and before an opening bracket that follows a word.
+    /// </summary>
+    private static List<string> Segments(string text)
+    {
+        var segments = new List<string>();
+        var start = 0;
+        for (var index = 0; index < text.Length - 1; index++)
+        {
+            if (BreaksAfter(text, index))
+            {
+                segments.Add(text[start..(index + 1)]);
+                start = index + 1;
+            }
+        }
+        segments.Add(text[start..]);
+        return segments;
+    }
+
+    private static bool BreaksAfter(string text, int index)
+    {
+        var current = text[index];
+        var following = text[index + 1];
+        if (current == ' ')
+        {
+            return following != ' ';
+        }
+        if (AfterWord.Contains(current, StringComparison.Ordinal))
+        {
+            return following != ' ' && !AfterWord.Contains(following, StringComparison.Ordinal) && !InNumber(text, index);
+        }
+        return following is '(' or '[' && current is not ('(' or '[');
+    }
+
+    /// <summary>Whether this stop or comma sits between the digits of a number (<c>0.9</c>, <c>2.1.0</c>) that is not the tail of a word (<c>API-1.3</c>).</summary>
+    private static bool InNumber(string text, int index)
+    {
+        if (text[index] is not ('.' or ',') || index == 0 || !char.IsAsciiDigit(text[index - 1]) || !char.IsAsciiDigit(text[index + 1]))
+        {
+            return false;
+        }
+        var before = index - 1;
+        while (before >= 0 && (char.IsAsciiDigit(text[before]) || text[before] is '.' or ','))
+        {
+            before--;
+        }
+        return before < 0 || !(char.IsLetter(text[before]) || text[before] == '-');
     }
 }

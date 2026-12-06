@@ -1,6 +1,7 @@
 using System.CommandLine;
 using System.CommandLine.Parsing;
 using System.Reflection;
+using Foundry.Infrastructure.FoundryInstances;
 using Foundry.Infrastructure.Messages;
 
 namespace Foundry.Cli;
@@ -13,8 +14,6 @@ namespace Foundry.Cli;
 /// </summary>
 internal static class FoundryCli
 {
-    private static readonly string[] Commands = ["audit"];
-
     /// <summary>Runs one command and answers its exit code.</summary>
     public static int Run(string[] arguments, TextWriter output, TextWriter errors, IReadOnlyDictionary<string, string> variables, string workingDirectory) =>
         Run(arguments, output, errors, variables, workingDirectory, Version());
@@ -23,82 +22,71 @@ internal static class FoundryCli
     {
         var environment = new CliEnvironment(variables);
         var model = new CommandModel();
-        var tokens = arguments;
         // System.CommandLine routes the command; the options are read as picocli reads them (ArgumentScan).
-        var routed = model.Root.Parse(tokens, new ParserConfiguration { ResponseFileTokenReplacer = null });
-        var scan = ArgumentScan.Of(model, tokens);
-        var audit = scan.Audit && routed.CommandResult.Command == model.Audit;
-        var rootHelp = scan.RootHelp;
-        var rootVersion = scan.RootVersion;
-        var auditHelp = scan.AuditHelp;
-        var auditVersion = scan.AuditVersion;
+        var routed = model.Root.Declared.Parse(arguments, new ParserConfiguration { ResponseFileTokenReplacer = null });
+        var scan = ArgumentScan.Of(model, arguments);
+        var command = routed.CommandResult.Command == scan.Command.Declared ? scan.Command : model.Root;
         var refusal = scan.Refusal ?? scan.Incomplete();
         if (refusal is not null)
         {
-            errors.Write(refusal + "\n" + UsageHelp.Of(Help(audit && scan.AuditUsage, environment)));
+            errors.Write(refusal + "\n" + UsageHelp.Of(Help(scan.Refusing, model, environment)));
             return ExitCode.Usage;
         }
-        if (rootHelp || auditHelp)
+        if (scan.Request is var (node, help))
         {
-            output.Write(UsageHelp.Of(Help(audit && !rootHelp, environment)));
+            // The usage of the command that was asked for it; only the version of the root has a text, the build's.
+            output.Write(help ? UsageHelp.Of(Help(node, model, environment)) : node == model.Root ? version + "\n" : string.Empty);
             return ExitCode.Valid;
         }
-        if (rootVersion || auditVersion)
+        if (command.Children.Count > 0)
         {
-            // The Java audit command has no version text to print; the root one is the build's.
-            output.Write(rootVersion ? version + "\n" : string.Empty);
-            return ExitCode.Valid;
-        }
-        if (!audit)
-        {
-            errors.Write("Missing command: " + string.Join(", ", Commands) + "\n" + UsageHelp.Of(Help(false, environment)));
+            var names = command.Children.Select(child => child.Name).ToList();
+            errors.Write("Missing command: " + string.Join(", ", names[..^1]) + (names.Count > 1 ? " or " : string.Empty) + names[^1] + "\n" + UsageHelp.Of(Help(command, model, environment)));
             return ExitCode.Usage;
         }
-        return Audit(model, scan, output, errors, environment, workingDirectory);
+        return Execute(command, model, scan, output, errors, environment, workingDirectory);
     }
 
-    private static int Audit(CommandModel model, ArgumentScan scan, TextWriter output, TextWriter errors, CliEnvironment environment, string workingDirectory)
+    private static int Execute(CommandNode command, CommandModel model, ArgumentScan scan, TextWriter output, TextWriter errors, CliEnvironment environment, string workingDirectory)
     {
-        var command = new AuditCommand(output, environment, workingDirectory);
-        var language = scan.Value(model.Language);
+        var files = new CommandFiles(workingDirectory);
+        var run = Of(command, model, scan, output, environment, files, workingDirectory);
         try
         {
-            return command.Run(
-                scan.Value(model.Contract)!,
-                scan.Value(model.Sarif),
-                language,
-                new MicrocksOptions(scan.Value(model.MicrocksUrl), scan.Value(model.MicrocksClientId), scan.Value(model.MicrocksClientSecretFile), scan.Value(model.MicrocksTokenUrl)));
+            return run.Run();
         }
 #pragma warning disable CA1031 // Whatever stopped the run is told in the person's language, with its exit code.
         catch (Exception refusal)
 #pragma warning restore CA1031
         {
-            return new Refusals(command.Messages(language), errors).ExitCodeOf(refusal);
+            return new Refusals(run.Messages, errors).ExitCodeOf(refusal);
+        }
+        finally
+        {
+            (run as IDisposable)?.Dispose();
         }
     }
 
-    /// <summary>The usage help, in the language of <c>LANG</c>, as the Java command line reads its message files for the system's.</summary>
-    private static CommandHelp Help(bool audit, CliEnvironment environment)
+    private static ICommandRun Of(CommandNode command, CommandModel model, ArgumentScan scan, TextWriter output, CliEnvironment environment, CommandFiles files, string workingDirectory) =>
+        command == model.Audit ? new AuditCommand(output, environment, workingDirectory, model, scan)
+        : command == model.Traffic ? new TrafficCommand(output, environment, files, model, scan)
+        : command == model.Divergences ? new DivergencesCommand(output, environment, files, model, scan)
+        : command == model.Workflows ? new WorkflowsCommand(output, environment, files, model, scan)
+        : command == model.Correction ? new CorrectionCommand(output, environment, files, model, scan)
+        : command == model.PullRequest ? new PullRequestCommand(output, environment, files, model, scan)
+        : new ReviewCommand(output, environment, files, model, scan);
+
+    /// <summary>The usage help of a command, in the language of <c>LANG</c>, as the Java command line reads its message files for the system's.</summary>
+    private static CommandHelp Help(CommandNode command, CommandModel model, CliEnvironment environment)
     {
         var messages = MessageBundle.ForCommandLine(environment.HelpLanguage());
-        var description = messages.Raw("usage.description");
-        OptionHelp[] flags =
-        [
-            new(["-h", "--help"], null, "Show this help message and exit."),
-            new(["-V", "--version"], null, "Print version information and exit."),
-        ];
-        return audit
-            ? new CommandHelp("foundry audit", description, [
-                new OptionHelp(["--contract"], "<source>", messages.Raw("option.contract"), Required: true),
-                .. flags,
-                new OptionHelp(["--lang", "--language"], "fr|en", messages.Raw("option.language")),
-                new OptionHelp(["--microcks-client-id"], "<id>", messages.Raw("option.microcks-client-id")),
-                new OptionHelp(["--microcks-client-secret-file"], "<file>", messages.Raw("option.microcks-client-secret-file")),
-                new OptionHelp(["--microcks-token-url"], "<url>", messages.Raw("option.microcks-token-url")),
-                new OptionHelp(["--microcks-url"], "<url>", messages.Raw("option.microcks-url")),
-                new OptionHelp(["--sarif"], "<file>", messages.Raw("option.sarif")),
-            ], [])
-            : new CommandHelp("foundry", description, flags, [("audit", description)]);
+        var options = command.Options.Select(option =>
+            option == command.Help ? new OptionHelp(["-h", "--help"], null, "Show this help message and exit.")
+            : option == command.Version ? new OptionHelp(["-V", "--version"], null, "Print version information and exit.")
+            : option.Help(messages.Raw)).ToList();
+        // A command's subcommands are listed in the order the Java command line adds them, except the methods of the review commands, which picocli sorts.
+        IEnumerable<CommandNode> children = command == model.Review ? command.Children.OrderBy(child => child.Name, StringComparer.Ordinal) : command.Children;
+        return new CommandHelp(command.Path, messages.Raw(command.DescriptionKey), options, [.. children.Select(child => (child.Name, messages.Raw(child.DescriptionKey)))]);
     }
 
     private static string Version() =>

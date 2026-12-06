@@ -1,6 +1,7 @@
 using System.Net.Http.Headers;
 using System.Text;
 using Foundry.Application.Shared.Design;
+using Foundry.Infrastructure.JsonTrees;
 
 namespace Foundry.Infrastructure.Microcks;
 
@@ -31,7 +32,7 @@ internal sealed class MicrocksReads
     }
 
     /// <summary>The JSON answer of a <c>GET</c> on this Microcks path.</summary>
-    public MicrocksJson Get(string path)
+    public JsonTree Get(string path)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, microcks.Of(path));
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
@@ -67,7 +68,7 @@ internal sealed class MicrocksReads
         return Token.Issued(answer.Path("access_token").AsText(), answer.Path("expires_in").AsLong(60), DateTimeOffset.UtcNow);
     }
 
-    private MicrocksJson Send(HttpRequestMessage request)
+    private JsonTree Send(HttpRequestMessage request)
     {
         using var deadline = new CancellationTokenSource(timeout);
         try
@@ -79,7 +80,7 @@ internal sealed class MicrocksReads
             }
             using var body = new MemoryStream();
             response.Content.ReadAsStream(deadline.Token).CopyTo(body);
-            return MicrocksJson.Read(ResponseText.Of(body.ToArray(), response.Content.Headers.NonValidated.TryGetValues("Content-Type", out var type) ? type.ToString() : null));
+            return JsonTree.Read(ResponseText.Of(body.ToArray(), response.Content.Headers.NonValidated.TryGetValues("Content-Type", out var type) ? type.ToString() : null));
         }
         catch (Exception unreachable) when (unreachable is HttpRequestException or OperationCanceledException or FormatException or IOException)
         {

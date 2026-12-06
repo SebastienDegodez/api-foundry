@@ -1,0 +1,9 @@
+--- stdout
+Examples for Order API
+
+## Files
+
+- examples/order-api-1.0.examples.yaml
+--- stderr
+--- files
+--- exit code: 0

@@ -1,0 +1,15 @@
+--- stdout
+Order API 1.0 (git: openapi.yaml)
+  GET /orders: 120 calls, breaking
+    response 200 total  type-mismatch  breaking error  118/120
+    response 200 currency  undeclared-field  compatible warning  3/120
+    and 2 more divergences
+  POST /orders: 4 calls, compatible
+Claims API 0.9 (microcks: Claims API-0.9.yaml)
+  GET /claims: 10 calls, compatible
+    request query page  undeclared-field  compatible warning  10/10
+Not reached: Payment API 2.1
+5 divergences: the contracts and their traffic differ.
+--- stderr
+--- files
+--- exit code: 2

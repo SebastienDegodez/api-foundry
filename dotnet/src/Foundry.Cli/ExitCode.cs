@@ -9,11 +9,17 @@ internal static class ExitCode
     /// <summary>The artefacts are valid: no check failed.</summary>
     public const int Valid = 0;
 
-    /// <summary>The run could not happen: contract, Microcks, file.</summary>
+    /// <summary>The run could not happen: contract, Microcks, Foundry, file.</summary>
     public const int Impossible = 1;
 
     /// <summary>An audit found a finding of level error (E1.9): <c>foundry audit</c>.</summary>
     public const int ErrorFound = 2;
+
+    /// <summary>A check failed on what the Foundry instance would deliver (a correction, a workflow), or it blocks the delivery.</summary>
+    public const int CheckFailed = 2;
+
+    /// <summary><c>foundry divergences</c> listed a divergence between a contract and its traffic (E2.9): the pipeline stops on it.</summary>
+    public const int DivergenceFound = 2;
 
     /// <summary>The command line is not one the command line understands (sysexits EX_USAGE).</summary>
     public const int Usage = 64;

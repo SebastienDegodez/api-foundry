@@ -1,13 +1,15 @@
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Shared.Design;
+using Foundry.Infrastructure.FoundryInstances;
 using Foundry.Infrastructure.Messages;
 
 namespace Foundry.Cli;
 
 /// <summary>
 /// Turns what stopped a run into its message, in the person's language, and its exit code: a usage error
-/// (<see cref="ExitCode.Usage"/>), any other refusal of the core or of a file (<see cref="ExitCode.Impossible"/>). The
-/// refusals of the commands not ported yet (generate, review, traffic…) join the list with their command.
+/// (<see cref="ExitCode.Usage"/>), a check that failed (<see cref="ExitCode.CheckFailed"/>, also when the Foundry instance
+/// blocks a delivery on its checks), any other refusal of the core, of the Foundry instance or of a file
+/// (<see cref="ExitCode.Impossible"/>). The refusals of the commands not ported yet (generate) join the list with their command.
 /// </summary>
 internal sealed class Refusals(MessageBundle messages, TextWriter errors)
 {
@@ -18,8 +20,9 @@ internal sealed class Refusals(MessageBundle messages, TextWriter errors)
             errors.Write(usage.MessageIn(messages) + "\n");
             return ExitCode.Usage;
         }
+        var blocked = refusal is FoundryRefusedException { Reason: "DeliveryBlocked" };
         errors.Write(Impossible(refusal) + "\n");
-        return ExitCode.Impossible;
+        return blocked ? ExitCode.CheckFailed : ExitCode.Impossible;
     }
 
     private string Impossible(Exception refusal) => refusal switch
@@ -28,6 +31,8 @@ internal sealed class Refusals(MessageBundle messages, TextWriter errors)
         ContractNotReadableException unreadable => messages.Text("ContractNotReadable." + unreadable.Reason.Code()),
         MicrocksUnavailableException => messages.Text("MicrocksUnavailable"),
         ImportedApiNotFoundException notFound => messages.Text("ImportedApiNotFound", notFound.Api.DisplayName()),
+        FoundryRefusedException refused => string.IsNullOrWhiteSpace(refused.Message) ? messages.Text("FoundryRefused", refused.Status) : refused.Message,
+        FoundryUnreachableException unreachable => messages.Text("FoundryUnreachable", unreachable.Address),
         IOException file => messages.Text("FileError", file.Message),
         _ => messages.Text("GenerationImpossible", refusal.GetType().FullName + ": " + Plain(refusal)),
     };

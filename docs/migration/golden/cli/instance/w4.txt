@@ -1,0 +1,9 @@
+--- stdout
+evil  (x-correlation-id, 1 sessions, 1 steps)
+Checks before delivery · ../escape.arazzo.yaml
+Arazzo workflows valid : passed
+No secret : passed
+--- stderr
+Foundry named a file outside the output directory: ../escape.arazzo.yaml
+--- files
+--- exit code: 64
