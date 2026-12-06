@@ -836,8 +836,8 @@ _none_
 - [ ] `automatic-merge` (automatic-merge.feature)
 - [ ] `coverage` (coverage.feature)
 - [ ] `decision-journal` (decision-journal.feature)
-- [ ] `open-proposals` (open-proposals.feature)
-- [ ] `proposal-review` (example-editor.feature, review-decisions.feature)
+- [x] `open-proposals` (open-proposals.feature) — EP-013-S01: `SummarizeOpenProposalsUseCase`, `OpenProposalsSummaryViewModel`; 3 of 3 scenarios pass
+- [ ] `proposal-review` (example-editor.feature, review-decisions.feature) — EP-013-S02: `ValidateEditedValueUseCase` ported, every step bound; review-decisions S5 and example-editor S3 pass, review-decisions S1-S4 and example-editor S1-S2 pending until the decision journal query `ListDecisions` (EP-013-S03 #286) and the team memory double `RecordedMemoryJournal` are ported
 - [x] `pull-request-delivery` (pull-request-from-review.feature)
 
 ### HTTP routes (23)
