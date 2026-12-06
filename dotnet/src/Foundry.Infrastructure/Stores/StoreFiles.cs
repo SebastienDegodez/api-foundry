@@ -52,13 +52,16 @@ internal static class StoreFiles
         }
     }
 
-    /// <summary>Writes the next content beside the file and moves it in place: a reader sees the former or the next file whole.</summary>
+    /// <summary>
+    /// Writes the next content beside the file and moves it in place: a reader sees the former or the next file whole. The
+    /// caller holds the file's lock, so one fixed temporary name is enough, and a crash leaves at most that one behind.
+    /// </summary>
     internal static void Replace(string file, byte[] content)
     {
-        var written = file + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        var written = file + ".tmp";
         try
         {
-            using (var stream = new FileStream(written, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            using (var stream = new FileStream(written, FileMode.Create, FileAccess.Write, FileShare.None))
             {
                 stream.Write(content);
                 stream.Flush(flushToDisk: true);
