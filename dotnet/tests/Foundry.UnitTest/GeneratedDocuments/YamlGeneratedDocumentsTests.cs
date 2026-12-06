@@ -25,9 +25,9 @@ public sealed class YamlGeneratedDocumentsTests
 
         Assert.Equal(
             """
-            openapi: "3.1.0"
+            openapi: 3.1.0
             paths:
-              /orders/{orderId}:
+              "/orders/{orderId}":
                 required: true
                 count: 38
                 type:
@@ -51,6 +51,18 @@ public sealed class YamlGeneratedDocumentsTests
     [InlineData("+1")]
     [InlineData(".inf")]
     [InlineData("1e9")]
+    [InlineData("<<")]
+    [InlineData("=")]
+    [InlineData("2024-01-01")]
+    [InlineData("1_000")]
+    [InlineData("0x1F")]
+    [InlineData("1.2")]
+    [InlineData("!!str")]
+    [InlineData("{a}")]
+    [InlineData("a,b")]
+    [InlineData("\tname")]
+    [InlineData("a\u0085b")]
+    [InlineData("a\u2028b")]
     public void QuotesATextThatWouldReadAsAnotherType(string text)
     {
         var read = Read(writer.Write(Mapping((text, new DocumentText(text)))));

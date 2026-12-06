@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using Foundry.Application.Design;
 using Foundry.Domain.Design;
 using YamlDotNet.Core;
@@ -8,12 +9,13 @@ namespace Foundry.Infrastructure.GeneratedDocuments;
 
 /// <summary>
 /// Writes a generated document as YAML text with YamlDotNet's emitter: keys in their order, no document start marker, no
-/// line folded, a line feed after each line. A text is written plain only when it reads back as that very text: one that a
-/// YAML 1.1 or 1.2 reader would take for a number, a boolean or <c>null</c> (<c>201</c>, <c>3.1.0</c>, <c>on</c>), or
-/// that is empty, is double-quoted, so that a name taken from traffic always reads back as that name; the emitter quotes
-/// the others it cannot write plain.
+/// line folded, a line feed after each line. A text is written plain only when every YAML 1.1 and 1.2 reader reads it back
+/// as that very text: a word of letters, digits, <c>_</c>, <c>.</c> and <c>-</c> starting with a letter or <c>_</c> that is
+/// not a word YAML resolves (<c>on</c>, <c>null</c>…), or a version of three numbers (<c>3.1.0</c>). Anything else (a
+/// number, <c>&lt;&lt;</c>, <c>=</c>, a tab, a line separator…) is double-quoted, its special characters escaped, so that
+/// a name taken from traffic never changes the structure of the document and always reads back as that name.
 /// </summary>
-public sealed class YamlGeneratedDocuments : IGeneratedDocumentWriterGateway
+public sealed partial class YamlGeneratedDocuments : IGeneratedDocumentWriterGateway
 {
     private static readonly HashSet<string> Reserved = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -82,9 +84,15 @@ public sealed class YamlGeneratedDocuments : IGeneratedDocumentWriterGateway
     private static Scalar Plain(string value) => new(null, null, value, ScalarStyle.Plain, true, false);
 
     private static Scalar Text(string value) =>
-        new(null, null, value, ReadsAsText(value) ? ScalarStyle.Any : ScalarStyle.DoubleQuoted, true, true);
+        new(null, null, value, PlainSafe(value) ? ScalarStyle.Plain : ScalarStyle.DoubleQuoted, true, true);
 
-    /// <summary>Whether a plain scalar of that text reads back as a string: not empty, not a word or number YAML resolves.</summary>
-    private static bool ReadsAsText(string value) =>
-        value.Length > 0 && !Reserved.Contains(value) && !"0123456789+-.~".Contains(value[0], StringComparison.Ordinal);
+    /// <summary>Whether a plain scalar of that text reads back as that string in any YAML reader (a whitelist).</summary>
+    private static bool PlainSafe(string value) =>
+        (PlainWord().IsMatch(value) && !Reserved.Contains(value)) || Version().IsMatch(value);
+
+    [GeneratedRegex(@"\A[A-Za-z_][A-Za-z0-9_.-]*\z", RegexOptions.CultureInvariant)]
+    private static partial Regex PlainWord();
+
+    [GeneratedRegex(@"\A[0-9]+\.[0-9]+\.[0-9]+\z", RegexOptions.CultureInvariant)]
+    private static partial Regex Version();
 }
