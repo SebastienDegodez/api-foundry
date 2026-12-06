@@ -1,8 +1,8 @@
 using System.Buffers.Binary;
+using System.Globalization;
 using System.Text;
 using Foundry.Application.Traffic;
 using Foundry.Domain.Traffic;
-using Foundry.Infrastructure.Shared;
 
 namespace Foundry.Infrastructure.Traffic;
 
@@ -13,8 +13,8 @@ namespace Foundry.Infrastructure.Traffic;
 /// header attributes), any other nested value and the protocol's own identifiers are left out, but the span's
 /// <c>trace_id</c> of 16 bytes, kept as the hexadecimal attribute <c>trace_id</c> in place of a sender's own attribute
 /// of that name (E2.9). The <c>service.name</c> of a resource is given to each of its spans that does not carry its own
-/// (E2.4); the resource's other attributes are counted and left out. Walks the bytes field by field, as the Java
-/// <c>CodedInputStream</c> walk did, never building the export, a span nor an attribute as protocol objects, and skips
+/// (E2.4); the resource's other attributes are counted and left out. Walks the bytes field by field (the protobuf wire
+/// format), never building the export, a span nor an attribute as protocol objects, and skips
 /// what it leaves out without reading it. Their number is bounded by the bytes read (§11 Innocuité): at most
 /// <see cref="Least"/> plus one span per <see cref="BytesPerSpan"/> bytes and one attribute or array element per
 /// <see cref="BytesPerAttribute"/> bytes, which any real export stays well within (a Collector's batch of 8 192 spans of
@@ -85,12 +85,11 @@ public static class OtlpProtobufTraces
     /// <summary>The tag of a field on the wire: its number and its wire type.</summary>
     private static uint Tag(int field, int wireType) => (uint)((field << 3) | wireType);
 
-    /// <summary>Bytes that are no protobuf export: what protobuf-java's <c>InvalidProtocolBufferException</c> said.</summary>
+    /// <summary>Bytes that are no protobuf export.</summary>
     private sealed class NotAnExportException(string message) : Exception(message);
 
     /// <summary>
-    /// The export being read: the bytes, the position and the limit of the message being read (protobuf-java's
-    /// <c>pushLimit</c>/<c>popLimit</c>), and the spans and attributes read so far.
+    /// The export being read: the bytes, the position and the limit of the message being read, and the spans and attributes read so far.
     /// </summary>
     private sealed class Read(ReadOnlyMemory<byte> payload)
     {
@@ -259,10 +258,12 @@ public static class OtlpProtobufTraces
 
             if (read == IntValue)
             {
-                return ((long)ReadVarint64()).ToString(System.Globalization.CultureInfo.InvariantCulture);
+                return ((long)ReadVarint64()).ToString(CultureInfo.InvariantCulture);
             }
 
-            return read == DoubleValue ? JavaNumbers.Text(BitConverter.Int64BitsToDouble(BinaryPrimitives.ReadInt64LittleEndian(ReadBytes(8).Span))) : null;
+            return read == DoubleValue
+                ? BitConverter.Int64BitsToDouble(BinaryPrimitives.ReadInt64LittleEndian(ReadBytes(8).Span)).ToString("R", CultureInfo.InvariantCulture)
+                : null;
         }
 
         /// <summary>The scalar elements of an array joined, each element counted.</summary>
@@ -368,7 +369,7 @@ public static class OtlpProtobufTraces
             return outer;
         }
 
-        /// <summary>A length: protobuf-java's <c>readRawVarint32</c>, refused when negative.</summary>
+        /// <summary>A length, read as a 32-bit varint, refused when negative.</summary>
         private int ReadLength()
         {
             var length = (int)ReadVarint32();
@@ -403,7 +404,7 @@ public static class OtlpProtobufTraces
             ReadBytes(length);
         }
 
-        /// <summary>A varint read as 32 bits: up to ten bytes, the upper ones discarded, as protobuf-java reads it.</summary>
+        /// <summary>A varint read as 32 bits: up to ten bytes, the upper ones discarded, as the protobuf encoding says.</summary>
         private uint ReadVarint32() => (uint)ReadVarint64();
 
         /// <summary>A varint of at most ten bytes; refused when longer or cut.</summary>

@@ -1,5 +1,4 @@
 using System.Text.RegularExpressions;
-using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Domain.Traffic;
 
@@ -30,14 +29,8 @@ internal static partial class CredentialHeader
 
     /// <summary>Whether every comma-separated part of the value is masked.</summary>
     internal static bool IsMasked(string value) =>
-        value.Split(',').All(part => Masked().IsMatch(AsciiLowerCase(PlainText.Strip(part))));
+        value.Split(',').All(part => Masked().IsMatch(part.Trim()));
 
-    /// <summary>
-    /// The Java pattern is case-insensitive for ASCII letters only: those are lowered, the pattern written in lower case.
-    /// </summary>
-    private static string AsciiLowerCase(string text) =>
-        string.Concat(text.Select(character => char.IsAsciiLetterUpper(character) ? char.ToLowerInvariant(character) : character));
-
-    [GeneratedRegex("^(?:(?:[a-z][a-z0-9-]*[ \\t\\n\\x0B\\f\\r]+)?(?:[*•x#.]*|[\\[<({]?(?:redacted|masked|hidden|removed|filtered)[\\]>)}]?)|bearer|basic|digest|negotiate|token)\\z", RegexOptions.CultureInvariant)]
+    [GeneratedRegex("^(?:(?:[a-z][a-z0-9-]*[ \\t\\n\\x0B\\f\\r]+)?(?:[*•x#.]*|[\\[<({]?(?:redacted|masked|hidden|removed|filtered)[\\]>)}]?)|bearer|basic|digest|negotiate|token)\\z", RegexOptions.CultureInvariant | RegexOptions.IgnoreCase)]
     private static partial Regex Masked();
 }

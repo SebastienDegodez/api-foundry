@@ -1,3 +1,5 @@
+using Foundry.Infrastructure.Settings;
+
 namespace Foundry.Api.Traffic;
 
 /// <summary>
@@ -33,16 +35,16 @@ internal sealed record OtlpLimits(
     {
         var standard = Standard;
         return new OtlpLimits(
-            FoundrySettings.Int(configuration, Prefix + "port", standard.Port),
+            FoundrySettings.Number(configuration, Prefix + "port", standard.Port),
             FoundrySettings.Text(configuration, Prefix + "host") ?? standard.Host,
-            FoundrySettings.Int(configuration, Prefix + "max-request-size", standard.MaxRequestSize),
-            FoundrySettings.Int(configuration, Prefix + "max-decompressed-size", standard.MaxDecompressedSize),
-            FoundrySettings.Int(configuration, Prefix + "max-inflation-ratio", standard.MaxInflationRatio),
-            FoundrySettings.Int(configuration, Prefix + "concurrent-exports", standard.ConcurrentExports),
-            FoundrySettings.Long(configuration, Prefix + "in-flight-budget", standard.InFlightBudget),
-            FoundrySettings.Int(configuration, Prefix + "read-timeout-seconds", standard.ReadTimeoutSeconds),
-            FoundrySettings.Int(configuration, Prefix + "max-connections", standard.MaxConnections),
-            FoundrySettings.Int(configuration, Prefix + "max-connections-per-address", standard.MaxConnectionsPerAddress),
-            FoundrySettings.Int(configuration, "foundry.otlp.grpc.port", standard.GrpcPort));
+            FoundrySettings.Number(configuration, Prefix + "max-request-size", standard.MaxRequestSize),
+            FoundrySettings.Number(configuration, Prefix + "max-decompressed-size", standard.MaxDecompressedSize),
+            FoundrySettings.Number(configuration, Prefix + "max-inflation-ratio", standard.MaxInflationRatio),
+            FoundrySettings.Number(configuration, Prefix + "concurrent-exports", standard.ConcurrentExports),
+            FoundrySettings.LargeNumber(configuration, Prefix + "in-flight-budget", standard.InFlightBudget),
+            FoundrySettings.Number(configuration, Prefix + "read-timeout-seconds", standard.ReadTimeoutSeconds),
+            FoundrySettings.Number(configuration, Prefix + "max-connections", standard.MaxConnections),
+            FoundrySettings.Number(configuration, Prefix + "max-connections-per-address", standard.MaxConnectionsPerAddress),
+            FoundrySettings.Number(configuration, "foundry.otlp.grpc.port", standard.GrpcPort));
     }
 }

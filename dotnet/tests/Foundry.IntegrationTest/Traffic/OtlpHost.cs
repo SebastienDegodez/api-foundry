@@ -15,6 +15,9 @@ public sealed class OtlpHost : FoundryHost
 {
     internal OtlpReceiver Receiver => Services.GetRequiredService<OtlpReceiver>();
 
+    /// <summary>Karim, of payments-team, as Java's <c>@TestSecurity(user = "karim", roles = "payments-team")</c>.</summary>
+    protected override string? Groups => "payments-team";
+
     internal T Service<T>()
         where T : notnull => Services.GetRequiredService<T>();
 
