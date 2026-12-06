@@ -1,6 +1,6 @@
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.ContractAudits;
+namespace Foundry.Application.Shared.Contract;
 
 /// <summary>
 /// The corrected version of an audited contract (E1.9, E1.15): its key, the API it names, its source and path, the

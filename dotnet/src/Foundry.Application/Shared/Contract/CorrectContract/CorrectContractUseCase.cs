@@ -1,7 +1,8 @@
+using Foundry.Application.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Contract;
 
-namespace Foundry.Application.ContractAudits;
+namespace Foundry.Application.Shared.Contract;
 
 /// <summary>
 /// Handles <see cref="CorrectContractQuery"/> (E1.9, E1.15): the last audit of that key in the caller's team space

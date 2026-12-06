@@ -1,3 +1,4 @@
+using Foundry.UnitTest.ContractCorrection;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.Shared.Traffic;
@@ -24,7 +25,7 @@ public sealed class WorkflowLinkSourcesTests
     private static readonly TeamSpaceId PaymentsTeam = new("payments-team");
     private static readonly ContractDocument Contract = new(ContractFile, "openapi: 3.0.3");
 
-    private readonly InMemorySources sources = new();
+    private readonly CorrectionSources sources = new();
     private readonly InMemoryContractReader contractReader = new();
     private readonly ClaireFeatures features = new();
     private readonly ClaireMappings mappings = new(PaymentsTeam);

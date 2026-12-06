@@ -6,6 +6,7 @@
 // FlatWorkflowDocuments, one line per scalar; the format checks pass (ScriptedDeliveryChecks). The swagger-parser reader, the
 // YAML writer and the Arazzo schema check are proven by the infrastructure tests and the walking skeleton. Scenario names
 // start with their number (S1_, S2_).
+using Foundry.UnitTest.ContractCorrection;
 using Foundry.UnitTest.DeliveryPreview;
 using System.Globalization;
 using System.Text.RegularExpressions;
@@ -37,7 +38,7 @@ public sealed class ScenarioWorkflowsSteps
     private const string ArazzoCheck = "arazzo-1.1";
     private static readonly ContractDocument Contract = new(ContractFile, "openapi: 3.0.3");
 
-    private readonly InMemorySources sources = new();
+    private readonly CorrectionSources sources = new();
     private readonly InMemoryContractReader contractReader = new();
     private readonly ClaireFeatures features = new();
     private readonly ClaireMappings mappings = new(PaymentsTeam);

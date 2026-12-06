@@ -5,6 +5,7 @@
 // the workflow contracts gateway (OrderApiWorkflowContract) answer; Claire's declared transitions are ClaireTransitions. The
 // swagger-parser readers, the file-system reader of transitions.yaml and the YAML writer are proven by the infrastructure
 // and app tests. Scenario names start with their number (S1_, S2_).
+using Foundry.UnitTest.ContractCorrection;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Foundry.Application.Design;
@@ -42,7 +43,7 @@ public sealed partial class ResourceLifecycleSteps
     private readonly ClaireLinks links = new(PaymentsTeam);
     private readonly ClaireTransitions transitions = new(PaymentsTeam);
     private readonly InMemoryProposalRepository proposals = new();
-    private readonly InMemorySources sources = new();
+    private readonly CorrectionSources sources = new();
     private readonly InMemoryContractReader contractReader = new();
     private readonly PaymentsTraffic traffic = new();
     private readonly InMemoryTeamFolder teamFolder = new();
