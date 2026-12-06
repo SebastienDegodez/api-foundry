@@ -37,4 +37,14 @@ public sealed class DictionaryTextTests
     [InlineData("order-status.yml", "status: [PAID]\n", "SHIPPED", "status: [PAID, SHIPPED]\n")]
     public void AddsAValueAsTheLastLineOfTheDictionary(string name, string current, string value, string revised) =>
         Assert.Equal(revised, new DictionaryText(current).Adding(new DictionaryName(name), new MemoryValue(value)).Value);
+
+    [Fact]
+    public void AnEditIsRefusedAtItsFirstBlankLineEvenTheFirst() =>
+        Assert.Equal(1, Assert.Throws<DictionaryLineEmptyException>(
+            () => new DictionaryText(" \nEclair\n").CheckedFor(new DictionaryName("pastry-names.csv"))).Line);
+
+    [Fact]
+    public void AValueIsAddedAfterADictionaryWhoseOnlyLineEndingStartsIt() =>
+        Assert.Equal("\nstatus\nSHIPPED\n",
+            new DictionaryText("\nstatus").Adding(new DictionaryName("order-status.csv"), new MemoryValue("SHIPPED")).Value);
 }

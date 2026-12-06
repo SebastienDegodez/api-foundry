@@ -9,6 +9,7 @@ public sealed class RetentionDaysTests
     [InlineData("1", "1")]
     [InlineData("14", "14")]
     [InlineData(" 30 ", "30")]
+    [InlineData("000000014", "14")]
     public void AWholeNumberOfDaysWithinTheBoundsIsKept(string typed, string written)
     {
         Assert.Equal(written, RetentionDays.Written(typed).Text());
@@ -21,6 +22,9 @@ public sealed class RetentionDaysTests
     [InlineData("45", "45", RetentionBound.Maximum)]
     [InlineData("9999999999", "9999999999", RetentionBound.Maximum)]
     [InlineData("-9999999999", "-9999999999", RetentionBound.Minimum)]
+    [InlineData("99999999999999999999", "99999999999999999999", RetentionBound.Maximum)]
+    [InlineData("-", "-", RetentionBound.Range)]
+    [InlineData("-000000014", "-14", RetentionBound.Minimum)]
     [InlineData("two", "two", RetentionBound.Range)]
     [InlineData("1.5", "1.5", RetentionBound.Range)]
     [InlineData("", "", RetentionBound.Range)]
