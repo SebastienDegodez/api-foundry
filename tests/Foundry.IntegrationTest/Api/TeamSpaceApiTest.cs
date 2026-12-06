@@ -6,9 +6,11 @@ namespace Foundry.IntegrationTest.Api;
 /// <summary>
 /// The caller's team space and its first launch (EP-014-S02, E5.6) through the host: <c>GET /api/team-space</c>, <c>GET
 /// /api/team-space/dictionaries</c> and <c>/api/team-space/setup</c>, read from the caller's own team folder on disk (§11
-/// Isolation). The first launch has no adapter yet (501 on the real host): its happy paths run on doubles.
+/// Isolation). A first launch on the real host writes the team folder and its line of the setup journal (§11 Audit); the
+/// refusals that need a forge or a state the test folders do not hold run on doubles.
 /// </summary>
-public sealed class TeamSpaceApiTest(TeamSpaceHost host, TeamSpaceDoublesHost doubles) : IClassFixture<TeamSpaceHost>, IClassFixture<TeamSpaceDoublesHost>
+public sealed class TeamSpaceApiTest(TeamSpaceHost host, TeamSpaceDoublesHost doubles, FirstLaunchHost firstLaunch)
+    : IClassFixture<TeamSpaceHost>, IClassFixture<TeamSpaceDoublesHost>, IClassFixture<FirstLaunchHost>
 {
     [Fact]
     public async Task The_settings_of_the_callers_team_space_are_read_from_its_own_folder()
@@ -49,7 +51,7 @@ public sealed class TeamSpaceApiTest(TeamSpaceHost host, TeamSpaceDoublesHost do
     }
 
     [Fact]
-    public async Task On_the_real_host_the_first_launch_is_read_from_the_team_folder_and_waits_for_its_journal()
+    public async Task On_the_real_host_a_team_space_configured_in_its_repository_refuses_a_first_launch()
     {
         using var read = await host.SendAsync(HttpMethod.Get, "/api/team-space/setup", "claims-team");
         using var recorded = await host.SendAsync(HttpMethod.Put, "/api/team-space/setup", "claims-team",
@@ -59,6 +61,20 @@ public sealed class TeamSpaceApiTest(TeamSpaceHost host, TeamSpaceDoublesHost do
         Assert.Equal("claims-team", (await read.JsonAsync()).GetProperty("teamSpace").GetString());
         // claims-team's folder already holds its configuration: a first launch is refused, nothing is written.
         await recorded.AssertRefusedAsync(HttpStatusCode.Conflict, "TeamSpaceConfiguredInRepository");
+    }
+
+    [Fact]
+    public async Task On_the_real_host_a_first_launch_writes_the_team_folder_and_journals_who_ran_it()
+    {
+        using var recorded = await firstLaunch.SendAsync(HttpMethod.Put, "/api/team-space/setup", "audit-team",
+            new { repository = "payments/order-api", contractFiles = "api/*.yaml", delivery = "zip" });
+        using var after = await firstLaunch.SendAsync(HttpMethod.Get, "/api/team-space/setup", "audit-team");
+
+        Assert.Equal(HttpStatusCode.OK, recorded.StatusCode);
+        Assert.False((await after.JsonAsync()).GetProperty("firstLaunch").GetBoolean());
+        Assert.True(File.Exists(Path.Combine(firstLaunch.TeamSpaces, "audit-team", ".foundry", "config.yaml")));
+        var line = Assert.Single(File.ReadAllLines(Path.Combine(firstLaunch.Decisions, "audit-team", "setups.jsonl")));
+        Assert.Contains("\"author\":\"nadia\",\"repository\":\"payments/order-api\",\"contractFiles\":\"api/*.yaml\",\"delivery\":\"zip\",\"microcks\":\"skipped\"", line, StringComparison.Ordinal);
     }
 
     [Fact]
