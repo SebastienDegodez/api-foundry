@@ -32,7 +32,7 @@ public sealed class StateExampleDesignerTests
             examples.Select(Body).ToList());
         Assert.Equal(Technique.StateTransitions, examples[0].Technique());
         // StateTransitionsV1.ALGORITHM (lifecycle thread): its reference, written out.
-        Assert.Equal(new AlgorithmReference("state.transitions", 1), examples[0].Algorithm());
+        Assert.Equal(StateTransitionsV1.Algorithm, examples[0].Algorithm());
         Assert.Equal(
             ["technique state.transitions v1"],
             examples[0].Values().Values.Where(trace => trace.Path.Text == "response.body.status")
