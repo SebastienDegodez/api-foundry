@@ -6,21 +6,19 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.UnitTest.DivergenceFollowUps;
 
 /// <summary>
-/// In-memory doubles of the divergence decisions journal and its clock, one minute later at each decision, of the
-/// divergence settings of the team folders, of the services Microcks holds, and of the path patterns a person confirmed.
-/// The journal file and the <c>config.yaml</c> reader are proven by the infrastructure tests, the read of a real Microcks
-/// by the integration tests.
+/// In-memory doubles of the clock of the divergence decisions, one minute later at each decision, of the divergence
+/// settings of the team folders, of the services Microcks holds, and of the path patterns a person confirmed. The
+/// divergence decisions are kept by the real journal file; the <c>config.yaml</c> reader is proven by the infrastructure
+/// tests, the read of a real Microcks by the integration tests.
 /// </summary>
 internal sealed class FollowUpDoubles :
     TimeProvider,
-    IDivergenceDecisionJournalGateway,
     ITeamDivergenceSettingsGateway,
     IMicrocksServicesGateway,
     IPathDecisionJournalGateway
 {
     public const string Microcks = "https://microcks.preprod.local";
 
-    private readonly Dictionary<TeamSpaceId, List<DivergenceDecided>> journal = [];
     private readonly Dictionary<TeamSpaceId, DivergenceMode> modes = [];
     private readonly Dictionary<ApiIdentity, DivergenceMode> apiModes = [];
     private readonly Dictionary<DivergenceRule, RuleTreatment> treatments = [];
@@ -38,22 +36,6 @@ internal sealed class FollowUpDoubles :
     public void Update(ContractUpdateMode mode) => update = mode;
 
     public void Service(ApiIdentity api, string identifier) => services[api] = identifier;
-
-    public void Fill(TeamSpaceId teamSpaceId, IEnumerable<DivergenceDecided> decisions) => Of(journal, teamSpaceId).AddRange(decisions);
-
-    public IReadOnlyList<DivergenceDecided> Journal(TeamSpaceId teamSpaceId) => [.. journal.GetValueOrDefault(teamSpaceId) ?? []];
-
-    public bool Record(TeamSpaceId teamSpaceId, DivergenceDecided decided, int limit, Func<IReadOnlyList<DivergenceDecided>, bool> admits)
-    {
-        var kept = admits(Decisions(teamSpaceId, limit));
-        if (kept)
-        {
-            Of(journal, teamSpaceId).Add(decided);
-        }
-        return kept;
-    }
-
-    public IReadOnlyList<DivergenceDecided> Decisions(TeamSpaceId teamSpaceId, int limit) => [.. Journal(teamSpaceId).Take(limit)];
 
     public override DateTimeOffset GetUtcNow() => now = now.AddMinutes(1);
 

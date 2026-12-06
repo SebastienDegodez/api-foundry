@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 using Foundry.Application.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -23,6 +24,7 @@ public sealed class FileDivergenceDecisionJournal : IDivergenceDecisionJournalGa
 
     private readonly JsonLinesJournal journal;
     private readonly Action<string> skipped;
+    private readonly JsonTypeInfo<DivergenceLine> lineJson = DivergenceLineJson.Lines.DivergenceLine;
 
     /// <param name="directory">The folder holding every team space.</param>
     /// <param name="skipped">Told why a line was skipped.</param>
@@ -39,7 +41,7 @@ public sealed class FileDivergenceDecisionJournal : IDivergenceDecisionJournalGa
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         ArgumentNullException.ThrowIfNull(decided);
         ArgumentNullException.ThrowIfNull(admits);
-        return journal.Append(teamSpaceId, JsonSerializer.SerializeToUtf8Bytes(DivergenceLine.Of(decided), DivergenceLineJson.Lines.DivergenceLine),
+        return journal.Append(teamSpaceId, JsonSerializer.SerializeToUtf8Bytes(DivergenceLine.Of(decided), lineJson),
             lines => admits(Decided(teamSpaceId, lines, limit)));
     }
 
@@ -57,11 +59,13 @@ public sealed class FileDivergenceDecisionJournal : IDivergenceDecisionJournalGa
     {
         try
         {
-            return JsonSerializer.Deserialize(line, DivergenceLineJson.Lines.DivergenceLine)?.Decided()
+            // Stryker disable once String : exception message, the line is skipped and the text only goes to the log (Sebastien, 2026-12-06)
+            return JsonSerializer.Deserialize(line, lineJson)?.Decided()
                 ?? throw new JsonException("an empty line");
         }
         catch (Exception unreadable) when (unreadable is JsonException or FormatException or ArgumentException or InvalidOperationException)
         {
+            // Stryker disable once String : log text; the call itself is the tested "skipped and told" contract (Sebastien, 2026-12-06)
             skipped($"an unreadable line of the divergence decisions journal {journal.FileOf(teamSpaceId)}: {unreadable.GetType().Name}");
             return null;
         }
@@ -93,10 +97,14 @@ internal sealed record DivergenceLine(
 
     public DivergenceDecided Decided()
     {
+        // Stryker disable once String : exception message, the line is skipped and the text only goes to the log (Sebastien, 2026-12-06)
         var location = Enum.GetValues<DivergenceLocation>().Where(known => known.Identifier() == Location).Select(known => (DivergenceLocation?)known).FirstOrDefault()
             ?? throw new FormatException("Unknown location");
+        // Stryker disable once String : exception message, the line is skipped and the text only goes to the log (Sebastien, 2026-12-06)
         var rule = DivergenceRule.Values.FirstOrDefault(known => known.Identifier() == Rule) ?? throw new FormatException("Unknown rule");
+        // Stryker disable once String : exception message, the line is skipped and the text only goes to the log (Sebastien, 2026-12-06)
         var choice = (Choice is null ? null : DivergenceChoiceExtensions.Named(Choice)) ?? throw new FormatException("Unknown choice");
+        // Stryker disable once String : exception message, the line is skipped and the text only goes to the log (Sebastien, 2026-12-06)
         return new DivergenceDecided(
             new DivergenceVerdict(
                 new DivergenceSubject(
@@ -107,14 +115,18 @@ internal sealed record DivergenceLine(
             new DivergenceStamp(new Decider(Required(Decider)), DateTimeOffset.Parse(Required(DecidedAt), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal)));
     }
 
+    // Stryker disable once String : exception message, the line is skipped and the text only goes to the log (Sebastien, 2026-12-06)
     private static string Required(string? value) => value ?? throw new FormatException("A missing field");
 }
 
 [JsonSerializable(typeof(DivergenceLine))]
 internal sealed partial class DivergenceLineJson : JsonSerializerContext
 {
-    /// <summary>camelCase names, the text as it is (no <c>\uXXXX</c> for accents), as Jackson wrote the lines.</summary>
-    public static DivergenceLineJson Lines { get; } = new(new JsonSerializerOptions(JsonSerializerDefaults.Web)
+    /// <summary>
+    /// camelCase names, the text as it is (no <c>\uXXXX</c> for accents), as Jackson wrote the lines. Built at each read, so
+    /// that no value is fixed in a static initializer: a journal keeps the one it built.
+    /// </summary>
+    public static DivergenceLineJson Lines => new(new JsonSerializerOptions(JsonSerializerDefaults.Web)
     {
         Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     });

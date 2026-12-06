@@ -69,7 +69,7 @@ Rules (E2.10, principle 1, §11 Isolation, §11 Audit):
 - Only a divergence `ListFieldDivergences` lists for the team space now can be decided: it lists only the APIs the owner admits (the team's own and common ones), so another team's API answers `DivergenceNotFound`, the same answer as for a divergence that no longer shows.
 - `contract-outdated` and `implementation-suspect` judge this divergence; a later choice on it replaces the former. `rule-ignored` ignores the divergence's rule for its API, every operation of it, while that subject's last choice stays `rule-ignored`.
 - A decision that repeats the last choice on the same divergence changes nothing and is not journaled.
-- The journal of a team space holds at most 10 000 decisions: the next one is refused with `DivergenceDecisionsFull`, nothing written.
+- The journal of a team space holds at most 10 000 decisions by default (`foundry.divergences.most-decisions` on the .NET host): the next one is refused with `DivergenceDecisionsFull`, nothing written, and the journal is read up to that bound.
 - The repeat and the limit are checked on the journal as it holds when the decision is appended, under its lock: two requests deciding at once never keep a decision twice nor go past the limit.
 - The journal holds names only: the API, the operation as the contract writes it, the part, location and field as the divergence lists them (never a value-like name, `ObservedName`), the rule, the choice, the decider and the time. No observed value is ever journaled.
 

@@ -45,6 +45,9 @@ public static class TrafficDesignServices
     private const int PreviewsPerTeam = 10;
     private const long PreviewCharacters = 16L * 1024 * 1024;
 
+    /// <summary>The setting of the decisions a team space's divergence journal keeps at most (<see cref="DivergenceDecisionsBound.Standard"/> by default).</summary>
+    public const string MostDivergenceDecisions = "foundry.divergences.most-decisions";
+
     public static IServiceCollection AddFoundryTrafficDesign(this IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton(TimeProvider.System);
@@ -58,11 +61,29 @@ public static class TrafficDesignServices
         return services;
     }
 
+    /// <summary>
+    /// The divergence decisions bound the host is set to (<see cref="MostDivergenceDecisions"/>), or the standard one.
+    /// Lowering it below what a journal already holds hides that journal's newer decisions and refuses every new one.
+    /// </summary>
+    internal static DivergenceDecisionsBound DivergenceDecisionsBoundOf(IConfiguration configuration)
+    {
+        if (FoundrySettings.Text(configuration, MostDivergenceDecisions)?.Trim() is not { } written)
+        {
+            return DivergenceDecisionsBound.Default;
+        }
+
+        return int.TryParse(written, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var most) && most >= 1
+            ? new DivergenceDecisionsBound(most)
+            : throw new InvalidOperationException($"{MostDivergenceDecisions} must be a whole number of 1 or more, not \"{written}\"");
+    }
+
     private static void AddAdapters(IServiceCollection services, IConfiguration configuration)
     {
         var decisions = ProposalServices.DecisionsDirectoryOf(configuration);
         services.TryAddSingleton<IDivergenceDecisionJournalGateway>(_ => new FileDivergenceDecisionJournal(decisions,
             reason => Console.Error.WriteLine("divergence decision skipped: " + reason)));
+        // Read now, not at the first decision: a wrong setting stops the host at its start, naming the setting.
+        services.TryAddSingleton(DivergenceDecisionsBoundOf(configuration));
         services.TryAddSingleton<IMicrocksServicesGateway>(provider => new MicrocksConsoleServices(
             provider.GetRequiredService<IMicrocksContractsGateway>(), FoundrySettings.Text(configuration, "foundry.microcks.console-url")));
         services.TryAddSingleton<IPreviewedTrafficContractsGateway>(provider => new InMemoryPreviewedTrafficContracts(
