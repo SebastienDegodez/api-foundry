@@ -34,6 +34,21 @@
     <ProjectReference Include="../../src/Foundry.Domain/Foundry.Domain.csproj" />
     <ProjectReference Include="../../src/Foundry.Analyzers/Foundry.Analyzers.csproj" />
   </ItemGroup>
+  <!-- The design adapters (OpenAPI reader, APIExamples writer) read the Java reference and hostile contracts where they are. -->
+  <ItemGroup>
+    <None Include="../../../foundry-infrastructure/src/test/resources/openapi/**/*"
+          Link="DesignAdapters/openapi/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../foundry-infrastructure/src/test/resources/reference/delivery-checks/api-pastry-2.0.yaml"
+          Link="DesignAdapters/reference/delivery-checks/api-pastry-2.0.yaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../foundry-infrastructure/src/test/resources/reference/delivery-checks/valid/api-pastry-2.0.examples.yaml"
+          Link="DesignAdapters/reference/delivery-checks/valid/api-pastry-2.0.examples.yaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../foundry-infrastructure/src/test/resources/reference/arazzo-order-flow/order-api-1.3.yaml"
+          Link="DesignAdapters/reference/arazzo-order-flow/order-api-1.3.yaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../foundry-infrastructure/src/test/resources/reference/pastry-session-har/api-pastry-har.yaml"
+          Link="DesignAdapters/reference/pastry-session-har/api-pastry-har.yaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../foundry-infrastructure/src/main/resources/schema/APIExamples-v1alpha1-schema.json"
+          Link="DesignAdapters/schema/APIExamples-v1alpha1-schema.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
   <ItemGroup>
     <None Include="../../../foundry-infrastructure/src/test/resources/reference/pastry-session-har/*.har"
           Link="HarImport/reference/pastry-session-har/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
