@@ -123,7 +123,6 @@ internal static class StoreFiles
 
     internal static bool IsFatal(Exception error) => error is OutOfMemoryException or AccessViolationException;
 
-    /// <summary>Whether the path is a link, to a file or to a folder.</summary>
-    internal static bool IsLink(string path) =>
-        new FileInfo(path).LinkTarget is not null || new DirectoryInfo(path).LinkTarget is not null;
+    /// <summary>Whether the path is a link, to a file or to a folder (<see cref="FileSystemInfo.LinkTarget"/> reads either).</summary>
+    internal static bool IsLink(string path) => new FileInfo(path).LinkTarget is not null;
 }

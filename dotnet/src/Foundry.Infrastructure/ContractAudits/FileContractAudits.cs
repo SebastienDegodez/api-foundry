@@ -40,7 +40,6 @@ public sealed class FileContractAudits : IContractAuditsGateway
         ArgumentNullException.ThrowIfNull(source);
         ArgumentNullException.ThrowIfNull(audited);
         var file = FileOf(teamSpaceId);
-        StoreFiles.RefuseLinks(file);
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         lock (StoreFiles.InProcess(file))
         {

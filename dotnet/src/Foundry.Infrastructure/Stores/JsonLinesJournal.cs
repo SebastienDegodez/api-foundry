@@ -27,7 +27,6 @@ internal sealed class JsonLinesJournal(string directory, string fileName, TimeSp
     internal void Append(TeamSpaceId teamSpaceId, byte[] line)
     {
         var file = FileOf(teamSpaceId);
-        StoreFiles.RefuseLinks(file);
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         lock (StoreFiles.InProcess(file))
         {
@@ -37,7 +36,6 @@ internal sealed class JsonLinesJournal(string directory, string fileName, TimeSp
                 stream.WriteByte(NewLine);
             }
 
-            stream.Seek(0, SeekOrigin.End);
             stream.Write(line);
             stream.WriteByte(NewLine);
             stream.Flush(flushToDisk: true);

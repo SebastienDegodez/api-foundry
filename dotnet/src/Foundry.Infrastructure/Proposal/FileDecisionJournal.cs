@@ -39,7 +39,7 @@ public sealed class FileDecisionJournal : IDecisionJournalGateway
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         ArgumentNullException.ThrowIfNull(decided);
-        journal.Append(teamSpaceId, JsonSerializer.SerializeToUtf8Bytes(JournalLine.Of(decided), JournalLineJson.Lines.JournalLine));
+        journal.Append(teamSpaceId, JsonSerializer.SerializeToUtf8Bytes(JournalLine.Of(decided), JournalLineJson.Default.JournalLine));
     }
 
     public IReadOnlyList<ProposalItemDecided> Decisions(TeamSpaceId teamSpaceId)
@@ -53,7 +53,7 @@ public sealed class FileDecisionJournal : IDecisionJournalGateway
         try
         {
             // Stryker disable once String : exception message, the line is skipped and the text only goes to the log (Sebastien, 2026-12-06)
-            return JsonSerializer.Deserialize(line, JournalLineJson.Lines.JournalLine)?.Decided()
+            return JsonSerializer.Deserialize(line, JournalLineJson.Default.JournalLine)?.Decided()
                 ?? throw new JsonException("an empty line");
         }
         catch (Exception unreadable) when (unreadable is JsonException or FormatException or ArgumentException or InvalidOperationException)
@@ -119,12 +119,7 @@ internal sealed record JournalLine(string ProposalId, string Operation, string I
     }
 }
 
+/// <summary>The JSON of a journal line, generated at build time (Native AOT, no reflection): camel-case names.</summary>
+[JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
 [JsonSerializable(typeof(JournalLine))]
-internal sealed partial class JournalLineJson : JsonSerializerContext
-{
-    /// <summary>camelCase names, the text as it is (no <c>\uXXXX</c> for accents), as Jackson wrote the lines.</summary>
-    public static JournalLineJson Lines { get; } = new(new JsonSerializerOptions(JsonSerializerDefaults.Web)
-    {
-        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-    });
-}
+internal sealed partial class JournalLineJson : JsonSerializerContext;

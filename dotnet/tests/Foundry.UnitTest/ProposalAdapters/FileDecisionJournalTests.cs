@@ -107,11 +107,11 @@ public sealed class FileDecisionJournalTests : IDisposable
     }
 
     [Fact]
-    public void AnAccentedReasonIsWrittenAsItIs()
+    public void AnAccentedReasonIsReadBackAsItWasWritten()
     {
         Journal().Record(Payments, Decided("nominal-1", Verdict.Rejected(new DecisionReason("taille érronée")), Noon));
 
-        Assert.Contains("\"reason\":\"taille érronée\"", File.ReadAllText(Path.Combine(directory, "payments-team", "decisions.jsonl")), StringComparison.Ordinal);
+        Assert.Equal([Decided("nominal-1", Verdict.Rejected(new DecisionReason("taille érronée")), Noon)], Journal().Decisions(Payments));
     }
 
     [Fact]

@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
 using YamlDotNet.Core;
@@ -180,11 +181,12 @@ internal static class TeamYaml
             ? scalar.Value ?? string.Empty
             : null;
 
-    private static bool Null(string? value) => value is null or "" or "~" or "null" or "Null" or "NULL";
+    private static bool Null([NotNullWhen(false)] string? value) => value is null or "" or "~" or "null" or "Null" or "NULL";
 
-    private static bool Float(string? value) =>
+    /// <summary>A float of the core schema; called after <see cref="Null"/>, so never with an empty value.</summary>
+    private static bool Float(string value) =>
         value is ".inf" or ".Inf" or ".INF" or "+.inf" or "-.inf" or ".nan" or ".NaN" or ".NAN"
-        || (value is { Length: > 0 } && (char.IsAsciiDigit(value[^1]) || value[^1] == '.')
+        || ((char.IsAsciiDigit(value[^1]) || value[^1] == '.')
             && double.TryParse(value, NumberStyles.Float, CultureInfo.InvariantCulture, out _));
 
     /// <summary>The parser, refusing more than <see cref="MostNesting"/> nested collections.</summary>
@@ -223,11 +225,8 @@ internal static class TeamYaml
 
         public override int Peek() => text.Peek();
 
-        public override int Read()
-        {
-            var character = text.Read();
-            return Counted(character >= 0 ? 1 : 0, character);
-        }
+        // Stryker disable once all : override TextReader requires; YamlDotNet reads by blocks (Sebastien, 2026-12-06)
+        public override int Read() => throw new NotSupportedException("YamlDotNet reads by blocks");
 
         public override int Read(char[] buffer, int index, int count) => Read(buffer.AsSpan(index, count));
 

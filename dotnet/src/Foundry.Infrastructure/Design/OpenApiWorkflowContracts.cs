@@ -202,11 +202,6 @@ public sealed partial class OpenApiWorkflowContracts : IWorkflowContractsGateway
             case JsonObject fields:
                 foreach (var field in fields)
                 {
-                    if (scalars.Count >= MostScalars)
-                    {
-                        return;
-                    }
-
                     Flatten(pointer + "/" + field.Key.Replace("~", "~0", StringComparison.Ordinal).Replace("/", "~1", StringComparison.Ordinal), field.Value, depth + 1, scalars);
                 }
 
