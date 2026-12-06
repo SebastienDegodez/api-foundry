@@ -30,12 +30,8 @@ public sealed class LearnedValueTests
         Assert.Null(LearnedValue.Named(null, "CUS-20931"));
     }
 
-    /// <summary>.NET only (§11 Données): a learned value that could never be taught cannot be built either, even by name.</summary>
+    /// <summary>Java parity: a value named by a person is taken as named; only a correction filters credentials.</summary>
     [Fact]
-    public void ACredentialFieldOrAnUnsafeValueIsNeverALearnedValue()
-    {
-        Assert.Null(LearnedValue.Named("user.password", "Secret123"));
-        Assert.Null(LearnedValue.Named("customer.id", "ghp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"));
-        Assert.Null(LearnedValue.Named("customer.id", "***"));
-    }
+    public void ANamedValueIsTakenAsNamedEvenOnACredentialField() =>
+        Assert.NotNull(LearnedValue.Named("user.password", "Secret123"));
 }
