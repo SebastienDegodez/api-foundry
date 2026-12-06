@@ -6,8 +6,8 @@ namespace Foundry.IntegrationTest.Api;
 /// <summary>
 /// The caller's team folder as the Context and Settings screens edit it (EP-014-S02, E5.3, E4.2, E4.7, PRD §19) through the
 /// host: <c>/api/team-folder</c>, read from <c>team-spaces/payments-qa-team</c> on disk, never written; each change only
-/// previewed, or opened as a pull request onto a repository the team space reaches. On the real host the repositories a team
-/// folder allows are not read yet (deny by default): the pull requests open on doubles. Java: <c>TeamFolderEditingApiIT</c>,
+/// previewed, or opened as a pull request onto a repository the team space reaches. The real host reads the repositories a team
+/// folder allows but has no forge: the pull requests open on doubles. Java: <c>TeamFolderEditingApiIT</c>,
 /// <c>SpaceSettingsApiIT</c>.
 /// </summary>
 public sealed class TeamSpaceFolderApiTest(TeamSpaceHost host, TeamSpaceDoublesHost doubles) : IClassFixture<TeamSpaceHost>, IClassFixture<TeamSpaceDoublesHost>
@@ -26,7 +26,7 @@ public sealed class TeamSpaceFolderApiTest(TeamSpaceHost host, TeamSpaceDoublesH
         var pastries = folder.GetProperty("dictionaries")[1];
         Assert.Equal(("name", 3, PastryNames), (pastries.GetProperty("field").GetString(), pastries.GetProperty("values").GetInt32(), pastries.GetProperty("text").GetString()));
         Assert.Equal(("0.80", true), (folder.GetProperty("confidenceThreshold").GetString(), folder.GetProperty("confidenceThresholdValid").GetBoolean()));
-        Assert.Equal(0, folder.GetProperty("repositories").GetArrayLength());
+        Assert.Equal("""[{"forge":"github","name":"payments/order-api"}]""", folder.GetProperty("repositories").GetRawText());
     }
 
     [Fact]
@@ -121,7 +121,7 @@ public sealed class TeamSpaceFolderApiTest(TeamSpaceHost host, TeamSpaceDoublesH
     {
         using var unbound = await doubles.SendAsync(HttpMethod.Post, "/api/team-folder/dictionaries/pastry-names.csv/pull-request", "squatter-team",
             new { text = PastryNames + "Paris-Brest\n", repository = "payments/order-api", @base = "main" });
-        using var real = await host.SendAsync(HttpMethod.Post, "/api/team-folder/confidence-threshold/pull-request", Claire,
+        using var real = await host.SendAsync(HttpMethod.Post, "/api/team-folder/confidence-threshold/pull-request", "squatter-team",
             new { threshold = "0.90", repository = "payments/order-api", @base = "main" });
 
         await unbound.AssertRefusedAsync(HttpStatusCode.NotFound, "ForgeRepositoryNotFound");

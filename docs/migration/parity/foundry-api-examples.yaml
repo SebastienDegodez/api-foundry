@@ -359,6 +359,59 @@ operations:
           apiVersion: "1.3"
           operations:
             - GET /orders
+  GET /api/microcks/apis:
+    listed:
+      request:
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          - name: Foundry HTTP API (Java, frozen)
+            version: java-frozen
+            owners: []
+            common: true
+            mine: false
+            changeable: true
+            labels: []
+  GET /api/contracts/sources:
+    sources:
+      request:
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          apis:
+            - apiName: Foundry HTTP API (Java, frozen)
+              apiVersion: java-frozen
+              primary:
+                source: microcks
+                artifact: Foundry HTTP API (Java, frozen)-java-frozen.yaml
+                key: microcks:Foundry HTTP API (Java, frozen)-java-frozen.yaml
+              secondary: null
+              comparison: not-compared
+              operations: 0
+          unreached: []
+  GET /api/repositories/contract:
+    onBranch:
+      request:
+        parameters:
+          repository: payments/order-api
+          branch: main
+          path: openapi.yaml
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          apiName: Foundry HTTP API (Java, frozen)
+          apiVersion: java-frozen
+          operations:
+            - GET /api/messages
   GET /api/microcks/apis/{name}/{version}:
     imported:
       request:

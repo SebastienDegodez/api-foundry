@@ -59,6 +59,9 @@ public static class ContractAuditServices
         services.TryAddSingleton<PreviewContractCorrectionUseCase>();
         services.TryAddSingleton<OpenContractCorrectionPullRequestUseCase>();
         services.TryAddSingleton<ListContractChangesUseCase>();
+
+        // EP-014-S03: the primary and secondary source of each contract (E2.4).
+        services.TryAddSingleton<ListContractSourcesUseCase>();
         return services;
     }
 }
