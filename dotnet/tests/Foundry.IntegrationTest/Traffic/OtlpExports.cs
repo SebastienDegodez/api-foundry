@@ -27,7 +27,18 @@ internal static class OtlpExports
     /// <summary>The loopback address the receiver listens on (it binds 0.0.0.0): <c>localhost</c> could try ::1 first.</summary>
     public const string Loopback = "127.0.0.1";
 
-    private static readonly HttpClient Client = new(new SocketsHttpHandler { ConnectTimeout = TimeSpan.FromSeconds(10) })
+    /// <summary>
+    /// The client of the exports. The receiver closes a kept-alive connection that brings no request within the read
+    /// timeout (2 s in tests, M2: <c>OtlpConnections</c>, as Java's <c>awaitRequest</c>); a request written on it as it
+    /// closes is reset, and a POST is never retried (neither SocketsHttpHandler nor the JDK HttpClient retries one), the
+    /// asynchronous close RFC 9112 §9.5 leaves to the client. So the client never reuses a connection idle for half the
+    /// read timeout: a test that waits for the read timeout (stalled exports answered 408) then exports opens a new one.
+    /// </summary>
+    private static readonly HttpClient Client = new(new SocketsHttpHandler
+    {
+        ConnectTimeout = TimeSpan.FromSeconds(10),
+        PooledConnectionIdleTimeout = TimeSpan.FromSeconds(1),
+    })
     {
         Timeout = TimeSpan.FromSeconds(30),
     };
@@ -175,17 +186,21 @@ internal static class OtlpExports
     /// <summary>A connection that sends nothing.</summary>
     public static Socket Idle(int port) => Connected(port);
 
-    /// <summary>Whether the receiver closes that connection within this delay.</summary>
+    /// <summary>
+    /// Whether the receiver closes that connection within this delay. Waits with <see cref="Socket.Poll(int, SelectMode)"/>
+    /// rather than <c>ReceiveTimeout</c>: macOS refuses <c>SO_RCVTIMEO</c> (EINVAL) on a socket the peer already closed,
+    /// where Linux accepts it.
+    /// </summary>
     public static bool ClosedWithin(Socket socket, int milliseconds)
     {
-        socket.ReceiveTimeout = Math.Max(1, milliseconds);
         try
         {
+            var microseconds = (int)Math.Min(int.MaxValue, Math.Max(1, milliseconds) * 1000L);
+            if (!socket.Poll(microseconds, SelectMode.SelectRead))
+            {
+                return false;
+            }
             return socket.Receive(new byte[1]) == 0;
-        }
-        catch (SocketException refused) when (refused.SocketErrorCode == SocketError.TimedOut)
-        {
-            return false;
         }
         catch (SocketException)
         {
