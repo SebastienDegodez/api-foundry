@@ -17,6 +17,7 @@ internal static class HttpApi
         services.AddFoundrySecurity(configuration);
         services.AddFoundryJson();
         services.AddFoundryProposals(configuration);
+        services.AddFoundryProposalPurge(configuration);
         services.AddExceptionHandler<RefusalHandler>();
         services.AddProblemDetails();
         return services;
