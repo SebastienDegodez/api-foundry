@@ -498,6 +498,8 @@ public sealed class DivergenceFollowUpSteps
     private T? Refused<T>(Func<T> asked)
         where T : class
     {
+        // a refusal left by an earlier step never stands for this one (S8: isolation)
+        refusal = null;
         try
         {
             return asked();
