@@ -169,6 +169,16 @@
     <None Include="../../../foundry-application/src/test/resources/feature/confidence-score/confidence-score.feature"
           Link="ConfidenceScore/confidence-score.feature.copy" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- EP-011-S11 (#310), proposal half: delivery-preview and pull-request-from-review, linked from the Java tree (never copied). -->
+  <ItemGroup>
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/delivery-preview/delivery-preview.feature"
+                          Link="DeliveryPreview/delivery-preview.feature" />
+    <!-- Also copied beside the tests for PendingScenariosTest (S2 and S4 download the examples archive: not ported yet). -->
+    <None Include="../../../foundry-application/src/test/resources/feature/delivery-preview/delivery-preview.feature"
+          Link="DeliveryPreview/delivery-preview.feature.copy" CopyToOutputDirectory="PreserveNewest" />
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/pull-request-delivery/pull-request-from-review.feature"
+                          Link="PullRequestDelivery/pull-request-from-review.feature" />
+  </ItemGroup>
   <!-- EP-011-S11 (#310), part A: the examples archive, the pipeline generation and the languages, linked from the Java tree (never copied). Also copied beside the tests for PendingScenariosTest: S2, S3 of nominal-examples-zip, the three of pipeline-generation and S1, S2 of languages wait for the proposal half (EP-011-S11, M4). -->
   <ItemGroup>
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/nominal-examples/nominal-examples-zip.feature"

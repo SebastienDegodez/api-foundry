@@ -50,6 +50,11 @@ internal static class PendingScenarios
         "S6_Les échanges importés deviennent des candidats d'API Pastry 2.0, comme ceux de l'OTLP",
         "S11_Le HAR d'une API d'une autre équipe donne des candidats, mais leur proposition est refusée",
 
+        // delivery-preview.feature: S2 and S4 check that no examples archive is produced (DownloadExamplesArchive,
+        // ExamplesArchive and IArchiveWriter, not ported yet); S1 and S3 run.
+        "S2_Claire est bloquée quand un fichier APIExamples contient une propriété inconnue",
+        "S4_Claire quitte la prévisualisation sans valider et rien n'est produit",
+
         // nominal-examples-zip.feature: S2 accepts, approves and downloads and S3 approves (AcceptItem, ApproveProposal);
         // S1 and S4 run. EP-011-S11 proposal half (M4).
         "S2_Karim télécharge l'archive des exemples une fois la proposition approuvée",

@@ -838,7 +838,7 @@ _none_
 - [ ] `decision-journal` (decision-journal.feature)
 - [ ] `open-proposals` (open-proposals.feature)
 - [ ] `proposal-review` (example-editor.feature, review-decisions.feature)
-- [ ] `pull-request-delivery` (pull-request-from-review.feature)
+- [x] `pull-request-delivery` (pull-request-from-review.feature)
 
 ### HTTP routes (23)
 
