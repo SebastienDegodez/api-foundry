@@ -64,9 +64,9 @@ internal static class TrafficWorkflowEndpoints
         {
             return await request.ReadFormAsync(request.HttpContext.RequestAborted);
         }
-        catch (InvalidDataException tooLarge)
+        catch (InvalidDataException unreadable)
         {
-            throw new BadHttpRequestException("the upload is larger than its limit", StatusCodes.Status413PayloadTooLarge, tooLarge);
+            throw MultipartUpload.Unreadable(unreadable);
         }
     }
 }

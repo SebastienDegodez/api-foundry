@@ -28,10 +28,22 @@ internal static class MultipartUpload
         {
             return await request.ReadFormAsync(request.HttpContext.RequestAborted);
         }
-        catch (InvalidDataException tooLarge)
+        catch (InvalidDataException unreadable)
         {
-            throw new BadHttpRequestException("the upload is larger than its limit", StatusCodes.Status413PayloadTooLarge, tooLarge);
+            throw Unreadable(unreadable);
         }
+    }
+
+    /// <summary>
+    /// A form the host could not read: 413 when the body passed the route's length limit, 400 for any other broken form
+    /// (no boundary, too many fields, a field too long).
+    /// </summary>
+    public static BadHttpRequestException Unreadable(InvalidDataException unreadable)
+    {
+        ArgumentNullException.ThrowIfNull(unreadable);
+        return unreadable.Message.StartsWith("Multipart body length limit", StringComparison.Ordinal)
+            ? new BadHttpRequestException("the upload is larger than its limit", StatusCodes.Status413PayloadTooLarge, unreadable)
+            : new BadHttpRequestException("the form cannot be read", StatusCodes.Status400BadRequest, unreadable);
     }
 
     /// <summary>A text field of the form, if sent.</summary>
