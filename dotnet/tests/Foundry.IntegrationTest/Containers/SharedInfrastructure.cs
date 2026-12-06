@@ -39,11 +39,16 @@ public sealed class SharedInfrastructure : IAsyncLifetime
     /// <summary>Microcks' re-import of its importers is off, as in Java: a failed fetch would empty their services.</summary>
     private const string NoScheduledImport = "-";
 
+    /// <summary>The largest artifact Microcks takes, as in Java's SharedMicrocks: GitHub's official description is 11 MB, above its default limit.</summary>
+    private const string UploadLimit = "50MB";
+
     private static readonly string Simulations = Path.Combine(AppContext.BaseDirectory, "Simulations");
 
     private readonly MicrocksContainer microcks = new MicrocksBuilder(MicrocksImage)
         .WithEnvironment("JDK_JAVA_OPTIONS", "-Xms64m -Xmx512m -XX:+ExitOnOutOfMemoryError -XX:+UseG1GC")
         .WithEnvironment("SERVICES_UPDATE_INTERVAL", NoScheduledImport)
+        .WithEnvironment("SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE", UploadLimit)
+        .WithEnvironment("SPRING_SERVLET_MULTIPART_MAX_REQUEST_SIZE", UploadLimit)
         .Build();
 
     private readonly SemaphoreSlim protectedStart = new(1, 1);

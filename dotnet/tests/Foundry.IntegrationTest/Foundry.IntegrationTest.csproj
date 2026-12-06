@@ -73,4 +73,13 @@
   <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>
+  <!-- EP-013-S04: the GitHub and Azure DevOps simulations of the Java forge connector tests, linked where they are (never copied). -->
+  <ItemGroup>
+    <None Include="../../../foundry-app/src/test/resources/github/github-metadata.yaml"
+          Link="Simulations/github/github-metadata.yaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../foundry-app/src/test/resources/azure-devops/*.yaml"
+          Link="Simulations/azure-devops/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../foundry-app/src/test/resources/reference/order-api-1.3-microcks/order-api-1.3.yaml"
+          Link="Simulations/reference/order-api-1.3-microcks/order-api-1.3.yaml" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>
