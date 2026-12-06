@@ -11,6 +11,7 @@ using Foundry.Infrastructure.ApiExamples;
 using Foundry.Infrastructure.Archive;
 using Foundry.Infrastructure.AzureDevOps;
 using Foundry.Infrastructure.Checks;
+using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Draws;
 using Foundry.Infrastructure.Forges;
 using Foundry.Infrastructure.GitHub;
@@ -84,17 +85,16 @@ public static class ProposalServices
         services.TryAddSingleton<IContractReaderGateway, OpenApiContractReader>();
         services.AddFoundryTeamFolder(configuration);
 
+        services.AddFoundryWorkflowReaders();
+
         // Not ported yet: fail closed until their stories land.
-        services.TryAddSingleton<IWorkflowContractsGateway, PendingWorkflowContracts>();
         services.TryAddSingleton<IDeliveryChecks, ParsedDeliveryChecks>();
         services.TryAddSingleton<PendingYamlEditing>();
         services.TryAddSingleton<IRejectionFilter, YamlRejectionFilter>();
         services.TryAddSingleton<IExampleCorrector>(provider => provider.GetRequiredService<PendingYamlEditing>());
         services.TryAddSingleton<IValueConformance>(provider => provider.GetRequiredService<PendingYamlEditing>());
-        services.TryAddSingleton<PendingGeneration>();
         services.TryAddSingleton<IApiExamplesWriterGateway, YamlApiExamplesWriter>();
         services.TryAddSingleton<IDrawSource, DigestDrawSource>();
-        services.TryAddSingleton<IScenarioReaderGateway>(provider => provider.GetRequiredService<PendingGeneration>());
         services.TryAddSingleton<EmptyTeamFolder>();
         services.TryAddSingleton<ITeamMappingsGateway>(provider => provider.GetRequiredService<EmptyTeamFolder>());
         services.TryAddSingleton<ITeamRepositoriesGateway>(provider => provider.GetRequiredService<EmptyTeamFolder>());

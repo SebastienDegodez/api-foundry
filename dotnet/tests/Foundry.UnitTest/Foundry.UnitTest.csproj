@@ -44,6 +44,8 @@
           Link="DesignAdapters/reference/delivery-checks/valid/api-pastry-2.0.examples.yaml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../foundry-infrastructure/src/test/resources/reference/arazzo-order-flow/order-api-1.3.yaml"
           Link="DesignAdapters/reference/arazzo-order-flow/order-api-1.3.yaml" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../foundry-infrastructure/src/test/resources/reference/arazzo-order-flow/payer-une-commande.arazzo.yaml"
+          Link="DesignAdapters/reference/arazzo-order-flow/payer-une-commande.arazzo.yaml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../foundry-infrastructure/src/test/resources/reference/pastry-session-har/api-pastry-har.yaml"
           Link="DesignAdapters/reference/pastry-session-har/api-pastry-har.yaml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../foundry-infrastructure/src/main/resources/schema/APIExamples-v1alpha1-schema.json"
