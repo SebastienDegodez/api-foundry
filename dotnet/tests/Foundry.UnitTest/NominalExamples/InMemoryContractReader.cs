@@ -21,5 +21,5 @@ internal sealed class InMemoryContractReader : IContractReaderGateway
     public RestContract Read(ContractDocument document) =>
         nonRestDocuments.Contains(document.Name)
             ? throw new ContractNotSupportedException(document.Name)
-            : contracts[document.Name];
+            : contracts.GetValueOrDefault(document.Name)!; // Java's map.get: null for an unprepared document, which the use case then dereferences
 }

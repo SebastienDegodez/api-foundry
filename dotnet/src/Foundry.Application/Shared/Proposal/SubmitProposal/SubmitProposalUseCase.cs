@@ -61,7 +61,7 @@ public sealed class SubmitProposalUseCase
             teamRule(command);
         }
 #pragma warning disable CA1031 // The team's rule, whatever the reason it fails, never fails a committed submission.
-        catch (Exception failure)
+        catch (Exception failure) when (failure is not OutOfMemoryException)
 #pragma warning restore CA1031
         {
             log.RuleCouldNotAccept(command.ProposalId.Value, failure);

@@ -137,7 +137,7 @@ internal sealed partial class AiGapFilling(
         {
             return outputs.Written(asking.TeamSpaceId, asking.Enabled.Provider, api);
         }
-        catch (Exception unreadable)
+        catch (Exception unreadable) when (unreadable is not OutOfMemoryException)
         {
             log.OutputsNotReadable(asking.TeamSpaceId, unreadable.GetType().Name);
             return WrittenAiOutputs.None();
@@ -150,7 +150,7 @@ internal sealed partial class AiGapFilling(
         {
             outputs.Update(asking.TeamSpaceId, asking.Enabled.Provider, api, change);
         }
-        catch (Exception failed)
+        catch (Exception failed) when (failed is not OutOfMemoryException)
         {
             log.OutputsNotKept(asking.TeamSpaceId, failed.GetType().Name);
         }

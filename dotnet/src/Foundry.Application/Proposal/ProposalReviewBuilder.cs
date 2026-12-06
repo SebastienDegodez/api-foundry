@@ -40,7 +40,7 @@ internal sealed class ProposalReviewBuilder : IProposalDescription
     {
         items.Add(new ProposalReviewViewModel.Item(key, provenance.Technique(), provenance.Algorithm(), decision,
             provenance.Values(), provenance.Notes(), provenance.Scenario(), provenance.RepresentedCalls(),
-            provenance.Confidence(), provenance.Confidence().IsBelow(acceptance.Threshold.Value)));
+            provenance.Confidence(), provenance.Confidence().IsBelow(acceptance.Threshold.AsDecimal())));
     }
 
     public void Notice(Notice notice)

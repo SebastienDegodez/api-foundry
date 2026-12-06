@@ -14,6 +14,7 @@ using Foundry.Domain.SharedKernel;
 using Foundry.UnitTest.Design;
 using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.TeamSpace;
+using Foundry.UnitTest.SharedKernel;
 using Reqnroll;
 
 namespace Foundry.UnitTest.ValueResolutions;
@@ -168,7 +169,7 @@ public sealed partial class ValueResolutionSteps
     }
 
     private static List<string> Names(string list) =>
-        None == list ? [] : [.. list.Split(',').Select(name => name.Trim())];
+        None == list ? [] : JavaSplit.CommaNames(list);
 
     /// <summary>The names of the fields traced directly under a body, in their order.</summary>
     private static List<string> FieldsOf(ProposalReviewViewModel.Item item, string root)

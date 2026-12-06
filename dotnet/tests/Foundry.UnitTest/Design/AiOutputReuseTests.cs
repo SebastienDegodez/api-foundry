@@ -143,22 +143,22 @@ public sealed class AiOutputReuseTests
         public IReadOnlyList<SkillReading> SkillsOf(TeamSpaceId teamSpaceId) => read();
     }
 
-    /// <summary>The warnings of the gap filling, worded as the Java log lines were (the Java test listened to the logger).</summary>
+    /// <summary>The warnings of the gap filling, worded by the production texts, as the Java test listened to the logger.</summary>
     private sealed class RecordedWarnings : IGapFillingLog
     {
         internal List<string> Messages { get; } = [];
 
         public void SkillLeftOut(TeamSpaceId teamSpaceId, string file, string reason) =>
-            Messages.Add("A skill of " + teamSpaceId.Value + " is left out of the generation: " + file + " (" + reason + ")");
+            Messages.Add(GapFillingLogTexts.SkillLeftOut(teamSpaceId, file, reason));
 
         public void CallNotJournaled(TeamSpaceId teamSpaceId) =>
-            Messages.Add("The AI call of " + teamSpaceId.Value + " could not be journaled: its answer is not used, the design stays without it");
+            Messages.Add(GapFillingLogTexts.CallNotJournaled(teamSpaceId));
 
         public void OutputsNotReadable(TeamSpaceId teamSpaceId, string failure) =>
-            Messages.Add("The AI outputs of " + teamSpaceId.Value + " cannot be read, the AI is asked again: " + failure);
+            Messages.Add(GapFillingLogTexts.OutputsNotReadable(teamSpaceId, failure));
 
         public void OutputsNotKept(TeamSpaceId teamSpaceId, string failure) =>
-            Messages.Add("The AI outputs of " + teamSpaceId.Value + " cannot be kept, the next generation asks the AI again: " + failure);
+            Messages.Add(GapFillingLogTexts.OutputsNotKept(teamSpaceId, failure));
     }
 
     /// <summary>A store of AI outputs that keeps nothing, and may fail to read or to write.</summary>
