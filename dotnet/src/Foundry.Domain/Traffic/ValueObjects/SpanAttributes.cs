@@ -1,5 +1,4 @@
 using System.Globalization;
-using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Domain.Traffic;
 
@@ -77,9 +76,9 @@ public sealed class SpanAttributes : IEquatable<SpanAttributes>
     private Headers Headers(string prefix) =>
         new(attributes.Where(attribute => attribute.Key.StartsWith(prefix, StringComparison.Ordinal))
             .OrderBy(attribute => attribute.Key, StringComparer.Ordinal)
-            .GroupBy(attribute => PlainText.LowerCaseRoot(attribute.Key[prefix.Length..]), attribute => attribute.Value, StringComparer.Ordinal)
+            .GroupBy(attribute => attribute.Key[prefix.Length..].ToLowerInvariant(), attribute => attribute.Value, StringComparer.Ordinal)
             .Select(header => KeyValuePair.Create(header.Key, header.First())));
 
     private string? Value(string name) =>
-        attributes.GetValueOrDefault(name) is { } value && PlainText.Strip(value) is { Length: > 0 } stripped ? stripped : null;
+        attributes.GetValueOrDefault(name) is { } value && value.Trim() is { Length: > 0 } stripped ? stripped : null;
 }

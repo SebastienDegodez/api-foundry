@@ -1,5 +1,5 @@
+using System.Globalization;
 using Foundry.Domain.Design;
-using Foundry.Domain.SharedKernel;
 
 namespace Foundry.UnitTest.Design;
 
@@ -32,9 +32,9 @@ internal static class Schemas
             new SchemaStructure(SchemaType.Of("string"), SchemaMembers.None()),
             new SchemaConstraints(NumericRange.None(), LengthRange.None(), pattern));
 
-    internal static NumericBound Inclusive(string value) => new(new BigDecimal(value), false);
+    internal static NumericBound Inclusive(string value) => new(decimal.Parse(value, NumberStyles.Float, CultureInfo.InvariantCulture), false);
 
-    internal static NumericBound Exclusive(string value) => new(new BigDecimal(value), true);
+    internal static NumericBound Exclusive(string value) => new(decimal.Parse(value, NumberStyles.Float, CultureInfo.InvariantCulture), true);
 
     /// <summary>An object of these properties, in this order: name, schema, name, schema…</summary>
     internal static SchemaSpecification Object(params object[] namesAndSchemas)

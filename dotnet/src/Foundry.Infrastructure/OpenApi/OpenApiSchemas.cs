@@ -431,7 +431,7 @@ internal sealed class OpenApiSchemas
                 new NumericRange(
                     Bound(First(schema => schema.Minimum), First(schema => schema.ExclusiveMinimum)),
                     Bound(First(schema => schema.Maximum), First(schema => schema.ExclusiveMaximum)),
-                    FirstValue(schema => schema.MultipleOf) is { } step ? new BigDecimal(step.ToString(System.Globalization.CultureInfo.InvariantCulture)) : null),
+                    FirstValue(schema => schema.MultipleOf)),
                 new LengthRange(FirstValue(schema => schema.MinLength), FirstValue(schema => schema.MaxLength)),
                 First(schema => schema.Pattern));
 
@@ -441,17 +441,8 @@ internal sealed class OpenApiSchemas
             : Number(value) is { } bound ? new NumericBound(bound, false)
             : null;
 
-        private static BigDecimal? Number(string? text)
-        {
-            try
-            {
-                return text is null ? null : new BigDecimal(text);
-            }
-            catch (FormatException)
-            {
-                return null;
-            }
-        }
+        private static decimal? Number(string? text) =>
+            text is null ? null : ExactDecimal.Parse(text, System.Globalization.NumberStyles.Float);
     }
 
     internal sealed class TooLargeException : Exception

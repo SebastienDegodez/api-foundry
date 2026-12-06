@@ -1,6 +1,9 @@
+using System.Net;
+using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 using DotNet.Testcontainers.Builders;
+using DotNet.Testcontainers.Configurations;
 using DotNet.Testcontainers.Networks;
 using Microcks.Testcontainers;
 using Testcontainers.Keycloak;
@@ -44,12 +47,7 @@ public sealed class SharedInfrastructure : IAsyncLifetime
 
     private static readonly string Simulations = Path.Combine(AppContext.BaseDirectory, "Simulations");
 
-    private readonly MicrocksContainer microcks = new MicrocksBuilder(MicrocksImage)
-        .WithEnvironment("JDK_JAVA_OPTIONS", "-Xms64m -Xmx512m -XX:+ExitOnOutOfMemoryError -XX:+UseG1GC")
-        .WithEnvironment("SERVICES_UPDATE_INTERVAL", NoScheduledImport)
-        .WithEnvironment("SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE", UploadLimit)
-        .WithEnvironment("SPRING_SERVLET_MULTIPART_MAX_REQUEST_SIZE", UploadLimit)
-        .Build();
+    private MicrocksContainer? microcks;
 
     private readonly SemaphoreSlim protectedStart = new(1, 1);
 
@@ -59,7 +57,14 @@ public sealed class SharedInfrastructure : IAsyncLifetime
 
     private INetwork? network;
 
-    public MicrocksContainer Microcks => microcks;
+    public MicrocksContainer Microcks => microcks ?? throw new InvalidOperationException("Microcks is not started");
+
+    /// <summary>
+    /// A port of this machine the shared Microcks reaches at <c>host.testcontainers.internal</c>, chosen and exposed before
+    /// Microcks is created (Testcontainers adds the host to a container it creates afterwards only): the parity contract
+    /// test serves the .NET host on it.
+    /// </summary>
+    public int HostPort { get; private set; }
 
     public KeycloakContainer Keycloak => keycloak ?? throw new InvalidOperationException("Keycloak is not started");
 
@@ -99,6 +104,14 @@ public sealed class SharedInfrastructure : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
+        HostPort = FreePort();
+        await TestcontainersSettings.ExposeHostPortsAsync((ushort)HostPort);
+        microcks = new MicrocksBuilder(MicrocksImage)
+            .WithEnvironment("JDK_JAVA_OPTIONS", "-Xms64m -Xmx512m -XX:+ExitOnOutOfMemoryError -XX:+UseG1GC")
+            .WithEnvironment("SERVICES_UPDATE_INTERVAL", NoScheduledImport)
+            .WithEnvironment("SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE", UploadLimit)
+            .WithEnvironment("SPRING_SERVLET_MULTIPART_MAX_REQUEST_SIZE", UploadLimit)
+            .Build();
         network = new NetworkBuilder().Build();
         var realmDirectory = Directory.CreateTempSubdirectory("keycloak-realm-");
         try
@@ -122,11 +135,18 @@ public sealed class SharedInfrastructure : IAsyncLifetime
         }
     }
 
+    private static int FreePort()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        return ((IPEndPoint)listener.LocalEndpoint).Port;
+    }
+
     /// <summary>Removes every container and the network, even when one of them refuses to go: the first failure is thrown at the end.</summary>
     public async ValueTask DisposeAsync()
     {
         List<Exception> failures = [];
-        await Dispose(microcks.DisposeAsync, failures);
+        await Dispose(microcks is null ? static () => ValueTask.CompletedTask : microcks.DisposeAsync, failures);
         await Dispose(protectedMicrocks is null ? static () => ValueTask.CompletedTask : protectedMicrocks.DisposeAsync, failures);
         await Dispose(keycloak is null ? static () => ValueTask.CompletedTask : keycloak.DisposeAsync, failures);
         await Dispose(network is null ? static () => ValueTask.CompletedTask : network.DisposeAsync, failures);

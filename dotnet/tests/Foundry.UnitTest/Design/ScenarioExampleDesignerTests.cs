@@ -132,7 +132,7 @@ public sealed class ScenarioExampleDesignerTests
     [InlineData("number", ".5", "0.5")]
     [InlineData("number", "5.", "5")]
     [InlineData("integer", " 7 ", "7")]
-    [InlineData("number", "1e3", "1E+3")]
+    [InlineData("number", "1e3", "1000")]
     public void ACellIsWrittenAsTheJsonItsSchemaAsks(string type, string text, string json)
     {
         Assert.Equal(new ExampleValue(json), ScenarioCell.Json(Scalar(type), text));
@@ -158,8 +158,8 @@ public sealed class ScenarioExampleDesignerTests
     public void ACellIsAcceptedWithinItsTypeAndRange(string type, string text, bool accepted)
     {
         var range = type == "integer"
-            ? new NumericRange(NumericBound.Inclusive(BigDecimal.One), NumericBound.Inclusive(BigDecimal.Ten), null)
-            : new NumericRange(new NumericBound(BigDecimal.Zero, true), new NumericBound(BigDecimal.Ten, true), null);
+            ? new NumericRange(NumericBound.Inclusive(1m), NumericBound.Inclusive(10m), null)
+            : new NumericRange(new NumericBound(0m, true), new NumericBound(10m, true), null);
         var schema = new SchemaSpecification(
             DeclaredValues.None(),
             new SchemaStructure(SchemaType.Of(type), SchemaMembers.None()),
