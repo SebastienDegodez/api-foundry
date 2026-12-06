@@ -10,7 +10,7 @@ namespace Foundry.Application.Proposal;
 public sealed record AcceptanceSetting(bool Allowed, ReviewThreshold Threshold, bool MergeAllowed)
 {
     /// <summary>The setting of a team space that allows nothing: the default.</summary>
-    public static readonly AcceptanceSetting Denied = new(false, ReviewThreshold.Unset);
+    public static AcceptanceSetting Denied => new(false, ReviewThreshold.Unset);
 
     /// <summary>A setting that allows no automatic merge.</summary>
     public AcceptanceSetting(bool allowed, ReviewThreshold threshold)

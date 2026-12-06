@@ -13,6 +13,7 @@ var checks = new (string Name, Func<Task> Run)[]
     ("YamlDotNet OpenAPI 3.1", () => OpenApiChecks.YamlTree(root, "foundry-infrastructure/src/test/resources/openapi/hostile/F.yaml")),
     ("Foundry design adapters", () => DesignAdapterChecks.Run(root)),
     ("Foundry proposal adapters", () => ProposalAdapterChecks.Run(root)),
+    ("Foundry AI adapters", AiAdapterChecks.Run),
     ("JsonSchema.Net 2020-12", () => JsonSchemaChecks.Validate(root)),
     ("Gherkin", () => GherkinChecks.Parse(root)),
     ("Grpc.AspNetCore + Google.Protobuf OTLP", () => ServerChecks.Run(ServerChecks.Otlp)),
