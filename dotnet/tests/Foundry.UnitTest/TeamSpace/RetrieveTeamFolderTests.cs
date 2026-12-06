@@ -1,0 +1,100 @@
+using Foundry.Application.Shared.TeamContext;
+using Foundry.Application.TeamSpace;
+using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
+using Foundry.Domain.TeamSpace;
+using Foundry.UnitTest.TeamContext;
+using static Foundry.Application.TeamSpace.TeamFolderOverviewViewModel;
+
+namespace Foundry.UnitTest.TeamSpace;
+
+/// <summary>
+/// The team folder as the editing page shows it (E5.3): the threshold as written, marked valid or not, and every
+/// dictionary listed, even one a generation cannot read or whose text cannot be read, so that it can be fixed.
+/// </summary>
+public sealed class RetrieveTeamFolderTests
+{
+    private static readonly TeamSpaceId Team = new("payments-team");
+
+    private readonly Folder folder = new();
+
+    [Fact]
+    public void GivesTheThresholdTheConfigurationWritesMarkedValid()
+    {
+        folder.ConfigurationText = "confidenceThreshold: 0.90\n";
+
+        var overview = Retrieve();
+
+        Assert.Equal(("0.90", true), (overview.ConfidenceThreshold, overview.ConfidenceThresholdValid));
+    }
+
+    [Fact]
+    public void GivesAThresholdThatIsNotOneAsWrittenMarkedNotValid()
+    {
+        folder.ConfigurationText = "confidenceThreshold: 1.5\n";
+
+        var overview = Retrieve();
+
+        Assert.Equal(("1.5", false), (overview.ConfidenceThreshold, overview.ConfidenceThresholdValid));
+    }
+
+    [Fact]
+    public void ListsADictionaryAGenerationCannotReadWithNoFieldAndNoValue()
+    {
+        folder.Texts["pastry-names.csv"] = "\n";
+
+        Assert.Equal([new EditableDictionary("pastry-names.csv", "", 0, "\n")], Retrieve().Dictionaries);
+    }
+
+    [Fact]
+    public void ListsADictionaryWhoseTextIsMissingOrUnreadableWithAnEmptyText()
+    {
+        folder.Texts["gone.csv"] = null;
+        folder.Texts["binary.csv"] = Folder.Unreadable;
+
+        Assert.Equal(
+            [new EditableDictionary("binary.csv", "", 0, ""), new EditableDictionary("gone.csv", "", 0, "")],
+            Retrieve().Dictionaries);
+    }
+
+    private TeamFolderOverviewViewModel Retrieve() =>
+        new RetrieveTeamFolderUseCase(folder, folder, AdminBindings.Settings(_ => AllowedRepositories.None()),
+                new RepositoryAccess(AdminBindings.Settings(_ => AllowedRepositories.None()),
+                    AdminBindings.Bindings(_ => new BoundRepositories([]))))
+            .Handle(new RetrieveTeamFolderQuery(Team));
+
+    /// <summary>
+    /// A team folder listing its dictionaries in name order: a text that is blank reads as no dictionary, one marked
+    /// <see cref="Unreadable"/> cannot be read at all.
+    /// </summary>
+    private sealed class Folder : ITeamFolderGateway, ITeamFolderFilesGateway
+    {
+        public const string Unreadable = "\u0000";
+
+        public SortedDictionary<string, string?> Texts { get; } = new(StringComparer.Ordinal);
+
+        public string? ConfigurationText { get; set; }
+
+        public TeamConfiguration Configuration(TeamSpaceId teamSpaceId) =>
+            throw new InvalidOperationException("the team folder page reads no team configuration");
+
+        public DictionaryNames Dictionaries(TeamSpaceId teamSpaceId) => new(Texts.Keys.Select(name => new DictionaryName(name)));
+
+        public IReadOnlyList<TeamDictionary> ReadDictionaries(TeamSpaceId teamSpaceId) =>
+            throw new InvalidOperationException("the team folder page reads each dictionary on its own");
+
+        public string? DictionaryText(TeamSpaceId teamSpaceId, DictionaryName dictionary) =>
+            Texts[dictionary.Value] == Unreadable ? throw new DictionaryNotReadableException(dictionary) : Texts[dictionary.Value];
+
+        public string? ConfigurationTextOf(TeamSpaceId teamSpaceId) => ConfigurationText;
+
+        public bool ConfigurationUnreadable(TeamSpaceId teamSpaceId) => false;
+
+        public TeamDictionary ReadDictionary(DictionaryName dictionary, string text) =>
+            text.Trim().Length == 0 ? throw new DictionaryNotReadableException(dictionary) : new TeamDictionary(dictionary, "name", ["Eclair"]);
+
+        public string? MemoryText(TeamSpaceId teamSpaceId, DictionaryName file) => null;
+
+        public ConfiguredSettings ReadConfiguration(string text) => ConfiguredSettings.Unread();
+    }
+}
