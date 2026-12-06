@@ -125,11 +125,7 @@ internal sealed class OpenApiSchemas
             return null;
         }
 
-        if (++mapped > ReadingLimits.MappedSchemas)
-        {
-            throw new TooLargeException();
-        }
-
+        Spend();
         var reference = (schema as OpenApiSchemaReference)?.Reference?.Id;
         if (reference is not null && !followed.Add(reference))
         {
@@ -138,7 +134,7 @@ internal sealed class OpenApiSchemas
 
         try
         {
-            return levels >= ReadingLimits.SchemaDepth ? Shallow(schema) : Mapped(new Facets(schema), declaredExample, levels);
+            return levels >= ReadingLimits.SchemaDepth ? Shallow(schema) : Mapped(new Facets(schema, Spend), declaredExample, levels);
         }
         finally
         {
@@ -149,10 +145,19 @@ internal sealed class OpenApiSchemas
         }
     }
 
-    /// <summary>A schema without its members: where it contains itself, or lies deeper than the reader goes.</summary>
-    private static SchemaSpecification Shallow(IOpenApiSchema schema)
+    /// <summary>Charges one schema to the budget of the document: a document of references that fan out is refused.</summary>
+    private void Spend()
     {
-        var facets = new Facets(schema);
+        if (++mapped > ReadingLimits.MappedSchemas)
+        {
+            throw new TooLargeException();
+        }
+    }
+
+    /// <summary>A schema without its members: where it contains itself, or lies deeper than the reader goes.</summary>
+    private SchemaSpecification Shallow(IOpenApiSchema schema)
+    {
+        var facets = new Facets(schema, Spend);
         return new SchemaSpecification(DeclaredValues.None(), new SchemaStructure(facets.SchemaType(), SchemaMembers.None()));
     }
 
@@ -184,7 +189,7 @@ internal sealed class OpenApiSchemas
         using var stream = new MemoryStream();
         using (var writer = new Utf8JsonWriter(stream, Compact))
         {
-            if (value is null)
+            if (value is null || JsonNullSentinel.IsJsonNullSentinel(value))
             {
                 writer.WriteNullValue();
             }
@@ -206,13 +211,24 @@ internal sealed class OpenApiSchemas
         private readonly List<IOpenApiSchema> ownFirst = [];
         private readonly List<IOpenApiSchema> membersFirst = [];
 
-        internal Facets(IOpenApiSchema schema)
+        private readonly HashSet<string> collected = [];
+        private readonly Action spend;
+
+        internal Facets(IOpenApiSchema schema, Action spend)
         {
+            this.spend = spend;
             Collect(schema, 0);
         }
 
+        /// <summary>Each member is collected once however often and however deep it is named (a member that contains itself adds nothing); every one is charged to the document's budget.</summary>
         private void Collect(IOpenApiSchema schema, int levels)
         {
+            spend();
+            if (schema is OpenApiSchemaReference { Reference.Id: { } id } && !collected.Add(id))
+            {
+                return;
+            }
+
             ownFirst.Add(schema);
             if (levels < ReadingLimits.SchemaDepth)
             {

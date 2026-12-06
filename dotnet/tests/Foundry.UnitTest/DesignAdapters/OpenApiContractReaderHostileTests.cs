@@ -163,6 +163,110 @@ public sealed class OpenApiContractReaderHostileTests : IDisposable
         Assert.Throws<ContractNotSupportedException>(() => reader.Read(Contracts.Inline(text.ToString())));
     }
 
+    [Fact]
+    public void AnAllOfThatNamesItselfSeveralTimesIsReadQuicklyWithoutFanningOut()
+    {
+        var contract = Referencing("S0", "    S0: {allOf: [{$ref: '#/components/schemas/S0'}, {$ref: '#/components/schemas/S0'}, {$ref: '#/components/schemas/S0'}, {type: object, properties: {a: {type: string}}}]}\n");
+
+        var read = Quickly(() => reader.Read(Contracts.Inline(contract)));
+
+        Assert.Equal(["GET /a"], read.OperationKeys().Select(key => key.Value));
+    }
+
+    [Fact]
+    public void AnAllOfOfSchemasThatEachNameTheNextThreeTimesIsRefusedOrReadQuickly()
+    {
+        var schemas = new StringBuilder();
+        for (var level = 0; level < 40; level++)
+        {
+            var next = $"{{$ref: '#/components/schemas/S{level + 1}'}}";
+            schemas.Append(System.Globalization.CultureInfo.InvariantCulture, $"    S{level}: {{allOf: [{next}, {next}, {next}]}}\n");
+        }
+
+        schemas.Append("    S40: {type: string}\n");
+
+        Quickly(() => Outcome(() => reader.Read(Contracts.Inline(Referencing("S0", schemas.ToString())))));
+    }
+
+    [Fact]
+    public void AliasesNestedOverTheDepthLimitAreRefusedWithoutOverflowingTheStack()
+    {
+        var text = new StringBuilder("openapi: 3.0.3\ninfo: {title: t, version: '1'}\nx0: &a0 [lol]\n");
+        for (var level = 1; level < 300; level++)
+        {
+            text.Append(System.Globalization.CultureInfo.InvariantCulture, $"x{level}: &a{level} [*a{level - 1}]\n");
+        }
+
+        text.Append("paths: {}\n");
+
+        Quickly(() => Assert.Throws<ContractNotSupportedException>(() => reader.Read(Contracts.Inline(text.ToString()))));
+    }
+
+    [Fact]
+    public void ALongChainOfReferencesToReferencesIsRefusedQuickly()
+    {
+        var schemas = new StringBuilder();
+        for (var level = 0; level < 20_000; level++)
+        {
+            schemas.Append(System.Globalization.CultureInfo.InvariantCulture, $"    S{level}: {{$ref: '#/components/schemas/S{level + 1}'}}\n");
+        }
+
+        schemas.Append("    S20000: {type: string}\n");
+
+        Quickly(() => Assert.Throws<ContractNotSupportedException>(() => reader.Read(Contracts.Inline(Referencing("S0", schemas.ToString())))));
+    }
+
+    [Fact]
+    public void AShortChainOfReferencesToReferencesIsRead()
+    {
+        var contract = Referencing("S0", "    S0: {$ref: '#/components/schemas/S1'}\n    S1: {$ref: '#/components/schemas/S2'}\n    S2: {type: string}\n");
+
+        Assert.Equal(["GET /a"], reader.Read(Contracts.Inline(contract)).OperationKeys().Select(key => key.Value));
+    }
+
+    [Theory]
+    [InlineData("    S0: {$ref: '#/components/schemas/S0'}\n")]
+    [InlineData("    S0: {$ref: '#/components/schemas/S1'}\n    S1: {$ref: '#/components/schemas/S0'}\n")]
+    public void ACircularReferenceIsRefused(string schemas)
+    {
+        Quickly(() => Assert.Throws<ContractNotSupportedException>(() => reader.Read(Contracts.Inline(Referencing("S0", schemas)))));
+    }
+
+    [Theory]
+    [InlineData(1_000)]
+    [InlineData(200_000)]
+    public void TheServersOfADocumentNestedTooDeepAreNone(int depth)
+    {
+        var text = "servers: [{url: 'http://a.local'}]\nx: " + new string('[', depth) + new string(']', depth) + "\n";
+
+        Assert.Empty(Quickly(() => new OpenApiServerHosts().HostsOf(Contracts.Inline(text))));
+    }
+
+    private static string Referencing(string schema, string schemas) =>
+        $"openapi: 3.0.3\ninfo: {{title: t, version: '1'}}\npaths:\n  /a:\n    get:\n      responses:\n        '200':\n          description: ok\n          content:\n            application/json:\n              schema: {{$ref: '#/components/schemas/{schema}'}}\ncomponents:\n  schemas:\n{schemas}";
+
+    private static bool Outcome(Action read)
+    {
+        try
+        {
+            read();
+            return true;
+        }
+        catch (ContractNotSupportedException)
+        {
+            return false;
+        }
+    }
+
+    /// <summary>Runs the read and fails when it takes more than ten seconds: every hostile contract is refused or read at once.</summary>
+    private static T Quickly<T>(Func<T> read)
+    {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var result = read();
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(10), "took " + clock.Elapsed);
+        return result;
+    }
+
     public void Dispose()
     {
         server.Stop();

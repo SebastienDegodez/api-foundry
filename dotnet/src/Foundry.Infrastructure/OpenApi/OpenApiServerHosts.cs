@@ -40,7 +40,7 @@ public sealed partial class OpenApiServerHosts : IContractServers
 
     private static YamlMappingNode? Tree(string content)
     {
-        if (content.Length > ReadingLimits.Characters)
+        if (!ContractGuard.IsWithinLimits(content))
         {
             return null;
         }

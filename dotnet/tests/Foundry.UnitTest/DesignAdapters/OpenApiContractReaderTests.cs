@@ -274,6 +274,25 @@ public sealed class OpenApiContractReaderTests
     }
 
     [Fact]
+    public void AnExplicitNullInAnEnumOrAnExampleIsJsonNull()
+    {
+        var status = Property("3.0.3", "{type: string, nullable: true, enum: [NEW, PAID, null], example: null}");
+
+        Assert.Equal(["\"NEW\"", "\"PAID\"", "null"], status.Enumeration.First(10).Select(value => value.Json));
+        Assert.Equal(new ExampleValue("null"), status.Declared.Example);
+    }
+
+    [Fact]
+    public void AnExplicitNullAsAParameterOrMediaExampleIsJsonNull()
+    {
+        var contract = reader.Read(Contracts.Of("3.0.3", "  /orders:\n    get:\n      parameters:\n        - {name: q, in: query, schema: {type: string}, example: null}\n      responses:\n        \"200\":\n          description: ok\n          content:\n            application/json:\n              schema: {type: string}\n              example: null\n"));
+        var operation = contract.Operation(new OperationKey("GET /orders"))!.Specification;
+
+        Assert.Equal(new ExampleValue("null"), operation.Request.Parameters.Schema("q")!.Declared.Example);
+        Assert.Equal(new ExampleValue("null"), operation.Responses.Answering("200")!.Content()!.Body.Examples.First());
+    }
+
+    [Fact]
     public void ANonAsciiExampleKeepsItsCharacters()
     {
         var text = Property("3.0.3", "{type: string, example: \"crème brûlée <3\"}");

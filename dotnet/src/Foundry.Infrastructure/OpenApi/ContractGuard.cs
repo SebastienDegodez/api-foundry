@@ -70,11 +70,31 @@ internal static partial class ContractGuard
         }
 
         var budget = new Budget();
-        var plain = (YamlMappingNode)Expanded(root, budget);
+        var plain = (YamlMappingNode)Expanded(root, budget, 0);
         Scan(plain, Role.Keywords, false);
+        RefusePointerChains(plain);
         using var writer = new StringWriter();
         new YamlStream(new YamlDocument(plain)).Save(new Emitter(writer, EmitterSettings.Default.WithBestWidth(int.MaxValue)), false);
         return writer.ToString();
+    }
+
+    /// <summary>Whether the text is within the limits of size, depth, nodes and documents, measured on the parser's events: no tree is built.</summary>
+    internal static bool IsWithinLimits(string text)
+    {
+        try
+        {
+            if (text.Length > ReadingLimits.Characters)
+            {
+                return false;
+            }
+
+            Measure(text);
+            return true;
+        }
+        catch (Exception refused) when (refused is RefusedException or YamlException)
+        {
+            return false;
+        }
     }
 
     /// <summary>The events of the text, one by one, without building a tree: its depth, its nodes and its documents.</summary>
@@ -107,30 +127,35 @@ internal static partial class ContractGuard
         && number.StartsWith("3.", StringComparison.Ordinal);
 
     /// <summary>A copy of the node with every alias and merge key expanded, counting what it builds.</summary>
-    private static YamlNode Expanded(YamlNode node, Budget budget)
+    private static YamlNode Expanded(YamlNode node, Budget budget, int depth)
     {
         budget.Spend();
+        if (depth > ReadingLimits.Depth)
+        {
+            throw new RefusedException();
+        }
+
         return node switch
         {
-            YamlMappingNode mapping => ExpandedMapping(mapping, budget),
-            YamlSequenceNode sequence => ExpandedSequence(sequence, budget),
+            YamlMappingNode mapping => ExpandedMapping(mapping, budget, depth),
+            YamlSequenceNode sequence => ExpandedSequence(sequence, budget, depth),
             YamlScalarNode scalar => new YamlScalarNode(scalar.Value) { Style = scalar.Style, Tag = scalar.Tag },
             _ => throw new RefusedException(),
         };
     }
 
-    private static YamlSequenceNode ExpandedSequence(YamlSequenceNode sequence, Budget budget)
+    private static YamlSequenceNode ExpandedSequence(YamlSequenceNode sequence, Budget budget, int depth)
     {
         var copy = new YamlSequenceNode { Style = sequence.Style };
         foreach (var element in sequence.Children)
         {
-            copy.Add(Expanded(element, budget));
+            copy.Add(Expanded(element, budget, depth + 1));
         }
 
         return copy;
     }
 
-    private static YamlMappingNode ExpandedMapping(YamlMappingNode mapping, Budget budget)
+    private static YamlMappingNode ExpandedMapping(YamlMappingNode mapping, Budget budget, int depth)
     {
         var explicitKeys = mapping.Children.Keys.OfType<YamlScalarNode>().Where(key => !IsMerge(key)).Select(key => key.Value).ToHashSet();
         var copy = new YamlMappingNode { Style = mapping.Style };
@@ -143,18 +168,18 @@ internal static partial class ContractGuard
 
             if (IsMerge(key))
             {
-                Merged(copy, entry.Value, explicitKeys, budget);
+                Merged(copy, entry.Value, explicitKeys, budget, depth);
                 continue;
             }
 
-            copy.Children[new YamlScalarNode(key.Value) { Style = key.Style }] = Expanded(entry.Value, budget);
+            copy.Children[new YamlScalarNode(key.Value) { Style = key.Style }] = Expanded(entry.Value, budget, depth + 1);
         }
 
         return copy;
     }
 
     /// <summary>The entries a merge key brings: a mapping or a sequence of mappings, the earlier winning, an explicit key winning over all.</summary>
-    private static void Merged(YamlMappingNode into, YamlNode merged, HashSet<string?> explicitKeys, Budget budget)
+    private static void Merged(YamlMappingNode into, YamlNode merged, HashSet<string?> explicitKeys, Budget budget, int depth)
     {
         var sources = merged switch
         {
@@ -168,12 +193,80 @@ internal static partial class ContractGuard
             var name = new YamlScalarNode(key.Value) { Style = key.Style };
             if (!explicitKeys.Contains(key.Value) && !into.Children.ContainsKey(name))
             {
-                into.Children[name] = Expanded(entry.Value, budget);
+                into.Children[name] = Expanded(entry.Value, budget, depth + 1);
             }
         }
     }
 
     private static bool IsMerge(YamlScalarNode key) => key.Value == Merge && key.Style == ScalarStyle.Plain;
+
+    /// <summary>The links of a chain of references, each target being only a reference, that the reader follows (the library is quadratic in them).</summary>
+    private const int LongestReferenceChain = 32;
+
+    /// <summary>Refuses a bare local <c>$ref</c> whose target is only a reference, itself only a reference, and so on beyond a short chain (or in a loop).</summary>
+    private static void RefusePointerChains(YamlMappingNode root)
+    {
+        var pending = new Stack<YamlNode>();
+        pending.Push(root);
+        while (pending.Count > 0)
+        {
+            var node = pending.Pop();
+            if (node is YamlMappingNode mapping)
+            {
+                RefuseLongChain(root, mapping);
+                mapping.Children.Values.ToList().ForEach(pending.Push);
+            }
+            else if (node is YamlSequenceNode sequence)
+            {
+                sequence.Children.ToList().ForEach(pending.Push);
+            }
+        }
+    }
+
+    private static void RefuseLongChain(YamlMappingNode root, YamlMappingNode start)
+    {
+        var current = start;
+        for (var links = 0; BareReference(current) is { } pointer; links++)
+        {
+            if (links > LongestReferenceChain)
+            {
+                throw new RefusedException();
+            }
+
+            if (Target(root, pointer) is not YamlMappingNode next)
+            {
+                return;
+            }
+
+            current = next;
+        }
+    }
+
+    private static string? BareReference(YamlMappingNode node) =>
+        node.Children.Count == 1 && node.Children.First() is { Key: YamlScalarNode { Value: "$ref" }, Value: YamlScalarNode { Value: { } pointer } } && pointer.StartsWith("#/", StringComparison.Ordinal)
+            ? pointer
+            : null;
+
+    /// <summary>The node a local JSON pointer names; none when it names nothing.</summary>
+    private static YamlNode? Target(YamlMappingNode root, string pointer)
+    {
+        YamlNode? node = root;
+        foreach (var token in pointer[2..].Split('/').Select(token => Uri.UnescapeDataString(token).Replace("~1", "/", StringComparison.Ordinal).Replace("~0", "~", StringComparison.Ordinal)))
+        {
+            node = node switch
+            {
+                YamlMappingNode mapping when mapping.Children.TryGetValue(new YamlScalarNode(token), out var child) => child,
+                YamlSequenceNode sequence when int.TryParse(token, out var index) && index >= 0 && index < sequence.Children.Count => sequence.Children[index],
+                _ => null,
+            };
+            if (node is null)
+            {
+                return null;
+            }
+        }
+
+        return node;
+    }
 
     private enum Role
     {

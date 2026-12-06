@@ -118,6 +118,27 @@ public sealed class YamlApiExamplesWriterTests
     }
 
     [Fact]
+    public void ABodyWithALoneSurrogateIsWrittenAsTheTextItWas()
+    {
+        var written = writer.Write(Pastry, Set(Example("GET /p", "nominal", Request(), Response("200", "{\"s\":\"\\ud800x\"}"))));
+
+        Assert.Contains("operations:", written, StringComparison.Ordinal);
+        Assert.NotNull(YamlJson.Read(written));
+    }
+
+    [Theory]
+    [InlineData("1e3", "1.0e+3")]
+    [InlineData("1E400", "1.0E+400")]
+    [InlineData("-2.5e-3", "-2.5e-3")]
+    [InlineData("1.5E3", "1.5E+3")]
+    public void AnExponentIsWrittenAsYaml11ReadsItAsANumber(string json, string yaml)
+    {
+        var written = writer.Write(Pastry, Set(Example("GET /p", "nominal", Request(), Response("200", "{\"num\":" + json + "}"))));
+
+        Assert.Contains("num: " + yaml + "\n", written, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void AKeyRepeatedInABodyKeepsItsLastValue()
     {
         var written = writer.Write(Pastry, Set(Example("GET /p", "nominal", Request(), Response("200", "{\"a\":1,\"a\":2}"))));

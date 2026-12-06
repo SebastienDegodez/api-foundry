@@ -100,7 +100,7 @@ public sealed class YamlApiExamplesWriter : IApiExamplesWriterGateway
             using var document = JsonDocument.Parse(value.Json);
             return Node(document.RootElement);
         }
-        catch (JsonException)
+        catch (Exception notJson) when (notJson is JsonException or InvalidOperationException)
         {
             return Text(value.Json);
         }
@@ -111,8 +111,25 @@ public sealed class YamlApiExamplesWriter : IApiExamplesWriterGateway
         JsonValueKind.Object => Members(element),
         JsonValueKind.Array => Elements(element),
         JsonValueKind.String => Text(element.GetString() ?? string.Empty),
+        JsonValueKind.Number => new YamlScalarNode(Number(element.GetRawText())),
         _ => new YamlScalarNode(element.GetRawText()),
     };
+
+    /// <summary>A number as YAML 1.1 reads it too: an exponent needs a dot in the mantissa and a sign (<c>1e3</c> is <c>1.0e+3</c>).</summary>
+    private static string Number(string raw)
+    {
+        var exponent = raw.AsSpan().IndexOfAny('e', 'E');
+        if (exponent < 0)
+        {
+            return raw;
+        }
+
+        var mantissa = raw[..exponent];
+        var digits = raw[(exponent + 1)..];
+        return (mantissa.Contains('.', StringComparison.Ordinal) ? mantissa : mantissa + ".0")
+            + raw[exponent]
+            + (digits[0] is '+' or '-' ? digits : "+" + digits);
+    }
 
     private static YamlMappingNode Members(JsonElement element)
     {
