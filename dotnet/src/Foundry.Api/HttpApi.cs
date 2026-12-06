@@ -54,6 +54,9 @@ internal static class HttpApi
     {
         // An AI setting that cannot be used stops the start, naming it, rather than the first call to an engine.
         _ = app.Services.GetRequiredService<IAiEngineGateway>();
+        // A composition that misses what a generation needs (AI adapters and use cases, the gap filling log) stops the
+        // start too, rather than the first generation.
+        _ = app.Services.GetRequiredService<ProposeContractExamplesUseCase>();
         app.UseExceptionHandler();
         app.UseFoundrySecurity();
         var api = app.MapGroup("/api").RequireAuthorization()

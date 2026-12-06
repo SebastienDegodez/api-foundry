@@ -3,7 +3,10 @@ using System.Text.Json;
 using Foundry.Application.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 
 namespace Foundry.IntegrationTest.Api;
 
@@ -86,6 +89,16 @@ public sealed class AiApiTest(AiApiTest.AiHost host) : IClassFixture<AiApiTest.A
         Assert.Contains("foundry.ai.openai.timeout", Messages(refused), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void A_host_that_misses_what_a_generation_needs_stops_at_the_start()
+    {
+        using var incomplete = new HostWithoutGapFillingLog();
+
+        var refused = Assert.ThrowsAny<Exception>(() => incomplete.CreateClient());
+
+        Assert.Contains(nameof(IGapFillingLog), Messages(refused), StringComparison.Ordinal);
+    }
+
     private static string Messages(Exception? exception) => exception is null ? string.Empty : exception.Message + " | " + Messages(exception.InnerException);
 
     private async Task<(HttpStatusCode Status, JsonElement Body)> Get(string route, string groups)
@@ -106,6 +119,15 @@ public sealed class AiApiTest(AiApiTest.AiHost host) : IClassFixture<AiApiTest.A
     }
 
     /// <summary>The same endpoint with a timeout that is no duration.</summary>
+    private sealed class HostWithoutGapFillingLog : FoundryHost
+    {
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            base.ConfigureWebHost(builder);
+            builder.ConfigureTestServices(services => services.RemoveAll<IGapFillingLog>());
+        }
+    }
+
     private sealed class BrokenAiHost : FoundryHost
     {
         protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>

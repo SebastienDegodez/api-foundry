@@ -183,7 +183,7 @@ public static class ProposalServices
             provider.GetRequiredService<IApiExamplesWriterGateway>(), provider.GetRequiredService<SubmitProposalUseCase>(),
             provider.GetRequiredService<AlgorithmCatalog>(), provider.GetRequiredService<IDrawSource>(),
             provider.GetRequiredService<RetrieveAiChoiceUseCase>(), provider.GetRequiredService<IAiEngineGateway>(),
-            provider.GetRequiredService<IAiUsageJournalGateway>(), SkillsOfGeneration(provider.GetRequiredService<ITeamSkillFilesGateway>()),
+            provider.GetRequiredService<IAiUsageJournalGateway>(), new RetrieveTeamSkillsUseCase(provider.GetRequiredService<ITeamSkillFilesGateway>()),
             provider.GetRequiredService<IAiOutputsGateway>(), provider.GetRequiredService<IGapFillingLog>()));
         services.TryAddSingleton<ScenarioLinks>();
         services.TryAddSingleton<GenerateExamplesFromScenariosUseCase>();
@@ -194,14 +194,6 @@ public static class ProposalServices
         services.TryAddSingleton<TraceScenariosUseCase>();
         services.TryAddSingleton<InspectContractUseCase>();
     }
-
-    /// <summary>
-    /// The skills a generation applies: those the registered gateway reads, and none while that gateway is still the
-    /// placeholder that fails closed (<see cref="PendingTeamSkills"/>), so that an AI generation is not refused (501) until
-    /// the skills adapter replaces it; the replacement is taken here without change.
-    /// </summary>
-    private static RetrieveTeamSkillsUseCase SkillsOfGeneration(ITeamSkillFilesGateway registered) =>
-        new(registered is PendingTeamSkills ? ITeamSkillFilesGateway.None() : registered);
 
     /// <summary>Microcks at <c>foundry.microcks.url</c>, read with its service account; without an address, none.</summary>
     private static IMicrocksContractsGateway MicrocksOf(IConfiguration configuration)
