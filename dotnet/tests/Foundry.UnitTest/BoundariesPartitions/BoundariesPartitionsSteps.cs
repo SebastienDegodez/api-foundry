@@ -75,9 +75,17 @@ public sealed class BoundariesPartitionsSteps
     public void FourExamplesAreProduced(string fieldName, Table expected)
     {
         // Java compares two maps: the order of the examples is not asserted.
-        var validityByValue = expected.Rows.ToDictionary(row => row["valeur"], row => row["validité"]);
-        var produced = FieldExamples(fieldName).ToDictionary(
-            example => FieldValue(fieldName, example), example => SuccessStatus == example.Response().Status ? "valide" : "invalide");
+        // LinkedHashMap.put: a value that comes twice keeps its last validity.
+        var validityByValue = new Dictionary<string, string>();
+        foreach (var row in expected.Rows)
+        {
+            validityByValue[row["valeur"]] = row["validité"];
+        }
+        var produced = new Dictionary<string, string>();
+        foreach (var example in FieldExamples(fieldName))
+        {
+            produced[FieldValue(fieldName, example)] = SuccessStatus == example.Response().Status ? "valide" : "invalide";
+        }
         Assert.Equal(4, validityByValue.Count);
         Assert.Equal(validityByValue, produced);
     }
@@ -207,7 +215,7 @@ public sealed class BoundariesPartitionsSteps
     }
 
     private static Regex FieldPattern(string fieldName) =>
-        new("^\\{\"" + Regex.Escape(fieldName) + "\":(.+)\\}$", RegexOptions.Singleline, TimeSpan.FromSeconds(5));
+        new("\\A\\{\"" + Regex.Escape(fieldName) + "\":(.+)\\}\\z", RegexOptions.None, TimeSpan.FromSeconds(5));
 
     private static string FieldValue(string fieldName, Example example)
     {
