@@ -12,8 +12,44 @@ permissions:
   contents: read
 
 jobs:
+  languages:
+    name: Pick the changed languages
+    # Each language is analyzed only when its zone changed (.github/scripts/changed-zones.sh); the weekly run analyzes
+    # them all.
+    runs-on: ubuntu-latest
+    outputs:
+      languages: ${{ steps.pick.outputs.languages }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Compare with the base
+        id: zones
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BEFORE_SHA: ${{ github.event.before }}
+        run: bash .github/scripts/changed-zones.sh
+      - name: Turn the zones into languages
+        id: pick
+        env:
+          DOTNET: ${{ steps.zones.outputs.dotnet }}
+          WEBUI: ${{ steps.zones.outputs.webui }}
+          ACTIONS: ${{ steps.zones.outputs.actions }}
+        run: |
+          languages=()
+          [[ "$DOTNET" == true ]] && languages+=('"csharp"')
+          [[ "$WEBUI" == true ]] && languages+=('"javascript-typescript"')
+          [[ "$ACTIONS" == true ]] && languages+=('"actions"')
+          json="[$(IFS=,; echo "${languages[*]}")]"
+          echo "Languages: $json"
+          echo "languages=$json" >> "$GITHUB_OUTPUT"
+
   analyze:
     name: Analyze (${{ matrix.language }})
+    needs: languages
+    if: needs.languages.outputs.languages != '[]'
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -22,10 +58,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        language:
-          - csharp
-          - javascript-typescript
-          - actions
+        language: ${{ fromJSON(needs.languages.outputs.languages) }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

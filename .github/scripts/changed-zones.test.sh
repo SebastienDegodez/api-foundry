@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# Test of changed-zones.sh: each case gives changed paths and the zones expected on (the others must be off).
+# Usage: bash .github/scripts/changed-zones.test.sh
+set -euo pipefail
+script="$(dirname "$0")/changed-zones.sh"
+failures=0
+
+expect() {
+  local expected="$1"; shift
+  local actual
+  actual="$(GITHUB_OUTPUT=/dev/stdout bash "$script" "$@" | { grep -E '^[a-z]+=true$' || true; } | cut -d= -f1 | sort | paste -sd ' ' -)"
+  if [[ "$actual" != "$expected" ]]; then
+    echo "FAIL: $* => [$actual], expected [$expected]"; failures=$((failures + 1))
+  else
+    echo "ok: $* => [$actual]"
+  fi
+}
+
+expect "webui" webui/src/screens/Overview.tsx
+expect "webui" scripts/migration/i18n-sync.mjs
+expect "deploy dotnet" src/Foundry.Api/Program.cs
+expect "dotnet" tests/Foundry.UnitTest/Features/x.feature
+expect "dotnet" docs/migration/parity/ported-operations.txt
+expect "dotnet" scripts/migration/layout.py
+expect "deploy dotnet webui" src/Foundry.Infrastructure/Resources/i18n/messages.properties
+expect "deploy" deploy/helm/foundry/values.yaml
+expect "deploy" samples/kind/install.sh
+expect "deploy dotnet" Directory.Packages.props
+expect "" README.md docs/architecture/solution.md docs/migration/lessons/m5-host.md
+expect "actions deploy dotnet webui" .github/workflows/ci.yml
+expect "actions deploy dotnet webui" .github/scripts/changed-zones.sh
+expect "actions" .github/dependabot.yml
+expect "deploy dotnet webui" webui/package.json src/Foundry.Domain/X.cs
+
+(( failures == 0 )) || { echo "$failures case(s) failed"; exit 1; }

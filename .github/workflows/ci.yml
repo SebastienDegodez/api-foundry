@@ -11,27 +11,34 @@ permissions:
 
 jobs:
   changes:
-    name: Detect deployment changes
-    # The kind install takes several minutes: it runs only when what it deploys changed (deploy-changed.sh).
-    # A skipped job counts as passed.
+    name: Detect the changed zones
+    # Each job below runs only when its zone changed (.github/scripts/changed-zones.sh): a front-end change does not run
+    # the .NET tests, a back-end change does not run Playwright, a documentation change runs nothing. A skipped job
+    # counts as passed; "CI ok" sums them up.
     runs-on: ubuntu-latest
     outputs:
-      deploy: ${{ steps.filter.outputs.deploy }}
+      dotnet: ${{ steps.zones.outputs.dotnet }}
+      webui: ${{ steps.zones.outputs.webui }}
+      deploy: ${{ steps.zones.outputs.deploy }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
+      - name: Test the zone detection
+        run: bash .github/scripts/changed-zones.test.sh
       - name: Compare with the base
-        id: filter
+        id: zones
         env:
           EVENT_NAME: ${{ github.event_name }}
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
           BEFORE_SHA: ${{ github.event.before }}
-        run: bash .github/scripts/deploy-changed.sh .github/workflows/ci.yml
+        run: bash .github/scripts/changed-zones.sh
 
   dotnet:
     name: .NET build, test and Native AOT
+    needs: changes
+    if: needs.changes.outputs.dotnet == 'true'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -52,6 +59,8 @@ jobs:
   webui:
     name: React web UI and migration scripts
     # The React web component and its standalone shell.
+    needs: changes
+    if: needs.changes.outputs.webui == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -124,3 +133,22 @@ jobs:
           kubectl -n foundry logs --selector app.kubernetes.io/name=foundry --tail=200 --prefix
           kubectl -n oidc logs deployment/keycloak --tail=100
           kubectl -n microcks logs deployment/microcks --tail=100
+
+  ci-ok:
+    name: CI ok
+    # The one check to require on main: it always runs, and passes when every job passed or was skipped because its
+    # zone did not change. A failed or cancelled job fails it.
+    needs: [changes, dotnet, webui, kind]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sum up the jobs
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: $RESULTS"
+          for result in $RESULTS; do
+            if [[ "$result" != success && "$result" != skipped ]]; then
+              echo "::error::a job ended with $result"; exit 1
+            fi
+          done

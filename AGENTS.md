@@ -90,3 +90,6 @@ Keep this table and the `commands` block of `skraft-config.json` identical in me
 - Pin every action to a full commit SHA with the release tag in a trailing comment.
 - Never use releases older than `actions/checkout` v7, `actions/setup-dotnet` v6 or `actions/setup-node` v7.
 - Keep Dependabot enabled for NuGet, npm (`webui/`) and GitHub Actions.
+- Jobs run only when their zone changed (`.github/scripts/changed-zones.sh`): a job that starts reading a new path adds
+  it to its zone's pattern, with a case in `changed-zones.test.sh`. Every new job of `ci.yml` goes in the `needs` of
+  `CI ok`, the one check to require.
