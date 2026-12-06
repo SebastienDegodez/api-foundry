@@ -7,7 +7,8 @@
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/../.." && pwd)"
-out="$(realpath -m "${1:-$root/dotnet/tests/Foundry.UnitTest/StrykerOutput/m5}")"
+out="${1:-$root/dotnet/tests/Foundry.UnitTest/StrykerOutput/m5}"
+mkdir -p "$out" && out="$(cd "$out" && pwd)"   # absolute, on macOS too (no GNU realpath -m)
 (cd "$root/dotnet" && dotnet tool restore >/dev/null)
 files=(
   Stores/StoreFiles.cs Stores/JsonLinesJournal.cs
@@ -21,7 +22,7 @@ files=(
 mutate=()
 for f in "${files[@]}"; do mutate+=(--mutate "**/Foundry.Infrastructure/$f"); done
 cd "$root/dotnet/tests/Foundry.UnitTest"
-rm -rf "$out"
+find "$out" -mindepth 1 -delete
 dotnet tool run dotnet-stryker --test-runner mtp --project Foundry.Infrastructure.csproj --output "$out" \
   --reporter cleartext --reporter json --reporter html "${mutate[@]}"
 python3 "$root/scripts/migration/mutation_summary.py" --threshold 90 "$(find "$out" -name mutation-report.json | head -1)"

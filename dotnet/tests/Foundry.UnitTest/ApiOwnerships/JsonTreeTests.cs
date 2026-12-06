@@ -187,14 +187,17 @@ public sealed class JsonTreeTests
     {
         var body = "{\"a\":" + new string('[', inner) + new string(']', inner) + "}";
 
-        if (accepted)
+        DeepStack.Run(() =>
         {
-            Assert.NotNull(JsonTree.Read(body));
-        }
-        else
-        {
-            Assert.Throws<FormatException>(() => JsonTree.Read(body));
-        }
+            if (accepted)
+            {
+                Assert.NotNull(JsonTree.Read(body));
+            }
+            else
+            {
+                Assert.Throws<FormatException>(() => JsonTree.Read(body));
+            }
+        });
     }
 
     [Fact]

@@ -68,7 +68,7 @@ public sealed class MicrocksReadsTests
         var deep = "[" + new string('[', 1000) + new string(']', 1000) + "]";
         using var microcks = new Answers((_, _) => Json(deep));
 
-        Assert.Throws<MicrocksUnavailableException>(() => Reader(microcks).ImportedApis());
+        DeepStack.Run(() => Assert.Throws<MicrocksUnavailableException>(() => Reader(microcks).ImportedApis()));
     }
 
     [Fact]

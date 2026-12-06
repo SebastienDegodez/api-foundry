@@ -93,9 +93,16 @@ public sealed class FileDivergenceDecisionJournal : IDivergenceDecisionJournalGa
         stream.Seek(0, SeekOrigin.Begin);
         var reader = new StreamReader(stream, new UTF8Encoding(false), detectEncodingFromByteOrderMarks: false, leaveOpen: true);
         var decisions = new List<DivergenceDecided>();
-        string? line;
-        while (decisions.Count < limit && (line = reader.ReadLine()) is not null)
+        // The read is its own statement: assigned inside the loop condition, a mutated `||` leaves `line` unassigned and
+        // Stryker's safe mode then drops every mutant of the method.
+        while (decisions.Count < limit)
         {
+            var line = reader.ReadLine();
+            if (line is null)
+            {
+                break;
+            }
+
             if (!string.IsNullOrWhiteSpace(line) && Decided(file, line) is { } decided)
             {
                 decisions.Add(decided);
