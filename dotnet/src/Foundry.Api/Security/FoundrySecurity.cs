@@ -1,0 +1,62 @@
+using Foundry.Infrastructure.Settings;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
+
+namespace Foundry.Api.Security;
+
+/// <summary>
+/// Stand-alone authentication with OIDC (PRD H12), as the Quarkus host: every API call carries a bearer token of the issuer
+/// <c>FOUNDRY_OIDC_AUTH_SERVER_URL</c> (its keys found by OIDC discovery) for the audience <c>FOUNDRY_OIDC_AUDIENCE</c>
+/// (default <c>microcks-foundry</c>); the token's <c>groups</c> claim lists the caller's team spaces, read as roles. Without
+/// an issuer, no token is valid and every API call answers 401, as Quarkus with <c>tenant-enabled=false</c>: tests give
+/// their own identities. The web page signs in itself (Authorization Code with PKCE) and sends the bearer token; the
+/// server-side code flow of the Quarkus hybrid application (a session cookie) is not served. The probes stay open. Cross
+/// origin calls are allowed from <c>FOUNDRY_HOST_ORIGINS</c> only (the page that embeds the element), without credentials,
+/// <c>Content-Disposition</c> exposed.
+/// </summary>
+internal static class FoundrySecurity
+{
+    /// <summary>The claim of the caller's groups: their team spaces, and the administrators' group.</summary>
+    public const string RoleClaim = "groups";
+
+    private const string StandardAudience = "microcks-foundry";
+    private const string HostOrigins = "FoundryHostOrigins";
+
+    public static IServiceCollection AddFoundrySecurity(this IServiceCollection services, IConfiguration configuration)
+    {
+        var issuer = Setting(configuration, "FOUNDRY_OIDC_AUTH_SERVER_URL");
+        var audience = Setting(configuration, "FOUNDRY_OIDC_AUDIENCE") ?? StandardAudience;
+        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(options =>
+        {
+            options.MapInboundClaims = false;
+            options.Authority = issuer;
+            options.RequireHttpsMetadata = issuer?.StartsWith("https:", StringComparison.OrdinalIgnoreCase) ?? true;
+            options.TokenValidationParameters = new TokenValidationParameters
+            {
+                ValidAudience = audience,
+                RoleClaimType = RoleClaim,
+                NameClaimType = "preferred_username",
+            };
+        });
+        services.AddAuthorization();
+        services.AddSingleton(new FoundryAdministrators(FoundrySettings.Text(configuration, "foundry.admin.group") is { Length: > 0 } group ? group : "foundry-admins"));
+        services.AddSingleton<CallerTeamSpace>();
+        var origins = (Setting(configuration, "FOUNDRY_HOST_ORIGINS") ?? string.Empty)
+            .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        services.AddCors(cors => cors.AddPolicy(HostOrigins, policy => policy
+            .WithOrigins(origins).AllowAnyMethod().AllowAnyHeader().WithExposedHeaders("Content-Disposition")));
+        return services;
+    }
+
+    public static WebApplication UseFoundrySecurity(this WebApplication app)
+    {
+        app.UseCors(HostOrigins);
+        app.UseAuthentication();
+        app.UseAuthorization();
+        return app;
+    }
+
+    /// <summary>A setting given empty is a missing one, as SmallRye Config reads <c>${FOUNDRY_OIDC_AUTH_SERVER_URL:}</c>.</summary>
+    private static string? Setting(IConfiguration configuration, string name) =>
+        configuration[name] is { Length: > 0 } value ? value.Trim() : null;
+}

@@ -1,4 +1,4 @@
-using Foundry.Api.Traffic;
+using Foundry.Infrastructure.Traffic;
 using Microsoft.Extensions.Configuration;
 
 namespace Foundry.IntegrationTest.Traffic;
@@ -15,7 +15,7 @@ public sealed class TrafficQueueStartupTest
     [InlineData(-1)]
     public void A_queue_of_no_span_stops_the_start_naming_its_setting(int spans)
     {
-        var refusal = Assert.Throws<ArgumentException>(() => TrafficComposition.TrafficQueue(spans));
+        var refusal = Assert.Throws<ArgumentException>(() => TrafficObservationServices.TrafficQueue(spans));
 
         Assert.Contains("foundry.traffic.queue-spans", refusal.Message, StringComparison.Ordinal);
     }
@@ -24,6 +24,6 @@ public sealed class TrafficQueueStartupTest
     [InlineData(null)]
     [InlineData("")]
     public void A_missing_or_empty_team_spaces_directory_reads_as_team_spaces(string? directory) =>
-        Assert.Equal("team-spaces", TrafficComposition.TeamSpacesDirectoryOf(new ConfigurationBuilder()
+        Assert.Equal("team-spaces", TrafficObservationServices.TeamSpacesDirectoryOf(new ConfigurationBuilder()
             .AddInMemoryCollection([new("foundry:team-spaces:directory", directory)]).Build()));
 }
