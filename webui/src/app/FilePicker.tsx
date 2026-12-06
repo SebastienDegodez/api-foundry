@@ -29,7 +29,7 @@ export function FilePicker({ id, accept, multiple, disabled, chooseText, noneTex
             onChoose(files);
           }} />
       </label>
-      <span id={nameId} className="file-picker-name" title={shown ?? (names || undefined)}>{shown ?? (names || noneText)}</span>
+      <span id={nameId} className="file-picker-name" title={shown || names || undefined}>{shown || names || noneText}</span>
     </span>
   );
 }
