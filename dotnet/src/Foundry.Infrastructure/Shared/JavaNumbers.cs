@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Numerics;
 using System.Text.RegularExpressions;
 
-namespace Foundry.Infrastructure.Traffic;
+namespace Foundry.Infrastructure.Shared;
 
 /// <summary>
 /// The numbers of an OTLP attribute written and read as the Java reception did (<c>String.valueOf(double)</c>,

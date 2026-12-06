@@ -11,6 +11,10 @@ public sealed class JavaRegexParityTests
         Assert.True(SecretKind.AwsAccessKey.IsIn(new ScannedText("a.yaml", "cléAKIAIOSFODNN7EXAMPLE")));
 
     [Fact]
+    public void AJavaCaseInsensitiveMatchFoldsAsciiLettersOnly() =>
+        Assert.True(SecretKind.ClientSecret.IsIn(new ScannedText("a.yaml", "client_secret=" + new string('a', 32) + "\u212A")));
+
+    [Fact]
     public void AJavaSpaceDoesNotIncludeTheNonBreakingSpace() =>
         Assert.Equal(" token:\n- x\n token: x", new KeyedText(" token:\n- x").WithItemsBesideTheirKeys());
 

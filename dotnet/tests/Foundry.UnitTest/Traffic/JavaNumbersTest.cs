@@ -1,5 +1,5 @@
 using System.Globalization;
-using Foundry.Infrastructure.Traffic;
+using Foundry.Infrastructure.Shared;
 
 namespace Foundry.UnitTest.Traffic;
 
