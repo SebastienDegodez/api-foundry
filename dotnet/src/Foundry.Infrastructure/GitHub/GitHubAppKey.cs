@@ -3,7 +3,6 @@ using System.Buffers.Text;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
-using Foundry.Infrastructure.HarImport;
 
 namespace Foundry.Infrastructure.GitHub;
 
@@ -21,9 +20,6 @@ public sealed partial class GitHubAppKey
 
     /// <summary>Allows for a clock a little ahead of GitHub's.</summary>
     private const long ClockDriftSeconds = 60;
-
-    /// <summary>Java's <c>Files.readString(file, US_ASCII)</c>: a byte past ASCII is a file it cannot read.</summary>
-    private static readonly Encoding StrictAscii = Encoding.GetEncoding("us-ascii", EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
 
     private readonly string appId;
 
@@ -50,7 +46,7 @@ public sealed partial class GitHubAppKey
         string pem;
         try
         {
-            pem = File.ReadAllText(file, StrictAscii);
+            pem = File.ReadAllText(file);
         }
         catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException or NotSupportedException or ArgumentException)
         {
@@ -84,28 +80,16 @@ public sealed partial class GitHubAppKey
         return rsa.SignData(Encoding.ASCII.GetBytes(content), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
     }
 
+    /// <summary>The key of the PEM text (<c>RSA PRIVATE KEY</c> or <c>PRIVATE KEY</c>) in PKCS#8.</summary>
     private static byte[] PrivateKey(string pem, string file)
     {
-        var match = Pem().Match(pem);
-        if (!match.Success)
-        {
-            throw NoKey(file);
-        }
         try
         {
-            var der = MimeBase64.Decode(match.Groups[2].Value);
             using var rsa = RSA.Create();
-            if (match.Groups[1].Success)
-            {
-                rsa.ImportRSAPrivateKey(der, out _);
-            }
-            else
-            {
-                rsa.ImportPkcs8PrivateKey(der, out _);
-            }
+            rsa.ImportFromPem(pem);
             return rsa.ExportPkcs8PrivateKey();
         }
-        catch (Exception broken) when (broken is CryptographicException or FormatException)
+        catch (Exception broken) when (broken is CryptographicException or ArgumentException)
         {
             // The path only: never the content, nor a parser's message about it.
             throw NoKey(file);
@@ -114,9 +98,6 @@ public sealed partial class GitHubAppKey
 
     private static ArgumentException NoKey(string file) =>
         new("The GitHub App private key file " + file + " holds no RSA private key");
-
-    [GeneratedRegex("-----BEGIN (RSA )?PRIVATE KEY-----([A-Za-z0-9+/= \\t\\n\\x0B\\f\\r]+)-----END \\1?PRIVATE KEY-----")]
-    private static partial Regex Pem();
 
     [GeneratedRegex("^[0-9]+\\z")]
     private static partial Regex Digits();
