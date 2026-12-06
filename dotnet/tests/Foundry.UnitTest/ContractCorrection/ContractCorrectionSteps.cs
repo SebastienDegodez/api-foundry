@@ -2,9 +2,9 @@
 // scenarios audit the contracts of payments-team with AuditContractsUseCase, then enter through
 // PreviewContractCorrectionUseCase of Proposal and decision, wired to Contract governance's CorrectContractUseCase and
 // ClassifyCompatibilityUseCase, Test design's retrieval of the team's contract and Team context's published queries as a
-// composition root wires them; every gateway is the in-memory CorrectionSources. The steps of the scenarios that open the
-// pull request of the correction (OpenContractCorrectionPullRequest, the forge, the journal) are not bound: those scenarios
-// wait in PendingScenarios for the pull request side (M4: PullRequestForge, OpenPullRequest).
+// composition root wires them; every gateway is the in-memory CorrectionSources (the forge included) and the journal is the
+// in-memory InMemoryContractChangeJournal. The scenarios that open the pull request of the correction enter through
+// OpenContractCorrectionPullRequestUseCase.
 using System.Diagnostics.CodeAnalysis;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Proposal;
@@ -17,6 +17,7 @@ using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using Foundry.UnitTest.ContractAudits;
+using Foundry.UnitTest.DecisionJournal;
 using Foundry.UnitTest.DeliveryPreview;
 using Foundry.UnitTest.TeamContext;
 using Reqnroll;
@@ -61,10 +62,13 @@ public sealed class ContractCorrectionSteps
     private readonly CorrectionSources sources = new();
     private readonly AuditContractsUseCase auditContracts;
     private readonly PreviewContractCorrectionUseCase preview;
+    private readonly InMemoryContractChangeJournal journal = new();
+    private readonly OpenContractCorrectionPullRequestUseCase openPullRequest;
     private readonly ScriptedDeliveryChecks deliveryChecks = new();
     private DeliveryCandidate? checkedCandidate;
     private string original = string.Empty;
     private ContractCorrectionPreviewViewModel? previewed;
+    private OpenedPullRequest? opened;
     private IReadOnlyList<RepositoryName>? readBeforeKarim;
     private Exception? refusal;
 
@@ -95,6 +99,15 @@ public sealed class ContractCorrectionSteps
             new EnglishLanguages(),
             new PlainWording(),
             new RecordingChecks(this));
+        openPullRequest = new OpenContractCorrectionPullRequestUseCase(
+            correctContract,
+            new ClassifyCompatibilityUseCase(sources),
+            AdminBindings.DeclaredAndBound(sources),
+            new EnglishLanguages(),
+            new PlainWording(),
+            sources,
+            new RecordingChecks(this),
+            new ContractChangeTrace(journal, new FixedDecisionClock()));
     }
 
     [Given(@"^Order API 1\.3 dans « openapi\.yaml » du dépôt payments/order-api de payments-team, dont seule la ligne 24 référence « #/components/schemas/Adress » alors que le contrat déclare « Address »$")]
@@ -121,6 +134,14 @@ public sealed class ContractCorrectionSteps
         sources.Revise(original, original + " (400 ajoutée)");
     }
 
+    [Given(@"^Order API 1\.3 importée dans Microcks, avec la référence mal orthographiée$")]
+    public void TheReferenceContractInMicrocks()
+    {
+        original = WithBothDefects();
+        sources.ImportApi(OrderApi, "Order API-1.3.yaml", original, Outline(0, Adress, false));
+        sources.Revise(original, Corrected());
+    }
+
     [Given(@"^l'audit des contrats de payments-team$")]
     public void TheAuditOfPaymentsTeam()
     {
@@ -129,6 +150,9 @@ public sealed class ContractCorrectionSteps
 
     [Given(@"^deux lignes ajoutées en tête de « openapi.yaml » depuis l'audit$")]
     public void TwoLinesAddedSinceTheAudit() => sources.Commit(Location, Shifted(), Outline(2, Adress, false));
+
+    [Given(@"^la configuration de payments-team qui n'autorise plus le dépôt payments/order-api$")]
+    public void TheRepositoryIsNoLongerAllowed() => sources.Disallow(PaymentsTeam);
 
     [Given(@"^« openapi.yaml » supprimé du dépôt depuis l'audit$")]
     public void TheFileIsDeletedSinceTheAudit()
@@ -142,6 +166,37 @@ public sealed class ContractCorrectionSteps
         try
         {
             previewed = preview.Preview(new PreviewContractCorrectionQuery(PaymentsTeam, contract.Trim(), Ines));
+        }
+        catch (Exception refused)
+        {
+            refusal = refused;
+        }
+    }
+
+    [Given(@"^Inès a prévisualisé la correction de « (.*)»$")]
+    public void InesPreviewedTheCorrectionOf(string contract) => InesAsksForTheCorrectionOf(contract);
+
+    [Given(@"^une ligne ajoutée à la fin de « openapi.yaml » depuis la prévisualisation$")]
+    public void ALineAddedSinceThePreview()
+    {
+        var edited = WithBothDefects() + "# reviewed on main\n";
+        sources.Commit(Location, edited, Outline(0, Adress, false));
+        sources.Revise(edited, Corrected() + "# reviewed on main\n");
+    }
+
+    [When(@"^Inès ouvre la pull request de la correction de « (.*)»$")]
+    public void InesOpensThePullRequestOf(string contract)
+    {
+        InesAsksForTheCorrectionOf(contract);
+        InesOpensThePullRequestSheReviewed();
+    }
+
+    [When(@"^Inès ouvre la pull request qu'elle a prévisualisée$")]
+    public void InesOpensThePullRequestSheReviewed()
+    {
+        try
+        {
+            opened = openPullRequest.Handle(new OpenContractCorrectionPullRequestCommand(PaymentsTeam, Previewed.Contract, Previewed.Digest, Ines));
         }
         catch (Exception refused)
         {
@@ -280,6 +335,79 @@ public sealed class ContractCorrectionSteps
             [Previewed.Title, Previewed.Body],
             [candidate.Content.Description.Title.Value, candidate.Content.Description.Body.Value]);
     }
+
+    [Given(@"^un contrat corrigé que le contrôle « OpenAPI valide » refuse$")]
+    public void ACorrectedContractTheOpenApiCheckRefuses() =>
+        deliveryChecks.Finds(DeliveryCheck.OpenapiValid, new CheckFinding(FindingReason.OpenApiInvalid, File, "paths./orders.post: responses missing"));
+
+    [Then(@"^le journal de payments-team garde l'ouverture de la pull request (.*) par Inès pour « (.*)»$")]
+    public void TheJournalKeepsTheOpening(string address, string file)
+    {
+        var entry = Assert.Single(journal.Deliveries(PaymentsTeam));
+        Assert.Equal(
+            ["correction", address.Trim(), "ines", file.Trim()],
+            [entry.Changed.Change.Text(), entry.Delivered.Address.Value, entry.Delivered.Stamp.Reviewer.Name, entry.Changed.File.Value]);
+    }
+
+    [Then(@"^le journal de payments-team ne garde aucune ouverture de pull request$")]
+    public void TheJournalKeepsNoOpening() => Assert.Empty(journal.Deliveries(PaymentsTeam));
+
+    [Then(@"^la forge reçoit, sur la branche main de payments/order-api, le seul fichier « openapi.yaml » corrigé, sur la branche de la prévisualisation$")]
+    public void TheForgeReceivesTheCorrectedFile()
+    {
+        var delivery = Assert.Single(sources.Opened());
+        Assert.Equal(RepositoryBranch.Of(Forge.GitHub, OrderRepository.Value, "main"), delivery.Base());
+        Assert.Equal([new ProposedFile(File, Corrected())], delivery.Files());
+        InesAsksForTheCorrectionOf("git:" + File);
+        Assert.Equal(Previewed.Branch, delivery.Branch().Value);
+        Assert.Equal(Previewed.Title, delivery.Description().Title.Value);
+        Assert.Equal(["https://github.com/payments/order-api/pull/1", delivery.Branch().Value], [opened!.Address.ToString(), opened.Branch.Value]);
+    }
+
+    [Then(@"^la forge n'écrit que si main contient encore « openapi.yaml » tel que Foundry l'a lu$")]
+    public void TheForgeExpectsTheContractAsRead() =>
+        Assert.Equal<BaseFile>([new BaseFile(File, BlobId.Of(original))], sources.Opened()[0].Expected());
+
+    [Then(@"^la pull request est refusée : le contrat n'est pas dans le dépôt de l'équipe$")]
+    public void ThePullRequestIsRefusedOutsideTheRepository() =>
+        Assert.Equal("microcks:Order API-1.3.yaml", Assert.IsType<ContractNotInRepositoryException>(refusal).Contract);
+
+    [Then(@"^la prévisualisation de « microcks:Order API-1.3.yaml » ne peut pas être livrée$")]
+    public void TheMicrocksPreviewIsNotDeliverable()
+    {
+        InesAsksForTheCorrectionOf("microcks:Order API-1.3.yaml");
+        Assert.Equal<object>([2L, false, "microcks", string.Empty], [Previewed.Corrected, Previewed.Deliverable, Previewed.Source, Previewed.Target.Repository]);
+        Assert.Equal(Corrected(), Previewed.Revised);
+    }
+
+    [Then(@"^la prévisualisation de « git:openapi.yaml » corrige ses constats mais ne peut pas être livrée$")]
+    public void TheRepositoryPreviewIsNotDeliverable()
+    {
+        InesAsksForTheCorrectionOf("git:openapi.yaml");
+        Assert.Equal<object>([2L, false, "payments/order-api"], [Previewed.Corrected, Previewed.Deliverable, Previewed.Target.Repository]);
+    }
+
+    [Then(@"^la pull request est refusée : la correction a changé depuis sa prévisualisation$")]
+    public void ThePullRequestOfAnOutdatedPreviewIsRefused() =>
+        Assert.Equal("git:openapi.yaml", Assert.IsType<ContractCorrectionOutdatedException>(refusal).Contract);
+
+    [Then(@"^la forge n'a rien reçu$")]
+    public void TheForgeReceivedNothing() => Assert.Empty(sources.Opened());
+
+    [Then(@"^la pull request est refusée : Foundry n'atteint pas la branche main de payments/order-api$")]
+    public void ThePullRequestIsRefusedOnARepositoryNotAllowed() =>
+        Assert.Equal(RepositoryBranch.Of(Forge.GitHub, OrderRepository.Value, "main"), Assert.IsType<ForgeRepositoryNotFoundException>(refusal).Base);
+
+    [Then(@"^la prévisualisation montre le contrôle « (\S+) » en échec et ne peut pas être livrée$")]
+    public void ThePreviewShowsTheFailedCheck(string check)
+    {
+        Assert.Equal([check], Previewed.Checks.Checks.Where(verdict => verdict.Outcome == "failed").Select(verdict => verdict.Check));
+        Assert.False(Previewed.Checks.Deliverable);
+    }
+
+    [Then(@"^la pull request est refusée : le contrôle « (\S+) » est en échec$")]
+    public void ThePullRequestIsRefusedOnAFailedCheck(string check) =>
+        Assert.Equal([check], Assert.IsType<DeliveryBlockedException>(refusal).Failed().Select(result => result.Check.Code()));
 
     private ContractCorrectionPreviewViewModel Previewed => previewed ?? throw new InvalidOperationException("No preview was asked for");
 
