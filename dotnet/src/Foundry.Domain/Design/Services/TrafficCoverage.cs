@@ -83,7 +83,7 @@ public sealed class TrafficCoverage
             return;
         }
 
-        tally.Add(target, call.Call.Response.Status, reading.Paths.Patterns(new ObservedPath(target.Path)), omissions);
+        tally.Add(target, call.Status(), reading.Paths.Patterns(new ObservedPath(target.Path)), omissions);
     }
 
     /// <summary><c>OPTIONS</c> or <c>HEAD</c> on a path where <c>GET</c> matches an operation, or <c>OPTIONS</c> of a bound flow anywhere.</summary>
