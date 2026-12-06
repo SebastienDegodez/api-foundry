@@ -10,7 +10,7 @@ public sealed record TechniqueCode(string Value)
     private const string Nominal = "nominal";
 
     /// <summary>The techniques of the error responses the contract declares (E1.2, E1.17).</summary>
-    private static readonly string[] Errors = ["declared-error", "constraint-negative"];
+    private static string[] Errors => new[] { "declared-error", "constraint-negative" };
 
     public bool IsNominal() => Nominal == Value;
 

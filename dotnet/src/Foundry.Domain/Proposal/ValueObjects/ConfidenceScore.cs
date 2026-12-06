@@ -11,7 +11,7 @@ namespace Foundry.Domain.Proposal;
 /// </summary>
 public sealed record ConfidenceScore(ValueList<OriginShare> Shares)
 {
-    public static readonly AlgorithmReference Weights = new("confidence.origins", 1);
+    public static AlgorithmReference Weights => new("confidence.origins", 1);
 
     private const int Decimals = 2;
     private const int Exact = 12;
