@@ -212,4 +212,11 @@
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/team-memory/team-memory.feature"
                           Link="TeamMemoryScenarios/team-memory.feature" />
   </ItemGroup>
+  <!-- EP-013-S05 (#288) and EP-013-S08 (#291): automatic-merge and automatic-acceptance, linked from the Java tree (never copied). -->
+  <ItemGroup>
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/automatic-merge/automatic-merge.feature"
+                          Link="AutomaticMerge/automatic-merge.feature" />
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/automatic-acceptance/automatic-acceptance.feature"
+                          Link="AutomaticAcceptance/automatic-acceptance.feature" />
+  </ItemGroup>
 </Project>
