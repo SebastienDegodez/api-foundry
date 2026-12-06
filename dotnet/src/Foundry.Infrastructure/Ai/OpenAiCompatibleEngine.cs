@@ -65,7 +65,7 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
 
         this.warn = warn ?? (message => Console.Error.WriteLine("WARNING " + message));
         this.keyFile = keyFile;
-        if (keyFile is not null && Key(keyFile, this.warn) is null)
+        if (keyFile is not null && StartKey(keyFile, timeout, this.warn) is null)
         {
             throw new ArgumentException("foundry.ai.openai.key-path names no readable key: " + keyFile, nameof(keyFile));
         }
@@ -121,7 +121,7 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
         using var deadline = new CancellationTokenSource(timeout);
         try
         {
-            using var request = Request(question);
+            using var request = await RequestAsync(question, deadline.Token).ConfigureAwait(false);
             if (request is null)
             {
                 return null;
@@ -150,7 +150,7 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
         }
     }
 
-    private HttpRequestMessage? Request(AiQuestion question)
+    private async Task<HttpRequestMessage?> RequestAsync(AiQuestion question, CancellationToken deadline)
     {
         var request = new HttpRequestMessage(HttpMethod.Post, completions) { Content = Body(question) };
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
@@ -159,7 +159,7 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
             return request;
         }
 
-        if (Key(keyFile, warn) is not { } key)
+        if (await KeyAsync(keyFile, warn, deadline).ConfigureAwait(false) is not { } key)
         {
             request.Dispose();
             return null;
@@ -223,13 +223,52 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
         return null;
     }
 
-    /// <summary>The key of the file, read now; none when it cannot be read.</summary>
+    /// <summary>The key of the file at the start, read within the call's timeout; none when it cannot be.</summary>
+    private static string? StartKey(string file, TimeSpan timeout, Action<string> warn)
+    {
+        using var deadline = new CancellationTokenSource(timeout);
+        try
+        {
+            return KeyAsync(file, warn, deadline.Token).GetAwaiter().GetResult();
+        }
+        catch (OperationCanceledException)
+        {
+            warn("The OpenAI-compatible endpoint key file did not answer in time");
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// The key of the file, read now; none when it cannot be read. The file is read only when it is a regular file (a
+    /// link to one is followed: a mounted Secret is one): a named pipe waits in <c>open(2)</c> for a writer and a device
+    /// or a pipe held by a writer never ends, and neither may hold a start or a call slot. What the check cannot foresee (a
+    /// file swapped meanwhile, a mount that stops answering) is read on a thread of its own, awaited no longer than
+    /// the deadline: the call ends there, and the thread is let go.
+    /// </summary>
+    private static async Task<string?> KeyAsync(string file, Action<string> warn, CancellationToken deadline) =>
+        await Task.Run(() => Key(file, warn), CancellationToken.None).WaitAsync(deadline).ConfigureAwait(false);
+
     private static string? Key(string file, Action<string> warn)
     {
         try
         {
+            // Never open what is no regular file: a regular file keeping a key has a length. A pipe, a device and a
+            // socket report none (whatever a pipe holds), a folder is no file, and a link is followed to its target.
+            var info = new FileInfo(file);
+            if (!info.Exists || info.Length == 0)
+            {
+                warn("The OpenAI-compatible endpoint key file is not a regular file with a key: the gaps of this generation stay without AI value");
+                return null;
+            }
+
+            if (info.Length > LongestKey)
+            {
+                warn("The OpenAI-compatible endpoint key file is too long: the gaps of this generation stay without AI value");
+                return null;
+            }
+
             using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-            // Never trust a length (a device has none): read one byte beyond the bound at most.
+            // The length may have changed since: read one byte beyond the bound at most.
             var buffer = new byte[LongestKey + 1];
             var read = 0;
             while (read < buffer.Length && stream.Read(buffer, read, buffer.Length - read) is var count and > 0)
