@@ -25,8 +25,8 @@ public sealed class TrafficEncodingsApiTest(OtlpHost host)
         var grpc = await GrpcAsync(PaymentsToken, GrpcExports.Framed(eclair));
         Assert.Equal((200, GrpcExports.Ok, 5), (grpc.HttpStatus, grpc.GrpcStatus, grpc.Body.Length));
         Assert.Equal(200, (int)(await ExportAsync(host, PaymentsToken, eclair)).StatusCode);
-        var json = await PostAsync(host, "/v1/traces", JsonOf(eclair), "Content-Type", Json, "x-foundry-token", PaymentsToken);
-        Assert.Equal((200, "{}", Json), ((int)json.StatusCode, await json.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), ContentType(json)));
+        var json = await PostAsync(host, "/v1/traces", JsonOf(eclair), "Content-Type", OtlpExports.Json, "x-foundry-token", PaymentsToken);
+        Assert.Equal((200, "{}", OtlpExports.Json), ((int)json.StatusCode, await json.Content.ReadAsStringAsync(TestContext.Current.CancellationToken), ContentType(json)));
         await KeptAsync(host);
 
         var exchanges = ReceivedTraffic.OfPath(host, Eclair);
@@ -44,7 +44,7 @@ public sealed class TrafficEncodingsApiTest(OtlpHost host)
         var session = Session();
         var gzip = Gzip(session);
         Assert.Equal(GrpcExports.Ok, (await GrpcAsync(PaymentsToken, GrpcExports.Framed(true, gzip.Length, gzip), "grpc-encoding", "gzip")).GrpcStatus);
-        Assert.Equal(200, (int)(await PostAsync(host, "/v1/traces", Gzip(JsonOf(session)), "Content-Type", Json, "Content-Encoding", "gzip", "x-foundry-token", PaymentsToken)).StatusCode);
+        Assert.Equal(200, (int)(await PostAsync(host, "/v1/traces", Gzip(JsonOf(session)), "Content-Type", OtlpExports.Json, "Content-Encoding", "gzip", "x-foundry-token", PaymentsToken)).StatusCode);
         await KeptAsync(host);
 
         Assert.Equal(before + 24, ReceivedTraffic.Exchanges(host));
@@ -65,7 +65,7 @@ public sealed class TrafficEncodingsApiTest(OtlpHost host)
         Assert.True(GrpcExports.Contains(details, [0x0A, 0x03, 0x08, 0x90, 0x1C]), Convert.ToHexString(details));
 
         var protobuf = await ExportAsync(host, PausedToken, session);
-        var json = await PostAsync(host, "/v1/traces", JsonOf(session), "Content-Type", Json, "x-foundry-token", PausedToken);
+        var json = await PostAsync(host, "/v1/traces", JsonOf(session), "Content-Type", OtlpExports.Json, "x-foundry-token", PausedToken);
         foreach (var refused in new[] { protobuf, json })
         {
             Assert.Equal((503, "3600"), ((int)refused.StatusCode, RetryAfter(refused)));
@@ -151,10 +151,10 @@ public sealed class TrafficEncodingsApiTest(OtlpHost host)
 
         foreach (var notAnExport in new[] { "not json", "[]", """{"resourceSpans":{}}""", new string('[', 64) + new string(']', 64) })
         {
-            Assert.Equal(400, (int)(await PostAsync(host, "/v1/traces", Encoding.UTF8.GetBytes(notAnExport), "Content-Type", Json, "x-foundry-token", PaymentsToken)).StatusCode);
+            Assert.Equal(400, (int)(await PostAsync(host, "/v1/traces", Encoding.UTF8.GetBytes(notAnExport), "Content-Type", OtlpExports.Json, "x-foundry-token", PaymentsToken)).StatusCode);
         }
 
-        Assert.Equal(413, (int)(await PostAsync(host, "/v1/traces", bomb, "Content-Type", Json, "Content-Encoding", "gzip", "x-foundry-token", PaymentsToken)).StatusCode);
+        Assert.Equal(413, (int)(await PostAsync(host, "/v1/traces", bomb, "Content-Type", OtlpExports.Json, "Content-Encoding", "gzip", "x-foundry-token", PaymentsToken)).StatusCode);
     }
 
     private Task<GrpcExports.Answer> GrpcAsync(string? token, byte[] body, params string[] headers) =>
