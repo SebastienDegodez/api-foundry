@@ -1,6 +1,6 @@
 # API Foundry web UI
 
-React 19 + TypeScript front of API Foundry. It ships as the custom element `<microcks-foundry>` and as a standalone shell.
+React + TypeScript front of API Foundry. It ships as the custom element `<microcks-foundry>` and as a standalone shell.
 
 ## Layout
 
@@ -43,7 +43,7 @@ The Administration screen (`screens/admin/`, #277, `#admin` opens it alone witho
 
 ## Commands
 
-Node 26 (as in CI). `.npmrc` sets `legacy-peer-deps` (npm 11 fails on vitest 5's peer set otherwise).
+Node: the version CI uses. `.npmrc` sets `legacy-peer-deps` (npm fails on vitest's peer set otherwise).
 
 | Goal | Command |
 | --- | --- |
@@ -71,12 +71,12 @@ Node 26 (as in CI). `.npmrc` sets `legacy-peer-deps` (npm 11 fails on vitest 5's
 - `e2e/foundry-api.yaml` is the OpenAPI 3.1 contract of the Foundry endpoints the Overview and Generate read, with fictitious
   examples. Its `/api/messages` example is generated from `src/Foundry.Infrastructure/Resources/i18n/messages.properties` (English):
   `node e2e/messages-example.mjs`.
-- `e2e/global-setup.ts` starts one Microcks uber container (`quay.io/microcks/microcks-uber:1.16.0-native`) that
+- `e2e/global-setup.ts` starts one Microcks uber container (the native uber image named in `e2e/global-setup.ts`) that
   imports the contract, then `vite preview` of `dist/` with `/api` proxied to the mock (`FOUNDRY_API_MOCK`, read by
   `vite.config.ts`). Containers are stopped when the run ends.
 - `e2e/overview.spec.ts`: the standalone page, language and theme switches, and the captures
   `e2e-captures/standalone-light.png` and `standalone-dark.png` (1440 px wide, device scale factor 2).
-- `e2e/login.spec.ts`: Authorization Code with PKCE (S256) against Keycloak (image `quay.io/keycloak/keycloak:26.2.5`, or the one named by `KEYCLOAK_IMAGE`,
+- `e2e/login.spec.ts`: Authorization Code with PKCE (S256) against Keycloak (the image named in the e2e setup, or the one named by `KEYCLOAK_IMAGE`,
   `start-dev`, in-memory database, tmpfs `/tmp`, realm `e2e/keycloak-realm.json` with the public client
   `microcks-foundry`). It serves a copy of `dist/` whose `index.html` carries `<meta name="foundry-oidc-authority">`
   with a second `vite preview` on port 4174, signs in, and checks that `/api/*` calls carry the bearer token and that

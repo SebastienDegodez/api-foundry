@@ -12,7 +12,7 @@
 ## Repository structure
 
 ```text
-Foundry.slnx                ← .NET 10 solution (Directory.Build.props, Directory.Packages.props, global.json at the root)
+Foundry.slnx                ← .NET solution (Directory.Build.props, Directory.Packages.props, global.json at the root)
 src/
   Foundry.Domain/           ← core: model, rules, algorithms (no package, no I/O)
   Foundry.Application/      ← use cases and the interfaces they need, one folder per feature
@@ -55,7 +55,7 @@ Keep this table and the `commands` block of `skraft-config.json` identical in me
 - Use the .NET SDK `global.json` names (it also selects Microsoft Testing Platform); GitHub Actions read it through `setup-dotnet`'s `global-json-file`.
 - Set package versions only in `Directory.Packages.props` (central package management); never write a version in a `.csproj` or in documentation. Local tools (Stryker.NET) are pinned in `.config/dotnet-tools.json`.
 - Production projects are Native AOT compatible and treat every warning as an error; never suppress a trimming or AOT warning to pass the gate.
-- Use Node 26 for `webui/`, as CI does.
+- Use the Node version CI uses for `webui/` (`node-version` in `.github/workflows/ci.yml`).
 - Run `dotnet format Foundry.slnx` before every commit that touches C#; `dotnet format Foundry.slnx --verify-no-changes` and the tests must pass.
 - Never bypass the `.githooks/pre-push` hook.
 

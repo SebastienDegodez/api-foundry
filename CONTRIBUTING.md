@@ -5,7 +5,7 @@ Changes should preserve the dependency direction described in [ARCHITECTURE.md](
 ## Requirements
 
 - The .NET SDK named in `global.json` (it also selects Microsoft Testing Platform for `dotnet test`)
-- Node 26 for `webui/`
+- Node, the version CI uses for `webui/` (`node-version` in `.github/workflows/ci.yml`)
 - Docker, for the integration tests (Testcontainers), the image and the samples
 
 Activate the repository's Git hooks once after checkout:

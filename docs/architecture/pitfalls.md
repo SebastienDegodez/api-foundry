@@ -24,7 +24,7 @@ Build settings and the solution layout are in [solution.md](solution.md); depend
 
 ## Tests
 
-- Run directly, the xUnit v3 test executable (`bin/Release/net10.0/Foundry.UnitTest`) takes its own flags (`-namespace`, `-class`); through `dotnet test` (Microsoft Testing Platform) use `--filter-namespace` / `--filter-class`. An `InlineData` string holding a lone surrogate arrives as U+FFFD, so build such strings in the test body.
+- Run directly, the xUnit v3 test executable (`bin/Release/<framework>/Foundry.UnitTest`) takes its own flags (`-namespace`, `-class`); through `dotnet test` (Microsoft Testing Platform) use `--filter-namespace` / `--filter-class`. An `InlineData` string holding a lone surrogate arrives as U+FFFD, so build such strings in the test body.
 - Reqnroll treats a step text containing `.`, `$`, `/` or `(` as a cucumber expression unless it is anchored `^…$`. An unanchored one fails every scenario of the assembly at binding time. An optional group that did not match gives "Parameter count mismatch", so bind both forms. An `And` after a `When` is a When, so put both `[Given]` and `[When]` on the step.
 - A test folder named like a domain type (`PathPatterns/`, `DivergenceFollowUp/`) creates a namespace that hides the type (CS0118/CS0104), so use the plural. Implicit usings bring in `System.Net.Http`, so alias the domain's `HttpMethod`.
 - Testcontainers adds `host.testcontainers.internal` when the container is built. Call `ExposeHostPortsAsync` before that, or use `WithExtraHost(..., "host-gateway")` with the host bound on `0.0.0.0`. For a real port use `UseKestrel(port)` + `StartServer()`; `TestServer` does not enforce `RequestSizeLimit`. `WebApplicationFactory` takes the first host built in its execution context, so the OTLP receiver builds a bare `KestrelServer`.
@@ -34,7 +34,7 @@ Build settings and the solution layout are in [solution.md](solution.md); depend
 
 ## Mutation testing
 
-- Stryker.NET is pinned in `.config/dotnet-tools.json`: under the MTP runner, any other version maps no test to its mutants and reports a very low score. Run it through `scripts/mutation.sh` (`full` or `since <target>`). Stryker 5.2.0 `--since` misreads every file as a test file in solution mode, so `since` runs project by project.
+- Stryker.NET is pinned in `.config/dotnet-tools.json`: under the MTP runner, any other version maps no test to its mutants and reports a very low score. Run it through `scripts/mutation.sh` (`full` or `since <target>`). The pinned Stryker `--since` misreads every file as a test file in solution mode, so `since` runs project by project.
 - A static initialiser runs once per test process, so Stryker never activates the mutants inside it. Build codes and small lists on read (a property or a `switch`) and regexes as `[GeneratedRegex]`.
 - Exception messages, log texts and `ToString` are excluded with `// Stryker disable once String : <reason>`. Never exclude behaviour.
 - Stryker and Coverlet add namespaces to the assembly. The architecture rules skip them (`Architecture/Layer.cs`).
@@ -62,13 +62,13 @@ Build settings and the solution layout are in [solution.md](solution.md); depend
 
 ## CLI
 
-- System.CommandLine 2.0.15 is used only to route commands. Help, version, response files and directives are switched off (`FoundryCli`), and `ArgumentScan` reads the raw tokens, because the library takes `--opt -h` as a value, reads `--opt:value` and swallows `[x]` as a directive. An `Option<bool>` needs `Arity = Zero`.
+- System.CommandLine is used only to route commands. Help, version, response files and directives are switched off (`FoundryCli`), and `ArgumentScan` reads the raw tokens, because the library takes `--opt -h` as a value, reads `--opt:value` and swallows `[x]` as a directive. An `Option<bool>` needs `Arity = Zero`.
 - Read files as bytes and decode them as strict UTF-8: `File.ReadAllText` drops a BOM and replaces invalid bytes.
 - `System.Uri` accepts `ftp`, relative paths on Unix and a bare `http://`, so check the scheme and host (`HttpAddresses`). Argument exception messages end with ` (Parameter 'x')`, which `Refusals` strips.
 
 ## Web UI
 
-- npm 11 needs `legacy-peer-deps` (`webui/.npmrc`), and `@types/react-dom` must match `@types/react` to the minor version.
+- npm needs `legacy-peer-deps` (`webui/.npmrc`), and `@types/react-dom` must match `@types/react` to the minor version.
 - jsdom has no constructable stylesheets, so `adoptStyles` falls back to a `<style>` element. Inside the shadow root `:root` matches nothing: `shadowTheme` rewrites it to `:host`, and the page's tokens arrive by inheritance (`adoptPageTheme`).
 - Every component sheet is wrapped in `@scope (<root>) to (<child roots>)` (`element/theme.ts`). `@scope` never matches its own root, so rules for the root use `:scope`. Form controls do not inherit `color`, so set `color: var(--ink)`, or they are unreadable in Deep Ink.
 - JSX drops the whitespace between inline siblings written on separate lines. Write `{' '}`.

@@ -10,7 +10,7 @@ docker compose -p foundry-sample -f samples/docker-compose/compose.yaml down -v 
 ```
 
 The first build compiles Foundry.Api and Foundry.Cli with Native AOT inside the .NET SDK image (about 1.5 minutes on an
-8-CPU Apple silicon Mac), then builds the web page with Node 22 (`webui/Dockerfile` of this sample; CI uses Node 26). `TARGETARCH` picks `linux-arm64` or `linux-x64`: the
+8-CPU Apple silicon Mac), then builds the web page with Node (`webui/Dockerfile` of this sample). `TARGETARCH` picks `linux-arm64` or `linux-x64`: the
 build runs on the architecture of the host (Native AOT does not cross-compile).
 
 | Service | Image | URL | What it is |
