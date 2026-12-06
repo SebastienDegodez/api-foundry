@@ -22,9 +22,9 @@ internal static class ContractUpload
         {
             return await DocumentAsync((await request.ReadFormAsync(cancellation)).Files.GetFile("contract"), cancellation);
         }
-        catch (InvalidDataException tooLarge)
+        catch (InvalidDataException unreadable)
         {
-            throw new BadHttpRequestException("the contract file is larger than the upload limit", StatusCodes.Status413PayloadTooLarge, tooLarge);
+            throw MultipartUpload.Unreadable(unreadable);
         }
     }
 
