@@ -91,6 +91,8 @@ public sealed class UsageHelpTests
             + "  -h, --help      Show this help message and exit.\n"
             + "  -V, --version   Print version information and exit.\n"
             + "Commands:\n"
+            + "  generate     API Foundry: examples and contracts kept up to date in your\n"
+            + "                 pipeline.\n"
             + "  review       Decide on a proposal of the shared Foundry instance, as on the\n"
             + "                 Review screen.\n"
             + "  audit        API Foundry: examples and contracts kept up to date in your\n"

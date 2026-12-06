@@ -12,9 +12,17 @@ namespace Foundry.Application.Proposal;
 /// is escaped, a mention (<c>@team</c>) included, and kept on one line, so it can neither open a link nor a heading.
 /// Foundry's text keeps to GitHub's limits: a title or body too long for them is cut, and the body says so.
 /// </summary>
-internal sealed partial class PullRequestMarkdown
+internal sealed class PullRequestMarkdown
 {
     private const string Ellipsis = "…";
+
+    /// <summary>
+    /// The signs Markdown reads, but an underscore inside a word (<c>SOLD_OUT</c>, <c>order_id</c>): GitHub never reads
+    /// it as emphasis, so it stays as the producer wrote it.
+    /// </summary>
+    private static readonly Regex Markdown = new(@"[\\`*\[\]#<>!|~@]|(?<![\p{L}\p{N}])_|_(?![\p{L}\p{N}])");
+
+    private static readonly Regex NotBackticks = new("[^`]+");
 
     private readonly IPullRequestWording wording;
     private readonly ReviewPage reviewPage;
@@ -92,35 +100,22 @@ internal sealed partial class PullRequestMarkdown
     /// <summary>Text a reader sees as written: Markdown signs escaped, on one line.</summary>
     internal static string Escaped(string text)
     {
-        return Markdown().Replace(OneLine(text), sign => "\\" + sign.Value);
+        return Markdown.Replace(OneLine(text), sign => "\\" + sign.Value);
     }
 
     /// <summary>A code span that no backtick in the text can close early.</summary>
     internal static string Code(string text)
     {
         string line = OneLine(text);
-        int longest = NotBackticks().Split(line).Max(piece => piece.Length);
+        int longest = NotBackticks.Split(line).Max(piece => piece.Length);
         string fence = new('`', longest + 1);
         string padding = line.StartsWith('`') || line.EndsWith('`') ? " " : "";
         return fence + padding + line + padding + fence;
     }
 
+    /// <summary>The text on one line: each line break, whatever its kind, a space.</summary>
     private static string OneLine(string text)
     {
-        return LineBreak().Replace(text, " ");
+        return text.ReplaceLineEndings(" ");
     }
-
-    /// <summary>
-    /// The signs Markdown reads, but an underscore inside a word (<c>SOLD_OUT</c>, <c>order_id</c>): GitHub never reads
-    /// it as emphasis, so it stays as the producer wrote it.
-    /// </summary>
-    [GeneratedRegex(@"[\\`*\[\]#<>!|~@]|(?<![A-Za-z0-9])_|_(?![A-Za-z0-9])", RegexOptions.CultureInvariant)]
-    private static partial Regex Markdown();
-
-    /// <summary>Any line break: <c>\r\n</c>, or one of the characters that end a line.</summary>
-    [GeneratedRegex("\r\n|[\n\v\f\r\u0085\u2028\u2029]", RegexOptions.CultureInvariant)]
-    private static partial Regex LineBreak();
-
-    [GeneratedRegex("[^`]+", RegexOptions.CultureInvariant)]
-    private static partial Regex NotBackticks();
 }

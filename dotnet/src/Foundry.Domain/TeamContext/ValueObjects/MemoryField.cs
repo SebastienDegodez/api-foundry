@@ -12,10 +12,11 @@ namespace Foundry.Domain.TeamContext;
 /// letters, digits, <c>_</c> and <c>-</c> separated by <c>.</c>: any other name is no field of the memory, so an untrusted
 /// name is never learned nor found.
 /// </summary>
-public sealed partial record MemoryField
+public sealed record MemoryField
 {
     internal const int Longest = 128;
 
+    private static readonly Regex Shape = new(@"\A[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\z");
 
     public MemoryField(string name)
     {
@@ -45,7 +46,7 @@ public sealed partial record MemoryField
     public bool NamesCredential() => new CredentialName(Name).IsCredential();
 
     /// <summary>Whether a memory file whose key is this text targets this field.</summary>
-    public bool IsNamed(string? key) => PlainText.EqualsIgnoringCase(Name, PlainText.Strip(key ?? ""));
+    public bool IsNamed(string? key) => string.Equals(Name, key?.Trim(), StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
     /// The name of a file a promotion creates for it: <c>customer.id.yaml</c>, then numbered from the second one:
@@ -53,8 +54,5 @@ public sealed partial record MemoryField
     /// </summary>
     public DictionaryName FileName(int number) => new(Name + (number > 1 ? "-" + number : "") + ".yaml");
 
-    private static bool Fits([NotNullWhen(true)] string? name) => name is not null && name.Length <= Longest && Shape().IsMatch(name);
-
-    [GeneratedRegex(@"\A[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\z", RegexOptions.CultureInvariant)]
-    private static partial Regex Shape();
+    private static bool Fits([NotNullWhen(true)] string? name) => name is not null && name.Length <= Longest && Shape.IsMatch(name);
 }

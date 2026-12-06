@@ -1,5 +1,4 @@
 using System.Globalization;
-using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Domain.TeamContext;
 
@@ -24,7 +23,7 @@ public sealed record RetentionDays(long Days)
     /// <summary>The retention as written or typed (<c>14</c>); a text that is not a whole number of days names the whole range.</summary>
     public static RetentionDays Written(string text)
     {
-        var typed = PlainText.Strip(text);
+        var typed = text.Trim();
         return typed.Length == 0 || !IsWholeNumber(typed)
             ? throw new RetentionDaysInvalidException(typed, RetentionBound.Range)
             : new RetentionDays(Read(typed));
@@ -46,7 +45,7 @@ public sealed record RetentionDays(long Days)
         _ => days,
     };
 
-    /// <summary>Java <c>-?\d+</c> with <c>\d</c> ASCII.</summary>
+    /// <summary>An optional minus sign, then ASCII digits only.</summary>
     private static bool IsWholeNumber(string typed)
     {
         var digits = typed.StartsWith('-') ? typed[1..] : typed;

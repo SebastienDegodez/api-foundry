@@ -1,5 +1,3 @@
-using Foundry.Domain.SharedKernel;
-
 namespace Foundry.Domain.Proposal;
 
 /// <summary>
@@ -13,6 +11,6 @@ public sealed record EditedValue(string Text)
 
     public bool IsEmpty()
     {
-        return PlainText.IsBlank(Text);
+        return string.IsNullOrWhiteSpace(Text);
     }
 }

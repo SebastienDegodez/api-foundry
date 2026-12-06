@@ -1,5 +1,3 @@
-using Foundry.Domain.SharedKernel;
-
 namespace Foundry.Domain.TeamContext;
 
 /// <summary>
@@ -17,9 +15,9 @@ public sealed class TeamSkill
         this.content = content;
     }
 
-    public SkillName Name => new(PlainText.Strip(content.Heading.Name!));
+    public SkillName Name => new(content.Heading.Name!.Trim());
 
-    public string Description => PlainText.Strip(content.Heading.Description!);
+    public string Description => content.Heading.Description!.Trim();
 
     public string Instructions => content.Instructions;
 

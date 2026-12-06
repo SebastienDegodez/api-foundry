@@ -3,7 +3,7 @@ namespace Foundry.Domain.TeamContext;
 /// <summary>
 /// A value a team learned for a field (E4.2): <c>customer.id</c> = <c>CUS-20931</c>. Built only by its two factories: a
 /// correction never teaches a credential field nor a value that may not leave Foundry (§11 Données); a value named by a
-/// person (discarded, read back from the journal) is taken as named, as in Java.
+/// person (discarded, read back from the journal) is taken as named.
 /// </summary>
 public sealed record LearnedValue
 {
