@@ -33,6 +33,8 @@ internal static class HttpApi
         services.TryAddSingleton<IContractAuditLog, LoggedContractAudit>();
         services.TryAddSingleton<IContractChangeLog, LoggedContractChanges>();
         services.AddFoundryContractAudits(configuration);
+        services.AddFoundryTrafficDesign(configuration);
+        services.AddSingleton<HarImports>();
         // EP-014-S02: after any composition that registers real adapters for its placeholders (TryAdd).
         services.AddFoundryTeamSpace(configuration);
         services.AddExceptionHandler<RefusalHandler>();
@@ -50,6 +52,11 @@ internal static class HttpApi
             .MapAlgorithms()
             .MapMicrocksConnection(app.Configuration)
             .MapTraffic(app.Configuration)
+            .MapTrafficContracts()
+            .MapTrafficWorkflows()
+            .MapHarImport()
+            .MapDivergences()
+            .MapPathPatterns()
             .MapProposalOverview()
             .MapTeamSpace(app.Configuration)
             .MapTeamFolder()

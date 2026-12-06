@@ -10,20 +10,33 @@ namespace Foundry.Domain.TeamContext;
 /// request language (<c>prLanguage</c>) and the retention of the traffic (<c>retentionDays</c> of the block <c>traffic</c>)
 /// of the Settings screen (PRD §19, §11 Languages and Données).
 /// </summary>
-public sealed record ConfigurationText(string Value)
+public sealed partial record ConfigurationText(string Value)
 {
     private const string Key = "confidenceThreshold: ";
 
     private static readonly ConfigurationSetting Language = ConfigurationSetting.TopLevel("prLanguage");
     private static readonly ConfigurationSetting Retention = ConfigurationSetting.Under("traffic", "retentionDays");
 
-    private static readonly Regex AutomaticAcceptance = new(@"(?<=\A|[\r\n])autoAccept:([^\r\n]*)", RegexOptions.Multiline);
-    private static readonly Regex AutomaticMerge = new(@"(?<=\A|[\r\n])autoMerge:([^\r\n]*)", RegexOptions.Multiline);
-    private static readonly Regex Allowed = new(@"\A[ \t]+true[ \t]*(?:#.*)?\z");
-    private static readonly Regex DocumentMarker = new(@"(?<=\A|[\r\n])(?:---|\.\.\.)(?:[ \t][^\r\n]*)?\r?(?=[\r\n]|\z)", RegexOptions.Multiline);
-    private static readonly Regex Content = new(@"(?<=\A|[\r\n])[ \t]*[^\s#]", RegexOptions.Multiline);
-    private static readonly Regex ThresholdLine = new(@"(?<=\A|[\r\n])(confidenceThreshold:[ \t]*)(""[^""\r\n]*""|'[^'\r\n]*'|[^\s#]*)", RegexOptions.Multiline);
-    private static readonly Regex WithoutQuotes = new(@"\A[""']|[""']\z");
+    [GeneratedRegex(@"(?<=\A|[\r\n])autoAccept:([^\r\n]*)", RegexOptions.Multiline)]
+    private static partial Regex AutomaticAcceptance { get; }
+
+    [GeneratedRegex(@"(?<=\A|[\r\n])autoMerge:([^\r\n]*)", RegexOptions.Multiline)]
+    private static partial Regex AutomaticMerge { get; }
+
+    [GeneratedRegex(@"\A[ \t]+true[ \t]*(?:#.*)?\z")]
+    private static partial Regex Allowed { get; }
+
+    [GeneratedRegex(@"(?<=\A|[\r\n])(?:---|\.\.\.)(?:[ \t][^\r\n]*)?\r?(?=[\r\n]|\z)", RegexOptions.Multiline)]
+    private static partial Regex DocumentMarker { get; }
+
+    [GeneratedRegex(@"(?<=\A|[\r\n])[ \t]*[^\s#]", RegexOptions.Multiline)]
+    private static partial Regex Content { get; }
+
+    [GeneratedRegex(@"(?<=\A|[\r\n])(confidenceThreshold:[ \t]*)(""[^""\r\n]*""|'[^'\r\n]*'|[^\s#]*)", RegexOptions.Multiline)]
+    private static partial Regex ThresholdLine { get; }
+
+    [GeneratedRegex(@"\A[""']|[""']\z")]
+    private static partial Regex WithoutQuotes { get; }
 
     /// <summary>Its threshold; the default one when it names none.</summary>
     public ConfidenceThreshold Threshold()

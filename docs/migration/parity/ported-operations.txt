@@ -49,3 +49,15 @@ GET /api/contract-changes
 GET /api/contracts/sources
 GET /api/microcks/apis
 GET /api/repositories/contract
+# EP-014-S06, the traffic: the routes whose parity host (payments-team, one flow without contract) answers 200.
+# Left out: the exchanges and listener routes already above, POST candidates (201), the contract and workflow files
+# (application/yaml), the workflow preview (an upload), the HAR import (503: no source of payments-team answers on the
+# parity host), the divergence decision, test proposal and contract update (404: no divergence on this host), its pull
+# request (201), and the path pattern decisions (a write the parity run would leave in the shared journal).
+GET /api/traffic/bindings
+GET /api/traffic/candidates
+GET /api/traffic/contracts
+GET /api/traffic/divergences
+GET /api/traffic/divergences/follow-ups
+GET /api/traffic/path-patterns
+GET /api/traffic/coverage

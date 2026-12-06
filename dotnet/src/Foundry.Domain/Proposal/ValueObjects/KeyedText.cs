@@ -7,11 +7,16 @@ namespace Foundry.Domain.Proposal;
 /// of E1.10 read a key and its value on one line: a list under its key (<c>user.pwd:</c> then <c>- hunter2</c>) or a
 /// flow list (<c>user.pwd: [hunter2]</c>) hides no credential.
 /// </summary>
-internal sealed record KeyedText(string Text)
+internal sealed partial record KeyedText(string Text)
 {
-    private static readonly Regex Key = new(@"^\s*([^\s#\-\[{][^:#]*?)\s*:\s*(.*)$", RegexOptions.CultureInvariant);
-    private static readonly Regex Item = new(@"^\s*-\s+(.*)$", RegexOptions.CultureInvariant);
-    private static readonly Regex Flow = new(@"^\[(.*)]\s*$", RegexOptions.CultureInvariant);
+    [GeneratedRegex(@"^\s*([^\s#\-\[{][^:#]*?)\s*:\s*(.*)$", RegexOptions.CultureInvariant)]
+    private static partial Regex Key { get; }
+
+    [GeneratedRegex(@"^\s*-\s+(.*)$", RegexOptions.CultureInvariant)]
+    private static partial Regex Item { get; }
+
+    [GeneratedRegex(@"^\[(.*)]\s*$", RegexOptions.CultureInvariant)]
+    private static partial Regex Flow { get; }
 
     internal string WithItemsBesideTheirKeys()
     {

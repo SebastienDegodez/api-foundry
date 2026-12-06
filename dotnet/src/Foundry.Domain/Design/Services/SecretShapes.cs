@@ -13,7 +13,7 @@ internal static partial class SecretShapes
     /// <summary>The group of a shape that holds the secret.</summary>
     private const string Value = "value";
 
-    private static readonly Regex[] Shapes =
+    private static Regex[] Shapes =>
     [
         PrivateKey(), GithubToken(), AwsAccessKey(), SlackToken(), StripeKey(), GoogleApiKey(), JsonWebToken(),
         Authorization(), Password(), ClientSecret(), ApiKey(),

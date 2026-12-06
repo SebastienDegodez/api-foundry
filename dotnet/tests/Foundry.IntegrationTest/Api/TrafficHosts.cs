@@ -1,0 +1,74 @@
+using System.Globalization;
+using Foundry.Application.Shared.Design;
+using Foundry.Application.Shared.Traffic;
+using Foundry.Domain.Design;
+using Foundry.Domain.SharedKernel;
+using Foundry.Domain.Traffic;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Foundry.IntegrationTest.Api;
+
+/// <summary>
+/// The host of the traffic routes (EP-014-S06) as it runs: the test team folders on disk, its journals in a folder of
+/// its own, no Microcks and no forge configured (so Microcks is a source that did not answer).
+/// </summary>
+public class TrafficHost : FoundryHost;
+
+/// <summary>
+/// The same host whose contract sources answer: Microcks holds no API, so the HAR import reads the hosts of no contract
+/// instead of refusing.
+/// </summary>
+public sealed class TrafficSourcesHost : TrafficHost
+{
+    protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string> { ["foundry.har.max-file-size"] = "4096" };
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        base.ConfigureWebHost(builder);
+        builder.ConfigureTestServices(services => services.AddSingleton<IMicrocksContractsGateway, EmptyMicrocks>());
+    }
+
+    private sealed class EmptyMicrocks : IMicrocksContractsGateway
+    {
+        public IReadOnlyList<ImportedApi> ImportedApis() => [];
+
+        public ContractDocument? ContractOf(ApiIdentity api) => null;
+    }
+}
+
+/// <summary>The traffic a test gives a host.</summary>
+public static class TrafficSeeds
+{
+    private static readonly DateTimeOffset Received = DateTimeOffset.UtcNow;
+
+    /// <summary>Keeps one export of these calls of that service in the team space's exchange log, as the OTLP reception keeps it.</summary>
+    public static void Export(this FoundryHost host, string teamSpace, string service, params TrafficCall[] calls) =>
+        host.Services.GetRequiredService<IExchangeLog>().Append(new TeamSpaceId(teamSpace),
+            new ReceivedTraffic(Received, new Spans([.. calls.Select(call => call.Span(service))]).Receive(BodyAttributes.Standard())));
+}
+
+/// <summary>One call a service answered, as its Collector exports it.</summary>
+public sealed record TrafficCall(string Method, string Path, int Status, string? ResponseBody)
+{
+    public static TrafficCall Get(string path, string responseBody) => new("GET", path, 200, responseBody);
+
+    internal Span Span(string service)
+    {
+        var attributes = new Dictionary<string, string>
+        {
+            ["http.request.method"] = Method,
+            ["url.path"] = Path,
+            ["http.response.status_code"] = Status.ToString(CultureInfo.InvariantCulture),
+            [SpanAttributes.Service] = service,
+            ["http.response.header.content-type"] = "application/json",
+        };
+        if (ResponseBody is { } body)
+        {
+            attributes["http.response.body.content"] = body;
+        }
+
+        return new Span(SpanKind.Server, new SpanAttributes(attributes));
+    }
+}

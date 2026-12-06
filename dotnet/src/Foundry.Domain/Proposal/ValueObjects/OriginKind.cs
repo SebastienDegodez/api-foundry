@@ -34,36 +34,34 @@ public enum OriginKind
 }
 
 /// <summary>The written forms, weights and standing of the <see cref="OriginKind"/> values.</summary>
-public static class OriginKinds
+/// <remarks>Each written form is matched at the start of the origin text, <c>\A(?:…)</c>.</remarks>
+public static partial class OriginKinds
 {
-    private const string NonSpace = @"\S";
-    private const string End = "$";
-
-    private static readonly Dictionary<OriginKind, (Regex Written, decimal Weight)> Definitions =
+    private static readonly Dictionary<OriginKind, decimal> Weights =
         new()
         {
-            [OriginKind.Reviewer] = (Written("reviewer" + End), 1.00m),
-            [OriginKind.Technique] = (Written("technique " + NonSpace), 1.00m),
-            [OriginKind.Arazzo] = (Written("arazzo " + NonSpace), 1.00m),
-            [OriginKind.Expression] = (Written("microcks expression" + End), 1.00m),
-            [OriginKind.Contract] = (Written("contract" + End), 1.00m),
-            [OriginKind.Gherkin] = (Written("gherkin " + NonSpace), 0.90m),
-            [OriginKind.Dictionary] = (Written("dictionary " + NonSpace), 0.80m),
-            [OriginKind.Memory] = (Written("memory " + NonSpace), 0.70m),
-            [OriginKind.Traffic] = (Written("traffic" + End), 0.70m),
-            [OriginKind.Dispatch] = (Written("dispatch key" + End), 0.60m),
-            [OriginKind.Generator] = (Written("[a-z][A-Za-z0-9_.-]* v[1-9][0-9]*" + End), 0.60m),
-            [OriginKind.AiSkill] = (Written("ai " + NonSpace + "+ " + NonSpace + "+ skill " + NonSpace + "+@" + NonSpace + "+" + End), 0.50m),
-            [OriginKind.Ai] = (Written("ai " + NonSpace + "+ " + NonSpace + "+(?: skill " + NonSpace + "+)?" + End), 0.40m),
-            [OriginKind.Masked] = (Written("traffic masked" + End), 0.00m),
-            [OriginKind.Unknown] = (Written("(?!)"), 0.00m),
+            [OriginKind.Reviewer] = 1.00m,
+            [OriginKind.Technique] = 1.00m,
+            [OriginKind.Arazzo] = 1.00m,
+            [OriginKind.Expression] = 1.00m,
+            [OriginKind.Contract] = 1.00m,
+            [OriginKind.Gherkin] = 0.90m,
+            [OriginKind.Dictionary] = 0.80m,
+            [OriginKind.Memory] = 0.70m,
+            [OriginKind.Traffic] = 0.70m,
+            [OriginKind.Dispatch] = 0.60m,
+            [OriginKind.Generator] = 0.60m,
+            [OriginKind.AiSkill] = 0.50m,
+            [OriginKind.Ai] = 0.40m,
+            [OriginKind.Masked] = 0.00m,
+            [OriginKind.Unknown] = 0.00m,
         };
 
     /// <summary>The kind an origin text starts as; <see cref="OriginKind.Unknown"/> when none matches.</summary>
     public static OriginKind Of(string origin)
     {
         return Enum.GetValues<OriginKind>().FirstOrDefault(
-            kind => Definitions[kind].Written.IsMatch(origin), OriginKind.Unknown);
+            kind => kind.Written().IsMatch(origin), OriginKind.Unknown);
     }
 
     /// <summary>Whether an item of this origin needs a person's eyes.</summary>
@@ -74,10 +72,73 @@ public static class OriginKinds
     public static bool ByAi(this OriginKind kind) => kind is OriginKind.AiSkill or OriginKind.Ai;
 
     /// <summary>The weight of this origin in the confidence score.</summary>
-    public static decimal Weight(this OriginKind kind) => Definitions[kind].Weight;
+    public static decimal Weight(this OriginKind kind) => Weights[kind];
 
     /// <summary>The kebab-case text of the kind: <c>ai-skill</c>.</summary>
     public static string Text(this OriginKind kind) => EnumCodes.Kebab(kind.ToString());
 
-    private static Regex Written(string pattern) => new(@"\A(?:" + pattern + ")", RegexOptions.CultureInvariant);
+    private static Regex Written(this OriginKind kind) => kind switch
+    {
+        OriginKind.Reviewer => WrittenReviewer,
+        OriginKind.Technique => WrittenTechnique,
+        OriginKind.Arazzo => WrittenArazzo,
+        OriginKind.Expression => WrittenExpression,
+        OriginKind.Contract => WrittenContract,
+        OriginKind.Gherkin => WrittenGherkin,
+        OriginKind.Dictionary => WrittenDictionary,
+        OriginKind.Memory => WrittenMemory,
+        OriginKind.Traffic => WrittenTraffic,
+        OriginKind.Dispatch => WrittenDispatch,
+        OriginKind.Generator => WrittenGenerator,
+        OriginKind.AiSkill => WrittenAiSkill,
+        OriginKind.Ai => WrittenAi,
+        OriginKind.Masked => WrittenMasked,
+        OriginKind.Unknown => WrittenUnknown,
+        _ => throw new KeyNotFoundException(kind.ToString()),
+    };
+
+    [GeneratedRegex(@"\A(?:reviewer$)", RegexOptions.CultureInvariant)]
+    private static partial Regex WrittenReviewer { get; }
+
+    [GeneratedRegex(@"\A(?:technique \S)", RegexOptions.CultureInvariant)]
+    private static partial Regex WrittenTechnique { get; }
+
+    [GeneratedRegex(@"\A(?:arazzo \S)", RegexOptions.CultureInvariant)]
+    private static partial Regex WrittenArazzo { get; }
+
+    [GeneratedRegex(@"\A(?:microcks expression$)", RegexOptions.CultureInvariant)]
+    private static partial Regex WrittenExpression { get; }
+
+    [GeneratedRegex(@"\A(?:contract$)", RegexOptions.CultureInvariant)]
+    private static partial Regex WrittenContract { get; }
+
+    [GeneratedRegex(@"\A(?:gherkin \S)", RegexOptions.CultureInvariant)]
+    private static partial Regex WrittenGherkin { get; }
+
+    [GeneratedRegex(@"\A(?:dictionary \S)", RegexOptions.CultureInvariant)]
+    private static partial Regex WrittenDictionary { get; }
+
+    [GeneratedRegex(@"\A(?:memory \S)", RegexOptions.CultureInvariant)]
+    private static partial Regex WrittenMemory { get; }
+
+    [GeneratedRegex(@"\A(?:traffic$)", RegexOptions.CultureInvariant)]
+    private static partial Regex WrittenTraffic { get; }
+
+    [GeneratedRegex(@"\A(?:dispatch key$)", RegexOptions.CultureInvariant)]
+    private static partial Regex WrittenDispatch { get; }
+
+    [GeneratedRegex(@"\A(?:[a-z][A-Za-z0-9_.-]* v[1-9][0-9]*$)", RegexOptions.CultureInvariant)]
+    private static partial Regex WrittenGenerator { get; }
+
+    [GeneratedRegex(@"\A(?:ai \S+ \S+ skill \S+@\S+$)", RegexOptions.CultureInvariant)]
+    private static partial Regex WrittenAiSkill { get; }
+
+    [GeneratedRegex(@"\A(?:ai \S+ \S+(?: skill \S+)?$)", RegexOptions.CultureInvariant)]
+    private static partial Regex WrittenAi { get; }
+
+    [GeneratedRegex(@"\A(?:traffic masked$)", RegexOptions.CultureInvariant)]
+    private static partial Regex WrittenMasked { get; }
+
+    [GeneratedRegex(@"\A(?:(?!))", RegexOptions.CultureInvariant)]
+    private static partial Regex WrittenUnknown { get; }
 }

@@ -12,11 +12,12 @@ namespace Foundry.Domain.TeamContext;
 /// letters, digits, <c>_</c> and <c>-</c> separated by <c>.</c>: any other name is no field of the memory, so an untrusted
 /// name is never learned nor found.
 /// </summary>
-public sealed record MemoryField
+public sealed partial record MemoryField
 {
     internal const int Longest = 128;
 
-    private static readonly Regex Shape = new(@"\A[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\z");
+    [GeneratedRegex(@"\A[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)*\z")]
+    private static partial Regex Shape { get; }
 
     public MemoryField(string name)
     {
