@@ -1,0 +1,41 @@
+@scope (section.overview > section.zone.waiting) {
+  .waiting,
+  :scope.waiting {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1em;
+    align-items: center;
+    justify-content: space-between;
+    padding: 1em 1.25em;
+    background: var(--banner);
+    border-color: var(--banner-line);
+  }
+  h2 {
+    margin: 0;
+    color: var(--ink);
+    font-size: 1.2em;
+    font-weight: 600;
+  }
+  p {
+    margin: 0;
+  }
+  .waiting-text {
+    flex: 1 1 22em;
+  }
+  .tile {
+    display: grid;
+    min-width: 9em;
+    padding: 0.75em 1em;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--surface);
+  }
+  .tile strong {
+    font-size: 1.5em;
+    line-height: 1.2;
+  }
+  .tile span {
+    color: var(--muted);
+    font-size: 0.85em;
+  }
+}
