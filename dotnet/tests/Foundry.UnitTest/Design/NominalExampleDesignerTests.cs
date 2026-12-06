@@ -36,6 +36,13 @@ public sealed class NominalExampleDesignerTests
             { "schema example", name, DeclaredExamples.None(), "\"Millefeuille\"" },
             { "first enumerated value", size, DeclaredExamples.None(), "\"S\"" },
             {
+                "schema example before the first enumerated value",
+                new SchemaSpecification(
+                    new DeclaredValues(new ExampleValue("\"M\""), new EnumeratedValues([new ExampleValue("\"S\""), new ExampleValue("\"M\"")])),
+                    new SchemaStructure(SchemaType.Of("string"), SchemaMembers.None())),
+                DeclaredExamples.None(), "\"M\""
+            },
+            {
                 "object of its resolved properties", pastry, DeclaredExamples.None(),
                 "{\"name\":\"Millefeuille\",\"size\":\"S\",\"we\\\"ird\\\\\":\"Millefeuille\"}"
             },
@@ -193,6 +200,89 @@ public sealed class NominalExampleDesignerTests
 
         Assert.Equal(new ExampleValue("[\"S\",\"L\"]"), example.Request().Body);
     }
+
+    [Fact]
+    public void ARequiredOnlyExampleTakesEachMemberFromTheDeclaredExampleBeforeTheSchemaExampleOfTheMember()
+    {
+        var properties = new OrderedDictionary<string, SchemaSpecification> { ["name"] = Leaf("string", "\"Millefeuille\"") };
+        var pastry = new SchemaSpecification(
+            new DeclaredValues(new ExampleValue("{\"name\":\"Eclair\"}"), EnumeratedValues.None()),
+            new SchemaStructure(SchemaType.Of("object"), new SchemaMembers(new Properties(properties, ["name"]), null)));
+
+        var example = RequiredOnlyRequest(pastry);
+
+        Assert.Equal(new ExampleValue("{\"name\":\"Eclair\"}"), example.Request().Body);
+    }
+
+    [Fact]
+    public void ARequiredOnlyObjectInsideAnObjectTakesItsMembersFromTheEnclosingExample()
+    {
+        var addressProperties = new OrderedDictionary<string, SchemaSpecification>
+        {
+            ["city"] = Leaf("string", null),
+            ["zip"] = Leaf("string", null),
+        };
+        var properties = new OrderedDictionary<string, SchemaSpecification>
+        {
+            ["address"] = new SchemaSpecification(
+                DeclaredValues.None(),
+                new SchemaStructure(SchemaType.Of("object"), new SchemaMembers(new Properties(addressProperties, ["city"]), null))),
+        };
+        var pastry = new SchemaSpecification(
+            new DeclaredValues(new ExampleValue("{\"address\":{\"city\":\"Lille\",\"zip\":\"59000\"}}"), EnumeratedValues.None()),
+            new SchemaStructure(SchemaType.Of("object"), new SchemaMembers(new Properties(properties, ["address"]), null)));
+
+        var example = RequiredOnlyRequest(pastry);
+
+        Assert.Equal(new ExampleValue("{\"address\":{\"city\":\"Lille\"}}"), example.Request().Body);
+    }
+
+    [Fact]
+    public void ARequiredOnlyArrayOfAnItemSchemaTracesEachElementOfItsDeclaredExample()
+    {
+        var sizes = new SchemaSpecification(
+            new DeclaredValues(new ExampleValue("[\"S\",\"L\"]"), EnumeratedValues.None()),
+            new SchemaStructure(SchemaType.Of("array"), new SchemaMembers(Properties.None(), Leaf("string", null))));
+
+        var example = RequiredOnlyRequest(sizes);
+
+        Assert.Equal(
+            [
+                new ValueTrace(ValuePath.RequestBody().Element(0), new ExampleValue("\"S\""), ValueOrigin.Contract()),
+                new ValueTrace(ValuePath.RequestBody().Element(1), new ExampleValue("\"L\""), ValueOrigin.Contract()),
+            ],
+            example.Values().Values);
+    }
+
+    [Fact]
+    public void ARequiredOnlyArrayWithoutItemSchemaKeepsItsDeclaredExampleWhole()
+    {
+        var sizes = new SchemaSpecification(
+            new DeclaredValues(new ExampleValue("[\"S\",\"L\"]"), EnumeratedValues.None()),
+            new SchemaStructure(SchemaType.Of("array"), SchemaMembers.None()));
+
+        var example = RequiredOnlyRequest(sizes);
+
+        Assert.Equal(new ExampleValue("[\"S\",\"L\"]"), example.Request().Body);
+        Assert.Equal([ValuePath.RequestBody()], example.Values().Values.Select(trace => trace.Path));
+    }
+
+    [Fact]
+    public void AResponseWithoutSchemaNorExampleHoldsNoValueAndLeavesNoTrace()
+    {
+        var operation = Operation(ReadPastry, NoRequest,
+            new ResponseSpecification("200", new DeclaredContent(Json, new BodySpecification(null, DeclaredExamples.None()))));
+
+        var example = OnlyExample(operation);
+
+        Assert.Null(example.Response().Payload?.Body);
+        Assert.Empty(example.Values().Values);
+    }
+
+    private static Example RequiredOnlyRequest(SchemaSpecification body) =>
+        Design(
+            Contract(Operation(new OperationKey("PUT /pastries"), new RequestSpecification(ParameterSpecifications.None(), body), new ResponseSpecification("200", (DeclaredContent?)null))),
+            RequiredOnly).Examples.Stream().First();
 
     private static readonly ValueResolution RequiredOnly = ValueResolution.Of(new Seed("4211"), ExamplesMode.RequiredOnly,
         ValueLanguage.French, new SeededDrawSource());

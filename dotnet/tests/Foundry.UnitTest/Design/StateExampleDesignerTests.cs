@@ -61,6 +61,16 @@ public sealed class StateExampleDesignerTests
     }
 
     [Fact]
+    public void AReadWhoseSuccessDeclaresNoBodyGivesNoExample()
+    {
+        var operation = new ContractOperation(
+            new OperationKey("GET /orders/{orderId}"),
+            new OperationSpecification(NoRequest, new ResponseSpecifications([new ResponseSpecification("200", (DeclaredContent?)null)])));
+
+        Assert.Empty(designer.Design(operation, Resolution).Examples.Stream());
+    }
+
+    [Fact]
     public void AStateTheEnumerationRepeatsGivesOneExample()
     {
         Assert.Equal(
