@@ -1,5 +1,3 @@
-using Foundry.Domain.SharedKernel;
-
 namespace Foundry.Domain.Proposal;
 
 /// <summary>
@@ -8,7 +6,7 @@ namespace Foundry.Domain.Proposal;
 /// </summary>
 public sealed record CorrectedValue(string Text)
 {
-    public string Text { get; } = PlainText.IsBlank(Text)
+    public string Text { get; } = string.IsNullOrWhiteSpace(Text)
         ? throw new ArgumentException("A correction writes a value", nameof(Text))
         : Text;
 }

@@ -81,7 +81,7 @@ internal sealed class GitHubPullRequests(GitHubApp app) : IPullRequestForgeGatew
 
         /// <summary>The number GitHub gave the pull request and the commit Foundry pushed, when GitHub named both (E4.3).</summary>
         private static PullRequestPin? Pin(string number, string commit) =>
-            PlainText.IsBlank(number) || PlainText.IsBlank(commit) ? null : new PullRequestPin(number, new MergeCommit(commit));
+            string.IsNullOrWhiteSpace(number) || string.IsNullOrWhiteSpace(commit) ? null : new PullRequestPin(number, new MergeCommit(commit));
 
         private string BaseCommit()
         {
@@ -152,7 +152,7 @@ internal sealed class GitHubPullRequests(GitHubApp app) : IPullRequestForgeGatew
         {
             var created = Api.Post(Repository() + "/git/refs", Token.Value,
                 new JsonObject { ["ref"] = "refs/heads/" + Delivery.Branch().Value, [Sha] = commit });
-            var message = PlainText.LowerCaseRoot(created.Body.Path("message").AsText());
+            var message = created.Body.Path("message").AsText().ToLowerInvariant();
             if (created.Is(422) && message.Contains("already exists", StringComparison.Ordinal))
             {
                 throw new PullRequestBranchExistsException(Delivery.Branch());
