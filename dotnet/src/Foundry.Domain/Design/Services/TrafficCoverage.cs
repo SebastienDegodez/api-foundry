@@ -14,7 +14,7 @@ public sealed class TrafficCoverage
 {
     private const string Read = "GET";
     private const string Options = "OPTIONS";
-    private static readonly HashSet<string> Implicit = new(StringComparer.Ordinal) { "HEAD", Options };
+    private const string Head = "HEAD";
 
     private readonly RestContract contract;
     private readonly CoverageReading reading;
@@ -83,12 +83,12 @@ public sealed class TrafficCoverage
             return;
         }
 
-        tally.Add(target, call.Call.Response.Status, reading.Paths.Patterns(new ObservedPath(target.Path)), omissions);
+        tally.Add(target, call.Status(), reading.Paths.Patterns(new ObservedPath(target.Path)), omissions);
     }
 
     /// <summary><c>OPTIONS</c> or <c>HEAD</c> on a path where <c>GET</c> matches an operation, or <c>OPTIONS</c> of a bound flow anywhere.</summary>
     private bool IsImplicit(string method, CallTarget target, CallMatches matches, bool bound) =>
-        Implicit.Contains(method)
+        method is Head or Options
         && ((bound && method == Options) || Operation(new CallTarget(Read, target.Path), matches) is not null);
 
     private sealed record Tallies(DocumentedTally Documented, UndocumentedTally Undocumented);

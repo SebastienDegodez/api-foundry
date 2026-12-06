@@ -12,6 +12,7 @@ public sealed class ComparedCallsTests
     private static readonly MediaType Json = new("application/json");
     private const string Order = "{\"customer\":{\"id\":\"C-1\",\"email\":\"lea@example.com\"}}";
     private const string Answer = "{\"status\":\"PAID\"}";
+    private const string Divergent = "{\"customer\":{\"id\":7,\"email\":\"lea@example.com\"}}";
 
     [Fact]
     public void EachRuleFindsItsDivergenceInTheOrderOfTheCall()
@@ -70,6 +71,48 @@ public sealed class ComparedCallsTests
             (FoundDivergences.MostListed, ObservedObject.MostMembers - 1 + CallComparison.MostNames - 1 - FoundDivergences.MostListed, 1 + 5 + 1 + 2),
             (tally.Divergences().Count, tally.Unlisted(), tally.UnnamedFields()));
         Assert.Equal(DivergenceImpact.NonBreaking, tally.Impact());
+    }
+
+    [Fact]
+    public void ABodyOfTheLargestLengthIsReadOneCharacterMoreIsCountedUnread()
+    {
+        var largest = Padded(ObservedObject.Largest);
+
+        var tally = Compare(
+            Call("POST", "/shops/1/orders", "", largest, 201, Answer),
+            Call("POST", "/shops/1/orders", "", Padded(ObservedObject.Largest + 1), 201, Answer)).Operations[0].Tally;
+
+        Assert.Equal(ObservedObject.Largest, largest.Length);
+        Assert.Equal(1, tally.UnreadCalls());
+    }
+
+    [Fact]
+    public void ABodyThatIsAnArrayOrAScalarIsNoObjectNothingIsReadNorCountedUnread()
+    {
+        var divergences = Compare(
+            Call("POST", "/shops/1/orders", "", "[1,2]", 201, Answer), Call("POST", "/shops/1/orders", "", "42", 201, Answer),
+            Call("POST", "/shops/1/orders", "", Divergent, 201, Answer));
+
+        Assert.Equal(0, divergences.Operations[0].Tally.UnreadCalls());
+        Assert.Equal(["request body customer.id value-outside-type 1/1"], Divergences(divergences));
+    }
+
+    [Theory]
+    [InlineData("{\"customer\":")]
+    [InlineData("{\"customer\":{\"id\":\"C-1\"")]
+    [InlineData("{\"customer\" ")]
+    public void ABodyThatDoesNotCloseIsCountedUnreadTheRestOfItsCallStillCompared(string body)
+    {
+        var divergences = Compare(Call("POST", "/shops/1/orders", "page=x", body, 201, Answer));
+
+        Assert.Equal(1, divergences.Operations[0].Tally.UnreadCalls());
+        Assert.Equal(["request query page value-outside-type 1/1"], Divergences(divergences));
+    }
+
+    private static string Padded(int length)
+    {
+        var start = Order[..^1] + ",\"pad\":\"";
+        return start + new string('x', length - start.Length - 2) + "\"}";
     }
 
     private static ContractDivergences Compare(params ComparedCall[] calls)

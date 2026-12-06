@@ -1,3 +1,4 @@
+using System.Globalization;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.Traffic;
 using Foundry.Domain.Design;
@@ -21,8 +22,6 @@ namespace Foundry.Application.Design;
 /// </summary>
 public sealed class MeasureContractCoverageUseCase
 {
-    private const string Ok = "200";
-
     private readonly TrafficCalls traffic;
     private readonly Readers readers;
 
@@ -99,7 +98,7 @@ public sealed class MeasureContractCoverageUseCase
             PlainText.LowerCaseRoot(undocumented.Operation.Status.ToString()),
             [.. operation.Pattern.NamedSegments().Select(segment => segment.Name.Value)],
             undocumented.Calls,
-            undocumented.Statuses.MostFrequent() ?? Ok,
+            undocumented.Statuses.MostFrequent().ToString(CultureInfo.InvariantCulture),
             ProposeAddition);
     }
 

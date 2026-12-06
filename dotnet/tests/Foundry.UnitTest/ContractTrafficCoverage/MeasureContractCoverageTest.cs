@@ -16,7 +16,8 @@ namespace Foundry.UnitTest.ContractTrafficCoverage;
 
 /// <summary>
 /// What contract-traffic-coverage.feature does not reach: the coverage of one API asked by name, a team folder whose
-/// dictionary cannot be read, and path patterns that cannot be computed.
+/// dictionary cannot be read, path patterns that cannot be computed, the total of the calls, the implicit calls of a
+/// bound flow and the response status most calls of an undocumented operation got.
 /// </summary>
 public sealed class MeasureContractCoverageTest
 {
@@ -69,6 +70,64 @@ public sealed class MeasureContractCoverageTest
         Assert.Empty(api.Undocumented);
         Assert.Equal([new OmittedView("unread-call", 2)], api.Omitted);
     }
+
+    [Fact]
+    public void The_calls_counted_are_the_documented_the_implicit_and_the_undocumented_ones()
+    {
+        Export(Calls("GET", "/orders", 1), Calls("OPTIONS", "/orders", 2), Calls("GET", "/orders/C-1/history", 3));
+
+        Assert.Equal(6, Measured().Calls);
+    }
+
+    [Fact]
+    public void A_post_on_a_path_whose_get_alone_is_documented_is_undocumented_never_implicit()
+    {
+        Export(Calls("POST", "/orders", 2));
+
+        var api = Measured();
+
+        Assert.Equal(["POST /orders 2"], api.Undocumented.Select(operation => operation.Method + " " + operation.Pattern + " " + operation.Calls));
+        Assert.Empty(api.Omitted);
+    }
+
+    [Fact]
+    public void Options_of_a_bound_flow_on_a_path_no_operation_has_is_implicit_head_is_undocumented()
+    {
+        Export(Calls("HEAD", "/refunds", 1), Calls("OPTIONS", "/refunds", 2));
+
+        var api = Measured();
+
+        Assert.Equal(["HEAD /refunds 1"], api.Undocumented.Select(operation => operation.Method + " " + operation.Pattern + " " + operation.Calls));
+        Assert.Equal([new OmittedView("implicit-call", 2)], api.Omitted);
+    }
+
+    [Fact]
+    public void An_undocumented_operation_answers_the_status_most_of_its_calls_got_the_first_among_equals()
+    {
+        Export(Calls("GET", "/orders/C-1/history", 1, 201), Calls("GET", "/orders/C-1/history", 3, 404), Calls("GET", "/orders/C-1/history", 3, 409));
+
+        var history = Measured().Undocumented.Single();
+
+        Assert.Equal(("404", 7), (history.Response, history.Calls));
+    }
+
+    [Fact]
+    public void A_seventeenth_distinct_status_is_never_kept_its_calls_counted()
+    {
+        Export([.. Enumerable.Range(200, 16).SelectMany(status => Calls("GET", "/orders/C-1/history", 1, status)), .. Calls("GET", "/orders/C-1/history", 2, 299)]);
+
+        var history = Measured().Undocumented.Single();
+
+        Assert.Equal(("200", 18), (history.Response, history.Calls));
+    }
+
+    private void Export(params IEnumerable<CoverageTraffic.Call>[] calls) =>
+        traffic.Export(PaymentsTeam, "order-api", calls.SelectMany(call => call), TimeSpan.Zero);
+
+    private static IEnumerable<CoverageTraffic.Call> Calls(string method, string path, int count, int status = 200) =>
+        Enumerable.Repeat(new CoverageTraffic.Call(method, path, null, status), count);
+
+    private ApiCoverage Measured() => Order(Coverage(new FixedTeamFolder(null)).Handle(new MeasureContractCoverageQuery(PaymentsTeam)));
 
     private static ApiCoverage Order(ContractCoverageViewModel measured) => measured.Apis.Single(api => api.ApiName == "Order API");
 

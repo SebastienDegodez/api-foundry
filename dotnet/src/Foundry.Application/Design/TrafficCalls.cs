@@ -15,7 +15,6 @@ internal sealed class TrafficCalls(
     TrafficFlows flows, ListObservedExchangesUseCase observedExchanges, IPathDecisionJournalGateway pathDecisions)
 {
     private const string ContentType = "content-type";
-    private static readonly MediaType Json = new("application/json");
 
     /// <summary>What the team space observed, read once.</summary>
     internal Observed Of(TeamSpaceId teamSpaceId)
@@ -55,7 +54,7 @@ internal sealed class TrafficCalls(
     private static ObservedBody? Body(string? content, IReadOnlyDictionary<string, string> headers)
     {
         var name = headers.TryGetValue(ContentType, out var header) ? PlainText.Strip(header.Split(';', 2)[0]) : string.Empty;
-        var type = name.Length == 0 ? Json : new MediaType(name);
+        var type = new MediaType(name.Length == 0 ? "application/json" : name);
         return content is null ? null : new ObservedBody(content, type);
     }
 

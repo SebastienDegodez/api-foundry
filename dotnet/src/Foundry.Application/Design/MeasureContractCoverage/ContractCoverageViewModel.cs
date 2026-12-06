@@ -40,8 +40,7 @@ public sealed record ContractCoverageViewModel(
 
     /// <summary>
     /// An operation the calls of a bound flow used and the contract does not document: its method, the pattern of its path
-    /// and its status, its path parameters, its calls, the response status most of them got (<c>200</c> when none was
-    /// readable) and its action.
+    /// and its status, its path parameters, its calls, the response status most of them got and its action.
     /// </summary>
     public sealed record UndocumentedOperationView(
         string Method, string Pattern, string Status, ValueList<string> Parameters, int Calls, string Response, string Action);

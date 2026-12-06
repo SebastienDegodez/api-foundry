@@ -115,6 +115,9 @@ public sealed class RecordingTest
     [InlineData("size=S&keyword=k", "", "size=S&keyword=k")]
     [InlineData("apikey=1&apikey=***", "apikey", "")]
     [InlineData("%ZZ=1&api_key=%ZZ", "api_key", "%ZZ=1")]
+    [InlineData("=s3cr3t&size=S", "", "=s3cr3t&size=S")]
+    [InlineData("size=S&&access_token=***", "", "size=S")]
+    [InlineData("access_token&size=S", "", "size=S")]
     public void A_credential_query_parameter_is_exposed_unless_masked_and_never_kept(string query, string exposed, string kept)
     {
         var recording = new Recording([Call("api-pastry.preprod.local", "/pastry?" + query)], new IgnoredEntries(0));
@@ -122,6 +125,21 @@ public sealed class RecordingTest
         Assert.Equal(exposed.Length == 0 ? [] : exposed.Split(','), recording.ExposedCredentials(Pastry).QueryParameters);
         Assert.Equal(exposed.Length > 0, recording.ExposedCredentials(Pastry).Any);
         Assert.Equal(kept.Length == 0 ? null : kept, recording.Within(Pastry).Exchanges.All.First().Request.Line.Target.Query);
+    }
+
+    [Theory]
+    [InlineData("access_token")]
+    [InlineData("api_key")]
+    [InlineData("apikey")]
+    [InlineData("X-Amz-Signature")]
+    [InlineData("X-Amz-Credential")]
+    [InlineData("X-Amz-Security-Token")]
+    public void A_standard_credential_query_parameter_is_one_at_any_host_and_never_kept(string name)
+    {
+        var recording = new Recording([Call("cdn.preprod.local", "/pastry?size=S&" + name + "=s3cr3t")], new IgnoredEntries(0));
+
+        Assert.Equal([name.ToLowerInvariant()], recording.ExposedCredentials().QueryParameters);
+        Assert.Equal("size=S", recording.Within(ServedHosts.Named(["cdn.preprod.local"])).Exchanges.All.First().Request.Line.Target.Query);
     }
 
     [Fact]
@@ -133,6 +151,17 @@ public sealed class RecordingTest
         Assert.Equal(["subscription-key"], recording.ExposedCredentials(Pastry).QueryParameters);
         Assert.True(CredentialQuery.Standard().Names.SetEquals(
             ["access_token", "api_key", "apikey", "x-amz-signature", "x-amz-credential", "x-amz-security-token"]));
+    }
+
+    [Fact]
+    public void A_blank_name_a_contract_declares_makes_no_unnamed_parameter_a_credential()
+    {
+        var blankDeclared = ServedHosts.Named(["api-pastry.preprod.local"],
+            [new KeyValuePair<string, IEnumerable<string>>("api-pastry.preprod.local", ["  "])]);
+        var recording = new Recording([Call("api-pastry.preprod.local", "/pastry?=s3cr3t&size=S")], new IgnoredEntries(0));
+
+        Assert.Empty(recording.ExposedCredentials(blankDeclared).QueryParameters);
+        Assert.Equal("=s3cr3t&size=S", recording.Within(blankDeclared).Exchanges.All.First().Request.Line.Target.Query);
     }
 
     [Fact]

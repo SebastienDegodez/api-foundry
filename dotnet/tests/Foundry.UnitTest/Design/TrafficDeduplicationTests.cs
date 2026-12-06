@@ -106,6 +106,10 @@ public sealed class TrafficDeduplicationTests
             "an order quantity of another type: outside, noted", Create("{\"pastry\":\"Chou\",\"quantity\":\"two\"}"),
             Create("{\"pastry\":\"Chou\",\"quantity\":false}"), 1, "request.body.quantity"
         },
+        {
+            "an order quantity written as a JSON string of digits: outside, noted", Create("{\"pastry\":\"Chou\",\"quantity\":\"42\"}"),
+            Create("{\"pastry\":\"Chou\",\"quantity\":\"7\"}"), 1, "request.body.quantity"
+        },
         { "two whole quantities: one class", Create("{\"pastry\":\"Chou\",\"quantity\":2}"), Create("{\"pastry\":\"Eclair\",\"quantity\":12}"), 1, "" },
     };
 

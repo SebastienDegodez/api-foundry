@@ -121,6 +121,7 @@ public sealed class PathNamingV2Tests
     [InlineData("/orders/{1st}")]
     [InlineData("/orders/{id}/lines/{id}")]
     [InlineData("/orders/{or der}")]
+    [InlineData("/orders/{id}x")]
     public void ATextThatIsNotAPathPatternIsRefused(string text)
     {
         var refused = Assert.Throws<PathPatternInvalidException>(() => PathPattern.Parse(text, NamingOrigin.Person()));

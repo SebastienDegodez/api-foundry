@@ -6,8 +6,12 @@ namespace Foundry.Domain.Traffic;
 /// credential, those the contracts served at that host declare included (E2.17, §11 Données). A name one contract
 /// declares is no credential at a host it is not served at.
 /// </summary>
-public sealed record ServedHosts(IReadOnlySet<HostName> Hosts, IReadOnlyDictionary<HostName, CredentialQuery> Declared)
+public sealed class ServedHosts(IReadOnlySet<HostName> hosts, IReadOnlyDictionary<HostName, CredentialQuery> declared)
 {
+    public IReadOnlySet<HostName> Hosts { get; } = hosts;
+
+    public IReadOnlyDictionary<HostName, CredentialQuery> Declared { get; } = declared;
+
     /// <summary>The hosts of these names, a blank one left out.</summary>
     public static ServedHosts Named(IEnumerable<string> names) => Named(names, new Dictionary<string, IEnumerable<string>>());
 
@@ -25,12 +29,4 @@ public sealed record ServedHosts(IReadOnlySet<HostName> Hosts, IReadOnlyDictiona
 
     /// <summary>The query parameters that carry a credential in a call to that host.</summary>
     public CredentialQuery CredentialsAt(HostName host) => Declared.GetValueOrDefault(host) ?? CredentialQuery.Standard();
-
-    public bool Equals(ServedHosts? other) =>
-        other is not null
-        && Hosts.SetEquals(other.Hosts)
-        && Declared.Count == other.Declared.Count
-        && Declared.All(entry => other.Declared.GetValueOrDefault(entry.Key) == entry.Value);
-
-    public override int GetHashCode() => Hosts.Count;
 }

@@ -65,6 +65,14 @@ public sealed class TrafficConsolidationTests
     }
 
     [Fact]
+    public void AMemberSeenNullThenAsTextIsANullableStringNeverAConflict()
+    {
+        var consolidated = consolidation.Consolidate([PostCall("{\"note\":null}", "{}"), PostCall("{\"note\":\"ring twice\"}", "{}")]);
+
+        Assert.Equal(["request note 2/2 string 1, null 1"], Fields(consolidated));
+    }
+
+    [Fact]
     public void AtMostTenStatusesInTheOrderTheyCameTheCallsOfTheOthersCounted()
     {
         var calls = Enumerable.Range(0, 13)
@@ -158,6 +166,23 @@ public sealed class TrafficConsolidationTests
         Assert.Equal(TrafficConsolidation.Operations, consolidated.Report.Operations.Count);
         Assert.Equal("/p99", consolidated.Report.Operations[^1].Operation.Pattern.Text());
         Assert.Equal(3, consolidated.Report.Pending.LeftOut);
+    }
+
+    [Theory]
+    [InlineData("GET")]
+    [InlineData("PUT")]
+    [InlineData("POST")]
+    [InlineData("DELETE")]
+    [InlineData("OPTIONS")]
+    [InlineData("HEAD")]
+    [InlineData("PATCH")]
+    [InlineData("TRACE")]
+    public void EachMethodOpenApiNamesIsAnOperationOfTheDocument(string method)
+    {
+        var consolidated = consolidation.Consolidate([Call(method, "/orders", PatternStatus.Confirmed, "/orders", "", null, "200", null)]);
+
+        Assert.Equal([method + " /orders"], consolidated.Report.Operations.Select(operation => operation.Operation.Key()));
+        Assert.Equal(0, consolidated.Report.Pending.LeftOut);
     }
 
     [Fact]

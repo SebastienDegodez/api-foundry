@@ -165,6 +165,16 @@ public sealed class TeamSpaceFolderApiTest(TeamSpaceHost host, TeamSpaceDoublesH
         await open.AssertRefusedAsync(HttpStatusCode.NotFound, "ObservedValueNotFound");
     }
 
+    [Fact]
+    public async Task A_value_asked_without_field_nor_value_is_not_found_naming_neither()
+    {
+        using var preview = await Preview("dictionary-value", new { }, "en");
+
+        var refusal = await preview.AssertRefusedAsync(HttpStatusCode.NotFound, "ObservedValueNotFound");
+        Assert.Equal(["", ""], refusal.GetProperty("parameters").Strings());
+        Assert.DoesNotContain("null", refusal.GetProperty("message").GetString(), StringComparison.Ordinal);
+    }
+
     private Task<HttpResponseMessage> Preview(string change, object body, string language = "fr") =>
         host.SendAsync(HttpMethod.Post, "/api/team-folder/" + change + "/preview", Claire, body, language);
 }

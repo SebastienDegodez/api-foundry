@@ -15,7 +15,7 @@ internal sealed class UndocumentedTally
     private readonly OrderedDictionary<string, UndocumentedOperation> operations = [];
     private int calls;
 
-    internal void Add(CallTarget target, string status, DecidedPattern pattern, CoverageOmissions omissions)
+    internal void Add(CallTarget target, int status, DecidedPattern pattern, CoverageOmissions omissions)
     {
         calls++;
         var operation = new TrafficOperation(target.Method, pattern.Pattern);
