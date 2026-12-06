@@ -258,7 +258,11 @@ public sealed class FileAiUsageJournal : IAiUsageJournalGateway
             }
         }
 
-        if (!tooLong && line.Length > 0)
+        if (tooLong)
+        {
+            skipped($"Skipped a line of the AI usage journal {file} beyond {LongestLine} bytes");
+        }
+        else if (line.Length > 0)
         {
             yield return Lenient.GetString(line.GetBuffer(), 0, (int)line.Length);
         }

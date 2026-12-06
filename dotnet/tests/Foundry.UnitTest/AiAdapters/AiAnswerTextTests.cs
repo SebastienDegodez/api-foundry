@@ -73,6 +73,12 @@ public sealed class AiAnswerTextTests
             Replies("""{"1": 1e999999999, "2": 12.50, "3": 1e-999999999, "4": 1e2, "5": 1.5e-3, "6": -7, "7": 12345678901234567890}""", 7));
 
     [Fact]
+    public void AnExponentAtTheEdgeOfIntegersIsNoValueAndNeverAnError() =>
+        Assert.Equal(
+            [new AiReply(null, null), new AiReply(null, null), new AiReply(null, null), new AiReply(null, null)],
+            Replies("""{"1": 1e-2147483648, "2": 1.0e-2147483647, "3": 1e2147483647, "4": 12345.678e-2147483647}""", 4));
+
+    [Fact]
     public void ANumberWhoseExponentNoIntegerHoldsOrThatIsTooLongMakesTheTextNoAnswer()
     {
         Assert.Null(Replies("""{"1": 1e99999999999, "2": 12.50}""", 2));

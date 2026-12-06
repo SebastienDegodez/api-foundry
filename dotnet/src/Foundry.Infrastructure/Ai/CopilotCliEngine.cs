@@ -17,10 +17,13 @@ namespace Foundry.Infrastructure.Ai;
 /// with an environment holding only <see cref="PassedEnvironment"/>: none of the instance's other secrets, and never
 /// <c>GITHUB_TOKEN</c>, often a pipeline's repository token with other rights than Copilot's. At most
 /// <c>concurrentRuns</c> run at once; a question beyond them is answered nothing. Its standard output is read up to
-/// <see cref="LongestOutput"/> bytes and the run bounded by the timeout: beyond either, the process and the processes it
-/// started are killed and nothing is answered, as for an exit code other than 0, a process that cannot start or an
-/// output without one JSON object. A process it leaves behind, holding the output open, never holds a run nor the
-/// reader: the output is read as far as it was written when the process ended. The prompt holds the gaps only
+/// <see cref="LongestOutput"/> bytes and the whole run, the process's end and the reading of its output, bounded by one
+/// deadline, the timeout: beyond either bound the process and the processes it started that are still its descendants
+/// are killed (<c>Kill(entireProcessTree)</c>) and nothing is answered, as for an exit code other than 0, a process that
+/// cannot start or an output without one JSON object. A process that outlives its parent and holds the output open can
+/// no longer be listed (.NET has no process group nor descendant listing, and a child of an ended process is not
+/// its descendant any more): it never holds a run past the deadline, the output is taken as read once it stood still for
+/// <see cref="Idle"/>, but it is not killed and goes on with the environment it was given. The prompt holds the gaps only
 /// (operation, path, field name and schema), never a value, and the skills of the company and of the team as
 /// instructions (E4.1): they never add an argument, a tool or a setting, the argument list above being fixed; neither
 /// the prompt nor the output is reported.
@@ -42,8 +45,6 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
 
     /// <summary>Where its token comes from, as the administrator reads it.</summary>
     internal const string Token = "COPILOT_GITHUB_TOKEN";
-
-    private static readonly TimeSpan Watch = TimeSpan.FromMilliseconds(20);
 
     /// <summary>
     /// How long the output of an ended process may stand still before it is taken as read: what it wrote is in the pipe
@@ -132,6 +133,11 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
             using var answer = output is null ? null : AiAnswerText.JsonObject(output);
             return answer is null ? null : new AiAnswer(model, AiAnswerText.Replies(answer.RootElement, question.Fields.Count));
         }
+        catch (Exception failed) when (!Stores.StoreFiles.IsFatal(failed))
+        {
+            warn("Copilot CLI answered something unreadable (" + failed.GetType().Name + "): the gaps of this generation stay without AI value");
+            return null;
+        }
         finally
         {
             Delete(folder);
@@ -174,7 +180,8 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
         using (process)
         {
             using var reading = new CancellationTokenSource();
-            var output = new Capture(process.StandardOutput.BaseStream, reading.Token);
+            using var deadline = new CancellationTokenSource(timeout);
+            var output = new Capture(process.StandardOutput.BaseStream, deadline, reading.Token);
             _ = Discard(process.StandardError.BaseStream, reading.Token);
             try
             {
@@ -187,7 +194,7 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
 
             try
             {
-                return await AnswerAsync(process, output, reading).ConfigureAwait(false);
+                return await AnswerAsync(process, output, deadline.Token).ConfigureAwait(false);
             }
             finally
             {
@@ -196,27 +203,22 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
         }
     }
 
-    /// <summary>How it ended: before the deadline, or killed for its time or for too long an output; its output as far as it was written then.</summary>
-    private async Task<string?> AnswerAsync(Process process, Capture output, CancellationTokenSource reading)
+    /// <summary>
+    /// How it ended: before the deadline, or killed for its time or for too long an output. The deadline bounds the wait
+    /// for its end and the drain of its output alike.
+    /// </summary>
+    private async Task<string?> AnswerAsync(Process process, Capture output, CancellationToken deadline)
     {
-        var deadline = Stopwatch.StartNew();
-        while (!process.HasExited)
+        try
         {
-            if (deadline.Elapsed >= timeout)
-            {
-                return Failed(process, "did not answer in time");
-            }
-
-            if (output.Length > LongestOutput)
-            {
-                return Failed(process, "gave too long an answer");
-            }
-
-            await Task.WhenAny(process.WaitForExitAsync(), Task.Delay(Watch)).ConfigureAwait(false);
+            await process.WaitForExitAsync(deadline).ConfigureAwait(false);
+            await Drained(output, deadline).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException)
+        {
+            return Failed(process, output.Length > LongestOutput ? "gave too long an answer" : "did not answer in time");
         }
 
-        await Drained(output).ConfigureAwait(false);
-        await reading.CancelAsync().ConfigureAwait(false);
         if (process.ExitCode != 0 || output.Length > LongestOutput)
         {
             return Failed(process, "ended with exit code " + process.ExitCode + " or too long an answer");
@@ -225,17 +227,19 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
         return Encoding.UTF8.GetString(output.Bytes());
     }
 
-    /// <summary>The output read to its end, or as far as it was written when it stood still for <see cref="Idle"/>.</summary>
-    private static async Task Drained(Capture output)
+    /// <summary>The output read to its end, or as far as it was written when it stood still for <see cref="Idle"/>; never past the deadline.</summary>
+    private static async Task Drained(Capture output, CancellationToken deadline)
     {
         long read;
         do
         {
             read = output.Length;
-            if (await Task.WhenAny(output.Done, Task.Delay(Idle)).ConfigureAwait(false) == output.Done)
+            if (await Task.WhenAny(output.Done, Task.Delay(Idle, deadline)).ConfigureAwait(false) == output.Done)
             {
                 return;
             }
+
+            deadline.ThrowIfCancellationRequested();
         }
         while (output.Length != read);
     }
@@ -360,8 +364,11 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
         private readonly System.Buffers.ArrayBufferWriter<byte> read = new();
         private readonly Lock gate = new();
 
-        internal Capture(Stream output, CancellationToken cancellation)
+        private readonly CancellationTokenSource deadline;
+
+        internal Capture(Stream output, CancellationTokenSource deadline, CancellationToken cancellation)
         {
+            this.deadline = deadline;
             Done = ReadAsync(output, cancellation);
         }
 
@@ -403,6 +410,11 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
                     lock (gate)
                     {
                         System.Buffers.BuffersExtensions.Write(read, buffer.AsSpan(0, count));
+                    }
+
+                    if (Length > LongestOutput)
+                    {
+                        await deadline.CancelAsync().ConfigureAwait(false);
                     }
                 }
             }

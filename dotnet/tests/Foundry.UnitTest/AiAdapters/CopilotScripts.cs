@@ -53,6 +53,17 @@ internal sealed class CopilotScripts : IDisposable
               *) echo 'no skill in the prompt' ; exit 3 ;;
             esac
             """,
+        // Tells it runs (a marker in COPILOT_HOME), then waits to be released by another file there.
+        ["holds"] = """
+            touch "$COPILOT_HOME/started"
+            while [ ! -e "$COPILOT_HOME/release" ]; do sleep 0.1; done
+            echo '{"1": 12.50}'
+            """,
+        // Leaves a process behind that writes a blank every 0.4 s for 16 s, holding the output open.
+        ["drips"] = """
+            echo '{"1": 12.50}'
+            ( i=0; while [ $i -lt 40 ]; do printf ' '; sleep 0.4; i=$((i+1)); done ) &
+            """,
         ["slow"] = """
             sleep 30
             echo '{"1": 12.50}'

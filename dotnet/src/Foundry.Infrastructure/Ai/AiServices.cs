@@ -44,23 +44,36 @@ public static class AiServices
             new CopilotCliEngine(
                 Text(configuration, "foundry.ai.copilot-cli.command"),
                 Text(configuration, "foundry.ai.copilot-cli.model"),
-                FoundrySettings.Duration(configuration, "foundry.ai.copilot-cli.timeout", "60s"),
-                FoundrySettings.Number(configuration, "foundry.ai.copilot-cli.concurrent-runs", CopilotCliEngine.ConcurrentRuns),
+                Read("foundry.ai.copilot-cli.timeout", () => FoundrySettings.Duration(configuration, "foundry.ai.copilot-cli.timeout", "60s")),
+                Read("foundry.ai.copilot-cli.concurrent-runs", () => FoundrySettings.Number(configuration, "foundry.ai.copilot-cli.concurrent-runs", CopilotCliEngine.ConcurrentRuns)),
                 null,
                 ConfiguredSpaces.Of(CopilotSpaces, Text(configuration, CopilotSpaces) ?? "*")),
         };
         if (Text(configuration, "foundry.ai.openai.url") is { } url)
         {
             engines.Add(new OpenAiCompatibleEngine(
-                new Uri(url, UriKind.RelativeOrAbsolute),
+                Read("foundry.ai.openai.url", () => new Uri(url, UriKind.RelativeOrAbsolute)),
                 Text(configuration, "foundry.ai.openai.model"),
                 Text(configuration, "foundry.ai.openai.key-path"),
                 ConfiguredSpaces.Of(OpenAiSpaces, Text(configuration, OpenAiSpaces) ?? string.Empty),
-                FoundrySettings.Duration(configuration, "foundry.ai.openai.timeout", "30s"),
-                FoundrySettings.Number(configuration, "foundry.ai.openai.concurrent-calls", 4)));
+                Read("foundry.ai.openai.timeout", () => FoundrySettings.Duration(configuration, "foundry.ai.openai.timeout", "30s")),
+                Read("foundry.ai.openai.concurrent-calls", () => FoundrySettings.Number(configuration, "foundry.ai.openai.concurrent-calls", 4))));
         }
 
         return new InstanceAiEngines(engines);
+    }
+
+    /// <summary>A setting read; one that cannot be read (a number, a duration or a URL that is none) stops the start naming it.</summary>
+    private static T Read<T>(string name, Func<T> read)
+    {
+        try
+        {
+            return read();
+        }
+        catch (Exception unusable) when (unusable is FormatException or OverflowException or UriFormatException or ArgumentException)
+        {
+            throw new ArgumentException($"{name} cannot be read: {unusable.Message}", name, unusable);
+        }
     }
 
     /// <summary>A setting's text; an empty value is a missing one, as SmallRye Config reads it.</summary>

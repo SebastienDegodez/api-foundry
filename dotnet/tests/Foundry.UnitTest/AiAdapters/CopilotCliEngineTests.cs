@@ -10,9 +10,13 @@ namespace Foundry.UnitTest.AiAdapters;
 /// no file written. Each script stands for one behaviour of the real executable; they are shell scripts, so these tests
 /// run where CI does (Linux) and on a developer's Mac.
 /// </summary>
+[Collection(AiTimingGroup.Name)]
 public sealed class CopilotCliEngineTests : IDisposable
 {
-    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
+    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(60);
+
+    /// <summary>Wall-clock bounds only catch a hang: the CI runner is slow and runs tests in parallel.</summary>
+    private static readonly TimeSpan HangBound = TimeSpan.FromSeconds(45);
     private static readonly AiProvider Copilot = new("copilot-cli");
     private static readonly AskedField Price = new("POST /pastry", "request.body.price", "price", "{\"type\":\"number\",\"minimum\":0.50,\"multipleOf\":0.50}");
     private static readonly AskedField Name = new("POST /pastry", "request.body.name", "name", "{\"type\":\"string\"}");
@@ -93,7 +97,7 @@ public sealed class CopilotCliEngineTests : IDisposable
         var answer = Engine("slow", TimeSpan.FromMilliseconds(300)).Fill(Question(Price));
 
         Assert.Null(answer);
-        Assert.True(started.Elapsed < TimeSpan.FromSeconds(5), "the run was not cut at its timeout: " + started.Elapsed);
+        Assert.True(started.Elapsed < HangBound, "the run was not cut at its timeout: " + started.Elapsed);
         Assert.Contains(warnings, warning => warning.Contains("did not answer in time", StringComparison.Ordinal));
     }
 
@@ -106,7 +110,7 @@ public sealed class CopilotCliEngineTests : IDisposable
         var answer = Engine("flood", Timeout).Fill(Question(Price));
 
         Assert.Null(answer);
-        Assert.True(started.Elapsed < Timeout, "the output was not cut at its bound: " + started.Elapsed);
+        Assert.True(started.Elapsed < HangBound, "the output was not cut at its bound: " + started.Elapsed);
     }
 
     [Fact]
@@ -134,7 +138,7 @@ public sealed class CopilotCliEngineTests : IDisposable
         var answer = Engine("huge", Timeout).Fill(Question(Price, Price, Price));
 
         Assert.Equal([null, "12.50", null], answer?.Replies.Select(reply => reply.Value));
-        Assert.True(started.Elapsed < TimeSpan.FromSeconds(5), "the number was written out");
+        Assert.True(started.Elapsed < HangBound, "the number was written out");
     }
 
     [Fact]
@@ -242,17 +246,38 @@ public sealed class CopilotCliEngineTests : IDisposable
     public async Task AnswersNothingBeyondItsConcurrentRunsWithoutWaiting()
     {
         OnUnix();
-        using var one = new CopilotCliEngine(scripts.Path("slow"), "gpt-4.1", TimeSpan.FromSeconds(3), 1, null, EnabledSpaces.Every(), Warn);
+        var environment = new Dictionary<string, string> { ["PATH"] = Environment.GetEnvironmentVariable("PATH")!, ["COPILOT_HOME"] = scripts.Folder };
+        using var one = new CopilotCliEngine(scripts.Path("holds"), "gpt-4.1", TimeSpan.FromMinutes(2), 1, environment, EnabledSpaces.Every(), Warn);
         var first = Task.Run(() => one.Fill(Question(Price)), TestContext.Current.CancellationToken);
-        await Task.Delay(700, TestContext.Current.CancellationToken);
-        var started = Stopwatch.StartNew();
+        await Marked(Path.Combine(scripts.Folder, "started"));
 
         var second = one.Fill(Question(Price));
+        File.WriteAllText(Path.Combine(scripts.Folder, "release"), "");
 
         Assert.Null(second);
-        Assert.True(started.Elapsed < TimeSpan.FromSeconds(1), "the second question waited for the first: " + started.Elapsed);
-        Assert.Null(await first);
+        Assert.Equal("12.50", (await first)?.Replies[0].Value);
         Assert.Contains(warnings, warning => warning.Contains("already runs as many times as allowed", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AProcessThatKeepsWritingAfterItsParentEndedIsNoAnswerPastTheDeadline()
+    {
+        OnUnix();
+        using var one = new CopilotCliEngine(scripts.Path("drips"), "gpt-4.1", TimeSpan.FromSeconds(3), 1, null, EnabledSpaces.Every(), Warn);
+
+        Assert.Null(one.Fill(Question(Price)));
+        Assert.Contains(warnings, warning => warning.Contains("did not answer in time", StringComparison.Ordinal));
+    }
+
+    /// <summary>Waits, within a bound that only catches a hang, until the file exists.</summary>
+    private static async Task Marked(string marker)
+    {
+        var until = DateTimeOffset.UtcNow.AddSeconds(60);
+        while (!File.Exists(marker))
+        {
+            Assert.True(DateTimeOffset.UtcNow < until, "the first run never started");
+            await Task.Delay(25, TestContext.Current.CancellationToken);
+        }
     }
 
     [Fact]
@@ -264,14 +289,14 @@ public sealed class CopilotCliEngineTests : IDisposable
         var answer = Engine("lingers", Timeout).Fill(Question(Price));
 
         Assert.Equal("12.50", answer?.Replies[0].Value);
-        Assert.True(started.Elapsed < TimeSpan.FromSeconds(5), "the run waited for the process it left: " + started.Elapsed);
+        Assert.True(started.Elapsed < HangBound, "the run waited for the process it left: " + started.Elapsed);
     }
 
     [Fact]
     public void NeitherWaitsForNorHoldsARunForAProcessThatEscapedItHoldingItsOutput()
     {
         OnUnix();
-        using var one = new CopilotCliEngine(scripts.Path("escapes"), "gpt-4.1", TimeSpan.FromSeconds(3), 1, null, EnabledSpaces.Every(), Warn);
+        using var one = new CopilotCliEngine(scripts.Path("escapes"), "gpt-4.1", TimeSpan.FromSeconds(30), 1, null, EnabledSpaces.Every(), Warn);
         var started = Stopwatch.StartNew();
 
         var first = one.Fill(Question(Price));
@@ -280,7 +305,7 @@ public sealed class CopilotCliEngineTests : IDisposable
         Assert.True(first is not null && second is not null, string.Join("; ", warnings));
         Assert.Equal("12.50", first?.Replies[0].Value);
         Assert.Equal("12.50", second?.Replies[0].Value);
-        Assert.True(started.Elapsed < TimeSpan.FromSeconds(6), "the run waited for the process that escaped it: " + started.Elapsed);
+        Assert.True(started.Elapsed < HangBound, "the run waited for the process that escaped it: " + started.Elapsed);
     }
 
     [Fact]

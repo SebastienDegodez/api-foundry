@@ -77,6 +77,24 @@ public sealed class OpenAiCompatibleEngineTests : IDisposable
         Assert.Throws<ArgumentException>(() => new OpenAiCompatibleEngine(url, "gpt-4o-mini", Key("sk-one\nsk-two"), Payments, Timeout, 1, Quiet));
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void ATimeoutThatIsNotLongerThanZeroStopsTheStartNamingTheSetting(int seconds)
+    {
+        var refused = Assert.Throws<ArgumentException>(() => new OpenAiCompatibleEngine(new Uri("https://api.openai.com/v1"), "gpt-4o-mini", null, Payments, TimeSpan.FromSeconds(seconds), 1));
+
+        Assert.Contains("foundry.ai.openai.timeout", refused.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AKeyFileThatCannotBeMeasuredIsNoKey()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "/dev/null is a Unix device");
+
+        Assert.Throws<ArgumentException>(() => new OpenAiCompatibleEngine(new Uri("https://api.openai.com/v1"), "gpt-4o-mini", "/dev/zero", Payments, Timeout, 1, Quiet));
+    }
+
     [Fact]
     public void AnswersOnlyForItsProvider()
     {

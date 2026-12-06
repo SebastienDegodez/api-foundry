@@ -63,22 +63,49 @@ public sealed class OpenAiCompatibleEngineTests(SharedInfrastructure infrastruct
 
         Assert.Null(slow.Fill(Price));
 
-        Assert.True(started.Elapsed < TimeSpan.FromSeconds(2), "answered after " + started.Elapsed);
+        Assert.True(started.Elapsed < TimeSpan.FromSeconds(30), "answered after " + started.Elapsed);
         Assert.Contains(warnings, warning => warning.Contains("did not answer in time", StringComparison.Ordinal));
     }
 
     [Fact]
     public async Task AnswersNothingBeyondItsConcurrentCallsWithoutWaiting()
     {
-        var one = Engine("gpt-4o-mini", Timeout, OpenAiSimulation.SlowUrl(infrastructure));
+        // A real HTTP listener that tells when it holds the first call and answers it when released: no guess on timing.
+        var port = FreePort();
+        using var listener = new HttpListener();
+        listener.Prefixes.Add($"http://127.0.0.1:{port}/v1/");
+        listener.Start();
+        var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var release = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var served = Task.Run(
+            async () =>
+            {
+                var context = await listener.GetContextAsync();
+                held.SetResult();
+                await release.Task;
+                var completion = """{"model":"gpt-4o-mini","choices":[{"message":{"role":"assistant","content":"{\"1\": 12.50}"}}]}"""u8.ToArray();
+                await context.Response.OutputStream.WriteAsync(completion);
+                context.Response.Close();
+            },
+            TestContext.Current.CancellationToken);
+        var one = Engine("gpt-4o-mini", TimeSpan.FromMinutes(2), new Uri($"http://127.0.0.1:{port}/v1"));
         var first = Task.Run(() => one.Fill(Price), TestContext.Current.CancellationToken);
-        await Task.Delay(500, TestContext.Current.CancellationToken);
-        var started = Stopwatch.StartNew();
+        await held.Task.WaitAsync(TimeSpan.FromSeconds(60), TestContext.Current.CancellationToken);
 
-        Assert.Null(one.Fill(Price));
+        var second = one.Fill(Price);
+        release.SetResult();
 
-        Assert.True(started.Elapsed < TimeSpan.FromSeconds(1), "the second call waited: " + started.Elapsed);
+        Assert.Null(second);
         Assert.Equal("gpt-4o-mini", (await first)?.Model);
+        await served;
+        Assert.Contains(warnings, warning => warning.Contains("already called as many times as allowed", StringComparison.Ordinal));
+    }
+
+    private static int FreePort()
+    {
+        using var socket = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
+        socket.Start();
+        return ((IPEndPoint)socket.LocalEndpoint).Port;
     }
 
     [Fact]

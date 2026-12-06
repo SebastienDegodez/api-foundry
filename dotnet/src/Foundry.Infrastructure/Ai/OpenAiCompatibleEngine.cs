@@ -61,6 +61,11 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
             throw new ArgumentException("foundry.ai.openai.model must name a model: " + model, nameof(model));
         }
 
+        if (timeout <= TimeSpan.Zero)
+        {
+            throw new ArgumentException("foundry.ai.openai.timeout must be longer than zero: " + timeout, nameof(timeout));
+        }
+
         this.warn = warn ?? (message => Console.Error.WriteLine("WARNING " + message));
         this.keyFile = keyFile;
         if (keyFile is not null && Key(keyFile, this.warn) is null)
@@ -71,7 +76,9 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
         engine = new EnabledEngine(Provider, model, spaces, new EngineConnection(checkedUrl.OriginalString, keyFile ?? string.Empty));
         completions = new Uri(checkedUrl.OriginalString.TrimEnd('/') + "/chat/completions", UriKind.Absolute);
         this.timeout = timeout;
-        client = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, ConnectTimeout = timeout }) { Timeout = Timeout.InfiniteTimeSpan };
+        // As Java's HttpClient (no proxy unless one is set in the JVM, none here): the instance's endpoint is reached
+        // directly, never through an environment proxy; connections are renewed so that a moved endpoint is found again.
+        client = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, ConnectTimeout = timeout, UseProxy = false, PooledConnectionLifetime = TimeSpan.FromMinutes(2) }) { Timeout = Timeout.InfiniteTimeSpan };
         calls = new SemaphoreSlim(Math.Max(1, concurrentCalls));
     }
 
@@ -139,6 +146,10 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
         catch (Exception unreachable) when (unreachable is HttpRequestException or IOException or InvalidOperationException)
         {
             return Failed("could not be reached");
+        }
+        catch (Exception unreadable) when (!Stores.StoreFiles.IsFatal(unreadable))
+        {
+            return Failed("answered something unreadable (" + unreadable.GetType().Name + ")");
         }
     }
 
@@ -221,17 +232,24 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
         try
         {
             using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-            if (stream.Length > LongestKey)
+            // Never trust a length (a device has none): read one byte beyond the bound at most.
+            var buffer = new byte[LongestKey + 1];
+            var read = 0;
+            while (read < buffer.Length && stream.Read(buffer, read, buffer.Length - read) is var count and > 0)
+            {
+                read += count;
+            }
+
+            if (read > LongestKey)
             {
                 warn("The OpenAI-compatible endpoint key file is too long: the gaps of this generation stay without AI value");
                 return null;
             }
 
-            using var reader = new StreamReader(stream, Encoding.UTF8);
-            var key = reader.ReadToEnd().Trim();
+            var key = Encoding.UTF8.GetString(buffer, 0, read).Trim();
             return key.Length > 0 && key.All(character => character is > ' ' and < (char)127) ? key : null;
         }
-        catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException)
+        catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException or NotSupportedException)
         {
             warn("The OpenAI-compatible endpoint key file cannot be read: the gaps of this generation stay without AI value");
             return null;

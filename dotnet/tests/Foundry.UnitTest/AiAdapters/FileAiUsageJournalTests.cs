@@ -188,6 +188,16 @@ public sealed class FileAiUsageJournalTests : IDisposable
     }
 
     [Fact]
+    public void AFinalLineBeyondItsBoundWithoutEndOfLineIsReportedToo()
+    {
+        Journal().Record(Payments, Call);
+        File.AppendAllText(FileOf(Payments), "{\"at\":\"2026-12-04T09:00:00Z\",\"input\":\"" + new string('x', FileAiUsageJournal.LongestLine), Encoding.UTF8);
+
+        Assert.Single(Calls(Journal(), Payments));
+        Assert.Contains(skipped, message => message.Contains("beyond", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void ACallThatCannotBeAppendedIsAnsweredFalseNeverAnError()
     {
         var notADirectory = Path.Combine(directory, "file");

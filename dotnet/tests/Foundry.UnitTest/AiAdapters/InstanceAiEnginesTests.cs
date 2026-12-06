@@ -5,6 +5,7 @@ using Foundry.Infrastructure.Ai;
 namespace Foundry.UnitTest.AiAdapters;
 
 /// <summary>The engines of the instance behind the one gateway (E4.5): all their enabled engines, each question to the engine of its provider only. Real engines, real scripted executable.</summary>
+[Collection(AiTimingGroup.Name)]
 public sealed class InstanceAiEnginesTests : IDisposable
 {
     private static readonly AiProvider Copilot = new("copilot-cli");
@@ -19,9 +20,11 @@ public sealed class InstanceAiEnginesTests : IDisposable
     public void ListsTheEnginesOfEveryAdapterAndAsksOnlyTheOneOfTheProvider()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "The scripts of Copilot CLI are shell scripts");
-        using var copilot = new CopilotCliEngine(scripts.Path("answers"), "gpt-4.1", TimeSpan.FromSeconds(10));
-        using var openAi = new OpenAiCompatibleEngine(new Uri("http://localhost:1/v1"), "gpt-4o-mini", null, EnabledSpaces.Every(), TimeSpan.FromSeconds(1), 1, _ => { });
-        var engines = new InstanceAiEngines([copilot, openAi]);
+        using var engines = new InstanceAiEngines(
+        [
+            new CopilotCliEngine(scripts.Path("answers"), "gpt-4.1", TimeSpan.FromSeconds(60)),
+            new OpenAiCompatibleEngine(new Uri("http://localhost:1/v1"), "gpt-4o-mini", null, EnabledSpaces.Every(), TimeSpan.FromSeconds(5), 1, _ => { }),
+        ]);
 
         Assert.Equal([Copilot, OpenAi], engines.Enabled().Select(enabled => enabled.Provider));
         Assert.Equal("gpt-4.1", engines.Fill(new AiQuestion(Copilot, [Price]))?.Model);
@@ -32,8 +35,7 @@ public sealed class InstanceAiEnginesTests : IDisposable
     [Fact]
     public void AnEngineNotEnabledIsAskedNothing()
     {
-        using var disabled = new CopilotCliEngine(null, null, TimeSpan.FromSeconds(1));
-        var engines = new InstanceAiEngines([disabled]);
+        using var engines = new InstanceAiEngines([new CopilotCliEngine(null, null, TimeSpan.FromSeconds(1))]);
 
         Assert.Empty(engines.Enabled());
         Assert.Null(engines.Fill(new AiQuestion(Copilot, [Price])));
@@ -42,7 +44,7 @@ public sealed class InstanceAiEnginesTests : IDisposable
     [Fact]
     public void WithoutEngineThereIsNothingEnabledAndNothingAnswered()
     {
-        var none = new InstanceAiEngines([]);
+        using var none = new InstanceAiEngines([]);
 
         Assert.Empty(none.Enabled());
         Assert.Null(none.Fill(new AiQuestion(Copilot, [Price])));

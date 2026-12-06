@@ -134,27 +134,28 @@ internal static class AiAnswerText
         }
 
         var negative = raw[0] == '-' && unscaled != "0";
-        var plain = scale switch
+        var places = (int)scale; // within LongestNumber, checked above
+        var plain = places switch
         {
             0 => unscaled,
-            < 0 => unscaled == "0" ? "0" : unscaled + new string('0', -scale),
-            _ => unscaled.Length > scale
-                ? unscaled[..^scale] + "." + unscaled[^scale..]
-                : "0." + new string('0', scale - unscaled.Length) + unscaled,
+            < 0 => unscaled == "0" ? "0" : unscaled + new string('0', -places),
+            _ => unscaled.Length > places
+                ? unscaled[..^places] + "." + unscaled[^places..]
+                : "0." + new string('0', places - unscaled.Length) + unscaled,
         };
         return negative ? "-" + plain : plain;
     }
 
     /// <summary>The digits of a JSON number without leading zeros and its scale (the digits after the point, less the exponent).</summary>
-    private static (string Unscaled, int Scale) Decimal(string raw)
+    private static (string Unscaled, long Scale) Decimal(string raw)
     {
         var text = raw.TrimStart('-');
         var exponentAt = text.AsSpan().IndexOfAny('e', 'E');
         var mantissa = exponentAt < 0 ? text : text[..exponentAt];
-        var exponent = exponentAt < 0 ? 0 : (int)Exponent(text[(exponentAt + 1)..]);
+        var exponent = exponentAt < 0 ? 0L : Exponent(text[(exponentAt + 1)..]);
         var point = mantissa.IndexOf('.', StringComparison.Ordinal);
         var digits = point < 0 ? mantissa : mantissa.Remove(point, 1);
-        var scale = (point < 0 ? 0 : mantissa.Length - point - 1) - exponent;
+        var scale = (point < 0 ? 0L : mantissa.Length - point - 1) - exponent;
         var trimmed = digits.TrimStart('0');
         return (trimmed.Length == 0 ? "0" : trimmed, scale);
     }

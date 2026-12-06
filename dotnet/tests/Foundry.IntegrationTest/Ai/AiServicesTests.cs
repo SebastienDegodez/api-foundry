@@ -86,6 +86,25 @@ public sealed class AiServicesTests : IDisposable
         Assert.Contains("foundry.ai.copilot-cli.spaces", Assert.Throws<ArgumentException>(spaces.GetRequiredService<IAiEngineGateway>).Message, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("foundry:ai:openai:concurrent-calls", "many", "foundry.ai.openai.concurrent-calls")]
+    [InlineData("foundry:ai:openai:timeout", "soon", "foundry.ai.openai.timeout")]
+    [InlineData("foundry:ai:copilot-cli:concurrent-runs", "2.5", "foundry.ai.copilot-cli.concurrent-runs")]
+    [InlineData("foundry:ai:openai:url", "http://[bad", "foundry.ai.openai.url")]
+    public void ASettingThatIsNoNumberNoDurationNoUrlStopsTheStartNamingIt(string key, string value, string name)
+    {
+        using var provider = Provider(new Dictionary<string, string?>
+        {
+            ["foundry:ai:openai:url"] = "https://api.openai.com/v1",
+            ["foundry:ai:openai:model"] = "gpt-4o-mini",
+            [key] = value,
+        });
+
+        var refused = Assert.Throws<ArgumentException>(provider.GetRequiredService<IAiEngineGateway>);
+
+        Assert.Contains(name, refused.Message, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void TheJournalIsKeptUnderTheDecisionsDirectoryAndTheTeamsChoiceIsReadFromItsFolder()
     {
