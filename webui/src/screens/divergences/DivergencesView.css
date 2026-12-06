@@ -182,7 +182,7 @@
     font-family: var(--mono);
   }
   .impact.breaking {
-    color: var(--refused, #c9190b);
+    color: var(--rejected);
     font-weight: 600;
   }
   .impact.non-breaking {

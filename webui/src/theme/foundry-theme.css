@@ -18,7 +18,7 @@
   --foundry-selected: #dce9f8;
   --foundry-accepted: #217a3c;
   --foundry-rejected: #b42318;
-  --foundry-ai: #9a6700;
+  --foundry-ai: #855800;
   --foundry-rest: #4d7c0f;
   --foundry-graphql: #b5007a;
   --foundry-event: #a34b00;
@@ -35,6 +35,7 @@
 microcks-foundry[theme='deep-ink'],
 .dark {
   --foundry-ink: #e8edf4;
+  --foundry-color-scheme: dark;
   --foundry-muted: #a9b4c4;
   --foundry-line: #43526a;
   --foundry-surface: #2e3b4d;
@@ -69,6 +70,7 @@ microcks-foundry[theme='deep-ink'],
 .dark:has(microcks-foundry[host='microcks']),
 :root[data-theme='dark']:has(microcks-foundry[host='microcks']) {
   --foundry-ink: var(--text, #e8edf4);
+  --foundry-color-scheme: dark;
   --foundry-muted: var(--text-muted, #a9b4c4);
   --foundry-line: var(--border, #43526a);
   --foundry-surface: var(--surface, #2e3b4d);

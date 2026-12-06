@@ -13,7 +13,7 @@
   --selected: var(--foundry-selected, #dce9f8);
   --accepted: var(--foundry-accepted, #217a3c);
   --rejected: var(--foundry-rejected, #b42318);
-  --ai: var(--foundry-ai, #9a6700);
+  --ai: var(--foundry-ai, #855800);
   --rest: var(--foundry-rest, #4d7c0f);
   --graphql: var(--foundry-graphql, #b5007a);
   --event: var(--foundry-event, #a34b00);
@@ -25,6 +25,8 @@
   --added: var(--foundry-added, #e6f4e3);
   --removed: var(--foundry-removed, #fbe5e6);
   --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* Native controls (select, range) follow the theme. */
+  color-scheme: var(--foundry-color-scheme, light);
   display: block;
   color: var(--ink);
   background: var(--page);
