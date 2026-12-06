@@ -70,7 +70,14 @@ public sealed class AiEnginesShutdownTests : IDisposable
 
         engine.Dispose();
 
-        // Gone, or killed and not yet collected by its parent (a zombie): it runs no more.
+        // Gone, or killed and not yet collected by its parent (a zombie): it runs no more. The kill is a signal, delivered
+        // asynchronously by the system, so the state is polled within a bound that only catches a process that never ends.
+        var until = DateTime.UtcNow + HangBound;
+        while (State(pid) is not ("" or ['Z', ..]) && DateTime.UtcNow < until)
+        {
+            await Task.Delay(50, TestContext.Current.CancellationToken);
+        }
+
         Assert.True(State(pid) is "" or ['Z', ..], "the process still runs after Dispose: " + State(pid));
         Assert.Null(await called);
     }

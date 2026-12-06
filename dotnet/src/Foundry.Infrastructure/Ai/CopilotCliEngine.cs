@@ -119,7 +119,8 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
 
         try
         {
-            return RunAsync(executable, question).GetAwaiter().GetResult();
+            // Disposed between the check above and the slot: nothing starts after Dispose returned.
+            return shutdown.IsCancellationRequested ? null : RunAsync(executable, question).GetAwaiter().GetResult();
         }
         finally
         {
@@ -135,8 +136,8 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
     public void Dispose()
     {
         shutdown.Cancel();
-        var giveUp = DateTime.UtcNow + ShutdownPatience;
-        while (runs.CurrentCount < capacity && DateTime.UtcNow < giveUp)
+        var waited = Stopwatch.StartNew();
+        while (runs.CurrentCount < capacity && waited.Elapsed < ShutdownPatience)
         {
             Thread.Sleep(10);
         }

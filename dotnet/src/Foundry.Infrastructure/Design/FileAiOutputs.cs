@@ -30,7 +30,7 @@ public sealed class FileAiOutputs : IAiOutputsGateway
 
     private const string Outputs = "ai-outputs";
     // Not Java's ai-outputs.lock: a file lock of .NET (flock) and one of Java (fcntl) do not exclude each other, so the two
-    // runtimes must not share a directory; and a lock file here always holds a byte, which tells it from a named pipe.
+    // runtimes must not share a directory; and a lock file here always holds a byte, published by a move, which tells it from a named pipe.
     private const string LockName = "ai-outputs.dotnet.lock";
 
     private readonly string directory;
@@ -89,31 +89,56 @@ public sealed class FileAiOutputs : IAiOutputsGateway
     }
 
     /// <summary>
-    /// The exclusive lock the other replicas honour. The lock file holds one byte from its creation, so that a named pipe
-    /// planted in its place is told from it and refused before it is opened (opening it would wait for a writer, holding
-    /// the lock of this process for ever).
+    /// The exclusive lock the other replicas honour. The lock file is published whole, one byte long, by a move: nobody
+    /// ever sees it empty, and an empty one (left by an older crash) or a named pipe planted in its place is told from it
+    /// by its length and replaced by a move too, which never opens it (opening a pipe waits for a writer, holding the lock
+    /// of this process for ever).
     /// </summary>
     private static FileStream HoldLock(string guard)
     {
-        if (!File.Exists(guard))
+        for (var attempt = 0; ; attempt++)
         {
+            if (!StoreFiles.IsRegularFile(guard))
+            {
+                Publish(guard, overwrite: File.Exists(guard));
+            }
+
             try
             {
-                using var created = new FileStream(guard, FileMode.CreateNew, FileAccess.Write, FileShare.None);
-                created.WriteByte(0);
+                return StoreFiles.Open(guard, FileMode.Open, FileAccess.Write, FileShare.None);
+            }
+            catch (FileNotFoundException) when (attempt < 3)
+            {
+                // It vanished meanwhile: published again.
+            }
+        }
+    }
+
+    /// <summary>A lock file of one byte, written beside the guard and moved in place; kept as it is when another replica published it first.</summary>
+    private static void Publish(string guard, bool overwrite)
+    {
+        var written = guard + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            using (var stream = new FileStream(written, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            {
+                stream.WriteByte(0);
+                stream.Flush(flushToDisk: true);
+            }
+
+            try
+            {
+                File.Move(written, guard, overwrite);
             }
             catch (IOException) when (File.Exists(guard))
             {
-                // Another replica created it first.
+                // Another replica published it first.
             }
         }
-
-        if (!StoreFiles.IsRegularFile(guard))
+        finally
         {
-            throw new IOException("The AI outputs lock is no regular file: " + guard);
+            File.Delete(written);
         }
-
-        return StoreFiles.Open(guard, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
     }
 
     private string FileOf(TeamSpaceId teamSpaceId, AiProvider provider, ApiIdentity api) =>

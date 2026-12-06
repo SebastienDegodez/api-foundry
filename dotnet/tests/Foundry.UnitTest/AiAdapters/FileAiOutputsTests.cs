@@ -314,7 +314,7 @@ public sealed class FileAiOutputsTests : IDisposable
     }
 
     [Fact]
-    public async Task APipeAsTheLockFileIsRefusedWithoutBeingOpened()
+    public async Task APipeAsTheLockFileIsReplacedWithoutBeingOpened()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "A named pipe is a Unix file");
         Outputs().Update(Claims, Copilot, ClaimsApi, _ => Declare);
@@ -322,11 +322,35 @@ public sealed class FileAiOutputsTests : IDisposable
         File.Delete(guard);
         Mkfifo(guard);
 
-        var updated = Task.Run(() => Assert.Throws<IOException>(() => Outputs().Update(Claims, Copilot, ClaimsApi, _ => WrittenAiOutputs.None())), TestContext.Current.CancellationToken);
+        var updated = Task.Run(() => Outputs().Update(Claims, Copilot, ClaimsApi, _ => WrittenAiOutputs.None()), TestContext.Current.CancellationToken);
 
         Assert.True(await Ended(updated), "the update waits for a writer of the pipe");
         await updated;
-        Assert.Single(Outputs().Written(Claims, Copilot, ClaimsApi).Operations);
+        Assert.Empty(Outputs().Written(Claims, Copilot, ClaimsApi).Operations);
+        Assert.True(new FileInfo(guard).Length > 0, "the lock was not published again");
+    }
+
+    [Fact]
+    public void AnEmptyLockFileLeftByACrashDoesNotStopTheChanges()
+    {
+        Outputs().Update(Claims, Copilot, ClaimsApi, _ => Declare);
+        var guard = Path.Combine(directory, Claims.Value, "ai-outputs.dotnet.lock");
+        File.WriteAllBytes(guard, []);
+
+        Outputs().Update(Claims, Copilot, ClaimsApi, _ => WrittenAiOutputs.None());
+
+        Assert.Empty(Outputs().Written(Claims, Copilot, ClaimsApi).Operations);
+        Assert.Empty(Directory.GetFiles(Path.Combine(directory, Claims.Value), "*.tmp"));
+    }
+
+    [Fact]
+    public async Task ManyFirstChangesOfATeamSpaceNeverSeeAnUnfinishedLockFile()
+    {
+        await Task.WhenAll(Enumerable.Range(0, 16).Select(index => Task.Run(() =>
+            Outputs().Update(Claims, Copilot, ClaimsApi, current => new WrittenAiOutputs([.. current.Operations, Operation("GET /claims/" + index, "read" + index)])), TestContext.Current.CancellationToken)));
+
+        Assert.Equal(16, Outputs().Written(Claims, Copilot, ClaimsApi).Operations.Count);
+        Assert.Empty(Directory.GetFiles(Path.Combine(directory, Claims.Value), "*.tmp"));
     }
 
     [Fact]

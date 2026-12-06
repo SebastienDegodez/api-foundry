@@ -22,7 +22,8 @@ namespace Foundry.Infrastructure.Ai;
 /// key file that cannot be read stops the start. At most <c>concurrentCalls</c> run at once, a question beyond them
 /// answered nothing; each call, its body included, is bounded by the timeout and its body by
 /// <see cref="LongestAnswer"/> bytes. An error status, a timeout, a body too long or not JSON, or a message without one
-/// JSON object answers nothing: never an error. The model version is the answer's <c>model</c> when it is a model name,
+/// JSON object answers nothing: never an error. A key read that never ends (a mount that stops answering) is shared by
+/// the calls that follow until it ends or the instance restarts: each of them answers nothing at its deadline. The model version is the answer's <c>model</c> when it is a model name,
 /// the configured one otherwise. Neither the key, the prompt nor the answer is reported.
 /// </para>
 /// </summary>
