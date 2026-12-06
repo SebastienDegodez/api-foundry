@@ -99,10 +99,10 @@ internal sealed class OpenApiSchemas
             response.Content?.FirstOrDefault() is { Value: not null } first ? Content(first) : null,
             [.. (response.Content?.Keys ?? []).Select(type => new MediaType(type))]);
 
-    private DeclaredContent Content(KeyValuePair<string, OpenApiMediaType> media) =>
+    private DeclaredContent Content(KeyValuePair<string, IOpenApiMediaType> media) =>
         new(new MediaType(media.Key), new BodySpecification(Schema(media.Value.Schema, null, 0), DeclaredExamples(media.Value)));
 
-    private static DeclaredExamples DeclaredExamples(OpenApiMediaType media)
+    private static DeclaredExamples DeclaredExamples(IOpenApiMediaType media)
     {
         var examples = new Dictionary<string, ExampleValue>();
         if (Json(media.Example) is { } single)
