@@ -171,4 +171,11 @@
     <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/languages/languages.feature"
                           Link="Languages/languages.feature" />
   </ItemGroup>
+  <!-- EP-011-S11 (#310), proposal half (M4): the GitHub and Azure DevOps repositories, linked from the Java tree (never copied). -->
+  <ItemGroup>
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/github-repositories/github-repositories.feature"
+                          Link="GitHubRepositories/github-repositories.feature" />
+    <ReqnrollFeatureFiles Include="../../../foundry-application/src/test/resources/feature/azure-devops-repositories/azure-devops-repositories.feature"
+                          Link="AzureDevOpsRepositories/azure-devops-repositories.feature" />
+  </ItemGroup>
 </Project>
