@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.Json.Nodes;
 using Foundry.Infrastructure.OpenApi;
 using Foundry.Infrastructure.Yaml;
@@ -86,7 +85,8 @@ internal sealed record YamlDocument(JsonNode? Tree, string? Unreadable)
     /// A scalar typed by YAML 1.2's core schema (<see cref="CoreSchemaScalar"/>), as JSON can hold it. JSON has no infinity
     /// and no NaN: a non-finite float (<c>.inf</c>, <c>-.inf</c>, <c>.nan</c>, or <c>1e400</c>, past a double) stays the
     /// string written, as does a hexadecimal or octal integer past a long and a tagged scalar its value does not fit
-    /// (<c>!!int soon</c>). A number keeps its written precision: <c>7.50</c> is the decimal 7.50.
+    /// (<c>!!int soon</c>, <c>!!int 1.5</c>). A decimal number keeps every written digit, at any size: the JSON number is
+    /// the text as written (<c>1e-50</c>, <c>-0.0</c>, a 30-digit integer), only respelled for JSON (<c>+.5</c> is <c>0.5</c>).
     /// </summary>
     private static JsonValue? Scalar(YamlScalarNode scalar)
     {
@@ -96,14 +96,13 @@ internal sealed record YamlDocument(JsonNode? Tree, string? Unreadable)
             CoreSchemaType.Null => null,
             CoreSchemaType.Boolean when CoreSchemaScalar.Boolean(text) is { } truth => JsonValue.Create(truth),
             CoreSchemaType.Integer when CoreSchemaScalar.Integer(text) is { } whole => JsonValue.Create(whole),
-            CoreSchemaType.Integer or CoreSchemaType.Float => Number(text),
+            CoreSchemaType.Integer when CoreSchemaScalar.JsonNumber(text, whole: true) is { } number => Number(number),
+            CoreSchemaType.Float when CoreSchemaScalar.Float(text) is { } value && double.IsFinite(value)
+                && CoreSchemaScalar.JsonNumber(text, whole: false) is { } number => Number(number),
             _ => JsonValue.Create(text),
         };
     }
 
-    /// <summary>A finite number, in a decimal when it fits one; otherwise the text as written.</summary>
-    private static JsonValue Number(string text) =>
-        CoreSchemaScalar.Float(text) is not { } number || !double.IsFinite(number) ? JsonValue.Create(text)
-        : decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var exact) ? JsonValue.Create(exact)
-        : JsonValue.Create(number);
+    /// <summary>The JSON number as written: parsed, not converted, so no digit is lost.</summary>
+    private static JsonValue Number(string json) => (JsonValue)JsonNode.Parse(json)!;
 }

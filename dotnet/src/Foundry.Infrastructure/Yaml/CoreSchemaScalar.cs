@@ -90,6 +90,29 @@ internal static partial class CoreSchemaScalar
         _ => null,
     };
 
+    /// <summary>
+    /// A decimal core schema number (<c>+1</c>, <c>007</c>, <c>.5</c>, <c>5.</c>, <c>1e-50</c>) spelled as a JSON number, every
+    /// written digit kept (<c>+.5</c> is <c>0.5</c>); <see langword="null"/> for another spelling, or for a fraction or an
+    /// exponent when <paramref name="whole"/>. Hexadecimal, octal and the infinities are not decimal spellings.
+    /// </summary>
+    internal static string? JsonNumber(string value, bool whole)
+    {
+        if (!FloatSpelling().IsMatch(value) || (whole && value.AsSpan().IndexOfAny(".eE") >= 0))
+        {
+            return null;
+        }
+
+        var sign = value[0] == '-' ? "-" : string.Empty;
+        var unsigned = value.TrimStart('+', '-');
+        var exponentAt = unsigned.AsSpan().IndexOfAny("eE");
+        var mantissa = exponentAt < 0 ? unsigned : unsigned[..exponentAt];
+        var exponent = exponentAt < 0 ? string.Empty : "e" + unsigned[(exponentAt + 1)..];
+        var pointAt = mantissa.IndexOf('.', StringComparison.Ordinal);
+        var integral = (pointAt < 0 ? mantissa : mantissa[..pointAt]).TrimStart('0');
+        var fraction = pointAt < 0 ? string.Empty : mantissa[(pointAt + 1)..];
+        return sign + (integral.Length == 0 ? "0" : integral) + (fraction.Length == 0 ? string.Empty : "." + fraction) + exponent;
+    }
+
     private static long? Octal(string digits)
     {
         long number = 0;
