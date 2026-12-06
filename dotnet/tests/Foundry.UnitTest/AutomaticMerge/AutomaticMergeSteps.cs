@@ -141,6 +141,9 @@ public sealed class AutomaticMergeSteps
     [Given(@"^Karim annule l'acceptation de « ([^»]+) » pendant que Foundry lit la PR$")]
     public void KarimCancelsWhileTheForgeAnswers(string example) => forge.WhileTheStatusIsRead(() => KarimCancels(example));
 
+    /// <summary>The forge fails, once, while Foundry reads the status: for the paths no scenario reads (MergeAutomaticallyTests).</summary>
+    internal void TheForgeFailsWhileTheStatusIsRead(Exception failure) => forge.WhileTheStatusIsRead(() => throw failure);
+
     [Given(@"^Karim annule l'acceptation de « ([^»]+) » depuis un autre poste pendant que Foundry lit la PR$")]
     public void KarimCancelsFromAnotherDesk(string example)
     {
