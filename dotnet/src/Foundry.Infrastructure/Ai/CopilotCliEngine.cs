@@ -52,6 +52,9 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
     /// </summary>
     private static readonly TimeSpan Idle = TimeSpan.FromSeconds(1);
 
+    /// <summary>How long <see cref="Dispose"/> waits for the runs in flight to have killed their process.</summary>
+    private static readonly TimeSpan ShutdownPatience = TimeSpan.FromSeconds(5);
+
     private readonly string? executable;
     private readonly string model;
     private readonly TimeSpan timeout;
@@ -59,6 +62,7 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
     private readonly IReadOnlyDictionary<string, string> environment;
     private readonly Action<string> warn;
     private readonly SemaphoreSlim runs;
+    private readonly int capacity;
 
     // Cancelled by Dispose, never disposed: a run that began just before the shutdown must still be able to link to it and
     // to release the cap, and it holds no resource (no wait handle is taken).
@@ -92,7 +96,8 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
         this.timeout = timeout;
         this.spaces = spaces;
         this.warn = warn ?? (message => Console.Error.WriteLine("WARNING " + message));
-        runs = new SemaphoreSlim(Math.Max(1, concurrentRuns));
+        capacity = Math.Max(1, concurrentRuns);
+        runs = new SemaphoreSlim(capacity);
     }
 
     public IReadOnlyList<EnabledEngine> Enabled() =>
@@ -123,10 +128,19 @@ public sealed partial class CopilotCliEngine : IAiEngineGateway, IDisposable
     }
 
     /// <summary>
-    /// Ends the runs in flight (their process killed), which answer none; a question asked afterwards answers none. The cap
-    /// is not disposed: a run ending after the shutdown still releases it.
+    /// Ends the runs in flight, which answer none, and waits up to <see cref="ShutdownPatience"/> for each to have killed its
+    /// process (a run frees its slot only after that), so that a host exiting right after leaves none behind; a question
+    /// asked afterwards answers none. The cap is not disposed: a run ending after the shutdown still releases it.
     /// </summary>
-    public void Dispose() => shutdown.Cancel();
+    public void Dispose()
+    {
+        shutdown.Cancel();
+        var giveUp = DateTime.UtcNow + ShutdownPatience;
+        while (runs.CurrentCount < capacity && DateTime.UtcNow < giveUp)
+        {
+            Thread.Sleep(10);
+        }
+    }
 
     private async Task<AiAnswer?> RunAsync(string path, AiQuestion question)
     {

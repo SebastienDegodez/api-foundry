@@ -59,6 +59,13 @@ internal sealed class CopilotScripts : IDisposable
             while [ ! -e "$COPILOT_HOME/release" ]; do sleep 0.1; done
             echo '{"1": 12.50}'
             """,
+        // As "holds", and tells its process id first.
+        ["holdsWithPid"] = """
+            echo $$ > "$COPILOT_HOME/pid"
+            touch "$COPILOT_HOME/started"
+            while [ ! -e "$COPILOT_HOME/release" ]; do sleep 0.1; done
+            echo '{"1": 12.50}'
+            """,
         // Leaves a process behind that writes a blank every 0.4 s for 16 s, holding the output open.
         ["drips"] = """
             echo '{"1": 12.50}'

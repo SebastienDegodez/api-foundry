@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using Foundry.Application.Design;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Stores;
 
 namespace Foundry.Infrastructure.Ai;
 
@@ -43,6 +44,9 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
     private readonly Action<string> warn;
     private readonly HttpClient client;
     private readonly SemaphoreSlim calls;
+    private readonly Func<string, Action<string>, string?> keyReader;
+    private readonly Lock pendingGate = new();
+    private Task<string?>? pendingKey;
 
     // Cancelled by Dispose, never disposed: it holds no resource a call could not do without (no wait handle is taken), and
     // a call that began just before the shutdown must still be able to link to it and to release the cap.
@@ -57,7 +61,14 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
     /// <param name="concurrentCalls">How many calls run at once, at least one.</param>
     /// <param name="warn">Told why a call gave no answer, never what was asked nor answered; a warning on the standard error by default.</param>
     public OpenAiCompatibleEngine(Uri url, string? model, string? keyFile, EnabledSpaces spaces, TimeSpan timeout, int concurrentCalls, Action<string>? warn = null)
+        : this(url, model, keyFile, spaces, timeout, concurrentCalls, warn, null)
     {
+    }
+
+    /// <summary>As the public one, reading the key with this reader (the tests' way to stand for a mount that stops answering).</summary>
+    internal OpenAiCompatibleEngine(Uri url, string? model, string? keyFile, EnabledSpaces spaces, TimeSpan timeout, int concurrentCalls, Action<string>? warn, Func<string, Action<string>, string?>? keyReader)
+    {
+        this.keyReader = keyReader ?? Key;
         ArgumentNullException.ThrowIfNull(spaces);
         var checkedUrl = Checked(url, keyFile is not null);
         if (model is null || !ModelName().IsMatch(model))
@@ -69,7 +80,7 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
 
         this.warn = warn ?? (message => Console.Error.WriteLine("WARNING " + message));
         this.keyFile = keyFile;
-        if (keyFile is not null && StartKey(keyFile, timeout, this.warn) is null)
+        if (keyFile is not null && StartKey(keyFile, timeout) is null)
         {
             throw new ArgumentException("foundry.ai.openai.key-path names no readable key: " + keyFile, nameof(keyFile));
         }
@@ -145,7 +156,7 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
 
             return Answer(body, question);
         }
-        catch (Exception stopped) when (shutdown.IsCancellationRequested && !Stores.StoreFiles.IsFatal(stopped))
+        catch (Exception stopped) when (shutdown.IsCancellationRequested && !StoreFiles.IsFatal(stopped))
         {
             return Failed("was stopped by the shutdown");
         }
@@ -157,7 +168,7 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
         {
             return Failed("could not be reached");
         }
-        catch (Exception unreadable) when (!Stores.StoreFiles.IsFatal(unreadable))
+        catch (Exception unreadable) when (!StoreFiles.IsFatal(unreadable))
         {
             return Failed("answered something unreadable (" + unreadable.GetType().Name + ")");
         }
@@ -172,7 +183,7 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
             return request;
         }
 
-        if (await KeyAsync(keyFile, warn, deadline).ConfigureAwait(false) is not { } key)
+        if (await KeyAsync(keyFile, deadline).ConfigureAwait(false) is not { } key)
         {
             request.Dispose();
             return null;
@@ -237,12 +248,12 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
     }
 
     /// <summary>The key of the file at the start, read within the call's timeout; none when it cannot be.</summary>
-    private static string? StartKey(string file, TimeSpan timeout, Action<string> warn)
+    private string? StartKey(string file, TimeSpan timeout)
     {
         using var deadline = new CancellationTokenSource(timeout);
         try
         {
-            return KeyAsync(file, warn, deadline.Token).GetAwaiter().GetResult();
+            return KeyAsync(file, deadline.Token).GetAwaiter().GetResult();
         }
         catch (OperationCanceledException)
         {
@@ -258,8 +269,18 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
     /// file swapped meanwhile, a mount that stops answering) is read on a thread of its own, awaited no longer than
     /// the deadline: the call ends there, and the thread is let go.
     /// </summary>
-    private static async Task<string?> KeyAsync(string file, Action<string> warn, CancellationToken deadline) =>
-        await Task.Run(() => Key(file, warn), CancellationToken.None).WaitAsync(deadline).ConfigureAwait(false);
+    private async Task<string?> KeyAsync(string file, CancellationToken deadline)
+    {
+        Task<string?> reading;
+        lock (pendingGate)
+        {
+            // One read at a time: while one has not ended (a mount that stops answering), the calls wait on it within their
+            // own deadline, so that a hung mount costs one thread, not one per call.
+            pendingKey = reading = pendingKey is { IsCompleted: false } running ? running : Task.Run(() => keyReader(file, warn), CancellationToken.None);
+        }
+
+        return await reading.WaitAsync(deadline).ConfigureAwait(false);
+    }
 
     private static string? Key(string file, Action<string> warn)
     {
@@ -267,16 +288,9 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
         {
             // Never open what is no regular file: a regular file keeping a key has a length. A pipe, a device and a
             // socket report none (whatever a pipe holds), a folder is no file, and a link is followed to its target.
-            var info = new FileInfo(file);
-            if (!info.Exists || info.Length == 0)
+            if (!StoreFiles.IsRegularFile(file))
             {
                 warn("The OpenAI-compatible endpoint key file is not a regular file with a key: the gaps of this generation stay without AI value");
-                return null;
-            }
-
-            if (info.Length > LongestKey)
-            {
-                warn("The OpenAI-compatible endpoint key file is too long: the gaps of this generation stay without AI value");
                 return null;
             }
 

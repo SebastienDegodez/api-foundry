@@ -59,6 +59,31 @@ public sealed class AiEnginesShutdownTests : IDisposable
     }
 
     [Fact]
+    public async Task TheProcessOfACopilotRunInFlightIsKilledWhenDisposeReturns()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "The scripts of Copilot CLI are shell scripts");
+        var environment = new Dictionary<string, string> { ["PATH"] = Environment.GetEnvironmentVariable("PATH")!, ["COPILOT_HOME"] = scripts.Folder };
+        var engine = new CopilotCliEngine(scripts.Path("holdsWithPid"), "gpt-4.1", Timeout, 1, environment, EnabledSpaces.Every(), warnings.Add);
+        var called = Task.Run(() => engine.Fill(Question("copilot-cli")), TestContext.Current.CancellationToken);
+        await Marked(Path.Combine(scripts.Folder, "started"));
+        var pid = int.Parse((await File.ReadAllTextAsync(Path.Combine(scripts.Folder, "pid"), TestContext.Current.CancellationToken)).Trim(), System.Globalization.CultureInfo.InvariantCulture);
+
+        engine.Dispose();
+
+        // Gone, or killed and not yet collected by its parent (a zombie): it runs no more.
+        Assert.True(State(pid) is "" or ['Z', ..], "the process still runs after Dispose: " + State(pid));
+        Assert.Null(await called);
+    }
+
+    private static string State(int pid)
+    {
+        using var ps = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("/bin/ps", ["-o", "state=", "-p", pid.ToString(System.Globalization.CultureInfo.InvariantCulture)]) { RedirectStandardOutput = true, UseShellExecute = false })!;
+        var state = ps.StandardOutput.ReadToEnd().Trim();
+        ps.WaitForExit();
+        return state;
+    }
+
+    [Fact]
     public void ACopilotQuestionAfterTheShutdownAnswersNoneWithoutRunningAnything()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "The scripts of Copilot CLI are shell scripts");

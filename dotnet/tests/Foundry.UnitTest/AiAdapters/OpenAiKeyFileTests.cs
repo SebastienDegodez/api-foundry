@@ -89,6 +89,60 @@ public sealed class OpenAiKeyFileTests : IDisposable
     }
 
     [Fact]
+    public async Task ALinkToAPipeAsKeyFileDoesNotStopTheStartFromEnding()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "A named pipe is a Unix file");
+        var link = Path.Combine(folder, "key-link");
+        File.CreateSymbolicLink(link, Pipe());
+
+        var started = Task.Run(() => Assert.Throws<ArgumentException>(() => Engine(link)), TestContext.Current.CancellationToken);
+
+        Assert.True(await Ended(started), "the start is waiting for a writer of the pipe the key links to");
+    }
+
+    [Fact]
+    public async Task AKeyFileTurnedIntoALinkToAPipeSinceTheStartIsNoAnswer()
+    {
+        Assert.SkipWhen(OperatingSystem.IsWindows(), "A named pipe is a Unix file");
+        var key = Key("sk-test");
+        using var engine = Engine(key);
+        File.Delete(key);
+        File.CreateSymbolicLink(key, Pipe());
+
+        var called = Task.Run(() => engine.Fill(Price), TestContext.Current.CancellationToken);
+
+        Assert.True(await Ended(called), "the call is waiting for a writer of the pipe the key links to");
+        Assert.Null(await called);
+    }
+
+    [Fact]
+    public void AKeyFileHungOnAMountCostsOneReadNotOnePerCall()
+    {
+        using var hung = new ManualResetEventSlim();
+        var reads = 0;
+        string? Reader(string file, Action<string> warn)
+        {
+            if (Interlocked.Increment(ref reads) == 1)
+            {
+                return "sk-test"; // the start
+            }
+
+            hung.Wait(HangBound);
+            return "sk-test";
+        }
+
+        using var engine = new OpenAiCompatibleEngine(new Uri("http://localhost:1/v1"), "gpt-4o-mini", Key("sk-test"), Payments, TimeSpan.FromSeconds(1), 1, _ => { }, Reader);
+
+        Assert.Null(engine.Fill(Price));
+        Assert.Null(engine.Fill(Price));
+        Assert.Null(engine.Fill(Price));
+        hung.Set();
+
+        // The start's read, and at most one for the three calls (a busy pool may not have begun it yet).
+        Assert.InRange(Volatile.Read(ref reads), 1, 2);
+    }
+
+    [Fact]
     public void AFolderAsKeyFileStopsTheStart()
     {
         var directory = Directory.CreateDirectory(Path.Combine(folder, "key")).FullName;
@@ -139,9 +193,16 @@ public sealed class OpenAiKeyFileTests : IDisposable
     /// <summary>A process that holds the pipe open for writing without writing: a reader of it waits for ever.</summary>
     private void HoldOpen(string pipe)
     {
-        var holder = Process.Start(new ProcessStartInfo("/bin/sh", ["-c", "exec 3<>\"$0\"; exec sleep 120", pipe]) { UseShellExecute = false })!;
+        var holder = Process.Start(new ProcessStartInfo("/bin/sh", ["-c", "exec 3<>\"$0\"; : > \"$0.held\"; exec sleep 120", pipe]) { UseShellExecute = false })!;
         holders.Add(holder);
-        Thread.Sleep(500);
+        // The holder says it holds the pipe.
+        var until = DateTime.UtcNow + HangBound;
+        while (!File.Exists(pipe + ".held") && DateTime.UtcNow < until)
+        {
+            Thread.Sleep(10);
+        }
+
+        Assert.True(File.Exists(pipe + ".held"), "the holder never opened the pipe");
     }
 
     /// <summary>Opens the pipe for writing and closes it at once: a reader waiting for a writer, or for the end of the data, is let go.</summary>
