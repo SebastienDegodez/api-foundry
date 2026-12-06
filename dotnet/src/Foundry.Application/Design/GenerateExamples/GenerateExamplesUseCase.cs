@@ -87,7 +87,7 @@ public sealed class GenerateExamplesUseCase
         var dictionaries = TeamDictionaryDrafts.Dictionaries(settings, draws);
         var design = aiGapFilling.Design(
             command.TeamSpaceId,
-            catalog.DesignerFor(Enabled(command.Techniques, settings.Disabled)),
+            catalog.DesignerFor(command.Techniques, settings.Disabled),
             contract,
             ValueResolution.Of(settings.Seed, settings.Examples, ValueLanguage.Of(settings.Language), draws)
                 .With(dictionaries)
@@ -108,35 +108,23 @@ public sealed class GenerateExamplesUseCase
             new SubmittedFile(command.Contract.Name, command.Contract.Content)));
     }
 
-    /// <summary>
-    /// The techniques the team left on: one whose algorithm the team switched off is not run, and produces no example
-    /// (E1.12).
-    /// </summary>
-    private static IReadOnlyList<Technique> Enabled(IReadOnlyList<Technique> techniques, DisabledAlgorithms disabled) =>
-        [.. techniques.Where(technique => technique.Algorithm() is not { } algorithm || !disabled.Disables(algorithm))];
-
     private static CoverageGapDraft Draft(CoverageGap gap) =>
         new(gap.Operation(), gap.Field(), gap.Label().Technique.Text, gap.Label().Algorithm(), gap.Reason().Text());
 
     private static SubmittedNotice Notice(DesignNotice notice) => new(notice.Operation, notice.Reason.Text());
 
-    /// <summary>
-    /// The examples file, and apart the AI examples file headed by its mention when an example holds a value the AI
-    /// proposed (E4.4); the examples file is left out only when every example went to the AI file.
-    /// </summary>
+    /// <summary>The examples file and the AI examples file headed by its mention, as the design separates them (E4.4).</summary>
     private ValueList<SubmittedFile> Files(ApiIdentity api, ApiSlug slug, ExampleSet examples)
     {
-        var suggested = examples.SuggestedByAi();
-        var others = examples.WithoutAi();
-        var aiFile = new AiExamplesFile(slug);
+        var separated = SeparatedExamples.Of(examples);
         var files = new List<SubmittedFile>();
-        if (!others.IsEmpty() || suggested.IsEmpty())
+        if (separated.WritesExamplesFile())
         {
-            files.Add(new SubmittedFile(new ExamplesFileName(slug).Path(), apiExamplesWriter.Write(api, others)));
+            files.Add(new SubmittedFile(new ExamplesFileName(slug).Path(), apiExamplesWriter.Write(api, separated.Plain)));
         }
-        if (!suggested.IsEmpty())
+        if (separated.WritesAiFile())
         {
-            files.Add(new SubmittedFile(aiFile.Path(), AiExamplesFile.Flagged(apiExamplesWriter.Write(api, suggested))));
+            files.Add(new SubmittedFile(new AiExamplesFile(slug).Path(), AiExamplesFile.Flagged(apiExamplesWriter.Write(api, separated.SuggestedByAi))));
         }
         return [.. files];
     }

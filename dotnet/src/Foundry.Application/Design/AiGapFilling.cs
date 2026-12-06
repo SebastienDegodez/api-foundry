@@ -64,14 +64,11 @@ internal sealed partial class AiGapFilling(
     [GeneratedRegex("[\\x00-\\x1F\\x7F\\u0080-\\u009F\\u2028\\u2029]")]
     private static partial Regex Unprintable();
 
+    /// <summary>Each reply as an answer whose origin names the skill it cites when that skill is one of those sent (E4.1).</summary>
     private static List<GapAnswer?> Answers(EnabledEngine enabled, AiAnswer given, TeamSkills skills) =>
-        [.. given.Replies.Select(reply => reply.Value is { } json ? new GapAnswer(json, OriginOf(enabled, given.Model, reply.Skill, skills)) : null)];
+        [.. given.Replies.Select(reply => reply.Value is { } json ? GapAnswer.Of(json, enabled.Provider, given.Model, CitationOf(reply.Skill, skills)) : null)];
 
-    /// <summary>The skill an answer names when it is one of those sent, the provider and model alone otherwise.</summary>
-    private static ValueOrigin OriginOf(EnabledEngine enabled, string model, string? skill, TeamSkills skills) =>
-        skill is { } name && skills.Cited(name) is { } cited
-            ? ValueOrigin.SuggestedBy(enabled.Provider, model, cited.Citation())
-            : ValueOrigin.SuggestedBy(enabled.Provider, model);
+    private static string? CitationOf(string? skill, TeamSkills skills) => skill is { } name ? skills.Cited(name)?.Citation() : null;
 
     private static AskedSkill AskedSkillOf(TeamSkill skill) => new(skill.Name.Value, skill.Description, skill.Instructions);
 
