@@ -69,6 +69,23 @@ export type ProposalCoverage = {
 
 // GET /api/team-space: the caller's team space and its settings.
 export type TeamSettings = { teamSpace: string; seed?: string | null; prLanguage?: string; examples?: string };
+// What the first launch of a team space recorded (E5.6): whether it is still to run, its repository and forge, whether
+// it works without Microcks.
+export type TeamSetup = {
+  teamSpace: string; firstLaunch: boolean; forge?: string | null; repository?: string | null; contractFiles?: string | null;
+  delivery?: string | null; microcksUrl?: string | null; withoutMicrocks: boolean; gitHubAppRequired?: boolean; ai?: string;
+  // Where the Foundry GitHub App is installed from (foundry.github-app.install-url), null when the instance sets none.
+  gitHubAppInstallation?: string | null;
+};
+// GET /api/team-space/setup/contracts (E5.6): the contract files of a repository, on its forge, that match a pattern; and
+// what Foundry found on the branch main, truncated when the forge did not list every file.
+export type RepositoryContractsQuery = { forge: string; repository: string; files: string };
+export type RepositoryContracts = { count: number; paths: string[]; truncated: boolean };
+// PUT /api/team-space/setup (E5.6): the choices of the first launch; Microcks only when it was connected.
+export type SetupChoices = {
+  forge: string; repository: string; contractFiles: string; delivery: string;
+  microcks: { url: string; serviceAccount: string } | null;
+};
 
 // GET /api/microcks/apis (E1.1): an API Microcks imported, its owner teams, whether it is common, the caller's team's
 // own, whether that team may change it (API ownership rule), and its Microcks labels.
@@ -682,6 +699,11 @@ export interface FoundryApi {
   trafficCoverage(): Promise<TrafficCoverage>;
   proposalCoverage(proposalId: string): Promise<ProposalCoverage>;
   teamSpace(): Promise<TeamSettings>;
+  teamSetup(): Promise<TeamSetup>;
+  // Counts the contract files the first launch would read; changes nothing.
+  repositoryContracts(query: RepositoryContractsQuery): Promise<RepositoryContracts>;
+  // Records the choices of the first launch under the caller's name; answers the setup as it now reads.
+  setUpTeamSpace(choices: SetupChoices): Promise<TeamSetup>;
   inspectContractFile(file: File): Promise<ContractOverview>;
   inspectImportedContract(name: string, version: string): Promise<ContractOverview>;
   checkScenarioFile(contract: ContractSource, feature: FeatureUpload): Promise<ScenarioFileSummary>;

@@ -40,11 +40,13 @@ import {
   type PullRequestDescription,
   type PullRequestTarget,
   type PullRequestText,
+  type RepositoryContracts,
   type ReviewedProposal,
   type ScenarioFileSummary,
   type ScenarioProposal,
   type ScenarioWorkflowsPreview,
   type SettingsChange,
+  type SetupChoices,
   type SpaceSettings,
   type TeamFolder,
   type TeamFolderChange,
@@ -52,6 +54,7 @@ import {
   type TeamMemory,
   type TeamSkills,
   type TeamSettings,
+  type TeamSetup,
   type TrafficBindings,
   type TrafficCandidates,
   type TrafficContractPreview,
@@ -123,6 +126,11 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
     trafficCoverage: () => ask<TrafficCoverage>('/api/traffic/coverage'),
     proposalCoverage: proposalId => ask<ProposalCoverage>(`${proposalPath(proposalId)}/coverage`),
     teamSpace: () => ask<TeamSettings>('/api/team-space'),
+    teamSetup: () => ask<TeamSetup>('/api/team-space/setup'),
+    repositoryContracts: ({ forge, repository, files }) =>
+      ask<RepositoryContracts>(`/api/team-space/setup/contracts?forge=${encodeURIComponent(forge)}`
+        + `&repository=${encodeURIComponent(repository)}&files=${encodeURIComponent(files)}`),
+    setUpTeamSpace: (choices: SetupChoices) => ask<TeamSetup>('/api/team-space/setup', { json: choices, method: 'PUT' }),
     inspectContractFile: file => ask<ContractOverview>('/api/contracts', formOf({ kind: 'file', file }, [])),
     inspectImportedContract: (name, version) =>
       ask<ContractOverview>(`/api/microcks/apis/${encodeURIComponent(name)}/${encodeURIComponent(version)}`),

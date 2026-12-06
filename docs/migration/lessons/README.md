@@ -14,5 +14,6 @@ One file per epic or work stream, so that parallel pull requests do not edit the
 | [m5-host.md](m5-host.md) | M5 HTTP host, OIDC and the parity contract (EP-014) |
 | [m6-cli.md](m6-cli.md) | EP-015 command line (`foundry audit`…) |
 | [m6-adapters.md](m6-adapters.md) | M6 design adapters: OpenAPI reader, APIExamples writer, draws, declarations; the rule "use the .NET equivalent, never emulate Java" |
+| [m7-react-fidelity.md](m7-react-fidelity.md) | M7 React page compared pixel by pixel with the Svelte one: scoped sheets, whitespace, page frame |
 
 A new epic or work stream starts its own file (for example `m2-design-a.md`, `m3-traffic.md`, `m4-team-proposal.md`) with the same table (`| Where | Lesson |`, one line per lesson, newest last) and adds a row above.

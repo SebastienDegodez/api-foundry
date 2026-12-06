@@ -3,24 +3,29 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { saveText, saveWithSession } from '../adapters/download';
 import { httpFoundryApi } from '../adapters/httpFoundryApi';
 import { bearerToken, type Session } from '../adapters/session';
-import type { AuditOverview, FieldDivergenceList, OpenProposals, TeamSettings } from '../ports/FoundryApi';
+import type { AuditOverview, FieldDivergenceList, ImportedApi, OpenProposals, TeamSettings } from '../ports/FoundryApi';
 import { AdminScreen } from '../screens/admin/AdminScreen';
 import { AuditScreen } from '../screens/audit/AuditScreen';
 import { ContextScreen } from '../screens/context/ContextScreen';
 import { DivergencesScreen } from '../screens/divergences/DivergencesScreen';
 import { GenerateScreen } from '../screens/generate/GenerateScreen';
 import { NavigationScreen } from '../screens/navigation/NavigationScreen';
+import { OnboardingScreen } from '../screens/onboarding/OnboardingScreen';
 import { OverviewScreen } from '../screens/overview/OverviewScreen';
 import { PreviewScreen } from '../screens/preview/PreviewScreen';
 import { ReviewScreen } from '../screens/review/ReviewScreen';
+import { SearchScreen } from '../screens/search/SearchScreen';
 import { SettingsScreen } from '../screens/settings/SettingsScreen';
 import { SourcesScreen } from '../screens/sources/SourcesScreen';
 import { WorkflowsScreen } from '../screens/workflows/WorkflowsScreen';
 import type { Regeneration } from '../usecases/aiRegeneration';
 import { auditCount } from '../usecases/audit';
 import { divergenceRows } from '../usecases/divergences';
-import { refusalOf, refusalText, type Refusal } from '../usecases/labels';
+import { labelOf, refusalOf, refusalText, type Refusal } from '../usecases/labels';
 import { HOME, openingScreen } from '../usecases/navigation';
+import { showsWithoutMicrocks } from '../usecases/setup';
+import lockup from './brand/lockup.svg?raw';
+import { useConnections } from './useConnections';
 import { useMessages } from './useMessages';
 import { useRepositories } from './useRepositories';
 
@@ -43,6 +48,7 @@ export const App = ({ base, host, language, session }: AppProps) => {
     [base, host, session]
   );
   const speech = useMessages(api, language);
+  const label = (key: string, ...parameters: unknown[]) => labelOf(speech.labels, key, ...parameters);
   const standalone = host !== 'microcks';
   // A review link « ?proposal=<id>#<operation item> » (the link of a breaking change in a pull request description)
   // opens that proposal on the Review, with that item selected.
@@ -70,6 +76,17 @@ export const App = ({ base, host, language, session }: AppProps) => {
   const [pending, setPending] = useState<number | null>(null);
   // Where a pull request may be opened, from the Review and from its Preview.
   const team = useRepositories(api, Boolean(proposalId));
+  // Standalone: the first launch of the team space and the Connections panel (§19 « Foundry autonome », zone 2).
+  const connections = useConnections(api, standalone && !administration);
+  // A team space without configuration opens on its first launch (E5.6), once, unless a link named another screen.
+  const firstLaunch = connections.setup?.firstLaunch === true;
+  useEffect(() => {
+    if (firstLaunch) {
+      setScreen('onboarding');
+    }
+  }, [firstLaunch]);
+  // An API the search of the top bar found: Generate opens with it chosen.
+  const [picked, setPicked] = useState<ImportedApi | null>(null);
   // Only the latest question about what waits in the team space counts: a slow older answer is dropped.
   const asking = useRef(0);
   const refreshOpen = useCallback(() => {
@@ -160,9 +177,26 @@ export const App = ({ base, host, language, session }: AppProps) => {
   return (
     <div className={`foundry${standalone ? ' standalone' : ''}`} lang={speech.language} onClick={download}>
       <header className="top-bar">
-        <h1 className="brand">API Foundry</h1>
+        {standalone ? (
+          // The API Foundry lockup (DESIGN.md): the marine parts follow the ink colour, the orange stays.
+          <h1 className="brand logo" dangerouslySetInnerHTML={{ __html: lockup }} />
+        ) : (
+          <h1 className="brand">API Foundry</h1>
+        )}
+        <span className="space-label">{label('ui.overview.space')}</span>
+        <span id="space" className="space">{settings?.teamSpace ?? '—'}</span>
+        {standalone && screen !== 'onboarding' && !administration ? (
+          <SearchScreen api={api} labels={speech.labels} page={document} disabled={{ review: !proposalId }} onScreen={setScreen}
+            onApi={found => {
+              setPicked({ ...found });
+              setScreen('generate');
+            }} />
+        ) : null}
       </header>
-      {administration ? null : (
+      <p id="team-space" className="team-space" role="status">
+        {settings ? label('ui.teamSpace.settings', settings.teamSpace, settings.seed ?? '—', label(`ui.examplesMode.${settings.examples}`)) : null}
+      </p>
+      {administration || screen === 'onboarding' ? null : (
         <div className="sidebar">
           <NavigationScreen
             labels={speech.labels}
@@ -170,6 +204,8 @@ export const App = ({ base, host, language, session }: AppProps) => {
             grouped={standalone}
             onScreen={setScreen}
             disabled={{ review: !proposalId }}
+            links={connections.links}
+            onConnect={() => setScreen('onboarding')}
             counts={{
               ...(proposalId || open ? { review: open?.pendingItems ?? pending ?? 0 } : {}),
               ...(audits?.contracts.length ? { audit: auditCount(audits) } : {}),
@@ -179,11 +215,29 @@ export const App = ({ base, host, language, session }: AppProps) => {
         </div>
       )}
       <main>
+        {showsWithoutMicrocks(connections.setup, screen) ? (
+          <p id="without-microcks" className="banner" role="status">
+            <strong>{label('ui.banner.withoutMicrocks.title')}</strong>
+            <span>{label('ui.banner.withoutMicrocks.text')}</span>
+            <a href="#connect-microcks" onClick={event => { event.preventDefault(); setScreen('onboarding'); }}>
+              {label('ui.banner.withoutMicrocks.connect')}</a>
+          </p>
+        ) : null}
+        {screen === 'onboarding' ? (
+          <OnboardingScreen api={api} labels={speech.labels} setup={connections.setup}
+            onFinished={recorded => {
+              connections.recorded(recorded);
+              setScreen(HOME);
+              api.teamSpace().then(setSettings, (error: unknown) => setRefusal(refusalOf(error)));
+            }}
+            onSkip={() => setScreen(HOME)} onRefusal={setRefusal} />
+        ) : null}
         <div hidden={screen !== 'generate'}>
           <GenerateScreen
             api={api}
             labels={speech.labels}
             settings={settings}
+            picked={picked}
             onGenerated={(proposal, regeneration) => {
               setRegeneration(regeneration);
               setUnreadable(null);
@@ -287,6 +341,7 @@ export const App = ({ base, host, language, session }: AppProps) => {
         {screen === 'settings' ? (
           <SettingsScreen api={api} labels={speech.labels} teamSpace={settings?.teamSpace} onRefusal={setRefusal} />
         ) : null}
+        {screen === HOME ? <p className="tagline">{label('ui.overview.tagline')}</p> : null}
         {screen === HOME ? (
           <OverviewScreen
             api={api}

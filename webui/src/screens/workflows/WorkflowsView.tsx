@@ -26,10 +26,10 @@ export const WorkflowsView = ({ viewModel: vm }: WorkflowsViewProps) => {
           <h3 id="gherkin-sources-title">{label('ui.workflows.fromGherkin')}</h3>
           <p className="intro">{label('ui.workflows.sources.intro')}</p>
           <label htmlFor="workflow-contract">{label('ui.workflows.contract')}</label>
-          <input id="workflow-contract" type="file" accept=".yaml,.yml,.json" disabled={gherkin.contract.disabled}
+          {' '}<input id="workflow-contract" type="file" accept=".yaml,.yml,.json" disabled={gherkin.contract.disabled}
             onChange={event => gherkin.contract.choose(event.currentTarget.files?.[0] ?? null)} />
           <label htmlFor="workflow-features">{label('ui.workflows.features')}</label>
-          <input id="workflow-features" type="file" accept=".feature" multiple disabled={gherkin.features.disabled}
+          {' '}<input id="workflow-features" type="file" accept=".feature" multiple disabled={gherkin.features.disabled}
             onChange={event => gherkin.features.choose([...(event.currentTarget.files ?? [])])} />
           <p>
             <button type="button" id="build-workflows" className="primary" disabled={gherkin.build.disabled}
@@ -43,10 +43,10 @@ export const WorkflowsView = ({ viewModel: vm }: WorkflowsViewProps) => {
           <h3 id="arazzo-sources-title">{label('ui.workflows.fromArazzo')}</h3>
           <p className="intro">{label('ui.workflows.arazzo.intro')}</p>
           <label htmlFor="arazzo-contract">{label('ui.workflows.contract')}</label>
-          <input id="arazzo-contract" type="file" accept=".yaml,.yml,.json" disabled={arazzo.contract.disabled}
+          {' '}<input id="arazzo-contract" type="file" accept=".yaml,.yml,.json" disabled={arazzo.contract.disabled}
             onChange={event => arazzo.contract.choose(event.currentTarget.files?.[0] ?? null)} />
           <label htmlFor="arazzo-document">{label('ui.workflows.arazzo.file')}</label>
-          <input id="arazzo-document" type="file" accept=".yaml,.yml,.json" disabled={arazzo.document.disabled}
+          {' '}<input id="arazzo-document" type="file" accept=".yaml,.yml,.json" disabled={arazzo.document.disabled}
             onChange={event => arazzo.document.choose(event.currentTarget.files?.[0] ?? null)} />
           <p>
             <button type="button" id="complete-examples" className="primary" disabled={arazzo.complete.disabled}
@@ -60,7 +60,7 @@ export const WorkflowsView = ({ viewModel: vm }: WorkflowsViewProps) => {
           <h3 id="traffic-sources-title">{label('ui.workflows.fromTraffic')}</h3>
           <p className="intro">{label('ui.workflows.traffic.intro')}</p>
           <label htmlFor="traffic-contract">{label('ui.workflows.contract')}</label>
-          <input id="traffic-contract" type="file" accept=".yaml,.yml,.json" disabled={traffic.contract.disabled}
+          {' '}<input id="traffic-contract" type="file" accept=".yaml,.yml,.json" disabled={traffic.contract.disabled}
             onChange={event => traffic.contract.choose(event.currentTarget.files?.[0] ?? null)} />
           <p>
             <button type="button" id="build-traffic-workflows" className="primary" disabled={traffic.build.disabled}
@@ -92,7 +92,7 @@ export const WorkflowsView = ({ viewModel: vm }: WorkflowsViewProps) => {
                         <button type="button" className="document" onClick={row.choose}>
                           <span className="badge">ARAZZO</span> <span className="name">{row.name}</span>
                         </button>
-                        {row.selected ? <span className="selected">{label('ui.workflows.selected')}</span> : null}
+                        {' '}{row.selected ? <span className="selected">{label('ui.workflows.selected')}</span> : null}
                       </td>
                       <td className="built-from">{row.builtFrom}</td>
                       <td className="number">{row.steps}</td>
@@ -112,7 +112,7 @@ export const WorkflowsView = ({ viewModel: vm }: WorkflowsViewProps) => {
             <p className="chips">
               {detail.validated ? <span className="chip" id="structure-validated">{label('ui.workflows.validated')}</span> : null}
               <span className="chip warning">{label('ui.workflows.notInMicrocks')}</span>
-              {detail.needsReview ? <span className="chip warning" id="needs-review">{label('ui.workflows.needsReview')}</span> : null}
+              {' '}{detail.needsReview ? <span className="chip warning" id="needs-review">{label('ui.workflows.needsReview')}</span> : null}
             </p>
             <ol className="steps">
               {detail.steps.map(step => (
@@ -129,7 +129,7 @@ export const WorkflowsView = ({ viewModel: vm }: WorkflowsViewProps) => {
                         <code className="operation">{step.method} {step.path}</code>
                         <p className="example">
                           {step.example}
-                          {step.reuse ? <span className={`chip reuse ${step.reuse}`}>{step.reuseText}</span> : null}
+                          {step.reuse ? <>{' '}<span className={`chip reuse ${step.reuse}`}>{step.reuseText}</span></> : null}
                         </p>
                         {(step.values ?? []).map((value, index) => <p key={index} className="value">{value}</p>)}
                         {(step.inputs ?? []).map((input, index) => <p key={index} className="input">{input}</p>)}
@@ -161,7 +161,7 @@ export const WorkflowsView = ({ viewModel: vm }: WorkflowsViewProps) => {
                 <p className="actions">
                   <button type="button" id="preview-workflow" className="primary" aria-expanded={detail.outcome.preview.expanded}
                     onClick={detail.outcome.preview.toggle}>{label('ui.workflows.preview')}</button>
-                  <button type="button" id="download-workflow" className="secondary" disabled={detail.outcome.preview.download.disabled}
+                  {' '}<button type="button" id="download-workflow" className="secondary" disabled={detail.outcome.preview.download.disabled}
                     onClick={detail.outcome.preview.download.run}>{label('ui.workflows.download')}</button>
                 </p>
                 {detail.outcome.preview.shown ? (
@@ -194,7 +194,7 @@ export const WorkflowsView = ({ viewModel: vm }: WorkflowsViewProps) => {
         <p className="chips"><span className="chip warning">{label('ui.workflows.correlation.proposed')}</span></p>
         <p className="intro">{label('ui.workflows.correlation.intro')}</p>
         <label htmlFor="correlation-header" className="caps">{label('ui.workflows.correlation.header')}</label>
-        <input id="correlation-header" type="text" className="field" spellCheck="false" autoComplete="off"
+        {' '}<input id="correlation-header" type="text" className="field" spellCheck="false" autoComplete="off"
           placeholder={correlation.placeholder} value={correlation.header.value} disabled={correlation.header.disabled}
           onChange={event => correlation.header.set(event.target.value)} />
         <div className="fallback">

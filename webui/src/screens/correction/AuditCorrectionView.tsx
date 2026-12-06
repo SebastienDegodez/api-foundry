@@ -19,7 +19,7 @@ export const AuditCorrectionView = ({ viewModel: vm }: AuditCorrectionViewProps)
         </div>
         <div className="actions">
           <button type="button" disabled={vm.leaving.disabled} onClick={vm.back}>{label('ui.back')}</button>
-          <button type="button" onClick={vm.download}>{label('ui.correction.download')}</button>
+          {' '}<button type="button" onClick={vm.download}>{label('ui.correction.download')}</button>
           {pullRequest ? (
             <button type="button" className="primary" disabled={pullRequest.disabled} onClick={pullRequest.open}>{pullRequest.text}</button>
           ) : null}
@@ -32,15 +32,15 @@ export const AuditCorrectionView = ({ viewModel: vm }: AuditCorrectionViewProps)
 
       <div className="chips">
         <span className="chip">{label('ui.preview.proposedBy')} <code>{chips.proposedBy}</code></span>
-        <span className="chip">{label('ui.preview.noAi')}</span>
-        <span className="chip decision">{label('ui.preview.decision')}</span>
+        {' '}<span className="chip">{label('ui.preview.noAi')}</span>
+        {' '}<span className="chip decision">{label('ui.preview.decision')}</span>
       </div>
       <div className="chips">
         {chips.target ? (
           <>
             <span className="chip">{label('ui.correction.target')} <code>{chips.target.repository}</code></span>
-            <span className="chip">{label('ui.correction.base')} <code>{chips.target.base}</code></span>
-            {chips.target.branch ? <span className="chip">{label('ui.correction.branch')} <code>{chips.target.branch}</code></span> : null}
+            {' '}<span className="chip">{label('ui.correction.base')} <code>{chips.target.base}</code></span>
+            {' '}{chips.target.branch ? <span className="chip">{label('ui.correction.branch')} <code>{chips.target.branch}</code></span> : null}
           </>
         ) : (
           <span className="chip">{label('ui.correction.source')} <code>Microcks</code></span>
@@ -56,11 +56,11 @@ export const AuditCorrectionView = ({ viewModel: vm }: AuditCorrectionViewProps)
           <h3 id="correction-files-heading">{label('ui.preview.files', 1)}</h3>
           <div className="file">
             <code>{file.path}</code>
-            <span className="file-line">
+            {' '}<span className="file-line">
               <span className="status">{label('ui.preview.file.modified')}</span>
-              <span className="lines"><span className="added-count">{file.added}</span> <span className="removed-count">{file.removed}</span></span>
+              {' '}<span className="lines"><span className="added-count">{file.added}</span> <span className="removed-count">{file.removed}</span></span>
             </span>
-            <span id="file-compatibility" className={`verdict ${file.verdict}`}>{file.verdictText}</span>
+            {' '}<span id="file-compatibility" className={`verdict ${file.verdict}`}>{file.verdictText}</span>
             {file.differencesLink ? (
               <button type="button" className="link small" disabled={vm.leaving.disabled} onClick={vm.showDifferences}>{label('ui.correction.differencesLink')}</button>
             ) : null}
@@ -111,8 +111,8 @@ export const AuditCorrectionView = ({ viewModel: vm }: AuditCorrectionViewProps)
         <section className="card pull-request" aria-labelledby="correction-pull-request-heading">
           <h3 id="correction-pull-request-heading">{label('ui.preview.pullRequest')}</h3>
           <label htmlFor="correction-title">{label('ui.preview.title')}</label>
-          <input id="correction-title" type="text" readOnly value={vm.text.title} />
-          <label htmlFor="correction-body">{label('ui.preview.description')}</label>
+          {' '}<input id="correction-title" type="text" readOnly value={vm.text.title} />
+          {' '}<label htmlFor="correction-body">{label('ui.preview.description')}</label>
           <textarea id="correction-body" rows={12} readOnly value={vm.text.body} />
         </section>
 

@@ -8,6 +8,8 @@ const viewModel = (grouped: boolean, onScreen = vi.fn()): NavigationViewModel =>
   label: key => `[${key}]`,
   grouped,
   onScreen,
+  links: null,
+  onConnect: vi.fn(),
   home: { screen: 'overview', text: 'Overview', current: true, disabled: false, count: null },
   groups: grouped
     ? [{ key: 'build', heading: 'Build', entries: [{ screen: 'generate', text: 'Generate', current: false, disabled: false, count: null }] }]
@@ -48,5 +50,15 @@ describe('NavigationView', () => {
     render(<NavigationView viewModel={viewModel(true, onScreen)} />);
     fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
     expect(onScreen).toHaveBeenCalledWith('generate');
+  });
+
+  it('standalone, shows the connections, and « Connect » of a space without Microcks opens its first launch', () => {
+    const onConnect = vi.fn();
+    const model = { ...viewModel(true), onConnect, links: { microcks: 'none', repository: 'acme/payments', forge: 'github', traffic: 'receiving' } };
+    const { container } = render(<NavigationView viewModel={model} />);
+    expect(container.querySelector('#connection-repository')?.textContent).toBe('✓ [ui.connections.repository]');
+    expect(container.querySelector('#connection-traffic .live')).not.toBeNull();
+    fireEvent.click(screen.getByRole('link', { name: '[ui.connections.connect]' }));
+    expect(onConnect).toHaveBeenCalled();
   });
 });

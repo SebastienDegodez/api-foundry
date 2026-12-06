@@ -1498,6 +1498,30 @@ paths:
                     seed: acme-seed-2026
                     prLanguage: en
                     examples: files
+  /api/team-space/setup:
+    get:
+      operationId: teamSetup
+      summary: What the first launch of the caller's team space recorded (E5.6).
+      responses:
+        '200':
+          description: The first launch, done
+          content:
+            application/json:
+              schema:
+                type: object
+              examples:
+                payments:
+                  value:
+                    teamSpace: payments-team
+                    firstLaunch: false
+                    forge: github
+                    repository: acme/payments-contracts
+                    contractFiles: '**/openapi.{yaml,json}'
+                    delivery: pull-request
+                    microcksUrl: https://microcks.acme-payments.test
+                    withoutMicrocks: false
+                    gitHubAppRequired: false
+                    ai: none
   /api/contracts:
     post:
       operationId: loadContract

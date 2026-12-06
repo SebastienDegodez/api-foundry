@@ -49,7 +49,7 @@ export function AdminView({ viewModel: vm }: AdminViewProps) {
                     {row.configured ? (
                       <>
                         <code className="endpoint">{row.endpoint}</code>
-                        <span className="secret">{row.credential}</span>
+                        {' '}<span className="secret">{row.credential}</span>
                       </>
                     ) : (
                       <span className="secret">{row.how}</span>
@@ -74,8 +74,8 @@ export function AdminView({ viewModel: vm }: AdminViewProps) {
         <section className="card rules" aria-labelledby="rules-heading">
           <h3 id="rules-heading">{label('ui.admin.rules')}</h3>
           <label className="rule"><input type="checkbox" checked disabled readOnly /> {label('ui.admin.rules.synthetic')}</label>
-          <label className="rule"><input type="checkbox" checked disabled readOnly /> {label('ui.admin.rules.journal')}</label>
-          <label className="rule"><input type="checkbox" disabled /> {label('ui.admin.rules.network')}</label>
+          {' '}<label className="rule"><input type="checkbox" checked disabled readOnly /> {label('ui.admin.rules.journal')}</label>
+          {' '}<label className="rule"><input type="checkbox" disabled /> {label('ui.admin.rules.network')}</label>
           <p className="hint">{label('ui.admin.rules.hint')}</p>
         </section>
         <section className="card" aria-labelledby="usage-heading">

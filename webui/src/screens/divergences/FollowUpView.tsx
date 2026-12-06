@@ -12,12 +12,12 @@ export const FollowUpView = ({ viewModel: vm }: FollowUpViewProps) => {
       <p className="intro">{label('ui.followUp.intro')}</p>
       <div className="divergence">
         <label htmlFor="follow-up-divergence">{label('ui.followUp.divergence')}</label>
-        <select id="follow-up-divergence" value={divergence.value} disabled={divergence.busy} onChange={event => divergence.choose(Number(event.target.value))}>
+        {' '}<select id="follow-up-divergence" value={divergence.value} disabled={divergence.busy} onChange={event => divergence.choose(Number(event.target.value))}>
           {divergence.options.map((option, index) => (
             <option key={option.key} value={index}>{option.text}</option>
           ))}
         </select>
-        {divergence.state ? <span className="state">{divergence.state}</span> : null}
+        {' '}{divergence.state ? <span className="state">{divergence.state}</span> : null}
       </div>
       <fieldset>
         <legend className="hidden">{label('ui.followUp.heading')}</legend>
@@ -27,14 +27,14 @@ export const FollowUpView = ({ viewModel: vm }: FollowUpViewProps) => {
               aria-describedby={choice.hintId} onChange={choice.choose} />
             <span>
               <strong>{choice.text}</strong>
-              <span id={choice.hintId} className="hint">{choice.hint}</span>
+              {' '}<span id={choice.hintId} className="hint">{choice.hint}</span>
             </span>
           </label>
         ))}
       </fieldset>
       <div className="actions">
         <button type="button" className="primary" disabled={vm.follow.disabled} onClick={vm.follow.run}>{vm.follow.text}</button>
-        <button type="button" disabled={vm.ignore.disabled} onClick={vm.ignore.run}>{vm.ignore.text}</button>
+        {' '}<button type="button" disabled={vm.ignore.disabled} onClick={vm.ignore.run}>{vm.ignore.text}</button>
       </div>
       {vm.decided ? <p className="decided" role="status">{vm.decided}</p> : null}
       {proposal ? (
