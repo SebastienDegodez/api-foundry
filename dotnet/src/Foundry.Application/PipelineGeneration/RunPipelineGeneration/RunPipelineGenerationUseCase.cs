@@ -1,0 +1,69 @@
+using Foundry.Application.Design;
+using Foundry.Application.Proposal;
+using Foundry.Application.Shared.Design;
+using Foundry.Application.Shared.Proposal;
+using Foundry.Application.Shared.TeamContext;
+using Foundry.Domain.Design;
+using Foundry.Domain.Proposal;
+
+namespace Foundry.Application.PipelineGeneration;
+
+/// <summary>
+/// Handles <see cref="RunPipelineGenerationCommand"/> (PRD E1.6: the command line is usable in a pipeline, its exit code
+/// reflects the validity of the artefacts and its report gives the coverage per operation; E1.10: the checks before
+/// delivery): chains the use cases of the web page in the order the page calls them, inspect the contract, generate and
+/// submit the examples, report the coverage per operation, check the delivery, and export the checked files only when no
+/// check failed. It holds no business rule and checks no ownership: it runs on the local team folder of the person who
+/// runs it, which is why it, and no other use case, may run the generation besides the <c>Propose*</c> ones. The export
+/// reads the gate once more, as <see cref="ExportDeliveryUseCase"/> always does (P-I5); nothing is stored.
+/// </summary>
+public sealed class RunPipelineGenerationUseCase
+{
+    private readonly InspectContractUseCase inspect;
+    private readonly GenerateExamplesUseCase generate;
+    private readonly ReportOperationCoverageUseCase coverage;
+    private readonly CheckDeliveryUseCase check;
+    private readonly ExportDeliveryUseCase export;
+
+    /// <summary>
+    /// Takes the gateways and builds the use cases of the page from them, so that no entry point composes the example
+    /// generation itself: the proposal store is both the repository and the unit of work, and the gate decides what leaves.
+    /// </summary>
+    public RunPipelineGenerationUseCase(
+        IContractReaderGateway contractReader,
+        ITeamFolderGateway teamFolder,
+        IApiExamplesWriterGateway apiExamplesWriter,
+        IAlgorithmDeclarationsGateway algorithms,
+        IDrawSource draws,
+        IProposalRepository proposals,
+        IUnitOfWork unitOfWork,
+        DeliveryGate gate,
+        IArchiveWriterGateway archiveWriter)
+    {
+        inspect = new InspectContractUseCase(contractReader);
+        generate = new GenerateExamplesUseCase(
+            new RetrieveGenerationSettingsUseCase(teamFolder),
+            contractReader,
+            apiExamplesWriter,
+            new SubmitProposalUseCase(unitOfWork),
+            new LoadAlgorithmCatalogUseCase(algorithms).Handle(new LoadAlgorithmCatalogQuery()),
+            draws);
+        coverage = new ReportOperationCoverageUseCase(proposals);
+        check = new CheckDeliveryUseCase(proposals, gate);
+        export = new ExportDeliveryUseCase(proposals, gate, archiveWriter);
+    }
+
+    public PipelineGenerationViewModel Run(RunPipelineGenerationCommand command)
+    {
+        var overview = inspect.Inspect(new InspectContractQuery(command.Contract));
+        generate.Generate(new GenerateExamplesCommand(command.ProposalId, command.TeamSpaceId, command.Contract, command.Techniques));
+        var proposal = new ProposalId(command.ProposalId);
+        var report = coverage.Handle(new ReportOperationCoverageQuery(proposal, command.TeamSpaceId, overview.Operations));
+        var verdict = check.Handle(new CheckDeliveryQuery(command.ProposalId, command.TeamSpaceId));
+        return new PipelineGenerationViewModel(
+            overview,
+            report,
+            verdict,
+            verdict.Deliverable ? export.Handle(new ExportDeliveryQuery(proposal, command.TeamSpaceId)) : null);
+    }
+}

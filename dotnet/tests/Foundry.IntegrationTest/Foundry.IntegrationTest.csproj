@@ -64,6 +64,12 @@
   <ItemGroup>
     <None Include="../../../foundry-cli/src/test/resources/reference/order-api-1.3-audit/*" Link="Cli/reference/order-api-1.3-audit/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../foundry-cli/src/test/resources/reference/payment-api-2.1-audit/*" Link="Cli/reference/payment-api-2.1-audit/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- foundry generate (EP-015): the reference datasets and Karim's team space of the Java command line tests. -->
+    <None Include="../../../foundry-cli/src/test/resources/reference/order-api-1.0/*" Link="Cli/reference/order-api-1.0/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../foundry-cli/src/test/resources/reference/order-api-1.0-secret/*" Link="Cli/reference/order-api-1.0-secret/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../foundry-cli/src/test/resources/reference/login-api-1.0/*" Link="Cli/reference/login-api-1.0/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../foundry-cli/src/test/resources/reference/order-api-implementation/*" Link="Cli/reference/order-api-implementation/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../../foundry-cli/src/test/resources/team-spaces/payments-team/.foundry/config.yaml" Link="Cli/team-spaces/payments-team/.foundry/config.yaml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../docs/migration/golden/audit/*" Link="Cli/golden/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../docs/migration/golden/cli/*" Link="Cli/golden/cli/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../../../docs/migration/golden/cli/instance/**/*" Link="Cli/golden/cli/instance/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
