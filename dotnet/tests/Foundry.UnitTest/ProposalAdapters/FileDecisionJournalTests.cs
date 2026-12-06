@@ -150,6 +150,22 @@ public sealed class FileDecisionJournalTests : IDisposable
         Assert.ThrowsAny<ArgumentException>(() => new FileDecisionJournal(blank));
     }
 
+    [Theory]
+    [InlineData("Record", "teamSpaceId")]
+    [InlineData("Record", "decided")]
+    [InlineData("Decisions", "teamSpaceId")]
+    public void EveryArgumentIsRequired(string member, string parameter)
+    {
+        Action call = (member, parameter) switch
+        {
+            ("Record", "teamSpaceId") => () => Journal().Record(null!, Decided("nominal-1", Verdict.Accepted(), Noon)),
+            ("Record", _) => () => Journal().Record(Payments, null!),
+            _ => () => Journal().Decisions(null!),
+        };
+
+        Assert.Throws<ArgumentNullException>(parameter, call);
+    }
+
     private FileDecisionJournal Journal() => new(directory, reason => { lock (skipped) { skipped.Add(reason); } });
 
     private static ProposalItemDecided Decided(string item, Verdict verdict, DateTimeOffset at) => new(

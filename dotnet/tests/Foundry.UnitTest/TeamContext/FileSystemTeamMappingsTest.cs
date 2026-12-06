@@ -165,6 +165,16 @@ public sealed class FileSystemTeamMappingsTest : IDisposable
         Assert.Single(Mappings().Gherkin(shop).Steps);
     }
 
+    [Theory]
+    [InlineData("Traffic")]
+    [InlineData("Gherkin")]
+    public void A_team_space_is_required(string member)
+    {
+        Action call = member == "Traffic" ? () => Mappings().Traffic(null!) : () => Mappings().Gherkin(null!);
+
+        Assert.Throws<ArgumentNullException>("teamSpaceId", call);
+    }
+
     public void Dispose() => Directory.Delete(directory, recursive: true);
 
     private FileSystemTeamMappings Mappings() => new(directory);

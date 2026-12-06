@@ -113,6 +113,9 @@ public sealed class FileSystemTeamAuditRulesTest : IDisposable
         Assert.Throws<AuditRulesNotReadableException>(() => Rules().Read(Payments));
     }
 
+    [Fact]
+    public void A_team_space_is_required() => Assert.Throws<ArgumentNullException>("teamSpaceId", () => Rules().Read(null!));
+
     public void Dispose() => Directory.Delete(directory, recursive: true);
 
     private FileSystemTeamAuditRules Rules() => new(directory);

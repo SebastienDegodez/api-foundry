@@ -120,6 +120,9 @@ public sealed class GherkinScenarioReaderTests
     }
 
     [Fact]
+    public void AFeatureIsRequired() => Assert.Throws<ArgumentNullException>("feature", () => reader.Read(null!));
+
+    [Fact]
     public void ADocumentGherkinCannotParseHoldsNoScenario() =>
         Assert.Empty(reader.Read(new FeatureDocument(FeaturePath, "pas du Gherkin\n  Scenario sans deux-points")));
 

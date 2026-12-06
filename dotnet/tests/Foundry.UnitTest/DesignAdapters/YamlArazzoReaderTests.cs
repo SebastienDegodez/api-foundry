@@ -183,6 +183,9 @@ public sealed class YamlArazzoReaderTests
     public void AKeyWrittenTwiceIsRefused() =>
         Assert.NotEmpty(Refused(Valid("../order-api-1.3.yaml", string.Empty) + "workflows: []\n").Findings);
 
+    [Fact]
+    public void ADocumentIsRequired() => Assert.Throws<ArgumentNullException>("document", () => reader.Read(null!));
+
     private ArazzoNotReadableException Refused(string content) =>
         Assert.Throws<ArazzoNotReadableException>(() => reader.Read(Document(content)));
 

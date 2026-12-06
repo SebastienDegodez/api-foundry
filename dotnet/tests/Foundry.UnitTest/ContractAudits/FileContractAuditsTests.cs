@@ -190,6 +190,24 @@ public sealed class FileContractAuditsTests : IDisposable
         Assert.ThrowsAny<ArgumentException>(() => new FileContractAudits(blank));
     }
 
+    [Theory]
+    [InlineData("Replace", "teamSpaceId")]
+    [InlineData("Replace", "source")]
+    [InlineData("Replace", "audited")]
+    [InlineData("Kept", "teamSpaceId")]
+    public void EveryArgumentIsRequired(string member, string parameter)
+    {
+        Action call = (member, parameter) switch
+        {
+            ("Replace", "teamSpaceId") => () => audits.Replace(null!, SourceKind.Git, Former, []),
+            ("Replace", "source") => () => audits.Replace(Payments, null!, Former, []),
+            ("Replace", _) => () => audits.Replace(Payments, SourceKind.Git, Former, null!),
+            _ => () => audits.Kept(null!),
+        };
+
+        Assert.Throws<ArgumentNullException>(parameter, call);
+    }
+
     private FileContractAudits Store() => new(directory, message => { lock (skipped) { skipped.Add(message); } });
 
     private IEnumerable<string> Keys() => [.. audits.Kept(Payments).Audits.Select(audited => audited.Key())];

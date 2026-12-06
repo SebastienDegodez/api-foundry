@@ -237,6 +237,24 @@ public sealed class FileSystemTeamSetupsTest : IDisposable
         Assert.Null(Setups().Setup(claims));
     }
 
+    [Theory]
+    [InlineData("State", "teamSpaceId")]
+    [InlineData("Setup", "teamSpaceId")]
+    [InlineData("Record", "teamSpaceId")]
+    [InlineData("Record", "setup")]
+    public void Every_argument_is_required(string member, string parameter)
+    {
+        Action call = (member, parameter) switch
+        {
+            ("State", _) => () => Setups().State(null!),
+            ("Setup", _) => () => Setups().Setup(null!),
+            ("Record", "teamSpaceId") => () => Setups().Record(null!, Setup(DeliveryChannel.PullRequests, null)),
+            _ => () => Setups().Record(Payments, null!),
+        };
+
+        Assert.Throws<ArgumentNullException>(parameter, call);
+    }
+
     public void Dispose() => Directory.Delete(directory, recursive: true);
 
     private static TeamSetup Setup(DeliveryChannel channel, MicrocksLink? microcks) => Setup(OrderApi, channel, microcks);

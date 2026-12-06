@@ -246,6 +246,9 @@ public sealed class OpenApiWorkflowContractsTests
         Assert.Empty(read[4].Scalars.Body);
     }
 
+    [Fact]
+    public void AContractIsRequired() => Assert.Throws<ArgumentNullException>("contract", () => contracts.Read(null!));
+
     private static WorkflowOperation Operation(WorkflowContract contract, string key) =>
         contract.Operations.Operations.First(operation => operation.Key.Value == key);
 }
