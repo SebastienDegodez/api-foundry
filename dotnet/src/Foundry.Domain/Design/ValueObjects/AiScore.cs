@@ -1,4 +1,4 @@
-using Foundry.Domain.SharedKernel;
+using System.Globalization;
 
 namespace Foundry.Domain.Design;
 
@@ -8,11 +8,11 @@ namespace Foundry.Domain.Design;
 /// </summary>
 public sealed record AiScore(int Accepted, int Asked)
 {
-    private static readonly BigDecimal None = BigDecimal.Zero.SetScale(2);
+    private const int Decimals = 2;
 
     /// <summary>The score with two decimals, rounded half up: <c>0.64</c> for 16 of 25; <c>0.00</c> when nothing was asked.</summary>
-    public string Text() => Ratio().ToPlainString();
+    public string Text() => Ratio().ToString("F2", CultureInfo.InvariantCulture);
 
-    private BigDecimal Ratio() =>
-        Asked <= 0 ? None : BigDecimal.ValueOf(Accepted).Divide(BigDecimal.ValueOf(Asked), 2, RoundingMode.HalfUp);
+    private decimal Ratio() =>
+        Asked <= 0 ? decimal.Zero : Math.Round((decimal)Accepted / Asked, Decimals, MidpointRounding.AwayFromZero);
 }

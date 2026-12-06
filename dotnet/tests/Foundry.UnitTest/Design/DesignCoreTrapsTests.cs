@@ -144,11 +144,9 @@ public sealed class DesignCoreTrapsTests
         Assert.Equal("\u03BF\u03B4\u03BF\u03C2-\u03B1\u03C2", ScenarioReference.Normalized("\u039F\u0394\u039F\u03A3 \u0391\u03A3"));
 
     [Theory]
-    [InlineData("\\u+04A", "J")]
-    [InlineData("\\u-04A", "\uFFB6")]
     [InlineData("\\u004a", "J")]
-    [InlineData("\\u\u0660\u0660\u0664\u0041", "J")]
-    public void AUnicodeEscapeIsReadAsJavasParseIntReadsIt(string escape, string expected) =>
+    [InlineData("\\u00E9", "\u00E9")]
+    public void AUnicodeEscapeIsReadAsFourHexadecimalDigits(string escape, string expected) =>
         Assert.Equal(expected, JsonStrings.Unquoted("\"" + escape + "\""));
 
     [Fact]
@@ -156,12 +154,12 @@ public sealed class DesignCoreTrapsTests
         Assert.Throws<FormatException>(() => JsonStrings.Unquoted("\"\\u12G4\""));
 
     [Theory]
-    [InlineData("{\u0663}", 3, 3)]
+    [InlineData("{3}", 3, 3)]
     [InlineData("{+3}", 3, 3)]
-    [InlineData("{\u0662,\u0665}", 2, 5)]
+    [InlineData("{2,5}", 2, 5)]
     [InlineData("{ 2 , 5 }", 2, 5)]
-    [InlineData("{\u0662,}", 2, 5)]
-    public void ARepetitionCountIsParsedWithUnicodeDigits(string braces, int minimum, int maximum)
+    [InlineData("{2,}", 2, 5)]
+    public void ARepetitionCountIsAWholeNumberBetweenBlanks(string braces, int minimum, int maximum)
     {
         var repetition = Repetition.Read(new PatternCursor(braces))!;
 
@@ -178,4 +176,18 @@ public sealed class DesignCoreTrapsTests
         Assert.Equal(question, OperationPrint.Sha256("a\uDC00b"));
         Assert.Equal(Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData("a\U0001F600b"u8)), OperationPrint.Sha256("a\uD83D\uDE00b"));
     }
+
+    /// <summary>A number a decimal cannot hold exactly is no number to compare, so it never passes a rule it breaks.</summary>
+    [Theory]
+    [InlineData("1e-50")]
+    [InlineData("0.50000000000000000000000000001")]
+    [InlineData("1e40")]
+    public void ANumberADecimalWouldRoundIsNotCompared(string json) => Assert.Null(new ExampleValue(json).Number());
+
+    [Theory]
+    [InlineData("0.5", "0.5")]
+    [InlineData("1e3", "1000")]
+    [InlineData("0.50000000000000000000000000000", "0.5")]
+    public void ANumberADecimalHoldsIsRead(string json, string expected) =>
+        Assert.Equal(decimal.Parse(expected, System.Globalization.CultureInfo.InvariantCulture), new ExampleValue(json).Number());
 }

@@ -100,6 +100,21 @@ public sealed class FileSystemTeamFolderTest : IDisposable
     }
 
     [Fact]
+    public void A_link_through_another_teams_folder_then_back_up_is_not_read()
+    {
+        // payments-team/.foundry/s -> claims-team/.foundry/sub, and config.yaml -> s/../decoy: the file system reads
+        // claims-team/.foundry/decoy, not the payments-team decoy a textual ".." would point to
+        Write(Claims, "sub/keep.yaml", "x: 1\n");
+        Write(Claims, "decoy", "traffic:\n  enabled: false\n");
+        Write(Payments, "decoy", "traffic:\n  enabled: true\n");
+        var foundry = Path.Combine(directory, "payments-team", ".foundry");
+        Directory.CreateSymbolicLink(Path.Combine(foundry, "s"), Path.Combine(directory, "claims-team", ".foundry", "sub"));
+        File.CreateSymbolicLink(Path.Combine(foundry, "config.yaml"), Path.Combine("s", "..", "decoy"));
+
+        Assert.Equal(ReceptionSwitch.On, Folder().ReceptionOf(Payments));
+    }
+
+    [Fact]
     public void A_configuration_linked_to_a_file_of_its_own_team_space_is_read()
     {
         Write(Payments, "shared/config.yaml", "traffic:\n  enabled: false\n");
@@ -120,7 +135,7 @@ public sealed class FileSystemTeamFolderTest : IDisposable
 
         Assert.Equal(ReceptionSwitch.On, Folder().ReceptionOf(Payments));
         Assert.Equal(TrafficSettings.Standard(), Folder().SettingsOf(Claims));
-        Assert.False(TeamFiles.IsRegularFile(Path.Combine(directory, "claims-team", ".foundry", "dangling.yaml")));
+        Assert.Null(TeamFiles.RegularFile(Path.Combine(directory, "claims-team", ".foundry", "dangling.yaml")));
     }
 
     [Theory]
@@ -156,7 +171,7 @@ public sealed class FileSystemTeamFolderTest : IDisposable
     }
 
     [Fact]
-    public void A_configuration_of_more_than_two_gibibytes_is_read_as_java_reads_it()
+    public void A_configuration_of_more_than_two_gibibytes_reads_its_first_document()
     {
         var file = Path.Combine(directory, "payments-team", ".foundry", "config.yaml");
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
@@ -306,11 +321,9 @@ public sealed class FileSystemTeamFolderTest : IDisposable
     }
 
     [Theory]
-    [InlineData("countries.csv", "")]
     [InlineData("countries.csv", "country\na,b\n")]
     [InlineData("countries.csv", "country\nsay \"hi\"\n")]
     [InlineData("countries.csv", "country\n\"a\"b\"\n")]
-    [InlineData("countries.yaml", "")]
     [InlineData("countries.yaml", "country: fr\n")]
     [InlineData("countries.yaml", "country: [fr, [de]]\n")]
     [InlineData("countries.yaml", "country: [fr, {a: b}]\n")]
@@ -326,6 +339,17 @@ public sealed class FileSystemTeamFolderTest : IDisposable
 
         var refused = Assert.Throws<DictionaryNotReadableException>(() => Folder().ReadDictionaries(Payments));
         Assert.Equal(file, refused.Name.Value);
+    }
+
+    [Fact]
+    public void An_empty_dictionary_or_memory_file_reads_as_absent_like_an_empty_configuration()
+    {
+        Write(Payments, "dictionaries/empty.csv", string.Empty);
+        Write(Payments, "memory/empty.yaml", string.Empty);
+
+        Assert.Empty(Folder().Dictionaries(Payments));
+        Assert.Empty(Folder().ReadDictionaries(Payments));
+        Assert.Empty(Folder().ReadMemory(Payments));
     }
 
     [Fact]
@@ -516,11 +540,11 @@ public sealed class FileSystemTeamFolderTest : IDisposable
     }
 
     [Theory]
-    [InlineData("7.50", "7.5")]
-    [InlineData("1e3", "1000.0")]
+    [InlineData("7.50", "7.50")]
+    [InlineData("1e3", "1e3")]
     [InlineData("0.5", "0.5")]
     [InlineData("7.0", "7.0")]
-    public void A_decimal_retention_is_written_back_as_its_normalized_text_and_is_no_whole_number(string written, string text)
+    public void A_decimal_retention_is_written_back_as_written_and_is_no_whole_number(string written, string text)
     {
         var settings = Folder().ReadConfiguration("traffic:\n  retentionDays: " + written + "\n");
 
@@ -528,11 +552,11 @@ public sealed class FileSystemTeamFolderTest : IDisposable
     }
 
     [Fact]
-    public void A_decimal_seed_is_kept_as_its_normalized_text()
+    public void A_decimal_seed_is_kept_as_written()
     {
         Write(Payments, "config.yaml", "seed: 7.50\n");
 
-        Assert.Equal(new Seed("7.5"), Folder().Configuration(Payments).Seed);
+        Assert.Equal(new Seed("7.50"), Folder().Configuration(Payments).Seed);
     }
 
     [Fact]

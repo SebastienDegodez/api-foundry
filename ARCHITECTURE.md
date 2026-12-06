@@ -92,6 +92,8 @@ The web component runs in two modes:
 
 The component is being rewritten in React (`webui/`), screen by screen, beside the Svelte one it replaces.
 
+The .NET host (`dotnet/src/Foundry.Api`) serves the routes ported so far as Minimal APIs at the Java API's contract, which Microcks checks (`scripts/migration/parity-contract.sh`).
+
 Foundry only reads from Microcks and never registers anything there: Microcks starts and runs without Foundry (PRD §11 Innocuité).
 
 ## Security principles

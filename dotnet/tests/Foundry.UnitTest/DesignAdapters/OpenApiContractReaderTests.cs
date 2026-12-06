@@ -123,9 +123,9 @@ public sealed class OpenApiContractReaderTests
         var number = Property("3.0.3", "{type: number, minimum: 1, maximum: 9.50, exclusiveMaximum: true, multipleOf: 0.25}");
         var text = Property("3.0.3", "{type: string, format: email, minLength: 3, maxLength: 40, pattern: '^[a-z]+$'}");
 
-        Assert.Equal(new NumericBound(new BigDecimal("1"), false), number.Range.Minimum);
-        Assert.Equal(new NumericBound(new BigDecimal("9.50"), true), number.Range.Maximum);
-        Assert.Equal(new BigDecimal("0.25"), number.Range.MultipleOf);
+        Assert.Equal(new NumericBound(1m, false), number.Range.Minimum);
+        Assert.Equal(new NumericBound(9.50m, true), number.Range.Maximum);
+        Assert.Equal(0.25m, number.Range.MultipleOf);
         Assert.Equal(new LengthRange(3, 40), text.Length);
         Assert.Equal("^[a-z]+$", text.Pattern);
         Assert.Equal("email", text.Format);
@@ -136,8 +136,8 @@ public sealed class OpenApiContractReaderTests
     {
         var number = Property("3.1.0", "{type: integer, exclusiveMinimum: 0, maximum: 10, examples: [7, 8]}");
 
-        Assert.Equal(new NumericBound(new BigDecimal("0"), true), number.Range.Minimum);
-        Assert.Equal(new NumericBound(new BigDecimal("10"), false), number.Range.Maximum);
+        Assert.Equal(new NumericBound(0m, true), number.Range.Minimum);
+        Assert.Equal(new NumericBound(10m, false), number.Range.Maximum);
         Assert.Equal(new ExampleValue("7"), number.Declared.Example);
     }
 
