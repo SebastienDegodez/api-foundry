@@ -20,7 +20,11 @@ public sealed class NominalExampleDesignerTests
     {
         var name = Leaf("string", "\"Millefeuille\"");
         var size = Leaf("string", null, "\"S\"", "\"M\"");
-        var unknown = Leaf("string", null);
+        // No rank resolves a text whose pattern cannot be read: a free text would be guessed (GuessedTextsTests).
+        var unknown = new SchemaSpecification(
+            DeclaredValues.None(),
+            new SchemaStructure(SchemaType.Of("string"), SchemaMembers.None()),
+            new SchemaConstraints(NumericRange.None(), "(unclosed"));
         var properties = new OrderedDictionary<string, SchemaSpecification>
         {
             ["name"] = name,

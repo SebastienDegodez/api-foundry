@@ -8,7 +8,7 @@ namespace Foundry.Domain.Design;
 /// (<see cref="NumberValues"/>), as the v1 table of §9 lists them. Each value is made of draws keyed by the team's seed,
 /// the algorithm and the field (<see cref="FieldDraws"/>), taken from the <see cref="IDrawSource"/> port, never from a
 /// clock: the same seed gives the same values (§11 Reproductibilité). A field it does not recognise gets no value; the
-/// next rank is asked.
+/// next rank is asked, and a free text is only guessed after the AI (<see cref="GuessedTexts"/>).
 /// </summary>
 internal sealed class FormatGenerators : IValueSource
 {

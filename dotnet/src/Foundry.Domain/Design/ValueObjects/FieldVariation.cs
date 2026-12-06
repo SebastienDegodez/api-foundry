@@ -44,9 +44,9 @@ internal sealed record FieldVariation(ObservedField Field, ObservedSeries Series
             ? Field.Rewritten(candidate, resolved)
             : candidate.Noted(new ValueNote(Path(), ValueNote.MaskedValueToComplete));
 
-    /// <summary>The value the resolution of PRD §9 gives this field, if a rank gives one.</summary>
+    /// <summary>The value the resolution of PRD §9 gives this masked field, if a rank gives one; never a guessed text (E2.15).</summary>
     internal ResolvedValue? Resolved(Example candidate, ValueResolution? resolution) =>
-        resolution?.Resolve(Field.ValueField(candidate.Operation()));
+        resolution?.Replacement(Field.ValueField(candidate.Operation()));
 
     /// <summary>
     /// Where it sits in a body, the same in the request and in the response (<c>customer.email</c>): the key of the value

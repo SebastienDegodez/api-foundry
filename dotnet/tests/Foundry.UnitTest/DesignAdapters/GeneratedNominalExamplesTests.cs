@@ -71,4 +71,51 @@ public sealed class GeneratedNominalExamplesTests
         Assert.False(string.IsNullOrEmpty((string?)line["product"]!["category"]!["name"]));
         Assert.False(string.IsNullOrEmpty((string?)country["name"]));
     }
+
+    private const string PetContract = """
+        openapi: 3.0.3
+        info: {title: Pet API, version: "1"}
+        paths:
+          /pets:
+            post:
+              requestBody:
+                required: true
+                content:
+                  application/json:
+                    schema: {$ref: '#/components/schemas/Pet'}
+              responses:
+                "201":
+                  description: created
+                  content:
+                    application/json:
+                      schema: {$ref: '#/components/schemas/Pet'}
+        components:
+          schemas:
+            Pet:
+              type: object
+              required: [name, tag]
+              properties:
+                name: {type: string}
+                tag: {type: string, minLength: 2, maxLength: 4}
+                nickname: {type: string}
+        """;
+
+    [Theory]
+    [InlineData(true, "name,tag")]
+    [InlineData(false, "name,tag,nickname")]
+    public void TheNominalExampleSendsAndAnswersEveryFreeTextOfItsMode(bool requiredOnly, string fields)
+    {
+        var contract = new OpenApiContractReader().Read(Contracts.Inline(PetContract));
+        var resolution = ValueResolution.Of(new Seed("4211"), requiredOnly ? ExamplesMode.RequiredOnly : ExamplesMode.Complete, ValueLanguage.French, new DigestDrawSource());
+
+        var example = ExampleDesigner.Standard().Design(contract, resolution).Examples.Stream().Single();
+
+        foreach (var body in new[] { example.Request().Body!.Json, example.Response().Payload!.Body!.Json })
+        {
+            var pet = JsonNode.Parse(body)!.AsObject();
+            Assert.Equal(fields, string.Join(",", pet.Select(member => member.Key)));
+            Assert.All(pet, member => Assert.False(string.IsNullOrEmpty((string?)member.Value)));
+            Assert.InRange(((string?)pet["tag"])!.Length, 2, 4);
+        }
+    }
 }
