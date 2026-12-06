@@ -24,9 +24,9 @@ tests/
   Foundry.UnitTest/         ← Gherkin features beside their Reqnroll bindings, unit and analyzer tests
   Foundry.IntegrationTest/  ← host, CLI, Testcontainers (Microcks, Keycloak), architecture rules (NetArchTest)
   Resources/                ← shared test data: reference datasets, simulations, team spaces, CLI inputs
-webui/                      ← React web component <microcks-foundry> and its standalone shell
+webui/                      ← React web component <microcks-foundry> and its standalone shell (rules: webui/AGENTS.md)
 deploy/                     ← Native AOT chiseled image (Dockerfile) and Helm chart (helm/foundry)
-samples/                    ← runnable samples (docker-compose: Foundry with Keycloak, Microcks, web UI; kind: the chart on kind)
+samples/                    ← runnable samples (docker-compose, rules in its AGENTS.md; kind: the chart on kind)
 spikes/AotDependencies/     ← Native AOT check of the dependencies, run by scripts/aot-check.sh
 scripts/                    ← scripts with their tests (AOT gate, i18n-sync)
 scripts/mutation/           ← mutation pipeline: Stryker.NET run, memory branch, report merge and summary (with tests)

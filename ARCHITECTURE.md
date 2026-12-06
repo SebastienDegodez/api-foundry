@@ -87,7 +87,7 @@ An interface an aggregate method receives stays in Domain, because Domain cannot
 
 ## Entry points and Microcks integration
 
-Entry points translate input into one command or query of a context and hold no business rule. `Foundry.Api` serves the HTTP API and the OTLP receiver; `Foundry.Cli` runs the same use cases in a pipeline, and calls a shared Foundry instance for review actions. The web component `<microcks-foundry>` (`webui/`) calls the HTTP API and holds no business rule either. It follows MVVM: a view renders only, a view-model hook holds the screen's state, pure use cases (`webui/src/usecases`) hold the logic and reach Foundry through a port, implemented by an HTTP adapter ([webui/README.md](webui/README.md)).
+Entry points translate input into one command or query of a context and hold no business rule. `Foundry.Api` serves the HTTP API and the OTLP receiver; `Foundry.Cli` runs the same use cases in a pipeline, and calls a shared Foundry instance for review actions. The web component `<microcks-foundry>` (`webui/`) calls the HTTP API and holds no business rule either. It follows MVVM: a view renders only, a view-model hook holds the screen's state, pure use cases (`webui/src/usecases`) hold the logic and reach Foundry through a port, implemented by an HTTP adapter ([webui/AGENTS.md](webui/AGENTS.md)).
 
 The web component runs in two modes:
 
