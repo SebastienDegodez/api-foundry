@@ -11,17 +11,21 @@ public static class ExactDecimal
 {
     private const int MaximumDigits = 28;
 
+    private static readonly char[] Exponents = ['e', 'E'];
+
+    private static readonly char[] Signs = ['+', '-'];
+
     public static decimal? Parse(string text, NumberStyles styles) =>
         decimal.TryParse(text, styles, CultureInfo.InvariantCulture, out var number) && Holds(text.Trim()) ? number : null;
 
     private static bool Holds(string text)
     {
-        var parts = text.Split('e', 'E');
+        var parts = text.Split(Exponents);
         var exponent = 0;
         var readable = parts.Length == 1 || int.TryParse(parts[1], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out exponent);
         var mantissa = parts[0].Split('.');
         var fraction = mantissa.Length > 1 ? mantissa[1].TrimEnd('0') : string.Empty;
-        var digits = (mantissa[0] + fraction).TrimStart('+', '-').TrimStart('0');
+        var digits = (mantissa[0] + fraction).TrimStart(Signs).TrimStart('0');
         return readable && digits.Length <= MaximumDigits && (long)fraction.Length - exponent <= MaximumDigits;
     }
 }
