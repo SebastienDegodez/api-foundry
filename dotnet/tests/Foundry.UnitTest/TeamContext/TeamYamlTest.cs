@@ -12,6 +12,8 @@ public sealed class TeamYamlTest
 {
     [Theory]
     [InlineData("false", false)]
+    [InlineData("FALSE", false)]
+    [InlineData("true", true)]
     [InlineData("False", false)]
     [InlineData("TRUE", true)]
     [InlineData("!!bool false", false)]
@@ -45,11 +47,27 @@ public sealed class TeamYamlTest
     [InlineData("[a, 1, true, null, ~, '', 1.5, [x], {k: v}, '42', !!str 7]", "a,,42,7")]
     [InlineData("{k: a, l: b}", "a,b")]
     [InlineData("a", "")]
+    [InlineData("[! 7, Null, NULL, '', Infinity, NaN, 1., 1e5, !local x]", "7,,Infinity,NaN,x")]
+    [InlineData("[.inf, .Inf, .INF, +.inf, -.inf, -.INF, .nan, .NaN, .NAN, '.inf']", ".inf")]
     public void The_texts_are_the_string_scalars_among_the_items(string written, string texts)
     {
         var request = Traffic($"traffic:\n  bodyAliases:\n    request: {written}\n").Field("bodyAliases").Field("request");
 
         Assert.Equal(texts, string.Join(',', request.Elements().Where(item => item.IsText()).Select(item => ((YamlScalarNode)item).Value)));
+    }
+
+    [Theory]
+    [InlineData("null", null, true)]
+    [InlineData("!!null x", null, true)]
+    [InlineData("!!str null", "null", false)]
+    [InlineData("'~'", "~", false)]
+    [InlineData(".inf", ".inf", false)]
+    public void A_null_has_no_text(string written, string? text, bool isNull)
+    {
+        var value = Traffic($"traffic:\n  value: {written}\n").Field("value");
+
+        Assert.Equal(text, value.ScalarText());
+        Assert.Equal(isNull, value.IsNull());
     }
 
     [Theory]

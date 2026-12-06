@@ -1,14 +1,15 @@
 using System.Globalization;
 using System.Text.Json.Nodes;
 using Foundry.Infrastructure.OpenApi;
+using Foundry.Infrastructure.Yaml;
 using YamlDotNet.Core;
 using YamlDotNet.RepresentationModel;
 
 namespace Foundry.Infrastructure.Checks;
 
 /// <summary>
-/// A proposed YAML file read as the JSON a consumer would see: a plain scalar is a number, a boolean or null when it looks
-/// like one (YAML core schema), a quoted one is a string. The text is hostile input: its size, depth and nodes are bounded
+/// A proposed YAML (or JSON) file read as the JSON a consumer would see: its scalars are typed by YAML 1.2's core schema
+/// (<see cref="CoreSchemaScalar"/>), a quoted one is a string. The text is hostile input: its size, depth and nodes are bounded
 /// before any tree exists, a key written twice, a second document, a key that is no scalar and an alias that expands past
 /// the budget are refused. The refusal is a sentence a person can read, never an exception.
 /// </summary>
@@ -81,28 +82,28 @@ internal sealed record YamlDocument(JsonNode? Tree, string? Unreadable)
         return members;
     }
 
+    /// <summary>
+    /// A scalar typed by YAML 1.2's core schema (<see cref="CoreSchemaScalar"/>), as JSON can hold it. JSON has no infinity
+    /// and no NaN: a non-finite float (<c>.inf</c>, <c>-.inf</c>, <c>.nan</c>, or <c>1e400</c>, past a double) stays the
+    /// string written, as does a hexadecimal or octal integer past a long and a tagged scalar its value does not fit
+    /// (<c>!!int soon</c>). A number keeps its written precision: <c>7.50</c> is the decimal 7.50.
+    /// </summary>
     private static JsonValue? Scalar(YamlScalarNode scalar)
     {
         var text = scalar.Value ?? string.Empty;
-        if (scalar.Style != ScalarStyle.Plain)
+        return CoreSchemaScalar.TypeOf(scalar) switch
         {
-            return JsonValue.Create(text);
-        }
-
-        return text switch
-        {
-            "" or "~" or "null" or "Null" or "NULL" => null,
-            "true" or "True" or "TRUE" => JsonValue.Create(true),
-            "false" or "False" or "FALSE" => JsonValue.Create(false),
-            _ when long.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var whole) => JsonValue.Create(whole),
-            _ when IsDecimalNumber(text) && decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var number) => JsonValue.Create(number),
-            _ when IsDecimalNumber(text) && double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var floating) && double.IsFinite(floating) => JsonValue.Create(floating),
+            CoreSchemaType.Null => null,
+            CoreSchemaType.Boolean when CoreSchemaScalar.Boolean(text) is { } truth => JsonValue.Create(truth),
+            CoreSchemaType.Integer when CoreSchemaScalar.Integer(text) is { } whole => JsonValue.Create(whole),
+            CoreSchemaType.Integer or CoreSchemaType.Float => Number(text),
             _ => JsonValue.Create(text),
         };
     }
 
-    /// <summary>Digits with an optional sign, point and exponent: what YAML's core schema reads as a float; not <c>Infinity</c>, <c>NaN</c> or a thousands separator.</summary>
-    private static bool IsDecimalNumber(string text) =>
-        text.Length > 0 && text.All(character => char.IsAsciiDigit(character) || character is '+' or '-' or '.' or 'e' or 'E')
-        && text.Any(char.IsAsciiDigit);
+    /// <summary>A finite number, in a decimal when it fits one; otherwise the text as written.</summary>
+    private static JsonValue Number(string text) =>
+        CoreSchemaScalar.Float(text) is not { } number || !double.IsFinite(number) ? JsonValue.Create(text)
+        : decimal.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out var exact) ? JsonValue.Create(exact)
+        : JsonValue.Create(number);
 }
