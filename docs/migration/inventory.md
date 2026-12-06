@@ -307,7 +307,522 @@ _none_
 
 ### Domain classes (516)
 
-`AiExamplesFile`, `AiScore`, `AiValues`, `AlgorithmCatalog`, `AlgorithmNotFound`, `AlgorithmSource`, `Allowance`, `AnswerTerms`, `AnsweredOperation`, `ApiCorrespondences`, `ApiSlug`, `ArazzoContract`, `ArazzoDocument`, `ArazzoExampleDesigner`, `ArazzoSources`, `AskedWith`, `BindingRule`, `BodyArray`, `BodyComparison`, `BodyMembers`, `BodyObject`, `BodyReader`, `BodyScalar`, `BodyScalars`, `BodySpec`, `BodyValue`, `BoundaryValuesV1`, `BoundedText`, `BuiltInAlgorithms`, `CallAttachment`, `CallComparison`, `CallCount`, `CallFindings`, `CallMarks`, `CallScopes`, `CallSide`, `CallTarget`, `CallTrail`, `CaseKey`, `CaseReading`, `CaseSignature`, `CaseTally`, `ChainedInput`, `ChainedInputs`, `CharacterClass`, `CheckDigits`, `ChosenExample`, `ComparedCall`, `ComparedCalls`, `CompletedStep`, `CompletedWorkflow`, `CompletedWorkflows`, `ComposedStep`, `ComposedWorkflows`, `ConflictingSources`, `ConsolidatedDocument`, `ConsolidatedOperation`, `ConsolidationReport`, `Constraint`, `ConstraintExampleDesigner`, `ConstraintViolation`, `ContractDivergences`, `ContractDocument`, `ContractLink`, `ContractLinks`, `ContractLocation`, `ContractOperation`, `ContractOperations`, `ContractPath`, `ContractPathTemplates`, `ContractPaths`, `ContractUpdateMode`, `ContractValues`, `ContractWithoutOperation`, `CorrelatedCall`, `CorrelationHeader`, `CorrelationHeaderInvalid`, `CorrelationRule`, `CorrelationSource`, `Correspondence`, `CorrespondenceTable`, `Correspondences`, `CoverageCall`, `CoverageCalls`, `CoverageFindings`, `CoverageGap`, `CoverageOmission`, `CoverageOmissions`, `CoverageReading`, `CoverageReport`, `CoverageTotals`, `DecidedOperation`, `DecidedPattern`, `Decider`, `DeclaredAlgorithm`, `DeclaredContent`, `DeclaredContents`, `DeclaredErrorDesigner`, `DeclaredExamples`, `DeclaredField`, `DeclaredHeaders`, `DeclaredParameter`, `DeclaredParameters`, `DeclaredTransition`, `DeclaredTransitions`, `DeclaredType`, `DeclaredValues`, `DeducedLink`, `DeducedLinks`, `DescribedTransition`, `DescribedTransitions`, `DesignAlgorithm`, `DesignNotice`, `DesignNoticeReason`, `DesignReport`, `DesignedExamples`, `DesignedScalars`, `DesignedValue`, `DictionaryEntries`, `DictionaryProposal`, `DictionaryProposals`, `DictionaryValueTally`, `DispatchKeys`, `DivergenceChoice`, `DivergenceCount`, `DivergenceDecided`, `DivergenceDecisions`, `DivergenceEvidence`, `DivergenceField`, `DivergenceFollowUp`, `DivergenceHandling`, `DivergenceImpact`, `DivergenceKey`, `DivergenceLevel`, `DivergenceLocation`, `DivergenceMode`, `DivergenceModes`, `DivergencePlace`, `DivergencePoint`, `DivergencePolicy`, `DivergenceRule`, `DivergenceStamp`, `DivergenceSubject`, `DivergenceTally`, `DivergenceVerdict`, `DivergentOperation`, `DocumentBudget`, `DocumentFlag`, `DocumentMapping`, `DocumentNode`, `DocumentNumber`, `DocumentSequence`, `DocumentText`, `DocumentedTally`, `Documents`, `DrawKey`, `DrawSource`, `DrawnIdentifier`, `Draws`, `DuplicateAlgorithm`, `DuplicateOperation`, `DynamicForm`, `EnumeratedField`, `EnumeratedFields`, `EnumeratedValues`, `EquivalencePartitionsV1`, `Example`, `ExampleChoice`, `ExampleContext`, `ExampleDesign`, `ExampleDesigner`, `ExampleExchange`, `ExampleHeading`, `ExampleKey`, `ExampleLabel`, `ExampleName`, `ExampleParameters`, `ExampleProvenance`, `ExampleRequest`, `ExampleResponse`, `ExampleReuse`, `ExampleScalars`, `ExampleSet`, `ExampleTechnique`, `ExampleValue`, `ExampleValues`, `ExamplesFileName`, `ExchangeBodies`, `FeatureDocument`, `FieldAddress`, `FieldCriterion`, `FieldDeclaration`, `FieldDraws`, `FieldLocation`, `FieldObservation`, `FieldPartition`, `FieldPartitions`, `FieldPath`, `FieldPosition`, `FieldReading`, `FieldReadings`, `FieldVariation`, `FieldVariations`, `Finding`, `FindingDetail`, `FixedSegment`, `FlaggedStep`, `FlowBinding`, `FlowName`, `FormatGenerators`, `FormattedValues`, `FormulaValues`, `FoundDivergences`, `GapAnswer`, `GapAnswers`, `GapCause`, `GapLocation`, `GapReason`, `GherkinValues`, `GivenExample`, `GroundedStep`, `GuessedNumbers`, `HiddenParameters`, `HttpHeaders`, `InferenceBudget`, `InferredField`, `Journey`, `JourneyFinder`, `JourneyVariants`, `JourneyWorkflow`, `Journeys`, `JsonCursor`, `JsonMembers`, `JsonStrings`, `JsonText`, `JudgedCalls`, `KindShare`, `KindShares`, `KindTally`, `LeftOutCalls`, `LengthRange`, `Lifecycle`, `LifecycleComposer`, `LifecycleCoverage`, `LifecycleGraph`, `LifecyclePath`, `LifecyclePaths`, `LifecycleStart`, `LifecycleStarts`, `Lifecycles`, `LinkOrigin`, `LinkParameter`, `LinkSource`, `LinkTarget`, `LinkedContract`, `LinkedOutput`, `ListedDivergence`, `LocatedAnswer`, `LocationCall`, `LocationLinks`, `MaskedText`, `MatchedScenario`, `MatchedStep`, `MediaType`, `MemberTallies`, `MemoryFile`, `NamePlaces`, `NamedExample`, `NamedExamples`, `NamedSchema`, `NamedSegment`, `NamedValue`, `NamedValues`, `NamingDictionaries`, `NamingDictionary`, `NamingOrigin`, `NamingSource`, `NestedTallies`, `NominalExampleDesigner`, `NumberValues`, `NumericBound`, `NumericBounds`, `NumericRange`, `ObservedBodies`, `ObservedBody`, `ObservedCall`, `ObservedCalls`, `ObservedCase`, `ObservedCases`, `ObservedDocument`, `ObservedField`, `ObservedFields`, `ObservedInput`, `ObservedKind`, `ObservedName`, `ObservedNumber`, `ObservedObject`, `ObservedParameters`, `ObservedPath`, `ObservedPaths`, `ObservedRequest`, `ObservedResponse`, `ObservedSequence`, `ObservedSeries`, `ObservedStatuses`, `ObservedValueCount`, `ObservedValueNotFound`, `ObservedValueTally`, `ObservedValues`, `Omission`, `Omissions`, `OperationAddress`, `OperationAnswer`, `OperationBehaviour`, `OperationCalls`, `OperationComparison`, `OperationFacts`, `OperationFindings`, `OperationInference`, `OperationLink`, `OperationMatch`, `OperationPrint`, `OperationSequence`, `OperationSpec`, `OperationTally`, `OperationTemplate`, `OperationTemplates`, `OutputSource`, `ParameterKey`, `ParameterName`, `ParameterPlace`, `ParameterSpecs`, `ParameterTally`, `PartitionedValue`, `PathConfirmation`, `PathCorrection`, `PathCorrectionInvalid`, `PathDecision`, `PathDecisionStamp`, `PathDecisions`, `PathNamingV2`, `PathPattern`, `PathPatternDecided`, `PathPatternGroup`, `PathPatternInvalid`, `PathReading`, `PathSearch`, `PathSegment`, `PathSegments`, `PathValues`, `PatternBudgetSpent`, `PatternCursor`, `PatternEscapes`, `PatternMatch`, `PatternNode`, `PatternParser`, `PatternSegment`, `PatternStatus`, `PatternToConfirm`, `PatternValues`, `PatternedCall`, `Payload`, `PendingCalls`, `PercentDecoding`, `PersonNames`, `PersonalValues`, `PluralEnding`, `Presence`, `ProducerLink`, `ProducerLinks`, `PromotedMemory`, `PropagatedSource`, `PropagatedValue`, `PropagatedValues`, `Properties`, `ProposalTargets`, `ProposedValue`, `PullRequestTiming`, `QueryNames`, `QueryPairs`, `QueryTally`, `Repetition`, `RequestField`, `RequestSpec`, `ResolvedValue`, `ResponseShape`, `ResponseSpec`, `ResponseSpecs`, `RestContract`, `RuleTreatment`, `RuleTreatments`, `SafeName`, `ScalarText`, `Scenario`, `ScenarioCell`, `ScenarioCoverage`, `ScenarioExampleDesigner`, `ScenarioHeading`, `ScenarioLink`, `ScenarioLinker`, `ScenarioMappings`, `ScenarioOutline`, `ScenarioReference`, `ScenarioRows`, `ScenarioSteps`, `ScenarioTitle`, `ScenarioTrace`, `ScenarioWorkflow`, `SchemaAcceptance`, `SchemaConstraints`, `SchemaDefinition`, `SchemaDescription`, `SchemaInferenceV1`, `SchemaMembers`, `SchemaPath`, `SchemaSpec`, `SchemaStructure`, `SchemaTally`, `SchemaType`, `SearchBudget`, `SecretShapes`, `SessionKey`, `SessionTally`, `SimilarPaths`, `SourcedOperations`, `StateExampleDesigner`, `StateField`, `StateTransition`, `StateTransitionsV1`, `StepCall`, `StepChain`, `StepCriteria`, `StepFlag`, `StepGrounding`, `StepHeading`, `StepId`, `StepOutcome`, `StepPattern`, `StepPatterns`, `StepRequirements`, `StepVerdict`, `StepWiring`, `SuccessStatus`, `SyntheticValues`, `TakenValues`, `TeamDictionaries`, `Technique`, `TechniqueNotSupported`, `TemplateMembers`, `TextConstraints`, `TextValues`, `TraceFallback`, `TracedExchange`, `TracedLink`, `TrafficConsolidation`, `TrafficCoverage`, `TrafficDeduplication`, `TrafficOperation`, `TrafficValue`, `TransitionFinder`, `TransitionTally`, `UndocumentedOperation`, `UndocumentedParameter`, `UndocumentedTally`, `UnlinkedReferences`, `UnnamedValues`, `Unread`, `UnreadCounts`, `UnreadableBody`, `UnresolvedReference`, `UnresolvedReferences`, `UnsupportedPattern`, `UnusedDictionary`, `ValueChain`, `ValueComposer`, `ValueCount`, `ValueDictionary`, `ValueField`, `ValueGaps`, `ValueLanguage`, `ValueLikeName`, `ValueNote`, `ValueOrigin`, `ValuePath`, `ValueRank`, `ValueRecorder`, `ValueResolution`, `ValueSource`, `ValueStability`, `ValueTally`, `ValueTrace`, `ValueTraces`, `ViolatingValue`, `WorkflowCompletion`, `WorkflowComposer`, `WorkflowContract`, `WorkflowDocument`, `WorkflowHeading`, `WorkflowId`, `WorkflowIds`, `WorkflowMark`, `WorkflowOmission`, `WorkflowOmissions`, `WorkflowOperation`, `WorkflowOperations`, `WorkflowSource`, `WorkflowSteps`, `WrittenAiOutputs`, `WrittenCall`, `WrittenExchange`, `WrittenOperation`, `WrittenResults`, `WrittenSource`, `WrittenStep`, `WrittenWorkflow`, `WrittenWorkflows`
+- [x] `AiExamplesFile`
+- [x] `AiScore`
+- [x] `AiValues`
+- [ ] `AlgorithmCatalog`
+- [x] `AlgorithmNotFound`
+- [x] `AlgorithmSource`
+- [x] `Allowance`
+- [x] `AnswerTerms`
+- [x] `AnsweredOperation`
+- [x] `ApiCorrespondences`
+- [x] `ApiSlug`
+- [ ] `ArazzoContract`
+- [x] `ArazzoDocument`
+- [ ] `ArazzoExampleDesigner`
+- [ ] `ArazzoSources`
+- [x] `AskedWith`
+- [x] `BindingRule`
+- [x] `BodyArray`
+- [x] `BodyComparison`
+- [x] `BodyMembers`
+- [x] `BodyObject`
+- [x] `BodyReader`
+- [x] `BodyScalar`
+- [x] `BodyScalars`
+- [ ] `BodySpec`
+- [x] `BodyValue`
+- [x] `BoundaryValuesV1`
+- [x] `BoundedText`
+- [ ] `BuiltInAlgorithms`
+- [x] `CallAttachment`
+- [ ] `CallComparison`
+- [x] `CallCount`
+- [x] `CallFindings`
+- [x] `CallMarks`
+- [x] `CallScopes`
+- [ ] `CallSide`
+- [x] `CallTarget`
+- [x] `CallTrail`
+- [x] `CaseKey`
+- [ ] `CaseReading`
+- [x] `CaseSignature`
+- [ ] `CaseTally`
+- [x] `ChainedInput`
+- [x] `ChainedInputs`
+- [x] `CharacterClass`
+- [x] `CheckDigits`
+- [x] `ChosenExample`
+- [ ] `ComparedCall`
+- [ ] `ComparedCalls`
+- [ ] `CompletedStep`
+- [ ] `CompletedWorkflow`
+- [ ] `CompletedWorkflows`
+- [ ] `ComposedStep`
+- [ ] `ComposedWorkflows`
+- [x] `ConflictingSources`
+- [ ] `ConsolidatedDocument`
+- [ ] `ConsolidatedOperation`
+- [ ] `ConsolidationReport`
+- [x] `Constraint`
+- [ ] `ConstraintExampleDesigner`
+- [x] `ConstraintViolation`
+- [x] `ContractDivergences`
+- [x] `ContractDocument`
+- [x] `ContractLink`
+- [x] `ContractLinks`
+- [x] `ContractLocation`
+- [ ] `ContractOperation`
+- [ ] `ContractOperations`
+- [x] `ContractPath`
+- [ ] `ContractPathTemplates`
+- [ ] `ContractPaths`
+- [x] `ContractUpdateMode`
+- [x] `ContractValues`
+- [x] `ContractWithoutOperation`
+- [ ] `CorrelatedCall`
+- [x] `CorrelationHeader`
+- [x] `CorrelationHeaderInvalid`
+- [x] `CorrelationRule`
+- [x] `CorrelationSource`
+- [x] `Correspondence`
+- [x] `CorrespondenceTable`
+- [x] `Correspondences`
+- [ ] `CoverageCall`
+- [ ] `CoverageCalls`
+- [x] `CoverageFindings`
+- [x] `CoverageGap`
+- [x] `CoverageOmission`
+- [x] `CoverageOmissions`
+- [x] `CoverageReading`
+- [ ] `CoverageReport`
+- [x] `CoverageTotals`
+- [x] `DecidedOperation`
+- [x] `DecidedPattern`
+- [x] `Decider`
+- [x] `DeclaredAlgorithm`
+- [ ] `DeclaredContent`
+- [ ] `DeclaredContents`
+- [ ] `DeclaredErrorDesigner`
+- [x] `DeclaredExamples`
+- [x] `DeclaredField`
+- [x] `DeclaredHeaders`
+- [x] `DeclaredParameter`
+- [x] `DeclaredParameters`
+- [x] `DeclaredTransition`
+- [ ] `DeclaredTransitions`
+- [x] `DeclaredType`
+- [x] `DeclaredValues`
+- [x] `DeducedLink`
+- [ ] `DeducedLinks`
+- [ ] `DescribedTransition`
+- [ ] `DescribedTransitions`
+- [x] `DesignAlgorithm`
+- [x] `DesignNotice`
+- [x] `DesignNoticeReason`
+- [x] `DesignReport`
+- [ ] `DesignedExamples`
+- [ ] `DesignedScalars`
+- [x] `DesignedValue`
+- [x] `DictionaryEntries`
+- [x] `DictionaryProposal`
+- [x] `DictionaryProposals`
+- [x] `DictionaryValueTally`
+- [x] `DispatchKeys`
+- [x] `DivergenceChoice`
+- [x] `DivergenceCount`
+- [x] `DivergenceDecided`
+- [x] `DivergenceDecisions`
+- [x] `DivergenceEvidence`
+- [x] `DivergenceField`
+- [x] `DivergenceFollowUp`
+- [x] `DivergenceHandling`
+- [x] `DivergenceImpact`
+- [x] `DivergenceKey`
+- [x] `DivergenceLevel`
+- [x] `DivergenceLocation`
+- [x] `DivergenceMode`
+- [x] `DivergenceModes`
+- [x] `DivergencePlace`
+- [x] `DivergencePoint`
+- [x] `DivergencePolicy`
+- [x] `DivergenceRule`
+- [x] `DivergenceStamp`
+- [x] `DivergenceSubject`
+- [x] `DivergenceTally`
+- [x] `DivergenceVerdict`
+- [x] `DivergentOperation`
+- [x] `DocumentBudget`
+- [x] `DocumentFlag`
+- [x] `DocumentMapping`
+- [x] `DocumentNode`
+- [x] `DocumentNumber`
+- [x] `DocumentSequence`
+- [x] `DocumentText`
+- [ ] `DocumentedTally`
+- [x] `Documents`
+- [x] `DrawKey`
+- [x] `DrawSource`
+- [ ] `DrawnIdentifier`
+- [x] `Draws`
+- [x] `DuplicateAlgorithm`
+- [x] `DuplicateOperation`
+- [x] `DynamicForm`
+- [x] `EnumeratedField`
+- [x] `EnumeratedFields`
+- [x] `EnumeratedValues`
+- [x] `EquivalencePartitionsV1`
+- [ ] `Example`
+- [x] `ExampleChoice`
+- [ ] `ExampleContext`
+- [ ] `ExampleDesign`
+- [ ] `ExampleDesigner`
+- [ ] `ExampleExchange`
+- [x] `ExampleHeading`
+- [x] `ExampleKey`
+- [x] `ExampleLabel`
+- [x] `ExampleName`
+- [x] `ExampleParameters`
+- [x] `ExampleProvenance`
+- [ ] `ExampleRequest`
+- [x] `ExampleResponse`
+- [x] `ExampleReuse`
+- [x] `ExampleScalars`
+- [ ] `ExampleSet`
+- [ ] `ExampleTechnique`
+- [x] `ExampleValue`
+- [x] `ExampleValues`
+- [x] `ExamplesFileName`
+- [x] `ExchangeBodies`
+- [x] `FeatureDocument`
+- [x] `FieldAddress`
+- [x] `FieldCriterion`
+- [x] `FieldDeclaration`
+- [x] `FieldDraws`
+- [x] `FieldLocation`
+- [x] `FieldObservation`
+- [x] `FieldPartition`
+- [x] `FieldPartitions`
+- [x] `FieldPath`
+- [x] `FieldPosition`
+- [ ] `FieldReading`
+- [ ] `FieldReadings`
+- [ ] `FieldVariation`
+- [ ] `FieldVariations`
+- [x] `Finding`
+- [x] `FindingDetail`
+- [x] `FixedSegment`
+- [ ] `FlaggedStep`
+- [x] `FlowBinding`
+- [x] `FlowName`
+- [x] `FormatGenerators`
+- [x] `FormattedValues`
+- [x] `FormulaValues`
+- [x] `FoundDivergences`
+- [x] `GapAnswer`
+- [x] `GapAnswers`
+- [x] `GapCause`
+- [x] `GapLocation`
+- [x] `GapReason`
+- [x] `GherkinValues`
+- [ ] `GivenExample`
+- [ ] `GroundedStep`
+- [x] `GuessedNumbers`
+- [x] `HiddenParameters`
+- [x] `HttpHeaders`
+- [x] `InferenceBudget`
+- [x] `InferredField`
+- [x] `Journey`
+- [ ] `JourneyFinder`
+- [x] `JourneyVariants`
+- [ ] `JourneyWorkflow`
+- [x] `Journeys`
+- [x] `JsonCursor`
+- [x] `JsonMembers`
+- [x] `JsonStrings`
+- [x] `JsonText`
+- [x] `JudgedCalls`
+- [x] `KindShare`
+- [x] `KindShares`
+- [x] `KindTally`
+- [x] `LeftOutCalls`
+- [x] `LengthRange`
+- [ ] `Lifecycle`
+- [ ] `LifecycleComposer`
+- [x] `LifecycleCoverage`
+- [ ] `LifecycleGraph`
+- [ ] `LifecyclePath`
+- [ ] `LifecyclePaths`
+- [ ] `LifecycleStart`
+- [ ] `LifecycleStarts`
+- [ ] `Lifecycles`
+- [x] `LinkOrigin`
+- [x] `LinkParameter`
+- [x] `LinkSource`
+- [x] `LinkTarget`
+- [ ] `LinkedContract`
+- [x] `LinkedOutput`
+- [x] `ListedDivergence`
+- [x] `LocatedAnswer`
+- [x] `LocationCall`
+- [ ] `LocationLinks`
+- [x] `MaskedText`
+- [ ] `MatchedScenario`
+- [x] `MatchedStep`
+- [x] `MediaType`
+- [x] `MemberTallies`
+- [x] `MemoryFile`
+- [x] `NamePlaces`
+- [x] `NamedExample`
+- [x] `NamedExamples`
+- [x] `NamedSchema`
+- [x] `NamedSegment`
+- [x] `NamedValue`
+- [x] `NamedValues`
+- [x] `NamingDictionaries`
+- [x] `NamingDictionary`
+- [x] `NamingOrigin`
+- [x] `NamingSource`
+- [x] `NestedTallies`
+- [ ] `NominalExampleDesigner`
+- [x] `NumberValues`
+- [x] `NumericBound`
+- [x] `NumericBounds`
+- [x] `NumericRange`
+- [x] `ObservedBodies`
+- [x] `ObservedBody`
+- [ ] `ObservedCall`
+- [ ] `ObservedCalls`
+- [ ] `ObservedCase`
+- [ ] `ObservedCases`
+- [x] `ObservedDocument`
+- [ ] `ObservedField`
+- [ ] `ObservedFields`
+- [x] `ObservedInput`
+- [x] `ObservedKind`
+- [x] `ObservedName`
+- [x] `ObservedNumber`
+- [x] `ObservedObject`
+- [x] `ObservedParameters`
+- [x] `ObservedPath`
+- [ ] `ObservedPaths`
+- [x] `ObservedRequest`
+- [x] `ObservedResponse`
+- [x] `ObservedSequence`
+- [x] `ObservedSeries`
+- [x] `ObservedStatuses`
+- [x] `ObservedValueCount`
+- [x] `ObservedValueNotFound`
+- [x] `ObservedValueTally`
+- [ ] `ObservedValues`
+- [x] `Omission`
+- [x] `Omissions`
+- [x] `OperationAddress`
+- [x] `OperationAnswer`
+- [x] `OperationBehaviour`
+- [ ] `OperationCalls`
+- [ ] `OperationComparison`
+- [x] `OperationFacts`
+- [x] `OperationFindings`
+- [x] `OperationInference`
+- [ ] `OperationLink`
+- [x] `OperationMatch`
+- [x] `OperationPrint`
+- [x] `OperationSequence`
+- [ ] `OperationSpec`
+- [x] `OperationTally`
+- [x] `OperationTemplate`
+- [x] `OperationTemplates`
+- [x] `OutputSource`
+- [x] `ParameterKey`
+- [x] `ParameterName`
+- [x] `ParameterPlace`
+- [ ] `ParameterSpecs`
+- [ ] `ParameterTally`
+- [x] `PartitionedValue`
+- [x] `PathConfirmation`
+- [x] `PathCorrection`
+- [x] `PathCorrectionInvalid`
+- [x] `PathDecision`
+- [x] `PathDecisionStamp`
+- [x] `PathDecisions`
+- [ ] `PathNamingV2`
+- [x] `PathPattern`
+- [x] `PathPatternDecided`
+- [ ] `PathPatternGroup`
+- [x] `PathPatternInvalid`
+- [x] `PathReading`
+- [ ] `PathSearch`
+- [x] `PathSegment`
+- [x] `PathSegments`
+- [x] `PathValues`
+- [x] `PatternBudgetSpent`
+- [x] `PatternCursor`
+- [x] `PatternEscapes`
+- [x] `PatternMatch`
+- [x] `PatternNode`
+- [x] `PatternParser`
+- [x] `PatternSegment`
+- [x] `PatternStatus`
+- [x] `PatternToConfirm`
+- [x] `PatternValues`
+- [ ] `PatternedCall`
+- [x] `Payload`
+- [x] `PendingCalls`
+- [x] `PercentDecoding`
+- [x] `PersonNames`
+- [x] `PersonalValues`
+- [x] `PluralEnding`
+- [x] `Presence`
+- [x] `ProducerLink`
+- [x] `ProducerLinks`
+- [x] `PromotedMemory`
+- [x] `PropagatedSource`
+- [x] `PropagatedValue`
+- [ ] `PropagatedValues`
+- [x] `Properties`
+- [x] `ProposalTargets`
+- [x] `ProposedValue`
+- [x] `PullRequestTiming`
+- [x] `QueryNames`
+- [x] `QueryPairs`
+- [ ] `QueryTally`
+- [x] `Repetition`
+- [x] `RequestField`
+- [ ] `RequestSpec`
+- [x] `ResolvedValue`
+- [x] `ResponseShape`
+- [ ] `ResponseSpec`
+- [ ] `ResponseSpecs`
+- [ ] `RestContract`
+- [x] `RuleTreatment`
+- [x] `RuleTreatments`
+- [x] `SafeName`
+- [x] `ScalarText`
+- [ ] `Scenario`
+- [x] `ScenarioCell`
+- [ ] `ScenarioCoverage`
+- [ ] `ScenarioExampleDesigner`
+- [ ] `ScenarioHeading`
+- [ ] `ScenarioLink`
+- [ ] `ScenarioLinker`
+- [ ] `ScenarioMappings`
+- [x] `ScenarioOutline`
+- [x] `ScenarioReference`
+- [x] `ScenarioRows`
+- [x] `ScenarioSteps`
+- [ ] `ScenarioTitle`
+- [x] `ScenarioTrace`
+- [ ] `ScenarioWorkflow`
+- [x] `SchemaAcceptance`
+- [x] `SchemaConstraints`
+- [x] `SchemaDefinition`
+- [x] `SchemaDescription`
+- [ ] `SchemaInferenceV1`
+- [x] `SchemaMembers`
+- [x] `SchemaPath`
+- [ ] `SchemaSpec`
+- [x] `SchemaStructure`
+- [x] `SchemaTally`
+- [x] `SchemaType`
+- [x] `SearchBudget`
+- [x] `SecretShapes`
+- [x] `SessionKey`
+- [x] `SessionTally`
+- [x] `SimilarPaths`
+- [ ] `SourcedOperations`
+- [ ] `StateExampleDesigner`
+- [x] `StateField`
+- [x] `StateTransition`
+- [ ] `StateTransitionsV1`
+- [ ] `StepCall`
+- [x] `StepChain`
+- [ ] `StepCriteria`
+- [x] `StepFlag`
+- [ ] `StepGrounding`
+- [x] `StepHeading`
+- [x] `StepId`
+- [ ] `StepOutcome`
+- [x] `StepPattern`
+- [ ] `StepPatterns`
+- [ ] `StepRequirements`
+- [ ] `StepVerdict`
+- [ ] `StepWiring`
+- [x] `SuccessStatus`
+- [x] `SyntheticValues`
+- [x] `TakenValues`
+- [ ] `TeamDictionaries`
+- [x] `Technique`
+- [x] `TechniqueNotSupported`
+- [x] `TemplateMembers`
+- [x] `TextConstraints`
+- [x] `TextValues`
+- [x] `TraceFallback`
+- [ ] `TracedExchange`
+- [x] `TracedLink`
+- [ ] `TrafficConsolidation`
+- [ ] `TrafficCoverage`
+- [ ] `TrafficDeduplication`
+- [x] `TrafficOperation`
+- [x] `TrafficValue`
+- [ ] `TransitionFinder`
+- [x] `TransitionTally`
+- [x] `UndocumentedOperation`
+- [x] `UndocumentedParameter`
+- [x] `UndocumentedTally`
+- [ ] `UnlinkedReferences`
+- [x] `UnnamedValues`
+- [x] `Unread`
+- [x] `UnreadCounts`
+- [x] `UnreadableBody`
+- [x] `UnresolvedReference`
+- [x] `UnresolvedReferences`
+- [x] `UnsupportedPattern`
+- [ ] `UnusedDictionary`
+- [x] `ValueChain`
+- [x] `ValueComposer`
+- [x] `ValueCount`
+- [ ] `ValueDictionary`
+- [x] `ValueField`
+- [x] `ValueGaps`
+- [x] `ValueLanguage`
+- [x] `ValueLikeName`
+- [x] `ValueNote`
+- [x] `ValueOrigin`
+- [x] `ValuePath`
+- [x] `ValueRank`
+- [x] `ValueRecorder`
+- [x] `ValueResolution`
+- [x] `ValueSource`
+- [x] `ValueStability`
+- [x] `ValueTally`
+- [x] `ValueTrace`
+- [x] `ValueTraces`
+- [x] `ViolatingValue`
+- [ ] `WorkflowCompletion`
+- [ ] `WorkflowComposer`
+- [ ] `WorkflowContract`
+- [ ] `WorkflowDocument`
+- [ ] `WorkflowHeading`
+- [x] `WorkflowId`
+- [x] `WorkflowIds`
+- [ ] `WorkflowMark`
+- [x] `WorkflowOmission`
+- [x] `WorkflowOmissions`
+- [x] `WorkflowOperation`
+- [ ] `WorkflowOperations`
+- [x] `WorkflowSource`
+- [ ] `WorkflowSteps`
+- [x] `WrittenAiOutputs`
+- [ ] `WrittenCall`
+- [x] `WrittenExchange`
+- [ ] `WrittenOperation`
+- [x] `WrittenResults`
+- [x] `WrittenSource`
+- [ ] `WrittenStep`
+- [ ] `WrittenWorkflow`
+- [ ] `WrittenWorkflows`
 
 ### Application classes (185)
 
