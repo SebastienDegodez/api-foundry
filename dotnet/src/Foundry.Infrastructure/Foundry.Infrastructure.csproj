@@ -8,9 +8,21 @@
   <ItemGroup>
     <!-- Reads OpenAPI as a YAML node tree that keeps lines (docs/migration/aot-dependencies.md: Native AOT without warning). -->
     <PackageReference Include="YamlDotNet" />
+    <!-- The OpenAPI 3.0 and 3.1 document model (M6 adapters): Native AOT safe, see docs/migration/aot-dependencies.md. -->
+    <PackageReference Include="Microsoft.OpenApi" />
+    <PackageReference Include="Microsoft.OpenApi.YamlReader" />
+    <!-- The JSON schemas of the delivery checks (APIExamples v1alpha1, Arazzo): Native AOT safe through Evaluate on a JsonElement, see docs/migration/aot-dependencies.md. -->
+    <PackageReference Include="JsonSchema.Net" />
     <!-- The composition of the adapters (AddFoundry… extensions) the entry points call: Program.cs stays minimal. -->
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" />
+  </ItemGroup>
+  <!-- The schemas the delivery checks read, where they are: Microcks' APIExamples v1alpha1 and the Arazzo 1.0 schema of the OpenAPI Initiative. -->
+  <ItemGroup>
+    <EmbeddedResource Include="../../../foundry-infrastructure/src/main/resources/schema/APIExamples-v1alpha1-schema.json"
+                      LogicalName="schema/APIExamples-v1alpha1-schema.json" />
+    <EmbeddedResource Include="../../../foundry-infrastructure/src/main/resources/schema/arazzo-1.0-schema-2024-08-01.json"
+                      LogicalName="schema/arazzo-1.0-schema-2024-08-01.json" />
   </ItemGroup>
   <!-- The message files of the Java application, read as they are: the same keys, one source until the Java is removed. -->
   <ItemGroup>

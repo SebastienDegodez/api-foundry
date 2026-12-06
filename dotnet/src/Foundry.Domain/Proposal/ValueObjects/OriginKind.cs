@@ -36,10 +36,8 @@ public enum OriginKind
 /// <summary>The written forms, weights and standing of the <see cref="OriginKind"/> values.</summary>
 public static class OriginKinds
 {
-    private const string NonSpace = @"[^ \t\n\x0B\f\r]";
-
-    /// <summary>Java's <c>$</c>: also before a final <c>\r\n</c>, <c>\r</c>, <c>\u0085</c>, U+2028 or U+2029.</summary>
-    private const string End = "(?=(?:\r\n|[\n\r\u0085\u2028\u2029])?\\z)";
+    private const string NonSpace = @"\S";
+    private const string End = "$";
 
     private static readonly Dictionary<OriginKind, (Regex Written, decimal Weight)> Definitions =
         new()

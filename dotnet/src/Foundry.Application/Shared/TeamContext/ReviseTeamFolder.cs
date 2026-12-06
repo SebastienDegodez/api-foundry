@@ -46,7 +46,7 @@ public sealed class ReviseTeamFolder
     /// <summary>The dictionary of the team space with this edited text.</summary>
     public TeamFolderRevision Dictionary(TeamSpaceId teamSpaceId, string dictionary, string text)
     {
-        if (PlainText.IsBlank(dictionary))
+        if (string.IsNullOrWhiteSpace(dictionary))
         {
             throw new DictionaryNotFoundException(dictionary);
         }
@@ -96,7 +96,7 @@ public sealed class ReviseTeamFolder
     /// </summary>
     public TeamFolderRevision DictionaryValue(TeamSpaceId teamSpaceId, string? dictionary, string? value)
     {
-        if (PlainText.IsBlank(dictionary))
+        if (string.IsNullOrWhiteSpace(dictionary))
         {
             throw new DictionaryNotFoundException(dictionary ?? "null");
         }
