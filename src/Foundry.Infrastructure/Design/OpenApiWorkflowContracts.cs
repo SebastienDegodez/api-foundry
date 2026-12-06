@@ -110,12 +110,12 @@ public sealed partial class OpenApiWorkflowContracts : IWorkflowContractsGateway
             .Select(response => (KeyValuePair<string, IOpenApiResponse>?)response)
             .FirstOrDefault();
 
-    private static OpenApiMediaType? Media(IOpenApiResponse response) =>
+    private static IOpenApiMediaType? Media(IOpenApiResponse response) =>
         response.Content is not { } content ? null
         : content.TryGetValue(JsonMedia, out var json) && json is not null ? json
         : content.Values.FirstOrDefault(media => media is not null);
 
-    private static IEnumerable<EnumeratedField> Fields(OpenApiMediaType media) =>
+    private static IEnumerable<EnumeratedField> Fields(IOpenApiMediaType media) =>
         (media.Schema?.Properties ?? new Dictionary<string, IOpenApiSchema>())
             .Where(property => property.Value?.Enum is not null)
             .Take(MostFields)
@@ -150,7 +150,7 @@ public sealed partial class OpenApiWorkflowContracts : IWorkflowContractsGateway
         return new LinkTarget(link.OperationId, operation);
     }
 
-    private static IEnumerable<NamedExample> Examples(OpenApiMediaType media, List<IOpenApiParameter> parameters) =>
+    private static IEnumerable<NamedExample> Examples(IOpenApiMediaType media, List<IOpenApiParameter> parameters) =>
         (media.Examples ?? new Dictionary<string, IOpenApiExample>())
             .Where(example => example.Key is not null && example.Value is not null)
             .Take(MostExamples)
