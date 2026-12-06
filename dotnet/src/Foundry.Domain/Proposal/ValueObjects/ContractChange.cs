@@ -15,4 +15,11 @@ public static class ContractChanges
 {
     /// <summary>The text of the change: <c>correction</c>.</summary>
     public static string Text(this ContractChange change) => change.ToString().ToLowerInvariant();
+
+    /// <summary>The change written this way; refused with <see cref="ArgumentException"/> otherwise.</summary>
+    public static ContractChange WithText(string text)
+    {
+        return Enum.GetValues<ContractChange>().Cast<ContractChange?>().FirstOrDefault(change => change!.Value.Text() == text)
+            ?? throw new ArgumentException("Not a contract change: " + text);
+    }
 }
