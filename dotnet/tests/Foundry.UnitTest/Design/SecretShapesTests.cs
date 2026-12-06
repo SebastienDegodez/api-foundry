@@ -1,44 +1,39 @@
-using Foundry.Domain.Design;
-using Foundry.Domain.Proposal;
+using System.Text.RegularExpressions;
 
 namespace Foundry.UnitTest.Design;
 
 /// <summary>
-/// The secret shapes a divergence withholds are those of the delivery checks (E1.10). Port of SecretShapesTest.java: the
-/// Java test pins the expressions of both contexts equal literal by literal in their sources; the C# ports write them
-/// differently (Java's ASCII <c>(?i)</c> is run on an ASCII-lowered copy here), so they are pinned equal by what they
-/// find, one sample at least per shape, its placeholders and its near misses.
+/// The secret shapes a divergence withholds are those of the delivery checks (E1.10): the contexts share no code, so the
+/// expressions are pinned equal, literal by literal, to those of <c>Proposal.SecretKind</c>. Port of
+/// SecretShapesTest.java, which reads the Java sources: this one reads the C# ones.
 /// </summary>
-public sealed class SecretShapesTests
+public sealed partial class SecretShapesTests
 {
-    public static TheoryData<string> Samples =>
-    [
-        "-----BEGIN RSA PRIVATE KEY-----", "-----BEGIN PUBLIC KEY-----",
-        "ghp_" + new string('a', 36), "ghp_" + new string('a', 35), "github_pat_" + new string('A', 22), "xghp_" + new string('a', 36),
-        "AKIAIOSFODNN7EXAMPLE", "AKIAIOSFODNN7EXAMPLEX", "ASIA0123456789ABCDEF",
-        "xoxb-1234567890", "xoxb-123", "sk_live_" + new string('0', 16), "rk_live_short",
-        "AIza" + new string('b', 35), "AIza" + new string('b', 34),
-        "eyJabcdefghi.eyJabcdefghi.abcdefghij", "eyJabc.eyJabc.abc",
-        "Authorization: Bearer abc.def", "authorization = basic dXNlcg==", "AUTHORIZATION: <token>", "Authorization: ${TOKEN}",
-        "password: hunter2", "pwd=true", "passwd: null", "Password = {{secret}}", "password: ****", "password: xxx",
-        "password: changeme", "password: Example", "password: ...", "newPassword: s3cret",
-        "client_secret: " + new string('a', 32), "client-secret=" + new string('f', 31), "CLIENT_SECRET: " + new string('A', 32),
-        "x-api-key: " + new string('0', 32), "X-API-KEY = " + new string('9', 40), "x-api-key: " + new string('g', 32),
-        "nothing to see", "",
-    ];
-
-    [Theory]
-    [MemberData(nameof(Samples))]
-    public void TheShapesAreThoseOfTheDeliveryChecks(string text)
-    {
-        var scanned = new ScannedText("sample", text);
-        Assert.Equal(Enum.GetValues<SecretKind>().Any(kind => kind.IsIn(scanned)), SecretShapes.Shown(text));
-    }
-
     [Fact]
-    public void AJavaCaseInsensitiveKeyFoldsAsciiLettersOnly()
+    public void TheShapesAreThoseOfTheDeliveryChecks()
     {
-        Assert.True(SecretShapes.Shown("X-Api-Key: " + new string('0', 32)));
-        Assert.False(SecretShapes.Shown("x-api-\u212Aey: " + new string('0', 32)));
+        var shapes = Expressions(Source("SecretShapes.cs"));
+
+        Assert.True(shapes.Count >= 12, "the shapes and the placeholder: " + string.Join(", ", shapes));
+        Assert.Equal(Expressions(Source("SecretKind.cs")), shapes);
     }
+
+    private static string Source(string file)
+    {
+        var directory = new DirectoryInfo(AppContext.BaseDirectory);
+        while (!Directory.Exists(Path.Combine(directory.FullName, "dotnet", "src", "Foundry.Domain")))
+        {
+            directory = directory.Parent ?? throw new InvalidOperationException("The repository root is not above the test assembly");
+        }
+
+        return Directory.GetFiles(Path.Combine(directory.FullName, "dotnet", "src", "Foundry.Domain"), file, SearchOption.AllDirectories).Single();
+    }
+
+    private static List<string> Expressions(string source) =>
+        [.. Literal().Matches(File.ReadAllText(source))
+            .Select(found => found.Groups["raw"].Success ? found.Groups["raw"].Value : found.Groups["verbatim"].Value)
+            .Where(literal => literal.Contains("(?<value>", StringComparison.Ordinal) || literal.Contains("(?i)<", StringComparison.Ordinal))];
+
+    [GeneratedRegex("\"\"\"(?<raw>.*?)\"\"\"|@\"(?<verbatim>(?:[^\"]|\"\")*)\"", RegexOptions.Singleline)]
+    private static partial Regex Literal();
 }

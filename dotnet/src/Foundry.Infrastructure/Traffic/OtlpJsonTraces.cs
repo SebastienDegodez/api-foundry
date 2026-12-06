@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using Foundry.Application.Traffic;
 using Foundry.Domain.Traffic;
+using Foundry.Infrastructure.Shared;
 using Foundry.Infrastructure.Shared.Json;
 
 namespace Foundry.Infrastructure.Traffic;

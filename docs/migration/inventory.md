@@ -1244,8 +1244,6 @@ _none_
 
 ## traffic
 
-**Release blocker (EP-012-S04):** the OTLP receiver reads every team space with `StandardTeamTrafficSettings` (standard body attributes and retention, reception on) until the team context (M4) ports `FileSystemTeamFolder`: a team's `.foundry/config.yaml` (body aliases, retention, reception switched off, E2.5) is ignored, and the host logs a warning at startup when `foundry.team-spaces.directory` is configured. Do not release the .NET receiver before that adapter replaces it.
-
 ### Feature folders (11)
 
 - [ ] `contract-from-traffic` (contract-from-traffic.feature)

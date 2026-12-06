@@ -8,7 +8,7 @@ public sealed record ProducerLinks(ValueList<ProducerLink> Links)
     public static ProducerLinks None() => new([]);
 
     /// <summary>These links, then those.</summary>
-    public ProducerLinks And(ProducerLinks others) => new([.. Links, .. others.Links]);
+    public ProducerLinks And(ProducerLinks others) => new(Links.Concat(others.Links).ToValueList());
 
     /// <summary>The links of that operation, the team's before those deduced from traffic, each source in its own order.</summary>
     internal IEnumerable<TracedLink> Of(OperationKey operation) =>

@@ -7,12 +7,12 @@ namespace Foundry.Domain.Design;
 public sealed record LinkedOutput(OutputSource Source, LinkParameter Link)
 {
     /// <summary>The step that gives it.</summary>
-    public StepId Producer => Source.Step;
+    public StepId Producer() => Source.Step;
 
-    public LinkSource Origin => Source.Origin;
+    public LinkSource Origin() => Source.Origin;
 
     /// <summary>The link's parameter name without its location (<c>path.orderId</c>).</summary>
-    public string Name => Link.Name[(Link.Name.IndexOf('.', StringComparison.Ordinal) + 1)..];
+    public string Name() => Link.Name[(Link.Name.IndexOf('.') + 1)..];
 
-    public string Expression => Link.Expression;
+    public string Expression() => Link.Expression;
 }
