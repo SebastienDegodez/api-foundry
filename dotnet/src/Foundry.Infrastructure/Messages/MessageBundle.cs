@@ -22,11 +22,11 @@ public sealed class MessageBundle
         this.grouping = grouping;
     }
 
-    /// <summary>The bundle of this language.</summary>
-    public static MessageBundle For(Language language)
-    {
-        return Load(language == Language.French ? "i18n/messages_fr.properties" : "i18n/messages.properties", language);
-    }
+    private static readonly Lazy<MessageBundle> French = new(() => Load("i18n/messages_fr.properties", Language.French));
+    private static readonly Lazy<MessageBundle> English = new(() => Load("i18n/messages.properties", Language.English));
+
+    /// <summary>The bundle of this language, read once: a bundle never changes.</summary>
+    public static MessageBundle For(Language language) => language == Language.French ? French.Value : English.Value;
 
     private static MessageBundle Load(string resource, Language language)
     {

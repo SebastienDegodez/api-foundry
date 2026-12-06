@@ -1,3 +1,4 @@
+using System.Globalization;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 
@@ -118,7 +119,7 @@ public sealed class WrittenAiOutputsTests
                 DeclaredValues.None(),
                 new SchemaStructure(SchemaType.Of("number"), SchemaMembers.None()),
                 new SchemaConstraints(
-                    new NumericRange(null, maximum is null ? null : NumericBound.Inclusive(new BigDecimal(maximum)), null),
+                    new NumericRange(null, maximum is null ? null : NumericBound.Inclusive(decimal.Parse(maximum, NumberStyles.Float, CultureInfo.InvariantCulture)), null),
                     new TextConstraints(LengthRange.None(), null))),
             null);
 

@@ -32,7 +32,7 @@ public static class AiContracts
             ["price"] = new SchemaSpecification(
                 DeclaredValues.None(),
                 new SchemaStructure(new SchemaType("number", null), SchemaMembers.None()),
-                new SchemaConstraints(new NumericRange(NumericBound.Inclusive(new BigDecimal("0.50")), null, new BigDecimal("0.50")), (string?)null)),
+                new SchemaConstraints(new NumericRange(NumericBound.Inclusive(0.50m), null, 0.50m), (string?)null)),
         };
         var pastry = new SchemaSpecification(
             DeclaredValues.None(),

@@ -7,9 +7,8 @@ namespace Foundry.IntegrationTest.Traffic;
 /// <summary>
 /// The OTLP receiver through HTTP (E2.1, E2.2, E2.7; FR-201, FR-202): the reception of the session, the body attributes a
 /// team configured, the isolation of the team spaces, and the refusals of an untrusted input, none of them a 500 (Java:
-/// <c>TrafficReceptionApiIT</c>; what it reads through <c>/api/traffic</c> is read from the exchange log, and its tests of
-/// that route alone, the masked token and the candidates, come with M5). The receiver keeps what every test sent: each
-/// test reads what its own export changed.
+/// <c>TrafficReceptionApiIT</c>; the candidates come with their route). The receiver keeps what every test sent: each test
+/// reads what its own export changed.
 /// </summary>
 [Collection(OtlpReceiverTests.Name)]
 public sealed class TrafficReceptionApiTest(OtlpHost host)
@@ -29,6 +28,25 @@ public sealed class TrafficReceptionApiTest(OtlpHost host)
             (12, 30, 1L),
             (after.Exchanges().Count - before.Exchanges().Count, after.IgnoredCount() - before.IgnoredCount(),
                 after.Exchanges().IncompleteCount - before.Exchanges().IncompleteCount));
+        var listener = await TrafficRoutes.Listener(host);
+        Assert.Equal(
+            ("""["http.response.body.content","response_body"]""", """["http.request.body.content"]""", 7),
+            (listener.GetProperty("responseBodyAttributes").GetRawText(), listener.GetProperty("requestBodyAttributes").GetRawText(),
+                listener.GetProperty("retentionDays").GetInt32()));
+    }
+
+    // E2.7: the token of the team space is shown masked, never whole, with the endpoint a Collector exports to
+    [Fact]
+    public async Task The_listener_shows_the_team_token_masked_and_the_endpoint_of_the_collector()
+    {
+        var listener = await TrafficRoutes.Listener(host);
+
+        Assert.Equal("fdy_••••••••3f2a", listener.GetProperty("maskedToken").GetString());
+        Assert.Equal("https://foundry.preprod.local:4318", listener.GetProperty("endpoint").GetString());
+        Assert.Equal(
+            """[{"name":"grpc","address":":4317","received":true},{"name":"http-protobuf","address":":4318 /v1/traces","received":true},{"name":"http-json","address":":4318 /v1/traces","received":true}]""",
+            listener.GetProperty("protocols").GetRawText());
+        Assert.DoesNotContain(PaymentsToken, listener.GetRawText(), StringComparison.Ordinal);
     }
 
     // §11 Isolation: what claims-team exports never reaches payments-team

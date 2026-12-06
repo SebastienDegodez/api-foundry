@@ -1,0 +1,31 @@
+using Foundry.Api.Security;
+using Foundry.Api.Shared;
+using Foundry.Api.Traffic;
+
+namespace Foundry.Api;
+
+/// <summary>
+/// The HTTP API of Foundry under <c>/api</c>, at the contract of the Java API (<c>docs/migration/foundry-api-java.yaml</c>):
+/// signed in by OIDC, refusals answered in one place, JSON generated at build time, one route group per feature.
+/// </summary>
+internal static class HttpApi
+{
+    public static IServiceCollection AddFoundryHttpApi(this IServiceCollection services, IConfiguration configuration)
+    {
+        services.AddFoundrySecurity(configuration);
+        services.AddFoundryJson();
+        services.AddExceptionHandler<RefusalHandler>();
+        services.AddProblemDetails();
+        return services;
+    }
+
+    public static WebApplication MapFoundryHttpApi(this WebApplication app)
+    {
+        app.UseExceptionHandler();
+        app.UseFoundrySecurity();
+        app.MapGroup("/api").RequireAuthorization()
+            .MapMessages()
+            .MapTraffic(app.Configuration);
+        return app;
+    }
+}

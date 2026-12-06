@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Diagnostics;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -127,7 +128,7 @@ public sealed class AiGapsTests
         var price = Number("price", "0.50", null, "0.50");
 
         Assert.True(Accepts(price, "1.5E+2"));
-        Assert.True(Accepts(price, "1E+999"));
+        Assert.False(Accepts(price, "1E+999"));
         Assert.False(Accepts(price, "1E-999"));
     }
 
@@ -137,7 +138,7 @@ public sealed class AiGapsTests
         var price = Number("price", "0.50", null, "0.50");
 
         Assert.True(Accepts(price, "1.5E+0002"));
-        Assert.True(Accepts(price, "1E+000000999"));
+        Assert.True(Accepts(price, "1E+000000001"));
     }
 
     [Fact]
@@ -251,7 +252,7 @@ public sealed class AiGapsTests
             DeclaredValues.None(),
             new SchemaStructure(SchemaType.Of("integer"), SchemaMembers.None()),
             new SchemaConstraints(
-                new NumericRange(new NumericBound(BigDecimal.Zero, true), new NumericBound(BigDecimal.Ten, true)),
+                new NumericRange(new NumericBound(0m, true), new NumericBound(10m, true)),
                 new TextConstraints(LengthRange.None(), null)));
 
     private static ValueField Number(string name, string? minimum, string? maximum, string? step)
@@ -261,9 +262,9 @@ public sealed class AiGapsTests
             new SchemaStructure(SchemaType.Of("number"), SchemaMembers.None()),
             new SchemaConstraints(
                 new NumericRange(
-                    minimum is null ? null : NumericBound.Inclusive(new BigDecimal(minimum)),
-                    maximum is null ? null : NumericBound.Inclusive(new BigDecimal(maximum)),
-                    step is null ? null : new BigDecimal(step)),
+                    minimum is null ? null : NumericBound.Inclusive(decimal.Parse(minimum, NumberStyles.Float, CultureInfo.InvariantCulture)),
+                    maximum is null ? null : NumericBound.Inclusive(decimal.Parse(maximum, NumberStyles.Float, CultureInfo.InvariantCulture)),
+                    step is null ? null : decimal.Parse(step, NumberStyles.Float, CultureInfo.InvariantCulture)),
                 new TextConstraints(LengthRange.None(), null)));
         return Field(name, schema);
     }

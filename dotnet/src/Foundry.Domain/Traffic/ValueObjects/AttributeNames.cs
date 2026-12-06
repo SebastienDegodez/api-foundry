@@ -17,5 +17,5 @@ public sealed record AttributeNames
 
     /// <summary>The OpenTelemetry name, followed by the aliases not already named.</summary>
     internal static AttributeNames Of(string standard, IEnumerable<string> aliases) =>
-        new(new[] { standard }.Concat(aliases.Select(PlainText.Strip)).Where(name => name.Length > 0).Distinct());
+        new(new[] { standard }.Concat(aliases.Select(text => text.Trim())).Where(name => name.Length > 0).Distinct());
 }
