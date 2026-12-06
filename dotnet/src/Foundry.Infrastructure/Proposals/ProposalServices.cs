@@ -52,7 +52,10 @@ public static class ProposalServices
         services.TryAddSingleton<InMemoryProposalStore>();
         services.TryAddSingleton<IProposalRepository>(provider => provider.GetRequiredService<InMemoryProposalStore>());
         services.TryAddSingleton<IUnitOfWork>(provider => provider.GetRequiredService<InMemoryProposalStore>());
-        services.TryAddSingleton<IDecisionJournalGateway, InMemoryDecisionJournal>();
+        // One decisions.jsonl per team space under foundry.decisions.directory, appended (Java's FileDecisionJournal).
+        services.TryAddSingleton<IDecisionJournalGateway>(_ => new FileDecisionJournal(
+            FoundrySettings.Text(configuration, "foundry.decisions.directory") is { Length: > 0 } decisions ? decisions : "decisions",
+            reason => Console.Error.WriteLine("decision skipped: " + reason)));
         services.TryAddSingleton<IDecisionClock, SystemDecisionClock>();
         services.TryAddSingleton<IArchiveWriterGateway, ZipArchiveWriter>();
         services.TryAddSingleton<IAutomaticMerges, InMemoryAutomaticMerges>();
