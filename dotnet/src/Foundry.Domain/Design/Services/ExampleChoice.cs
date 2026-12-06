@@ -23,9 +23,9 @@ internal static class ExampleChoice
 
     private static bool Agrees(NamedExample example, ChainedInput input, Func<StepId, NamedExample?> producers)
     {
-        string expression = input.Output.Expression;
+        string expression = input.Output.Expression();
         string? produced = expression.StartsWith(Body, StringComparison.Ordinal)
-            ? producers(input.Output.Producer)?.Scalars.Body.GetValueOrDefault(expression[Body.Length..])
+            ? producers(input.Output.Producer())?.Scalars.Body.GetValueOrDefault(expression[Body.Length..])
             : null;
         return produced is null || produced.Equals(example.Scalars.Parameters.GetValueOrDefault(input.Parameter.Name), StringComparison.Ordinal);
     }

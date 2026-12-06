@@ -331,7 +331,7 @@ _none_
 - [x] `BodyReader`
 - [x] `BodyScalar`
 - [x] `BodyScalars`
-- [ ] `BodySpec`
+- [x] `BodySpec`
 - [x] `BodyValue`
 - [x] `BoundaryValuesV1`
 - [x] `BoundedText`
@@ -342,7 +342,7 @@ _none_
 - [x] `CallFindings`
 - [x] `CallMarks`
 - [x] `CallScopes`
-- [ ] `CallSide`
+- [x] `CallSide`
 - [x] `CallTarget`
 - [x] `CallTrail`
 - [x] `CaseKey`
@@ -402,8 +402,8 @@ _none_
 - [x] `DecidedPattern`
 - [x] `Decider`
 - [x] `DeclaredAlgorithm`
-- [ ] `DeclaredContent`
-- [ ] `DeclaredContents`
+- [x] `DeclaredContent`
+- [x] `DeclaredContents`
 - [ ] `DeclaredErrorDesigner`
 - [x] `DeclaredExamples`
 - [x] `DeclaredField`
@@ -475,17 +475,17 @@ _none_
 - [x] `EquivalencePartitionsV1`
 - [ ] `Example`
 - [x] `ExampleChoice`
-- [ ] `ExampleContext`
+- [x] `ExampleContext`
 - [ ] `ExampleDesign`
 - [ ] `ExampleDesigner`
-- [ ] `ExampleExchange`
+- [x] `ExampleExchange`
 - [x] `ExampleHeading`
 - [x] `ExampleKey`
 - [x] `ExampleLabel`
 - [x] `ExampleName`
 - [x] `ExampleParameters`
 - [x] `ExampleProvenance`
-- [ ] `ExampleRequest`
+- [x] `ExampleRequest`
 - [x] `ExampleResponse`
 - [x] `ExampleReuse`
 - [x] `ExampleScalars`
@@ -615,7 +615,7 @@ _none_
 - [x] `ObservedValueCount`
 - [x] `ObservedValueNotFound`
 - [x] `ObservedValueTally`
-- [ ] `ObservedValues`
+- [x] `ObservedValues`
 - [x] `Omission`
 - [x] `Omissions`
 - [x] `OperationAddress`
@@ -638,8 +638,8 @@ _none_
 - [x] `ParameterKey`
 - [x] `ParameterName`
 - [x] `ParameterPlace`
-- [ ] `ParameterSpecs`
-- [ ] `ParameterTally`
+- [x] `ParameterSpecs`
+- [x] `ParameterTally`
 - [x] `PartitionedValue`
 - [x] `PathConfirmation`
 - [x] `PathCorrection`
@@ -690,11 +690,11 @@ _none_
 - [ ] `QueryTally`
 - [x] `Repetition`
 - [x] `RequestField`
-- [ ] `RequestSpec`
+- [x] `RequestSpec`
 - [x] `ResolvedValue`
 - [x] `ResponseShape`
-- [ ] `ResponseSpec`
-- [ ] `ResponseSpecs`
+- [x] `ResponseSpec`
+- [x] `ResponseSpecs`
 - [ ] `RestContract`
 - [x] `RuleTreatment`
 - [x] `RuleTreatments`
@@ -759,7 +759,7 @@ _none_
 - [x] `TextConstraints`
 - [x] `TextValues`
 - [x] `TraceFallback`
-- [ ] `TracedExchange`
+- [x] `TracedExchange`
 - [x] `TracedLink`
 - [ ] `TrafficConsolidation`
 - [ ] `TrafficCoverage`
@@ -783,7 +783,7 @@ _none_
 - [x] `ValueChain`
 - [x] `ValueComposer`
 - [x] `ValueCount`
-- [ ] `ValueDictionary`
+- [x] `ValueDictionary`
 - [x] `ValueField`
 - [x] `ValueGaps`
 - [x] `ValueLanguage`
