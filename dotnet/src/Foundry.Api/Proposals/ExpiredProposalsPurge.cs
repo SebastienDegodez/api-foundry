@@ -1,3 +1,5 @@
+using Foundry.Application.Proposal;
+
 namespace Foundry.Api.Proposals;
 
 /// <summary>
@@ -38,10 +40,10 @@ internal sealed partial class ExpiredProposalsPurge(Action round, TimeSpan inter
         }
         catch (Exception failed) when (failed is not (OutOfMemoryException or AccessViolationException))
         {
-            LogRoundFailed(logger, failed);
+            LogRoundFailed(logger, failed.GetType().Name, Printable.Of(failed.Message));
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "A round of the proposal purge failed")]
-    private static partial void LogRoundFailed(ILogger logger, Exception failure);
+    [LoggerMessage(Level = LogLevel.Warning, Message = "A round of the proposal purge failed: {Failure}: {Reason}")]
+    private static partial void LogRoundFailed(ILogger logger, string failure, string reason);
 }

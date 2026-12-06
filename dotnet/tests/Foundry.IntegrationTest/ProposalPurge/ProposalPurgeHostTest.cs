@@ -1,5 +1,6 @@
 using Foundry.Api.Proposals;
 using Foundry.Application.Proposal;
+using Foundry.Domain.Proposal;
 using Foundry.Infrastructure.Proposal;
 using Foundry.IntegrationTest.Api;
 using Microsoft.AspNetCore.Hosting;
@@ -49,14 +50,20 @@ public sealed class ProposalPurgeHostTest
         Assert.Single(host.Services.GetRequiredService<IKeptProposalsGateway>().TeamSpaces());
     }
 
-    /// <summary>The host whose store stamps every proposal a year ago, purging at the given interval.</summary>
+    /// <summary>The host whose proposal repository, replaced whole, stamps every proposal a year ago, purging at the given interval.</summary>
     private sealed class LongAgoHost(string interval) : FoundryHost
     {
+        private readonly InMemoryProposalStore store = new(new Aged());
+
         protected override void ConfigureWebHost(IWebHostBuilder builder)
         {
             base.ConfigureWebHost(builder);
             builder.UseSetting("foundry:proposals:purge-interval", interval);
-            builder.ConfigureTestServices(services => services.Replace(ServiceDescriptor.Singleton(new InMemoryProposalStore(new Aged()))));
+            builder.ConfigureTestServices(services => 
+            {
+                services.Replace(ServiceDescriptor.Singleton<IProposalRepository>(store));
+                services.Replace(ServiceDescriptor.Singleton<IKeptProposalsGateway>(store));
+            });
         }
     }
 

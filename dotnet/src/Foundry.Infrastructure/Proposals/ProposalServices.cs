@@ -227,23 +227,7 @@ public static class ProposalServices
     private static Uri Address(IConfiguration configuration, string name, string standard) =>
         new(FoundrySettings.Text(configuration, name) is { Length: > 0 } address ? address : standard);
 
-    /// <summary>A duration as Quarkus writes it: <c>500ms</c>, <c>5s</c>, <c>2m</c>, or ISO-8601 (<c>PT5S</c>).</summary>
-    internal static TimeSpan Timeout(IConfiguration configuration, string name, string standard)
-    {
-        var text = (FoundrySettings.Text(configuration, name) is { Length: > 0 } value ? value : standard).Trim();
-        if (text.StartsWith("PT", StringComparison.OrdinalIgnoreCase))
-        {
-            return System.Xml.XmlConvert.ToTimeSpan(text);
-        }
-
-        var (number, unit) = text.EndsWith("ms", StringComparison.Ordinal) ? (text[..^2], "ms") : (text.TrimEnd('s', 'm', 'h'), text[^1..]);
-        var amount = double.Parse(number, NumberStyles.Float, CultureInfo.InvariantCulture);
-        return unit switch
-        {
-            "ms" => TimeSpan.FromMilliseconds(amount),
-            "m" => TimeSpan.FromMinutes(amount),
-            "h" => TimeSpan.FromHours(amount),
-            _ => TimeSpan.FromSeconds(amount),
-        };
-    }
+    /// <summary>A duration as Quarkus writes it, see <see cref="FoundryDurations"/>.</summary>
+    internal static TimeSpan Timeout(IConfiguration configuration, string name, string standard) =>
+        FoundryDurations.Parse(FoundrySettings.Text(configuration, name) is { Length: > 0 } value ? value : standard);
 }

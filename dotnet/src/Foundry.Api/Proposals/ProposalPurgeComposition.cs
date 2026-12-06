@@ -1,5 +1,3 @@
-using System.Globalization;
-using System.Xml;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Traffic;
 using Foundry.Domain.Proposal;
@@ -28,18 +26,51 @@ internal static class ProposalPurgeComposition
         services.TryAddSingleton(provider => new ForgetExpiredProposalsUseCase(
             provider.GetRequiredService<ITeamTrafficSettingsGateway>(), provider.GetRequiredService<IKeptProposalsGateway>(),
             provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<IProposalRetentionLog>()));
-        services.AddHostedService(provider => new ExpiredProposalsPurge(
-            () => provider.GetRequiredService<ForgetExpiredProposalsUseCase>().Handle(new ForgetExpiredProposalsCommand()),
-            IntervalOf(configuration), provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILogger<ExpiredProposalsPurge>>()));
+        services.AddHostedService(provider =>
+        {
+            var interval = IntervalOf(configuration);
+            // Resolved once, here, when the purge is on: a missing gateway stops the start, not the first round.
+            Action round = interval > TimeSpan.Zero
+                ? RoundOf(provider.GetRequiredService<ForgetExpiredProposalsUseCase>())
+                : () => { };
+            return new ExpiredProposalsPurge(round, interval, provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILogger<ExpiredProposalsPurge>>());
+        });
         return services;
     }
 
-    /// <summary>The interval between two rounds: <c>PT10M</c> unless set; a value that is no duration stops the start.</summary>
+    private static Action RoundOf(ForgetExpiredProposalsUseCase forget) => () => forget.Handle(new ForgetExpiredProposalsCommand());
+
+    /// <summary>The longest wait a <see cref="PeriodicTimer"/> takes, in milliseconds.</summary>
+    private const long MostMilliseconds = uint.MaxValue - 1L;
+
+    /// <summary>
+    /// The interval between two rounds: <c>PT10M</c> unless set, read as any Foundry duration (<see cref="FoundryDurations"/>).
+    /// Zero or negative switches the purge off; above zero it is from 1 ms to the longest wait of a <see cref="PeriodicTimer"/>,
+    /// else the start is refused.
+    /// </summary>
     internal static TimeSpan IntervalOf(IConfiguration configuration)
     {
-        var text = (FoundrySettings.Text(configuration, Setting) is { Length: > 0 } value ? value : "PT10M").Trim();
-        return text.StartsWith('P') || text.StartsWith("-P", StringComparison.Ordinal)
-            ? XmlConvert.ToTimeSpan(text)
-            : TimeSpan.Parse(text, CultureInfo.InvariantCulture);
+        var text = FoundrySettings.Text(configuration, Setting) is { Length: > 0 } value ? value : "PT10M";
+        var interval = Read(text);
+        if (interval <= TimeSpan.Zero)
+        {
+            return interval;
+        }
+
+        return interval >= TimeSpan.FromMilliseconds(1) && interval.TotalMilliseconds <= MostMilliseconds
+            ? interval
+            : throw new InvalidOperationException($"{Setting} must be zero (off) or from 1 ms to {MostMilliseconds} ms, not '{Printable.Of(text)}'");
+    }
+
+    private static TimeSpan Read(string text)
+    {
+        try
+        {
+            return FoundryDurations.Parse(text);
+        }
+        catch (Exception unreadable) when (unreadable is FormatException or OverflowException or ArgumentException)
+        {
+            throw new InvalidOperationException($"{Setting} is not a duration: '{Printable.Of(text)}' (10m, 600, 500ms, PT10M)", unreadable);
+        }
     }
 }

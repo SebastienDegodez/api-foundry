@@ -89,7 +89,8 @@ public sealed class ExpiredProposalsPurgeTest : IDisposable
 
         Assert.Equal(2, count);
         var entry = Assert.Single(logger.Entries);
-        Assert.Equal((LogLevel.Warning, "the disk is full"), (entry.Level, entry.Failure!.Message));
+        Assert.Equal(LogLevel.Warning, entry.Level);
+        Assert.Contains("InvalidOperationException: the disk is full", entry.Message);
         Assert.False(purge.ExecuteTask!.IsCompleted);
         await purge.StopAsync(TestContext.Current.CancellationToken);
     }
