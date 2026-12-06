@@ -13,11 +13,6 @@ internal static class PendingScenarios
 {
     public static IReadOnlyList<string> Names { get; } =
     [
-        // confidence-score.feature: S11 asks the examples of an API from the observed traffic (ProposeTrafficExamples,
-        // TrafficCandidates of Test design; its steps are those of unstable-and-masked-fields): not ported yet. The
-        // other ten scenarios run through RetrieveProposal.
-        "S11_Un exemple tiré du trafic a un score qui pèse chaque valeur reçue, celle masquée à compléter comprise",
-
         // traffic-reception.feature: these four open the traffic candidates of an API through Test design
         // (ListTrafficCandidates, ProposeTrafficExamples, ListTeamContracts, the contract reader) and Proposal and
         // decision (SubmitProposal, RetrieveProposal), with Team context's owner of a repository and the generation
