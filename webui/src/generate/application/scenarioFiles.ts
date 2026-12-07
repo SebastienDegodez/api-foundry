@@ -3,9 +3,9 @@
 // operations they link to; sent while it stays ticked) or « refused » (its reason; never sent). Every
 // text derives from the current label, so it follows the language. The forms and the paths of the
 // checks and of the generation are the HTTP adapter's.
-import type { ScenarioFileSummary } from '../kernel/foundry';
-import type { Label } from '../kernel/labels';
-import { pathOf } from '../kernel/files';
+import type { ScenarioFileSummary } from '../../shared/kernel/foundry';
+import type { Label } from '../../shared/kernel/labels';
+import { pathOf } from '../../shared/kernel/files';
 
 export const MOST_FILES = 20;
 
