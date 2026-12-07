@@ -1,4 +1,4 @@
-@scope (.contract-traffic > table.coverage-table, .contract-traffic > p.omitted, .contract-traffic > p.empty, #contract-coverage .scroll > *) {
+@scope (section.overview .contract-traffic > table.coverage-table, section.overview .contract-traffic > p.omitted, section.overview .contract-traffic > p.empty, #divergences #contract-coverage .scroll > *) {
   table,
   table:scope {
     width: 100%;

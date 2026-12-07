@@ -1,3 +1,4 @@
+import { MicrocksTest } from './MicrocksTest/MicrocksTest';
 import type { FollowUpViewModel } from './useFollowUpViewModel';
 
 export type FollowUpViewProps = { viewModel: FollowUpViewModel };
@@ -37,20 +38,7 @@ export const FollowUpView = ({ viewModel: vm }: FollowUpViewProps) => {
         {' '}<button type="button" disabled={vm.ignore.disabled} onClick={vm.ignore.run}>{vm.ignore.text}</button>
       </div>
       {vm.decided ? <p className="decided" role="status">{vm.decided}</p> : null}
-      {proposal ? (
-        <section id="microcks-test" className="microcks-test" aria-labelledby="microcks-test-title">
-          <h4 id="microcks-test-title">{proposal.heading}</h4>
-          <p className="chips"><span className="chip">{proposal.service}</span></p>
-          <p>
-            {proposal.link.href ? (
-              <a href={proposal.link.href} target="_blank" rel="noopener noreferrer">{proposal.link.text}</a>
-            ) : (
-              proposal.link.text
-            )}
-          </p>
-          <p className="hint">{proposal.unchanged}</p>
-        </section>
-      ) : null}
+      {proposal ? <MicrocksTest proposal={proposal} /> : null}
     </section>
   );
 };

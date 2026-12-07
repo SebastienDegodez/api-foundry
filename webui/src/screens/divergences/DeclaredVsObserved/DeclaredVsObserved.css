@@ -1,0 +1,54 @@
+@scope (#divergences #divergence-detail > div.columns) {
+  :scope {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(18em, 1fr));
+    gap: 0 2em;
+  }
+  code {
+    font-family: var(--mono);
+    font-size: 0.9em;
+  }
+  .intro {
+    margin: 0.35em 0 0.75em;
+    color: var(--muted);
+    font-size: 0.9em;
+  }
+  .muted {
+    color: var(--muted);
+  }
+  h4 {
+    margin: 1.25em 0 0;
+    font-size: 1em;
+  }
+  dl {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0.4em 1em;
+    margin: 0;
+  }
+  dd {
+    margin: 0;
+  }
+  #observed-traffic ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  #observed-traffic li {
+    display: grid;
+    gap: 0.2em;
+    padding: 0.5em 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .traces {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4em;
+    align-items: baseline;
+  }
+  .trace {
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 0 0.4em;
+  }
+}
