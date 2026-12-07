@@ -78,6 +78,15 @@ const loaded = (hook: ReturnType<typeof setup>) => waitFor(() => expect(hook.res
 afterEach(() => vi.useRealTimers());
 
 describe('useReviewViewModel', () => {
+  it('cuts the operation and the scenario reference of a row where they may wrap', async () => {
+    const traced = anItem({ operation: 'GET /payments/{paymentId}', scenario: { reference: 'payments.feature:Pay an unknown payment', link: '#' } });
+    const hook = setup({ proposal: async id => created(id, { items: [traced] }) });
+    await loaded(hook);
+    const [row] = hook.result.current.rows;
+    expect(row?.operationParts).toEqual(['GET ', '/payments', '/{paymentId}']);
+    expect(row?.trace).toEqual({ kind: 'scenario', text: 'payments.feature:Pay an unknown payment', parts: ['payments.', 'feature:', 'Pay an unknown payment'] });
+  });
+
   it('reads the proposal with its journal and its automatic merge, then tells how many examples wait', async () => {
     const hook = setup({
       proposal: async () => created('p1', { items: [anItem(), second], automaticAcceptance: true }),

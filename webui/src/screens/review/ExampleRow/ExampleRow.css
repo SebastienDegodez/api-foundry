@@ -41,7 +41,7 @@
     color: var(--muted);
   }
   .operation {
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
   .item-name {
     font: inherit;
@@ -105,7 +105,7 @@
   }
   .trace code {
     color: var(--primary);
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
   }
   .example .outside {
     display: block;
