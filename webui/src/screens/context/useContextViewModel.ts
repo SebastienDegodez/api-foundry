@@ -30,6 +30,7 @@ import {
   algorithmDescription,
   algorithmKey,
   algorithmState,
+  type AlgorithmState,
   algorithmVersion,
   chosenRepository,
   diffKind,
@@ -74,13 +75,12 @@ export type ContextViewModel = {
   algorithms: {
     rows: {
       key: string;
-      className: string;
       algorithm: string;
       description: string;
       version: string;
       checked: boolean;
       ariaLabel: string;
-      stateClass: string;
+      state: AlgorithmState;
       stateText: string;
     }[];
     warnings: { key: string; text: string }[];
@@ -440,13 +440,12 @@ export const useContextViewModel = ({ api, labels, onRefusal, onAdministration }
         const version = algorithmVersion(row);
         return {
           key: algorithmKey(row),
-          className: `algorithm${row.state === 'OFF' ? ' disabled' : ''}`,
           algorithm: row.algorithm,
           description: algorithmDescription(label, row.algorithm),
           version,
           checked: row.state !== 'OFF',
           ariaLabel: label(`ui.context.algorithms.aria.${row.state}`, `${row.algorithm} ${version}`),
-          stateClass: algorithmState(row),
+          state: algorithmState(row),
           stateText: label(`ui.context.algorithms.state.${row.state}`)
         };
       }),
