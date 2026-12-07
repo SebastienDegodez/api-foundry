@@ -127,7 +127,7 @@ Chaque tranche est utile seule. Ordre décidé (§12) : P1 et P2, puis P3, puis 
 | P2.1 | Chaque API et chaque opération existe en Markdown, au même contenu que la page |
 | P2.2 | Un index du catalogue lisible par un agent (fichier texte à la racine du portail) pointe vers chaque API |
 | P2.3 | Un serveur MCP expose le catalogue en outils de lecture : chercher une API, lire une opération, obtenir l'adresse du mock, lire ce que dit le trafic, lire le contexte de l'équipe, obtenir un extrait SDK, lire les changements |
-| P2.4 | Une seule écriture : proposer une évolution de contrat, envoyée en revue à l'équipe propriétaire |
+| P2.4 | Une seule écriture, réservée aux équipes internes : proposer une évolution de contrat, envoyée en revue à l'équipe propriétaire. Un partenaire est en lecture seule |
 | P2.5 | Le serveur MCP applique les droits de l'équipe de l'utilisateur qui l'a connecté |
 | P2.6 | La page « Pour les agents » donne l'adresse du serveur, les accès accordés et un bouton qui copie le contexte d'une opération |
 
@@ -175,7 +175,7 @@ Forme décidée (§8, §12) : le code typé est généré à la demande dans le 
 | P6.1 | Chaque API est interne par défaut ; son équipe propriétaire l'ouvre à une ou plusieurs entreprises partenaires nommées, par une décision tracée |
 | P6.2 | L'équipe peut masquer des opérations, des champs ou des exemples aux partenaires ; contenu, SDK, CLI et MCP partenaires sont générés depuis la partie ouverte seulement |
 | P6.3 | Un partenaire s'authentifie avec l'identité de son entreprise (fédération) ; ses comptes et leurs droits sont gérés par entreprise |
-| P6.4 | Un partenaire enregistre une application et obtient sans attente une clé de bac à sable, qui vise le mock |
+| P6.4 | Un partenaire enregistre une application et obtient sans attente une clé de bac à sable, qui vise un mock dédié à son entreprise, isolé du mock interne et des autres partenaires |
 | P6.5 | L'accès à la recette est une demande, accordée ou refusée par l'équipe propriétaire ; la production reste hors du portail |
 | P6.6 | Les clés sont limitées à des API et des droits, expirent, se révoquent ; le serveur MCP partenaire utilise un jeton délégué, jamais la clé |
 | P6.7 | Le portail partenaire n'expose ni trafic, ni dictionnaires, ni mémoire, ni règles d'équipe, ni noms de dépôts ou d'équipes internes |
@@ -245,14 +245,14 @@ flowchart LR
 - Une commande écrit dans le dépôt du consommateur le code typé des seules opérations qu'il utilise, un fichier de verrouillage et un index des signatures pour l'agent. Le tout passe par une PR relue.
 - Le code généré reste fin. Il s'appuie sur une **petite bibliothèque d'exécution par langage**, écrite à la main et packagée (authentification, reprises, pagination, idempotence). Elle change rarement, se publie sur un flux interne ou privé et s'audite facilement.
 - Le générateur porte peu de logique : un générateur maison sur notre modèle intermédiaire devient abordable. Pour .NET, un essai Native AOT tranche entre générateur maison et générateur libre limité aux modèles (beaucoup sérialisent par réflexion, ce qui casse en Native AOT ; les unions et les énumérations tolérantes s'y traduisent mal).
-- Le **paquet publié** reste une option, plus tard, pour un partenaire qui l'exige : sur un flux privé par partenaire, jamais sur un registre public par défaut.
+- Le **paquet publié** reste une option, plus tard, pour un partenaire qui l'exige : sur un flux privé par partenaire, jamais sur un registre public (décidé, §12).
 - Générateur et bibliothèque sont aussi livrables **hors ligne** (binaire et lot de contrats signé).
 
 Par transition : A — la régénération donne le diff exact, la compilation la liste de travail, le guide de migration (P3.4) et la commande de migration (P5.5) font le reste. B — un agent ou un développeur s'en sert comme d'un client ; les humains qui veulent un paquet l'auront en option. C — l'agent découvre par MCP, génère les seules opérations utiles, code contre le mock, et le compilateur l'empêche d'inventer.
 
 ### Points de vigilance
 
-- **Responsabilité** : qui corrige un bogue du générateur qui touche toutes les API, et qui répond à un partenaire ?
+- **Responsabilité** (décidé, §12) : l'équipe API Foundry corrige le générateur ; l'équipe propriétaire répond à ses partenaires.
 - **Licences** : en-tête de licence explicite sur le code livré aux partenaires ; licences des modèles de génération tiers vérifiées.
 - **Chaîne d'approvisionnement** : signature et provenance du générateur et de la bibliothèque, noms de paquets réservés, jetons de publication protégés.
 - **Taille des diffs** : une régénération complète produit des diffs illisibles ; générer seulement les opérations utilisées.
@@ -269,13 +269,7 @@ Par transition : A — la régénération donne le diff exact, la compilation la
 
 | ID | Question | Pourquoi elle compte |
 |---|---|---|
-| Q4 | Langages des premiers SDK : .NET, Python, Java ; TypeScript aussi ? | Coût de génération et de tests |
-| Q5 | Le portail accueille-t-il des pages libres écrites par les équipes (guides) ? | Éditeur, revue, versionnement |
-| Q9 | Un partenaire peut-il se contenter du code généré et d'un flux privé, ou un paquet sur un registre public est-il exigé ? | Sécurité et coût |
-| Q12 | Native AOT obligatoire pour le code client .NET ? | Choix du générateur |
-| Q13 | Qui possède et supporte le générateur et le code généré, en interne et face aux partenaires ? | Responsabilité |
-| Q10 | Un partenaire peut-il proposer une évolution de contrat (lui ou son agent), ou lecture seule ? | Surface d'écriture exposée à l'externe |
-| Q11 | Le bac à sable partenaire réutilise-t-il le mock interne, ou un mock dédié par partenaire ? | Isolation des données entre partenaires |
+| Q5 | Le portail accueille-t-il des pages libres écrites par les équipes (guides, tutoriels), en Markdown relu en PR ? Piste appréciée, à réfléchir. Pour : contexte métier que le contrat ne dit pas, aussi utile aux agents ; même circuit de revue que le reste. Contre : contenu non vérifié par Microcks ni par le trafic (contraire au principe « rien de non vérifié » sauf marquage explicite), risque de pages périmées, surface de plus à filtrer pour les partenaires | Principe 1, P2, P6.2 |
 
 ## 11. Risques
 
@@ -299,6 +293,12 @@ Par transition : A — la régénération donne le diff exact, la compilation la
 | Partenaires externes (2026-12-07) | Le portail peut être ouvert à des partenaires, avec les bons outils et la sécurité avant tout (P6) |
 | Forme du code client (2026-12-07) | Généré à la demande dans le dépôt du consommateur, relu en PR, avec verrou et index pour l'agent ; petite bibliothèque d'exécution packagée ; paquet publié en option plus tard (§8) |
 | Ordre des tranches (2026-12-07) | P1 et P2 d'abord, puis P3, puis P4 et P5 ; P6 livré en entier avant d'ouvrir le portail au premier partenaire |
+| Langages du code client (2026-12-07) | .NET, Python et Java |
+| Partenaires et code client (2026-12-07) | Code généré et bibliothèque d'exécution sur flux privé ; aucun paquet sur registre public |
+| Écriture des partenaires (2026-12-07) | Lecture seule : un partenaire ou son agent ne propose pas d'évolution de contrat |
+| Bac à sable partenaire (2026-12-07) | Un mock dédié par partenaire, isolé du mock interne et des autres partenaires |
+| Native AOT (2026-12-07) | Obligatoire pour le code client .NET et sa bibliothèque d'exécution |
+| Responsabilités (2026-12-07) | L'équipe API Foundry possède le générateur ; l'équipe propriétaire d'une API supporte ses partenaires |
 | Lieu du portail (2026-12-07) | Dans Foundry autonome, avec son identité, sa langue et son thème clair / sombre |
 | CLI (2026-12-07) | Une seule CLI `foundry`, l'API en argument (P5.1) |
 | Transition (2026-12-07) | Les trois transitions sont visées : d'une version à la suivante, d'appels à la main à du code typé, vers les agents. Régénérer le code client par une commande dès que l'API change est un objectif (§8) |
