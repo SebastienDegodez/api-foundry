@@ -84,7 +84,7 @@ test.describe('standalone Workflows', () => {
     await expect(rows(page)).toHaveCount(2);
     const pay = rows(page).nth(0);
     await expect(pay).toHaveAttribute('data-workflow', 'pay-an-invoice');
-    await expect(pay).toHaveAttribute('aria-selected', 'true');
+    await expect(pay).toHaveAttribute('aria-current', 'true');
     await expect(pay.locator('.name')).toHaveText('Pay an invoice');
     await expect(pay.locator('.selected')).toHaveText('Selected');
     await expect(pay.locator('.built-from')).toHaveText('Gherkin · features/payments.feature');
@@ -111,7 +111,7 @@ test.describe('standalone Workflows', () => {
     await expect(steps.nth(1).locator('.input')).toHaveText('uses paymentId from createPayment · via links.yaml');
     await expect(steps.nth(1).locator('.criteria')).toHaveText("Success criteria: $statusCode == 200 && $response.body#/status == 'PAID'");
     await rows(page).nth(1).locator('button.document').click();
-    await expect(rows(page).nth(1)).toHaveAttribute('aria-selected', 'true');
+    await expect(rows(page).nth(1)).toHaveAttribute('aria-current', 'true');
     await expect(page.locator('#workflow-detail h3')).toHaveText('Cancel a payment');
     await expect(page.locator('#structure-validated')).toHaveCount(0);
     await expect(page.locator('li.step.flagged .flag')).toHaveText('! No operation of the contract for this step DELETE /payments/{paymentId}');
@@ -225,7 +225,7 @@ test.describe('standalone Workflows', () => {
     await page.locator('#build-workflows').click();
     await expect(rows(page)).toHaveCount(4);
     await expect(rows(page).locator('.selected')).toHaveCount(1);
-    await expect(rows(page).nth(0)).toHaveAttribute('aria-selected', 'true');
+    await expect(rows(page).nth(0)).toHaveAttribute('aria-current', 'true');
   });
 
   test('completes an Arazzo: its workflows with the new and reused examples, the values taken from earlier steps and a flagged step', async ({ page }) => {

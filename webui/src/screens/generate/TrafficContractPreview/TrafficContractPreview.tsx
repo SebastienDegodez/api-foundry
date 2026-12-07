@@ -20,10 +20,10 @@ export const TrafficContractPreview = ({ label, preview }: TrafficContractPrevie
           <table>
             <thead>
               <tr>
-                <th>{label('ui.trafficContract.field')}</th>
-                <th>{label('ui.trafficContract.place')}</th>
-                <th>{label('ui.trafficContract.presence')}</th>
-                <th>{label('ui.trafficContract.types')}</th>
+                <th scope="col">{label('ui.trafficContract.field')}</th>
+                <th scope="col">{label('ui.trafficContract.place')}</th>
+                <th scope="col">{label('ui.trafficContract.presence')}</th>
+                <th scope="col">{label('ui.trafficContract.types')}</th>
               </tr>
             </thead>
             <tbody>

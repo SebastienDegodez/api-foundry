@@ -10,9 +10,9 @@ export const CompareTable = ({ label, capabilities }: CompareTableProps) => (
     <table>
       <thead>
         <tr>
-          <th>{label('ui.setup.compare.capability')}</th>
-          <th>{label('ui.setup.compare.without')}</th>
-          <th>{label('ui.setup.compare.with')}</th>
+          <th scope="col">{label('ui.setup.compare.capability')}</th>
+          <th scope="col">{label('ui.setup.compare.without')}</th>
+          <th scope="col">{label('ui.setup.compare.with')}</th>
         </tr>
       </thead>
       <tbody>

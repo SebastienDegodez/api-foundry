@@ -13,15 +13,15 @@ export const WorkflowDocuments = ({ label, documents, unread }: WorkflowDocument
         <table>
           <thead>
             <tr>
-              <th>{label('ui.workflows.workflow')}</th>
-              <th>{label('ui.workflows.builtFromHeader')}</th>
-              <th className="number">{label('ui.workflows.steps')}</th>
-              <th>{label('ui.workflows.status')}</th>
+              <th scope="col">{label('ui.workflows.workflow')}</th>
+              <th scope="col">{label('ui.workflows.builtFromHeader')}</th>
+              <th scope="col" className="number">{label('ui.workflows.steps')}</th>
+              <th scope="col">{label('ui.workflows.status')}</th>
             </tr>
           </thead>
           <tbody>
             {documents.map(row => (
-              <tr key={row.key ?? row.workflowId} data-scenario={row.scenario} data-workflow={row.workflowId} aria-selected={row.selected}>
+              <tr key={row.key ?? row.workflowId} data-scenario={row.scenario} data-workflow={row.workflowId} aria-current={row.selected ? 'true' : undefined}>
                 <td>
                   <button type="button" className="document" onClick={row.choose}>
                     <span className="badge">ARAZZO</span> <span className="name">{row.name}</span>
