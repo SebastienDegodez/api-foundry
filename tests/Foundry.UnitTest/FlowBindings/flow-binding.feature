@@ -95,6 +95,18 @@ Feature: Rattacher chaque flux à son contrat
     Then le trafic non rattaché de payments-team liste « loyalty-svc » sur l'hôte « loyalty.preprod.local », avec 2 échanges
     And aucun flux n'est rattaché
 
+  @AC-04 @rules
+  Scenario: S10b_Un flux non rattaché n'est candidat d'aucun contrat, même quand il en emprunte les chemins
+    When le Collector de payments-team exporte 2 lectures « GET /pastry/Eclair » du service « bakery-svc » sur l'hôte « bakery.preprod.local »
+    Then le trafic de payments-team ne donne aucun candidat
+    And le trafic non rattaché de payments-team liste « bakery-svc » sur l'hôte « bakery.preprod.local », avec 2 échanges
+
+  @AC-04 @rules
+  Scenario: S10c_Un appel sans service.name reste candidat du contrat dont il emprunte le chemin
+    When le Collector de payments-team exporte 2 lectures « GET /pastry/Eclair » sans service.name
+    Then les candidats du trafic de payments-team ne concernent que API Pastry 2.0, avec 1 candidat
+    And le trafic non rattaché de payments-team est vide
+
   @isolation
   Scenario: S11_Un flux n'est jamais rattaché à l'API d'une autre équipe
     Given Shop API 1.0, avec « GET /baskets/{id} », importée dans Microcks depuis le dépôt shop/shop-api que l'administrateur lie à shop-team

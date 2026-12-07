@@ -430,3 +430,6 @@ FodyWeavers.xsd
 # Stryker.NET reports
 StrykerOutput/
 skraft-config.local.json
+
+# Reqnroll telemetry id, written by a test run
+**/Reqnroll/userid

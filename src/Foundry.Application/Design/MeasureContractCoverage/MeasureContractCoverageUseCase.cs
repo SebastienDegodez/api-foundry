@@ -61,7 +61,7 @@ public sealed class MeasureContractCoverageUseCase
         {
             var calls = new CoverageCalls(observed.Reaching(api)
                 .Select(exchange => new CoverageCall(
-                    TrafficCalls.Call(exchange.Exchange), exchange.Api is null ? CallAttachment.Unbound : CallAttachment.Bound)));
+                    TrafficCalls.Call(exchange.Exchange), exchange.Unnamed() ? CallAttachment.Unbound : CallAttachment.Bound)));
             var report = new TrafficCoverage(contract.Contract, new CoverageReading(paths, new HiddenParameters(Hidden(contract))))
                 .Measure(calls);
             return View(api, contract.Source, report);

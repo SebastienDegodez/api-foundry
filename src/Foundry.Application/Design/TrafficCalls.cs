@@ -9,9 +9,9 @@ namespace Foundry.Application.Design;
 /// Test design's side of the Customer/Supplier relationship with Traffic observation (E2.3, E2.4): the contracts of a team
 /// space (<c>ListTeamContracts</c>), the exchanges it keeps, read through <c>ListObservedExchanges</c>, each with the API
 /// its flow is bound to (<see cref="TrafficFlows"/>), and the path decisions of its people (E2.12). The calls of a flow
-/// bound to an API reach that API only; those without a service (a HAR import, already kept to the hosts of the contracts)
-/// every API. The calls of an unmatched flow reach none: its paths may match several contracts, so it waits until a person
-/// binds it (a mapping line or a Microcks label). Reads only.
+/// bound to an API reach that API only; those without a service (a HAR import, kept to the hosts of the contracts, or a
+/// span whose service.name is blank or too long) every API. The calls of an unmatched flow reach none: its paths may
+/// match several contracts, so it waits until a person binds it (a mapping line or a Microcks label). Reads only.
 /// </summary>
 internal sealed class TrafficCalls(
     TrafficFlows flows, ListObservedExchangesUseCase observedExchanges, IPathDecisionJournalGateway pathDecisions)

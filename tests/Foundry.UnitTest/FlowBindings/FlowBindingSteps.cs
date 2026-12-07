@@ -266,6 +266,18 @@ public sealed class FlowBindingSteps
         Assert.Equal([new BoundFlowView(PlainText.Strip(service), Rules[rule], exchanges)], Api(Bindings(), name, version).Flows);
     }
 
+    [When(@"^le Collector de payments-team exporte (\d+) lectures? « GET ([^»]+) » sans service\.name$")]
+    public void TheCollectorExportsUnnamed(int reads, string path)
+    {
+        traffic.Export(PaymentsTeam, reads, PlainText.Strip(path), string.Empty, null);
+    }
+
+    [Then(@"^le trafic de payments-team ne donne aucun candidat$")]
+    public void NoCandidate()
+    {
+        Assert.Empty(trafficCandidates.Of(PaymentsTeam).Apis);
+    }
+
     [Then(@"^le trafic non rattaché de payments-team est vide$")]
     public void NoUnmatchedTraffic()
     {

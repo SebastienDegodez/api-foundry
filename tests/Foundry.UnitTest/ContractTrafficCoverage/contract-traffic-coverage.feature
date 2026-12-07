@@ -48,6 +48,14 @@ Feature: Mesurer la couverture du contrat par le trafic
     Then la couverture de Order API 1.3 n'a observé aucun appel, sans alerte
     And la couverture de Order API 1.3 ne liste aucune opération ni aucun paramètre non documentés
 
+  @AC-02 @rules
+  Scenario: S5b_Un appel sans service.name compte pour l'opération dont il emprunte le chemin, jamais comme opération non documentée
+    When le Collector de payments-team exporte 2 appels « GET /orders » avec la requête « status=PAID&page=2 » sans service.name
+    And le Collector de payments-team exporte 3 appels « GET /baskets/B-1 » sans service.name
+    Then la couverture de Order API 1.3 n'affiche pas « GET /orders » non observée
+    And la couverture de Order API 1.3 liste le paramètre « page » de « GET /orders », non documenté, dans 2 appels sur 2
+    And la couverture de Order API 1.3 ne liste aucune opération non documentée
+
   @AC-01 @hostile-input
   Scenario: S6_Un nom de paramètre qui se lit comme une valeur ou porte un secret n'est jamais listé, il est compté
     When le Collector de payments-team exporte 1 appel « GET /orders » avec la requête « access_token=abc&sk_live_51HxZq=1&ines%40example.com=1&size=1 » du service « order-api »
