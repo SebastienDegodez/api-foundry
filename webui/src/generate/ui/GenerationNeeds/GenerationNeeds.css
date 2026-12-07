@@ -4,7 +4,7 @@
   }
   h3 {
     margin: 0 0 0.75em;
-    font-size: 1.1em;
+    font-size: var(--card-title);
   }
   .table-scroll {
     overflow-x: auto;

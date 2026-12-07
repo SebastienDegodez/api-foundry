@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keep, recall, shellLanguage, shellTheme } from './preferences';
+import { keep, otherTheme, recall, shellLanguage, shellTheme } from './preferences';
 
 describe('the choices of the shell', () => {
   it('takes the language chosen, else the browser\'s, else English', () => {
@@ -13,6 +13,11 @@ describe('the choices of the shell', () => {
     expect(shellTheme('paper', true)).toBe('paper');
     expect(shellTheme(null, true)).toBe('deep-ink');
     expect(shellTheme('other', false)).toBe('paper');
+  });
+
+  it('switches the colours to dark from light, and to light from dark', () => {
+    expect(otherTheme('paper')).toBe('deep-ink');
+    expect(otherTheme('deep-ink')).toBe('paper');
   });
 
   it('survives a storage that refuses access', () => {

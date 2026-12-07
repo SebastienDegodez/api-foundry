@@ -24,6 +24,8 @@
   --added: var(--foundry-added, #e6f4e3);
   --removed: var(--foundry-removed, #fbe5e6);
   --mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* The title of a card, on every screen. */
+  --card-title: 1.25em;
   /* Native controls (select, range) follow the theme. */
   color-scheme: var(--foundry-color-scheme, light);
   display: block;
@@ -45,8 +47,8 @@
     padding: 1.25em 1.5em 2em;
   }
   /* Standalone (§19 « Foundry autonome »): the top bar across the page, the
-       navigation on its left, the screen on its right. The shell's language and
-       colour pickers sit at the right of the top bar (--shell-room). */
+       navigation on its left, the screen on its right. The shell's language picker
+       and colours button sit at the right of the top bar (--shell-room). */
   .standalone,
   :scope.standalone {
     max-width: none;
@@ -57,6 +59,12 @@
     grid-template-columns: 15.5em minmax(0, 1fr);
     grid-template-rows: auto auto 1fr;
     grid-template-areas: 'top top' 'nav status' 'nav main';
+  }
+  /* Without navigation (the Administration, the first launch), the screen spans the page. */
+  .standalone.without-navigation,
+  :scope.standalone.without-navigation {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: 'top' 'status' 'main';
   }
   .standalone .sidebar,
   :scope.standalone .sidebar {

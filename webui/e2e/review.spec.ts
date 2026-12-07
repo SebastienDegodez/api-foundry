@@ -175,7 +175,7 @@ test.describe('standalone Review', () => {
       });
       const page = await context.newPage();
       await page.goto('/#generate');
-      await page.locator('#theme').selectOption(picker);
+      await expect(page.locator('html')).toHaveAttribute('data-theme', picker);
       await page.locator('#microcks-api').selectOption('0');
       await expect(page.locator('#overview')).not.toBeEmpty();
       await page.locator('#generate').click();

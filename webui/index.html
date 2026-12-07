@@ -14,9 +14,9 @@
     body { margin: 0; background: var(--foundry-page, #f4f6f9); color: var(--foundry-ink, #0a192f); }
     /* Deep Ink from the first paint, before the component's theme sheet arrives. */
     :root[data-theme='deep-ink'] body { background: var(--foundry-page, #0a192f); color: var(--foundry-ink, #e8edf4); }
-    /* The pickers sit at the right of the element's top bar, which leaves them this room (PRD §19 « Foundry
-       autonome », zone 1); on a narrow screen, above it. */
-    microcks-foundry { --shell-room: 21em; }
+    /* The language picker and the colours button sit at the right of the element's top bar, which leaves them this
+       room (PRD §19 « Foundry autonome », zone 1); on a narrow screen, above it. */
+    microcks-foundry { --shell-room: 7em; }
     .shell-bar {
       position: absolute;
       top: 0;
@@ -26,7 +26,7 @@
       flex-wrap: nowrap;
       justify-content: flex-end;
       align-items: center;
-      gap: 0.5em 0.75em;
+      gap: 0.5em;
       height: 3.75em;
       padding: 0 1.5em;
       box-sizing: border-box;
@@ -37,30 +37,52 @@
       microcks-foundry { --shell-room: 0em; }
       .shell-bar { position: static; flex-wrap: wrap; height: auto; padding: 0.75em 1em 0; }
     }
+    /* The language's name is read aloud, not shown: the picker shows its code (EN, FR). */
     .shell-bar label {
-      font-size: 0.75em;
-      font-weight: 600;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      color: var(--foundry-muted, #4f5d70);
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
-    .shell-bar select {
+    .shell-bar select,
+    .shell-bar button {
+      box-sizing: border-box;
+      height: 2.25rem;
       font: inherit;
       font-size: 0.9em;
       color: var(--foundry-ink, #0a192f);
-      padding: 0.25em 0.5em;
-      border: 1px solid var(--foundry-line, #d9dee6);
+      border: 1px solid var(--foundry-muted, #4f5d70);
       border-radius: 6px;
       background: var(--foundry-surface, #ffffff);
     }
+    .shell-bar select {
+      padding: 0 0.4em;
+    }
+    .shell-bar button {
+      display: inline-grid;
+      place-items: center;
+      width: 2.25rem;
+      padding: 0;
+      cursor: pointer;
+    }
+    .shell-bar button svg {
+      width: 1.1rem;
+      height: 1.1rem;
+    }
     /* Deep Ink from the first paint, before the component's theme sheet arrives. */
-    :root[data-theme='deep-ink'] .shell-bar label { color: var(--foundry-muted, #a3b0c2); }
-    :root[data-theme='deep-ink'] .shell-bar select {
+    :root[data-theme='deep-ink'] .shell-bar select,
+    :root[data-theme='deep-ink'] .shell-bar button {
       color: var(--foundry-ink, #e8edf4);
-      border-color: var(--foundry-line, #2a3c58);
+      border-color: var(--foundry-muted, #a3b0c2);
       background: var(--foundry-surface, #112138);
     }
-    .shell-bar select:focus-visible {
+    :root .shell-bar button[aria-pressed='true'] {
+      background: var(--foundry-selected, #233756);
+    }
+    .shell-bar select:focus-visible,
+    .shell-bar button:focus-visible {
       outline: 2px solid var(--foundry-accent, #ff5722);
       outline-offset: 1px;
     }
@@ -70,14 +92,14 @@
   <nav id="preferences" class="shell-bar" aria-label="Preferences">
     <label id="language-label" for="language">Language</label>
     <select id="language">
-      <option value="en" lang="en">English</option>
-      <option value="fr" lang="fr">Français</option>
+      <option value="en" lang="en" title="English">EN</option>
+      <option value="fr" lang="fr" title="Français">FR</option>
     </select>
-    <label id="theme-label" for="theme">Colours</label>
-    <select id="theme">
-      <option id="theme-paper" value="paper">Light</option>
-      <option id="theme-deep-ink" value="deep-ink">Dark</option>
-    </select>
+    <button id="theme" type="button" aria-pressed="false" aria-label="Dark colours">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
+      </svg>
+    </button>
   </nav>
   <microcks-foundry></microcks-foundry>
   <script type="module" src="/src/shell/main.ts"></script>

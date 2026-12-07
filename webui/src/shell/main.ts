@@ -1,14 +1,14 @@
-// Entry of the standalone shell (index.html): owns the language and colour pickers, the OIDC login when the page
+// Entry of the standalone shell (index.html): owns the language picker and the colours button, the OIDC login when the page
 // configures one, and passes lang, theme and a `session` function to <microcks-foundry>.
 import { defineFoundryElement, type MicrocksFoundryElement } from '../element/MicrocksFoundryElement';
 import './brand.css';
 import { createLogin, oidcConfigOf } from './login';
-import { LANGUAGE_KEY, SHELL_LABELS, THEME_KEY, keep, recall, shellLanguage, shellTheme } from './preferences';
+import { DEEP_INK, LANGUAGE_KEY, SHELL_LABELS, THEME_KEY, keep, otherTheme, recall, shellLanguage, shellTheme } from './preferences';
 
 function startPreferences(document: Document, window: Window, element: HTMLElement): void {
   const page = document.documentElement;
   const languagePicker = document.getElementById('language') as HTMLSelectElement;
-  const themePicker = document.getElementById('theme') as HTMLSelectElement;
+  const themeButton = document.getElementById('theme') as HTMLButtonElement;
   const system = window.matchMedia?.('(prefers-color-scheme: dark)');
   let chosenTheme: string | null = null;
 
@@ -19,14 +19,12 @@ function startPreferences(document: Document, window: Window, element: HTMLEleme
     languagePicker.value = language;
     document.getElementById('preferences')?.setAttribute('aria-label', labels.preferences);
     document.getElementById('language-label')!.textContent = labels.language;
-    document.getElementById('theme-label')!.textContent = labels.theme;
-    document.getElementById('theme-paper')!.textContent = labels.paper;
-    document.getElementById('theme-deep-ink')!.textContent = labels.deepInk;
+    themeButton.setAttribute('aria-label', labels.deepInk);
   };
   const paint = (theme: string) => {
     page.dataset.theme = theme;
     element.setAttribute('theme', theme);
-    themePicker.value = theme;
+    themeButton.setAttribute('aria-pressed', String(theme === DEEP_INK));
   };
   const colours = () => shellTheme(chosenTheme ?? recall(window.localStorage, THEME_KEY), system?.matches === true);
 
@@ -37,10 +35,10 @@ function startPreferences(document: Document, window: Window, element: HTMLEleme
     keep(window.localStorage, LANGUAGE_KEY, languagePicker.value);
     speak(shellLanguage(languagePicker.value, ''));
   });
-  themePicker.addEventListener('change', () => {
-    chosenTheme = themePicker.value;
-    keep(window.localStorage, THEME_KEY, themePicker.value);
-    paint(shellTheme(themePicker.value, false));
+  themeButton.addEventListener('click', () => {
+    chosenTheme = otherTheme(page.dataset.theme ?? '');
+    keep(window.localStorage, THEME_KEY, chosenTheme);
+    paint(chosenTheme);
   });
 }
 

@@ -198,7 +198,7 @@ test.describe('standalone Sources', () => {
       });
       const page = await context.newPage();
       await page.goto('/#sources');
-      await page.locator('#theme').selectOption(picker);
+      await expect(page.locator('html')).toHaveAttribute('data-theme', picker);
       await expect(page.locator('#source-contracts tbody tr')).toHaveCount(2);
       await expect(page.locator('#path-patterns tr.pattern')).toHaveCount(4);
       await expect(page.locator('#traffic-candidates li.candidate')).toHaveCount(2);

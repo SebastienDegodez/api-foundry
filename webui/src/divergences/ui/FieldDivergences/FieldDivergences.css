@@ -15,7 +15,7 @@
     font-size: 0.9em;
   }
   :scope h3 {
-    font-size: 1.25em;
+    font-size: var(--card-title);
   }
   .intro {
     margin: 0.35em 0 0.75em;
@@ -60,6 +60,7 @@
     border: none;
     padding: 0.35em 0.5em;
     cursor: pointer;
+    text-decoration: underline;
   }
   button:disabled {
     cursor: not-allowed;

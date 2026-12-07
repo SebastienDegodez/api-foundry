@@ -154,7 +154,7 @@ test.describe('standalone Preview', () => {
       });
       const page = await context.newPage();
       await page.goto(ACCEPTED);
-      await page.locator('#theme').selectOption(picker);
+      await expect(page.locator('html')).toHaveAttribute('data-theme', picker);
       await page.locator('#preview-open').click();
       await expect(page.locator('#preview-files .file')).toHaveCount(2);
       await expect(page.locator('#preview-checks tbody tr')).toHaveCount(4);

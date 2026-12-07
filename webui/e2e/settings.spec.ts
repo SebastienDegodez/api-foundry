@@ -161,7 +161,7 @@ test.describe('standalone Settings', () => {
       });
       const page = await context.newPage();
       await page.goto('/#settings');
-      await page.locator('#theme').selectOption(picker);
+      await expect(page.locator('html')).toHaveAttribute('data-theme', picker);
       await expect(page.locator('#divergence-rules tbody tr')).toHaveCount(3);
       await expect(page.locator('#settings #microcks-status')).toHaveText('Reachable');
       await expect(page.locator('#retention-days')).toHaveValue('7');

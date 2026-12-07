@@ -112,8 +112,11 @@ export const App = ({ base, host, language, session }: AppProps) => {
   const { settings, reread } = useTeamSpace(api, administration, setRefusal);
   const frame = useDownloadLinks<HTMLDivElement>(host, session, setRefusal);
 
+  // The Administration and the first launch show no navigation: their screen spans the page.
+  const navigation = !administration && screen !== 'onboarding';
+
   return (
-    <div ref={frame} className={`foundry${standalone ? ' standalone' : ''}`} lang={speech.language}>
+    <div ref={frame} className={`foundry${standalone ? ' standalone' : ''}${navigation ? '' : ' without-navigation'}`} lang={speech.language}>
       <TopBar standalone={standalone} label={label} teamSpace={settings?.teamSpace}>
         {standalone && screen !== 'onboarding' && !administration ? (
           <SearchScreen api={api} labels={speech.labels} page={document} disabled={{ review: !proposalId }} onScreen={setScreen}
@@ -124,7 +127,7 @@ export const App = ({ base, host, language, session }: AppProps) => {
         ) : null}
       </TopBar>
       <TeamSpaceLine settings={settings} label={label} />
-      {administration || screen === 'onboarding' ? null : (
+      {navigation ? (
         <div className="sidebar">
           <NavigationScreen
             labels={speech.labels}
@@ -141,7 +144,7 @@ export const App = ({ base, host, language, session }: AppProps) => {
             }}
           />
         </div>
-      )}
+      ) : null}
       <main>
         {showsWithoutMicrocks(connections.setup, screen) ? (
           <WithoutMicrocksBanner label={label} onConnect={() => setScreen('onboarding')} />

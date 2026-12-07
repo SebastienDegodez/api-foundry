@@ -63,7 +63,7 @@
     margin: 0 0.75em 0.75em 0;
   }
   .findings-header h3 {
-    font-size: 1.25em;
+    font-size: var(--card-title);
     padding-left: 0.1em;
   }
   .sarif {

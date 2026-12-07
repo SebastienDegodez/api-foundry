@@ -301,7 +301,7 @@ test.describe('standalone Workflows', () => {
       });
       const page = await context.newPage();
       await page.goto('/#workflows');
-      await page.locator('#theme').selectOption(picker);
+      await expect(page.locator('html')).toHaveAttribute('data-theme', picker);
       await buildFromTraffic(page);
       await page.locator('#build-from-gherkin').click();
       await page.locator('#workflow-contract').setInputFiles(contractFile);

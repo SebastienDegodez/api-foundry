@@ -10,7 +10,7 @@
   }
   h3 {
     margin: 0;
-    font-size: 1.25em;
+    font-size: var(--card-title);
   }
   .intro,
   .hint {
