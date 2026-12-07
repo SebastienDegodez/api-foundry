@@ -1,5 +1,6 @@
 import { SetupStep } from '../SetupStep/SetupStep';
 import type { OnboardingViewModel } from '../useOnboardingViewModel';
+import { CellText } from './CellText/CellText';
 
 type CompareTableProps = Pick<OnboardingViewModel, 'label' | 'capabilities'>;
 
@@ -19,8 +20,8 @@ export const CompareTable = ({ label, capabilities }: CompareTableProps) => (
         {capabilities.map(capability => (
           <tr key={capability.key}>
             <td>{capability.name}</td>
-            <td className={capability.muted ? 'muted' : undefined}>{capability.without}</td>
-            <td>{capability.with}</td>
+            <td className={capability.muted ? 'muted' : undefined}><CellText parts={capability.without} /></td>
+            <td><CellText parts={capability.with} /></td>
           </tr>
         ))}
       </tbody>

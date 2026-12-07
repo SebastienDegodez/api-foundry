@@ -21,8 +21,10 @@ const viewModel = (overrides: Partial<OnboardingViewModel> = {}): OnboardingView
   microcks: { url: { value: '', setValue: noop }, account: { value: 'foundry-reader', setValue: noop }, connect: noop, skip: noop, connected: null },
   traffic: { collector: 'endpoint: https://foundry:4318', skip: noop, skipped: false },
   capabilities: [
-    { key: 'sources', name: 'Sources', without: 'Files', with: 'Microcks', muted: false },
-    { key: 'mocks', name: 'Mocks', without: 'None', with: 'Microcks mocks', muted: true }
+    { key: 'sources', name: 'Sources', without: [{ key: '0', text: 'Files', code: false }], with: [{ key: '0', text: 'Microcks', code: false }], muted: false },
+    { key: 'mocks', name: 'Mocks', without: [{ key: '0', text: 'None', code: false }], with: [{ key: '0', text: 'Microcks mocks', code: false }], muted: true },
+    { key: 'mapping', name: 'Mapping', with: [{ key: '0', text: 'same', code: false }], muted: false, without: [
+      { key: '0', text: 'service.name', code: true }, { key: '1', text: ' or ', code: false }, { key: '2', text: '.foundry/mappings.yaml', code: true }] }
   ],
   ...overrides
 });
@@ -47,6 +49,14 @@ describe('OnboardingView', () => {
     fireEvent.click(container.querySelector('.actions .primary') as HTMLElement);
     expect(skip).toHaveBeenCalledTimes(1);
     expect(finish).toHaveBeenCalledTimes(1);
+  });
+
+  it('writes the names a capability cites as code in the table with and without Microcks', () => {
+    const { container } = render(<OnboardingView viewModel={viewModel()} />);
+    expect([...container.querySelectorAll('#step-compare ~ table td code')].map(code => code.textContent))
+      .toEqual(['service.name', '.foundry/mappings.yaml']);
+    expect([...container.querySelectorAll('#step-compare ~ table tbody td')].map(cell => cell.textContent))
+      .toContain('service.name or .foundry/mappings.yaml');
   });
 
   it('commits the repository on leaving it or on Enter, and picks the forge', () => {

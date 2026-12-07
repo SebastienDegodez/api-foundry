@@ -26,7 +26,7 @@
     vertical-align: middle;
   }
   .field code {
-    color: var(--primary);
+    color: var(--ink);
   }
   .seen {
     white-space: nowrap;

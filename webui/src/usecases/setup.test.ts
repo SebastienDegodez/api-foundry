@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { collectorConfig, contractsQuery, setupChoices, showsWithoutMicrocks, type SetupForm } from './setup';
+import { capabilityParts, collectorConfig, contractsQuery, setupChoices, showsWithoutMicrocks, type SetupForm } from './setup';
 
 describe('the first launch', () => {
   it('counts contracts only once a repository and a pattern are given', () => {
@@ -32,5 +32,16 @@ describe('the first launch', () => {
     expect(showsWithoutMicrocks({ withoutMicrocks: true }, 'onboarding')).toBe(false);
     expect(showsWithoutMicrocks({ withoutMicrocks: false }, 'generate')).toBe(false);
     expect(showsWithoutMicrocks(null, 'generate')).toBe(false);
+  });
+
+  it('writes the names a capability cites as code, between the words of its label', () => {
+    const labels = { 'ui.setup.compare.mapping.without': '{0} or {1}', 'ui.setup.compare.sources.without': 'git' };
+    expect(capabilityParts(labels, 'mapping.without')).toEqual([
+      { key: '0', text: 'service.name', code: true },
+      { key: '1', text: ' or ', code: false },
+      { key: '2', text: '.foundry/mappings.yaml', code: true }
+    ]);
+    expect(capabilityParts(labels, 'sources.without')).toEqual([{ key: '0', text: 'git', code: false }]);
+    expect(capabilityParts({}, 'mocks.with')).toEqual([{ key: '0', text: 'ui.setup.compare.mocks.with', code: false }]);
   });
 });

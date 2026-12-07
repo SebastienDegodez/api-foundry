@@ -7,7 +7,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FoundryApi, TeamSetup } from '../../ports/FoundryApi';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../usecases/labels';
-import { CAPABILITIES, CONTRACT_FILES, FORGES, collectorConfig, contractsQuery, setupChoices, type MicrocksDecision } from '../../usecases/setup';
+import { CAPABILITIES, CONTRACT_FILES, FORGES, capabilityParts, collectorConfig, contractsQuery, setupChoices, type MicrocksDecision,
+  type TextPart } from '../../usecases/setup';
 
 export type OnboardingViewModelInput = {
   api: FoundryApi;
@@ -56,8 +57,8 @@ export type OnboardingViewModel = {
   };
   // Step 5.
   traffic: { collector: string; skip: () => void; skipped: boolean };
-  // What changes with and without Microcks.
-  capabilities: { key: string; name: string; without: string; with: string; muted: boolean }[];
+  // What changes with and without Microcks, the names each cell cites as code.
+  capabilities: { key: string; name: string; without: TextPart[]; with: TextPart[]; muted: boolean }[];
 };
 
 export const useOnboardingViewModel = ({
@@ -191,8 +192,8 @@ export const useOnboardingViewModel = ({
     capabilities: CAPABILITIES.map(capability => ({
       key: capability,
       name: label(`ui.setup.compare.${capability}`),
-      without: label(`ui.setup.compare.${capability}.without`),
-      with: label(`ui.setup.compare.${capability}.with`),
+      without: capabilityParts(labels, `${capability}.without`),
+      with: capabilityParts(labels, `${capability}.with`),
       muted: capability === 'mocks'
     }))
   };

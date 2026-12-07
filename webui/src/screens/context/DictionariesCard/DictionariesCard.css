@@ -41,7 +41,7 @@
     background: var(--selected);
   }
   .field code {
-    color: var(--primary);
+    color: var(--muted);
   }
   .edit {
     text-align: right;

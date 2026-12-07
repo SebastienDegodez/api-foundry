@@ -28,4 +28,8 @@
   .muted {
     color: var(--muted);
   }
+  code {
+    font-family: var(--mono);
+    font-size: 0.9em;
+  }
 }
