@@ -54,7 +54,8 @@ describe('useOverviewViewModel', () => {
       api, labels: { 'ui.overview.audit': 'Audit contracts', 'ui.generate': 'Generate examples' }, language: 'en',
       onAudit: () => opened.push('audit'), onGenerate: () => opened.push('generate')
     }));
-    await waitFor(() => expect(result.current.actions).toHaveLength(2));
+    await waitFor(() => expect(result.current.mode).not.toBeNull());
+    expect(result.current.actions).toHaveLength(2);
     const [audit, generate] = result.current.actions;
     expect([audit, generate].map(action => [action?.id, action?.text, action?.primary])).toEqual([
       ['overview-audit', 'Audit contracts', false], ['overview-generate', 'Generate examples', true]
@@ -65,8 +66,11 @@ describe('useOverviewViewModel', () => {
   });
 
   it('offers no heading action without the screen it would open', async () => {
-    const { result } = renderHook(() => useOverviewViewModel({ api: fakeFoundryApi({}), labels: {}, language: 'en' }));
-    await waitFor(() => expect(result.current.tagline).toBe('ui.overview.tagline'));
+    // One API for every render: a new one would read the resources again at each render, endlessly.
+    const api = fakeFoundryApi({});
+    const { result } = renderHook(() => useOverviewViewModel({ api, labels: {}, language: 'en' }));
+    await waitFor(() => expect(result.current.mode).not.toBeNull());
+    expect(result.current.tagline).toBe('ui.overview.tagline');
     expect(result.current.actions).toEqual([]);
   });
 
