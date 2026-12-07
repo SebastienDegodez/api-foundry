@@ -2,6 +2,7 @@ import { ContractTrafficZone } from './ContractTrafficZone/ContractTrafficZone';
 import { DecisionLog } from './DecisionLog/DecisionLog';
 import { Deliveries } from './Deliveries/Deliveries';
 import { FigureCard } from './FigureCard/FigureCard';
+import { OverviewHeading } from './OverviewHeading/OverviewHeading';
 import { OperationCoverage } from './OperationCoverage/OperationCoverage';
 import { TechniqueCoverage } from './TechniqueCoverage/TechniqueCoverage';
 import type { OverviewViewModel } from './useOverviewViewModel';
@@ -15,6 +16,8 @@ export const OverviewView = ({ viewModel }: OverviewViewProps) => {
   const { label } = viewModel;
   return (
     <section className="overview" aria-label={label('ui.tab.overview')}>
+      <OverviewHeading tagline={viewModel.tagline} actions={viewModel.actions} />
+
       <WaitingZone pending={viewModel.pending} toJudge={viewModel.toJudge} label={label} />
 
       <div className="cards">

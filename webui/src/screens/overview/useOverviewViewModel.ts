@@ -59,9 +59,15 @@ export type OperationCoverage = { summary: string; rows: OperationRow[] };
 
 export type RuleLine = { title: string; summary: string; state: string };
 
+// An action of the heading (zone 1): it opens a screen of the page.
+export type HeadingAction = { id: string; text: string; primary: boolean; run: () => void };
+
 // Everything the view shows, ready to write: the view holds no logic.
 export type OverviewViewModel = {
   label: (key: string, ...parameters: unknown[]) => string;
+  tagline: string;
+  // The actions of the heading, each only when the page gave the screen it opens.
+  actions: HeadingAction[];
   pending: number;
   toJudge: string;
   // « Mode: Alert, PR on demand »: how the team follows its divergences up; null while unread.
@@ -98,11 +104,14 @@ export type OverviewViewModelInput = {
   onRefusal?: ((refusal: Refusal | null) => void) | undefined;
   // Opens the Contract vs traffic screen, where a finding is reviewed.
   onDivergences?: (() => void) | undefined;
+  // Open the Audit and Generate screens, from the actions of the heading.
+  onAudit?: (() => void) | undefined;
+  onGenerate?: (() => void) | undefined;
 };
 
 // The ViewModel of the Overview: reads the resources through the use case, then shapes what the view writes.
 // The traffic listener and divergences cards (zones 2 and 4) stay in their empty state.
-export function useOverviewViewModel({ api, labels, language, proposalId, onRefusal, onDivergences }: OverviewViewModelInput): OverviewViewModel {
+export function useOverviewViewModel({ api, labels, language, proposalId, onRefusal, onDivergences, onAudit, onGenerate }: OverviewViewModelInput): OverviewViewModel {
   const [data, setData] = useState<OverviewData>(NOTHING_READ);
   const [coverage, setCoverage] = useState<ProposalCoverage | null>(null);
   const reportRefusal = useEffectEvent((refusal: Refusal | null) => onRefusal?.(refusal));
@@ -161,8 +170,15 @@ export function useOverviewViewModel({ api, labels, language, proposalId, onRefu
   const transitions = transitionRow(coverage);
   const toJudge = divergencesToJudge(data.followUps);
 
+  const actions: HeadingAction[] = [
+    ...(onAudit ? [{ id: 'overview-audit', text: label('ui.overview.audit'), primary: false, run: onAudit }] : []),
+    ...(onGenerate ? [{ id: 'overview-generate', text: label('ui.generate'), primary: true, run: onGenerate }] : [])
+  ];
+
   return {
     label,
+    tagline: label('ui.overview.tagline'),
+    actions,
     contractTraffic:
       traffic && shown
         ? {

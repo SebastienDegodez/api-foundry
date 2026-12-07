@@ -47,6 +47,29 @@ describe('useOverviewViewModel', () => {
     expect(vm.noDelivery).toBe(false);
   });
 
+  it('offers the heading actions the page gave a screen to, each opening it', async () => {
+    const opened: string[] = [];
+    const api = fakeFoundryApi({});
+    const { result } = renderHook(() => useOverviewViewModel({
+      api, labels: { 'ui.overview.audit': 'Audit contracts', 'ui.generate': 'Generate examples' }, language: 'en',
+      onAudit: () => opened.push('audit'), onGenerate: () => opened.push('generate')
+    }));
+    await waitFor(() => expect(result.current.actions).toHaveLength(2));
+    const [audit, generate] = result.current.actions;
+    expect([audit, generate].map(action => [action?.id, action?.text, action?.primary])).toEqual([
+      ['overview-audit', 'Audit contracts', false], ['overview-generate', 'Generate examples', true]
+    ]);
+    audit!.run();
+    generate!.run();
+    expect(opened).toEqual(['audit', 'generate']);
+  });
+
+  it('offers no heading action without the screen it would open', async () => {
+    const { result } = renderHook(() => useOverviewViewModel({ api: fakeFoundryApi({}), labels: {}, language: 'en' }));
+    await waitFor(() => expect(result.current.tagline).toBe('ui.overview.tagline'));
+    expect(result.current.actions).toEqual([]);
+  });
+
   it('counts the divergences to judge and names the mode that follows them up', async () => {
     const divergence = { apiName: 'Order API', apiVersion: '1.3', operation: 'POST /orders', part: 'request', location: 'body', field: 'email', rule: 'required-field-absent' };
     const followUp = { divergence, treatment: 'require-decision', alert: true, pullRequest: 'on-demand', choice: 'none' };

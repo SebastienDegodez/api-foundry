@@ -1,0 +1,37 @@
+@scope (section.overview > header.heading) {
+  :scope {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1em;
+  }
+  .tagline {
+    margin: 0;
+    max-width: 42em;
+    color: var(--muted);
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5em;
+  }
+  button.primary,
+  button.secondary {
+    font: inherit;
+    font-weight: 600;
+    border-radius: 4px;
+    padding: 0.55em 1em;
+    cursor: pointer;
+  }
+  button.primary {
+    color: var(--primary-ink);
+    background: var(--primary);
+    border: 1px solid var(--primary);
+  }
+  button.secondary {
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--ink);
+  }
+}

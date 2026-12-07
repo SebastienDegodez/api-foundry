@@ -44,11 +44,6 @@
     margin: 0 auto;
     padding: 1.25em 1.5em 2em;
   }
-  .tagline {
-    margin: 0 0 1em;
-    max-width: 42em;
-    color: var(--muted);
-  }
   /* Standalone (§19 « Foundry autonome »): the top bar across the page, the
        navigation on its left, the screen on its right. The shell's language and
        colour pickers sit at the right of the top bar (--shell-room). */
