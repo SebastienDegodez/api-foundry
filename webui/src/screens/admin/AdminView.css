@@ -1,4 +1,4 @@
-@scope (#administration) to (#administration > p.crumbs, #administration > section.card > *, #administration > .columns > section.card > *) {
+@scope (#administration) to (:scope > p.crumbs, :scope > section.card > *, :scope > .columns > section.card > *) {
   h2 {
     margin: 0;
   }
