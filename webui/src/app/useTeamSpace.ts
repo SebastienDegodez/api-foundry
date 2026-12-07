@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { FoundryApi, TeamSettings } from '../ports/FoundryApi';
-import { refusalOf, type Refusal } from '../usecases/labels';
+import type { FoundryApi } from '../shared/infrastructure/FoundryApi';
+import type { TeamSettings } from '../shared/kernel/foundry';
+import { refusalOf, type Refusal } from '../shared/kernel/labels';
 
 export type TeamSpace = {
   // The settings of the team space; null until read.

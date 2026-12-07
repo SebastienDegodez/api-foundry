@@ -95,9 +95,10 @@ test.describe('standalone Overview', () => {
   test('switches the theme to dark', async ({ page }) => {
     await page.goto('/');
     await expect(page.getByRole('region', { name: 'Overview', exact: true })).toBeVisible();
-    await page.locator('#theme').selectOption('deep-ink');
+    await page.getByRole('button', { name: 'Dark colours' }).click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
     await expect(page.locator('microcks-foundry')).toHaveAttribute('theme', 'deep-ink');
+    await expect(page.locator('#theme')).toHaveAttribute('aria-pressed', 'true');
   });
 
   test('captures the page in both themes', async ({ browser }) => {
@@ -111,7 +112,7 @@ test.describe('standalone Overview', () => {
       });
       const page = await context.newPage();
       await page.goto('/?proposal=prop-0042');
-      await page.locator('#theme').selectOption(picker);
+      await expect(page.locator('html')).toHaveAttribute('data-theme', picker);
       await page.getByRole('navigation', { name: 'Screens' }).getByRole('button', { name: 'Overview' }).click();
       await expect(page.getByRole('region', { name: 'Overview', exact: true })).toBeVisible();
       await expect(page.locator('#decision-log ul.log li')).toHaveCount(4);

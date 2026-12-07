@@ -1,0 +1,89 @@
+@scope (#audit #findings) {
+  :scope {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 1.25em 1em;
+    min-width: 0;
+    margin-bottom: 1em;
+    overflow-x: auto;
+  }
+  h3 {
+    margin: 0;
+  }
+  code {
+    font-family: var(--mono);
+    font-size: 0.9em;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95em;
+  }
+  th {
+    text-align: left;
+    font-size: 0.75em;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 0.5em 0.75em 0.75em;
+    border-bottom: 1px solid var(--line);
+  }
+  td {
+    padding: 0.8em 0.75em;
+    border-bottom: 1px solid var(--line);
+    vertical-align: middle;
+  }
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+  .tally {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .tally.error {
+    color: var(--rejected);
+  }
+  .tally.warning {
+    color: var(--ai);
+  }
+  .tally.none {
+    color: var(--accepted);
+  }
+  .empty {
+    color: var(--muted);
+  }
+  .findings-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.5em 1em;
+    margin: 0 0.75em 0.75em 0;
+  }
+  .findings-header h3 {
+    font-size: var(--card-title);
+    padding-left: 0.1em;
+  }
+  .sarif {
+    color: var(--primary);
+    font-weight: 600;
+    font-size: 0.9em;
+  }
+  .rule .message {
+    display: block;
+  }
+  .rule .why {
+    display: block;
+    margin-top: 0.2em;
+    font-size: 0.85em;
+    color: var(--muted);
+  }
+  .where {
+    white-space: nowrap;
+  }
+  .level {
+    white-space: nowrap;
+  }
+}

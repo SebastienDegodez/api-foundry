@@ -1,0 +1,42 @@
+@scope (#context > .columns > #memory > table) {
+  code {
+    font-family: var(--mono);
+    font-size: 0.85em;
+  }
+  .hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  th {
+    text-align: left;
+    font-size: 0.75em;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 0.4em 0.75em;
+    border-bottom: 1px solid var(--line);
+  }
+  td {
+    padding: 0.7em 0.75em;
+    border-bottom: 1px solid var(--line);
+    vertical-align: middle;
+  }
+  .field code {
+    color: var(--ink);
+  }
+  .seen {
+    white-space: nowrap;
+    font-family: var(--mono);
+  }
+  .actions {
+    text-align: right;
+    white-space: nowrap;
+  }
+  .actions button + button {
+    margin-left: 0.3em;
+  }
+}

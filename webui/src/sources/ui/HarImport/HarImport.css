@@ -1,0 +1,25 @@
+@scope (#sources #har-import) {
+  .report {
+    margin: 0 0 0.3em;
+  }
+  :scope {
+    display: grid;
+    gap: 0.5em;
+    justify-items: start;
+  }
+  :scope p {
+    margin: 0;
+  }
+  .har-intro {
+    font-size: 0.9em;
+  }
+  .masking {
+    font-size: 0.85em;
+    color: var(--ai);
+    border-left: 0.2em solid var(--ai);
+    padding-left: 0.6em;
+  }
+  .har-file {
+    font-size: 0.9em;
+  }
+}

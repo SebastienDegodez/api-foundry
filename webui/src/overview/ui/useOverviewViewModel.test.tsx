@@ -1,0 +1,249 @@
+import { renderHook, waitFor } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import { FoundryRefusal, type ImportedApi, type ProposalCoverage, type TrafficCoverage } from '../../shared/kernel/foundry';
+import { fakeFoundryApi } from '../../testing/fakeFoundryApi';
+import { useOverviewViewModel } from './useOverviewViewModel';
+
+const labels = {
+  'ui.overview.contracts.microcks': '{0} from Microcks',
+  'ui.overview.builtBy.share': '{0}% by AI',
+  'ui.overview.log.teamRule': 'Team rule',
+  'ui.overview.log.accepted': 'accepted {0}',
+  'ui.overview.log.teamRuleSummary': 'auto-accepted {0} examples',
+  'ui.overview.log.teamRuleOn': 'on',
+  'ui.overview.log.teamRuleOff': 'off',
+  'ui.overview.log.mergeRuleSummary': 'auto-merged {0} pull requests',
+  'ui.overview.log.mergeRuleOff': 'merge off',
+  'ui.overview.deliveries.kind.examples': 'examples',
+  'ui.overview.deliveries.opened': 'Opened',
+  'ui.overview.deliveries.merged': 'Merged automatically'
+};
+const address = 'https://github.com/o/r/pull/42';
+
+describe('useOverviewViewModel', () => {
+  it('shapes what the resources answer', async () => {
+    const api = fakeFoundryApi({
+      decisions: async () => ({
+        automaticAcceptance: true,
+        entries: [
+          { decision: 'accepted', reviewer: 'Ada', itemName: 'getOrder', operation: 'GET /orders', decidedAt: '2026-12-04T10:00:00Z' },
+          { decision: 'automatically_accepted', itemName: 'x', decidedAt: '2026-12-04T09:00:00Z' },
+          { decision: 'pull_request_opened', reason: address, decidedAt: '2026-12-04T08:00:00Z' }
+        ]
+      }),
+      microcksApis: async () => [{}, {}, {}] as ImportedApi[],
+      openProposals: async () => ({ pendingItems: 5, values: 4, aiValues: 1 })
+    });
+    const { result } = renderHook(() => useOverviewViewModel({ api, labels, language: 'en' }));
+    await waitFor(() => expect(result.current.pending).toBe(5));
+    const vm = result.current;
+    expect(vm.contractsFigure).toBe('3');
+    expect(vm.contractsHint).toBe('3 from Microcks');
+    expect([vm.builtByFigure, vm.builtByHint]).toEqual(['75%', '25% by AI']);
+    expect(vm.log.map(row => [row.who, row.what])).toEqual([['Ada', 'accepted getOrder'], ['Team rule', 'ui.overview.log.automatically_accepted'], ['', 'ui.overview.log.pull_request_opened']]);
+    expect(vm.pullRequests).toEqual([{ address, forge: 'GitHub', number: '42', kind: 'examples', file: '', status: 'Opened' }]);
+    expect(vm.teamRule).toEqual({ title: 'Team rule', summary: 'auto-accepted 1 examples', state: 'on' });
+    expect(vm.mergeRule).toEqual({ title: 'Team rule', summary: 'auto-merged 0 pull requests', state: 'merge off' });
+    expect(vm.noDelivery).toBe(false);
+  });
+
+  it('offers the heading actions the page gave a screen to, each opening it', async () => {
+    const opened: string[] = [];
+    const api = fakeFoundryApi({});
+    const { result } = renderHook(() => useOverviewViewModel({
+      api, labels: { 'ui.overview.audit': 'Audit contracts', 'ui.generate': 'Generate examples' }, language: 'en',
+      onAudit: () => opened.push('audit'), onGenerate: () => opened.push('generate')
+    }));
+    await waitFor(() => expect(result.current.mode).not.toBeNull());
+    expect(result.current.actions).toHaveLength(2);
+    const [audit, generate] = result.current.actions;
+    expect([audit, generate].map(action => [action?.id, action?.text, action?.primary])).toEqual([
+      ['overview-audit', 'Audit contracts', false], ['overview-generate', 'Generate examples', true]
+    ]);
+    audit!.run();
+    generate!.run();
+    expect(opened).toEqual(['audit', 'generate']);
+  });
+
+  it('offers no heading action without the screen it would open', async () => {
+    // One API for every render: a new one would read the resources again at each render, endlessly.
+    const api = fakeFoundryApi({});
+    const { result } = renderHook(() => useOverviewViewModel({ api, labels: {}, language: 'en' }));
+    await waitFor(() => expect(result.current.mode).not.toBeNull());
+    expect(result.current.tagline).toBe('ui.overview.tagline');
+    expect(result.current.actions).toEqual([]);
+  });
+
+  it('counts the divergences to judge and names the mode that follows them up', async () => {
+    const divergence = { apiName: 'Order API', apiVersion: '1.3', operation: 'POST /orders', part: 'request', location: 'body', field: 'email', rule: 'required-field-absent' };
+    const followUp = { divergence, treatment: 'require-decision', alert: true, pullRequest: 'on-demand', choice: 'none' };
+    const api = fakeFoundryApi({
+      divergenceFollowUps: async () => ({ mode: 'alert-pr-on-demand', update: 'documented-only', rules: [], apis: [], alerts: 2,
+        followUps: [{ ...followUp, awaitsDecision: true }, { ...followUp, awaitsDecision: false }] })
+    });
+    const { result } = renderHook(() => useOverviewViewModel({
+      api, labels: { 'ui.overview.mode': 'Mode: {0}', 'ui.settings.mode.alert-pr-on-demand': 'Alert, PR on demand' }, language: 'en'
+    }));
+    await waitFor(() => expect(result.current.toJudge).toBe('1'));
+    expect(result.current.mode).toBe('Mode: Alert, PR on demand');
+  });
+
+  it('shows empty states, never an invented figure, when nothing answers', async () => {
+    const down = async () => {
+      throw new Error('down');
+    };
+    const api = fakeFoundryApi({ decisions: down, contractChanges: down, microcksApis: down, openProposals: down, divergenceFollowUps: down });
+    const { result } = renderHook(() => useOverviewViewModel({ api, labels, language: 'en' }));
+    await waitFor(() => expect(result.current.contractsFigure).toBe('—'));
+    expect(result.current).toMatchObject({ pending: 0, toJudge: '—', mode: null, builtByFigure: '—', noDelivery: true, log: [], pullRequests: [] });
+  });
+
+  describe('coverage (zones 6 and 7)', () => {
+    const coverageLabels = {
+      'ui.technique.nominal': 'Nominal',
+      'ui.coverage.summary': '{0} of {1} operations, {2} with an error case',
+      'ui.coverage.figure': '{0} / {1} ops',
+      'ui.coverage.stateTransitions': 'State transitions',
+      'ui.coverage.transitionFigure': '{0} / {1}',
+      'ui.coverage.missingTransition': 'Not covered: {0} {1} → {2}',
+      'ui.coverage.gherkin': 'Gherkin',
+      'ui.coverage.scenarioFigure': '{0} / {1}',
+      'ui.coverage.empty': 'Generate examples',
+      'ui.overview.coverage.elsewhere': '{0} proposals elsewhere',
+      'ui.overview.contractVsTraffic.none': 'Nothing',
+      'ui.coverage.traffic.operation.many': 'Called {0} times',
+      'ui.coverage.traffic.nonBreaking': 'Non-breaking',
+      'ui.coverage.traffic.more': '{0} more'
+    };
+    const proposal: ProposalCoverage = {
+      operationCount: 4, withNominal: 3, withError: 1,
+      techniques: [{ technique: 'nominal', covered: 3 }, { technique: 'mystery', covered: 4 }],
+      operations: [{ operation: 'GET /orders', techniques: ['nominal'], errorCase: true },
+        { operation: 'POST /orders', techniques: [], errorCase: false }],
+      scenarios: { traced: 2, total: 5 },
+      transitions: { covered: 1, possible: 2, missing: [{ field: 'status', from: 'NEW', to: 'DONE' }] }
+    };
+    const traffic: TrafficCoverage = {
+      windowDays: 7, windowHours: 168, unreached: [],
+      apis: [{ apiName: 'Order API', apiVersion: '1.3', source: 'git', calls: 9, unobserved: [], parameters: [], omitted: [],
+        undocumented: [{ method: 'GET', pattern: '/orders/{id}/history', status: 'proposed', parameters: ['id'], calls: 8,
+          response: '404', action: 'propose-addition' }] }]
+    };
+
+    it('shapes the coverage of the proposal open in the page', async () => {
+      const asked: string[] = [];
+      const api = fakeFoundryApi({
+        trafficCoverage: async () => traffic,
+        proposalCoverage: async id => { asked.push(id); return proposal; }
+      });
+      const { result } = renderHook(() =>
+        useOverviewViewModel({ api, labels: coverageLabels, language: 'en', proposalId: 'p 1' }));
+      await waitFor(() => expect(result.current.operationCoverage).not.toBeNull());
+      expect(asked).toEqual(['p 1']);
+      const vm = result.current;
+      expect(vm.operationCoverage).toEqual({
+        summary: '3 of 4 operations, 1 with an error case',
+        rows: [{ operation: 'GET /orders', techniques: ['Nominal'], errorCase: true },
+          { operation: 'POST /orders', techniques: [], errorCase: false }]
+      });
+      expect(vm.techniqueCoverage?.bars).toEqual([
+        { code: 'nominal', name: 'Nominal', figure: '3 / 4 ops', width: '75%' },
+        { code: 'mystery', name: 'mystery', figure: '4 / 4 ops', width: '100%' }
+      ]);
+      expect(vm.techniqueCoverage?.transitions).toEqual({
+        code: 'transitions', name: 'State transitions', figure: '1 / 2', width: '50%', missing: ['Not covered: status NEW → DONE']
+      });
+      expect(vm.techniqueCoverage?.gherkin).toEqual({ code: 'gherkin', name: 'Gherkin', figure: '2 / 5', width: '40%' });
+      await waitFor(() => expect(result.current.contractTraffic).not.toBeNull());
+      expect(result.current.contractTraffic).toEqual({
+        reviewHeading: 'ui.divergences.review',
+        rows: [{ key: 'undocumented Order API 1.3 GET /orders/{id}/history ', kind: 'undocumented', api: 'Order API 1.3',
+          operationParts: ['GET ', 'orders', '{id}', 'history'], finding: 'Called 8 times', impact: 'Non-breaking',
+          quiet: false, review: null }],
+        more: null, omitted: [], empty: null
+      });
+    });
+
+    it('links each finding some call reached to the Contract vs traffic screen', async () => {
+      const opened: string[] = [];
+      const reached = { ...traffic, apis: [{ ...traffic.apis[0]!, unobserved: [{ operation: 'DELETE /orders/{id}', impact: 'none' }] }] };
+      const api = fakeFoundryApi({ trafficCoverage: async () => reached });
+      const { result } = renderHook(() => useOverviewViewModel({
+        api, labels: { ...coverageLabels, 'ui.divergences.review': 'Review', 'ui.divergences.reviewOf': 'Review {0} of {1}' },
+        language: 'en', onDivergences: () => opened.push('divergences')
+      }));
+      await waitFor(() => expect(result.current.contractTraffic?.rows.length).toBeGreaterThan(1));
+      const rows = result.current.contractTraffic!.rows;
+      const finding = rows.find(row => row.kind === 'undocumented')!;
+      expect(finding.review).toMatchObject({ text: 'Review', ariaLabel: 'Review GET /orders/{id}/history of Order API 1.3' });
+      finding.review!.run();
+      expect(opened).toEqual(['divergences']);
+      expect(rows.find(row => row.kind === 'unobserved')?.review).toBeNull();
+    });
+
+    it('names the proposals elsewhere when none is open, and asks no coverage', async () => {
+      let asked = 0;
+      const api = fakeFoundryApi({
+        openProposals: async () => ({ openProposals: 3 }),
+        proposalCoverage: async () => { asked += 1; return proposal; }
+      });
+      const { result } = renderHook(() => useOverviewViewModel({ api, labels: coverageLabels, language: 'en' }));
+      await waitFor(() => expect(result.current.noCoverage).toBe('3 proposals elsewhere'));
+      expect(asked).toBe(0);
+      expect(result.current).toMatchObject({ operationCoverage: null, techniqueCoverage: null });
+    });
+
+    it('says there is nothing to report when the traffic answers no finding', async () => {
+      const api = fakeFoundryApi({ trafficCoverage: async () => ({ windowDays: 0, windowHours: 0, apis: [], unreached: [] }) });
+      const { result } = renderHook(() => useOverviewViewModel({ api, labels: coverageLabels, language: 'en' }));
+      await waitFor(() => expect(result.current.contractTraffic?.empty).toBe('Nothing'));
+      expect(result.current.noCoverage).toBe('Generate examples');
+    });
+
+    it('drops a stale coverage answer: the last proposal asked is the one shown', async () => {
+      const waiting = new Map<string, (coverage: ProposalCoverage) => void>();
+      const api = fakeFoundryApi({
+        proposalCoverage: id => new Promise<ProposalCoverage>(resolve => waiting.set(id, resolve))
+      });
+      const { result, rerender } = renderHook(
+        ({ proposalId }) => useOverviewViewModel({ api, labels: coverageLabels, language: 'en', proposalId }),
+        { initialProps: { proposalId: 'a' } }
+      );
+      rerender({ proposalId: 'b' });
+      await waitFor(() => expect(waiting.has('b')).toBe(true));
+      waiting.get('b')?.({ ...proposal, operationCount: 8, withNominal: 7 });
+      await waitFor(() => expect(result.current.operationCoverage?.summary).toContain('7 of 8'));
+      waiting.get('a')?.(proposal);
+      await Promise.resolve();
+      expect(result.current.operationCoverage?.summary).toContain('7 of 8');
+    });
+
+    it('clears the refusal of the coverage when the proposal changes', async () => {
+      const refusals: (unknown)[] = [];
+      const api = fakeFoundryApi({
+        proposalCoverage: async id => {
+          if (id === 'p1') throw new FoundryRefusal('Unknown proposal', 'proposal.unknown', ['p1']);
+          return proposal;
+        }
+      });
+      const { rerender } = renderHook(
+        ({ proposalId }) => useOverviewViewModel({ api, labels: coverageLabels, language: 'en', proposalId, onRefusal: r => refusals.push(r) }),
+        { initialProps: { proposalId: 'p1' } }
+      );
+      await waitFor(() => expect(refusals.at(-1)).toMatchObject({ reason: 'proposal.unknown' }));
+      rerender({ proposalId: 'p2' });
+      await waitFor(() => expect(refusals.at(-1)).toBeNull());
+    });
+
+    it('hands the refusal of the coverage to the page, and shows no zone 7', async () => {
+      const refusals: unknown[] = [];
+      const api = fakeFoundryApi({
+        proposalCoverage: async () => { throw new FoundryRefusal('Unknown proposal', 'proposal.unknown', ['p1']); }
+      });
+      const { result } = renderHook(() =>
+        useOverviewViewModel({ api, labels: coverageLabels, language: 'en', proposalId: 'p1', onRefusal: r => refusals.push(r) }));
+      await waitFor(() => expect(refusals).toEqual([null, { message: 'Unknown proposal', reason: 'proposal.unknown', parameters: ['p1'] }]));
+      expect(result.current.operationCoverage).toBeNull();
+    });
+  });
+});

@@ -2,10 +2,12 @@
 
 ## Architecture
 
-- Follow MVVM in clean architecture: View (TSX) → ViewModel hook `use…ViewModel` → use case (`src/usecases/`) → port `FoundryApi` (`src/ports/`) ← HTTP adapter (`src/adapters/`).
+- Follow MVVM in clean architecture: View (TSX) → ViewModel hook `use…ViewModel` → use case (`src/<feature>/application/`, or `src/shared/application/` when several features' screens use it) → the feature's port `<Feature>Gateway` (`src/<feature>/application/`, only the methods it calls) ← HTTP adapter `httpFoundryApi` (`src/shared/infrastructure/`), which serves every gateway; `src/app/` builds it and hands it to each feature. The data of the API, the labels, the diff helpers and the pure functions on that data that several features' use cases call (a repository as an option, the path of a picked file, the sources of a contract) are the shared kernel, `src/shared/kernel/`: every layer of every feature may read it, and it reads nothing else. A feature's use cases never reach `src/shared/application/`.
+- Never import a feature from another: put what several features use in `src/shared/`, and join two features' screens in `src/app/` (`AuditWithCorrection`).
+- Keep `npm run lint` free of errors: `eslint/clean-architecture.js`, copied from the Skraft skill clean-architecture-react, guards these boundaries. The rules still broken are warnings in the files `eslint.config.js` lists; a file leaves its list once fixed, never joins it.
 - Keep the View free of logic and business rules.
 - Write use cases in plain TypeScript, without React and without `fetch`.
-- Put one screen per folder in `src/screens/<screen>/`: its View, ViewModel and Screen side by side.
+- Put one feature per folder in `src/<feature>/`: its screen in `ui/` (View, ViewModel and Screen side by side), its use cases in `application/`.
 - Put each screen's zones in the order of its mock-up (`docs/ui/*.png`, PRD §19).
 - Read each zone on its own: a failing zone leaves the others shown.
 - Drop an answer that arrives after the screen, the proposal or the input it was asked for has changed.
@@ -18,11 +20,12 @@
 - Never write user-facing text in code: labels are keys `ui.*` served by `GET /api/messages`.
 - Write a refusal again from `ui.refusal.<reason>` and its parameters, so a language switch rewrites it.
 - Make every text and field pass WCAG AA (4.5:1) in light and dark.
+- Give an action button the classes of the primitive `src/shared/buttons.css` (`primary` or `secondary`, plus `small` in a row): 40 px at 14 px, 30 px at 13 px, a legible disabled state. A screen's sheet writes only what differs (a secondary contour, a margin), never a copy of the primitive.
 - Read brand tokens `--foundry-*` from the page; the element falls back to the Paper theme.
 
 ## Tests
 
-- Put a Vitest test beside each file; use `src/testing/fakeFoundryApi.ts` as the port's double.
+- Put a Vitest test beside each file; use `src/testing/fakeFoundryApi.ts` as the double of every gateway.
 - Write a failing test before changing behaviour.
 - Put Playwright journeys in `e2e/<screen>.spec.ts`, against Microcks mocking `e2e/foundry-api.yaml`.
 - Give each mocked endpoint one example, unless the spec needs a dispatch (say so in the contract).

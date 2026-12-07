@@ -1,0 +1,29 @@
+import type { PreviewViewModel } from '../usePreviewViewModel';
+
+export type PreviewHeadingProps = {
+  label: PreviewViewModel['label'];
+  back: () => void;
+  delivery: PreviewViewModel['delivery'];
+  pullRequest: PreviewViewModel['pullRequest'];
+};
+
+// Zone 1: the title of the screen and its actions, back, approve or download, open the pull request.
+export const PreviewHeading = ({ label, back, delivery, pullRequest }: PreviewHeadingProps) => (
+  <div className="zone-header">
+    <div>
+      <h2 id="preview-heading">{label('ui.preview')}</h2>
+      <p>{label('ui.preview.intro')}</p>
+    </div>
+    <div className="actions">
+      <button type="button" className="secondary" onClick={back}>{label('ui.back')}</button>
+      {delivery.kind === 'download' ? (
+        <a className="secondary" href={delivery.href} data-download>{label('ui.download')}</a>
+      ) : (
+        <button type="button" className="secondary" disabled={delivery.disabled} onClick={delivery.approve}>{label('ui.approve')}</button>
+      )}
+      <button id="preview-pull-request" type="button" className="primary" disabled={pullRequest.disabled} onClick={pullRequest.open}>
+        {pullRequest.text}
+      </button>
+    </div>
+  </div>
+);

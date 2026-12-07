@@ -178,7 +178,7 @@ test.describe('standalone Generate', () => {
       });
       const page = await context.newPage();
       await page.goto('/#generate');
-      await page.locator('#theme').selectOption(picker);
+      await expect(page.locator('html')).toHaveAttribute('data-theme', picker);
       await expect(page.locator('#generate-heading')).toHaveText('Generate');
       await expect(page.locator('#generate-heading')).toBeVisible();
       await page.locator('#microcks-api').selectOption('0');

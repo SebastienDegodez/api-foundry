@@ -1,0 +1,66 @@
+@scope (#context > .columns > #ai-optional) to (section.threshold > *) {
+  h3 {
+    margin: 0;
+  }
+  code {
+    font-family: var(--mono);
+    font-size: 0.85em;
+  }
+  :scope h3 {
+    font-size: var(--card-title);
+    margin-bottom: 0.75em;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9em;
+  }
+  th {
+    text-align: left;
+    font-size: 0.75em;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 0.4em 0.75em;
+    border-bottom: 1px solid var(--line);
+  }
+  td {
+    padding: 0.7em 0.75em;
+    border-bottom: 1px solid var(--line);
+    vertical-align: middle;
+  }
+  .threshold {
+    margin-top: 1.25em;
+  }
+  label.use {
+    display: inline-flex;
+    gap: 0.4em;
+    align-items: center;
+    font-size: 1em;
+    font-weight: 400;
+    letter-spacing: normal;
+    text-transform: none;
+    color: var(--ink);
+    margin: 0;
+  }
+  tr.used label.use {
+    font-weight: 600;
+  }
+  .model {
+    font-size: 0.85em;
+    color: var(--muted);
+  }
+  #ai-engines .hint {
+    display: block;
+    margin: 0.2em 0 0;
+  }
+  .hint a {
+    color: var(--primary);
+    font-weight: 600;
+  }
+  .hint {
+    font-size: 0.8em;
+    color: var(--muted);
+    margin: 0.4em 0 0.75em;
+  }
+}

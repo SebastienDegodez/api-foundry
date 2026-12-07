@@ -1,0 +1,55 @@
+@scope (#workflows #workflow-preview > #contract-links) {
+  :scope {
+    margin-top: 1em;
+    border-top: 1px solid var(--line);
+    padding-top: 0.5em;
+  }
+  .intro,
+  .unread {
+    margin: 0.35em 0 0.75em;
+    color: var(--muted);
+    font-size: 0.9em;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5em;
+  }
+  button.secondary {
+    border-color: var(--ink);
+  }
+  h4 {
+    margin: 0.5em 0;
+  }
+  :scope ul {
+    margin: 0 0 0.75em;
+    padding-left: 1.2em;
+    font-family: var(--mono);
+    font-size: 0.85em;
+    overflow-wrap: anywhere;
+  }
+  .lines {
+    font-family: var(--mono);
+    font-size: 0.85em;
+    margin-left: 0.5em;
+  }
+  .added-count,
+  .added {
+    color: var(--accepted);
+  }
+  .removed-count,
+  .removed {
+    color: var(--ai);
+  }
+  .hunk {
+    color: var(--muted);
+  }
+  pre {
+    background: var(--soft);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 0.75em 1em;
+    overflow-x: auto;
+    font-size: 0.85em;
+  }
+}

@@ -1,5 +1,5 @@
-import type { TeamSettings } from '../../ports/FoundryApi';
-import type { Label } from '../../usecases/labels';
+import type { TeamSettings } from '../../shared/kernel/foundry';
+import type { Label } from '../../shared/kernel/labels';
 
 export type TeamSpaceLineProps = {
   settings: TeamSettings | null;

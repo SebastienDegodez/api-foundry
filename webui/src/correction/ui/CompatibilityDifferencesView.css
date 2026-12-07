@@ -1,0 +1,40 @@
+@scope (#differences) to (:scope > article.operation) {
+  h2 {
+    margin: 0;
+  }
+  .crumbs {
+    font-size: 0.85em;
+    color: var(--muted);
+    margin-bottom: 0.75em;
+  }
+  .link {
+    font: inherit;
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--primary);
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .zone-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 1em;
+    align-items: start;
+    margin-bottom: 1.25em;
+  }
+  .zone-header h2 {
+    font-size: 1.3em;
+  }
+  .zone-header p {
+    margin: 0.2em 0 0;
+  }
+  .none {
+    color: var(--muted);
+  }
+  @media (max-width: 640px) {
+    .zone-header {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}

@@ -1,0 +1,52 @@
+@scope (#context > .columns > section.card[aria-labelledby='dictionaries-heading']) to (.editor > *) {
+  h3 {
+    margin: 0;
+  }
+  code {
+    font-family: var(--mono);
+    font-size: 0.85em;
+  }
+  .hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  :scope h3 {
+    font-size: var(--card-title);
+    margin-bottom: 0.75em;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9em;
+  }
+  th {
+    text-align: left;
+    font-size: 0.75em;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 0.4em 0.75em;
+    border-bottom: 1px solid var(--line);
+  }
+  td {
+    padding: 0.7em 0.75em;
+    border-bottom: 1px solid var(--line);
+    vertical-align: middle;
+  }
+  tr.selected td {
+    background: var(--selected);
+  }
+  .field code {
+    color: var(--muted);
+  }
+  .edit {
+    text-align: right;
+  }
+  .editor {
+    margin-top: 1em;
+  }
+}

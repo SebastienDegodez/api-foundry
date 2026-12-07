@@ -1,0 +1,50 @@
+@scope (#sources #collector-configuration) {
+  h3,
+  h4 {
+    margin: 0;
+  }
+  code,
+  pre {
+    font-family: var(--mono);
+    font-size: 0.9em;
+  }
+  :scope {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 1.25em 1.25em 1.5em;
+    min-width: 0;
+  }
+  :scope h3 {
+    font-size: var(--card-title);
+    margin-bottom: 0.5em;
+  }
+  :scope h4 {
+    margin: 1.25em 0 0.4em;
+    font-size: 0.75em;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .guardrail {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+  }
+  input[type='checkbox'] {
+    width: 1em;
+    height: 1em;
+    margin: 0;
+    accent-color: var(--primary);
+  }
+  .configuration {
+    margin: 0.75em 0 0;
+    padding: 0.9em 1em;
+    background: var(--soft);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    overflow-x: auto;
+    line-height: 1.55;
+  }
+}

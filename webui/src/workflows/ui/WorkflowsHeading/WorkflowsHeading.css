@@ -1,0 +1,26 @@
+@scope (#workflows > header.heading) {
+  :scope {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1em;
+    margin-bottom: 1em;
+  }
+  :scope h2 {
+    font-size: 1.3em;
+    margin: 0;
+  }
+  :scope p {
+    margin: 0.15em 0 0;
+    color: var(--muted);
+  }
+  .ways {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5em;
+  }
+  button.secondary {
+    border-color: var(--ink);
+  }
+}

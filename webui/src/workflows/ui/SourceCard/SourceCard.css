@@ -1,0 +1,25 @@
+@scope (#workflows > #gherkin-sources, #workflows > #arazzo-sources, #workflows > #traffic-sources) {
+  :scope {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 1.25em 1.25em 1.5em;
+    margin-bottom: 1em;
+    min-width: 0;
+  }
+  :scope h3 {
+    font-size: var(--card-title);
+    margin: 0 0 0.5em;
+  }
+  .intro {
+    margin: 0.35em 0 0.75em;
+    color: var(--muted);
+    font-size: 0.9em;
+  }
+  label {
+    display: block;
+    font-size: 0.85em;
+    font-weight: 600;
+    margin: 0.75em 0 0.3em;
+  }
+}

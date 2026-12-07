@@ -1,0 +1,28 @@
+@scope (#settings > header.heading) {
+  :scope {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 1em;
+    margin-bottom: 1em;
+  }
+  h2 {
+    margin: 0;
+  }
+  :scope h2 {
+    font-size: 1.3em;
+  }
+  :scope p {
+    margin: 0.15em 0 0;
+  }
+  .save {
+    text-align: right;
+  }
+  .save .hint {
+    margin: 0.4em 0 0;
+    font-size: 0.85em;
+  }
+  .hint {
+    color: var(--muted);
+  }
+}

@@ -1,27 +1,27 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { saveText } from '../../adapters/download';
-import { httpFoundryApi } from '../../adapters/httpFoundryApi';
-import { bearerToken, type Session } from '../../adapters/session';
-import type { ImportedApi } from '../../ports/FoundryApi';
-import { AdminScreen } from '../../screens/admin/AdminScreen';
-import { AuditScreen } from '../../screens/audit/AuditScreen';
-import { ContextScreen } from '../../screens/context/ContextScreen';
-import { DivergencesScreen } from '../../screens/divergences/DivergencesScreen';
-import { GenerateScreen } from '../../screens/generate/GenerateScreen';
-import { NavigationScreen } from '../../screens/navigation/NavigationScreen';
-import { OnboardingScreen } from '../../screens/onboarding/OnboardingScreen';
-import { OverviewScreen } from '../../screens/overview/OverviewScreen';
-import { PreviewScreen } from '../../screens/preview/PreviewScreen';
-import { ReviewScreen } from '../../screens/review/ReviewScreen';
-import { SearchScreen } from '../../screens/search/SearchScreen';
-import { SettingsScreen } from '../../screens/settings/SettingsScreen';
-import { SourcesScreen } from '../../screens/sources/SourcesScreen';
-import { WorkflowsScreen } from '../../screens/workflows/WorkflowsScreen';
+import { saveText } from '../../shared/infrastructure/download';
+import { httpFoundryApi } from '../../shared/infrastructure/httpFoundryApi';
+import { bearerToken, type Session } from '../../shared/infrastructure/session';
+import type { ImportedApi } from '../../shared/kernel/foundry';
+import { AdminScreen } from '../../admin/ui/AdminScreen';
+import { ContextScreen } from '../../context/ui/ContextScreen';
+import { GenerateScreen } from '../../generate/ui/GenerateScreen';
+import { NavigationScreen } from '../../navigation/ui/NavigationScreen';
+import { OnboardingScreen } from '../../onboarding/ui/OnboardingScreen';
+import { OverviewScreen } from '../../overview/ui/OverviewScreen';
+import { PreviewScreen } from '../../preview/ui/PreviewScreen';
+import { ReviewScreen } from '../../review/ui/ReviewScreen';
+import { SearchScreen } from '../../search/ui/SearchScreen';
+import { SettingsScreen } from '../../settings/ui/SettingsScreen';
+import { SourcesScreen } from '../../sources/ui/SourcesScreen';
+import { WorkflowsScreen } from '../../workflows/ui/WorkflowsScreen';
 import { useOnChange } from '../../shared/useOnChange/useOnChange';
-import type { Regeneration } from '../../usecases/aiRegeneration';
-import { labelOf, refusalText, type Refusal } from '../../usecases/labels';
-import { HOME, openingScreen } from '../../usecases/navigation';
-import { showsWithoutMicrocks } from '../../usecases/setup';
+import type { Regeneration } from '../../shared/application/aiRegeneration';
+import { labelOf, refusalText, type Refusal } from '../../shared/kernel/labels';
+import { HOME, openingScreen } from '../../shared/application/navigation';
+import { showsWithoutMicrocks } from '../../onboarding/application/setup';
+import { AuditWithCorrection } from '../AuditWithCorrection/AuditWithCorrection';
+import { DivergencesWithCorrection } from '../DivergencesWithCorrection/DivergencesWithCorrection';
 import { TeamSpaceLine } from '../TeamSpaceLine/TeamSpaceLine';
 import { TopBar } from '../TopBar/TopBar';
 import { useAuditCount } from '../useAuditCount';
@@ -112,8 +112,11 @@ export const App = ({ base, host, language, session }: AppProps) => {
   const { settings, reread } = useTeamSpace(api, administration, setRefusal);
   const frame = useDownloadLinks<HTMLDivElement>(host, session, setRefusal);
 
+  // The Administration and the first launch show no navigation: their screen spans the page.
+  const navigation = !administration && screen !== 'onboarding';
+
   return (
-    <div ref={frame} className={`foundry${standalone ? ' standalone' : ''}`} lang={speech.language}>
+    <div ref={frame} className={`foundry${standalone ? ' standalone' : ''}${navigation ? '' : ' without-navigation'}`} lang={speech.language}>
       <TopBar standalone={standalone} label={label} teamSpace={settings?.teamSpace}>
         {standalone && screen !== 'onboarding' && !administration ? (
           <SearchScreen api={api} labels={speech.labels} page={document} disabled={{ review: !proposalId }} onScreen={setScreen}
@@ -124,7 +127,7 @@ export const App = ({ base, host, language, session }: AppProps) => {
         ) : null}
       </TopBar>
       <TeamSpaceLine settings={settings} label={label} />
-      {administration || screen === 'onboarding' ? null : (
+      {navigation ? (
         <div className="sidebar">
           <NavigationScreen
             labels={speech.labels}
@@ -141,7 +144,7 @@ export const App = ({ base, host, language, session }: AppProps) => {
             }}
           />
         </div>
-      )}
+      ) : null}
       <main>
         {showsWithoutMicrocks(connections.setup, screen) ? (
           <WithoutMicrocksBanner label={label} onConnect={() => setScreen('onboarding')} />
@@ -230,9 +233,9 @@ export const App = ({ base, host, language, session }: AppProps) => {
           />
         ) : null}
         {screen === 'divergences' ? (
-          <DivergencesScreen api={api} saveFile={saveText} labels={speech.labels} onRefusal={setRefusal} />
+          <DivergencesWithCorrection api={api} saveFile={saveText} labels={speech.labels} onRefusal={setRefusal} />
         ) : null}
-        {screen === 'audit' ? <AuditScreen api={api} saveFile={saveText} labels={speech.labels} onAudited={audits.audited} onRefusal={setRefusal} /> : null}
+        {screen === 'audit' ? <AuditWithCorrection api={api} saveFile={saveText} labels={speech.labels} onAudited={audits.audited} onRefusal={setRefusal} /> : null}
         {screen === 'sources' ? (
           <SourcesScreen
             api={api}

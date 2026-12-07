@@ -1,0 +1,52 @@
+@scope (#sources #repositories) {
+  h3 {
+    margin: 0;
+  }
+  code {
+    font-family: var(--mono);
+    font-size: 0.9em;
+  }
+  :scope {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 1.25em 1.25em 1.5em;
+    min-width: 0;
+    margin-top: 1em;
+  }
+  :scope h3 {
+    font-size: var(--card-title);
+    margin-bottom: 0.5em;
+  }
+  .empty {
+    color: var(--muted);
+  }
+  :scope .intro {
+    margin: 0 0 0.75em;
+    color: var(--muted);
+    font-size: 0.95em;
+  }
+  :scope table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  :scope th {
+    text-align: left;
+    padding: 0.5em 0.75em;
+    font-size: 0.75em;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 1px solid var(--line);
+  }
+  :scope td {
+    padding: 0.7em 0.75em;
+    border-bottom: 1px solid var(--line);
+    overflow-wrap: anywhere;
+  }
+  .granted {
+    color: var(--accepted);
+    font-weight: 600;
+  }
+}

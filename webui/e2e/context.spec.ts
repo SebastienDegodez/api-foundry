@@ -208,7 +208,7 @@ test.describe('standalone Context', () => {
       });
       const page = await context.newPage();
       await page.goto('/#context');
-      await page.locator('#theme').selectOption(picker);
+      await expect(page.locator('html')).toHaveAttribute('data-theme', picker);
       await expect(page.locator('#dictionaries tbody tr')).toHaveCount(2);
       await expect(page.locator('#team-skills tbody tr')).toHaveCount(2);
       await expect(page.locator('#ai-engines tbody tr')).toHaveCount(3);

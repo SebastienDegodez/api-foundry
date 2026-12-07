@@ -1,0 +1,15 @@
+@scope (#sources #traffic-listener p.token) {
+  code {
+    font-family: var(--mono);
+    font-size: 0.9em;
+  }
+  :scope {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+    margin: 0;
+  }
+  .secondary {
+    border-color: var(--line);
+  }
+}

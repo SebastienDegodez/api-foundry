@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { Label } from '../../usecases/labels';
+import type { Label } from '../../shared/kernel/labels';
 import lockup from '../brand/lockup.svg?raw';
 
 export type TopBarProps = {

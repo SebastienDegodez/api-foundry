@@ -1,0 +1,41 @@
+@scope (#sources #traffic-listener > .filter, #sources #traffic-candidates) {
+  .candidates:where(:scope) {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.6em;
+  }
+  .candidate {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4em 0.75em;
+  }
+  .candidate .count {
+    color: var(--muted);
+    font-size: 0.9em;
+  }
+  .filter:where(:scope) {
+    display: block;
+    margin: 0.3em 0 0.5em;
+    font-size: 0.9em;
+  }
+  .other {
+    font-size: 0.8em;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 0.1em 0.6em;
+  }
+  .common {
+    font-size: 0.8em;
+    color: var(--ai);
+    border: 1px dashed var(--ai);
+    border-radius: 999px;
+    padding: 0.1em 0.6em;
+  }
+  .empty {
+    color: var(--muted);
+  }
+}

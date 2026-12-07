@@ -76,8 +76,8 @@ jobs:
           cache-dependency-path: webui/package-lock.json
       - name: Install
         run: npm ci
-      - name: Type-check, unit tests and build
-        run: npm run typecheck && npm test && npm run build
+      - name: Type-check, lint, unit tests and build
+        run: npm run typecheck && npm run lint && npm test && npm run build
       - name: Test the scripts
         working-directory: .
         run: node --test "scripts/*.test.mjs"

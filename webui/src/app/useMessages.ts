@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import type { FoundryApi } from '../ports/FoundryApi';
-import { refusalOf, type Labels, type Refusal } from '../usecases/labels';
+import type { FoundryApi } from '../shared/infrastructure/FoundryApi';
+import { refusalOf, type Labels, type Refusal } from '../shared/kernel/labels';
 
 export type Speech = { labels: Labels; language: string };
 

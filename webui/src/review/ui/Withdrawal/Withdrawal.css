@@ -1,0 +1,13 @@
+@scope (section.review > p#withdrawal) {
+  :scope {
+    margin: 0;
+    padding: 0.5em 0.75em;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5em;
+    align-items: center;
+  }
+}

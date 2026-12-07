@@ -1,0 +1,114 @@
+@scope (section.onboarding) to (section.step > header, section.step:has(> table) > *) {
+  h2 {
+    margin: 0;
+  }
+  .heading {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1em;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 1em;
+  }
+  .intro h2 {
+    font-size: 1.25em;
+  }
+  .intro p {
+    margin: 0.3em 0 0;
+  }
+  .actions {
+    display: flex;
+    gap: 0.6em;
+  }
+  .secondary {
+    border-color: var(--ink);
+  }
+  .steps {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1em;
+    align-items: start;
+  }
+  .found {
+    color: var(--accepted);
+    font-weight: 600;
+  }
+  .found::before {
+    content: '✓ ';
+  }
+  .recorded {
+    margin: 0.6em 0 0;
+    font-size: 0.9em;
+    color: var(--ink);
+  }
+  .field {
+    display: block;
+    font-size: 0.75em;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0.6em 0 0.35em;
+  }
+  input:not([type='radio']) {
+    font: inherit;
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.55em 0.75em;
+    border: 1px solid var(--muted);
+    border-radius: 4px;
+    background: var(--soft);
+    color: var(--ink);
+  }
+  .mono,
+  .collector,
+  input.mono {
+    font-family: var(--mono);
+  }
+  .hint {
+    font-size: 0.85em;
+    color: var(--muted);
+    margin: 0.6em 0 0;
+  }
+  .text {
+    margin: 0.2em 0 0.5em;
+  }
+  .muted {
+    color: var(--muted);
+  }
+  #contracts-found {
+    margin: 0.6em 0 0;
+    font-size: 0.9em;
+  }
+  .choice {
+    display: flex;
+    gap: 0.75em;
+    align-items: flex-start;
+    margin: 0.5em 0 0.75em;
+    cursor: pointer;
+  }
+  .choice small {
+    display: block;
+    color: var(--muted);
+    font-size: 0.82em;
+  }
+  .row {
+    display: flex;
+    gap: 0.5em;
+    margin-top: 0.9em;
+  }
+  .collector {
+    background: var(--soft);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 0.75em 1em;
+    font-size: 0.85em;
+    margin: 0 0 0.75em;
+    white-space: pre-wrap;
+  }
+  @media (max-width: 760px) {
+    .steps {
+      grid-template-columns: 1fr;
+    }
+  }
+}

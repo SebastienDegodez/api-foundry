@@ -1,0 +1,40 @@
+@scope (#workflows > .zones > #workflow-detail) to (ol.steps, :scope > p.actions, #nothing-new, #workflow-preview, :scope > p.not-built) {
+  :scope {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 1.25em 1.25em 1.5em;
+    margin-bottom: 1em;
+    min-width: 0;
+  }
+  :scope h3 {
+    font-size: var(--card-title);
+    margin: 0 0 0.5em;
+  }
+  #workflow-variants ul {
+    margin: 0 0 1em;
+    padding-left: 1.2em;
+    font-family: var(--mono);
+    font-size: 0.85em;
+    overflow-wrap: anywhere;
+  }
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4em;
+    margin: 0 0 0.75em;
+  }
+  .chip {
+    font-size: 0.8em;
+    border: 1px solid var(--muted);
+    border-radius: 999px;
+    padding: 0.15em 0.7em;
+  }
+  .chip.warning {
+    color: var(--ai);
+    border: 1px dashed var(--ai);
+  }
+  h4 {
+    margin: 0.5em 0;
+  }
+}

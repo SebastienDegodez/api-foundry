@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent, useRef, type RefObject } from 'react';
-import { saveWithSession } from '../adapters/download';
-import { bearerToken, type Session } from '../adapters/session';
-import { refusalOf, type Refusal } from '../usecases/labels';
+import { saveWithSession } from '../shared/infrastructure/download';
+import { bearerToken, type Session } from '../shared/infrastructure/session';
+import { refusalOf, type Refusal } from '../shared/kernel/labels';
 
 // Inside a host page, a download link (`a[data-download]`) of the element given fetches its file with the host's session
 // instead of leaving the page (E5.6). Standalone without a session, the link is followed.

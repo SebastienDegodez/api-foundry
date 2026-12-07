@@ -27,8 +27,8 @@ describe('shadowTheme', () => {
   it('puts the shared file picker after the page frame and before the screens', () => {
     const frame = elementCss.indexOf('.foundry) to (');
     const picker = elementCss.indexOf('.file-picker {');
-    // The first sheet that is not the frame's (rooted under .foundry) is a screen's.
-    const screens = elementCss.search(/@scope \((?!\.foundry)/);
+    // The first sheet rooted neither under .foundry (the frame, the picker) nor on the API chip is a screen's.
+    const screens = elementCss.search(/@scope \((?!\.foundry|span\.api-chip)/);
     expect(frame).toBeGreaterThan(-1);
     expect(picker).toBeGreaterThan(frame);
     expect(screens).toBeGreaterThan(picker);
@@ -40,5 +40,12 @@ describe('shadowTheme', () => {
     const screens = elementCss.search(/@scope \((?!\.foundry|span\.api-chip)/);
     expect(chip).toBeGreaterThan(frame);
     expect(screens).toBeGreaterThan(chip);
+  });
+
+  it('shares a button primitive without specificity, so that a screen rule writes only what differs', () => {
+    const unscoped = [...elementCss.matchAll(/^([^\s@}][^{\n]*)\{/gm)].map(found => (found[1] ?? '').trim());
+    const primitive = unscoped.filter(selector => /\.(primary|secondary)\b/.test(selector));
+    expect(primitive).toContain(':where(:is(button, a, label):is(.primary, .secondary))');
+    primitive.forEach(selector => expect(selector).toMatch(/^:where\(.*\)$/));
   });
 });

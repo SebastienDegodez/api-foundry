@@ -125,7 +125,7 @@ test.describe('standalone Preview', () => {
     const approval = call(page, 'POST', '/api/proposals/prop-0042/approval');
     await page.getByRole('button', { name: 'Approve' }).click();
     await approval;
-    const download = page.locator('.zone-header a.button');
+    const download = page.locator('.zone-header a.secondary');
     await expect(download).toHaveText('Download ZIP');
     await expect(download).toHaveAttribute('data-download');
     await expect(download).toHaveAttribute('href', /\/api\/proposals\/prop-0042\/archive$/);
@@ -154,7 +154,7 @@ test.describe('standalone Preview', () => {
       });
       const page = await context.newPage();
       await page.goto(ACCEPTED);
-      await page.locator('#theme').selectOption(picker);
+      await expect(page.locator('html')).toHaveAttribute('data-theme', picker);
       await page.locator('#preview-open').click();
       await expect(page.locator('#preview-files .file')).toHaveCount(2);
       await expect(page.locator('#preview-checks tbody tr')).toHaveCount(4);

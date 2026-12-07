@@ -1,0 +1,78 @@
+@scope (#sources #path-patterns tr.pattern) {
+  code {
+    font-family: var(--mono);
+    font-size: 0.9em;
+  }
+  td {
+    padding: 0.7em 0.75em;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  .number {
+    text-align: right;
+  }
+  .path {
+    white-space: nowrap;
+  }
+  .stack {
+    display: grid;
+    gap: 0.2em;
+  }
+  .origin {
+    font-size: 0.9em;
+  }
+  .observed code {
+    color: var(--muted);
+  }
+  .muted {
+    color: var(--muted);
+  }
+  .status {
+    display: inline-block;
+    font-size: 0.8em;
+    border-radius: 999px;
+    padding: 0.1em 0.6em;
+    white-space: nowrap;
+  }
+  .status.proposed {
+    color: var(--ai);
+    border: 1px dashed var(--ai);
+  }
+  .status.confirmed {
+    color: var(--accepted);
+    border: 1px solid var(--accepted);
+  }
+  .status.corrected {
+    color: var(--primary);
+    border: 1px solid var(--primary);
+  }
+  .actions {
+    white-space: nowrap;
+    text-align: right;
+  }
+  .secondary {
+    border-color: var(--line);
+  }
+  .link {
+    font: inherit;
+    font-size: 0.85em;
+    font-weight: 600;
+    color: var(--primary);
+    background: none;
+    border: none;
+    border-radius: 4px;
+    padding: 0.35em 0.8em;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  @media (max-width: 760px) {
+    tr:where(:scope),
+    td {
+      display: block;
+    }
+    .number,
+    .actions {
+      text-align: left;
+    }
+  }
+}

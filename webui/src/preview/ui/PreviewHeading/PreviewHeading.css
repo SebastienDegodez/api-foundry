@@ -1,0 +1,22 @@
+@scope (#preview > div.zone-header) {
+  h2 {
+    margin: 0;
+  }
+  :scope {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 1em;
+  }
+  :scope h2 {
+    font-size: 1.3em;
+  }
+  :scope p {
+    margin: 0.2em 0 0;
+  }
+  .actions {
+    display: flex;
+    gap: 0.5em;
+    align-items: flex-start;
+  }
+}

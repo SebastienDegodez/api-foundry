@@ -1,0 +1,41 @@
+@scope (section.review > header.zone-header) {
+  h2 {
+    margin: 0;
+  }
+  code {
+    font-family: var(--mono);
+    font-size: 0.85em;
+  }
+  :scope {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6em;
+    margin-bottom: 0.75em;
+  }
+  .regenerate-ai {
+    margin-left: auto;
+    border-color: var(--ai);
+    border-style: dashed;
+  }
+  .regenerate-ai:enabled {
+    color: var(--ai);
+  }
+  :scope h2 {
+    font-size: 1.3em;
+  }
+  .seed,
+  .proposal-id {
+    color: var(--muted);
+    font-size: 0.8em;
+  }
+  .auto-accept.on {
+    color: var(--accepted);
+  }
+  .auto-accept.paused {
+    color: var(--ai);
+  }
+  .auto-merge.on {
+    color: var(--accepted);
+  }
+}

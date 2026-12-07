@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { FoundryApi, OpenProposals } from '../ports/FoundryApi';
+import type { FoundryApi } from '../shared/infrastructure/FoundryApi';
+import type { OpenProposals } from '../shared/kernel/foundry';
 
 export type OpenProposalsReading = {
   // What waits for a decision in the team space; null until read, or when the reading failed.

@@ -1,0 +1,45 @@
+@scope (#context > .columns > #memory) to (#memory-values > *, #traffic-values > *) {
+  h3,
+  h4 {
+    margin: 0;
+  }
+  :scope h3 {
+    font-size: var(--card-title);
+    margin-bottom: 0.75em;
+  }
+  :scope h4 {
+    font-size: 1.05em;
+    margin-bottom: 0.75em;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9em;
+  }
+  .hybrid {
+    display: inline-block;
+    font-size: 0.75em;
+    padding: 0.1em 0.7em;
+    border: 1px dashed var(--ai);
+    border-radius: 999px;
+    color: var(--ai);
+    background: var(--soft);
+  }
+  #traffic-heading {
+    margin-top: 1.25em;
+  }
+  .noted {
+    font-size: 0.85em;
+    margin: 0.6em 0 0;
+  }
+  .hint {
+    font-size: 0.8em;
+    color: var(--muted);
+    margin: 0.4em 0 0.75em;
+  }
+  .refused {
+    font-size: 0.85em;
+    color: var(--rejected);
+    margin: 0.6em 0 0;
+  }
+}
