@@ -11,14 +11,14 @@
 // (the link of the pull request, or the refusal) is always shown, never dropped by something the person does next.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CorrectionPreview, OpenedPullRequest } from '../../shared/kernel/foundry';
-import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
+import type { CorrectionGateway } from '../application/CorrectionGateway';
 import { correctedFileName, compatibilityChange, correctionChecks, proposedBy, reason, suggestedVersion, verdictMark } from '../../shared/application/correction';
 import { diffKind, diffLine, hunks } from '../../shared/kernel/diff';
 import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../shared/kernel/labels';
 import { forgeName } from '../../shared/application/overview';
 
 export type AuditCorrectionViewModelInput = {
-  api: FoundryApi;
+  api: CorrectionGateway;
   labels: Labels;
   preview: CorrectionPreview;
   onBack: () => void;
