@@ -73,6 +73,19 @@ public sealed class ArchitectureTests
             "Foundry.Application.Shared.Design.ReportTransitionCoverageUseCase"));
 
     /// <summary>
+    /// A use case never takes another use case: it reaches another context through a port of its own feature, an adapter of
+    /// Infrastructure asks the published use case. Known gaps, to move to a port feature by feature.
+    /// </summary>
+    [Fact]
+    public void Application_use_cases_take_no_other_use_case() =>
+        Assert.Empty(Rules.UseCasesTakingAUseCase(Layer.Application, UseCaseKnownGaps.TakingAUseCase));
+
+    /// <summary>A use case takes at most five parameters; more means it does several things. Known gaps, to split feature by feature.</summary>
+    [Fact]
+    public void Application_use_cases_take_at_most_five_parameters() =>
+        Assert.Empty(Rules.UseCasesOverTheParameterBound(Layer.Application, 5, UseCaseKnownGaps.OverTheParameterBound));
+
+    /// <summary>
     /// A bounded context of the domain uses only itself and the shared kernel . Known gap, outside the Test design
     /// core: TeamContext uses <c>TeamSpace.DictionaryName(s)</c>, a team context type placed in TeamSpace.
     /// </summary>

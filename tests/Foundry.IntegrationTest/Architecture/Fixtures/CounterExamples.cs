@@ -148,6 +148,21 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Application
         public object Use() => new GuardedUseCase();
     }
 
+    /// <summary>The use case the next counter-example takes.</summary>
+    internal sealed class ChainedUseCase;
+
+    /// <summary>Counter-example: a use case that takes another use case.</summary>
+    internal sealed class ChainingUseCase(ChainedUseCase other)
+    {
+        public object Use() => other;
+    }
+
+    /// <summary>Counter-example: a use case that takes six parameters.</summary>
+    internal sealed class CrowdedUseCase(object a, object b, object c, object d, object e, object f)
+    {
+        public object Use() => new[] { a, b, c, d, e, f };
+    }
+
     /// <summary>Counter-example: another class, named as the pipeline's old composition class, that runs the guarded use case.</summary>
     internal sealed class GenerationPipeline
     {

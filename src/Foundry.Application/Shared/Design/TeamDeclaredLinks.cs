@@ -10,11 +10,14 @@ namespace Foundry.Application.Shared.Design;
 /// </summary>
 internal sealed class TeamDeclaredLinks(RetrieveTeamLinksUseCase links)
 {
-    internal ProducerLinks Of(TeamSpaceId teamSpaceId, WorkflowContract contract)
+    internal ProducerLinks Of(TeamSpaceId teamSpaceId, WorkflowContract contract) =>
+        Of(links.Retrieve(new RetrieveTeamLinksQuery(teamSpaceId)), contract);
+
+    internal static ProducerLinks Of(TeamLinks declared, WorkflowContract contract)
     {
         var held = contract.Operations.Operations.Select(operation => operation.Key).ToList();
         return new ProducerLinks(
-            links.Retrieve(new RetrieveTeamLinksQuery(teamSpaceId)).Links.Select(Declared)
+            declared.Links.Select(Declared)
                 .Where(link => held.Contains(link.Operation) && link.Link.Link.Target.Operation is { } target && held.Contains(target))
                 .ToValueList());
     }
