@@ -38,6 +38,7 @@
     overflow-wrap: anywhere;
   }
   .kind {
+    margin-inline-start: 0.6em;
     font-size: 0.75em;
     padding: 0 0.5em;
     border: 1px solid var(--muted);
