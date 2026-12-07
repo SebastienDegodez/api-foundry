@@ -20,7 +20,7 @@ import type {
   TeamFolder,
   TeamFolderChange
 } from '../../shared/kernel/foundry';
-import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
+import type { SettingsGateway } from '../application/SettingsGateway';
 import { useOnChange } from '../../shared/useOnChange/useOnChange';
 import { chosenRepository, repositoryOption } from '../../shared/application/context';
 import { diffKind, diffLine } from '../../shared/kernel/diff';
@@ -30,7 +30,7 @@ import { forgeName } from '../../shared/application/overview';
 import { LANGUAGES, changedSettings, microcksStatus, outputs, refusedField } from '../application/settings';
 
 export type SettingsViewModelInput = {
-  api: FoundryApi;
+  api: SettingsGateway;
   labels: Labels;
   // The team space named in the intro (GET /api/team-space), read by the shell.
   teamSpace?: string | undefined;

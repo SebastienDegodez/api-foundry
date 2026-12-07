@@ -10,7 +10,7 @@ import {
   type TeamFolder,
   type TeamFolderChange
 } from '../../shared/kernel/foundry';
-import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
+import type { SettingsGateway } from '../application/SettingsGateway';
 import { aTeamFolderChange, fakeFoundryApi } from '../../testing/fakeFoundryApi';
 import { withoutAct } from '../../testing/withoutAct';
 import { useSettingsViewModel, type SettingsViewModelInput } from './useSettingsViewModel';
@@ -360,7 +360,7 @@ describe('useSettingsViewModel', () => {
       spaceSettings: async () => settings({ retentionDays: '30' })
     });
     const other = fakeFoundryApi({ spaceSettings: () => new Promise<SpaceSettings>(() => {}) });
-    const committed: { api: FoundryApi; retention: string }[] = [];
+    const committed: { api: SettingsGateway; retention: string }[] = [];
     const hook = renderHook((props: Partial<SettingsViewModelInput>) => {
       const viewModel = useSettingsViewModel({ api, labels, onRefusal: vi.fn(), ...props });
       useLayoutEffect(() => {
@@ -378,7 +378,7 @@ describe('useSettingsViewModel', () => {
     const old = fakeFoundryApi({ spaceSettings: () => late.promise });
     const next = fakeFoundryApi({ spaceSettings: () => new Promise<SpaceSettings>(() => {}) });
     const shown: string[] = [];
-    const Probe = ({ api }: { api: FoundryApi }) => {
+    const Probe = ({ api }: { api: SettingsGateway }) => {
       const viewModel = useSettingsViewModel({ api, labels, onRefusal: vi.fn() });
       useLayoutEffect(() => {
         if (api === next) {
