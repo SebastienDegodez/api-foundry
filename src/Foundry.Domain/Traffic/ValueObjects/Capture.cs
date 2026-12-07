@@ -10,5 +10,5 @@ public sealed record Capture(TraceId? Trace, ExchangeSource Source)
     public static Capture Span(TraceId? trace) => new(trace, ExchangeSource.Collector);
 
     /// <summary>A call of a HAR file a person imported.</summary>
-    public static Capture Recording() => new(null, ExchangeSource.Recording);
+    public static Capture HarImport() => new(null, ExchangeSource.HarImport);
 }

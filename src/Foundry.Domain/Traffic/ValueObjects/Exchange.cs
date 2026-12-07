@@ -8,10 +8,8 @@ namespace Foundry.Domain.Traffic;
 public sealed record Exchange(ExchangeOrigin Origin, HttpCall Call)
 {
     /// <summary>A call of a HAR file a person imported: no named flow (E2.17).</summary>
-    public Exchange(ExchangeRequest request, ExchangeResponse response)
-        : this(ExchangeOrigin.Imported(), new HttpCall(request, response))
-    {
-    }
+    public static Exchange Imported(ExchangeRequest request, ExchangeResponse response) =>
+        new(ExchangeOrigin.Imported(), new HttpCall(request, response));
 
     /// <summary>An exchange of that flow, of no known trace.</summary>
     public Exchange(Flow flow, HttpCall call)

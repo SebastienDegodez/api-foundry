@@ -7,5 +7,5 @@ namespace Foundry.Domain.Traffic;
 public enum ExchangeSource
 {
     Collector,
-    Recording,
+    HarImport,
 }

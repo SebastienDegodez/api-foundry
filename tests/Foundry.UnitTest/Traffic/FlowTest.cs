@@ -41,9 +41,9 @@ public sealed class FlowTest
     }
 
     [Fact]
-    public void An_exchange_without_flow_is_unnamed_and_keeps_its_flow_without_credentials()
+    public void An_imported_HAR_call_is_unnamed_and_an_exchange_keeps_its_flow_without_credentials()
     {
-        var unnamed = new Exchange(
+        var unnamed = Exchange.Imported(
             new ExchangeRequest(new RequestLine(new HttpMethod("GET"), new RequestTarget("/a", null)), new HttpMessage(new Headers([]), null)),
             new ExchangeResponse(new StatusCode(200), new HttpMessage(new Headers([]), null)));
         Assert.Equal(Flow.Unnamed(), unnamed.Flow);

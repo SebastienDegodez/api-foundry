@@ -9,7 +9,7 @@ public sealed record ExchangeOrigin(Flow Flow, Capture Capture)
     public TraceId? Trace => Capture.Trace;
 
     /// <summary>Whether a person imported it from a HAR file (E2.17).</summary>
-    public bool Recorded => Capture.Source == ExchangeSource.Recording;
+    public bool Recorded => Capture.Source == ExchangeSource.HarImport;
 
     /// <summary>An exchange a Collector exported in that flow, of no known trace.</summary>
     public static ExchangeOrigin Of(Flow flow) => Spanned(flow, null);
@@ -18,5 +18,5 @@ public sealed record ExchangeOrigin(Flow Flow, Capture Capture)
     public static ExchangeOrigin Spanned(Flow flow, TraceId? trace) => new(flow, Capture.Span(trace));
 
     /// <summary>A call of a HAR file a person imported: no flow, no trace.</summary>
-    public static ExchangeOrigin Imported() => new(Flow.Unnamed(), Capture.Recording());
+    public static ExchangeOrigin Imported() => new(Flow.Unnamed(), Capture.HarImport());
 }

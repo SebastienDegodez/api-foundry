@@ -5874,7 +5874,7 @@ components:
         key: {type: string}
     TrafficFlowBindings:
       type: object
-      required: [apis, unmatched, unlisted, unreached]
+      required: [apis, unmatched, unlisted, unnamed, unreached]
       properties:
         apis:
           type: array
