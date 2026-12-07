@@ -141,17 +141,21 @@ Chaque tranche est utile seule. L'ordre est une proposition (voir §10, question
 | P3.4 | Pour chaque changement cassant, un guide de migration est proposé (avant / après, dans le langage du SDK), relu par l'équipe propriétaire avant publication |
 | P3.5 | Le portail montre le calendrier : nouvelle version disponible sur le mock, ancienne version servie jusqu'à une date, équipes migrées |
 
-### P4 — SDK typés
+### P4 — Code client typé (SDK)
+
+La forme exacte (code généré dans le dépôt du consommateur, paquet publié, ou les deux) est analysée au §8 et reste à décider (Q8).
 
 | ID | Exigence |
 |---|---|
-| P4.1 | Un SDK par langage est généré depuis le contrat vérifié, à chaque fusion du contrat |
-| P4.2 | Le SDK est idiomatique : noms de méthodes et de groupes lisibles, énumérations et erreurs déclarées typées, authentification, pagination et reprises gérées |
+| P4.1 | Le code client typé est généré depuis le contrat vérifié, par langage, et régénérable par une seule commande dès que le contrat change |
+| P4.2 | Il est idiomatique : noms de méthodes et de groupes lisibles, énumérations et erreurs déclarées typées ; authentification, pagination, reprises et idempotence fournies par une petite bibliothèque d'exécution commune |
 | P4.3 | Les règles de nommage et de regroupement vivent à côté du contrat, sans le modifier |
-| P4.4 | Avant publication, les exemples vérifiés sont rejoués avec le SDK contre le mock Microcks ; un échec bloque la publication |
-| P4.5 | Un changement cassant du contrat donne une version majeure du SDK ; le journal des changements du SDK est généré |
-| P4.6 | La publication passe par une PR relue par l'équipe propriétaire, puis va au registre de paquets configuré |
-| P4.7 | Les exemples de code des pages d'opération sont tirés du SDK, avec les valeurs des exemples vérifiés |
+| P4.4 | Le générateur est éprouvé : pour chaque contrat de référence, le code complet est généré et les exemples vérifiés sont rejoués avec lui contre le mock Microcks ; un échec bloque la livraison. Une génération partielle est extraite d'une génération complète vérifiée |
+| P4.5 | Un fichier de verrouillage fixe la version du contrat, celle du générateur et les opérations générées : deux générations identiques donnent le même code |
+| P4.6 | Le code généré n'est jamais modifié à la main ; on l'étend à côté (classes partielles, enveloppes). Une régénération ne crée donc pas de conflit |
+| P4.7 | Avec le code, un index compact des signatures (Markdown) est produit pour les agents |
+| P4.8 | Les textes du contrat (descriptions, exemples) sont échappés dans le code généré : un contrat ne peut pas y injecter de code ni d'instructions pour un agent |
+| P4.9 | Les exemples de code des pages d'opération sont tirés du même générateur, avec les valeurs des exemples vérifiés |
 
 ### P5 — CLI d'API
 
@@ -191,38 +195,67 @@ Chaque tranche est utile seule. L'ordre est une proposition (voir §10, question
 | NFR-P07 | Un partenaire ne peut ni deviner ni énumérer une API qui ne lui est pas ouverte : même réponse qu'une API inexistante |
 | NFR-P08 | Les secrets (clés partenaires, jetons de publication des registres) ne sont jamais stockés en clair ni affichés après leur création |
 
-## 8. Génération des SDK : proposition
+## 8. SDK et transition : analyse
 
-La génération de SDK depuis un contrat OpenAPI suit aujourd'hui un chemin bien établi. Ce que Foundry apporte n'est pas le générateur, c'est ce qui l'entoure : un contrat vérifié en entrée, des exemples réels pour tester et documenter, un mock pour rejouer.
+### Les trois transitions
+
+Le portail et ses outils accompagnent trois transitions, toutes visées :
+
+| | Transition | Ce dont le développeur ou l'agent a besoin |
+|---|---|---|
+| A | D'une version d'API à la suivante | Savoir ce qui casse chez lui, et corriger ses appels |
+| B | D'appels écrits à la main à du code typé | Un client typé, à jour, qu'il n'écrit pas |
+| C | Vers le développement avec des agents | Découvrir l'API, un schéma restreint aux opérations utiles, un mock, et un typage qui l'empêche d'inventer |
+
+L'idée de départ : quand une API change, régénérer le code client par une commande fait gagner l'agent (moins de jetons, moins de suppositions). L'analyse la précise : régénérer ne coûte presque rien ; ce qui coûte, c'est de corriger les appels du consommateur. L'agent gagne surtout grâce au **retour du compilateur** sur le code régénéré et à un **index compact des signatures**, pas grâce à un paquet dont il ne voit pas le source.
+
+### Cinq formes possibles
+
+| Critère | 1. Paquet publié | 2. Généré à la volée pour l'agent | 3. Paquet + à la volée | 4. Généré dans le dépôt, relu en PR | 5. Pas de SDK : CLI et MCP avec schéma |
+|---|---|---|---|---|---|
+| Développeur humain (B) | + | − | + | ~ | − |
+| Agent : jetons | − lit le paquet ou devine | + opérations utiles seulement | + | + | + |
+| Agent : retour du compilateur | + | + | + | + | − |
+| Reproductible | + version figée | − sans verrou | − deux chemins | + diff dans le dépôt | ~ |
+| Dérive code / contrat visible | + par la version | − silencieuse | − | + en PR | − |
+| Migration (A) | + version majeure, erreurs de compilation | ~ | ~ | + diff exact et erreurs de compilation | − |
+| Vérifié avant livraison | + | − sous-ensemble non rejoué | ~ | ~ si le générateur est éprouvé | + |
+| Sécurité partenaires | − registre public : API énumérable, impossible à dépublier | ~ | − | + rien n'est publié | + |
+| Hors ligne, réseau isolé | + miroir | − Foundry doit être joignable | − | + | − |
+| Coût de maintenance | − paquet × langage × version × partenaire | ~ | − − | + | + |
+
+Légende : + favorable, − défavorable, ~ dépend.
+
+### Recommandation
+
+**La forme 4 au cœur, la génération à la volée comme simple commande qui la produit.**
 
 ```mermaid
 flowchart LR
-  C[Contrat vérifié] --> R[Règles de génération<br/>nommage, pagination,<br/>auth, masquage partenaire]
-  R --> I[Modèle intermédiaire<br/>commun à tous les langages]
-  I --> G1[.NET]
-  I --> G2[Python]
-  I --> G3[Java]
-  G1 & G2 & G3 --> V[Rejeu des exemples vérifiés<br/>contre le mock Microcks]
-  V --> D[Diff du contrat<br/>version majeure si cassant<br/>journal des changements]
-  D --> PR[PR relue par l'équipe]
-  PR --> REG[Registre interne<br/>ou public pour les partenaires]
+  A[Agent ou développeur] -->|foundry generate --ops ...| G[Générateur]
+  C[Contrat vérifié<br/>+ règles de génération] --> G
+  G --> F[Code typé des seules<br/>opérations utiles]
+  G --> L[Fichier de verrouillage]
+  G --> X[Index des signatures<br/>pour l'agent]
+  F & L & X --> PR[PR dans le dépôt<br/>du consommateur]
+  PR --> K[Compilation : la liste<br/>des appels à corriger]
+  RT[Bibliothèque d'exécution<br/>auth, reprises, pagination] -.-> F
 ```
 
-**Ce qu'un SDK doit savoir faire** (attendu par les développeurs) : méthodes nommées par domaine (`client.Payments.RefundAsync`), modèles typés, énumérations et erreurs déclarées typées, énumérations tolérantes aux nouvelles valeurs (un serveur plus récent ne casse pas un client plus ancien), authentification (clé, OAuth avec renouvellement), pagination automatique, reprises avec délai croissant et clé d'idempotence, délais d'attente, code ajouté à la main préservé à la régénération.
+- Une commande écrit dans le dépôt du consommateur le code typé des seules opérations qu'il utilise, un fichier de verrouillage et un index des signatures pour l'agent. Le tout passe par une PR relue.
+- Le code généré reste fin. Il s'appuie sur une **petite bibliothèque d'exécution par langage**, écrite à la main et packagée (authentification, reprises, pagination, idempotence). Elle change rarement, se publie sur un flux interne ou privé et s'audite facilement.
+- Le générateur porte peu de logique : un générateur maison sur notre modèle intermédiaire devient abordable. Pour .NET, un essai Native AOT tranche entre générateur maison et générateur libre limité aux modèles (beaucoup sérialisent par réflexion, ce qui casse en Native AOT ; les unions et les énumérations tolérantes s'y traduisent mal).
+- Le **paquet publié** reste une option, plus tard, pour un partenaire qui l'exige : sur un flux privé par partenaire, jamais sur un registre public par défaut.
+- Générateur et bibliothèque sont aussi livrables **hors ligne** (binaire et lot de contrats signé).
 
-**Trois options pour le générateur :**
+Par transition : A — la régénération donne le diff exact, la compilation la liste de travail, le guide de migration (P3.4) et la commande de migration (P5.5) font le reste. B — un agent ou un développeur s'en sert comme d'un client ; les humains qui veulent un paquet l'auront en option. C — l'agent découvre par MCP, génère les seules opérations utiles, code contre le mock, et le compilateur l'empêche d'inventer.
 
-| Option | Ce que c'est | Pour | Contre |
-|---|---|---|---|
-| A. Générateurs libres existants | Brancher des générateurs open source par langage, pilotés par nos règles de génération | Rapide ; beaucoup de langages | Qualité inégale selon le langage ; nommage moins idiomatique ; dépendance à des projets tiers |
-| B. Générateur maison | Notre modèle intermédiaire et un générateur par langage, écrits dans ce dépôt | SDK idiomatiques, maîtrisés de bout en bout | Coût élevé ; un générateur à maintenir par langage |
-| C. Hybride | Commencer par A sur un langage, garder nos règles, notre modèle intermédiaire et nos vérifications ; remplacer langage par langage par B quand la qualité ne suffit pas | Valeur tôt, sans enfermement ; on apprend avant d'investir | Deux chemins à faire cohabiter un temps |
+### Points de vigilance
 
-**Recommandation : C**, en commençant par .NET. La valeur de Foundry est dans les règles, les exemples et la vérification par le mock ; ce sont eux qu'il faut construire d'abord, et ils restent quand on change de générateur.
-
-**La CLI** suit le même chemin : générée depuis le même modèle intermédiaire, elle appelle le SDK du langage choisi pour la CLI. Elle hérite ainsi de l'authentification, de la pagination et des reprises.
-
-
+- **Responsabilité** : qui corrige un bogue du générateur qui touche toutes les API, et qui répond à un partenaire ?
+- **Licences** : en-tête de licence explicite sur le code livré aux partenaires ; licences des modèles de génération tiers vérifiées.
+- **Chaîne d'approvisionnement** : signature et provenance du générateur et de la bibliothèque, noms de paquets réservés, jetons de publication protégés.
+- **Taille des diffs** : une régénération complète produit des diffs illisibles ; générer seulement les opérations utilisées.
 
 ## 9. Hors périmètre
 
@@ -236,14 +269,15 @@ flowchart LR
 
 | ID | Question | Pourquoi elle compte |
 |---|---|---|
-| Q1 | « Aider les développeurs dans la transition » : (A) d'une version d'API à la suivante, (B) d'un appel écrit à la main à un SDK, (C) vers le développement avec des agents ? Plusieurs possibles | Dimensionne P3, P4 et P5.5 |
 | Q3 | Ordre des tranches : catalogue et agents d'abord (P1, P2), puis changements, puis SDK et CLI ? | Premier épic |
 | Q4 | Langages des premiers SDK : .NET, Python, Java ; TypeScript aussi ? | Coût de génération et de tests |
 | Q5 | Le portail accueille-t-il des pages libres écrites par les équipes (guides) ? | Éditeur, revue, versionnement |
 | Q6 | CLI : un binaire par API, ou une CLI unique qui découvre les API du catalogue ? | Distribution et droits |
 | Q7 | Où vit le portail : dans Foundry autonome, intégré à Microcks, ou application séparée sous la même marque ? | Déploiement et identité |
-| Q8 | Publication des SDK : Foundry publie dans le registre, ou ouvre une PR dans un dépôt SDK que l'équipe publie ? | Responsabilité et secrets |
-| Q9 | Générateur de SDK : option C recommandée (§8) ; d'accord ? | Coût et qualité des SDK |
+| Q8 | Forme du code client : généré dans le dépôt et relu en PR (recommandé, §8), paquet publié, ou les deux ? | Tout P4 |
+| Q9 | Un partenaire peut-il se contenter du code généré et d'un flux privé, ou un paquet sur un registre public est-il exigé ? | Sécurité et coût |
+| Q12 | Native AOT obligatoire pour le code client .NET ? | Choix du générateur |
+| Q13 | Qui possède et supporte le générateur et le code généré, en interne et face aux partenaires ? | Responsabilité |
 | Q10 | Un partenaire peut-il proposer une évolution de contrat (lui ou son agent), ou lecture seule ? | Surface d'écriture exposée à l'externe |
 | Q11 | Le bac à sable partenaire réutilise-t-il le mock interne, ou un mock dédié par partenaire ? | Isolation des données entre partenaires |
 
@@ -258,13 +292,16 @@ flowchart LR
 | Fuite de données de recette par le portail | Comptes et valeurs relues seulement (NFR-P02) |
 | Un partenaire voit ce qui ne lui est pas destiné | Fermé par défaut, ouverture explicite par API et par entreprise, tests d'isolation, revue de sécurité (P6.1, NFR-P06, NFR-P07) |
 | Une clé partenaire fuit | Clés limitées, expirantes, révocables, bac à sable sans données réelles, journal (P6.6, P6.8) |
-| Le générateur libre choisi stagne ou produit un SDK médiocre | Option C : nos règles et notre modèle intermédiaire restent, le générateur se remplace par langage |
+| Le générateur stagne ou produit un code médiocre | Générateur fin sur notre modèle intermédiaire, bibliothèque d'exécution écrite à la main ; le générateur se remplace par langage |
+| Un contrat injecte du code ou des instructions dans le code généré | Échappement des textes du contrat, génération vérifiée (P4.8) |
+| Génération non reproductible | Fichier de verrouillage (P4.5) |
 
 ## 12. Décisions
 
 | Sujet | Décision |
 |---|---|
 | Partenaires externes (2026-12-07) | Le portail peut être ouvert à des partenaires, avec les bons outils et la sécurité avant tout (P6) |
+| Transition (2026-12-07) | Les trois transitions sont visées : d'une version à la suivante, d'appels à la main à du code typé, vers les agents. Régénérer le code client par une commande dès que l'API change est un objectif (§8) |
 
 ## 13. Maquettes
 
@@ -288,7 +325,7 @@ Adresse du serveur MCP, accès de l'équipe, outils exposés et une session d'ag
 
 ### SDK d'une API
 
-SDK par langage, appel typé, provenance et vérifications avant publication. Couvre P4.
+Code client par langage, appel typé, provenance et vérifications. Maquette faite avant l'analyse du §8 : elle montre la forme paquet publié ; la forme recommandée (code généré dans le dépôt) n'a pas encore sa maquette. Couvre P4.
 
 <img src="../readme/portal-sdk.png" alt="Maquette de l'onglet SDK d'une API" width="880">
 
