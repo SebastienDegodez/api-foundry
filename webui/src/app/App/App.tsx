@@ -4,9 +4,7 @@ import { httpFoundryApi } from '../../shared/infrastructure/httpFoundryApi';
 import { bearerToken, type Session } from '../../shared/infrastructure/session';
 import type { ImportedApi } from '../../shared/application/FoundryApi';
 import { AdminScreen } from '../../admin/ui/AdminScreen';
-import { AuditScreen } from '../../audit/ui/AuditScreen';
 import { ContextScreen } from '../../context/ui/ContextScreen';
-import { DivergencesScreen } from '../../divergences/ui/DivergencesScreen';
 import { GenerateScreen } from '../../generate/ui/GenerateScreen';
 import { NavigationScreen } from '../../navigation/ui/NavigationScreen';
 import { OnboardingScreen } from '../../onboarding/ui/OnboardingScreen';
@@ -22,6 +20,8 @@ import type { Regeneration } from '../../shared/application/aiRegeneration';
 import { labelOf, refusalText, type Refusal } from '../../shared/application/labels';
 import { HOME, openingScreen } from '../../shared/application/navigation';
 import { showsWithoutMicrocks } from '../../onboarding/application/setup';
+import { AuditWithCorrection } from '../AuditWithCorrection/AuditWithCorrection';
+import { DivergencesWithCorrection } from '../DivergencesWithCorrection/DivergencesWithCorrection';
 import { TeamSpaceLine } from '../TeamSpaceLine/TeamSpaceLine';
 import { TopBar } from '../TopBar/TopBar';
 import { useAuditCount } from '../useAuditCount';
@@ -230,9 +230,9 @@ export const App = ({ base, host, language, session }: AppProps) => {
           />
         ) : null}
         {screen === 'divergences' ? (
-          <DivergencesScreen api={api} saveFile={saveText} labels={speech.labels} onRefusal={setRefusal} />
+          <DivergencesWithCorrection api={api} saveFile={saveText} labels={speech.labels} onRefusal={setRefusal} />
         ) : null}
-        {screen === 'audit' ? <AuditScreen api={api} saveFile={saveText} labels={speech.labels} onAudited={audits.audited} onRefusal={setRefusal} /> : null}
+        {screen === 'audit' ? <AuditWithCorrection api={api} saveFile={saveText} labels={speech.labels} onAudited={audits.audited} onRefusal={setRefusal} /> : null}
         {screen === 'sources' ? (
           <SourcesScreen
             api={api}
