@@ -269,7 +269,7 @@ public sealed class FlowBindingSteps
     [When(@"^le Collector de payments-team exporte (\d+) lectures? « GET ([^»]+) » sans service\.name$")]
     public void TheCollectorExportsUnnamed(int reads, string path)
     {
-        traffic.Export(PaymentsTeam, reads, PlainText.Strip(path), string.Empty, null);
+        traffic.Export(PaymentsTeam, reads, path.Trim(), string.Empty, null);
     }
 
     [Then(@"^le trafic de payments-team ne donne aucun candidat$")]
