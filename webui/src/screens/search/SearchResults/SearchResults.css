@@ -1,0 +1,35 @@
+@scope (div.search > ul.results) {
+  :scope {
+    position: absolute;
+    z-index: 10;
+    left: 0;
+    right: 0;
+    top: calc(100% + 0.25em);
+    margin: 0;
+    padding: 0.25em 0;
+    list-style: none;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    box-shadow: 0 6px 18px rgb(0 0 0 / 0.12);
+  }
+  li {
+    display: flex;
+    justify-content: space-between;
+    gap: 1em;
+    padding: 0.4em 0.75em;
+    cursor: pointer;
+  }
+  li[aria-selected='true'],
+  li:hover:not(.none) {
+    background: var(--selected);
+  }
+  .kind,
+  .none {
+    color: var(--muted);
+    font-size: 0.85em;
+  }
+  .none {
+    cursor: default;
+  }
+}
