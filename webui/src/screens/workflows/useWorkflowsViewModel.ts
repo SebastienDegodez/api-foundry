@@ -16,7 +16,7 @@ import type {
   ArazzoCompletion, BuiltFile, FoundryApi, GherkinWorkflowSources, ReviewedProposal, ScenarioWorkflow,
   ScenarioWorkflowsPreview, TrafficWorkflowSources, TrafficWorkflowsPreview
 } from '../../ports/FoundryApi';
-import { useOnChange } from '../../app/useOnChange';
+import { useOnChange } from '../../shared/useOnChange/useOnChange';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../usecases/labels';
 import { pathOf } from '../../usecases/scenarioFiles';
 import {

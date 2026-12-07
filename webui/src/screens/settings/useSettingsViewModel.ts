@@ -21,7 +21,7 @@ import type {
   TeamFolder,
   TeamFolderChange
 } from '../../ports/FoundryApi';
-import { useOnChange } from '../../app/useOnChange';
+import { useOnChange } from '../../shared/useOnChange/useOnChange';
 import { chosenRepository, diffKind, diffLine, repositoryOption } from '../../usecases/context';
 import { MODES } from '../../usecases/followUp';
 import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../usecases/labels';

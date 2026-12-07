@@ -9,7 +9,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { FoundryApi, PathPatterns } from '../../ports/FoundryApi';
-import { useOnChange } from '../../app/useOnChange';
+import { useOnChange } from '../../shared/useOnChange/useOnChange';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../usecases/labels';
 import { confirmable, correctable, decisionText, decisionTime, origin, status } from '../../usecases/patterns';
 import { useFocus, type FocusNode } from './useFocus';
