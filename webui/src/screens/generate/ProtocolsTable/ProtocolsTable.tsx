@@ -11,12 +11,12 @@ export const ProtocolsTable = ({ label, protocols }: ProtocolsTableProps) => (
       <table className="zone-table">
         <thead>
           <tr>
-            <th>{label('ui.generate.protocols.protocol')}</th>
-            <th>{label('ui.generate.protocols.contract')}</th>
-            <th>{label('ui.generate.protocols.fromContract')}</th>
-            <th>{label('ui.generate.protocols.fromTraffic')}</th>
-            <th>{label('ui.generate.protocols.workflows')}</th>
-            <th>{label('ui.generate.protocols.phase')}</th>
+            <th scope="col">{label('ui.generate.protocols.protocol')}</th>
+            <th scope="col">{label('ui.generate.protocols.contract')}</th>
+            <th scope="col">{label('ui.generate.protocols.fromContract')}</th>
+            <th scope="col">{label('ui.generate.protocols.fromTraffic')}</th>
+            <th scope="col">{label('ui.generate.protocols.workflows')}</th>
+            <th scope="col">{label('ui.generate.protocols.phase')}</th>
           </tr>
         </thead>
         <tbody>
@@ -29,7 +29,7 @@ export const ProtocolsTable = ({ label, protocols }: ProtocolsTableProps) => (
               {[row.fromContract, row.fromTraffic].map((capacity, index) => (
                 <td key={index}>
                   <span className={capacity.yes ? 'yes' : 'aside'}>
-                    {capacity.yes ? `✓ ${capacity.text}` : capacity.text}
+                    {capacity.yes ? <><span aria-hidden="true">✓</span>{'\u00a0'}{capacity.text}</> : capacity.text}
                   </span>
                   {' '}{capacity.detail ? <span className="detail">{capacity.detail}</span> : null}
                 </td>

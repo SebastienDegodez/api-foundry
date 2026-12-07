@@ -10,12 +10,12 @@ export const GenerationNeeds = ({ label, needs }: GenerationNeedsProps) => (
       <table className="zone-table">
         <thead>
           <tr>
-            <th>{label('ui.generate.needs.result')}</th>
-            <th>{label('ui.generate.needs.contract')}</th>
-            <th>{label('ui.generate.needs.gherkin')}</th>
-            <th>{label('ui.generate.needs.traffic')}</th>
-            <th>{label('ui.generate.needs.ai')}</th>
-            <th>{label('ui.generate.needs.where')}</th>
+            <th scope="col">{label('ui.generate.needs.result')}</th>
+            <th scope="col">{label('ui.generate.needs.contract')}</th>
+            <th scope="col">{label('ui.generate.needs.gherkin')}</th>
+            <th scope="col">{label('ui.generate.needs.traffic')}</th>
+            <th scope="col">{label('ui.generate.needs.ai')}</th>
+            <th scope="col">{label('ui.generate.needs.where')}</th>
           </tr>
         </thead>
         <tbody>

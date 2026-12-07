@@ -37,7 +37,7 @@ export const OperationCoverage = ({ coverage, noCoverage, label }: OperationCove
               </td>
               <td>
                 {operation.errorCase ? (
-                  <span className="covered">✓ {label('ui.coverage.withErrorCase')}</span>
+                  <span className="covered"><span aria-hidden="true">✓</span> {label('ui.coverage.withErrorCase')}</span>
                 ) : (
                   <span className="flag">{label('ui.coverage.noErrorCase')}</span>
                 )}
