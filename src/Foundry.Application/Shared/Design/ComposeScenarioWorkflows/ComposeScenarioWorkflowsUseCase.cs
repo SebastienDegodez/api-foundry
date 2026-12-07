@@ -120,7 +120,7 @@ public sealed class ComposeScenarioWorkflowsUseCase
     private StepPatterns Patterns(ComposeScenarioWorkflowsQuery query) =>
         StepPatterns.Of(
             [.. mappings.Retrieve(new RetrieveGherkinMappingsQuery(query.TeamSpaceId)).Patterns
-                .Where(mapping => mapping.Source is not null && !string.IsNullOrWhiteSpace(mapping.Source) && mapping.Operation is not null)
+                .Where(mapping => !string.IsNullOrWhiteSpace(mapping.Source) && mapping.Operation is not null)
                 .Select(mapping => new ScenarioMappings.PatternMapping(new StepPattern(mapping.Source), mapping.Operation))]);
 
     private ScenarioWorkflows.ScenarioWorkflowView View(ScenarioWorkflow workflow, WorkflowContract contract, string builtFrom) =>

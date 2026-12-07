@@ -74,5 +74,5 @@ public sealed partial record MemoryValue
     private static string Unquoted(string json) =>
         Quoted.IsMatch(json) ? Escaped.Replace(json[1..^1], "$1") : json;
 
-    private static bool Fits([NotNullWhen(true)] string? text) => text is not null && !string.IsNullOrWhiteSpace(text) && text.Length <= Longest && !Control.IsMatch(text);
+    private static bool Fits([NotNullWhen(true)] string? text) => !string.IsNullOrWhiteSpace(text) && text.Length <= Longest && !Control.IsMatch(text);
 }
