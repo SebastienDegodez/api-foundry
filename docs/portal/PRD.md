@@ -143,7 +143,7 @@ Chaque tranche est utile seule. L'ordre est une proposition (voir §10, question
 
 ### P4 — Code client typé (SDK)
 
-La forme exacte (code généré dans le dépôt du consommateur, paquet publié, ou les deux) est analysée au §8 et reste à décider (Q8).
+Forme décidée (§8, §12) : le code typé est généré à la demande dans le dépôt du consommateur et relu en PR. Un paquet publié reste une option pour plus tard.
 
 | ID | Exigence |
 |---|---|
@@ -228,7 +228,7 @@ Légende : + favorable, − défavorable, ~ dépend.
 
 ### Recommandation
 
-**La forme 4 au cœur, la génération à la volée comme simple commande qui la produit.**
+**Retenue : la forme 4 au cœur, la génération à la volée comme simple commande qui la produit.**
 
 ```mermaid
 flowchart LR
@@ -274,7 +274,6 @@ Par transition : A — la régénération donne le diff exact, la compilation la
 | Q5 | Le portail accueille-t-il des pages libres écrites par les équipes (guides) ? | Éditeur, revue, versionnement |
 | Q6 | CLI : un binaire par API, ou une CLI unique qui découvre les API du catalogue ? | Distribution et droits |
 | Q7 | Où vit le portail : dans Foundry autonome, intégré à Microcks, ou application séparée sous la même marque ? | Déploiement et identité |
-| Q8 | Forme du code client : généré dans le dépôt et relu en PR (recommandé, §8), paquet publié, ou les deux ? | Tout P4 |
 | Q9 | Un partenaire peut-il se contenter du code généré et d'un flux privé, ou un paquet sur un registre public est-il exigé ? | Sécurité et coût |
 | Q12 | Native AOT obligatoire pour le code client .NET ? | Choix du générateur |
 | Q13 | Qui possède et supporte le générateur et le code généré, en interne et face aux partenaires ? | Responsabilité |
@@ -301,6 +300,7 @@ Par transition : A — la régénération donne le diff exact, la compilation la
 | Sujet | Décision |
 |---|---|
 | Partenaires externes (2026-12-07) | Le portail peut être ouvert à des partenaires, avec les bons outils et la sécurité avant tout (P6) |
+| Forme du code client (2026-12-07) | Généré à la demande dans le dépôt du consommateur, relu en PR, avec verrou et index pour l'agent ; petite bibliothèque d'exécution packagée ; paquet publié en option plus tard (§8) |
 | Transition (2026-12-07) | Les trois transitions sont visées : d'une version à la suivante, d'appels à la main à du code typé, vers les agents. Régénérer le code client par une commande dès que l'API change est un objectif (§8) |
 
 ## 13. Maquettes
@@ -325,9 +325,9 @@ Adresse du serveur MCP, accès de l'équipe, outils exposés et une session d'ag
 
 ### SDK d'une API
 
-Code client par langage, appel typé, provenance et vérifications. Maquette faite avant l'analyse du §8 : elle montre la forme paquet publié ; la forme recommandée (code généré dans le dépôt) n'a pas encore sa maquette. Couvre P4.
+La commande qui génère le code des opérations utilisées dans le dépôt, l'appel typé, la bibliothèque d'exécution par langage, la provenance et les vérifications. Couvre P4.
 
-<img src="../readme/portal-sdk.png" alt="Maquette de l'onglet SDK d'une API" width="880">
+<img src="maquettes/portal-sdk.png" alt="Maquette de l'onglet SDK d'une API" width="880">
 
 ### Changements et migration
 
