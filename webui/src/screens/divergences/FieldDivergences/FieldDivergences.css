@@ -22,9 +22,6 @@
     color: var(--muted);
     font-size: 0.9em;
   }
-  .api {
-    font-weight: 600;
-  }
   .muted {
     color: var(--muted);
   }

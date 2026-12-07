@@ -13,11 +13,15 @@
     border-color: var(--primary);
   }
   .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3em;
     font-size: 0.8em;
+    line-height: 1.5;
     border: 1px solid var(--muted);
     border-radius: 999px;
     padding: 0.15em 0.7em;
-    background: var(--surface);
+    background: transparent;
   }
   label {
     display: block;
@@ -43,9 +47,6 @@
     margin-top: -0.5em;
   }
   label.chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4em;
     margin: 0;
     font-size: 0.8em;
     font-weight: 400;
@@ -57,8 +58,11 @@
   .chip input {
     display: inline-block;
     width: auto;
+    field-sizing: content;
+    min-width: 2ch;
     font-family: var(--mono);
     font-size: 1em;
+    line-height: inherit;
     padding: 0 0.2em;
     border: none;
     border-radius: 0;

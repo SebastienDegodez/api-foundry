@@ -74,10 +74,11 @@
   }
   .origin {
     font-family: var(--mono);
-    font-size: 0.75em;
+    /* 12 px in the 13.5 px of the row, as the chips of the mock-up. */
+    font-size: 0.89em;
     border: 1px solid var(--muted);
     border-radius: 999px;
-    padding: 0 0.45em;
+    padding: 0.05em 0.5em;
     background: var(--surface);
   }
   .origin.origin-ai {

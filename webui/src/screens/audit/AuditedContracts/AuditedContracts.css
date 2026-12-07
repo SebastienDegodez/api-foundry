@@ -42,22 +42,6 @@
   .api-cell {
     white-space: nowrap;
   }
-  .protocol {
-    background: var(--rest);
-    color: var(--on-chip);
-    font-family: var(--mono);
-    font-size: 0.8em;
-    font-weight: 600;
-    padding: 0.3em 0.45em;
-    border-radius: 3px 0 0 3px;
-  }
-  .api {
-    background: var(--soft);
-    font-family: var(--mono);
-    font-size: 0.8em;
-    padding: 0.3em 0.45em;
-    border-radius: 0 3px 3px 0;
-  }
   .common {
     margin-left: 0.5em;
     font-size: 0.8em;

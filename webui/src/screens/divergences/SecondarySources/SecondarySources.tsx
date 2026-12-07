@@ -1,3 +1,4 @@
+import { ApiChip } from '../../../shared/ApiChip/ApiChip';
 import type { DivergencesViewModel } from '../useDivergencesViewModel';
 
 export type SecondarySourcesProps = {
@@ -13,7 +14,7 @@ export const SecondarySources = ({ label, secondaries }: SecondarySourcesProps) 
     <ul className="secondaries">
       {secondaries.rows.map(source => (
         <li key={source.key} data-api={source.key}>
-          <span className="api">{source.api}</span>
+          <ApiChip name={source.api} />
           {' '}<span className="chip">{source.secondary}</span>
           {' '}<span className="against">{source.against}</span>
           {' '}<span className={`comparison ${source.comparison.kind}`}>{source.comparison.text}</span>

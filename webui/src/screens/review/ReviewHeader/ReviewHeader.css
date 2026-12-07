@@ -13,21 +13,6 @@
     gap: 0.6em;
     margin-bottom: 0.75em;
   }
-  .protocol {
-    background: var(--rest);
-    color: var(--on-chip);
-    font-family: var(--mono);
-    font-size: 0.75em;
-    font-weight: 600;
-    padding: 0.15em 0.4em;
-  }
-  .api {
-    background: var(--soft);
-    font-family: var(--mono);
-    font-size: 0.8em;
-    padding: 0.15em 0.4em;
-    margin-left: -0.6em;
-  }
   .regenerate-ai {
     margin-left: auto;
     color: var(--ai);

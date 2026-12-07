@@ -58,7 +58,7 @@ describe('DivergencesScreen', () => {
     expect(container.querySelector('#divergence-filters .filter[aria-pressed="true"]')?.textContent).toBe('All 3');
     const first = container.querySelector('#divergence-list tbody tr')!;
     expect(first.className).toBe('divergence breaking');
-    expect(first.querySelector('td.api')?.textContent).toBe('Payments API 1.0.0');
+    expect(first.querySelector('td.api-cell .api-chip .api')?.textContent).toBe('Payments API 1.0.0');
     expect(first.querySelector('code.operation')?.textContent).toBe('POST /payments');
     expect(first.querySelector('.unread')?.textContent).toBe('ui.divergence.unread');
     expect(first.querySelector('td.finding')?.textContent).toBe('customer.email absent in 37 of 40 calls');

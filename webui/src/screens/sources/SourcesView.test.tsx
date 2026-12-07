@@ -94,8 +94,8 @@ describe('SourcesView', () => {
     fireEvent.change(select, { target: { value: 'all' } });
     expect(setFilter).toHaveBeenCalledWith('all');
     const [own, other] = [...container.querySelectorAll('ul#traffic-candidates.candidates li.candidate')];
-    expect(own?.querySelector('.api-cell .chip')?.textContent).toBe('REST');
-    expect(own?.querySelector('.api-cell .api')?.textContent).toBe('Acme Payments API 1.0.0');
+    expect(own?.querySelector('.api-chip .protocol')?.textContent).toBe('REST');
+    expect(own?.querySelector('.api-chip .api')?.textContent).toBe('Acme Payments API 1.0.0');
     expect(own?.querySelector('.count')?.textContent).toBe('12 candidates on 1 operation');
     expect(own?.querySelector('.ownership')).toBeNull();
     fireEvent.click(own!.querySelector('button.primary')!);

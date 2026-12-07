@@ -30,15 +30,6 @@
   .impact {
     white-space: nowrap;
   }
-  .api {
-    font-family: var(--mono);
-    font-size: 0.85em;
-    background: var(--soft);
-    border: 1px solid var(--line);
-    border-radius: 4px;
-    padding: 0.15em 0.45em;
-    white-space: nowrap;
-  }
   .impact.non-breaking {
     color: var(--ai);
     font-weight: 600;

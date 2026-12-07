@@ -30,7 +30,7 @@ describe('SourceContractsView', () => {
     expect([...container.querySelectorAll('thead th')].map(cell => cell.textContent)).toEqual(['[ui.flows.api]', '[ui.flows.primary]', '[ui.flows.secondary]', '[ui.flows.mapping]']);
     const [payments, refunds] = [...container.querySelectorAll('tbody tr')];
     expect(payments?.getAttribute('data-api')).toBe('Acme Payments API 1.0.0');
-    expect(payments?.querySelector('th[scope="row"].api')?.textContent).toBe('Acme Payments API 1.0.0');
+    expect(payments?.querySelector('th[scope="row"] .api-chip .api')?.textContent).toBe('Acme Payments API 1.0.0');
     expect(payments?.querySelector('td.primary-source .chip.primary')?.textContent).toBe('Microcks · Acme Payments API-1.0.0.yaml');
     expect(payments?.querySelector('td.secondary-source .chip')?.textContent).toBe('git · openapi.yaml');
     expect(payments?.querySelector('td.secondary-source .comparison.differs')?.textContent).toBe('Differs from primary on 2 operations');

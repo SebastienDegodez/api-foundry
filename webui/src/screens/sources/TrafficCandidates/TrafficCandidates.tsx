@@ -1,3 +1,4 @@
+import { ApiChip } from '../../../shared/ApiChip/ApiChip';
 import type { SourcesViewModel } from '../useSourcesViewModel';
 
 export type TrafficCandidatesProps = { label: SourcesViewModel['label']; candidates: SourcesViewModel['candidates'] };
@@ -17,10 +18,7 @@ export const TrafficCandidates = ({ label, candidates }: TrafficCandidatesProps)
         <ul id="traffic-candidates" className="candidates">
           {candidates.rows.map(candidate => (
             <li key={candidate.key} className="candidate">
-              <span className="api-cell">
-                <span className="chip">REST</span>
-                <span className="api">{candidate.api}</span>
-              </span>
+              <ApiChip name={candidate.api} />
               {' '}<span className="count">{candidate.count}</span>
               {candidate.ownership ? (
                 <span className={`${candidate.ownership.tone} ownership`} role="note" title={candidate.ownership.title}>
