@@ -76,6 +76,35 @@ internal static class Rules
             .Where(name => !knownGaps.Any(gap => name.StartsWith(gap, StringComparison.Ordinal))),
     ];
 
+    /// <summary>The use cases of the layer whose constructor takes another use case: a use case reaches another context through a port.</summary>
+    public static string[] UseCasesTakingAUseCase(Layer layer, params string[] knownGaps) =>
+    [
+        .. UseCases(layer)
+            .Where(useCase => Constructors(useCase).Any(parameters => parameters.Any(parameter => parameter.ParameterType.Name.EndsWith(UseCase, StringComparison.Ordinal))))
+            .Select(useCase => useCase.FullName!)
+            .Where(name => !knownGaps.Contains(name)),
+    ];
+
+    /// <summary>The use cases of the layer whose constructor takes more than <paramref name="most"/> parameters: one that needs more does several things.</summary>
+    public static string[] UseCasesOverTheParameterBound(Layer layer, int most, params string[] knownGaps) =>
+    [
+        .. UseCases(layer)
+            .Where(useCase => Constructors(useCase).Any(parameters => parameters.Length > most))
+            .Select(useCase => useCase.FullName!)
+            .Where(name => !knownGaps.Contains(name)),
+    ];
+
+    private const string UseCase = "UseCase";
+
+    private static IEnumerable<Type> UseCases(Layer layer) =>
+        layer.Assembly.GetTypes().Where(type => type is { IsAbstract: false, IsNested: false }
+            && type.Name.EndsWith(UseCase, StringComparison.Ordinal)
+            && type.Namespace is { } name && name.StartsWith(layer.Namespace, StringComparison.Ordinal));
+
+    private static IEnumerable<System.Reflection.ParameterInfo[]> Constructors(Type type) =>
+        type.GetConstructors(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic)
+            .Select(constructor => constructor.GetParameters());
+
     private static IEnumerable<string> Features(Layer layer, string root) => layer.Assembly.GetTypes()
         .Select(type => type.Namespace)
         .Where(name => name is not null && name.StartsWith(root, StringComparison.Ordinal))

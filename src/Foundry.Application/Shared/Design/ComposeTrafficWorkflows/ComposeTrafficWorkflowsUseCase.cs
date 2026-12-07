@@ -22,7 +22,8 @@ public sealed class ComposeTrafficWorkflowsUseCase
     private readonly ApiChangeRights rights;
     private readonly IWorkflowContractsGateway contracts;
     private readonly IGeneratedDocumentWriterGateway writer;
-    private readonly WorkflowLinkSources links;
+    private readonly TeamDeclaredLinks declaredLinks;
+    private readonly ListObservedExchangesUseCase observedExchanges;
 
     public ComposeTrafficWorkflowsUseCase(
         ApiChangeRights rights,
@@ -34,7 +35,8 @@ public sealed class ComposeTrafficWorkflowsUseCase
         this.rights = rights;
         this.contracts = contracts;
         this.writer = writer;
-        links = new WorkflowLinkSources(teamLinks, observedExchanges);
+        declaredLinks = new TeamDeclaredLinks(teamLinks);
+        this.observedExchanges = observedExchanges;
     }
 
     public TrafficWorkflows Compose(ComposeTrafficWorkflowsQuery query)
@@ -42,14 +44,14 @@ public sealed class ComposeTrafficWorkflowsUseCase
         rights.RequireChangeOf(query.TeamSpaceId, query.Contract);
         var rule = new CorrelationRule(CorrelationHeader.Of(query.Correlation.Header), TraceFallbackExtensions.Of(query.Correlation.TraceFallback));
         var contract = contracts.Read(query.Contract);
-        var exchanges = links.Exchanges(query.TeamSpaceId);
+        var exchanges = observedExchanges.List(query.TeamSpaceId);
         var journeys = JourneyFinder.Find(
             contract.Operations,
             rule,
             [.. exchanges.Where(exchange => exchange.Status / 100 == 2).Select(exchange => Call(exchange, rule))]);
         var linked = new LinkedContract(
             contract,
-            links.Declared(query.TeamSpaceId, contract).And(WorkflowLinkSources.Deduced(contract, exchanges).AsProducerLinks()));
+            declaredLinks.Of(query.TeamSpaceId, contract).And(WorkflowLinkSources.Deduced(contract, exchanges).AsProducerLinks()));
         return new TrafficWorkflows(
             WorkflowComposer.Compose(journeys, linked).Select(journey => View(journey, rule, contract)).ToValueList(),
             journeys.Omissions.Omissions.Select(omission => new ScenarioWorkflows.UnreadView(omission.Kind, omission.Count)).ToValueList());
