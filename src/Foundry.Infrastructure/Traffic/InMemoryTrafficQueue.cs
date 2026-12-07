@@ -10,7 +10,7 @@ namespace Foundry.Infrastructure.Traffic;
 /// (<c>foundry.traffic.queue-spans</c>, 4 096 spans by default, one team space at most half); safe for the receiver's
 /// threads (one lock).
 /// </summary>
-[SuppressMessage("Naming", "CA1711", Justification = "A queue is what the business calls it (E2.1): the Java InMemoryTrafficQueue.")]
+[SuppressMessage("Naming", "CA1711", Justification = "A queue is what the business calls it (E2.1).")]
 public sealed class InMemoryTrafficQueue(QueueCapacity capacity) : ITrafficQueue
 {
     private readonly Lock gate = new();

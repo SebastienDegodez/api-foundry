@@ -1,13 +1,12 @@
 openapi: "3.0.3"
 info:
-  title: "Foundry HTTP API (Java, frozen)"
-  version: "java-frozen"
+  title: "Foundry HTTP API"
+  version: "reference"
   description: "The routes of the Foundry HTTP API; schemas are loose, the contract test (ParityContractTest) checks the host against it."
 paths:
   /api/admin/ai-providers:
     get:
       operationId: "AiAdministrationResource_providers"
-      x-java-resource: "AiAdministrationResource.java"
       responses:
         "200":
           description: "OK"
@@ -15,19 +14,17 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "ProvidersView"
                 required: ["providers"]
                 properties:
                   providers:
                     type: "array"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "design"
   /api/admin/ai-usage:
     get:
       operationId: "AiAdministrationResource_usage"
-      x-java-resource: "AiAdministrationResource.java"
       responses:
         "200":
           description: "OK"
@@ -35,7 +32,6 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "UsageView"
                 required: ["days", "providers", "latest", "unreadable", "listed"]
                 properties:
                   days:
@@ -49,13 +45,12 @@ paths:
                   listed:
                     type: "boolean"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "design"
   /api/ai-engines:
     get:
       operationId: "AiEngineResource_engines"
-      x-java-resource: "AiEngineResource.java"
       responses:
         "200":
           description: "OK"
@@ -63,19 +58,17 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "AiEnginesView"
                 required: ["engines", "chosen"]
                 properties:
                   engines:
                     type: "array"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "design"
   /api/algorithms:
     get:
       operationId: "AlgorithmResource_algorithms"
-      x-java-resource: "AlgorithmResource.java"
       responses:
         "200":
           description: "OK"
@@ -83,7 +76,6 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "AlgorithmList"
                 required: ["algorithms", "ignored"]
                 properties:
                   algorithms:
@@ -111,13 +103,12 @@ paths:
                           type: "string"
                           enum: ["UNKNOWN", "ALWAYS_ON"]
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "design"
   /api/audits:
     get:
       operationId: "AuditResource_list"
-      x-java-resource: "AuditResource.java"
       responses:
         "200":
           description: "OK"
@@ -125,7 +116,6 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "AuditOverview"
                 required: ["ruleset", "disabledRules", "contracts", "unreached", "unreadable"]
                 properties:
                   ruleset:
@@ -171,12 +161,11 @@ paths:
                     items:
                       type: "string"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "contract"
     post:
       operationId: "AuditResource_audit"
-      x-java-resource: "AuditResource.java"
       responses:
         "200":
           description: "OK"
@@ -184,7 +173,6 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "AuditOverview"
                 required: ["ruleset", "disabledRules", "contracts", "unreached", "unreadable"]
                 properties:
                   ruleset:
@@ -230,13 +218,12 @@ paths:
                     items:
                       type: "string"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "contract"
   /api/audits/correction:
     get:
       operationId: "ContractCorrectionResource_preview"
-      x-java-resource: "ContractCorrectionResource.java"
       parameters:
         - name: "contract"
           in: "query"
@@ -250,7 +237,6 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "ContractCorrectionPreview"
                 required: ["contract", "apiName", "apiVersion", "source", "path", "target", "deliverable", "branch", "addedLines", "removedLines", "diff", "corrections", "corrected", "title", "body", "revised", "digest", "compatibility", "checks"]
                 properties:
                   contract:
@@ -307,13 +293,12 @@ paths:
                     type: "object"
                     required: ["deliverable", "checks"]
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "contract"
   /api/audits/correction/pull-request:
     post:
       operationId: "ContractCorrectionResource_open"
-      x-java-resource: "ContractCorrectionResource.java"
       parameters:
         - name: "contract"
           in: "query"
@@ -332,15 +317,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "OpenedPullRequestView"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "contract"
   /api/audits/findings:
     get:
       operationId: "AuditResource_findings"
-      x-java-resource: "AuditResource.java"
       parameters:
         - name: "contract"
           in: "query"
@@ -354,7 +337,6 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "ContractAuditView"
                 required: ["key", "apiName", "apiVersion", "source", "artifact", "auditedAt", "findings"]
                 properties:
                   key:
@@ -402,13 +384,12 @@ paths:
                               line:
                                 type: "integer"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "contract"
   /api/audits/rules:
     get:
       operationId: "AuditResource_rules"
-      x-java-resource: "AuditResource.java"
       responses:
         "200":
           description: "OK"
@@ -416,7 +397,6 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "AuditRuleList"
                 required: ["ruleset", "rules"]
                 properties:
                   ruleset:
@@ -438,13 +418,12 @@ paths:
                         category:
                           type: "string"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "contract"
   /api/audits/sarif:
     get:
       operationId: "AuditResource_sarif"
-      x-java-resource: "AuditResource.java"
       parameters:
         - name: "contract"
           in: "query"
@@ -458,7 +437,6 @@ paths:
             "application/sarif+json":
               schema:
                 type: "object"
-                x-java-type: "String"
                 required: ["$schema", "version", "runs"]
                 properties:
                   version:
@@ -470,13 +448,12 @@ paths:
                       type: "object"
                       required: ["tool", "results"]
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "contract"
   /api/contract-changes:
     get:
       operationId: "ContractChangeResource_list"
-      x-java-resource: "ContractChangeResource.java"
       responses:
         "200":
           description: "OK"
@@ -484,7 +461,6 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "ContractChangesView"
                 required: ["changes"]
                 properties:
                   changes:
@@ -504,13 +480,12 @@ paths:
                         openedAt:
                           type: "string"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "proposal"
   /api/contracts:
     post:
       operationId: "ContractResource_load"
-      x-java-resource: "ContractResource.java"
       requestBody:
         content:
           multipart/form-data:
@@ -527,7 +502,6 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "ContractView"
                 required: ["apiName", "apiVersion", "operations"]
                 properties:
                   apiName:
@@ -539,13 +513,12 @@ paths:
                     items:
                       type: "string"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "design"
   /api/contracts/sources:
     get:
       operationId: "ContractSourcesResource_sources"
-      x-java-resource: "ContractSourcesResource.java"
       responses:
         "200":
           description: "OK"
@@ -553,7 +526,6 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "ContractSourceList"
                 required: ["apis", "unreached"]
                 properties:
                   apis:
@@ -582,13 +554,12 @@ paths:
                     items:
                       type: "string"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "contract"
   /api/decisions:
     get:
       operationId: "DecisionResource_list"
-      x-java-resource: "DecisionResource.java"
       parameters:
         - name: "proposal"
           in: "query"
@@ -602,15 +573,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "DecisionHistoryView"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "proposal"
   /api/dictionary-proposals:
     get:
       operationId: "DictionaryProposalResource_list"
-      x-java-resource: "DictionaryProposalResource.java"
       responses:
         "200":
           description: "OK"
@@ -618,22 +587,19 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "DictionaryProposalList"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "teamcontext"
   /api/dictionary-proposals/discard:
     post:
       operationId: "DictionaryProposalResource_discard"
-      x-java-resource: "DictionaryProposalResource.java"
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: "object"
-              x-java-type: "ObservedValueInput"
       responses:
         "200":
           description: "OK"
@@ -641,15 +607,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "DictionaryProposalList"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "teamcontext"
   /api/messages:
     get:
       operationId: "MessagesResource_messages"
-      x-java-resource: "MessagesResource.java"
       responses:
         "200":
           description: "OK"
@@ -657,15 +621,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "UiMessages"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "shared"
   /api/microcks/apis:
     get:
       operationId: "MicrocksContractResource_list"
-      x-java-resource: "MicrocksContractResource.java"
       responses:
         "200":
           description: "OK"
@@ -673,7 +635,6 @@ paths:
             application/json:
               schema:
                 type: "array"
-                x-java-type: "List<ImportedApiView>"
                 items:
                   type: "object"
                   required: ["name", "version", "owners", "common", "mine", "changeable", "labels"]
@@ -697,13 +658,12 @@ paths:
                       items:
                         type: "string"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "design"
   "/api/microcks/apis/{name}/{version}":
     get:
       operationId: "MicrocksContractResource_inspect"
-      x-java-resource: "MicrocksContractResource.java"
       parameters:
         - name: "name"
           in: "path"
@@ -722,7 +682,6 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "ContractView"
                 required: ["apiName", "apiVersion", "operations"]
                 properties:
                   apiName:
@@ -734,13 +693,12 @@ paths:
                     items:
                       type: "string"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "design"
   /api/microcks/connection:
     get:
       operationId: "MicrocksConnectionResource_connection"
-      x-java-resource: "MicrocksConnectionResource.java"
       responses:
         "200":
           description: "OK"
@@ -748,7 +706,6 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "MicrocksConnection"
                 required: ["configured", "url", "serviceAccount", "reachable"]
                 properties:
                   configured:
@@ -763,13 +720,12 @@ paths:
                     type: "boolean"
                     nullable: true
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "teamcontext"
   /api/proposals:
     post:
       operationId: "ProposalResource_generate"
-      x-java-resource: "ProposalResource.java"
       requestBody:
         content:
           multipart/form-data:
@@ -792,15 +748,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "ProposalView"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "proposal"
   /api/proposals/microcks:
     post:
       operationId: "MicrocksProposalResource_generate"
-      x-java-resource: "MicrocksProposalResource.java"
       requestBody:
         content:
           multipart/form-data:
@@ -824,15 +778,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "ProposalView"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "proposal"
   /api/proposals/open:
     get:
       operationId: "OpenProposalsResource_summary"
-      x-java-resource: "OpenProposalsResource.java"
       responses:
         "200":
           description: "OK"
@@ -840,15 +792,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "OpenProposalsSummary"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "proposal"
   /api/proposals/repository:
     post:
       operationId: "RepositoryProposalResource_generate"
-      x-java-resource: "RepositoryProposalResource.java"
       requestBody:
         content:
           multipart/form-data:
@@ -876,15 +826,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "ProposalView"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "proposal"
   /api/proposals/scenarios:
     post:
       operationId: "ProposalResource_generateFromScenarios"
-      x-java-resource: "ProposalResource.java"
       requestBody:
         content:
           multipart/form-data:
@@ -914,15 +862,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "ScenarioProposalView"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "proposal"
   /api/proposals/scenarios/check:
     post:
       operationId: "ScenarioFileResource_check"
-      x-java-resource: "ScenarioFileResource.java"
       requestBody:
         content:
           multipart/form-data:
@@ -948,7 +894,6 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "ScenarioFileView"
                 required: ["path", "scenarios", "linkedOperations"]
                 properties:
                   path:
@@ -958,13 +903,12 @@ paths:
                   linkedOperations:
                     type: "integer"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "proposal"
   "/api/proposals/{id}":
     get:
       operationId: "ProposalResource_retrieve"
-      x-java-resource: "ProposalResource.java"
       parameters:
         - name: "id"
           in: "path"
@@ -978,15 +922,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "ProposalView"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "proposal"
   "/api/proposals/{id}/approval":
     post:
       operationId: "ProposalResource_approve"
-      x-java-resource: "ProposalResource.java"
       parameters:
         - name: "id"
           in: "path"
@@ -1000,15 +942,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "ProposalView"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "proposal"
   "/api/proposals/{id}/archive":
     get:
       operationId: "ProposalResource_download"
-      x-java-resource: "ProposalResource.java"
       parameters:
         - name: "id"
           in: "path"
@@ -1023,15 +963,13 @@ paths:
               schema:
                 type: "string"
                 format: "binary"
-                x-java-type: "byte[]"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "proposal"
   "/api/proposals/{id}/automatic-merge":
     get:
       operationId: "AutomaticMergeResource_retrieve"
-      x-java-resource: "AutomaticMergeResource.java"
       parameters:
         - name: "id"
           in: "path"
@@ -1045,15 +983,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "AutomaticMergeView"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "proposal"
   "/api/proposals/{id}/checks":
     get:
       operationId: "ProposalResource_checks"
-      x-java-resource: "ProposalResource.java"
       parameters:
         - name: "id"
           in: "path"
@@ -1067,15 +1003,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "DeliveryVerdictView"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "proposal"
   "/api/proposals/{id}/coverage":
     get:
       operationId: "CoverageResource_coverage"
-      x-java-resource: "CoverageResource.java"
       parameters:
         - name: "id"
           in: "path"
@@ -1089,15 +1023,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "CoverageView"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "proposal"
   "/api/proposals/{id}/items/accept":
     post:
       operationId: "ProposalResource_accept"
-      x-java-resource: "ProposalResource.java"
       parameters:
         - name: "id"
           in: "path"
@@ -1110,7 +1042,6 @@ paths:
           application/json:
             schema:
               type: "object"
-              x-java-type: "ItemDecision"
       responses:
         "200":
           description: "OK"
@@ -1118,15 +1049,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "ProposalView"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "proposal"
   "/api/proposals/{id}/items/cancel-acceptance":
     post:
       operationId: "ProposalResource_cancelAcceptance"
-      x-java-resource: "ProposalResource.java"
       parameters:
         - name: "id"
           in: "path"
@@ -1139,7 +1068,6 @@ paths:
           application/json:
             schema:
               type: "object"
-              x-java-type: "ItemDecision"
       responses:
         "200":
           description: "OK"
@@ -1147,15 +1075,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "CancellationView"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "proposal"
   "/api/proposals/{id}/items/correct":
     post:
       operationId: "ProposalResource_correct"
-      x-java-resource: "ProposalResource.java"
       parameters:
         - name: "id"
           in: "path"
@@ -1168,7 +1094,6 @@ paths:
           application/json:
             schema:
               type: "object"
-              x-java-type: "ItemCorrection"
       responses:
         "200":
           description: "OK"
@@ -1176,15 +1101,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "ProposalView"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "proposal"
   "/api/proposals/{id}/items/reject":
     post:
       operationId: "ProposalResource_reject"
-      x-java-resource: "ProposalResource.java"
       parameters:
         - name: "id"
           in: "path"
@@ -1197,7 +1120,6 @@ paths:
           application/json:
             schema:
               type: "object"
-              x-java-type: "ItemDecision"
       responses:
         "200":
           description: "OK"
@@ -1205,15 +1127,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "ProposalView"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "proposal"
   "/api/proposals/{id}/items/validation":
     post:
       operationId: "EditedValueResource_validate"
-      x-java-resource: "EditedValueResource.java"
       parameters:
         - name: "id"
           in: "path"
@@ -1226,7 +1146,6 @@ paths:
           application/json:
             schema:
               type: "object"
-              x-java-type: "ItemCorrection"
       responses:
         "200":
           description: "OK"
@@ -1234,15 +1153,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "ConformanceView"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "proposal"
   "/api/proposals/{id}/preview":
     get:
       operationId: "ProposalResource_preview"
-      x-java-resource: "ProposalResource.java"
       parameters:
         - name: "id"
           in: "path"
@@ -1256,15 +1173,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "DeliveryPreviewView"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "proposal"
   "/api/proposals/{id}/pull-request":
     post:
       operationId: "PullRequestResource_open"
-      x-java-resource: "PullRequestResource.java"
       parameters:
         - name: "id"
           in: "path"
@@ -1277,7 +1192,6 @@ paths:
           application/json:
             schema:
               type: "object"
-              x-java-type: "PullRequestTarget"
       responses:
         "200":
           description: "OK"
@@ -1285,15 +1199,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "OpenedPullRequestView"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "proposal"
   "/api/proposals/{id}/pull-request-description":
     get:
       operationId: "ProposalResource_pullRequestDescription"
-      x-java-resource: "ProposalResource.java"
       parameters:
         - name: "id"
           in: "path"
@@ -1307,14 +1219,12 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "PullRequestDescriptionView"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "proposal"
     put:
       operationId: "ProposalResource_editPullRequestDescription"
-      x-java-resource: "ProposalResource.java"
       parameters:
         - name: "id"
           in: "path"
@@ -1327,7 +1237,6 @@ paths:
           application/json:
             schema:
               type: "object"
-              x-java-type: "PullRequestTextInput"
       responses:
         "200":
           description: "OK"
@@ -1335,15 +1244,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "PullRequestDescriptionView"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "proposal"
   /api/repositories/contract:
     get:
       operationId: "RepositoryContractResource_inspect"
-      x-java-resource: "RepositoryContractResource.java"
       parameters:
         - name: "forge"
           in: "query"
@@ -1372,7 +1279,6 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "ContractView"
                 required: ["apiName", "apiVersion", "operations"]
                 properties:
                   apiName:
@@ -1384,13 +1290,12 @@ paths:
                     items:
                       type: "string"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "design"
   /api/skills:
     get:
       operationId: "TeamSkillsResource_skills"
-      x-java-resource: "TeamSkillsResource.java"
       responses:
         "200":
           description: "OK"
@@ -1398,15 +1303,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "SkillsView"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "teamcontext"
   /api/team-folder:
     get:
       operationId: "TeamFolderResource_overview"
-      x-java-resource: "TeamFolderResource.java"
       responses:
         "200":
           description: "OK"
@@ -1414,22 +1317,19 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "TeamFolderOverview"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "teamcontext"
   /api/team-folder/confidence-threshold/preview:
     post:
       operationId: "TeamFolderResource_previewThreshold"
-      x-java-resource: "TeamFolderResource.java"
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: "object"
-              x-java-type: "ThresholdInput"
       responses:
         "200":
           description: "OK"
@@ -1437,22 +1337,19 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "TeamFolderChangeView"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "teamcontext"
   /api/team-folder/confidence-threshold/pull-request:
     post:
       operationId: "TeamFolderResource_openThreshold"
-      x-java-resource: "TeamFolderResource.java"
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: "object"
-              x-java-type: "ThresholdInput"
       responses:
         "200":
           description: "OK"
@@ -1460,15 +1357,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "OpenedPullRequestView"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "teamcontext"
   "/api/team-folder/dictionaries/{name}/preview":
     post:
       operationId: "TeamFolderResource_previewDictionary"
-      x-java-resource: "TeamFolderResource.java"
       parameters:
         - name: "name"
           in: "path"
@@ -1481,7 +1376,6 @@ paths:
           application/json:
             schema:
               type: "object"
-              x-java-type: "DictionaryInput"
       responses:
         "200":
           description: "OK"
@@ -1489,15 +1383,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "TeamFolderChangeView"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "teamcontext"
   "/api/team-folder/dictionaries/{name}/pull-request":
     post:
       operationId: "TeamFolderResource_openDictionary"
-      x-java-resource: "TeamFolderResource.java"
       parameters:
         - name: "name"
           in: "path"
@@ -1510,7 +1402,6 @@ paths:
           application/json:
             schema:
               type: "object"
-              x-java-type: "DictionaryInput"
       responses:
         "200":
           description: "OK"
@@ -1518,22 +1409,19 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "OpenedPullRequestView"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "teamcontext"
   /api/team-folder/dictionary-value/preview:
     post:
       operationId: "TeamFolderResource_previewDictionaryValue"
-      x-java-resource: "TeamFolderResource.java"
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: "object"
-              x-java-type: "MemoryInput"
       responses:
         "200":
           description: "OK"
@@ -1541,22 +1429,19 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "TeamFolderChangeView"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "teamcontext"
   /api/team-folder/dictionary-value/pull-request:
     post:
       operationId: "TeamFolderResource_openDictionaryValue"
-      x-java-resource: "TeamFolderResource.java"
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: "object"
-              x-java-type: "MemoryInput"
       responses:
         "200":
           description: "OK"
@@ -1564,22 +1449,19 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "OpenedPullRequestView"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "teamcontext"
   /api/team-folder/memory/preview:
     post:
       operationId: "TeamFolderResource_previewMemory"
-      x-java-resource: "TeamFolderResource.java"
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: "object"
-              x-java-type: "MemoryInput"
       responses:
         "200":
           description: "OK"
@@ -1587,22 +1469,19 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "TeamFolderChangeView"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "teamcontext"
   /api/team-folder/memory/pull-request:
     post:
       operationId: "TeamFolderResource_openMemory"
-      x-java-resource: "TeamFolderResource.java"
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: "object"
-              x-java-type: "MemoryInput"
       responses:
         "200":
           description: "OK"
@@ -1610,15 +1489,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "OpenedPullRequestView"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "teamcontext"
   /api/team-folder/settings:
     get:
       operationId: "TeamFolderResource_settings"
-      x-java-resource: "TeamFolderResource.java"
       responses:
         "200":
           description: "OK"
@@ -1626,22 +1503,19 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "SpaceSettings"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "teamcontext"
   /api/team-folder/settings/preview:
     post:
       operationId: "TeamFolderResource_previewSettings"
-      x-java-resource: "TeamFolderResource.java"
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: "object"
-              x-java-type: "SettingsInput"
       responses:
         "200":
           description: "OK"
@@ -1649,22 +1523,19 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "TeamFolderChangeView"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "teamcontext"
   /api/team-folder/settings/pull-request:
     post:
       operationId: "TeamFolderResource_openSettings"
-      x-java-resource: "TeamFolderResource.java"
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: "object"
-              x-java-type: "SettingsInput"
       responses:
         "200":
           description: "OK"
@@ -1672,15 +1543,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "OpenedPullRequestView"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "teamcontext"
   /api/team-memory:
     get:
       operationId: "TeamMemoryResource_overview"
-      x-java-resource: "TeamMemoryResource.java"
       responses:
         "200":
           description: "OK"
@@ -1688,22 +1557,19 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "TeamMemoryOverview"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "teamcontext"
   /api/team-memory/discard:
     post:
       operationId: "TeamMemoryResource_discard"
-      x-java-resource: "TeamMemoryResource.java"
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: "object"
-              x-java-type: "LearnedValueInput"
       responses:
         "200":
           description: "OK"
@@ -1711,15 +1577,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "TeamMemoryOverview"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "teamcontext"
   /api/team-space:
     get:
       operationId: "TeamSpaceResource_settings"
-      x-java-resource: "TeamSpaceResource.java"
       responses:
         "200":
           description: "OK"
@@ -1727,15 +1591,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "TeamSettings"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "teamcontext"
   /api/team-space/dictionaries:
     get:
       operationId: "TeamSpaceResource_dictionaries"
-      x-java-resource: "TeamSpaceResource.java"
       responses:
         "200":
           description: "OK"
@@ -1743,15 +1605,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "DictionaryList"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "teamcontext"
   /api/team-space/setup:
     get:
       operationId: "TeamSetupResource_setup"
-      x-java-resource: "TeamSetupResource.java"
       responses:
         "200":
           description: "OK"
@@ -1759,21 +1619,18 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "SetupPage"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "teamcontext"
     put:
       operationId: "TeamSetupResource_setUp"
-      x-java-resource: "TeamSetupResource.java"
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: "object"
-              x-java-type: "SetupChoices"
       responses:
         "200":
           description: "OK"
@@ -1781,15 +1638,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "SetupPage"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "teamcontext"
   /api/team-space/setup/contracts:
     get:
       operationId: "TeamSetupResource_contracts"
-      x-java-resource: "TeamSetupResource.java"
       parameters:
         - name: "forge"
           in: "query"
@@ -1813,15 +1668,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "FoundContracts"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "teamcontext"
   /api/traffic:
     get:
       operationId: "TrafficResource_listener"
-      x-java-resource: "TrafficResource.java"
       responses:
         "200":
           description: "OK"
@@ -1829,15 +1682,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "TrafficView"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "traffic"
   /api/traffic/bindings:
     get:
       operationId: "TrafficResource_bindings"
-      x-java-resource: "TrafficResource.java"
       responses:
         "200":
           description: "OK"
@@ -1845,15 +1696,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "TrafficFlowBindings"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "traffic"
   /api/traffic/candidates:
     get:
       operationId: "TrafficResource_candidates"
-      x-java-resource: "TrafficResource.java"
       responses:
         "200":
           description: "OK"
@@ -1861,21 +1710,18 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "TrafficCandidatesView"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "traffic"
     post:
       operationId: "TrafficResource_open"
-      x-java-resource: "TrafficResource.java"
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: "object"
-              x-java-type: "CandidatesRequest"
       responses:
         "200":
           description: "OK"
@@ -1883,15 +1729,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "ProposalView"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "traffic"
   /api/traffic/contracts:
     get:
       operationId: "TrafficContractResource_preview"
-      x-java-resource: "TrafficContractResource.java"
       parameters:
         - name: "flow"
           in: "query"
@@ -1905,15 +1749,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "TrafficContractPreview"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "traffic"
   /api/traffic/contracts/file:
     get:
       operationId: "TrafficContractResource_file"
-      x-java-resource: "TrafficContractResource.java"
       parameters:
         - name: "flow"
           in: "query"
@@ -1932,15 +1774,13 @@ paths:
             application/json:
               schema:
                 type: "string"
-                x-java-type: "String"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "traffic"
   /api/traffic/coverage:
     get:
       operationId: "ContractCoverageResource_coverage"
-      x-java-resource: "ContractCoverageResource.java"
       responses:
         "200":
           description: "OK"
@@ -1948,15 +1788,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "ContractCoverage"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "traffic"
   /api/traffic/divergences:
     get:
       operationId: "DivergencesResource_divergences"
-      x-java-resource: "DivergencesResource.java"
       responses:
         "200":
           description: "OK"
@@ -1964,15 +1802,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "FieldDivergenceList"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "traffic"
   /api/traffic/divergences/contract-update:
     get:
       operationId: "DivergenceFollowUpResource_contractUpdate"
-      x-java-resource: "DivergenceFollowUpResource.java"
       parameters:
         - name: "api"
           in: "query"
@@ -1991,15 +1827,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "ContractCorrectionPreview"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "traffic"
   /api/traffic/divergences/contract-update/pull-request:
     post:
       operationId: "DivergenceFollowUpResource_openContractUpdate"
-      x-java-resource: "DivergenceFollowUpResource.java"
       parameters:
         - name: "api"
           in: "query"
@@ -2023,22 +1857,19 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "OpenedPullRequestView"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "traffic"
   /api/traffic/divergences/decisions:
     post:
       operationId: "DivergenceFollowUpResource_decide"
-      x-java-resource: "DivergenceFollowUpResource.java"
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: "object"
-              x-java-type: "DivergenceDecisionRequest"
       responses:
         "200":
           description: "OK"
@@ -2046,15 +1877,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "FollowUpView"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "traffic"
   /api/traffic/divergences/follow-ups:
     get:
       operationId: "DivergenceFollowUpResource_followUps"
-      x-java-resource: "DivergenceFollowUpResource.java"
       responses:
         "200":
           description: "OK"
@@ -2062,15 +1891,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "DivergenceFollowUps"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "traffic"
   /api/traffic/divergences/test-proposal:
     get:
       operationId: "DivergenceFollowUpResource_testProposal"
-      x-java-resource: "DivergenceFollowUpResource.java"
       parameters:
         - name: "api"
           in: "query"
@@ -2094,15 +1921,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "MicrocksTestProposal"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "traffic"
   /api/traffic/exchanges:
     get:
       operationId: "TrafficResource_exchanges"
-      x-java-resource: "TrafficResource.java"
       responses:
         "200":
           description: "OK"
@@ -2110,22 +1935,19 @@ paths:
             application/json:
               schema:
                 type: "array"
-                x-java-type: "List<ObservedExchange>"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "traffic"
   /api/traffic/har:
     post:
       operationId: "HarImportResource_importFile"
-      x-java-resource: "HarImportResource.java"
       requestBody:
         required: true
         content:
           WILDCARD:
             schema:
               type: "object"
-              x-java-type: "InputStream"
       responses:
         "200":
           description: "OK"
@@ -2133,15 +1955,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "HarImportView"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "traffic"
   /api/traffic/path-patterns:
     get:
       operationId: "PathPatternResource_patterns"
-      x-java-resource: "PathPatternResource.java"
       responses:
         "200":
           description: "OK"
@@ -2149,22 +1969,19 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "PathPatternsView"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "traffic"
   /api/traffic/path-patterns/confirmation:
     post:
       operationId: "PathPatternResource_confirm"
-      x-java-resource: "PathPatternResource.java"
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: "object"
-              x-java-type: "PathPatternRequest"
       responses:
         "200":
           description: "OK"
@@ -2172,22 +1989,19 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "PathPatternsView"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "traffic"
   /api/traffic/path-patterns/correction:
     post:
       operationId: "PathPatternResource_correct"
-      x-java-resource: "PathPatternResource.java"
       requestBody:
         required: true
         content:
           application/json:
             schema:
               type: "object"
-              x-java-type: "PathPatternRequest"
       responses:
         "200":
           description: "OK"
@@ -2195,15 +2009,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "PathPatternsView"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "traffic"
   /api/workflows/arazzo-examples:
     post:
       operationId: "ArazzoExamplesResource_complete"
-      x-java-resource: "ArazzoExamplesResource.java"
       requestBody:
         content:
           multipart/form-data:
@@ -2223,20 +2035,18 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "ArazzoExamplesView"
                 required: ["examples", "proposal"]
                 properties:
                   examples:
                     type: "object"
                     required: ["file", "submitted", "workflows", "unreadWorkflows"]
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "design"
   /api/workflows/scenarios:
     post:
       operationId: "ScenarioWorkflowResource_preview"
-      x-java-resource: "ScenarioWorkflowResource.java"
       requestBody:
         content:
           multipart/form-data:
@@ -2262,7 +2072,6 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "ScenarioWorkflowsPreview"
                 required: ["workflows", "deliveries", "links"]
                 properties:
                   workflows:
@@ -2274,13 +2083,12 @@ paths:
                     type: "object"
                     required: ["file", "links", "refused", "addedLines", "removedLines", "diff", "digest"]
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "design"
   /api/workflows/scenarios/contract:
     post:
       operationId: "ScenarioWorkflowResource_contract"
-      x-java-resource: "ScenarioWorkflowResource.java"
       requestBody:
         content:
           multipart/form-data:
@@ -2308,15 +2116,13 @@ paths:
             application/json:
               schema:
                 type: "string"
-                x-java-type: "String"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "design"
   /api/workflows/scenarios/file:
     post:
       operationId: "ScenarioWorkflowResource_file"
-      x-java-resource: "ScenarioWorkflowResource.java"
       requestBody:
         content:
           multipart/form-data:
@@ -2346,15 +2152,13 @@ paths:
             application/json:
               schema:
                 type: "string"
-                x-java-type: "String"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "design"
   /api/workflows/traffic:
     post:
       operationId: "TrafficWorkflowResource_preview"
-      x-java-resource: "TrafficWorkflowResource.java"
       requestBody:
         content:
           multipart/form-data:
@@ -2375,15 +2179,13 @@ paths:
             application/json:
               schema:
                 type: "object"
-                x-java-type: "TrafficWorkflowsPreview"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "design"
   /api/workflows/traffic/file:
     post:
       operationId: "TrafficWorkflowResource_file"
-      x-java-resource: "TrafficWorkflowResource.java"
       requestBody:
         content:
           multipart/form-data:
@@ -2408,8 +2210,7 @@ paths:
             application/json:
               schema:
                 type: "string"
-                x-java-type: "String"
         default:
-          description: "Error mapped by the Java exception mappers"
+          description: "Error answered by the host"
       tags:
         - "design"

@@ -140,7 +140,7 @@ public sealed class FoundryInstanceTests : IDisposable
     [InlineData("a\u007Fb")]
     [InlineData("a\u0100b")]
     [InlineData("a\u20ACb")]
-    public void A_token_Java_would_refuse_is_refused(string token) =>
+    public void A_token_that_is_no_HTTP_token_is_refused(string token) =>
         Assert.Throws<FoundryHeaderRefusedException>(() => FoundryInstance.At("https://foundry.example.com/", token, null, "en", new CommandFiles(work)));
 
     [Fact]
@@ -222,7 +222,7 @@ public sealed class FoundryInstanceTests : IDisposable
     }
 
     [Fact]
-    public void A_json_tree_reads_as_Jackson_does()
+    public void A_json_tree_reads_numbers_texts_and_booleans_leniently()
     {
         var tree = JsonTree.Read("{\"a\":\"x\",\"n\":\"12\",\"l\":[1,2],\"o\":{}}");
 

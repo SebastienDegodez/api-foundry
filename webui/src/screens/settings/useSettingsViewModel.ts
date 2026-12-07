@@ -10,7 +10,7 @@
 // does not wait for) and the previewed change has one (a preview answered after the language or the retention moved, a
 // pull request opened for a preview that is gone); the end of the screen closes them all. An action targets what the
 // screen shows now: the change previewed, the repository and base branch picked at the click.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type {
   DivergenceFollowUps,
   FoundryApi,
@@ -99,10 +99,13 @@ export type SettingsViewModel = {
   } | null;
 };
 
-export function useSettingsViewModel({ api, labels, teamSpace = '', onRefusal }: SettingsViewModelInput): SettingsViewModel {
+export const useSettingsViewModel = ({ api, labels, teamSpace = '', onRefusal }: SettingsViewModelInput): SettingsViewModel => {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const notify = useRef({ onRefusal });
-  notify.current = { onRefusal };
+  // Written during the commit, before any answer or click reads it (handlers read it too: no useEffectEvent).
+  useLayoutEffect(() => {
+    notify.current = { onRefusal };
+  }, [onRefusal]);
 
   const [handling, setHandling] = useState<DivergenceFollowUps | null>(null);
   const [folder, setFolder] = useState<TeamFolder | null>(null);
@@ -128,7 +131,9 @@ export function useSettingsViewModel({ api, labels, teamSpace = '', onRefusal }:
   const busy = useRef(false);
   // What the screen shows now, read when the person acts.
   const now = useRef({ read, language, retention, change, target, base, opened, folder });
-  now.current = { read, language, retention, change, target, base, opened, folder };
+  useLayoutEffect(() => {
+    now.current = { read, language, retention, change, target, base, opened, folder };
+  }, [read, language, retention, change, target, base, opened, folder]);
 
   const refuse = (where: Where, error: unknown) => {
     const refusal = refusalOf(error);
@@ -377,4 +382,4 @@ export function useSettingsViewModel({ api, labels, teamSpace = '', onRefusal }:
         }
       }
   };
-}
+};

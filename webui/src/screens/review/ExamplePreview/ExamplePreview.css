@@ -1,0 +1,35 @@
+@scope (section.review section.card[aria-labelledby='example-preview-heading']) {
+  h3 {
+    margin: 0;
+  }
+  .hint {
+    color: var(--muted);
+    margin: 0;
+  }
+  :scope h3 {
+    font-size: 1em;
+    margin-bottom: 0.6em;
+  }
+  .example-summary,
+  .example-full {
+    font-family: var(--mono);
+    font-size: 0.8em;
+    background: var(--soft);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 0.75em;
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .example-summary .call,
+  .example-summary .answer {
+    font-weight: 600;
+  }
+  details summary {
+    cursor: pointer;
+    font-size: 0.85em;
+    color: var(--primary);
+    margin-top: 0.6em;
+  }
+}

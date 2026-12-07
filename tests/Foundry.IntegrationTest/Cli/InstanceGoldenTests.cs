@@ -22,7 +22,7 @@ public sealed class InstanceGoldenTests(SharedInfrastructure infrastructure) : I
 
     [Theory]
     [MemberData(nameof(Cases))]
-    public void The_command_prints_writes_and_exits_as_the_Java_one_did(string name)
+    public void The_command_prints_writes_and_exits_as_the_golden_output_says(string name)
     {
         var line = File.ReadAllLines(Path.Combine(FoundryInstanceSimulation.Directory, "cases.txt")).First(candidate => candidate.StartsWith(name + "|", StringComparison.Ordinal)).Split('|', 3);
         var run = Path.Combine(work, name);

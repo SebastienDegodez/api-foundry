@@ -22,7 +22,7 @@ public sealed class MicrocksSmokeTests(SharedInfrastructure infrastructure)
     }
 
     [Fact]
-    public async Task Microcks_serves_the_LLM_simulation_the_Java_tests_import_as_a_mock()
+    public async Task Microcks_serves_the_LLM_simulation_the_tests_import_as_a_mock()
     {
         var token = TestContext.Current.CancellationToken;
         infrastructure.Microcks.ImportAsMainArtifact(SharedInfrastructure.Simulation("openai/openai-ai-engine.yaml"));

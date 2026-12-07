@@ -30,7 +30,7 @@ public sealed class AiServicesTests : IDisposable
     }
 
     [Fact]
-    public void TheSettingsOfJavaEnableBothEnginesEachForItsTeamSpaces()
+    public void TheSettingsEnableBothEnginesEachForItsTeamSpaces()
     {
         Assert.SkipWhen(OperatingSystem.IsWindows(), "Copilot CLI is run through /bin/sh here");
         using var provider = Provider(new Dictionary<string, string?>
@@ -55,7 +55,7 @@ public sealed class AiServicesTests : IDisposable
     }
 
     [Fact]
-    public void TheEnvironmentVariablesOfJavaBindToo()
+    public void TheEnvironmentVariablesBindToo()
     {
         using var provider = Provider(new Dictionary<string, string?>
         {

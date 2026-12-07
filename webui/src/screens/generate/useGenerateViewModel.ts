@@ -8,7 +8,7 @@
 // bar found (picked) is chosen as soon as Microcks listed it, among all its APIs.
 // « Regenerate AI » sends the same generation asking the AI again about every gap instead of taking again what it
 // already wrote (E1.7, 2nd sentence); the proposal created carries how to send it again, for the Review screen.
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type {
   ContractOverview,
   ContractSource,
@@ -129,10 +129,16 @@ export type GenerateViewModel = {
   pipelineCommand: string;
 };
 
-export function useGenerateViewModel({ api, labels, settings, picked, onGenerated, onRefusal }: GenerateViewModelInput): GenerateViewModel {
+// The contract a generation reads: the API chosen in Microcks, else the file loaded.
+const contractSource = (imported: ImportedApi | null, file: File | null): ContractSource | null =>
+  imported ? { kind: 'imported', name: imported.name, version: imported.version } : file ? { kind: 'file', file } : null;
+
+export const useGenerateViewModel = ({ api, labels, settings, picked, onGenerated, onRefusal }: GenerateViewModelInput): GenerateViewModel => {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const notify = useRef({ onGenerated, onRefusal });
-  notify.current = { onGenerated, onRefusal };
+  useLayoutEffect(() => {
+    notify.current = { onGenerated, onRefusal };
+  }, [onGenerated, onRefusal]);
   const refuse = (error: unknown) => notify.current.onRefusal(refusalOf(error));
 
   const [contractFile, setContractFile] = useState<File | null>(null);
@@ -171,8 +177,6 @@ export function useGenerateViewModel({ api, labels, settings, picked, onGenerate
   const changeable = !chosenApi || chosenApi.changeable;
   const scenariosSent = sent(scenarioFiles);
   const checking = scenarioFiles.some(entry => entry.state === 'checking');
-  const contractSource = (api: ImportedApi | null, file: File | null): ContractSource | null =>
-    api ? { kind: 'imported', name: api.name, version: api.version } : file ? { kind: 'file', file } : null;
   const source = contractSource(chosenApi, contractFile);
   const techniqueCodes = techniques.filter(technique => technique.checked).map(technique => technique.code);
 
@@ -456,5 +460,4 @@ export function useGenerateViewModel({ api, labels, settings, picked, onGenerate
       '  --out zip'
     ].join(' \\\n')
   };
-}
-
+};

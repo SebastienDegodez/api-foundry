@@ -44,7 +44,7 @@ public sealed class FileDivergenceDecisionJournalTests : IDisposable
     }
 
     [Fact]
-    public void ALineIsWrittenAsTheJavaHostWroteIt()
+    public void ALineIsWrittenInTheJournalFormat()
     {
         Journal().Record(Payments, Decided("status", DivergenceChoice.ImplementationSuspect, Noon), 10, _ => true);
 
