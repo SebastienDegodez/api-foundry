@@ -12,8 +12,8 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CorrectionPreview, OpenedPullRequest } from '../../shared/kernel/foundry';
 import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
-import { correctedFileName, compatibilityChange, correctionChecks, hunks, proposedBy, reason, suggestedVersion, verdictMark } from '../../shared/application/correction';
-import { diffKind, diffLine } from '../../shared/application/context';
+import { correctedFileName, compatibilityChange, correctionChecks, proposedBy, reason, suggestedVersion, verdictMark } from '../../shared/application/correction';
+import { diffKind, diffLine, hunks } from '../../shared/kernel/diff';
 import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../shared/kernel/labels';
 import { forgeName } from '../../shared/application/overview';
 

@@ -64,10 +64,6 @@ export default [
   ...withSharedKernel(cleanArchitecture({ root: 'src', entrypoints: ['main.tsx', 'main.ts', 'vite-env.d.ts', ...entrypoints] })),
   // Screens, Views, ViewModels and the app's hooks still sit flat in their folder.
   notYet('clean-architecture/component-folder', ['src/*/ui/*.{ts,tsx}', 'src/app/*.ts']),
-  // These use cases still read the types of FoundryApi, the labels or the diff helpers from shared/application.
-  notYet('boundaries/dependencies', [
-    'src/workflows/application/workflows.ts'
-  ]),
   notYet('no-nested-ternary', [
     'src/app/App/App.tsx',
     'src/divergences/ui/DivergencesView.tsx',

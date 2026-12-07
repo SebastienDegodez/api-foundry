@@ -1,6 +1,6 @@
 // The forge's name is tested with overview.ts.
 import { describe, expect, it } from 'vitest';
-import { aiEngineRows, ignoredSwitch, skillKey, algorithmDescription, algorithmKey, algorithmState, algorithmVersion, chosenRepository, diffKind, diffLine, repositoryOption, thresholdText, valueCount, engineName,
+import { aiEngineRows, ignoredSwitch, skillKey, algorithmDescription, algorithmKey, algorithmState, algorithmVersion, chosenRepository, repositoryOption, thresholdText, valueCount, engineName,
   memoryKey, seenTimes, skillCommit, skillOrigin, skillRefusal, trafficValueKey, usesAi, flagMessages, editorFlags } from './context';
 import { labelOf, type Label } from '../kernel/labels';
 
@@ -30,13 +30,6 @@ describe('the Context screen', () => {
 
     expect(option).toBe('azure-devops:contoso/Payments/order-api');
     expect(chosenRepository(option)).toEqual({ forge: 'azure-devops', name: 'contoso/Payments/order-api' });
-  });
-
-  it('writes each diff line as a unified diff does', () => {
-    expect(diffLine({ kind: 'ADDED', text: 'Paris-Brest' })).toBe('+ Paris-Brest');
-    expect(diffLine({ kind: 'REMOVED', text: 'confidenceThreshold: 0.80' })).toBe('- confidenceThreshold: 0.80');
-    expect(diffLine({ kind: 'UNCHANGED', text: 'name' })).toBe('  name');
-    expect(diffKind({ kind: 'UNCHANGED', text: 'name' })).toBe('unchanged');
   });
 
   it('shows the threshold with two decimals', () => {

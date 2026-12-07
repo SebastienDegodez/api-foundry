@@ -33,8 +33,6 @@ import {
   type AlgorithmState,
   algorithmVersion,
   chosenRepository,
-  diffKind,
-  diffLine,
   editorFlags,
   engineName,
   flagMessages,
@@ -51,6 +49,7 @@ import {
   usesAi,
   valueCount
 } from '../../shared/application/context';
+import { diffKind, diffLine } from '../../shared/kernel/diff';
 import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../shared/kernel/labels';
 import { forgeName } from '../../shared/application/overview';
 

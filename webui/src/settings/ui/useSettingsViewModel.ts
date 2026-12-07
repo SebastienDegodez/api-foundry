@@ -22,7 +22,8 @@ import type {
 } from '../../shared/kernel/foundry';
 import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
 import { useOnChange } from '../../shared/useOnChange/useOnChange';
-import { chosenRepository, diffKind, diffLine, repositoryOption } from '../../shared/application/context';
+import { chosenRepository, repositoryOption } from '../../shared/application/context';
+import { diffKind, diffLine } from '../../shared/kernel/diff';
 import { MODES } from '../../shared/application/followUp';
 import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../shared/kernel/labels';
 import { forgeName } from '../../shared/application/overview';

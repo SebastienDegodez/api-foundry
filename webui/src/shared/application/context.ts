@@ -9,7 +9,6 @@ import type {
   ObservedValue,
   RefusedSkill,
   Repository,
-  TeamFolderChange,
   TeamSkill
 } from '../kernel/foundry';
 import type { Label } from '../kernel/labels';
@@ -27,18 +26,6 @@ export function repositoryOption(repository: Repository): string {
 export function chosenRepository(option: string): Repository {
   const separator = option.indexOf(':');
   return { forge: option.slice(0, separator), name: option.slice(separator + 1) };
-}
-
-type Line = TeamFolderChange['diff'][number];
-
-// One line of the diff, as a unified diff writes it: « + Paris-Brest ».
-export function diffLine(line: Line): string {
-  return `${{ ADDED: '+', REMOVED: '-', UNCHANGED: ' ' }[line.kind]} ${line.text}`;
-}
-
-// The class of a diff line, the same as on the delivery preview.
-export function diffKind(line: Line): string {
-  return line.kind.toLowerCase();
 }
 
 // The slider and the value next to it show the threshold with two decimals.

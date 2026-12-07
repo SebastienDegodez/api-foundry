@@ -1,36 +1,11 @@
-// The paths of the resources are tested with the HTTP adapter, diffLine is context.ts's diffLine.
+// The paths of the resources are tested with the HTTP adapter, the hunks with kernel/diff.ts.
 import { describe, expect, it } from 'vitest';
 import { changedField, compatibilityChange, correctedFileName, correctionChecks, differenceField, differenceSides, fieldDifferences,
-  fixSummary, hunks, proposedBy, reason, suggestedVersion, verdictMark } from './correction';
-import { diffLine } from './context';
-import type { CorrectionLine } from '../kernel/foundry';
+  fixSummary, proposedBy, reason, suggestedVersion, verdictMark } from './correction';
 
 const label = (key: string, ...values: unknown[]) => `${key}${values.length ? `(${values.join(',')})` : ''}`;
-const unchanged = (text: string): CorrectionLine => ({ kind: 'UNCHANGED', text });
 
 describe('the corrected version of an audited contract', () => {
-  it('cuts the diff into hunks with three lines of context, as git numbers them', () => {
-    const diff: CorrectionLine[] = [...Array(10).keys()].map((index: number) => unchanged(`line ${index + 1}`));
-    diff.splice(5, 1, { kind: 'REMOVED', text: 'line 6' }, { kind: 'ADDED', text: 'line six' });
-    diff.push(...[...Array(10).keys()].map((index: number) => unchanged(`tail ${index + 1}`)));
-    diff.push({ kind: 'ADDED', text: 'new' });
-
-    const cut = hunks(diff);
-
-    expect(cut.map(hunk => hunk.header)).toEqual(['@@ -3,7 +3,7 @@', '@@ -18,3 +18,4 @@']);
-    expect(cut[0]?.lines.map(diffLine)).toEqual(['  line 3', '  line 4', '  line 5', '- line 6', '+ line six',
-      '  line 7', '  line 8', '  line 9']);
-    expect(cut[1]?.lines.map(diffLine)).toEqual(['  tail 8', '  tail 9', '  tail 10', '+ new']);
-  });
-
-  it('keeps two close changes in one hunk and gives none for an unchanged text', () => {
-    const diff: CorrectionLine[] = [unchanged('a'), { kind: 'ADDED', text: 'b' }, unchanged('c'), { kind: 'REMOVED', text: 'd' }];
-
-    expect(hunks(diff).map(hunk => hunk.header)).toEqual(['@@ -1,3 +1,3 @@']);
-    expect(hunks([unchanged('a')])).toEqual([]);
-    expect(hunks([{ kind: 'ADDED', text: 'first' }, unchanged('a')])[0]?.header).toBe('@@ -1,1 +1,2 @@');
-  });
-
   it('explains each change with the rule message, its place and what changed', () => {
     const labels = { 'ui.audit.rule.audit.references': 'Unresolved reference {0}' };
     const corrected = { rule: 'audit.references', arguments: ['#/components/schemas/Adress'], site: 'POST /orders',
