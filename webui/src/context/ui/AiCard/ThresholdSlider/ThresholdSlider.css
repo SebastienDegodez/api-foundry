@@ -14,21 +14,6 @@
     clip: rect(0 0 0 0);
     white-space: nowrap;
   }
-  button {
-    font: inherit;
-    font-weight: 600;
-    color: var(--ink);
-    background: var(--surface);
-    border: 1px solid var(--muted);
-    border-radius: 4px;
-    padding: 0.4em 0.9em;
-    cursor: pointer;
-  }
-  .primary {
-    color: var(--primary-ink);
-    background: var(--primary);
-    border-color: var(--primary);
-  }
   label {
     display: block;
     font-size: 0.75em;

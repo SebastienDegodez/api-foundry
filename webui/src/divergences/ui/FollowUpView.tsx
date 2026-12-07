@@ -35,7 +35,7 @@ export const FollowUpView = ({ viewModel: vm }: FollowUpViewProps) => {
       </fieldset>
       <div className="actions">
         <button type="button" className="primary" disabled={vm.follow.disabled} onClick={vm.follow.run}>{vm.follow.text}</button>
-        {' '}<button type="button" disabled={vm.ignore.disabled} onClick={vm.ignore.run}>{vm.ignore.text}</button>
+        {' '}<button type="button" className="secondary" disabled={vm.ignore.disabled} onClick={vm.ignore.run}>{vm.ignore.text}</button>
       </div>
       {vm.decided ? <p className="decided" role="status">{vm.decided}</p> : null}
       {proposal ? <MicrocksTest proposal={proposal} /> : null}

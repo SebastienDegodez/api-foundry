@@ -19,7 +19,7 @@ export const CompatibilityDifferencesView = ({ viewModel: vm }: CompatibilityDif
           <p>{label('ui.differences.intro')}</p>
         </div>
         <div className="actions">
-          <button type="button" onClick={vm.back}>{label('ui.differences.back')}</button>
+          <button type="button" className="secondary" onClick={vm.back}>{label('ui.differences.back')}</button>
         </div>
       </div>
       {vm.blocks.length === 0 ? <p id="differences-none" className="none">{vm.none}</p> : null}

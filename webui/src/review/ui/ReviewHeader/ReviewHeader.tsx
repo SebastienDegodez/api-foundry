@@ -17,7 +17,7 @@ export const ReviewHeader = ({ header, label }: ReviewHeaderProps) => (
       <span id="auto-merge" className={`auto-merge ${header.autoMerge.tone}`}>{header.autoMerge.text}</span>
     </span>
     {header.regenerate ? (
-      <button id="review-regenerate-ai" type="button" className="regenerate-ai" disabled={header.regenerate.disabled}
+      <button id="review-regenerate-ai" type="button" className="secondary small regenerate-ai" disabled={header.regenerate.disabled}
         title={label('ui.generate.regenerateAi.hint')} onClick={header.regenerate.run}>
         {label('ui.generate.regenerateAi')}
       </button>

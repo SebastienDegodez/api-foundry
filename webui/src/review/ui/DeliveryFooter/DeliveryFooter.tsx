@@ -12,11 +12,11 @@ export const DeliveryFooter = ({ delivery, label }: DeliveryFooterProps) => (
       {delivery.withdrawn ? <>{' · '}{delivery.withdrawn}</> : null}
     </p>
     <div className="actions">
-      <button id="preview-open" type="button" onClick={delivery.openPreview}>{label('ui.preview.open')}</button>
+      <button id="preview-open" type="button" className="secondary" onClick={delivery.openPreview}>{label('ui.preview.open')}</button>
       {delivery.approved ? (
-        <a id="download" className="button" href={delivery.download} data-download>{label('ui.download')}</a>
+        <a id="download" className="secondary" href={delivery.download} data-download>{label('ui.download')}</a>
       ) : (
-        <button id="approve" type="button" onClick={delivery.approve}>{label('ui.approve')}</button>
+        <button id="approve" type="button" className="secondary" onClick={delivery.approve}>{label('ui.approve')}</button>
       )}
       <button id="pull-request-open" type="button" className="primary" disabled={delivery.pullRequest.disabled}
         aria-describedby={delivery.pullRequest.describedBy} onClick={delivery.pullRequest.open}>

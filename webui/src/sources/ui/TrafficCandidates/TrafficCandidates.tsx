@@ -25,7 +25,7 @@ export const TrafficCandidates = ({ label, candidates }: TrafficCandidatesProps)
                   {candidate.ownership.chip}
                 </span>
               ) : null}
-              <button type="button" className="primary" disabled={candidate.open.disabled} title={candidate.open.title}
+              <button type="button" className="primary small" disabled={candidate.open.disabled} title={candidate.open.title}
                 aria-label={candidate.open.ariaLabel} onClick={candidate.open.run}>
                 {label('ui.sources.openCandidates')}
               </button>

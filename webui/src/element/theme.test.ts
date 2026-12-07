@@ -41,4 +41,11 @@ describe('shadowTheme', () => {
     expect(chip).toBeGreaterThan(frame);
     expect(screens).toBeGreaterThan(chip);
   });
+
+  it('shares a button primitive without specificity, so that a screen rule writes only what differs', () => {
+    const unscoped = [...elementCss.matchAll(/^([^\s@}][^{\n]*)\{/gm)].map(found => (found[1] ?? '').trim());
+    const primitive = unscoped.filter(selector => /\.(primary|secondary)\b/.test(selector));
+    expect(primitive).toContain(':where(:is(button, a, label):is(.primary, .secondary))');
+    primitive.forEach(selector => expect(selector).toMatch(/^:where\(.*\)$/));
+  });
 });

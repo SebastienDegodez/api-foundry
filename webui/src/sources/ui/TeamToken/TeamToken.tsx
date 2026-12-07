@@ -8,7 +8,7 @@ export const TeamToken = ({ label, token }: TeamTokenProps) => (
     <h4>{label('ui.sources.token')}</h4>
     <p className="token">
       <code id="team-token">{token}</code>
-      {' '}<button type="button" className="secondary" disabled title={label('ui.sources.rotateByAdministrator')}>
+      {' '}<button type="button" className="secondary small" disabled title={label('ui.sources.rotateByAdministrator')}>
         {label('ui.sources.rotate')}
       </button>
     </p>

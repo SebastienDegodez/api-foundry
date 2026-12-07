@@ -15,11 +15,11 @@ export const PreviewHeading = ({ label, back, delivery, pullRequest }: PreviewHe
       <p>{label('ui.preview.intro')}</p>
     </div>
     <div className="actions">
-      <button type="button" onClick={back}>{label('ui.back')}</button>
+      <button type="button" className="secondary" onClick={back}>{label('ui.back')}</button>
       {delivery.kind === 'download' ? (
-        <a className="button" href={delivery.href} data-download>{label('ui.download')}</a>
+        <a className="secondary" href={delivery.href} data-download>{label('ui.download')}</a>
       ) : (
-        <button type="button" disabled={delivery.disabled} onClick={delivery.approve}>{label('ui.approve')}</button>
+        <button type="button" className="secondary" disabled={delivery.disabled} onClick={delivery.approve}>{label('ui.approve')}</button>
       )}
       <button id="preview-pull-request" type="button" className="primary" disabled={pullRequest.disabled} onClick={pullRequest.open}>
         {pullRequest.text}
