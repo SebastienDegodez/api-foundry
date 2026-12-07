@@ -36,6 +36,7 @@ public sealed class RetrieveTeamContractUseCase(
                 : null;
         }
         catch (Exception unreadable) when (unreadable is MicrocksUnavailableException or ContractNotSupportedException or ImportedApiNotFoundException)
+        // Stryker disable once Block : Stryker ends the mutated method with return default, the null this block returns
         {
             return null;
         }
@@ -58,6 +59,7 @@ public sealed class RetrieveTeamContractUseCase(
                 : null;
         }
         catch (RepositoryUnavailableException)
+        // Stryker disable once Block : Stryker ends the mutated method with return default, the null this block returns
         {
             return null;
         }

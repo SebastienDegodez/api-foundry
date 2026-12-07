@@ -46,6 +46,7 @@ public sealed class IngestTracesUseCase(ITrafficTokensGateway tokens, ITeamTraff
             return new TrafficToken(token);
         }
         catch (TrafficTokenInvalidException)
+        // Stryker disable once Block : Stryker ends the mutated method with return default, the null this block returns
         {
             return null;
         }
