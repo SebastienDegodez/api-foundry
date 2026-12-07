@@ -8,13 +8,13 @@
 // zones shown; an answer is dropped when it is no longer the one asked for (a new API, or the end of the screen).
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { AiProviders, AiUsage } from '../../shared/kernel/foundry';
-import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
+import type { AdminGateway } from '../application/AdminGateway';
 import { callTime, credentialText, enabledFor, providerRows } from '../application/admin';
 import { engineName } from '../../shared/application/context';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/kernel/labels';
 
 export type AdminViewModelInput = {
-  api: FoundryApi;
+  api: AdminGateway;
   labels: Labels;
   language?: string | undefined;
   // The team space named by the link back to its Context, once Foundry says which it is.
