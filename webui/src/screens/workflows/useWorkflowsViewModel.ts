@@ -16,6 +16,7 @@ import type {
   ArazzoCompletion, BuiltFile, FoundryApi, GherkinWorkflowSources, ReviewedProposal, ScenarioWorkflow,
   ScenarioWorkflowsPreview, TrafficWorkflowSources, TrafficWorkflowsPreview
 } from '../../ports/FoundryApi';
+import { useOnChange } from '../../app/useOnChange';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../usecases/labels';
 import { pathOf } from '../../usecases/scenarioFiles';
 import {
@@ -126,10 +127,8 @@ export const useWorkflowsViewModel = ({ api, labels, onOpened, saveFile, onRefus
   // What the screen shows changes with each choice and each answer: a refusal of a download belongs to the one it was asked in.
   const shown = useRef(0);
 
-  useEffect(() => {
-    scope.current++;
-    running.current = null;
-    shown.current++;
+  // A new API opens the screen again, from the very render that shows it.
+  useOnChange([api], () => {
     setPanel(null);
     setWorking(null);
     setGherkinContract(null);
@@ -144,6 +143,12 @@ export const useWorkflowsViewModel = ({ api, labels, onOpened, saveFile, onRefus
     setCompletion(null);
     setChosen('');
     setPreviewed(false);
+  });
+
+  useEffect(() => {
+    scope.current++;
+    running.current = null;
+    shown.current++;
     return () => {
       scope.current++;
     };
