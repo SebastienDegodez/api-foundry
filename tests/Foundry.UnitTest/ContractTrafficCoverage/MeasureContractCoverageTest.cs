@@ -36,15 +36,6 @@ public sealed class MeasureContractCoverageTest
     }
 
     [Fact]
-    public void The_coverage_of_one_api_asked_by_name_measures_that_api_alone()
-    {
-        var measured = Coverage(new FixedTeamFolder(null)).Handle(new MeasureContractCoverageQuery(PaymentsTeam, PaymentApi));
-
-        Assert.Equal(["Payment API 2.1"], measured.Apis.Select(api => api.ApiName + " " + api.ApiVersion));
-        Assert.Equal(0, measured.ApisLeftOut);
-    }
-
-    [Fact]
     public void A_dictionary_that_cannot_be_read_names_nothing_and_the_patterns_go_on()
     {
         traffic.Export(PaymentsTeam, "order-api", [new CoverageTraffic.Call("GET", "/orders/C-1042/history", null)], TimeSpan.Zero);

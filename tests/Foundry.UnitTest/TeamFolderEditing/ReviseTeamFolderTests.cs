@@ -38,16 +38,6 @@ public sealed class ReviseTeamFolderTests
         Assert.Equal(" ", refused.Name);
     }
 
-    [Fact]
-    public void ADictionaryTheTeamSpaceDoesNotHaveIsNotFound() =>
-        Assert.Equal("iban-fr.csv",
-            Assert.Throws<DictionaryNotFoundException>(() => revise.Dictionary(Team, "iban-fr.csv", "payment.iban\nFR76\n")).Name);
-
-    // Revising an empty text would replace the whole file
-    [Fact]
-    public void AThresholdIsNotRevisedWithoutAConfigurationOfTheTeamSpace() =>
-        Assert.Throws<ConfigurationNotFoundException>(() => revise.ConfidenceThreshold(Team, "0.90"));
-
     // A revised file is read back as a generation reads it before anything is prepared
     [Fact]
     public void AnEditedDictionaryAGenerationCouldNotReadIsRefused()

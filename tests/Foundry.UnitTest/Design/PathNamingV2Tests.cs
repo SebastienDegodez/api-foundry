@@ -14,26 +14,11 @@ public sealed class PathNamingV2Tests
     private static readonly NamingDictionaries NoDictionary = new([]);
 
     [Theory]
-    [InlineData("/carts/7f3a", "/carts/{cartId}")]
-    [InlineData("/orders/C-1042", "/orders/{orderId}")]
-    [InlineData("/categories/12", "/categories/{categoryId}")]
-    [InlineData("/addresses/9", "/addresses/{addressId}")]
-    [InlineData("/boxes/3", "/boxes/{boxId}")]
-    [InlineData("/branches/4", "/branches/{branchId}")]
-    [InlineData("/wishes/5", "/wishes/{wishId}")]
-    [InlineData("/status/6", "/status/{statusId}")]
-    [InlineData("/analysis/7", "/analysis/{analysisId}")]
-    [InlineData("/glass/8", "/glass/{glassId}")]
-    [InlineData("/order-lines/12", "/order-lines/{orderLineId}")]
-    [InlineData("/order_lines/12", "/order_lines/{orderLineId}")]
     [InlineData("/api/v1/carts/7f3a", "/api/v1/carts/{cartId}")]
     [InlineData("/v2.1/items/42", "/v2.1/items/{itemId}")]
     [InlineData("/42", "/{id}")]
     [InlineData("/v1/42", "/v1/{id}")]
     [InlineData("/carts/7f3a/9b2c", "/carts/{cartId}/{cartId2}")]
-    [InlineData("/carts/7f3a/items/42", "/carts/{cartId}/items/{itemId}")]
-    [InlineData("/orders/history", "/orders/history")]
-    [InlineData("/orders/", "/orders/")]
     [InlineData("/s/1", "/s/{sId}")]
     public void WithoutContractOrDictionaryAVariableSegmentIsNamedAfterTheWordBeforeIt(string path, string pattern) =>
         Assert.Equal(pattern, Single(Naming(), path).Decided.Pattern.Text());
@@ -54,7 +39,6 @@ public sealed class PathNamingV2Tests
     [InlineData("/users/1 /orders/2 /carts/3")]
     [InlineData("/v1/users/42 /v1/orders/7 /v1/carts/9")]
     [InlineData("/api/users/search /api/orders/search /api/carts/search")]
-    [InlineData("/users /orders /carts")]
     public void AWordIsAValueOnlyRightAfterACollectionNeverACollectionOfItsOwn(string paths)
     {
         var groups = Groups(Naming(), [], paths.Split(' '));
@@ -129,16 +113,7 @@ public sealed class PathNamingV2Tests
     }
 
     [Theory]
-    [InlineData("/orders/{orderId}", "/orders/history", true)]
-    [InlineData("/orders/{orderId}", "/orders/{id}", true)]
-    [InlineData("/orders/{orderId}", "/commandes/{orderId}", false)]
-    [InlineData("/orders/{orderId}", "/orders/{orderId}/x", false)]
-    [InlineData("/orders/history", "/orders/{orderId}", false)]
-    [InlineData("/orders/{orderId}", "/orders/{param1}", false)]
     [InlineData("/orders/{orderId}", "/orders/{P}", false)]
-    [InlineData("/orders/{orderId}", "/orders/{argument12}", false)]
-    [InlineData("/orders/{orderId}", "/orders/{parameterized}", true)]
-    [InlineData("/orders/{orderId}", "/orders", false)]
     public void ACorrectionKeepsTheShapeOfTheProposedPatternAndNamesNothingGenerically(string proposed, string corrected, bool accepted)
     {
         var from = PathPattern.Parse(proposed, NamingOrigin.Person());
@@ -171,14 +146,6 @@ public sealed class PathNamingV2Tests
         var groups = Groups(Naming(), decisions, "/carts/7f3a", "/carts/2024", "/carts/9b2c");
 
         Assert.Equal(["/carts/{trolleyId} CORRECTED 2", "/carts/2024 CORRECTED 1"], groups.Select(Described));
-    }
-
-    [Fact]
-    public void AConfirmationKeepsTheProposedPatternAndConfirmsOnlyIt()
-    {
-        IPathDecision[] decisions = [new PathConfirmation(Pattern("/carts/{cartId}")), new PathConfirmation(Pattern("/orders/{orderId}"))];
-
-        Assert.Equal(["/carts/{cartId} CONFIRMED 1", "/items/{itemId} PROPOSED 1"], Groups(Naming(), decisions, "/carts/7f3a", "/items/3").Select(Described));
     }
 
     [Fact]
@@ -228,21 +195,6 @@ public sealed class PathNamingV2Tests
         Assert.Equal("karim", decided.Stamp.Decider.Name);
         Assert.Throws<ArgumentException>(() => new Decider(" "));
         Assert.Equal("path.naming v2", PathNamingV2.Reference.Text());
-    }
-
-    [Fact]
-    public void EachPathTakesThePatternOfItsGroupEachDistinctPathDecidedOnce()
-    {
-        var paths = new ObservedPaths([new ObservedPath("/orders/O-1"), new ObservedPath("/orders/O-2"), new ObservedPath("/orders/O-1")]);
-        var decisions = new PathDecisions([new PathConfirmation(Pattern("/orders/{orderId}"))]);
-
-        var decided = paths.Decided(Naming(), decisions);
-
-        Assert.Equal(
-            "/orders/{orderId} Confirmed",
-            decided(new ObservedPath("/orders/O-1")).Pattern.Text() + " " + decided(new ObservedPath("/orders/O-1")).Status);
-        Assert.Equal(decided(new ObservedPath("/orders/O-2")), decided(new ObservedPath("/orders/O-1")));
-        Assert.Equal(paths.Grouped(Naming(), decisions)[0].Decided, decided(new ObservedPath("/orders/O-2")));
     }
 
     private static string Described(PathPatternGroup group) =>

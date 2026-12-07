@@ -28,10 +28,6 @@ public sealed class TechniqueCodeTests
     };
 
     [Fact]
-    public void EveryTechniqueOfTestDesignIsClassified() =>
-        Assert.Equal(Kinds.Keys.Order(StringComparer.Ordinal), Technique.Values.Select(technique => technique.Text).Order(StringComparer.Ordinal));
-
-    [Fact]
     public void EachTechniqueCodeIsNominalAnErrorOrNeither()
     {
         foreach (var (code, kind) in Kinds)

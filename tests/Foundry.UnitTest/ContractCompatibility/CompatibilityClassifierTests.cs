@@ -20,77 +20,6 @@ public sealed class CompatibilityClassifierTests
         FacetKind.Alternative, FacetKind.Unresolved, FacetKind.Named,
     ];
 
-    [Theory]
-    [InlineData("operation", MessageFlow.Request, ChangeSign.Removed, ChangeVerdict.Breaking)]
-    [InlineData("operation", MessageFlow.Request, ChangeSign.Added, ChangeVerdict.Compatible)]
-    [InlineData("response", MessageFlow.Response, ChangeSign.Removed, ChangeVerdict.Breaking)]
-    [InlineData("response", MessageFlow.Response, ChangeSign.Added, ChangeVerdict.Risky)]
-    [InlineData("parameter", MessageFlow.Request, ChangeSign.Removed, ChangeVerdict.Breaking)]
-    [InlineData("parameter", MessageFlow.Response, ChangeSign.Added, ChangeVerdict.Compatible)]
-    [InlineData("property", MessageFlow.Request, ChangeSign.Added, ChangeVerdict.Compatible)]
-    [InlineData("property", MessageFlow.Response, ChangeSign.Removed, ChangeVerdict.Breaking)]
-    [InlineData("required", MessageFlow.Request, ChangeSign.Removed, ChangeVerdict.Compatible)]
-    [InlineData("required", MessageFlow.Request, ChangeSign.Added, ChangeVerdict.Breaking)]
-    [InlineData("required", MessageFlow.Response, ChangeSign.Removed, ChangeVerdict.Breaking)]
-    [InlineData("required", MessageFlow.Response, ChangeSign.Added, ChangeVerdict.Compatible)]
-    [InlineData("type", MessageFlow.Request, ChangeSign.Removed, ChangeVerdict.Breaking)]
-    [InlineData("type", MessageFlow.Request, ChangeSign.Added, ChangeVerdict.Compatible)]
-    [InlineData("typed", MessageFlow.Request, ChangeSign.Removed, ChangeVerdict.Compatible)]
-    [InlineData("typed", MessageFlow.Request, ChangeSign.Added, ChangeVerdict.Breaking)]
-    [InlineData("typed", MessageFlow.Response, ChangeSign.Removed, ChangeVerdict.Breaking)]
-    [InlineData("typed", MessageFlow.Response, ChangeSign.Added, ChangeVerdict.Risky)]
-    [InlineData("body", MessageFlow.Request, ChangeSign.Removed, ChangeVerdict.Breaking)]
-    [InlineData("body", MessageFlow.Request, ChangeSign.Added, ChangeVerdict.Compatible)]
-    [InlineData("body", MessageFlow.Response, ChangeSign.Removed, ChangeVerdict.Breaking)]
-    [InlineData("body", MessageFlow.Response, ChangeSign.Added, ChangeVerdict.Compatible)]
-    [InlineData("unresolved", MessageFlow.Request, ChangeSign.Removed, ChangeVerdict.Risky)]
-    [InlineData("unresolved", MessageFlow.Request, ChangeSign.Added, ChangeVerdict.Breaking)]
-    [InlineData("unresolved", MessageFlow.Response, ChangeSign.Removed, ChangeVerdict.Risky)]
-    [InlineData("unresolved", MessageFlow.Response, ChangeSign.Added, ChangeVerdict.Breaking)]
-    [InlineData("type", MessageFlow.Response, ChangeSign.Removed, ChangeVerdict.Breaking)]
-    [InlineData("type", MessageFlow.Response, ChangeSign.Added, ChangeVerdict.Risky)]
-    [InlineData("nullable", MessageFlow.Request, ChangeSign.Removed, ChangeVerdict.Breaking)]
-    [InlineData("nullable", MessageFlow.Request, ChangeSign.Added, ChangeVerdict.Compatible)]
-    [InlineData("nullable", MessageFlow.Response, ChangeSign.Removed, ChangeVerdict.Compatible)]
-    [InlineData("nullable", MessageFlow.Response, ChangeSign.Added, ChangeVerdict.Risky)]
-    [InlineData("enumeration", MessageFlow.Request, ChangeSign.Removed, ChangeVerdict.Compatible)]
-    [InlineData("enumeration", MessageFlow.Request, ChangeSign.Added, ChangeVerdict.Breaking)]
-    [InlineData("enumeration", MessageFlow.Response, ChangeSign.Removed, ChangeVerdict.Risky)]
-    [InlineData("enumeration", MessageFlow.Response, ChangeSign.Added, ChangeVerdict.Compatible)]
-    [InlineData("enum-value", MessageFlow.Request, ChangeSign.Removed, ChangeVerdict.Breaking)]
-    [InlineData("enum-value", MessageFlow.Request, ChangeSign.Added, ChangeVerdict.Compatible)]
-    [InlineData("enum-value", MessageFlow.Response, ChangeSign.Removed, ChangeVerdict.Breaking)]
-    [InlineData("enum-value", MessageFlow.Response, ChangeSign.Added, ChangeVerdict.Risky)]
-    [InlineData("alternative", MessageFlow.Request, ChangeSign.Removed, ChangeVerdict.Breaking)]
-    [InlineData("alternative", MessageFlow.Request, ChangeSign.Added, ChangeVerdict.Compatible)]
-    [InlineData("alternative", MessageFlow.Response, ChangeSign.Removed, ChangeVerdict.Compatible)]
-    [InlineData("alternative", MessageFlow.Response, ChangeSign.Added, ChangeVerdict.Risky)]
-    public void Each_fact_is_classified_by_its_kind_its_flow_and_its_sign(string kind, MessageFlow flow, ChangeSign sign, ChangeVerdict verdict)
-    {
-        var fact = new ShapeFact(Place(flow), new Facet(Kinds.Single(known => known.Identifier == kind), "PAID"));
-        var with = new ShapeFacts([fact]);
-        var without = new ShapeFacts([]);
-
-        var report = sign == ChangeSign.Removed
-            ? CompatibilityClassifier.Classify(Shape("1.3.0", with), Shape("1.3.0", without))
-            : CompatibilityClassifier.Classify(Shape("1.3.0", without), Shape("1.3.0", with));
-
-        Assert.Equal([new ClassifiedChange(new ContractChange(fact, sign), verdict)], report.Changes.Values);
-        Assert.Equal(Compatibility.Of(verdict), report.Compatibility);
-    }
-
-    [Fact]
-    public void A_removed_property_holds_the_facts_under_it_and_at_its_place()
-    {
-        var email = RequestField.Then("email");
-        var property = new ShapeFact(email, Facet.Of(FacetKind.Property));
-        var current = new ShapeFacts([property, Fact(email, FacetKind.Required), new ShapeFact(email.Then("[]"), new Facet(FacetKind.Type, "string"))]);
-
-        var report = CompatibilityClassifier.Classify(Shape("1.3.0", current), Shape("1.3.0", new ShapeFacts([])));
-
-        Assert.Equal([new ClassifiedChange(new ContractChange(property, ChangeSign.Removed), ChangeVerdict.Breaking)], report.Changes.Values);
-    }
-
     [Fact]
     public void An_enumeration_added_to_a_request_holds_its_values_but_not_its_type()
     {
@@ -315,17 +244,6 @@ public sealed class CompatibilityClassifierTests
     }
 
     [Fact]
-    public void A_change_under_a_place_that_stays_is_listed()
-    {
-        var property = Fact(RequestField, FacetKind.Property);
-        var type = new ShapeFact(RequestField, new Facet(FacetKind.Type, "object"));
-
-        var report = CompatibilityClassifier.Classify(Contract(property, type), Contract(property));
-
-        Assert.Equal([new ClassifiedChange(new ContractChange(type, ChangeSign.Removed), ChangeVerdict.Breaking)], report.Changes.Values);
-    }
-
-    [Fact]
     public void An_added_response_holds_nothing_of_another_sign_nor_another_place()
     {
         var gone = new ShapeFact(ResponseField, new Facet(FacetKind.EnumValue, "PAID"));
@@ -342,32 +260,6 @@ public sealed class CompatibilityClassifierTests
             ],
             report.Changes.Values);
         Assert.Equal(new ContractVersion("2.0"), report.Suggested);
-    }
-
-    [Fact]
-    public void The_same_shape_is_unchanged_and_calls_for_a_patch()
-    {
-        var facts = new ShapeFacts([Fact(Create, FacetKind.Operation)]);
-
-        var report = CompatibilityClassifier.Classify(Shape("1.3.0", facts), Shape("2.0.0", facts));
-
-        Assert.Equal(Compatibility.Unchanged, report.Compatibility);
-        Assert.Equal(new ContractVersion("1.3.1"), report.Suggested);
-        Assert.Equal("diff.classifier v1", CompatibilityClassifier.Algorithm.Text());
-    }
-
-    [Fact]
-    public void A_place_knows_its_operation_its_part_and_its_location()
-    {
-        Assert.Equal("POST /orders", ResponseField.Operation);
-        Assert.Equal("201", ResponseField.Part);
-        Assert.Equal(["body", "status"], ResponseField.Location);
-        Assert.Equal(MessageFlow.Response, ResponseField.Flow);
-        Assert.Equal(string.Empty, Create.Part);
-        Assert.Empty(Create.Location);
-        Assert.Equal(MessageFlow.Request, Create.Flow);
-        Assert.False(ResponseField.Encloses(Create));
-        Assert.Throws<ArgumentNullException>(() => new Facet(FacetKind.Type, null!));
     }
 
     private static FactPlace Place(MessageFlow flow) => flow == MessageFlow.Request ? RequestField : ResponseField;

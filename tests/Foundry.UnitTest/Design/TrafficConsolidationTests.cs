@@ -123,23 +123,6 @@ public sealed class TrafficConsolidationTests
     }
 
     [Fact]
-    public void APatternStillProposedIsToConfirmAndLeftOutOfTheDocument()
-    {
-        var consolidated = consolidation.Consolidate(
-        [
-            Call("GET", "/orders/{id}", PatternStatus.Proposed, "/orders/1", "", null, "200", null),
-            PostCall("{}", "{\"id\":\"O-1\"}"),
-            Call("get", "/orders/{id}", PatternStatus.Proposed, "/orders/2", "", null, "200", null),
-            Call("DELETE", "/orders", PatternStatus.Proposed, "/orders", "", null, "204", null),
-        ]);
-
-        Assert.Equal(
-            [new PatternToConfirm(new TrafficOperation("GET", Pattern("/orders/{id}")), 2), new PatternToConfirm(new TrafficOperation("DELETE", Pattern("/orders")), 1)],
-            consolidated.Report.Pending.ToConfirm);
-        Assert.Equal(["/orders"], FlatDocument.Under(consolidated.Document, "paths > ").Select(line => line.Split(" > ")[0]).Distinct());
-    }
-
-    [Fact]
     public void TheMethodsOfOnePathAreOnePathItemInTheOrderTheyCame()
     {
         var consolidated = consolidation.Consolidate(

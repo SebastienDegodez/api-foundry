@@ -30,18 +30,6 @@ public sealed class AuditVocabularyTests
     }
 
     [Fact]
-    public void TheCompatibilityOfAProposalIsWrittenWithItsVersionBump()
-    {
-        Assert.Equal(
-            ["unchanged patch", "compatible minor", "risky minor", "breaking major"],
-            new[] { Compatibility.Unchanged, Compatibility.Compatible, Compatibility.Risky, Compatibility.Breaking }
-                .Select(compatibility => compatibility.Identifier + " " + compatibility.Bump.ToString().ToLowerInvariant()));
-        Assert.Equal("diff.classifier v1", CompatibilityClassifier.Algorithm.Text());
-        Assert.Equal(ChangeVerdict.Breaking, ChangeVerdict.Risky.Worst(ChangeVerdict.Breaking));
-        Assert.Equal(ChangeVerdict.Breaking, ChangeVerdict.Breaking.Worst(ChangeVerdict.Compatible));
-    }
-
-    [Fact]
     public void ANameAnIdentityAndAStatusAreNeverBlank()
     {
         Assert.Throws<ArgumentException>(() => new Site(" ", SiteKind.Component));

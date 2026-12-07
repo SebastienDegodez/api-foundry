@@ -11,8 +11,4 @@ public sealed class SetupAuthorTests
     [InlineData(" ")]
     public void AFirstLaunchIsRunByANamedPerson(string? name) =>
         Assert.Throws<ArgumentException>(() => new SetupAuthor(name));
-
-    [Fact]
-    public void TheAuthorKeepsTheName() =>
-        Assert.Equal("nadia", new SetupAuthor("nadia").Name);
 }

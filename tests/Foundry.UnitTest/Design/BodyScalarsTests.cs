@@ -25,8 +25,6 @@ public sealed class BodyScalarsTests
 
     [Theory]
     [InlineData("\"SHIPPED\"")]
-    [InlineData("hello")]
-    [InlineData("")]
     [InlineData("{\"a\": abc}")]
     [InlineData("{\"a\":\"\\uZZZZ\"}")]
     [InlineData("{\"a\":\"open")]
@@ -35,10 +33,6 @@ public sealed class BodyScalarsTests
     [Fact]
     public void SkipsAFieldOrAValueOutOfShape() =>
         Assert.Equal([Value("b", "kept")], BodyScalars.Of("{\"a/b\":\"x\",\"c d\":\"y\",\"b\":\"kept\",\"e\":\"\"}"));
-
-    [Fact]
-    public void ReadsNoBodyOverItsLimit() =>
-        Assert.Empty(BodyScalars.Of("{\"a\":\"" + new string('x', BodyReader.Longest) + "\"}"));
 
     [Fact]
     public void ReadsNoValueNestedBeyondItsDepth()

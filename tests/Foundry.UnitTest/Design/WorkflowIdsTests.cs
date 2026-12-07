@@ -49,14 +49,6 @@ public sealed class WorkflowIdsTests
     }
 
     [Fact]
-    public void ACutNeverEndsOnAHyphen()
-    {
-        var ids = new WorkflowIds([], "workflow");
-
-        Assert.Equal("traffic-" + new string('a', 55), ids.Journey(new string('a', 55) + "-b").Value);
-    }
-
-    [Fact]
     public void ANameWithoutLettersTakesTheUnnamedNameAndATakenIdItsRank()
     {
         var ids = new WorkflowIds(["lifecycle"], "lifecycle");

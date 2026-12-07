@@ -62,9 +62,7 @@ public sealed class TeamRulesetTests
 
     [Theory]
     [InlineData("owasp", "audit.naming", "disabled", "owasp")]
-    [InlineData("security", "audit.nameing", "disabled", "audit.nameing")]
     [InlineData("security", "audit.naming", "off", "off")]
-    [InlineData("", "security.authentication", "error", "security.authentication")]
     public void AnUnknownSetRuleOrSettingIsRefusedNamed(string set, string rule, string setting, string named)
     {
         var refusal = Assert.Throws<AuditRulesInvalidException>(

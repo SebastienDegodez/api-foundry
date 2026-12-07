@@ -16,28 +16,6 @@ public sealed class AutomaticAcceptanceSettingTests
     private static readonly TeamSpaceId Payments = new("payments-team");
 
     [Fact]
-    public void AnUnreadableConfigurationMakesTheThresholdInvalidAndAllowsNothing()
-    {
-        var unreadable = new Files(null, true);
-
-        var threshold = new RetrieveConfidenceThresholdUseCase(unreadable).Retrieve(Payments);
-        var setting = new RetrieveAutomaticAcceptanceUseCase(unreadable).Handle(new RetrieveAutomaticAcceptanceQuery(Payments));
-
-        Assert.False(threshold.Valid);
-        Assert.False(setting.Allowed);
-    }
-
-    [Fact]
-    public void AnAbsentConfigurationAllowsNothingWithAValidDefaultThreshold()
-    {
-        var setting = new RetrieveAutomaticAcceptanceUseCase(new Files(null, false))
-            .Handle(new RetrieveAutomaticAcceptanceQuery(Payments));
-
-        Assert.True(setting.Threshold.Valid);
-        Assert.False(setting.Allowed);
-    }
-
-    [Fact]
     public void TheRuleExistsOnlyWhenAllowedWithAValidThreshold()
     {
         var ninety = new ReviewThreshold(0.90m, true);

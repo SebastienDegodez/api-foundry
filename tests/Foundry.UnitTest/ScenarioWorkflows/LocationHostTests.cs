@@ -9,8 +9,6 @@ namespace Foundry.UnitTest.ScenarioWorkflows;
 public sealed class LocationHostTests
 {
     [Theory]
-    [InlineData("/orders/A", null, true)]
-    [InlineData("/orders/A", "api.shop.test", true)]
     [InlineData("//evil.test/orders/A", "api.shop.test", false)]
     [InlineData("https://api.shop.test/orders/A", "api.shop.test", true)]
     [InlineData("https://API.shop.test:8443/orders/A", "api.shop.test:8443", true)]

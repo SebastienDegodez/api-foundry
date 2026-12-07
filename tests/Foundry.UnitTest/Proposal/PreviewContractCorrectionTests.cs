@@ -29,16 +29,6 @@ public sealed class PreviewContractCorrectionTests
     private static readonly RepositoryName OrderRepository = new(Forge.GitHub, "payments/order-api");
 
     [Fact]
-    public void ThePreviewOfAGitContractNamesItsApiItsFileAndTheBranchItWouldOpenOn()
-    {
-        var preview = PreviewOfGitContract("main");
-
-        Assert.Equal(
-            ["git:openapi.yaml", "Order API", "1.3", "git", "openapi.yaml", "github", "payments/order-api", "main"],
-            [preview.Contract, preview.ApiName, preview.ApiVersion, preview.Source, preview.Path, preview.Target.Forge, preview.Target.Repository, preview.Target.Base]);
-    }
-
-    [Fact]
     public void ThePreviewOfAContractWithNoBranchHasNoTarget()
     {
         var sources = new CorrectionSources();

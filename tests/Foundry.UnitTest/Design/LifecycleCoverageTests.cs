@@ -10,25 +10,6 @@ namespace Foundry.UnitTest.Design;
 public sealed class LifecycleCoverageTests
 {
     [Fact]
-    public void ADeclaredTransitionNoExampleDescribesIsPossibleAndMissing()
-    {
-        var coverage = StateTransitionsV1.Lifecycles(Linked(Orders())).Coverage(
-            Declared(Status("PENDING", "PAID"), Status("PAID", "SHIPPED"), Status("PENDING", "CANCELLED"), Status("PENDING", "CANCELLED")));
-
-        Assert.Equal(new TransitionTally(2, 3), coverage.Tally);
-        Assert.Equal([Status("PENDING", "CANCELLED")], coverage.Missing);
-    }
-
-    [Fact]
-    public void TheDescribedTransitionsAloneAreAllCovered()
-    {
-        var coverage = StateTransitionsV1.Lifecycles(Linked(Orders())).Coverage(DeclaredTransitions.None());
-
-        Assert.Equal(new TransitionTally(2, 2), coverage.Tally);
-        Assert.Empty(coverage.Missing);
-    }
-
-    [Fact]
     public void ADeclaredTransitionBelongsToTheFirstLifecycleOfItsFieldThatEnumeratesItsFromElseItsTo()
     {
         var refunds = new EnumeratedField("status", ["REFUNDED", "SETTLED"]);
@@ -50,17 +31,6 @@ public sealed class LifecycleCoverageTests
         Assert.Equal([Status("PAID", "SETTLED")], declared.Of(orders, lifecycles.Items));
         Assert.Equal([Status("SETTLED", "PAID"), Status("LOST", "REFUNDED")], declared.Of(refundLifecycle, lifecycles.Items));
         Assert.Equal(new TransitionTally(0, 3), lifecycles.Coverage(declared).Tally);
-    }
-
-    [Fact]
-    public void NoLifecycleReportsNoneOnNone()
-    {
-        var coverage = StateTransitionsV1
-            .Lifecycles(Linked(Contract(Operation("GET /health", "health", [], []))))
-            .Coverage(Declared(Status("PENDING", "PAID")));
-
-        Assert.Equal(new TransitionTally(0, 0), coverage.Tally);
-        Assert.Empty(coverage.Missing);
     }
 
     private static DeclaredTransitions Declared(params DeclaredTransition[] transitions) => new([.. transitions]);

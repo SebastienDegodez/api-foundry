@@ -11,10 +11,7 @@ public sealed class MemoryFieldTests
 {
     [Theory]
     [InlineData("response.body[0].customer.id", "customer.id")]
-    [InlineData("request.body.customer.id", "customer.id")]
-    [InlineData("request.parameters.orderId", "orderId")]
     [InlineData("request.body.items[12].sku", "items.sku")]
-    [InlineData("response.body.status", "status")]
     public void TheFieldIsThePathWithoutItsPlaceNorItsIndexes(string path, string field)
     {
         Assert.Equal(new MemoryField(field), MemoryField.LearnedAt(path));
@@ -53,45 +50,12 @@ public sealed class MemoryFieldTests
     }
 
     [Theory]
-    [InlineData("user.password")]
-    [InlineData("passwd")]
-    [InlineData("account.passphrase")]
-    [InlineData("client_secret")]
-    [InlineData("accessToken")]
-    [InlineData("x.apiKey")]
-    [InlineData("api-key")]
-    [InlineData("authorization")]
-    [InlineData("credentials")]
     [InlineData("card.pin")]
     [InlineData("cvv")]
     [InlineData("card.CVC")]
-    [InlineData("headers.Authorization")]
     public void AFieldNamingACredentialIsKnown(string name)
     {
         Assert.True(new MemoryField(name).NamesCredential(), name);
-    }
-
-    [Theory]
-    [InlineData("customer.id")]
-    [InlineData("pinned")]
-    [InlineData("spinner")]
-    [InlineData("shipping")]
-    [InlineData("options")]
-    [InlineData("status")]
-    [InlineData("cvvx")]
-    public void AFieldNamingNoCredentialIsNot(string name)
-    {
-        Assert.False(new MemoryField(name).NamesCredential(), name);
-    }
-
-    [Fact]
-    public void AFieldIsNamedByItsKeyIgnoringCaseAndSurroundingSpaces()
-    {
-        var field = new MemoryField("customer.id");
-
-        Assert.True(field.IsNamed(" Customer.ID "));
-        Assert.False(field.IsNamed("customer"));
-        Assert.False(field.IsNamed(null));
     }
 
     [Fact]

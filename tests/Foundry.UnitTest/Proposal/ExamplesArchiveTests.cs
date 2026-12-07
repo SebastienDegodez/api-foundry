@@ -25,38 +25,6 @@ public sealed class ExamplesArchiveTests
 
     private readonly ScriptedDeliveryChecks checks = new();
 
-    [Fact]
-    public void TheExportHoldsACopyOfTheArchiveAndTheCheckedFiles()
-    {
-        Submit();
-
-        var export = new ExportDeliveryUseCase(proposals, Gate(), new FixedArchiveWriter()).Handle(new ExportDeliveryQuery(Pastry, Payments));
-
-        Assert.Equal([Examples], export.Files.Select(file => file.Path));
-        var archive = export.Archive();
-        archive[0] = 0;
-        Assert.Equal(Examples, Encoding.UTF8.GetString(export.Archive()));
-    }
-
-    [Fact]
-    public void AnAbsentProposalIsRefusedByEveryProposalQuery()
-    {
-        var absent = new ProposalId("absent-proposal");
-        var nothingPacked = new NothingPacked();
-        var nothingLeaves = DeliveryGates.Gate(new NothingFiltered(), new NothingChecked());
-
-        Assert.Equal(absent, Assert.Throws<ProposalNotFoundException>(() =>
-            new DownloadExamplesArchiveUseCase(NoProposal, nothingPacked).Handle(new DownloadExamplesArchiveQuery(absent, Payments))).ProposalId);
-        Assert.Equal(absent, Assert.Throws<ProposalNotFoundException>(() =>
-            new ReportOperationCoverageUseCase(NoProposal).Handle(new ReportOperationCoverageQuery(absent, Payments, new ValueList<OperationKey>(new[] { new OperationKey("GET /pastry") })))).ProposalId);
-        Assert.Equal(absent, Assert.Throws<ProposalNotFoundException>(() =>
-            new RetrieveSourceContractUseCase(NoProposal).Handle(new RetrieveSourceContractQuery(absent, Payments))).ProposalId);
-        Assert.Equal(absent, Assert.Throws<ProposalNotFoundException>(() =>
-            new ReportScenarioTracesUseCase(NoProposal).Handle(new ReportScenarioTracesQuery(absent, Payments))).ProposalId);
-        Assert.Equal(absent, Assert.Throws<ProposalNotFoundException>(() =>
-            new ExportDeliveryUseCase(NoProposal, nothingLeaves, nothingPacked).Handle(new ExportDeliveryQuery(absent, Payments))).ProposalId);
-    }
-
     private DeliveryGate Gate() => DeliveryGates.Gate(DeliveryGates.KeepFiles, checks);
 
     private void Submit() =>

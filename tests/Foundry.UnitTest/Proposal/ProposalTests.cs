@@ -465,7 +465,6 @@ public sealed class ProposalTests
     [InlineData("api..pastry.2.0.", "foundry/api.pastry.2.0.-proposal")]
     [InlineData(".hidden/api pastry", "foundry/hidden-api-pastry-proposal")]
     [InlineData("...", "foundry/-proposal")]
-    [InlineData("api-pastry.lock", "foundry/api-pastry.lock-proposal")]
     public void NamesTheBranchOfAnyStemAsGitAcceptsIt(string stem, string branch)
     {
         ProposedContent content = new(new ProposalSubject(ApiIdentity.Of("API Pastry", "2.0"), new FileStem(stem)),

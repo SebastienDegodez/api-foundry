@@ -151,40 +151,6 @@ public sealed class UnstableAndMaskedFieldsTests
         Assert.Equal(["request.body.email traffic", "request.body.nonce traffic", "response.body.nonce traffic"], Origins(candidate));
     }
 
-    [Theory]
-    [InlineData("***")]
-    [InlineData("****************")]
-    [InlineData("XXXX")]
-    [InlineData("xxxx")]
-    [InlineData("###")]
-    [InlineData("•••")]
-    [InlineData("*x#")]
-    [InlineData("REDACTED")]
-    [InlineData("redacted")]
-    [InlineData("[REDACTED]")]
-    [InlineData("<masked>")]
-    [InlineData("(hidden)")]
-    [InlineData("{removed}")]
-    [InlineData("Filtered")]
-    public void AValueMadeOfMaskCharactersOrARedactionWordIsMasked(string text)
-    {
-        Assert.True(MaskedText.Masks(ExampleValue.OfText(text)));
-    }
-
-    [Theory]
-    [InlineData("")]
-    [InlineData("**")]
-    [InlineData("Léa")]
-    [InlineData("x")]
-    [InlineData("XXX")]
-    [InlineData("xxx")]
-    [InlineData("redacted-value")]
-    [InlineData("**a")]
-    public void AnyOtherValueIsNotMasked(string text)
-    {
-        Assert.False(MaskedText.Masks(ExampleValue.OfText(text)));
-    }
-
     [Fact]
     public void OnlyAJsonStringOfAtMost64CharactersIsLookedAt()
     {

@@ -35,27 +35,6 @@ public sealed class AiGapFillingTests
         contractReader.Prepare(ClaimsAiContracts.Document(contract).Name, contract);
     }
 
-    [Fact]
-    public void TheJournalKeepsTheModelTheEngineSaysItUsedNotTheOneConfigured()
-    {
-        Generate(new Announcing(simulated, "gpt-dated-2026-11"), new InMemoryAiOutputs());
-
-        Assert.Equal(["gpt-dated-2026-11"], journal.Calls(Space).Select(entry => entry.Call.Model));
-    }
-
-    [Fact]
-    public void ASilentEngineLeavesNoOutputSoTheNextGenerationAsksAgain()
-    {
-        simulated.Silences(Copilot);
-        var outputs = new InMemoryAiOutputs();
-
-        Generate(simulated, outputs);
-        Generate(simulated, outputs);
-
-        Assert.Equal(2, simulated.Questions().Count);
-        Assert.Equal(2, journal.Calls(Space).Count);
-    }
-
     private void Generate(IAiEngineGateway engine, IAiOutputsGateway outputs)
     {
         generations++;

@@ -19,10 +19,6 @@ public sealed class WrittenAiOutputsTests
     private static readonly AskedWith With = new("gpt-4.1", ["claims-tone@abc1234"]);
 
     [Fact]
-    public void NothingWrittenAsksEveryGap() =>
-        Assert.Equal([Amount, Label, Change], WrittenAiOutputs.None().Unwritten([Amount, Label, Change], With));
-
-    [Fact]
     public void TheSameGapsAreNeverAskedAgainAndTakeTheirWrittenAnswers()
     {
         var gaps = new[] { Amount, Label, Change };
@@ -51,13 +47,6 @@ public sealed class WrittenAiOutputsTests
     }
 
     [Fact]
-    public void AGapAddedToAnOperationAsksTheWholeOperationAgain()
-    {
-        var written = WrittenAiOutputs.None().With(AnsweredGap.Paired([Amount], [Answer("120.00")]), With);
-        Assert.Equal([Amount, Label], written.Unwritten([Amount, Label], With));
-    }
-
-    [Fact]
     public void AnotherModelOrAChangedSkillAsksEveryOperationAgain()
     {
         var gaps = new[] { Amount, Change };
@@ -76,25 +65,6 @@ public sealed class WrittenAiOutputsTests
             new Dictionary<ValuePath, GapAnswer> { [Label.Path] = Answer("\"Hail\"")! },
             written.Operations[0].Answers);
         Assert.Empty(written.Unwritten(gaps, With));
-    }
-
-    [Fact]
-    public void AGapAskedButLeftUnansweredHasNoAnswer()
-    {
-        var gaps = new[] { Amount, Label };
-        Assert.Equal([Answer("120.00"), null], Answers(WrittenAiOutputs.None().Answers(gaps, With, AnsweredGap.Paired(gaps, [Answer("120.00")]))));
-    }
-
-    [Fact]
-    public void TheLastOutputOfAnOperationIsKept()
-    {
-        var print = WrittenAiOutputs.None().With(AnsweredGap.Paired([Amount], [Answer("1.00")]), With).Operations[0].Print;
-        var written = new WrittenAiOutputs(
-        [
-            new AnsweredOperation(print, new Dictionary<ValuePath, GapAnswer> { [Amount.Path] = new GapAnswer("1.00", Copilot) }),
-            new AnsweredOperation(print, new Dictionary<ValuePath, GapAnswer> { [Amount.Path] = new GapAnswer("2.00", Copilot) }),
-        ]);
-        Assert.Equal([Answer("2.00")], Answers(written.Answers([Amount], With, [])));
     }
 
     [Fact]

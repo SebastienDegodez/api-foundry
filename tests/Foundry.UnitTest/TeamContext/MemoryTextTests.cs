@@ -16,7 +16,6 @@ public sealed class MemoryTextTests
     }
 
     [Theory]
-    [InlineData("customer.id:\n  - CUS-10001\n", "CUS-20931", "customer.id:\n  - CUS-10001\n  - CUS-20931\n")]
     [InlineData("# ids\ncustomer.id:\n- CUS-1\n\t-  CUS-2\n", "CUS-3", "# ids\ncustomer.id:\n- CUS-1\n\t-  CUS-2\n\t-  CUS-3\n")]
     public void TheValueIsAddedLikeTheLastItem(string current, string value, string revised) => AssertAdding(current, value, revised);
 

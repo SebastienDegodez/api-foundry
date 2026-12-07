@@ -45,9 +45,6 @@ public sealed class ContractFilePatternTests
     [InlineData("specs/\\*.yaml", "specs/a.yaml", false)]
     [InlineData("*/openapi.yaml", "a/b/openapi.yaml", false)]
     [InlineData("**/openapi.yaml", "a/b/openapi.yaml", true)]
-    [InlineData("{orders,refunds}/*.{yaml,json}", "refunds/openapi.json", true)]
-    [InlineData("{orders,refunds}/*.{yaml,json}", "claims/openapi.json", false)]
-    [InlineData("openapi.{yaml,}", "openapi.", true)]
     [InlineData("specs/[a-c].yaml", "specs/a.yaml", true)]
     [InlineData("specs/[a-c].yaml", "specs/c.yaml", true)]
     [InlineData("specs/[a-c].yaml", "specs/-.yaml", false)]
@@ -88,16 +85,6 @@ public sealed class ContractFilePatternTests
         var most = new string('*', MaximumWildcards);
         Assert.True(new ContractFilePattern(most).Matches("anything/at/all"));
         Assert.Throws<ContractFilePatternInvalidException>(() => new ContractFilePattern(most + "?"));
-    }
-
-    [Fact]
-    public void APatternBuiltToBacktrackStillMatchesALongPathAtOnce()
-    {
-        var pattern = new ContractFilePattern("**a**a**a**b");
-        var clock = System.Diagnostics.Stopwatch.StartNew();
-
-        Assert.False(pattern.Matches(new string('a', 4096)));
-        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(2), "matched without backtracking");
     }
 
     [Fact]

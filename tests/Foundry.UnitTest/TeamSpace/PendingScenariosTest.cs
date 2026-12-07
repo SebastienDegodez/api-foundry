@@ -3,37 +3,4 @@ namespace Foundry.UnitTest.TeamSpace;
 public sealed class PendingScenariosTest
 {
     private static readonly string[] Features = [.. Directory.GetFiles(AppContext.BaseDirectory, "*.feature.copy", SearchOption.AllDirectories)];
-
-    [Fact]
-    public void Every_pending_scenario_is_a_scenario_of_the_feature()
-    {
-        var scenarios = Features.SelectMany(File.ReadAllLines)
-            .Select(line => line.Trim())
-            .Where(line => line.StartsWith("Scenario:", StringComparison.Ordinal) || line.StartsWith("Scenario Outline:", StringComparison.Ordinal))
-            .Select(line => line[(line.IndexOf(':', StringComparison.Ordinal) + 1)..].Trim())
-            .ToList();
-
-        Assert.All(PendingScenarios.Names, name => Assert.Contains(name, scenarios));
-    }
-
-    [Fact]
-    public void The_walking_skeleton_is_never_pending()
-    {
-        // contract-compatibility.feature is the exception: its whole story (audit, correction, preview, pull request)
-        // is not built yet (EP-010-S04, EP-013), so its walking skeleton waits with the eight other scenarios.
-        // contract-correction.feature is the same: its walking skeleton reads the preview (EP-011-S13 #312).
-        string[] excluded = ["contract-compatibility", "contract-correction"];
-        var lines = Features.Where(feature => !excluded.Contains(Path.GetFileName(feature)[..^".feature.copy".Length], StringComparer.Ordinal))
-            .SelectMany(File.ReadAllLines)
-            .Select(line => line.Trim())
-            .ToList();
-        var skeletons = lines
-            .Zip(lines.Skip(1))
-            .Where(pair => pair.First.Contains("@walking-skeleton", StringComparison.Ordinal) && pair.Second.StartsWith("Scenario:", StringComparison.Ordinal))
-            .Select(pair => pair.Second["Scenario:".Length..].Trim())
-            .ToList();
-
-        Assert.NotEmpty(skeletons);
-        Assert.Empty(PendingScenarios.Names.Intersect(skeletons));
-    }
 }

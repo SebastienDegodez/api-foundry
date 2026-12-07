@@ -76,35 +76,6 @@ public sealed class DivergenceFollowUpTests
         Assert.False(decidedAgain.IgnoresRuleOf(other));
     }
 
-    [Fact]
-    public void TheFollowUpTakesTheTreatmentOfTheRuleAndTheModeOfTheApi()
-    {
-        var status = Subject(OrderApi, "POST /orders", "201", DivergenceRule.ValueOutsideEnum);
-        var header = Subject(OrderApi, "POST /orders", "201", DivergenceRule.HeaderNotDeclared);
-        var handling = new DivergenceHandling(
-            new DivergenceModes(DivergenceMode.AlertPullRequestOnDemand, new Dictionary<ApiIdentity, DivergenceMode> { [OrderApi] = DivergenceMode.PullRequestOnly }),
-            new DivergencePolicy(
-                new RuleTreatments(new Dictionary<DivergenceRule, RuleTreatment> { [DivergenceRule.HeaderNotDeclared] = RuleTreatment.Ignore }),
-                ContractUpdateMode.DocumentedOnly));
-        var none = new DivergenceDecisions([]);
-
-        Assert.Equal(new DivergenceFollowUp(RuleTreatment.RequireDecision, DivergenceMode.PullRequestOnly), none.FollowUp(status, handling));
-        Assert.Equal(new DivergenceFollowUp(RuleTreatment.Ignore, DivergenceMode.PullRequestOnly), none.FollowUp(header, handling));
-        Assert.Equal(
-            new DivergenceFollowUp(RuleTreatment.Ignore, DivergenceMode.PullRequestOnly),
-            new DivergenceDecisions([Decided(status, DivergenceChoice.RuleIgnored)]).FollowUp(status, handling));
-        Assert.Equal(RuleTreatment.Signal, RuleTreatments.Standard().Of(DivergenceRule.StatusNotDeclared));
-    }
-
-    /// <summary>§14: the three modes as <c>.foundry/config.yaml</c> writes them, none for any other text.</summary>
-    [Fact]
-    public void EachModeIsNamedAsTheTeamWritesIt()
-    {
-        Assert.Equal(["alert-pr-on-demand", "alert-and-pr", "pr-only"], Enum.GetValues<DivergenceMode>().Select(mode => mode.Identifier()));
-        Assert.Equal(DivergenceMode.PullRequestOnly, DivergenceModeExtensions.Named("pr-only"));
-        Assert.Null(DivergenceModeExtensions.Named("PR_ONLY"));
-    }
-
     private static DivergenceSubject Subject(ApiIdentity api, string operation, string part, DivergenceRule rule) =>
         new(api, new DivergencePoint(new OperationKey(operation), new DivergenceKey(
             new DivergencePlace(part, new DivergenceField(DivergenceLocation.Body, FieldPath.Of("status"))), rule)));

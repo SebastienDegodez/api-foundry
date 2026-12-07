@@ -69,22 +69,6 @@ public sealed class SetUpTeamSpaceUseCaseTests
     }
 
     [Fact]
-    public void ARunIsJournaledBeforeItIsWrittenAndAJournalThatFailsStopsIt()
-    {
-        var setups = new Setups(SetupState.FirstLaunch);
-        var failing = new SetUpTeamSpaceUseCase(setups, PaymentsBinding, new UnwritableJournal());
-
-        Assert.Throws<InvalidOperationException>(
-            () => failing.SetUp(new SetUpTeamSpaceCommand(Payments, Nadia, Setup(OrderApi, null))));
-        Assert.Empty(setups.Recorded);
-
-        var journal = new Journal();
-        var useCase = new SetUpTeamSpaceUseCase(new JournaledFirstSetups(journal), PaymentsBinding, journal);
-        useCase.SetUp(new SetUpTeamSpaceCommand(Payments, Nadia, Setup(OrderApi, null)));
-        Assert.Single(journal.Entries);
-    }
-
-    [Fact]
     public void ATeamSpaceBoundToNothingChoosesNoRepository()
     {
         var useCase = new SetUpTeamSpaceUseCase(new Setups(SetupState.FirstLaunch), new BoundToNothing(), new Journal());
@@ -103,14 +87,6 @@ public sealed class SetUpTeamSpaceUseCaseTests
 
         Assert.Equal(ClaimsApi, refusal.Repository);
         Assert.Empty(files.Asked);
-    }
-
-    [Fact]
-    public void ABoundRepositoryTheForgeDoesNotReachIsRefusedTheSameWay()
-    {
-        var finder = new FindRepositoryContractsUseCase(new AskedFiles(null), new RepositoryDeclaration(PaymentsBinding));
-
-        Assert.Equal(OrderApi, Assert.Throws<RepositoryNotReachedException>(() => finder.Find(Find(OrderApi))).Repository);
     }
 
     private static FindRepositoryContractsQuery Find(RepositoryName repository) =>

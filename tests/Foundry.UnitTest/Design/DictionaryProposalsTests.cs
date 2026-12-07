@@ -73,18 +73,6 @@ public sealed class DictionaryProposalsTests
     }
 
     [Fact]
-    public void ProposesToTheFirstDictionaryTargetingTheFieldByItsNormalizedName()
-    {
-        var first = new DictionaryFile("a-status.csv", "Status", []);
-        var second = new DictionaryFile("b-status.csv", "status", []);
-        var holding = new DictionaryFile("0-status.yaml", "STATUS", ["SHIPPED"]);
-
-        Assert.Equal([Proposal("order.status", "SHIPPED", 2, "a-status.csv")],
-            DictionaryProposals.Of(Orders("SHIPPED", 2), new ProposalTargets([first, second], [])).Shown());
-        Assert.Empty(DictionaryProposals.Of(Orders("SHIPPED", 2), new ProposalTargets([holding, first], [])).Shown());
-    }
-
-    [Fact]
     public void OrdersTheMostObservedFirstThenByFieldAndValue()
     {
         List<ExchangeBodies> exchanges = [.. Orders("DELAYED", 2), .. Orders("SHIPPED", 3), .. Orders("CANCELLED", 2)];

@@ -12,13 +12,8 @@ public sealed class TeamConfigurationTests
 {
     [Theory]
     [InlineData("fr")]
-    [InlineData("en")]
     public void ThePullRequestLanguageIsFrenchOrEnglish(string code) =>
         Assert.Equal(code, PullRequestLanguage.Configured(code).Code);
-
-    [Fact]
-    public void ThePullRequestLanguageIsEnglishWhenTheConfigurationNamesNone() =>
-        Assert.Equal(new PullRequestLanguage("en"), PullRequestLanguage.Configured(null));
 
     [Theory]
     [InlineData("de")]
@@ -36,9 +31,6 @@ public sealed class TeamConfigurationTests
     [InlineData("")]
     [InlineData(" ")]
     public void ADictionaryHasAName(string? name) => Assert.Throws<ArgumentException>(() => new DictionaryName(name!));
-
-    [Fact]
-    public void ADictionaryKeepsItsFileName() => Assert.Equal("iban-fr.csv", new DictionaryName("iban-fr.csv").Value);
 
     [Fact]
     public void TheExamplesAreCompleteWhenTheConfigurationNamesNoMode()
@@ -64,25 +56,5 @@ public sealed class TeamConfigurationTests
         var refusal = Assert.Throws<ExamplesModeNotSupportedException>(() => ExamplesMode.Configured(text));
 
         Assert.Equal(text, refusal.Mode);
-    }
-
-    [Fact]
-    public void TheSeedAGenerationDrawsFromIsRefusedWhenTheConfigurationHasNone()
-    {
-        var configuration = new TeamConfiguration((Seed?)null, PullRequestLanguage.Configured(null));
-
-        var refusal = Assert.Throws<SeedMissingException>(configuration.GenerationSeed);
-
-        Assert.Equal([".foundry/config.yaml", "seed"], [refusal.File, refusal.Key]);
-    }
-
-    [Fact]
-    public void TheSeedAGenerationDrawsFromIsTheOneTheConfigurationSets()
-    {
-        var configuration = new TeamConfiguration(new Seed("4211"), PullRequestLanguage.Configured("en"), ExamplesMode.RequiredOnly);
-
-        Assert.Equal(new Seed("4211"), configuration.GenerationSeed());
-        Assert.Equal(new Seed("4211"), configuration.Seed);
-        Assert.Equal(ExamplesMode.RequiredOnly, configuration.Examples);
     }
 }

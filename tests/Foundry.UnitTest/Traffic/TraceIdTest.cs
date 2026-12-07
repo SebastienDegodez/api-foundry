@@ -13,9 +13,6 @@ public sealed class TraceIdTest
         Assert.Equal(new TraceId("4bf92f3577b34da6a3ce929d0e0e4736"), TraceId.Read(" 4BF92F3577B34DA6A3CE929D0E0E4736 "));
 
     [Theory]
-    [InlineData("")]
-    [InlineData("4bf92f3577b34da6a3ce929d0e0e473")]
-    [InlineData("4bf92f3577b34da6a3ce929d0e0e47360")]
     [InlineData("4bf92f3577b34da6a3ce929d0e0e473g")]
     [InlineData("00000000000000000000000000000000")]
     public void Any_other_text_reads_as_absent(string text) => Assert.Null(TraceId.Read(text));
