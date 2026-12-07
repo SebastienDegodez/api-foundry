@@ -12,7 +12,7 @@ import type { FormEvent } from 'react';
 import type { CandidateApi, HarReport, Repository, ReviewedProposal, TrafficCandidates, TrafficListener } from '../../shared/kernel/foundry';
 import type { SourcesGateway } from '../application/SourcesGateway';
 import { forgeName } from '../../shared/application/forge';
-import { repositoryOption } from '../../shared/application/context';
+import { repositoryOption } from '../../shared/kernel/repository';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/kernel/labels';
 import { MINE, filtered, filters, ownership } from '../../shared/application/ownership';
 import { aliases, candidatesText, collectorConfiguration, harReport, receptionReport, receptionStatus } from '../application/sources';

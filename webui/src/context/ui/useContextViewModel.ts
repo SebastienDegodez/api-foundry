@@ -31,13 +31,11 @@ import {
   algorithmState,
   type AlgorithmState,
   algorithmVersion,
-  chosenRepository,
   editorFlags,
   engineName,
   flagMessages,
   ignoredSwitch,
   memoryKey,
-  repositoryOption,
   ruleTitle,
   seenTimes,
   settingMark,
@@ -51,6 +49,7 @@ import {
   valueCount
 } from '../../shared/application/context';
 import { diffKind, diffLine } from '../../shared/kernel/diff';
+import { chosenRepository, repositoryOption } from '../../shared/kernel/repository';
 import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../shared/kernel/labels';
 import { forgeName } from '../../shared/application/forge';
 

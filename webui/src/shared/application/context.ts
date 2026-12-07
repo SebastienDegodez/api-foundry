@@ -9,7 +9,6 @@ import type {
   LearnedValue,
   ObservedValue,
   RefusedSkill,
-  Repository,
   TeamSkill
 } from '../kernel/foundry';
 import type { Label } from '../kernel/labels';
@@ -17,16 +16,6 @@ import type { Label } from '../kernel/labels';
 // « 3 values », « 1 value ».
 export function valueCount(label: Label, values: number): string {
   return values === 1 ? label('ui.context.oneValue') : label('ui.context.valueCount', values);
-}
-
-// A repository the team space allows as the value of an option, and back.
-export function repositoryOption(repository: Repository): string {
-  return `${repository.forge}:${repository.name}`;
-}
-
-export function chosenRepository(option: string): Repository {
-  const separator = option.indexOf(':');
-  return { forge: option.slice(0, separator), name: option.slice(separator + 1) };
 }
 
 // The slider and the value next to it show the threshold with two decimals.

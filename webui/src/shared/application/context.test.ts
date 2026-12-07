@@ -1,6 +1,6 @@
 // The forge's name is tested with forge.ts.
 import { describe, expect, it } from 'vitest';
-import { aiEngineRows, ignoredSwitch, skillKey, algorithmDescription, algorithmKey, algorithmState, algorithmVersion, chosenRepository, repositoryOption, thresholdText, valueCount, engineName,
+import { aiEngineRows, ignoredSwitch, skillKey, algorithmDescription, algorithmKey, algorithmState, algorithmVersion, thresholdText, valueCount, engineName,
   memoryKey, seenTimes, skillCommit, skillOrigin, skillRefusal, trafficValueKey, usesAi, flagMessages, editorFlags, ruleTitle, settingMark } from './context';
 import { labelOf, type Label } from '../kernel/labels';
 
@@ -23,13 +23,6 @@ describe('the Context screen', () => {
     expect(valueCount(label, 3)).toBe('3 values');
     expect(valueCount(label, 1)).toBe('1 value');
     expect(valueCount(label, 0)).toBe('0 values');
-  });
-
-  it('keeps the forge and the name of a target repository through its option', () => {
-    const option = repositoryOption({ forge: 'azure-devops', name: 'contoso/Payments/order-api' });
-
-    expect(option).toBe('azure-devops:contoso/Payments/order-api');
-    expect(chosenRepository(option)).toEqual({ forge: 'azure-devops', name: 'contoso/Payments/order-api' });
   });
 
   it('shows the threshold with two decimals', () => {
