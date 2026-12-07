@@ -13,7 +13,7 @@ import type { DivergencesGateway } from '../application/DivergencesGateway';
 import { placeText, type Operation } from '../application/divergences';
 import {
   CONTRACT_OUTDATED, IMPLEMENTATION_SUSPECT, RULE_IGNORED, decidedText, externalAddress, followUpOf, reference, stateText
-} from '../../shared/application/followUp';
+} from '../application/followUp';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/kernel/labels';
 
 export type FollowUpViewModelInput = {

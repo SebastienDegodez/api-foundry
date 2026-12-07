@@ -6,6 +6,9 @@ import type { MicrocksConnection, Repository, SettingsChange, SpaceSettings } fr
 
 export const LANGUAGES = ['fr', 'en'];
 
+// Zone 2: the follow-up modes a team chooses from (E2.6, E2.13).
+export const MODES = ['alert-pr-on-demand', 'alert-and-pr', 'pr-only'];
+
 // The settings the person changed, as Foundry takes them: each left out when it is the one read, so that its line of
 // config.yaml stays as it is. A language left blank (the one on disk is not a language of Foundry and the person chose
 // none) is not sent either.

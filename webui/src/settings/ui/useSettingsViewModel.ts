@@ -24,7 +24,7 @@ import type { SettingsGateway } from '../application/SettingsGateway';
 import { useOnChange } from '../../shared/useOnChange/useOnChange';
 import { chosenRepository, repositoryOption } from '../../shared/application/context';
 import { diffKind, diffLine } from '../../shared/kernel/diff';
-import { MODES } from '../../shared/application/followUp';
+import { MODES } from '../application/settings';
 import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../shared/kernel/labels';
 import { forgeName } from '../../shared/application/forge';
 import { LANGUAGES, changedSettings, microcksStatus, outputs, refusedField } from '../application/settings';

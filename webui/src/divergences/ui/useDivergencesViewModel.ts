@@ -21,7 +21,7 @@ import {
   operationImpactText, operations, placeText, traceText, type Filter, type Operation
 } from '../application/divergences';
 import { differingText, mappableApis, mappingSnippet, secondarySources, sourceText } from '../../shared/application/flows';
-import { followUpOf, replaced, stateText } from '../../shared/application/followUp';
+import { followUpOf, replaced, stateText } from '../application/followUp';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/kernel/labels';
 import { useFocus, type FocusNode } from './useFocus';
 

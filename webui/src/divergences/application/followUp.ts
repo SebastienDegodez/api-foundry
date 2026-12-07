@@ -1,13 +1,12 @@
-// What follows each divergence (PRD §19, divergence detail zone 5 « Who is right? », Contract vs traffic zone 3 and
-// Settings zone 2; E2.6, E2.10, E2.13), read from the HTTP resources: the page sends the person's choice and shows
-// what Foundry answers. The rules (treatment, alert, pull request) live in Foundry; Foundry never opens a pull request
-// by itself and never runs a test (principles 1 and 7). The resources of the decision, the test proposal and the
-// contract update are in the HTTP adapter.
-import type { DivergenceFollowUps, DivergenceReference, FollowUp } from '../kernel/foundry';
-import type { Label } from '../kernel/labels';
+// What follows each divergence (PRD §19, divergence detail zone 5 « Who is right? » and Contract vs traffic zone 3;
+// E2.6, E2.10, E2.13), read from the HTTP resources: the page sends the person's choice and shows what Foundry answers.
+// The rules (treatment, alert, pull request) live in Foundry; Foundry never opens a pull request by itself and never
+// runs a test (principles 1 and 7). The resources of the decision, the test proposal and the contract update are in the
+// HTTP adapter.
+import type { DivergenceFollowUps, DivergenceReference, FollowUp } from '../../shared/kernel/foundry';
+import type { Label } from '../../shared/kernel/labels';
 
 export const CHOICES = ['contract-outdated', 'implementation-suspect'];
-export const MODES = ['alert-pr-on-demand', 'alert-and-pr', 'pr-only'];
 
 type Operation = { apiName: string; apiVersion: string; operation: string };
 type Divergence = Pick<DivergenceReference, 'part' | 'location' | 'field' | 'rule'>;

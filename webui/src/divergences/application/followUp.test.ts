@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { FollowUp } from '../kernel/foundry';
-import { CHOICES, CONTRACT_OUTDATED, IMPLEMENTATION_SUSPECT, MODES, RULE_IGNORED, decidedText, externalAddress, followUpOf, reference, replaced, stateText } from './followUp';
-import { labelOf } from '../kernel/labels';
+import type { FollowUp } from '../../shared/kernel/foundry';
+import { CHOICES, CONTRACT_OUTDATED, IMPLEMENTATION_SUSPECT, RULE_IGNORED, decidedText, externalAddress, followUpOf, reference, replaced, stateText } from './followUp';
+import { labelOf } from '../../shared/kernel/labels';
 
 const labels = {
   'ui.followUp.state.ignored': 'Ignored',
@@ -24,9 +24,8 @@ const followUps = { mode: 'alert-pr-on-demand', followUps: [followUp(status, {})
   alerts: 1 };
 
 describe('the follow-up of each divergence', () => {
-  it('names the choices of a decision and the modes of the team', () => {
-    expect([CHOICES, MODES]).toEqual([['contract-outdated', 'implementation-suspect'],
-      ['alert-pr-on-demand', 'alert-and-pr', 'pr-only']]);
+  it('names the choices of a decision', () => {
+    expect(CHOICES).toEqual(['contract-outdated', 'implementation-suspect']);
   });
 
   it('finds the follow-up of a divergence by its reference', () => {
