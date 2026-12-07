@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { FoundryApi, PathPatterns } from '../../ports/FoundryApi';
+import { useOnChange } from '../../app/useOnChange';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../usecases/labels';
 import { confirmable, correctable, decisionText, decisionTime, origin, status } from '../../usecases/patterns';
 import { useFocus, type FocusNode } from './useFocus';
@@ -79,13 +80,17 @@ export const usePathPatternsViewModel = ({ api, labels, onRefusal }: PathPattern
   const { nodeOf, focusOn } = useFocus();
   const opener = useRef<string | null>(null);
 
-  useEffect(() => {
-    const mine = ++scope.current;
-    deciding.current = false;
+  // A new API reads its own patterns, from the very render that shows it.
+  useOnChange([api], () => {
     setList(null);
     setEditing(null);
     setCorrected('');
     setBusy(false);
+  });
+
+  useEffect(() => {
+    const mine = ++scope.current;
+    deciding.current = false;
     api.pathPatterns().then(
       read => mine === scope.current && setList(read),
       (error: unknown) => mine === scope.current && notify.current.onRefusal(refusalOf(error))

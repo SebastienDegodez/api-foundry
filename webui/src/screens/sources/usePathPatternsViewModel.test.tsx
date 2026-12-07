@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
+import { useLayoutEffect } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FoundryRefusal, type PathPatterns } from '../../ports/FoundryApi';
 import { fakeFoundryApi } from '../../testing/fakeFoundryApi';
@@ -54,8 +55,16 @@ function deferred<T>() {
 function setup(overrides: Parameters<typeof fakeFoundryApi>[0] = {}) {
   const onRefusal = vi.fn();
   const api = fakeFoundryApi({ pathPatterns: async () => patterns(), ...overrides });
-  const hook = renderHook((props: { api: typeof api }) => usePathPatternsViewModel({ api: props.api, labels, onRefusal }), { initialProps: { api } });
-  return { ...hook, api, onRefusal };
+  // What each committed render showed, with the API it was given.
+  const committed: { api: typeof api; patterns: string[] }[] = [];
+  const hook = renderHook((props: { api: typeof api }) => {
+    const viewModel = usePathPatternsViewModel({ api: props.api, labels, onRefusal });
+    useLayoutEffect(() => {
+      committed.push({ api: props.api, patterns: viewModel.table?.rows.map(each => each.pattern) ?? [] });
+    });
+    return viewModel;
+  }, { initialProps: { api } });
+  return { ...hook, api, onRefusal, committed };
 }
 
 const ready = (hook: ReturnType<typeof setup>) => waitFor(() => expect(hook.result.current.table).not.toBeNull());
@@ -170,6 +179,14 @@ describe('usePathPatternsViewModel', () => {
     expect(confirmPathPattern).toHaveBeenCalledTimes(1);
     answer.resolve(patterns());
     await waitFor(() => expect(row(hook, '/payments/{paymentId}').confirm?.disabled).toBe(false));
+  });
+
+  it('never shows the patterns of the previous API with a new one, not even for one render', async () => {
+    const hook = setup();
+    await ready(hook);
+    const next = fakeFoundryApi({ pathPatterns: () => new Promise<PathPatterns>(() => {}) });
+    hook.rerender({ api: next });
+    expect(hook.committed.filter(each => each.api === next).map(each => each.patterns)).toEqual([[]]);
   });
 
   it('drops the patterns of an API that is no longer the one shown, and a decision answered after the screen ended', async () => {
