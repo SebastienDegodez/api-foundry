@@ -1,0 +1,48 @@
+@scope (nav.navigation.grouped) to (.tab, :scope > section#connections) {
+  :scope {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1.5em;
+    height: 100%;
+    box-sizing: border-box;
+    padding: 1em 0.75em;
+  }
+  .entries {
+    display: grid;
+    gap: 0.1em;
+  }
+  .group {
+    display: grid;
+    gap: 0.1em;
+    margin-top: 1em;
+  }
+  .eyebrow {
+    margin: 0 0 0.35em;
+    padding: 0 0.75em;
+    font-size: 0.72em;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  /* On a phone, the entries are one row that scrolls sideways, without their groups. */
+  @media (max-width: 760px) {
+    :scope {
+      padding: 0.5em 0.75em;
+      gap: 0;
+    }
+    .entries {
+      display: flex;
+      gap: 0.25em;
+      overflow-x: auto;
+      scrollbar-width: thin;
+    }
+    .group {
+      display: contents;
+    }
+    .group .eyebrow {
+      display: none;
+    }
+  }
+}

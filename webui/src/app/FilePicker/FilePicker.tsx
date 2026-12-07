@@ -1,6 +1,6 @@
 import { useState } from 'react';
 
-type Props = {
+export type FilePickerProps = {
   id: string;
   accept: string;
   multiple?: boolean;
@@ -16,7 +16,7 @@ type Props = {
 // The one control to pick files, on every page: a secondary button, then the name of what was chosen (several names
 // joined), ellipsed with the whole name in its title. The native input stays in the page, hidden, for assistive
 // technology and for tests; its own label (the field's) names it. A parent that wants the control forgotten gives it a new key.
-export function FilePicker({ id, accept, multiple, disabled, chooseText, noneText, nameId, shown, onChoose }: Props) {
+export const FilePicker = ({ id, accept, multiple, disabled, chooseText, noneText, nameId, shown, onChoose }: FilePickerProps) => {
   const [names, setNames] = useState('');
   return (
     <span className="file-picker">
@@ -32,4 +32,4 @@ export function FilePicker({ id, accept, multiple, disabled, chooseText, noneTex
       <span id={nameId} className="file-picker-name" title={shown || names || undefined}>{shown || names || noneText}</span>
     </span>
   );
-}
+};
