@@ -10,7 +10,7 @@
 // is the one that was sent.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { DeliveryPreview, OpenedPullRequest, PullRequestText, Repository, ReviewedProposal } from '../../shared/kernel/foundry';
-import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
+import type { PreviewGateway } from '../application/PreviewGateway';
 import { chosenRepository, repositoryOption } from '../../shared/application/context';
 import { labelOf, refusalOf, refusalText, techniqueLabel, type Labels, type Refusal } from '../../shared/kernel/labels';
 import { forgeName } from '../../shared/application/overview';
@@ -26,7 +26,7 @@ import {
 import { pullRequestUnavailable, tally } from '../../shared/application/review';
 
 export type PreviewViewModelInput = {
-  api: FoundryApi;
+  api: PreviewGateway;
   labels: Labels;
   proposalId: string;
   // The repositories the team space reaches: null until asked, and why they could not be read.
