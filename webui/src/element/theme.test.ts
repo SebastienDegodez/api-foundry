@@ -21,7 +21,7 @@ describe('shadowTheme', () => {
   it('holds the sheet of every component, each scoped to its root, the page frame first', () => {
     const scopes = [...elementCss.matchAll(/@scope \(([^)]*)\)/g)].map(found => found[1]);
     expect(scopes[0]).toBe('.foundry');
-    expect(scopes).toEqual(expect.arrayContaining(['section.review', '#settings', 'nav.navigation', 'div.search', 'section.onboarding']));
+    expect(scopes).toEqual(expect.arrayContaining(['section.review', '#settings', 'nav.navigation.grouped', 'div.search', 'section.onboarding']));
   });
 
   it('puts the shared file picker after the page frame and before the screens', () => {

@@ -1,0 +1,57 @@
+@scope (nav.navigation .tab) {
+  :scope {
+    font: inherit;
+    color: var(--ink);
+    background: none;
+    border: none;
+    cursor: pointer;
+    text-align: left;
+  }
+  /* A row of tabs inside a host page: the current one underlined. */
+  .navigation:not(.grouped) :scope {
+    border-bottom: 3px solid transparent;
+    padding: 0.6em 1em;
+  }
+  .navigation:not(.grouped) :scope[aria-current='page'] {
+    font-weight: 600;
+    border-bottom-color: var(--primary);
+  }
+  /* Standalone, one entry per line, the current one filled. */
+  .grouped :scope {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.5em;
+    padding: 0.5em 0.75em;
+    border-radius: 6px;
+  }
+  /* The current entry keeps its selected colour under the pointer. */
+  .grouped :scope:hover:not(:disabled, [aria-current='page']) {
+    background: var(--soft);
+  }
+  .grouped :scope[aria-current='page'] {
+    font-weight: 600;
+    background: var(--selected);
+  }
+  :scope:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: -2px;
+  }
+  :scope:disabled {
+    color: var(--muted);
+    cursor: default;
+  }
+  .count {
+    margin-left: 0.3em;
+    font-size: 0.8em;
+    color: var(--muted);
+    font-weight: 400;
+    font-variant-numeric: tabular-nums;
+  }
+  @media (max-width: 760px) {
+    .grouped :scope {
+      flex: none;
+      white-space: nowrap;
+    }
+  }
+}
