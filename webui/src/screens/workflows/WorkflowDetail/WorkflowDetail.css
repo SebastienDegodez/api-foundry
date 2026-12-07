@@ -1,4 +1,4 @@
-@scope (#workflows > .zones > #workflow-detail) to (ol.steps, #workflow-detail > p.actions, #nothing-new, #workflow-preview, #workflow-detail > p.not-built) {
+@scope (#workflows > .zones > #workflow-detail) to (ol.steps, :scope > p.actions, #nothing-new, #workflow-preview, :scope > p.not-built) {
   :scope {
     background: var(--surface);
     border: 1px solid var(--line);

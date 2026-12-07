@@ -1,0 +1,38 @@
+@scope (#divergences #divergence-detail > div.scroll) {
+  :scope {
+    overflow-x: auto;
+  }
+  code {
+    font-family: var(--mono);
+    font-size: 0.9em;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  th {
+    text-align: left;
+    font-size: 0.75em;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 0.6em 0.75em;
+    border-bottom: 1px solid var(--line);
+  }
+  td {
+    padding: 0.7em 0.75em;
+    border-bottom: 1px solid var(--line);
+    vertical-align: top;
+  }
+  .impact.breaking {
+    color: var(--rejected);
+    font-weight: 600;
+  }
+  .impact.non-breaking {
+    color: var(--ai);
+  }
+  .level.error {
+    font-weight: 600;
+  }
+}

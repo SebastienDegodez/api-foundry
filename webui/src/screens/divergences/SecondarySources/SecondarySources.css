@@ -1,0 +1,61 @@
+@scope (#divergences #secondary-sources) {
+  :scope {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 1.25em 1.25em 1.5em;
+    margin-bottom: 1em;
+    min-width: 0;
+  }
+  h3 {
+    margin: 0;
+  }
+  :scope h3 {
+    font-size: 1.25em;
+  }
+  .intro {
+    margin: 0.35em 0 0.75em;
+    color: var(--muted);
+    font-size: 0.9em;
+  }
+  .secondaries {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.5em;
+  }
+  .secondaries li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.3em 0.8em;
+    padding: 0.5em 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .api {
+    font-weight: 600;
+  }
+  .chip {
+    font-family: var(--mono);
+    font-size: 0.8em;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 0.1em 0.6em;
+  }
+  .against {
+    color: var(--muted);
+    font-size: 0.9em;
+  }
+  .comparison.differs {
+    color: var(--ai);
+    font-weight: 600;
+  }
+  .comparison.in-sync {
+    color: var(--accepted);
+  }
+  .comparison.not-compared,
+  .muted {
+    color: var(--muted);
+  }
+}

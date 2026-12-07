@@ -1,4 +1,4 @@
-@scope (#who-is-right) {
+@scope (#divergences #who-is-right) to (#microcks-test) {
   .who-is-right,
   :scope.who-is-right {
     border-top: 1px solid var(--line);
@@ -8,9 +8,6 @@
   h3 {
     margin: 0;
     font-size: 1.1em;
-  }
-  h4 {
-    margin: 0 0 0.25em;
   }
   .intro,
   .hint {
@@ -101,26 +98,5 @@
   .decided {
     margin: 0.75em 0 0;
     color: var(--muted);
-  }
-  .microcks-test {
-    margin-top: 0.75em;
-    padding: 0.75em 1em;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    background: var(--soft);
-  }
-  .chips {
-    margin: 0.25em 0;
-  }
-  .chip {
-    display: inline-block;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    padding: 0.1em 0.6em;
-    font-size: 0.9em;
-  }
-  a {
-    color: var(--primary);
-    font-weight: 600;
   }
 }
