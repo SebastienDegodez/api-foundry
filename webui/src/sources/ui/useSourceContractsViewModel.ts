@@ -4,12 +4,12 @@
 // resources. The two reads are dropped when the API changes or the screen ends before they answer.
 import { useCallback, useEffect, useEffectEvent, useState } from 'react';
 import type { ContractSources, TrafficBindings } from '../../shared/kernel/foundry';
-import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
+import type { SourcesGateway } from '../application/SourcesGateway';
 import { boundFlowText, comparisonText, contractRows, correspondenceText, sourceText } from '../../shared/application/flows';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/kernel/labels';
 
 export type SourceContractsViewModelInput = {
-  api: FoundryApi;
+  api: SourcesGateway;
   labels: Labels;
   onRefusal: (refusal: Refusal | null) => void;
 };

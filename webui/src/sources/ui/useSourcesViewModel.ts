@@ -10,7 +10,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { CandidateApi, HarReport, Repository, ReviewedProposal, TrafficCandidates, TrafficListener } from '../../shared/kernel/foundry';
-import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
+import type { SourcesGateway } from '../application/SourcesGateway';
 import { forgeName } from '../../shared/application/overview';
 import { repositoryOption } from '../../shared/application/context';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/kernel/labels';
@@ -18,7 +18,7 @@ import { MINE, filtered, filters, ownership } from '../../shared/application/own
 import { aliases, candidatesText, collectorConfiguration, harReport, receptionReport, receptionStatus } from '../application/sources';
 
 export type SourcesViewModelInput = {
-  api: FoundryApi;
+  api: SourcesGateway;
   labels: Labels;
   // The proposal of the candidates opened: the screen leaves for its review.
   onOpened: (proposal: ReviewedProposal) => void;
