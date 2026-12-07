@@ -55,7 +55,7 @@ internal sealed class TrafficCalls(
 
     private static ObservedBody? Body(string? content, IReadOnlyDictionary<string, string> headers)
     {
-        var name = headers.TryGetValue(ContentType, out var header) ? PlainText.Strip(header.Split(';', 2)[0]) : string.Empty;
+        var name = headers.TryGetValue(ContentType, out var header) ? (header.Split(';', 2)[0]).Trim() : string.Empty;
         var type = new MediaType(name.Length == 0 ? "application/json" : name);
         return content is null ? null : new ObservedBody(content, type);
     }

@@ -12,5 +12,5 @@ internal sealed record PersonNames(ValueList<string> First, ValueList<string> La
     /// <summary><c>lea.durand@example.com</c>.</summary>
     internal string Email(IDraws draws) => Ascii(FirstName(draws)) + "." + Ascii(LastName(draws)) + "@example.com";
 
-    private static string Ascii(string name) => PlainText.LowerCaseRoot(Unaccented.Of(name));
+    private static string Ascii(string name) => Unaccented.Of(name).ToLowerInvariant();
 }

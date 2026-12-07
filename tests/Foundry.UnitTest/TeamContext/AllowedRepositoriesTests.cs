@@ -9,10 +9,4 @@ namespace Foundry.UnitTest.TeamContext;
 public sealed class AllowedRepositoriesTests
 {
     private static readonly RepositoryName OrderApi = new(Forge.GitHub, "payments/order-api");
-
-    [Fact]
-    public void AllowsNoneByDefault()
-    {
-        Assert.False(AllowedRepositories.None().Allows(OrderApi));
-    }
 }

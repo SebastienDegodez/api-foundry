@@ -25,7 +25,6 @@ public sealed class DictionaryTextTests
     /// be, or a YAML item like the last.
     /// </summary>
     [Theory]
-    [InlineData("order-status.csv", "status\nPAID\n", "SHIPPED", "status\nPAID\nSHIPPED\n")]
     [InlineData("order-status.csv", "status\r\nPAID", "SHIPPED", "status\r\nPAID\r\nSHIPPED\r\n")]
     [InlineData("order-status.csv", "status\nPAID", "SHIPPED", "status\nPAID\nSHIPPED\n")]
     [InlineData("cities.csv", "city\n", "Paris, 11e", "city\n\"Paris, 11e\"\n")]

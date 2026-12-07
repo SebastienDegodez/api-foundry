@@ -12,7 +12,7 @@ public sealed record ApiSlug(string Value)
 
     public static ApiSlug Of(ApiIdentity api)
     {
-        var words = PlainText.LowerCaseRoot(api.DisplayName()).Select(character => IsWordCharacter(character) ? character : Separator);
+        var words = api.DisplayName().ToLowerInvariant().Select(character => IsWordCharacter(character) ? character : Separator);
         return new ApiSlug(string.Join('-', new string([.. words]).Split(Separator, StringSplitOptions.RemoveEmptyEntries)));
     }
 

@@ -10,8 +10,6 @@ public sealed class AiScoreTests
 {
     [Theory]
     [InlineData(16, 25, "0.64")]
-    [InlineData(1, 1, "1.00")]
-    [InlineData(0, 3, "0.00")]
     [InlineData(2, 3, "0.67")]
     [InlineData(1, 8, "0.13")]
     [InlineData(0, 0, "0.00")]

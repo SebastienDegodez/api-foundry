@@ -25,7 +25,7 @@ public sealed partial record StepPattern
 
     public StepPattern(string expression)
     {
-        Expression = PlainText.IsBlank(expression) ? throw new ArgumentException(ExpressionBlank, nameof(expression)) : expression;
+        Expression = string.IsNullOrWhiteSpace(expression) ? throw new ArgumentException(ExpressionBlank, nameof(expression)) : expression;
         compiled = new Lazy<CompiledStep>(() => CompiledStep.Of(Expression));
     }
 

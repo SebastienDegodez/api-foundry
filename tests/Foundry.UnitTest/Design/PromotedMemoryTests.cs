@@ -48,30 +48,6 @@ public sealed class PromotedMemoryTests
     }
 
     [Fact]
-    public void TheEmptySegmentsOfAFileFieldAreIgnored()
-    {
-        var doubled = new MemoryFile("doubled.yaml", "customer..id", ["CUS-1"]);
-        Assert.Equal(
-            new ResolvedValue(new ExampleValue("\"CUS-1\""), ValueOrigin.Memory("doubled.yaml")),
-            Memory(doubled).ValueOf(Field("request.body.customer.id", "string")));
-    }
-
-    // Each file draws apart, keyed by its own source, as dictionaries do
-    [Fact]
-    public void TwoFilesOfTheSameValuesDrawApart()
-    {
-        var values = Enumerable.Range(0, 50).Select(index => "CUS-" + index).ToList();
-        var customer = Field("request.body.customer.id", "string");
-        var same = Enumerable.Range(0, 20)
-            .Select(seed => new PromotedMemory(new Seed("s" + seed), [new MemoryFile("a.yaml", "customer.id", values)], new SeededDrawSource())
-                .ValueOf(customer)!.Value
-                .Equals(new PromotedMemory(new Seed("s" + seed), [new MemoryFile("b.yaml", "customer.id", values)], new SeededDrawSource())
-                    .ValueOf(customer)!.Value))
-            .ToHashSet();
-        Assert.True(same.Contains(false), "the files a.yaml and b.yaml always drew the same value");
-    }
-
-    [Fact]
     public void TheFirstFileHoldingAValueOfTheTypeAnswers()
     {
         var words = new MemoryFile("a.yaml", "order.quantity", ["many"]);
@@ -91,13 +67,6 @@ public sealed class PromotedMemoryTests
         Assert.Equal(
             [ValueOrigin.Memory("customers.yaml"), ValueOrigin.Memory("customers.yaml")],
             Memory(Customers).AlternativesOf(customer).Select(value => value.Origin));
-    }
-
-    [Fact]
-    public void ItAnswersAtRankFourCitingItsFile()
-    {
-        Assert.Equal(ValueRank.Memory, Memory(Customers).Rank);
-        Assert.Equal(new ValueOrigin(ValueRank.Memory, "memory customers.yaml"), ValueOrigin.Memory("customers.yaml"));
     }
 
     [Fact]

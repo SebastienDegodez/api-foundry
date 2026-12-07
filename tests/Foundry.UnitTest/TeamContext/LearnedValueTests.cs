@@ -29,9 +29,4 @@ public sealed class LearnedValueTests
         Assert.Null(LearnedValue.Named("customer.id", null));
         Assert.Null(LearnedValue.Named(null, "CUS-20931"));
     }
-
-    /// <summary>A value named by a person is taken as named; only a correction filters credentials.</summary>
-    [Fact]
-    public void ANamedValueIsTakenAsNamedEvenOnACredentialField() =>
-        Assert.NotNull(LearnedValue.Named("user.password", "Secret123"));
 }

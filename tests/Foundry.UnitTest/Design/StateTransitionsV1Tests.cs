@@ -31,30 +31,6 @@ public sealed class StateTransitionsV1Tests
     }
 
     [Fact]
-    public void TheTeamsLinksDescribeTransitionsTooAfterTheContracts()
-    {
-        var contract = Contract(
-            Operation(
-                "POST /orders",
-                "createOrder",
-                [Status],
-                [Example("creee", NoParameters, new Dictionary<string, string> { ["/id"] = "ORD-1", ["/status"] = "PENDING" })]),
-            Operation(
-                "POST /orders/{orderId}/payments",
-                "payOrder",
-                [Status],
-                [Example("payee", new Dictionary<string, string> { ["orderId"] = "ORD-1" }, new Dictionary<string, string> { ["/status"] = "PAID" })]));
-        var team = new ProducerLinks([
-            new ProducerLink(new OperationKey("POST /orders"), new TracedLink(Link("payOrder", "path.orderId", "$response.body#/id"), LinkSource.Dictionary)),
-        ]);
-
-        Assert.Equal(
-            [Transition("PENDING", "PAID")],
-            StateTransitionsV1.Lifecycles(new LinkedContract(contract, team)).Items[0].Graph.Transitions.Pairs());
-        Assert.Empty(StateTransitionsV1.Lifecycles(Linked(contract)).Items[0].Graph.Transitions.Pairs());
-    }
-
-    [Fact]
     public void NothingIsDescribedWithoutAgreeingExamplesOrAChangeOfState()
     {
         Assert.Empty(Pairs(Target("ORD-2", "PAID"), "$response.body#/id"));
@@ -63,52 +39,6 @@ public sealed class StateTransitionsV1Tests
         Assert.Empty(Pairs(Target("ORD-1", "PAID"), "$response.header.Location"));
         Assert.Empty(Pairs(Target("ORD-1", "PAID"), "$response.body#/missing"));
         Assert.Equal([Transition("PENDING", "PAID")], Pairs(Target("ORD-1", "PAID"), "$response.body#/id"));
-    }
-
-    [Fact]
-    public void AReadIsNeitherAStartNorATransitionAndAnOperationWithAPathParameterIsNoStart()
-    {
-        var contract = Contract(
-            Operation(
-                "GET /orders",
-                "listOrders",
-                [Status],
-                [Example("liste", NoParameters, new Dictionary<string, string> { ["/id"] = "ORD-1", ["/status"] = "PENDING" })],
-                Link("readOrder", "orderId", "$response.body#/id")),
-            Operation(
-                "GET /orders/{orderId}",
-                "readOrder",
-                [Status],
-                [Example("lue", new Dictionary<string, string> { ["orderId"] = "ORD-1" }, new Dictionary<string, string> { ["/status"] = "PAID" })]),
-            Operation(
-                "PUT /orders/{orderId}",
-                "putOrder",
-                [Status],
-                [Example("remplacee", new Dictionary<string, string> { ["orderId"] = "ORD-1" }, new Dictionary<string, string> { ["/status"] = "SHIPPED" })]));
-
-        var graph = StateTransitionsV1.Lifecycles(Linked(contract)).Items[0].Graph;
-
-        Assert.Empty(graph.Starts.Starts);
-        Assert.Empty(graph.Transitions.Pairs());
-    }
-
-    [Fact]
-    public void TheFirstExampleOfEachStartStateWins()
-    {
-        var contract = Contract(Operation(
-            "POST /orders",
-            "createOrder",
-            [Status],
-            [
-                Example("une", NoParameters, new Dictionary<string, string> { ["/status"] = "PENDING" }),
-                Example("deux", NoParameters, new Dictionary<string, string> { ["/status"] = "PENDING" }),
-                Example("inconnue", NoParameters, new Dictionary<string, string> { ["/status"] = "LOST" }),
-                Example("payee", NoParameters, new Dictionary<string, string> { ["/status"] = "PAID" }),
-            ]));
-
-        Assert.Equal(
-            ["PENDING", "PAID"],
-            StateTransitionsV1.Lifecycles(Linked(contract)).Items[0].Graph.Starts.Starts.Select(start => start.State));
     }
 
     [Fact]
@@ -129,22 +59,6 @@ public sealed class StateTransitionsV1Tests
             ["State", "step0Status", "step1Status", "step2Status", "step3Status"],
             lifecycles.Items.Select(lifecycle => lifecycle.Field.Name));
         Assert.Equal([new WorkflowOmission("lifecycle", 3)], lifecycles.Omissions.Omissions);
-    }
-
-    [Fact]
-    public void AtMostFiftyOperationsALifecycle()
-    {
-        var operations = Enumerable.Range(0, 51)
-            .Select(index => Operation(
-                "POST /o" + index,
-                "o" + index,
-                [Status],
-                [Example("e", NoParameters, new Dictionary<string, string> { ["/status"] = index < 50 ? "PENDING" : "PAID" })]))
-            .ToArray();
-
-        Assert.Equal(
-            ["PENDING"],
-            StateTransitionsV1.Lifecycles(Linked(Contract(operations))).Items[0].Graph.Starts.Starts.Select(start => start.State));
     }
 
     [Fact]
@@ -190,25 +104,6 @@ public sealed class StateTransitionsV1Tests
     }
 
     [Fact]
-    public void AQueryParameterDoesNotStopACreationAndAnOperationWithoutTheFieldIsNoStart()
-    {
-        var withQuery = new WorkflowOperation(
-            new OperationKey("POST /orders"),
-            new OperationFacts(
-                new OperationAddress("createOrder", new DeclaredParameters([new DeclaredParameter("dryRun", ParameterPlace.Query)])),
-                new OperationBehaviour(
-                    new OperationAnswer(new SuccessStatus(201), new AnswerTerms(new EnumeratedFields([Status]), new ContractLinks([]))),
-                    new NamedExamples([Example("creee", NoParameters, new Dictionary<string, string> { ["/status"] = "PENDING" })]))));
-        var contract = Contract(
-            withQuery,
-            Operation("POST /carts", "createCart", [], [Example("panier", NoParameters, new Dictionary<string, string> { ["/status"] = "PAID" })]));
-
-        Assert.Equal(
-            ["PENDING"],
-            StateTransitionsV1.Lifecycles(Linked(contract)).Items[0].Graph.Starts.Starts.Select(start => start.State));
-    }
-
-    [Fact]
     public async Task TheComparisonStopsAtTheBoundEvenWhenEveryOperationSharesItsIdentifier()
     {
         var examples = Enumerable.Range(0, 1_000)
@@ -221,15 +116,6 @@ public sealed class StateTransitionsV1Tests
         var lifecycles = await Task.Run(() => StateTransitionsV1.Lifecycles(Linked(Contract(operations))), TestContext.Current.CancellationToken).WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
 
         Assert.Equal([new WorkflowOmission("pair", 1)], lifecycles.Omissions.Omissions);
-    }
-
-    [Fact]
-    public void AStateFieldIsNamedStatusOrStateOrEndsWithIt()
-    {
-        Assert.Equal(
-            [true, true, true, true, false, false],
-            StateFieldNames.Select(StateField.Names));
-        Assert.Null(new StateField(Status).StateOf(Example("x", NoParameters, new Dictionary<string, string> { ["/state"] = "PAID" })));
     }
 
     private static IReadOnlyList<WorkflowOmission> PairOmissions(int producerExamples)

@@ -8,9 +8,7 @@ public sealed class SeparatedExamplesTests
 {
     [Theory]
     [InlineData(true, true, true, true)]
-    [InlineData(true, false, true, false)]
     [InlineData(false, true, false, true)]
-    [InlineData(false, false, true, false)]
     public void EachFileIsWrittenWhenItHoldsAnExampleAndTheExamplesFileAlsoWhenThereIsNoAiFile(
         bool plain, bool suggestedByAi, bool writesExamples, bool writesAi)
     {

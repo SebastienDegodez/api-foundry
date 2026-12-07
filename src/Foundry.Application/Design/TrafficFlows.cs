@@ -75,7 +75,7 @@ public sealed class TrafficFlows
     }
 
     private static string Written(MappedFlows.MappedFlow flow) =>
-        PlainText.Strip(flow.ApiName) + " " + PlainText.Strip(flow.ApiVersion);
+        flow.ApiName.Trim() + " " + flow.ApiVersion.Trim();
 
     private static Correspondences Correspondences(
         ApiIdentity api, IReadOnlyDictionary<ApiIdentity, IReadOnlyList<string>> labels, IReadOnlyList<MappedFlows.MappedFlow> mapped)
@@ -87,17 +87,17 @@ public sealed class TrafficFlows
             .Where(Names)
             .Select(value => Correspondence(BindingRule.MicrocksLabel, value));
         var byMapping = mapped
-            .Where(flow => PlainText.Strip(flow.ApiName) == api.Name.Value && PlainText.Strip(flow.ApiVersion) == api.Version.Value)
+            .Where(flow => flow.ApiName.Trim() == api.Name.Value && flow.ApiVersion.Trim() == api.Version.Value)
             .Select(flow => flow.Service)
             .Where(Names)
             .Select(service => Correspondence(BindingRule.TeamMapping, service));
         return new Correspondences(byName.Concat(byLabel).Concat(byMapping).Distinct().ToList());
     }
 
-    private static Correspondence Correspondence(BindingRule rule, string name) => new(rule, new FlowName(PlainText.Strip(name)));
+    private static Correspondence Correspondence(BindingRule rule, string name) => new(rule, new FlowName(name.Trim()));
 
     /// <summary>Whether that value names a flow: not blank, at most <see cref="Longest"/> characters.</summary>
-    private static bool Names(string value) => !PlainText.IsBlank(value) && value.Length <= Longest;
+    private static bool Names(string value) => !string.IsNullOrWhiteSpace(value) && value.Length <= Longest;
 
     /// <summary>The Microcks labels of each API; none while Microcks does not answer.</summary>
     private Dictionary<ApiIdentity, IReadOnlyList<string>> Labels()

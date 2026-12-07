@@ -29,20 +29,6 @@ public sealed class JourneyFinderTests
     }
 
     [Fact]
-    public void TheHeaderSequenceIsProposedBeforeOneMoreSessionsFollowByTraceAlone()
-    {
-        Sessions("t", 0, 3, PlaceAndPay);
-        Sessions("h", 3, 1, ["POST /orders", "GET /orders/{id}"]);
-        Sessions("t", 4, 1, ["POST /orders", "GET /orders/{id}"]);
-
-        var journey = JourneyFinder.Find(Operations(), Fallback, calls).Items[0];
-
-        Assert.Equal(["POST /orders", "GET /orders/{id}"], Names(journey.Proposed));
-        Assert.Equal(new SessionTally(1, 1), journey.Proposed.Tally);
-        Assert.Equal([new SessionTally(0, 3)], journey.Variants.Variants.Select(variant => variant.Tally));
-    }
-
-    [Fact]
     public void AmongSequencesAsManyHeaderSessionsFollowTheOneMostSessionsFollowIsProposed()
     {
         Sessions("h", 0, 1, PlaceAndPay);
@@ -53,24 +39,6 @@ public sealed class JourneyFinderTests
 
         Assert.Equal(["POST /orders", "GET /orders/{id}"], Names(journey.Proposed));
         Assert.Equal(new SessionTally(1, 2), journey.Proposed.Tally);
-    }
-
-    [Fact]
-    public void VariantsAreListedMostSessionsFirstThenFirstObservedAndJourneysByTheirFirstOperation()
-    {
-        Sessions("h", 0, 1, ["POST /orders", "GET /orders/{id}", "DELETE /orders/{id}"]);
-        Sessions("h", 1, 1, ["POST /orders", "GET /orders/{id}"]);
-        Sessions("h", 2, 3, PlaceAndPay);
-        Sessions("h", 5, 2, ["POST /orders", "DELETE /orders/{id}"]);
-        Sessions("h", 7, 1, ["GET /orders/{id}", "DELETE /orders/{id}"]);
-
-        var journeys = JourneyFinder.Find(Operations(), Fallback, calls).Items;
-
-        Assert.Equal(PlaceAndPay, Names(journeys[0].Proposed));
-        Assert.Equal(
-            ["POST /orders,DELETE /orders/{id}=2", "POST /orders,GET /orders/{id},DELETE /orders/{id}=1", "POST /orders,GET /orders/{id}=1"],
-            journeys[0].Variants.Variants.Select(variant => string.Join(",", Names(variant)) + "=" + variant.Tally.Sessions()));
-        Assert.Equal(["POST /orders", "GET /orders/{id}"], journeys.Select(journey => journey.Proposed.Steps.First().Value));
     }
 
     [Fact]

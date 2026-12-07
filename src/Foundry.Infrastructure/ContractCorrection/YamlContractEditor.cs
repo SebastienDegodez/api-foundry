@@ -146,7 +146,7 @@ public sealed class YamlContractEditor : IContractEditor
     private static Insertion? Inserting(MarkedMapping root, TextLines text, ResponseAddition edit)
     {
         var line = edit.Line().Number - 1;
-        var method = PlainText.LowerCaseRoot(edit.Operation.Site.Name.Split(' ', 2)[0]);
+        var method = (edit.Operation.Site.Name.Split(' ', 2)[0]).ToLowerInvariant();
         var paths = YamlNodes.Mapping(YamlNodes.Entry(root, "paths")?.Value);
         var operation = (paths?.Entries ?? [])
             .Where(path => path.Written)

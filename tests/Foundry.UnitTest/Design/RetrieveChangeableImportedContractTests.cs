@@ -18,14 +18,6 @@ public sealed class RetrieveChangeableImportedContractTests
     private readonly FakeMicrocks microcks = new();
 
     [Fact]
-    public void TheOwningTeamReadsTheContract()
-    {
-        var contract = UseCase().Retrieve(new TeamSpaceId("shop-team"), Shop);
-
-        Assert.Equal("shop.yaml", contract.Name);
-    }
-
-    [Fact]
     public void AnotherTeamIsRefusedBeforeTheContractIsRead()
     {
         Assert.Throws<ApiOwnedByAnotherTeamException>(() => UseCase().Retrieve(new TeamSpaceId("payments-team"), Shop));

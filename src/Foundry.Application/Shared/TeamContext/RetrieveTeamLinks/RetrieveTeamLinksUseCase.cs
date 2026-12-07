@@ -23,7 +23,7 @@ public sealed class RetrieveTeamLinksUseCase(ITeamLinkFilesGateway files)
             .Concat(parameters.SelectMany(entry => new[] { entry.Key, entry.Value }))
             .All(Written);
 
-    private static bool Written(string? text) => text is not null && !string.IsNullOrWhiteSpace(text) && text.Length <= LongestText;
+    private static bool Written(string? text) => !string.IsNullOrWhiteSpace(text) && text.Length <= LongestText;
 
     private static TeamLinks.TeamLinkView View(ITeamLinkFilesGateway.DeclaredLink link) =>
         new(

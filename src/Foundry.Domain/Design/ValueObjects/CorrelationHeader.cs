@@ -22,7 +22,7 @@ public sealed partial record CorrelationHeader
     /// <summary>The header as written, lower-cased; <see cref="Standard"/> when blank.</summary>
     public static CorrelationHeader Of(string? written)
     {
-        var name = written is null ? "" : PlainText.LowerCaseRoot(PlainText.Strip(written));
+        var name = written is null ? "" : written.Trim().ToLowerInvariant();
         return new CorrelationHeader(name.Length == 0 ? Standard : name);
     }
 

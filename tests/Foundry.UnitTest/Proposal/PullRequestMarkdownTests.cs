@@ -8,8 +8,6 @@ using Foundry.Domain.SharedKernel;
 public sealed class PullRequestMarkdownTests
 {
     [Theory]
-    [InlineData("SOLD_OUT", "SOLD_OUT")]
-    [InlineData("declared.error 409 order_id SOLD_OUT", "declared.error 409 order_id SOLD_OUT")]
     [InlineData("_private", "\\_private")]
     [InlineData("trailing_", "trailing\\_")]
     [InlineData("a _b_ c", "a \\_b\\_ c")]

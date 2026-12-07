@@ -32,5 +32,5 @@ public sealed class ListServedHostsUseCase(ListTeamContractsUseCase teamContract
     }
 
     private static IReadOnlyList<string> Sorted(IEnumerable<string> names) =>
-        [.. new SortedSet<string>(names.Select(name => PlainText.LowerCaseRoot(PlainText.Strip(name))).Where(name => name.Length > 0), StringComparer.Ordinal)];
+        [.. new SortedSet<string>(names.Select(name => name.Trim().ToLowerInvariant()).Where(name => name.Length > 0), StringComparer.Ordinal)];
 }

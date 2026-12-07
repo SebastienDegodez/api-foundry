@@ -25,7 +25,7 @@ internal static class DesignedScalars
 
     private static void Flatten(string pointer, string json, OrderedDictionary<string, string> body, int depth)
     {
-        var text = PlainText.Strip(json);
+        var text = json.Trim();
         if (!text.StartsWith('{') && !text.StartsWith('['))
         {
             body[pointer] = new ExampleValue(text).Text();

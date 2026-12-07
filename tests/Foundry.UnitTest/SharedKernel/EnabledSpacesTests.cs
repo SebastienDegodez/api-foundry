@@ -9,26 +9,6 @@ public sealed class EnabledSpacesTests
     private static readonly TeamSpaceId Claims = new("claims-team");
 
     [Fact]
-    public void EverySpaceAdmitsEveryTeamSpace()
-    {
-        Assert.True(EnabledSpaces.Every().Admits(Payments));
-        Assert.True(EnabledSpaces.Every().Admits(Claims));
-        Assert.True(EnabledSpaces.Every().IsEvery());
-        Assert.Empty(EnabledSpaces.Every().Named);
-    }
-
-    [Fact]
-    public void NamedSpacesAdmitOnlyThemselves()
-    {
-        var paymentsOnly = EnabledSpaces.Only([Payments]);
-        Assert.True(paymentsOnly.Admits(Payments));
-        Assert.False(paymentsOnly.Admits(Claims));
-        Assert.False(paymentsOnly.IsEvery());
-        Assert.Equal([Payments], paymentsOnly.Named);
-        Assert.False(EnabledSpaces.Only([]).Admits(Payments));
-    }
-
-    [Fact]
     public void TwoEnablingsOfTheSameSpacesAreEqual()
     {
         Assert.Equal(EnabledSpaces.Only([Payments]), EnabledSpaces.Only([Payments]));

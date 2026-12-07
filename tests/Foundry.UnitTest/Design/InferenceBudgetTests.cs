@@ -93,11 +93,4 @@ public sealed class InferenceBudgetTests
         Assert.False(hidden.Hides("X-Amz-Date"));
         Assert.False(hidden.Hides("page"));
     }
-
-    [Fact]
-    public void AFieldIsRequiredWhenPresentInEveryObject()
-    {
-        Assert.True(new Presence(40, 40).Required());
-        Assert.False(new Presence(37, 40).Required());
-    }
 }

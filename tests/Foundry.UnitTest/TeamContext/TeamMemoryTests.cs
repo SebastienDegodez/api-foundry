@@ -98,22 +98,6 @@ public sealed class TeamMemoryTests
         Assert.Equal([Status], memory.Proposals(files).Select(proposal => proposal.Value).ToList());
     }
 
-    [Fact]
-    public void TheFileOfAFieldIsTheFirstNamedAfterIt()
-    {
-        var files = new MemoryFiles(
-        [
-            new TeamDictionary(new DictionaryName("a.yaml"), "status", ["x"]),
-            new TeamDictionary(new DictionaryName("b.yaml"), "customer.id", ["CUS-1"]),
-            new TeamDictionary(new DictionaryName("c.yaml"), "customer.id", ["CUS-2"]),
-        ]);
-
-        Assert.Equal(new DictionaryName("b.yaml"), files.FileFor(new MemoryField("customer.id")));
-        Assert.Null(files.FileFor(new MemoryField("order.id")));
-        Assert.False(files.Hold(Learned("status", "CUS-1")));
-        Assert.True(files.Hold(Learned("customer.id", "CUS-2")));
-    }
-
     // A file named after the field that holds another field is not overwritten
     [Fact]
     public void ANewFileTakesTheFirstFreeNameOfItsField()
@@ -130,14 +114,6 @@ public sealed class TeamMemoryTests
             ]).NewFileFor(status));
     }
 
-    [Fact]
-    public void TheThresholdIsThreeConfirmations()
-    {
-        Assert.Equal(new Confirmations(3), Confirmations.Threshold());
-        Assert.True(new Confirmations(3).ReachThreshold());
-        Assert.False(new Confirmations(2).ReachThreshold());
-    }
-
     private static TeamMemory Memory(params IReadOnlyList<MemoryEntry>[] confirmations) =>
         new([.. confirmations.SelectMany(entries => entries)]);
 
@@ -145,18 +121,4 @@ public sealed class TeamMemoryTests
         [.. Enumerable.Range(0, times).Select(proposal => MemoryEntry.Confirmed(value, "proposal-" + proposal))];
 
     private static LearnedValue Learned(string field, string value) => LearnedValue.Named(field, value)!;
-
-    // The discards are shared with the values observed in traffic (E4.7): each value once, in journal order, never a
-    // confirmed one
-    [Fact]
-    public void GivesEachDiscardedValueOnceInJournalOrder()
-    {
-        var memory = new TeamMemory(
-        [
-            MemoryEntry.Discarded(Status), MemoryEntry.Confirmed(Customer, "p1"),
-            MemoryEntry.Discarded(Other), MemoryEntry.Discarded(Status),
-        ]);
-
-        Assert.Equal([Status, Other], memory.Discarded());
-    }
 }

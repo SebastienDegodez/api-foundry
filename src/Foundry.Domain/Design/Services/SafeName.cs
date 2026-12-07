@@ -16,6 +16,6 @@ internal static partial class SafeName
     internal static bool Writable(string text) => Writable(text, NamedValue.Longest);
 
     internal static bool Writable(string text, int longest) =>
-        !PlainText.IsBlank(text) && text.Length <= longest && !Unwritable.IsMatch(text)
+        !string.IsNullOrWhiteSpace(text) && text.Length <= longest && !Unwritable.IsMatch(text)
         && !SecretShapes.Shown(text) && !ValueLikeName.Reads(text);
 }

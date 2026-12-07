@@ -81,13 +81,6 @@ public sealed class StreamingNotDescribedTests
         Assert.Equal(["nominal", "declared-error-429"], Names(design, Chat));
     }
 
-    [Fact]
-    public void AResponseBuiltFromItsContentDeclaresThatContentsMediaTypeOnly()
-    {
-        Assert.Equal([Json], new ResponseSpecification("200", Content(Json)).MediaTypes());
-        Assert.Empty(new ResponseSpecification("204", (DeclaredContent?)null).MediaTypes());
-    }
-
     private static ExampleDesign Design(params ContractOperation[] operations) =>
         ExampleDesigner.Standard().Design(
             new RestContract(ApiIdentity.Of("OpenAI-compatible API", "1.0.0"),

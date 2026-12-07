@@ -21,5 +21,5 @@ public sealed class DeclaredHeaders
     internal bool Declares(string status, string name) =>
         byStatus.TryGetValue(status, out var names) && names.Contains(Lowered(name));
 
-    private static string Lowered(string name) => PlainText.LowerCaseRoot(name);
+    private static string Lowered(string name) => name.ToLowerInvariant();
 }

@@ -14,7 +14,7 @@ public sealed record ReferenceReplacement : IContractEdit
     public ReferenceReplacement(Reference reference, string corrected)
     {
         Reference = reference;
-        Corrected = PlainText.IsBlank(corrected) || corrected == reference.Target
+        Corrected = string.IsNullOrWhiteSpace(corrected) || corrected == reference.Target
             ? throw new ArgumentException(MustChangeTheReference, nameof(corrected))
             : corrected;
     }

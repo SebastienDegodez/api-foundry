@@ -55,7 +55,7 @@ public sealed record TrafficValue
         && field.Split('.').All(segment => segment.Length > 0 && segment.All(character => char.IsAsciiLetterOrDigit(character) || character is '_' or '-'));
 
     private static bool FitsValue(string value) =>
-        !PlainText.IsBlank(value) && value.Length <= Longest && !value.EnumerateRunes().Any(Control);
+        !string.IsNullOrWhiteSpace(value) && value.Length <= Longest && !value.EnumerateRunes().Any(Control);
 
     /// <summary>The class <c>[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]</c>, read by code point.</summary>
     private static bool Control(Rune character) =>

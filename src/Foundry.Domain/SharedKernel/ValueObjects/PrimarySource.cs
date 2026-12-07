@@ -23,5 +23,5 @@ public sealed class PrimarySource
     /// <summary>The source that text names, <c>microcks</c> or <c>git</c> whatever its case; none for any other text.</summary>
     public static PrimarySource? Named(string text) =>
         new[] { Microcks, Git }.FirstOrDefault(source =>
-            PlainText.EqualsIgnoringCase(source.Identifier, PlainText.Strip(text)));
+            string.Equals(source.Identifier, text.Trim(), StringComparison.OrdinalIgnoreCase));
 }

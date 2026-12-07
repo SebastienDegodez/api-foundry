@@ -22,7 +22,7 @@ internal static class HttpHeaders
 
     internal static bool IsStandard(string name)
     {
-        string lowered = PlainText.LowerCaseRoot(name);
+        string lowered = name.ToLowerInvariant();
         return Standard.Contains(lowered) || lowered.StartsWith(Cors, StringComparison.Ordinal);
     }
 }

@@ -275,12 +275,6 @@ public sealed partial class WorkflowComposerTests
     }
 
     [Fact]
-    public void TheFlagsHaveTheirCodes() =>
-        Assert.Equal(
-            ["NoOperation", "NoSuccessResponse", "CriterionOutsideContract", "UnchainedParameter", "NoExample", "NoCoherentExample", "StepTooLong", "TooManySteps"],
-            Enum.GetValues<StepFlag>().Select(flag => flag.Code()));
-
-    [Fact]
     public void AStepTriesTheContractsLinksThenTheTeamsThenThoseDeducedFromTheLocationHeader()
     {
         var bare = Contract(

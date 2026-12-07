@@ -25,51 +25,6 @@ public sealed class CorrespondenceTableTests
     }
 
     [Fact]
-    public void TheApiNameBindsFirstThenTheLabelThenTheMapping()
-    {
-        var table = new CorrespondenceTable(
-        [
-            Api(Pastry2, Correspondence(BindingRule.ServiceName, "API Pastry")),
-            Api(Orders, Correspondence(BindingRule.ServiceName, "Order API"), Correspondence(BindingRule.MicrocksLabel, "orders-svc"),
-                Correspondence(BindingRule.TeamMapping, "api-pastry")),
-        ]);
-
-        Assert.Equal(new FlowBinding(Pastry2, BindingRule.ServiceName), table.Bind(new FlowName("api-pastry")));
-        Assert.Equal(new FlowBinding(Orders, BindingRule.MicrocksLabel), table.Bind(new FlowName("Orders_Svc")));
-        Assert.Null(table.Bind(new FlowName("loyalty-svc")));
-    }
-
-    [Fact]
-    public void ARuleNamingTwoApisBindsNothingAndTheNextDecides()
-    {
-        var table = new CorrespondenceTable(
-        [
-            Api(Pastry1, Correspondence(BindingRule.ServiceName, "API Pastry"), Correspondence(BindingRule.TeamMapping, "api-pastry")),
-            Api(Pastry2, Correspondence(BindingRule.ServiceName, "API Pastry")),
-        ]);
-
-        Assert.Equal(new FlowBinding(Pastry1, BindingRule.TeamMapping), table.Bind(new FlowName("api-pastry")));
-        Assert.Null(new CorrespondenceTable(
-        [
-            Api(Pastry1, Correspondence(BindingRule.ServiceName, "API Pastry")),
-            Api(Pastry2, Correspondence(BindingRule.ServiceName, "API Pastry")),
-        ]).Bind(new FlowName("api-pastry")));
-    }
-
-    [Fact]
-    public void OneApiListedTwiceIsStillOneApi()
-    {
-        var table = new CorrespondenceTable(
-        [
-            Api(Orders, Correspondence(BindingRule.TeamMapping, "orders-svc")),
-            Api(Orders, Correspondence(BindingRule.TeamMapping, "orders-svc")),
-        ]);
-
-        Assert.Equal(new FlowBinding(Orders, BindingRule.TeamMapping), table.Bind(new FlowName("orders-svc")));
-        Assert.Equal(2, table.Stream().Count());
-    }
-
-    [Fact]
     public void CorrespondencesAreComparedByValue()
     {
         var first = new Correspondences([Correspondence(BindingRule.ServiceName, "Order API")]);

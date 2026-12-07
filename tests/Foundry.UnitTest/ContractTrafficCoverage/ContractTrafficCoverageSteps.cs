@@ -85,7 +85,7 @@ public sealed class ContractTrafficCoverageSteps
     }
 
     [Given(@"^Order API 1\.3 qui déclare la clé d'API « ([^»]+) » dans la requête$")]
-    public void OrderApiDeclaresAQueryKey(string name) => servers.DeclareQueryKey("Order API-1.3.yaml", PlainText.Strip(name));
+    public void OrderApiDeclaresAQueryKey(string name) => servers.DeclareQueryKey("Order API-1.3.yaml", name.Trim());
 
     [Given(@"^la lecture des clés d'API de Order API 1\.3 qui échoue$")]
     public void TheQueryKeysOfOrderApiCannotBeRead() => servers.FailOn("Order API-1.3.yaml");
@@ -128,7 +128,7 @@ public sealed class ContractTrafficCoverageSteps
     public void ManyUndocumentedPaths(int count, string service) =>
         traffic.Export(
             PaymentsTeam,
-            PlainText.Strip(service),
+            service.Trim(),
             Enumerable.Range(0, count).Select(index => new CoverageTraffic.Call(Get, "/reports/" + Word(index), null)),
             TimeSpan.Zero);
 
@@ -140,7 +140,7 @@ public sealed class ContractTrafficCoverageSteps
     public void TheParameterIsListed(string name, string operation, int calls, int of)
     {
         var parameters = OrderApiCoverage().Parameters;
-        Assert.Contains(new UndocumentedParameterView(PlainText.Strip(operation), PlainText.Strip(name), calls, of), parameters);
+        Assert.Contains(new UndocumentedParameterView(operation.Trim(), name.Trim(), calls, of), parameters);
     }
 
     [Then(@"^la couverture de Order API 1\.3 ne liste aucun autre paramètre$")]
@@ -149,7 +149,7 @@ public sealed class ContractTrafficCoverageSteps
     [Then(@"^la couverture de Order API 1\.3 liste l'opération « (\w+) ([^»]+) », non documentée, appelée (\d+) fois, avec l'action « proposer l'ajout » et le paramètre de chemin « ([^»]+) »$")]
     public void TheOperationIsListed(string method, string pattern, int calls, string parameter) =>
         Assert.Equal(
-            [new UndocumentedOperationView(method, PlainText.Strip(pattern), "proposed", [PlainText.Strip(parameter)], calls, "200", ProposeAddition)],
+            [new UndocumentedOperationView(method, pattern.Trim(), "proposed", [parameter.Trim()], calls, "200", ProposeAddition)],
             OrderApiCoverage().Undocumented);
 
     [Then(@"^la couverture de Order API 1\.3 affiche « ([^»]+) » non observée depuis (\d+) jours, sans alerte$")]
@@ -157,7 +157,7 @@ public sealed class ContractTrafficCoverageSteps
     {
         var measured = Measure(PaymentsTeam);
         Assert.Equal([days, days * 24L], new[] { measured.WindowDays, measured.WindowHours });
-        Assert.Contains(new UnobservedView(PlainText.Strip(operation), NotReported), Api(measured, "Order API", "1.3").Unobserved);
+        Assert.Contains(new UnobservedView(operation.Trim(), NotReported), Api(measured, "Order API", "1.3").Unobserved);
     }
 
     [Then(@"^la couverture de Order API 1\.3 n'affiche pas « ([^»]+) » non observée$")]
@@ -165,7 +165,7 @@ public sealed class ContractTrafficCoverageSteps
     {
         var api = OrderApiCoverage();
         Assert.NotEmpty(api.Unobserved);
-        Assert.DoesNotContain(PlainText.Strip(operation), api.Unobserved.Select(view => view.Operation));
+        Assert.DoesNotContain(operation.Trim(), api.Unobserved.Select(view => view.Operation));
     }
 
     [Then(@"^la couverture de Order API 1\.3 n'a observé aucun appel, sur une fenêtre vide, sans alerte$")]
@@ -256,8 +256,8 @@ public sealed class ContractTrafficCoverageSteps
     private void Export(string service, int count, string method, string path, string? query, TimeSpan ago) =>
         traffic.Export(
             PaymentsTeam,
-            PlainText.Strip(service),
-            Enumerable.Repeat(new CoverageTraffic.Call(method, PlainText.Strip(path), query is null ? null : PlainText.Strip(query)), count),
+            service.Trim(),
+            Enumerable.Repeat(new CoverageTraffic.Call(method, path.Trim(), query is null ? null : query.Trim()), count),
             ago);
 
     private ApiCoverage OrderApiCoverage() => Api(Measure(PaymentsTeam), "Order API", "1.3");

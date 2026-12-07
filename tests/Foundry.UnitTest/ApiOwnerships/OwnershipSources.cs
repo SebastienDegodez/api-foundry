@@ -38,7 +38,7 @@ internal sealed class OwnershipSources :
 
     /// <summary>The repository an API's importer reads, as a step names it.</summary>
     public static RepositoryName? Repository(string? named) =>
-        PlainText.IsBlank(named) ? null : new RepositoryName(Forge.GitHub, named);
+        string.IsNullOrWhiteSpace(named) ? null : new RepositoryName(Forge.GitHub, named);
 
     public IReadOnlyList<ImportedApi> ImportedApis() => [.. imported.Values];
 

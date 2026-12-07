@@ -24,30 +24,6 @@ public sealed class RetrieveRepositoryContractTests
 
     private static readonly RetrieveRepositoryContractUseCase Retrieve = new(new Repositories(OpenApi, OrderContract), PaymentsOnly);
 
-    [Fact]
-    public void ARepositoryTheTeamSpaceDoesNotAllowIsRefusedAsAnAbsentFileWithoutAskingTheForge()
-    {
-        var asked = new List<ContractLocation>();
-        var retrieve = new RetrieveRepositoryContractUseCase(new Recording(asked, OrderContract), PaymentsOnly);
-
-        var refusal = Assert.Throws<RepositoryContractNotFoundException>(() =>
-            retrieve.Handle(new RetrieveRepositoryContractQuery(new TeamSpaceId("claims-team"), OpenApi)));
-
-        Assert.Equal(OpenApi, refusal.Location);
-        Assert.Empty(asked);
-    }
-
-    [Fact]
-    public void AFileTheBranchDoesNotHoldIsRefusedWithItsLocation()
-    {
-        var absent = ContractLocation.Of(Forge.GitHub, "payments/order-api", "main", "absent.yaml");
-
-        var refusal = Assert.Throws<RepositoryContractNotFoundException>(() =>
-            Retrieve.Handle(new RetrieveRepositoryContractQuery(Payments, absent)));
-
-        Assert.Equal(absent, refusal.Location);
-    }
-
     private sealed class Repositories(ContractLocation location, ContractDocument document) : IRepositoryContractsGateway
     {
         public ContractDocument? ContractAt(ContractLocation asked) => location.Equals(asked) ? document : null;

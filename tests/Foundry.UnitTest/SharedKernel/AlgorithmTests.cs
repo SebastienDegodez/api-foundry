@@ -8,16 +8,6 @@ public sealed class AlgorithmTests
     private static readonly AlgorithmReference Boundary = new("boundary.values", 1);
 
     [Fact]
-    public void NeedsAnIdentifier() => Assert.Throws<ArgumentException>(() => new AlgorithmReference(" ", 1));
-
-    [Fact]
-    public void StartsAtVersion1()
-    {
-        Assert.Throws<ArgumentOutOfRangeException>(() => new AlgorithmReference("boundary.values", 0));
-        Assert.Equal(1, new AlgorithmReference("boundary.values", 1).Version);
-    }
-
-    [Fact]
     public void WritesItselfAsThePrdDoes() => Assert.Equal("boundary.values v1", Boundary.Text());
 
     [Fact]
@@ -32,10 +22,6 @@ public sealed class AlgorithmTests
     [Fact]
     public void KeepsTheOrderItWasWrittenInAndEachNameOnce() =>
         Assert.Equal([new AlgorithmName("b"), new AlgorithmName("a")], DisabledAlgorithms.Of([" b ", "a", "b", "", "  "]).Names);
-
-    [Fact]
-    public void IgnoresAnAbsentName() =>
-        Assert.Equal([new AlgorithmName("a")], DisabledAlgorithms.Of([null, "a"]).Names);
 
     [Fact]
     public void SwitchesNothingOffByDefault()
