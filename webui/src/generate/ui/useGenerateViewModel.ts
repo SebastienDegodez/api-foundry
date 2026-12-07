@@ -17,7 +17,7 @@ import type {
   TeamSettings,
   TrafficContractPreview
 } from '../../shared/kernel/foundry';
-import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
+import type { GenerateGateway } from '../application/GenerateGateway';
 import { regeneration, type Regeneration } from '../../shared/application/aiRegeneration';
 import { contractSummary } from '../application/contractSummary';
 import { needRows, protocolRows } from '../application/generationNeeds';
@@ -49,7 +49,7 @@ const TECHNIQUES = [
 ];
 
 export type GenerateViewModelInput = {
-  api: FoundryApi;
+  api: GenerateGateway;
   labels: Labels;
   settings: TeamSettings | null;
   // The API the search of the top bar found: chosen as soon as Microcks listed it.
