@@ -23,7 +23,7 @@ export const AuditFindings = ({ label, findings }: AuditFindingsProps) => (
       </thead>
       <tbody>
         {findings.rows.map(finding => (
-          <tr key={finding.key} className={finding.className}>
+          <tr key={finding.key} className={`finding ${finding.level.kind}`}>
             <td className="rule">
               <span className="message">
                 {finding.message.map(part => (

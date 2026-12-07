@@ -56,7 +56,6 @@ export type AuditViewModel = {
     clean: string;
     rows: {
       key: string;
-      className: string;
       message: (MessagePart & { key: string })[];
       why: string;
       where: { text: string; code: boolean };
@@ -288,7 +287,6 @@ export const useAuditViewModel = ({ api, labels, onAudited, onRefusal }: AuditVi
           clean: label('ui.audit.clean', selectedRuleset),
           rows: audit.findings.map((finding, index) => ({
             key: `${index}`,
-            className: `finding ${finding.level}`,
             message: messageParts(labels, finding).map((part, at) => ({ ...part, key: `${at}` })),
             why: explanation(label, finding),
             where: where(label, finding),
