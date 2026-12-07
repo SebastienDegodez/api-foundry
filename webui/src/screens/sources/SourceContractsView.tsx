@@ -1,3 +1,4 @@
+import { ApiChip } from '../../shared/ApiChip/ApiChip';
 import type { SourceContractsViewModel } from './useSourceContractsViewModel';
 
 export type SourceContractsViewProps = { viewModel: SourceContractsViewModel };
@@ -26,7 +27,7 @@ export const SourceContractsView = ({ viewModel: vm }: SourceContractsViewProps)
             <tbody>
               {vm.rows.map(row => (
                 <tr key={row.key} data-api={row.api}>
-                  <th scope="row" className="api">{row.api}</th>
+                  <th scope="row" className="api-cell"><ApiChip name={row.api} /></th>
                   <td className="primary-source"><span className="chip primary">{row.primary}</span></td>
                   <td className="secondary-source">
                     {row.secondary ? (

@@ -1,3 +1,4 @@
+import { ApiChip } from '../../../shared/ApiChip/ApiChip';
 import type { SettingsViewModel } from '../useSettingsViewModel';
 
 type DivergenceHandlingProps = Pick<SettingsViewModel, 'label' | 'divergences'>;
@@ -29,7 +30,7 @@ export const DivergenceHandling = ({ label, divergences }: DivergenceHandlingPro
             <tbody>
               {divergences.overrides.map(override => (
                 <tr key={override.key}>
-                  <td><code className="api">{override.api}</code></td>
+                  <td><ApiChip name={override.api} /></td>
                   <td>{override.mode}</td>
                 </tr>
               ))}

@@ -1,3 +1,4 @@
+import { ApiChip } from '../../../../shared/ApiChip/ApiChip';
 import type { ContractTraffic as ContractTrafficModel } from '../../useOverviewViewModel';
 
 export type ContractTrafficProps = {
@@ -22,7 +23,7 @@ export const ContractTraffic = ({ traffic, label }: ContractTrafficProps) => (
         <tbody>
           {traffic.rows.map(row => (
             <tr key={row.key} data-kind={row.kind}>
-              <td><span className="api">{row.api}</span></td>
+              <td><ApiChip name={row.api} /></td>
               <td>
                 <code className="operation">
                   {row.operationParts.map((part, index) => (

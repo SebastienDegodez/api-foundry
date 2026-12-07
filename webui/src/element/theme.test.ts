@@ -33,4 +33,12 @@ describe('shadowTheme', () => {
     expect(picker).toBeGreaterThan(frame);
     expect(screens).toBeGreaterThan(picker);
   });
+
+  it('puts the components the screens share after the page frame and before the screens', () => {
+    const frame = elementCss.indexOf('.foundry) to (');
+    const chip = elementCss.indexOf('@scope (span.api-chip)');
+    const screens = elementCss.search(/@scope \((?!\.foundry|span\.api-chip)/);
+    expect(chip).toBeGreaterThan(frame);
+    expect(screens).toBeGreaterThan(chip);
+  });
 });

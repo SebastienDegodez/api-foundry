@@ -17,23 +17,6 @@
     gap: 0.6em;
     font-weight: 400;
   }
-  .api-chip {
-    display: inline-flex;
-    font-family: var(--mono);
-    font-size: 0.8em;
-  }
-  .protocol {
-    background: var(--rest);
-    color: var(--on-chip);
-    font-weight: 600;
-    padding: 0.3em 0.45em;
-    border-radius: 3px 0 0 3px;
-  }
-  .api {
-    background: var(--soft);
-    padding: 0.3em 0.45em;
-    border-radius: 0 3px 3px 0;
-  }
   .operation-name {
     font-size: 1.35em;
     font-weight: 500;

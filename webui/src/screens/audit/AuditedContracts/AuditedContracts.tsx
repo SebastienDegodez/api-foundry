@@ -1,3 +1,4 @@
+import { ApiChip } from '../../../shared/ApiChip/ApiChip';
 import type { AuditViewModel } from '../useAuditViewModel';
 
 export type AuditedContractsProps = Pick<AuditViewModel, 'label' | 'unreached' | 'unreadable' | 'contracts' | 'commonNote'>;
@@ -22,7 +23,7 @@ export const AuditedContracts = ({ label, unreached, unreadable, contracts, comm
         {contracts.map(contract => (
           <tr key={contract.key} className={contract.selected ? 'selected' : undefined}>
             <td className="api-cell">
-              <span className="protocol">REST</span><span className="api">{contract.api}</span>
+              <ApiChip name={contract.api} />
               {contract.common ? <span className="common" role="note" title={contract.common.title}>{label('ui.ownership.commonChip')}</span> : null}
             </td>
             <td className="source" title={contract.source.title}>{contract.source.text}</td>

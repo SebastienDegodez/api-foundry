@@ -33,25 +33,6 @@
     color: var(--muted);
     font-size: 0.9em;
   }
-  .api-cell {
-    white-space: nowrap;
-  }
-  .chip {
-    background: var(--rest);
-    color: var(--on-chip);
-    font-family: var(--mono);
-    font-size: 0.8em;
-    font-weight: 600;
-    padding: 0.3em 0.45em;
-    border-radius: 3px 0 0 3px;
-  }
-  .api {
-    background: var(--soft);
-    font-family: var(--mono);
-    font-size: 0.8em;
-    padding: 0.3em 0.45em;
-    border-radius: 0 3px 3px 0;
-  }
   .filter:where(:scope) {
     display: block;
     margin: 0.3em 0 0.5em;

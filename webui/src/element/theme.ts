@@ -14,10 +14,13 @@ export function shadowTheme(css: string): string {
 }
 
 // The styles of the components, each in a sheet beside its component (app/<Component>/<Component>.css,
-// screens/<screen>/<View>.css), scoped to it with `@scope`: the page frame (App.css) first, then the screens.
-const colocated = import.meta.glob<string>(['../app/**/*.css', '../screens/**/*.css'], { query: '?inline', import: 'default', eager: true });
+// shared/<Component>/<Component>.css, screens/<screen>/<View>.css), scoped to it with `@scope`: the page frame
+// (App.css) first, then the components the screens share, then the screens.
+const colocated = import.meta.glob<string>(['../app/**/*.css', '../shared/**/*.css', '../screens/**/*.css'], { query: '?inline', import: 'default', eager: true });
+const FOLDERS = ['../app/', '../shared/', '../screens/'];
+const layer = (path: string) => FOLDERS.findIndex(folder => path.startsWith(folder));
 export const componentCss = Object.keys(colocated)
-  .sort((one, other) => Number(!one.startsWith('../app/')) - Number(!other.startsWith('../app/')) || one.localeCompare(other))
+  .sort((one, other) => layer(one) - layer(other) || one.localeCompare(other))
   .map(path => colocated[path])
   .join('\n');
 

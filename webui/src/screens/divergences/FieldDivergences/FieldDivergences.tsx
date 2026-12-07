@@ -1,3 +1,4 @@
+import { ApiChip } from '../../../shared/ApiChip/ApiChip';
 import type { DivergencesViewModel } from '../useDivergencesViewModel';
 
 export type FieldDivergencesProps = {
@@ -34,7 +35,7 @@ export const FieldDivergences = ({ label, divergences }: FieldDivergencesProps) 
           <tbody>
             {divergences.rows.map(row => (
               <tr key={row.key} className={`divergence ${row.impact.kind}`}>
-                <td className="api">{row.api}</td>
+                <td className="api-cell"><ApiChip name={row.api} /></td>
                 <td>
                   <code className="operation">{row.operation}</code>
                   {' '}{row.unread ? <span className="unread">{row.unread}</span> : null}

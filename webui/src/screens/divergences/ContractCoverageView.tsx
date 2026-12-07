@@ -1,4 +1,5 @@
 import { Fragment } from 'react';
+import { ApiChip } from '../../shared/ApiChip/ApiChip';
 import type { ContractCoverageViewModel } from './useContractCoverageViewModel';
 
 export type ContractCoverageViewProps = { viewModel: ContractCoverageViewModel };
@@ -25,7 +26,7 @@ export const ContractCoverageView = ({ viewModel: vm }: ContractCoverageViewProp
             {vm.rows.map(row => (
               <Fragment key={row.key}>
                 <tr data-kind={row.kind}>
-                  <td><span className="api">{row.api}</span></td>
+                  <td><ApiChip name={row.api} /></td>
                   <td>
                     <code className="operation">
                       {row.operationParts.map((part, index) => (

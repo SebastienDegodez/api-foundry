@@ -63,7 +63,7 @@ describe('SettingsView', () => {
     expect(radios.map(radio => [radio.value, radio.checked, radio.disabled, radio.getAttribute('aria-describedby')])).toEqual([
       ['alert-pr-on-demand', false, true, 'mode-alert-pr-on-demand-hint'], ['pr-only', true, true, 'mode-pr-only-hint']]);
     expect(container.querySelector('#mode-pr-only-hint.hint')?.textContent).toBe('Proposes');
-    expect(container.querySelector('#divergence-overrides tbody code.api')?.textContent).toBe('Order API 1.3');
+    expect(container.querySelector('#divergence-overrides tbody .api-chip .api')?.textContent).toBe('Order API 1.3');
     expect(container.querySelector('#divergence-update')?.textContent).toBe('[ui.settings.update] On demand');
     expect([...container.querySelectorAll('#divergence-rules tbody tr')].map(row => [row.className, row.textContent])).toEqual([
       ['ignore', 'extra-fieldIgnore'], ['signal', 'value-outside-enumSignal']]);

@@ -1,3 +1,4 @@
+import { ApiChip } from '../../../shared/ApiChip/ApiChip';
 import type { CompatibilityDifferencesViewModel } from '../useCompatibilityDifferencesViewModel';
 
 export type OperationDifferencesProps = {
@@ -12,7 +13,7 @@ export type OperationDifferencesProps = {
 export const OperationDifferences = ({ label, api, chips, block }: OperationDifferencesProps) => (
   <article className="operation" aria-label={block.operation}>
     <h3 className="title">
-      <span className="api-chip"><span className="protocol">REST</span><span className="api">{api}</span></span>
+      <ApiChip name={api} />
       {' '}<code className="operation-name">{block.operation}</code>
       {' '}<span className={`verdict-chip ${block.verdict}`}>{block.text}</span>
     </h3>
