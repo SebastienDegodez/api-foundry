@@ -1,0 +1,26 @@
+@scope (section.overview section.zone.coverage) to (.bars > li) {
+  .coverage,
+  :scope.coverage {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 1.25em 1.25em 1em;
+  }
+  h3 {
+    margin: 0 0 1em;
+    font-size: 1.3em;
+    font-weight: 600;
+  }
+  .bars {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 1.05em;
+  }
+  .hint {
+    margin: 1em 0 0;
+    font-size: 0.8em;
+    color: var(--muted);
+  }
+}

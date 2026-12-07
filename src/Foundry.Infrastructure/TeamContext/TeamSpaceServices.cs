@@ -6,7 +6,6 @@ using Foundry.Application.TeamSpace;
 using Foundry.Domain.Proposal;
 using Foundry.Infrastructure.Forges;
 using Foundry.Infrastructure.Messages;
-using Foundry.Infrastructure.Pending;
 using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.Settings;
@@ -24,10 +23,10 @@ namespace Foundry.Infrastructure.TeamContext;
 /// Each team's <c>.foundry/</c> folder is read from disk by <see cref="FileSystemTeamFolder"/> under
 /// <c>foundry.team-spaces.directory</c> (registered with <c>AddSingleton</c>: the real adapter overrides any placeholder
 /// composed before it); the company's and each team's skills by <see cref="FileSystemTeamSkills"/> under the same directory;
-/// the forges by <see cref="ForgeServices"/>; the team bindings by <see cref="ConfiguredTeamBindings"/>. Each port without a
-/// production adapter yet is a <c>Pending…</c> placeholder that fails closed, registered with <c>TryAdd</c> so that a real
-/// adapter composed first takes its place. Needs Traffic observation (<c>AddFoundryTrafficObservation</c>) for the exchanges
-/// the dictionary proposals read.
+/// the forges by <see cref="ForgeServices"/>; the team bindings by <see cref="ConfiguredTeamBindings"/>; the team memory and
+/// first-launch journals by <see cref="FileMemoryJournal"/> and <see cref="FileSetupJournal"/> beside the decisions. Each port
+/// is registered with <c>TryAdd</c> so that an adapter composed first (a test double) takes its place. Needs Traffic
+/// observation (<c>AddFoundryTrafficObservation</c>) for the exchanges the dictionary proposals read.
 /// </summary>
 public static class TeamSpaceServices
 {
@@ -35,7 +34,6 @@ public static class TeamSpaceServices
     {
         services.AddFoundryForges(configuration);
         AddAdapters(services, configuration);
-        AddPlaceholders(services);
         AddUseCases(services);
         return services;
     }
@@ -53,13 +51,8 @@ public static class TeamSpaceServices
         services.TryAddSingleton<IPullRequestLanguagesGateway, TeamFolderPullRequestLanguages>();
         services.TryAddSingleton<ITeamFolderWording, MessagesTeamFolderWording>();
         services.TryAddSingleton<ITeamSkillFilesGateway>(_ => new FileSystemTeamSkills(TeamFolderServices.TeamSpacesDirectoryOf(configuration)));
-    }
-
-    /// <summary>Not built yet: fail closed until their stories land (see each class).</summary>
-    private static void AddPlaceholders(IServiceCollection services)
-    {
-        services.TryAddSingleton<PendingTeamSetups>();
-        services.TryAddSingleton<ISetupJournalGateway>(provider => provider.GetRequiredService<PendingTeamSetups>());
+        services.TryAddSingleton<ISetupJournalGateway>(provider =>
+            new FileSetupJournal(StoreServices.DecisionsDirectoryOf(configuration), provider.GetService<TimeProvider>() ?? TimeProvider.System));
     }
 
     private static void AddUseCases(IServiceCollection services)

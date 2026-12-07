@@ -1,0 +1,10 @@
+@scope (#administration > p.crumbs) {
+  :scope {
+    margin: 0 0 1em;
+    font-size: 0.85em;
+    color: var(--muted);
+  }
+  :scope a {
+    color: var(--primary);
+  }
+}

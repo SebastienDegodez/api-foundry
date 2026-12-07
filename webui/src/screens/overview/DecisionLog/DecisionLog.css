@@ -1,0 +1,23 @@
+@scope (section.overview #decision-log) to (p.team-rule) {
+  h3 {
+    margin: 0;
+    color: var(--ink);
+    font-size: 1.1em;
+    font-weight: 600;
+  }
+  p {
+    margin: 0;
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.6em;
+  }
+  .muted,
+  .empty {
+    color: var(--muted);
+    font-size: 0.85em;
+  }
+}
