@@ -9,7 +9,7 @@
 // targets the divergence the select shows at the click. The answer of a screen that ended is dropped.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CorrectionPreview, DivergenceFollowUps, FollowUp, MicrocksTestProposal } from '../../shared/kernel/foundry';
-import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
+import type { DivergencesGateway } from '../application/DivergencesGateway';
 import { placeText, type Operation } from '../application/divergences';
 import {
   CONTRACT_OUTDATED, IMPLEMENTATION_SUSPECT, RULE_IGNORED, decidedText, externalAddress, followUpOf, reference, stateText
@@ -17,7 +17,7 @@ import {
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/kernel/labels';
 
 export type FollowUpViewModelInput = {
-  api: FoundryApi;
+  api: DivergencesGateway;
   labels: Labels;
   operation: Operation;
   followUps: DivergenceFollowUps | null;

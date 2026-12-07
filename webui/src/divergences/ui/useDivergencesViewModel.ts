@@ -14,7 +14,7 @@
 // left; the update previewed replaces the screen until its Back.
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import type { ContractSources, CorrectionPreview, DivergenceFollowUps, FieldDivergenceList, FollowUp, TrafficBindings, TrafficCoverage } from '../../shared/kernel/foundry';
-import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
+import type { DivergencesGateway } from '../application/DivergencesGateway';
 import { windowText } from '../../shared/application/contractCoverage';
 import {
   FILTERS, declaredText, divergenceRows, fieldOf, filterCounts, filtered, findingText, impactText, levelText, observedText,
@@ -26,7 +26,7 @@ import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/kern
 import { useFocus, type FocusNode } from './useFocus';
 
 export type DivergencesViewModelInput = {
-  api: FoundryApi;
+  api: DivergencesGateway;
   labels: Labels;
   onRefusal: (refusal: Refusal | null) => void;
 };
@@ -143,7 +143,7 @@ export const useDivergencesViewModel = ({ api, labels, onRefusal }: DivergencesV
   // The screen of one API: a change of API, a new comparison, or the end of the screen, drops every answer still coming.
   // A new comparison keeps the zones shown until their new answers replace them.
   const scope = useRef(0);
-  const compared = useRef<FoundryApi | null>(null);
+  const compared = useRef<DivergencesGateway | null>(null);
   useEffect(() => {
     const mine = ++scope.current;
     if (compared.current !== api) {
