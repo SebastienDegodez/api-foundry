@@ -38,7 +38,7 @@ export const ProvidersTable = ({ label, providers }: ProvidersTableProps) => (
             </td>
             <td>
               {row.configured ? (
-                <span className="status enabled">✓ {label('ui.admin.providers.enabled')}</span>
+                <span className="status enabled"><span aria-hidden="true">✓</span> {label('ui.admin.providers.enabled')}</span>
               ) : (
                 <span className="status">{label('ui.admin.providers.notConfigured')}</span>
               )}

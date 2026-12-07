@@ -36,7 +36,7 @@ export const Deliveries = ({ pullRequests, archives, noDelivery, label }: Delive
               <span className="muted">{label('ui.overview.deliveries.zip')}</span>{' '}
               <a className="mono" href={archive.href} data-download="">{archive.name}</a>
             </span>
-            {' '}<span className="done">✓ {label('ui.overview.deliveries.ready')}</span>
+            {' '}<span className="done"><span aria-hidden="true">✓</span> {label('ui.overview.deliveries.ready')}</span>
           </li>
         ))}
       </ul>

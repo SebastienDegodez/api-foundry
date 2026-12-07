@@ -107,8 +107,8 @@ describe('WorkflowsView', () => {
       documents: [row({ key: 'traffic:pay', choose }), row({ workflowId: 'cancel', selected: false, status: 'not-built', statusText: 'Not built' })], unread: ['3 calls not read']
     });
     const rows = [...container.querySelectorAll('#workflow-documents tbody tr')];
-    expect(rows.map(each => [each.getAttribute('data-workflow'), each.getAttribute('data-scenario'), each.getAttribute('aria-selected')]))
-      .toEqual([['pay', 'features/order.feature#pay', 'true'], ['cancel', 'features/order.feature#pay', 'false']]);
+    expect(rows.map(each => [each.getAttribute('data-workflow'), each.getAttribute('data-scenario'), each.getAttribute('aria-current')]))
+      .toEqual([['pay', 'features/order.feature#pay', 'true'], ['cancel', 'features/order.feature#pay', null]]);
     expect(rows[0]!.querySelector('.document .badge')?.textContent).toBe('ARAZZO');
     expect(rows[0]!.querySelector('.selected')?.textContent).toBe('[ui.workflows.selected]');
     expect(rows[1]!.querySelector('.selected')).toBeNull();
