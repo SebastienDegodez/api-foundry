@@ -216,6 +216,20 @@ describe('App', () => {
     expect(container.querySelector('.seed')?.textContent).toBe('seed-1');
   });
 
+  it('opens the Audit and Generate from the actions of the Overview heading, standalone and inside Microcks', async () => {
+    for (const host of ['', 'microcks']) {
+      const { container, unmount } = await mount(host);
+      fireEvent.click(container.querySelector('#overview-audit') as HTMLElement);
+      expect(container.querySelector('#audit h2')?.textContent).toBe('Audit contracts');
+      expect(container.querySelector('#waiting-title')).toBeNull();
+      fireEvent.click(tab('Overview'));
+      fireEvent.click(container.querySelector('#overview-generate') as HTMLElement);
+      expect(container.querySelector('#generate-heading')?.closest('div[hidden]')).toBeNull();
+      expect(container.querySelector('#waiting-title')).toBeNull();
+      unmount();
+    }
+  });
+
   it('opens on the screen the link names standalone', async () => {
     window.history.replaceState(null, '', '/#generate');
     const { container } = await mount();

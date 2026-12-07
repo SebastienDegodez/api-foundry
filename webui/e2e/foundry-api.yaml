@@ -747,6 +747,7 @@ paths:
                       "ui.origin.kind.technique": "technique",
                       "ui.origin.kind.traffic": "traffic",
                       "ui.origin.kind.unknown": "unknown origin",
+                      "ui.overview.audit": "Audit contracts",
                       "ui.overview.builtBy": "How proposals were built",
                       "ui.overview.builtBy.none": "Open a proposal to see how it was built",
                       "ui.overview.builtBy.share": "of values by algorithms · {0}% by AI, flagged",

@@ -5,6 +5,8 @@ import type { OverviewViewModel } from './useOverviewViewModel';
 
 const viewModel: OverviewViewModel = {
   label: key => `[${key}]`,
+  tagline: 'Foundry proposes, you decide.',
+  actions: [],
   pending: 7,
   toJudge: '2',
   mode: 'Mode: Alert, PR on demand',

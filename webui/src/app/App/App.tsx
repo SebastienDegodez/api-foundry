@@ -264,7 +264,6 @@ export const App = ({ base, host, language, session }: AppProps) => {
         {screen === 'settings' ? (
           <SettingsScreen api={api} labels={speech.labels} teamSpace={settings?.teamSpace} onRefusal={setRefusal} />
         ) : null}
-        {screen === HOME ? <p className="tagline">{label('ui.overview.tagline')}</p> : null}
         {screen === HOME ? (
           <OverviewScreen
             api={api}
@@ -273,6 +272,8 @@ export const App = ({ base, host, language, session }: AppProps) => {
             proposalId={proposalId}
             onRefusal={setRefusal}
             onDivergences={() => setScreen('divergences')}
+            onAudit={() => setScreen('audit')}
+            onGenerate={() => setScreen('generate')}
           />
         ) : null}
         <p id="refusal" className="refusal" role="alert">{refusalText(speech.labels, refusal ?? unreadable ?? speech.refusal)}</p>
