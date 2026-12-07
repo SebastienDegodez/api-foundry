@@ -27,6 +27,7 @@ internal abstract class DynamicForm
     /// <summary>The form of an observed value, <see cref="None"/> for any other.</summary>
     internal static DynamicForm Of(ExampleValue value)
     {
+        // Stryker disable once String : "" and "Stryker was here!" fit no form (too short for a date-time, a space for a nonce): Of gives None either way
         string text = BoundedText(value) ?? "";
         return Values.FirstOrDefault(form => form.Recognises(text)) ?? None;
     }
@@ -105,6 +106,7 @@ internal abstract class DynamicForm
 
     private sealed class NoForm : DynamicForm
     {
+        // Stryker disable once Boolean : None is the last form of the table and the fallback of Of, so whether it recognises a text changes nothing
         protected override bool Recognises(string text) => false;
 
         protected override ExampleValue? ExpressionFor(string first, SchemaSpecification schema) => null;

@@ -134,6 +134,21 @@ public sealed class FieldDivergencesSteps
             "{\"id\":\"O-1\",\"status\":\"PAID\"}", NoHeader)]);
     }
 
+    [Given(@"^Order API 1\.3 déclare aussi dans « POST /orders » « metadata », un objet libre sans propriété déclarée, et « discount », au minimum 0 sans maximum$")]
+    public void OrderApiWithAFreeObjectAndAMinimum() => ImportApi(OrderContracts.OrderApiIdentity, OrderContracts.OrderApiWithMetadataAndDiscount());
+
+    [When(@"^le Collector de payments-team exporte une création de commande de « orders-svc » dont « metadata » porte « ([^»]+) » et « ([^»]+) », répondue 201$")]
+    public void ACreationWithMetadata(string first, string second) =>
+        Export([new ServerCall(
+            "POST", "/orders", "", 201,
+            "{" + Customer + ",\"metadata\":{\"" + first + "\":\"web\",\"" + second + "\":\"mobile\"}}", "{\"id\":\"O-3\",\"status\":\"PAID\"}", NoHeader)]);
+
+    [When(@"^le Collector de payments-team exporte une création de commande de « orders-svc » dont « discount » vaut (-?\d+), répondue 201$")]
+    public void ACreationWithADiscount(int discount) =>
+        Export([new ServerCall(
+            "POST", "/orders", "", 201,
+            "{" + Customer + ",\"discount\":" + discount.ToString(System.Globalization.CultureInfo.InvariantCulture) + "}", "{\"id\":\"O-4\",\"status\":\"PAID\"}", NoHeader)]);
+
     [When(@"^Inès ouvre les écarts de payments-team$")]
     public void InesOpensTheDivergences() => listed = listDivergences.Handle(new ListFieldDivergencesQuery(PaymentsTeam));
 
@@ -236,6 +251,13 @@ public sealed class FieldDivergencesSteps
         Assert.Equal(count, divergences.Divergences.Count);
         Assert.Equal([rule], divergences.Divergences.Select(view => view.Rule).Distinct());
         Assert.Equal(unlisted, divergences.Unlisted);
+    }
+
+    [Then(@"^aucun écart n'est signalé sur « ([^»]+) »$")]
+    public void NoDivergenceAt(string place)
+    {
+        var operations = Api(OrderContracts.OrderApiIdentity)?.Operations ?? [];
+        Assert.DoesNotContain(place, operations.SelectMany(operation => operation.Divergences).Select(Place));
     }
 
     private void ImportApi(ApiIdentity api, RestContract contract)

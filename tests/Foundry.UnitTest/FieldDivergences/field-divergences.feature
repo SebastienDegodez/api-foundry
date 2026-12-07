@@ -95,3 +95,17 @@ Feature: Voir les écarts au niveau du champ
     When le Collector de payments-team exporte 40 créations de commande de « checkout-svc », dont 12 répondues avec le statut « SHIPPED »
     And Inès ouvre les écarts de payments-team
     Then aucun écart d'Order API 1.3 n'apparaît
+
+  @AC-03 @rules
+  Scenario: S11_Un objet libre, sans propriété déclarée, admet tout objet reçu
+    Given Order API 1.3 déclare aussi dans « POST /orders » « metadata », un objet libre sans propriété déclarée, et « discount », au minimum 0 sans maximum
+    When le Collector de payments-team exporte une création de commande de « orders-svc » dont « metadata » porte « source » et « channel », répondue 201
+    And Inès ouvre les écarts de payments-team
+    Then aucun écart n'est signalé sur « request · metadata »
+
+  @AC-03 @rules
+  Scenario: S12_Une borne déclarée seule s'applique : une valeur sous le seul minimum est cassante
+    Given Order API 1.3 déclare aussi dans « POST /orders » « metadata », un objet libre sans propriété déclarée, et « discount », au minimum 0 sans maximum
+    When le Collector de payments-team exporte une création de commande de « orders-svc » dont « discount » vaut -1, répondue 201
+    And Inès ouvre les écarts de payments-team
+    Then l'écart « request · discount » est « value-outside-bounds », cassant, de niveau erreur, dans 1 appel sur 1

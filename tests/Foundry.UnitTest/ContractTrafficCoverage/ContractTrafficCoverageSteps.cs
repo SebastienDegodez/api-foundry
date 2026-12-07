@@ -132,6 +132,10 @@ public sealed class ContractTrafficCoverageSteps
             Enumerable.Range(0, count).Select(index => new CoverageTraffic.Call(Get, "/reports/" + Word(index), null)),
             TimeSpan.Zero);
 
+    [When(@"^le Collector de payments-team exporte (\d+) appels « GET /reports/<mot> » dont le mot fait (\d+) lettres, du service « ([^»]+) »$")]
+    public void CallsWithALongSegment(int count, int letters, string service) =>
+        Export(service, count, Get, "/reports/" + string.Concat(Enumerable.Range(0, letters).Select(index => (char)('a' + (index % 26)))), null, TimeSpan.Zero);
+
     [When(@"^le Collector de payments-team exporte 1 appel « GET /orders » dont la requête porte (\d+) noms différents du service « ([^»]+) »$")]
     public void ManyQueryNames(int count, string service) =>
         Export(service, 1, Get, "/orders", string.Join('&', Enumerable.Range(0, count).Select(index => "filter" + Word(index) + "=1")), TimeSpan.Zero);
@@ -210,6 +214,14 @@ public sealed class ContractTrafficCoverageSteps
 
     [Then(@"^la couverture de Order API 1\.3 ne liste aucune opération non documentée$")]
     public void NoUndocumentedOperation() => Assert.Empty(OrderApiCoverage().Undocumented);
+
+    [Then(@"^la couverture de Order API 1\.3 liste (\d+) opérations non documentées et compte (\d+) appels d'opérations jamais listées$")]
+    public void WithheldOperations(int listed, int withheld)
+    {
+        var api = OrderApiCoverage();
+        Assert.Equal(listed, api.Undocumented.Count);
+        Assert.Equal(withheld == 0 ? [] : [new OmittedView("withheld-operation", withheld)], api.Omitted);
+    }
 
     [Then(@"^la couverture de Order API 1\.3 compte (\d+) noms de paramètre jamais listés$")]
     public void WithheldNames(int count) => Assert.Equal([new OmittedView("withheld-parameter", count)], OrderApiCoverage().Omitted);

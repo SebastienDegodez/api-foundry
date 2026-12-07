@@ -115,3 +115,18 @@ Feature: Mesurer la couverture du contrat par le trafic
     And le Collector de payments-team exporte 8 appels « GET /orders/C-1042/history » du service « order-api »
     Then la couverture de payments-team ne mesure pas Shop API 1.0
     And la couverture de shop-team affiche les 3 opérations de Order API 1.3 non observées et ne liste aucune opération non documentée
+
+  @AC-02 @hostile-input
+  Scenario: S16_Une opération dont la méthode n'est pas d'OpenAPI n'est jamais listée, ses appels sont comptés
+    When le Collector de payments-team exporte 3 appels « PURGE /reports » du service « order-api »
+    Then la couverture de Order API 1.3 liste 0 opérations non documentées et compte 3 appels d'opérations jamais listées
+
+  @AC-02 @hostile-input
+  Scenario Outline: S17_Une opération dont un segment de chemin dépasse 128 caractères n'est jamais listée, ses appels sont comptés
+    When le Collector de payments-team exporte 3 appels « GET /reports/<mot> » dont le mot fait <lettres> lettres, du service « order-api »
+    Then la couverture de Order API 1.3 liste <listées> opérations non documentées et compte <retenus> appels d'opérations jamais listées
+
+    Examples:
+      | lettres | listées | retenus |
+      | 128     | 1       | 0       |
+      | 129     | 0       | 3       |

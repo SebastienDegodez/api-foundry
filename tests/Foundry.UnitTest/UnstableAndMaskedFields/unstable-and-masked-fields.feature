@@ -67,3 +67,16 @@ Feature: Rendre les champs instables et masqués exploitables
     Then dans l'exemple proposé de « POST /payments », 1 champ est signalé à compléter : « request.body.customer.email »
     And dans l'exemple proposé de « POST /payments », « customer.email » garde la valeur reçue « *** »
     And la proposition indique qu'il manque une graine pour remplacer les valeurs masquées
+
+  @AC-01 @edge-case
+  Scenario Outline: S7_Claire voit signalé, et gardé tel quel, tout texte reçu contenant « {{ » que Microcks lirait comme une expression, quel que soit le nom de son champ
+    Given payments-team a observé 40 lectures « GET /payments/P-1 » répondant 200, dont le corps porte « <champ> » qui vaut « Bonjour {{ client }} »
+    When Claire demande les exemples de Payments API 1.0 depuis le trafic
+    Then dans l'exemple proposé de « GET /payments/{id} », seul « <champ> » est signalé comme expression observée et garde la valeur reçue « Bonjour {{ client }} »
+
+    Examples:
+      | champ         |
+      | note          |
+      | meta.note     |
+      | note "client" |
+      | C:\\notes     |
