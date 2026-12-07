@@ -1,4 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
+import { createElement, useLayoutEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import {
   FoundryRefusal,
@@ -9,6 +10,7 @@ import {
   type TrafficWorkflowsPreview
 } from '../../ports/FoundryApi';
 import { aProposal, fakeFoundryApi } from '../../testing/fakeFoundryApi';
+import { withoutAct } from '../../testing/withoutAct';
 import { useWorkflowsViewModel } from './useWorkflowsViewModel';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -88,8 +90,16 @@ function setup(overrides: Parameters<typeof fakeFoundryApi>[0] = {}) {
   const onOpened = vi.fn();
   const saveFile = vi.fn();
   const api = fakeFoundryApi({ previewScenarioWorkflows: async () => scenarios(), previewTrafficWorkflows: async () => journeys(), ...overrides });
-  const hook = renderHook((props: { api: typeof api }) => useWorkflowsViewModel({ api: props.api, labels, onOpened, saveFile, onRefusal }), { initialProps: { api } });
-  return { ...hook, api, onRefusal, onOpened, saveFile };
+  // What each committed render showed, with the API it was given.
+  const committed: { api: typeof api; documents: number }[] = [];
+  const hook = renderHook((props: { api: typeof api }) => {
+    const viewModel = useWorkflowsViewModel({ api: props.api, labels, onOpened, saveFile, onRefusal });
+    useLayoutEffect(() => {
+      committed.push({ api: props.api, documents: viewModel.documents.length });
+    });
+    return viewModel;
+  }, { initialProps: { api } });
+  return { ...hook, api, onRefusal, onOpened, saveFile, committed };
 }
 type Setup = ReturnType<typeof setup>;
 
@@ -402,6 +412,46 @@ describe('useWorkflowsViewModel', () => {
   });
 
   describe('answers that come late', () => {
+    it('never shows what was built for the previous API with a new one, not even for one render', async () => {
+      const hook = setup();
+      await buildFromGherkin(hook);
+      expect(hook.result.current.documents).toHaveLength(2);
+      const next = fakeFoundryApi();
+      hook.rerender({ api: next });
+      expect(hook.committed.filter(each => each.api === next).map(each => each.documents)).toEqual([0]);
+    });
+
+    it('drops a preview of the previous API answered between the render of a new API and its effects', async () => {
+      const late = deferred<ScenarioWorkflowsPreview>();
+      const old = fakeFoundryApi({ previewScenarioWorkflows: () => late.promise });
+      const next = fakeFoundryApi();
+      const shown: number[] = [];
+      let current: ReturnType<typeof useWorkflowsViewModel> | null = null;
+      const Probe = ({ api }: { api: typeof old }) => {
+        const viewModel = useWorkflowsViewModel({ api, labels, onOpened: vi.fn(), saveFile: vi.fn(), onRefusal: vi.fn() });
+        current = viewModel;
+        useLayoutEffect(() => {
+          if (api === next) {
+            late.resolve(scenarios());
+          }
+        }, [api]);
+        useLayoutEffect(() => {
+          shown.push(viewModel.documents.length);
+        });
+        return null;
+      };
+      await withoutAct(async ({ render, run }) => {
+        await render(createElement(Probe, { api: old }));
+        await run(() => current!.ways[0]!.toggle());
+        await run(() => current!.gherkin!.contract.choose(contract));
+        await run(() => void current!.gherkin!.build.run());
+        shown.length = 0;
+        await render(createElement(Probe, { api: next }));
+      });
+      expect(shown.length).toBeGreaterThan(0);
+      expect(shown.filter(each => each !== 0)).toEqual([]);
+    });
+
     it('drops a preview answered after the API changed, and lets the new API ask again', async () => {
       const late = deferred<ScenarioWorkflowsPreview>();
       const hook = setup({ previewScenarioWorkflows: () => late.promise });

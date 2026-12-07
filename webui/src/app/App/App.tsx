@@ -17,6 +17,7 @@ import { SearchScreen } from '../../screens/search/SearchScreen';
 import { SettingsScreen } from '../../screens/settings/SettingsScreen';
 import { SourcesScreen } from '../../screens/sources/SourcesScreen';
 import { WorkflowsScreen } from '../../screens/workflows/WorkflowsScreen';
+import { useOnChange } from '../../shared/useOnChange/useOnChange';
 import type { Regeneration } from '../../usecases/aiRegeneration';
 import { labelOf, refusalText, type Refusal } from '../../usecases/labels';
 import { HOME, openingScreen } from '../../usecases/navigation';
@@ -103,11 +104,11 @@ export const App = ({ base, host, language, session }: AppProps) => {
     refreshOpen();
   }, [refreshOpen]);
   // A refusal belongs to the calls it answered: a new API or proposal starts without it.
-  useEffect(() => setRefusal(null), [api, proposalId]);
+  useOnChange([api, proposalId], () => setRefusal(null));
   // Why a proposal could not be read: it stays visible on the screen the person came back to, until another proposal is
   // opened.
   const [unreadable, setUnreadable] = useState<Refusal | null>(null);
-  useEffect(() => setUnreadable(null), [api]);
+  useOnChange([api], () => setUnreadable(null));
   const { settings, reread } = useTeamSpace(api, administration, setRefusal);
   const frame = useDownloadLinks<HTMLDivElement>(host, session, setRefusal);
 

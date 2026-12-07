@@ -11,11 +11,12 @@
 // the screen (or the API): it is dropped when it is no longer the one the screen waits for. A file is downloaded with the
 // uploads of the preview shown, never with files picked since, and a refusal of a download is shown only while the workflow
 // it was asked for is still the one shown.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type {
   ArazzoCompletion, BuiltFile, FoundryApi, GherkinWorkflowSources, ReviewedProposal, ScenarioWorkflow,
   ScenarioWorkflowsPreview, TrafficWorkflowSources, TrafficWorkflowsPreview
 } from '../../ports/FoundryApi';
+import { useOnChange } from '../../shared/useOnChange/useOnChange';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../usecases/labels';
 import { pathOf } from '../../usecases/scenarioFiles';
 import {
@@ -126,10 +127,8 @@ export const useWorkflowsViewModel = ({ api, labels, onOpened, saveFile, onRefus
   // What the screen shows changes with each choice and each answer: a refusal of a download belongs to the one it was asked in.
   const shown = useRef(0);
 
-  useEffect(() => {
-    scope.current++;
-    running.current = null;
-    shown.current++;
+  // A new API opens the screen again, from the very render that shows it.
+  useOnChange([api], () => {
     setPanel(null);
     setWorking(null);
     setGherkinContract(null);
@@ -144,6 +143,13 @@ export const useWorkflowsViewModel = ({ api, labels, onOpened, saveFile, onRefus
     setCompletion(null);
     setChosen('');
     setPreviewed(false);
+  });
+
+  // Closed during the commit of a new API, before any answer of the previous one can be read as current.
+  useLayoutEffect(() => {
+    scope.current++;
+    running.current = null;
+    shown.current++;
     return () => {
       scope.current++;
     };

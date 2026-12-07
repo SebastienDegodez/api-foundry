@@ -1,7 +1,9 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
+import { createElement, useLayoutEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import {
   FoundryRefusal,
+  type FoundryApi,
   type DivergenceFollowUps,
   type MicrocksConnection,
   type OpenedPullRequest,
@@ -10,6 +12,7 @@ import {
   type TeamFolderChange
 } from '../../ports/FoundryApi';
 import { aTeamFolderChange, fakeFoundryApi } from '../../testing/fakeFoundryApi';
+import { withoutAct } from '../../testing/withoutAct';
 import { useSettingsViewModel, type SettingsViewModelInput } from './useSettingsViewModel';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -349,6 +352,50 @@ describe('useSettingsViewModel', () => {
     expect(again.result.current.save.disabled).toBe(true);
     expect(again.result.current.retention.value).toBe('7');
     expect(again.result.current.change).toBeNull();
+  });
+
+  it('never shows what it read for the previous API with a new one, not even for one render', async () => {
+    const api = fakeFoundryApi({
+      divergenceFollowUps: async () => followUps(), teamFolder: async () => folder(), microcksConnection: async () => connection(),
+      spaceSettings: async () => settings({ retentionDays: '30' })
+    });
+    const other = fakeFoundryApi({ spaceSettings: () => new Promise<SpaceSettings>(() => {}) });
+    const committed: { api: FoundryApi; retention: string }[] = [];
+    const hook = renderHook((props: Partial<SettingsViewModelInput>) => {
+      const viewModel = useSettingsViewModel({ api, labels, onRefusal: vi.fn(), ...props });
+      useLayoutEffect(() => {
+        committed.push({ api: props.api ?? api, retention: viewModel.retention.value });
+      });
+      return viewModel;
+    }, { initialProps: {} });
+    await waitFor(() => expect(hook.result.current.retention.value).toBe('30'));
+    hook.rerender({ api: other });
+    expect(committed.filter(each => each.api === other).map(each => each.retention)).toEqual(['7']);
+  });
+
+  it('drops the settings of the previous API read between the render of a new API and its effects', async () => {
+    const late = deferred<SpaceSettings>();
+    const old = fakeFoundryApi({ spaceSettings: () => late.promise });
+    const next = fakeFoundryApi({ spaceSettings: () => new Promise<SpaceSettings>(() => {}) });
+    const shown: string[] = [];
+    const Probe = ({ api }: { api: FoundryApi }) => {
+      const viewModel = useSettingsViewModel({ api, labels, onRefusal: vi.fn() });
+      useLayoutEffect(() => {
+        if (api === next) {
+          late.resolve(settings({ retentionDays: '30' }));
+        }
+      }, [api]);
+      useLayoutEffect(() => {
+        shown.push(viewModel.retention.value);
+      });
+      return null;
+    };
+    await withoutAct(async ({ render }) => {
+      await render(createElement(Probe, { api: old }));
+      await render(createElement(Probe, { api: next }));
+    });
+    expect(shown.length).toBeGreaterThan(1);
+    expect(shown.filter(each => each !== '7')).toEqual([]);
   });
 
   it('drops a read answered after the screen moved to another API', async () => {

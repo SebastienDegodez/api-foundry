@@ -1,4 +1,5 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { Profiler } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { aContractAudit, aCorrection, aDivergenceFollowUps, aDivergenceList, aPreview, aProposal, anAuditOverview, anItem } from '../../testing/fakeFoundryApi';
 import { App } from './App';
@@ -333,6 +334,41 @@ describe('App', () => {
     expect(container.querySelector('#waiting-title')).toBeNull();
     fireEvent.click(tab('Overview'));
     expect(container.querySelector('#settings')).toBeNull();
+  });
+
+  describe('with a new session', () => {
+    const committed: string[] = [];
+    const app = (session: () => string) => (
+      <Profiler id="app" onRender={() => committed.push(document.querySelector('#refusal')?.textContent ?? '')}>
+        <App base="http://foundry" host="" language="en" session={session} />
+      </Profiler>
+    );
+    const shown = async () => {
+      committed.length = 0;
+      const view = render(app(() => 'first'));
+      await act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });
+      return view;
+    };
+    const renewed = (view: ReturnType<typeof render>) => {
+      const before = committed.length;
+      view.rerender(app(() => 'second'));
+      return committed[before];
+    };
+
+    it('drops a refusal of the shell in the very render that uses it', async () => {
+      teamFolder = () => ({ status: 403, body: { message: 'Not yours', reason: 'NotYours', parameters: ['acme'] } });
+      const view = await shown();
+      fireEvent.click(tab('Settings'));
+      await waitFor(() => expect(view.container.querySelector('#refusal')?.textContent).toBe('Not yours: acme'));
+      expect(renewed(view)).toBe('');
+    });
+
+    it('drops why a proposal could not be read in the very render that uses it', async () => {
+      window.history.replaceState(null, '', '/?proposal=unknown');
+      const view = await shown();
+      await waitFor(() => expect(view.container.querySelector('#refusal')?.textContent).toBe('Unknown proposal'));
+      expect(renewed(view)).toBe('');
+    });
   });
 
   it('opens on the Settings when the link names it standalone, and inside Microcks keeps it one tab of the row', async () => {

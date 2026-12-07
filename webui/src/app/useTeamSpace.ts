@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FoundryApi, TeamSettings } from '../ports/FoundryApi';
 import { refusalOf, type Refusal } from '../usecases/labels';
 
@@ -13,15 +13,23 @@ export type TeamSpace = {
 // administrator may belong to no team space: « #admin » leaves that refusal out.
 export function useTeamSpace(api: FoundryApi, administration: boolean, onRefusal: (refusal: Refusal) => void): TeamSpace {
   const [settings, setSettings] = useState<TeamSettings | null>(null);
-  useEffect(() => {
-    let current = true;
-    api.teamSpace().then(
-      read => current && setSettings(read),
-      (error: unknown) => current && !administration && onRefusal(refusalOf(error))
-    );
+  // The reading now: closed during the commit of a new API, before any answer of the previous one can be read as current.
+  const scope = useRef(0);
+  useLayoutEffect(() => {
+    const mine = ++scope.current;
     return () => {
-      current = false;
+      if (scope.current === mine) {
+        scope.current++;
+      }
     };
+  }, [api, administration, onRefusal]);
+  useEffect(() => {
+    const mine = scope.current;
+    const current = () => mine === scope.current;
+    api.teamSpace().then(
+      read => current() && setSettings(read),
+      (error: unknown) => current() && !administration && onRefusal(refusalOf(error))
+    );
   }, [api, administration, onRefusal]);
   const reread = () => {
     api.teamSpace().then(setSettings, (error: unknown) => onRefusal(refusalOf(error)));

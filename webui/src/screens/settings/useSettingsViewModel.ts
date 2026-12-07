@@ -21,6 +21,7 @@ import type {
   TeamFolder,
   TeamFolderChange
 } from '../../ports/FoundryApi';
+import { useOnChange } from '../../shared/useOnChange/useOnChange';
 import { chosenRepository, diffKind, diffLine, repositoryOption } from '../../usecases/context';
 import { MODES } from '../../usecases/followUp';
 import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../usecases/labels';
@@ -171,10 +172,8 @@ export const useSettingsViewModel = ({ api, labels, teamSpace = '', onRefusal }:
     );
   };
 
-  useEffect(() => {
-    const mine = ++scope.current;
-    changing.current++;
-    busy.current = false;
+  // A new API starts the screen again, from the very render that shows it.
+  useOnChange([api], () => {
     setHandling(null);
     setFolder(null);
     setRead(null);
@@ -189,6 +188,21 @@ export const useSettingsViewModel = ({ api, labels, teamSpace = '', onRefusal }:
     setUnchanged(false);
     setTarget('');
     setBase('main');
+  });
+
+  // Closed during the commit of a new API, before any answer of the previous one can be read as current.
+  useLayoutEffect(() => {
+    const mine = ++scope.current;
+    changing.current++;
+    busy.current = false;
+    return () => {
+      if (scope.current === mine) {
+        scope.current++;
+      }
+    };
+  }, [api]);
+
+  useEffect(() => {
     const shell = (error: unknown) => notify.current.onRefusal(refusalOf(error));
     ask(() => api.divergenceFollowUps(), setHandling, shell);
     ask(() => api.teamFolder(), team => {
@@ -201,11 +215,6 @@ export const useSettingsViewModel = ({ api, labels, teamSpace = '', onRefusal }:
       setRetention(settings.retentionDays);
     }, shell);
     ask(() => api.microcksConnection(), setMicrocks, () => setMicrocks(null));
-    return () => {
-      if (scope.current === mine) {
-        scope.current++;
-      }
-    };
   }, [api]);
 
   async function save() {
