@@ -1,8 +1,8 @@
 // The forge's name is tested with forge.ts.
 import { describe, expect, it } from 'vitest';
-import { aiEngineRows, ignoredSwitch, skillKey, algorithmDescription, algorithmKey, algorithmState, algorithmVersion, chosenRepository, repositoryOption, thresholdText, valueCount, engineName,
+import { aiEngineRows, ignoredSwitch, skillKey, algorithmDescription, algorithmKey, algorithmState, algorithmVersion, thresholdText, valueCount,
   memoryKey, seenTimes, skillCommit, skillOrigin, skillRefusal, trafficValueKey, usesAi, flagMessages, editorFlags, ruleTitle, settingMark } from './context';
-import { labelOf, type Label } from '../kernel/labels';
+import { labelOf, type Label } from '../../shared/kernel/labels';
 
 const labels = { 'ui.context.oneValue': '1 value', 'ui.context.valueCount': '{0} values',
   'ui.context.memory.times': '{0}×' };
@@ -25,13 +25,6 @@ describe('the Context screen', () => {
     expect(valueCount(label, 0)).toBe('0 values');
   });
 
-  it('keeps the forge and the name of a target repository through its option', () => {
-    const option = repositoryOption({ forge: 'azure-devops', name: 'contoso/Payments/order-api' });
-
-    expect(option).toBe('azure-devops:contoso/Payments/order-api');
-    expect(chosenRepository(option)).toEqual({ forge: 'azure-devops', name: 'contoso/Payments/order-api' });
-  });
-
   it('shows the threshold with two decimals', () => {
     expect(thresholdText('0.9')).toBe('0.90');
     expect(thresholdText(0.8)).toBe('0.80');
@@ -44,13 +37,6 @@ describe('the Context screen', () => {
       { provider: 'copilot-cli', model: 'gpt-4.1', used: true }, { provider: null, model: null, used: false }]);
     expect(aiEngineRows({ engines, chosen: null }).map(row => row.used)).toEqual([false, true]);
     expect(aiEngineRows({ engines: [] })).toEqual([{ provider: null, model: null, used: true }]);
-  });
-
-  it('names an engine as its users do', () => {
-    const label: Label = key => ({ 'ui.context.ai.none': 'No AI' } as Record<string, string>)[key] ?? key;
-    expect(engineName(label, 'copilot-cli')).toBe('GitHub Copilot CLI');
-    expect(engineName(label, 'other-engine')).toBe('other-engine');
-    expect(engineName(label, null)).toBe('No AI');
   });
 
   it('names where a skill comes from as the mock-up does', () => {

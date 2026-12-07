@@ -11,7 +11,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { DeliveryPreview, OpenedPullRequest, PullRequestText, Repository, ReviewedProposal } from '../../shared/kernel/foundry';
 import type { PreviewGateway } from '../application/PreviewGateway';
-import { chosenRepository, repositoryOption } from '../../shared/application/context';
+import { chosenRepository, repositoryOption } from '../../shared/kernel/repository';
 import { labelOf, refusalOf, refusalText, techniqueLabel, type Labels, type Refusal } from '../../shared/kernel/labels';
 import { forgeName } from '../../shared/application/forge';
 import {

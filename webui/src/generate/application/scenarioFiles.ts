@@ -3,8 +3,9 @@
 // operations they link to; sent while it stays ticked) or « refused » (its reason; never sent). Every
 // text derives from the current label, so it follows the language. The forms and the paths of the
 // checks and of the generation are the HTTP adapter's.
-import type { ScenarioFileSummary } from '../kernel/foundry';
-import type { Label } from '../kernel/labels';
+import type { ScenarioFileSummary } from '../../shared/kernel/foundry';
+import type { Label } from '../../shared/kernel/labels';
+import { pathOf } from '../../shared/kernel/files';
 
 export const MOST_FILES = 20;
 
@@ -27,10 +28,6 @@ export type ScenarioEntry = {
 
 // What the helpers read of an entry; the tests give only what each case needs.
 type Named = { path: string };
-
-export function pathOf(file: File): string {
-  return file.webkitRelativePath || file.name;
-}
 
 // The files newly picked, after those already attached: a file of the same
 // path replaces the earlier one; beyond the bound, refused unsent.

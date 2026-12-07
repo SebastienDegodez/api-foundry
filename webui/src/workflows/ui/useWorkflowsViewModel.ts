@@ -19,7 +19,7 @@ import type {
 import type { WorkflowsGateway } from '../application/WorkflowsGateway';
 import { useOnChange } from '../../shared/useOnChange/useOnChange';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/kernel/labels';
-import { pathOf } from '../../shared/application/scenarioFiles';
+import { pathOf } from '../../shared/kernel/files';
 import {
   CORRELATION_HEADER, checkRows, completionRows, completionSteps, completionUnread, delivery, documentRows, linksProposal, stepRows,
   trafficKey, trafficRows, trafficWorkflow, unreadRows, validated, variantRows, type DocumentRow, type LinksProposal, type StepRow

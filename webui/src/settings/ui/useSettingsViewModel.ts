@@ -22,7 +22,7 @@ import type {
 } from '../../shared/kernel/foundry';
 import type { SettingsGateway } from '../application/SettingsGateway';
 import { useOnChange } from '../../shared/useOnChange/useOnChange';
-import { chosenRepository, repositoryOption } from '../../shared/application/context';
+import { chosenRepository, repositoryOption } from '../../shared/kernel/repository';
 import { diffKind, diffLine } from '../../shared/kernel/diff';
 import { MODES } from '../application/settings';
 import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../shared/kernel/labels';

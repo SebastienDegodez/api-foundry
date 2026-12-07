@@ -30,7 +30,7 @@ import {
   refused,
   sent,
   type ScenarioEntry
-} from '../../shared/application/scenarioFiles';
+} from '../application/scenarioFiles';
 import {
   checkRows,
   downloadable,

@@ -9,24 +9,13 @@ import type {
   LearnedValue,
   ObservedValue,
   RefusedSkill,
-  Repository,
   TeamSkill
-} from '../kernel/foundry';
-import type { Label } from '../kernel/labels';
+} from '../../shared/kernel/foundry';
+import type { Label } from '../../shared/kernel/labels';
 
 // « 3 values », « 1 value ».
 export function valueCount(label: Label, values: number): string {
   return values === 1 ? label('ui.context.oneValue') : label('ui.context.valueCount', values);
-}
-
-// A repository the team space allows as the value of an option, and back.
-export function repositoryOption(repository: Repository): string {
-  return `${repository.forge}:${repository.name}`;
-}
-
-export function chosenRepository(option: string): Repository {
-  const separator = option.indexOf(':');
-  return { forge: option.slice(0, separator), name: option.slice(separator + 1) };
 }
 
 // The slider and the value next to it show the threshold with two decimals.
@@ -52,20 +41,6 @@ export function aiEngineRows(aiEngines: Pick<AiEngines, 'engines'> & { chosen?: 
     ...aiEngines.engines.map(engine => ({ provider: engine.provider, model: engine.model, used: engine.provider === chosen })),
     { provider: null, model: null, used: chosen === null }
   ];
-}
-
-// The engine as its users name it, in their language when the message file names it (« OpenAI-compatible endpoint »);
-// an unknown provider as it is.
-export function engineName(label: Label, provider: string | null): string {
-  if (provider === null) {
-    return label('ui.context.ai.none');
-  }
-  const key = `ui.ai.provider.${provider}`;
-  const named = label(key);
-  if (named && named !== key) {
-    return named;
-  }
-  return ({ 'copilot-cli': 'GitHub Copilot CLI' } as Record<string, string>)[provider] ?? provider;
 }
 
 // Zone 4, « Memory » (E4.2): one row per value the team's memory proposes, keyed by its field and value; « 3× », the
