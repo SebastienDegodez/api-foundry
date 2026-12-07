@@ -1,6 +1,5 @@
-@scope (section.onboarding) {
-  h2,
-  h3 {
+@scope (section.onboarding) to (section.step > header, section.step:has(> table) > *) {
+  h2 {
     margin: 0;
   }
   .heading {
@@ -48,46 +47,6 @@
     gap: 1em;
     align-items: start;
   }
-  .step {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 1em 1.25em 1.25em;
-  }
-  .step.wide {
-    grid-column: 1 / -1;
-  }
-  .step header {
-    display: flex;
-    align-items: center;
-    gap: 0.75em;
-    margin-bottom: 0.75em;
-  }
-  .step h3 {
-    font-size: 1.15em;
-    margin-right: auto;
-  }
-  .number {
-    display: inline-grid;
-    place-items: center;
-    width: 1.7em;
-    height: 1.7em;
-    border-radius: 50%;
-    background: var(--soft);
-    font-size: 0.85em;
-    font-weight: 600;
-  }
-  .chip {
-    font-size: 0.75em;
-    color: var(--muted);
-    border: 1px solid var(--muted);
-    border-radius: 999px;
-    padding: 0.15em 0.6em;
-  }
-  .chip.optional {
-    border-style: dashed;
-  }
-  .done,
   .found {
     color: var(--accepted);
     font-weight: 600;
@@ -164,25 +123,6 @@
     font-size: 0.85em;
     margin: 0 0 0.75em;
     white-space: pre-wrap;
-  }
-  table {
-    width: 100%;
-    border-collapse: collapse;
-    margin-top: 0.75em;
-    font-size: 0.9em;
-  }
-  th {
-    text-align: left;
-    font-size: 0.75em;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--muted);
-    padding: 0.75em;
-    border-bottom: 1px solid var(--line);
-  }
-  td {
-    padding: 0.75em;
-    border-bottom: 1px solid var(--line);
   }
   @media (max-width: 760px) {
     .steps {

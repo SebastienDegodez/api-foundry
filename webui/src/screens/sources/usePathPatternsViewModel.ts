@@ -6,11 +6,12 @@
 // correction; its answer closes the correction only when that correction is still open on the same pattern with the same
 // text, so that a correction opened or retyped meanwhile is kept. The focus moves onto the input when a correction
 // opens; when it closes, onto the row of the pattern saved, else the button that opened it, else the title.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { FoundryApi, PathPatterns } from '../../ports/FoundryApi';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../usecases/labels';
 import { confirmable, correctable, decisionText, decisionTime, origin, status } from '../../usecases/patterns';
+import { useFocus, type FocusNode } from './useFocus';
 
 export type PathPatternsViewModelInput = {
   api: FoundryApi;
@@ -18,7 +19,7 @@ export type PathPatternsViewModelInput = {
   onRefusal: (refusal: Refusal | null) => void;
 };
 
-type Node = (element: HTMLElement | null) => void;
+type Node = FocusNode;
 type Action = { text: string; ariaLabel: string; disabled: boolean; run: () => void; node: Node };
 
 export type PathPatternsViewModel = {
@@ -53,10 +54,13 @@ export type PathPatternsViewModel = {
   journal: { rows: { key: string; text: string; datetime: string; time: string }[] } | null;
 };
 
-export function usePathPatternsViewModel({ api, labels, onRefusal }: PathPatternsViewModelInput): PathPatternsViewModel {
+export const usePathPatternsViewModel = ({ api, labels, onRefusal }: PathPatternsViewModelInput): PathPatternsViewModel => {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const notify = useRef({ onRefusal });
-  notify.current = { onRefusal };
+  // Written during the commit, before any answer or click reads it (handlers read it too: no useEffectEvent).
+  useLayoutEffect(() => {
+    notify.current = { onRefusal };
+  }, [onRefusal]);
 
   const [list, setList] = useState<PathPatterns | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
@@ -66,27 +70,14 @@ export function usePathPatternsViewModel({ api, labels, onRefusal }: PathPattern
   // The screen of one API: a new API, or the end of the screen, closes it.
   const scope = useRef(0);
   const deciding = useRef(false);
+  // What the screen shows now, read when the person acts and when an answer comes.
   const now = useRef({ editing, corrected });
-  now.current = { editing, corrected };
+  useLayoutEffect(() => {
+    now.current = { editing, corrected };
+  }, [editing, corrected]);
 
-  // Focus: the elements by key, and the keys to try, in order, once the screen has been drawn again.
-  const nodes = useRef(new Map<string, HTMLElement>());
-  const wanted = useRef<string[]>([]);
+  const { nodeOf, focusOn } = useFocus();
   const opener = useRef<string | null>(null);
-  const nodeOf = (key: string): Node => element => {
-    if (element) {
-      nodes.current.set(key, element);
-    } else {
-      nodes.current.delete(key);
-    }
-  };
-  useEffect(() => {
-    const target = wanted.current.map(key => nodes.current.get(key)).find(element => element?.isConnected);
-    if (wanted.current.length > 0) {
-      wanted.current = [];
-      target?.focus();
-    }
-  });
 
   useEffect(() => {
     const mine = ++scope.current;
@@ -107,13 +98,13 @@ export function usePathPatternsViewModel({ api, labels, onRefusal }: PathPattern
   }, [api]);
 
   const close = (saved: string | null) => {
-    wanted.current = [...(saved ? [`first:${saved}`] : []), ...(opener.current ? [opener.current] : []), 'title'];
+    focusOn(...(saved ? [`first:${saved}`] : []), ...(opener.current ? [opener.current] : []), 'title');
     opener.current = null;
     setEditing(null);
   };
 
   // One decision: the buttons are enabled again before the correction closes, so that the focus can go to one of them.
-  async function decide(action: () => Promise<PathPatterns>, closing: { pattern: string; typed: string } | null) {
+  const decide = async (action: () => Promise<PathPatterns>, closing: { pattern: string; typed: string } | null) => {
     if (deciding.current) {
       return;
     }
@@ -143,22 +134,22 @@ export function usePathPatternsViewModel({ api, labels, onRefusal }: PathPattern
         setBusy(false);
       }
     }
-  }
+  };
 
-  function edit(pattern: string) {
+  const edit = (pattern: string) => {
     opener.current = `correct:${pattern}`;
-    wanted.current = ['input'];
+    focusOn('input');
     setEditing(pattern);
     setCorrected(pattern);
-  }
+  };
 
-  function save(event: FormEvent) {
+  const save = (event: FormEvent) => {
     event.preventDefault();
     const { editing: target, corrected: typed } = now.current;
     if (target !== null) {
       void decide(() => api.correctPathPattern(target, typed), { pattern: target, typed });
     }
-  }
+  };
 
   return {
     label,
@@ -191,12 +182,7 @@ export function usePathPatternsViewModel({ api, labels, onRefusal }: PathPattern
             ariaLabel: label('ui.sources.patterns.correctOf', row),
             disabled: busy,
             run: () => edit(row),
-            node: element => {
-              nodeOf(`correct:${row}`)(element);
-              if (!confirm) {
-                nodeOf(`first:${row}`)(element);
-              }
-            }
+            node: confirm ? nodeOf(`correct:${row}`) : nodeOf(`correct:${row}`, `first:${row}`)
           } : null,
           correction: editing === row ? {
             label: label('ui.sources.patterns.corrected', row),
@@ -221,4 +207,4 @@ export function usePathPatternsViewModel({ api, labels, onRefusal }: PathPattern
       }))
     } : null
   };
-}
+};
