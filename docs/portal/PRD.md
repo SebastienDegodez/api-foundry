@@ -271,7 +271,6 @@ Par transition : A — la régénération donne le diff exact, la compilation la
 |---|---|---|
 | Q4 | Langages des premiers SDK : .NET, Python, Java ; TypeScript aussi ? | Coût de génération et de tests |
 | Q5 | Le portail accueille-t-il des pages libres écrites par les équipes (guides) ? | Éditeur, revue, versionnement |
-| Q7 | Où vit le portail : dans Foundry autonome, intégré à Microcks, ou application séparée sous la même marque ? | Déploiement et identité |
 | Q9 | Un partenaire peut-il se contenter du code généré et d'un flux privé, ou un paquet sur un registre public est-il exigé ? | Sécurité et coût |
 | Q12 | Native AOT obligatoire pour le code client .NET ? | Choix du générateur |
 | Q13 | Qui possède et supporte le générateur et le code généré, en interne et face aux partenaires ? | Responsabilité |
@@ -299,7 +298,8 @@ Par transition : A — la régénération donne le diff exact, la compilation la
 |---|---|
 | Partenaires externes (2026-12-07) | Le portail peut être ouvert à des partenaires, avec les bons outils et la sécurité avant tout (P6) |
 | Forme du code client (2026-12-07) | Généré à la demande dans le dépôt du consommateur, relu en PR, avec verrou et index pour l'agent ; petite bibliothèque d'exécution packagée ; paquet publié en option plus tard (§8) |
-| Ordre des tranches (2026-12-07) | P1 et P2 d'abord, puis P3, puis P4 et P5 ; P6 avant toute ouverture à un partenaire |
+| Ordre des tranches (2026-12-07) | P1 et P2 d'abord, puis P3, puis P4 et P5 ; P6 livré en entier avant d'ouvrir le portail au premier partenaire |
+| Lieu du portail (2026-12-07) | Dans Foundry autonome, avec son identité, sa langue et son thème clair / sombre |
 | CLI (2026-12-07) | Une seule CLI `foundry`, l'API en argument (P5.1) |
 | Transition (2026-12-07) | Les trois transitions sont visées : d'une version à la suivante, d'appels à la main à du code typé, vers les agents. Régénérer le code client par une commande dès que l'API change est un objectif (§8) |
 
