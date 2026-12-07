@@ -1,6 +1,6 @@
 // What the Audit screen shows (PRD §19, Audit des contrats; E1.9), read from the HTTP resources: the page writes the
 // findings Foundry returns, it never judges a contract itself. The paths of the resources are the HTTP adapter's.
-import type { AuditFinding, AuditPlace, AuditOverview, AuditSummary } from '../../shared/kernel/foundry';
+import type { AuditFinding, AuditPlace, AuditOverview, AuditSummary, CorrectionPreview } from '../../shared/kernel/foundry';
 import type { Label, Labels } from '../../shared/kernel/labels';
 
 // The figure of the Audit tab: every finding of the last audits.
@@ -104,4 +104,12 @@ export function disabledText(label: Label, overview: Pick<AuditOverview, 'disabl
     return null;
   }
   return count === 1 ? label('ui.audit.disabled') : label('ui.audit.disabledMany', count);
+}
+
+// Zone 4 of the Audit screen: « Keeps the structure, fixes 2 of 4 findings ».
+export function fixSummary(label: Label, preview: Pick<CorrectionPreview, 'corrected'> & { corrections: unknown[] } | null): string {
+  if (!preview) {
+    return label('ui.correction.propose.pending');
+  }
+  return label('ui.correction.propose.detail', preview.corrected, preview.corrections.length);
 }

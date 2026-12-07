@@ -4,7 +4,7 @@
 // fixed contract says, and the impact for its consumers. Every figure comes from diff.classifier v1, through the preview
 // the HTTP resources return.
 import type { CorrectionPreview } from '../../shared/kernel/foundry';
-import { fieldDifferences, suggestedVersion, verdictMark } from '../../shared/application/correction';
+import { fieldDifferences, suggestedVersion, verdictMark } from '../application/correction';
 import { labelOf, type Labels } from '../../shared/kernel/labels';
 
 export type CompatibilityDifferencesViewModelInput = {

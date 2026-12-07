@@ -1,6 +1,6 @@
 // The paths of the resources are tested with the HTTP adapter.
 import { describe, expect, it } from 'vitest';
-import { auditCount, commonNote, disabledText, explanation, lastAudit, messageParts, sourceFile, sourceText,
+import { auditCount, commonNote, disabledText, explanation, fixSummary, lastAudit, messageParts, sourceFile, sourceText,
   tally, where } from './audit';
 import { labelOf } from '../../shared/kernel/labels';
 
@@ -105,5 +105,15 @@ describe('the Audit screen', () => {
     expect(messageParts(labels, { rule: 'security.authentication', arguments: ['API2:2023'] }))
       .toEqual([{ text: 'Authentication missing (', code: false }, { text: 'API2:2023', code: true },
         { text: ')', code: false }]);
+  });
+});
+
+describe('the correction proposed in zone 4', () => {
+  it('sums up how many findings the correction fixes', () => {
+    const named = (key: string, ...values: unknown[]) => `${key}${values.length ? `(${values.join(',')})` : ''}`;
+    const preview = { corrected: 2, corrections: [{}, {}, {}, {}] };
+
+    expect(fixSummary(named, preview)).toBe('ui.correction.propose.detail(2,4)');
+    expect(fixSummary(named, null)).toBe('ui.correction.propose.pending');
   });
 });

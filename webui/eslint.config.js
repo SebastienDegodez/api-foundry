@@ -66,6 +66,7 @@ export default [
   notYet('clean-architecture/component-folder', ['src/*/ui/*.{ts,tsx}', 'src/app/*.ts']),
   notYet('no-nested-ternary', [
     'src/app/App/App.tsx',
+    'src/correction/application/correction.ts',
     'src/divergences/ui/DivergencesView.tsx',
     'src/divergences/ui/FieldDivergences/FieldDivergences.tsx',
     'src/divergences/ui/UnmatchedTraffic/UnmatchedTraffic.tsx',
@@ -75,7 +76,6 @@ export default [
     'src/preview/ui/usePreviewViewModel.ts',
     'src/review/ui/ExampleRow/ExampleRow.tsx',
     'src/review/ui/useReviewViewModel.ts',
-    'src/shared/application/correction.ts',
     'src/workflows/ui/WorkflowOutcome/WorkflowOutcome.tsx'
   ]),
   notYet('react/no-array-index-key', [

@@ -1,7 +1,7 @@
 // The paths of the resources are tested with the HTTP adapter, the hunks with kernel/diff.ts.
 import { describe, expect, it } from 'vitest';
 import { changedField, compatibilityChange, correctedFileName, correctionChecks, differenceField, differenceSides, fieldDifferences,
-  fixSummary, proposedBy, reason, suggestedVersion, verdictMark } from './correction';
+  proposedBy, reason, suggestedVersion, verdictMark } from './correction';
 
 const label = (key: string, ...values: unknown[]) => `${key}${values.length ? `(${values.join(',')})` : ''}`;
 
@@ -20,15 +20,13 @@ describe('the corrected version of an audited contract', () => {
       line: 10, outcome: 'ui.correction.reason.rule-not-corrected', corrected: false });
   });
 
-  it('sums up the correction in zone 4 and names the rules that propose it', () => {
+  it('names the rules that propose the correction', () => {
     const preview = { corrected: 2, corrections: [
       { citation: 'audit.references v1', outcome: 'corrected' },
       { citation: 'audit.error-responses v1', outcome: 'corrected' },
       { citation: 'audit.error-responses v1', outcome: 'corrected' },
       { citation: 'audit.examples v1', outcome: 'rule-not-corrected' }] };
 
-    expect(fixSummary(label, preview)).toBe('ui.correction.propose.detail(2,4)');
-    expect(fixSummary(label, null)).toBe('ui.correction.propose.pending');
     expect(proposedBy(preview)).toBe('audit.references v1 · audit.error-responses v1');
     expect(proposedBy({ ...preview, compatibility: { algorithm: 'diff.classifier v1' } }))
       .toBe('audit.references v1 · audit.error-responses v1 · diff.classifier v1');

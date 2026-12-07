@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CorrectionPreview, OpenedPullRequest } from '../../shared/kernel/foundry';
 import type { CorrectionGateway } from '../application/CorrectionGateway';
-import { correctedFileName, compatibilityChange, correctionChecks, proposedBy, reason, suggestedVersion, verdictMark } from '../../shared/application/correction';
+import { correctedFileName, compatibilityChange, correctionChecks, proposedBy, reason, suggestedVersion, verdictMark } from '../application/correction';
 import { diffKind, diffLine, hunks } from '../../shared/kernel/diff';
 import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../shared/kernel/labels';
 import { forgeName } from '../../shared/application/forge';

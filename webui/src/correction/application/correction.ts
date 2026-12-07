@@ -1,15 +1,13 @@
 // The corrected version of an audited contract (PRD §19, Audit des contrats, zone 4, and Prévisualisation avant PR, zone
 // 3; E1.9, E1.15), read from the HTTP resources: the page shows the patch Foundry computed, it never edits a contract
-// itself. The paths of the resources are the HTTP adapter's, the hunks of the diff are cut by
-// kernel/diff.ts.
+// itself. The paths of the resources are the HTTP adapter's, the hunks of the diff are cut by kernel/diff.ts.
 import type {
   CheckVerdict,
   CompatibilityChange,
   ContractCompatibility,
-  CorrectionPreview,
   FindingCorrection
-} from '../kernel/foundry';
-import type { Label, Labels } from '../kernel/labels';
+} from '../../shared/kernel/foundry';
+import type { Label, Labels } from '../../shared/kernel/labels';
 
 export type Reason = { message: string; place: string; line: number; outcome: string; corrected: boolean };
 
@@ -24,14 +22,6 @@ export function reason(label: Label, labels: Labels, correction: Omit<FindingCor
       ? label(`ui.correction.change.${correction.rule}`, correction.correction)
       : label(`ui.correction.reason.${correction.outcome}`);
   return { message, place, line: correction.line, outcome, corrected: correction.outcome === 'corrected' };
-}
-
-// Zone 4 of the Audit screen: « Keeps the structure, fixes 2 of 4 findings ».
-export function fixSummary(label: Label, preview: Pick<CorrectionPreview, 'corrected'> & { corrections: unknown[] } | null): string {
-  if (!preview) {
-    return label('ui.correction.propose.pending');
-  }
-  return label('ui.correction.propose.detail', preview.corrected, preview.corrections.length);
 }
 
 // The rules whose findings the correction changes, once each, for the chip « Proposed by audit.references v1 ·
