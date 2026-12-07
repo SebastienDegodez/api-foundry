@@ -108,7 +108,7 @@ public sealed class RecordingTest
     {
         var question = target.IndexOf('?', StringComparison.Ordinal);
         var call = Call(host, [], []);
-        return new RecordedCall(call.Host, new Exchange(
+        return new RecordedCall(call.Host, Exchange.Imported(
             new ExchangeRequest(
                 new RequestLine(new HttpMethod("GET"), new RequestTarget(question < 0 ? target : target[..question], question < 0 ? null : target[(question + 1)..])),
                 call.Exchange.Request.Message),
@@ -116,7 +116,7 @@ public sealed class RecordingTest
     }
 
     private static RecordedCall Call(string host, Dictionary<string, string> request, Dictionary<string, string> response) =>
-        new(new HostName(host), new Exchange(
+        new(new HostName(host), Exchange.Imported(
             new ExchangeRequest(
                 new RequestLine(new HttpMethod("GET"), new RequestTarget("/pastry/Millefeuille", null)),
                 new HttpMessage(new Headers(request), null)),

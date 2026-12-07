@@ -85,9 +85,9 @@ public sealed class FieldDivergencesSteps
         Export(Enumerable.Range(1, 40).Select(index => Creation(index <= 37 ? WithoutEmail : Customer, "PAID", NoHeader)));
     }
 
-    [When(@"^le Collector de payments-team exporte 40 créations de commande de « orders-svc », dont 12 répondues avec le statut « ([^»]+) »$")]
-    public void FortyCreationsOfWhichTwelveAnswer(string status) =>
-        Export(Enumerable.Range(1, 40).Select(index => Creation(Customer, index % 10 < 3 ? status : "PAID", NoHeader)));
+    [When(@"^le Collector de payments-team exporte 40 créations de commande de « ([^»]+) », dont 12 répondues avec le statut « ([^»]+) »$")]
+    public void FortyCreationsOfWhichTwelveAnswer(string service, string status) =>
+        traffic.Export(PaymentsTeam, service, Enumerable.Range(1, 40).Select(index => Creation(Customer, index % 10 < 3 ? status : "PAID", NoHeader)));
 
     [When(@"^le Collector de payments-team exporte 40 créations de commande de « orders-svc », toutes répondues avec l'en-tête « ([^»]+) »$")]
     public void FortyCreationsWithAHeader(string header) =>
@@ -196,6 +196,9 @@ public sealed class FieldDivergencesSteps
             expected.Rows.Select(row => string.Join(" | ", row.Values)),
             Operation(CreateOrder).Divergences.Select(view => string.Join(
                 " | ", Place(view), view.Rule, view.Impact, view.Level, view.Calls + " / " + view.Of)));
+
+    [Then(@"^aucun écart d'Order API 1\.3 n'apparaît$")]
+    public void NoOrderApi() => Assert.Null(Api(OrderContracts.OrderApiIdentity));
 
     [Then(@"^aucun écart de Shop API 1\.0 n'apparaît$")]
     public void NoShopApi()

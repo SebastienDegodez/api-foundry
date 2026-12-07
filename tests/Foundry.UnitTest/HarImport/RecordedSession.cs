@@ -23,12 +23,12 @@ internal sealed record RecordedSession(IReadOnlyList<RecordedCall> Calls)
 
     /// <summary>The first calls, their request carrying that header besides its own.</summary>
     public RecordedSession WithRequestHeader(int count, string name, string value) =>
-        Changed(count, call => new Exchange(
+        Changed(count, call => Exchange.Imported(
             new ExchangeRequest(call.Exchange.Request.Line, With(call.Exchange.Request.Message, name, value)), call.Exchange.Response));
 
     /// <summary>The first calls, their response carrying that header besides its own.</summary>
     public RecordedSession WithResponseHeader(int count, string name, string value) =>
-        Changed(count, call => new Exchange(
+        Changed(count, call => Exchange.Imported(
             call.Exchange.Request, new ExchangeResponse(call.Exchange.Response.Status, With(call.Exchange.Response.Message, name, value))));
 
     /// <summary>The first calls, their request aimed at that target instead of its own.</summary>
@@ -36,7 +36,7 @@ internal sealed record RecordedSession(IReadOnlyList<RecordedCall> Calls)
     {
         var pathAndQuery = target.Split('?', 2);
         var requestTarget = new RequestTarget(pathAndQuery[0], pathAndQuery.Length == 2 ? pathAndQuery[1] : null);
-        return Changed(count, call => new Exchange(
+        return Changed(count, call => Exchange.Imported(
             new ExchangeRequest(new RequestLine(call.Exchange.Request.Line.Method, requestTarget), call.Exchange.Request.Message),
             call.Exchange.Response));
     }
@@ -54,7 +54,7 @@ internal sealed record RecordedSession(IReadOnlyList<RecordedCall> Calls)
     }
 
     private static RecordedCall Call(string host, string path, int status, string? body) =>
-        new(new HostName(host), new Exchange(
+        new(new HostName(host), Exchange.Imported(
             new ExchangeRequest(new RequestLine(new HttpMethod("GET"), new RequestTarget(path, null)),
                 new HttpMessage(new Headers(new Dictionary<string, string> { [Accept] = "application/json" }), null)),
             new ExchangeResponse(new StatusCode(status),

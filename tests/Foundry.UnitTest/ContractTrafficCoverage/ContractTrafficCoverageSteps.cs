@@ -116,6 +116,14 @@ public sealed class ContractTrafficCoverageSteps
     public void AnExportWithAQuery(int count, string method, string path, string query, string service) =>
         Export(service, count, method, path, query, TimeSpan.Zero);
 
+    [When(@"^le Collector de payments-team exporte (\d+) appels? « (\w+) ([^»]+) » sans service\.name$")]
+    public void AnUnnamedExport(int count, string method, string path) =>
+        Export(string.Empty, count, method, path, null, TimeSpan.Zero);
+
+    [When(@"^le Collector de payments-team exporte (\d+) appels? « (\w+) ([^»]+) » avec la requête « ([^»]+) » sans service\.name$")]
+    public void AnUnnamedExportWithAQuery(int count, string method, string path, string query) =>
+        Export(string.Empty, count, method, path, query, TimeSpan.Zero);
+
     [When(@"^le Collector de payments-team exporte 1 appel à chacun des (\d+) chemins « GET /reports/<mot> » du service « ([^»]+) »$")]
     public void ManyUndocumentedPaths(int count, string service) =>
         traffic.Export(

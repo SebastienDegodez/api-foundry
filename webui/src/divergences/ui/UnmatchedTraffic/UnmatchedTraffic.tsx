@@ -33,5 +33,6 @@ export const UnmatchedTraffic = ({ label, unmatched }: UnmatchedTrafficProps) =>
     ) : unmatched.none ? (
       <p className="muted">{label('ui.divergences.unmatched.none')}</p>
     ) : null}
+    {unmatched.unnamed ? <p id="unmatched-unnamed" className="muted">{unmatched.unnamed}</p> : null}
   </section>
 );

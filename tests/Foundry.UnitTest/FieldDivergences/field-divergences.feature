@@ -89,3 +89,9 @@ Feature: Voir les écarts au niveau du champ
     When le Collector de payments-team exporte une création de commande de « orders-svc » dont « customer » porte 60 propriétés non déclarées
     And Inès ouvre les écarts de payments-team
     Then « POST /orders » d'Order API 1.3 liste 50 écarts « field-not-declared » et en compte 10 autres
+
+  @AC-01 @rules
+  Scenario: S10_Un flux non rattaché n'est comparé à aucun contrat, même quand il en emprunte les chemins
+    When le Collector de payments-team exporte 40 créations de commande de « checkout-svc », dont 12 répondues avec le statut « SHIPPED »
+    And Inès ouvre les écarts de payments-team
+    Then aucun écart d'Order API 1.3 n'apparaît

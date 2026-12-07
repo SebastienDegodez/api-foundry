@@ -198,6 +198,8 @@ export type TrafficBindings = {
   }[];
   unmatched: { service: string; host?: string | null; exchanges: number; unknownApi?: string | null }[];
   unlisted: number;
+  // The exchanges a Collector exported without service.name: no rule binds them until it names one.
+  unnamed?: number;
   unreached: string[];
 };
 

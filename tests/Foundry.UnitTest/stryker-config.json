@@ -7,7 +7,7 @@
     "since": {
       "enabled": false,
       "ignore-changes-in": [
-        "**/*.md", "**/webui/**", "**/docs/**", "**/.github/**", "**/deploy/**", "**/samples/**", "**/scripts/**",
+        "**/*.md", "**/*.feature", "**/.gitignore", "**/webui/**", "**/docs/**", "**/.github/**", "**/deploy/**", "**/samples/**", "**/scripts/**",
         "**/spikes/**", "**/src/Foundry.Api/**", "**/src/Foundry.Cli/**", "**/src/Foundry.Infrastructure/**",
         "**/src/Foundry.Analyzers/**", "**/tests/Foundry.IntegrationTest/**", "**/*.slnx", "**/stryker-config.json"
       ]

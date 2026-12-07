@@ -19,6 +19,7 @@ const labels = {
   'ui.divergences.compare': 'Run comparison now',
   'ui.divergences.secondary.operations.many': '{0} operations',
   'ui.divergences.unlisted': '{0} flows not listed',
+  'ui.divergences.unnamed': '{0} exchanges without service.name',
   'ui.divergences.unknownApi': 'API {0} unknown',
   'ui.divergences.addMapping': 'Add mapping',
   'ui.divergences.addMappingOf': 'Add the mapping of {0}',
@@ -229,6 +230,13 @@ describe('useDivergencesViewModel', () => {
     const none = setup({ trafficBindings: async () => unmatched({ unmatched: [], unlisted: 0 }) });
     await waitFor(() => expect(none.result.current.unmatched.none).toBe(true));
     expect(none.result.current.unmatched.unlisted).toBeNull();
+    expect(none.result.current.unmatched.unnamed).toBeNull();
+  });
+
+  it('counts the exchanges exported without service.name, which wait for a binding too', async () => {
+    const hook = setup({ trafficBindings: async () => unmatched({ unmatched: [], unlisted: 0, unnamed: 5 }) });
+    await waitFor(() => expect(hook.result.current.unmatched.unnamed).toBe('5 exchanges without service.name'));
+    expect(hook.result.current.unmatched.none).toBe(false);
   });
 
   it('adds a mapping: shows the line to add for the API chosen, one flow at a time, and closes it again', async () => {

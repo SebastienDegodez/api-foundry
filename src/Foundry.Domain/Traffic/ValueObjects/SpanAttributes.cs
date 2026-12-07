@@ -43,7 +43,7 @@ public sealed class SpanAttributes : IEquatable<SpanAttributes>
 
     /// <summary>Where its exchange comes from: the flow its <c>service.name</c> and <c>server.address</c> name, and its trace (E2.4, E2.9).</summary>
     internal ExchangeOrigin Origin() =>
-        new(Flow.Observed(Value(Service), Value(Host)), Value(Trace) is { } trace ? TraceId.Read(trace) : null);
+        ExchangeOrigin.Spanned(Flow.Observed(Value(Service), Value(Host)), Value(Trace) is { } trace ? TraceId.Read(trace) : null);
 
     internal HttpMessage Request(AttributeNames body) => Message(RequestHeader, body);
 

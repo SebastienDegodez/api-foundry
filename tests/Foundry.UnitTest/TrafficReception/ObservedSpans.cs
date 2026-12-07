@@ -21,6 +21,7 @@ internal static class ObservedSpans
             ["http.response.status_code"] = status.ToString(System.Globalization.CultureInfo.InvariantCulture),
             ["http.route"] = "/pastry/{name}",
             ["server.address"] = "api-pastry",
+            [SpanAttributes.Service] = Foundry.UnitTest.Traffic.ContractServices.Of(target),
         };
         if (question >= 0)
         {
