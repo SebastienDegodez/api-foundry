@@ -1,4 +1,4 @@
-@scope (#workflows) to (#workflows > header.heading, #workflows > section.card, #workflows > .zones > section.card) {
+@scope (#workflows) to (:scope > header.heading, :scope > section.card, :scope > .zones > section.card) {
   .workflows,
   :scope.workflows {
     display: block;
