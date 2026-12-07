@@ -1,0 +1,26 @@
+@scope (#divergences #divergence-filters) {
+  :scope {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5em;
+    margin-bottom: 1em;
+  }
+  .filter {
+    font: inherit;
+    font-size: 0.85em;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 0.25em 0.8em;
+    cursor: pointer;
+  }
+  .filter[aria-pressed='true'] {
+    border-color: var(--primary);
+    color: var(--primary);
+    font-weight: 600;
+  }
+  .count {
+    font-family: var(--mono);
+  }
+}

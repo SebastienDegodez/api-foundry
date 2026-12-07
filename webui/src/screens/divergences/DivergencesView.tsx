@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react';
 import { DivergenceDetail } from './DivergenceDetail/DivergenceDetail';
+import { DivergenceFilters } from './DivergenceFilters/DivergenceFilters';
+import { DivergencesHeading } from './DivergencesHeading/DivergencesHeading';
 import { FieldDivergences } from './FieldDivergences/FieldDivergences';
 import { SecondarySources } from './SecondarySources/SecondarySources';
 import { UnmatchedTraffic } from './UnmatchedTraffic/UnmatchedTraffic';
@@ -21,12 +23,7 @@ export const DivergencesView = ({ viewModel: vm, correction, coverage, followUp 
   const { label, detail } = vm;
   return (
     <section id="divergences" className="divergences" aria-label={label('ui.tab.divergences')}>
-      {detail && !vm.correcting ? null : (
-        <header className="zone heading">
-          <h2>{label('ui.divergences.title')}</h2>
-          <p>{label('ui.divergences.intro')}</p>
-        </header>
-      )}
+      {detail && !vm.correcting ? null : <DivergencesHeading label={label} compare={vm.compare} />}
 
       {vm.correcting ? (
         correction
@@ -34,6 +31,7 @@ export const DivergencesView = ({ viewModel: vm, correction, coverage, followUp 
         <DivergenceDetail label={label} detail={detail} followUp={followUp} />
       ) : (
         <>
+          <DivergenceFilters label={label} filters={vm.divergences.filters} />
           <FieldDivergences label={label} divergences={vm.divergences} />
 
           <section id="contract-coverage" className="zone card" aria-labelledby="contract-coverage-title">
@@ -42,8 +40,10 @@ export const DivergencesView = ({ viewModel: vm, correction, coverage, followUp 
             <div className="scroll">{coverage}</div>
           </section>
 
-          <SecondarySources label={label} secondaries={vm.secondaries} />
-          <UnmatchedTraffic label={label} unmatched={vm.unmatched} />
+          <div className="columns">
+            <SecondarySources label={label} secondaries={vm.secondaries} />
+            <UnmatchedTraffic label={label} unmatched={vm.unmatched} />
+          </div>
         </>
       )}
     </section>

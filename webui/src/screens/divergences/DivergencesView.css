@@ -1,16 +1,7 @@
-@scope (#divergences) to (#correction, #differences, #divergence-detail, #field-divergences, #contract-coverage .scroll > *, #secondary-sources, #unmatched-traffic) {
+@scope (#divergences) to (:scope > header.heading, #divergence-filters, #correction, #differences, #divergence-detail, #field-divergences, #contract-coverage .scroll > *, #secondary-sources, #unmatched-traffic) {
   h2,
   h3 {
     margin: 0;
-  }
-  .heading {
-    margin-bottom: 1em;
-  }
-  .heading h2 {
-    font-size: 1.3em;
-  }
-  .heading p {
-    margin: 0.15em 0 0;
   }
   .card {
     background: var(--surface);
@@ -30,5 +21,11 @@
   }
   .scroll {
     overflow-x: auto;
+  }
+  .columns {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 36em), 1fr));
+    gap: 0 1em;
+    align-items: start;
   }
 }

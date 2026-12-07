@@ -6,18 +6,11 @@ export type FieldDivergencesProps = {
   divergences: DivergencesViewModel['divergences'];
 };
 
-// The field-level divergences, filtered breaking or not, each with its finding, impact, level, follow-up and review.
+// The field-level divergences, as the filters above them choose, each with its finding, impact, level, follow-up and review.
 export const FieldDivergences = ({ label, divergences }: FieldDivergencesProps) => (
   <section id="field-divergences" className="zone card" aria-labelledby="field-divergences-title">
     <h3 id="field-divergences-title">{label('ui.divergences.fields')}</h3>
     <p className="intro">{divergences.intro}</p>
-    <div id="divergence-filters" className="filters" role="group" aria-label={label('ui.divergences.filters')}>
-      {divergences.filters.map(filter => (
-        <button key={filter.choice} type="button" className="filter" aria-pressed={filter.pressed} onClick={filter.select}>
-          {filter.text} <span className="count">{filter.count}</span>
-        </button>
-      ))}
-    </div>
     {divergences.rows.length > 0 ? (
       <div className="scroll">
         <table id="divergence-list">
