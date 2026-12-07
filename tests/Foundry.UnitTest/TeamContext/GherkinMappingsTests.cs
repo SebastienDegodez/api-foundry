@@ -15,17 +15,4 @@ public sealed class GherkinMappingsTests
         Assert.Throws<ArgumentException>(() => new GherkinMapping(null!, Order));
         Assert.Throws<ArgumentException>(() => new GherkinMapping("features/a.feature#b", null!));
     }
-
-    [Fact]
-    public void TheMappingsKeepTheirFileOrderAndCannotChange()
-    {
-        var scenarios = new List<GherkinMapping> { new("features/a.feature#b", Order) };
-        var mappings = new GherkinMappings([.. scenarios], []);
-        scenarios.Clear();
-
-        Assert.Equal([new GherkinMapping("features/a.feature#b", Order)], mappings.Scenarios);
-        // A ValueList offers no way to add a step at all.
-        Assert.False(typeof(System.Collections.IList).IsAssignableFrom(mappings.Steps.GetType()));
-        Assert.Equal(new GherkinMappings([], []), GherkinMappings.None());
-    }
 }

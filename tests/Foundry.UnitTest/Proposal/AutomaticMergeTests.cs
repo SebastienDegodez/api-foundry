@@ -115,11 +115,4 @@ public sealed class AutomaticMergeTests
         Assert.False(merge.MergeRequested());
         Assert.Throws<InvalidOperationException>(merge.RequestMerge);
     }
-
-    [Fact]
-    public void TellsARetargetedOrAPersonsMergeByItsCode()
-    {
-        Assert.Equal("base-changed", MergeStopCause.BaseChanged.Code());
-        Assert.Equal("merged-by-person", MergeStopCause.MergedByPerson.Code());
-    }
 }

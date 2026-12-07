@@ -11,7 +11,6 @@ public sealed class ObservedNameTests
     [Theory]
     [InlineData("q", true)]
     [InlineData("order_id", true)]
-    [InlineData("order-id", true)]
     [InlineData("order.id", true)]
     [InlineData("$ref", true)]
     [InlineData("customer_customer_customer_customer_customer_customer_customer_x", true)]

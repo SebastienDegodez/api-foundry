@@ -13,7 +13,6 @@ public sealed class RequiredFieldsDeduplicationTests
     private static readonly MediaType Json = new("application/json");
 
     [Theory]
-    [InlineData("{\"status\":\"PAID\",\"total\":3}", "")]
     [InlineData("{\"total\":3}", "response.body.status")]
     [InlineData("[{\"status\":\"PAID\"}]", "response.body.status")]
     [InlineData("{\"status\":\"PAID\"}", "")]

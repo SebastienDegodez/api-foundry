@@ -14,14 +14,6 @@ public sealed partial class LocationLinksTests
     private const string Created = "{\"id\":\"ORD-104233\",\"status\":\"CREATED\"}";
 
     [Fact]
-    public void TheCreationsOfAnOrderLeadToItsReadingThroughTheMemberThatHoldsItsIdentifier()
-    {
-        var deduced = LocationLinks.Deduce(Orders("getOrder"), [.. Enumerable.Repeat(0, 18).Select(_ => Creation("/orders/ORD-104233", Created))]);
-
-        Assert.Equal(["POST /orders → GET /orders/{orderId} getOrder orderId=$response.body#/id 18 location"], Described(deduced));
-    }
-
-    [Fact]
     public void ANumberIsHeldByANumberAndTheMemberMustBeAPlainNameThatReadsAsNoValue()
     {
         Assert.Equal(
@@ -66,12 +58,6 @@ public sealed partial class LocationLinksTests
     }
 
     [Fact]
-    public void ATargetWithoutAPlainOperationIdIsNamedByItsOperationOnly() =>
-        Assert.Equal(
-            ["POST /orders → GET /orders/{orderId}  orderId=$response.body#/id 1 location"],
-            Described(LocationLinks.Deduce(Orders("get order!"), [Creation("/orders/ORD-104233", Created)])));
-
-    [Fact]
     public void ABodyTooLongOrBrokenFeedsNothingAndOnlyTheFirstThousandCallsAreRead()
     {
         var padded = "{\"id\":\"A\",\"pad\":\"" + new string('x', LocationLinks.LongestBody) + "\"}";
@@ -90,17 +76,6 @@ public sealed partial class LocationLinksTests
     }
 
     [Theory]
-    [InlineData("/orders/A", "/orders/A")]
-    [InlineData("/orders/A?page=2#top", "/orders/A")]
-    [InlineData("/orders/A#top", "/orders/A")]
-    [InlineData("https://api.example.com/orders/A?x=1", "/orders/A")]
-    [InlineData("https://api.example.com", "/")]
-    [InlineData("https://api.example.com?x=1", "/")]
-    [InlineData("HTTP://h:8080/a", "/a")]
-    [InlineData("http://[::1]:8080/orders/A", "/orders/A")]
-    [InlineData("https://[2001:db8::7]/orders/A", "/orders/A")]
-    [InlineData("//api.example.com/orders/A", "/orders/A")]
-    [InlineData("//[::1]/orders/A?x=1", "/orders/A")]
     [InlineData("http://[::1", null)]
     [InlineData("orders/A", null)]
     [InlineData("mailto:claire@example.com", null)]

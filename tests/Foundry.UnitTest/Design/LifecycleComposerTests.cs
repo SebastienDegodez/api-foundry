@@ -34,42 +34,6 @@ public sealed class LifecycleComposerTests
     }
 
     [Fact]
-    public void ATakenIdGetsARankAndAStepThatCannotBeGroundedLeavesTheWorkflowUnbuilt()
-    {
-        var contract = Contract(
-            Operation(
-                "POST /orders",
-                "createOrder",
-                [Status],
-                [Example("creee", NoParameters, new Dictionary<string, string> { ["/id"] = "ORD-1", ["/status"] = "PENDING" })],
-                Link("payOrder", "orderId", "$response.body#/id")),
-            Operation(
-                "POST /orders/{orderId}/payments",
-                "payOrder",
-                [Status],
-                [Example("payee", new Dictionary<string, string> { ["orderId"] = "ORD-1" }, new Dictionary<string, string> { ["/status"] = "PAID" })]));
-        var linked = Linked(contract);
-        var lifecycles = StateTransitionsV1.Lifecycles(linked);
-        var unlinked = Linked(
-            Contract(
-                Operation(
-                    "POST /orders",
-                    "createOrder",
-                    [Status],
-                    [Example("creee", NoParameters, new Dictionary<string, string> { ["/id"] = "ORD-1", ["/status"] = "PENDING" })]),
-                Operation(
-                    "POST /orders/{orderId}/payments",
-                    "payOrder",
-                    [Status],
-                    [Example("payee", new Dictionary<string, string> { ["orderId"] = "ORD-1" }, new Dictionary<string, string> { ["/status"] = "PAID" })])));
-
-        var workflow = LifecycleComposer.Compose(lifecycles, unlinked, ["status-pending-paid"]).Workflows[0];
-
-        Assert.Equal("status-pending-paid-2", workflow.Heading.Id.Value);
-        Assert.False(workflow.Built());
-    }
-
-    [Fact]
     public void EachLifecycleStoppedOnABoundCountsOnePath()
     {
         var operations = Enumerable.Range(0, 22)

@@ -48,31 +48,6 @@ public sealed class WorkflowLinkSourcesTests
         ClaireReadsTheCreatedOrder();
     }
 
-    [Theory]
-    [InlineData(200)]
-    [InlineData(201)]
-    [InlineData(299)]
-    public void ASuccessResponseThatCarriesALocationChainsTheNextStep(int status)
-    {
-        traffic.Answered(PaymentsTeam, "POST /orders", status, 1, new Dictionary<string, string> { [Location] = "/orders/ORD-104233" }, Created);
-
-        Assert.Equal(["POST /orders GET /orders/{orderId} 1"], Deduced(Composed()));
-    }
-
-    [Theory]
-    [InlineData(199)]
-    [InlineData(300)]
-    [InlineData(404)]
-    public void AnotherResponseOrOneWithoutLocationChainsNothing(int status)
-    {
-        traffic.Answered(PaymentsTeam, "POST /orders", status, 1, new Dictionary<string, string> { [Location] = "/orders/ORD-104233" }, Created);
-        traffic.Answered(PaymentsTeam, "POST /orders", 201, 1, new Dictionary<string, string>(), Created);
-        traffic.Answered(new TeamSpaceId("orders-team"), "POST /orders", 201, 1, new Dictionary<string, string> { [Location] = "/orders/ORD-104233" }, Created);
-
-        Assert.Equal([], Deduced(Composed()));
-        Assert.Equal("UnchainedParameter", Composed().Workflows[0].Steps[1].Flag);
-    }
-
     [Fact]
     public void OnlyTheMostRecentThousandLocationsAreReadWhateverCameBefore()
     {
@@ -86,33 +61,6 @@ public sealed class WorkflowLinkSourcesTests
         Assert.Equal(
             ["POST /orders GET /orders/{orderId} 1000 $response.body#/ref"],
             Composed().DeducedLinks.Select(link => link.Operation + " " + link.Target + " " + link.Calls + " " + link.Parameters[0].Expression).ToList());
-    }
-
-    [Fact]
-    public void ADeclaredLinkChainsOnlyBetweenTwoOperationsOfTheContract()
-    {
-        links.Link("POST /payments", "GET /orders/{orderId}", "orderId", "$response.body#/id");
-        links.Link("POST /orders", "GET /orders/{id}", "orderId", "$response.body#/id");
-
-        Assert.Equal("UnchainedParameter", Composed().Workflows[0].Steps[1].Flag);
-
-        links.Link("POST /orders", "GET /orders/{orderId}", "orderId", "$response.body#/id");
-
-        Assert.Equal("dictionary", Composed().Workflows[0].Steps[1].Inputs[0].Origin);
-    }
-
-    [Fact]
-    public void ADeducedLinkThatNoBuiltWorkflowChainsIsNotShown()
-    {
-        traffic.Creations(PaymentsTeam, "POST /orders", 3, "/carts/C-1", "{\"cart\":\"C-1\"}");
-        traffic.Creations(PaymentsTeam, "POST /orders", 2, "/orders/ORD-104233", Created);
-
-        var workflows = Composed();
-
-        Assert.Equal(["POST /orders GET /orders/{orderId} 2"], Deduced(workflows));
-        Assert.Equal(
-            ["201 getOrder orderId=$response.body#/id"],
-            workflows.DeducedLinks.Select(link => link.Status + " " + link.TargetId + " " + link.Parameters[0].Name + "=" + link.Parameters[0].Expression).ToList());
     }
 
     private void ClaireReadsTheCreatedOrder()

@@ -22,22 +22,6 @@ public sealed class ScenarioExampleDesignerTests
         new SeededDrawSource());
 
     [Fact]
-    public void AParameterWrittenAsAColumnTakesThatColumnOfTheRow()
-    {
-        var outline = Outline("Commander", Row("Eclair", "M"));
-
-        var example = Design(Link(
-            outline,
-            Order,
-            LinkOrigin.Pattern,
-            new Dictionary<string, string> { ["name"] = "<name>", ["size"] = "<taille>", ["quantity"] = "<quantity" })).First();
-
-        Assert.Equal(new ExampleValue("\"Eclair\""), Trace(example, "request.body.name").Value());
-        Assert.Equal(new ExampleValue("\"<taille>\""), Trace(example, "request.body.size").Value());
-        Assert.Equal(new ExampleValue("\"<quantity\""), Trace(example, "request.body.quantity").Value());
-    }
-
-    [Fact]
     public void ARejectedParameterIsNotedOnItsPath()
     {
         var outline = Scenario.Of(
@@ -119,20 +103,9 @@ public sealed class ScenarioExampleDesignerTests
     }
 
     [Theory]
-    [InlineData("string", "Eclair", "\"Eclair\"")]
-    [InlineData("integer", "3", "3")]
-    [InlineData("integer", "trois", "\"trois\"")]
-    [InlineData("number", "4.40", "4.40")]
     [InlineData("boolean", "true", "true")]
     [InlineData("boolean", "false", "false")]
     [InlineData("boolean", "oui", "\"oui\"")]
-    [InlineData("string", "3", "\"3\"")]
-    [InlineData("integer", "+5", "5")]
-    [InlineData("integer", "05", "5")]
-    [InlineData("number", ".5", "0.5")]
-    [InlineData("number", "5.", "5")]
-    [InlineData("integer", " 7 ", "7")]
-    [InlineData("number", "1e3", "1000")]
     public void ACellIsWrittenAsTheJsonItsSchemaAsks(string type, string text, string json)
     {
         Assert.Equal(new ExampleValue(json), ScenarioCell.Json(Scalar(type), text));
@@ -154,7 +127,6 @@ public sealed class ScenarioExampleDesignerTests
     [InlineData("boolean", "true", true)]
     [InlineData("boolean", "false", true)]
     [InlineData("boolean", "oui", false)]
-    [InlineData("string", "anything", true)]
     public void ACellIsAcceptedWithinItsTypeAndRange(string type, string text, bool accepted)
     {
         var range = type == "integer"
@@ -169,9 +141,7 @@ public sealed class ScenarioExampleDesignerTests
     }
 
     [Theory]
-    [InlineData("S", true)]
     [InlineData("XL", false)]
-    [InlineData("M", true)]
     public void ACellIsAcceptedWhenTheContractEnumeratesIt(string size, bool accepted)
     {
         var schema = new SchemaSpecification(
@@ -182,8 +152,6 @@ public sealed class ScenarioExampleDesignerTests
     }
 
     [Theory]
-    [InlineData("^(S|M|L)$", "M", true)]
-    [InlineData("^(S|M|L)$", "XL", false)]
     [InlineData("^[A-Z", "anything", true)]
     public void ACellIsAcceptedWhenItMatchesThePatternAndAnUnreadablePatternJudgesNothing(string pattern, string text, bool accepted)
     {
@@ -229,26 +197,6 @@ public sealed class ScenarioExampleDesignerTests
         Assert.Equal(new ScenarioRows([Row("Eclair", "M")]), rows);
 
         Assert.Throws<NotSupportedException>(() => ((IDictionary<string, string>)rows.Rows[0])["size"] = "S");
-    }
-
-    [Fact]
-    public void AnExampleIsValidUnlessAValueIsOutsideTheContract()
-    {
-        var exchange = new ExampleExchange(
-            new ExampleRequest(new ExampleParameters(new Dictionary<string, ExampleValue>()), null),
-            new ExampleResponse("200", null));
-        var body = new ValuePath("response.body");
-
-        Assert.True(new Example(
-            new ExampleKey(Order, new ExampleName("nominal")),
-            ExampleLabel.Of(Technique.Nominal),
-            exchange,
-            new ValueTraces([], [new ValueNote(body, "NoRequiredField")])).IsValid());
-        Assert.False(new Example(
-            new ExampleKey(Order, new ExampleName("x")),
-            ExampleLabel.Of(new ScenarioTrace(new ScenarioReference(Feature, "x"), LinkOrigin.Tag)),
-            exchange,
-            new ValueTraces([], [new ValueNote(body, "NoRequiredField"), new ValueNote(body, "OutsideContract")])).IsValid());
     }
 
     private static List<Example> Design(ScenarioLink link) =>

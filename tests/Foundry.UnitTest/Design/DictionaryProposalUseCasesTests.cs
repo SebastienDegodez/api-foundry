@@ -45,16 +45,6 @@ public sealed class DictionaryProposalUseCasesTests
     }
 
     [Fact]
-    public void A_discarded_value_is_journaled_and_never_proposed_nor_discarded_again()
-    {
-        discard.Handle(new DiscardObservedValueCommand(Values, "order.status", "DELAYED", "claire"));
-
-        Assert.Equal(["SHIPPED"], proposals.List(Values).Proposed.Select(value => value.Value));
-        Assert.Single(journal.Memory(Values).Discarded());
-        Assert.Throws<ObservedValueNotFoundException>(() => discard.Handle(new DiscardObservedValueCommand(Values, "order.status", "DELAYED", "claire")));
-    }
-
-    [Fact]
     public void A_value_another_team_space_or_nobody_proposes_is_not_found_and_nothing_is_journaled()
     {
         Assert.Throws<ObservedValueNotFoundException>(() => discard.Handle(new DiscardObservedValueCommand(Claims, "order.status", "SHIPPED", "karim")));

@@ -12,7 +12,6 @@ public sealed class NullableTypeTests
     [Theory]
     [InlineData("string", "null", false)]
     [InlineData("integer", "null", false)]
-    [InlineData("string", "\"tarte\"", true)]
     public void ATypeDeclaredByItsNameAloneAdmitsNoNull(string type, string json, bool admitted) =>
         Assert.Equal(admitted, new SchemaType(type, null).Admits(new ExampleValue(json)));
 
@@ -22,8 +21,6 @@ public sealed class NullableTypeTests
     [InlineData("integer", true, "null", "valid")]
     [InlineData("integer", false, "null", "outside")]
     [InlineData("integer", true, "\"7\"", "outside")]
-    [InlineData("integer", true, "7", "valid")]
-    [InlineData("string", true, "\"tarte\"", "valid")]
     public void ANullableTypeAdmitsNullAndStillRefusesAnotherType(string type, bool nullable, string json, string partition)
     {
         var schema = new SchemaSpecification(

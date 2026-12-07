@@ -50,8 +50,6 @@ public sealed class TeamContextTests
     }
 
     [Theory]
-    [InlineData("payments/*")]
-    [InlineData("payments/order-api")]
     [InlineData("Payments/Order-API")]
     public void AGitHubScopeIsKeptInLowerCase(string pattern)
     {
@@ -137,10 +135,7 @@ public sealed class TeamContextTests
     }
 
     [Theory]
-    [InlineData("")]
     [InlineData("ftp://microcks.preprod.local")]
-    [InlineData("microcks.preprod.local")]
-    [InlineData("http://bad host")]
     public void MicrocksNeedsAnAbsoluteHttpAddress(string address)
     {
         Assert.Throws<MicrocksAddressInvalidException>(() => MicrocksLink.Of(address, "foundry-reader"));

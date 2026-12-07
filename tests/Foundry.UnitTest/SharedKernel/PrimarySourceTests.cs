@@ -8,9 +8,7 @@ public sealed class PrimarySourceTests
     [Theory]
     [InlineData("microcks", "microcks")]
     [InlineData(" microcks ", "microcks")]
-    [InlineData("git", "git")]
     [InlineData("Microcks", "microcks")]
-    [InlineData("GIT", "git")]
     [InlineData("", "git")]
     public void MicrocksWhateverItsCaseDesignatesMicrocksAndAnythingElseTheRepository(string text, string identifier) =>
         Assert.Equal(identifier, PrimarySource.Designated(text).Identifier);

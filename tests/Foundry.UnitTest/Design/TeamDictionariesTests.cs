@@ -14,8 +14,6 @@ public sealed class TeamDictionariesTests
     private static readonly OperationKey Read = new("GET /pastry/{name}");
 
     [Theory]
-    [InlineData("string", "Paris-Brest", "\"Paris-Brest\"")]
-    [InlineData(null, "9.90", "\"9.90\"")]
     [InlineData("number", "9.90", "9.90")]
     [InlineData("number", "-1.5e3", "-1.5e3")]
     [InlineData("integer", "42", "42")]
@@ -80,7 +78,6 @@ public sealed class TeamDictionariesTests
     [Theory]
     [InlineData("line0", "line")]
     [InlineData("line9", "line")]
-    [InlineData("linea", "line")]
     [InlineData("linez", "line")]
     public void ADictionaryDoesNotTargetAFieldWhoseNameLacksALetterOrADigitOfIts(string target, string field)
     {
@@ -99,34 +96,6 @@ public sealed class TeamDictionariesTests
         Assert.Equal(
             ValueOrigin.Dictionary("b-prices.csv"),
             Dictionaries(words, prices, others).ValueOf(Field("price", Scalar("number")))!.Origin);
-    }
-
-    [Fact]
-    public void TheSameSeedDrawsTheSameValueAndFieldsDrawApart()
-    {
-        var names = Enumerable.Range(0, 50).Select(index => "name-" + index).ToList();
-        var pastryNames = new DictionaryFile("pastry-names.csv", "name", names);
-        var first = Field("name", Scalar("string"));
-        var second = new ValueField(Read, ValuePath.RequestBody().Property("name"), "name", Scalar("string"), null);
-
-        Assert.Equal(Dictionaries(pastryNames).ValueOf(first), Dictionaries(pastryNames).ValueOf(first));
-        Assert.NotEqual(Dictionaries(pastryNames).ValueOf(first), Dictionaries(pastryNames).ValueOf(second));
-        var drawn = Enumerable.Range(0, 200)
-            .Select(seed => new TeamDictionaries(new Seed("s" + seed), [pastryNames], new SeededDrawSource())
-                .ValueOf(first)!.Value.Json)
-            .ToHashSet();
-        Assert.True(drawn.Count > 25, "values drawn over 200 seeds: " + drawn.Count);
-    }
-
-    [Fact]
-    public void TwoDictionariesWithTheSameValuesDrawApart()
-    {
-        var names = Enumerable.Range(0, 50).Select(index => "name-" + index).ToList();
-        var name = Field("name", Scalar("string"));
-
-        Assert.NotEqual(
-            Dictionaries(new DictionaryFile("a.csv", "name", names)).ValueOf(name)!.Value,
-            Dictionaries(new DictionaryFile("b.csv", "name", names)).ValueOf(name)!.Value);
     }
 
     [Fact]

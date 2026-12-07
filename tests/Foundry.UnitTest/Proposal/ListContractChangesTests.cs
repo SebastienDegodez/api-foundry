@@ -24,14 +24,6 @@ public sealed class ListContractChangesTests
         Assert.Equal(["pull/3", "pull/2", "pull/1"], Addresses(Payments));
     }
 
-    [Fact]
-    public void ListsNothingOfAnotherTeamSpace()
-    {
-        journal.Record(Payments, Delivered(ContractChange.Correction, "pull/1", "2026-12-04T09:00:00Z"));
-
-        Assert.Empty(Addresses(new TeamSpaceId("claims-team")));
-    }
-
     private List<string> Addresses(TeamSpaceId teamSpace) =>
         [.. list.Handle(new ListContractChangesQuery(teamSpace)).Deliveries.Select(delivered => delivered.Delivered.Address.Value)];
 

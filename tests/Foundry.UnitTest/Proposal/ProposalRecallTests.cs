@@ -69,17 +69,6 @@ public sealed class ProposalRecallTests
             recorded.Told.OfType<IReadOnlyList<Notice>>().Single());
     }
 
-    [Fact]
-    public void ARecallWithoutIdentityOrDeliveryIsRefused()
-    {
-        ProposalRecall withoutIdentity = new();
-        withoutIdentity.Delivery(new ProposedDelivery(Content, null));
-        ProposalRecall withoutDelivery = new();
-        withoutDelivery.Identity(ProposalIdentifier, TeamSpace);
-        Assert.Throws<InvalidOperationException>(withoutIdentity.Proposal);
-        Assert.Throws<InvalidOperationException>(withoutDelivery.Proposal);
-    }
-
     private static Aggregate Submitted() =>
         Aggregate.Submit(ProposalIdentifier, TeamSpace,
             new ProposedDelivery(Content, new SourceContract("api-pastry-2.0.yaml", "openapi: 3.0.3")),

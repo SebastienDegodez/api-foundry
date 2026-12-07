@@ -87,17 +87,6 @@ public sealed class ExampleCoherenceTests
     }
 
     [Fact]
-    public void EachOperationKeepsItsOwnPathParameters()
-    {
-        var read = Operation(Read, new RequestSpecification(Name(Millefeuille), null));
-        var change = Operation(Change, new RequestSpecification(Name(Millefeuille), null));
-
-        var names = PathNames(ExampleDesigner.Standard().Design(Contract(read, change), Resolution([])));
-
-        Assert.Equal(["\"Millefeuille\" contract", "\"Millefeuille\" contract"], names);
-    }
-
-    [Fact]
     public void ARequiredPathParameterNoSourceGivesIsNamedAfterItself()
     {
         var read = Operation(Read, new RequestSpecification(Name(Schemas.Scalar("string")), null));

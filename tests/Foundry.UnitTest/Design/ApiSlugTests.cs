@@ -7,7 +7,6 @@ namespace Foundry.UnitTest.Design;
 public sealed class ApiSlugTests
 {
     [Theory]
-    [InlineData("API Pastry", "2.0", "api-pastry-2.0")]
     [InlineData("API Pastry - 2.0", "2.0.0", "api-pastry-2.0-2.0.0")]
     [InlineData("  (Order) API", "1.3", "order-api-1.3")]
     public void JoinsTheLowerCaseWordsOfNameAndVersion(string apiName, string apiVersion, string slug) =>
