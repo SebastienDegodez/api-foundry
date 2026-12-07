@@ -33,20 +33,4 @@
     font-size: 0.85em;
     color: var(--muted);
   }
-  button {
-    font: inherit;
-    font-weight: 600;
-    border-radius: 4px;
-    padding: 0.55em 1.1em;
-    cursor: pointer;
-  }
-  .primary {
-    color: var(--primary-ink);
-    background: var(--primary);
-    border: 1px solid var(--primary);
-  }
-  .primary:disabled {
-    opacity: 0.7;
-    cursor: default;
-  }
 }

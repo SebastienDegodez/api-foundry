@@ -25,7 +25,7 @@ export const PatternRow = ({ label, row }: PatternRowProps) => (
     <td><span className={`status ${row.status.kind}`}>{row.status.text}</span></td>
     <td className="actions">
       {row.confirm ? (
-        <button type="button" className="secondary" disabled={row.confirm.disabled}
+        <button type="button" className="secondary small" disabled={row.confirm.disabled}
           aria-label={row.confirm.ariaLabel} ref={row.confirm.node} onClick={row.confirm.run}>
           {row.confirm.text}
         </button>

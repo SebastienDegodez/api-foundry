@@ -76,7 +76,7 @@ export const OnboardingView = ({ viewModel: vm }: OnboardingViewProps) => {
             <span>{label('ui.setup.delivery.zip')}<small>{label('ui.setup.delivery.zip.hint')}</small></span>
           </label>
           {delivery.install ? (
-            <a className="primary button" href={delivery.install} target="_blank" rel="noopener">{label('ui.setup.delivery.install')}</a>
+            <a className="primary" href={delivery.install} target="_blank" rel="noopener">{label('ui.setup.delivery.install')}</a>
           ) : null}
           {delivery.askAdministrator ? <p id="ask-administrator" className="hint">{label('ui.setup.delivery.askAdministrator')}</p> : null}
         </SetupStep>

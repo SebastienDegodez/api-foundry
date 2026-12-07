@@ -10,8 +10,8 @@ export const RejectForm = ({ rejecter, label }: RejectFormProps) => (
       {' '}<input type="text" value={rejecter.reason} onChange={event => rejecter.setReason(event.target.value)} />
     </label>
     <div className="actions">
-      <button type="submit" className="danger" disabled={rejecter.disabled}>{label('ui.reject.confirm')}</button>
-      {' '}<button type="button" onClick={rejecter.cancel}>{label('ui.cancel')}</button>
+      <button type="submit" className="primary danger small" disabled={rejecter.disabled}>{label('ui.reject.confirm')}</button>
+      {' '}<button type="button" className="secondary small" onClick={rejecter.cancel}>{label('ui.cancel')}</button>
     </div>
   </form>
 );

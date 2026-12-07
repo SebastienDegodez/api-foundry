@@ -16,8 +16,8 @@ export const CorrectionHeading = ({ label, back, leaving, download, pullRequest 
       <p>{label('ui.correction.headingIntro')}</p>
     </div>
     <div className="actions">
-      <button type="button" disabled={leaving.disabled} onClick={back}>{label('ui.back')}</button>
-      {' '}<button type="button" onClick={download}>{label('ui.correction.download')}</button>
+      <button type="button" className="secondary" disabled={leaving.disabled} onClick={back}>{label('ui.back')}</button>
+      {' '}<button type="button" className="secondary" onClick={download}>{label('ui.correction.download')}</button>
       {pullRequest ? (
         <button type="button" className="primary" disabled={pullRequest.disabled} onClick={pullRequest.open}>{pullRequest.text}</button>
       ) : null}

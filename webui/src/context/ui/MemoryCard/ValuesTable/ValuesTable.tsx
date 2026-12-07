@@ -33,8 +33,8 @@ export const ValuesTable = ({ label, id, labelledBy, valueHeading, dictionaryHea
           <td className="seen">{row.seen}</td>
           {dictionaryHeading === undefined ? null : <td className="dictionary"><code>{row.dictionary}</code></td>}
           <td className="actions">
-            <button type="button" aria-label={row.promoteLabel} onClick={row.promote}>{label('ui.context.memory.promote')}</button>
-            {' '}<button type="button" aria-label={row.discardLabel} onClick={row.discard}>{label('ui.context.memory.discard')}</button>
+            <button type="button" className="secondary small" aria-label={row.promoteLabel} onClick={row.promote}>{label('ui.context.memory.promote')}</button>
+            {' '}<button type="button" className="secondary small" aria-label={row.discardLabel} onClick={row.discard}>{label('ui.context.memory.discard')}</button>
           </td>
         </tr>
       ))}

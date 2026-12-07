@@ -8,16 +8,16 @@ export const ItemDecision = ({ row, label }: ItemDecisionProps) => (
     {row.corrected ? <span className="corrected">{label('ui.decision.corrected')}</span> : null}
     {row.pending && !row.editor ? (
       <div className="actions">
-        <button type="button" className="primary" onClick={row.accept}>{label('ui.accept')}</button>
-        {' '}<button type="button" onClick={row.edit}>{label('ui.edit')}</button>
-        {' '}<button type="button" onClick={row.startRejecting}>{label('ui.reject')}</button>
+        <button type="button" className="primary small" onClick={row.accept}>{label('ui.accept')}</button>
+        {' '}<button type="button" className="secondary small" onClick={row.edit}>{label('ui.edit')}</button>
+        {' '}<button type="button" className="secondary small" onClick={row.startRejecting}>{label('ui.reject')}</button>
       </div>
     ) : null}
     {row.decided ? (
       <>
         <p className={`verdict ${row.decision}`}>{row.decided.text}</p>
         {row.decided.cancellable ? (
-          <button type="button" className="cancel-acceptance" title={label('ui.decision.cancelAcceptance.title')}
+          <button type="button" className="secondary small cancel-acceptance" title={label('ui.decision.cancelAcceptance.title')}
             onClick={row.cancelAcceptance}>
             {label('ui.decision.cancelAcceptance')}
           </button>

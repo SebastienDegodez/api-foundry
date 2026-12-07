@@ -6,6 +6,6 @@ export type WithdrawalProps = { withdrawal: NonNullable<ReviewViewModel['withdra
 export const Withdrawal = ({ withdrawal, label }: WithdrawalProps) => (
   <p id="withdrawal" className="withdrawal" role="status">
     {label('ui.decision.withdrawalProposed')}{' '}
-    {' '}<button type="button" onClick={withdrawal.open}>{label('ui.decision.withdrawalOpen')}</button>
+    {' '}<button type="button" className="secondary small" onClick={withdrawal.open}>{label('ui.decision.withdrawalOpen')}</button>
   </p>
 );

@@ -20,6 +20,7 @@
 - Never write user-facing text in code: labels are keys `ui.*` served by `GET /api/messages`.
 - Write a refusal again from `ui.refusal.<reason>` and its parameters, so a language switch rewrites it.
 - Make every text and field pass WCAG AA (4.5:1) in light and dark.
+- Give an action button the classes of the primitive `src/shared/buttons.css` (`primary` or `secondary`, plus `small` in a row): 40 px at 14 px, 30 px at 13 px, a legible disabled state. A screen's sheet writes only what differs (a secondary contour, a margin), never a copy of the primitive.
 - Read brand tokens `--foundry-*` from the page; the element falls back to the Paper theme.
 
 ## Tests

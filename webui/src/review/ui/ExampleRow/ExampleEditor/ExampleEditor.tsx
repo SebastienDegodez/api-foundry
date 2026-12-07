@@ -19,11 +19,11 @@ export const ExampleEditor = ({ editor, label }: ExampleEditorProps) => (
     ))}
     {editor.nothing ? <p className="hint">{label('ui.correct.nothing')}</p> : null}
     <div className="actions">
-      <button type="button" className="primary" disabled={editor.blocked} onClick={editor.acceptCorrected}>
+      <button type="button" className="primary small" disabled={editor.blocked} onClick={editor.acceptCorrected}>
         {label('ui.accept')}
       </button>
-      {' '}<button type="submit" disabled={editor.blocked}>{label('ui.correct.save')}</button>
-      {' '}<button type="button" onClick={editor.cancel}>{label('ui.cancel')}</button>
+      {' '}<button type="submit" className="secondary small" disabled={editor.blocked}>{label('ui.correct.save')}</button>
+      {' '}<button type="button" className="secondary small" onClick={editor.cancel}>{label('ui.cancel')}</button>
     </div>
   </form>
 );
