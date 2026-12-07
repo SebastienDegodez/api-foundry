@@ -79,7 +79,10 @@ test.describe('standalone Contract vs traffic', () => {
     await expect(detail.locator('#divergence-detail-title')).toBeFocused();
     await expect(detail.locator('#divergence-detail-title')).toContainText('Payments API 1.0.0');
     await expect(detail.locator('#divergence-detail-title .operation')).toHaveText('POST /payments');
-    await expect(detail.locator('.chips .chip')).toHaveText(['Divergence detail', 'microcks', '40 calls observed', '2 calls not read']);
+    await expect(page.locator('#divergences > header')).toHaveCount(0);
+    await expect(detail.locator('nav.crumbs')).toHaveText('Contract vs traffic / Payments API 1.0.0');
+    await expect(detail.locator('#divergence-detail-title .api-chip .api')).toHaveText('Payments API 1.0.0');
+    await expect(detail.locator('.chips .chip')).toHaveText(['microcks', '40 calls observed', '2 calls not read']);
     const rows = detail.locator('#field-differences tbody tr');
     await expect(rows).toHaveCount(3);
     await expect(rows.nth(0).locator('.field')).toHaveText('201 · status');
@@ -88,13 +91,14 @@ test.describe('standalone Contract vs traffic', () => {
     await expect(rows.nth(0).locator('.follow-up')).toHaveText('Alert · PR with the alert');
     await expect(rows.nth(1).locator('.declared')).toHaveText('required, string (email)');
     await expect(rows.nth(2).locator('.declared')).toHaveText('not declared');
-    await expect(detail.locator('#declared-contract dt')).toHaveCount(3);
+    await expect(detail.locator('#declared-contract pre.code .line')).toHaveCount(3);
+    await expect(detail.locator('#observed-traffic pre.code .line')).toHaveCount(3);
     const status = detail.locator('#observed-traffic li[data-field="status"]');
     await expect(status.locator('.trace')).toHaveText('4bf92f35…0e4736');
     await expect(status.locator('.trace')).toHaveAttribute('title', '4bf92f3577b34da6a3ce929d0e0e4736');
     await expect(status.locator('.traces .muted')).toHaveText('and 11 more');
     await expect(detail.locator('#observed-traffic li[data-field="customer.email"] .muted')).toHaveText('no trace');
-    await detail.getByRole('button', { name: /All divergences/ }).click();
+    await detail.locator('nav.crumbs').getByRole('button', { name: 'Contract vs traffic' }).click();
     await expect(page.locator('#divergence-detail')).toHaveCount(0);
     await expect(list(page)).toHaveCount(4);
   });
@@ -125,7 +129,7 @@ test.describe('standalone Contract vs traffic', () => {
     await expect(correction.locator('.opened a')).toHaveAttribute('href', 'https://github.com/acme-payments/payments-api/pull/23');
     await correction.locator('.zone-header').getByRole('button', { name: 'Back' }).click();
     await expect(page.locator('#correction')).toHaveCount(0);
-    await expect(page.locator('#divergence-detail h3 .operation')).toHaveText('POST /payments');
+    await expect(page.locator('#divergence-detail h2 .operation')).toHaveText('POST /payments');
     await expect(page.locator('#who-is-right .decided')).toHaveText('Contract outdated · karim · 2026-04-02 10:02');
   });
 

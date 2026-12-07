@@ -177,13 +177,12 @@ export const useDivergencesViewModel = ({ api, labels, onRefusal }: DivergencesV
   const detailModel: DivergencesViewModel['detail'] = detail
     ? {
         key: detail.key,
-        back: { text: `← ${label('ui.divergence.back')}`, disabled: following, run: () => !following && setReviewed(null) },
+        back: { text: label('ui.divergences.title'), disabled: following, run: () => !following && setReviewed(null) },
         titleNode: nodeOf('detail-title'),
         api: detail.api,
         operation: detail.operation,
         impact: { kind: detail.impact, text: operationImpactText(label, detail) },
         chips: [
-          { key: 'title', text: label('ui.divergence.title') },
           { key: 'source', text: detail.source },
           { key: 'calls', text: label('ui.divergence.calls', detail.calls) },
           ...(detail.unreadCalls > 0 ? [{ key: 'unread', text: label('ui.divergence.unread', detail.unreadCalls) }] : []),
