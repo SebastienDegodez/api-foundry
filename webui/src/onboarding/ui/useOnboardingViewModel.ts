@@ -5,14 +5,14 @@
 // A count is asked when the person commits a field (as the browser's change event: on leaving it, or on Enter) and is
 // dropped when another was asked since, or the screen ended.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
+import type { OnboardingGateway } from '../application/OnboardingGateway';
 import type { TeamSetup } from '../../shared/kernel/foundry';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/kernel/labels';
 import { CAPABILITIES, CONTRACT_FILES, FORGES, capabilityParts, collectorConfig, contractsQuery, setupChoices, type MicrocksDecision,
   type TextPart } from '../application/setup';
 
 export type OnboardingViewModelInput = {
-  api: FoundryApi;
+  api: OnboardingGateway;
   labels: Labels;
   // What the team space recorded, read by the shell (GET /api/team-space/setup); null when it could not be read.
   setup: TeamSetup | null;
