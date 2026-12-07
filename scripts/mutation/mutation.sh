@@ -8,11 +8,15 @@
 #                                                request). Stryker 5.2.0 --since misreads every file as a test file in
 #                                                solution mode, so this mode runs project by project (config in
 #                                                tests/Foundry.UnitTest) and combines the reports.
+#   scripts/mutation/mutation.sh api [output]             the complementary run: one Stryker run on Foundry.Mutation.Api.slnx
+#                                                (stryker-config.api.json): the same mutants, killed only by the API tests
+#                                                of Foundry.IntegrationTest (walking skeletons). Needs Docker. CI runs it
+#                                                on main, gate 80 %.
 #
 # THRESHOLD (default 90) is the combined score under which the script fails; a run that mapped no test always fails.
 set -euo pipefail
 
-mode="${1:?usage: scripts/mutation/mutation.sh full|since <target> [output]}"
+mode="${1:?usage: scripts/mutation/mutation.sh full|api|since <target> [output]}"
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 threshold="${THRESHOLD:-90}"
 summary="$root/scripts/mutation/summary.py"
@@ -29,6 +33,14 @@ case "$mode" in
     dotnet tool run dotnet-stryker --skip-version-check --output "$out"
     python3 "$summary" --threshold "$threshold" "$out/reports/mutation-report.json"
     ;;
+  api)
+    out="${2:-$root/StrykerOutput/api}"
+    rm -rf "$out" && mkdir -p "$out" && out="$(cd "$out" && pwd)"
+    cd "$root"
+    dotnet tool run dotnet-stryker --skip-version-check --config-file stryker-config.api.json --output "$out"
+    python3 "$summary" --threshold "$threshold" --label "Domain + Application, from the API tests" \
+      "$out/reports/mutation-report.json"
+    ;;
   since)
     target="${2:?usage: scripts/mutation/mutation.sh since <target> [output]}"
     out="${3:-$root/StrykerOutput/since}"
@@ -43,7 +55,7 @@ case "$mode" in
     python3 "$summary" --threshold "$threshold" --label "Domain + Application, changed since $target" "${reports[@]}"
     ;;
   *)
-    echo "unknown mode: $mode (full or since)" >&2
+    echo "unknown mode: $mode (full, api or since)" >&2
     exit 2
     ;;
 esac

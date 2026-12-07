@@ -1,7 +1,7 @@
 name: Mutation
 
 # Stryker.NET on Foundry.Domain + Foundry.Application against Foundry.UnitTest (scripts/mutation/mutation.sh).
-# - main: the complete run, one report, kept on the `memory` branch (scripts/mutation/memory.sh): only this job writes.
+# - main: the complete run, one report, kept on the `memory` branch in mutation/ (scripts/mutation/memory.sh); mutation-api.yml keeps its own in mutation-api/.
 # - pull request: only the mutants of the files changed since the base (--since), gate 90 % on them; merged with the
 #   report of main read from `memory` (scripts/mutation/merge.py), it also gives the complete score.
 on:

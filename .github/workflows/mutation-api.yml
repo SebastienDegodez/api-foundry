@@ -1,0 +1,88 @@
+name: Mutation from the API
+
+# Complementary Stryker.NET run: the mutants of Foundry.Domain + Foundry.Application, killed only by the API tests of
+# Foundry.IntegrationTest (the walking skeletons, through Foundry.Api, with Testcontainers). It tells how much of the
+# core the API journeys prove on their own. Gate 80 %. The report is kept on the `memory` branch, in mutation-api/,
+# beside the report of the unit run (mutation/).
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - src/**
+      - tests/Foundry.IntegrationTest/**
+      - tests/Resources/**
+      - Foundry.Mutation.Api.slnx
+      - stryker-config.api.json
+      - Directory.Build.props
+      - Directory.Packages.props
+      - global.json
+      - .config/dotnet-tools.json
+      - scripts/mutation/mutation.sh
+      - scripts/mutation/memory.sh
+      - scripts/mutation/summary.py
+      - .github/workflows/mutation-api.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash # -eo pipefail: a failure piped into tee still fails the step
+
+# The runs queue, so that each complete run ends and saves.
+concurrency:
+  group: mutation-api-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  complete:
+    name: Stryker.NET from the API tests (main)
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    permissions:
+      contents: write # pushes the report to the memory branch
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Cache NuGet packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '.config/dotnet-tools.json', 'global.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+      - name: Complete run
+        env:
+          THRESHOLD: 0 # the gate is its own step, after the save
+        run: |
+          mkdir -p StrykerOutput
+          bash scripts/mutation/mutation.sh api StrykerOutput/api | tee StrykerOutput/summary.txt
+      - name: Save to the memory branch
+        if: github.ref == 'refs/heads/main'
+        run: |
+          mkdir -p StrykerOutput/memory
+          gzip -c StrykerOutput/api/reports/mutation-report.json > StrykerOutput/memory/mutation-report.json.gz
+          python3 scripts/mutation/summary.py --threshold 80 --label "Domain + Application, from the API tests" \
+            StrykerOutput/api/reports/mutation-report.json > StrykerOutput/memory/summary.txt || true
+          echo "$GITHUB_SHA" > StrykerOutput/memory/sha.txt
+          bash scripts/mutation/memory.sh save StrykerOutput/memory "$GITHUB_SHA" mutation-api
+      - name: Gate 80 %
+        run: |
+          python3 scripts/mutation/summary.py --threshold 80 --label "Domain + Application, from the API tests" \
+            StrykerOutput/api/reports/mutation-report.json
+      - name: Summary
+        if: always()
+        run: |
+          { echo "## Mutation from the API tests (Domain + Application), gate 80 %"; echo '```'; tail -n 2 StrykerOutput/memory/summary.txt 2>/dev/null || tail -n 2 StrykerOutput/summary.txt || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-api
+          path: StrykerOutput/api/reports/
+          if-no-files-found: ignore
