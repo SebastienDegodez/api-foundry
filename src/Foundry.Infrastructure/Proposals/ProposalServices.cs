@@ -14,6 +14,7 @@ using Foundry.Infrastructure.AzureDevOps;
 using Foundry.Infrastructure.Checks;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Draws;
+using Foundry.Infrastructure.ExampleCorrection;
 using Foundry.Infrastructure.Forges;
 using Foundry.Infrastructure.GitHub;
 using Foundry.Infrastructure.Messages;
@@ -90,12 +91,12 @@ public static class ProposalServices
 
         services.AddFoundryWorkflowReaders();
 
-        // Not built yet: fail closed until their stories land.
+        // The delivery checks and the editing of the proposed APIExamples files; the conformance of an edited value is not
+        // built yet: it fails closed (501).
         services.TryAddSingleton<IDeliveryChecks, ParsedDeliveryChecks>();
-        services.TryAddSingleton<PendingYamlEditing>();
         services.TryAddSingleton<IRejectionFilter, YamlRejectionFilter>();
-        services.TryAddSingleton<IExampleCorrector>(provider => provider.GetRequiredService<PendingYamlEditing>());
-        services.TryAddSingleton<IValueConformance>(provider => provider.GetRequiredService<PendingYamlEditing>());
+        services.TryAddSingleton<IExampleCorrector, YamlExampleCorrector>();
+        services.TryAddSingleton<IValueConformance, PendingValueConformance>();
         services.TryAddSingleton<IApiExamplesWriterGateway, YamlApiExamplesWriter>();
         services.TryAddSingleton<IDrawSource, DigestDrawSource>();
 

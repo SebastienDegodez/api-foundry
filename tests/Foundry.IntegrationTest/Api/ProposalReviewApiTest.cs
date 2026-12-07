@@ -121,7 +121,7 @@ public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<Foun
     }
 
     [Fact]
-    public async Task A_correction_is_refused_until_the_examples_can_be_edited_on_this_host()
+    public async Task A_correction_is_refused_until_the_conformance_of_its_value_is_judged_on_this_host()
     {
         var id = Proposals.Seed(host.Services);
 
