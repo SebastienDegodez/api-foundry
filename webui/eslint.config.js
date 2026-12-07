@@ -25,6 +25,35 @@ const testsBesideTheirFile = {
   rules: { 'clean-architecture/component-folder': 'off' }
 };
 
+// The shared kernel (Evans): the data of Foundry's HTTP resources and the labels of the page, which every layer of every
+// feature reads. It imports only itself and, like application/, runs without React and without the network.
+const kernel = 'src/shared/kernel';
+const kernelElement = { element: { type: 'kernel' } };
+const reachingTheKernel = (policy) => ({ ...policy, allow: { to: [policy.allow.to, kernelElement].flat() } });
+const withSharedKernel = (configs) => configs.flatMap((config) => {
+  if (config.name === 'clean-architecture/layers') {
+    const [severity, options] = config.rules['boundaries/dependencies'];
+    return [{
+      ...config,
+      settings: {
+        ...config.settings,
+        'boundaries/elements': [{ type: 'kernel', pattern: kernel, partialMatch: false }, ...config.settings['boundaries/elements']]
+      },
+      rules: {
+        ...config.rules,
+        'boundaries/dependencies': [severity, {
+          ...options,
+          policies: [...options.policies.map(reachingTheKernel), { from: kernelElement, allow: { to: kernelElement } }]
+        }]
+      }
+    }];
+  }
+  if (config.name === 'clean-architecture/application-knows-no-framework') {
+    return [config, { ...config, name: 'webui/kernel knows no framework', files: [`${kernel}/**/*.ts`] }];
+  }
+  return [config];
+});
+
 // The rules still broken where the guard arrived: a warning in the files listed, an error everywhere else. A file leaves
 // its list when it is fixed.
 const notYet = (rule, files) => ({ name: `webui/not yet ${rule}`, files, rules: { [rule]: 'warn' } });
@@ -32,7 +61,7 @@ const notYet = (rule, files) => ({ name: `webui/not yet ${rule}`, files, rules: 
 export default [
   typescript('src/**/*.ts', ['typescript']),
   typescript('src/**/*.tsx', ['typescript', 'jsx']),
-  ...cleanArchitecture({ root: 'src', entrypoints: ['main.tsx', 'main.ts', 'vite-env.d.ts', ...entrypoints] }),
+  ...withSharedKernel(cleanArchitecture({ root: 'src', entrypoints: ['main.tsx', 'main.ts', 'vite-env.d.ts', ...entrypoints] })),
   // Screens, Views, ViewModels and the app's hooks still sit flat in their folder.
   notYet('clean-architecture/component-folder', ['src/*/ui/*.{ts,tsx}', 'src/app/*.ts']),
   // These use cases still read the types of FoundryApi, the labels or the diff helpers from shared/application.
