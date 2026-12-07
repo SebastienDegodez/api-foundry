@@ -14,8 +14,9 @@ using Xunit;
 namespace Foundry.IntegrationTest.Containers;
 
 /// <summary>
-/// The containers every integration test of the run shares, started once and removed at the end of the run (the assembly fixture of xUnit v3): one
-/// Microcks, one Keycloak, and on first use the Microcks that Keycloak protects. Deliberately shared by the whole run, unlike
+/// The containers every integration test of the run shares, started once on first use and removed at the end of the run (the assembly fixture of
+/// xUnit v3): one Microcks, one Keycloak, and on first use the Microcks that Keycloak protects. A test class that uses them declares
+/// <see cref="StartedContainers"/>: a run that needs none (the API tests of the mutation run, each in a run of its own) starts none. Deliberately shared by the whole run, unlike
 /// clean-architecture-testing's one container per test class: about twenty containers crashed the cloud machine (see docs/architecture/solution.md).
 /// </summary>
 public sealed class SharedInfrastructure : IAsyncLifetime
@@ -55,6 +56,10 @@ public sealed class SharedInfrastructure : IAsyncLifetime
     private KeycloakContainer? keycloak;
 
     private INetwork? network;
+
+    private readonly Lazy<Task> start;
+
+    public SharedInfrastructure() => start = new(StartContainersAsync);
 
     public MicrocksContainer Microcks => microcks ?? throw new InvalidOperationException("Microcks is not started");
 
@@ -101,7 +106,13 @@ public sealed class SharedInfrastructure : IAsyncLifetime
     /// <summary>The path of a simulation artefact the tests import (linked from tests/Resources).</summary>
     public static string Simulation(string relativePath) => Path.Combine(Simulations, relativePath);
 
-    public async ValueTask InitializeAsync()
+    /// <summary>Nothing starts with the run: <see cref="StartAsync"/> does, on first use.</summary>
+    public ValueTask InitializeAsync() => ValueTask.CompletedTask;
+
+    /// <summary>Starts Microcks and Keycloak the first time it is called; every later call waits for that same start.</summary>
+    public Task StartAsync() => start.Value;
+
+    private async Task StartContainersAsync()
     {
         HostPort = FreePort();
         await TestcontainersSettings.ExposeHostPortsAsync((ushort)HostPort);

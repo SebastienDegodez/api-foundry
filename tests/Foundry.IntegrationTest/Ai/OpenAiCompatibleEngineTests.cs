@@ -14,7 +14,7 @@ namespace Foundry.IntegrationTest.Ai;
 /// Needs Docker (Testcontainers).
 /// </summary>
 [Collection(SharedInfrastructure.MicrocksCollection)]
-public sealed class OpenAiCompatibleEngineTests(SharedInfrastructure infrastructure) : IDisposable
+public sealed class OpenAiCompatibleEngineTests(SharedInfrastructure infrastructure) : IDisposable, IClassFixture<StartedContainers>
 {
     private static readonly AiProvider OpenAi = new("openai");
     private static readonly AiQuestion Price = new(OpenAi, [new AskedField("POST /pastry", "request.body.price", "price", "{\"type\":\"number\",\"minimum\":0.50,\"multipleOf\":0.50}")]);

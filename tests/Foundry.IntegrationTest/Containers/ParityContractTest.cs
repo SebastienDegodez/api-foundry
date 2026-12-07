@@ -19,7 +19,7 @@ namespace Foundry.IntegrationTest.Containers;
 /// then tests the .NET host, started on a real port, with its OpenAPI schema runner, on the operations the host serves.
 /// </summary>
 [Collection(SharedInfrastructure.MicrocksCollection)]
-public sealed class ParityContractTest(SharedInfrastructure infrastructure)
+public sealed class ParityContractTest(SharedInfrastructure infrastructure) : IClassFixture<StartedContainers>
 {
     private const string Service = "Foundry HTTP API:reference";
     private const string ParityOrder = """{"id":"42","status":"PAID"}""";

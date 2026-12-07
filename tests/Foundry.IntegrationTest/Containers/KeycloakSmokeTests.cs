@@ -3,7 +3,7 @@ using System.Text.Json;
 
 namespace Foundry.IntegrationTest.Containers;
 
-public sealed class KeycloakSmokeTests(SharedInfrastructure infrastructure)
+public sealed class KeycloakSmokeTests(SharedInfrastructure infrastructure) : IClassFixture<StartedContainers>
 {
     private static readonly HttpClient Http = new();
 

@@ -5,6 +5,14 @@ name: Mutation from the API
 # core the API journeys prove on their own. Gate 80 %. The report is kept on the `memory` branch, in mutation-api/,
 # beside the report of the unit run (mutation/).
 on:
+  # A pull request that changes the run itself measures it once (no save: only main writes to memory).
+  pull_request:
+    paths:
+      - Foundry.Mutation.Api.slnx
+      - stryker-config.api.json
+      - tests/Foundry.IntegrationTest/Containers/**
+      - scripts/mutation/mutation.sh
+      - .github/workflows/mutation-api.yml
   push:
     branches:
       - main
@@ -31,14 +39,14 @@ defaults:
   run:
     shell: bash # -eo pipefail: a failure piped into tee still fails the step
 
-# The runs queue, so that each complete run ends and saves.
+# On main the runs queue, so that each complete run ends and saves; a new push cancels the run of a pull request.
 concurrency:
   group: mutation-api-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   complete:
-    name: Stryker.NET from the API tests (main)
+    name: Stryker.NET from the API tests
     runs-on: ubuntu-latest
     timeout-minutes: 350
     permissions:
