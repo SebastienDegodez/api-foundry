@@ -23,4 +23,13 @@ describe('shadowTheme', () => {
     expect(scopes[0]).toBe('.foundry');
     expect(scopes).toEqual(expect.arrayContaining(['section.review', '#settings', 'nav.navigation', 'div.search', 'section.onboarding']));
   });
+
+  it('puts the shared file picker after the page frame and before the screens', () => {
+    const frame = elementCss.indexOf('.foundry) to (');
+    const picker = elementCss.indexOf('.file-picker {');
+    const screens = elementCss.indexOf('@scope', picker);
+    expect(frame).toBeGreaterThan(-1);
+    expect(picker).toBeGreaterThan(frame);
+    expect(elementCss.slice(screens)).toMatch(/^@scope \((?!\.foundry)/);
+  });
 });

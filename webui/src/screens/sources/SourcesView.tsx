@@ -1,4 +1,4 @@
-import { FilePicker } from '../../app/FilePicker';
+import { FilePicker } from '../../app/FilePicker/FilePicker';
 import type { ReactNode } from 'react';
 import type { SourcesViewModel } from './useSourcesViewModel';
 
