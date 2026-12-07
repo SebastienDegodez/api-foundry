@@ -1,5 +1,5 @@
-import type { ContractOverview } from '../../shared/application/FoundryApi';
-import type { Label } from '../../shared/application/labels';
+import type { ContractOverview } from '../../shared/kernel/foundry';
+import type { Label } from '../../shared/kernel/labels';
 // Zone 4 of Generate: the contract read, with its operations counted in the
 // language of the page (« Claims API 0.9: 1 operation »).
 export function contractSummary(label: Label, contract: ContractOverview | null) {

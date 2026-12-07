@@ -2,7 +2,7 @@
 
 ## Architecture
 
-- Follow MVVM in clean architecture: View (TSX) → ViewModel hook `use…ViewModel` → use case (`src/<feature>/application/`, or `src/shared/application/` when several features use it) → port `FoundryApi` (`src/shared/application/FoundryApi.ts`) ← HTTP adapter (`src/shared/infrastructure/`).
+- Follow MVVM in clean architecture: View (TSX) → ViewModel hook `use…ViewModel` → use case (`src/<feature>/application/`, or `src/shared/application/` when several features' screens use it) → the feature's port `<Feature>Gateway` (`src/<feature>/application/`, only the methods it calls) ← HTTP adapter `httpFoundryApi` (`src/shared/infrastructure/`), which serves every gateway; `src/app/` builds it and hands it to each feature. The data of the API, the labels and the diff helpers are the shared kernel, `src/shared/kernel/`: every layer of every feature may read it, and it reads nothing else.
 - Never import a feature from another: put what several features use in `src/shared/`, and join two features' screens in `src/app/` (`AuditWithCorrection`).
 - Keep `npm run lint` free of errors: `eslint/clean-architecture.js`, copied from the Skraft skill clean-architecture-react, guards these boundaries. The rules still broken are warnings in the files `eslint.config.js` lists; a file leaves its list once fixed, never joins it.
 - Keep the View free of logic and business rules.
@@ -24,7 +24,7 @@
 
 ## Tests
 
-- Put a Vitest test beside each file; use `src/testing/fakeFoundryApi.ts` as the port's double.
+- Put a Vitest test beside each file; use `src/testing/fakeFoundryApi.ts` as the double of every gateway.
 - Write a failing test before changing behaviour.
 - Put Playwright journeys in `e2e/<screen>.spec.ts`, against Microcks mocking `e2e/foundry-api.yaml`.
 - Give each mocked endpoint one example, unless the spec needs a dispatch (say so in the contract).

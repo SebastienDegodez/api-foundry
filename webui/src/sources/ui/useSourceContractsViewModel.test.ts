@@ -1,6 +1,6 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { FoundryRefusal, type ContractSources, type TrafficBindings } from '../../shared/application/FoundryApi';
+import { FoundryRefusal, type ContractSources, type TrafficBindings } from '../../shared/kernel/foundry';
 import { fakeFoundryApi } from '../../testing/fakeFoundryApi';
 import { useSourceContractsViewModel } from './useSourceContractsViewModel';
 

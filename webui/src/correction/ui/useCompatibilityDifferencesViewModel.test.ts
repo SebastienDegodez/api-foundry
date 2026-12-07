@@ -1,6 +1,6 @@
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import type { CompatibilityChange } from '../../shared/application/FoundryApi';
+import type { CompatibilityChange } from '../../shared/kernel/foundry';
 import { aCorrection } from '../../testing/fakeFoundryApi';
 import { useCompatibilityDifferencesViewModel } from './useCompatibilityDifferencesViewModel';
 

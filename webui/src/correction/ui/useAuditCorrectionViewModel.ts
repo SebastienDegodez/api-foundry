@@ -10,14 +10,15 @@
 // Opening the pull request creates something remote: while it runs Back and the differences are disabled, and its answer
 // (the link of the pull request, or the refusal) is always shown, never dropped by something the person does next.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { CorrectionPreview, FoundryApi, OpenedPullRequest } from '../../shared/application/FoundryApi';
-import { correctedFileName, compatibilityChange, correctionChecks, hunks, proposedBy, reason, suggestedVersion, verdictMark } from '../../shared/application/correction';
-import { diffKind, diffLine } from '../../shared/application/context';
-import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../shared/application/labels';
-import { forgeName } from '../../shared/application/overview';
+import type { CorrectionPreview, OpenedPullRequest } from '../../shared/kernel/foundry';
+import type { CorrectionGateway } from '../application/CorrectionGateway';
+import { correctedFileName, compatibilityChange, correctionChecks, proposedBy, reason, suggestedVersion, verdictMark } from '../application/correction';
+import { diffKind, diffLine, hunks } from '../../shared/kernel/diff';
+import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../shared/kernel/labels';
+import { forgeName } from '../../shared/application/forge';
 
 export type AuditCorrectionViewModelInput = {
-  api: FoundryApi;
+  api: CorrectionGateway;
   labels: Labels;
   preview: CorrectionPreview;
   onBack: () => void;

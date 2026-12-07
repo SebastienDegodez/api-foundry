@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { CorrectionPreview } from '../../shared/application/FoundryApi';
+import type { CorrectionPreview } from '../../shared/kernel/foundry';
 import { ContractCoverageScreen } from './ContractCoverageScreen';
 import { DivergencesView } from './DivergencesView';
 import { FollowUpScreen } from './FollowUpScreen';

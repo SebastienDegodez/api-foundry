@@ -8,14 +8,15 @@
 // opens; when it closes, onto the row of the pattern saved, else the button that opened it, else the title.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import type { FoundryApi, PathPatterns } from '../../shared/application/FoundryApi';
+import type { SourcesGateway } from '../application/SourcesGateway';
+import type { PathPatterns } from '../../shared/kernel/foundry';
 import { useOnChange } from '../../shared/useOnChange/useOnChange';
-import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/application/labels';
+import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/kernel/labels';
 import { confirmable, correctable, decisionText, decisionTime, origin, status } from '../application/patterns';
 import { useFocus, type FocusNode } from './useFocus';
 
 export type PathPatternsViewModelInput = {
-  api: FoundryApi;
+  api: SourcesGateway;
   labels: Labels;
   onRefusal: (refusal: Refusal | null) => void;
 };

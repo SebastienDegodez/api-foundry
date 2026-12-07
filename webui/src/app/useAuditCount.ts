@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { AuditOverview, FoundryApi } from '../shared/application/FoundryApi';
-import { auditCount } from '../shared/application/audit';
+import type { AuditOverview } from '../shared/kernel/foundry';
+import type { FoundryApi } from '../shared/infrastructure/FoundryApi';
+import { auditCount } from '../audit/application/audit';
 
 export type AuditCount = {
   // The figure beside the Audit entry; undefined while no audited contract is known.

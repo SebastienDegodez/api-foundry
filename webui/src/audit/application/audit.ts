@@ -1,7 +1,7 @@
 // What the Audit screen shows (PRD §19, Audit des contrats; E1.9), read from the HTTP resources: the page writes the
 // findings Foundry returns, it never judges a contract itself. The paths of the resources are the HTTP adapter's.
-import type { AuditFinding, AuditPlace, AuditOverview, AuditRule, AuditSummary } from './FoundryApi';
-import type { Label, Labels } from './labels';
+import type { AuditFinding, AuditPlace, AuditOverview, AuditSummary, CorrectionPreview } from '../../shared/kernel/foundry';
+import type { Label, Labels } from '../../shared/kernel/labels';
 
 // The figure of the Audit tab: every finding of the last audits.
 export function auditCount(overview: { contracts: Pick<AuditSummary, 'errors' | 'warnings'>[] } | null | undefined): number {
@@ -106,13 +106,10 @@ export function disabledText(label: Label, overview: Pick<AuditOverview, 'disabl
   return count === 1 ? label('ui.audit.disabled') : label('ui.audit.disabledMany', count);
 }
 
-// Context, zone 2: a rule's level as the Audit screen marks it (✕ Error, ! Warning, – Disabled).
-export function settingMark(setting: string): string {
-  return ({ error: '✕', warning: '!', disabled: '–' } as Record<string, string>)[setting] ?? '';
-}
-
-// Context, zone 2: what a rule checks, with the OWASP category of a security rule (« Authentication missing · API2:2023 »).
-export function ruleTitle(label: Label, rule: Pick<AuditRule, 'rule' | 'category'>): string {
-  const title = label(`ui.audit.title.${rule.rule}`);
-  return rule.category ? `${title} · ${rule.category}` : title;
+// Zone 4 of the Audit screen: « Keeps the structure, fixes 2 of 4 findings ».
+export function fixSummary(label: Label, preview: Pick<CorrectionPreview, 'corrected'> & { corrections: unknown[] } | null): string {
+  if (!preview) {
+    return label('ui.correction.propose.pending');
+  }
+  return label('ui.correction.propose.detail', preview.corrected, preview.corrections.length);
 }

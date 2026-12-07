@@ -9,15 +9,16 @@
 // person runs is the one answer never dropped by something else: while it runs the contracts cannot be opened, and the
 // correction cannot be previewed; the preview opens on the correction the screen shows, as it was read.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { AuditOverview, ContractAudit, CorrectionPreview, FoundryApi } from '../../shared/application/FoundryApi';
+import type { AuditOverview, ContractAudit, CorrectionPreview } from '../../shared/kernel/foundry';
+import type { AuditGateway } from '../application/AuditGateway';
 import {
   commonNote, disabledText, explanation, lastAudit, messageParts, sourceFile, sourceText, tally, where, type MessagePart
-} from '../../shared/application/audit';
-import { fixSummary } from '../../shared/application/correction';
-import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../shared/application/labels';
+} from '../application/audit';
+import { fixSummary } from '../application/audit';
+import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../shared/kernel/labels';
 
 export type AuditViewModelInput = {
-  api: FoundryApi;
+  api: AuditGateway;
   labels: Labels;
   // The audits as the screen last read them: the figure of the Audit entry of the navigation.
   onAudited: (overview: AuditOverview) => void;

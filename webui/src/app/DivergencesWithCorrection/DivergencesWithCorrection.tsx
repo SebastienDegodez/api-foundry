@@ -1,7 +1,9 @@
 import { AuditCorrectionScreen, type AuditCorrectionScreenProps } from '../../correction/ui/AuditCorrectionScreen';
 import { DivergencesScreen, type DivergencesScreenProps } from '../../divergences/ui/DivergencesScreen';
+import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
 
-export type DivergencesWithCorrectionProps = Omit<DivergencesScreenProps, 'renderCorrection'> & {
+export type DivergencesWithCorrectionProps = Omit<DivergencesScreenProps, 'renderCorrection' | 'api'> & {
+  api: DivergencesScreenProps['api'] & AuditCorrectionScreenProps['api'] & Pick<FoundryApi, 'openDivergenceContractUpdate'>;
   saveFile: AuditCorrectionScreenProps['saveFile'];
 };
 

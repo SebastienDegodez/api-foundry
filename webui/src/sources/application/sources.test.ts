@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { aliases, candidatesText, collectorConfiguration, harReport, receptionReport, receptionStatus } from './sources';
-import { labelOf } from '../../shared/application/labels';
+import { labelOf } from '../../shared/kernel/labels';
 
 const labels = {
   'ui.sources.receiving': 'Receiving',

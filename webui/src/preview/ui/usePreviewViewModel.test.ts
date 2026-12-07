@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { FoundryRefusal, type DeliveryPreview, type PullRequestDescription, type Repository, type ReviewedProposal } from '../../shared/application/FoundryApi';
+import { FoundryRefusal, type DeliveryPreview, type PullRequestDescription, type Repository, type ReviewedProposal } from '../../shared/kernel/foundry';
 import { aPreview, aProposal, anItem, fakeFoundryApi } from '../../testing/fakeFoundryApi';
 import { usePreviewViewModel, type PreviewViewModelInput } from './usePreviewViewModel';
 

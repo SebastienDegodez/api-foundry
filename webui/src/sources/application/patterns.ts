@@ -1,5 +1,5 @@
-import type { PathDecision, PathPattern } from '../../shared/application/FoundryApi';
-import type { Label } from '../../shared/application/labels';
+import type { PathDecision, PathPattern } from '../../shared/kernel/foundry';
+import type { Label } from '../../shared/kernel/labels';
 // What the Sources screen shows of the path patterns (PRD §19, Sources, zone
 // 2; E2.8, E2.12), read from the HTTP resources: the page writes what Foundry
 // returns, it never names a path itself.

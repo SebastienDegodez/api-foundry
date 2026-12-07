@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import type { FoundryApi, ImportedApi } from '../../shared/application/FoundryApi';
-import { labelOf, type Labels } from '../../shared/application/labels';
+import type { SearchGateway } from '../application/SearchGateway';
+import type { ImportedApi } from '../../shared/kernel/foundry';
+import { labelOf, type Labels } from '../../shared/kernel/labels';
 import { moved, searchResults, type SearchResult } from '../../shared/application/navigation';
 
 export type SearchViewModelInput = {
-  api: FoundryApi;
+  api: SearchGateway;
   labels: Labels;
   // The page that holds the element: ⌘K or Ctrl+K reaches the search from anywhere on it.
   page: Document;

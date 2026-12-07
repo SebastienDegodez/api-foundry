@@ -2,7 +2,7 @@
 // Overview (zone 6) show it: one row per finding, from GET /api/traffic/coverage. No figure is computed
 // here that the resource does not give; an operation nobody called is never reported (E2.10).
 
-import type { ApiCoverage, TrafficCoverage, UndocumentedOperation, UndocumentedParameter } from './FoundryApi';
+import type { ApiCoverage, TrafficCoverage, UndocumentedOperation, UndocumentedParameter } from '../kernel/foundry';
 
 // The rows the Overview shows at most, the others counted.
 export const OVERVIEW_ROWS = 10;

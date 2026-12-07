@@ -13,11 +13,12 @@
 // it was asked for is still the one shown.
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type {
-  ArazzoCompletion, BuiltFile, FoundryApi, GherkinWorkflowSources, ReviewedProposal, ScenarioWorkflow,
+  ArazzoCompletion, BuiltFile, GherkinWorkflowSources, ReviewedProposal, ScenarioWorkflow,
   ScenarioWorkflowsPreview, TrafficWorkflowSources, TrafficWorkflowsPreview
-} from '../../shared/application/FoundryApi';
+} from '../../shared/kernel/foundry';
+import type { WorkflowsGateway } from '../application/WorkflowsGateway';
 import { useOnChange } from '../../shared/useOnChange/useOnChange';
-import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/application/labels';
+import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/kernel/labels';
 import { pathOf } from '../../shared/application/scenarioFiles';
 import {
   CORRELATION_HEADER, checkRows, completionRows, completionSteps, completionUnread, delivery, documentRows, linksProposal, stepRows,
@@ -25,7 +26,7 @@ import {
 } from '../application/workflows';
 
 export type WorkflowsViewModelInput = {
-  api: FoundryApi;
+  api: WorkflowsGateway;
   labels: Labels;
   // The proposal of the new examples of an Arazzo: the screen leaves for its review.
   onOpened: (proposal: ReviewedProposal) => void;

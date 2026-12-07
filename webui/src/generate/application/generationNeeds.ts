@@ -1,4 +1,4 @@
-import type { Label } from '../../shared/application/labels';
+import type { Label } from '../../shared/kernel/labels';
 // Zones 2 and 3 of Generate (PRD §19 Générer, E1.11): what each kind of
 // result needs, and the protocols with what Foundry builds for each. Rows hold
 // label keys, never text, so every cell follows the language of the page.

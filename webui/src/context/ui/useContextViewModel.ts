@@ -14,7 +14,6 @@ import type {
   Algorithms,
   AuditRules,
   DictionaryProposals,
-  FoundryApi,
   LearnedValue,
   ObservedValue,
   OpenedPullRequest,
@@ -23,8 +22,8 @@ import type {
   TeamFolderEdit,
   TeamMemory,
   TeamSkills
-} from '../../shared/application/FoundryApi';
-import { ruleTitle, settingMark } from '../../shared/application/audit';
+} from '../../shared/kernel/foundry';
+import type { ContextGateway } from '../application/ContextGateway';
 import {
   aiEngineRows,
   algorithmDescription,
@@ -33,15 +32,15 @@ import {
   type AlgorithmState,
   algorithmVersion,
   chosenRepository,
-  diffKind,
-  diffLine,
   editorFlags,
   engineName,
   flagMessages,
   ignoredSwitch,
   memoryKey,
   repositoryOption,
+  ruleTitle,
   seenTimes,
+  settingMark,
   skillCommit,
   skillKey,
   skillOrigin,
@@ -51,11 +50,12 @@ import {
   usesAi,
   valueCount
 } from '../../shared/application/context';
-import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../shared/application/labels';
-import { forgeName } from '../../shared/application/overview';
+import { diffKind, diffLine } from '../../shared/kernel/diff';
+import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../shared/kernel/labels';
+import { forgeName } from '../../shared/application/forge';
 
 export type ContextViewModelInput = {
-  api: FoundryApi;
+  api: ContextGateway;
   labels: Labels;
   onRefusal: (refusal: Refusal | null) => void;
   // The link to the Administration screen: it never changes the address, and does nothing without this callback.

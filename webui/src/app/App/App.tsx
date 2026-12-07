@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { saveText } from '../../shared/infrastructure/download';
 import { httpFoundryApi } from '../../shared/infrastructure/httpFoundryApi';
 import { bearerToken, type Session } from '../../shared/infrastructure/session';
-import type { ImportedApi } from '../../shared/application/FoundryApi';
+import type { ImportedApi } from '../../shared/kernel/foundry';
 import { AdminScreen } from '../../admin/ui/AdminScreen';
 import { ContextScreen } from '../../context/ui/ContextScreen';
 import { GenerateScreen } from '../../generate/ui/GenerateScreen';
@@ -17,7 +17,7 @@ import { SourcesScreen } from '../../sources/ui/SourcesScreen';
 import { WorkflowsScreen } from '../../workflows/ui/WorkflowsScreen';
 import { useOnChange } from '../../shared/useOnChange/useOnChange';
 import type { Regeneration } from '../../shared/application/aiRegeneration';
-import { labelOf, refusalText, type Refusal } from '../../shared/application/labels';
+import { labelOf, refusalText, type Refusal } from '../../shared/kernel/labels';
 import { HOME, openingScreen } from '../../shared/application/navigation';
 import { showsWithoutMicrocks } from '../../onboarding/application/setup';
 import { AuditWithCorrection } from '../AuditWithCorrection/AuditWithCorrection';

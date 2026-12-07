@@ -1,0 +1,178 @@
+import type {
+  AiEngines,
+  AiProviders,
+  AiUsage,
+  Algorithms,
+  ArazzoCompletion,
+  AuditOverview,
+  AuditRules,
+  AutomaticMerge,
+  BuiltFile,
+  Cancellation,
+  Conformance,
+  ContractAudit,
+  ContractChange,
+  ContractOverview,
+  ContractSource,
+  ContractSources,
+  CorrectionPreview,
+  Decisions,
+  DeliveryPreview,
+  DictionaryProposals,
+  DivergenceFollowUps,
+  DivergenceReference,
+  FeatureUpload,
+  FieldDivergenceList,
+  FollowUp,
+  GherkinWorkflowSources,
+  HarReport,
+  ImportedApi,
+  ItemKey,
+  Messages,
+  MicrocksConnection,
+  MicrocksTestProposal,
+  OpenProposals,
+  OpenedPullRequest,
+  PathPatterns,
+  Proposal,
+  ProposalCoverage,
+  PullRequestDescription,
+  PullRequestTarget,
+  PullRequestText,
+  RepositoryContracts,
+  RepositoryContractsQuery,
+  ReviewedProposal,
+  ScenarioFileSummary,
+  ScenarioProposal,
+  ScenarioWorkflowsPreview,
+  SettingsChange,
+  SetupChoices,
+  SpaceSettings,
+  TeamFolder,
+  TeamFolderChange,
+  TeamFolderEdit,
+  TeamMemory,
+  TeamSettings,
+  TeamSetup,
+  TeamSkills,
+  TrafficBindings,
+  TrafficCandidates,
+  TrafficContractPreview,
+  TrafficCoverage,
+  TrafficListener,
+  TrafficWorkflowSources,
+  TrafficWorkflowsPreview
+} from '../kernel/foundry';
+
+// What the web UI asks of Foundry's HTTP resources: httpFoundryApi implements it, and app/ hands it to each feature as the
+// gateway that feature declares.
+export interface FoundryApi {
+  url(path: string): string;
+  messages(): Promise<Messages>;
+  // The journal of the team space, or of one proposal.
+  decisions(proposalId?: string): Promise<Decisions>;
+  contractChanges(): Promise<{ changes: ContractChange[] }>;
+  microcksApis(): Promise<ImportedApi[]>;
+  openProposals(): Promise<OpenProposals>;
+  trafficCoverage(): Promise<TrafficCoverage>;
+  proposalCoverage(proposalId: string): Promise<ProposalCoverage>;
+  teamSpace(): Promise<TeamSettings>;
+  teamSetup(): Promise<TeamSetup>;
+  // Counts the contract files the first launch would read; changes nothing.
+  repositoryContracts(query: RepositoryContractsQuery): Promise<RepositoryContracts>;
+  // Records the choices of the first launch under the caller's name; answers the setup as it now reads.
+  setUpTeamSpace(choices: SetupChoices): Promise<TeamSetup>;
+  inspectContractFile(file: File): Promise<ContractOverview>;
+  inspectImportedContract(name: string, version: string): Promise<ContractOverview>;
+  checkScenarioFile(contract: ContractSource, feature: FeatureUpload): Promise<ScenarioFileSummary>;
+  // The examples of a contract; regenerateAi asks the AI again about every gap (E1.7, 2nd sentence).
+  generate(contract: ContractSource, techniques: string[], regenerateAi: boolean): Promise<Proposal>;
+  generateFromScenarios(contract: ContractSource, features: FeatureUpload[]): Promise<ScenarioProposal>;
+  proposal(proposalId: string): Promise<ReviewedProposal>;
+  automaticMerge(proposalId: string): Promise<AutomaticMerge>;
+  acceptItem(proposalId: string, item: ItemKey): Promise<ReviewedProposal>;
+  rejectItem(proposalId: string, item: ItemKey, reason: string): Promise<ReviewedProposal>;
+  correctItem(proposalId: string, item: ItemKey, path: string, value: string): Promise<ReviewedProposal>;
+  // What the contract says of the value typed in the editor of an example; changes nothing.
+  validateValue(proposalId: string, item: ItemKey, path: string, value: string): Promise<Conformance>;
+  cancelAcceptance(proposalId: string, item: ItemKey): Promise<Cancellation>;
+  approve(proposalId: string): Promise<ReviewedProposal>;
+  // Where the examples archive of an approved proposal is downloaded.
+  archiveUrl(proposalId: string): string;
+  trafficBindings(): Promise<TrafficBindings>;
+  contractSources(): Promise<ContractSources>;
+  trafficListener(): Promise<TrafficListener>;
+  trafficCandidates(): Promise<TrafficCandidates>;
+  // Opens the candidate examples of an API as a proposal to review.
+  openTrafficCandidates(apiName: string, apiVersion: string): Promise<ReviewedProposal>;
+  // Posts a HAR file as it is, its bytes unread by the page (E2.17).
+  importHar(file: Blob): Promise<HarReport>;
+  pathPatterns(): Promise<PathPatterns>;
+  // A person confirms or corrects a pattern as listed; both answer the patterns as they now read.
+  confirmPathPattern(pattern: string): Promise<PathPatterns>;
+  correctPathPattern(pattern: string, corrected: string): Promise<PathPatterns>;
+  previewTrafficContract(flow: string): Promise<TrafficContractPreview>;
+  // Where the consolidated file is downloaded, as previewed (its digest).
+  trafficContractFile(flow: string, digest: string): string;
+  deliveryPreview(proposalId: string): Promise<DeliveryPreview>;
+  pullRequestDescription(proposalId: string): Promise<PullRequestDescription>;
+  // Rewrites the title and body of the pull request; answers the description as it now reads.
+  editPullRequestDescription(proposalId: string, text: PullRequestText): Promise<PullRequestDescription>;
+  // Approves the proposal when nobody did, then opens the pull request with the reviewed text.
+  openPullRequest(proposalId: string, target: PullRequestTarget): Promise<OpenedPullRequest>;
+  teamFolder(): Promise<TeamFolder>;
+  algorithms(): Promise<Algorithms>;
+  auditRules(): Promise<AuditRules>;
+  // The audits of the team space: read, or run again on every contract Foundry finds (E1.9).
+  auditOverview(): Promise<AuditOverview>;
+  runAudit(): Promise<AuditOverview>;
+  contractAudit(key: string): Promise<ContractAudit>;
+  // Where the SARIF report of an audited contract is downloaded.
+  sarifUrl(key: string): string;
+  // The corrected contract as a pull request to preview, then that pull request opened onto the primary source of the
+  // contract, holding the patch the preview showed (its digest).
+  contractCorrection(key: string): Promise<CorrectionPreview>;
+  openContractCorrection(key: string, digest: string): Promise<OpenedPullRequest>;
+  aiEngines(): Promise<AiEngines>;
+  // Only an administrator reads them.
+  aiProviders(): Promise<AiProviders>;
+  aiUsage(): Promise<AiUsage>;
+  teamMemory(): Promise<TeamMemory>;
+  // Discards a learned value for good; answers the memory as it now reads.
+  discardLearnedValue(field: string, value: string): Promise<TeamMemory>;
+  dictionaryProposals(): Promise<DictionaryProposals>;
+  discardObservedValue(field: string, value: string): Promise<DictionaryProposals>;
+  teamSkills(): Promise<TeamSkills>;
+  spaceSettings(): Promise<SpaceSettings>;
+  // Asked on its own: an unreachable Microcks is a state, never a refusal.
+  microcksConnection(): Promise<MicrocksConnection>;
+  divergenceFollowUps(): Promise<DivergenceFollowUps>;
+  // The field-level divergences of the contracts (E2.9, E2.11).
+  fieldDivergences(): Promise<FieldDivergenceList>;
+  // The person's choice about one divergence, journaled under her name: « contract-outdated », « implementation-suspect » or
+  // « rule-ignored ». Answers the follow-up as it now reads.
+  decideDivergence(divergence: DivergenceReference, choice: string): Promise<FollowUp>;
+  // The Microcks test of an operation, proposed; nothing runs.
+  divergenceTestProposal(apiName: string, apiVersion: string, operation: string): Promise<MicrocksTestProposal>;
+  // The minimal update of a contract to its traffic as the pull request it would open, then that pull request opened holding
+  // the patch the preview showed (its digest).
+  divergenceContractUpdate(apiName: string, apiVersion: string): Promise<CorrectionPreview>;
+  openDivergenceContractUpdate(preview: Pick<CorrectionPreview, 'apiName' | 'apiVersion' | 'digest'>): Promise<OpenedPullRequest>;
+  // The pull request on .foundry/config.yaml the changed settings would open; nothing is written.
+  previewSpaceSettings(change: SettingsChange): Promise<TeamFolderChange>;
+  openSpaceSettings(change: SettingsChange, target: PullRequestTarget): Promise<OpenedPullRequest>;
+  // The pull request a change of the team folder would open; nothing is written.
+  previewTeamFolderChange(edit: TeamFolderEdit): Promise<TeamFolderChange>;
+  // Opens that pull request onto the repository and base branch given.
+  openTeamFolderChange(edit: TeamFolderEdit, target: PullRequestTarget): Promise<OpenedPullRequest>;
+  // The workflows Foundry builds from the contract and the feature files, from the traffic, or from an existing Arazzo
+  // document (E3.1 to E3.8); nothing is written. The last creates the proposal of the new examples when there are some.
+  previewScenarioWorkflows(sources: GherkinWorkflowSources): Promise<ScenarioWorkflowsPreview>;
+  previewTrafficWorkflows(sources: TrafficWorkflowSources): Promise<TrafficWorkflowsPreview>;
+  completeArazzo(contract: File, arazzo: File): Promise<ArazzoCompletion>;
+  // The file of a workflow, or the contract with its links, as previewed (its digest): Foundry builds it again and refuses
+  // one that changed.
+  scenarioWorkflowFile(sources: GherkinWorkflowSources, workflowId: string, digest: string): Promise<BuiltFile>;
+  contractLinksFile(sources: GherkinWorkflowSources, digest: string): Promise<BuiltFile>;
+  trafficWorkflowFile(sources: TrafficWorkflowSources, workflowId: string, digest: string): Promise<BuiltFile>;
+}

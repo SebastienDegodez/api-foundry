@@ -7,7 +7,7 @@ import {
   type TeamFolder,
   type TrafficCandidates,
   type TrafficListener
-} from '../../shared/application/FoundryApi';
+} from '../../shared/kernel/foundry';
 import { aListener, aProposal, fakeFoundryApi } from '../../testing/fakeFoundryApi';
 import { useSourcesViewModel } from './useSourcesViewModel';
 

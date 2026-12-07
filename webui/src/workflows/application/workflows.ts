@@ -6,10 +6,9 @@
 import type {
   ArazzoCompletion, ArazzoStep, ArazzoWorkflow, ContractLinksPreview, DeducedLink, Journey, ScenarioWorkflow,
   ScenarioWorkflowsPreview, TrafficWorkflow, TrafficWorkflowsPreview, WorkflowDelivery, WorkflowStep
-} from '../../shared/application/FoundryApi';
-import { diffKind, diffLine } from '../../shared/application/context';
-import { hunks } from '../../shared/application/correction';
-import type { Label } from '../../shared/application/labels';
+} from '../../shared/kernel/foundry';
+import { diffKind, diffLine, hunks } from '../../shared/kernel/diff';
+import type { Label } from '../../shared/kernel/labels';
 
 // The header a team correlates its journeys by when it names none (§14 H9).
 export const CORRELATION_HEADER = 'x-correlation-id';

@@ -8,15 +8,16 @@
 // Back), so that nothing the person does next changes what it was sent for, and its answer is always shown. Every action
 // targets the divergence the select shows at the click. The answer of a screen that ended is dropped.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { CorrectionPreview, DivergenceFollowUps, FollowUp, FoundryApi, MicrocksTestProposal } from '../../shared/application/FoundryApi';
+import type { CorrectionPreview, DivergenceFollowUps, FollowUp, MicrocksTestProposal } from '../../shared/kernel/foundry';
+import type { DivergencesGateway } from '../application/DivergencesGateway';
 import { placeText, type Operation } from '../application/divergences';
 import {
   CONTRACT_OUTDATED, IMPLEMENTATION_SUSPECT, RULE_IGNORED, decidedText, externalAddress, followUpOf, reference, stateText
-} from '../../shared/application/followUp';
-import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/application/labels';
+} from '../application/followUp';
+import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/kernel/labels';
 
 export type FollowUpViewModelInput = {
-  api: FoundryApi;
+  api: DivergencesGateway;
   labels: Labels;
   operation: Operation;
   followUps: DivergenceFollowUps | null;

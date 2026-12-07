@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { needRows, protocolRows } from './generationNeeds';
-import type { Label } from '../../shared/application/labels';
+import type { Label } from '../../shared/kernel/labels';
 
 const label: Label = (key, ...parameters) => `${key}${parameters.length ? `(${parameters.join(',')})` : ''}`;
 

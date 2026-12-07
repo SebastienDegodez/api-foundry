@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { FoundryRefusal, type TeamFolder } from '../shared/application/FoundryApi';
+import { FoundryRefusal, type TeamFolder } from '../shared/kernel/foundry';
 import { fakeFoundryApi } from '../testing/fakeFoundryApi';
 import { useRepositories } from './useRepositories';
 

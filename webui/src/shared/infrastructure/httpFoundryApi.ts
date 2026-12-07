@@ -25,7 +25,6 @@ import {
   type MicrocksTestProposal,
   type DictionaryProposals,
   type Decisions,
-  type FoundryApi,
   type GherkinWorkflowSources,
   type HarReport,
   type ImportedApi,
@@ -62,7 +61,8 @@ import {
   type TrafficListener,
   type TrafficWorkflowSources,
   type TrafficWorkflowsPreview
-} from '../application/FoundryApi';
+} from '../kernel/foundry';
+import type { FoundryApi } from './FoundryApi';
 import { fileName } from './download';
 import { authorization } from './session';
 

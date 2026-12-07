@@ -1,6 +1,7 @@
 // What the overview shows (PRD §19, Vue d'ensemble, E5.6), read from the HTTP resources: no figure is computed here
 // that a resource does not give.
-import type { ContractChange, DecisionEntry, Delivery, DivergenceFollowUps, FoundryApi, OpenProposals, TrafficCoverage } from './FoundryApi';
+import type { ContractChange, DecisionEntry, Delivery, DivergenceFollowUps, OpenProposals, TrafficCoverage } from '../../shared/kernel/foundry';
+import type { OverviewGateway } from './OverviewGateway';
 
 export type BuiltBy = { algorithms: number; ai: number };
 
@@ -39,11 +40,6 @@ export function forgeOf(address: string): string {
   } catch {
     return '';
   }
-}
-
-// The forge as its users name it.
-export function forgeName(forge: string): string {
-  return ({ github: 'GitHub', 'azure-devops': 'Azure DevOps' } as Record<string, string>)[forge] ?? forge;
 }
 
 export type PullRequest = {
@@ -133,11 +129,7 @@ export type OverviewData = {
 
 // The resources the overview reads, asked together. A resource that does not answer leaves its zone in its empty
 // state, never an invented figure.
-export type OverviewApi = Pick<FoundryApi, 'decisions' | 'contractChanges' | 'openProposals' | 'trafficCoverage' | 'divergenceFollowUps'> & {
-  microcksApis(): Promise<unknown[]>;
-};
-
-export async function loadOverview(api: OverviewApi): Promise<OverviewData> {
+export async function loadOverview(api: OverviewGateway): Promise<OverviewData> {
   const [decisions, changes, apis, open, traffic, followUps] = await Promise.all([
     api.decisions().catch(() => null),
     api.contractChanges().catch(() => null),

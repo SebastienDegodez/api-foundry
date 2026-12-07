@@ -3,9 +3,9 @@
 // how it was compared, then each classified change as a row: the field, what the current contract says of it, what the
 // fixed contract says, and the impact for its consumers. Every figure comes from diff.classifier v1, through the preview
 // the HTTP resources return.
-import type { CorrectionPreview } from '../../shared/application/FoundryApi';
-import { fieldDifferences, suggestedVersion, verdictMark } from '../../shared/application/correction';
-import { labelOf, type Labels } from '../../shared/application/labels';
+import type { CorrectionPreview } from '../../shared/kernel/foundry';
+import { fieldDifferences, suggestedVersion, verdictMark } from '../application/correction';
+import { labelOf, type Labels } from '../../shared/kernel/labels';
 
 export type CompatibilityDifferencesViewModelInput = {
   labels: Labels;

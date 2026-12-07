@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { contractSummary } from './contractSummary';
-import { labelOf } from '../../shared/application/labels';
+import { labelOf } from '../../shared/kernel/labels';
 
 const english = {
   'ui.generate.contract.one': '{0} {1}: {2} operation',

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { FoundryRefusal } from '../application/FoundryApi';
+import { FoundryRefusal } from '../kernel/foundry';
 import { httpFoundryApi } from './httpFoundryApi';
 import { bearerToken } from './session';
 

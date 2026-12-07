@@ -1,5 +1,5 @@
-import type { CheckVerdict, ConsolidatedContract, InferredField, TypeCount } from '../../shared/application/FoundryApi';
-import type { Label } from '../../shared/application/labels';
+import type { CheckVerdict, ConsolidatedContract, InferredField, TypeCount } from '../../shared/kernel/foundry';
+import type { Label } from '../../shared/kernel/labels';
 // What the Generate screen shows of « Contract from traffic » (PRD §19, zone 1;
 // E2.4): the unmatched flows a person may consolidate, then the OpenAPI
 // Foundry consolidated from their traffic, read from the HTTP resources. The

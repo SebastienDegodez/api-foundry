@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { confirmable, correctable, decisionText, decisionTime, origin, status } from './patterns';
-import { labelOf } from '../../shared/application/labels';
+import { labelOf } from '../../shared/kernel/labels';
 
 const labels = {
   'ui.sources.patterns.origin.contract': 'contract {0}',

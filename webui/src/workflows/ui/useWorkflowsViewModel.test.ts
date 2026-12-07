@@ -8,7 +8,7 @@ import {
   type ScenarioWorkflow,
   type ScenarioWorkflowsPreview,
   type TrafficWorkflowsPreview
-} from '../../shared/application/FoundryApi';
+} from '../../shared/kernel/foundry';
 import { aProposal, fakeFoundryApi } from '../../testing/fakeFoundryApi';
 import { withoutAct } from '../../testing/withoutAct';
 import { useWorkflowsViewModel } from './useWorkflowsViewModel';

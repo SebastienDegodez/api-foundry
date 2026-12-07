@@ -13,23 +13,24 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type {
   DivergenceFollowUps,
-  FoundryApi,
   MicrocksConnection,
   OpenedPullRequest,
   SettingsChange,
   SpaceSettings,
   TeamFolder,
   TeamFolderChange
-} from '../../shared/application/FoundryApi';
+} from '../../shared/kernel/foundry';
+import type { SettingsGateway } from '../application/SettingsGateway';
 import { useOnChange } from '../../shared/useOnChange/useOnChange';
-import { chosenRepository, diffKind, diffLine, repositoryOption } from '../../shared/application/context';
-import { MODES } from '../../shared/application/followUp';
-import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../shared/application/labels';
-import { forgeName } from '../../shared/application/overview';
+import { chosenRepository, repositoryOption } from '../../shared/application/context';
+import { diffKind, diffLine } from '../../shared/kernel/diff';
+import { MODES } from '../application/settings';
+import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../shared/kernel/labels';
+import { forgeName } from '../../shared/application/forge';
 import { LANGUAGES, changedSettings, microcksStatus, outputs, refusedField } from '../application/settings';
 
 export type SettingsViewModelInput = {
-  api: FoundryApi;
+  api: SettingsGateway;
   labels: Labels;
   // The team space named in the intro (GET /api/team-space), read by the shell.
   teamSpace?: string | undefined;

@@ -9,15 +9,16 @@
 // candidates of an API targets the API of the row clicked, once at a time.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import type { CandidateApi, FoundryApi, HarReport, Repository, ReviewedProposal, TrafficCandidates, TrafficListener } from '../../shared/application/FoundryApi';
-import { forgeName } from '../../shared/application/overview';
+import type { CandidateApi, HarReport, Repository, ReviewedProposal, TrafficCandidates, TrafficListener } from '../../shared/kernel/foundry';
+import type { SourcesGateway } from '../application/SourcesGateway';
+import { forgeName } from '../../shared/application/forge';
 import { repositoryOption } from '../../shared/application/context';
-import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/application/labels';
+import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/kernel/labels';
 import { MINE, filtered, filters, ownership } from '../../shared/application/ownership';
 import { aliases, candidatesText, collectorConfiguration, harReport, receptionReport, receptionStatus } from '../application/sources';
 
 export type SourcesViewModelInput = {
-  api: FoundryApi;
+  api: SourcesGateway;
   labels: Labels;
   // The proposal of the candidates opened: the screen leaves for its review.
   onOpened: (proposal: ReviewedProposal) => void;

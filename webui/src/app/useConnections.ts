@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { FoundryApi, TeamSetup, TrafficCoverage } from '../shared/application/FoundryApi';
+import type { FoundryApi } from '../shared/infrastructure/FoundryApi';
+import type { TeamSetup, TrafficCoverage } from '../shared/kernel/foundry';
 import { connections } from '../shared/application/navigation';
 
 export type Connections = {

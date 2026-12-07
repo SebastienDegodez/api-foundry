@@ -1,8 +1,9 @@
 import { useEffect, useEffectEvent, useState } from 'react';
-import type { FoundryApi, ProposalCoverage } from '../../shared/application/FoundryApi';
+import type { OverviewGateway } from '../application/OverviewGateway';
+import type { ProposalCoverage } from '../../shared/kernel/foundry';
 import { findingText, impactText, omittedLines, shownRows } from '../../shared/application/contractCoverage';
 import { share as fillOf, techniqueRows, transitionRow } from '../application/coverage';
-import { labelOf, refusalOf, techniqueLabel, type Labels, type Refusal } from '../../shared/application/labels';
+import { labelOf, refusalOf, techniqueLabel, type Labels, type Refusal } from '../../shared/kernel/labels';
 import {
   automaticallyAccepted,
   automaticallyMerged,
@@ -11,12 +12,12 @@ import {
   clockTime,
   deliveries,
   divergencesToJudge,
-  forgeName,
   latestEntries,
   loadOverview,
   pullRequests,
   type OverviewData
-} from '../../shared/application/overview';
+} from '../application/overview';
+import { forgeName } from '../../shared/application/forge';
 
 export type PullRequestRow = {
   address: string;
@@ -96,7 +97,7 @@ const NOTHING_READ: OverviewData = {
 };
 
 export type OverviewViewModelInput = {
-  api: FoundryApi;
+  api: OverviewGateway;
   labels: Labels;
   language: string;
   // The proposal open in the page (« ?proposal=<id> »): the coverage belongs to it.

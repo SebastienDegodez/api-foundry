@@ -13,19 +13,20 @@
 // shown again, and the detail is derived, never copied. While a choice of « Who is right? » is sent the detail cannot be
 // left; the update previewed replaces the screen until its Back.
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import type { ContractSources, CorrectionPreview, DivergenceFollowUps, FieldDivergenceList, FollowUp, FoundryApi, TrafficBindings, TrafficCoverage } from '../../shared/application/FoundryApi';
+import type { ContractSources, CorrectionPreview, DivergenceFollowUps, FieldDivergenceList, FollowUp, TrafficBindings, TrafficCoverage } from '../../shared/kernel/foundry';
+import type { DivergencesGateway } from '../application/DivergencesGateway';
 import { windowText } from '../../shared/application/contractCoverage';
 import {
   FILTERS, declaredText, divergenceRows, fieldOf, filterCounts, filtered, findingText, impactText, levelText, observedText,
   operationImpactText, operations, placeText, traceText, type Filter, type Operation
 } from '../application/divergences';
 import { differingText, mappableApis, mappingSnippet, secondarySources, sourceText } from '../../shared/application/flows';
-import { followUpOf, replaced, stateText } from '../../shared/application/followUp';
-import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/application/labels';
+import { followUpOf, replaced, stateText } from '../application/followUp';
+import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/kernel/labels';
 import { useFocus, type FocusNode } from './useFocus';
 
 export type DivergencesViewModelInput = {
-  api: FoundryApi;
+  api: DivergencesGateway;
   labels: Labels;
   onRefusal: (refusal: Refusal | null) => void;
 };
@@ -142,7 +143,7 @@ export const useDivergencesViewModel = ({ api, labels, onRefusal }: DivergencesV
   // The screen of one API: a change of API, a new comparison, or the end of the screen, drops every answer still coming.
   // A new comparison keeps the zones shown until their new answers replace them.
   const scope = useRef(0);
-  const compared = useRef<FoundryApi | null>(null);
+  const compared = useRef<DivergencesGateway | null>(null);
   useEffect(() => {
     const mine = ++scope.current;
     if (compared.current !== api) {

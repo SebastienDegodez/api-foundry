@@ -7,7 +7,7 @@ import {
   type TeamFolder,
   type TeamFolderChange,
   type TeamMemory
-} from '../../shared/application/FoundryApi';
+} from '../../shared/kernel/foundry';
 import { aTeamFolderChange, fakeFoundryApi } from '../../testing/fakeFoundryApi';
 import { useContextViewModel, type ContextViewModelInput } from './useContextViewModel';
 

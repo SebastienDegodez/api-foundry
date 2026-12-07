@@ -12,16 +12,16 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type {
   ContractOverview,
   ContractSource,
-  FoundryApi,
   ImportedApi,
   Proposal,
   TeamSettings,
   TrafficContractPreview
-} from '../../shared/application/FoundryApi';
+} from '../../shared/kernel/foundry';
+import type { GenerateGateway } from '../application/GenerateGateway';
 import { regeneration, type Regeneration } from '../../shared/application/aiRegeneration';
 import { contractSummary } from '../application/contractSummary';
 import { needRows, protocolRows } from '../application/generationNeeds';
-import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../shared/application/labels';
+import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../shared/kernel/labels';
 import { ALL, MINE, filtered, filters, ownership } from '../../shared/application/ownership';
 import {
   accepted,
@@ -49,7 +49,7 @@ const TECHNIQUES = [
 ];
 
 export type GenerateViewModelInput = {
-  api: FoundryApi;
+  api: GenerateGateway;
   labels: Labels;
   settings: TeamSettings | null;
   // The API the search of the top bar found: chosen as soon as Microcks listed it.

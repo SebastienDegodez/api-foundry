@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changedSettings, microcksStatus, outputs, refusedField } from './settings';
+import { MODES, changedSettings, microcksStatus, outputs, refusedField } from './settings';
 
 describe('the settings the person changed', () => {
   const read = { language: 'fr', retentionDays: '30' };
@@ -54,5 +54,11 @@ describe('where a refusal of Save is shown', () => {
     expect(refusedField('RetentionDaysInvalid', { language: 'en', retentionDays: '45' })).toBe('retention');
     expect(refusedField('ConfigurationNotEditable', { retentionDays: '14' })).toBe('retention');
     expect(refusedField('ConfigurationNotEditable', { language: 'en' })).toBe('language');
+  });
+});
+
+describe('the follow-up modes of zone 2', () => {
+  it('names the modes a team chooses from', () => {
+    expect(MODES).toEqual(['alert-pr-on-demand', 'alert-and-pr', 'pr-only']);
   });
 });

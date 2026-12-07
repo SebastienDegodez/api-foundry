@@ -1,18 +1,18 @@
 // The Context screen (PRD §19, Contexte; E5.3) as pure functions, what the person reads of the team folder and of the
 // pull request a change would open. Every rule of the change (empty line, threshold range, changed lines) is
-// Foundry's: the screen only shows its answers. The name of the forge on the button is overview.ts's forgeName.
+// Foundry's: the screen only shows its answers. The name of the forge on the button is forge.ts's forgeName.
 import type {
   AiEngines,
   AlgorithmRow,
+  AuditRule,
   IgnoredSwitch,
   LearnedValue,
   ObservedValue,
   RefusedSkill,
   Repository,
-  TeamFolderChange,
   TeamSkill
-} from './FoundryApi';
-import type { Label } from './labels';
+} from '../kernel/foundry';
+import type { Label } from '../kernel/labels';
 
 // « 3 values », « 1 value ».
 export function valueCount(label: Label, values: number): string {
@@ -27,18 +27,6 @@ export function repositoryOption(repository: Repository): string {
 export function chosenRepository(option: string): Repository {
   const separator = option.indexOf(':');
   return { forge: option.slice(0, separator), name: option.slice(separator + 1) };
-}
-
-type Line = TeamFolderChange['diff'][number];
-
-// One line of the diff, as a unified diff writes it: « + Paris-Brest ».
-export function diffLine(line: Line): string {
-  return `${{ ADDED: '+', REMOVED: '-', UNCHANGED: ' ' }[line.kind]} ${line.text}`;
-}
-
-// The class of a diff line, the same as on the delivery preview.
-export function diffKind(line: Line): string {
-  return line.kind.toLowerCase();
 }
 
 // The slider and the value next to it show the threshold with two decimals.
@@ -169,4 +157,15 @@ export function algorithmState(row: Pick<AlgorithmRow, 'state'>): AlgorithmState
 // Zone 2: a row of the catalogue, keyed by its identifier and version.
 export function algorithmKey(row: Pick<AlgorithmRow, 'algorithm' | 'version'>): string {
   return `${row.algorithm} ${row.version}`;
+}
+
+// Context, zone 2: a rule's level as the Audit screen marks it (✕ Error, ! Warning, – Disabled).
+export function settingMark(setting: string): string {
+  return ({ error: '✕', warning: '!', disabled: '–' } as Record<string, string>)[setting] ?? '';
+}
+
+// Context, zone 2: what a rule checks, with the OWASP category of a security rule (« Authentication missing · API2:2023 »).
+export function ruleTitle(label: Label, rule: Pick<AuditRule, 'rule' | 'category'>): string {
+  const title = label(`ui.audit.title.${rule.rule}`);
+  return rule.category ? `${title} · ${rule.category}` : title;
 }
