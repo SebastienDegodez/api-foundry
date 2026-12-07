@@ -3,6 +3,8 @@
 ## Architecture
 
 - Follow MVVM in clean architecture: View (TSX) → ViewModel hook `use…ViewModel` → use case (`src/<feature>/application/`, or `src/shared/application/` when several features use it) → port `FoundryApi` (`src/shared/application/FoundryApi.ts`) ← HTTP adapter (`src/shared/infrastructure/`).
+- Never import a feature from another: put what several features use in `src/shared/`, and join two features' screens in `src/app/` (`AuditWithCorrection`).
+- Keep `npm run lint` free of errors: `eslint/clean-architecture.js`, copied from the Skraft skill clean-architecture-react, guards these boundaries. The rules still broken are warnings in the files `eslint.config.js` lists; a file leaves its list once fixed, never joins it.
 - Keep the View free of logic and business rules.
 - Write use cases in plain TypeScript, without React and without `fetch`.
 - Put one feature per folder in `src/<feature>/`: its screen in `ui/` (View, ViewModel and Screen side by side), its use cases in `application/`.

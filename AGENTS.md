@@ -46,7 +46,7 @@ skraft-config.json          ← Skraft V2 component and gate commands
 | Architecture rules only (Docker needed: the shared containers start) | `dotnet test --project tests/Foundry.IntegrationTest -c Release --filter-namespace "Foundry.IntegrationTest.Architecture"` |
 | Core mutation gate (Stryker.NET, 90 %): changed files / complete run | `bash scripts/mutation/mutation.sh since origin/main` / `bash scripts/mutation/mutation.sh full` |
 | Native AOT gate | `bash scripts/aot-check.sh` |
-| Web UI: install, type check, unit tests, build | `npm ci`, `npm run typecheck`, `npm test`, `npm run build` in `webui/` |
+| Web UI: install, type check, lint, unit tests, build | `npm ci`, `npm run typecheck`, `npm run lint`, `npm test`, `npm run build` in `webui/` |
 | Web UI end-to-end (Playwright, Microcks-mocked API) | `npm run e2e` in `webui/` |
 | Web UI pixel diff against `origin/main` (Docker needed) | `npm run visual` in `webui/` |
 
