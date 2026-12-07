@@ -5,7 +5,8 @@
 import { useCallback, useEffect, useEffectEvent, useState } from 'react';
 import type { ContractSources, TrafficBindings } from '../../shared/kernel/foundry';
 import type { SourcesGateway } from '../application/SourcesGateway';
-import { boundFlowText, comparisonText, contractRows, correspondenceText, sourceText } from '../../shared/application/flows';
+import { sourceText } from '../../shared/kernel/flows';
+import { boundFlowText, comparisonText, contractRows, correspondenceText } from '../application/flows';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/kernel/labels';
 
 export type SourceContractsViewModelInput = {

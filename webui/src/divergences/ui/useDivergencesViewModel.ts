@@ -20,7 +20,8 @@ import {
   FILTERS, declaredText, divergenceRows, fieldOf, filterCounts, filtered, findingText, impactText, levelText, observedText,
   operationImpactText, operations, placeText, traceText, type Filter, type Operation
 } from '../application/divergences';
-import { differingText, mappableApis, mappingSnippet, secondarySources, sourceText } from '../../shared/application/flows';
+import { differingText, mappableApis, mappingSnippet, secondarySources } from '../../shared/application/flows';
+import { sourceText } from '../../shared/kernel/flows';
 import { followUpOf, replaced, stateText } from '../application/followUp';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/kernel/labels';
 import { useFocus, type FocusNode } from './useFocus';
