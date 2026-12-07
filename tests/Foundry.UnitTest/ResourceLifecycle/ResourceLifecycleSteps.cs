@@ -160,11 +160,7 @@ public sealed partial class ResourceLifecycleSteps
             new ApiChangeRights(new ApiOwnership(sources, new IdentifyRepositoryOwnerUseCase(sources)), contractReader),
             new PreparedWorkflowContracts(orderApi.Contract),
             new ScenarioFeatureReader(new ClaireFeatures()),
-            new TeamWorkflowInputs(
-                new RetrieveGherkinMappingsUseCase(new ClaireMappings(PaymentsTeam)),
-                new RetrieveTeamLinksUseCase(links),
-                new RetrieveDisabledAlgorithmsUseCase(teamFolder),
-                new ListObservedExchangesUseCase(traffic, traffic, traffic)),
+            TeamInputs.Of(PaymentsTeam, links, teamFolder, traffic),
             new WorkflowViewBuilder(new FlatWorkflowDocuments()))
             .Compose(new ComposeScenarioWorkflowsQuery(PaymentsTeam, Contract, new ValueList<FeatureDocument>([])));
 
@@ -192,9 +188,7 @@ public sealed partial class ResourceLifecycleSteps
     public void ClaireReadsTheCoverage() =>
         coverage = new ReportTransitionCoverageUseCase(
             new PreparedWorkflowContracts(orderApi.Contract),
-            new RetrieveTeamLinksUseCase(links),
-            new RetrieveTeamTransitionsUseCase(transitions),
-            new RetrieveDisabledAlgorithmsUseCase(teamFolder))
+            TeamInputs.Of(PaymentsTeam, links, teamFolder, traffic, transitions: transitions))
             .Report(new ReportTransitionCoverageQuery(PaymentsTeam, Contract));
 
     [Then(@"^la couverture des transitions affiche (\d+) sur (\d+)$")]

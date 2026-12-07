@@ -174,6 +174,7 @@ public static class ProposalServices
         services.TryAddSingleton<RetrieveSourceContractUseCase>();
         services.TryAddSingleton<ReportOperationCoverageUseCase>();
         services.TryAddSingleton<ReportScenarioTracesUseCase>();
+        services.TryAddSingleton<IWorkflowTeamInputsGateway, Foundry.Infrastructure.Design.TeamWorkflowInputs>();
         services.TryAddSingleton<ReportTransitionCoverageUseCase>();
     }
 
