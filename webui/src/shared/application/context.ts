@@ -43,20 +43,6 @@ export function aiEngineRows(aiEngines: Pick<AiEngines, 'engines'> & { chosen?: 
   ];
 }
 
-// The engine as its users name it, in their language when the message file names it (« OpenAI-compatible endpoint »);
-// an unknown provider as it is.
-export function engineName(label: Label, provider: string | null): string {
-  if (provider === null) {
-    return label('ui.context.ai.none');
-  }
-  const key = `ui.ai.provider.${provider}`;
-  const named = label(key);
-  if (named && named !== key) {
-    return named;
-  }
-  return ({ 'copilot-cli': 'GitHub Copilot CLI' } as Record<string, string>)[provider] ?? provider;
-}
-
 // Zone 4, « Memory » (E4.2): one row per value the team's memory proposes, keyed by its field and value; « 3× », the
 // times the team confirmed it.
 export function memoryKey(learned: Pick<LearnedValue, 'field' | 'value'>): string {

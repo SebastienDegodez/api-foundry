@@ -1,6 +1,6 @@
 // The forge's name is tested with forge.ts.
 import { describe, expect, it } from 'vitest';
-import { aiEngineRows, ignoredSwitch, skillKey, algorithmDescription, algorithmKey, algorithmState, algorithmVersion, thresholdText, valueCount, engineName,
+import { aiEngineRows, ignoredSwitch, skillKey, algorithmDescription, algorithmKey, algorithmState, algorithmVersion, thresholdText, valueCount,
   memoryKey, seenTimes, skillCommit, skillOrigin, skillRefusal, trafficValueKey, usesAi, flagMessages, editorFlags, ruleTitle, settingMark } from './context';
 import { labelOf, type Label } from '../kernel/labels';
 
@@ -37,13 +37,6 @@ describe('the Context screen', () => {
       { provider: 'copilot-cli', model: 'gpt-4.1', used: true }, { provider: null, model: null, used: false }]);
     expect(aiEngineRows({ engines, chosen: null }).map(row => row.used)).toEqual([false, true]);
     expect(aiEngineRows({ engines: [] })).toEqual([{ provider: null, model: null, used: true }]);
-  });
-
-  it('names an engine as its users do', () => {
-    const label: Label = key => ({ 'ui.context.ai.none': 'No AI' } as Record<string, string>)[key] ?? key;
-    expect(engineName(label, 'copilot-cli')).toBe('GitHub Copilot CLI');
-    expect(engineName(label, 'other-engine')).toBe('other-engine');
-    expect(engineName(label, null)).toBe('No AI');
   });
 
   it('names where a skill comes from as the mock-up does', () => {

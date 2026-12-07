@@ -10,7 +10,7 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { AiProviders, AiUsage } from '../../shared/kernel/foundry';
 import type { AdminGateway } from '../application/AdminGateway';
 import { callTime, credentialText, enabledFor, providerRows } from '../application/admin';
-import { engineName } from '../../shared/application/context';
+import { engineName } from '../../shared/application/engine';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/kernel/labels';
 
 export type AdminViewModelInput = {

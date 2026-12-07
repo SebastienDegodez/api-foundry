@@ -32,7 +32,6 @@ import {
   type AlgorithmState,
   algorithmVersion,
   editorFlags,
-  engineName,
   flagMessages,
   ignoredSwitch,
   memoryKey,
@@ -51,6 +50,7 @@ import {
 import { diffKind, diffLine } from '../../shared/kernel/diff';
 import { chosenRepository, repositoryOption } from '../../shared/kernel/repository';
 import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../shared/kernel/labels';
+import { engineName } from '../../shared/application/engine';
 import { forgeName } from '../../shared/application/forge';
 
 export type ContextViewModelInput = {
