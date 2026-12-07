@@ -16,8 +16,8 @@ namespace Foundry.IntegrationTest.Api;
 
 /// <summary>
 /// The host of the team space routes (EP-014-S02) as it runs: the test team folders on disk, the test team bindings
-/// (<c>foundry.*.team-bindings</c>), no forge configured, and each adapter not built yet a placeholder that fails closed
-/// (501).
+/// (<c>foundry.*.team-bindings</c>), no forge configured, and the team memory and first-launch journals on disk beside
+/// the decisions.
 /// </summary>
 public class TeamSpaceHost : FoundryHost
 {
@@ -34,7 +34,7 @@ public class TeamSpaceHost : FoundryHost
 }
 
 /// <summary>
-/// The same host whose adapters not built yet, and the forge, are doubles: the first launches and their journal, the
+/// The same host with doubles in place of the forge and of the journals on disk: the first launches and their journal, the
 /// files of a branch, the repositories a team folder allows, the pull requests opened, the skill files and the memory
 /// journal, each kept in memory, so that the route, the use case and the real team folder are proven together.
 /// </summary>
@@ -147,7 +147,7 @@ public sealed class TeamMemoryHost : TeamSpaceHost
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
-        if (disposing)
+        if (disposing && Directory.Exists(Decisions))
         {
             Directory.Delete(Decisions, recursive: true);
         }
@@ -217,10 +217,14 @@ public sealed class FirstLaunchHost : TeamSpaceHost
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
-        if (disposing)
+        if (!disposing)
         {
-            Directory.Delete(TeamSpaces, recursive: true);
-            Directory.Delete(Decisions, recursive: true);
+            return;
+        }
+
+        foreach (var directory in new[] { TeamSpaces, Decisions }.Where(Directory.Exists))
+        {
+            Directory.Delete(directory, recursive: true);
         }
     }
 }

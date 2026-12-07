@@ -55,6 +55,7 @@ public sealed class FileMemoryJournalTest : IDisposable
 
         Assert.Equal([MemoryEntry.Confirmed(Customer, "")], Journal().Memory(Payments).Entries);
         Assert.Equal(3, skipped.Count);
+        Assert.All(skipped, told => Assert.Contains(FileOf("memory.jsonl"), told, StringComparison.Ordinal));
     }
 
     [Fact]
@@ -99,6 +100,50 @@ public sealed class FileMemoryJournalTest : IDisposable
         var memory = Journal().Memory(Payments);
         Assert.True(memory.Discards(Customer));
         Assert.False(memory.Discards(late));
+    }
+
+    [Fact]
+    public void A_discard_fills_the_bound_to_its_last_byte_and_the_end_of_line_a_torn_file_needs_counts()
+    {
+        var line = """{"field":"customer.id","value":"CUS-20931","verdict":"DISCARDED","proposal":"","author":"karim","at":"2026-12-04T12:00:00Z"}""";
+        Write("memory-discards.jsonl", new string('x', FileMemoryJournal.MostDiscards - line.Length - 2) + "\n");
+
+        Journal().Record(Payments, MemoryEntry.Discarded(Customer), "karim");
+
+        Assert.Equal(FileMemoryJournal.MostDiscards, new FileInfo(FileOf("memory-discards.jsonl")).Length);
+        Write("memory-discards.jsonl", new string('x', FileMemoryJournal.MostDiscards - line.Length - 1));
+        Assert.Throws<TeamMemoryFullException>(() => Journal().Record(Payments, MemoryEntry.Discarded(Customer), "karim"));
+        Assert.Equal(FileMemoryJournal.MostDiscards - line.Length - 1, new FileInfo(FileOf("memory-discards.jsonl")).Length);
+    }
+
+    [Fact]
+    public void A_single_line_of_discards_beyond_the_bound_is_left_out_without_being_read_whole()
+    {
+        Directory.CreateDirectory(Path.Combine(directory, Payments.Value));
+        using (var file = File.Create(FileOf("memory-discards.jsonl")))
+        {
+            file.SetLength(4L * FileMemoryJournal.MostDiscards);
+        }
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        var memory = Journal().Memory(Payments);
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        Assert.Empty(memory.Entries);
+        Assert.InRange(allocated, 0, 2L * FileMemoryJournal.MostDiscards);
+    }
+
+    [Fact]
+    public void The_bound_of_the_discards_counts_every_byte_of_a_line_ended_by_a_carriage_return()
+    {
+        const string old = """{"field":"order.id","value":"ORD-1","verdict":"DISCARDED","proposal":""}""" + "\r\n";
+        const string late = """{"field":"order.id","value":"ORD-2","verdict":"DISCARDED","proposal":""}""" + "\r\n";
+        Write("memory-discards.jsonl", string.Concat(Enumerable.Repeat(old, FileMemoryJournal.MostDiscards / old.Length)) + late);
+
+        var memory = Journal().Memory(Payments);
+
+        Assert.True(memory.Discards(LearnedValue.Named("order.id", "ORD-1")!));
+        Assert.False(memory.Discards(LearnedValue.Named("order.id", "ORD-2")!));
     }
 
     [Fact]

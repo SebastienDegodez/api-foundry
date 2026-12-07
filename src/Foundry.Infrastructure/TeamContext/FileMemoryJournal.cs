@@ -52,8 +52,7 @@ public sealed class FileMemoryJournal : IMemoryJournalGateway
             return;
         }
 
-        // Measured under the append's exclusive lock: two replicas never both fill the last room.
-        if (!discards.Append(teamSpaceId, line, _ => discards.Size(teamSpaceId) + line.Length + 1 <= MostDiscards))
+        if (!discards.Append(teamSpaceId, line, MostDiscards))
         {
             throw new TeamMemoryFullException(teamSpaceId);
         }
@@ -75,12 +74,11 @@ public sealed class FileMemoryJournal : IMemoryJournalGateway
         try
         {
             return JsonSerializer.Deserialize(line, MemoryLineJson.Default.MemoryLine)?.Entry()
-                // Stryker disable once String : exception message, the line is skipped and the text only goes to the log (Sebastien, 2026-12-06)
+                // Stryker disable once String : exception message, the line is skipped and the text only goes to the log
                 ?? throw new FormatException("A field or a value out of the bounds of the memory");
         }
         catch (Exception unreadable) when (!StoreFiles.IsFatal(unreadable))
         {
-            // Stryker disable once String : log text; the call itself is the tested "skipped and told" contract (Sebastien, 2026-12-06)
             skipped($"Skipped an unreadable line of the memory journal {journal.FileOf(teamSpaceId)}: {unreadable.Message}");
             return null;
         }
@@ -108,7 +106,7 @@ internal sealed record MemoryLine(string? Field, string? Value, string? Verdict,
         {
             Confirmed => MemoryVerdict.Confirmed,
             Discarded => MemoryVerdict.Discarded,
-            // Stryker disable once String : exception message, the line is skipped and the text only goes to the log (Sebastien, 2026-12-06)
+            // Stryker disable once String : exception message, the line is skipped and the text only goes to the log
             _ => throw new FormatException("Unknown memory verdict " + Verdict),
         };
         return LearnedValue.Named(Field, Value) is { } learned ? new MemoryEntry(learned, new MemoryMark(verdict, Proposal)) : null;

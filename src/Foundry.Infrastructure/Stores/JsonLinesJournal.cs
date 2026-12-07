@@ -25,7 +25,7 @@ internal sealed class JsonLinesJournal(string directory, string fileName, TimeSp
     internal string FileOf(TeamSpaceId teamSpaceId) => Path.Combine(directory, teamSpaceId.Value, fileName);
 
     /// <summary>Appends one line (the JSON of one record, without its end of line) and forces it to the disk.</summary>
-    internal void Append(TeamSpaceId teamSpaceId, byte[] line) => Append(teamSpaceId, line, _ => true);
+    internal void Append(TeamSpaceId teamSpaceId, byte[] line) => AppendWhen(teamSpaceId, line, _ => true);
 
     /// <summary>
     /// Appends one line when <paramref name="admits"/>, given the lines the journal holds, accepts it, and forces it to the
@@ -33,14 +33,25 @@ internal sealed class JsonLinesJournal(string directory, string fileName, TimeSp
     /// what they read before the other's line. <paramref name="admits"/> reads the lines as they stream, only within the
     /// call. Whether the line was appended.
     /// </summary>
-    internal bool Append(TeamSpaceId teamSpaceId, byte[] line, Func<IEnumerable<string>, bool> admits)
+    internal bool Append(TeamSpaceId teamSpaceId, byte[] line, Func<IEnumerable<string>, bool> admits) =>
+        AppendWhen(teamSpaceId, line, stream => admits(LinesOf(stream)));
+
+    /// <summary>
+    /// Appends one line when the journal then holds at most <paramref name="most"/> bytes, the end of line a torn last
+    /// append needs counted, and forces it to the disk: the size is measured and the line appended under one exclusive
+    /// lock, so that two replicas never both fill the last room. Whether the line was appended.
+    /// </summary>
+    internal bool Append(TeamSpaceId teamSpaceId, byte[] line, long most) =>
+        AppendWhen(teamSpaceId, line, stream => stream.Length + (EndsALine(stream) ? 0 : 1) + line.Length + 1 <= most);
+
+    private bool AppendWhen(TeamSpaceId teamSpaceId, byte[] line, Func<FileStream, bool> admits)
     {
         var file = FileOf(teamSpaceId);
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         lock (StoreFiles.InProcess(file))
         {
             using var stream = StoreFiles.Open(file, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, patience);
-            if (!admits(LinesOf(stream)))
+            if (!admits(stream))
             {
                 return false;
             }
@@ -83,13 +94,6 @@ internal sealed class JsonLinesJournal(string directory, string fileName, TimeSp
     internal T ReadFirst<T>(TeamSpaceId teamSpaceId, long most, Func<IEnumerable<string>, T> read) =>
         Read(teamSpaceId, stream => FirstLinesOf(stream, most), read);
 
-    /// <summary>The size of this team space's journal in bytes; 0 without a file.</summary>
-    internal long Size(TeamSpaceId teamSpaceId)
-    {
-        var file = new FileInfo(FileOf(teamSpaceId));
-        return file.Exists ? file.Length : 0;
-    }
-
     private T Read<T>(TeamSpaceId teamSpaceId, Func<FileStream, IEnumerable<string>> lines, Func<IEnumerable<string>, T> read)
     {
         var file = FileOf(teamSpaceId);
@@ -129,15 +133,16 @@ internal sealed class JsonLinesJournal(string directory, string fileName, TimeSp
     }
 
     /// <summary>
-    /// The lines that are not blank of the first <paramref name="most"/> bytes, each counted with its end of line; a byte
-    /// that is not UTF-8, read as U+FFFD, counts as three.
+    /// The lines that are not blank of the first <paramref name="most"/> bytes, read whole, never more: when the file goes
+    /// beyond them, the line they tear is left out.
     /// </summary>
     private static IEnumerable<string> FirstLinesOf(FileStream stream, long most)
     {
-        var read = 0L;
-        return AllLinesFrom(stream, 0)
-            .TakeWhile(line => (read += Lenient.GetByteCount(line) + 1) <= most)
-            .Where(line => !string.IsNullOrWhiteSpace(line));
+        var first = new byte[Math.Min(stream.Length, most)];
+        stream.Seek(0, SeekOrigin.Begin);
+        stream.ReadExactly(first);
+        var whole = stream.Length > first.Length ? Array.LastIndexOf(first, NewLine) + 1 : first.Length;
+        return AllLinesFrom(new MemoryStream(first, 0, whole, writable: false), 0).Where(line => !string.IsNullOrWhiteSpace(line));
     }
 
     /// <summary>Whether the byte before this position ends a line.</summary>
@@ -147,8 +152,8 @@ internal sealed class JsonLinesJournal(string directory, string fileName, TimeSp
         return stream.ReadByte() == NewLine;
     }
 
-    /// <summary>Every line of the file from this position, blank ones included, a byte that is not UTF-8 replaced.</summary>
-    private static IEnumerable<string> AllLinesFrom(FileStream stream, long position)
+    /// <summary>Every line of the stream from this position, blank ones included, a byte that is not UTF-8 replaced.</summary>
+    private static IEnumerable<string> AllLinesFrom(Stream stream, long position)
     {
         stream.Seek(position, SeekOrigin.Begin);
         using var reader = new StreamReader(stream, Lenient, detectEncodingFromByteOrderMarks: false, leaveOpen: true);
