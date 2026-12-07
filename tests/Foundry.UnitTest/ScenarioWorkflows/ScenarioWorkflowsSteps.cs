@@ -62,11 +62,7 @@ public sealed class ScenarioWorkflowsSteps
             new ApiChangeRights(new ApiOwnership(sources, new IdentifyRepositoryOwnerUseCase(sources)), contractReader),
             new PreparedWorkflowContracts(orderApi.Contract),
             new ScenarioFeatureReader(features),
-            new TeamWorkflowInputs(
-                new RetrieveGherkinMappingsUseCase(mappings),
-                new RetrieveTeamLinksUseCase(links),
-                new RetrieveDisabledAlgorithmsUseCase(new InMemoryTeamFolder()),
-                new ListObservedExchangesUseCase(traffic, traffic, traffic)),
+            TeamInputs.Of(PaymentsTeam, links, new InMemoryTeamFolder(), traffic, mappings),
             new WorkflowViewBuilder(new FlatWorkflowDocuments()));
         preview = new PreviewScenarioWorkflowsUseCase(compose, checks, new ProposeContractLinksUseCase(sources));
         download = new DownloadScenarioWorkflowUseCase(compose, checks);

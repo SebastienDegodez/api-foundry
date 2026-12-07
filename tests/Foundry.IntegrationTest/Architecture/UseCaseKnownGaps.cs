@@ -47,10 +47,8 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Proposal.PreviewTrafficWorkflowsUseCase",
         "Foundry.Application.Shared.Contract.CorrectContractUseCase",
         "Foundry.Application.Shared.Contract.UpdateContractToTrafficUseCase",
-        "Foundry.Application.Shared.Design.ComposeTrafficWorkflowsUseCase",
         "Foundry.Application.Shared.Design.ListServedHostsUseCase",
         "Foundry.Application.Shared.Design.ListTeamContractsUseCase",
-        "Foundry.Application.Shared.Design.ReportTransitionCoverageUseCase",
         "Foundry.Application.Shared.Design.RetrieveChangeableImportedContractUseCase",
         "Foundry.Application.Shared.Design.RetrieveTeamContractUseCase",
     ];
