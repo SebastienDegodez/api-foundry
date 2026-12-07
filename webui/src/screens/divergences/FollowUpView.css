@@ -1,13 +1,16 @@
 @scope (#divergences #who-is-right) to (#microcks-test) {
   .who-is-right,
   :scope.who-is-right {
-    border-top: 1px solid var(--line);
-    margin-top: 1.25em;
-    padding-top: 1em;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 1.25em 1.25em 1.5em;
+    margin-bottom: 1em;
+    min-width: 0;
   }
   h3 {
     margin: 0;
-    font-size: 1.1em;
+    font-size: 1.25em;
   }
   .intro,
   .hint {

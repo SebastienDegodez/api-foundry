@@ -15,7 +15,6 @@ const labels = {
   'ui.divergences.none': 'No divergence',
   'ui.divergences.unmatched.none': 'Every flow is claimed',
   'ui.divergences.secondary.none': 'No secondary source',
-  'ui.divergence.back': 'Back to the divergences',
   'ui.divergence.finding.required-field-absent': '{0} absent in {1} of {2} calls',
   'ui.divergence.finding.header-not-declared': 'header {0} not declared',
   'ui.divergence.observed.required-field-absent': 'absent in {0} of {1} calls',
@@ -85,19 +84,24 @@ describe('DivergencesScreen', () => {
     await waitFor(() => expect(container.querySelectorAll('#divergence-list tbody tr')).toHaveLength(3));
     fireEvent.click(container.querySelector('button[aria-label="Review POST /payments of Payments API 1.0.0"]')!);
     expect(container.querySelector('#divergence-list')).toBeNull();
-    const detail = container.querySelector('section#divergence-detail.zone.card')!;
-    expect(document.activeElement).toBe(detail.querySelector('h3#divergence-detail-title'));
-    expect(detail.querySelector('h3 .api')?.textContent).toBe('Payments API 1.0.0');
-    expect(detail.querySelector('h3 code.operation')?.textContent).toBe('POST /payments');
+    const detail = container.querySelector('section#divergence-detail')!;
+    expect(container.querySelector('#divergences > header.heading')).toBeNull();
+    expect(detail.querySelector('nav.crumbs')?.textContent).toBe('Contract vs traffic / Payments API 1.0.0');
+    expect(document.activeElement).toBe(detail.querySelector('h2#divergence-detail-title'));
+    expect(detail.querySelector('h2 .api-chip .api')?.textContent).toBe('Payments API 1.0.0');
+    expect(detail.querySelector('h2 code.operation')?.textContent).toBe('POST /payments');
     expect(detail.querySelector('.detail-heading .impact.breaking')?.textContent).toBe('✕ Breaking');
-    expect(detail.querySelectorAll('table#field-differences tbody tr')).toHaveLength(2);
+    expect(detail.querySelectorAll('#field-level-differences.card table#field-differences tbody tr')).toHaveLength(2);
     expect(detail.querySelector('table#field-differences tbody tr td .field')?.textContent).toBe('request · customer.email');
-    expect(detail.querySelectorAll('#declared-contract dt')).toHaveLength(2);
+    expect(detail.querySelectorAll('#declared-contract.card pre.code .line')).toHaveLength(2);
+    expect(detail.querySelector('#declared-contract pre.code')?.textContent).toBe('request · customer.email: ui.divergence.declared.required, string (email)\n201 · header x-request-id: ui.divergence.declared.none');
+    expect(detail.querySelectorAll('#observed-traffic.card pre.code .line')).toHaveLength(2);
     expect(detail.querySelector('#observed-traffic li[data-field="customer.email"] code.trace')?.getAttribute('title')).toBe('4bf92f3577b34da6a3ce929d0e0e4736');
     expect(detail.querySelector('#observed-traffic li[data-field="x-request-id"] .muted')?.textContent).toBe('ui.divergence.evidence.none');
     expect(detail.querySelector('#who-is-right h3')?.textContent).toBe('Who is right?');
-    fireEvent.click(screen.getByText('← Back to the divergences'));
+    fireEvent.click(within(detail.querySelector('nav.crumbs') as HTMLElement).getByText('Contract vs traffic'));
     expect(container.querySelector('#divergence-detail')).toBeNull();
+    expect(container.querySelector('#divergences > header.heading')).not.toBeNull();
     expect(container.querySelector('#divergence-list')).not.toBeNull();
   });
 
@@ -119,7 +123,7 @@ describe('DivergencesScreen', () => {
     expect(openDivergenceContractUpdate).toHaveBeenCalledWith(expect.objectContaining({ apiName: 'Payments API', apiVersion: '1.0.0', digest: 'ab12' }));
     fireEvent.click(within(container.querySelector('#correction .actions') as HTMLElement).getByText('Back'));
     expect(container.querySelector('#correction')).toBeNull();
-    expect(container.querySelector('#divergence-detail h3 code.operation')?.textContent).toBe('POST /payments');
+    expect(container.querySelector('#divergence-detail h2 code.operation')?.textContent).toBe('POST /payments');
   });
 
   it('proposes the Microcks test of an operation when the implementation looks wrong, and changes nothing', async () => {

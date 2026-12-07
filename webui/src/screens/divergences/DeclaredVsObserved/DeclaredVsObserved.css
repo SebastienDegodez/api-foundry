@@ -2,10 +2,22 @@
   :scope {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(18em, 1fr));
-    gap: 0 2em;
+    gap: 0 1em;
   }
-  code {
-    font-family: var(--mono);
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 1.25em 1.25em 1.5em;
+    margin-bottom: 1em;
+    min-width: 0;
+  }
+  h3 {
+    margin: 0;
+    font-size: 1.25em;
+  }
+  h4 {
+    margin: 1em 0 0.25em;
     font-size: 0.9em;
   }
   .intro {
@@ -16,32 +28,35 @@
   .muted {
     color: var(--muted);
   }
-  h4 {
-    margin: 1.25em 0 0;
-    font-size: 1em;
+  code {
+    font-family: var(--mono);
+    font-size: 0.9em;
   }
-  dl {
-    display: grid;
-    grid-template-columns: max-content 1fr;
-    gap: 0.4em 1em;
+  pre.code {
     margin: 0;
+    padding: 0.85em 1em;
+    background: var(--soft);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
   }
-  dd {
-    margin: 0;
+  pre.code code {
+    font-size: 0.85em;
   }
-  #observed-traffic ul {
+  ul {
     list-style: none;
     margin: 0;
     padding: 0;
+    font-size: 0.9em;
   }
-  #observed-traffic li {
-    display: grid;
-    gap: 0.2em;
-    padding: 0.5em 0;
-    border-bottom: 1px solid var(--line);
+  li {
+    padding: 0.2em 0;
   }
   .traces {
-    display: flex;
+    display: inline-flex;
     flex-wrap: wrap;
     gap: 0.4em;
     align-items: baseline;
