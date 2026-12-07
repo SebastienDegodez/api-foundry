@@ -1,4 +1,4 @@
-@scope (#sources #traffic-listener) to (#sources #traffic-listener ul.protocols, #sources #traffic-listener p.token, #sources #har-import, #sources #traffic-listener > .filter, #sources #traffic-candidates) {
+@scope (#sources #traffic-listener) to (ul.protocols, p.token, #har-import, :scope > .filter, #traffic-candidates) {
   h3,
   h4 {
     margin: 0;

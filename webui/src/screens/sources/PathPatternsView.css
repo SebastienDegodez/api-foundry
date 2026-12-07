@@ -1,4 +1,4 @@
-@scope (#sources #path-patterns) to (#sources #path-patterns tr.pattern, #sources #path-patterns tr.correction, #sources #path-decisions) {
+@scope (#sources #path-patterns) to (tr.pattern, tr.correction, #path-decisions) {
   h3,
   h4 {
     margin: 0;
