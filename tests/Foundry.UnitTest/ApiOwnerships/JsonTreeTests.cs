@@ -25,7 +25,7 @@ public sealed class JsonTreeTests
     [InlineData("{}", true, false)]
     [InlineData("true", true, true)]
     [InlineData("false", false, false)]
-    public void A_boolean_is_read_as_Jackson_asBoolean(string field, bool whenAbsentIsTrue, bool whenAbsentIsFalse)
+    public void A_boolean_is_read_from_a_boolean_a_true_or_false_text_or_a_non_zero_integer(string field, bool whenAbsentIsTrue, bool whenAbsentIsFalse)
     {
         var node = JsonTree.Read("{\"a\":" + field + "}").Path("a");
 
@@ -51,7 +51,7 @@ public sealed class JsonTreeTests
     [InlineData("\"  5\"", 5)]
     [InlineData("\"+5\"", 5)]
     [InlineData("\"007\"", 7)]
-    [InlineData("\"5d\"", 5)]
+    [InlineData("\"5d\"", 77)]
     [InlineData("\"1e3\"", 1000)]
     [InlineData("\".5\"", 0)]
     [InlineData("\"5.\"", 5)]
@@ -64,28 +64,28 @@ public sealed class JsonTreeTests
     [InlineData("\"1_0\"", 77)]
     [InlineData("\"-\"", 77)]
     [InlineData("\"\"", 77)]
-    public void A_long_is_read_as_Jackson_asLong(string field, long expected) =>
+    public void A_long_is_read_from_a_number_a_numeric_text_or_a_boolean_and_saturates(string field, long expected) =>
         Assert.Equal(expected, JsonTree.Read("{\"a\":" + field + "}").Path("a").AsLong(77));
 
     [Theory]
     [InlineData("1.50", "1.5")]
-    [InlineData("1e3", "1000.0")]
-    [InlineData("1E2", "100.0")]
-    [InlineData("12e0", "12.0")]
+    [InlineData("1e3", "1000")]
+    [InlineData("1E2", "100")]
+    [InlineData("12e0", "12")]
     [InlineData("0.1", "0.1")]
-    [InlineData("1e23", "1.0E23")]
-    [InlineData("10000000.0", "1.0E7")]
-    [InlineData("9999999.0", "9999999.0")]
+    [InlineData("1e23", "1E+23")]
+    [InlineData("10000000.0", "10000000")]
+    [InlineData("9999999.0", "9999999")]
     [InlineData("0.001", "0.001")]
-    [InlineData("0.0001", "1.0E-4")]
-    [InlineData("1.234e-5", "1.234E-5")]
-    [InlineData("123456789.123", "1.23456789123E8")]
-    [InlineData("4.9e-324", "4.9E-324")]
-    [InlineData("1.7976931348623157e308", "1.7976931348623157E308")]
+    [InlineData("0.0001", "0.0001")]
+    [InlineData("1.234e-5", "1.234E-05")]
+    [InlineData("123456789.123", "123456789.123")]
+    [InlineData("4.9e-324", "5E-324")]
+    [InlineData("1.7976931348623157e308", "1.7976931348623157E+308")]
     [InlineData("0.30000000000000004", "0.30000000000000004")]
-    [InlineData("-0.0", "-0.0")]
+    [InlineData("-0.0", "-0")]
     [InlineData("-0", "0")]
-    [InlineData("0e5", "0.0")]
+    [InlineData("0e5", "0")]
     [InlineData("1e400", "Infinity")]
     [InlineData("123456789012345678", "123456789012345678")]
     [InlineData("12345678901234567890", "12345678901234567890")]
@@ -93,7 +93,7 @@ public sealed class JsonTreeTests
     [InlineData("null", "null")]
     [InlineData("[1]", "")]
     [InlineData("{}", "")]
-    public void A_number_is_text_as_Jackson_asText(string field, string expected) =>
+    public void A_number_is_written_in_its_shortest_round_trip_form(string field, string expected) =>
         Assert.Equal(expected, JsonTree.Read("{\"a\":" + field + "}").Path("a").AsText());
 
     [Fact]
@@ -124,7 +124,7 @@ public sealed class JsonTreeTests
     [InlineData("{\"a\":1} garbage {", "1")]
     [InlineData("{\"a\":1,\"a\":2}", "2")]
     [InlineData("{\"a\":\"\\/\"}", "/")]
-    [InlineData("{\"a\":0e5}", "0.0")]
+    [InlineData("{\"a\":0e5}", "0")]
     public void The_first_value_is_read_and_a_repeated_key_keeps_its_last_value(string body, string expected) =>
         Assert.Equal(expected, JsonTree.Read(body).Path("a").AsText());
 
@@ -166,7 +166,7 @@ public sealed class JsonTreeTests
     [InlineData("nul")]
     [InlineData("-")]
     [InlineData("{\"a\":\"unfinished")]
-    public void A_text_Jackson_refuses_is_refused(string body) => Assert.Throws<FormatException>(() => JsonTree.Read(body));
+    public void A_text_that_is_not_strict_JSON_is_refused(string body) => Assert.Throws<FormatException>(() => JsonTree.Read(body));
 
     [Theory]
     [InlineData("1 x")]
@@ -175,14 +175,14 @@ public sealed class JsonTreeTests
     [InlineData("\"a\"x")]
     [InlineData("[1]]")]
     [InlineData("{\"a\":\"\u007f\"}")]
-    public void A_first_value_followed_by_anything_is_accepted_as_Jackson_does(string body) =>
+    public void A_first_value_followed_by_anything_is_accepted(string body) =>
         Assert.Equal(string.Empty, JsonTree.Read(body).Path("a").AsText().Replace("\u007f", string.Empty, StringComparison.Ordinal));
 
     [Theory]
     [InlineData(998, true)]
     [InlineData(999, true)]
     [InlineData(1000, false)]
-    public void Nesting_goes_to_1000_levels_as_in_Jackson(int inner, bool accepted)
+    public void Nesting_goes_to_1000_levels_and_no_deeper(int inner, bool accepted)
     {
         var body = "{\"a\":" + new string('[', inner) + new string(']', inner) + "}";
 

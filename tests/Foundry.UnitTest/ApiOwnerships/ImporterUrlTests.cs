@@ -16,7 +16,7 @@ public sealed class ImporterUrlTests
     [InlineData("http://1.2.3/x")]
     [InlineData("http://-a.com/x")]
     [InlineData("http://host:port/x")]
-    public void A_server_Java_does_not_read_has_no_host_and_names_no_repository(string url)
+    public void A_server_that_is_no_URL_has_no_host_and_names_no_repository(string url)
     {
         Assert.Null(ImporterUrl.Parse(url).Host);
         Assert.Null(Repositories.Of(url));
@@ -36,7 +36,7 @@ public sealed class ImporterUrlTests
     [InlineData("http://123/x", "123", -1)]
     [InlineData("http://1.2.3.4/x", "1.2.3.4", -1)]
     [InlineData("http://host./x", "host.", -1)]
-    public void A_server_Java_reads_has_its_host_as_written_and_its_port(string url, string host, int port)
+    public void A_server_URL_has_its_host_as_written_and_its_port(string url, string host, int port)
     {
         var parsed = ImporterUrl.Parse(url);
 
@@ -50,7 +50,7 @@ public sealed class ImporterUrlTests
     [InlineData("http://[bad/x")]
     [InlineData("http://ho]st/x")]
     [InlineData("http://host/a b")]
-    public void A_text_Java_does_not_read_is_not_a_URL(string url)
+    public void A_text_that_does_not_parse_is_not_a_URL(string url)
     {
         Assert.Throws<ArgumentException>(() => ImporterUrl.Parse(url));
         Assert.Null(Repositories.Of(url));
@@ -63,7 +63,7 @@ public sealed class ImporterUrlTests
     public void A_bracket_is_fine_in_a_query_or_a_fragment(string url) => Assert.Equal("host", ImporterUrl.Parse(url).Host);
 
     [Fact]
-    public void A_service_account_endpoint_on_LOCALHOST_in_capitals_is_not_loopback_as_in_Java() =>
+    public void A_service_account_endpoint_on_LOCALHOST_in_capitals_is_not_loopback() =>
         Assert.Throws<ArgumentException>(() => new MicrocksServiceAccount(new Uri("http://LOCALHOST:8080/token"), "reader", "secret"));
 
     [Fact]

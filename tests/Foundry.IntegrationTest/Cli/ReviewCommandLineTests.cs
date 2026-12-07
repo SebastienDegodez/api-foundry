@@ -85,7 +85,7 @@ public sealed class ReviewCommandLineTests
     }
 
     [Fact]
-    public void An_item_number_is_read_with_any_unicode_decimal_digit_as_Java_reads_it()
+    public void An_item_number_is_read_with_any_unicode_decimal_digit()
     {
         var run = CliRun.In(new Dictionary<string, string> { ["FOUNDRY_URL"] = Nowhere }, "review", "accept", "--proposal", "p-1", "--item", "\uFF12");
 
@@ -99,7 +99,7 @@ public sealed class ReviewCommandLineTests
         var run = CliRun.In(new Dictionary<string, string> { ["FOUNDRY_URL"] = server.Address }, "review", "preview", "--proposal", "p-1");
 
         Assert.True(run.ExitCode == 1, run.Errors);
-        Assert.Contains("java.util.MissingResourceException: Can't find resource for bundle java.util.PropertyResourceBundle, key check.unknown", run.Errors, StringComparison.Ordinal);
+        Assert.Contains("no message has the key check.unknown", run.Errors, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -108,7 +108,7 @@ public sealed class ReviewCommandLineTests
     [InlineData("\uFF12\uFF13", 23)]
     [InlineData("\u0663", 3)]
     [InlineData("+5", 5)]
-    public void An_int_is_read_with_any_decimal_digit_as_Java_reads_it(string text, int expected) =>
+    public void An_int_is_read_with_any_decimal_digit(string text, int expected) =>
         Assert.Equal(expected, Foundry.Cli.ArgumentScan.ParseInt(text));
 
     [Theory]
@@ -120,7 +120,7 @@ public sealed class ReviewCommandLineTests
     public void A_text_that_is_not_an_int_is_refused(string text) => Assert.Null(Foundry.Cli.ArgumentScan.ParseInt(text));
 
     [Fact]
-    public void An_outcome_the_messages_do_not_know_stops_the_workflow_checks_as_Java_does()
+    public void An_outcome_the_messages_do_not_know_stops_the_workflow_checks()
     {
         var directory = Directory.CreateTempSubdirectory("foundry-workflows-").FullName;
         File.WriteAllText(Path.Combine(directory, "openapi.yaml"), "openapi: 3.0.0");
@@ -130,12 +130,12 @@ public sealed class ReviewCommandLineTests
 
         Assert.Equal(1, run.ExitCode);
         Assert.Equal("Checks before delivery · w.yaml\n", run.Output);
-        Assert.Equal("generation impossible: java.util.MissingResourceException: Can't find resource for bundle java.util.PropertyResourceBundle, key outcome.skipped\n", run.Errors);
+        Assert.Equal("generation impossible: no message has the key outcome.skipped\n", run.Errors);
         Directory.Delete(directory, true);
     }
 
     [Fact]
-    public void An_outcome_the_messages_do_not_know_stops_the_correction_checks_as_Java_does()
+    public void An_outcome_the_messages_do_not_know_stops_the_correction_checks()
     {
         using var server = new OneAnswer("{\"checks\":{\"checks\":[{\"check\":\"brand-new\",\"outcome\":\"SKIPPED\"}],\"deliverable\":false},\"deliverable\":false}");
 

@@ -16,7 +16,7 @@ public sealed class DesignCoreTrapsTests
         Assert.Equal(expected, ScenarioReference.Normalized(name));
 
     [Fact]
-    public void AHeaderNameIsLoweredLikeJavaLocaleRootWhereTheDottedCapitalIBecomesIAndACombiningDot() =>
+    public void AHeaderNameIsLoweredInvariantlyWhereTheDottedCapitalIBecomesIAndACombiningDot() =>
         Assert.True(new DeclaredHeaders(new Dictionary<string, IReadOnlyList<string>> { ["200"] = ["X-F\u0130eld"] })
             .Declares("200", "x-fi\u0307eld"));
 
@@ -121,7 +121,7 @@ public sealed class DesignCoreTrapsTests
     }
 
     [Fact]
-    public void ALowerCaseNameIsJavasRootOne()
+    public void ALowerCaseNameIsTheInvariantOne()
     {
         Assert.Equal(new ApiSlug("i-stanbul-api-1.0"), ApiSlug.Of(ApiIdentity.Of("\u0130stanbul API", "1.0")));
         Assert.Equal("i\u0307stanbul", PlainText.LowerCaseRoot("\u0130stanbul"));
@@ -136,7 +136,7 @@ public sealed class DesignCoreTrapsTests
     [InlineData("\u0391\u03A3.", "\u03B1\u03C2.")]
     [InlineData("\u0130\u03A3", "i\u0307\u03C2")]
     [InlineData("\u0130\u03A3\u0130", "i\u0307\u03C3i\u0307")]
-    public void AWordFinalSigmaIsLoweredToTheFinalLetterLikeJava(string text, string expected) =>
+    public void AWordFinalSigmaIsLoweredToTheFinalLetter(string text, string expected) =>
         Assert.Equal(expected, PlainText.LowerCaseRoot(text));
 
     [Fact]
@@ -168,12 +168,12 @@ public sealed class DesignCoreTrapsTests
     }
 
     [Fact]
-    public void ALoneSurrogateIsHashedAsAQuestionMarkLikeJavaGetBytes()
+    public void ALoneSurrogateIsHashedAsTheReplacementCharacter()
     {
-        var question = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData("a?b"u8));
+        var replaced = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData("a\uFFFDb"u8));
 
-        Assert.Equal(question, OperationPrint.Sha256("a\uD800b"));
-        Assert.Equal(question, OperationPrint.Sha256("a\uDC00b"));
+        Assert.Equal(replaced, OperationPrint.Sha256("a\uD800b"));
+        Assert.Equal(replaced, OperationPrint.Sha256("a\uDC00b"));
         Assert.Equal(Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData("a\U0001F600b"u8)), OperationPrint.Sha256("a\uD83D\uDE00b"));
     }
 

@@ -21,19 +21,19 @@ namespace Foundry.IntegrationTest.Containers;
 [Collection(SharedInfrastructure.MicrocksCollection)]
 public sealed class ParityContractTest(SharedInfrastructure infrastructure)
 {
-    private const string Service = "Foundry HTTP API (Java, frozen):java-frozen";
+    private const string Service = "Foundry HTTP API:reference";
     private const string ParityOrder = """{"id":"42","status":"PAID"}""";
 
     /// <summary>The key of the HTTP API contract audited in Microcks, as the examples of the audit routes name
     /// it.</summary>
-    private const string AuditedContract = "microcks:Foundry HTTP API (Java, frozen)-java-frozen.yaml";
+    private const string AuditedContract = "microcks:Foundry HTTP API-reference.yaml";
 
     /// <summary>The proposals the examples of the proposal routes review, one per route that changes it.</summary>
     private static readonly string[] SeededProposals =
         ["parity-review", "parity-accept", "parity-reject", "parity-approval", "parity-archive", "parity-description"];
 
     [Fact]
-    public async Task Microcks_finds_the_dotnet_host_true_to_the_contract_of_the_Java_API_on_every_ported_operation()
+    public async Task Microcks_finds_the_host_true_to_the_HTTP_API_contract_on_every_served_operation()
     {
         var operations = PortedOperations();
         using var host = new ParityHost(infrastructure.Microcks.GetHttpEndpoint().ToString());

@@ -93,13 +93,13 @@ public sealed class SarifReportTests
     }
 
     [Fact]
-    public void TheLogIsWrittenAsJacksonDoesSoThatTheJavaAndDotnetCliShareTheirBytes()
+    public void TheLogIsIndentedJsonEndingWithANewLine()
     {
         var sarif = report.Write(Audit("reference/payment-api-2.1-audit/payment-api.yaml", "Payment API-2.1.yaml"));
 
-        Assert.StartsWith("{\n  \"$schema\" : \"https://json.schemastore.org/sarif-2.1.0.json\",\n  \"version\" : \"2.1.0\",\n  \"runs\" : [ {\n", sarif, StringComparison.Ordinal);
-        Assert.Contains("\"disabledRules\" : [ ]", sarif, StringComparison.Ordinal);
-        Assert.EndsWith("  } ]\n}\n", sarif, StringComparison.Ordinal);
+        Assert.StartsWith("{\n  \"$schema\": \"https://json.schemastore.org/sarif-2.1.0.json\",\n  \"version\": \"2.1.0\",\n  \"runs\": [\n    {\n", sarif, StringComparison.Ordinal);
+        Assert.Contains("\"disabledRules\": []", sarif, StringComparison.Ordinal);
+        Assert.EndsWith("    }\n  ]\n}\n", sarif, StringComparison.Ordinal);
     }
 
     private static ContractAudit Audit(string resource, string artifact)

@@ -1,7 +1,6 @@
-using Foundry.Infrastructure.OpenApi;
-using YamlDotNet.Core;
-using YamlDotNet.RepresentationModel;
 using Foundry.Domain.Proposal;
+using Foundry.Infrastructure.Yaml;
+using YamlDotNet.RepresentationModel;
 
 namespace Foundry.Infrastructure.Rejections;
 
@@ -24,8 +23,8 @@ public sealed class YamlRejectionFilter : IRejectionFilter
 
     private static ProposedFile Without(ProposedFile file, IReadOnlyList<ReviewItemKey> rejected)
     {
-        var stream = Read(file.Content);
-        var operations = Operations(stream);
+        var stream = ProposedYaml.Read(file.Content);
+        var operations = ProposedYaml.Operations(stream);
         if (operations is null)
         {
             return file;
@@ -38,36 +37,8 @@ public sealed class YamlRejectionFilter : IRejectionFilter
         }
 
         held.ForEach(key => Remove(operations, key));
-        return new ProposedFile(file.Path, HeaderComment(file.Content) + Written(stream));
+        return new ProposedFile(file.Path, ProposedYaml.Written(file.Content, stream));
     }
-
-    private static YamlStream Read(string content)
-    {
-        var stream = new YamlStream();
-        if (!ContractGuard.IsWithinLimits(content))
-        {
-            return stream;
-        }
-
-        try
-        {
-            using var reader = new StringReader(content);
-            stream.Load(reader);
-        }
-        catch (Exception unreadable) when (unreadable is YamlException or ArgumentException)
-        {
-            return new YamlStream();
-        }
-
-        return stream;
-    }
-
-    private static YamlMappingNode? Operations(YamlStream stream) =>
-        stream.Documents.Count > 0
-        && stream.Documents[0].RootNode is YamlMappingNode root
-        && root.Children.TryGetValue(new YamlScalarNode("operations"), out var operations)
-            ? operations as YamlMappingNode
-            : null;
 
     private static bool Holds(YamlMappingNode operations, ReviewItemKey key) =>
         operations.Children.TryGetValue(new YamlScalarNode(key.Operation.Value), out var operation)
@@ -83,25 +54,5 @@ public sealed class YamlRejectionFilter : IRejectionFilter
         {
             operations.Children.Remove(operationKey);
         }
-    }
-
-    private static string Written(YamlStream stream)
-    {
-        using var writer = new StringWriter();
-        stream.Save(new Emitter(writer, EmitterSettings.Default.WithBestWidth(int.MaxValue)), false);
-        return writer.ToString();
-    }
-
-    /// <summary>The comment lines that open a file, before its first YAML line.</summary>
-    private static string HeaderComment(string content)
-    {
-        var lines = new List<string>();
-        using var reader = new StringReader(content);
-        while (reader.ReadLine() is { } line && (line.Trim().Length == 0 || line.Trim().StartsWith('#')))
-        {
-            lines.AddRange(line.Trim().Length == 0 ? [] : [line + "\n"]);
-        }
-
-        return string.Concat(lines);
     }
 }

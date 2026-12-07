@@ -74,7 +74,7 @@ public sealed class JsonTree
     {
         Kind.Text => text,
         Kind.Integer => integer.ToString(CultureInfo.InvariantCulture),
-        Kind.Real => JavaDouble.ToString(real),
+        Kind.Real => JsonNumbers.ToString(real),
         Kind.True => "true",
         Kind.False => "false",
         Kind.Null => "null",
@@ -98,7 +98,7 @@ public sealed class JsonTree
         Kind.True => true,
         Kind.False => false,
         Kind.Integer => !integer.IsZero,
-        Kind.Text => JavaDouble.Trimmed(text) switch { "true" => true, "false" => false, _ => absent },
+        Kind.Text => text.Trim() switch { "true" => true, "false" => false, _ => absent },
         _ => absent,
     };
 
@@ -108,8 +108,8 @@ public sealed class JsonTree
         Kind.True => 1,
         Kind.False => 0,
         Kind.Integer => (long)(ulong)(integer & ulong.MaxValue),
-        Kind.Real => JavaDouble.Truncated(real),
-        Kind.Text => JavaDouble.AsLong(text, absent),
+        Kind.Real => JsonNumbers.Truncated(real),
+        Kind.Text => JsonNumbers.AsLong(text, absent),
         _ => absent,
     };
 
@@ -126,12 +126,11 @@ public sealed class JsonTree
 
     private int TextAsInt(int absent)
     {
-        var trimmed = JavaDouble.Trimmed(text);
-        var digits = trimmed.Length > 0 && trimmed[0] is '-' or '+' ? trimmed[1..] : trimmed;
-        if (digits.Length != 0 && digits.All(char.IsAsciiDigit))
+        var trimmed = text.Trim();
+        if (JsonNumbers.IsWhole(trimmed))
         {
             return long.TryParse(trimmed, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var whole) && whole is >= int.MinValue and <= int.MaxValue ? (int)whole : absent;
         }
-        return JavaDouble.TryParse(trimmed, out var number) ? (double.IsNaN(number) ? 0 : number >= int.MaxValue ? int.MaxValue : number <= int.MinValue ? int.MinValue : (int)number) : absent;
+        return JsonNumbers.TryParse(trimmed, out var number) ? (double.IsNaN(number) ? 0 : number >= int.MaxValue ? int.MaxValue : number <= int.MinValue ? int.MinValue : (int)number) : absent;
     }
 }

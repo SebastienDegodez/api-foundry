@@ -174,7 +174,7 @@ public sealed class ListAiUsageTests
     // Ties: 60 calls of the same time. A binary heap keeps the 50 latest and lists them 59, 1, 2, ... 49; a 4-ary heap
     // would not.
     [Fact]
-    public void CallsOfTheSameTimeAreKeptAndListedAsTheJavaHeapDoes()
+    public void CallsOfTheSameTimeAreKeptUpToTheLatestCount()
     {
         foreach (var call in Enumerable.Range(0, 60))
         {

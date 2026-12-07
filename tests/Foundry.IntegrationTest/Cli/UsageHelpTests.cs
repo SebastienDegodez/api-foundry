@@ -11,7 +11,7 @@ public sealed class UsageHelpTests
     [Theory]
     [InlineData("en")]
     [InlineData("fr")]
-    public void The_help_of_audit_is_the_Java_one(string language)
+    public void The_help_of_audit_is_the_golden_one(string language)
     {
         var run = CliRun.In(language == "fr" ? CliRun.French : CliRun.English, "audit", "--help");
 
@@ -39,7 +39,7 @@ public sealed class UsageHelpTests
 
     [Theory]
     [MemberData(nameof(Helps))]
-    public void The_help_of_every_command_is_the_Java_one_in_both_languages(string golden, string command)
+    public void The_help_of_every_command_is_the_golden_one_in_both_languages(string golden, string command)
     {
         foreach (var language in new[] { "en", "fr" })
         {
@@ -61,7 +61,7 @@ public sealed class UsageHelpTests
 
     [Theory]
     [MemberData(nameof(Refusals))]
-    public void The_refusal_of_a_command_line_is_the_Java_one_followed_by_the_usage_of_its_command(string golden, string[] arguments)
+    public void The_refusal_of_a_command_line_is_followed_by_the_usage_of_its_command(string golden, string[] arguments)
     {
         var run = CliRun.Of(arguments);
 
@@ -70,7 +70,7 @@ public sealed class UsageHelpTests
     }
 
     [Fact]
-    public void The_refusal_of_a_missing_contract_is_the_Java_one_followed_by_the_help()
+    public void The_refusal_of_a_missing_contract_is_followed_by_the_help()
     {
         var run = CliRun.Of("audit");
 
@@ -79,7 +79,7 @@ public sealed class UsageHelpTests
     }
 
     [Fact]
-    public void The_root_help_has_the_layout_of_the_Java_one_with_the_commands_there_are()
+    public void The_root_help_lists_the_commands_there_are()
     {
         var run = CliRun.Of("--help");
 

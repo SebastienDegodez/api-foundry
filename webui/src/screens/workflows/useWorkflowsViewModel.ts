@@ -11,7 +11,7 @@
 // the screen (or the API): it is dropped when it is no longer the one the screen waits for. A file is downloaded with the
 // uploads of the preview shown, never with files picked since, and a refusal of a download is shown only while the workflow
 // it was asked for is still the one shown.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type {
   ArazzoCompletion, BuiltFile, FoundryApi, GherkinWorkflowSources, ReviewedProposal, ScenarioWorkflow,
   ScenarioWorkflowsPreview, TrafficWorkflowSources, TrafficWorkflowsPreview
@@ -95,10 +95,12 @@ export type WorkflowsViewModel = {
 
 const YAML = 'application/yaml';
 
-export function useWorkflowsViewModel({ api, labels, onOpened, saveFile, onRefusal }: WorkflowsViewModelInput): WorkflowsViewModel {
+export const useWorkflowsViewModel = ({ api, labels, onOpened, saveFile, onRefusal }: WorkflowsViewModelInput): WorkflowsViewModel => {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const notify = useRef({ onOpened, saveFile, onRefusal });
-  notify.current = { onOpened, saveFile, onRefusal };
+  useLayoutEffect(() => {
+    notify.current = { onOpened, saveFile, onRefusal };
+  }, [onOpened, saveFile, onRefusal]);
   const refuse = (error: unknown) => notify.current.onRefusal(refusalOf(error));
 
   const [panel, setPanel] = useState<Panel | null>(null);
@@ -390,4 +392,4 @@ export function useWorkflowsViewModel({ api, labels, onOpened, saveFile, onRefus
       traceFallback: { checked: traceFallback, disabled: busy, set: setTraceFallback }
     }
   };
-}
+};

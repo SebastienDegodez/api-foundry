@@ -21,7 +21,7 @@ public sealed class ContractFilesTests : IDisposable
     }
 
     [Fact]
-    public void A_byte_order_mark_stays_in_the_text_as_Java_leaves_it()
+    public void A_byte_order_mark_stays_in_the_text()
     {
         File.WriteAllBytes(Path.Combine(directory, "bom.yaml"), [.. Encoding.UTF8.GetPreamble(), .. "a: 1\n"u8.ToArray()]);
 
