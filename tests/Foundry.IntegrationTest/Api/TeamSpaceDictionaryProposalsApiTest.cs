@@ -8,8 +8,8 @@ namespace Foundry.IntegrationTest.Api;
 /// The values a team space's traffic proposes to its dictionaries through the host (EP-014-S02, E4.7): a real protobuf
 /// export to the OTLP receiver with the token of values-team, its team folder read on disk
 /// (<c>team-spaces/values-team</c>, never written). A value observed in three calls is proposed to <c>order-status.csv</c>
-/// with its count and its promotion previewed as one line added; another team space neither sees nor promotes it. The
-/// memory journal a discard is written to has no adapter yet: a discard answers 501 on this host.
+/// with its count and its promotion previewed as one line added, then discarded for good in the team's memory journal;
+/// another team space neither sees, promotes nor discards it.
 /// </summary>
 [Collection(OtlpReceiverTests.Name)]
 public sealed class TeamSpaceDictionaryProposalsApiTest(OtlpHost host)
@@ -17,7 +17,7 @@ public sealed class TeamSpaceDictionaryProposalsApiTest(OtlpHost host)
     private const string ValuesToken = "fdy_v4lu35v4lu35v4lu35";
 
     [Fact]
-    public async Task A_value_observed_in_three_calls_is_proposed_previewed_and_its_discard_not_ported_yet()
+    public async Task A_value_observed_in_three_calls_is_proposed_previewed_then_discarded_for_good()
     {
         await Exported();
 
@@ -33,7 +33,8 @@ public sealed class TeamSpaceDictionaryProposalsApiTest(OtlpHost host)
         var change = await preview.JsonAsync();
         Assert.Equal((".foundry/dictionaries/order-status.csv", 1, "Modifier .foundry/dictionaries/order-status.csv"),
             (change.GetProperty("path").GetString(), change.GetProperty("addedLines").GetInt32(), change.GetProperty("title").GetString()));
-        Assert.Equal(HttpStatusCode.NotImplemented, discard.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, discard.StatusCode);
+        Assert.Equal(0, (await discard.JsonAsync()).GetProperty("proposed").GetArrayLength());
     }
 
     [Fact]

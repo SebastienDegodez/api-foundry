@@ -1,0 +1,9 @@
+@scope (nav.navigation:not(.grouped)) to (.tab) {
+  .entries {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25em;
+    border-bottom: 1px solid var(--line);
+    margin: 1em 0 1.25em;
+  }
+}

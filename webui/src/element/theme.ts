@@ -13,8 +13,8 @@ export function shadowTheme(css: string): string {
     .replace(/:root/g, ':host');
 }
 
-// The styles of the components, each in a sheet beside its component (app/App/App.css, screens/<screen>/<View>.css), scoped
-// to it with `@scope`: the page frame first, then the screens.
+// The styles of the components, each in a sheet beside its component (app/<Component>/<Component>.css,
+// screens/<screen>/<View>.css), scoped to it with `@scope`: the page frame (App.css) first, then the screens.
 const colocated = import.meta.glob<string>(['../app/**/*.css', '../screens/**/*.css'], { query: '?inline', import: 'default', eager: true });
 export const componentCss = Object.keys(colocated)
   .sort((one, other) => Number(!one.startsWith('../app/')) - Number(!other.startsWith('../app/')) || one.localeCompare(other))

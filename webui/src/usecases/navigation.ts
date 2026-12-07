@@ -50,7 +50,10 @@ export function searchResults<A extends { name: string; version: string }>(label
   if (words.length === 0) {
     return [];
   }
-  const matches = (text: string) => words.every(word => folded(text).includes(word));
+  const matches = (text: string) => {
+    const name = folded(text);
+    return words.every(word => name.includes(word));
+  };
   const screens = SCREENS.filter(screen => !disabled[screen]).map(screen => ({ kind: 'screen' as const, key: `screen ${screen}`, screen,
     text: screenLabel(label, screen) })).filter(result => matches(result.text));
   const found = apis.map(api => ({ kind: 'api' as const, key: `api ${api.name} ${api.version}`, api,
