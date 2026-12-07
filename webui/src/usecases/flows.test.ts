@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boundFlowText, comparisonText, contractRows, correspondenceText, mappableApis, mappingSnippet,
+import { boundFlowText, comparisonText, contractRows, differingText, correspondenceText, mappableApis, mappingSnippet,
   secondarySources, sourceText } from './flows';
 import { labelOf } from './labels';
 
@@ -8,6 +8,8 @@ const labels = {
   'ui.flows.differs.many': 'Differs from primary on {0} operations',
   'ui.flows.boundFlow.one': '{0} · {1} exchange',
   'ui.flows.boundFlow.many': '{0} · {1} exchanges',
+  'ui.divergences.secondary.operations.one': '{0} operation',
+  'ui.divergences.secondary.operations.many': '{0} operations',
   'ui.flows.comparison.in-sync': 'In sync',
   'ui.flows.comparison.not-compared': 'Not compared',
   'ui.flows.rule.service-name': 'service.name = {0}',
@@ -45,6 +47,13 @@ describe('the binding of each flow and the sources of each contract', () => {
     expect(comparisonText(label, { ...order, operations: 3 })).toBe('Differs from primary on 3 operations');
     expect(comparisonText(label, { ...order, comparison: 'in-sync', operations: 0 })).toBe('In sync');
     expect(comparisonText(label, payment)).toBe('Not compared');
+  });
+
+  it('says on how many operations the secondary differs, under a column that names the primary', () => {
+    expect(differingText(label, order)).toBe('1 operation');
+    expect(differingText(label, { ...order, operations: 3 })).toBe('3 operations');
+    expect(differingText(label, { ...order, comparison: 'in-sync', operations: 0 })).toBe('In sync');
+    expect(differingText(label, payment)).toBe('Not compared');
   });
 
   it('writes each correspondence after its rule', () => {
