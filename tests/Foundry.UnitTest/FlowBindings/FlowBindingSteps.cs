@@ -176,18 +176,18 @@ public sealed class FlowBindingSteps
 
     [Given(@"^(.+) (\d+\.\d+) importée dans Microcks, que Foundry ne sait pas lire$")]
     public void AnUnreadableApi(string name, string version) =>
-        sources.ImportBroken(ApiIdentity.Of(PlainText.Strip(name), version), PlainText.Strip(name) + "-" + version + ".yaml");
+        sources.ImportBroken(ApiIdentity.Of(name.Trim(), version), name.Trim() + "-" + version + ".yaml");
 
     [Then(@"^(.+) (\d+\.\d+) a pour source primaire « ([^»]+) » et pour source secondaire « ([^»]+) », non comparée$")]
     public void TheSecondaryIsNotCompared(string name, string version, string primary, string secondary)
     {
-        Assert.Equal([PlainText.Strip(primary), PlainText.Strip(secondary), NotCompared, 0], SourcesOf(name, version));
+        Assert.Equal([primary.Trim(), secondary.Trim(), NotCompared, 0], SourcesOf(name, version));
     }
 
     [Then(@"^aucune source de (.+) (\d+\.\d+) n'est listée$")]
     public void NoSourceOfTheApiIsListed(string name, string version)
     {
-        Assert.DoesNotContain(PlainText.Strip(name) + " " + version, Listed().Apis.Select(api => api.ApiName + " " + api.ApiVersion));
+        Assert.DoesNotContain(name.Trim() + " " + version, Listed().Apis.Select(api => api.ApiName + " " + api.ApiVersion));
     }
 
     [Then(@"^(.+) (\d+\.\d+) a pour source primaire « ([^»]+) » et pour sources secondaires « ([^»]+) » et « ([^»]+) »$")]

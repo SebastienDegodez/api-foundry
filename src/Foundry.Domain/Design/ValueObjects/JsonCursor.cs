@@ -41,7 +41,7 @@ internal sealed class JsonCursor
     /// <summary>The JSON text of the value that starts here, up to its end.</summary>
     internal string ReadValue()
     {
-        // Stryker disable once Statement : leading spaces are consumed as part of the value at depth 0, then removed by PlainText.Strip, which reads the same IsSpace
+        // Stryker disable once Statement : leading spaces are consumed as part of the value at depth 0, then removed by Trim, which reads the same char.IsWhiteSpace
         SkipSpaces();
         var start = position;
         var depth = 0;
