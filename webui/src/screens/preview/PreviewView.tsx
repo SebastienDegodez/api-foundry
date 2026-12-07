@@ -9,6 +9,8 @@ import type { PreviewViewModel } from './usePreviewViewModel';
 
 export type PreviewViewProps = { viewModel: PreviewViewModel };
 
+const BANNER_CLASS = { refused: 'refused', unavailable: 'hint', blocked: 'blocked' } as const;
+
 // The Preview screen (PRD §19, Prévisualisation avant PR): markup only, everything it shows comes ready from the
 // ViewModel.
 export const PreviewView = ({ viewModel: vm }: PreviewViewProps) => {
@@ -24,7 +26,7 @@ export const PreviewView = ({ viewModel: vm }: PreviewViewProps) => {
       ) : null}
       {vm.refused ? <p id="pull-request-refused" className="refused" role="alert">{vm.refused}</p> : null}
       {banner ? (
-        <p id={banner.id} className={banner.className} role={banner.alert ? 'alert' : undefined}>{banner.text}</p>
+        <p id={banner.id} className={BANNER_CLASS[banner.reason]} role={banner.alert ? 'alert' : undefined}>{banner.text}</p>
       ) : null}
       {vm.status === 'ready' ? (
         <>
