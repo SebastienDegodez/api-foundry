@@ -50,7 +50,8 @@ const VIEWS = [
     clicks: ['#divergence-list button.link', 'input[value="implementation-suspect"]', '#who-is-right button.primary'] },
   { name: 'divergence-correction', path: '/#divergences', clicks: ['#divergence-list button.link', '#who-is-right button.primary'] },
   { name: 'divergence-mapping', path: '/#divergences', clicks: ['#unmatched-traffic tr.flow button.link'] },
-  { name: 'coverage-addition', path: '/#divergences', clicks: ['#contract-coverage button.link'] }
+  { name: 'coverage-addition', path: '/#divergences', clicks: ['#contract-coverage button.link'] },
+  { name: 'sources-correction', path: '/#sources', clicks: ['#path-patterns tr.pattern button.link'] }
 ];
 const THEMES = ['paper', 'deep-ink'];
 const WIDTHS = [1280, 1440];

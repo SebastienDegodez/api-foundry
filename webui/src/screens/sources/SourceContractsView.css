@@ -1,4 +1,4 @@
-@scope (#source-contracts) {
+@scope (#sources #source-contracts) {
   h3 {
     margin: 0;
     font-size: 1.25em;

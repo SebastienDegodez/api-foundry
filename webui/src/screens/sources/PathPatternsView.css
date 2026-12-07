@@ -1,11 +1,7 @@
-@scope (#path-patterns) {
+@scope (#sources #path-patterns) to (tr.pattern, tr.correction, #path-decisions) {
   h3,
   h4 {
     margin: 0;
-  }
-  code {
-    font-family: var(--mono);
-    font-size: 0.9em;
   }
   .card,
   :scope.card {
@@ -62,104 +58,10 @@
     padding: 0.6em 0.75em;
     border-bottom: 1px solid var(--line);
   }
-  td {
-    padding: 0.7em 0.75em;
-    border-bottom: 1px solid var(--line);
-    vertical-align: top;
-  }
   .number {
     text-align: right;
   }
-  .path {
-    white-space: nowrap;
-  }
-  .stack {
-    display: grid;
-    gap: 0.2em;
-  }
-  .origin {
-    font-size: 0.9em;
-  }
-  .observed code {
-    color: var(--muted);
-  }
   .muted {
-    color: var(--muted);
-  }
-  .status {
-    display: inline-block;
-    font-size: 0.8em;
-    border-radius: 999px;
-    padding: 0.1em 0.6em;
-    white-space: nowrap;
-  }
-  .status.proposed {
-    color: var(--ai);
-    border: 1px dashed var(--ai);
-  }
-  .status.confirmed {
-    color: var(--accepted);
-    border: 1px solid var(--accepted);
-  }
-  .status.corrected {
-    color: var(--primary);
-    border: 1px solid var(--primary);
-  }
-  .actions {
-    white-space: nowrap;
-    text-align: right;
-  }
-  button {
-    font: inherit;
-    font-weight: 600;
-    border-radius: 4px;
-    padding: 0.35em 0.8em;
-    cursor: pointer;
-    font-size: 0.85em;
-  }
-  .secondary {
-    color: var(--ink);
-    background: var(--surface);
-    border: 1px solid var(--line);
-  }
-  .primary {
-    color: var(--primary-ink);
-    background: var(--primary);
-    border: 1px solid var(--primary);
-  }
-  .link {
-    color: var(--primary);
-    background: none;
-    border: none;
-    text-decoration: underline;
-  }
-  button:disabled {
-    opacity: 0.7;
-    cursor: default;
-  }
-  .correction form {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5em 0.75em;
-  }
-  .correction label {
-    font-size: 0.9em;
-  }
-  .correction input {
-    font-family: var(--mono);
-    font-size: 0.9em;
-    color: var(--ink);
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 4px;
-    padding: 0.35em 0.5em;
-    min-width: 18em;
-  }
-  .hint {
-    flex-basis: 100%;
-    margin: 0;
-    font-size: 0.85em;
     color: var(--muted);
   }
   .hidden {
@@ -178,36 +80,18 @@
     border-radius: 6px;
     font-size: 0.9em;
   }
-  .journal {
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    gap: 0.35em;
-    font-size: 0.9em;
-  }
-  .journal li {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.3em 0.75em;
-  }
-  .journal time {
-    color: var(--muted);
-  }
   @media (max-width: 760px) {
     table,
     thead,
     tbody,
     tr,
-    th,
-    td {
+    th {
       display: block;
     }
     thead {
       display: none;
     }
-    .number,
-    .actions {
+    .number {
       text-align: left;
     }
   }

@@ -7,7 +7,7 @@
 // listener read again after a HAR import is not overtaken by an older one). An import answered after another file was
 // chosen is not shown as the report of that file, but the traffic is read again: Foundry holds what it added. Opening the
 // candidates of an API targets the API of the row clicked, once at a time.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import type { CandidateApi, FoundryApi, HarReport, Repository, ReviewedProposal, TrafficCandidates, TrafficListener } from '../../ports/FoundryApi';
 import { forgeName } from '../../usecases/overview';
@@ -60,10 +60,13 @@ export type SourcesViewModel = {
   repositories: { key: string; provider: string; name: string }[] | null;
 };
 
-export function useSourcesViewModel({ api, labels, onOpened, onRefusal }: SourcesViewModelInput): SourcesViewModel {
+export const useSourcesViewModel = ({ api, labels, onOpened, onRefusal }: SourcesViewModelInput): SourcesViewModel => {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const notify = useRef({ onOpened, onRefusal });
-  notify.current = { onOpened, onRefusal };
+  // Written during the commit, before any answer or click reads it (handlers read it too: no useEffectEvent).
+  useLayoutEffect(() => {
+    notify.current = { onOpened, onRefusal };
+  }, [onOpened, onRefusal]);
 
   const [listener, setListener] = useState<TrafficListener | null>(null);
   const [candidates, setCandidates] = useState<TrafficCandidates | null>(null);
@@ -83,7 +86,9 @@ export function useSourcesViewModel({ api, labels, onOpened, onRefusal }: Source
   const importing = useRef(false);
   const openingNow = useRef<string | null>(null);
   const now = useRef({ harFile });
-  now.current = { harFile };
+  useLayoutEffect(() => {
+    now.current = { harFile };
+  }, [harFile]);
 
   const read = useCallback(<T,>(zone: keyof typeof asking.current, ask: () => Promise<T>, apply: (answer: T) => void) => {
     const mine = scope.current;
@@ -123,7 +128,7 @@ export function useSourcesViewModel({ api, labels, onOpened, onRefusal }: Source
     };
   }, [api, load, read]);
 
-  async function open(candidate: Pick<CandidateApi, 'apiName' | 'apiVersion'>) {
+  const open = async (candidate: Pick<CandidateApi, 'apiName' | 'apiVersion'>) => {
     if (openingNow.current !== null) {
       return;
     }
@@ -147,9 +152,9 @@ export function useSourcesViewModel({ api, labels, onOpened, onRefusal }: Source
         setOpening(null);
       }
     }
-  }
+  };
 
-  async function importFile(event: FormEvent) {
+  const importFile = async (event: FormEvent) => {
     event.preventDefault();
     const file = now.current.harFile;
     if (!file || importing.current) {
@@ -180,13 +185,13 @@ export function useSourcesViewModel({ api, labels, onOpened, onRefusal }: Source
         setHarImporting(false);
       }
     }
-  }
+  };
 
-  function choose(file: File | null) {
+  const choose = (file: File | null) => {
     picking.current++;
     setHarFile(file);
     setHarImported(null);
-  }
+  };
 
   const apis = candidates?.apis ?? [];
   const options = filters(label, apis);
@@ -244,4 +249,4 @@ export function useSourcesViewModel({ api, labels, onOpened, onRefusal }: Source
       key: repositoryOption(repository), provider: forgeName(repository.forge), name: repository.name
     }))
   };
-}
+};
