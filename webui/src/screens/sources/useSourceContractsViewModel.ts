@@ -2,7 +2,7 @@
 // space, its primary source, the only one Foundry proposes to change, its secondary source, only compared, and the
 // names that bind observed flows to it with the flows bound. Every source, name and figure comes from the HTTP
 // resources. The two reads are dropped when the API changes or the screen ends before they answer.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useState } from 'react';
 import type { ContractSources, FoundryApi, TrafficBindings } from '../../ports/FoundryApi';
 import { boundFlowText, comparisonText, contractRows, correspondenceText, sourceText } from '../../usecases/flows';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../usecases/labels';
@@ -29,10 +29,10 @@ export type SourceContractsViewModel = {
   noContract: boolean;
 };
 
-export function useSourceContractsViewModel({ api, labels, onRefusal }: SourceContractsViewModelInput): SourceContractsViewModel {
+export const useSourceContractsViewModel = ({ api, labels, onRefusal }: SourceContractsViewModelInput): SourceContractsViewModel => {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
-  const notify = useRef({ onRefusal });
-  notify.current = { onRefusal };
+  // Read only by the effect below.
+  const reportRefusal = useEffectEvent((error: unknown) => onRefusal(refusalOf(error)));
   const [read, setRead] = useState<{ sources: ContractSources; bindings: TrafficBindings } | null>(null);
 
   useEffect(() => {
@@ -40,7 +40,7 @@ export function useSourceContractsViewModel({ api, labels, onRefusal }: SourceCo
     setRead(null);
     Promise.all([api.contractSources(), api.trafficBindings()]).then(
       ([sources, bindings]) => current && setRead({ sources, bindings }),
-      (error: unknown) => current && notify.current.onRefusal(refusalOf(error))
+      (error: unknown) => current && reportRefusal(error)
     );
     return () => {
       current = false;
@@ -69,4 +69,4 @@ export function useSourceContractsViewModel({ api, labels, onRefusal }: SourceCo
     })),
     noContract: read !== null && rows.length === 0
   };
-}
+};

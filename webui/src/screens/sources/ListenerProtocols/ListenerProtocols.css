@@ -1,0 +1,29 @@
+@scope (#sources #traffic-listener ul.protocols) {
+  code {
+    font-family: var(--mono);
+    font-size: 0.9em;
+  }
+  :scope {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.6em;
+  }
+  :scope label {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+  }
+  input[type='checkbox'] {
+    width: 1em;
+    height: 1em;
+    margin: 0;
+    accent-color: var(--primary);
+  }
+  .address {
+    display: block;
+    margin-left: 1.6em;
+    color: var(--muted);
+  }
+}
