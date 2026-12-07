@@ -66,7 +66,7 @@ public sealed partial class TrafficWorkflowsSteps
                 row["opération"],
                 row["operationId"],
                 int.Parse(row["succès"], NumberStyles.None, CultureInfo.InvariantCulture),
-                [.. row["exemples"].Split(',').Select(PlainText.Strip)],
+                [.. row["exemples"].Split(',').Select(part => part.Trim())],
                 row["links"]);
         }
     }

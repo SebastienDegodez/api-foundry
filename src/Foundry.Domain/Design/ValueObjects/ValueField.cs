@@ -30,7 +30,7 @@ public sealed record ValueField(FieldAddress Address, FieldDeclaration Declarati
 
     /// <summary>A name in lower case, letters and digits only.</summary>
     internal static string Normalized(string name) =>
-        string.Concat(PlainText.LowerCaseRoot(name).Where(character => character is >= 'a' and <= 'z' or >= '0' and <= '9'));
+        string.Concat(name.ToLowerInvariant().Where(character => character is >= 'a' and <= 'z' or >= '0' and <= '9'));
 
     /// <summary>
     /// Whether it is a parameter its operation's path names, the key Microcks dispatches on: <c>name</c> of

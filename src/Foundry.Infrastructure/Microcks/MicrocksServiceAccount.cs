@@ -60,7 +60,7 @@ public sealed record MicrocksServiceAccount
     {
         try
         {
-            return PlainText.Strip(File.ReadAllText(file));
+            return File.ReadAllText(file).Trim();
         }
         catch (Exception failure) when (failure is IOException or UnauthorizedAccessException)
         {

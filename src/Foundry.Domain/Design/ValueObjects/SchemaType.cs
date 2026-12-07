@@ -77,7 +77,7 @@ public sealed partial record SchemaType(DeclaredType Declared, string? Format)
     /// </summary>
     internal bool Admits(ExampleValue value)
     {
-        if (Declared.Nullable && NullText == PlainText.Strip(value.Json))
+        if (Declared.Nullable && NullText == value.Json.Trim())
         {
             return true;
         }

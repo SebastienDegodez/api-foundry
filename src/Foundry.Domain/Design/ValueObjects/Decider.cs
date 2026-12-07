@@ -13,7 +13,7 @@ public sealed record Decider
 
     public Decider(string name)
     {
-        Name = PlainText.IsBlank(name) ? throw new ArgumentException(Blank, nameof(name)) : name;
+        Name = string.IsNullOrWhiteSpace(name) ? throw new ArgumentException(Blank, nameof(name)) : name;
     }
 
     public string Name { get; }

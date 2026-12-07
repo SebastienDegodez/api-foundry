@@ -64,14 +64,14 @@ public sealed partial class ResourceLifecycleSteps
                 row["opération"],
                 row["operationId"],
                 int.Parse(row["succès"], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture),
-                [PlainText.Strip(row["exemples"])],
+                [(row["exemples"]).Trim()],
                 row["links"]);
             lifecycle.Operation(row["opération"], row["succès"]);
         }
     }
 
     [Given(@"^l'équipe de Claire a désactivé l'algorithme « ([^»]+) »$")]
-    public void ClaireSwitchedOff(string algorithm) => teamFolder.SwitchOff(PaymentsTeam, PlainText.Strip(algorithm));
+    public void ClaireSwitchedOff(string algorithm) => teamFolder.SwitchOff(PaymentsTeam, algorithm.Trim());
 
     [Then(@"aucun workflow du cycle de vie n'est construit")]
     public void NoLifecycleWorkflow() => Assert.Equal([], LifecycleWorkflows());
@@ -95,7 +95,7 @@ public sealed partial class ResourceLifecycleSteps
     [Given(@"^le statut d'une commande est l'un de (.+)$")]
     public void Statuses(string values)
     {
-        var statuses = values.TrimEnd(',').Split(',').Select(PlainText.Strip).ToList();
+        var statuses = values.TrimEnd(',').Split(',').Select(part => part.Trim()).ToList();
         foreach (var identifier in new[] { "createOrder", "payOrder", "shipOrder", "getOrder" })
         {
             orderApi.Enumerate(identifier, "status", statuses);

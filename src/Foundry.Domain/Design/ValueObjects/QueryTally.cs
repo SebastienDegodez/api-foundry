@@ -24,7 +24,7 @@ internal sealed class QueryTally
 
     internal void Add(ObservedCall call, InferenceBudget budget)
     {
-        foreach (string name in call.Request.Input.QueryParameters().Keys.Where(name => !PlainText.IsBlank(name) && !hidden.Hides(name)))
+        foreach (string name in call.Request.Input.QueryParameters().Keys.Where(name => !string.IsNullOrWhiteSpace(name) && !hidden.Hides(name)))
         {
             Count(name, budget);
         }

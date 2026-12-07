@@ -169,7 +169,7 @@ public sealed class TeamMemorySteps
         Assert.Equal(path, preview.Path);
         Assert.Equal(0, preview.RemovedLines);
         Assert.All(preview.Diff, line => Assert.Equal(LineKind.Added, line.Kind));
-        Assert.Equal([first, second], preview.Diff.Select(line => PlainText.Strip(line.Text)));
+        Assert.Equal([first, second], preview.Diff.Select(line => line.Text.Trim()));
     }
 
     [Then(@"^« customer.id » vaut « ([^»]+) » avec l'origine « ([^»]+) »$")]

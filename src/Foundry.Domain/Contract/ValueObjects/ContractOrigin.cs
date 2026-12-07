@@ -14,7 +14,7 @@ public sealed record ContractOrigin
     public ContractOrigin(SourceKind source, string artifact)
     {
         Source = source;
-        Artifact = PlainText.IsBlank(artifact) ? throw new ArgumentException(NeedsArtifact, nameof(artifact)) : artifact;
+        Artifact = string.IsNullOrWhiteSpace(artifact) ? throw new ArgumentException(NeedsArtifact, nameof(artifact)) : artifact;
     }
 
     public SourceKind Source { get; }

@@ -9,5 +9,5 @@ internal sealed class CheckLines(MessageBundle messages, TextWriter output)
 {
     public void Print(JsonTree verdict) =>
         verdict.Path("checks").Elements().ToList().ForEach(check => output.Write(
-            messages.Text("check.line", messages.TextOr("check." + check.Path("check").AsText(), check.Path("check").AsText()), messages.Required("outcome." + PlainText.LowerCaseRoot(check.Path("outcome").AsText()))) + "\n"));
+            messages.Text("check.line", messages.TextOr("check." + check.Path("check").AsText(), check.Path("check").AsText()), messages.Required("outcome." + (check.Path("outcome").AsText()).ToLowerInvariant())) + "\n"));
 }

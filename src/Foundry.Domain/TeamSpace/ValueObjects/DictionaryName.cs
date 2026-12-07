@@ -10,7 +10,7 @@ public sealed record DictionaryName
 
     public DictionaryName(string value)
     {
-        Value = PlainText.IsBlank(value) ? throw new ArgumentException(Unnamed, nameof(value)) : value;
+        Value = string.IsNullOrWhiteSpace(value) ? throw new ArgumentException(Unnamed, nameof(value)) : value;
     }
 
     public string Value { get; }

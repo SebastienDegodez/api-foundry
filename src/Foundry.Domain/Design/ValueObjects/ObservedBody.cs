@@ -15,10 +15,10 @@ public sealed record ObservedBody(string Content, MediaType MediaType)
     /// unreadable; any other body a string.
     /// </summary>
     internal IBodyValue? Inferred() =>
-        PlainText.LowerCaseRoot(MediaType.Value).Contains(Json, StringComparison.Ordinal)
+        MediaType.Value.ToLowerInvariant().Contains(Json, StringComparison.Ordinal)
             ? BodyReader.Read(Content)
             : new BodyScalar(ObservedKind.String);
 
     internal ExampleValue Value() =>
-        MediaType.Value.Contains(Json, StringComparison.Ordinal) ? new ExampleValue(PlainText.Strip(Content)) : ExampleValue.OfText(Content);
+        MediaType.Value.Contains(Json, StringComparison.Ordinal) ? new ExampleValue(Content.Trim()) : ExampleValue.OfText(Content);
 }

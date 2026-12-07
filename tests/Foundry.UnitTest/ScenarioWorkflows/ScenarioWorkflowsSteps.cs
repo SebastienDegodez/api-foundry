@@ -83,7 +83,7 @@ public sealed class ScenarioWorkflowsSteps
                 row["opération"],
                 row["operationId"],
                 int.Parse(row["succès"], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture),
-                [.. row["exemples"].TrimEnd(',').Split(',').Select(PlainText.Strip)],
+                [.. row["exemples"].TrimEnd(',').Split(',').Select(part => part.Trim())],
                 row["links"]);
         }
     }
@@ -119,7 +119,7 @@ public sealed class ScenarioWorkflowsSteps
 
     [Given(@"^le statut d'une commande relue est l'un de (.+)$")]
     public void Statuses(string values) =>
-        orderApi.Enumerate("getOrder", "status", [.. values.TrimEnd(',').Split(',').Select(PlainText.Strip)]);
+        orderApi.Enumerate("getOrder", "status", [.. values.TrimEnd(',').Split(',').Select(part => part.Trim())]);
 
     [Given(@"^\.foundry/mappings\.yaml de l'équipe de Claire relie les motifs de pas :$")]
     public void Patterns(DataTable patterns)

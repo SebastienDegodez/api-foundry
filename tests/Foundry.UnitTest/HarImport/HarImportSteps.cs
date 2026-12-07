@@ -96,15 +96,15 @@ public sealed class HarImportSteps
 
     [Given(@"^(-?\d+) requêtes de « (\S+) » portent l'en-tête « (\S+): (.*)»$")]
     public void RequestsCarryTheHeader(int requests, string file, string header, string value) =>
-        session = Session().WithRequestHeader(requests, header, PlainText.Strip(value));
+        session = Session().WithRequestHeader(requests, header, value.Trim());
 
     [Given(@"^(-?\d+) réponse de « (\S+) » porte l'en-tête « (\S+): (.*)»$")]
     public void AResponseCarriesTheHeader(int responses, string file, string header, string value) =>
-        session = Session().WithResponseHeader(responses, header, PlainText.Strip(value));
+        session = Session().WithResponseHeader(responses, header, value.Trim());
 
     [Given(@"^(-?\d+) requêtes de « (\S+) » visent « (.*)»$")]
     public void RequestsAimAt(int requests, string file, string target) =>
-        session = Session().WithTarget(requests, PlainText.Strip(target));
+        session = Session().WithTarget(requests, target.Trim());
 
     [When(@"^Claire importe « (\S+) » dans l'espace de payments-team$")]
     public void ClaireImportsTheFile(string file)
@@ -180,7 +180,7 @@ public sealed class HarImportSteps
     public void TheImportedExchangesKeepTheQuery(string query)
     {
         var exchanges = ExchangesOf(PaymentsTeam);
-        Assert.Equal([PlainText.Strip(query), PlainText.Strip(query)], exchanges.Select(exchange => exchange.Query).OfType<string>());
+        Assert.Equal([query.Trim(), query.Trim()], exchanges.Select(exchange => exchange.Query).OfType<string>());
     }
 
     [Then(@"^aucun échange importé de payments-team ne porte l'en-tête « (\S+) »$")]

@@ -121,7 +121,7 @@ public sealed class OpenProposalsSteps
         [.. Enumerable.Range(0, count).Select(index => new ValueDraft("response.body.field" + index, "\"value\"",
             index < byAi ? "ai openai gpt-4o-mini" : "generators.format v1"))];
 
-    private static ProposalId ProposalOf(string proposal) => new(PlainText.LowerCaseRoot(proposal).Replace(' ', '-'));
+    private static ProposalId ProposalOf(string proposal) => new(proposal.ToLowerInvariant().Replace(' ', '-'));
 
     private static string Name(int index) => "example " + index;
 

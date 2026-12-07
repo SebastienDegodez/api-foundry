@@ -36,7 +36,7 @@ public sealed record WorkflowDocument(DocumentMapping Mapping)
 
     private static string Title(WorkflowHeading heading)
     {
-        var name = PlainText.Strip(heading.Title.Name);
+        var name = heading.Title.Name.Trim();
         return SafeName.Writable(name, LongestTitle) ? name : heading.Id.Value;
     }
 
@@ -96,7 +96,7 @@ public sealed record WorkflowDocument(DocumentMapping Mapping)
         var space = key.IndexOf(' ');
         var escaped = key[(space + 1)..].Replace("~", "~0").Replace("/", "~1");
         return "{$sourceDescriptions." + source.Name + ".url}#/paths/" + escaped + "/"
-            + PlainText.LowerCaseRoot(key[..Math.Max(space, 0)]);
+            + (key[..Math.Max(space, 0)]).ToLowerInvariant();
     }
 
     private static DocumentMapping MappingOf(params object[] keysAndValues)

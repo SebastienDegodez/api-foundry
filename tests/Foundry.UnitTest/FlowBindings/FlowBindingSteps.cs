@@ -115,7 +115,7 @@ public sealed class FlowBindingSteps
     [Given(@"^le label « foundry-service-name=([^»]+) » posé sur (.+) (\d+\.\d+) par son APIMetadata dans Microcks$")]
     public void ALabel(string service, string name, string version)
     {
-        sources.Label(ApiIdentity.Of(name, version), "foundry-service-name=" + PlainText.Strip(service));
+        sources.Label(ApiIdentity.Of(name, version), "foundry-service-name=" + service.Trim());
     }
 
     [Given(@"^le fichier \.foundry/mappings\.yaml de payments-team qui rattache « ([^»]+) » à (.+) (\d+\.\d+)$")]
@@ -125,7 +125,7 @@ public sealed class FlowBindingSteps
         {
             mappings[PaymentsTeam] = lines = [];
         }
-        lines.Add(new TrafficMapping(PlainText.Strip(service), ApiIdentity.Of(name, version)));
+        lines.Add(new TrafficMapping(service.Trim(), ApiIdentity.Of(name, version)));
     }
 
     [Given(@"^Order API 1\.3, avec la référence mal orthographiée, importée dans Microcks et dans « openapi\.yaml » du dépôt payments/order-api de payments-team$")]
@@ -170,8 +170,8 @@ public sealed class FlowBindingSteps
     public void TheApiHasTwoSecondaries(string name, string version, string primary, string first, string second)
     {
         Assert.Equal(
-            [[PlainText.Strip(primary), PlainText.Strip(first)], [PlainText.Strip(primary), PlainText.Strip(second)]],
-            Listed().Apis.Where(api => api.ApiName == PlainText.Strip(name) && api.ApiVersion == version)
+            [[primary.Trim(), first.Trim()], [primary.Trim(), second.Trim()]],
+            Listed().Apis.Where(api => api.ApiName == name.Trim() && api.ApiVersion == version)
                 .Select(api => (IReadOnlyList<string>)[api.Primary.Key, api.Secondary?.Key ?? string.Empty]).ToList());
     }
 
@@ -189,7 +189,7 @@ public sealed class FlowBindingSteps
     {
         var content = CorrectedContracts.WithBothDefects() + "# " + name + " " + version + "\n";
         var outline = CorrectedContracts.Outline(0, CorrectedContracts.Adress, false);
-        sources.Commit(Location, content, new ContractOutline(ApiIdentity.Of(PlainText.Strip(name), version), outline.Body));
+        sources.Commit(Location, content, new ContractOutline(ApiIdentity.Of(name.Trim(), version), outline.Body));
         sources.Revise(content, CorrectedContracts.Corrected());
         sources.Shape(content, Shape([CreateOrder, ReadOrder]));
     }
@@ -223,13 +223,13 @@ public sealed class FlowBindingSteps
     [When(@"^le Collector de payments-team exporte (\d+) lectures? « GET ([^»]+) » du service « ([^»]+) »$")]
     public void TheCollectorExports(int reads, string path, string service)
     {
-        traffic.Export(PaymentsTeam, reads, PlainText.Strip(path), PlainText.Strip(service), null);
+        traffic.Export(PaymentsTeam, reads, path.Trim(), service.Trim(), null);
     }
 
     [When(@"^le Collector de payments-team exporte (\d+) lectures? « GET ([^»]+) » du service « ([^»]+) » sur l'hôte « ([^»]+) »$")]
     public void TheCollectorExportsOnAHost(int reads, string path, string service, string host)
     {
-        traffic.Export(PaymentsTeam, reads, PlainText.Strip(path), PlainText.Strip(service), PlainText.Strip(host));
+        traffic.Export(PaymentsTeam, reads, path.Trim(), service.Trim(), host.Trim());
     }
 
     [When(@"^le Collector de payments-team exporte 1 lecture « GET ([^»]+) » de chacun des services « svc-1 » à « svc-(\d+) »$")]
@@ -237,7 +237,7 @@ public sealed class FlowBindingSteps
     {
         foreach (var index in Enumerable.Range(1, last))
         {
-            traffic.Export(PaymentsTeam, 1, PlainText.Strip(path), "svc-" + index, null);
+            traffic.Export(PaymentsTeam, 1, path.Trim(), "svc-" + index, null);
         }
     }
 
@@ -246,7 +246,7 @@ public sealed class FlowBindingSteps
     {
         try
         {
-            correctContract.Correct(new CorrectContractQuery(PaymentsTeam, PlainText.Strip(contract)));
+            correctContract.Correct(new CorrectContractQuery(PaymentsTeam, contract.Trim()));
         }
         catch (Exception refused) when (refused is not OutOfMemoryException)
         {
@@ -263,7 +263,7 @@ public sealed class FlowBindingSteps
     [Then(@"^le flux « ([^»]+) » est rattaché à (.+) (\d+\.\d+) par (son service\.name|un label Microcks|une correspondance de l'équipe), avec (\d+) échanges$")]
     public void TheFlowIsBound(string service, string name, string version, string rule, int exchanges)
     {
-        Assert.Equal([new BoundFlowView(PlainText.Strip(service), Rules[rule], exchanges)], Api(Bindings(), name, version).Flows);
+        Assert.Equal([new BoundFlowView(service.Trim(), Rules[rule], exchanges)], Api(Bindings(), name, version).Flows);
     }
 
     [Then(@"^le trafic non rattaché de payments-team est vide$")]
@@ -285,7 +285,7 @@ public sealed class FlowBindingSteps
     public void TheApiAnnouncesItsCorrespondences(string name, string version, string first, string second)
     {
         Assert.Equal(
-            [PlainText.Strip(first), PlainText.Strip(second)],
+            [first.Trim(), second.Trim()],
             Api(Bindings(), name, version).Correspondences.Select(correspondence => correspondence.Rule + ":" + correspondence.Name));
     }
 
@@ -293,14 +293,14 @@ public sealed class FlowBindingSteps
     public void TheCorrectionIsRefused(string contract, string primary)
     {
         var secondary = Assert.IsType<ContractIsSecondarySourceException>(refusal);
-        Assert.Equal([PlainText.Strip(contract), PlainText.Strip(primary)], new[] { secondary.Contract, secondary.Primary });
+        Assert.Equal([contract.Trim(), primary.Trim()], new[] { secondary.Contract, secondary.Primary });
         refusal = null;
     }
 
     [Then(@"^la correction de « ([^»]+) » corrige la référence mal orthographiée$")]
     public void TheCorrectionOfThePrimaryCorrectsTheReference(string contract)
     {
-        var correction = correctContract.Correct(new CorrectContractQuery(PaymentsTeam, PlainText.Strip(contract)));
+        var correction = correctContract.Correct(new CorrectContractQuery(PaymentsTeam, contract.Trim()));
         var reference = correction.Corrections.First(view => view.Citation == "audit.references v1");
         Assert.Equal([FindingCorrectionViewModel.Corrected, CorrectedContracts.Address], new[] { reference.Outcome, reference.Correction });
     }
@@ -309,38 +309,38 @@ public sealed class FlowBindingSteps
     public void TheAuditShowsTheRoles(string secondary, string primary)
     {
         var roles = Roles();
-        Assert.Equal(["secondary", "primary"], new[] { roles.GetValueOrDefault(PlainText.Strip(secondary)), roles.GetValueOrDefault(PlainText.Strip(primary)) });
+        Assert.Equal(["secondary", "primary"], new[] { roles.GetValueOrDefault(secondary.Trim()), roles.GetValueOrDefault(primary.Trim()) });
     }
 
     [Then(@"^(.+) (\d+\.\d+) a pour source primaire « ([^»]+) » et pour source secondaire « ([^»]+) », qui en diffère sur (\d+) opérations?$")]
     public void TheSecondaryDiffers(string name, string version, string primary, string secondary, int operations)
     {
-        Assert.Equal([PlainText.Strip(primary), PlainText.Strip(secondary), Differs, operations], SourcesOf(name, version));
+        Assert.Equal([primary.Trim(), secondary.Trim(), Differs, operations], SourcesOf(name, version));
     }
 
     [Then(@"^(.+) (\d+\.\d+) a pour seule source « ([^»]+) »$")]
     public void TheApiHasOneSource(string name, string version, string primary)
     {
-        Assert.Equal([PlainText.Strip(primary), string.Empty, NotCompared, 0], SourcesOf(name, version));
+        Assert.Equal([primary.Trim(), string.Empty, NotCompared, 0], SourcesOf(name, version));
     }
 
     [Then(@"^l'audit montre « ([^»]+) » sans copie dans Microcks et « ([^»]+) » primaire$")]
     public void TheAuditShowsARepositoryCopyAlone(string alone, string primary)
     {
         var roles = Roles();
-        Assert.Equal(["no-microcks-copy", "primary"], new[] { roles.GetValueOrDefault(PlainText.Strip(alone)), roles.GetValueOrDefault(PlainText.Strip(primary)) });
+        Assert.Equal(["no-microcks-copy", "primary"], new[] { roles.GetValueOrDefault(alone.Trim()), roles.GetValueOrDefault(primary.Trim()) });
     }
 
     [Then(@"^(.+) (\d+\.\d+) a pour source primaire « ([^»]+) » et pour source secondaire « ([^»]+) », identique$")]
     public void TheSecondaryIsInSync(string name, string version, string primary, string secondary)
     {
-        Assert.Equal([PlainText.Strip(primary), PlainText.Strip(secondary), InSync, 0], SourcesOf(name, version));
+        Assert.Equal([primary.Trim(), secondary.Trim(), InSync, 0], SourcesOf(name, version));
     }
 
     [Then(@"^le trafic non rattaché de payments-team liste « ([^»]+) » sur l'hôte « ([^»]+) », avec (\d+) échanges$")]
     public void TheUnmatchedTrafficListsTheFlow(string service, string host, int exchanges)
     {
-        Assert.Equal([new UnmatchedFlowView(PlainText.Strip(service), PlainText.Strip(host), exchanges, null)], Bindings().Unmatched);
+        Assert.Equal([new UnmatchedFlowView(service.Trim(), host.Trim(), exchanges, null)], Bindings().Unmatched);
     }
 
     [Then(@"^aucun flux n'est rattaché$")]
@@ -352,7 +352,7 @@ public sealed class FlowBindingSteps
     [Then(@"^le trafic non rattaché de payments-team liste « ([^»]+) » et « ([^»]+) »$")]
     public void TheUnmatchedTrafficListsBoth(string first, string second)
     {
-        Assert.Equal([PlainText.Strip(first), PlainText.Strip(second)], Bindings().Unmatched.Select(flow => flow.Service));
+        Assert.Equal([first.Trim(), second.Trim()], Bindings().Unmatched.Select(flow => flow.Service));
     }
 
     [Then(@"^(.+) (\d+\.\d+) n'est pas parmi les contrats que payments-team voit rattachés$")]
@@ -369,7 +369,7 @@ public sealed class FlowBindingSteps
         var bindings = Bindings();
         IReadOnlyList<string> services = [.. bindings.Unmatched.Select(flow => flow.Service)];
         Assert.Equal(
-            [count, PlainText.Strip(first), PlainText.Strip(last), more],
+            [count, first.Trim(), last.Trim(), more],
             new object[] { services.Count, services.Count == 0 ? string.Empty : services[0], services.Count == 0 ? string.Empty : services[^1], bindings.Unlisted });
     }
 
@@ -377,8 +377,8 @@ public sealed class FlowBindingSteps
     public void TheUnmatchedFlowNamesAnUnknownApi(string service, string api)
     {
         Assert.Equal(
-            [PlainText.Strip(api)],
-            Bindings().Unmatched.Where(flow => flow.Service == PlainText.Strip(service)).Select(flow => flow.UnknownApi));
+            [api.Trim()],
+            Bindings().Unmatched.Where(flow => flow.Service == service.Trim()).Select(flow => flow.UnknownApi));
     }
 
     [Then(@"^(.+) (\d+\.\d+) liste (\d+) flux rattachés, de « ([^»]+) » à « ([^»]+) », et en compte (\d+) de plus$")]
@@ -387,14 +387,14 @@ public sealed class FlowBindingSteps
         var api = Api(Bindings(), name, version);
         IReadOnlyList<string> services = [.. api.Flows.Select(flow => flow.Service)];
         Assert.Equal(
-            [count, PlainText.Strip(first), PlainText.Strip(last), more],
+            [count, first.Trim(), last.Trim(), more],
             new object[] { services.Count, services.Count == 0 ? string.Empty : services[0], services.Count == 0 ? string.Empty : services[^1], api.Unlisted });
     }
 
     private TrafficFlowBindingsViewModel Bindings() => bindTrafficFlows.Bind(PaymentsTeam);
 
     private static ApiCorrespondenceView Api(TrafficFlowBindingsViewModel bindings, string name, string version) =>
-        bindings.Apis.FirstOrDefault(api => api.ApiName == PlainText.Strip(name) && api.ApiVersion == version)
+        bindings.Apis.FirstOrDefault(api => api.ApiName == name.Trim() && api.ApiVersion == version)
             ?? throw new Xunit.Sdk.XunitException(name + " " + version + " is not among " + string.Join(", ", bindings.Apis));
 
     private ContractSourceListViewModel Listed() => listed ?? throw new InvalidOperationException("the sources were not listed");
@@ -411,18 +411,18 @@ public sealed class FlowBindingSteps
 
     private object[] SourcesOf(string name, string version)
     {
-        var view = Listed().Apis.FirstOrDefault(api => api.ApiName == PlainText.Strip(name) && api.ApiVersion == version)
+        var view = Listed().Apis.FirstOrDefault(api => api.ApiName == name.Trim() && api.ApiVersion == version)
             ?? throw new Xunit.Sdk.XunitException(name + " " + version + " is not among " + string.Join(", ", Listed().Apis));
         return [view.Primary.Key, view.Secondary?.Key ?? string.Empty, view.Comparison, view.Operations];
     }
 
     private ApiIdentity ImportCommon(string name, string version, string operation)
     {
-        var api = ApiIdentity.Of(PlainText.Strip(name), version);
+        var api = ApiIdentity.Of(name.Trim(), version);
         var artifact = api.Name.Value + "-" + version + ".yaml";
         sources.ImportApi(api, artifact, "contrat " + api.DisplayName(), new ContractOutline(api, new OutlineBody(
             new OperationOutlines([]), new ContractTerms(new ContractReferences([], []), new PropertyNames([])))));
-        contractReader.Prepare(artifact, ContractMother.RestContract(api.DisplayName(), [new OperationKey(PlainText.Strip(operation))]));
+        contractReader.Prepare(artifact, ContractMother.RestContract(api.DisplayName(), [new OperationKey(operation.Trim())]));
         return api;
     }
 

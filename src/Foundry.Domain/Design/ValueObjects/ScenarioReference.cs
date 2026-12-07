@@ -22,8 +22,8 @@ public sealed record ScenarioReference
 
     public ScenarioReference(string feature, string name)
     {
-        Feature = PlainText.IsBlank(feature) ? throw new ArgumentException(NamesNoFeatureOrScenario, nameof(feature)) : feature;
-        Name = PlainText.IsBlank(name) ? throw new ArgumentException(NamesNoFeatureOrScenario, nameof(name)) : name;
+        Feature = string.IsNullOrWhiteSpace(feature) ? throw new ArgumentException(NamesNoFeatureOrScenario, nameof(feature)) : feature;
+        Name = string.IsNullOrWhiteSpace(name) ? throw new ArgumentException(NamesNoFeatureOrScenario, nameof(name)) : name;
     }
 
     public string Feature { get; }
@@ -55,7 +55,7 @@ public sealed record ScenarioReference
 
         var feature = text[..separator];
         var scenario = Normalized(text[(separator + 1)..]);
-        return PlainText.IsBlank(feature) || scenario.Length == 0 ? null : new ScenarioReference(feature, scenario);
+        return string.IsNullOrWhiteSpace(feature) || scenario.Length == 0 ? null : new ScenarioReference(feature, scenario);
     }
 
     public string Text() => Feature + Separator + Name;
@@ -66,7 +66,7 @@ public sealed record ScenarioReference
     /// </summary>
     internal static string Normalized(string scenarioName)
     {
-        var kept = PlainText.LowerCaseRoot(Unaccented.Of(scenarioName)).EnumerateRunes()
+        var kept = Unaccented.Of(scenarioName).ToLowerInvariant().EnumerateRunes()
             .Select(rune => Rune.IsLetter(rune) || Rune.IsNumber(rune) ? rune.ToString() : Placeholder);
         return string.Join('-', string.Concat(kept).Split(Placeholder, StringSplitOptions.RemoveEmptyEntries));
     }

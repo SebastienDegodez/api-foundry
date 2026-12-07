@@ -17,8 +17,8 @@ public sealed record FeatureDocument
 
     public FeatureDocument(string path, string content)
     {
-        Path = PlainText.IsBlank(path) ? throw new ArgumentException(PathBlank, nameof(path)) : path;
-        Content = PlainText.IsBlank(content) ? throw new ArgumentException(ContentBlank, nameof(content)) : content;
+        Path = string.IsNullOrWhiteSpace(path) ? throw new ArgumentException(PathBlank, nameof(path)) : path;
+        Content = string.IsNullOrWhiteSpace(content) ? throw new ArgumentException(ContentBlank, nameof(content)) : content;
     }
 
     public string Path { get; }
