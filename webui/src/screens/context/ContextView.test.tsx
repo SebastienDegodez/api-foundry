@@ -66,8 +66,8 @@ const viewModel = (overrides: Partial<ContextViewModel> = {}): ContextViewModel 
   label: key => `[${key}]`,
   algorithms: {
     rows: [
-      { key: 'a1', className: 'algorithm', algorithm: 'boundary.values', description: 'Min and max', version: 'v1', checked: true, ariaLabel: 'boundary.values v1 is on', stateClass: 'on', stateText: 'On' },
-      { key: 'a2', className: 'algorithm disabled', algorithm: 'contract.numbers', description: '', version: 'v2', checked: false, ariaLabel: 'contract.numbers v2 is off', stateClass: 'off', stateText: 'Off' }
+      { key: 'a1', algorithm: 'boundary.values', description: 'Min and max', version: 'v1', checked: true, ariaLabel: 'boundary.values v1 is on', state: 'on', stateText: 'On' },
+      { key: 'a2', algorithm: 'contract.numbers', description: '', version: 'v2', checked: false, ariaLabel: 'contract.numbers v2 is off', state: 'off', stateText: 'Off' }
     ],
     warnings: [{ key: 'made.up', text: 'made.up is unknown' }]
   },

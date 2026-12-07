@@ -10,7 +10,7 @@ export const OutputsCard = ({ label, outputs }: OutputsCardProps) => (
       hintId="output-github-hint" hint={outputs.githubHint} hintClassName="hint mono" />
     {' '}<OutputOption className="option" checked={outputs.zip} name={label('ui.settings.outputs.zip')}
       hintId="output-zip-hint" hint={label('ui.settings.outputs.zipHint')} hintClassName="hint" />
-    {' '}<OutputOption className={outputs.azure.className} checked={outputs.azure.checked} name={label('ui.settings.outputs.azure')}
+    {' '}<OutputOption className={outputs.azure.offered ? 'option' : 'option off'} checked={outputs.azure.offered} name={label('ui.settings.outputs.azure')}
       hintId="output-azure-hint" hint={outputs.azure.hint} hintClassName="hint" />
     {' '}<label className="field" htmlFor="output-target">{label('ui.settings.outputs.target')}</label>
     {' '}<input id="output-target" className="mono" type="text" readOnly value={outputs.target} placeholder={label('ui.settings.outputs.noRepository')} />

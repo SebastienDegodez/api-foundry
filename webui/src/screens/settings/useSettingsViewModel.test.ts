@@ -109,7 +109,7 @@ describe('useSettingsViewModel', () => {
     expect(vm.divergences?.rules.map(rule => [rule.rule, rule.treatment, rule.treatmentText])).toEqual([
       ['value-outside-enum', 'signal', 'Signal'], ['extra-field', 'ignore', 'Ignore']]);
     expect(vm.outputs).toEqual({ github: true, zip: true, githubHint: 'a branch and a pull request', target: 'acme/payments',
-      azure: { checked: true, className: 'option', hint: 'a branch and a pull request' } });
+      azure: { offered: true, hint: 'a branch and a pull request' } });
     expect(vm.language).toMatchObject({ value: 'fr', disabled: false, blankOption: false, invalid: null, refused: null,
       options: [{ value: 'fr', text: 'Français' }, { value: 'en', text: 'English' }] });
     expect(vm.retention).toMatchObject({ value: '30', disabled: false, invalid: null, hint: 'Between 1 and 90 days' });
@@ -121,7 +121,7 @@ describe('useSettingsViewModel', () => {
     const hook = setup({ divergenceFollowUps: async () => followUps({ apis: [] }), teamFolder: async () => folder({ repositories: [] }) });
     await waitFor(() => expect(hook.result.current.divergences).not.toBeNull());
     expect(hook.result.current.divergences?.noOverride).toBe('No API overrides it');
-    expect(hook.result.current.outputs).toMatchObject({ github: false, target: '', azure: { checked: false, className: 'option off', hint: 'not allowed' } });
+    expect(hook.result.current.outputs).toMatchObject({ github: false, target: '', azure: { offered: false, hint: 'not allowed' } });
   });
 
   it('keeps the screen disabled and empty, and refuses in the shell, when the settings cannot be read', async () => {

@@ -37,7 +37,7 @@ export type WorkflowsViewModelInput = {
 type Panel = 'gherkin' | 'arazzo' | 'traffic';
 type Working = Panel | 'download';
 
-export type Way = { key: Panel; id: string; className: string; text: string; expanded: boolean; disabled: boolean; toggle: () => void };
+export type Way = { key: Panel; id: string; recommended: boolean; text: string; expanded: boolean; disabled: boolean; toggle: () => void };
 
 // The links deduced from traffic that the workflows chain, proposed to the contract (E3.7), and their download.
 export type LinksSection = LinksProposal & { title: string; download: { disabled: boolean; run: () => void } };
@@ -360,16 +360,16 @@ export const useWorkflowsViewModel = ({ api, labels, onOpened, saveFile, onRefus
     };
   }
 
-  const way = (key: Panel, id: string, className: string, text: string): Way => ({
-    key, id, className, text: label(text), expanded: panel === key, disabled: busy, toggle: () => toggle(key)
+  const way = (key: Panel, id: string, text: string): Way => ({
+    key, id, recommended: key === 'traffic', text: label(text), expanded: panel === key, disabled: busy, toggle: () => toggle(key)
   });
 
   return {
     label,
     ways: [
-      way('gherkin', 'build-from-gherkin', 'secondary', 'ui.workflows.fromGherkin'),
-      way('arazzo', 'complete-arazzo', 'secondary', 'ui.workflows.fromArazzo'),
-      way('traffic', 'build-from-traffic', 'primary', 'ui.workflows.fromTraffic')
+      way('gherkin', 'build-from-gherkin', 'ui.workflows.fromGherkin'),
+      way('arazzo', 'complete-arazzo', 'ui.workflows.fromArazzo'),
+      way('traffic', 'build-from-traffic', 'ui.workflows.fromTraffic')
     ],
     gherkin: panel === 'gherkin'
       ? {

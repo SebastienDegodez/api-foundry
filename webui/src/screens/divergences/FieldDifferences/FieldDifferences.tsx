@@ -26,12 +26,12 @@ export const FieldDifferences = ({ label, differences }: FieldDifferencesProps) 
         </thead>
         <tbody>
           {differences.map(difference => (
-            <tr key={difference.key} className={difference.className}>
+            <tr key={difference.key} className={difference.impact.kind}>
               <td><code className="field">{difference.place}</code></td>
               <td className="declared">{difference.declared}</td>
               <td className="observed">{difference.observed}</td>
-              <td className={difference.impact.className}>{difference.impact.text}</td>
-              <td className={difference.level.className}>{difference.level.text}</td>
+              <td className={`impact ${difference.impact.kind}`}>{difference.impact.text}</td>
+              <td className={`level ${difference.level.kind}`}>{difference.level.text}</td>
               <td><code className="rule">{difference.rule}</code></td>
               <td className="follow-up">{difference.followUp}</td>
             </tr>

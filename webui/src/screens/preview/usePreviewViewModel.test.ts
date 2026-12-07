@@ -113,7 +113,7 @@ describe('usePreviewViewModel', () => {
     const none = setup({ proposal: async () => aProposal({ proposalId: 'p1', items: [anItem()] }) });
     await ready(none);
     expect(none.result.current.pullRequest.disabled).toBe(true);
-    expect(none.result.current.banner).toEqual({ id: 'pull-request-unavailable-preview', className: 'hint', alert: false, text: 'Accept an example first' });
+    expect(none.result.current.banner).toEqual({ id: 'pull-request-unavailable-preview', reason: 'unavailable', alert: false, text: 'Accept an example first' });
 
     const empty = setup({}, { repositories: [] });
     await ready(empty);
@@ -127,12 +127,12 @@ describe('usePreviewViewModel', () => {
     });
     await ready(failing);
     expect(failing.result.current.pullRequest.disabled).toBe(true);
-    expect(failing.result.current.banner).toEqual({ id: 'pull-request-blocked', className: 'blocked', alert: false, text: 'Not opened while a check fails: Operation keys · No secret' });
+    expect(failing.result.current.banner).toEqual({ id: 'pull-request-blocked', reason: 'blocked', alert: false, text: 'Not opened while a check fails: Operation keys · No secret' });
 
     const refused = setup({}, { repositories: [], repositoriesRefused: { message: 'Not yours', reason: 'NotYours', parameters: ['git'] } });
     await ready(refused);
     expect(refused.result.current.pullRequest.disabled).toBe(true);
-    expect(refused.result.current.banner).toEqual({ id: 'pull-request-unavailable-preview', className: 'refused', alert: true, text: 'Not yours: git' });
+    expect(refused.result.current.banner).toEqual({ id: 'pull-request-unavailable-preview', reason: 'refused', alert: true, text: 'Not yours: git' });
   });
 
   it('stays closed while the repositories are not known yet', async () => {

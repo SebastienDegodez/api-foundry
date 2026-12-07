@@ -54,7 +54,7 @@ export type SettingsViewModel = {
   outputs: {
     github: boolean;
     zip: boolean;
-    azure: { checked: boolean; className: string; hint: string };
+    azure: { offered: boolean; hint: string };
     githubHint: string;
     target: string;
   };
@@ -314,8 +314,7 @@ export const useSettingsViewModel = ({ api, labels, teamSpace = '', onRefusal }:
       zip: offered.zip,
       githubHint: label('ui.settings.outputs.branch'),
       azure: {
-        checked: offered.azureDevOps,
-        className: offered.azureDevOps ? 'option' : 'option off',
+        offered: offered.azureDevOps,
         hint: label(offered.azureDevOps ? 'ui.settings.outputs.branch' : 'ui.settings.outputs.notAllowed')
       },
       target: offered.target

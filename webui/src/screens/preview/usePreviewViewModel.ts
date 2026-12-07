@@ -47,7 +47,8 @@ export type PreviewViewModel = {
   pullRequest: { text: string; disabled: boolean; open: () => void };
   opened: { address: string } | null;
   refused: string | null;
-  banner: { id: string; className: string; alert: boolean; text: string } | null;
+  // Why the pull request is not offered: its repository refused, nothing to open yet, or a failing check.
+  banner: { id: string; reason: 'refused' | 'unavailable' | 'blocked'; alert: boolean; text: string } | null;
   chips: { proposedBy: string; noAi: boolean };
   target: {
     value: string;
@@ -304,11 +305,11 @@ export const usePreviewViewModel = ({
   const operations = operationCount(preview?.changes ?? []);
   const algorithms = proposers(labels, preview?.changes ?? []);
   const blocker = repositoriesRefused
-    ? { id: 'pull-request-unavailable-preview', className: 'refused', alert: true, text: refusalText(labels, repositoriesRefused) }
+    ? { id: 'pull-request-unavailable-preview', reason: 'refused' as const, alert: true, text: refusalText(labels, repositoriesRefused) }
     : unavailable
-      ? { id: 'pull-request-unavailable-preview', className: 'hint', alert: false, text: label(unavailable) }
+      ? { id: 'pull-request-unavailable-preview', reason: 'unavailable' as const, alert: false, text: label(unavailable) }
       : failed.length
-        ? { id: 'pull-request-blocked', className: 'blocked', alert: false, text: label('ui.preview.blocked', failed.join(' · ')) }
+        ? { id: 'pull-request-blocked', reason: 'blocked' as const, alert: false, text: label('ui.preview.blocked', failed.join(' · ')) }
         : null;
 
   return {

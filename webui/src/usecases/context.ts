@@ -156,10 +156,14 @@ export function algorithmVersion(row: Pick<AlgorithmRow, 'version'>): string {
   return `v${row.version}`;
 }
 
-// Zone 2: the class of a state, « on », « off », « always » (no technique runs the algorithm, so no configuration
+// Zone 2: a state, « on », « off », « always » (no technique runs the algorithm, so no configuration
 // switches it off).
-export function algorithmState(row: Pick<AlgorithmRow, 'state'>): string {
-  return { ON: 'on', OFF: 'off', ALWAYS_ON: 'always' }[row.state];
+export type AlgorithmState = 'on' | 'off' | 'always';
+
+const ALGORITHM_STATES: Record<AlgorithmRow['state'], AlgorithmState> = { ON: 'on', OFF: 'off', ALWAYS_ON: 'always' };
+
+export function algorithmState(row: Pick<AlgorithmRow, 'state'>): AlgorithmState {
+  return ALGORITHM_STATES[row.state];
 }
 
 // Zone 2: a row of the catalogue, keyed by its identifier and version.

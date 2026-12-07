@@ -21,13 +21,13 @@ export const AlgorithmsCard = ({ label, algorithms }: AlgorithmsCardProps) => (
       </thead>
       <tbody>
         {algorithms.rows.map(row => (
-          <tr key={row.key} className={row.className}>
+          <tr key={row.key} className={`algorithm${row.state === 'off' ? ' disabled' : ''}`}>
             <td className="rule-name"><code>{row.algorithm}</code></td>
             <td>{row.description}</td>
             <td className="version">{row.version}</td>
             <td className="level">
               <input type="checkbox" checked={row.checked} disabled aria-label={row.ariaLabel} />
-              {' '}<span className={`state ${row.stateClass}`}>{row.stateText}</span>
+              {' '}<span className={`state ${row.state}`}>{row.stateText}</span>
             </td>
           </tr>
         ))}

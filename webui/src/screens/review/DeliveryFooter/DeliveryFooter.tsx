@@ -24,7 +24,7 @@ export const DeliveryFooter = ({ delivery, label }: DeliveryFooterProps) => (
       </button>
     </div>
     {delivery.unavailable ? (
-      <p id="pull-request-unavailable" className={delivery.unavailable.className} role={delivery.unavailable.alert ? 'alert' : undefined}>
+      <p id="pull-request-unavailable" className="unavailable" role={delivery.unavailable.alert ? 'alert' : undefined}>
         {delivery.unavailable.text}
       </p>
     ) : null}

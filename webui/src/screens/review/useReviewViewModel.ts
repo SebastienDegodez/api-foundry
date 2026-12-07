@@ -175,7 +175,7 @@ export type ReviewViewModel = {
     approve: () => void;
     openPreview: () => void;
     pullRequest: { text: string; disabled: boolean; describedBy: string | undefined; open: () => void };
-    unavailable: { className: string; alert: boolean; text: string } | null;
+    unavailable: { alert: boolean; text: string } | null;
   };
 };
 
@@ -646,8 +646,8 @@ export const useReviewViewModel = ({
         open: () => notify.current.onPreview()
       },
       unavailable: repositoriesRefused
-        ? { className: 'unavailable', alert: true, text: refusalText(labels, repositoriesRefused) }
-        : unavailable ? { className: 'unavailable', alert: false, text: label(unavailable) } : null
+        ? { alert: true, text: refusalText(labels, repositoriesRefused) }
+        : unavailable ? { alert: false, text: label(unavailable) } : null
     }
   };
 };
