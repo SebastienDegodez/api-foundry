@@ -237,6 +237,10 @@ public sealed class FieldDivergencesSteps
         Assert.Equal((0, withheld), (Divergence.OtherValues, Divergence.WithheldValues));
     }
 
+    [Then(@"^« POST /orders » d'Order API 1\.3 ne diverge pas$")]
+    public void TheCreationDoesNotDiverge() =>
+        Assert.Empty(Api(OrderContracts.OrderApiIdentity)?.Operations.Where(listedOperation => listedOperation.Operation == CreateOrder) ?? []);
+
     [Then(@"^« POST /orders » d'Order API 1\.3 compte (\d+) appels observés, dont (\d+) non lus$")]
     public void CallsAndUnreadCalls(int calls, int unread)
     {

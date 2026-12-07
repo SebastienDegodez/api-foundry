@@ -109,3 +109,53 @@ Feature: Voir les écarts au niveau du champ
     When le Collector de payments-team exporte une création de commande de « orders-svc » dont « discount » vaut -1, répondue 201
     And Inès ouvre les écarts de payments-team
     Then l'écart « request · discount » est « value-outside-bounds », cassant, de niveau erreur, dans 1 appel sur 1
+
+  @AC-03 @rules
+  Scenario Outline: S13_Un en-tête que HTTP envoie de lui-même n'est jamais un écart, même quand le contrat ne le déclare pas
+    When le Collector de payments-team exporte 40 créations de commande de « orders-svc », toutes répondues avec l'en-tête « <en-tête> »
+    And Inès ouvre les écarts de payments-team
+    Then « POST /orders » d'Order API 1.3 ne diverge pas
+
+    Examples:
+      | en-tête                   |
+      | content-type              |
+      | content-length            |
+      | content-encoding          |
+      | content-language          |
+      | content-location          |
+      | content-range             |
+      | content-disposition       |
+      | date                      |
+      | server                    |
+      | connection                |
+      | keep-alive                |
+      | transfer-encoding         |
+      | trailer                   |
+      | upgrade                   |
+      | vary                      |
+      | cache-control             |
+      | pragma                    |
+      | etag                      |
+      | last-modified             |
+      | expires                   |
+      | age                       |
+      | location                  |
+      | via                       |
+      | alt-svc                   |
+      | accept-ranges             |
+      | allow                     |
+      | retry-after               |
+      | set-cookie                |
+      | strict-transport-security |
+      | x-content-type-options    |
+      | x-frame-options           |
+      | x-xss-protection          |
+      | referrer-policy           |
+      | content-security-policy   |
+      | permissions-policy        |
+      | www-authenticate          |
+      | proxy-authenticate        |
+      | timing-allow-origin       |
+      | report-to                 |
+      | nel                       |
+      | server-timing             |

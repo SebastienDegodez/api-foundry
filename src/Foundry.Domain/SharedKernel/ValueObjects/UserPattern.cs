@@ -30,6 +30,7 @@ public sealed class UserPattern
     internal static UserPattern? Compile(string pattern)
     {
         if (Known.TryGetValue(pattern, out var cached))
+        // Stryker disable once Block : the cache only saves time; Compiled is deterministic, so compiling again answers the same
         {
             return cached;
         }
