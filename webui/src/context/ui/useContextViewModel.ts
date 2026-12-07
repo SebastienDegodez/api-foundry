@@ -23,7 +23,7 @@ import type {
   TeamMemory,
   TeamSkills
 } from '../../shared/kernel/foundry';
-import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
+import type { ContextGateway } from '../application/ContextGateway';
 import { ruleTitle, settingMark } from '../../shared/application/audit';
 import {
   aiEngineRows,
@@ -54,7 +54,7 @@ import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../.
 import { forgeName } from '../../shared/application/overview';
 
 export type ContextViewModelInput = {
-  api: FoundryApi;
+  api: ContextGateway;
   labels: Labels;
   onRefusal: (refusal: Refusal | null) => void;
   // The link to the Administration screen: it never changes the address, and does nothing without this callback.
