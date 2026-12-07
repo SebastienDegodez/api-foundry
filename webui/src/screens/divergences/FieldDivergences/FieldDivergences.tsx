@@ -33,15 +33,15 @@ export const FieldDivergences = ({ label, divergences }: FieldDivergencesProps) 
           </thead>
           <tbody>
             {divergences.rows.map(row => (
-              <tr key={row.key} className={row.className}>
+              <tr key={row.key} className={`divergence ${row.impact.kind}`}>
                 <td className="api">{row.api}</td>
                 <td>
                   <code className="operation">{row.operation}</code>
                   {' '}{row.unread ? <span className="unread">{row.unread}</span> : null}
                 </td>
                 <td className="finding">{row.finding}</td>
-                <td className={row.impact.className}>{row.impact.text}</td>
-                <td className={row.level.className}>{row.level.text}</td>
+                <td className={`impact ${row.impact.kind}`}>{row.impact.text}</td>
+                <td className={`level ${row.level.kind}`}>{row.level.text}</td>
                 <td className="follow-up">{row.followUp}</td>
                 <td className="actions">
                   <button type="button" className="link" aria-label={row.review.ariaLabel} onClick={row.review.run}>{row.review.text}</button>

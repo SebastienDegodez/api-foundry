@@ -11,7 +11,7 @@ export const WorkflowsHeading = ({ label, ways }: WorkflowsHeadingProps) => (
     </div>
     <div className="ways">
       {ways.map(way => (
-        <button key={way.key} type="button" id={way.id} className={way.className} aria-expanded={way.expanded}
+        <button key={way.key} type="button" id={way.id} className={way.recommended ? 'primary' : 'secondary'} aria-expanded={way.expanded}
           disabled={way.disabled} onClick={way.toggle}>{way.text}</button>
       ))}
     </div>

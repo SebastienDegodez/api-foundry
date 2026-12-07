@@ -19,7 +19,7 @@ export const DivergenceDetail = ({ label, detail, followUp }: DivergenceDetailPr
       <h3 id="divergence-detail-title" tabIndex={-1} ref={detail.titleNode}>
         <span className="api">{detail.api}</span> <code className="operation">{detail.operation}</code>
       </h3>
-      <span className={detail.impact.className}>{detail.impact.text}</span>
+      <span className={`impact ${detail.impact.kind}`}>{detail.impact.text}</span>
     </div>
     <p className="chips">
       {detail.chips.map(chip => <span key={chip.key} className="chip">{chip.text}</span>)}

@@ -23,9 +23,9 @@ const viewModel = (overrides: Partial<AuditViewModel> = {}): AuditViewModel => (
   findings: {
     title: 'Payments API 1.0.0 · findings', sarif: 'http://foundry/api/audits/sarif?contract=a', alone: false, clean: 'No finding',
     rows: [
-      { key: '0', className: 'finding error', why: 'Why · audit.references v1', where: { text: 'POST /payments', code: true }, level: { kind: 'error', text: '✕ Error' },
+      { key: '0', why: 'Why · audit.references v1', where: { text: 'POST /payments', code: true }, level: { kind: 'error', text: '✕ Error' },
         message: [{ key: '0', text: 'Unresolved ', code: false }, { key: '1', text: '#/a', code: true }] },
-      { key: '1', className: 'finding warning', why: 'Naming', where: { text: '2 operations', code: false }, level: { kind: 'warning', text: '! Warning' },
+      { key: '1', why: 'Naming', where: { text: '2 operations', code: false }, level: { kind: 'warning', text: '! Warning' },
         message: [{ key: '0', text: 'Naming', code: false }] }]
   },
   fix: { summary: 'Fixes 1 of 2', preview: { disabled: false, open: noop }, nothing: false, uncorrectable: null },

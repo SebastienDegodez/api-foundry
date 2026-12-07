@@ -47,7 +47,7 @@ export type AuditCorrectionViewModel = {
   opened: { address: string } | null;
   refused: string | null;
   chips: { proposedBy: string; target: { repository: string; base: string; branch: string | null } | null };
-  alert: { className: string; role: 'alert' | 'status'; strong: string; text: string } | null;
+  alert: { tone: 'breaking' | 'risky'; role: 'alert' | 'status'; strong: string; text: string } | null;
   notDeliverable: string | null;
   file: { path: string; added: string; removed: string; verdict: string; verdictText: string; differencesLink: boolean };
   diff: { path: string; hunks: { key: string; header: string; lines: { key: string; kind: string; text: string }[] }[] };
@@ -118,11 +118,11 @@ export const useAuditCorrectionViewModel = ({
   const alert = (() => {
     switch (compatibility.compatibility) {
       case 'breaking':
-        return { className: 'alert breaking', role: 'alert' as const, strong: `✕ ${verdictLine}`, text: label('ui.compatibility.alert.breaking') };
+        return { tone: 'breaking' as const, role: 'alert' as const, strong: `✕ ${verdictLine}`, text: label('ui.compatibility.alert.breaking') };
       case 'unavailable':
-        return { className: 'alert risky', role: 'status' as const, strong: `! ${verdictText}`, text: version };
+        return { tone: 'risky' as const, role: 'status' as const, strong: `! ${verdictText}`, text: version };
       case 'risky':
-        return { className: 'alert risky', role: 'status' as const, strong: `! ${verdictLine}`, text: label('ui.compatibility.alert.risky') };
+        return { tone: 'risky' as const, role: 'status' as const, strong: `! ${verdictLine}`, text: label('ui.compatibility.alert.risky') };
       default:
         return null;
     }

@@ -23,7 +23,7 @@ export const TrafficCandidates = ({ label, candidates }: TrafficCandidatesProps)
               </span>
               {' '}<span className="count">{candidate.count}</span>
               {candidate.ownership ? (
-                <span className={candidate.ownership.className} role="note" title={candidate.ownership.title}>
+                <span className={`${candidate.ownership.tone} ownership`} role="note" title={candidate.ownership.title}>
                   {candidate.ownership.chip}
                 </span>
               ) : null}

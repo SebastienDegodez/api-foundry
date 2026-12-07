@@ -186,14 +186,14 @@ describe('ReviewView', () => {
   it('says why the pull request cannot be opened, tied to its button, as an alert when a refusal says it', () => {
     const closed = { text: 'Open PR on GitHub', disabled: true, describedBy: 'pull-request-unavailable', open: noop };
     const { container, rerender } = render(<ReviewView viewModel={viewModel({
-      delivery: { ...viewModel().delivery, pullRequest: closed, unavailable: { className: 'unavailable', alert: false, text: 'Accept an example first' } }
+      delivery: { ...viewModel().delivery, pullRequest: closed, unavailable: { alert: false, text: 'Accept an example first' } }
     })} />);
     expect((container.querySelector('#pull-request-open') as HTMLButtonElement).disabled).toBe(true);
     expect(container.querySelector('#pull-request-open')?.getAttribute('aria-describedby')).toBe('pull-request-unavailable');
     expect(container.querySelector('#pull-request-unavailable')?.textContent).toBe('Accept an example first');
     expect(container.querySelector('#pull-request-unavailable')?.getAttribute('role')).toBeNull();
     rerender(<ReviewView viewModel={viewModel({
-      delivery: { ...viewModel().delivery, pullRequest: closed, unavailable: { className: 'unavailable', alert: true, text: 'Refused' } }
+      delivery: { ...viewModel().delivery, pullRequest: closed, unavailable: { alert: true, text: 'Refused' } }
     })} />);
     expect(container.querySelector('#pull-request-unavailable')?.getAttribute('role')).toBe('alert');
   });

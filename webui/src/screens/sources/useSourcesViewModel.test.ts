@@ -150,7 +150,7 @@ describe('useSourcesViewModel', () => {
       expect(vm.rows.map(row => [row.key, row.count, row.ownership, row.open.disabled, row.open.title, row.open.ariaLabel])).toEqual([
         ['Acme Payments API 1.0.0', '12 candidates on 1 operation', null, false, '', 'Open the candidates of Acme Payments API 1.0.0'],
         ['Acme Refunds API 2.0.0', '3 candidates on 2 operations · 4 calls left out',
-          { className: 'common ownership', title: 'Acme Refunds API 2.0.0 is a common API', chip: 'common API' }, false, '', 'Open the candidates of Acme Refunds API 2.0.0']
+          { tone: 'common', title: 'Acme Refunds API 2.0.0 is a common API', chip: 'common API' }, false, '', 'Open the candidates of Acme Refunds API 2.0.0']
       ]);
       expect(vm.empty).toBeNull();
     });
@@ -160,7 +160,7 @@ describe('useSourcesViewModel', () => {
       await ready(hook);
       act(() => hook.result.current.candidates?.setFilter('all'));
       const other = hook.result.current.candidates!.rows[2]!;
-      expect(other.ownership).toEqual({ className: 'other ownership', title: 'Other Team API 1.1.0 belongs to the team other-team', chip: 'belongs to other-team' });
+      expect(other.ownership).toEqual({ tone: 'other', title: 'Other Team API 1.1.0 belongs to the team other-team', chip: 'belongs to other-team' });
       expect(other.open.disabled).toBe(true);
       expect(other.open.title).toBe('Other Team API 1.1.0 belongs to the team other-team');
     });

@@ -133,10 +133,12 @@ describe('PreviewView', () => {
   });
 
   it('writes why the pull request is not offered, with the id and class of each case', () => {
-    const view = render(<PreviewView viewModel={viewModel({ banner: { id: 'pull-request-blocked', className: 'blocked', alert: false, text: 'blocked' } })} />);
+    const view = render(<PreviewView viewModel={viewModel({ banner: { id: 'pull-request-blocked', reason: 'blocked', alert: false, text: 'blocked' } })} />);
     expect(view.container.querySelector('#pull-request-blocked.blocked')?.getAttribute('role')).toBeNull();
-    view.rerender(<PreviewView viewModel={viewModel({ banner: { id: 'pull-request-unavailable-preview', className: 'refused', alert: true, text: 'refused' } })} />);
+    view.rerender(<PreviewView viewModel={viewModel({ banner: { id: 'pull-request-unavailable-preview', reason: 'refused', alert: true, text: 'refused' } })} />);
     expect(view.container.querySelector('#pull-request-unavailable-preview.refused')?.getAttribute('role')).toBe('alert');
+    view.rerender(<PreviewView viewModel={viewModel({ banner: { id: 'pull-request-unavailable-preview', reason: 'unavailable', alert: false, text: 'none' } })} />);
+    expect(view.container.querySelector('#pull-request-unavailable-preview')?.className).toBe('hint');
   });
 
   it('offers the download of the archive once approved, in place of Approve, to be fetched with the session', () => {

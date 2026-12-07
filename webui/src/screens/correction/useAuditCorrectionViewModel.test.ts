@@ -66,7 +66,7 @@ describe('useAuditCorrectionViewModel', () => {
     expect(vm.pullRequest).toEqual({ text: 'Open PR on GitHub', disabled: false, open: expect.any(Function) });
     expect(vm.chips).toEqual({ proposedBy: 'audit.references v1 · diff.classifier v1',
       target: { repository: 'acme/payments', base: 'main', branch: 'foundry/fix-payments-api' } });
-    expect(vm.alert).toEqual({ className: 'alert risky', role: 'status', strong: '! Risky · version 1.0.0 → 1.1.0', text: 'Check clients.' });
+    expect(vm.alert).toEqual({ tone: 'risky', role: 'status', strong: '! Risky · version 1.0.0 → 1.1.0', text: 'Check clients.' });
     expect(vm.notDeliverable).toBeNull();
     expect(vm.file).toEqual({ path: 'contracts/payments.yaml', added: '+1', removed: '−1', verdict: 'risky', verdictText: 'Risky · version 1.0.0 → 1.1.0', differencesLink: true });
     expect(vm.diff).toEqual({ path: 'contracts/payments.yaml', hunks: [{ key: '0', header: '@@ -1,2 +1,2 @@', lines: [
@@ -88,9 +88,9 @@ describe('useAuditCorrectionViewModel', () => {
     expect(setup().result.current.file.differencesLink).toBe(false);
     const unavailable = setup(aCorrection({ compatibility: { algorithm: 'diff.classifier v1', compatibility: 'unavailable', currentVersion: '', suggestedVersion: '', changes: [] } })).result.current;
     expect(unavailable.compatibility.none).toBe(false);
-    expect(unavailable.alert).toEqual({ className: 'alert risky', role: 'status', strong: '! Not classified', text: 'Cannot compare' });
+    expect(unavailable.alert).toEqual({ tone: 'risky', role: 'status', strong: '! Not classified', text: 'Cannot compare' });
     const breaking = setup(aCorrection({ compatibility: { algorithm: 'diff.classifier v1', compatibility: 'breaking', currentVersion: '1.0.0', suggestedVersion: '2.0.0', changes: [paid] } })).result.current;
-    expect(breaking.alert).toEqual({ className: 'alert breaking', role: 'alert', strong: '✕ Breaking · version 1.0.0 → 2.0.0', text: 'Breaks consumers.' });
+    expect(breaking.alert).toEqual({ tone: 'breaking', role: 'alert', strong: '✕ Breaking · version 1.0.0 → 2.0.0', text: 'Breaks consumers.' });
   });
 
   it('offers a contract read in Microcks for download only, with no repository to open onto', () => {

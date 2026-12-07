@@ -43,16 +43,15 @@ export type DivergencesViewModel = {
     titleNode: FocusNode;
     api: string;
     operation: string;
-    impact: { className: string; text: string };
+    impact: { kind: string; text: string };
     chips: { key: string; text: string }[];
     differences: {
       key: string;
-      className: string;
       place: string;
       declared: string;
       observed: string;
-      impact: { className: string; text: string };
-      level: { className: string; text: string };
+      impact: { kind: string; text: string };
+      level: { kind: string; text: string };
       rule: string;
       followUp: string;
     }[];
@@ -79,13 +78,12 @@ export type DivergencesViewModel = {
     filters: { choice: Filter; text: string; count: number; pressed: boolean; select: () => void }[];
     rows: {
       key: string;
-      className: string;
       api: string;
       operation: string;
       unread: string | null;
       finding: string;
-      impact: { className: string; text: string };
-      level: { className: string; text: string };
+      impact: { kind: string; text: string };
+      level: { kind: string; text: string };
       followUp: string;
       review: { ariaLabel: string; text: string; run: () => void };
     }[];
@@ -183,7 +181,7 @@ export const useDivergencesViewModel = ({ api, labels, onRefusal }: DivergencesV
         titleNode: nodeOf('detail-title'),
         api: detail.api,
         operation: detail.operation,
-        impact: { className: `impact ${detail.impact}`, text: operationImpactText(label, detail) },
+        impact: { kind: detail.impact, text: operationImpactText(label, detail) },
         chips: [
           { key: 'title', text: label('ui.divergence.title') },
           { key: 'source', text: detail.source },
@@ -194,12 +192,11 @@ export const useDivergencesViewModel = ({ api, labels, onRefusal }: DivergencesV
         ],
         differences: detail.divergences.map((divergence, index) => ({
           key: `${index}`,
-          className: divergence.impact,
           place: placeText(divergence),
           declared: declaredText(label, divergence.declared),
           observed: observedText(label, divergence),
-          impact: { className: `impact ${divergence.impact}`, text: impactText(label, divergence) },
-          level: { className: `level ${divergence.level}`, text: levelText(label, divergence) },
+          impact: { kind: divergence.impact, text: impactText(label, divergence) },
+          level: { kind: divergence.level, text: levelText(label, divergence) },
           rule: divergence.rule,
           followUp: stateText(label, followUpOf(followUps, detail, divergence))
         })),
@@ -246,13 +243,12 @@ export const useDivergencesViewModel = ({ api, labels, onRefusal }: DivergencesV
       })),
       rows: shown.map(row => ({
         key: row.key,
-        className: `divergence ${row.divergence.impact}`,
         api: row.api,
         operation: row.operation,
         unread: row.unreadCalls > 0 ? label('ui.divergence.unread', row.unreadCalls) : null,
         finding: findingText(label, row.divergence),
-        impact: { className: `impact ${row.divergence.impact}`, text: impactText(label, row.divergence) },
-        level: { className: `level ${row.divergence.level}`, text: levelText(label, row.divergence) },
+        impact: { kind: row.divergence.impact, text: impactText(label, row.divergence) },
+        level: { kind: row.divergence.level, text: levelText(label, row.divergence) },
         followUp: stateText(label, followUpOf(followUps, row, row.divergence)),
         review: {
           ariaLabel: label('ui.divergences.reviewOf', row.operation, row.api),
