@@ -5900,6 +5900,7 @@ components:
                     rule: {type: string}
                     exchanges: {type: integer}
               unlisted: {type: integer}
+        unnamed: {type: integer}
         unmatched:
           type: array
           items:

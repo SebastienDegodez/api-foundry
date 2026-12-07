@@ -23,6 +23,6 @@ public sealed class ListObservedExchangesUseCase(IExchangeLog log, ITeamTrafficS
         return new ObservedExchange(
             line.Method.Value, line.Target.Path, line.Target.Query, exchange.Response.Status.Value,
             request.Headers.Values, request.Body?.Content, response.Headers.Values, response.Body?.Content,
-            exchange.Flow.Service?.Value, exchange.Flow.Host?.Value, exchange.Trace?.Value);
+            exchange.Flow.Service?.Value, exchange.Flow.Host?.Value, exchange.Trace?.Value, exchange.Recorded);
     }
 }

@@ -34,6 +34,7 @@ internal sealed class InMemoryObservedCalls : TimeProvider, IExchangeLog, ITeamT
         {
             ["http.request.method"] = parts[0],
             ["url.path"] = parts[1],
+            [SpanAttributes.Service] = Foundry.UnitTest.Traffic.ContractServices.Of(parts[1]),
             ["http.response.status_code"] = status.ToString(CultureInfo.InvariantCulture),
             ["http.request.header.content-type"] = Json,
             ["http.response.header.content-type"] = Json,

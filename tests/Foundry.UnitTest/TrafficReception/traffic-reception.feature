@@ -49,7 +49,7 @@ Feature: Transformer un trafic OTLP en exemples candidats
     And aucun fichier proposé ne contient « authorization » ni « secret-of-karim »
 
   @ownership
-  Scenario: S5_Une API d'une autre équipe a ses candidats montrés avec son équipe, jamais proposés ; une API commune se propose
+  Scenario: S5_Le trafic de l'API d'une autre équipe ne lui donne aucun candidat, son flux n'étant jamais rattaché ; une API commune se propose
     Given Order API 1.3, avec « GET /orders/{id} », importée dans Microcks
     And API Pastry 2.0, avec « GET /pastry » et « GET /pastry/{name} », importée dans Microcks depuis le dépôt bakery/api-pastry que l'administrateur lie à bakery-team
     And payments-team a reçu ces échanges, chacun avec l'en-tête de requête « authorization: Bearer secret-of-karim » :
@@ -57,8 +57,8 @@ Feature: Transformer un trafic OTLP en exemples candidats
       | GET /orders/42           | 200    | {"id":42}                           |
       | GET /pastry/Millefeuille | 200    | {"name":"Millefeuille","price":4.5} |
     When Karim tente d'ouvrir les candidats d'API Pastry 2.0
-    Then Order API 1.3, commune, et API Pastry 2.0, de bakery-team, ont des candidats
-    And l'ouverture est refusée : API Pastry 2.0 appartient à bakery-team
+    Then seule Order API 1.3, commune, a des candidats
+    And l'ouverture est refusée : le trafic n'a donné aucun candidat pour API Pastry 2.0
     And Karim ouvre les candidats d'Order API 1.3, une API commune
 
   @ownership

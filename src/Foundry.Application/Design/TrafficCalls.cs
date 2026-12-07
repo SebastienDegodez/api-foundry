@@ -9,9 +9,9 @@ namespace Foundry.Application.Design;
 /// Test design's side of the Customer/Supplier relationship with Traffic observation (E2.3, E2.4): the contracts of a team
 /// space (<c>ListTeamContracts</c>), the exchanges it keeps, read through <c>ListObservedExchanges</c>, each with the API
 /// its flow is bound to (<see cref="TrafficFlows"/>), and the path decisions of its people (E2.12). The calls of a flow
-/// bound to an API reach that API only; those without a service (a HAR import, kept to the hosts of the contracts, or a
-/// span whose service.name is blank or too long) every API. The calls of an unmatched flow reach none: its paths may
-/// match several contracts, so it waits until a person binds it (a mapping line or a Microcks label). Reads only.
+/// bound to an API reach that API only; those of a HAR file a person imported, kept to the hosts of the contracts, every
+/// API. The calls of an unmatched flow, and those a Collector exported without a service, reach none: their paths may
+/// match several contracts, so they wait until a person binds them (a mapping line or a Microcks label). Reads only.
 /// </summary>
 internal sealed class TrafficCalls(
     TrafficFlows flows, ListObservedExchangesUseCase observedExchanges, IPathDecisionJournalGateway pathDecisions)
@@ -63,19 +63,19 @@ internal sealed class TrafficCalls(
     /// <summary>One exchange and the API its flow is bound to, none when unmatched or unnamed.</summary>
     internal sealed record FlowExchange(ApiIdentity? Api, ObservedExchange Exchange)
     {
-        /// <summary>Whether no service names it: it then reaches every API, by its path.</summary>
-        internal bool Unnamed() => Exchange.Service is null;
+        /// <summary>Whether a person imported it from a HAR file: it then reaches every API, by its path.</summary>
+        internal bool Recorded() => Exchange.Recorded;
 
-        /// <summary>Whether that API may take it: bound to it, or unnamed. An unmatched flow waits for a person to bind it.</summary>
-        internal bool Reaches(ApiIdentity api) => api.Equals(Api) || Unnamed();
+        /// <summary>Whether that API may take it: bound to it, or recorded. Any other call waits for a person to bind its flow.</summary>
+        internal bool Reaches(ApiIdentity api) => api.Equals(Api) || Recorded();
     }
 
     /// <summary>The contracts read, the exchanges with their binding and the path decisions.</summary>
     internal sealed record Observed(TeamRestContracts.Read Read, IReadOnlyList<FlowExchange> Exchanges, PathDecisions Decisions)
     {
         /// <summary>
-        /// The exchanges an API may take, in arrival order: those of the flows bound to it, and the unnamed exchanges,
-        /// matched later by their path (E2.4). Never those of an unmatched flow.
+        /// The exchanges an API may take, in arrival order: those of the flows bound to it, and the recorded ones, matched
+        /// later by their path (E2.4, E2.17). Never those of an unmatched flow nor those exported without a service.
         /// </summary>
         internal IEnumerable<FlowExchange> Reaching(ApiIdentity api) => Exchanges.Where(exchange => exchange.Reaches(api));
 

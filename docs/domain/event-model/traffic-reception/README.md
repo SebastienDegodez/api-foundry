@@ -117,7 +117,7 @@ Trigger: the person opens the Sources screen (zone 3, « Candidates from traffic
 
 Rules:
 
-- An exchange of a flow bound to an API ([Flow binding](../flow-binding/README.md), E2.4) is matched only against that API's contract; an exchange without `service.name` (a HAR call, a resource that names no service) is matched against every contract, as follows. An exchange of a flow no rule binds is matched against none until a person binds it: its paths may match several contracts.
+- An exchange of a flow bound to an API ([Flow binding](../flow-binding/README.md), E2.4) is matched only against that API's contract; a call of an imported HAR file is matched against every contract, as follows. An exchange of a flow no rule binds, or exported without `service.name`, is matched against none until a person binds it: its paths may match several contracts.
 - An exchange matches the operation whose method and path template it fits: segment by segment, a `{name}` takes one non-empty segment, URL-decoded. When several fit, the one with the fewest parameters wins (`/pastry/today` before `/pastry/{name}`).
 - Each class of the exchanges that match becomes one example of the technique `traffic` (« Observed traffic »), named `traffic-1`, `traffic-2`… per API in the order received: its path parameters and query as observed, its request body when there is one, its response status and body (JSON when the content type says so, else text). The request headers are never copied (the authorization the sender left, among others).
 - An incomplete exchange gives an example noted `IncompleteExchange` on its response body.

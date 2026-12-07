@@ -278,11 +278,17 @@ public sealed class FlowBindingSteps
         Assert.Empty(trafficCandidates.Of(PaymentsTeam).Apis);
     }
 
+    [Then(@"^le trafic non rattaché de payments-team compte (\d+) échanges sans service\.name$")]
+    public void UnnamedExchangesAreCounted(int exchanges)
+    {
+        Assert.Equal(exchanges, Bindings().Unnamed);
+    }
+
     [Then(@"^le trafic non rattaché de payments-team est vide$")]
     public void NoUnmatchedTraffic()
     {
         var bindings = Bindings();
-        Assert.Equal(0, bindings.Unmatched.Count + bindings.Unlisted);
+        Assert.Equal(0, bindings.Unmatched.Count + bindings.Unlisted + bindings.Unnamed);
     }
 
     [Then(@"^les candidats du trafic de payments-team ne concernent que (.+) (\d+\.\d+), avec (\d+) candidats?$")]

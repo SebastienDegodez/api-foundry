@@ -102,10 +102,10 @@ Feature: Rattacher chaque flux à son contrat
     And le trafic non rattaché de payments-team liste « bakery-svc » sur l'hôte « bakery.preprod.local », avec 2 échanges
 
   @AC-04 @rules
-  Scenario: S10c_Un appel sans service.name reste candidat du contrat dont il emprunte le chemin
+  Scenario: S10c_Un appel exporté sans service.name n'est candidat d'aucun contrat, le trafic non rattaché le compte
     When le Collector de payments-team exporte 2 lectures « GET /pastry/Eclair » sans service.name
-    Then les candidats du trafic de payments-team ne concernent que API Pastry 2.0, avec 1 candidat
-    And le trafic non rattaché de payments-team est vide
+    Then le trafic de payments-team ne donne aucun candidat
+    And le trafic non rattaché de payments-team compte 2 échanges sans service.name
 
   @isolation
   Scenario: S11_Un flux n'est jamais rattaché à l'API d'une autre équipe

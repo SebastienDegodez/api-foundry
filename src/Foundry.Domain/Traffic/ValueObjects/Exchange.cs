@@ -7,9 +7,9 @@ namespace Foundry.Domain.Traffic;
 /// </summary>
 public sealed record Exchange(ExchangeOrigin Origin, HttpCall Call)
 {
-    /// <summary>An exchange of no named flow.</summary>
+    /// <summary>A call of a HAR file a person imported: no named flow (E2.17).</summary>
     public Exchange(ExchangeRequest request, ExchangeResponse response)
-        : this(Flow.Unnamed(), new HttpCall(request, response))
+        : this(ExchangeOrigin.Imported(), new HttpCall(request, response))
     {
     }
 
@@ -24,6 +24,9 @@ public sealed record Exchange(ExchangeOrigin Origin, HttpCall Call)
 
     /// <summary>The trace of the span it was read from, none for a HAR call (E2.9).</summary>
     public TraceId? Trace => Origin.Trace;
+
+    /// <summary>Whether a person imported it from a HAR file (E2.17).</summary>
+    public bool Recorded => Origin.Recorded;
 
     public ExchangeRequest Request => Call.Request;
 
