@@ -72,6 +72,24 @@ const drawn = (overrides: Parameters<typeof fakeFoundryApi>[0] = {}) => {
   return { ...view, api, onRefusal };
 };
 
+// Starts something outside act and waits, task after task, for the element it draws: React then draws and runs the
+// effects of each commit in tasks of its own, as in a browser.
+async function outsideAct(start: () => () => HTMLElement | null): Promise<HTMLElement> {
+  const environment = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+  environment.IS_REACT_ACT_ENVIRONMENT = false;
+  try {
+    const find = start();
+    for (let found = find(); ; found = find()) {
+      if (found) {
+        return found;
+      }
+      await new Promise(done => setTimeout(done, 0));
+    }
+  } finally {
+    environment.IS_REACT_ACT_ENVIRONMENT = true;
+  }
+}
+
 afterEach(cleanup);
 
 describe('usePathPatternsViewModel', () => {
@@ -184,14 +202,26 @@ describe('the correction of a pattern', () => {
     const view = drawn({ correctPathPattern });
     const input = await open();
     expect(input.value).toBe('/payments/{paymentId}');
-    await waitFor(() => expect(document.activeElement).toBe(input));
+    expect(document.activeElement).toBe(input);
     fireEvent.change(input, { target: { value: ' /payments/history ' } });
     fireEvent.submit(input.closest('form')!);
     await waitFor(() => expect(view.container.querySelector('.correction')).toBeNull());
     expect(correctPathPattern).toHaveBeenCalledWith('/payments/{paymentId}', ' /payments/history ');
     expect(view.container.querySelector('tr[data-pattern="/payments/history"]')).not.toBeNull();
-    // Saved: the focus goes to the first button of the row of the pattern corrected.
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Confirm /payments/history' })));
+    // Saved: the focus goes to the first button of the row of the pattern corrected, in the commit that draws it.
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Confirm /payments/history' }));
+  });
+
+  it('takes the focus even when it is opened before React ran the effects of the patterns just drawn', async () => {
+    // A busy browser: the patterns are drawn outside act, and the click comes before the effects of that commit.
+    const read = deferred<PathPatterns>();
+    drawn({ pathPatterns: () => read.promise });
+    const opener = await outsideAct(() => {
+      read.resolve(patterns());
+      return () => screen.queryByRole('button', { name: 'Correct /payments/{paymentId}' });
+    });
+    fireEvent.click(opener);
+    expect(document.activeElement).toBe(screen.getByLabelText('Pattern for /payments/{paymentId}'));
   });
 
   it('gives the focus back to the button that opened it when it is cancelled', async () => {
@@ -200,7 +230,7 @@ describe('the correction of a pattern', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     expect(view.container.querySelector('.correction')).toBeNull();
     expect(input.isConnected).toBe(false);
-    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Correct /payments/{paymentId}' })));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Correct /payments/{paymentId}' }));
   });
 
   it('gives the focus to the title when the button that opened it is gone', async () => {
@@ -209,7 +239,7 @@ describe('the correction of a pattern', () => {
     const input = await open();
     fireEvent.submit(input.closest('form')!);
     await waitFor(() => expect(view.container.querySelector('.correction')).toBeNull());
-    await waitFor(() => expect(document.activeElement).toBe(view.container.querySelector('#path-patterns-title')));
+    expect(document.activeElement).toBe(view.container.querySelector('#path-patterns-title'));
   });
 
   it('keeps the correction open, with its refusal in the shell, when Foundry refuses it', async () => {
