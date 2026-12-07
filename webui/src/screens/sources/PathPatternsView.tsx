@@ -1,3 +1,7 @@
+import { Fragment } from 'react';
+import { PatternCorrection } from './PatternCorrection/PatternCorrection';
+import { PatternJournal } from './PatternJournal/PatternJournal';
+import { PatternRow } from './PatternRow/PatternRow';
 import type { PathPatternsViewModel } from './usePathPatternsViewModel';
 
 export type PathPatternsViewProps = { viewModel: PathPatternsViewModel };
@@ -29,79 +33,19 @@ export const PathPatternsView = ({ viewModel: vm }: PathPatternsViewProps) => {
               </tr>
             </thead>
             <tbody>
-              {table.rows.flatMap(row => [
-                <tr key={row.key} className="pattern" data-pattern={row.pattern}>
-                  <td><code className="path">{row.pattern}</code></td>
-                  <td>
-                    <div className="stack">
-                      {row.parameters.map(parameter => (
-                        <span key={parameter.key} className="origin"><code>{parameter.name}</code> {parameter.origin}</span>
-                      ))}
-                      {row.parameters.length === 0 ? <span className="origin muted">{label('ui.sources.patterns.fixed')}</span> : null}
-                    </div>
-                  </td>
-                  <td className="number calls">{row.calls}</td>
-                  <td>
-                    <div className="stack observed">
-                      {row.observed.map(path => <code key={path}>{path}</code>)}
-                    </div>
-                  </td>
-                  <td><span className={`status ${row.status.kind}`}>{row.status.text}</span></td>
-                  <td className="actions">
-                    {row.confirm ? (
-                      <button type="button" className="secondary" disabled={row.confirm.disabled}
-                        aria-label={row.confirm.ariaLabel} ref={row.confirm.node} onClick={row.confirm.run}>
-                        {row.confirm.text}
-                      </button>
-                    ) : null}
-                    {' '}{row.correct ? (
-                      <button type="button" className="link" disabled={row.correct.disabled}
-                        aria-label={row.correct.ariaLabel} ref={row.correct.node} onClick={row.correct.run}>
-                        {row.correct.text}
-                      </button>
-                    ) : null}
-                  </td>
-                </tr>,
-                ...(row.correction ? [
-                  <tr key={`${row.key} correction`} className="correction">
-                    <td colSpan={6}>
-                      <form onSubmit={row.correction.save}>
-                        <label htmlFor="corrected-pattern">{row.correction.label}</label>
-                        {' '}<input id="corrected-pattern" type="text" spellCheck={false} autoComplete="off"
-                          value={row.correction.value} onChange={event => row.correction?.setValue(event.target.value)}
-                          ref={row.correction.inputNode} />
-                        <button type="submit" className="primary" disabled={row.correction.saveDisabled}>
-                          {label('ui.sources.patterns.save')}
-                        </button>
-                        {' '}<button type="button" className="secondary" onClick={row.correction.cancel}>
-                          {label('ui.sources.patterns.cancel')}
-                        </button>
-                        <p className="hint">{label('ui.sources.patterns.correctHint')}</p>
-                      </form>
-                    </td>
-                  </tr>
-                ] : [])
-              ])}
+              {table.rows.map(row => (
+                <Fragment key={row.key}>
+                  <PatternRow label={label} row={row} />
+                  {row.correction ? <PatternCorrection label={label} correction={row.correction} /> : null}
+                </Fragment>
+              ))}
             </tbody>
           </table>
           {table.hidden ? <p id="patterns-hidden" className="muted">{table.hidden}</p> : null}
         </>
       ) : null}
       {vm.none ? <p className="muted">{label('ui.sources.patterns.none')}</p> : null}
-      {journal ? (
-        <>
-          <h4>{label('ui.sources.patterns.journal')}</h4>
-          <ul id="path-decisions" className="journal">
-            {journal.rows.map(row => (
-              <li key={row.key}>
-                <span>{row.text}</span>
-                {' '}<time dateTime={row.datetime}>{row.time}</time>
-              </li>
-            ))}
-            {journal.rows.length === 0 ? <li className="muted">{label('ui.sources.patterns.journal.none')}</li> : null}
-          </ul>
-        </>
-      ) : null}
+      {journal ? <PatternJournal label={label} journal={journal} /> : null}
     </section>
   );
 };
