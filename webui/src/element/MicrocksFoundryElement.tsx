@@ -1,6 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import type { Session } from '../adapters/session';
+import type { Session } from '../shared/infrastructure/session';
 import { App } from '../app/App/App';
 import { adoptPageTheme, adoptStyles } from './theme';
 import { languageOf } from './language';

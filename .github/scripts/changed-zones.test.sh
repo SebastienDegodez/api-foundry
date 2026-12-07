@@ -16,7 +16,7 @@ expect() {
   fi
 }
 
-expect "webui" webui/src/screens/Overview.tsx
+expect "webui" webui/src/overview/ui/Overview.tsx
 expect "webui" scripts/i18n-sync.mjs
 expect "deploy dotnet" src/Foundry.Api/Program.cs
 expect "dotnet" tests/Foundry.UnitTest/Features/x.feature

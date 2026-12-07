@@ -1,0 +1,159 @@
+// What the overview shows (PRD §19, Vue d'ensemble, E5.6), read from the HTTP resources: no figure is computed here
+// that a resource does not give.
+import type { ContractChange, DecisionEntry, Delivery, DivergenceFollowUps, FoundryApi, OpenProposals, TrafficCoverage } from './FoundryApi';
+
+export type BuiltBy = { algorithms: number; ai: number };
+
+// Zone 5: the share of the open proposals' values set by algorithms and by AI, in whole percents, as the resource
+// counts them (E1.8, E4.4); null without any value. A share above zero never rounds to 0 %, for the AI or the
+// algorithms.
+export function builtBy(summary: OpenProposals | null | undefined): BuiltBy | null {
+  if (!summary?.values) {
+    return null;
+  }
+  const exact = (100 * (summary.aiValues ?? 0)) / summary.values;
+  const ai = Math.min(Math.max(Math.round(exact), exact > 0 ? 1 : 0), exact < 100 ? 99 : 100);
+  return { algorithms: 100 - ai, ai };
+}
+
+// Zone 8: each archive delivered, once, the most recent first, as the journal lists its entries.
+export function deliveries(entries: DecisionEntry[]): Delivery[] {
+  const seen = new Set<string>();
+  const delivered: Delivery[] = [];
+  for (const { delivery } of entries) {
+    if (delivery && !seen.has(delivery.archiveName)) {
+      seen.add(delivery.archiveName);
+      delivered.push(delivery);
+    }
+  }
+  return delivered;
+}
+
+export function forgeOf(address: string): string {
+  try {
+    const host = new URL(address).hostname;
+    if (host.includes('github')) {
+      return 'github';
+    }
+    return host === 'dev.azure.com' || host.endsWith('.visualstudio.com') ? 'azure-devops' : host;
+  } catch {
+    return '';
+  }
+}
+
+// The forge as its users name it.
+export function forgeName(forge: string): string {
+  return ({ github: 'GitHub', 'azure-devops': 'Azure DevOps' } as Record<string, string>)[forge] ?? forge;
+}
+
+export type PullRequest = {
+  address: string;
+  number: string;
+  forge: string;
+  kind: string;
+  file: string;
+  openedAt: string | undefined;
+  merged: boolean;
+};
+
+const linked = (address: string | undefined): address is string => /^https:\/\//.test(address ?? '');
+
+function delivered(address: string, openedAt: string | undefined, kind: string, file: string): Omit<PullRequest, 'merged'> {
+  return { address, number: address.match(/(\d+)\/?$/)?.[1] ?? '', forge: forgeOf(address), kind, file, openedAt };
+}
+
+// Zone 8: each pull request Foundry delivered, once, the most recent first: the pull requests a person opened for a
+// proposal, as the decision journal keeps them (E1.5, E1.13), and those opened to correct or update a contract, as
+// the contract changes journal keeps them (E1.13). A proposal's pull request is merged once the journal holds the
+// team rule's merge of that address (E4.3), whose reason starts with the address. Only an https address is linked.
+export function pullRequests(entries: DecisionEntry[], changes: ContractChange[] = []): PullRequest[] {
+  const merged = new Set(
+    entries.filter(entry => entry.decision === 'automatically_merged').map(entry => (entry.reason ?? '').split(' · ')[0])
+  );
+  const seen = new Set<string>();
+  const proposals = entries
+    .filter(entry => entry.decision === 'pull_request_opened' && linked(entry.reason))
+    .map(entry => delivered(entry.reason as string, entry.decidedAt, 'examples', ''));
+  const contracts = changes
+    .filter(change => linked(change.address))
+    .map(change => delivered(change.address, change.openedAt, change.change, change.file));
+  return [...proposals, ...contracts]
+    .sort((first, second) => String(second.openedAt ?? '').localeCompare(String(first.openedAt ?? '')))
+    .filter(pullRequest => !seen.has(pullRequest.address) && seen.add(pullRequest.address))
+    .map(pullRequest => ({ ...pullRequest, merged: merged.has(pullRequest.address) }));
+}
+
+// Zone 9: the latest decisions of the journal, the most recent first.
+export function latestEntries<T>(entries: T[], count = 4): T[] {
+  return entries.slice(0, count);
+}
+
+// Zone 9: how many examples the team's rule accepted on its own (E4.3), as the journal keeps them.
+export function automaticallyAccepted(entries: DecisionEntry[]): number {
+  return entries.filter(entry => entry.decision === 'automatically_accepted').length;
+}
+
+// Zone 9: how many pull requests the team's rule merged on its own (E4.3): its journal keeps one entry per item of
+// each, so each proposal counts once.
+export function automaticallyMerged(entries: DecisionEntry[]): number {
+  return new Set(entries.filter(entry => entry.decision === 'automatically_merged').map(entry => entry.proposalId)).size;
+}
+
+// Zone 9: the entries the team's rule wrote, not a person (E4.3).
+const TEAM_RULE_ENTRIES = ['automatically_accepted', 'automatically_merged', 'automatic_merge_stopped'];
+
+export function byTeamRule(entry: Pick<DecisionEntry, 'decision'>): boolean {
+  return TEAM_RULE_ENTRIES.includes(entry.decision);
+}
+
+// The time of a decision as the review shows it: hours and minutes on a 24-hour clock, in the person's time zone.
+export function clockTime(instant: string | undefined, language: string): string {
+  if (!instant) {
+    return '';
+  }
+  return new Date(instant).toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+}
+
+// Zone 1: how many divergences wait for a person to judge them (E2.6, E2.13); null while the follow-ups are unread or
+// list none.
+export function divergencesToJudge(followUps: Partial<Pick<DivergenceFollowUps, 'followUps'>> | null): number | null {
+  return followUps?.followUps ? followUps.followUps.filter(followUp => followUp.awaitsDecision).length : null;
+}
+
+export type OverviewData = {
+  entries: DecisionEntry[];
+  teamRule: boolean;
+  mergeRule: boolean;
+  changes: ContractChange[];
+  contracts: number | null;
+  open: OpenProposals | null;
+  traffic: TrafficCoverage | null;
+  followUps: DivergenceFollowUps | null;
+};
+
+// The resources the overview reads, asked together. A resource that does not answer leaves its zone in its empty
+// state, never an invented figure.
+export type OverviewApi = Pick<FoundryApi, 'decisions' | 'contractChanges' | 'openProposals' | 'trafficCoverage' | 'divergenceFollowUps'> & {
+  microcksApis(): Promise<unknown[]>;
+};
+
+export async function loadOverview(api: OverviewApi): Promise<OverviewData> {
+  const [decisions, changes, apis, open, traffic, followUps] = await Promise.all([
+    api.decisions().catch(() => null),
+    api.contractChanges().catch(() => null),
+    api.microcksApis().catch(() => null),
+    api.openProposals().catch(() => null),
+    api.trafficCoverage().catch(() => null),
+    api.divergenceFollowUps().catch(() => null)
+  ]);
+  return {
+    entries: decisions?.entries ?? [],
+    teamRule: decisions?.automaticAcceptance === true,
+    mergeRule: decisions?.automaticMerge === true,
+    changes: changes?.changes ?? [],
+    contracts: Array.isArray(apis) ? apis.length : null,
+    open,
+    traffic,
+    followUps
+  };
+}

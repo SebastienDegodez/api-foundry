@@ -1,4 +1,4 @@
-import type { Label } from '../../usecases/labels';
+import type { Label } from '../../shared/application/labels';
 
 export type WithoutMicrocksBannerProps = {
   label: Label;

@@ -2,10 +2,10 @@
 
 ## Architecture
 
-- Follow MVVM in clean architecture: View (TSX) → ViewModel hook `use…ViewModel` → use case (`src/usecases/`) → port `FoundryApi` (`src/ports/`) ← HTTP adapter (`src/adapters/`).
+- Follow MVVM in clean architecture: View (TSX) → ViewModel hook `use…ViewModel` → use case (`src/<feature>/application/`, or `src/shared/application/` when several features use it) → port `FoundryApi` (`src/shared/application/FoundryApi.ts`) ← HTTP adapter (`src/shared/infrastructure/`).
 - Keep the View free of logic and business rules.
 - Write use cases in plain TypeScript, without React and without `fetch`.
-- Put one screen per folder in `src/screens/<screen>/`: its View, ViewModel and Screen side by side.
+- Put one feature per folder in `src/<feature>/`: its screen in `ui/` (View, ViewModel and Screen side by side), its use cases in `application/`.
 - Put each screen's zones in the order of its mock-up (`docs/ui/*.png`, PRD §19).
 - Read each zone on its own: a failing zone leaves the others shown.
 - Drop an answer that arrives after the screen, the proposal or the input it was asked for has changed.
