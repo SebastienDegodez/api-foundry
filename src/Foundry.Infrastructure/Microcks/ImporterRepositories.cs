@@ -44,7 +44,7 @@ public sealed class ImporterRepositories
     {
         try
         {
-            return Named(ImporterUrl.Parse(PlainText.Strip(repositoryUrl)));
+            return Named(ImporterUrl.Parse(repositoryUrl.Trim()));
         }
         catch (Exception unreadable) when (unreadable is ArgumentException or RepositoryLocationInvalidException or InvalidOperationException)
         {
@@ -57,7 +57,7 @@ public sealed class ImporterRepositories
     {
         try
         {
-            var url = ImporterUrl.Parse(PlainText.Strip(repositoryUrl));
+            var url = ImporterUrl.Parse(repositoryUrl.Trim());
             var host = url.HostName();
             var gitHubCom = host is GitHubCom or RawGitHub;
             if (gitHubCom && OnEnterprise())

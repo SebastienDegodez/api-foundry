@@ -60,7 +60,7 @@ internal sealed class WorkflowLinkSources(RetrieveTeamLinksUseCase teamLinks, Li
     /// </summary>
     internal static bool OnItsHost(string location, string? host)
     {
-        var written = PlainText.Strip(location);
+        var written = location.Trim();
         if (written.StartsWith('/') && !written.StartsWith("//", StringComparison.Ordinal))
         {
             return true;

@@ -27,16 +27,16 @@ public sealed partial record CredentialName(string Field)
     /// <summary>Whether this field name names a credential.</summary>
     public bool IsCredential()
     {
-        var name = PlainText.LowerCaseRoot(Separators().Replace(Field, ""));
+        var name = (Separators().Replace(Field, "")).ToLowerInvariant();
         return Credentials.Any(name.Contains) || HasGluedPwd() || HasShortCredential();
     }
 
     private bool HasGluedPwd() =>
-        Separators().Split(Field).Select(PlainText.LowerCaseRoot).Any(word => word.EndsWith(GluedPwd, StringComparison.Ordinal));
+        Separators().Split(Field).Select(word => word.ToLowerInvariant()).Any(word => word.EndsWith(GluedPwd, StringComparison.Ordinal));
 
     private bool HasShortCredential()
     {
-        var words = Words().Split(Field).Select(PlainText.LowerCaseRoot).ToArray();
+        var words = Words().Split(Field).Select(word => word.ToLowerInvariant()).ToArray();
         var pairs = Enumerable.Range(1, Math.Max(0, words.Length - 1)).Select(end => words[end - 1] + words[end]);
         return words.Concat(pairs).Any(Names);
     }

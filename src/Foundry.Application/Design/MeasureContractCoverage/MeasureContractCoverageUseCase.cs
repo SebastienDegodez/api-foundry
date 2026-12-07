@@ -95,7 +95,7 @@ public sealed class MeasureContractCoverageUseCase
         return new UndocumentedOperationView(
             operation.Method,
             operation.Pattern.Text(),
-            PlainText.LowerCaseRoot(undocumented.Operation.Status.ToString()),
+            undocumented.Operation.Status.ToString().ToLowerInvariant(),
             [.. operation.Pattern.NamedSegments().Select(segment => segment.Name.Value)],
             undocumented.Calls,
             undocumented.Statuses.MostFrequent().ToString(CultureInfo.InvariantCulture),

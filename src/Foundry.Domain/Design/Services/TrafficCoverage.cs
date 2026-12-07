@@ -71,7 +71,7 @@ public sealed class TrafficCoverage
     private void Unmatched(CoverageCall call, CallMatches matches, UndocumentedTally tally, CoverageOmissions omissions)
     {
         var target = call.Call.Request.Target;
-        string method = PlainText.UpperCaseRoot(target.Method);
+        string method = target.Method.ToUpperInvariant();
         if (IsImplicit(method, target, matches, call.Bound()))
         {
             omissions.Add(CoverageOmission.ImplicitCall, 1);

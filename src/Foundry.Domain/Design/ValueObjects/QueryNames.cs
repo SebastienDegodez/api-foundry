@@ -61,7 +61,7 @@ internal sealed record QueryNames(ValueList<string> Names, int Unread)
     /// <summary>1 when the name is new and past the names read, 0 otherwise; a new name is kept while there is room.</summary>
     private static int UnreadName(string name, List<string> names)
     {
-        if (PlainText.IsBlank(name) || names.Contains(name))
+        if (string.IsNullOrWhiteSpace(name) || names.Contains(name))
         {
             return 0;
         }

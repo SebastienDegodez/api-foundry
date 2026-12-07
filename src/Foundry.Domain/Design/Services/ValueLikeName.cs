@@ -49,7 +49,7 @@ internal static class ValueLikeName
 
     private static bool Uuid(string name)
     {
-        var lower = PlainText.LowerCaseRoot(name);
+        var lower = name.ToLowerInvariant();
         return name.Length == UuidLength && UuidDashes.All(index => lower[index] == '-')
             && lower.Where(character => character != '-').All(character => Hexadecimal.Contains(character, StringComparison.Ordinal));
     }
@@ -86,14 +86,14 @@ internal static class ValueLikeName
 
     private static bool Secret(string name)
     {
-        var lower = PlainText.LowerCaseRoot(name);
+        var lower = name.ToLowerInvariant();
         return SecretPrefixes.Any(prefix => lower.StartsWith(prefix, StringComparison.Ordinal))
             || (name.Length >= KeyLength && KeyPrefixes.Any(prefix => name.StartsWith(prefix, StringComparison.Ordinal)));
     }
 
     private static bool HexadecimalRun(string name)
     {
-        var lower = PlainText.LowerCaseRoot(name);
+        var lower = name.ToLowerInvariant();
         return name.Length >= HexadecimalLength
             && lower.All(character => Hexadecimal.Contains(character, StringComparison.Ordinal))
             && lower.Any(Digit);

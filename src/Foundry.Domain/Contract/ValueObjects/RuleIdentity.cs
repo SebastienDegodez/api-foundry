@@ -13,7 +13,7 @@ public sealed record RuleIdentity
 
     public RuleIdentity(string id, int version)
     {
-        Id = PlainText.IsBlank(id) ? throw new ArgumentException(NeedsIdentifier, nameof(id)) : id;
+        Id = string.IsNullOrWhiteSpace(id) ? throw new ArgumentException(NeedsIdentifier, nameof(id)) : id;
         Version = version >= 1 ? version : throw new ArgumentOutOfRangeException(nameof(version), VersionStartsAtOne);
     }
 

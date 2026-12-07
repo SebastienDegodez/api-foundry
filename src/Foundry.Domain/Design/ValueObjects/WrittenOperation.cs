@@ -68,7 +68,7 @@ public sealed partial record WrittenOperation(string? Identifier, string? Path)
         var verb = pointer[(method + 1)..];
         var template = pointer[..Math.Max(method, 0)].Replace("~1", "/", StringComparison.Ordinal).Replace("~0", "~", StringComparison.Ordinal);
         return template.StartsWith('/') && Methods.Contains(verb)
-            ? new OperationKey(PlainText.UpperCaseRoot(verb) + " " + template)
+            ? new OperationKey(verb.ToUpperInvariant() + " " + template)
             : null;
     }
 

@@ -25,7 +25,7 @@ internal static partial class BodyScalars
 
         try
         {
-            return [.. Scalars("", new ExampleValue(PlainText.Strip(body)), 0).Take(Most).OfType<TrafficValue>()];
+            return [.. Scalars("", new ExampleValue(body.Trim()), 0).Take(Most).OfType<TrafficValue>()];
         }
         catch (Exception unreadable) when (unreadable is IndexOutOfRangeException or ArgumentException or FormatException or OverflowException or InvalidOperationException)
         {

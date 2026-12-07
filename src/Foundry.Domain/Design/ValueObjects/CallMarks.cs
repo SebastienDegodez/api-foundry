@@ -20,5 +20,5 @@ public sealed record CallMarks
 
     public string? Trace { get; }
 
-    private static bool Readable(string? value) => value is not null && !PlainText.IsBlank(value) && value.Length <= Longest;
+    private static bool Readable(string? value) => !string.IsNullOrWhiteSpace(value) && value.Length <= Longest;
 }

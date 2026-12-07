@@ -132,7 +132,7 @@ public sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicrocks
     private Dictionary<ApiIdentity, List<RepositoryName>> UnlinkedRepositories(List<JsonTree> jobs, List<JsonTree> services)
     {
         var unlinked = new Dictionary<ApiIdentity, List<RepositoryName>>();
-        var failed = jobs.Where(job => !job.Path("serviceRefs").Elements().Any() && !PlainText.IsBlank(job.Path("lastImportError").AsText()));
+        var failed = jobs.Where(job => !job.Path("serviceRefs").Elements().Any() && !string.IsNullOrWhiteSpace(job.Path("lastImportError").AsText()));
         foreach (var job in failed)
         {
             if (Named(job) is { } repository)
@@ -168,7 +168,7 @@ public sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicrocks
         var url = job.Path("repositoryUrl").AsText();
         var named = repositories.Of(url);
         var importer = LoggedText.Printable(job.Path("name").AsText());
-        if (named is null && !PlainText.IsBlank(url) && warned.TryAdd(job.Path("id").AsText(importer) + "\n" + url, 0))
+        if (named is null && !string.IsNullOrWhiteSpace(url) && warned.TryAdd(job.Path("id").AsText(importer) + "\n" + url, 0))
         {
             log.Warn($"The Microcks importer {importer} names no repository: {repositories.UnnamedReason(url)}. The APIs it imports are common (API ownership rule).");
         }

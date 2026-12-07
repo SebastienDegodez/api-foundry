@@ -49,7 +49,7 @@ internal sealed class JsonCursor
             depth += Consume();
         }
 
-        return PlainText.Strip(json[start..position]);
+        return json[start..position].Trim();
     }
 
     private bool InsideValue(int depth) =>
@@ -92,7 +92,7 @@ internal sealed class JsonCursor
 
     private void SkipSpaces()
     {
-        while (position < json.Length && PlainText.IsSpace(json[position]))
+        while (position < json.Length && char.IsWhiteSpace(json[position]))
         {
             position++;
         }

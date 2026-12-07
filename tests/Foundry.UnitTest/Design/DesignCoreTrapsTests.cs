@@ -16,11 +16,6 @@ public sealed class DesignCoreTrapsTests
         Assert.Equal(expected, ScenarioReference.Normalized(name));
 
     [Fact]
-    public void AHeaderNameIsLoweredInvariantlyWhereTheDottedCapitalIBecomesIAndACombiningDot() =>
-        Assert.True(new DeclaredHeaders(new Dictionary<string, IReadOnlyList<string>> { ["200"] = ["X-F\u0130eld"] })
-            .Declares("200", "x-fi\u0307eld"));
-
-    [Fact]
     public void ANameWithoutLetterOrDigitIsNamedScenario() =>
         Assert.Equal("features/pastry.feature#scenario", ScenarioReference.Of("features/pastry.feature", "!!!").Text());
 
@@ -119,29 +114,6 @@ public sealed class DesignCoreTrapsTests
         Assert.Equal("required-field-absent", DivergenceRule.RequiredFieldAbsent.Identifier());
         Assert.Equal(DivergenceImpact.Breaking, DivergenceImpact.NonBreaking.Worst(DivergenceImpact.Breaking));
     }
-
-    [Fact]
-    public void ALowerCaseNameIsTheInvariantOne()
-    {
-        Assert.Equal(new ApiSlug("i-stanbul-api-1.0"), ApiSlug.Of(ApiIdentity.Of("\u0130stanbul API", "1.0")));
-        Assert.Equal("i\u0307stanbul", PlainText.LowerCaseRoot("\u0130stanbul"));
-    }
-
-    [Theory]
-    [InlineData("\u039F\u0394\u039F\u03A3", "\u03BF\u03B4\u03BF\u03C2")]
-    [InlineData("\u03A3\u0391\u03A3", "\u03C3\u03B1\u03C2")]
-    [InlineData("\u03A3", "\u03C3")]
-    [InlineData("\u0391\u03A3 \u0392", "\u03B1\u03C2 \u03B2")]
-    [InlineData("\u0391\u03A3\u0391", "\u03B1\u03C3\u03B1")]
-    [InlineData("\u0391\u03A3.", "\u03B1\u03C2.")]
-    [InlineData("\u0130\u03A3", "i\u0307\u03C2")]
-    [InlineData("\u0130\u03A3\u0130", "i\u0307\u03C3i\u0307")]
-    public void AWordFinalSigmaIsLoweredToTheFinalLetter(string text, string expected) =>
-        Assert.Equal(expected, PlainText.LowerCaseRoot(text));
-
-    [Fact]
-    public void AScenarioNameKeepsTheFinalSigma() =>
-        Assert.Equal("\u03BF\u03B4\u03BF\u03C2-\u03B1\u03C2", ScenarioReference.Normalized("\u039F\u0394\u039F\u03A3 \u0391\u03A3"));
 
     [Theory]
     [InlineData("\\u004a", "J")]

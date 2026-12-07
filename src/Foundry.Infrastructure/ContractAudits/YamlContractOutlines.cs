@@ -107,7 +107,7 @@ public sealed class YamlContractOutlines : IContractOutlines
     }
 
     private static string NotBlank(YamlMapping? info, string key) =>
-        info is not null && Nodes.Scalar(Nodes.Value(info, key)) is { } text && !PlainText.IsBlank(text)
+        info is not null && Nodes.Scalar(Nodes.Value(info, key)) is { } text && !string.IsNullOrWhiteSpace(text)
             ? text
             : throw new ContractNotReadableException();
 }

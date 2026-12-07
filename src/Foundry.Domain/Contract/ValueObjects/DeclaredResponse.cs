@@ -15,7 +15,7 @@ public sealed partial record DeclaredResponse
 
     public DeclaredResponse(string status, ResponseBody body)
     {
-        Status = PlainText.IsBlank(status) ? throw new ArgumentException(NeedsStatus, nameof(status)) : status;
+        Status = string.IsNullOrWhiteSpace(status) ? throw new ArgumentException(NeedsStatus, nameof(status)) : status;
         Body = body;
     }
 

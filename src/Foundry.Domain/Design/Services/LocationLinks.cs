@@ -49,7 +49,7 @@ public static partial class LocationLinks
     /// </summary>
     internal static string? Path(string location)
     {
-        var written = PlainText.Strip(location);
+        var written = location.Trim();
         return written.Length > LongestLocation
             ? null
             : new[] { Relative(), Absolute() }.Select(pattern => pattern.Match(written)).FirstOrDefault(matched => matched.Success)

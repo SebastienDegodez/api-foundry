@@ -70,7 +70,7 @@ internal sealed record Repetition
             return new Repetition(minimum, minimum);
         }
 
-        var maximum = PlainText.Strip(bounds[1]);
+        var maximum = bounds[1].Trim();
         return new Repetition(minimum, maximum.Length == 0 ? minimum + UnboundedExtra : Number(maximum));
     }
 

@@ -38,7 +38,7 @@ public sealed record ParameterName
     /// </summary>
     internal static ParameterName After(PathSegment word)
     {
-        var words = Words(word.Decoded()).Select(PlainText.LowerCaseRoot).ToList();
+        var words = Words(word.Decoded()).Select(word => word.ToLowerInvariant()).ToList();
         return words.Count != 0 ? new ParameterName(CamelCase(words) + IdentifierSuffix) : Identifier;
     }
 
@@ -54,7 +54,7 @@ public sealed record ParameterName
         return singular[0] + string.Concat(singular.Skip(1).Select(Capitalized));
     }
 
-    private static string Capitalized(string word) => PlainText.UpperCaseRoot(word[..1]) + word[1..];
+    private static string Capitalized(string word) => word[..1].ToUpperInvariant() + word[1..];
 
     /// <summary>Whether the name says nothing of what it holds: <c>param</c>, <c>param1</c>, <c>arg2</c>, <c>p3</c>… (E2.8).</summary>
     internal bool Generic()
