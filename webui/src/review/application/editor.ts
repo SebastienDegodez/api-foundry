@@ -1,4 +1,4 @@
-import type { Conformance } from '../../shared/application/FoundryApi';
+import type { Conformance } from '../../shared/kernel/foundry';
 // The example editor of the Review screen (E5.5): what the person changed,
 // what the contract says of each value typed, and whether the example can be
 // saved or accepted. The verdicts come from Foundry, which holds every value

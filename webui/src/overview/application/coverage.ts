@@ -1,6 +1,6 @@
 // The coverage of a proposal (E5.2), as GET /api/proposals/{id}/coverage answers it: the page only lays the figures
 // out, it computes none of them.
-import type { ProposalCoverage, TransitionCoverage } from '../../shared/application/FoundryApi';
+import type { ProposalCoverage, TransitionCoverage } from '../../shared/kernel/foundry';
 
 // The share of a bar, between 0 and 1; an empty total fills nothing.
 export function share(covered: number, total: number): number {

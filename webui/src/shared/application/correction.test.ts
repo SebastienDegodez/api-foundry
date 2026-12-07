@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { changedField, compatibilityChange, correctedFileName, correctionChecks, differenceField, differenceSides, fieldDifferences,
   fixSummary, hunks, proposedBy, reason, suggestedVersion, verdictMark } from './correction';
 import { diffLine } from './context';
-import type { CorrectionLine } from './FoundryApi';
+import type { CorrectionLine } from '../kernel/foundry';
 
 const label = (key: string, ...values: unknown[]) => `${key}${values.length ? `(${values.join(',')})` : ''}`;
 const unchanged = (text: string): CorrectionLine => ({ kind: 'UNCHANGED', text });

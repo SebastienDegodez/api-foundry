@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { FILTERS, declaredText, divergenceRows, fieldOf, filterCounts, filtered, findingText,
   impactText, levelText, observedText, operationImpactText, operations, placeText, traceText,
   valueText } from './divergences';
-import type { FieldDivergence } from '../../shared/application/FoundryApi';
+import type { FieldDivergence } from '../../shared/kernel/foundry';
 import { labelOf } from '../../shared/application/labels';
 
 const labels = {

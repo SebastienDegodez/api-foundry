@@ -3,7 +3,8 @@
 // names that bind observed flows to it with the flows bound. Every source, name and figure comes from the HTTP
 // resources. The two reads are dropped when the API changes or the screen ends before they answer.
 import { useCallback, useEffect, useEffectEvent, useState } from 'react';
-import type { ContractSources, FoundryApi, TrafficBindings } from '../../shared/application/FoundryApi';
+import type { ContractSources, TrafficBindings } from '../../shared/kernel/foundry';
+import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
 import { boundFlowText, comparisonText, contractRows, correspondenceText, sourceText } from '../../shared/application/flows';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/application/labels';
 

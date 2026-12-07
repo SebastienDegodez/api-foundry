@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import type { FoundryApi, Repository } from '../shared/application/FoundryApi';
+import type { FoundryApi } from '../shared/infrastructure/FoundryApi';
+import type { Repository } from '../shared/kernel/foundry';
 import { refusalOf, type Refusal } from '../shared/application/labels';
 
 export type Repositories = {

@@ -13,7 +13,8 @@
 // shown again, and the detail is derived, never copied. While a choice of « Who is right? » is sent the detail cannot be
 // left; the update previewed replaces the screen until its Back.
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import type { ContractSources, CorrectionPreview, DivergenceFollowUps, FieldDivergenceList, FollowUp, FoundryApi, TrafficBindings, TrafficCoverage } from '../../shared/application/FoundryApi';
+import type { ContractSources, CorrectionPreview, DivergenceFollowUps, FieldDivergenceList, FollowUp, TrafficBindings, TrafficCoverage } from '../../shared/kernel/foundry';
+import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
 import { windowText } from '../../shared/application/contractCoverage';
 import {
   FILTERS, declaredText, divergenceRows, fieldOf, filterCounts, filtered, findingText, impactText, levelText, observedText,

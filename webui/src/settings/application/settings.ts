@@ -2,7 +2,7 @@
 // the retention and the Microcks of the space, and which settings she changed. Every rule of a change (the languages,
 // the bounds of the retention, the lines of config.yaml) is Foundry's: the screen only shows its answers. The resources
 // it reads are the HTTP adapter's.
-import type { MicrocksConnection, Repository, SettingsChange, SpaceSettings } from '../../shared/application/FoundryApi';
+import type { MicrocksConnection, Repository, SettingsChange, SpaceSettings } from '../../shared/kernel/foundry';
 
 export const LANGUAGES = ['fr', 'en'];
 

@@ -7,7 +7,8 @@
 // The two readings are asked on their own, so that one that fails (a refusal is shown by the shell) leaves the other
 // zones shown; an answer is dropped when it is no longer the one asked for (a new API, or the end of the screen).
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
-import type { AiProviders, AiUsage, FoundryApi } from '../../shared/application/FoundryApi';
+import type { AiProviders, AiUsage } from '../../shared/kernel/foundry';
+import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
 import { callTime, credentialText, enabledFor, providerRows } from '../application/admin';
 import { engineName } from '../../shared/application/context';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/application/labels';

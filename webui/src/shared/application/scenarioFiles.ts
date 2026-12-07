@@ -3,7 +3,7 @@
 // operations they link to; sent while it stays ticked) or « refused » (its reason; never sent). Every
 // text derives from the current label, so it follows the language. The forms and the paths of the
 // checks and of the generation are the HTTP adapter's.
-import type { ScenarioFileSummary } from './FoundryApi';
+import type { ScenarioFileSummary } from '../kernel/foundry';
 import type { Label } from './labels';
 
 export const MOST_FILES = 20;

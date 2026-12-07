@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { FollowUp } from './FoundryApi';
+import type { FollowUp } from '../kernel/foundry';
 import { CHOICES, CONTRACT_OUTDATED, IMPLEMENTATION_SUSPECT, MODES, RULE_IGNORED, decidedText, externalAddress, followUpOf, reference, replaced, stateText } from './followUp';
 import { labelOf } from './labels';
 

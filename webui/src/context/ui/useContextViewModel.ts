@@ -14,7 +14,6 @@ import type {
   Algorithms,
   AuditRules,
   DictionaryProposals,
-  FoundryApi,
   LearnedValue,
   ObservedValue,
   OpenedPullRequest,
@@ -23,7 +22,8 @@ import type {
   TeamFolderEdit,
   TeamMemory,
   TeamSkills
-} from '../../shared/application/FoundryApi';
+} from '../../shared/kernel/foundry';
+import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
 import { ruleTitle, settingMark } from '../../shared/application/audit';
 import {
   aiEngineRows,

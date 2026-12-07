@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DecisionEntry } from './FoundryApi';
+import type { DecisionEntry } from '../kernel/foundry';
 import { automaticallyAccepted, automaticallyMerged, builtBy, byTeamRule, clockTime, deliveries, divergencesToJudge, forgeName, forgeOf, latestEntries, loadOverview, pullRequests } from './overview';
 
 describe('the overview (PRD §19, Vue d\'ensemble)', () => {

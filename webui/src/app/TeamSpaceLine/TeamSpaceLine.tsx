@@ -1,4 +1,4 @@
-import type { TeamSettings } from '../../shared/application/FoundryApi';
+import type { TeamSettings } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/application/labels';
 
 export type TeamSpaceLineProps = {

@@ -1,6 +1,6 @@
 import { renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { FoundryRefusal, type ImportedApi, type ProposalCoverage, type TrafficCoverage } from '../../shared/application/FoundryApi';
+import { FoundryRefusal, type ImportedApi, type ProposalCoverage, type TrafficCoverage } from '../../shared/kernel/foundry';
 import { fakeFoundryApi } from '../../testing/fakeFoundryApi';
 import { useOverviewViewModel } from './useOverviewViewModel';
 

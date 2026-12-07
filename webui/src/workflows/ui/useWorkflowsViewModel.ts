@@ -13,9 +13,10 @@
 // it was asked for is still the one shown.
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type {
-  ArazzoCompletion, BuiltFile, FoundryApi, GherkinWorkflowSources, ReviewedProposal, ScenarioWorkflow,
+  ArazzoCompletion, BuiltFile, GherkinWorkflowSources, ReviewedProposal, ScenarioWorkflow,
   ScenarioWorkflowsPreview, TrafficWorkflowSources, TrafficWorkflowsPreview
-} from '../../shared/application/FoundryApi';
+} from '../../shared/kernel/foundry';
+import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
 import { useOnChange } from '../../shared/useOnChange/useOnChange';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/application/labels';
 import { pathOf } from '../../shared/application/scenarioFiles';

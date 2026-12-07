@@ -13,14 +13,14 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type {
   DivergenceFollowUps,
-  FoundryApi,
   MicrocksConnection,
   OpenedPullRequest,
   SettingsChange,
   SpaceSettings,
   TeamFolder,
   TeamFolderChange
-} from '../../shared/application/FoundryApi';
+} from '../../shared/kernel/foundry';
+import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
 import { useOnChange } from '../../shared/useOnChange/useOnChange';
 import { chosenRepository, diffKind, diffLine, repositoryOption } from '../../shared/application/context';
 import { MODES } from '../../shared/application/followUp';

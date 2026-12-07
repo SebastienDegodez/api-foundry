@@ -1,6 +1,7 @@
 // What the overview shows (PRD §19, Vue d'ensemble, E5.6), read from the HTTP resources: no figure is computed here
 // that a resource does not give.
-import type { ContractChange, DecisionEntry, Delivery, DivergenceFollowUps, FoundryApi, OpenProposals, TrafficCoverage } from './FoundryApi';
+import type { ContractChange, DecisionEntry, Delivery, DivergenceFollowUps, OpenProposals, TrafficCoverage } from '../kernel/foundry';
+import type { FoundryApi } from '../infrastructure/FoundryApi';
 
 export type BuiltBy = { algorithms: number; ai: number };
 

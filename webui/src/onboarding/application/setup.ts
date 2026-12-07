@@ -1,7 +1,7 @@
 // The first launch of a stand-alone team space (PRD E5.6, §19 Premier
 // lancement): what the page sends and shows. Foundry decides; these helpers
 // only shape the request and the text.
-import type { RepositoryContractsQuery, SetupChoices, TeamSetup } from '../../shared/application/FoundryApi';
+import type { RepositoryContractsQuery, SetupChoices, TeamSetup } from '../../shared/kernel/foundry';
 import type { Labels } from '../../shared/application/labels';
 
 export const CONTRACT_FILES = '**/openapi.{yaml,json}';

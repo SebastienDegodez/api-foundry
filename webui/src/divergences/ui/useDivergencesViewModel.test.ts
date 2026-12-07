@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { FoundryRefusal, type ContractSources, type FieldDivergenceList, type TrafficBindings } from '../../shared/application/FoundryApi';
+import { FoundryRefusal, type ContractSources, type FieldDivergenceList, type TrafficBindings } from '../../shared/kernel/foundry';
 import { aCorrection, aDivergenceFollowUps, aDivergenceList, fakeFoundryApi } from '../../testing/fakeFoundryApi';
 import { useDivergencesViewModel, type DivergencesViewModelInput } from './useDivergencesViewModel';
 

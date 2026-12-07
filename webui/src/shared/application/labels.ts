@@ -1,4 +1,4 @@
-import { FoundryRefusal } from './FoundryApi';
+import { FoundryRefusal } from '../kernel/foundry';
 
 export type Labels = Record<string, string>;
 

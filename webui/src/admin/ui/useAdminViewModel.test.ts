@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { FoundryRefusal, type AiProviders, type AiUsage } from '../../shared/application/FoundryApi';
+import { FoundryRefusal, type AiProviders, type AiUsage } from '../../shared/kernel/foundry';
 import { fakeFoundryApi } from '../../testing/fakeFoundryApi';
 import { useAdminViewModel, type AdminViewModelInput } from './useAdminViewModel';
 

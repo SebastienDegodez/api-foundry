@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { AuditOverview, FoundryApi } from '../shared/application/FoundryApi';
+import type { AuditOverview } from '../shared/kernel/foundry';
+import type { FoundryApi } from '../shared/infrastructure/FoundryApi';
 import { auditCount } from '../shared/application/audit';
 
 export type AuditCount = {

@@ -11,7 +11,7 @@ import type {
   Repository,
   TeamFolderChange,
   TeamSkill
-} from './FoundryApi';
+} from '../kernel/foundry';
 import type { Label } from './labels';
 
 // « 3 values », « 1 value ».

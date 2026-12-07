@@ -5,7 +5,8 @@
 // A count is asked when the person commits a field (as the browser's change event: on leaving it, or on Enter) and is
 // dropped when another was asked since, or the screen ended.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { FoundryApi, TeamSetup } from '../../shared/application/FoundryApi';
+import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
+import type { TeamSetup } from '../../shared/kernel/foundry';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/application/labels';
 import { CAPABILITIES, CONTRACT_FILES, FORGES, capabilityParts, collectorConfig, contractsQuery, setupChoices, type MicrocksDecision,
   type TextPart } from '../application/setup';

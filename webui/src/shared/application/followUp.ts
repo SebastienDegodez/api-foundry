@@ -3,7 +3,7 @@
 // what Foundry answers. The rules (treatment, alert, pull request) live in Foundry; Foundry never opens a pull request
 // by itself and never runs a test (principles 1 and 7). The resources of the decision, the test proposal and the
 // contract update are in the HTTP adapter.
-import type { DivergenceFollowUps, DivergenceReference, FollowUp } from './FoundryApi';
+import type { DivergenceFollowUps, DivergenceReference, FollowUp } from '../kernel/foundry';
 import type { Label } from './labels';
 
 export const CHOICES = ['contract-outdated', 'implementation-suspect'];

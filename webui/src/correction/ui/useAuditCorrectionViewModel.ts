@@ -10,7 +10,8 @@
 // Opening the pull request creates something remote: while it runs Back and the differences are disabled, and its answer
 // (the link of the pull request, or the refusal) is always shown, never dropped by something the person does next.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { CorrectionPreview, FoundryApi, OpenedPullRequest } from '../../shared/application/FoundryApi';
+import type { CorrectionPreview, OpenedPullRequest } from '../../shared/kernel/foundry';
+import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
 import { correctedFileName, compatibilityChange, correctionChecks, hunks, proposedBy, reason, suggestedVersion, verdictMark } from '../../shared/application/correction';
 import { diffKind, diffLine } from '../../shared/application/context';
 import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../shared/application/labels';

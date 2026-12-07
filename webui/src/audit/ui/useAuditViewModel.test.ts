@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { FoundryRefusal, type AuditOverview, type ContractAudit, type CorrectionPreview } from '../../shared/application/FoundryApi';
+import { FoundryRefusal, type AuditOverview, type ContractAudit, type CorrectionPreview } from '../../shared/kernel/foundry';
 import { aContractAudit, aCorrection, anAuditOverview, fakeFoundryApi } from '../../testing/fakeFoundryApi';
 import { useAuditViewModel, type AuditViewModelInput } from './useAuditViewModel';
 

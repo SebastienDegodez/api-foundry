@@ -8,7 +8,7 @@ import type {
   CorrectionLine,
   CorrectionPreview,
   FindingCorrection
-} from './FoundryApi';
+} from '../kernel/foundry';
 import type { Label, Labels } from './labels';
 
 export type Hunk = { header: string; lines: (CorrectionLine & { before: number; after: number })[] };

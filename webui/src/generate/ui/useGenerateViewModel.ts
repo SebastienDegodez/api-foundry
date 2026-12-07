@@ -12,12 +12,12 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import type {
   ContractOverview,
   ContractSource,
-  FoundryApi,
   ImportedApi,
   Proposal,
   TeamSettings,
   TrafficContractPreview
-} from '../../shared/application/FoundryApi';
+} from '../../shared/kernel/foundry';
+import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
 import { regeneration, type Regeneration } from '../../shared/application/aiRegeneration';
 import { contractSummary } from '../application/contractSummary';
 import { needRows, protocolRows } from '../application/generationNeeds';

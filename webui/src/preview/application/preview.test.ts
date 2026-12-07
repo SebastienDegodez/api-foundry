@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DeliveryCheck, DeliveryFinding } from '../../shared/application/FoundryApi';
+import type { DeliveryCheck, DeliveryFinding } from '../../shared/kernel/foundry';
 import { labelOf } from '../../shared/application/labels';
 import { checkLines, checkName, descriptionEdited, failedCheckNames, fileStatus, findingText, noAi, operationCount, proposers } from './preview';
 

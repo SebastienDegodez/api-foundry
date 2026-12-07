@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, renderHook } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
-import type { TrafficCoverage } from '../../shared/application/FoundryApi';
+import type { TrafficCoverage } from '../../shared/kernel/foundry';
 import { ContractCoverageView } from './ContractCoverageView';
 import { useContractCoverageViewModel } from './useContractCoverageViewModel';
 

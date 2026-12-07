@@ -1,4 +1,4 @@
-import type { AutomaticMerge, Confidence, DecisionEntry, ItemKey, ReviewedProposal } from './FoundryApi';
+import type { AutomaticMerge, Confidence, DecisionEntry, ItemKey, ReviewedProposal } from '../kernel/foundry';
 import type { Label } from './labels';
 
 // What each function reads of an item: the screen's items are the proposal's, numbered.

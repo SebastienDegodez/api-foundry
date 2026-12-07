@@ -9,7 +9,8 @@
 // person runs is the one answer never dropped by something else: while it runs the contracts cannot be opened, and the
 // correction cannot be previewed; the preview opens on the correction the screen shows, as it was read.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { AuditOverview, ContractAudit, CorrectionPreview, FoundryApi } from '../../shared/application/FoundryApi';
+import type { AuditOverview, ContractAudit, CorrectionPreview } from '../../shared/kernel/foundry';
+import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
 import {
   commonNote, disabledText, explanation, lastAudit, messageParts, sourceFile, sourceText, tally, where, type MessagePart
 } from '../../shared/application/audit';

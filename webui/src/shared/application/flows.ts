@@ -1,4 +1,4 @@
-import type { ApiSources, ArtifactSource, ContractSources, Correspondence, TrafficBindings } from './FoundryApi';
+import type { ApiSources, ArtifactSource, ContractSources, Correspondence, TrafficBindings } from '../kernel/foundry';
 import type { Label } from './labels';
 // What the Sources screen (zone 2) and the Contract vs traffic screen (zones 4
 // and 5) show of the binding of each flow to its contract and of the primary

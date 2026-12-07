@@ -2,7 +2,7 @@
 // request. A generation is sent again asking the AI about every gap instead of taking again what it
 // already wrote, and Foundry journals the call as a requested regeneration. The form field that says so
 // is the HTTP adapter's (FoundryApi.generate).
-import type { Proposal } from './FoundryApi';
+import type { Proposal } from '../kernel/foundry';
 import { aiGenerated } from './review';
 
 // How to send again the generation that created a proposal.

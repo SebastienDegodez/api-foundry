@@ -6,7 +6,7 @@
 import type {
   ArazzoCompletion, ArazzoStep, ArazzoWorkflow, ContractLinksPreview, DeducedLink, Journey, ScenarioWorkflow,
   ScenarioWorkflowsPreview, TrafficWorkflow, TrafficWorkflowsPreview, WorkflowDelivery, WorkflowStep
-} from '../../shared/application/FoundryApi';
+} from '../../shared/kernel/foundry';
 import { diffKind, diffLine } from '../../shared/application/context';
 import { hunks } from '../../shared/application/correction';
 import type { Label } from '../../shared/application/labels';

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { saveText } from '../../shared/infrastructure/download';
 import { httpFoundryApi } from '../../shared/infrastructure/httpFoundryApi';
 import { bearerToken, type Session } from '../../shared/infrastructure/session';
-import type { ImportedApi } from '../../shared/application/FoundryApi';
+import type { ImportedApi } from '../../shared/kernel/foundry';
 import { AdminScreen } from '../../admin/ui/AdminScreen';
 import { ContextScreen } from '../../context/ui/ContextScreen';
 import { GenerateScreen } from '../../generate/ui/GenerateScreen';

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { CorrectionPreview } from '../../shared/application/FoundryApi';
+import type { CorrectionPreview } from '../../shared/kernel/foundry';
 import { AuditView } from './AuditView';
 import { useAuditViewModel, type AuditViewModelInput } from './useAuditViewModel';
 

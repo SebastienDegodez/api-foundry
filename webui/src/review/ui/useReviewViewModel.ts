@@ -12,7 +12,8 @@
 // Zone 6 opens the Preview: « Open preview » always, « Open PR » (named after the forge of the first repository the team
 // space reaches) only while an example is accepted and a repository is reached; why not is written under the bar.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { AutomaticMerge, DecisionEntry, FoundryApi, ItemKey, Repository, ReviewedProposal, TeamSettings } from '../../shared/application/FoundryApi';
+import type { AutomaticMerge, DecisionEntry, ItemKey, Repository, ReviewedProposal, TeamSettings } from '../../shared/kernel/foundry';
+import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
 import { offeredRegeneration, type Regeneration } from '../../shared/application/aiRegeneration';
 import { asEdited, blocked, changes, CHECKING, latestOnly, verdictOf, type Verdict } from '../application/editor';
 import { forgeName } from '../../shared/application/overview';

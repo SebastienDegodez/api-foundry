@@ -9,7 +9,8 @@
 // candidates of an API targets the API of the row clicked, once at a time.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import type { CandidateApi, FoundryApi, HarReport, Repository, ReviewedProposal, TrafficCandidates, TrafficListener } from '../../shared/application/FoundryApi';
+import type { CandidateApi, HarReport, Repository, ReviewedProposal, TrafficCandidates, TrafficListener } from '../../shared/kernel/foundry';
+import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
 import { forgeName } from '../../shared/application/overview';
 import { repositoryOption } from '../../shared/application/context';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/application/labels';

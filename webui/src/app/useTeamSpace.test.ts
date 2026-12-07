@@ -1,6 +1,7 @@
 import { createElement, useLayoutEffect } from 'react';
 import { describe, expect, it, vi } from 'vitest';
-import { FoundryRefusal, type FoundryApi, type TeamSettings } from '../shared/application/FoundryApi';
+import { FoundryRefusal, type TeamSettings } from '../shared/kernel/foundry';
+import type { FoundryApi } from '../shared/infrastructure/FoundryApi';
 import { fakeFoundryApi } from '../testing/fakeFoundryApi';
 import { withoutAct } from '../testing/withoutAct';
 import { useTeamSpace } from './useTeamSpace';

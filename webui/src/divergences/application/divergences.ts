@@ -1,4 +1,4 @@
-import type { ApiDivergences, DeclaredField, FieldDivergence, FieldDivergenceList, OperationDivergences } from '../../shared/application/FoundryApi';
+import type { ApiDivergences, DeclaredField, FieldDivergence, FieldDivergenceList, OperationDivergences } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/application/labels';
 // What the Contract vs traffic screen (zones 2 and 3) and the divergence detail
 // (zones 1 to 4) show of the field-level divergences between each contract and

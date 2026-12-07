@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import type { FieldDivergenceList, FoundryApi } from '../shared/application/FoundryApi';
+import type { FieldDivergenceList } from '../shared/kernel/foundry';
+import type { FoundryApi } from '../shared/infrastructure/FoundryApi';
 import { divergenceRows } from '../divergences/application/divergences';
 
 // The divergences of the contracts, the figure beside the Contract vs traffic entry standalone (the navigation grouped):

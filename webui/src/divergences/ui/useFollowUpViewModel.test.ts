@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
-import { FoundryRefusal, type DivergenceFollowUps, type FollowUp } from '../../shared/application/FoundryApi';
+import { FoundryRefusal, type DivergenceFollowUps, type FollowUp } from '../../shared/kernel/foundry';
 import { operations } from '../application/divergences';
 import { aCorrection, aDivergenceFollowUps, aDivergenceList, fakeFoundryApi } from '../../testing/fakeFoundryApi';
 import { useFollowUpViewModel, type FollowUpViewModelInput } from './useFollowUpViewModel';

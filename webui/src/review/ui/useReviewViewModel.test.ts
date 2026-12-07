@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FoundryRefusal, type Repository, type ReviewedProposal } from '../../shared/application/FoundryApi';
+import { FoundryRefusal, type Repository, type ReviewedProposal } from '../../shared/kernel/foundry';
 import { aProposal, anItem, fakeFoundryApi } from '../../testing/fakeFoundryApi';
 import { regeneration } from '../../shared/application/aiRegeneration';
 import { WAIT, useReviewViewModel, type ReviewViewModelInput } from './useReviewViewModel';

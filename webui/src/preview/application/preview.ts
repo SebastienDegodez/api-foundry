@@ -1,4 +1,4 @@
-import type { DeliveryCheck, DeliveryFinding, PreviewChange, PreviewFile, PullRequestText } from '../../shared/application/FoundryApi';
+import type { DeliveryCheck, DeliveryFinding, PreviewChange, PreviewFile, PullRequestText } from '../../shared/kernel/foundry';
 import type { Label, Labels } from '../../shared/application/labels';
 import { techniqueLabel, textOf } from '../../shared/application/labels';
 

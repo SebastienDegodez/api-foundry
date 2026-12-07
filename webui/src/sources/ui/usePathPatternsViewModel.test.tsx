@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { useLayoutEffect } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { FoundryRefusal, type PathPatterns } from '../../shared/application/FoundryApi';
+import { FoundryRefusal, type PathPatterns } from '../../shared/kernel/foundry';
 import { fakeFoundryApi } from '../../testing/fakeFoundryApi';
 import { withoutAct } from '../../testing/withoutAct';
 import { PathPatternsView } from './PathPatternsView';
