@@ -10,8 +10,8 @@ import type {
   ObservedValue,
   RefusedSkill,
   TeamSkill
-} from '../kernel/foundry';
-import type { Label } from '../kernel/labels';
+} from '../../shared/kernel/foundry';
+import type { Label } from '../../shared/kernel/labels';
 
 // « 3 values », « 1 value ».
 export function valueCount(label: Label, values: number): string {

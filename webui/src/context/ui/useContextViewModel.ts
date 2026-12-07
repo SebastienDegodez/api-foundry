@@ -46,7 +46,7 @@ import {
   trafficValueKey,
   usesAi,
   valueCount
-} from '../../shared/application/context';
+} from '../application/context';
 import { diffKind, diffLine } from '../../shared/kernel/diff';
 import { chosenRepository, repositoryOption } from '../../shared/kernel/repository';
 import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../shared/kernel/labels';
