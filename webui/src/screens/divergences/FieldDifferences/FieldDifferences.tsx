@@ -8,8 +8,8 @@ export type FieldDifferencesProps = {
 // The field-level differences of the operation: the contract and the traffic side by side, with impact, level, rule and
 // follow-up.
 export const FieldDifferences = ({ label, differences }: FieldDifferencesProps) => (
-  <>
-    <h4>{label('ui.divergence.differences')}</h4>
+  <section id="field-level-differences" className="card" aria-labelledby="field-level-differences-title">
+    <h3 id="field-level-differences-title">{label('ui.divergence.differences')}</h3>
     <p className="intro">{label('ui.divergence.differences.intro')}</p>
     <div className="scroll">
       <table id="field-differences">
@@ -39,5 +39,5 @@ export const FieldDifferences = ({ label, differences }: FieldDifferencesProps) 
         </tbody>
       </table>
     </div>
-  </>
+  </section>
 );

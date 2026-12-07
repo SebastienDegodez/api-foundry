@@ -7,6 +7,7 @@ import { useDivergencesViewModel, type DivergencesViewModelInput } from './useDi
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 const labels = {
+  'ui.divergences.title': 'Contract vs traffic',
   'ui.divergences.fields.intro': 'Classified by {0}',
   'ui.divergences.filter.all': 'All',
   'ui.divergences.filter.breaking': 'Breaking',
@@ -21,10 +22,8 @@ const labels = {
   'ui.divergences.addMappingOf': 'Add the mapping of {0}',
   'ui.divergences.mappingFor': 'API of {0}',
   'ui.divergences.mappingHint': 'Add it to mappings.yaml for {0}',
-  'ui.divergence.back': 'Back',
   'ui.divergence.unread': '{0} calls not read',
   'ui.divergence.calls': '{0} calls',
-  'ui.divergence.title': 'Divergence',
   'ui.divergence.finding.required-field-absent': '{0} absent in {1} of {2} calls',
   'ui.divergence.finding.header-not-declared': 'header {0} not declared',
   'ui.divergence.finding.status-not-declared': 'status {0} not declared',
@@ -134,7 +133,9 @@ describe('useDivergencesViewModel', () => {
     review(hook, 'POST /payments');
     const detail = hook.result.current.detail!;
     expect([detail.api, detail.operation, detail.impact]).toEqual(['Payments API 1.0.0', 'POST /payments', { kind: 'breaking', text: '✕ Breaking' }]);
-    expect(detail.chips.map(chip => chip.text)).toEqual(['Divergence', 'microcks', '40 calls', '2 calls not read']);
+    // The crumb back to the list names the screen, like the crumbs of the contract update.
+    expect(detail.back.text).toBe('Contract vs traffic');
+    expect(detail.chips.map(chip => chip.text)).toEqual(['microcks', '40 calls', '2 calls not read']);
     expect(detail.differences.map(difference => [difference.impact.kind, difference.place, difference.declared, difference.observed, difference.rule, difference.followUp])).toEqual([
       ['breaking', 'request · customer.email', 'required, string (email)', 'absent in 37 of 40 calls', 'required-field-absent', 'Alert · PR on demand'],
       ['non-breaking', '201 · header x-request-id', 'not declared', 'present in 40 of 40 calls', 'header-not-declared', 'PR on demand']]);

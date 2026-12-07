@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { ApiChip } from '../../../shared/ApiChip/ApiChip';
 import { DeclaredVsObserved } from '../DeclaredVsObserved/DeclaredVsObserved';
 import { FieldDifferences } from '../FieldDifferences/FieldDifferences';
 import type { DivergencesViewModel } from '../useDivergencesViewModel';
@@ -10,16 +11,20 @@ export type DivergenceDetailProps = {
   followUp: ReactNode;
 };
 
-// The operation under review: its field-level differences, what the contract declares, what the traffic shows, then
-// « Who is right? ».
+// The operation under review: the crumbs back to the list, its title, then one card per zone: its field-level
+// differences, what the contract declares, what the traffic shows, then « Who is right? ».
 export const DivergenceDetail = ({ label, detail, followUp }: DivergenceDetailProps) => (
-  <section id="divergence-detail" className="zone card" aria-labelledby="divergence-detail-title">
-    <button type="button" className="link back" disabled={detail.back.disabled} onClick={detail.back.run}>{detail.back.text}</button>
-    <div className="heading detail-heading">
-      <h3 id="divergence-detail-title" tabIndex={-1} ref={detail.titleNode}>
-        <span className="api">{detail.api}</span> <code className="operation">{detail.operation}</code>
-      </h3>
-      <span className={`impact ${detail.impact.kind}`}>{detail.impact.text}</span>
+  <section id="divergence-detail" aria-labelledby="divergence-detail-title">
+    <nav className="crumbs" aria-label={label('ui.preview.crumbs')}>
+      <button type="button" className="link back" disabled={detail.back.disabled} onClick={detail.back.run}>{detail.back.text}</button>
+      {' / '}{detail.api}
+    </nav>
+    <div className="detail-heading">
+      <h2 id="divergence-detail-title" className="title" tabIndex={-1} ref={detail.titleNode}>
+        <ApiChip name={detail.api} />
+        {' '}<code className="operation">{detail.operation}</code>
+        {' '}<span className={`impact ${detail.impact.kind}`}>{detail.impact.text}</span>
+      </h2>
     </div>
     <p className="chips">
       {detail.chips.map(chip => <span key={chip.key} className="chip">{chip.text}</span>)}

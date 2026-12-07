@@ -15,15 +15,18 @@ export type DivergencesViewProps = {
   followUp: ReactNode;
 };
 
-// The Contract vs traffic screen (PRD §19): markup only, everything it shows comes ready from the ViewModel.
+// The Contract vs traffic screen (PRD §19): markup only, everything it shows comes ready from the ViewModel. The detail of
+// an operation has its own crumbs and title in place of the header.
 export const DivergencesView = ({ viewModel: vm, correction, coverage, followUp }: DivergencesViewProps) => {
   const { label, detail } = vm;
   return (
     <section id="divergences" className="divergences" aria-label={label('ui.tab.divergences')}>
-      <header className="zone heading">
-        <h2>{label('ui.divergences.title')}</h2>
-        <p>{label('ui.divergences.intro')}</p>
-      </header>
+      {detail && !vm.correcting ? null : (
+        <header className="zone heading">
+          <h2>{label('ui.divergences.title')}</h2>
+          <p>{label('ui.divergences.intro')}</p>
+        </header>
+      )}
 
       {vm.correcting ? (
         correction
