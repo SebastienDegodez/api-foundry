@@ -89,11 +89,11 @@ describe('useDivergencesViewModel', () => {
     const { divergences } = hook.result.current;
     expect(divergences.intro).toBe('Classified by diff.classifier v1');
     expect(divergences.filters.map(filter => [filter.text, filter.count, filter.pressed])).toEqual([['All', 3, true], ['Breaking', 1, false], ['Non-breaking', 2, false]]);
-    expect(divergences.rows.map(row => [row.key, row.className, row.api, row.operation, row.unread, row.finding])).toEqual([
-      ['Payments API 1.0.0 POST /payments 0', 'divergence breaking', 'Payments API 1.0.0', 'POST /payments', '2 calls not read', 'customer.email absent in 37 of 40 calls'],
-      ['Payments API 1.0.0 POST /payments 1', 'divergence non-breaking', 'Payments API 1.0.0', 'POST /payments', '2 calls not read', 'header x-request-id not declared'],
-      ['Payments API 1.0.0 GET /payments/{id} 0', 'divergence non-breaking', 'Payments API 1.0.0', 'GET /payments/{id}', null, 'status 202 not declared']]);
-    expect(divergences.rows[0]).toMatchObject({ impact: { className: 'impact breaking', text: '✕ Breaking' }, level: { className: 'level error', text: 'Error' }, followUp: 'Alert · PR on demand' });
+    expect(divergences.rows.map(row => [row.key, row.impact.kind, row.api, row.operation, row.unread, row.finding])).toEqual([
+      ['Payments API 1.0.0 POST /payments 0', 'breaking', 'Payments API 1.0.0', 'POST /payments', '2 calls not read', 'customer.email absent in 37 of 40 calls'],
+      ['Payments API 1.0.0 POST /payments 1', 'non-breaking', 'Payments API 1.0.0', 'POST /payments', '2 calls not read', 'header x-request-id not declared'],
+      ['Payments API 1.0.0 GET /payments/{id} 0', 'non-breaking', 'Payments API 1.0.0', 'GET /payments/{id}', null, 'status 202 not declared']]);
+    expect(divergences.rows[0]).toMatchObject({ impact: { kind: 'breaking', text: '✕ Breaking' }, level: { kind: 'error', text: 'Error' }, followUp: 'Alert · PR on demand' });
     expect(divergences.rows[0]?.review).toMatchObject({ ariaLabel: 'Review POST /payments of Payments API 1.0.0', text: 'Review' });
     expect(divergences.none).toBe(false);
   });
@@ -133,9 +133,9 @@ describe('useDivergencesViewModel', () => {
     await ready(hook);
     review(hook, 'POST /payments');
     const detail = hook.result.current.detail!;
-    expect([detail.api, detail.operation, detail.impact]).toEqual(['Payments API 1.0.0', 'POST /payments', { className: 'impact breaking', text: '✕ Breaking' }]);
+    expect([detail.api, detail.operation, detail.impact]).toEqual(['Payments API 1.0.0', 'POST /payments', { kind: 'breaking', text: '✕ Breaking' }]);
     expect(detail.chips.map(chip => chip.text)).toEqual(['Divergence', 'microcks', '40 calls', '2 calls not read']);
-    expect(detail.differences.map(difference => [difference.className, difference.place, difference.declared, difference.observed, difference.rule, difference.followUp])).toEqual([
+    expect(detail.differences.map(difference => [difference.impact.kind, difference.place, difference.declared, difference.observed, difference.rule, difference.followUp])).toEqual([
       ['breaking', 'request · customer.email', 'required, string (email)', 'absent in 37 of 40 calls', 'required-field-absent', 'Alert · PR on demand'],
       ['non-breaking', '201 · header x-request-id', 'not declared', 'present in 40 of 40 calls', 'header-not-declared', 'PR on demand']]);
     expect(detail.declared.map(declared => [declared.place, declared.text])).toEqual([['request · customer.email', 'required, string (email)'], ['201 · header x-request-id', 'not declared']]);
