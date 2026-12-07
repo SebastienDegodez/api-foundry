@@ -1,15 +1,14 @@
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Http.Json;
 using Microsoft.Extensions.Options;
-using Foundry.Infrastructure.Pending;
 
 namespace Foundry.Api.Shared;
 
 /// <summary>
 /// Answers a refusal of the core or of the entry point with its status and its <see cref="Refusal"/> JSON, in the
 /// request's language (<see cref="Refusals"/>), a request the entry point cannot read with a bare 400, a request the host
-/// cannot read (<see cref="BadHttpRequestException"/>, such as a body past its limit) with its own status and no body, a
-/// placeholder adapter reached with a bare 501; any other exception is left to the host.
+/// cannot read (<see cref="BadHttpRequestException"/>, such as a body past its limit) with its own status and no body; any
+/// other exception is left to the host.
 /// </summary>
 internal sealed class RefusalHandler(IOptions<JsonOptions> json) : IExceptionHandler
 {
@@ -24,12 +23,6 @@ internal sealed class RefusalHandler(IOptions<JsonOptions> json) : IExceptionHan
         if (exception is MalformedRequestException)
         {
             httpContext.Response.StatusCode = StatusCodes.Status400BadRequest;
-            return true;
-        }
-
-        if (exception is AdapterNotPortedException)
-        {
-            httpContext.Response.StatusCode = StatusCodes.Status501NotImplemented;
             return true;
         }
 
