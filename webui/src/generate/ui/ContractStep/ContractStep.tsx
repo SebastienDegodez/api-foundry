@@ -1,4 +1,4 @@
-import { FilePicker } from '../../../app/FilePicker/FilePicker';
+import { FilePicker } from '../../../shared/FilePicker/FilePicker';
 import type { GenerateViewModel } from '../useGenerateViewModel';
 
 export type ContractStepProps = Pick<GenerateViewModel, 'label' | 'contract'>;
