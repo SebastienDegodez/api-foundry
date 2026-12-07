@@ -15,6 +15,7 @@ const labels = {
   'ui.divergences.none': 'No divergence',
   'ui.divergences.unmatched.none': 'Every flow is claimed',
   'ui.divergences.secondary.none': 'No secondary source',
+  'ui.divergences.compare': 'Run comparison now',
   'ui.divergence.finding.required-field-absent': '{0} absent in {1} of {2} calls',
   'ui.divergence.finding.header-not-declared': 'header {0} not declared',
   'ui.divergence.observed.required-field-absent': 'absent in {0} of {1} calls',
@@ -69,6 +70,17 @@ describe('DivergencesScreen', () => {
     expect(container.querySelector('#unmatched-traffic')).not.toBeNull();
     await waitFor(() => expect(container.querySelector('#secondary-sources .muted')?.textContent).toBe('No secondary source'));
     await waitFor(() => expect(container.querySelector('#unmatched-traffic p.muted:last-child')?.textContent).toBe('Every flow is claimed'));
+  });
+
+  it('puts « Run comparison now » in the heading, the filters above the list, and the secondary sources beside the unmatched traffic', async () => {
+    const fieldDivergences = vi.fn(async () => aDivergenceList());
+    const { container } = setup({ fieldDivergences });
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Run comparison now' })).toHaveProperty('disabled', false));
+    expect(container.querySelector('#divergences > header.heading > button.compare')).not.toBeNull();
+    expect(container.querySelector('#divergences > #divergence-filters + #field-divergences')).not.toBeNull();
+    expect([...container.querySelectorAll('#divergences > .columns > section')].map(zone => zone.id)).toEqual(['secondary-sources', 'unmatched-traffic']);
+    fireEvent.click(screen.getByRole('button', { name: 'Run comparison now' }));
+    await waitFor(() => expect(fieldDivergences).toHaveBeenCalledTimes(2));
   });
 
   it('keeps one filter pressed and shows its divergences only', async () => {

@@ -195,11 +195,12 @@ test.describe('standalone Contract vs traffic', () => {
 
   test('compares each secondary source with its primary and shows the unmatched traffic with the mapping it would need', async ({ page }) => {
     await page.goto('/#divergences');
-    const secondary = page.locator('#secondary-sources li[data-api="Acme Payments API 1.0.0"]');
-    await expect(secondary.locator('.chip')).toHaveText('git · openapi/payments.yaml');
+    await expect(page.locator('#secondary-sources thead th')).toHaveText(['API', 'Secondary', 'Differs from primary on']);
+    const secondary = page.locator('#secondary-sources tbody tr[data-api="Acme Payments API 1.0.0"]');
+    await expect(secondary.locator('.source')).toHaveText('git · openapi/payments.yaml');
     await expect(secondary.locator('.against')).toHaveText('against Microcks · Acme Payments API-1.0.0.yaml');
-    await expect(secondary.locator('.comparison')).toHaveClass(/differs/);
-    await expect(page.locator('#secondary-sources li')).toHaveCount(1);
+    await expect(secondary.locator('.comparison.differs')).toHaveText('2 operations');
+    await expect(page.locator('#secondary-sources tbody tr')).toHaveCount(1);
     const flow = page.locator('#unmatched-traffic tr.flow[data-service="acme-ledger-svc"]');
     await expect(flow.locator('.host')).toHaveText('ledger.acme.test');
     await expect(flow.locator('.number')).toHaveText('57');

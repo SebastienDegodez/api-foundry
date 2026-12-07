@@ -20,8 +20,17 @@ export function sourceText(source: Pick<ArtifactSource, 'source' | 'artifact'>) 
 // Zone 4: « In sync », « Differs from primary on 1 operation », « Not
 // compared ».
 export function comparisonText(label: Label, api: Pick<ApiSources, 'comparison' | 'operations'>) {
+  return comparedText(label, api, 'ui.flows.differs');
+}
+
+// The column « Differs from primary on » of Contract vs traffic, zone 4: « 2 operations », « In sync », « Not compared ».
+export function differingText(label: Label, api: Pick<ApiSources, 'comparison' | 'operations'>) {
+  return comparedText(label, api, 'ui.divergences.secondary.operations');
+}
+
+function comparedText(label: Label, api: Pick<ApiSources, 'comparison' | 'operations'>, differs: string) {
   if (api.comparison === 'differs') {
-    return label(api.operations === 1 ? 'ui.flows.differs.one' : 'ui.flows.differs.many', api.operations);
+    return label(`${differs}.${api.operations === 1 ? 'one' : 'many'}`, api.operations);
   }
   return label(`ui.flows.comparison.${api.comparison}`);
 }

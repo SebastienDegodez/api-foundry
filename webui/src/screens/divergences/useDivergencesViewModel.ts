@@ -1,4 +1,5 @@
-// The ViewModel of the Contract vs traffic screen (PRD §19), zone by zone: the header (1), the filters of the field-level
+// The ViewModel of the Contract vs traffic screen (PRD §19), zone by zone: the header with « Run comparison now », which
+// reads every zone again since Foundry compares each contract with its traffic when it is read (1), the filters of the field-level
 // divergences, breaking or not (2), the divergences, each with its finding, impact and level (3; E2.9, E2.11), the coverage
 // of each contract by its traffic (3; E2.18), the secondary source of each contract compared with its primary, never changed
 // (4), and the traffic no contract claims, each flow with its host and the line that would bind it (5; E2.4). Foundry never
@@ -18,7 +19,7 @@ import {
   FILTERS, declaredText, divergenceRows, fieldOf, filterCounts, filtered, findingText, impactText, levelText, observedText,
   operationImpactText, operations, placeText, traceText, type Filter, type Operation
 } from '../../usecases/divergences';
-import { comparisonText, mappableApis, mappingSnippet, secondarySources, sourceText } from '../../usecases/flows';
+import { differingText, mappableApis, mappingSnippet, secondarySources, sourceText } from '../../usecases/flows';
 import { followUpOf, replaced, stateText } from '../../usecases/followUp';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../usecases/labels';
 import { useFocus, type FocusNode } from './useFocus';
@@ -34,6 +35,8 @@ export type DivergencesViewModel = {
   // The update of the contract previewed, which replaces the zones under the header until its Back.
   correcting: CorrectionPreview | null;
   closeCorrection: () => void;
+  // « Run comparison now », on the list only: busy until every zone has answered again.
+  compare: { text: string; disabled: boolean; run: () => void } | null;
   // The coverage as read (null before it), for the zone that shows it.
   coverage: { data: TrafficCoverage | null; intro: string | null };
   // The operation under review, with what « Who is right? » needs; null when the list is shown.
@@ -132,39 +135,49 @@ export const useDivergencesViewModel = ({ api, labels, onRefusal }: DivergencesV
   const [chosen, setChosen] = useState(0);
   const [update, setUpdate] = useState<CorrectionPreview | null>(null);
   const [following, setFollowing] = useState(false);
+  const [round, setRound] = useState(0);
+  const [comparing, setComparing] = useState(true);
   const { nodeOf, focusOn } = useFocus();
 
-  // The screen of one API: a change of API, or the end of the screen, drops every answer still coming.
+  // The screen of one API: a change of API, a new comparison, or the end of the screen, drops every answer still coming.
+  // A new comparison keeps the zones shown until their new answers replace them.
   const scope = useRef(0);
+  const compared = useRef<FoundryApi | null>(null);
   useEffect(() => {
     const mine = ++scope.current;
-    setSources(null);
-    setBindings(null);
-    setCoverage(null);
-    setDivergences(null);
-    setFollowUps(null);
-    setReviewed(null);
-    setMapping(null);
-    setChosen(0);
-    setUpdate(null);
-    setFollowing(false);
+    if (compared.current !== api) {
+      compared.current = api;
+      setSources(null);
+      setBindings(null);
+      setCoverage(null);
+      setDivergences(null);
+      setFollowUps(null);
+      setReviewed(null);
+      setMapping(null);
+      setChosen(0);
+      setUpdate(null);
+      setFollowing(false);
+    }
+    setComparing(true);
     // Each zone loads alone: one that fails says so and leaves the others shown.
     const read = <T,>(ask: () => Promise<T>, keep: (answer: T) => void) =>
       ask().then(
         answer => mine === scope.current && keep(answer),
         (error: unknown) => mine === scope.current && reportRefusal(refusalOf(error))
       );
-    void read(() => api.contractSources(), setSources);
-    void read(() => api.trafficBindings(), setBindings);
-    void read(() => api.fieldDivergences(), setDivergences);
-    void read(() => api.trafficCoverage(), setCoverage);
-    void read(() => api.divergenceFollowUps(), setFollowUps);
+    void Promise.all([
+      read(() => api.contractSources(), setSources),
+      read(() => api.trafficBindings(), setBindings),
+      read(() => api.fieldDivergences(), setDivergences),
+      read(() => api.trafficCoverage(), setCoverage),
+      read(() => api.divergenceFollowUps(), setFollowUps)
+    ]).then(() => mine === scope.current && setComparing(false));
     return () => {
       if (scope.current === mine) {
         scope.current++;
       }
     };
-  }, [api]);
+  }, [api, round]);
 
   const rows = divergenceRows(divergences);
   const counts = filterCounts(rows);
@@ -229,6 +242,9 @@ export const useDivergencesViewModel = ({ api, labels, onRefusal }: DivergencesV
     label,
     correcting: update,
     closeCorrection: () => setUpdate(null),
+    compare: detail || update
+      ? null
+      : { text: label('ui.divergences.compare'), disabled: comparing, run: () => !comparing && setRound(current => current + 1) },
     coverage: { data: coverage, intro: coverage ? label('ui.coverage.traffic.intro', windowText(label, coverage)) : null },
     detail: detailModel,
     divergences: {
@@ -267,7 +283,7 @@ export const useDivergencesViewModel = ({ api, labels, onRefusal }: DivergencesV
         api: `${source.apiName} ${source.apiVersion}`,
         secondary: sourceText(source.secondary!),
         against: label('ui.divergences.against', sourceText(source.primary)),
-        comparison: { kind: source.comparison, text: comparisonText(label, source) }
+        comparison: { kind: source.comparison, text: differingText(label, source) }
       })),
       none: sources !== null && secondaries.length === 0
     },

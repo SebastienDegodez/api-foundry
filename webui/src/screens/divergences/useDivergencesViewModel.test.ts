@@ -16,6 +16,8 @@ const labels = {
   'ui.divergences.review': 'Review',
   'ui.divergences.unreached': '{0} did not answer',
   'ui.divergences.against': 'against {0}',
+  'ui.divergences.compare': 'Run comparison now',
+  'ui.divergences.secondary.operations.many': '{0} operations',
   'ui.divergences.unlisted': '{0} flows not listed',
   'ui.divergences.unknownApi': 'API {0} unknown',
   'ui.divergences.addMapping': 'Add mapping',
@@ -183,10 +185,35 @@ describe('useDivergencesViewModel', () => {
     expect(hook.result.current.detail?.operation).toBe('POST /payments');
   });
 
+  it('runs the comparison again on every zone, keeping them shown until the new answers come, busy until then', async () => {
+    const later = deferred<FieldDivergenceList>();
+    const fieldDivergences = vi.fn<() => Promise<FieldDivergenceList>>().mockResolvedValueOnce(aDivergenceList()).mockReturnValueOnce(later.promise);
+    const contractSources = vi.fn(async () => oneSource('differs'));
+    const hook = setup({ fieldDivergences, contractSources });
+    expect(hook.result.current.compare).toMatchObject({ text: 'Run comparison now', disabled: true });
+    await waitFor(() => expect(hook.result.current.compare?.disabled).toBe(false));
+    act(() => hook.result.current.compare!.run());
+    expect(hook.result.current.compare?.disabled).toBe(true);
+    expect(hook.result.current.divergences.rows).toHaveLength(3);
+    await waitFor(() => expect(contractSources).toHaveBeenCalledTimes(2));
+    act(() => hook.result.current.compare!.run());
+    expect(fieldDivergences).toHaveBeenCalledTimes(2);
+    await act(async () => later.resolve({ ...aDivergenceList(), apis: [] }));
+    await waitFor(() => expect(hook.result.current.compare?.disabled).toBe(false));
+    expect(hook.result.current.divergences.rows).toHaveLength(0);
+  });
+
+  it('offers no comparison while an operation is under review', async () => {
+    const hook = setup();
+    await ready(hook);
+    review(hook, 'POST /payments');
+    expect(hook.result.current.compare).toBeNull();
+  });
+
   it('lists the contracts with a secondary source against their primary, and says when none has one', async () => {
     const hook = setup({ contractSources: async () => oneSource('differs') });
     await waitFor(() => expect(hook.result.current.secondaries.rows).toHaveLength(1));
-    expect(hook.result.current.secondaries.rows[0]).toMatchObject({ key: 'Payments API 1.0.0', secondary: 'Microcks · Payments API-1.0.0.yaml', against: 'against git · contracts/payments.yaml', comparison: { kind: 'differs' } });
+    expect(hook.result.current.secondaries.rows[0]).toMatchObject({ key: 'Payments API 1.0.0', secondary: 'Microcks · Payments API-1.0.0.yaml', against: 'against git · contracts/payments.yaml', comparison: { kind: 'differs', text: '3 operations' } });
     expect(hook.result.current.secondaries.none).toBe(false);
     const none = setup({ contractSources: async () => emptySources });
     await waitFor(() => expect(none.result.current.secondaries.none).toBe(true));
