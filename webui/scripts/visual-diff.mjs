@@ -25,7 +25,7 @@ const OUT = path.join(WEBUI, '.visual');
 // The clock of both pages: a relative time (« 3 minutes ago ») then reads the same in both captures.
 const NOW = new Date('2026-06-01T12:00:00Z');
 
-// What a page shows before its capture: a path, then the clicks that open the state shown.
+// What a page shows before its capture: a path, then the clicks that open the state shown, then a text typed in a field.
 const VIEWS = [
   { name: 'overview', path: '/' },
   { name: 'generate', path: '/#generate' },
@@ -44,7 +44,8 @@ const VIEWS = [
   { name: 'settings', path: '/#settings' },
   { name: 'admin', path: '/#admin' },
   { name: 'review-editor', path: '/?proposal=prop-0042', clicks: ['#items .decision button:text-is("Edit")'] },
-  { name: 'review-reject', path: '/?proposal=prop-0042', clicks: ['#items .decision button:text-is("Reject")'] }
+  { name: 'review-reject', path: '/?proposal=prop-0042', clicks: ['#items .decision button:text-is("Reject")'] },
+  { name: 'search', path: '/', type: { into: '#search', text: 'a' } }
 ];
 const THEMES = ['paper', 'deep-ink'];
 const WIDTHS = [1280, 1440];
@@ -196,6 +197,10 @@ async function capture(browser, server, { view, theme, width }) {
   await page.waitForLoadState('networkidle');
   for (const selector of view.clicks ?? []) {
     await page.locator(selector).first().click();
+    await page.waitForLoadState('networkidle');
+  }
+  if (view.type) {
+    await page.locator(view.type.into).fill(view.type.text);
     await page.waitForLoadState('networkidle');
   }
   await page.evaluate(() => document.fonts.ready);
