@@ -166,3 +166,54 @@ Feature: Construire un workflow Arazzo depuis un scénario Gherkin
     Then 2 workflows sont proposés pour le scénario « Payer une commande » : « payer-une-commande » et « payer-une-commande-2 »
     When Claire télécharge le workflow « payer-une-commande-2 » qu'elle a prévisualisé
     Then le fichier Arazzo téléchargé est « payer-une-commande-2.arazzo.yaml » et son contenu est le document prévisualisé du workflow « payer-une-commande-2 », de 4 étapes
+
+  @AC-04 @edge-case
+  Scenario: S15_Un scénario compose un workflow de 20 pas au plus : au-delà, son 21e pas est signalé et aucun workflow n'est proposé
+    Given le fichier « features/order-flow.feature » avec le scénario « Créer vingt commandes » de 20 pas « Claire crée une commande »
+    And le fichier « features/order-flow.feature » avec le scénario « Créer vingt et une commandes » de 21 pas « Claire crée une commande »
+    When Claire construit les workflows
+    Then un document Arazzo 1.1 de 20 étapes est proposé pour « Créer vingt commandes », dans le fichier « arazzo/creer-vingt-commandes.arazzo.yaml »
+    And aucun workflow n'est proposé pour « Créer vingt et une commandes »
+    And le pas n° 21 de « Créer vingt et une commandes », « Claire crée une commande », est signalé « TooManySteps » pour « 21 », sans opération ni exemple
+
+  @AC-03 @rules
+  Scenario: S16_La relecture consomme l'identifiant de la création la plus proche
+    Given le fichier « features/order-flow.feature » avec le scénario « Relire après deux créations » et ses pas :
+      | Claire crée une commande                   |
+      | Claire crée une commande                   |
+      | Claire relit la commande au statut CREATED |
+    When Claire construit les workflows
+    Then dans « Relire après deux créations », l'étape « getOrder » consomme « orderId » que « createOrder-2 » produit depuis « $response.body#/id », par le lien « contract »
+
+  @AC-03 @rules
+  Scenario: S17_Une valeur capturée qui ne nomme aucun champ de l'opération ne devient pas un critère et est comptée
+    Given .foundry/mappings.yaml ajoute le motif « Claire relit la commande en {etat} » vers « GET /orders/{orderId} »
+    And le fichier « features/order-flow.feature » avec le scénario « Relire la commande en PAID » et ses pas :
+      | Claire crée une commande         |
+      | Claire relit la commande en PAID |
+    When Claire construit les workflows
+    Then un document Arazzo 1.1 de 2 étapes est proposé pour « Relire la commande en PAID », dans le fichier « arazzo/relire-la-commande-en-paid.arazzo.yaml »
+    And seule 1 valeur capturée est comptée non lue
+
+  @AC-03 @rules
+  Scenario: S18_Une valeur capturée qui nomme un champ de l'opération devient un critère, rien n'est compté non lu
+    Given le fichier « features/order-flow.feature » avec le scénario « Payer une commande » et ses pas :
+      | Claire crée une commande                 |
+      | Claire paie la commande                  |
+      | Claire relit la commande au statut PAID  |
+      | Claire relit le paiement                 |
+    When Claire construit les workflows
+    Then le critère de succès de « getOrder » est « $response.body#/status == 'PAID' »
+    And rien n'est compté non lu
+
+  @AC-04 @edge-case
+  Scenario: S19_Un fichier que le lecteur Gherkin ne sait pas lire est compté, sans empêcher les workflows des autres
+    Given le fichier « features/order-flow.feature » avec le scénario « Payer une commande » et ses pas :
+      | Claire crée une commande                 |
+      | Claire paie la commande                  |
+      | Claire relit la commande au statut PAID  |
+      | Claire relit le paiement                 |
+    And le fichier « features/broken.feature » que le lecteur Gherkin ne sait pas lire
+    When Claire construit les workflows
+    Then un document Arazzo 1.1 de 4 étapes est proposé pour « Payer une commande », dans le fichier « arazzo/payer-une-commande.arazzo.yaml »
+    And seul 1 fichier est compté non lu

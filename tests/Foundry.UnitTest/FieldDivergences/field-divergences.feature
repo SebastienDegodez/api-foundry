@@ -166,3 +166,10 @@ Feature: Voir les écarts au niveau du champ
     When le Collector de payments-team exporte 40 créations de commande de « orders-svc », dont 12 répondues avec le statut « SHIPPED »
     And Inès ouvre les écarts de payments-team
     Then l'écart « 201 · status » est « value-outside-enum », cassant, de niveau erreur, dans 12 appels sur 40
+
+  @robustness
+  Scenario: S15_Un appel dont le corps se révèle illisible en cours de lecture ne compte que comme non lu
+    When le Collector de payments-team exporte 2 créations de commande de « orders-svc » dont « total » vaut -5, la seconde avec un « customer » qui n'est pas un objet JSON valide
+    And Inès ouvre les écarts de payments-team
+    Then « POST /orders » d'Order API 1.3 compte 2 appels observés, dont 1 non lus
+    And l'écart « request · total » est « value-outside-bounds », cassant, de niveau erreur, dans 1 appels sur 1

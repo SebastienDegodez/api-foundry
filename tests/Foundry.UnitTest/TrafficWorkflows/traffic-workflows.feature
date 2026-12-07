@@ -57,3 +57,15 @@ Feature: Construire un workflow depuis des appels corrélés
     When Claire télécharge le workflow « traffic-createorder » qu'elle a prévisualisé depuis le trafic
     Then le fichier téléchargé est « traffic-createorder.arazzo.yaml », le document prévisualisé
     And aucun échange brut n'apparaît dans le document : ni identifiant de corrélation, ni trace_id, ni valeur de chemin, d'en-tête ou de corps observée
+
+  @AC-01 @edge-case
+  Scenario: S4_Une séquence de 20 appels, le maximum, devient un workflow de 20 étapes
+    Given 18 sessions observées, chacune corrélée par son en-tête « x-correlation-id », qui font 20 appels, en alternance « POST /orders » puis « GET /orders/{orderId} »
+    When Claire construit les workflows depuis le trafic corrélé par « x-correlation-id », trace_id en secours
+    Then un workflow de 20 étapes est proposé depuis le trafic, dans le fichier « arazzo/traffic-createorder.arazzo.yaml »
+
+  @AC-01 @error-case
+  Scenario: S5_Une séquence de 21 appels ne donne aucun workflow : son 21e appel est signalé
+    Given 18 sessions observées, chacune corrélée par son en-tête « x-correlation-id », qui font 21 appels, en alternance « POST /orders » puis « GET /orders/{orderId} »
+    When Claire construit les workflows depuis le trafic corrélé par « x-correlation-id », trace_id en secours
+    Then aucun workflow n'est proposé depuis le trafic : son appel n° 21, « POST /orders », est signalé « TooManySteps » pour « 21 »

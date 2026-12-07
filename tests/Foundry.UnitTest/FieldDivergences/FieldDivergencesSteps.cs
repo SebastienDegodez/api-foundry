@@ -111,6 +111,13 @@ public sealed class FieldDivergencesSteps
     public void ACreationWithANegativeTotal() =>
         Export([new ServerCall("POST", "/orders", "", 201, "{" + Customer + ",\"total\":-5}", "{\"id\":\"O-2\",\"status\":\"PAID\"}", NoHeader)]);
 
+    [When(@"^le Collector de payments-team exporte 2 créations de commande de « orders-svc » dont « total » vaut -5, la seconde avec un « customer » qui n'est pas un objet JSON valide$")]
+    public void TwoNegativeTotalsOneUnreadable() =>
+        Export([
+            new ServerCall("POST", "/orders", "", 201, "{" + Customer + ",\"total\":-5}", "{\"id\":\"O-2\",\"status\":\"PAID\"}", NoHeader),
+            new ServerCall("POST", "/orders", "", 201, "{\"customer\":{\"id\":\"C-1042\",\"email\":\"lea.durand@example.com\",},\"total\":-5}", "{\"id\":\"O-3\",\"status\":\"PAID\"}", NoHeader),
+        ]);
+
     [When(@"^le Collector de payments-team exporte 3 créations de panier de « basket-svc » répondues avec l'en-tête « ([^»]+) »$")]
     public void ThreeBaskets(string header) =>
         traffic.Export(PaymentsTeam, "basket-svc", Enumerable.Range(1, 3).Select(index =>

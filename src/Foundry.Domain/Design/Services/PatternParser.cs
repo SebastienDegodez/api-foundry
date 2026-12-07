@@ -83,6 +83,7 @@ internal sealed class PatternParser
     /// </summary>
     private Node Group()
     {
+        // Stryker disable once Block,Statement : without the throw, Atom reads the '?' that follows and refuses the pattern the same way
         if (cursor.At('?') && !cursor.Skip("?:") && !cursor.Skip("?>"))
         {
             throw new UnsupportedPatternException();
