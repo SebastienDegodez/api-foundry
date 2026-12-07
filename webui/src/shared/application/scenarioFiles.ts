@@ -5,6 +5,7 @@
 // checks and of the generation are the HTTP adapter's.
 import type { ScenarioFileSummary } from '../kernel/foundry';
 import type { Label } from '../kernel/labels';
+import { pathOf } from '../kernel/files';
 
 export const MOST_FILES = 20;
 
@@ -27,10 +28,6 @@ export type ScenarioEntry = {
 
 // What the helpers read of an entry; the tests give only what each case needs.
 type Named = { path: string };
-
-export function pathOf(file: File): string {
-  return file.webkitRelativePath || file.name;
-}
 
 // The files newly picked, after those already attached: a file of the same
 // path replaces the earlier one; beyond the bound, refused unsent.
