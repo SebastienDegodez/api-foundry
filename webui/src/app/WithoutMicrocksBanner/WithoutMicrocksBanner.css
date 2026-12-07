@@ -1,0 +1,18 @@
+@scope (.foundry > main > p.banner) {
+  :scope {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5em 0.75em;
+    align-items: baseline;
+    margin: 0 0 1.25em;
+    padding: 0.75em 1em;
+    background: var(--banner);
+    border: 1px solid var(--banner-line);
+    border-radius: 6px;
+    font-size: 0.9em;
+  }
+  :scope a {
+    color: var(--primary);
+    font-weight: 600;
+  }
+}

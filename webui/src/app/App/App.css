@@ -37,48 +37,12 @@
 :host([host='microcks']) {
   background: transparent;
 }
-@scope (.foundry) to (.navigation, .search, main > section, main > div > section) {
+@scope (.foundry) to (.navigation, .search, main > section, main > div > section, :scope > header.top-bar, :scope > p.team-space, :scope > main > p.banner) {
   .foundry,
   :scope.foundry {
     max-width: 76em;
     margin: 0 auto;
     padding: 1.25em 1.5em 2em;
-  }
-  .top-bar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.75em;
-    align-items: center;
-  }
-  .space-label {
-    font-size: 0.75em;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--muted);
-  }
-  .space {
-    font-weight: 600;
-    padding: 0.35em 0.75em;
-    border: 1px solid var(--line);
-    border-radius: 6px;
-    background: var(--surface);
-  }
-  .brand {
-    margin: 0 auto 0 0;
-    font-weight: 700;
-    font-size: 1.75em;
-    font-variant: small-caps;
-    letter-spacing: 0.04em;
-    text-transform: lowercase;
-  }
-  .brand::first-letter {
-    text-transform: uppercase;
-  }
-  .team-space {
-    margin: 0.25em 0 0;
-    color: var(--muted);
-    font-size: 0.85em;
   }
   .tagline {
     margin: 0 0 1em;
@@ -99,40 +63,6 @@
     grid-template-rows: auto auto 1fr;
     grid-template-areas: 'top top' 'nav status' 'nav main';
   }
-  .standalone .top-bar,
-  :scope.standalone .top-bar {
-    grid-area: top;
-    box-sizing: border-box;
-    min-height: 3.75em;
-    padding: 0.6em calc(1.5em + var(--shell-room, 0em)) 0.6em 1.5em;
-    border-bottom: 1px solid var(--line);
-    background: var(--surface);
-    flex-wrap: nowrap;
-  }
-  .standalone .brand,
-  :scope.standalone .brand {
-    margin: 0 0.5em 0 0;
-    font-size: 1.4em;
-    white-space: nowrap;
-    text-transform: none;
-  }
-  .brand.logo {
-    display: flex;
-    align-items: center;
-    color: var(--ink);
-    line-height: 0;
-  }
-  .brand.logo svg {
-    display: block;
-    height: 2.25rem;
-    width: auto;
-  }
-  .standalone .team-space,
-  :scope.standalone .team-space {
-    grid-area: status;
-    margin: 0;
-    padding: 1em 1.5em 0;
-  }
   .standalone .sidebar,
   :scope.standalone .sidebar {
     grid-area: nav;
@@ -144,22 +74,6 @@
     grid-area: main;
     min-width: 0;
     padding: 1em 1.5em 2em;
-  }
-  .banner {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5em 0.75em;
-    align-items: baseline;
-    margin: 0 0 1.25em;
-    padding: 0.75em 1em;
-    background: var(--banner);
-    border: 1px solid var(--banner-line);
-    border-radius: 6px;
-    font-size: 0.9em;
-  }
-  .banner a {
-    color: var(--primary);
-    font-weight: 600;
   }
   .refusal {
     color: var(--rejected);
@@ -182,18 +96,11 @@
       grid-template-areas: 'top' 'nav' 'status' 'main';
       min-height: 0;
     }
-    .standalone .top-bar,
-    :scope.standalone .top-bar {
-      flex-wrap: wrap;
-      padding: 0.6em 1em;
-    }
     .standalone .sidebar,
     :scope.standalone .sidebar {
       border-right: none;
       border-bottom: 1px solid var(--line);
     }
-    .standalone .team-space,
-    :scope.standalone .team-space,
     .standalone main,
     :scope.standalone main {
       padding-left: 1em;

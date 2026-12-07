@@ -1,0 +1,67 @@
+@scope (.foundry > header.top-bar) to (.search) {
+  :scope {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75em;
+    align-items: center;
+  }
+  .space-label {
+    font-size: 0.75em;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .space {
+    font-weight: 600;
+    padding: 0.35em 0.75em;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--surface);
+  }
+  .brand {
+    margin: 0 auto 0 0;
+    font-weight: 700;
+    font-size: 1.75em;
+    font-variant: small-caps;
+    letter-spacing: 0.04em;
+    text-transform: lowercase;
+  }
+  .brand::first-letter {
+    text-transform: uppercase;
+  }
+  /* Standalone (§19 « Foundry autonome »): the top bar across the page; the shell's language and colour pickers sit at
+       its right (--shell-room). */
+  .standalone > :scope {
+    grid-area: top;
+    box-sizing: border-box;
+    min-height: 3.75em;
+    padding: 0.6em calc(1.5em + var(--shell-room, 0em)) 0.6em 1.5em;
+    border-bottom: 1px solid var(--line);
+    background: var(--surface);
+    flex-wrap: nowrap;
+  }
+  .standalone > :where(:scope) .brand {
+    margin: 0 0.5em 0 0;
+    font-size: 1.4em;
+    white-space: nowrap;
+    text-transform: none;
+  }
+  .brand.logo {
+    display: flex;
+    align-items: center;
+    color: var(--ink);
+    line-height: 0;
+  }
+  .brand.logo svg {
+    display: block;
+    height: 2.25rem;
+    width: auto;
+  }
+  @media (max-width: 760px) {
+    .standalone > :scope {
+      flex-wrap: wrap;
+      padding: 0.6em 1em;
+    }
+  }
+}

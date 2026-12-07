@@ -9,7 +9,7 @@
 - Put each screen's zones in the order of its mock-up (`docs/ui/*.png`, PRD §19).
 - Read each zone on its own: a failing zone leaves the others shown.
 - Drop an answer that arrives after the screen, the proposal or the input it was asked for has changed.
-- Put the custom element in `src/element/`, the standalone page in `src/shell/`, the composition root in `src/app/App.tsx`.
+- Put the custom element in `src/element/`, the standalone page in `src/shell/`, the composition root in `src/app/App/App.tsx`.
 - Keep a style beside its component when no other component uses it; share only tokens (`src/theme/`).
 - Follow the React rules of vercel-labs/agent-skills.
 
