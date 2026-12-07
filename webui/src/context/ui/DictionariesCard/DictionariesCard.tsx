@@ -28,7 +28,7 @@ export const DictionariesCard = ({ label, dictionaries }: DictionariesCardProps)
             <td className="field"><code>{row.field}</code></td>
             <td className="values">{row.values}</td>
             <td className="edit">
-              <button type="button" aria-label={row.ariaLabel} aria-pressed={row.pressed} onClick={row.edit}>{label('ui.context.edit')}</button>
+              <button type="button" className="secondary small" aria-label={row.ariaLabel} aria-pressed={row.pressed} onClick={row.edit}>{label('ui.context.edit')}</button>
             </td>
           </tr>
         ))}

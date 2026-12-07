@@ -1,0 +1,40 @@
+/* The button primitive of every screen: a `primary` or `secondary` button (or link, or file picker) is 40 px high
+   with 14 px text, 30 px with 13 px in a row when also `small`. Disabled, it reads as muted ink on the soft background
+   (4.5:1 or more in Paper and Deep Ink) rather than faded. Unscoped and without specificity (`:where`), so that a
+   screen's own rule (a secondary contour, a margin) wins: a screen writes only what differs. */
+:where(:is(button, a, label):is(.primary, .secondary)) {
+  box-sizing: border-box;
+  display: inline-block;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  padding: 9px 16px;
+  border: 1px solid;
+  border-radius: 4px;
+  text-decoration: none;
+  cursor: pointer;
+}
+:where(:is(button, a, label).primary) {
+  color: var(--primary-ink);
+  background: var(--primary);
+  border-color: var(--primary);
+}
+:where(:is(button, a, label).secondary) {
+  color: var(--ink);
+  background: var(--surface);
+  border-color: var(--muted);
+}
+:where(:is(button, a, label):is(.primary, .secondary).small) {
+  font-size: 13px;
+  line-height: 18px;
+  padding: 5px 10px;
+}
+:where(:is(button, a, label):is(.primary, .secondary):is(:disabled, [aria-disabled='true'])) {
+  color: var(--muted);
+  background: var(--soft);
+  cursor: not-allowed;
+}
+:where(:is(button, a, label).primary:is(:disabled, [aria-disabled='true'])) {
+  border-color: var(--line);
+}

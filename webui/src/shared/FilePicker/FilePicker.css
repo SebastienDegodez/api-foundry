@@ -13,19 +13,7 @@
   .file-picker .file-picker-button {
     position: relative;
     flex: none;
-    font: inherit;
-    font-size: 15px;
-    font-weight: 600;
-    color: var(--ink);
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 4px;
-    padding: 0.45em 1em;
-    cursor: pointer;
-  }
-  .file-picker-button[aria-disabled='true'] {
-    opacity: 0.45;
-    cursor: default;
+    border-color: var(--line);
   }
   .file-picker-button:focus-within {
     outline: 2px solid var(--primary);

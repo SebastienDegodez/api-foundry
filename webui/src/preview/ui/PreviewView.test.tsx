@@ -148,7 +148,7 @@ describe('PreviewView', () => {
     expect(approve).toHaveBeenCalledTimes(1);
     view.rerender(<PreviewView viewModel={viewModel({ delivery: { kind: 'download', href: '/archive' } })} />);
     expect(view.queryByText('[ui.approve]')).toBeNull();
-    const link = view.container.querySelector('a.button');
+    const link = view.container.querySelector('a.secondary');
     expect(link?.getAttribute('href')).toBe('/archive');
     expect(link?.hasAttribute('data-download')).toBe(true);
   });

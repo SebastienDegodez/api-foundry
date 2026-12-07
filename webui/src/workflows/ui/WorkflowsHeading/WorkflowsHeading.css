@@ -20,26 +20,7 @@
     flex-wrap: wrap;
     gap: 0.5em;
   }
-  button.primary,
   button.secondary {
-    font: inherit;
-    font-weight: 600;
-    border-radius: 4px;
-    padding: 0.55em 1em;
-    cursor: pointer;
-  }
-  button.primary {
-    color: var(--primary-ink);
-    background: var(--primary);
-    border: 1px solid var(--primary);
-  }
-  button.secondary {
-    color: var(--ink);
-    background: var(--surface);
-    border: 1px solid var(--ink);
-  }
-  button:disabled {
-    cursor: not-allowed;
-    opacity: 0.6;
+    border-color: var(--ink);
   }
 }

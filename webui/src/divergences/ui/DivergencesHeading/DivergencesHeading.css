@@ -17,17 +17,6 @@
     margin: 0.15em 0 0;
   }
   button.secondary {
-    font: inherit;
-    font-weight: 600;
-    border-radius: 4px;
-    padding: 0.55em 1em;
-    cursor: pointer;
-    color: var(--ink);
-    background: var(--surface);
-    border: 1px solid var(--ink);
-  }
-  button:disabled {
-    cursor: not-allowed;
-    opacity: 0.6;
+    border-color: var(--ink);
   }
 }

@@ -5,26 +5,10 @@
     gap: 0.4em;
     align-items: center;
   }
-  button {
-    font: inherit;
-    font-size: 0.85em;
-    color: var(--ink);
-    background: var(--surface);
-    border: 1px solid var(--muted);
-    border-radius: 4px;
-    padding: 0.3em 0.7em;
-    cursor: pointer;
-    text-decoration: none;
-  }
-  .danger {
+  .danger:enabled {
     color: var(--on-chip);
     background: var(--rejected);
     border-color: var(--rejected);
-    font-weight: 600;
-  }
-  button:disabled {
-    opacity: 0.45;
-    cursor: default;
   }
   :scope {
     grid-column: 1 / -1;

@@ -20,26 +20,8 @@
     display: flex;
     gap: 0.6em;
   }
-  button,
-  .button {
-    font: inherit;
-    font-weight: 600;
-    font-size: 0.9em;
-    padding: 0.5em 1em;
-    border-radius: 4px;
-    cursor: pointer;
-    text-decoration: none;
-    display: inline-block;
-  }
-  .primary {
-    background: var(--primary);
-    color: var(--primary-ink);
-    border: 1px solid var(--primary);
-  }
   .secondary {
-    background: var(--surface);
-    color: var(--ink);
-    border: 1px solid var(--ink);
+    border-color: var(--ink);
   }
   .steps {
     display: grid;

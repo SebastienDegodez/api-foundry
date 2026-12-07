@@ -16,7 +16,7 @@ export const DictionaryEditor = ({ label, editor }: DictionaryEditorProps) => (
     <p className="hint">{label('ui.context.contentHint')}</p>
     <div className="buttons">
       <button type="button" className="primary" disabled={editor.disabled} onClick={editor.preview}>{label('ui.context.previewPullRequest')}</button>
-      {' '}<button type="button" disabled={editor.disabled} onClick={editor.cancel}>{label('ui.context.cancel')}</button>
+      {' '}<button type="button" className="secondary" disabled={editor.disabled} onClick={editor.cancel}>{label('ui.context.cancel')}</button>
     </div>
     {editor.refused ? <p className="refused" role="alert">{editor.refused}</p> : null}
     {editor.flags.length ? (

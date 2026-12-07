@@ -15,34 +15,6 @@
     align-items: center;
   }
   .secondary {
-    font: inherit;
-    font-weight: 600;
-    color: var(--ink);
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 4px;
-    padding: 0.45em 1em;
-    cursor: pointer;
-  }
-  .secondary:disabled {
-    opacity: 0.45;
-    cursor: default;
-  }
-  a.primary {
-    text-decoration: none;
-  }
-  .primary {
-    font: inherit;
-    font-weight: 600;
-    color: var(--primary-ink);
-    background: var(--primary);
-    border: 1px solid var(--primary);
-    border-radius: 4px;
-    padding: 0.45em 1em;
-    cursor: pointer;
-  }
-  .primary:disabled {
-    opacity: 0.45;
-    cursor: default;
+    border-color: var(--line);
   }
 }

@@ -22,18 +22,4 @@
     font-weight: 600;
     margin: 0.75em 0 0.3em;
   }
-  button.primary {
-    font: inherit;
-    font-weight: 600;
-    border-radius: 4px;
-    padding: 0.55em 1em;
-    cursor: pointer;
-    color: var(--primary-ink);
-    background: var(--primary);
-    border: 1px solid var(--primary);
-  }
-  button:disabled {
-    cursor: not-allowed;
-    opacity: 0.6;
-  }
 }

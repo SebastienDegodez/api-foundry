@@ -87,7 +87,7 @@ describe('OnboardingView', () => {
     })} />);
     expect(container.querySelector('#contracts-found.found[role="status"]')?.textContent).toBe('3 contracts found');
     expect(container.querySelector('#contracts-truncated.hint')?.textContent).toBe('GitHub did not list every file');
-    expect(container.querySelector('a.primary.button')?.getAttribute('href')).toBe('https://github.com/apps/foundry/installations/new');
+    expect(container.querySelector('a.primary')?.getAttribute('href')).toBe('https://github.com/apps/foundry/installations/new');
     expect(container.querySelector('#ask-administrator')).toBeNull();
     expect(container.querySelector('#microcks-connected.recorded')?.textContent).toBe('Connected to https://microcks.acme.test');
     expect(container.querySelector('#microcks-skipped')).toBeNull();

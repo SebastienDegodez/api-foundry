@@ -13,10 +13,10 @@ export const PatternCorrection = ({ label, correction }: PatternCorrectionProps)
         {' '}<input id="corrected-pattern" type="text" spellCheck={false} autoComplete="off"
           value={correction.value} onChange={event => correction.setValue(event.target.value)}
           ref={correction.inputNode} />
-        <button type="submit" className="primary" disabled={correction.saveDisabled}>
+        <button type="submit" className="primary small" disabled={correction.saveDisabled}>
           {label('ui.sources.patterns.save')}
         </button>
-        {' '}<button type="button" className="secondary" onClick={correction.cancel}>
+        {' '}<button type="button" className="secondary small" onClick={correction.cancel}>
           {label('ui.sources.patterns.cancel')}
         </button>
         <p className="hint">{label('ui.sources.patterns.correctHint')}</p>

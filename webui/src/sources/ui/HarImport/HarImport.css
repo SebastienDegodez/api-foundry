@@ -1,31 +1,4 @@
 @scope (#sources #har-import) {
-  button {
-    font: inherit;
-    font-weight: 600;
-    border-radius: 4px;
-    padding: 0.4em 0.9em;
-    cursor: pointer;
-  }
-  .secondary {
-    color: var(--ink);
-    background: var(--surface);
-    border: 1px solid var(--line);
-    font-size: 0.85em;
-  }
-  .secondary:disabled {
-    color: var(--muted);
-    cursor: default;
-  }
-  .primary {
-    color: var(--primary-ink);
-    background: var(--primary);
-    border: 1px solid var(--primary);
-    font-size: 0.85em;
-  }
-  .primary:disabled {
-    opacity: 0.7;
-    cursor: default;
-  }
   .report {
     margin: 0 0 0.3em;
   }
