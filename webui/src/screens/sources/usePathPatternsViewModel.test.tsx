@@ -74,19 +74,22 @@ const drawn = (overrides: Parameters<typeof fakeFoundryApi>[0] = {}) => {
 
 // Starts something outside act and waits, task after task, for the element it draws: React then draws and runs the
 // effects of each commit in tasks of its own, as in a browser.
-async function outsideAct(start: () => () => HTMLElement | null): Promise<HTMLElement> {
+async function outsideAct(start: () => () => HTMLElement | null, tasks = 200): Promise<HTMLElement> {
   const environment = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+  const before = environment.IS_REACT_ACT_ENVIRONMENT;
   environment.IS_REACT_ACT_ENVIRONMENT = false;
   try {
     const find = start();
-    for (let found = find(); ; found = find()) {
+    for (let task = 0; task < tasks; task += 1) {
+      const found = find();
       if (found) {
         return found;
       }
       await new Promise(done => setTimeout(done, 0));
     }
+    throw new Error(`nothing drawn after ${tasks} tasks`);
   } finally {
-    environment.IS_REACT_ACT_ENVIRONMENT = true;
+    environment.IS_REACT_ACT_ENVIRONMENT = before;
   }
 }
 
