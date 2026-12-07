@@ -124,9 +124,9 @@ const built = (hook: Setup) => {
 describe('useWorkflowsViewModel', () => {
   it('starts with the three ways closed, nothing built and the correlation as Foundry proposes it', () => {
     const { result } = setup();
-    expect(result.current.ways.map(way => [way.id, way.text, way.expanded, way.disabled])).toEqual([
-      ['build-from-gherkin', 'Build from Gherkin', false, false], ['complete-arazzo', 'Complete an Arazzo', false, false],
-      ['build-from-traffic', 'Build from traffic', false, false]]);
+    expect(result.current.ways.map(way => [way.id, way.text, way.recommended, way.expanded, way.disabled])).toEqual([
+      ['build-from-gherkin', 'Build from Gherkin', false, false, false], ['complete-arazzo', 'Complete an Arazzo', false, false, false],
+      ['build-from-traffic', 'Build from traffic', true, false, false]]);
     expect([result.current.gherkin, result.current.arazzo, result.current.traffic, result.current.detail]).toEqual([null, null, null, null]);
     expect(result.current.documents).toEqual([]);
     expect(result.current.correlation).toMatchObject({ placeholder: 'x-correlation-id', header: { value: 'x-correlation-id' }, traceFallback: { checked: true } });
