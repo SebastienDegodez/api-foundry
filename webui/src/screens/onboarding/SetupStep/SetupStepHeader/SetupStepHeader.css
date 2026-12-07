@@ -1,0 +1,43 @@
+@scope (section.onboarding section.step > header) {
+  h3 {
+    margin: 0;
+  }
+  :scope {
+    display: flex;
+    align-items: center;
+    gap: 0.75em;
+    margin-bottom: 0.75em;
+  }
+  :scope h3 {
+    font-size: 1.15em;
+    margin-right: auto;
+  }
+  .number {
+    display: inline-grid;
+    place-items: center;
+    width: 1.7em;
+    height: 1.7em;
+    border-radius: 50%;
+    background: var(--soft);
+    font-size: 0.85em;
+    font-weight: 600;
+  }
+  .chip {
+    font-size: 0.75em;
+    color: var(--muted);
+    border: 1px solid var(--muted);
+    border-radius: 999px;
+    padding: 0.15em 0.6em;
+  }
+  .chip.optional {
+    border-style: dashed;
+  }
+  .done,
+  .found {
+    color: var(--accepted);
+    font-weight: 600;
+  }
+  .found::before {
+    content: '✓ ';
+  }
+}
