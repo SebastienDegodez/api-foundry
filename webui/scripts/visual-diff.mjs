@@ -40,7 +40,8 @@ const VIEWS = [
   { name: 'sources', path: '/#sources' },
   { name: 'context', path: '/#context' },
   { name: 'settings', path: '/#settings' },
-  { name: 'admin', path: '/#admin' }
+  { name: 'admin', path: '/#admin' },
+  { name: 'sources-correction', path: '/#sources', clicks: ['#path-patterns tr.pattern button.link'] }
 ];
 const THEMES = ['paper', 'deep-ink'];
 const WIDTHS = [1280, 1440];
