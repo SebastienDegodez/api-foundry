@@ -1,4 +1,4 @@
-@scope (#audit) to (#correction, #audit > header.heading, #audit > section.zone.card, #audit #findings, #audit #fix) {
+@scope (#audit) to (#correction, :scope > header.heading, :scope > section.zone.card, #findings, #fix) {
   .columns {
     display: grid;
     grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);

@@ -9,11 +9,14 @@ import { useSourcesViewModel, type SourcesViewModelInput } from './useSourcesVie
 // are zones of their own, with their own ViewModel.
 export const SourcesScreen = (input: SourcesViewModelInput) => {
   const { api, labels, onRefusal } = input;
+  const sources = useSourcesViewModel(input);
+  const contracts = useSourceContractsViewModel({ api, labels, onRefusal });
+  const patterns = usePathPatternsViewModel({ api, labels, onRefusal });
   return (
     <SourcesView
-      viewModel={useSourcesViewModel(input)}
-      contracts={<SourceContractsView viewModel={useSourceContractsViewModel({ api, labels, onRefusal })} />}
-      patterns={<PathPatternsView viewModel={usePathPatternsViewModel({ api, labels, onRefusal })} />}
+      viewModel={sources}
+      contracts={<SourceContractsView viewModel={contracts} />}
+      patterns={<PathPatternsView viewModel={patterns} />}
     />
   );
 };

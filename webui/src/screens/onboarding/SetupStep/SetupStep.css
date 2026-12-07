@@ -1,0 +1,11 @@
+@scope (section.onboarding .steps > section.step) {
+  :scope {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 1em 1.25em 1.25em;
+  }
+  :scope.wide {
+    grid-column: 1 / -1;
+  }
+}

@@ -1,4 +1,4 @@
-@scope (section.overview section.zone.contract-traffic) to (.contract-traffic > table.coverage-table, .contract-traffic > p.omitted, .contract-traffic > p.empty) {
+@scope (section.overview section.zone.contract-traffic) to (:scope > table.coverage-table, :scope > p.omitted, :scope > p.empty) {
   h3 {
     margin: 0;
     color: var(--ink);

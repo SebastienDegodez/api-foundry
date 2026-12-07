@@ -16,8 +16,8 @@ namespace Foundry.IntegrationTest.Api;
 
 /// <summary>
 /// The host of the team space routes (EP-014-S02) as it runs: the test team folders on disk, the test team bindings
-/// (<c>foundry.*.team-bindings</c>), no forge configured, and each adapter not built yet a placeholder that fails closed
-/// (501).
+/// (<c>foundry.*.team-bindings</c>), no forge configured, and the team memory and first-launch journals on disk beside
+/// the decisions.
 /// </summary>
 public class TeamSpaceHost : FoundryHost
 {
@@ -34,7 +34,7 @@ public class TeamSpaceHost : FoundryHost
 }
 
 /// <summary>
-/// The same host whose adapters not built yet, and the forge, are doubles: the first launches and their journal, the
+/// The same host with doubles in place of the forge and of the journals on disk: the first launches and their journal, the
 /// files of a branch, the repositories a team folder allows, the pull requests opened, the skill files and the memory
 /// journal, each kept in memory, so that the route, the use case and the real team folder are proven together.
 /// </summary>
@@ -126,6 +126,35 @@ public sealed class TeamSpaceDoublesHost : TeamSpaceHost
 }
 
 /// <summary>
+/// The real host on a decisions directory of its own, in a temporary folder, where each team space's memory journal is
+/// written and read on disk (<c>memory.jsonl</c>, <c>memory-discards.jsonl</c>), so that a test can seed it.
+/// </summary>
+public sealed class TeamMemoryHost : TeamSpaceHost
+{
+    public string Decisions { get; } = Directory.CreateTempSubdirectory("foundry-team-memory").FullName;
+
+    protected override IReadOnlyDictionary<string, string> Settings =>
+        new Dictionary<string, string> { ["foundry.decisions.directory"] = Decisions };
+
+    /// <summary>The value confirmed in these proposals, as lines of the team space's journal.</summary>
+    public void Confirm(string teamSpace, string field, string value, params string[] proposals)
+    {
+        Directory.CreateDirectory(Path.Combine(Decisions, teamSpace));
+        File.AppendAllLines(Path.Combine(Decisions, teamSpace, "memory.jsonl"), proposals.Select(proposal =>
+            $$"""{"field":"{{field}}","value":"{{value}}","verdict":"CONFIRMED","proposal":"{{proposal}}","author":"claire","at":"2026-12-04T09:00:00Z"}"""));
+    }
+
+    protected override void Dispose(bool disposing)
+    {
+        base.Dispose(disposing);
+        if (disposing && Directory.Exists(Decisions))
+        {
+            Directory.Delete(Decisions, recursive: true);
+        }
+    }
+}
+
+/// <summary>
 /// The real host on a team spaces directory of its own, in a temporary folder: the company's skill in the directory's own
 /// <c>.foundry/skills/</c>, and payments-qa-team's skill, malformed skill and agent in its folder, a git checkout at
 /// <see cref="Commit"/>, so that the skills route reads them from disk through <c>FileSystemTeamSkills</c>.
@@ -188,10 +217,14 @@ public sealed class FirstLaunchHost : TeamSpaceHost
     protected override void Dispose(bool disposing)
     {
         base.Dispose(disposing);
-        if (disposing)
+        if (!disposing)
         {
-            Directory.Delete(TeamSpaces, recursive: true);
-            Directory.Delete(Decisions, recursive: true);
+            return;
+        }
+
+        foreach (var directory in new[] { TeamSpaces, Decisions }.Where(Directory.Exists))
+        {
+            Directory.Delete(directory, recursive: true);
         }
     }
 }

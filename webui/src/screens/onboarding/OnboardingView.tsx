@@ -1,6 +1,9 @@
 // The first launch of a stand-alone team space (PRD E5.6, §19 Premier lancement): markup only, every text and condition
 // comes from the ViewModel.
 import type { KeyboardEvent } from 'react';
+import { CompareTable } from './CompareTable/CompareTable';
+import { SetupStep } from './SetupStep/SetupStep';
+import { SetupStepHeader } from './SetupStepHeader/SetupStepHeader';
 import type { OnboardingViewModel } from './useOnboardingViewModel';
 
 export type OnboardingViewProps = { viewModel: OnboardingViewModel };
@@ -12,7 +15,7 @@ const committedOnEnter = (commit: () => void) => (event: KeyboardEvent<HTMLInput
   }
 };
 
-export function OnboardingView({ viewModel: vm }: OnboardingViewProps) {
+export const OnboardingView = ({ viewModel: vm }: OnboardingViewProps) => {
   const { label, contracts, delivery, microcks, traffic } = vm;
   return (
     <section className="onboarding" aria-labelledby="setup-title">
@@ -28,21 +31,19 @@ export function OnboardingView({ viewModel: vm }: OnboardingViewProps) {
       </div>
 
       <div className="steps">
-        <section className="step" aria-labelledby="step-space">
-          <header>
-            <span className="number">1</span><h3 id="step-space">{label('ui.setup.space')}</h3>
+        <SetupStep titleId="step-space">
+          <SetupStepHeader titleId="step-space" number={1} title={label('ui.setup.space')}>
             <span className="done found">{label('ui.setup.done')}</span>
-          </header>
+          </SetupStepHeader>
           <label className="field" htmlFor="space-name">{label('ui.setup.space.name')}</label>
           {' '}<input id="space-name" value={vm.spaceName} readOnly />
           <p className="hint">{label('ui.setup.space.hint')}</p>
-        </section>
+        </SetupStep>
 
-        <section className="step" aria-labelledby="step-contracts">
-          <header>
-            <span className="number">2</span><h3 id="step-contracts">{label('ui.setup.contracts')}</h3>
+        <SetupStep titleId="step-contracts">
+          <SetupStepHeader titleId="step-contracts" number={2} title={label('ui.setup.contracts')}>
             <span className="chip">{label('ui.setup.required')}</span>
-          </header>
+          </SetupStepHeader>
           <label className="field" htmlFor="forge">{label('ui.setup.contracts.forge')}</label>
           {' '}<select className="foundry-select" id="forge" value={contracts.forge.value} onChange={event => contracts.forge.choose(event.target.value)}>
             {contracts.forge.options.map(option => <option key={option.value} value={option.value}>{option.text}</option>)}
@@ -59,13 +60,12 @@ export function OnboardingView({ viewModel: vm }: OnboardingViewProps) {
             <p id="contracts-found" className={contracts.found.some ? 'found' : undefined} role="status">{contracts.found.text}</p>
           ) : null}
           {contracts.truncated ? <p id="contracts-truncated" className="hint">{contracts.truncated}</p> : null}
-        </section>
+        </SetupStep>
 
-        <section className="step wide" aria-labelledby="step-delivery">
-          <header>
-            <span className="number">3</span><h3 id="step-delivery">{label('ui.setup.delivery')}</h3>
+        <SetupStep titleId="step-delivery" wide>
+          <SetupStepHeader titleId="step-delivery" number={3} title={label('ui.setup.delivery')}>
             <span className="chip">{label('ui.setup.required')}</span>
-          </header>
+          </SetupStepHeader>
           <label className="choice">
             <input type="radio" name="delivery" value="pull-requests" checked={delivery.value === 'pull-requests'}
               onChange={() => delivery.choose('pull-requests')} />
@@ -79,13 +79,12 @@ export function OnboardingView({ viewModel: vm }: OnboardingViewProps) {
             <a className="primary button" href={delivery.install} target="_blank" rel="noopener">{label('ui.setup.delivery.install')}</a>
           ) : null}
           {delivery.askAdministrator ? <p id="ask-administrator" className="hint">{label('ui.setup.delivery.askAdministrator')}</p> : null}
-        </section>
+        </SetupStep>
 
-        <section className="step" aria-labelledby="step-microcks">
-          <header>
-            <span className="number">4</span><h3 id="step-microcks">{label('ui.setup.microcks')}</h3>
+        <SetupStep titleId="step-microcks">
+          <SetupStepHeader titleId="step-microcks" number={4} title={label('ui.setup.microcks')}>
             <span className="chip optional">{label('ui.setup.optional')}</span>
-          </header>
+          </SetupStepHeader>
           <label className="field" htmlFor="microcks-url">{label('ui.setup.microcks.url')}</label>
           {' '}<input id="microcks-url" className="mono" value={microcks.url.value} placeholder="https://microcks.preprod.local"
             onChange={event => microcks.url.setValue(event.target.value)} />
@@ -101,50 +100,28 @@ export function OnboardingView({ viewModel: vm }: OnboardingViewProps) {
           ) : (
             <p id="microcks-skipped" className="hint">{label('ui.setup.microcks.skipped')}</p>
           )}
-        </section>
+        </SetupStep>
 
-        <section className="step" aria-labelledby="step-traffic">
-          <header>
-            <span className="number">5</span><h3 id="step-traffic">{label('ui.setup.traffic')}</h3>
+        <SetupStep titleId="step-traffic">
+          <SetupStepHeader titleId="step-traffic" number={5} title={label('ui.setup.traffic')}>
             <span className="chip optional">{label('ui.setup.optional')}</span>
-          </header>
+          </SetupStepHeader>
           <p className="text">{label('ui.setup.traffic.hint')}</p>
           <pre className="collector">{traffic.collector}</pre>
           <button type="button" className="secondary" onClick={traffic.skip}>{label('ui.setup.skip')}</button>
           {traffic.skipped ? <p className="hint">{label('ui.setup.traffic.skipped')}</p> : null}
-        </section>
+        </SetupStep>
 
-        <section className="step wide" aria-labelledby="step-ai">
-          <header>
-            <span className="number">6</span><h3 id="step-ai">{label('ui.setup.ai')}</h3>
+        <SetupStep titleId="step-ai" wide>
+          <SetupStepHeader titleId="step-ai" number={6} title={label('ui.setup.ai')}>
             <span className="chip optional">{label('ui.setup.optional')}</span>
-          </header>
+          </SetupStepHeader>
           <p id="ai-choice" className="text">{label('ui.setup.ai.none')} <span className="muted">· {label('ui.setup.ai.default')}</span></p>
           <p className="hint">{label('ui.setup.ai.hint')}</p>
-        </section>
+        </SetupStep>
 
-        <section className="step wide" aria-labelledby="step-compare">
-          <h3 id="step-compare">{label('ui.setup.compare')}</h3>
-          <table>
-            <thead>
-              <tr>
-                <th>{label('ui.setup.compare.capability')}</th>
-                <th>{label('ui.setup.compare.without')}</th>
-                <th>{label('ui.setup.compare.with')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {vm.capabilities.map(capability => (
-                <tr key={capability.key}>
-                  <td>{capability.name}</td>
-                  <td className={capability.muted ? 'muted' : undefined}>{capability.without}</td>
-                  <td>{capability.with}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </section>
+        <CompareTable label={label} capabilities={vm.capabilities} />
       </div>
     </section>
   );
-}
+};
