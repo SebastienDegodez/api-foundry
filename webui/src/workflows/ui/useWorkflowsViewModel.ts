@@ -16,7 +16,7 @@ import type {
   ArazzoCompletion, BuiltFile, GherkinWorkflowSources, ReviewedProposal, ScenarioWorkflow,
   ScenarioWorkflowsPreview, TrafficWorkflowSources, TrafficWorkflowsPreview
 } from '../../shared/kernel/foundry';
-import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
+import type { WorkflowsGateway } from '../application/WorkflowsGateway';
 import { useOnChange } from '../../shared/useOnChange/useOnChange';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/kernel/labels';
 import { pathOf } from '../../shared/application/scenarioFiles';
@@ -26,7 +26,7 @@ import {
 } from '../application/workflows';
 
 export type WorkflowsViewModelInput = {
-  api: FoundryApi;
+  api: WorkflowsGateway;
   labels: Labels;
   // The proposal of the new examples of an Arazzo: the screen leaves for its review.
   onOpened: (proposal: ReviewedProposal) => void;
