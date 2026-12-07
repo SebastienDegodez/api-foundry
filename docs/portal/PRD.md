@@ -106,7 +106,7 @@ Les principes de la phase 1 restent vrais. La phase 2 en ajoute :
 
 ## 6. Exigences par tranche
 
-Chaque tranche est utile seule. L'ordre est une proposition (voir §10, question Q3).
+Chaque tranche est utile seule. Ordre décidé (§12) : P1 et P2, puis P3, puis P4 et P5.
 
 ### P1 — Catalogue et pages d'opération
 
@@ -161,7 +161,7 @@ Forme décidée (§8, §12) : le code typé est généré à la demande dans le 
 
 | ID | Exigence |
 |---|---|
-| P5.1 | Une CLI est générée depuis les contrats visibles par l'équipe : une commande par opération, groupées par API |
+| P5.1 | Une seule CLI, `foundry`, prend l'API en argument (`foundry generate acme-payments …`, `foundry call acme-payments refunds.create …`) ; elle découvre les API et les opérations visibles par l'équipe depuis le catalogue, sans binaire par API |
 | P5.2 | Chaque commande vise le mock par défaut ; viser un environnement réel est une option explicite |
 | P5.3 | Chaque commande décrit ses entrées, sorties et erreurs en JSON (pour un agent) et sort en JSON ou en tableau |
 | P5.4 | La CLI produit, par groupe de commandes, une fiche à donner à un agent |
@@ -269,10 +269,8 @@ Par transition : A — la régénération donne le diff exact, la compilation la
 
 | ID | Question | Pourquoi elle compte |
 |---|---|---|
-| Q3 | Ordre des tranches : catalogue et agents d'abord (P1, P2), puis changements, puis SDK et CLI ? | Premier épic |
 | Q4 | Langages des premiers SDK : .NET, Python, Java ; TypeScript aussi ? | Coût de génération et de tests |
 | Q5 | Le portail accueille-t-il des pages libres écrites par les équipes (guides) ? | Éditeur, revue, versionnement |
-| Q6 | CLI : un binaire par API, ou une CLI unique qui découvre les API du catalogue ? | Distribution et droits |
 | Q7 | Où vit le portail : dans Foundry autonome, intégré à Microcks, ou application séparée sous la même marque ? | Déploiement et identité |
 | Q9 | Un partenaire peut-il se contenter du code généré et d'un flux privé, ou un paquet sur un registre public est-il exigé ? | Sécurité et coût |
 | Q12 | Native AOT obligatoire pour le code client .NET ? | Choix du générateur |
@@ -301,6 +299,8 @@ Par transition : A — la régénération donne le diff exact, la compilation la
 |---|---|
 | Partenaires externes (2026-12-07) | Le portail peut être ouvert à des partenaires, avec les bons outils et la sécurité avant tout (P6) |
 | Forme du code client (2026-12-07) | Généré à la demande dans le dépôt du consommateur, relu en PR, avec verrou et index pour l'agent ; petite bibliothèque d'exécution packagée ; paquet publié en option plus tard (§8) |
+| Ordre des tranches (2026-12-07) | P1 et P2 d'abord, puis P3, puis P4 et P5 ; P6 avant toute ouverture à un partenaire |
+| CLI (2026-12-07) | Une seule CLI `foundry`, l'API en argument (P5.1) |
 | Transition (2026-12-07) | Les trois transitions sont visées : d'une version à la suivante, d'appels à la main à du code typé, vers les agents. Régénérer le code client par une commande dès que l'API change est un objectif (§8) |
 
 ## 13. Maquettes
@@ -337,7 +337,7 @@ Un changement cassant rejoué sur les exemples et le trafic, les consommateurs t
 
 ### CLI d'API
 
-La même opération au terminal : sur le mock, en erreur déclarée, décrite en JSON pour un agent, puis sur la recette. Couvre P5.
+La même opération au terminal avec la CLI unique `foundry` : sur le mock, en erreur déclarée, décrite en JSON pour un agent, puis sur la recette. Couvre P5.
 
 <img src="maquettes/portal-cli.png" alt="Maquette de la CLI générée depuis les contrats" width="880">
 
