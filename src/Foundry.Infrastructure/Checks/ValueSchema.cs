@@ -1,0 +1,64 @@
+using Microsoft.OpenApi;
+
+namespace Foundry.Infrastructure.Checks;
+
+/// <summary>
+/// The schema the contract gives the root of an edited value (E5.5), in the item's operation: its request body, the response
+/// of the example's status (that status, else its range <c>4XX</c>, else <c>default</c>; the first success when the example
+/// tells no status), or one parameter of the operation or of its path; and whether that root is required. The edited value is
+/// checked inside this root, so that <c>oneOf</c>, <c>anyOf</c> and <c>allOf</c> hold it as they hold the whole example.
+/// </summary>
+internal sealed record ValueSchema(IOpenApiSchema Schema, bool Required)
+{
+    private const string Json = "application/json";
+    private const string Default = "default";
+
+    /// <summary>The schema of the place's root, if the contract gives one.</summary>
+    internal static ValueSchema? Root(OpenApiDocument api, string operation, ValuePlace place, string? status)
+    {
+        var space = operation.IndexOf(' ', StringComparison.Ordinal);
+        if (space < 0 || api.Paths is null || !api.Paths.TryGetValue(operation[(space + 1)..], out var item) || item.Operations is null)
+        {
+            return null;
+        }
+
+        var verb = operation[..space];
+        var found = item.Operations.FirstOrDefault(entry => string.Equals(entry.Key.Method, verb, StringComparison.OrdinalIgnoreCase)).Value;
+        return found is null ? null : place.Kind switch
+        {
+            "request.body" => found.RequestBody is { } body ? Body(body.Content, body.Required) : null,
+            "response.body" => Response(found.Responses, status) is { } response ? Body(response.Content, true) : null,
+            "request.parameters" => Parameter((found.Parameters ?? []).Concat(item.Parameters ?? []), place.Parameter),
+            _ => null,
+        };
+    }
+
+    private static ValueSchema? Parameter(IEnumerable<IOpenApiParameter> parameters, string name) =>
+        parameters.FirstOrDefault(parameter => parameter.Name == name) is { Schema: { } schema } parameter
+            ? new ValueSchema(schema, parameter.Required)
+            : null;
+
+    private static ValueSchema? Body(IDictionary<string, IOpenApiMediaType>? content, bool required)
+    {
+        var media = content is null ? [] : (content.TryGetValue(Json, out var json) ? [json] : Array.Empty<IOpenApiMediaType>()).Concat(content.Values);
+        return media.FirstOrDefault(type => type.Schema is not null) is { Schema: { } schema } ? new ValueSchema(schema, required) : null;
+    }
+
+    /// <summary>The response of that status, of its range, or the default one; without status, the first success, else the first response.</summary>
+    private static IOpenApiResponse? Response(OpenApiResponses? responses, string? status)
+    {
+        if (responses is null || responses.Count == 0)
+        {
+            return null;
+        }
+
+        if (status is { Length: > 0 } code)
+        {
+            return new[] { code, code[0] + "XX", code[0] + "xx", Default }
+                .Select(key => responses.TryGetValue(key, out var response) ? response : null)
+                .FirstOrDefault(response => response is not null);
+        }
+
+        return responses.FirstOrDefault(entry => entry.Key.StartsWith('2')).Value ?? responses.First().Value;
+    }
+}

@@ -43,7 +43,7 @@ internal static class HttpApi
         services.AddFoundryAiUseCases();
         services.AddFoundryScenarioWorkflows();
         services.AddSingleton<HarImports>();
-        // EP-014-S02: after any composition that registers real adapters for its placeholders (TryAdd).
+        // EP-014-S02: after the other compositions, so an adapter they register first wins (TryAdd).
         services.AddFoundryTeamSpace(configuration);
         services.AddExceptionHandler<RefusalHandler>();
         services.AddProblemDetails();

@@ -7,7 +7,8 @@ namespace Foundry.IntegrationTest.Api;
 /// (<c>/api/team-memory</c>), the skills of the team space (<c>GET /api/skills</c>) and the validation of a value typed in the
 /// example editor (<c>POST /api/proposals/{id}/items/validation</c>). The skill files are read from disk, on a team spaces
 /// directory of their own (<see cref="TeamSpaceSkillsHost"/>); the memory journal on disk, on a decisions directory of its
-/// own (<see cref="TeamMemoryHost"/>).
+/// own (<see cref="TeamMemoryHost"/>). The validation's verdicts are tested
+/// with the review routes (<see cref="ProposalReviewApiTest"/>).
 /// </summary>
 public sealed class TeamSpaceMemoryApiTest(TeamSpaceHost host, TeamSpaceDoublesHost doubles, TeamSpaceSkillsHost skillFiles, TeamMemoryHost journal)
     : IClassFixture<TeamSpaceHost>, IClassFixture<TeamSpaceDoublesHost>, IClassFixture<TeamSpaceSkillsHost>, IClassFixture<TeamMemoryHost>

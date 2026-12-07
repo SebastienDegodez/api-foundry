@@ -1,0 +1,276 @@
+using System.Globalization;
+using System.Text.Json.Nodes;
+using Json.Schema;
+using Microsoft.OpenApi;
+
+namespace Foundry.Infrastructure.Checks;
+
+/// <summary>
+/// A schema of the contract as a JSON Schema 2020-12 document, and what it refuses in a value (E5.5). Microsoft.OpenApi writes
+/// the schema as OpenAPI 3.1 does, whatever the contract's version: a 3.0 <c>nullable</c> is a <c>null</c> type more, a 3.0
+/// boolean <c>exclusiveMinimum</c> its bound. The schemas of the contract's components come along as <c>$defs</c>, every
+/// <c>#/components/schemas/</c> reference pointing there, so a schema that contains itself stays a reference; the root's own
+/// <c>$defs</c> join them. Any other pointer inside the contract (<c>#/paths/~1pastry/…/schema</c>, a <c>$defs</c> the library
+/// writes from the place of its schema) is followed in the contract as the library writes it, its target copied into
+/// <c>$defs</c> under a name of its own. Only the
+/// annotations of a schema and its extensions are taken off, never the values of <c>enum</c>, <c>const</c> or
+/// <c>default</c>, nor a property named like an annotation. A <c>oneOf</c> no alternative matches is explained by its closest
+/// one (<see cref="SchemaErrors"/>); a <c>format</c> the validator knows is checked.
+/// </summary>
+internal sealed class ContractSchema
+{
+    private const string Draft202012 = "https://json-schema.org/draft/2020-12/schema";
+    private const string Components = "#/components/schemas/";
+    private const string Definitions = "$defs";
+
+    private static readonly HashSet<string> Annotations = new(StringComparer.Ordinal)
+    {
+        "example", "examples", "description", "title", "xml", "externalDocs", "discriminator", "readOnly", "writeOnly",
+        "deprecated", "nullable", "$schema", "$id", "$comment",
+    };
+
+    private static readonly HashSet<string> SchemaMaps = new(StringComparer.Ordinal) { "properties", "patternProperties", "definitions", Definitions, "dependentSchemas" };
+
+    private static readonly HashSet<string> SchemaLists = new(StringComparer.Ordinal) { "allOf", "anyOf", "oneOf", "prefixItems" };
+
+    private static readonly HashSet<string> Schemas = new(StringComparer.Ordinal)
+    {
+        "items", "additionalProperties", "not", "if", "then", "else", "contains", "propertyNames", "unevaluatedProperties",
+        "unevaluatedItems", "additionalItems",
+    };
+
+    private const string LocalName = "local-";
+
+    private readonly JsonObject tree;
+    private readonly JsonSchema schema;
+
+    private ContractSchema(JsonObject tree)
+    {
+        this.tree = tree;
+        schema = SchemaErrors.Schema(tree.ToJsonString());
+    }
+
+    /// <summary>The root's schema, with the schemas of the contract (<paramref name="document"/>, as the library writes it) it may refer to.</summary>
+    internal static ContractSchema Of(JsonObject document, IOpenApiSchema root) => new(new Bundle(document).Tree(Json(root)));
+
+    /// <summary>The contract as the library writes it in OpenAPI 3.1: what a pointer of a schema points into.</summary>
+    internal static JsonObject Document(OpenApiDocument api)
+    {
+        using var text = new StringWriter(CultureInfo.InvariantCulture);
+        api.SerializeAsV31(new OpenApiJsonWriter(text));
+        return JsonNode.Parse(text.ToString()) as JsonObject ?? [];
+    }
+
+    /// <summary>What the schema refuses in that value.</summary>
+    internal IReadOnlyList<SchemaError> Violations(JsonNode? value) => SchemaErrors.Explained(schema, value, true);
+
+    /// <summary>
+    /// What the schema allows where an error points (<c>S, M, L</c> for an <c>enum</c>, <c>number</c> for a <c>type</c>,
+    /// <c>0.01</c> for a <c>minimum</c>): the keyword's value, its list joined.
+    /// </summary>
+    internal string Allowed(SchemaError error)
+    {
+        lock (tree)
+        {
+            return Text(Keyword(error));
+        }
+    }
+
+    /// <summary>The names a refusing <c>required</c> asks for and the object at its place lacks.</summary>
+    internal IReadOnlyList<string> Missing(SchemaError error, JsonNode? document)
+    {
+        var instance = ValuePlace.Steps(error.InstanceLocation).Aggregate(document, Step) as JsonObject;
+        lock (tree)
+        {
+            return Keyword(error) is JsonArray names
+                ? [.. names.Select(name => name?.ToString() ?? string.Empty).Where(name => instance is null || !instance.ContainsKey(name))]
+                : [];
+        }
+    }
+
+    /// <summary>
+    /// The value of the refusing keyword in the schema that holds it: the deepest schema along the error's schema location
+    /// that has the keyword (the validator may append a step past it, as it does under <c>items</c>).
+    /// </summary>
+    private JsonNode? Keyword(SchemaError error)
+    {
+        var steps = ValuePlace.Steps(error.SchemaLocation);
+        var path = new List<JsonNode?> { tree };
+        foreach (var step in steps)
+        {
+            path.Add(Step(path[^1], step));
+        }
+
+        return path.AsEnumerable().Reverse().OfType<JsonObject>().FirstOrDefault(schema => schema.ContainsKey(error.Keyword))?[error.Keyword];
+    }
+
+    private static JsonNode? Step(JsonNode? node, string step) => node switch
+    {
+        JsonObject members => members[step],
+        JsonArray items when int.TryParse(step, NumberStyles.None, CultureInfo.InvariantCulture, out var index) && index < items.Count => items[index],
+        _ => null,
+    };
+
+    private static string Text(JsonNode? node) => node switch
+    {
+        null => string.Empty,
+        JsonArray items => string.Join(", ", items.Select(Text)),
+        JsonValue value when value.TryGetValue<decimal>(out var number) => number.ToString("G29", CultureInfo.InvariantCulture),
+        JsonValue value => value.ToString(),
+        _ => node.ToJsonString(),
+    };
+
+    private static JsonNode? Json(IOpenApiSchema schema)
+    {
+        using var text = new StringWriter(CultureInfo.InvariantCulture);
+        schema.SerializeAsV31(new OpenApiJsonWriter(text));
+        return JsonNode.Parse(text.ToString());
+    }
+
+    /// <summary>
+    /// The <c>$defs</c> of one root's schema: the components of the contract, the root's own definitions, and the target of
+    /// every other pointer inside the contract, each copied once under a name of its own (a target that contains itself
+    /// stays a reference). Takes the annotations and extensions off every schema it holds.
+    /// </summary>
+    private sealed class Bundle(JsonObject document)
+    {
+        private readonly JsonObject definitions = [];
+        private readonly Dictionary<string, string> named = new(StringComparer.Ordinal);
+
+        internal JsonObject Tree(JsonNode? root)
+        {
+            var tree = root as JsonObject ?? [];
+            var own = tree[Definitions] as JsonObject;
+            tree.Remove(Definitions);
+            foreach (var component in (document["components"]?["schemas"] as JsonObject ?? []).ToList())
+            {
+                definitions[component.Key] = Cleaned(component.Value?.DeepClone());
+            }
+
+            foreach (var definition in (own ?? []).Where(definition => !definitions.ContainsKey(definition.Key)).ToList())
+            {
+                definitions[definition.Key] = Cleaned(definition.Value?.DeepClone());
+            }
+
+            Cleaned(tree);
+            tree[Definitions] = definitions;
+            tree["$schema"] = Draft202012;
+            return tree;
+        }
+
+        /// <summary>Takes the annotations and extensions off a schema and off every schema it holds; points its references at <c>$defs</c>.</summary>
+        private JsonNode? Cleaned(JsonNode? node)
+        {
+            if (node is not JsonObject members)
+            {
+                return node;
+            }
+
+            foreach (var name in members.Select(member => member.Key).Where(name => Annotations.Contains(name) || name.StartsWith("x-", StringComparison.Ordinal)).ToList())
+            {
+                members.Remove(name);
+            }
+
+            if (members["$ref"] is JsonValue reference && reference.TryGetValue<string>(out var target) && Pointed(target) is { } pointed)
+            {
+                members["$ref"] = pointed;
+            }
+
+            foreach (var member in members.ToList())
+            {
+                Held(member.Key, member.Value);
+            }
+
+            return members;
+        }
+
+        /// <summary>
+        /// Where a reference points among the <c>$defs</c>: a component by its name, any other pointer inside the contract by
+        /// the name of the copy of its target; <see langword="null"/> when it is left as it is (a <c>$defs</c> of the root,
+        /// the document itself, a pointer to nothing: the validator refuses that one).
+        /// </summary>
+        private string? Pointed(string target)
+        {
+            if (target.StartsWith(Components, StringComparison.Ordinal))
+            {
+                return "#/" + Definitions + "/" + target[Components.Length..];
+            }
+
+            if (!target.StartsWith("#/", StringComparison.Ordinal) || target.StartsWith("#/" + Definitions + "/", StringComparison.Ordinal))
+            {
+                return null;
+            }
+
+            if (!named.TryGetValue(target, out var name))
+            {
+                if (Target(target) is not { } found)
+                {
+                    return null;
+                }
+
+                name = LocalName + named.Count.ToString(CultureInfo.InvariantCulture);
+                named[target] = name;
+                definitions[name] = Cleaned(found.DeepClone());
+            }
+
+            return "#/" + Definitions + "/" + name;
+        }
+
+        /// <summary>
+        /// The node a pointer names in the contract. The library writes a pointer into a path item with its first step twice
+        /// (<c>#/paths/paths/~1pastry…</c>): read without it when it names nothing as written.
+        /// </summary>
+        private JsonNode? Target(string pointer)
+        {
+            var steps = ValuePlace.Steps(Uri.UnescapeDataString(pointer[1..]));
+            return At(steps) ?? (steps.Count > 1 && steps[0] == steps[1] ? At(steps.Skip(1)) : null);
+        }
+
+        private JsonNode? At(IEnumerable<string> steps) => steps.Aggregate((JsonNode?)document, Step);
+
+        private void Held(string keyword, JsonNode? value)
+        {
+            if (SchemaMaps.Contains(keyword) && value is JsonObject map)
+            {
+                map.Select(member => member.Value).ToList().ForEach(child => Cleaned(child));
+            }
+
+            if ((SchemaLists.Contains(keyword) || Schemas.Contains(keyword)) && value is JsonArray list)
+            {
+                list.ToList().ForEach(child => Cleaned(child));
+            }
+
+            if (Schemas.Contains(keyword) && value is JsonObject single)
+            {
+                Cleaned(single);
+            }
+        }
+    }
+}
+
+/// <summary>
+/// The schemas of one contract (E5.5), each root's built once and kept with the contract: a keystroke checks its value
+/// against a schema already built. The contract is written as the library writes it once, when a first schema is built.
+/// </summary>
+internal sealed class ContractSchemas(OpenApiDocument api)
+{
+    private readonly Dictionary<IOpenApiSchema, ContractSchema> built = new(ReferenceEqualityComparer.Instance);
+    private readonly Lock gate = new();
+    private JsonObject? document;
+
+    /// <summary>The schema of that root, built on its first use.</summary>
+    internal ContractSchema Of(IOpenApiSchema root)
+    {
+        lock (gate)
+        {
+            if (!built.TryGetValue(root, out var schema))
+            {
+                document ??= ContractSchema.Document(api);
+                schema = ContractSchema.Of(document, root);
+                built[root] = schema;
+            }
+
+            return schema;
+        }
+    }
+}

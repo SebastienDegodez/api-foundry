@@ -26,11 +26,22 @@ internal static class Proposals
         + "  GET /orders/{id}:\n    nominal-1:\n      request:\n        parameters:\n          id: 42\n      response:\n        status: 200\n"
         + "    declared-error-404:\n      request:\n        parameters:\n          id: 404\n      response:\n        status: 404\n";
 
+    /// <summary>The contract Order API 1.3 is designed from, when a proposal is seeded with it: an order id is a whole number from 1.</summary>
+    public const string Contract = "openapi: 3.0.3\ninfo: {title: Order API, version: '1.3'}\npaths:\n  /orders/{id}:\n    get:\n"
+        + "      parameters:\n        - {name: id, in: path, required: true, schema: {type: integer, minimum: 1}}\n"
+        + "      responses:\n        '200': {description: the order}\n        '404': {description: no such order}\n";
+
     /// <summary>A new proposal of payments-team in the host's store; its id.</summary>
     public static string Seed(IServiceProvider services, string teamSpace = TeamSpace) => Seed(services, Guid.NewGuid().ToString(), teamSpace);
 
     /// <summary>The same proposal under this id.</summary>
-    public static string Seed(IServiceProvider services, string proposalId, string teamSpace)
+    public static string Seed(IServiceProvider services, string proposalId, string teamSpace) => Seed(services, proposalId, teamSpace, null);
+
+    /// <summary>A new proposal of payments-team designed from <see cref="Contract"/>; its id.</summary>
+    public static string SeedWithContract(IServiceProvider services) =>
+        Seed(services, Guid.NewGuid().ToString(), TeamSpace, new SourceContract("order-api-1.3.yaml", Contract));
+
+    private static string Seed(IServiceProvider services, string proposalId, string teamSpace, SourceContract? contract)
     {
         var id = new ProposalId(proposalId);
         var content = new ProposedContent(
@@ -38,7 +49,7 @@ internal static class Proposals
             new ProposedFiles([new ProposedFile(ExamplesPath, Examples)]),
             new CoverageReport([]));
         var key = new OperationKey(Operation);
-        services.GetRequiredService<IProposalRepository>().Save(DomainProposal.Submit(id, new TeamSpaceId(teamSpace), new ProposedDelivery(content, null),
+        services.GetRequiredService<IProposalRepository>().Save(DomainProposal.Submit(id, new TeamSpaceId(teamSpace), new ProposedDelivery(content, contract),
             [
                 ReviewItem.Pending(new ReviewItemKey(key, new ItemName(Nominal)),
                     new Provenance("nominal", null, new ItemValues([new ValueProvenance("request.parameters.id", "42", "contract")], []))),
