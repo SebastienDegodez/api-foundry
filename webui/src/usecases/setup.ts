@@ -2,10 +2,34 @@
 // lancement): what the page sends and shows. Foundry decides; these helpers
 // only shape the request and the text.
 import type { RepositoryContractsQuery, SetupChoices, TeamSetup } from '../ports/FoundryApi';
+import type { Labels } from './labels';
 
 export const CONTRACT_FILES = '**/openapi.{yaml,json}';
 export const FORGES = ['github', 'azure-devops'] as const;
 export const CAPABILITIES = ['sources', 'mapping', 'delivery', 'divergences', 'mocks', 'workflows'] as const;
+
+// The file and attribute names a capability's label cites as its parameters {0}, {1}..., never translated.
+const CAPABILITY_CODES: Partial<Record<string, readonly string[]>> = {
+  'mapping.without': ['service.name', '.foundry/mappings.yaml']
+};
+
+export type TextPart = { key: string; text: string; code: boolean };
+
+// A cell of the table « With and without Microcks », in parts the page writes one by one: the names it cites as code
+// (« service.name or .foundry/mappings.yaml »), the words between them as text.
+export function capabilityParts(labels: Labels, cell: string): TextPart[] {
+  const key = `ui.setup.compare.${cell}`;
+  const codes = CAPABILITY_CODES[cell] ?? [];
+  return (labels[key] ?? key)
+    .split(/(\{\d+\})/)
+    .filter(part => part !== '')
+    .map((part, at) => {
+      const parameter = /^\{(\d+)\}$/.exec(part);
+      return parameter
+        ? { key: `${at}`, text: codes[Number(parameter[1])] ?? '', code: true }
+        : { key: `${at}`, text: part, code: false };
+    });
+}
 
 // Where the person stands with Microcks: not decided yet, connected, or skipped.
 export type MicrocksDecision = 'undecided' | 'connected' | 'skipped';

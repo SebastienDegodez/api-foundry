@@ -1014,7 +1014,7 @@ paths:
                       "ui.setup.compare.divergences.without": "against git contracts",
                       "ui.setup.compare.mapping": "Traffic → contract mapping",
                       "ui.setup.compare.mapping.with": "same, plus APIMetadata labels",
-                      "ui.setup.compare.mapping.without": "service.name or .foundry/mappings.yaml",
+                      "ui.setup.compare.mapping.without": "{0} or {1}",
                       "ui.setup.compare.mocks": "Serving examples as mocks",
                       "ui.setup.compare.mocks.with": "Microcks",
                       "ui.setup.compare.mocks.without": "Not available",
