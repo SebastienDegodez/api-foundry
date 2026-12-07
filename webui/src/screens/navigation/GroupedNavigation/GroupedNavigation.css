@@ -26,8 +26,7 @@
     text-transform: uppercase;
     color: var(--muted);
   }
-  /* On a phone, the entries are one row that scrolls sideways, without their
-       groups; the Overview says what the Connections panel says. */
+  /* On a phone, the entries are one row that scrolls sideways, without their groups. */
   @media (max-width: 760px) {
     :scope {
       padding: 0.5em 0.75em;
