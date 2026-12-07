@@ -3,6 +3,7 @@
 import type { KeyboardEvent } from 'react';
 import { CompareTable } from './CompareTable/CompareTable';
 import { SetupStep } from './SetupStep/SetupStep';
+import { SetupStepHeader } from './SetupStepHeader/SetupStepHeader';
 import type { OnboardingViewModel } from './useOnboardingViewModel';
 
 export type OnboardingViewProps = { viewModel: OnboardingViewModel };
@@ -31,18 +32,18 @@ export const OnboardingView = ({ viewModel: vm }: OnboardingViewProps) => {
 
       <div className="steps">
         <SetupStep titleId="step-space">
-          <SetupStep.Header number={1} title={label('ui.setup.space')}>
+          <SetupStepHeader titleId="step-space" number={1} title={label('ui.setup.space')}>
             <span className="done found">{label('ui.setup.done')}</span>
-          </SetupStep.Header>
+          </SetupStepHeader>
           <label className="field" htmlFor="space-name">{label('ui.setup.space.name')}</label>
           {' '}<input id="space-name" value={vm.spaceName} readOnly />
           <p className="hint">{label('ui.setup.space.hint')}</p>
         </SetupStep>
 
         <SetupStep titleId="step-contracts">
-          <SetupStep.Header number={2} title={label('ui.setup.contracts')}>
+          <SetupStepHeader titleId="step-contracts" number={2} title={label('ui.setup.contracts')}>
             <span className="chip">{label('ui.setup.required')}</span>
-          </SetupStep.Header>
+          </SetupStepHeader>
           <label className="field" htmlFor="forge">{label('ui.setup.contracts.forge')}</label>
           {' '}<select className="foundry-select" id="forge" value={contracts.forge.value} onChange={event => contracts.forge.choose(event.target.value)}>
             {contracts.forge.options.map(option => <option key={option.value} value={option.value}>{option.text}</option>)}
@@ -62,9 +63,9 @@ export const OnboardingView = ({ viewModel: vm }: OnboardingViewProps) => {
         </SetupStep>
 
         <SetupStep titleId="step-delivery" wide>
-          <SetupStep.Header number={3} title={label('ui.setup.delivery')}>
+          <SetupStepHeader titleId="step-delivery" number={3} title={label('ui.setup.delivery')}>
             <span className="chip">{label('ui.setup.required')}</span>
-          </SetupStep.Header>
+          </SetupStepHeader>
           <label className="choice">
             <input type="radio" name="delivery" value="pull-requests" checked={delivery.value === 'pull-requests'}
               onChange={() => delivery.choose('pull-requests')} />
@@ -81,9 +82,9 @@ export const OnboardingView = ({ viewModel: vm }: OnboardingViewProps) => {
         </SetupStep>
 
         <SetupStep titleId="step-microcks">
-          <SetupStep.Header number={4} title={label('ui.setup.microcks')}>
+          <SetupStepHeader titleId="step-microcks" number={4} title={label('ui.setup.microcks')}>
             <span className="chip optional">{label('ui.setup.optional')}</span>
-          </SetupStep.Header>
+          </SetupStepHeader>
           <label className="field" htmlFor="microcks-url">{label('ui.setup.microcks.url')}</label>
           {' '}<input id="microcks-url" className="mono" value={microcks.url.value} placeholder="https://microcks.preprod.local"
             onChange={event => microcks.url.setValue(event.target.value)} />
@@ -102,9 +103,9 @@ export const OnboardingView = ({ viewModel: vm }: OnboardingViewProps) => {
         </SetupStep>
 
         <SetupStep titleId="step-traffic">
-          <SetupStep.Header number={5} title={label('ui.setup.traffic')}>
+          <SetupStepHeader titleId="step-traffic" number={5} title={label('ui.setup.traffic')}>
             <span className="chip optional">{label('ui.setup.optional')}</span>
-          </SetupStep.Header>
+          </SetupStepHeader>
           <p className="text">{label('ui.setup.traffic.hint')}</p>
           <pre className="collector">{traffic.collector}</pre>
           <button type="button" className="secondary" onClick={traffic.skip}>{label('ui.setup.skip')}</button>
@@ -112,9 +113,9 @@ export const OnboardingView = ({ viewModel: vm }: OnboardingViewProps) => {
         </SetupStep>
 
         <SetupStep titleId="step-ai" wide>
-          <SetupStep.Header number={6} title={label('ui.setup.ai')}>
+          <SetupStepHeader titleId="step-ai" number={6} title={label('ui.setup.ai')}>
             <span className="chip optional">{label('ui.setup.optional')}</span>
-          </SetupStep.Header>
+          </SetupStepHeader>
           <p id="ai-choice" className="text">{label('ui.setup.ai.none')} <span className="muted">· {label('ui.setup.ai.default')}</span></p>
           <p className="hint">{label('ui.setup.ai.hint')}</p>
         </SetupStep>
