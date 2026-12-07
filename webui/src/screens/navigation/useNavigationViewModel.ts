@@ -1,3 +1,4 @@
+import { useCallback } from 'react';
 import { labelOf, type Labels } from '../../usecases/labels';
 import { navigationEntries, type connections } from '../../usecases/navigation';
 
@@ -23,11 +24,11 @@ export type NavigationViewModel = ReturnType<typeof navigationEntries> & {
   onConnect: () => void;
 };
 
-export function useNavigationViewModel({ labels, screen, grouped, onScreen, disabled, counts, links, onConnect }: NavigationViewModelInput): NavigationViewModel {
-  const label = (key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters);
+export const useNavigationViewModel = ({ labels, screen, grouped, onScreen, disabled, counts, links, onConnect }: NavigationViewModelInput): NavigationViewModel => {
+  const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   return {
     ...navigationEntries(label, screen, grouped, undefined, disabled, counts), label, grouped, onScreen,
     links: grouped ? links ?? null : null,
     onConnect: onConnect ?? (() => undefined)
   };
-}
+};

@@ -29,9 +29,17 @@ export type SearchViewModel = {
   choose: (result: SearchResult<ImportedApi>) => void;
 };
 
+const NONE_DISABLED: Record<string, boolean> = {};
+
+// The shortcut the field shows, read once: ⌘K on a Mac, Ctrl K elsewhere.
+const shortcutKeys = () => {
+  const platform = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ?? navigator.userAgent ?? '';
+  return /mac|iphone|ipad/i.test(platform) ? '⌘K' : 'Ctrl K';
+};
+
 // Zone 1 of Foundry standalone (PRD §19): the search of the top bar. It finds a screen or an API of Microcks by its name
 // and opens it. It decides nothing: the APIs are those GET /api/microcks/apis answers, read once it is first used.
-export function useSearchViewModel({ api, labels, page, disabled = {}, onScreen, onApi }: SearchViewModelInput): SearchViewModel {
+export const useSearchViewModel = ({ api, labels, page, disabled = NONE_DISABLED, onScreen, onApi }: SearchViewModelInput): SearchViewModel => {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const [query, setQuery] = useState('');
   const [apis, setApis] = useState<ImportedApi[]>([]);
@@ -40,8 +48,7 @@ export function useSearchViewModel({ api, labels, page, disabled = {}, onScreen,
   const asked = useRef(false);
   const field = useRef<HTMLInputElement | null>(null);
   const results = useMemo(() => searchResults(label, query, apis, disabled), [label, query, apis, disabled]);
-  const platform = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData?.platform ?? navigator.userAgent ?? '';
-  const keys = /mac|iphone|ipad/i.test(platform) ? '⌘K' : 'Ctrl K';
+  const [keys] = useState(shortcutKeys);
 
   const ask = () => {
     if (asked.current) {
@@ -102,4 +109,4 @@ export function useSearchViewModel({ api, labels, page, disabled = {}, onScreen,
     },
     choose
   };
-}
+};
