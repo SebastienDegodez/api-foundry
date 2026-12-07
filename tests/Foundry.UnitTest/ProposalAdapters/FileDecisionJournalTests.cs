@@ -40,7 +40,7 @@ public sealed class FileDecisionJournalTests : IDisposable
     }
 
     [Fact]
-    public void ALineIsWrittenAsTheJavaHostWroteIt()
+    public void ALineIsWrittenInTheJournalFormat()
     {
         Journal().Record(Payments, Decided("nominal-1", Verdict.AutomaticallyAccepted(new DecisionReason("rule")), Noon));
 
@@ -50,7 +50,7 @@ public sealed class FileDecisionJournalTests : IDisposable
     }
 
     [Fact]
-    public void ALineOfTheJavaHostIsReadWithItsFractionOfASecond()
+    public void ALineIsReadWithItsFractionOfASecond()
     {
         Directory.CreateDirectory(Path.Combine(directory, "payments-team"));
         File.WriteAllText(Path.Combine(directory, "payments-team", "decisions.jsonl"),

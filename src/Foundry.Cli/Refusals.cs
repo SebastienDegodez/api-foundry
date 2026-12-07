@@ -54,7 +54,7 @@ internal sealed class Refusals(MessageBundle messages, TextWriter errors)
         ImportedApiNotFoundException notFound => messages.Text("ImportedApiNotFound", notFound.Api.DisplayName()),
         FoundryRefusedException refused => string.IsNullOrWhiteSpace(refused.Message) ? messages.Text("FoundryRefused", refused.Status) : refused.Message,
         FoundryUnreachableException unreachable => messages.Text("FoundryUnreachable", unreachable.Address),
-        MissingMessageException missing => messages.Text("GenerationImpossible", "java.util.MissingResourceException: " + missing.Message),
+        MissingMessageException missing => messages.Text("GenerationImpossible", missing.Message),
         FileNotWritableException file => messages.Text("FileNotWritable", file.Message),
         IOException file => messages.Text("FileError", file.Message),
         _ => messages.Text("GenerationImpossible", refusal.GetType().FullName + ": " + Plain(refusal)),

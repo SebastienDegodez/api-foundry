@@ -64,7 +64,7 @@ public sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicrocks
     public MicrocksService? ServiceOf(ApiIdentity api) =>
         RestServices().FirstOrDefault(candidate => Identity(candidate) == api) is { } service
         && service.Path("id").AsText() is { Length: > 0 } identifier && !string.IsNullOrWhiteSpace(identifier)
-            ? new MicrocksService(identifier, new Uri(TestLauncher + JavaUrlEncoder.Encode(identifier), UriKind.Relative))
+            ? new MicrocksService(identifier, new Uri(TestLauncher + Uri.EscapeDataString(identifier), UriKind.Relative))
             : null;
 
     private static ImportedApi Imported(JsonTree service, Dictionary<ApiIdentity, List<RepositoryName>> imported, Dictionary<ApiIdentity, List<RepositoryName>> unlinked)
@@ -75,7 +75,7 @@ public sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicrocks
 
     private ContractDocument Contract(JsonTree service, ApiIdentity api)
     {
-        var resources = reads.Get("/api/resources/service/" + JavaUrlEncoder.Encode(service.Path("id").AsText())).Elements()
+        var resources = reads.Get("/api/resources/service/" + Uri.EscapeDataString(service.Path("id").AsText())).Elements()
             .Where(resource => resource.Path("type").AsText() == OpenApi)
             .ToList();
         // The main artifact wins; among equals, the first.

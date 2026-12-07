@@ -1,18 +1,20 @@
 {
-  "$schema" : "https://json.schemastore.org/sarif-2.1.0.json",
-  "version" : "2.1.0",
-  "runs" : [ {
-    "tool" : {
-      "driver" : {
-        "name" : "API Foundry",
-        "informationUri" : "https://github.com/SebastienDegodez/api-foundry",
-        "properties" : {
-          "ruleset" : "foundry v1",
-          "disabledRules" : [ ]
-        },
-        "rules" : [ ]
-      }
-    },
-    "results" : [ ]
-  } ]
+  "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "API Foundry",
+          "informationUri": "https://github.com/SebastienDegodez/api-foundry",
+          "properties": {
+            "ruleset": "foundry v1",
+            "disabledRules": []
+          },
+          "rules": []
+        }
+      },
+      "results": []
+    }
+  ]
 }

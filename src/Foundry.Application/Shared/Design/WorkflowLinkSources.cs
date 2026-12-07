@@ -69,8 +69,9 @@ internal sealed class WorkflowLinkSources(RetrieveTeamLinksUseCase teamLinks, Li
         return HostOf(written) is { } named && host is not null && HostOf("//" + host) is { } reached && string.Equals(named, reached, StringComparison.OrdinalIgnoreCase);
     }
 
-    /// <summary>The host of a URI (<see cref="JavaUri"/>); none when the text is no URI or names no host.</summary>
-    private static string? HostOf(string text) => JavaUri.Parse(text)?.Host;
+    /// <summary>The host of a URI, absolute or network-path (<c>//host/…</c>); none when the text is no URI or names no host.</summary>
+    private static string? HostOf(string text) =>
+        Uri.TryCreate(text.StartsWith("//", StringComparison.Ordinal) ? "http:" + text : text, UriKind.Absolute, out var uri) && uri.Host.Length != 0 ? uri.Host : null;
 
     /// <summary>The links the team declares whose operation and target the contract holds, of origin <c>dictionary</c>.</summary>
     internal ProducerLinks Declared(TeamSpaceId teamSpaceId, WorkflowContract contract) => declaredLinks.Of(teamSpaceId, contract);

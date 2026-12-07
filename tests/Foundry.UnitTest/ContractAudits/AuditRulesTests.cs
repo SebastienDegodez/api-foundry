@@ -48,7 +48,7 @@ public sealed class AuditRulesTests
     }
 
     [Fact]
-    public void FindingsCompareByTheirItemsLikeJavaLists()
+    public void FindingsCompareByTheirItems()
     {
         var one = new Findings([]);
         var other = new Findings([]);

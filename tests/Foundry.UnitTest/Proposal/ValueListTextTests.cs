@@ -6,5 +6,5 @@ using Foundry.Domain.SharedKernel;
 public sealed class ValueListTextTests
 {
     [Fact]
-    public void AValueListPrintsAsAJavaList() => Assert.Equal("[a, b]", new ValueList<string>(["a", "b"]).ToString());
+    public void AValueListPrintsItsItemsInBrackets() => Assert.Equal("[a, b]", new ValueList<string>(["a", "b"]).ToString());
 }
