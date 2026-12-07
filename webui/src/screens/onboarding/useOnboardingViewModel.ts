@@ -4,7 +4,7 @@
 // start from what an earlier first launch recorded, read once when the screen opens.
 // A count is asked when the person commits a field (as the browser's change event: on leaving it, or on Enter) and is
 // dropped when another was asked since, or the screen ended.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FoundryApi, TeamSetup } from '../../ports/FoundryApi';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../usecases/labels';
 import { CAPABILITIES, CONTRACT_FILES, FORGES, collectorConfig, contractsQuery, setupChoices, type MicrocksDecision } from '../../usecases/setup';
@@ -60,12 +60,14 @@ export type OnboardingViewModel = {
   capabilities: { key: string; name: string; without: string; with: string; muted: boolean }[];
 };
 
-export function useOnboardingViewModel({
+export const useOnboardingViewModel = ({
   api, labels, setup, onFinished, onSkip, onRefusal, location = window.location
-}: OnboardingViewModelInput): OnboardingViewModel {
+}: OnboardingViewModelInput): OnboardingViewModel => {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const notify = useRef({ onFinished, onSkip, onRefusal });
-  notify.current = { onFinished, onSkip, onRefusal };
+  useLayoutEffect(() => {
+    notify.current = { onFinished, onSkip, onRefusal };
+  }, [onFinished, onSkip, onRefusal]);
 
   const [forge, setForge] = useState(setup?.forge ?? 'github');
   const [repository, setRepository] = useState(setup?.repository ?? '');
@@ -194,4 +196,4 @@ export function useOnboardingViewModel({
       muted: capability === 'mocks'
     }))
   };
-}
+};
