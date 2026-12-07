@@ -20,7 +20,6 @@ import { forgeName } from '../../shared/application/forge';
 import { editedSummary, exampleSummaries, type ExampleSummary } from '../application/examples';
 import { citation, labelOf, refusalOf, refusalText, techniqueLabel, type Labels, type Refusal } from '../../shared/kernel/labels';
 import {
-  aiGenerated,
   automaticAcceptance,
   automaticMerge,
   automaticMergeLine,
@@ -34,14 +33,13 @@ import {
   observedCallsText,
   originKinds,
   outsideContractFields,
-  pullRequestUnavailable,
   shown,
-  tally,
   techniqueFilters,
   techniqueSubtitle,
   valuesByOrigin,
   wrapPoints
-} from '../../shared/application/review';
+} from '../application/review';
+import { aiGenerated, pullRequestUnavailable, tally } from '../../shared/application/review';
 
 // How long typing pauses before Foundry is asked what the contract says of the value typed.
 export const WAIT = 200;
