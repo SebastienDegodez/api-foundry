@@ -66,19 +66,19 @@ public sealed class StepValuesTests
     [Theory]
     [InlineData("\u001Cx-id\u001C", "x-id")]
     [InlineData(" X-Id ", "x-id")]
-    public void ACorrelationHeaderIsStrippedAsJavaStripsIt(string written, string name) =>
+    public void ACorrelationHeaderIsStrippedOfWhiteSpace(string written, string name) =>
         Assert.Equal(name, CorrelationHeader.Of(written).Name);
 
     [Theory]
     [InlineData("\u00A0x-id")]
     [InlineData("\u0130d")]
-    public void ACorrelationHeaderKeepsANonBreakingSpaceAndLowersADottedCapitalIAsJavaDoes(string written) =>
+    public void ACorrelationHeaderKeepsANonBreakingSpaceAndLowersADottedCapitalI(string written) =>
         Assert.Throws<CorrelationHeaderInvalidException>(() => CorrelationHeader.Of(written));
 
     [Theory]
     [InlineData("\u001C", "x", FeatureDocument.PathBlank)]
     [InlineData("p", "\u001C\t", FeatureDocument.ContentBlank)]
-    public void AFeatureDocumentIsBlankAsJavaReadsBlank(string path, string content, string reason) =>
+    public void AFeatureDocumentOfWhiteSpaceIsBlank(string path, string content, string reason) =>
         Assert.Equal(reason, Assert.Throws<ArgumentException>(() => new FeatureDocument(path, content)).Message.Split(" (")[0]);
 
     [Theory]
@@ -88,14 +88,14 @@ public sealed class StepValuesTests
         Assert.Equal(content, new FeatureDocument(path, content).Content);
 
     [Fact]
-    public void AStepPatternIsBlankAsJavaReadsBlank()
+    public void AStepPatternOfWhiteSpaceIsBlank()
     {
         Assert.Throws<ArgumentException>(() => new StepPattern("\u001C"));
         Assert.Equal("\u00A0", new StepPattern("\u00A0").Expression);
     }
 
     [Fact]
-    public void AWorkflowIdLowersADottedCapitalIAsJavaDoesInTheRootLocale()
+    public void AWorkflowIdLowersADottedCapitalIInvariantly()
     {
         var ids = new WorkflowIds([], "workflow");
 

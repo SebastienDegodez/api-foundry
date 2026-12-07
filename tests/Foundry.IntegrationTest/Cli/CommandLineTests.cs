@@ -187,7 +187,7 @@ public sealed class CommandLineTests
     }
 
     [Fact]
-    public void An_empty_value_after_an_equals_sign_is_the_empty_string_as_in_Java()
+    public void An_empty_value_after_an_equals_sign_is_the_empty_string()
     {
         var empty = CliRun.Of("audit", "--contract=");
         var language = CliRun.In(CliRun.French, "audit", "--contract=missing.yaml", "--lang=");
@@ -202,7 +202,7 @@ public sealed class CommandLineTests
     }
 
     [Fact]
-    public void A_path_is_written_as_Java_writes_a_path()
+    public void A_path_is_written_with_the_separator_of_the_system()
     {
         var sarif = Path.Combine(Directory.CreateTempSubdirectory("foundry-path-").FullName, "x.sarif");
         var doubled = sarif.Replace("/x.sarif", "//x.sarif", StringComparison.Ordinal);

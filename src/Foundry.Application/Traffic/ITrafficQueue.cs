@@ -6,7 +6,7 @@ namespace Foundry.Application.Traffic;
 /// Port: the bounded queue between the reception of exports and the keeping of their exchanges (E2.1, §11
 /// Scalabilité), first in first out, the spans it holds bounded by a <c>QueueCapacity</c>.
 /// </summary>
-[SuppressMessage("Naming", "CA1711", Justification = "A queue is what the business calls it (E2.1): the Java TrafficQueue port.")]
+[SuppressMessage("Naming", "CA1711", Justification = "A queue is what the business calls it (E2.1).")]
 public interface ITrafficQueue
 {
     /// <summary>Queues the export if the capacity admits it; whether it did.</summary>

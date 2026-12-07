@@ -41,10 +41,10 @@ public sealed class UnaccentedTests
     [InlineData('𥉉', "𥉉")]
     [InlineData('𥳐', "𥳐")]
     [InlineData('𧻓', "𧻓")]
-    public void ACompatibilityIdeographDecomposingOutOfTheBmpIsKeptWhereJavaDecomposesIt(char ideograph, string java)
+    public void ACompatibilityIdeographDecomposingOutOfTheBmpIsKept(char ideograph, string kept)
     {
         Assert.Equal(ideograph.ToString(), Unaccented.Of(ideograph.ToString()));
-        Assert.Equal(java, Decomposed(ideograph.ToString()));
+        Assert.Equal(kept, Decomposed(ideograph.ToString()));
     }
 
     /// <summary>

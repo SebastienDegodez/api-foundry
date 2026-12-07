@@ -1,0 +1,70 @@
+@scope (section.review #items > li.item > div.decision) {
+  .cancel-acceptance {
+    margin-top: 0.35em;
+  }
+  :scope {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3em;
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4em;
+    align-items: center;
+  }
+  button {
+    font: inherit;
+    font-size: 0.85em;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--muted);
+    border-radius: 4px;
+    padding: 0.3em 0.7em;
+    cursor: pointer;
+    text-decoration: none;
+  }
+  .primary {
+    color: var(--primary-ink);
+    background: var(--primary);
+    border-color: var(--primary);
+    font-weight: 600;
+  }
+  .verdict {
+    margin: 0;
+    font-weight: 600;
+  }
+  .verdict.accepted,
+  .verdict.automatically_accepted {
+    color: var(--accepted);
+  }
+  .verdict.accepted::before,
+  .verdict.automatically_accepted::before {
+    content: '✓ ';
+  }
+  .verdict.rejected {
+    color: var(--rejected);
+  }
+  .verdict.rejected::before {
+    content: '✕ ';
+  }
+  .verdict.withdrawn {
+    color: var(--muted);
+  }
+  .verdict.withdrawn::before {
+    content: '↩ ';
+  }
+  .reason {
+    margin: 0;
+    font-size: 0.85em;
+    color: var(--muted);
+  }
+  .corrected {
+    align-self: flex-start;
+    font-size: 0.75em;
+    color: var(--primary);
+    border: 1px solid var(--primary);
+    border-radius: 999px;
+    padding: 0 0.45em;
+  }
+}

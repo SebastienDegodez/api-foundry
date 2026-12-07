@@ -4,7 +4,7 @@ namespace Foundry.Infrastructure.Messages;
 public sealed class MissingMessageException : Exception
 {
     public MissingMessageException(string key)
-        : base("Can't find resource for bundle java.util.PropertyResourceBundle, key " + key)
+        : base("no message has the key " + key)
     {
     }
 

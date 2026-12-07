@@ -14,7 +14,7 @@ public sealed class AuditGoldenTests : IDisposable
     [Theory]
     [InlineData("order-api-1.3", "reference/order-api-1.3-audit/order-api.yaml", "en")]
     [InlineData("payment-api-2.1", "reference/payment-api-2.1-audit/payment-api.yaml", "fr")]
-    public void The_console_report_the_SARIF_report_and_the_exit_code_are_the_Java_ones(string name, string contract, string language)
+    public void The_console_report_the_SARIF_report_and_the_exit_code_are_the_golden_ones(string name, string contract, string language)
     {
         File.WriteAllText(Path.Combine(work, "contract.yaml"), Golden(contract));
         var variables = language == "fr" ? CliRun.French : CliRun.English;

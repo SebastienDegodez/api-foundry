@@ -1,0 +1,20 @@
+@scope (section.review > p#automatic-merge) {
+  :scope {
+    margin: 0;
+    padding: 0.5em 0.75em;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--ai);
+    border-radius: 6px;
+    background: var(--surface);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5em;
+    align-items: center;
+  }
+  :scope.merged {
+    border-left-color: var(--accepted);
+  }
+  :scope.stopped {
+    border-left-color: var(--rejected);
+  }
+}

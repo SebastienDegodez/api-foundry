@@ -14,6 +14,6 @@ public sealed class ApiSlugTests
         Assert.Equal(new ApiSlug(slug), ApiSlug.Of(ApiIdentity.Of(apiName, apiVersion)));
 
     [Fact]
-    public void ReadsOnlyAsciiLettersAndDigitsAsWordCharactersLikeJavaAlnum() =>
+    public void ReadsOnlyAsciiLettersAndDigitsAsWordCharacters() =>
         Assert.Equal(new ApiSlug("p-tisserie-2.0"), ApiSlug.Of(ApiIdentity.Of("Pâtisserie", "2.0")));
 }

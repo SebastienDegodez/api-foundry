@@ -8,7 +8,7 @@
 // after a discard of the same list), the previewed change has one (a preview answered after the person left it, a
 // pull request opened for a preview that is gone), and the end of the screen closes them all. Every action targets
 // what the screen shows now: the dictionary and text previewed, the repository and base branch picked at the click.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type {
   AiEngines,
   Algorithms,
@@ -66,6 +66,8 @@ type Where = 'dictionary' | 'threshold' | 'memory' | 'open';
 type Made = 'dictionary' | 'threshold' | 'memory';
 
 type Action = () => void;
+
+const noQuestionAsked = () => ({ folder: 0, rules: 0, algorithms: 0, engines: 0, memory: 0, traffic: 0, skills: 0 });
 
 export type ContextViewModel = {
   label: (key: string, ...parameters: unknown[]) => string;
@@ -172,10 +174,12 @@ export type ContextViewModel = {
   } | null;
 };
 
-export function useContextViewModel({ api, labels, onRefusal, onAdministration }: ContextViewModelInput): ContextViewModel {
+export const useContextViewModel = ({ api, labels, onRefusal, onAdministration }: ContextViewModelInput): ContextViewModel => {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const notify = useRef({ onRefusal, onAdministration });
-  notify.current = { onRefusal, onAdministration };
+  useLayoutEffect(() => {
+    notify.current = { onRefusal, onAdministration };
+  }, [onRefusal, onAdministration]);
 
   const [folder, setFolder] = useState<TeamFolder | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
@@ -202,7 +206,7 @@ export function useContextViewModel({ api, labels, onRefusal, onAdministration }
   // The screen of one API: a new API, or the end of the screen, closes it.
   const scope = useRef(0);
   // Each zone has its own counter: only the latest question about it shows its answer.
-  const asking = useRef({ folder: 0, rules: 0, algorithms: 0, engines: 0, memory: 0, traffic: 0, skills: 0 });
+  const asking = useRef(noQuestionAsked());
   // The previewed change has one too: leaving it (another edit, a cancel, a new preview) drops what was asked for it.
   const changing = useRef(0);
   const busy = useRef(false);
@@ -210,7 +214,9 @@ export function useContextViewModel({ api, labels, onRefusal, onAdministration }
   const previewing = useRef<Made | null>(null);
   // What the screen shows now, read when the person acts.
   const now = useRef({ editing, text, threshold, change, previewFrom, target, base, opened, folder });
-  now.current = { editing, text, threshold, change, previewFrom, target, base, opened, folder };
+  useLayoutEffect(() => {
+    now.current = { editing, text, threshold, change, previewFrom, target, base, opened, folder };
+  }, [editing, text, threshold, change, previewFrom, target, base, opened, folder]);
 
   const refuse = (where: Where, error: unknown) => {
     const refusal = refusalOf(error);
@@ -262,7 +268,7 @@ export function useContextViewModel({ api, labels, onRefusal, onAdministration }
 
   useEffect(() => {
     const mine = ++scope.current;
-    asking.current = { folder: 0, rules: 0, algorithms: 0, engines: 0, memory: 0, traffic: 0, skills: 0 };
+    asking.current = noQuestionAsked();
     changing.current++;
     busy.current = false;
     setFolder(null);
@@ -304,7 +310,7 @@ export function useContextViewModel({ api, labels, onRefusal, onAdministration }
     };
   }, [api]);
 
-  async function previewChange(where: Made, edit: TeamFolderEdit) {
+  const previewChange = async (where: Made, edit: TeamFolderEdit) => {
     if (busy.current) {
       return;
     }
@@ -326,42 +332,42 @@ export function useContextViewModel({ api, labels, onRefusal, onAdministration }
         refuse(where, error);
       }
     }
-  }
+  };
 
   const options = (folder?.repositories ?? []).map(repository => ({ value: repositoryOption(repository), text: repository.name }));
   // The first repository until the person picks another that the team space still reaches.
   const chosenOption = options.some(option => option.value === target) ? target : (options[0]?.value ?? '');
   const chosen = chosenOption ? chosenRepository(chosenOption) : null;
 
-  function edit(name: string, dictionaryText: string) {
+  const edit = (name: string, dictionaryText: string) => {
     if (busy.current) {
       return;
     }
     setEditing(name);
     setText(dictionaryText);
     forget();
-  }
+  };
 
-  function cancel() {
+  const cancel = () => {
     if (busy.current) {
       return;
     }
     setEditing(null);
     forget();
-  }
+  };
 
-  function previewDictionary() {
+  const previewDictionary = () => {
     if (now.current.editing === null) {
       return;
     }
     void previewChange('dictionary', { kind: 'dictionary', name: now.current.editing, text: now.current.text });
-  }
+  };
 
-  function previewThreshold() {
+  const previewThreshold = () => {
     void previewChange('threshold', { kind: 'threshold', threshold: thresholdText(now.current.threshold) });
-  }
+  };
 
-  async function open() {
+  const open = async () => {
     const edit = now.current.change;
     if (!edit || !chosen || busy.current || now.current.opened) {
       return;
@@ -388,20 +394,20 @@ export function useContextViewModel({ api, labels, onRefusal, onAdministration }
         setOpening(false);
       }
     }
-  }
+  };
 
-  function promote(learned: LearnedValue) {
+  const promote = (learned: LearnedValue) => {
     setMemoryNote(null);
     void previewChange('memory', { kind: 'memory', field: learned.field, value: learned.value });
-  }
+  };
 
-  function promoteObserved(observed: ObservedValue) {
+  const promoteObserved = (observed: ObservedValue) => {
     setMemoryNote(null);
     void previewChange('memory', { kind: 'observed', field: observed.field, value: observed.value });
-  }
+  };
 
   // A discard answers the list as it now reads: the latest question about that list is the one shown.
-  async function discard<T>(zone: 'memory' | 'traffic', ask: () => Promise<T>, apply: (answer: T) => void, value: { field: string; value: string }) {
+  const discard = async <T,>(zone: 'memory' | 'traffic', ask: () => Promise<T>, apply: (answer: T) => void, value: { field: string; value: string }) => {
     if (busy.current) {
       return;
     }
@@ -422,24 +428,28 @@ export function useContextViewModel({ api, labels, onRefusal, onAdministration }
         refuse('memory', error);
       }
     }
-  }
+  };
 
   const shownRefusal = (where: Where) => (refused?.where === where ? refusalText(labels, refused.refusal) : null);
+  const previewFlags = flagMessages(preview);
 
   return {
     label,
     algorithms: algorithms && {
-      rows: algorithms.algorithms.map(row => ({
-        key: algorithmKey(row),
-        className: `algorithm${row.state === 'OFF' ? ' disabled' : ''}`,
-        algorithm: row.algorithm,
-        description: algorithmDescription(label, row.algorithm),
-        version: algorithmVersion(row),
-        checked: row.state !== 'OFF',
-        ariaLabel: label(`ui.context.algorithms.aria.${row.state}`, `${row.algorithm} ${algorithmVersion(row)}`),
-        stateClass: algorithmState(row),
-        stateText: label(`ui.context.algorithms.state.${row.state}`)
-      })),
+      rows: algorithms.algorithms.map(row => {
+        const version = algorithmVersion(row);
+        return {
+          key: algorithmKey(row),
+          className: `algorithm${row.state === 'OFF' ? ' disabled' : ''}`,
+          algorithm: row.algorithm,
+          description: algorithmDescription(label, row.algorithm),
+          version,
+          checked: row.state !== 'OFF',
+          ariaLabel: label(`ui.context.algorithms.aria.${row.state}`, `${row.algorithm} ${version}`),
+          stateClass: algorithmState(row),
+          stateText: label(`ui.context.algorithms.state.${row.state}`)
+        };
+      }),
       warnings: algorithms.ignored.map(ignored => ({ key: ignored.name, text: ignoredSwitch(label, ignored) }))
     },
     rules: rules && {
@@ -523,15 +533,18 @@ export function useContextViewModel({ api, labels, onRefusal, onAdministration }
       skills: {
         noAi: Boolean(aiEngines) && !usesAi(aiEngines),
         list: skills && {
-          rows: skills.skills.map(skill => ({
-            key: skillKey(skill),
-            name: skill.name,
-            agent: skill.kind === 'agent',
-            origin: skillOrigin(label, skill),
-            commit: skillCommit(skill) ? label('ui.context.skills.commit', skillCommit(skill)) : null,
-            commitTitle: skill.commit ?? '',
-            description: skill.description
-          })),
+          rows: skills.skills.map(skill => {
+            const commit = skillCommit(skill);
+            return {
+              key: skillKey(skill),
+              name: skill.name,
+              agent: skill.kind === 'agent',
+              origin: skillOrigin(label, skill),
+              commit: commit ? label('ui.context.skills.commit', commit) : null,
+              commitTitle: skill.commit ?? '',
+              description: skill.description
+            };
+          }),
           refused: skills.refused.map(file => ({
             key: skillKey(file),
             origin: skillOrigin(label, file),
@@ -587,8 +600,8 @@ export function useContextViewModel({ api, labels, onRefusal, onAdministration }
         pullRequest: {
           title: preview.title,
           body: preview.body,
-          bodyRows: flagMessages(preview).length ? 6 : 3,
-          flags: flagMessages(preview),
+          bodyRows: previewFlags.length ? 6 : 3,
+          flags: previewFlags,
           target: chosen
             ? {
                 value: chosenOption,
@@ -606,4 +619,4 @@ export function useContextViewModel({ api, labels, onRefusal, onAdministration }
         }
       }
   };
-}
+};

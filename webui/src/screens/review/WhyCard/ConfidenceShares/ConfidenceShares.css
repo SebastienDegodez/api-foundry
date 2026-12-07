@@ -1,0 +1,74 @@
+@scope (section.review section.why > section.confidence) {
+  h4 {
+    margin: 0;
+  }
+  .origin {
+    font-family: var(--mono);
+    font-size: 0.75em;
+    border: 1px solid var(--muted);
+    border-radius: 999px;
+    padding: 0 0.45em;
+    background: var(--surface);
+  }
+  .origin.origin-ai {
+    border: 1px dashed var(--ai);
+    color: var(--ai);
+  }
+  .origin.origin-reviewer {
+    border-color: var(--primary);
+    color: var(--primary);
+  }
+  :scope.below h4 {
+    color: var(--ai);
+  }
+  .below-threshold {
+    font-family: 'IBM Plex Sans', system-ui, sans-serif;
+    font-size: 0.75em;
+    font-weight: 600;
+    color: var(--ai);
+  }
+  :scope h4 {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.5em;
+    font-size: 1em;
+    margin: 1em 0 0.5em;
+  }
+  .shares {
+    border-collapse: collapse;
+    font-size: 0.88em;
+    width: 100%;
+  }
+  .shares th,
+  .shares td {
+    text-align: left;
+    padding: 0.2em 0.4em 0.2em 0;
+    font-weight: normal;
+  }
+  .shares .contribution {
+    font-family: var(--mono);
+    text-align: right;
+  }
+  .origin.origin-masked {
+    border: 1px dashed var(--ai);
+    color: var(--ai);
+  }
+  .origin.origin-ai-skill {
+    border: 1px dashed var(--ai);
+    color: var(--ai);
+  }
+  :scope .weights {
+    font-size: 0.8em;
+    color: var(--muted);
+    margin: 0.4em 0 0;
+  }
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}

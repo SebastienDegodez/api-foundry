@@ -62,7 +62,7 @@ public sealed class ListAiUsageUseCase(IAiUsageJournalGateway journal)
     private sealed class Tally
     {
         private readonly Dictionary<AiProvider, CallCount> counts = [];
-        private readonly JavaPriorityQueue<AiCallEntry> latest = new(OldestFirst);
+        private readonly PriorityQueue<AiCallEntry, AiCallEntry> latest = new(OldestFirst);
 
         public void Count(AiCallEntry entry)
         {
@@ -79,7 +79,7 @@ public sealed class ListAiUsageUseCase(IAiUsageJournalGateway journal)
                 counts[provider] = counts.TryGetValue(provider, out var known) ? known.Plus(count) : count;
             }
 
-            foreach (var entry in read.latest.Items)
+            foreach (var (entry, _) in read.latest.UnorderedItems)
             {
                 Keep(entry);
             }
@@ -89,14 +89,14 @@ public sealed class ListAiUsageUseCase(IAiUsageJournalGateway journal)
             [.. counts.OrderBy(count => count.Value.First).ThenBy(count => count.Key.Identifier, StringComparer.Ordinal)
                 .Select(count => new ProviderCalls(count.Key, count.Value.Calls))];
 
-        public ValueList<AiCallEntry> LatestCalls() => [.. latest.Items.OrderByDescending(entry => entry.At)];
+        public ValueList<AiCallEntry> LatestCalls() => [.. latest.UnorderedItems.Select(item => item.Element).OrderByDescending(entry => entry.At)];
 
         private void Keep(AiCallEntry entry)
         {
-            latest.Offer(entry);
+            latest.Enqueue(entry, entry);
             if (latest.Count > Latest)
             {
-                latest.Poll();
+                latest.Dequeue();
             }
         }
     }

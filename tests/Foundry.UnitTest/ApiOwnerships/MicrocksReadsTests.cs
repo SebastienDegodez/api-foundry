@@ -128,7 +128,7 @@ public sealed class MicrocksReadsTests
     }
 
     [Fact]
-    public void A_job_flag_written_as_text_or_number_is_read_as_Jackson_reads_it()
+    public void A_job_flag_written_as_text_or_number_is_read_as_a_boolean()
     {
         using var microcks = new Answers((path, _) => Json(path.StartsWith("/api/services", StringComparison.Ordinal)
             ? "[{\"name\":\"Order API\",\"version\":\"1.0\",\"type\":\"REST\"}]"
@@ -185,9 +185,8 @@ public sealed class MicrocksReadsTests
         Assert.Equal(1, microcks.Requests.Count(request => request.Path == "/token"));
     }
 
-    // System.Uri writes the unreserved %7E as ~ on the wire: the same address.
     [Fact]
-    public void The_id_of_a_service_is_encoded_as_Java_URLEncoder_encodes_it()
+    public void The_id_of_a_service_is_percent_encoded_as_one_path_segment()
     {
         using var microcks = new Answers((path, _) => Json(path.StartsWith("/api/services", StringComparison.Ordinal)
             ? "[{\"name\":\"Order API\",\"version\":\"1.0\",\"type\":\"REST\",\"id\":\"a b~*c/\u00e9\"}]"
@@ -195,7 +194,7 @@ public sealed class MicrocksReadsTests
 
         Assert.Throws<ContractNotSupportedException>(() => Reader(microcks).ContractOf(ApiIdentity.Of("Order API", "1.0")));
 
-        Assert.Contains(microcks.Requests, request => request.RawUrl == "/api/resources/service/a+b~*c%2F%C3%A9");
+        Assert.Contains(microcks.Requests, request => request.RawUrl == "/api/resources/service/a%20b~%2Ac%2F%C3%A9");
     }
 
     private static MicrocksRestContracts Reader(Answers microcks) => new(microcks.Uri, Timeout, MicrocksServiceAccount.Anonymous());
