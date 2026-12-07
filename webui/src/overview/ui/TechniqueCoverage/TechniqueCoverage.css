@@ -8,8 +8,8 @@
   }
   h3 {
     margin: 0 0 1em;
-    font-size: 1.3em;
-    font-weight: 600;
+    font-size: var(--card-title);
+    font-weight: 700;
   }
   .bars {
     list-style: none;

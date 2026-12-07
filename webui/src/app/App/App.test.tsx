@@ -151,13 +151,15 @@ describe('App', () => {
       expect(asked.some(call => call.url.endsWith('/api/team-space/setup'))).toBe(false);
     });
 
-    it('opens a team space without configuration on its first launch, without navigation, and skipping it opens the Overview', async () => {
+    it('opens a team space without configuration on its first launch, without navigation across the page, and skipping it opens the Overview', async () => {
       setup = () => ({ status: 200, body: { teamSpace: 'acme-payments', firstLaunch: true, withoutMicrocks: false } });
       const { container } = await mount();
       expect(container.querySelector('section.onboarding')).not.toBeNull();
       expect(screen.queryByRole('navigation', { name: 'Screens' })).toBeNull();
+      expect(container.querySelector('.foundry')?.classList.contains('without-navigation')).toBe(true);
       fireEvent.click(container.querySelector('section.onboarding button.secondary') as HTMLButtonElement);
       await waitFor(() => expect(container.querySelector('#waiting-title')).not.toBeNull());
+      expect(container.querySelector('.foundry')?.classList.contains('without-navigation')).toBe(false);
     });
 
     it('records the first launch, then shows the Overview with the connections and the divergences read again', async () => {
@@ -299,7 +301,7 @@ describe('App', () => {
     expect(container.querySelector('#administration')).toBeNull();
   });
 
-  it('opens « #admin » on the Administration alone, without navigation and without reading what the navigation counts, standalone or inside Microcks', async () => {
+  it('opens « #admin » on the Administration alone, across the page without navigation and without reading what the navigation counts, standalone or inside Microcks', async () => {
     window.history.replaceState(null, '', '/#admin');
     for (const host of ['', 'microcks']) {
       asked = [];
@@ -307,6 +309,7 @@ describe('App', () => {
       expect(container.querySelector('#admin-heading')).not.toBeNull();
       expect(screen.queryByRole('navigation', { name: 'Screens' })).toBeNull();
       expect(container.querySelector('.sidebar')).toBeNull();
+      expect(container.querySelector('.foundry')?.classList.contains('without-navigation')).toBe(true);
       await waitFor(() => expect(container.querySelector('.crumbs a')?.textContent).toBe('Back to acme-payments'));
       const urls = asked.map(call => call.url);
       expect(urls.some(url => url.endsWith('/api/admin/ai-providers'))).toBe(true);

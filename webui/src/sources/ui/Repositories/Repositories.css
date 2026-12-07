@@ -15,7 +15,7 @@
     margin-top: 1em;
   }
   :scope h3 {
-    font-size: 1.25em;
+    font-size: var(--card-title);
     margin-bottom: 0.5em;
   }
   .empty {

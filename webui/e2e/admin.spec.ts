@@ -123,7 +123,7 @@ test.describe('standalone Administration', () => {
       });
       const page = await context.newPage();
       await page.goto('/#admin');
-      await page.locator('#theme').selectOption(picker);
+      await expect(page.locator('html')).toHaveAttribute('data-theme', picker);
       await expect(page.locator('#ai-calls tbody tr')).toHaveCount(2);
       await expect(page.locator('#ai-providers tbody tr')).toHaveCount(2);
       await page.screenshot({ path: `e2e-captures/admin-${theme}.png`, fullPage: true });

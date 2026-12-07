@@ -10,7 +10,7 @@
     margin: 0;
   }
   :scope h3 {
-    font-size: 1.15em;
+    font-size: var(--card-title);
   }
   .intro,
   .hint,

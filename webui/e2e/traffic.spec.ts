@@ -225,7 +225,7 @@ test.describe('standalone Contract vs traffic', () => {
       });
       const page = await context.newPage();
       await page.goto('/#divergences');
-      await page.locator('#theme').selectOption(picker);
+      await expect(page.locator('html')).toHaveAttribute('data-theme', picker);
       await expect(list(page)).toHaveCount(4);
       await expect(page.locator('#contract-coverage tbody tr[data-kind]')).toHaveCount(4);
       await expect(page.locator('#unmatched-traffic tr.flow')).toHaveCount(1);

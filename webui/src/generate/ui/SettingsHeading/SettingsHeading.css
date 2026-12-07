@@ -7,7 +7,7 @@
   }
   h3 {
     margin: 0;
-    font-size: 1.15em;
+    font-size: var(--card-title);
   }
   .actions {
     display: flex;

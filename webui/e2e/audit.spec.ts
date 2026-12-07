@@ -154,7 +154,7 @@ test.describe('standalone Audit', () => {
       });
       const page = await context.newPage();
       await page.goto('/#audit');
-      await page.locator('#theme').selectOption(picker);
+      await expect(page.locator('html')).toHaveAttribute('data-theme', picker);
       await expect(rows(page)).toHaveCount(3);
       await expect(page.locator('#findings tbody tr')).toHaveCount(3);
       await page.screenshot({ path: `e2e-captures/audit-${theme}.png`, fullPage: true });

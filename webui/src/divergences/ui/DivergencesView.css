@@ -12,7 +12,7 @@
     min-width: 0;
   }
   .card h3 {
-    font-size: 1.25em;
+    font-size: var(--card-title);
   }
   .intro {
     margin: 0.35em 0 0.75em;

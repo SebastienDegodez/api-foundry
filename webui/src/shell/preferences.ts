@@ -6,9 +6,9 @@ export const DEEP_INK = 'deep-ink';
 export const LANGUAGES = ['en', 'fr'];
 export const THEMES = [PAPER, DEEP_INK];
 
-export const SHELL_LABELS: Record<string, { preferences: string; language: string; theme: string; paper: string; deepInk: string }> = {
-  en: { preferences: 'Preferences', language: 'Language', theme: 'Colours', paper: 'Light', deepInk: 'Dark' },
-  fr: { preferences: 'Préférences', language: 'Langue', theme: 'Couleurs', paper: 'Clair', deepInk: 'Sombre' }
+export const SHELL_LABELS: Record<string, { preferences: string; language: string; deepInk: string }> = {
+  en: { preferences: 'Preferences', language: 'Language', deepInk: 'Dark colours' },
+  fr: { preferences: 'Préférences', language: 'Langue', deepInk: 'Couleurs sombres' }
 };
 
 // The language chosen, else the browser's, else English, among those offered.
@@ -23,6 +23,11 @@ export function shellTheme(chosen: string | null, prefersDark: boolean): string 
     return chosen;
   }
   return prefersDark ? DEEP_INK : PAPER;
+}
+
+// The colours the theme button switches to: dark from light, light from dark.
+export function otherTheme(theme: string): string {
+  return theme === DEEP_INK ? PAPER : DEEP_INK;
 }
 
 // The storage may be missing or refuse access (private mode): a choice then lasts until the page closes.

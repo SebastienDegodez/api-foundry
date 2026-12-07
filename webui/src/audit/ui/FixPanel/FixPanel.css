@@ -20,7 +20,7 @@
     white-space: nowrap;
   }
   :scope h3 {
-    font-size: 1.25em;
+    font-size: var(--card-title);
     margin-bottom: 0.6em;
   }
   :scope .intro {

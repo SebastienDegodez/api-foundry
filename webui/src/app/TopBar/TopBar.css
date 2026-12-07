@@ -30,7 +30,7 @@
   .brand::first-letter {
     text-transform: uppercase;
   }
-  /* Standalone (§19 « Foundry autonome »): the top bar across the page; the shell's language and colour pickers sit at
+  /* Standalone (§19 « Foundry autonome »): the top bar across the page; the shell's language picker and colours button sit at
        its right (--shell-room). */
   .standalone > :scope {
     grid-area: top;
