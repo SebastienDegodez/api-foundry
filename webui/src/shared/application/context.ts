@@ -4,6 +4,7 @@
 import type {
   AiEngines,
   AlgorithmRow,
+  AuditRule,
   IgnoredSwitch,
   LearnedValue,
   ObservedValue,
@@ -156,4 +157,15 @@ export function algorithmState(row: Pick<AlgorithmRow, 'state'>): AlgorithmState
 // Zone 2: a row of the catalogue, keyed by its identifier and version.
 export function algorithmKey(row: Pick<AlgorithmRow, 'algorithm' | 'version'>): string {
   return `${row.algorithm} ${row.version}`;
+}
+
+// Context, zone 2: a rule's level as the Audit screen marks it (✕ Error, ! Warning, – Disabled).
+export function settingMark(setting: string): string {
+  return ({ error: '✕', warning: '!', disabled: '–' } as Record<string, string>)[setting] ?? '';
+}
+
+// Context, zone 2: what a rule checks, with the OWASP category of a security rule (« Authentication missing · API2:2023 »).
+export function ruleTitle(label: Label, rule: Pick<AuditRule, 'rule' | 'category'>): string {
+  const title = label(`ui.audit.title.${rule.rule}`);
+  return rule.category ? `${title} · ${rule.category}` : title;
 }

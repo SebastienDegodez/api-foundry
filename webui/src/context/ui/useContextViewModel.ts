@@ -24,7 +24,6 @@ import type {
   TeamSkills
 } from '../../shared/kernel/foundry';
 import type { ContextGateway } from '../application/ContextGateway';
-import { ruleTitle, settingMark } from '../../shared/application/audit';
 import {
   aiEngineRows,
   algorithmDescription,
@@ -39,7 +38,9 @@ import {
   ignoredSwitch,
   memoryKey,
   repositoryOption,
+  ruleTitle,
   seenTimes,
+  settingMark,
   skillCommit,
   skillKey,
   skillOrigin,

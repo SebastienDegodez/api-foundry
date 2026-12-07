@@ -1,7 +1,7 @@
 // The forge's name is tested with forge.ts.
 import { describe, expect, it } from 'vitest';
 import { aiEngineRows, ignoredSwitch, skillKey, algorithmDescription, algorithmKey, algorithmState, algorithmVersion, chosenRepository, repositoryOption, thresholdText, valueCount, engineName,
-  memoryKey, seenTimes, skillCommit, skillOrigin, skillRefusal, trafficValueKey, usesAi, flagMessages, editorFlags } from './context';
+  memoryKey, seenTimes, skillCommit, skillOrigin, skillRefusal, trafficValueKey, usesAi, flagMessages, editorFlags, ruleTitle, settingMark } from './context';
 import { labelOf, type Label } from '../kernel/labels';
 
 const labels = { 'ui.context.oneValue': '1 value', 'ui.context.valueCount': '{0} values',
@@ -132,5 +132,16 @@ describe('what the Context screen adds to the library', () => {
 
   it('reads the flags of an absent field, or the empty list', () => {
     expect(editorFlags(undefined, 'dictionary')).toEqual([]);
+  });
+});
+
+describe('the rules of zone 2', () => {
+  it('marks each rule level and names the OWASP category of a security rule', () => {
+    const titles = { 'ui.audit.title.audit.naming': 'Inconsistent naming', 'ui.audit.title.security.authentication': 'Authentication missing' };
+    const titled: Label = (key, ...parameters) => labelOf(titles, key, ...parameters);
+    expect(['error', 'warning', 'disabled', 'other'].map(settingMark)).toEqual(['✕', '!', '–', '']);
+    expect(ruleTitle(titled, { rule: 'security.authentication', category: 'API2:2023' }))
+      .toBe('Authentication missing · API2:2023');
+    expect(ruleTitle(titled, { rule: 'audit.naming', category: '' })).toBe('Inconsistent naming');
   });
 });

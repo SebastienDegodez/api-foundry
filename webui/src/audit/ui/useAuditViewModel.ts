@@ -13,7 +13,7 @@ import type { AuditOverview, ContractAudit, CorrectionPreview } from '../../shar
 import type { AuditGateway } from '../application/AuditGateway';
 import {
   commonNote, disabledText, explanation, lastAudit, messageParts, sourceFile, sourceText, tally, where, type MessagePart
-} from '../../shared/application/audit';
+} from '../application/audit';
 import { fixSummary } from '../../shared/application/correction';
 import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../shared/kernel/labels';
 
