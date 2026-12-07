@@ -15,7 +15,7 @@ export const OverviewView = ({ viewModel }: OverviewViewProps) => {
   const { label } = viewModel;
   return (
     <section className="overview" aria-label={label('ui.tab.overview')}>
-      <WaitingZone pending={viewModel.pending} label={label} />
+      <WaitingZone pending={viewModel.pending} toJudge={viewModel.toJudge} label={label} />
 
       <div className="cards">
         <FigureCard titleId="traffic-title" title={label('ui.overview.traffic')} hint={label('ui.overview.traffic.hint')}>
@@ -34,7 +34,7 @@ export const OverviewView = ({ viewModel }: OverviewViewProps) => {
 
       <div className="columns">
         <div className="main">
-          <ContractTrafficZone traffic={viewModel.contractTraffic} label={label} />
+          <ContractTrafficZone traffic={viewModel.contractTraffic} mode={viewModel.mode} label={label} />
           <OperationCoverage coverage={viewModel.operationCoverage} noCoverage={viewModel.noCoverage} label={label} />
         </div>
 

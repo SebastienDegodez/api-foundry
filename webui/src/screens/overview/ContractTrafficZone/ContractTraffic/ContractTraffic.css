@@ -1,0 +1,23 @@
+/* The compact table of the Overview: the text size of the mock-up, narrower gutters, so that its five columns fit the
+   main column at 1280 pixels. The rules it shares with the Contract vs traffic screen are in ContractCoverageView.css. */
+@scope (section.overview .contract-traffic > table.coverage-table) {
+  th,
+  td {
+    padding-inline: 0.5em;
+  }
+  th:first-child,
+  td:first-child {
+    padding-left: 0;
+  }
+  th:last-child,
+  td:last-child {
+    padding-right: 0;
+  }
+  td {
+    font-size: 0.875em;
+  }
+  button.link {
+    font-size: 1em;
+    padding-inline: 0;
+  }
+}

@@ -38,7 +38,8 @@ import {
   tally,
   techniqueFilters,
   techniqueSubtitle,
-  valuesByOrigin
+  valuesByOrigin,
+  wrapPoints
 } from '../../usecases/review';
 
 // How long typing pauses before Foundry is asked what the contract says of the value typed.
@@ -107,6 +108,8 @@ export type ItemRow = {
   key: string;
   number: number;
   operation: string;
+  // The operation cut where it may wrap.
+  operationParts: string[];
   itemName: string;
   decision: string;
   selected: boolean;
@@ -116,7 +119,8 @@ export type ItemRow = {
   subtitle: string;
   algorithm: string | null;
   origins: { kind: string; text: string }[];
-  trace: { kind: 'scenario' | 'calls' | 'none'; text: string };
+  // The scenario reference also comes cut where it may wrap.
+  trace: { kind: 'scenario'; text: string; parts: string[] } | { kind: 'calls' | 'none'; text: string };
   score: { value: string | null; below: boolean; belowText: string };
   corrected: boolean;
   pending: boolean;
@@ -464,6 +468,7 @@ export const useReviewViewModel = ({
       key,
       number: item.number,
       operation: item.operation,
+      operationParts: wrapPoints(item.operation),
       itemName: item.itemName,
       decision: item.decision,
       selected: !!selected && key === itemKey(selected),
@@ -474,7 +479,7 @@ export const useReviewViewModel = ({
       algorithm: item.algorithm,
       origins: originKinds(item).map(kind => ({ kind, text: label(`ui.origin.kind.${kind}`) })),
       trace: item.scenario
-        ? { kind: 'scenario', text: item.scenario.reference }
+        ? { kind: 'scenario', text: item.scenario.reference, parts: wrapPoints(item.scenario.reference) }
         : item.observedCalls ? { kind: 'calls', text: observedCallsText(label, item) } : { kind: 'none', text: '—' },
       score: {
         value: confidence.score,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DecisionEntry } from '../ports/FoundryApi';
-import { automaticallyAccepted, automaticallyMerged, builtBy, byTeamRule, clockTime, deliveries, forgeName, forgeOf, latestEntries, loadOverview, pullRequests } from './overview';
+import { automaticallyAccepted, automaticallyMerged, builtBy, byTeamRule, clockTime, deliveries, divergencesToJudge, forgeName, forgeOf, latestEntries, loadOverview, pullRequests } from './overview';
 
 describe('the overview (PRD §19, Vue d\'ensemble)', () => {
   it('zone 5 gives every value of the open proposals to algorithms when no AI set one', () => {
@@ -117,6 +117,7 @@ describe('the links of the pull requests delivered (zone 8)', () => {
 
 describe('loadOverview', () => {
   const traffic = { windowDays: 7, windowHours: 168, apis: [], unreached: [] };
+  const followUps = { mode: 'alert-pr-on-demand', update: 'documented-only', rules: [], apis: [], followUps: [], alerts: 0 };
   const answering = {
     url: (path: string) => path,
     messages: async () => ({ messages: {}, language: 'en' }),
@@ -125,13 +126,14 @@ describe('loadOverview', () => {
     microcksApis: async () => [1, 2, 3],
     openProposals: async () => ({ pendingItems: 4 }),
     trafficCoverage: async () => traffic,
+    divergenceFollowUps: async () => followUps,
     proposalCoverage: async () => { throw new Error('not asked'); }
   };
 
-  it('reads the five resources of the overview', async () => {
+  it('reads the six resources of the overview', async () => {
     expect(await loadOverview(answering)).toEqual({
       entries: [{ decision: 'accepted', decidedAt: 'x' }], teamRule: true, mergeRule: false, changes: [],
-      contracts: 3, open: { pendingItems: 4 }, traffic
+      contracts: 3, open: { pendingItems: 4 }, traffic, followUps
     });
   });
 
@@ -140,9 +142,27 @@ describe('loadOverview', () => {
       throw new Error('down');
     };
     expect(await loadOverview({ ...answering, decisions: refusing, microcksApis: refusing, openProposals: refusing,
-      contractChanges: refusing, trafficCoverage: refusing })).toEqual({
-      entries: [], teamRule: false, mergeRule: false, changes: [], contracts: null, open: null, traffic: null
+      contractChanges: refusing, trafficCoverage: refusing, divergenceFollowUps: refusing })).toEqual({
+      entries: [], teamRule: false, mergeRule: false, changes: [], contracts: null, open: null, traffic: null, followUps: null
     });
+  });
+});
+
+describe('divergencesToJudge', () => {
+  const divergence = { apiName: 'Order API', apiVersion: '1.3', operation: 'POST /orders', part: 'request', location: 'body', field: 'email', rule: 'required-field-absent' };
+  const followUp = (awaitsDecision: boolean) => ({
+    divergence, treatment: 'require-decision', alert: true, pullRequest: 'on-demand', awaitsDecision, choice: 'none'
+  });
+
+  it('counts the divergences that wait for a person to judge them', () => {
+    const followUps = { mode: 'alert-pr-on-demand', update: 'documented-only', rules: [], apis: [], alerts: 3,
+      followUps: [followUp(true), followUp(false), followUp(true)] };
+    expect(divergencesToJudge(followUps)).toBe(2);
+  });
+
+  it('gives no figure while the follow-ups are unread', () => {
+    expect(divergencesToJudge(null)).toBeNull();
+    expect(divergencesToJudge({})).toBeNull();
   });
 });
 

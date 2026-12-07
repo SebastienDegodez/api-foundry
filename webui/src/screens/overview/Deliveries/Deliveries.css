@@ -16,10 +16,14 @@
     gap: 0.6em;
   }
   .rows li {
-    display: flex;
-    justify-content: space-between;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
     gap: 0.5em;
-    flex-wrap: wrap;
+    align-items: baseline;
+  }
+  .rows li > .done {
+    justify-self: end;
+    text-align: right;
   }
   .muted,
   .empty {

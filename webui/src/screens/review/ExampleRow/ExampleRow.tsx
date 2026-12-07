@@ -1,4 +1,5 @@
 import type { ItemRow, ReviewViewModel } from '../useReviewViewModel';
+import { Breakable } from './Breakable/Breakable';
 import { ExampleEditor } from './ExampleEditor/ExampleEditor';
 import { ItemDecision } from './ItemDecision/ItemDecision';
 import { ItemScore } from './ItemScore/ItemScore';
@@ -11,7 +12,7 @@ export const ExampleRow = ({ row, label }: ExampleRowProps) => (
   <li id={row.key} className={`row item ${row.decision}${row.selected ? ' selected' : ''}${row.ai ? ' ai' : ''}`}>
     <div className="example">
       <span className="number">#{row.number}</span>
-      {' '}<code className="operation">{row.operation}</code>
+      {' '}<code className="operation"><Breakable parts={row.operationParts} /></code>
       {' '}<button type="button" className="item-name" aria-pressed={row.selected} onClick={row.select}>{row.itemName}</button>
       {' '}{row.ai ? <span className="ai-generated">{label('ui.review.aiGenerated')}</span> : null}
       {' '}{row.outside ? <span className="outside">⚠ {row.outside}</span> : null}
@@ -25,7 +26,7 @@ export const ExampleRow = ({ row, label }: ExampleRowProps) => (
       {row.origins.map(origin => <span key={origin.kind} className={`origin origin-${origin.kind}`}>{origin.text}</span>)}
     </div>
     <div className="trace">
-      {row.trace.kind === 'scenario' ? <code>{row.trace.text}</code>
+      {row.trace.kind === 'scenario' ? <code><Breakable parts={row.trace.parts} /></code>
         : row.trace.kind === 'calls' ? <span className="calls">{row.trace.text}</span>
         : <span aria-hidden="true">{row.trace.text}</span>}
     </div>

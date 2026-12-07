@@ -1,11 +1,13 @@
-import { render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen, within } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { OverviewView } from './OverviewView';
 import type { OverviewViewModel } from './useOverviewViewModel';
 
 const viewModel: OverviewViewModel = {
   label: key => `[${key}]`,
   pending: 7,
+  toJudge: '2',
+  mode: 'Mode: Alert, PR on demand',
   contractsFigure: '3',
   contractsHint: '3 from Microcks',
   builtByFigure: '75%',
@@ -17,8 +19,10 @@ const viewModel: OverviewViewModel = {
   teamRule: { title: 'Team rule', summary: 'auto-accepted 2 examples', state: 'on' },
   mergeRule: { title: 'Team rule', summary: 'auto-merged 1 pull requests', state: 'merge off' },
   contractTraffic: {
+    reviewHeading: 'Review',
     rows: [{ key: 'undocumented', kind: 'undocumented', api: 'Order API 1.3', operationParts: ['GET ', 'orders', '{orderId}', 'history'],
-      finding: 'Called 8 times, not in the contract', impact: 'Non-breaking', quiet: false }],
+      finding: 'Called 8 times, not in the contract', impact: 'Non-breaking', quiet: false,
+      review: { ariaLabel: 'Review GET /orders/{orderId}/history of Order API 1.3', text: 'Review', run: () => {} } }],
     more: '3 more findings',
     omitted: [{ key: 'a', text: 'Order API 1.3: 1 parameter name withheld' }],
     empty: null
@@ -42,6 +46,7 @@ describe('OverviewView', () => {
   it('writes the zones with the ids of the Svelte front', () => {
     const { container } = render(<OverviewView viewModel={viewModel} />);
     expect(container.querySelector('#pending-count')?.textContent).toBe('7');
+    expect(container.querySelector('#to-judge-count')?.textContent).toBe('2');
     expect(container.querySelector('#contracts-count')?.textContent).toBe('3');
     expect(screen.getByRole('heading', { name: '[ui.overview.waiting]' })).toBeTruthy();
     const pullRequests = container.querySelector('#delivered-pull-requests') as HTMLElement;
@@ -82,6 +87,24 @@ describe('OverviewView', () => {
     expect(coverage.textContent).toContain('[ui.coverage.artefacts]');
   });
 
+  it('writes the mode of zone 6 and opens the review of a finding from its row', () => {
+    const run = vi.fn();
+    const shown = viewModel.contractTraffic!;
+    const row = { ...shown.rows[0]!, review: { ...shown.rows[0]!.review!, run } };
+    const quietRow = { ...row, key: 'unobserved', kind: 'unobserved', quiet: true, review: null };
+    const { container } = render(<OverviewView viewModel={{ ...viewModel, contractTraffic: { ...shown, rows: [row, quietRow] } }} />);
+    expect(container.querySelector('#divergence-mode')?.textContent).toBe('Mode: Alert, PR on demand');
+    const traffic = container.querySelector('.contract-traffic') as HTMLElement;
+    fireEvent.click(within(traffic).getByRole('button', { name: 'Review GET /orders/{orderId}/history of Order API 1.3' }));
+    expect(run).toHaveBeenCalledOnce();
+    expect(within(traffic).getAllByRole('button', { name: /^Review / })).toHaveLength(1);
+  });
+
+  it('shows no mode while it is unread', () => {
+    const { container } = render(<OverviewView viewModel={{ ...viewModel, mode: null }} />);
+    expect(container.querySelector('#divergence-mode')).toBeNull();
+  });
+
   it('says why zone 7 is empty and shows the empty table of zone 6 without traffic', () => {
     const { container } = render(
       <OverviewView viewModel={{ ...viewModel, contractTraffic: null, operationCoverage: null, techniqueCoverage: null }} />
@@ -93,7 +116,7 @@ describe('OverviewView', () => {
 
   it('says so when the traffic shows nothing', () => {
     const { container } = render(
-      <OverviewView viewModel={{ ...viewModel, contractTraffic: { rows: [], more: null, omitted: [], empty: 'Nothing to report' } }} />
+      <OverviewView viewModel={{ ...viewModel, contractTraffic: { reviewHeading: 'Review', rows: [], more: null, omitted: [], empty: 'Nothing to report' } }} />
     );
     expect(container.querySelector('.coverage-table')).toBeNull();
     expect(screen.getByText('Nothing to report')).toBeTruthy();
