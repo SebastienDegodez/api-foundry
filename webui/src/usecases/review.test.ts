@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { labelOf } from './labels';
-import { aiGenerated, automaticAcceptance, automaticMerge, automaticMergeLine, clockTime, confidenceOf, corrected, fieldOf, latestDecisions, numbered, observedCallsText, originKinds, outsideContractFields, pullRequestUnavailable, shown, tally, techniqueFilters, techniqueSubtitle, valuesByOrigin } from './review';
+import { aiGenerated, automaticAcceptance, automaticMerge, automaticMergeLine, clockTime, confidenceOf, corrected, fieldOf, latestDecisions, numbered, observedCallsText, originKinds, outsideContractFields, pullRequestUnavailable, shown, tally, techniqueFilters, techniqueSubtitle, valuesByOrigin, wrapPoints } from './review';
 
 const item = (operation: string, itemName: string, technique: string, decision = 'pending', kinds: string[] = []) => ({
   operation, itemName, technique, decision, values: kinds.map((kind, index) => ({ path: `p${index}`, kind }))
@@ -192,5 +192,13 @@ describe('the delivery bar (zone 6)', () => {
       { operation: 'POST /orders', itemName: 'nominal', decision: 'pull_request_opened' },
       { operation: 'POST /orders', itemName: 'nominal', decision: 'accepted' }]);
     expect(latest.get('POST /orders nominal')?.decision).toBe('accepted');
+  });
+});
+
+describe('the long references of an example row (zone 3)', () => {
+  it('wraps an operation before each slash and a scenario reference after each dot and colon, never inside a word', () => {
+    expect(wrapPoints('GET /payments/{paymentId}')).toEqual(['GET ', '/payments', '/{paymentId}']);
+    expect(wrapPoints('payments.feature:Pay an unknown payment')).toEqual(['payments.', 'feature:', 'Pay an unknown payment']);
+    expect(wrapPoints('—')).toEqual(['—']);
   });
 });

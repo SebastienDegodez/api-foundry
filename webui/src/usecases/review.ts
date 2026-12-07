@@ -19,6 +19,12 @@ export function itemKey(item: ItemKey): string {
   return `${item.operation} ${item.itemName}`;
 }
 
+// Where a long operation or scenario reference may wrap in a narrow column: before each slash, after each dot and
+// colon, never inside a word.
+export function wrapPoints(text: string): string[] {
+  return text.split(/(?=\/)|(?<=[.:])/);
+}
+
 // The chips of zone 2: every item, then each technique with its count, in the
 // order the proposal first shows it.
 export type TechniqueFilter = { technique: string | null; count: number };

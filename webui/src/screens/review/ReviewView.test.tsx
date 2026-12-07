@@ -7,7 +7,7 @@ import type { ItemRow, ReviewViewModel } from './useReviewViewModel';
 const noop = () => {};
 
 const row = (overrides: Partial<ItemRow> = {}): ItemRow => ({
-  key: 'POST /payments 201 created', number: 1, operation: 'POST /payments', itemName: '201 created', decision: 'pending', selected: true,
+  key: 'POST /payments 201 created', number: 1, operation: 'POST /payments', operationParts: ['POST ', '/payments'], itemName: '201 created', decision: 'pending', selected: true,
   ai: false, outside: null, technique: 'Nominal', subtitle: '', algorithm: 'schema.example v1',
   origins: [{ kind: 'contract', text: 'Contract' }], trace: { kind: 'none', text: '—' },
   score: { value: '0.90', below: false, belowText: '' }, corrected: false, pending: true, decided: null,
@@ -102,6 +102,17 @@ describe('ReviewView', () => {
     expect(container.querySelector('li .actions')).toBeNull();
     fireEvent.click(container.querySelector('.cancel-acceptance') as HTMLElement);
     expect(cancelAcceptance).toHaveBeenCalledTimes(1);
+  });
+
+  it('lets the operation and the scenario reference wrap only between their parts, never inside a word', () => {
+    const { container } = render(<ReviewView viewModel={viewModel({ rows: [row({
+      operation: 'GET /payments/{paymentId}', operationParts: ['GET ', '/payments', '/{paymentId}'],
+      trace: { kind: 'scenario', text: 'payments.feature:Pay', parts: ['payments.', 'feature:', 'Pay'] }
+    })] })} />);
+    expect(container.querySelector('code.operation')?.textContent).toBe('GET /payments/{paymentId}');
+    expect(container.querySelectorAll('code.operation wbr')).toHaveLength(2);
+    expect(container.querySelector('.trace code')?.textContent).toBe('payments.feature:Pay');
+    expect(container.querySelectorAll('.trace code wbr')).toHaveLength(2);
   });
 
   it('writes the editor of an example with a field and the verdict of the contract under it', () => {
