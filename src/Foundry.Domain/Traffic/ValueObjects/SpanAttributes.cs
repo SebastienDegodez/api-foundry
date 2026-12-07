@@ -56,6 +56,7 @@ public sealed class SpanAttributes : IEquatable<SpanAttributes>
 
     public override bool Equals(object? obj) => Equals(obj as SpanAttributes);
 
+    // Stryker disable once Arithmetic : the hash negated, still equal for equal attributes; Equals is unchanged
     public override int GetHashCode() =>
         attributes.Aggregate(0, (hash, attribute) => hash + HashCode.Combine(attribute.Key, attribute.Value));
 

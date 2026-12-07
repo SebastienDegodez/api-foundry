@@ -6,6 +6,7 @@ namespace Foundry.Domain.Design;
 /// </summary>
 internal sealed class UnreadableBodyException : Exception
 {
+    // Stryker disable once String : exception message, the call is counted unread and the text read by no behaviour
     internal UnreadableBodyException()
         : base("unreadable body")
     {

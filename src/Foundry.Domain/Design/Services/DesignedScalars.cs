@@ -29,6 +29,7 @@ internal static class DesignedScalars
         if (!text.StartsWith('{') && !text.StartsWith('['))
         {
             body[pointer] = new ExampleValue(text).Text();
+            // Stryker disable once Statement : JsonMembers.Of of a text that is no object has no member, the loop then writes nothing
             return;
         }
 

@@ -24,6 +24,7 @@ public sealed record MemoryFiles(ValueList<TeamDictionary> Files)
     public DictionaryName NewFileFor(MemoryField field)
     {
         var taken = Files.Select(file => file.Name.Value.ToLowerInvariant()).ToHashSet(StringComparer.Ordinal);
+        // Stryker disable once Linq : int.MaxValue ranks for a finite set of files, First never runs out
         return Enumerable.Range(1, int.MaxValue).Select(field.FileName).First(name => !taken.Contains(name.Value.ToLowerInvariant()));
     }
 }

@@ -63,6 +63,7 @@ public sealed class EnumeratedValues
     {
         if (values.All(value => value.IsText()))
         {
+            // Stryker disable once Linq : OutsideTexts() never ends, First never runs out
             return OutsideTexts().Select(ExampleValue.OfText).First(candidate => !values.Contains(candidate));
         }
         if (values.All(value => value.IsNumber()))

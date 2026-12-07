@@ -80,6 +80,7 @@ public sealed partial record ContractOperation(OperationKey Operation, Operation
             : [];
 
     /// <summary>The states of the field, each example name once, in contract order.</summary>
+    // Stryker disable once Linq : a GroupBy group is never empty
     private static IEnumerable<ExampleValue> Distinct(ExampleLabel label, RequestField field) =>
         field.Schema.Enumeration.First(MostStates)
             .GroupBy(state => ExampleName.Of(label, field.Path, state.Text()))

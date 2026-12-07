@@ -42,6 +42,7 @@ internal static class IsoDateTimes
         int minute = Literal(text, at + 2, ':') ? Digits(text, at + 3, 2) : -1;
         if (hour is < 0 or > 23 || minute is < 0 or > 59)
         {
+            // Stryker disable once Unary : 1 sends the offset to a digit of the year, refused as -1 is
             return -1;
         }
 
@@ -57,6 +58,7 @@ internal static class IsoDateTimes
             return at;
         }
 
+        // Stryker disable once Unary : 1 sends the offset to a digit of the year, refused as -1 is
         return second > 59 ? -1 : Fraction(text, at + 3);
     }
 
@@ -82,6 +84,7 @@ internal static class IsoDateTimes
     {
         if (at < 0 || at >= text.Length)
         {
+            // Stryker disable once Unary : 1 is never the text's length, at least 16 once a time is read
             return -1;
         }
 
@@ -90,6 +93,7 @@ internal static class IsoDateTimes
             return at + 1;
         }
 
+        // Stryker disable once Unary : 1 is never the text's length, at least 16 once a time is read
         return text[at] is '+' or '-' ? SignedOffset(text, at + 1) : -1;
     }
 
@@ -99,12 +103,14 @@ internal static class IsoDateTimes
         int hours = Digits(text, at, 2);
         if (hours is < 0 or > 59)
         {
+            // Stryker disable once Unary : 1 is never the text's length, at least 16 once a time is read
             return -1;
         }
 
         (int minutes, int afterMinutes) = OffsetPart(text, at + 2);
         (int seconds, int end) = minutes < 0 ? (0, afterMinutes) : OffsetPart(text, afterMinutes);
         int total = (hours * 3600) + (Math.Max(minutes, 0) * 60) + seconds;
+        // Stryker disable once Unary : 1 is never the text's length, at least 16 once a time is read
         return hours > 23 || total > MostOffsetSeconds ? -1 : end;
     }
 

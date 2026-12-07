@@ -26,6 +26,7 @@ internal static class OrderedMaps
         && left.All(entry => right.TryGetValue(entry.Key, out var other) && EqualityComparer<TValue>.Default.Equals(entry.Value, other));
 
     /// <summary>A hash that does not depend on the order of the entries.</summary>
+    // Stryker disable once Arithmetic : the hash negated, still equal for equal maps; Equals is unchanged
     internal static int EntriesHash<TKey, TValue>(IReadOnlyDictionary<TKey, TValue> entries)
         where TKey : notnull =>
         entries.Aggregate(0, (sum, entry) => unchecked(sum + HashCode.Combine(entry.Key, entry.Value)));

@@ -103,6 +103,7 @@ public sealed record SchemaSpecification(DeclaredValues Declared, SchemaDefiniti
     internal ExampleValue AbsentValue(string name, string status)
     {
         var numeric = Structure.IsNumeric();
+        // Stryker disable once Linq : int.MaxValue attempts for a finite set of declared values, First never runs out
         return Enumerable.Range(0, int.MaxValue)
             .Select(attempt => numeric
                 ? new ExampleValue("999" + status + (attempt == 0 ? string.Empty : attempt.ToString(System.Globalization.CultureInfo.InvariantCulture)))

@@ -136,3 +136,14 @@ Feature: Mesurer la couverture du contrat par le trafic
     When le Collector de payments-team exporte 7 appels « GET /orders » avec la requête « filter[status]=PAID&filter[total][gte]=10 » du service « order-api »
     Then la couverture de Order API 1.3 liste le paramètre « filter » de « GET /orders », non documenté, dans 7 appels sur 7
     And la couverture de Order API 1.3 ne liste aucun autre paramètre
+
+  @AC-03 @hostile-input
+  Scenario: S18_Au-delà de 100 opérations non observées, les suivantes sont comptées sans être listées
+    Given Order API 1.3 qui déclare aussi 117 opérations « GET /reports/<mot> »
+    When le Collector de payments-team exporte 1 appel « GET /orders » du service « order-api »
+    Then la couverture de Order API 1.3 affiche 100 opérations non observées et compte 19 opérations non observées non listées
+
+  @AC-01 @hostile-input
+  Scenario: S19_Au-delà de 100 paramètres non documentés, les usages des suivants sont comptés sans être listés
+    When le Collector de payments-team exporte 2 appels « GET /orders » dont chaque requête porte 60 noms différents du service « order-api »
+    Then la couverture de Order API 1.3 liste 100 paramètres non documentés et compte 20 usages de paramètre non listés
