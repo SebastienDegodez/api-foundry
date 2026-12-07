@@ -5,7 +5,8 @@ Feature: Mesurer la couverture du contrat par le trafic
   ou paramètres que les appelants utilisent sans que le contrat les documente, afin de voir ce que son contrat ne
   documente pas et ce que le trafic n'a pas encore exercé (E2.18). Une opération que personne n'a appelée est affichée
   « non observée », jamais signalée absente (E2.10). Le trafic d'un flux rattaché à l'API compte pour elle seule ; celui
-  d'un flux non rattaché compte pour les opérations dont il emprunte le chemin (E2.4). La réception OTLP, la lecture du
+  d'un flux non rattaché ne compte pour aucune API tant qu'une personne ne l'a pas rattaché, car il peut emprunter les
+  chemins de plusieurs contrats (E2.4). La réception OTLP, la lecture du
   contrat par swagger-parser et la page sont prouvées par les tests de foundry-app.
 
   Background:
@@ -41,12 +42,11 @@ Feature: Mesurer la couverture du contrat par le trafic
     Then la couverture de Order API 1.3 affiche « DELETE /orders/{orderId} » non observée depuis 2 jours, sans alerte
 
   @AC-02 @rules
-  Scenario: S5_Un flux non rattaché compte pour les opérations dont il emprunte le chemin, jamais comme opération non documentée
+  Scenario: S5_Un flux non rattaché ne compte pour aucun contrat tant qu'une personne ne l'a pas rattaché
     When le Collector de payments-team exporte 2 appels « GET /orders » avec la requête « status=PAID&page=2 » du service « basket-svc »
     And le Collector de payments-team exporte 3 appels « GET /baskets/B-1 » du service « basket-svc »
-    Then la couverture de Order API 1.3 n'affiche pas « GET /orders » non observée
-    And la couverture de Order API 1.3 liste le paramètre « page » de « GET /orders », non documenté, dans 2 appels sur 2
-    And la couverture de Order API 1.3 ne liste aucune opération non documentée
+    Then la couverture de Order API 1.3 n'a observé aucun appel, sans alerte
+    And la couverture de Order API 1.3 ne liste aucune opération ni aucun paramètre non documentés
 
   @AC-01 @hostile-input
   Scenario: S6_Un nom de paramètre qui se lit comme une valeur ou porte un secret n'est jamais listé, il est compté

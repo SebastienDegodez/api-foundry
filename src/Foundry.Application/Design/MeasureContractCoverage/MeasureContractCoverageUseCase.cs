@@ -11,7 +11,7 @@ namespace Foundry.Application.Design;
 /// The coverage of each contract the team space owns or shares (E2.18, E2.10; §11 Isolation, API ownership rule), an API
 /// in both sources being one, its repository's first, measured by <see cref="TrafficCoverage"/> against the calls it may
 /// take, as <see cref="TrafficCalls"/> reads them: those of the flows a rule binds to it (<see cref="TrafficFlows"/>, E2.4),
-/// and those of unmatched or unnamed flows, which count only for the operations their path matches. The pattern of an
+/// and the unnamed exchanges, which count only for the operations their path matches; an unmatched flow counts for none. The pattern of an
 /// undocumented path is the one the Sources screen shows (<see cref="PathPatterns"/>, E2.8, E2.12), computed once and only
 /// when a bound call matches no operation. The query parameters a contract declares as API keys
 /// (<see cref="IContractServers"/>, E2.17) carry a credential: never listed, as Traffic observation's. The window is what
@@ -59,8 +59,7 @@ public sealed class MeasureContractCoverageUseCase
         var api = contract.Contract.Api;
         try
         {
-            var calls = new CoverageCalls(observed.Exchanges
-                .Where(exchange => exchange.Api is null || api.Equals(exchange.Api))
+            var calls = new CoverageCalls(observed.Reaching(api)
                 .Select(exchange => new CoverageCall(
                     TrafficCalls.Call(exchange.Exchange), exchange.Api is null ? CallAttachment.Unbound : CallAttachment.Bound)));
             var report = new TrafficCoverage(contract.Contract, new CoverageReading(paths, new HiddenParameters(Hidden(contract))))
