@@ -11,7 +11,7 @@
 // or the screen ends before it comes. The detail is the operation Foundry lists now: when it is no more listed the list is
 // shown again, and the detail is derived, never copied. While a choice of « Who is right? » is sent the detail cannot be
 // left; the update previewed replaces the screen until its Back.
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
 import type { ContractSources, CorrectionPreview, DivergenceFollowUps, FieldDivergenceList, FollowUp, FoundryApi, TrafficBindings, TrafficCoverage } from '../../ports/FoundryApi';
 import { windowText } from '../../usecases/contractCoverage';
 import {
@@ -119,10 +119,9 @@ export type DivergencesViewModel = {
   };
 };
 
-export function useDivergencesViewModel({ api, labels, onRefusal }: DivergencesViewModelInput): DivergencesViewModel {
+export const useDivergencesViewModel = ({ api, labels, onRefusal }: DivergencesViewModelInput): DivergencesViewModel => {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
-  const notify = useRef({ onRefusal });
-  notify.current = { onRefusal };
+  const reportRefusal = useEffectEvent((refusal: Refusal | null) => onRefusal(refusal));
 
   const [sources, setSources] = useState<ContractSources | null>(null);
   const [bindings, setBindings] = useState<TrafficBindings | null>(null);
@@ -155,7 +154,7 @@ export function useDivergencesViewModel({ api, labels, onRefusal }: DivergencesV
     const read = <T,>(ask: () => Promise<T>, keep: (answer: T) => void) =>
       ask().then(
         answer => mine === scope.current && keep(answer),
-        (error: unknown) => mine === scope.current && notify.current.onRefusal(refusalOf(error))
+        (error: unknown) => mine === scope.current && reportRefusal(refusalOf(error))
       );
     void read(() => api.contractSources(), setSources);
     void read(() => api.trafficBindings(), setBindings);
@@ -173,7 +172,9 @@ export function useDivergencesViewModel({ api, labels, onRefusal }: DivergencesV
   const counts = filterCounts(rows);
   const shown = filtered(rows, filter);
   const apis = mappableApis(bindings);
-  const detail = operations(divergences).find(operation => operation.key === reviewed) ?? null;
+  const listed = useMemo(() => operations(divergences), [divergences]);
+  const detail = listed.find(operation => operation.key === reviewed) ?? null;
+  const secondaries = secondarySources(sources);
 
   const detailModel: DivergencesViewModel['detail'] = detail
     ? {
@@ -266,14 +267,14 @@ export function useDivergencesViewModel({ api, labels, onRefusal }: DivergencesV
       unreached: (divergences?.unreached ?? []).map(source => ({ key: source, text: label('ui.divergences.unreached', source) }))
     },
     secondaries: {
-      rows: secondarySources(sources).map(source => ({
+      rows: secondaries.map(source => ({
         key: `${source.apiName} ${source.apiVersion}`,
         api: `${source.apiName} ${source.apiVersion}`,
         secondary: sourceText(source.secondary!),
         against: label('ui.divergences.against', sourceText(source.primary)),
         comparison: { kind: source.comparison, text: comparisonText(label, source) }
       })),
-      none: sources !== null && secondarySources(sources).length === 0
+      none: sources !== null && secondaries.length === 0
     },
     unmatched: {
       flows: flows.map(flow => ({
@@ -300,7 +301,7 @@ export function useDivergencesViewModel({ api, labels, onRefusal }: DivergencesV
           opened === flow.service && candidate
             ? {
                 label: label('ui.divergences.mappingFor', flow.service),
-                value: apis.includes(candidate) ? apis.indexOf(candidate) : 0,
+                value: Math.max(apis.indexOf(candidate), 0),
                 options: apis.map(each => ({ key: `${each.name} ${each.version}`, text: `${each.name} ${each.version}` })),
                 choose: setChosen,
                 snippet: mappingSnippet(flow.service, candidate),
@@ -313,4 +314,4 @@ export function useDivergencesViewModel({ api, labels, onRefusal }: DivergencesV
       none: bindings !== null && bindings.unmatched.length === 0
     }
   };
-}
+};

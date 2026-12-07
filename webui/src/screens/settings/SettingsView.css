@@ -1,4 +1,4 @@
-@scope (#settings) to (#settings > header.heading, #settings > .zones > section.card, #settings > section.change) {
+@scope (#settings) to (:scope > header.heading, :scope > .zones > section.card, :scope > section.change) {
   .zones {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

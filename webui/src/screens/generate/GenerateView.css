@@ -1,4 +1,4 @@
-@scope (section.generate) to (.kinds > .kind, section.generate > .settings-heading > *, #generation-needs > *, #protocols > *, section.card:has(> #traffic-flow) > *, #traffic-contract > *, .steps > section.card > *) {
+@scope (section.generate) to (.kinds > .kind, :scope > .settings-heading > *, #generation-needs > *, #protocols > *, section.card:has(> #traffic-flow) > *, #traffic-contract > *, .steps > section.card > *) {
   h2 {
     margin: 0;
   }

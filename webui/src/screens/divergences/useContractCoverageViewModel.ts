@@ -29,7 +29,7 @@ export type ContractCoverageViewModel = {
   empty: string | null;
 };
 
-export function useContractCoverageViewModel({ labels, coverage }: ContractCoverageViewModelInput): ContractCoverageViewModel {
+export const useContractCoverageViewModel = ({ labels, coverage }: ContractCoverageViewModelInput): ContractCoverageViewModel => {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const [proposed, setProposed] = useState<string | null>(null);
   const { nodeOf, focusOn } = useFocus();
@@ -75,4 +75,4 @@ export function useContractCoverageViewModel({ labels, coverage }: ContractCover
     omitted,
     empty: coverage && shown.rows.length === 0 && omitted.length === 0 ? label('ui.coverage.traffic.none') : null
   };
-}
+};

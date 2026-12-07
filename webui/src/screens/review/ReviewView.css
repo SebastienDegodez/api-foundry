@@ -1,4 +1,4 @@
-@scope (section.review) to (section.review > header.zone-header, section.review > #automatic-merge, section.review > #withdrawal, section.review > div.filters, #items > li, #proposal-notes > *, section.card:has(> #notices-heading) > *, section.card:has(> details.uncovered) > *, section.card[aria-labelledby='example-preview-heading'] > *, section.card.why > *, section.review > footer.delivery > *) {
+@scope (section.review) to (:scope > header.zone-header, :scope > #automatic-merge, :scope > #withdrawal, :scope > div.filters, #items > li, #proposal-notes > *, section.card:has(> #notices-heading) > *, section.card:has(> details.uncovered) > *, section.card[aria-labelledby='example-preview-heading'] > *, section.card.why > *, :scope > footer.delivery > *) {
   h2,
   h3 {
     margin: 0;

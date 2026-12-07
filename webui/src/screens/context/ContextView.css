@@ -1,4 +1,4 @@
-@scope (#context) to (#context > #algorithms > *, #context > #audit-rules > *, #context > .columns > section > *, #context > section.change > *) {
+@scope (#context) to (:scope > #algorithms > *, :scope > #audit-rules > *, :scope > .columns > section > *, :scope > section.change > *) {
   h2 {
     margin: 0;
   }
