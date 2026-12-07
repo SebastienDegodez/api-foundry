@@ -1,4 +1,4 @@
-import { FilePicker } from '../../../app/FilePicker/FilePicker';
+import { FilePicker } from '../../../shared/FilePicker/FilePicker';
 import type { SourcesViewModel } from '../useSourcesViewModel';
 
 export type HarImportProps = { label: SourcesViewModel['label']; har: SourcesViewModel['har'] };

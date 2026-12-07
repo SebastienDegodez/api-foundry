@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { aCorrection, anAuditOverview, fakeFoundryApi } from '../../testing/fakeFoundryApi';
-import { AuditScreen } from './AuditScreen';
+import { AuditWithCorrection } from './AuditWithCorrection';
 
 const labels = {
   'ui.tab.audit': 'Audit',
@@ -20,7 +20,7 @@ const labels = {
 
 afterEach(cleanup);
 
-describe('AuditScreen', () => {
+describe('AuditWithCorrection', () => {
   it('previews the correction in place of the list, opens its pull request and comes back to the contract selected', async () => {
     const openContractCorrection = vi.fn(async () => ({ address: 'https://github.com/acme/payments/pull/21', branch: 'foundry/fix' }));
     const correction = aCorrection({
@@ -28,7 +28,7 @@ describe('AuditScreen', () => {
         changes: [{ operation: 'POST /payments', part: 'request', location: ['body', 'email'], kind: 'required', value: '', sign: 'added', verdict: 'breaking' }] }
     });
     const api = fakeFoundryApi({ openContractCorrection, contractCorrection: async () => correction });
-    const { container } = render(<AuditScreen api={api} saveFile={() => {}} labels={labels} onAudited={() => {}} onRefusal={() => {}} />);
+    const { container } = render(<AuditWithCorrection api={api} saveFile={() => {}} labels={labels} onAudited={() => {}} onRefusal={() => {}} />);
     await waitFor(() => expect((screen.getByText('Preview diff and open PR') as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(screen.getByText('Preview diff and open PR'));
     expect(container.querySelector('#audit')).toBeNull();
@@ -50,7 +50,7 @@ describe('AuditScreen', () => {
 
   it('keeps the audit as it was read when the correction is previewed and Back is pressed', async () => {
     const api = fakeFoundryApi({ auditOverview: async () => anAuditOverview({ ruleset: 'team v9' }) });
-    const { container } = render(<AuditScreen api={api} saveFile={() => {}} labels={labels} onAudited={() => {}} onRefusal={() => {}} />);
+    const { container } = render(<AuditWithCorrection api={api} saveFile={() => {}} labels={labels} onAudited={() => {}} onRefusal={() => {}} />);
     await waitFor(() => expect((screen.getByText('Preview diff and open PR') as HTMLButtonElement).disabled).toBe(false));
     fireEvent.click(screen.getByText('Preview diff and open PR'));
     fireEvent.click(screen.getAllByText('Back')[0]!);

@@ -1,4 +1,4 @@
-/* The shared file picker (app/FilePicker/FilePicker.tsx) and select, the same on every page, in light and Deep Ink. */
+/* The shared file picker (shared/FilePicker/FilePicker.tsx) and select, the same on every page, in light and Deep Ink. */
 @scope (.foundry) {
   .file-picker {
     display: inline-flex;
