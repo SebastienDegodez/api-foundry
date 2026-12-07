@@ -25,7 +25,7 @@ export const AuditCorrectionView = ({ viewModel: vm }: AuditCorrectionViewProps)
 
       <CorrectionChips label={label} chips={vm.chips} />
       {alert ? (
-        <p id="compatibility-alert" className={alert.className} role={alert.role}><strong>{alert.strong}</strong> {alert.text}</p>
+        <p id="compatibility-alert" className={`alert ${alert.tone}`} role={alert.role}><strong>{alert.strong}</strong> {alert.text}</p>
       ) : null}
       {vm.notDeliverable ? <p id="correction-not-deliverable" className="banner" role="status">{vm.notDeliverable}</p> : null}
 
