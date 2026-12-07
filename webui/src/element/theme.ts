@@ -14,11 +14,15 @@ export function shadowTheme(css: string): string {
 }
 
 // The styles of the components, each in a sheet beside its component (app/<Component>/<Component>.css,
-// shared/<Component>/<Component>.css, screens/<screen>/<View>.css), scoped to it with `@scope`: the page frame
-// (App.css) first, then the components the screens share, then the screens.
-const colocated = import.meta.glob<string>(['../app/**/*.css', '../shared/**/*.css', '../screens/**/*.css'], { query: '?inline', import: 'default', eager: true });
-const FOLDERS = ['../app/', '../shared/', '../screens/'];
-const layer = (path: string) => FOLDERS.findIndex(folder => path.startsWith(folder));
+// shared/<Component>/<Component>.css, <feature>/ui/<View>.css), scoped to it with `@scope`: the page frame
+// (App.css) first, then the components the screens share, then the features' screens.
+const colocated = import.meta.glob<string>(['../app/**/*.css', '../shared/**/*.css', '../*/ui/**/*.css'], { query: '?inline', import: 'default', eager: true });
+const SHARED_FOLDERS = ['../app/', '../shared/'];
+// The features come after app and shared, all of them in one layer, each by path.
+const layer = (path: string) => {
+  const index = SHARED_FOLDERS.findIndex(folder => path.startsWith(folder));
+  return index === -1 ? SHARED_FOLDERS.length : index;
+};
 export const componentCss = Object.keys(colocated)
   .sort((one, other) => layer(one) - layer(other) || one.localeCompare(other))
   .map(path => colocated[path])

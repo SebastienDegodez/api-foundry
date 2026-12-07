@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
-import type { FieldDivergenceList, FoundryApi } from '../ports/FoundryApi';
-import { divergenceRows } from '../usecases/divergences';
+import type { FieldDivergenceList, FoundryApi } from '../shared/application/FoundryApi';
+import { divergenceRows } from '../divergences/application/divergences';
 
 // The divergences of the contracts, the figure beside the Contract vs traffic entry standalone (the navigation grouped):
 // read once when wanted, and again at each new round (a first launch recorded); only the latest reading counts. None is

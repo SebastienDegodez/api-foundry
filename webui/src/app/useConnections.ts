@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
-import type { FoundryApi, TeamSetup, TrafficCoverage } from '../ports/FoundryApi';
-import { connections } from '../usecases/navigation';
+import type { FoundryApi, TeamSetup, TrafficCoverage } from '../shared/application/FoundryApi';
+import { connections } from '../shared/application/navigation';
 
 export type Connections = {
   // What the first launch recorded: null until read, or when the team space does not answer.

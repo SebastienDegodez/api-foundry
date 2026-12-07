@@ -1,4 +1,4 @@
-import type { Session } from '../adapters/session';
+import type { Session } from '../shared/infrastructure/session';
 import {
   authorizeUrl, challengeOf, discover, exchangeCode, randomString, refreshTokens,
   type OidcConfig, type ProviderMetadata, type Tokens

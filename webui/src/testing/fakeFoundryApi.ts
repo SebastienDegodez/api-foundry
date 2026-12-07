@@ -1,4 +1,4 @@
-import type { AuditOverview, ContractAudit, CorrectionPreview, DeliveryPreview, DivergenceFollowUps, FieldDivergence, FieldDivergenceList, FoundryApi, ReviewItem, ReviewedProposal, TeamFolderChange, TrafficListener } from '../ports/FoundryApi';
+import type { AuditOverview, ContractAudit, CorrectionPreview, DeliveryPreview, DivergenceFollowUps, FieldDivergence, FieldDivergenceList, FoundryApi, ReviewItem, ReviewedProposal, TeamFolderChange, TrafficListener } from '../shared/application/FoundryApi';
 
 // A proposal of Acme Payments as Foundry shows it, each part replaceable by a test.
 export function aProposal(overrides: Partial<ReviewedProposal> = {}): ReviewedProposal {
