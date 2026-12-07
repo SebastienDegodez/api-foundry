@@ -5,7 +5,7 @@
 // the HTTP resources return.
 import type { CorrectionPreview } from '../../shared/kernel/foundry';
 import { fieldDifferences, suggestedVersion, verdictMark } from '../../shared/application/correction';
-import { labelOf, type Labels } from '../../shared/application/labels';
+import { labelOf, type Labels } from '../../shared/kernel/labels';
 
 export type CompatibilityDifferencesViewModelInput = {
   labels: Labels;

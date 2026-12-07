@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { OVERVIEW_ROWS, additionSnippet, coverageRows, findingText, impactText, omittedLines, shownRows,
   windowText, type CoverageRow } from './contractCoverage';
-import { labelOf } from './labels';
+import { labelOf } from '../kernel/labels';
 
 const labels = {
   'ui.coverage.traffic.operation.one': 'Called once, not in the contract',

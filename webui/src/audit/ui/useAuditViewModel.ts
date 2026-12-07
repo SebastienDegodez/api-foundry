@@ -15,7 +15,7 @@ import {
   commonNote, disabledText, explanation, lastAudit, messageParts, sourceFile, sourceText, tally, where, type MessagePart
 } from '../../shared/application/audit';
 import { fixSummary } from '../../shared/application/correction';
-import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../shared/application/labels';
+import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../shared/kernel/labels';
 
 export type AuditViewModelInput = {
   api: FoundryApi;

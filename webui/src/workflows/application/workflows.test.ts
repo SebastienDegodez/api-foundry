@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { checkRows, completionRows, completionSteps, completionUnread, documentRows, linksProposal, stepRows, trafficKey, trafficRows,
   trafficWorkflow, unreadRows, validated, variantRows } from './workflows';
-import { labelOf } from '../../shared/application/labels';
+import { labelOf } from '../../shared/kernel/labels';
 import type { ArazzoCompletion, ArazzoStep, ContractLinksPreview, ScenarioWorkflow, ScenarioWorkflowsPreview, TrafficWorkflowsPreview } from '../../shared/kernel/foundry';
 
 // The first of a list the test knows holds one.

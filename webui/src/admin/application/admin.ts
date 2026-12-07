@@ -1,5 +1,5 @@
 import type { AiProvider, AiProviders } from '../../shared/kernel/foundry';
-import type { Label } from '../../shared/application/labels';
+import type { Label } from '../../shared/kernel/labels';
 // The Administration screen of the AI providers (PRD §19, Administration :
 // fournisseurs IA; E4.5, §11 Audit) as pure functions: what the administrator
 // reads of the providers Foundry's settings enable and of their calls. Every

@@ -12,7 +12,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import type { DeliveryPreview, OpenedPullRequest, PullRequestText, Repository, ReviewedProposal } from '../../shared/kernel/foundry';
 import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
 import { chosenRepository, repositoryOption } from '../../shared/application/context';
-import { labelOf, refusalOf, refusalText, techniqueLabel, type Labels, type Refusal } from '../../shared/application/labels';
+import { labelOf, refusalOf, refusalText, techniqueLabel, type Labels, type Refusal } from '../../shared/kernel/labels';
 import { forgeName } from '../../shared/application/overview';
 import {
   checkLines,

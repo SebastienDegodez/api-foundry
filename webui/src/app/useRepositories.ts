@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { FoundryApi } from '../shared/infrastructure/FoundryApi';
 import type { Repository } from '../shared/kernel/foundry';
-import { refusalOf, type Refusal } from '../shared/application/labels';
+import { refusalOf, type Refusal } from '../shared/kernel/labels';
 
 export type Repositories = {
   // The repositories the team space reaches, where a pull request may be opened (E1.5): null until asked, none when the

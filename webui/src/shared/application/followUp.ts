@@ -4,7 +4,7 @@
 // by itself and never runs a test (principles 1 and 7). The resources of the decision, the test proposal and the
 // contract update are in the HTTP adapter.
 import type { DivergenceFollowUps, DivergenceReference, FollowUp } from '../kernel/foundry';
-import type { Label } from './labels';
+import type { Label } from '../kernel/labels';
 
 export const CHOICES = ['contract-outdated', 'implementation-suspect'];
 export const MODES = ['alert-pr-on-demand', 'alert-and-pr', 'pr-only'];

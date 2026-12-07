@@ -21,7 +21,7 @@ import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
 import { regeneration, type Regeneration } from '../../shared/application/aiRegeneration';
 import { contractSummary } from '../application/contractSummary';
 import { needRows, protocolRows } from '../application/generationNeeds';
-import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../shared/application/labels';
+import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../shared/kernel/labels';
 import { ALL, MINE, filtered, filters, ownership } from '../../shared/application/ownership';
 import {
   accepted,

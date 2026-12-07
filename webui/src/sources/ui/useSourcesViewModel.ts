@@ -13,7 +13,7 @@ import type { CandidateApi, HarReport, Repository, ReviewedProposal, TrafficCand
 import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
 import { forgeName } from '../../shared/application/overview';
 import { repositoryOption } from '../../shared/application/context';
-import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/application/labels';
+import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/kernel/labels';
 import { MINE, filtered, filters, ownership } from '../../shared/application/ownership';
 import { aliases, candidatesText, collectorConfiguration, harReport, receptionReport, receptionStatus } from '../application/sources';
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { labelOf } from './labels';
+import { labelOf } from '../kernel/labels';
 import { aiGenerated, automaticAcceptance, automaticMerge, automaticMergeLine, clockTime, confidenceOf, corrected, fieldOf, latestDecisions, numbered, observedCallsText, originKinds, outsideContractFields, pullRequestUnavailable, shown, tally, techniqueFilters, techniqueSubtitle, valuesByOrigin, wrapPoints } from './review';
 
 const item = (operation: string, itemName: string, technique: string, decision = 'pending', kinds: string[] = []) => ({

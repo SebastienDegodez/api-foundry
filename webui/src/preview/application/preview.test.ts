@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DeliveryCheck, DeliveryFinding } from '../../shared/kernel/foundry';
-import { labelOf } from '../../shared/application/labels';
+import { labelOf } from '../../shared/kernel/labels';
 import { checkLines, checkName, descriptionEdited, failedCheckNames, fileStatus, findingText, noAi, operationCount, proposers } from './preview';
 
 const label = (key: string, ...parameters: unknown[]) => labelOf({}, key, ...parameters);

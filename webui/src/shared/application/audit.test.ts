@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { auditCount, commonNote, disabledText, explanation, lastAudit, messageParts, ruleTitle, settingMark, sourceFile, sourceText,
   tally, where } from './audit';
-import { labelOf } from './labels';
+import { labelOf } from '../kernel/labels';
 
 const labels = {
   'ui.audit.source.kind.microcks': 'Microcks',

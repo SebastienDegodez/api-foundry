@@ -4,7 +4,7 @@
 // text derives from the current label, so it follows the language. The forms and the paths of the
 // checks and of the generation are the HTTP adapter's.
 import type { ScenarioFileSummary } from '../kernel/foundry';
-import type { Label } from './labels';
+import type { Label } from '../kernel/labels';
 
 export const MOST_FILES = 20;
 

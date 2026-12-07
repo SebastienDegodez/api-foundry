@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
 import type { ImportedApi } from '../../shared/kernel/foundry';
-import { labelOf, type Labels } from '../../shared/application/labels';
+import { labelOf, type Labels } from '../../shared/kernel/labels';
 import { moved, searchResults, type SearchResult } from '../../shared/application/navigation';
 
 export type SearchViewModelInput = {

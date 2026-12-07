@@ -66,24 +66,6 @@ export default [
   notYet('clean-architecture/component-folder', ['src/*/ui/*.{ts,tsx}', 'src/app/*.ts']),
   // These use cases still read the types of FoundryApi, the labels or the diff helpers from shared/application.
   notYet('boundaries/dependencies', [
-    'src/admin/application/admin.test.ts',
-    'src/admin/application/admin.ts',
-    'src/divergences/application/divergences.test.ts',
-    'src/divergences/application/divergences.ts',
-    'src/generate/application/contractSummary.test.ts',
-    'src/generate/application/contractSummary.ts',
-    'src/generate/application/generationNeeds.test.ts',
-    'src/generate/application/generationNeeds.ts',
-    'src/generate/application/trafficContract.test.ts',
-    'src/generate/application/trafficContract.ts',
-    'src/onboarding/application/setup.ts',
-    'src/preview/application/preview.test.ts',
-    'src/preview/application/preview.ts',
-    'src/sources/application/patterns.test.ts',
-    'src/sources/application/patterns.ts',
-    'src/sources/application/sources.test.ts',
-    'src/sources/application/sources.ts',
-    'src/workflows/application/workflows.test.ts',
     'src/workflows/application/workflows.ts'
   ]),
   notYet('no-nested-ternary', [

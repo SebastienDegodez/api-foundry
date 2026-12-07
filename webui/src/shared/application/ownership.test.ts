@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ALL, COMMON, MINE, filtered, filters, ownership } from './ownership';
-import { labelOf } from './labels';
+import { labelOf } from '../kernel/labels';
 
 const labels = {
   'ui.ownership.mine': "My APIs",

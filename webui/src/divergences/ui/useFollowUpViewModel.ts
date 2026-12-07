@@ -14,7 +14,7 @@ import { placeText, type Operation } from '../application/divergences';
 import {
   CONTRACT_OUTDATED, IMPLEMENTATION_SUSPECT, RULE_IGNORED, decidedText, externalAddress, followUpOf, reference, stateText
 } from '../../shared/application/followUp';
-import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/application/labels';
+import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/kernel/labels';
 
 export type FollowUpViewModelInput = {
   api: FoundryApi;

@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
 import type { TeamSetup } from '../../shared/kernel/foundry';
-import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/application/labels';
+import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/kernel/labels';
 import { CAPABILITIES, CONTRACT_FILES, FORGES, capabilityParts, collectorConfig, contractsQuery, setupChoices, type MicrocksDecision,
   type TextPart } from '../application/setup';
 

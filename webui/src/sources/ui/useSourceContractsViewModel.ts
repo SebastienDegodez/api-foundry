@@ -6,7 +6,7 @@ import { useCallback, useEffect, useEffectEvent, useState } from 'react';
 import type { ContractSources, TrafficBindings } from '../../shared/kernel/foundry';
 import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
 import { boundFlowText, comparisonText, contractRows, correspondenceText, sourceText } from '../../shared/application/flows';
-import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/application/labels';
+import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/kernel/labels';
 
 export type SourceContractsViewModelInput = {
   api: FoundryApi;

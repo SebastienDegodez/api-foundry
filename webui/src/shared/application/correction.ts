@@ -9,7 +9,7 @@ import type {
   CorrectionPreview,
   FindingCorrection
 } from '../kernel/foundry';
-import type { Label, Labels } from './labels';
+import type { Label, Labels } from '../kernel/labels';
 
 export type Hunk = { header: string; lines: (CorrectionLine & { before: number; after: number })[] };
 

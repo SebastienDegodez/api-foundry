@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { checkRows, downloadable, operationRows, toConfirmRows, unmatchedFlows, unreadRows }
   from './trafficContract';
-import { labelOf } from '../../shared/application/labels';
+import { labelOf } from '../../shared/kernel/labels';
 
 const labels = {
   'ui.trafficContract.calls.one': '{0} call',

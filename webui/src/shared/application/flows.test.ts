@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { boundFlowText, comparisonText, contractRows, differingText, correspondenceText, mappableApis, mappingSnippet,
   secondarySources, sourceText } from './flows';
-import { labelOf } from './labels';
+import { labelOf } from '../kernel/labels';
 
 const labels = {
   'ui.flows.differs.one': 'Differs from primary on {0} operation',

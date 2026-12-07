@@ -24,7 +24,7 @@ import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
 import { useOnChange } from '../../shared/useOnChange/useOnChange';
 import { chosenRepository, diffKind, diffLine, repositoryOption } from '../../shared/application/context';
 import { MODES } from '../../shared/application/followUp';
-import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../shared/application/labels';
+import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../shared/kernel/labels';
 import { forgeName } from '../../shared/application/overview';
 import { LANGUAGES, changedSettings, microcksStatus, outputs, refusedField } from '../application/settings';
 

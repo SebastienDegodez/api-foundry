@@ -6,7 +6,7 @@
 import { useCallback, useState } from 'react';
 import type { TrafficCoverage } from '../../shared/kernel/foundry';
 import { additionSnippet, findingText, impactText, omittedLines, shownRows } from '../../shared/application/contractCoverage';
-import { labelOf, type Labels } from '../../shared/application/labels';
+import { labelOf, type Labels } from '../../shared/kernel/labels';
 import { useFocus, type FocusNode } from './useFocus';
 
 export type ContractCoverageViewModelInput = { labels: Labels; coverage: TrafficCoverage | null };

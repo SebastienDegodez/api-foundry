@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { labelOf, type Labels } from '../../shared/application/labels';
+import { labelOf, type Labels } from '../../shared/kernel/labels';
 import { navigationEntries, type connections } from '../../shared/application/navigation';
 
 export type NavigationViewModelInput = {

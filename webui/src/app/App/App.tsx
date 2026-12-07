@@ -17,7 +17,7 @@ import { SourcesScreen } from '../../sources/ui/SourcesScreen';
 import { WorkflowsScreen } from '../../workflows/ui/WorkflowsScreen';
 import { useOnChange } from '../../shared/useOnChange/useOnChange';
 import type { Regeneration } from '../../shared/application/aiRegeneration';
-import { labelOf, refusalText, type Refusal } from '../../shared/application/labels';
+import { labelOf, refusalText, type Refusal } from '../../shared/kernel/labels';
 import { HOME, openingScreen } from '../../shared/application/navigation';
 import { showsWithoutMicrocks } from '../../onboarding/application/setup';
 import { AuditWithCorrection } from '../AuditWithCorrection/AuditWithCorrection';

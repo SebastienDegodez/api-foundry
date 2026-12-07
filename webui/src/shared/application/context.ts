@@ -12,7 +12,7 @@ import type {
   TeamFolderChange,
   TeamSkill
 } from '../kernel/foundry';
-import type { Label } from './labels';
+import type { Label } from '../kernel/labels';
 
 // « 3 values », « 1 value ».
 export function valueCount(label: Label, values: number): string {

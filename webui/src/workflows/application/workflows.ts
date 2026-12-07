@@ -9,7 +9,7 @@ import type {
 } from '../../shared/kernel/foundry';
 import { diffKind, diffLine } from '../../shared/application/context';
 import { hunks } from '../../shared/application/correction';
-import type { Label } from '../../shared/application/labels';
+import type { Label } from '../../shared/kernel/labels';
 
 // The header a team correlates its journeys by when it names none (§14 H9).
 export const CORRELATION_HEADER = 'x-correlation-id';

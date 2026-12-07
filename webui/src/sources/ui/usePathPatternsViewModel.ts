@@ -11,7 +11,7 @@ import type { FormEvent } from 'react';
 import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
 import type { PathPatterns } from '../../shared/kernel/foundry';
 import { useOnChange } from '../../shared/useOnChange/useOnChange';
-import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/application/labels';
+import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/kernel/labels';
 import { confirmable, correctable, decisionText, decisionTime, origin, status } from '../application/patterns';
 import { useFocus, type FocusNode } from './useFocus';
 

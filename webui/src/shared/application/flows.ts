@@ -1,5 +1,5 @@
 import type { ApiSources, ArtifactSource, ContractSources, Correspondence, TrafficBindings } from '../kernel/foundry';
-import type { Label } from './labels';
+import type { Label } from '../kernel/labels';
 // What the Sources screen (zone 2) and the Contract vs traffic screen (zones 4
 // and 5) show of the binding of each flow to its contract and of the primary
 // and secondary source of each contract (PRD §19; E2.4), read from the HTTP

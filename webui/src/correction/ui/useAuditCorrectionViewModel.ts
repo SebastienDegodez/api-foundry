@@ -14,7 +14,7 @@ import type { CorrectionPreview, OpenedPullRequest } from '../../shared/kernel/f
 import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
 import { correctedFileName, compatibilityChange, correctionChecks, hunks, proposedBy, reason, suggestedVersion, verdictMark } from '../../shared/application/correction';
 import { diffKind, diffLine } from '../../shared/application/context';
-import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../shared/application/labels';
+import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../shared/kernel/labels';
 import { forgeName } from '../../shared/application/overview';
 
 export type AuditCorrectionViewModelInput = {

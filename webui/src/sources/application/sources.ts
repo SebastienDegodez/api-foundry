@@ -1,5 +1,5 @@
 import type { CandidateApi, HarReport, TrafficListener } from '../../shared/kernel/foundry';
-import type { Label } from '../../shared/application/labels';
+import type { Label } from '../../shared/kernel/labels';
 // What the Sources screen shows of the traffic listener (PRD §19, Sources,
 // zones 3 and 4; E2.1, E2.2, E2.3, E2.7), read from the HTTP resources: the
 // page writes what Foundry returns, it never judges traffic itself.

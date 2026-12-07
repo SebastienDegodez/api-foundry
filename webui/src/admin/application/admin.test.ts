@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { callTime, credentialText, enabledFor, providerRows } from './admin';
-import { labelOf } from '../../shared/application/labels';
+import { labelOf } from '../../shared/kernel/labels';
 
 const labels = {
   'ui.admin.providers.allSpaces': 'All spaces',

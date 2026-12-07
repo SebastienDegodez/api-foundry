@@ -1,7 +1,7 @@
 // What the Audit screen shows (PRD §19, Audit des contrats; E1.9), read from the HTTP resources: the page writes the
 // findings Foundry returns, it never judges a contract itself. The paths of the resources are the HTTP adapter's.
 import type { AuditFinding, AuditPlace, AuditOverview, AuditRule, AuditSummary } from '../kernel/foundry';
-import type { Label, Labels } from './labels';
+import type { Label, Labels } from '../kernel/labels';
 
 // The figure of the Audit tab: every finding of the last audits.
 export function auditCount(overview: { contracts: Pick<AuditSummary, 'errors' | 'warnings'>[] } | null | undefined): number {

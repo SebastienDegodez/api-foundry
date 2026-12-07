@@ -3,7 +3,7 @@ import { FILTERS, declaredText, divergenceRows, fieldOf, filterCounts, filtered,
   impactText, levelText, observedText, operationImpactText, operations, placeText, traceText,
   valueText } from './divergences';
 import type { FieldDivergence } from '../../shared/kernel/foundry';
-import { labelOf } from '../../shared/application/labels';
+import { labelOf } from '../../shared/kernel/labels';
 
 const labels = {
   'ui.divergence.finding.required-field-absent': '{0} absent in {1} of {2} calls',

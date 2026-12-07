@@ -1,4 +1,4 @@
-import type { Label } from './labels';
+import type { Label } from '../kernel/labels';
 // The navigation of Foundry standalone (PRD §19 « Foundry autonome », zones 1
 // and 2): the screens grouped as the mock-up groups them, the search of the
 // top bar and the Connections panel. Foundry decides; these helpers only

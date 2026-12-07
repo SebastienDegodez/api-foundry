@@ -51,7 +51,7 @@ import {
   usesAi,
   valueCount
 } from '../../shared/application/context';
-import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../shared/application/labels';
+import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../shared/kernel/labels';
 import { forgeName } from '../../shared/application/overview';
 
 export type ContextViewModelInput = {

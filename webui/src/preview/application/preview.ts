@@ -1,6 +1,6 @@
 import type { DeliveryCheck, DeliveryFinding, PreviewChange, PreviewFile, PullRequestText } from '../../shared/kernel/foundry';
-import type { Label, Labels } from '../../shared/application/labels';
-import { techniqueLabel, textOf } from '../../shared/application/labels';
+import type { Label, Labels } from '../../shared/kernel/labels';
+import { techniqueLabel, textOf } from '../../shared/kernel/labels';
 
 // A check by its name in the language the person has now: written from its code, the name Foundry sent only for a code
 // the page does not know.

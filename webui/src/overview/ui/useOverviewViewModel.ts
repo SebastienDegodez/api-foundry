@@ -3,7 +3,7 @@ import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
 import type { ProposalCoverage } from '../../shared/kernel/foundry';
 import { findingText, impactText, omittedLines, shownRows } from '../../shared/application/contractCoverage';
 import { share as fillOf, techniqueRows, transitionRow } from '../application/coverage';
-import { labelOf, refusalOf, techniqueLabel, type Labels, type Refusal } from '../../shared/application/labels';
+import { labelOf, refusalOf, techniqueLabel, type Labels, type Refusal } from '../../shared/kernel/labels';
 import {
   automaticallyAccepted,
   automaticallyMerged,

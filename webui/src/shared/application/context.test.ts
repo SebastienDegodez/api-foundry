@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { aiEngineRows, ignoredSwitch, skillKey, algorithmDescription, algorithmKey, algorithmState, algorithmVersion, chosenRepository, diffKind, diffLine, repositoryOption, thresholdText, valueCount, engineName,
   memoryKey, seenTimes, skillCommit, skillOrigin, skillRefusal, trafficValueKey, usesAi, flagMessages, editorFlags } from './context';
-import { labelOf, type Label } from './labels';
+import { labelOf, type Label } from '../kernel/labels';
 
 const labels = { 'ui.context.oneValue': '1 value', 'ui.context.valueCount': '{0} values',
   'ui.context.memory.times': '{0}×' };

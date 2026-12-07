@@ -1,4 +1,4 @@
-import type { Label } from './labels';
+import type { Label } from '../kernel/labels';
 // The API ownership rule as the lists show it (§11 Isolation): every team sees
 // every API; an API belongs to the team bound to the repository of its Microcks
 // importer, and only that team changes it; an API with no owner is common and

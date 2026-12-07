@@ -18,7 +18,7 @@ import type {
 } from '../../shared/kernel/foundry';
 import type { FoundryApi } from '../../shared/infrastructure/FoundryApi';
 import { useOnChange } from '../../shared/useOnChange/useOnChange';
-import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/application/labels';
+import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/kernel/labels';
 import { pathOf } from '../../shared/application/scenarioFiles';
 import {
   CORRELATION_HEADER, checkRows, completionRows, completionSteps, completionUnread, delivery, documentRows, linksProposal, stepRows,
