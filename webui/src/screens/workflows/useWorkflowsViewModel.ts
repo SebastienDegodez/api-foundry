@@ -11,7 +11,7 @@
 // the screen (or the API): it is dropped when it is no longer the one the screen waits for. A file is downloaded with the
 // uploads of the preview shown, never with files picked since, and a refusal of a download is shown only while the workflow
 // it was asked for is still the one shown.
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type {
   ArazzoCompletion, BuiltFile, FoundryApi, GherkinWorkflowSources, ReviewedProposal, ScenarioWorkflow,
   ScenarioWorkflowsPreview, TrafficWorkflowSources, TrafficWorkflowsPreview
@@ -145,7 +145,8 @@ export const useWorkflowsViewModel = ({ api, labels, onOpened, saveFile, onRefus
     setPreviewed(false);
   });
 
-  useEffect(() => {
+  // Closed during the commit of a new API, before any answer of the previous one can be read as current.
+  useLayoutEffect(() => {
     scope.current++;
     running.current = null;
     shown.current++;

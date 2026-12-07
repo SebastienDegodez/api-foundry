@@ -190,10 +190,19 @@ export const useSettingsViewModel = ({ api, labels, teamSpace = '', onRefusal }:
     setBase('main');
   });
 
-  useEffect(() => {
+  // Closed during the commit of a new API, before any answer of the previous one can be read as current.
+  useLayoutEffect(() => {
     const mine = ++scope.current;
     changing.current++;
     busy.current = false;
+    return () => {
+      if (scope.current === mine) {
+        scope.current++;
+      }
+    };
+  }, [api]);
+
+  useEffect(() => {
     const shell = (error: unknown) => notify.current.onRefusal(refusalOf(error));
     ask(() => api.divergenceFollowUps(), setHandling, shell);
     ask(() => api.teamFolder(), team => {
@@ -206,11 +215,6 @@ export const useSettingsViewModel = ({ api, labels, teamSpace = '', onRefusal }:
       setRetention(settings.retentionDays);
     }, shell);
     ask(() => api.microcksConnection(), setMicrocks, () => setMicrocks(null));
-    return () => {
-      if (scope.current === mine) {
-        scope.current++;
-      }
-    };
   }, [api]);
 
   async function save() {

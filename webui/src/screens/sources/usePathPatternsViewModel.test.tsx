@@ -3,6 +3,7 @@ import { useLayoutEffect } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { FoundryRefusal, type PathPatterns } from '../../ports/FoundryApi';
 import { fakeFoundryApi } from '../../testing/fakeFoundryApi';
+import { withoutAct } from '../../testing/withoutAct';
 import { PathPatternsView } from './PathPatternsView';
 import { usePathPatternsViewModel } from './usePathPatternsViewModel';
 
@@ -187,6 +188,31 @@ describe('usePathPatternsViewModel', () => {
     const next = fakeFoundryApi({ pathPatterns: () => new Promise<PathPatterns>(() => {}) });
     hook.rerender({ api: next });
     expect(hook.committed.filter(each => each.api === next).map(each => each.patterns)).toEqual([[]]);
+  });
+
+  it('drops the patterns of the previous API answered between the render of a new API and its effects', async () => {
+    const late = deferred<PathPatterns>();
+    const old = fakeFoundryApi({ pathPatterns: () => late.promise });
+    const next = fakeFoundryApi({ pathPatterns: () => new Promise<PathPatterns>(() => {}) });
+    const shown: string[][] = [];
+    const Probe = ({ api }: { api: typeof old }) => {
+      const viewModel = usePathPatternsViewModel({ api, labels, onRefusal: vi.fn() });
+      useLayoutEffect(() => {
+        if (api === next) {
+          late.resolve(patterns());
+        }
+      }, [api]);
+      useLayoutEffect(() => {
+        shown.push(viewModel.table?.rows.map(each => each.pattern) ?? []);
+      });
+      return null;
+    };
+    await withoutAct(async ({ render }) => {
+      await render(<Probe api={old} />);
+      await render(<Probe api={next} />);
+    });
+    expect(shown.length).toBeGreaterThan(1);
+    expect(shown.flat()).toEqual([]);
   });
 
   it('drops the patterns of an API that is no longer the one shown, and a decision answered after the screen ended', async () => {

@@ -88,18 +88,23 @@ export const usePathPatternsViewModel = ({ api, labels, onRefusal }: PathPattern
     setBusy(false);
   });
 
-  useEffect(() => {
+  // Closed during the commit of a new API, before any answer of the previous one can be read as current.
+  useLayoutEffect(() => {
     const mine = ++scope.current;
     deciding.current = false;
-    api.pathPatterns().then(
-      read => mine === scope.current && setList(read),
-      (error: unknown) => mine === scope.current && notify.current.onRefusal(refusalOf(error))
-    );
     return () => {
       if (scope.current === mine) {
         scope.current++;
       }
     };
+  }, [api]);
+
+  useEffect(() => {
+    const mine = scope.current;
+    api.pathPatterns().then(
+      read => mine === scope.current && setList(read),
+      (error: unknown) => mine === scope.current && notify.current.onRefusal(refusalOf(error))
+    );
   }, [api]);
 
   const close = (saved: string | null) => {
