@@ -12,9 +12,9 @@ const preview = (overrides: Partial<BuiltPreview> = {}): BuiltPreview => ({
 const viewModel = (overrides: Partial<WorkflowsViewModel> = {}): WorkflowsViewModel => ({
   label: key => `[${key}]`,
   ways: [
-    { key: 'gherkin', id: 'build-from-gherkin', className: 'secondary', text: 'Gherkin', expanded: false, disabled: false, toggle: noop },
-    { key: 'arazzo', id: 'complete-arazzo', className: 'secondary', text: 'Arazzo', expanded: false, disabled: false, toggle: noop },
-    { key: 'traffic', id: 'build-from-traffic', className: 'primary', text: 'Traffic', expanded: false, disabled: false, toggle: noop }
+    { key: 'gherkin', id: 'build-from-gherkin', recommended: false, text: 'Gherkin', expanded: false, disabled: false, toggle: noop },
+    { key: 'arazzo', id: 'complete-arazzo', recommended: false, text: 'Arazzo', expanded: false, disabled: false, toggle: noop },
+    { key: 'traffic', id: 'build-from-traffic', recommended: true, text: 'Traffic', expanded: false, disabled: false, toggle: noop }
   ],
   gherkin: null, arazzo: null, traffic: null, documents: [], unread: [], detail: null,
   correlation: {

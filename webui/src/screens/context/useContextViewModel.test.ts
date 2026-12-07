@@ -107,9 +107,9 @@ describe('useContextViewModel', () => {
     await waitFor(() => expect(hook.result.current.algorithms).not.toBeNull());
     await waitFor(() => expect(hook.result.current.rules).not.toBeNull());
     const vm = hook.result.current;
-    expect(vm.algorithms?.rows.map(row => [row.key, row.className, row.description, row.version, row.checked, row.ariaLabel, row.stateClass, row.stateText])).toEqual([
-      ['boundary.values 1', 'algorithm', 'Min and max', 'v1', true, 'boundary.values v1 is on', 'on', 'On'],
-      ['contract.numbers 2', 'algorithm', '', 'v2', true, 'contract.numbers v2 always runs', 'always', 'Always on']]);
+    expect(vm.algorithms?.rows.map(row => [row.key, row.description, row.version, row.checked, row.ariaLabel, row.state, row.stateText])).toEqual([
+      ['boundary.values 1', 'Min and max', 'v1', true, 'boundary.values v1 is on', 'on', 'On'],
+      ['contract.numbers 2', '', 'v2', true, 'contract.numbers v2 always runs', 'always', 'Always on']]);
     expect(vm.algorithms?.warnings).toEqual([{ key: 'made.up', text: 'made.up is unknown' }]);
     expect(vm.rules).toEqual({
       ruleset: 'Ruleset acme v2',

@@ -538,7 +538,7 @@ describe('useReviewViewModel', () => {
       const hook = setup();
       await loaded(hook);
       expect(hook.result.current.delivery.pullRequest).toMatchObject({ text: 'Open PR on GitHub', disabled: true, describedBy: 'pull-request-unavailable' });
-      expect(hook.result.current.delivery.unavailable).toEqual({ className: 'unavailable', alert: false, text: 'Accept an example first' });
+      expect(hook.result.current.delivery.unavailable).toEqual({ alert: false, text: 'Accept an example first' });
     });
 
     it('keeps « Open PR » closed when the team space reaches no repository, or before it is known', async () => {
@@ -558,7 +558,7 @@ describe('useReviewViewModel', () => {
       });
       await loaded(hook);
       expect(hook.result.current.delivery.pullRequest.disabled).toBe(true);
-      expect(hook.result.current.delivery.unavailable).toEqual({ className: 'unavailable', alert: true, text: 'Team folder refused: git' });
+      expect(hook.result.current.delivery.unavailable).toEqual({ alert: true, text: 'Team folder refused: git' });
     });
   });
 });

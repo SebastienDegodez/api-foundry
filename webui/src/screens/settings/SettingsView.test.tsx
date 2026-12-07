@@ -35,7 +35,7 @@ const viewModel = (overrides: Partial<SettingsViewModel> = {}): SettingsViewMode
     update: 'On demand',
     rules: [{ key: 'extra-field', rule: 'extra-field', treatment: 'ignore', treatmentText: 'Ignore' }, { key: 'value-outside-enum', rule: 'value-outside-enum', treatment: 'signal', treatmentText: 'Signal' }]
   },
-  outputs: { github: true, zip: true, githubHint: 'a branch', azure: { checked: false, className: 'option off', hint: 'not allowed' }, target: 'acme/payments' },
+  outputs: { github: true, zip: true, githubHint: 'a branch', azure: { offered: false, hint: 'not allowed' }, target: 'acme/payments' },
   language: { value: 'fr', setValue: noop, disabled: false, blankOption: false, options: [{ value: 'fr', text: 'Français' }, { value: 'en', text: 'English' }], invalid: null, refused: null },
   retention: { value: '30', setValue: noop, disabled: false, invalid: null, refused: null, hint: 'Between 1 and 90 days' },
   microcks: { status: 'reachable', statusText: 'Reachable', url: 'https://microcks.acme.test', account: 'foundry-reader', unreachable: false },

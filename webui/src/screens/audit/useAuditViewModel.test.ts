@@ -95,7 +95,7 @@ describe('useAuditViewModel', () => {
     expect(vm.findings).toEqual({
       title: 'Payments API 1.0.0 · findings', sarif: `http://foundry/api/audits/sarif?contract=${encodeURIComponent(payments)}`, alone: false,
       clean: 'No finding: acme-payments v2',
-      rows: [{ key: '0', className: 'finding error', why: 'The schema does not exist. · audit.references v1', where: { text: 'POST /payments', code: true },
+      rows: [{ key: '0', why: 'The schema does not exist. · audit.references v1', where: { text: 'POST /payments', code: true },
         level: { kind: 'error', text: '✕ Error' },
         message: [{ key: '0', text: 'Unresolved reference ', code: false }, { key: '1', text: '#/components/schemas/Paymant', code: true }] }]
     });

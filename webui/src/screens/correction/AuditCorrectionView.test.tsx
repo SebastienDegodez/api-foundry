@@ -19,7 +19,7 @@ const viewModel = (overrides: Partial<AuditCorrectionViewModel> = {}): AuditCorr
   opened: null,
   refused: null,
   chips: { proposedBy: 'audit.references v1', target: { repository: 'acme/payments', base: 'main', branch: 'foundry/fix' } },
-  alert: { className: 'alert breaking', role: 'alert', strong: '✕ Breaking · v2', text: 'Breaks.' },
+  alert: { tone: 'breaking', role: 'alert', strong: '✕ Breaking · v2', text: 'Breaks.' },
   notDeliverable: null,
   file: { path: 'contracts/payments.yaml', added: '+1', removed: '−1', verdict: 'breaking', verdictText: 'Breaking · v2', differencesLink: true },
   diff: { path: 'contracts/payments.yaml', hunks: [{ key: '0', header: '@@ -1,2 +1,2 @@', lines: [
@@ -138,7 +138,7 @@ describe('AuditCorrectionView', () => {
   it('leaves out the branch before there is one, and writes a warning as a status', () => {
     const { container } = render(<AuditCorrectionView viewModel={viewModel({
       chips: { proposedBy: 'x', target: { repository: 'acme/payments', base: 'main', branch: null } },
-      alert: { className: 'alert risky', role: 'status', strong: '! Risky', text: 'Check.' }
+      alert: { tone: 'risky', role: 'status', strong: '! Risky', text: 'Check.' }
     })} />);
     expect(container.querySelectorAll('.chips')[1]?.querySelectorAll('.chip')).toHaveLength(2);
     expect(container.querySelector('#compatibility-alert.risky')?.getAttribute('role')).toBe('status');
