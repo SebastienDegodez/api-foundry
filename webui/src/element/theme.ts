@@ -1,6 +1,6 @@
 import themeCss from '../theme/foundry-theme.css?inline';
 
-// The theme sheet written for a shadow root. The default `:root` block is dropped (the fallbacks of app/App.css
+// The theme sheet written for a shadow root. The default `:root` block is dropped (the fallbacks of app/App/App.css
 // are Paper, and a page's own --foundry-* tokens, such as the shell's brand.css, then reach the element by
 // inheritance); the element's own selectors become `:host`; the rules that look at the host page
 // (`:has(microcks-foundry...)`) are left to the page, which gets the whole sheet from adoptPageTheme.
@@ -13,9 +13,9 @@ export function shadowTheme(css: string): string {
     .replace(/:root/g, ':host');
 }
 
-// The styles of the components, each in a sheet beside its component (App.css, screens/<screen>/<View>.css), scoped
+// The styles of the components, each in a sheet beside its component (app/App/App.css, screens/<screen>/<View>.css), scoped
 // to it with `@scope`: the page frame first, then the screens.
-const colocated = import.meta.glob<string>(['../app/*.css', '../screens/**/*.css'], { query: '?inline', import: 'default', eager: true });
+const colocated = import.meta.glob<string>(['../app/**/*.css', '../screens/**/*.css'], { query: '?inline', import: 'default', eager: true });
 export const componentCss = Object.keys(colocated)
   .sort((one, other) => Number(!one.startsWith('../app/')) - Number(!other.startsWith('../app/')) || one.localeCompare(other))
   .map(path => colocated[path])

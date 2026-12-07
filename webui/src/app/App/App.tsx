@@ -1,33 +1,37 @@
-import type { MouseEvent as ReactMouseEvent } from 'react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { saveText, saveWithSession } from '../adapters/download';
-import { httpFoundryApi } from '../adapters/httpFoundryApi';
-import { bearerToken, type Session } from '../adapters/session';
-import type { AuditOverview, FieldDivergenceList, ImportedApi, OpenProposals, TeamSettings } from '../ports/FoundryApi';
-import { AdminScreen } from '../screens/admin/AdminScreen';
-import { AuditScreen } from '../screens/audit/AuditScreen';
-import { ContextScreen } from '../screens/context/ContextScreen';
-import { DivergencesScreen } from '../screens/divergences/DivergencesScreen';
-import { GenerateScreen } from '../screens/generate/GenerateScreen';
-import { NavigationScreen } from '../screens/navigation/NavigationScreen';
-import { OnboardingScreen } from '../screens/onboarding/OnboardingScreen';
-import { OverviewScreen } from '../screens/overview/OverviewScreen';
-import { PreviewScreen } from '../screens/preview/PreviewScreen';
-import { ReviewScreen } from '../screens/review/ReviewScreen';
-import { SearchScreen } from '../screens/search/SearchScreen';
-import { SettingsScreen } from '../screens/settings/SettingsScreen';
-import { SourcesScreen } from '../screens/sources/SourcesScreen';
-import { WorkflowsScreen } from '../screens/workflows/WorkflowsScreen';
-import type { Regeneration } from '../usecases/aiRegeneration';
-import { auditCount } from '../usecases/audit';
-import { divergenceRows } from '../usecases/divergences';
-import { labelOf, refusalOf, refusalText, type Refusal } from '../usecases/labels';
-import { HOME, openingScreen } from '../usecases/navigation';
-import { showsWithoutMicrocks } from '../usecases/setup';
-import lockup from './brand/lockup.svg?raw';
-import { useConnections } from './useConnections';
-import { useMessages } from './useMessages';
-import { useRepositories } from './useRepositories';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { saveText } from '../../adapters/download';
+import { httpFoundryApi } from '../../adapters/httpFoundryApi';
+import { bearerToken, type Session } from '../../adapters/session';
+import type { ImportedApi } from '../../ports/FoundryApi';
+import { AdminScreen } from '../../screens/admin/AdminScreen';
+import { AuditScreen } from '../../screens/audit/AuditScreen';
+import { ContextScreen } from '../../screens/context/ContextScreen';
+import { DivergencesScreen } from '../../screens/divergences/DivergencesScreen';
+import { GenerateScreen } from '../../screens/generate/GenerateScreen';
+import { NavigationScreen } from '../../screens/navigation/NavigationScreen';
+import { OnboardingScreen } from '../../screens/onboarding/OnboardingScreen';
+import { OverviewScreen } from '../../screens/overview/OverviewScreen';
+import { PreviewScreen } from '../../screens/preview/PreviewScreen';
+import { ReviewScreen } from '../../screens/review/ReviewScreen';
+import { SearchScreen } from '../../screens/search/SearchScreen';
+import { SettingsScreen } from '../../screens/settings/SettingsScreen';
+import { SourcesScreen } from '../../screens/sources/SourcesScreen';
+import { WorkflowsScreen } from '../../screens/workflows/WorkflowsScreen';
+import type { Regeneration } from '../../usecases/aiRegeneration';
+import { labelOf, refusalText, type Refusal } from '../../usecases/labels';
+import { HOME, openingScreen } from '../../usecases/navigation';
+import { showsWithoutMicrocks } from '../../usecases/setup';
+import { TeamSpaceLine } from '../TeamSpaceLine/TeamSpaceLine';
+import { TopBar } from '../TopBar/TopBar';
+import { useAuditCount } from '../useAuditCount';
+import { useConnections } from '../useConnections';
+import { useDivergenceCount } from '../useDivergenceCount';
+import { useDownloadLinks } from '../useDownloadLinks';
+import { useMessages } from '../useMessages';
+import { useOpenProposals } from '../useOpenProposals';
+import { useRepositories } from '../useRepositories';
+import { useTeamSpace } from '../useTeamSpace';
+import { WithoutMicrocksBanner } from '../WithoutMicrocksBanner/WithoutMicrocksBanner';
 
 const ADMINISTRATION = '#admin';
 
@@ -41,8 +45,11 @@ export type AppProps = {
 // The composition root of the React tree: builds the HTTP adapter, loads the labels and the team space, holds the
 // screen shown (the Overview, Generate, the Review or its Preview, the Workflows, the Contract vs traffic, the Audit, the Sources, the Context, the Settings, the Administration) and the proposal under review, which Generate creates.
 export const App = ({ base, host, language, session }: AppProps) => {
+  // Written during the commit, before any request reads it (handlers send requests too: no useEffectEvent).
   const languageNow = useRef(language);
-  languageNow.current = language;
+  useLayoutEffect(() => {
+    languageNow.current = language;
+  }, [language]);
   const api = useMemo(
     () => httpFoundryApi({ base, language: () => languageNow.current, token: () => bearerToken(session, host) }),
     [base, host, session]
@@ -52,10 +59,10 @@ export const App = ({ base, host, language, session }: AppProps) => {
   const standalone = host !== 'microcks';
   // A review link « ?proposal=<id>#<operation item> » (the link of a breaking change in a pull request description)
   // opens that proposal on the Review, with that item selected.
-  const linked = useMemo(() => new URLSearchParams(window.location.search).get('proposal') ?? undefined, []);
+  const [linked] = useState(() => new URLSearchParams(window.location.search).get('proposal') ?? undefined);
   // « #admin » opens the Administration screen of the AI providers (E4.5) alone: an administrator may belong to no team
   // space, so no navigation is shown and nothing it counts is read.
-  const administration = useMemo(() => window.location.hash === ADMINISTRATION, []);
+  const [administration] = useState(() => window.location.hash === ADMINISTRATION);
   const [screen, setScreen] = useState(() => (administration ? 'admin' : linked ? 'review' : openingScreen(window.location.hash, standalone)));
   const [focusItem, setFocusItem] = useState<string | null>(() => {
     try {
@@ -64,15 +71,13 @@ export const App = ({ base, host, language, session }: AppProps) => {
       return null;
     }
   });
-  const [settings, setSettings] = useState<TeamSettings | null>(null);
   const [refusal, setRefusal] = useState<Refusal | null>(null);
   // The proposal under review: the Review shows it, and its coverage fills zone 7 of the Overview.
   // « #admin » opens nothing tied to a linked proposal.
   const [proposalId, setProposalId] = useState<string | undefined>(administration ? undefined : linked);
   // How to send again the generation that created the proposal shown, asking the AI again (E1.7), for the Review.
   const [regeneration, setRegeneration] = useState<Regeneration | null>(null);
-  // What waits for a decision in the team space, the figure beside the Review; the proposal's own until it is known.
-  const [open, setOpen] = useState<OpenProposals | null>(null);
+  // The proposal's own figure beside the Review, until what waits in the team space is known.
   const [pending, setPending] = useState<number | null>(null);
   // Where a pull request may be opened, from the Review and from its Preview.
   const team = useRepositories(api, Boolean(proposalId));
@@ -88,105 +93,27 @@ export const App = ({ base, host, language, session }: AppProps) => {
   }, [firstLaunch, linked]);
   // An API the search of the top bar found: Generate opens with it chosen.
   const [picked, setPicked] = useState<ImportedApi | null>(null);
-  // Only the latest question about what waits in the team space counts: a slow older answer is dropped.
-  const asking = useRef(0);
-  const refreshOpen = useCallback(() => {
-    const mine = ++asking.current;
-    api.openProposals().then(
-      read => mine === asking.current && setOpen(read),
-      () => mine === asking.current && setOpen(null)
-    );
-  }, [api]);
-  // The audits of the team space, the figure beside the Audit entry: read once, then as the Audit screen reads them; only
-  // the latest reading counts, so a slow first answer never overwrites what the screen showed since.
-  const [audits, setAudits] = useState<AuditOverview | null>(null);
-  const auditing = useRef(0);
-  const audited = useCallback((read: AuditOverview) => {
-    auditing.current++;
-    setAudits(read);
-  }, []);
-  useEffect(() => {
-    if (administration) {
-      return;
-    }
-    const mine = ++auditing.current;
-    api.auditOverview().then(
-      read => mine === auditing.current && setAudits(read),
-      () => mine === auditing.current && setAudits(null)
-    );
-    return () => {
-      auditing.current++;
-    };
-  }, [api, administration]);
-  // The divergences of the contracts, the figure beside the Contract vs traffic entry standalone (the navigation grouped): read
-  // once, and again once a first launch is recorded; only the latest reading counts, and none is read inside a host page,
-  // which shows a row of tabs without figures.
-  const [divergences, setDivergences] = useState<FieldDivergenceList | null>(null);
-  useEffect(() => {
-    if (!standalone || administration) {
-      return;
-    }
-    let current = true;
-    api.fieldDivergences().then(
-      read => current && setDivergences(read),
-      () => current && setDivergences(null)
-    );
-    return () => {
-      current = false;
-    };
-  }, [api, standalone, administration, connections.round]);
+  // The figures beside the Audit and, standalone, the Contract vs traffic entries, then what waits for a decision in the
+  // team space, beside the Review.
+  const audits = useAuditCount(api, administration);
+  const divergenceCount = useDivergenceCount(api, standalone && !administration, connections.round);
+  const { open, refreshOpen } = useOpenProposals(api, administration);
   const summarize = useCallback((own: number) => {
     setPending(own);
     refreshOpen();
   }, [refreshOpen]);
-  useEffect(() => {
-    if (!administration) {
-      refreshOpen();
-    }
-    return () => {
-      asking.current++;
-    };
-  }, [refreshOpen, administration]);
   // A refusal belongs to the calls it answered: a new API or proposal starts without it.
   useEffect(() => setRefusal(null), [api, proposalId]);
   // Why a proposal could not be read: it stays visible on the screen the person came back to, until another proposal is
   // opened.
   const [unreadable, setUnreadable] = useState<Refusal | null>(null);
   useEffect(() => setUnreadable(null), [api]);
-  // Inside a host page, a download link fetches its file with the host's session instead of leaving the page (E5.6).
-  const download = (event: ReactMouseEvent<HTMLElement>) => {
-    const link = (event.target as Element).closest?.('a[data-download]') as HTMLAnchorElement | null;
-    if (!link || (host !== 'microcks' && !session)) {
-      return;
-    }
-    event.preventDefault();
-    bearerToken(session, host)
-      .then(token => saveWithSession(link.href, token))
-      .catch((error: unknown) => setRefusal(refusalOf(error)));
-  };
-  useEffect(() => {
-    let current = true;
-    api.teamSpace().then(
-      read => current && setSettings(read),
-      // An administrator may belong to no team space: « #admin » leaves that refusal out.
-      (error: unknown) => current && !administration && setRefusal(refusalOf(error))
-    );
-    return () => {
-      current = false;
-    };
-  }, [api, administration]);
+  const { settings, reread } = useTeamSpace(api, administration, setRefusal);
+  const frame = useDownloadLinks<HTMLDivElement>(host, session, setRefusal);
 
   return (
-    <div className={`foundry${standalone ? ' standalone' : ''}`} lang={speech.language} onClick={download}>
-      <header className="top-bar">
-        {standalone ? (
-          // The API Foundry lockup (DESIGN.md): the marine parts follow the ink colour, the orange stays.
-          <h1 className="brand logo" dangerouslySetInnerHTML={{ __html: lockup }} />
-        ) : (
-          <h1 className="brand">API Foundry</h1>
-        )}
-        <span className="space-label">{label('ui.overview.space')}</span>
-        <span id="space" className="space">{settings?.teamSpace ?? '—'}</span>
+    <div ref={frame} className={`foundry${standalone ? ' standalone' : ''}`} lang={speech.language}>
+      <TopBar standalone={standalone} label={label} teamSpace={settings?.teamSpace}>
         {standalone && screen !== 'onboarding' && !administration ? (
           <SearchScreen api={api} labels={speech.labels} page={document} disabled={{ review: !proposalId }} onScreen={setScreen}
             onApi={found => {
@@ -194,10 +121,8 @@ export const App = ({ base, host, language, session }: AppProps) => {
               setScreen('generate');
             }} />
         ) : null}
-      </header>
-      <p id="team-space" className="team-space" role="status">
-        {settings ? label('ui.teamSpace.settings', settings.teamSpace, settings.seed ?? '—', label(`ui.examplesMode.${settings.examples}`)) : null}
-      </p>
+      </TopBar>
+      <TeamSpaceLine settings={settings} label={label} />
       {administration || screen === 'onboarding' ? null : (
         <div className="sidebar">
           <NavigationScreen
@@ -210,27 +135,22 @@ export const App = ({ base, host, language, session }: AppProps) => {
             onConnect={() => setScreen('onboarding')}
             counts={{
               ...(proposalId || open ? { review: open?.pendingItems ?? pending ?? 0 } : {}),
-              ...(audits?.contracts.length ? { audit: auditCount(audits) } : {}),
-              ...(divergenceRows(divergences).length ? { divergences: divergenceRows(divergences).length } : {})
+              ...(audits.count !== undefined ? { audit: audits.count } : {}),
+              ...(divergenceCount ? { divergences: divergenceCount } : {})
             }}
           />
         </div>
       )}
       <main>
         {showsWithoutMicrocks(connections.setup, screen) ? (
-          <p id="without-microcks" className="banner" role="status">
-            <strong>{label('ui.banner.withoutMicrocks.title')}</strong>
-            <span>{label('ui.banner.withoutMicrocks.text')}</span>
-            <a href="#connect-microcks" onClick={event => { event.preventDefault(); setScreen('onboarding'); }}>
-              {label('ui.banner.withoutMicrocks.connect')}</a>
-          </p>
+          <WithoutMicrocksBanner label={label} onConnect={() => setScreen('onboarding')} />
         ) : null}
         {screen === 'onboarding' ? (
           <OnboardingScreen api={api} labels={speech.labels} setup={connections.setup}
             onFinished={recorded => {
               connections.recorded(recorded);
               setScreen(HOME);
-              api.teamSpace().then(setSettings, (error: unknown) => setRefusal(refusalOf(error)));
+              reread();
             }}
             onSkip={() => setScreen(HOME)} onRefusal={setRefusal} />
         ) : null}
@@ -311,7 +231,7 @@ export const App = ({ base, host, language, session }: AppProps) => {
         {screen === 'divergences' ? (
           <DivergencesScreen api={api} saveFile={saveText} labels={speech.labels} onRefusal={setRefusal} />
         ) : null}
-        {screen === 'audit' ? <AuditScreen api={api} saveFile={saveText} labels={speech.labels} onAudited={audited} onRefusal={setRefusal} /> : null}
+        {screen === 'audit' ? <AuditScreen api={api} saveFile={saveText} labels={speech.labels} onAudited={audits.audited} onRefusal={setRefusal} /> : null}
         {screen === 'sources' ? (
           <SourcesScreen
             api={api}

@@ -1,0 +1,18 @@
+@scope (.foundry > p.team-space) {
+  :scope {
+    margin: 0.25em 0 0;
+    color: var(--muted);
+    font-size: 0.85em;
+  }
+  .standalone > :scope {
+    grid-area: status;
+    margin: 0;
+    padding: 1em 1.5em 0;
+  }
+  @media (max-width: 760px) {
+    .standalone > :scope {
+      padding-left: 1em;
+      padding-right: 1em;
+    }
+  }
+}
