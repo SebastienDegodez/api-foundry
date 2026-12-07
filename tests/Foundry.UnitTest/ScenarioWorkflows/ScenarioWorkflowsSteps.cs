@@ -329,7 +329,7 @@ public sealed class ScenarioWorkflowsSteps
     [Given(@"^la relecture « ([^»]+) » relit la commande ([^ ]+) au statut ([^ ]+)$")]
     public void OrderReading(string example, string id, string status) => Reading(example, id, status);
 
-    [Given(@"^l'en-tête « Location: ([^»]+) » observé sur (\d+) créations « ([^»]+) » qui renvoient l'id ([^ ]+)$")]
+    [Given(@"^l'en-tête « Location: ([^»]+) » observé sur (\d+) créations? « ([^»]+) » qui renvoie(?:nt)? l'id ([^ ]+)$")]
     public void ObservedLocations(string location, int creations, string operation, string id) =>
         traffic.Creations(PaymentsTeam, operation, creations, location, "{\"id\":\"" + id + "\",\"status\":\"CREATED\"}");
 

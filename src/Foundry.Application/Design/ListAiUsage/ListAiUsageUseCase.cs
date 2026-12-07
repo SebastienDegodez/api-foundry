@@ -108,8 +108,10 @@ public sealed class ListAiUsageUseCase(IAiUsageJournalGateway journal)
         public static CallCount Of(DateTimeOffset at) => new(at, 1);
 
         /// <summary>This count with one call more at this time.</summary>
+        // Stryker disable once Equality : First only orders the providers, two equal instants give the same order
         public CallCount With(DateTimeOffset at) => new(at < First ? at : First, Calls + 1);
 
+        // Stryker disable once Equality : First only orders the providers, two equal instants give the same order
         public CallCount Plus(CallCount other) => new(other.First < First ? other.First : First, Calls + other.Calls);
     }
 }

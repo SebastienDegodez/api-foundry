@@ -159,3 +159,10 @@ Feature: Voir les écarts au niveau du champ
       | report-to                 |
       | nel                       |
       | server-timing             |
+
+  @hostile
+  Scenario: S14_Un contrat que Foundry ne lit pas comme REST est laissé de côté, les écarts des autres restent comptés
+    Given Events API 1.0, importée dans Microcks, que Foundry ne lit pas comme un contrat REST
+    When le Collector de payments-team exporte 40 créations de commande de « orders-svc », dont 12 répondues avec le statut « SHIPPED »
+    And Inès ouvre les écarts de payments-team
+    Then l'écart « 201 · status » est « value-outside-enum », cassant, de niveau erreur, dans 12 appels sur 40

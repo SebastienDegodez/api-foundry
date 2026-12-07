@@ -33,6 +33,7 @@ internal static class AiCallSkills
     {
         var kept = new StringBuilder(citations[0]);
         var written = 1;
+        // Stryker disable once Equality : the loop never reaches written == Count, the whole list being longer than Longest while every kept prefix holds in Longest - More
         while (written < citations.Count && kept.Length + Separator.Length + citations[written].Length <= Longest - More)
         {
             kept.Append(Separator).Append(citations[written++]);

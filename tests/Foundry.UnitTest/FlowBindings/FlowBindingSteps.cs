@@ -166,6 +166,30 @@ public sealed class FlowBindingSteps
         contractReader.Prepare("openapi-copy.yaml", ContractMother.RestContract("Order API 1.3", [new OperationKey("GET /orders/{id}")]));
     }
 
+    [Given(@"^la copie « openapi\.yaml » du dépôt dont Foundry ne sait pas lire la forme$")]
+    public void TheRepositoryCopyHasAnUnreadableShape()
+    {
+        var content = CorrectedContracts.WithBothDefects() + "# shape unreadable\n";
+        sources.Commit(Location, content, CorrectedContracts.Outline(0, CorrectedContracts.Adress, false));
+        sources.Unreadable(content);
+    }
+
+    [Given(@"^(.+) (\d+\.\d+) importée dans Microcks, que Foundry ne sait pas lire$")]
+    public void AnUnreadableApi(string name, string version) =>
+        sources.ImportBroken(ApiIdentity.Of(PlainText.Strip(name), version), PlainText.Strip(name) + "-" + version + ".yaml");
+
+    [Then(@"^(.+) (\d+\.\d+) a pour source primaire « ([^»]+) » et pour source secondaire « ([^»]+) », non comparée$")]
+    public void TheSecondaryIsNotCompared(string name, string version, string primary, string secondary)
+    {
+        Assert.Equal([PlainText.Strip(primary), PlainText.Strip(secondary), NotCompared, 0], SourcesOf(name, version));
+    }
+
+    [Then(@"^aucune source de (.+) (\d+\.\d+) n'est listée$")]
+    public void NoSourceOfTheApiIsListed(string name, string version)
+    {
+        Assert.DoesNotContain(PlainText.Strip(name) + " " + version, Listed().Apis.Select(api => api.ApiName + " " + api.ApiVersion));
+    }
+
     [Then(@"^(.+) (\d+\.\d+) a pour source primaire « ([^»]+) » et pour sources secondaires « ([^»]+) » et « ([^»]+) »$")]
     public void TheApiHasTwoSecondaries(string name, string version, string primary, string first, string second)
     {

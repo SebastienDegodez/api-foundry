@@ -288,6 +288,14 @@ public sealed class ContractCorrectionSteps
         Assert.False(Previewed.Deliverable);
     }
 
+    [Then(@"^chaque constat montre cette correction :$")]
+    public void EachFindingShowsThisCorrection(DataTable table)
+    {
+        Assert.Equal(
+            table.Rows.Select(row => new[] { row["règle"], row["correction"] }),
+            Previewed.Corrections.Select(correction => new[] { correction.Citation, correction.Correction }));
+    }
+
     [Then(@"^les constats « audit\.references v1 » et « audit\.error-responses v1 » ne sont pas corrigés : le contrat a changé depuis l'audit$")]
     public void TheFindingsOfAChangedContractAreNotCorrected()
     {

@@ -78,6 +78,14 @@ public sealed class FieldDivergencesSteps
         sources.Bind(ShopTeam, new RepositoryScope(Forge.GitHub, "shop/*"));
     }
 
+    [Given(@"^(.+) (\d+\.\d+), importée dans Microcks, que Foundry ne lit pas comme un contrat REST$")]
+    public void ANonRestApi(string name, string version)
+    {
+        var api = ApiIdentity.Of(name.Trim(), version);
+        ImportApi(api, OrderContracts.ShopApi());
+        contractReader.DeclareNonRest(api.Name.Value + "-" + api.Version.Value + ".yaml");
+    }
+
     [When(@"^le Collector de payments-team exporte 40 créations de commande de « orders-svc », dont 37 sans « customer\.email », chacune dans sa trace$")]
     public void FortyCreationsWithoutEmail()
     {

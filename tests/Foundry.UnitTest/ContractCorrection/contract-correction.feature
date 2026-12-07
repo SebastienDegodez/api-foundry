@@ -146,3 +146,15 @@ Feature: Corriger son contrat par un patch minimal
     When Inès demande la correction de « git:openapi.yaml »
     Then les 2 constats sont corrigés
     And la prévisualisation montre les 6 contrôles de livraison passés, dans l'ordre du catalogue
+
+  @rules
+  Scenario: S13_Seul un constat corrigé montre ce que sa correction écrit
+    Given Order API 1.3 importée dans Microcks, dont la référence « #/components/schemas/Parcel » ne ressemble à aucun schéma déclaré, avec un exemple absent et un nommage incohérent
+    And l'audit des contrats de payments-team
+    When Inès demande la correction de « microcks:Order API-1.3.yaml »
+    Then chaque constat montre cette correction :
+      | règle                    | correction |
+      | audit.references v1      |            |
+      | audit.error-responses v1 | 400        |
+      | audit.examples v1        |            |
+      | audit.naming v1          |            |
