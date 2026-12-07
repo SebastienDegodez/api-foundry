@@ -21,7 +21,7 @@ const viewModel = (overrides: Partial<SourcesViewModel> = {}): SourcesViewModel 
       { key: 'Acme Payments API 1.0.0', api: 'Acme Payments API 1.0.0', count: '12 candidates on 1 operation', ownership: null,
         open: { title: '', ariaLabel: 'Open the candidates of Acme Payments API 1.0.0', disabled: false, run: noop } },
       { key: 'Other Team API 1.1.0', api: 'Other Team API 1.1.0', count: '1 candidates on 1 operation',
-        ownership: { className: 'other ownership', title: 'belongs to other-team', chip: 'belongs to other-team' },
+        ownership: { tone: 'other', title: 'belongs to other-team', chip: 'belongs to other-team' },
         open: { title: 'belongs to other-team', ariaLabel: 'Open the candidates of Other Team API 1.1.0', disabled: true, run: noop } }
     ],
     empty: null
