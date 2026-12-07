@@ -10,6 +10,7 @@ import {
   byTeamRule,
   clockTime,
   deliveries,
+  divergencesToJudge,
   forgeName,
   latestEntries,
   loadOverview,
@@ -37,9 +38,11 @@ export type TrafficRow = {
   finding: string;
   impact: string;
   quiet: boolean;
+  // The link to the Contract vs traffic screen, none for a row without traffic to review.
+  review: { ariaLabel: string; text: string; run: () => void } | null;
 };
 
-export type ContractTraffic = { rows: TrafficRow[]; more: string | null; omitted: { key: string; text: string }[]; empty: string | null };
+export type ContractTraffic = { reviewHeading: string; rows: TrafficRow[]; more: string | null; omitted: { key: string; text: string }[]; empty: string | null };
 
 // Zone 7: one bar, as the name, the figure and the width of its fill.
 export type Bar = { code: string; name: string; figure: string; width: string };
@@ -60,6 +63,9 @@ export type RuleLine = { title: string; summary: string; state: string };
 export type OverviewViewModel = {
   label: (key: string, ...parameters: unknown[]) => string;
   pending: number;
+  toJudge: string;
+  // « Mode: Alert, PR on demand »: how the team follows its divergences up; null while unread.
+  mode: string | null;
   contractsFigure: string;
   contractsHint: string;
   builtByFigure: string;
@@ -76,8 +82,11 @@ export type OverviewViewModel = {
   noCoverage: string;
 };
 
+// A row of zone 6 that no call reached: nothing to review.
+const quiet = (kind: string) => kind === 'unobserved' || kind === 'silent';
+
 const NOTHING_READ: OverviewData = {
-  entries: [], teamRule: false, mergeRule: false, changes: [], contracts: null, open: null, traffic: null
+  entries: [], teamRule: false, mergeRule: false, changes: [], contracts: null, open: null, traffic: null, followUps: null
 };
 
 export type OverviewViewModelInput = {
@@ -87,11 +96,13 @@ export type OverviewViewModelInput = {
   // The proposal open in the page (« ?proposal=<id> »): the coverage belongs to it.
   proposalId?: string | undefined;
   onRefusal?: ((refusal: Refusal | null) => void) | undefined;
+  // Opens the Contract vs traffic screen, where a finding is reviewed.
+  onDivergences?: (() => void) | undefined;
 };
 
 // The ViewModel of the Overview: reads the resources through the use case, then shapes what the view writes.
 // The traffic listener and divergences cards (zones 2 and 4) stay in their empty state.
-export function useOverviewViewModel({ api, labels, language, proposalId, onRefusal }: OverviewViewModelInput): OverviewViewModel {
+export function useOverviewViewModel({ api, labels, language, proposalId, onRefusal, onDivergences }: OverviewViewModelInput): OverviewViewModel {
   const [data, setData] = useState<OverviewData>(NOTHING_READ);
   const [coverage, setCoverage] = useState<ProposalCoverage | null>(null);
   const reportRefusal = useEffectEvent((refusal: Refusal | null) => onRefusal?.(refusal));
@@ -148,12 +159,14 @@ export function useOverviewViewModel({ api, labels, language, proposalId, onRefu
   const shown = traffic ? shownRows(traffic, true) : null;
   const omitted = traffic ? omittedLines(label, traffic, true) : [];
   const transitions = transitionRow(coverage);
+  const toJudge = divergencesToJudge(data.followUps);
 
   return {
     label,
     contractTraffic:
       traffic && shown
         ? {
+            reviewHeading: label('ui.divergences.review'),
             rows: shown.rows.map(row => ({
               key: `${row.kind} ${row.api} ${row.operation} ${'name' in row ? row.name : ''}`,
               kind: row.kind,
@@ -161,7 +174,10 @@ export function useOverviewViewModel({ api, labels, language, proposalId, onRefu
               operationParts: row.operation.split('/'),
               finding: findingText(label, row, traffic),
               impact: impactText(label, row),
-              quiet: row.kind === 'unobserved' || row.kind === 'silent'
+              quiet: quiet(row.kind),
+              review: onDivergences && !quiet(row.kind)
+                ? { ariaLabel: label('ui.divergences.reviewOf', row.operation, row.api), text: label('ui.divergences.review'), run: onDivergences }
+                : null
             })),
             more: shown.more > 0 ? label('ui.coverage.traffic.more', shown.more) : null,
             omitted,
@@ -198,6 +214,8 @@ export function useOverviewViewModel({ api, labels, language, proposalId, onRefu
         ? label('ui.overview.coverage.elsewhere', data.open.openProposals)
         : label('ui.coverage.empty'),
     pending: data.open?.pendingItems ?? 0,
+    toJudge: toJudge === null ? '—' : String(toJudge),
+    mode: data.followUps?.mode ? label('ui.overview.mode', label(`ui.settings.mode.${data.followUps.mode}`)) : null,
     contractsFigure: data.contracts === null ? '—' : String(data.contracts),
     contractsHint:
       data.contracts === null ? label('ui.microcks.unavailable') : label('ui.overview.contracts.microcks', data.contracts),

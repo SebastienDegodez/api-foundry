@@ -18,6 +18,7 @@ export const ContractTraffic = ({ traffic, label }: ContractTrafficProps) => (
             <th scope="col">{label('ui.overview.column.operation')}</th>
             <th scope="col">{label('ui.overview.column.finding')}</th>
             <th scope="col">{label('ui.overview.column.impact')}</th>
+            <th scope="col"><span className="hidden">{traffic.reviewHeading}</span></th>
           </tr>
         </thead>
         <tbody>
@@ -33,6 +34,11 @@ export const ContractTraffic = ({ traffic, label }: ContractTrafficProps) => (
               </td>
               <td className="finding">{row.finding}</td>
               <td className={`impact ${row.quiet ? 'quiet' : 'non-breaking'}`}>{row.impact}</td>
+              <td className="actions">
+                {row.review && (
+                  <button type="button" className="link" aria-label={row.review.ariaLabel} onClick={row.review.run}>{row.review.text}</button>
+                )}
+              </td>
             </tr>
           ))}
         </tbody>

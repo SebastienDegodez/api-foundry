@@ -47,14 +47,28 @@ describe('useOverviewViewModel', () => {
     expect(vm.noDelivery).toBe(false);
   });
 
+  it('counts the divergences to judge and names the mode that follows them up', async () => {
+    const divergence = { apiName: 'Order API', apiVersion: '1.3', operation: 'POST /orders', part: 'request', location: 'body', field: 'email', rule: 'required-field-absent' };
+    const followUp = { divergence, treatment: 'require-decision', alert: true, pullRequest: 'on-demand', choice: 'none' };
+    const api = fakeFoundryApi({
+      divergenceFollowUps: async () => ({ mode: 'alert-pr-on-demand', update: 'documented-only', rules: [], apis: [], alerts: 2,
+        followUps: [{ ...followUp, awaitsDecision: true }, { ...followUp, awaitsDecision: false }] })
+    });
+    const { result } = renderHook(() => useOverviewViewModel({
+      api, labels: { 'ui.overview.mode': 'Mode: {0}', 'ui.settings.mode.alert-pr-on-demand': 'Alert, PR on demand' }, language: 'en'
+    }));
+    await waitFor(() => expect(result.current.toJudge).toBe('1'));
+    expect(result.current.mode).toBe('Mode: Alert, PR on demand');
+  });
+
   it('shows empty states, never an invented figure, when nothing answers', async () => {
     const down = async () => {
       throw new Error('down');
     };
-    const api = fakeFoundryApi({ decisions: down, contractChanges: down, microcksApis: down, openProposals: down });
+    const api = fakeFoundryApi({ decisions: down, contractChanges: down, microcksApis: down, openProposals: down, divergenceFollowUps: down });
     const { result } = renderHook(() => useOverviewViewModel({ api, labels, language: 'en' }));
     await waitFor(() => expect(result.current.contractsFigure).toBe('—'));
-    expect(result.current).toMatchObject({ pending: 0, builtByFigure: '—', noDelivery: true, log: [], pullRequests: [] });
+    expect(result.current).toMatchObject({ pending: 0, toJudge: '—', mode: null, builtByFigure: '—', noDelivery: true, log: [], pullRequests: [] });
   });
 
   describe('coverage (zones 6 and 7)', () => {
@@ -115,11 +129,29 @@ describe('useOverviewViewModel', () => {
       expect(vm.techniqueCoverage?.gherkin).toEqual({ code: 'gherkin', name: 'Gherkin', figure: '2 / 5', width: '40%' });
       await waitFor(() => expect(result.current.contractTraffic).not.toBeNull());
       expect(result.current.contractTraffic).toEqual({
+        reviewHeading: 'ui.divergences.review',
         rows: [{ key: 'undocumented Order API 1.3 GET /orders/{id}/history ', kind: 'undocumented', api: 'Order API 1.3',
           operationParts: ['GET ', 'orders', '{id}', 'history'], finding: 'Called 8 times', impact: 'Non-breaking',
-          quiet: false }],
+          quiet: false, review: null }],
         more: null, omitted: [], empty: null
       });
+    });
+
+    it('links each finding some call reached to the Contract vs traffic screen', async () => {
+      const opened: string[] = [];
+      const reached = { ...traffic, apis: [{ ...traffic.apis[0]!, unobserved: [{ operation: 'DELETE /orders/{id}', impact: 'none' }] }] };
+      const api = fakeFoundryApi({ trafficCoverage: async () => reached });
+      const { result } = renderHook(() => useOverviewViewModel({
+        api, labels: { ...coverageLabels, 'ui.divergences.review': 'Review', 'ui.divergences.reviewOf': 'Review {0} of {1}' },
+        language: 'en', onDivergences: () => opened.push('divergences')
+      }));
+      await waitFor(() => expect(result.current.contractTraffic?.rows.length).toBeGreaterThan(1));
+      const rows = result.current.contractTraffic!.rows;
+      const finding = rows.find(row => row.kind === 'undocumented')!;
+      expect(finding.review).toMatchObject({ text: 'Review', ariaLabel: 'Review GET /orders/{id}/history of Order API 1.3' });
+      finding.review!.run();
+      expect(opened).toEqual(['divergences']);
+      expect(rows.find(row => row.kind === 'unobserved')?.review).toBeNull();
     });
 
     it('names the proposals elsewhere when none is open, and asks no coverage', async () => {

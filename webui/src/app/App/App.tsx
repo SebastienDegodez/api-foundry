@@ -272,6 +272,7 @@ export const App = ({ base, host, language, session }: AppProps) => {
             language={speech.language}
             proposalId={proposalId}
             onRefusal={setRefusal}
+            onDivergences={() => setScreen('divergences')}
           />
         ) : null}
         <p id="refusal" className="refusal" role="alert">{refusalText(speech.labels, refusal ?? unreadable ?? speech.refusal)}</p>

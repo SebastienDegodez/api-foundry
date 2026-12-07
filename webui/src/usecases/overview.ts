@@ -1,6 +1,6 @@
 // What the overview shows (PRD §19, Vue d'ensemble, E5.6), read from the HTTP resources: no figure is computed here
 // that a resource does not give.
-import type { ContractChange, DecisionEntry, Delivery, FoundryApi, OpenProposals, TrafficCoverage } from '../ports/FoundryApi';
+import type { ContractChange, DecisionEntry, Delivery, DivergenceFollowUps, FoundryApi, OpenProposals, TrafficCoverage } from '../ports/FoundryApi';
 
 export type BuiltBy = { algorithms: number; ai: number };
 
@@ -114,6 +114,12 @@ export function clockTime(instant: string | undefined, language: string): string
   return new Date(instant).toLocaleTimeString(language, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 }
 
+// Zone 1: how many divergences wait for a person to judge them (E2.6, E2.13); null while the follow-ups are unread or
+// list none.
+export function divergencesToJudge(followUps: Partial<Pick<DivergenceFollowUps, 'followUps'>> | null): number | null {
+  return followUps?.followUps ? followUps.followUps.filter(followUp => followUp.awaitsDecision).length : null;
+}
+
 export type OverviewData = {
   entries: DecisionEntry[];
   teamRule: boolean;
@@ -122,21 +128,23 @@ export type OverviewData = {
   contracts: number | null;
   open: OpenProposals | null;
   traffic: TrafficCoverage | null;
+  followUps: DivergenceFollowUps | null;
 };
 
 // The resources the overview reads, asked together. A resource that does not answer leaves its zone in its empty
 // state, never an invented figure.
-export type OverviewApi = Pick<FoundryApi, 'decisions' | 'contractChanges' | 'openProposals' | 'trafficCoverage'> & {
+export type OverviewApi = Pick<FoundryApi, 'decisions' | 'contractChanges' | 'openProposals' | 'trafficCoverage' | 'divergenceFollowUps'> & {
   microcksApis(): Promise<unknown[]>;
 };
 
 export async function loadOverview(api: OverviewApi): Promise<OverviewData> {
-  const [decisions, changes, apis, open, traffic] = await Promise.all([
+  const [decisions, changes, apis, open, traffic, followUps] = await Promise.all([
     api.decisions().catch(() => null),
     api.contractChanges().catch(() => null),
     api.microcksApis().catch(() => null),
     api.openProposals().catch(() => null),
-    api.trafficCoverage().catch(() => null)
+    api.trafficCoverage().catch(() => null),
+    api.divergenceFollowUps().catch(() => null)
   ]);
   return {
     entries: decisions?.entries ?? [],
@@ -145,6 +153,7 @@ export async function loadOverview(api: OverviewApi): Promise<OverviewData> {
     changes: changes?.changes ?? [],
     contracts: Array.isArray(apis) ? apis.length : null,
     open,
-    traffic
+    traffic,
+    followUps
   };
 }
