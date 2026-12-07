@@ -13,7 +13,7 @@ import type { DeliveryPreview, OpenedPullRequest, PullRequestText, Repository, R
 import type { PreviewGateway } from '../application/PreviewGateway';
 import { chosenRepository, repositoryOption } from '../../shared/application/context';
 import { labelOf, refusalOf, refusalText, techniqueLabel, type Labels, type Refusal } from '../../shared/kernel/labels';
-import { forgeName } from '../../shared/application/overview';
+import { forgeName } from '../../shared/application/forge';
 import {
   checkLines,
   descriptionEdited,

@@ -51,7 +51,7 @@ import {
 } from '../../shared/application/context';
 import { diffKind, diffLine } from '../../shared/kernel/diff';
 import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../shared/kernel/labels';
-import { forgeName } from '../../shared/application/overview';
+import { forgeName } from '../../shared/application/forge';
 
 export type ContextViewModelInput = {
   api: ContextGateway;

@@ -16,7 +16,7 @@ import type { AutomaticMerge, DecisionEntry, ItemKey, Repository, ReviewedPropos
 import type { ReviewGateway } from '../application/ReviewGateway';
 import { offeredRegeneration, type Regeneration } from '../../shared/application/aiRegeneration';
 import { asEdited, blocked, changes, CHECKING, latestOnly, verdictOf, type Verdict } from '../application/editor';
-import { forgeName } from '../../shared/application/overview';
+import { forgeName } from '../../shared/application/forge';
 import { editedSummary, exampleSummaries, type ExampleSummary } from '../application/examples';
 import { citation, labelOf, refusalOf, refusalText, techniqueLabel, type Labels, type Refusal } from '../../shared/kernel/labels';
 import {

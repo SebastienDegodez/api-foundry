@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DecisionEntry } from '../kernel/foundry';
-import { automaticallyAccepted, automaticallyMerged, builtBy, byTeamRule, clockTime, deliveries, divergencesToJudge, forgeName, forgeOf, latestEntries, loadOverview, pullRequests } from './overview';
+import { automaticallyAccepted, automaticallyMerged, builtBy, byTeamRule, clockTime, deliveries, divergencesToJudge, forgeOf, latestEntries, loadOverview, pullRequests } from './overview';
 
 describe('the overview (PRD §19, Vue d\'ensemble)', () => {
   it('zone 5 gives every value of the open proposals to algorithms when no AI set one', () => {
@@ -169,13 +169,5 @@ describe('divergencesToJudge', () => {
 describe('clockTime', () => {
   it('writes hours and minutes on a 24-hour clock', () => {
     expect(clockTime('2026-12-04T10:42:00Z', 'en')).toMatch(/^\d{2}:42$/);
-  });
-});
-
-describe('forgeName', () => {
-  it('names the forge on the opening button', () => {
-    expect(forgeName('github')).toBe('GitHub');
-    expect(forgeName('azure-devops')).toBe('Azure DevOps');
-    expect(forgeName('gitlab')).toBe('gitlab');
   });
 });

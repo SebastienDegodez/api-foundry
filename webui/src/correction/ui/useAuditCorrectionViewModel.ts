@@ -15,7 +15,7 @@ import type { CorrectionGateway } from '../application/CorrectionGateway';
 import { correctedFileName, compatibilityChange, correctionChecks, proposedBy, reason, suggestedVersion, verdictMark } from '../../shared/application/correction';
 import { diffKind, diffLine, hunks } from '../../shared/kernel/diff';
 import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../shared/kernel/labels';
-import { forgeName } from '../../shared/application/overview';
+import { forgeName } from '../../shared/application/forge';
 
 export type AuditCorrectionViewModelInput = {
   api: CorrectionGateway;

@@ -11,7 +11,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import type { FormEvent } from 'react';
 import type { CandidateApi, HarReport, Repository, ReviewedProposal, TrafficCandidates, TrafficListener } from '../../shared/kernel/foundry';
 import type { SourcesGateway } from '../application/SourcesGateway';
-import { forgeName } from '../../shared/application/overview';
+import { forgeName } from '../../shared/application/forge';
 import { repositoryOption } from '../../shared/application/context';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/kernel/labels';
 import { MINE, filtered, filters, ownership } from '../../shared/application/ownership';

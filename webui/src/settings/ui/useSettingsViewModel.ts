@@ -26,7 +26,7 @@ import { chosenRepository, repositoryOption } from '../../shared/application/con
 import { diffKind, diffLine } from '../../shared/kernel/diff';
 import { MODES } from '../../shared/application/followUp';
 import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../shared/kernel/labels';
-import { forgeName } from '../../shared/application/overview';
+import { forgeName } from '../../shared/application/forge';
 import { LANGUAGES, changedSettings, microcksStatus, outputs, refusedField } from '../application/settings';
 
 export type SettingsViewModelInput = {

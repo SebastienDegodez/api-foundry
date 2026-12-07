@@ -12,12 +12,12 @@ import {
   clockTime,
   deliveries,
   divergencesToJudge,
-  forgeName,
   latestEntries,
   loadOverview,
   pullRequests,
   type OverviewData
 } from '../../shared/application/overview';
+import { forgeName } from '../../shared/application/forge';
 
 export type PullRequestRow = {
   address: string;

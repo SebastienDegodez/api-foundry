@@ -1,4 +1,4 @@
-// The forge's name is tested with overview.ts.
+// The forge's name is tested with forge.ts.
 import { describe, expect, it } from 'vitest';
 import { aiEngineRows, ignoredSwitch, skillKey, algorithmDescription, algorithmKey, algorithmState, algorithmVersion, chosenRepository, repositoryOption, thresholdText, valueCount, engineName,
   memoryKey, seenTimes, skillCommit, skillOrigin, skillRefusal, trafficValueKey, usesAi, flagMessages, editorFlags } from './context';
