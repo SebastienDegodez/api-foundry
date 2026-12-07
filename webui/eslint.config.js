@@ -25,8 +25,9 @@ const testsBesideTheirFile = {
   rules: { 'clean-architecture/component-folder': 'off' }
 };
 
-// The shared kernel (Evans): the data of Foundry's HTTP resources and the labels of the page, which every layer of every
-// feature reads. It imports only itself and, like application/, runs without React and without the network.
+// The shared kernel (Evans): the data of Foundry's HTTP resources, the labels of the page and the lines of a diff, which
+// every layer of every feature reads. It imports only itself and, like application/, runs without React and without the
+// network.
 const kernel = 'src/shared/kernel';
 const kernelElement = { element: { type: 'kernel' } };
 const reachingTheKernel = (policy) => ({ ...policy, allow: { to: [policy.allow.to, kernelElement].flat() } });
