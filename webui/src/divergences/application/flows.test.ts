@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { differingText, mappableApis, mappingSnippet, secondarySources } from './flows';
-import { labelOf } from '../kernel/labels';
+import { labelOf } from '../../shared/kernel/labels';
 
 const labels = {
   'ui.divergences.secondary.operations.one': '{0} operation',
