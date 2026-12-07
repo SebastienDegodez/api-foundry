@@ -442,9 +442,13 @@ internal static partial class ContractGuard
     {
         if (alwaysLeaves || value is not YamlScalarNode { Value: { } reference } || !reference.StartsWith('#'))
         {
-            throw new RefusedException((value as YamlScalarNode)?.Value ?? string.Empty);
+            throw new RefusedException(Leaving(value));
         }
     }
+
+    /// <summary>The reference a refused value names: a text that does not start inside the document; nothing for any other value.</summary>
+    private static string? Leaving(YamlNode value) =>
+        value is YamlScalarNode { Value: { } reference } && !reference.StartsWith('#') ? reference : null;
 
     /// <summary>A schema's examples list is data; a media type's named examples are objects whose value is data.</summary>
     private static void ScanExamples(YamlNode value)
@@ -472,7 +476,7 @@ internal static partial class ContractGuard
         var leaving = targets.FirstOrDefault(target => target is not YamlScalarNode { Value: { } text } || !(text.StartsWith('#') || SchemaName().IsMatch(text)));
         if (leaving is not null)
         {
-            throw new RefusedException((leaving as YamlScalarNode)?.Value ?? string.Empty);
+            throw new RefusedException(Leaving(leaving));
         }
     }
 

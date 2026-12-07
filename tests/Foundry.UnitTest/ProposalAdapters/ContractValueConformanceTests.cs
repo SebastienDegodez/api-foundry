@@ -1,8 +1,10 @@
 using System.Net;
 using System.Net.Sockets;
+using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Checks;
+using Foundry.Infrastructure.OpenApi;
 using Foundry.UnitTest.DesignAdapters;
 
 namespace Foundry.UnitTest.ProposalAdapters;
@@ -131,6 +133,34 @@ public sealed class ContractValueConformanceTests : IDisposable
             no status:
               response:
                 status: ""
+            with tags:
+              request:
+                body:
+                  tags: [eclair]
+        """;
+
+    private const string LocalPointers = """
+        openapi: 3.1.0
+        info: {title: API Pastry, version: "2.0"}
+        paths:
+          /pastry/{name}:
+            patch:
+              requestBody:
+                content:
+                  application/json:
+                    schema:
+                      $defs:
+                        Small: {type: string, maxLength: 3}
+                      type: object
+                      properties:
+                        size: {type: string, enum: [S, M, L]}
+                        code: {$ref: "#/$defs/Small"}
+              responses:
+                "200":
+                  description: changed
+                  content:
+                    application/json:
+                      schema: {$ref: "#/paths/~1pastry~1{name}/patch/requestBody/content/application~1json/schema"}
         """;
 
     private static readonly ReviewItemKey PriceAtMinimum = Key("Price at minimum");
@@ -240,6 +270,75 @@ public sealed class ContractValueConformanceTests : IDisposable
         conformance.Judge(Delivery(Contract), PriceAtMinimum, new ValueEdit("request.body.size", "L"));
 
         Assert.Equal(Expected(ConformanceReason.OutOfEnum, "S, M"), conformance.Judge(Delivery(narrowed), PriceAtMinimum, new ValueEdit("request.body.size", "L")));
+    }
+
+    [Theory]
+    [InlineData("response.body.size", "XL", ConformanceReason.OutOfEnum, "S, M, L")]
+    [InlineData("response.body.size", "M", null, "")]
+    [InlineData("request.body.code", "abcdef", ConformanceReason.TooLong, "3")]
+    [InlineData("request.body.code", "abc", null, "")]
+    public void FollowsEveryReferenceInsideTheContract(string path, string value, ConformanceReason? reason, string detail)
+    {
+        Assert.Equal(Expected(reason, detail), conformance.Judge(Delivery(LocalPointers), PriceAtMinimum, new ValueEdit(path, value)));
+    }
+
+    [Fact]
+    public void APatternTheValidatorCannotReadIsAFindingNotAFailure()
+    {
+        var broken = Contract.Replace("pattern: \"^[A-Z]{3}$\"", "pattern: \"^[A-Z\"", StringComparison.Ordinal);
+
+        Assert.Equal(
+            Expected(ConformanceReason.OutOfContract, "pattern"),
+            conformance.Judge(Delivery(broken), PriceAtMinimum, new ValueEdit("request.body.code", "ab")));
+    }
+
+    [Fact]
+    public void AValueAsDeepAsAllowedUnderALongPathIsAFindingNotAFailure()
+    {
+        var deep = new string('[', 99) + "1" + new string(']', 99);
+
+        var findings = conformance.Judge(Delivery(Contract), PriceAtMinimum, new ValueEdit("request.body.a.b.c.d.e.f.g.h.i.j", deep));
+
+        Assert.Equal(Expected(ConformanceReason.OutOfContract, "depth"), findings);
+    }
+
+    [Theory]
+    [InlineData("request.body.tags[500]")]
+    [InlineData("request.body.tags[1]")]
+    [InlineData("request.body.tags.name")]
+    [InlineData("request.body.tags[0].name")]
+    public void AValueTheExampleCannotHoldIsRefusedAsTheCorrectionWouldBe(string path)
+    {
+        var refused = Assert.Throws<CorrectedPathNotWritableException>(
+            () => conformance.Judge(Delivery(Contract), Key("with tags"), new ValueEdit(path, "\"x\"")));
+
+        Assert.Equal(path, refused.Path);
+    }
+
+    [Fact]
+    public void AValueTheExampleCanHoldIsJudged()
+    {
+        Assert.Equal(
+            Expected(ConformanceReason.TooLong, "5"),
+            conformance.Judge(Delivery(Contract), Key("with tags"), new ValueEdit("request.body.tags[0]", "religieuse")));
+    }
+
+    [Fact]
+    public void AReferenceThatIsNoTextIsNoReferenceLeavingTheContract()
+    {
+        var odd = Contract.Replace("schema: {$ref: \"#/components/schemas/Order\"}", "schema: {$ref: [a, b]}", StringComparison.Ordinal);
+
+        Assert.Equal(ConformanceFindings.None(), conformance.Judge(Delivery(odd), PriceAtMinimum, new ValueEdit("request.body.size", "\"M\"")));
+    }
+
+    [Fact]
+    public void TheSchemaOfARootIsBuiltOnceForAContract()
+    {
+        var api = OpenApiContractReader.Parsed(new ContractDocument("api-pastry-2.0.yaml", Contract), Contract);
+        var schemas = new ContractSchemas(api);
+        var root = api.Paths!["/pastry/{name}"].Operations!.First().Value.RequestBody!.Content!["application/json"].Schema!;
+
+        Assert.Same(schemas.Of(root), schemas.Of(root));
     }
 
     public static TheoryData<string> Probes() =>

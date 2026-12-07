@@ -1,10 +1,13 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Infrastructure.ExampleCorrection;
 using Foundry.Infrastructure.OpenApi;
+using Foundry.Infrastructure.Yaml;
+using Json.Schema;
 using Microsoft.OpenApi;
 
 namespace Foundry.Infrastructure.Checks;
@@ -18,7 +21,12 @@ namespace Foundry.Infrastructure.Checks;
 /// as it holds the whole example. An emptied value is <c>RequiredField</c> when the schema requires it, <c>EmptyValue</c>
 /// otherwise. A contract that refers to another document is never followed: the value is refused as
 /// <c>ExternalReference</c>. Without contract, or at a root the contract does not describe, a value that is not empty
-/// conforms. The last contracts read are kept, so that a keystroke does not read the contract again.
+/// conforms. A path the item's example cannot hold (past the end of a list, through a value that holds no member) is
+/// refused as the correction would refuse it (<see cref="CorrectedPathNotWritableException"/>). A schema the validator cannot
+/// build or evaluate (a pointer to nothing, a <c>pattern</c> that is no regular expression, a value nested deeper than it
+/// reads) is <c>OutOfContract</c>, never a failure, never conforming. The last contracts read are kept with the schemas
+/// built from them, the least recently used leaving first, so that a keystroke neither reads the contract nor builds a schema
+/// again.
 /// </summary>
 public sealed class ContractValueConformance : IValueConformance
 {
@@ -40,9 +48,7 @@ public sealed class ContractValueConformance : IValueConformance
         ["format"] = ConformanceReason.FormatMismatch,
     };
 
-    private readonly Dictionary<string, ReadContract> contracts = new(StringComparer.Ordinal);
-    private readonly Queue<string> readOrder = new();
-    private readonly Lock gate = new();
+    private readonly RecentlyUsed<ReadContract> contracts = new(ContractsKept);
 
     public ConformanceFindings Judge(ProposedDelivery delivery, ReviewItemKey key, ValueEdit edit)
     {
@@ -52,7 +58,12 @@ public sealed class ContractValueConformance : IValueConformance
         var emptied = edit.Value.IsEmpty();
         var place = ValuePlace.Of(edit.Path.Text);
         var example = Example(delivery.Files(), key);
-        var contract = delivery.Contract is { } source ? Read(source) : ReadContract.None;
+        if (example is not null && !Holds(example, ExampleSegment.Of(edit.Path.Text)))
+        {
+            throw new CorrectedPathNotWritableException(edit.Path.Text);
+        }
+
+        var contract = delivery.Contract is { } source ? contracts.Get(source.Content.Value, _ => ReadContract.Of(source)) : ReadContract.None;
         if (contract.LeavingReference is { } external)
         {
             return Found(ConformanceReason.ExternalReference, external);
@@ -61,7 +72,7 @@ public sealed class ContractValueConformance : IValueConformance
         var root = contract.Document is { } api && place is not null
             ? ValueSchema.Root(api, key.Operation.Value, place, Status(example))
             : null;
-        if (root is null || place is null || contract.Document is null)
+        if (root is null || place is null || contract.Schemas is null)
         {
             return emptied ? Found(ConformanceReason.EmptyValue, string.Empty) : ConformanceFindings.None();
         }
@@ -71,7 +82,19 @@ public sealed class ContractValueConformance : IValueConformance
             return Found(root.Required ? ConformanceReason.RequiredField : ConformanceReason.EmptyValue, string.Empty);
         }
 
-        var schema = ContractSchema.Of(contract.Document, root.Schema);
+        try
+        {
+            return Judged(contract.Schemas.Of(root.Schema), place, example, edit, emptied);
+        }
+        catch (Exception unevaluable) when (unevaluable is RefResolutionException or JsonSchemaException or ArgumentException or JsonException)
+        {
+            return Found(ConformanceReason.OutOfContract, Unevaluable(unevaluable));
+        }
+    }
+
+    /// <summary>What the validator finds at the edited value or under it, in the root of the example with the value in place.</summary>
+    private static ConformanceFindings Judged(ContractSchema schema, ValuePlace place, JsonNode? example, ValueEdit edit, bool emptied)
+    {
         var value = emptied ? null : Value(edit.Value.Text);
         var document = Edited(place.RootOf(example), place, value, emptied);
         var errors = schema.Violations(document);
@@ -86,6 +109,39 @@ public sealed class ContractValueConformance : IValueConformance
             .Where(error => place.Holds(error.InstanceLocation))
             .SelectMany(error => Findings(error, place, schema, document, value))
             .Distinct()]);
+    }
+
+    /// <summary>What the validator could not do: follow a <c>$ref</c>, read a <c>pattern</c>, read a value that deep, or read the schema.</summary>
+    private static string Unevaluable(Exception unevaluable) => unevaluable switch
+    {
+        RefResolutionException => "$ref",
+        RegexParseException => "pattern",
+        JsonException => "depth",
+        _ => "schema",
+    };
+
+    /// <summary>
+    /// Whether the correction can write a value at that path of the example (<see cref="YamlExampleCorrector"/>): every index
+    /// within its list, every name into an object, an absent member read as an empty object.
+    /// </summary>
+    private static bool Holds(JsonNode example, IReadOnlyList<ExampleSegment> segments)
+    {
+        JsonNode? node = example;
+        foreach (var segment in segments)
+        {
+            node = node switch
+            {
+                JsonArray items when segment.IsIndex && segment.Index < items.Count => items[segment.Index] ?? JsonValue.Create(false),
+                JsonObject members when !segment.IsIndex => members.TryGetPropertyValue(segment.Name!, out var child) ? child ?? JsonValue.Create(false) : new JsonObject(),
+                _ => null,
+            };
+            if (node is null)
+            {
+                return false;
+            }
+        }
+
+        return segments.Count > 0;
     }
 
     /// <summary>
@@ -176,7 +232,7 @@ public sealed class ContractValueConformance : IValueConformance
     {
         try
         {
-            return JsonNode.Parse(text, documentOptions: new JsonDocumentOptions { MaxDepth = ReadingLimits.Depth });
+            return JsonNode.Parse(text, documentOptions: JsonAsYaml.Reading);
         }
         catch (JsonException)
         {
@@ -195,38 +251,14 @@ public sealed class ContractValueConformance : IValueConformance
 
     private static JsonNode? Member(JsonNode? node, string name) => (node as JsonObject)?[name];
 
-    private ReadContract Read(SourceContract source)
-    {
-        var content = source.Content.Value;
-        lock (gate)
-        {
-            if (contracts.TryGetValue(content, out var kept))
-            {
-                return kept;
-            }
-        }
-
-        var read = ReadContract.Of(source);
-        lock (gate)
-        {
-            if (contracts.TryAdd(content, read))
-            {
-                readOrder.Enqueue(content);
-                if (readOrder.Count > ContractsKept)
-                {
-                    contracts.Remove(readOrder.Dequeue());
-                }
-            }
-        }
-
-        return read;
-    }
-
     private static ConformanceFindings Found(ConformanceReason reason, string detail) => new([new ConformanceFinding(reason, detail)]);
 
-    /// <summary>A contract as read: its document, or the reference to another document for which it was refused.</summary>
+    /// <summary>A contract as read: the schemas of its document, or the reference to another document for which it was refused.</summary>
     private sealed record ReadContract(OpenApiDocument? Document, string? LeavingReference)
     {
+        /// <summary>The schemas built from the document, kept with it.</summary>
+        internal ContractSchemas? Schemas { get; } = Document is null ? null : new ContractSchemas(Document);
+
         internal static readonly ReadContract None = new(null, null);
 
         internal static ReadContract Of(SourceContract source)
