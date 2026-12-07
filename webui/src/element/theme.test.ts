@@ -27,9 +27,10 @@ describe('shadowTheme', () => {
   it('puts the shared file picker after the page frame and before the screens', () => {
     const frame = elementCss.indexOf('.foundry) to (');
     const picker = elementCss.indexOf('.file-picker {');
-    const screens = elementCss.indexOf('@scope', picker);
+    // The first sheet that is not the frame's (rooted under .foundry) is a screen's.
+    const screens = elementCss.search(/@scope \((?!\.foundry)/);
     expect(frame).toBeGreaterThan(-1);
     expect(picker).toBeGreaterThan(frame);
-    expect(elementCss.slice(screens)).toMatch(/^@scope \((?!\.foundry)/);
+    expect(screens).toBeGreaterThan(picker);
   });
 });
