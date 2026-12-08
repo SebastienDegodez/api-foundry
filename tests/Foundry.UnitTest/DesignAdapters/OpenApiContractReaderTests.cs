@@ -344,6 +344,61 @@ public sealed class OpenApiContractReaderTests
         Assert.Throws<ContractWithoutOperationException>(() => reader.Read(Contracts.Inline("openapi: 3.0.3\ninfo: {title: t, version: '1'}\npaths: {}\n")));
     }
 
+    [Theory]
+    [InlineData("3.0.3", "{type: object}", false)]
+    [InlineData("3.0.3", "{type: object, additionalProperties: false}", true)]
+    [InlineData("3.0.3", "{type: object, additionalProperties: true}", false)]
+    [InlineData("3.0.3", "{type: object, properties: {a: {type: string}}}", true)]
+    [InlineData("3.0.3", "{type: object, properties: {a: {type: string}}, additionalProperties: false}", true)]
+    [InlineData("3.0.3", "{type: object, properties: {a: {type: string}}, additionalProperties: true}", false)]
+    [InlineData("3.0.3", "{type: object, properties: {a: {type: string}}, \"additionalProperties\": True}", false)]
+    [InlineData("3.0.3", "{type: object, properties: {a: {type: string}}, additionalProperties: {type: string}}", false)]
+    [InlineData("3.1.0", "{type: object, additionalProperties: false}", true)]
+    [InlineData("3.1.0", "{type: object, properties: {a: {type: string}}, additionalProperties: true}", false)]
+    [InlineData("3.1.0", "{type: object, properties: {a: {type: string}}}", true)]
+    public void AnObjectIsClosedToTheMembersItDoesNotDeclareAsItsAdditionalPropertiesSays(string version, string schema, bool closed) =>
+        Assert.Equal(closed, Property(version, schema).Structure.Members.Properties.Closed());
+
+    [Fact]
+    public void AdditionalPropertiesIsReadThroughAReferenceAndAnAllOfAndNeverInExampleData()
+    {
+        var contract = reader.Read(Contracts.Inline("""
+            openapi: 3.0.3
+            info: {title: Order API, version: "1.3"}
+            paths:
+              /orders:
+                post:
+                  requestBody:
+                    content:
+                      application/json:
+                        schema:
+                          type: object
+                          properties:
+                            closed: {$ref: '#/components/schemas/Closed'}
+                            open:
+                              allOf:
+                                - $ref: '#/components/schemas/Base'
+                                - {additionalProperties: true}
+                            properties: {type: object, properties: {additionalProperties: {type: boolean}}}
+                          example: {properties: {additionalProperties: true}}
+                  responses:
+                    "201": {description: created}
+            components:
+              schemas:
+                Closed: {type: object, additionalProperties: false}
+                Base: {type: object, properties: {id: {type: string}}}
+            """));
+
+        var order = contract.Operation(new OperationKey("POST /orders"))!.Specification.Request.Body!;
+        var properties = order.Structure.Members.Properties;
+
+        Assert.True(properties.Schema("closed")!.Structure.Members.Properties.Closed());
+        Assert.False(properties.Schema("open")!.Structure.Members.Properties.Closed());
+        Assert.Equal(["id"], properties.Schema("open")!.Structure.Members.Properties.Names());
+        Assert.Equal("boolean", properties.Schema("properties")!.Structure.Members.Properties.Schema("additionalProperties")!.Type.Name);
+        Assert.Equal(new ExampleValue("{\"properties\":{\"additionalProperties\":true}}"), order.Declared.Example);
+    }
+
     private SchemaSpecification Property(string version, string schema) =>
         reader.Read(Contracts.Of(version, $"  /orders:\n    get:\n      responses:\n        \"200\":\n          description: found\n          content:\n            application/json:\n              schema:\n                type: object\n                properties:\n                  field: {schema}\n"))
             .Operation(new OperationKey("GET /orders"))!.Specification.Responses.Answering("200")!.Content()!.Body.Schema!

@@ -316,7 +316,7 @@ internal sealed class OpenApiSchemas
             throw new TooLargeException();
         }
 
-        var members = new SchemaMembers(new Properties(properties, facets.Required()), items?.Spec);
+        var members = new SchemaMembers(new Properties(properties, facets.Required(), facets.Additional()), items?.Spec);
         return new Mapping(
             new SchemaSpecification(
                 new DeclaredValues(declaredExample ?? facets.Example(), new EnumeratedValues(facets.Enumeration())),
@@ -349,8 +349,8 @@ internal sealed class OpenApiSchemas
     }
 
     /// <summary>
-    /// What a schema says once its <c>allOf</c> is merged into it: each scalar facet is the schema's own, else the first
-    /// member's that says it; its properties are the members' then its own; its required names are all of them.
+    /// What a schema says once its <c>allOf</c> is merged into it: each scalar facet (<c>additionalProperties</c> among
+    /// them) is the schema's own, else the first member's that says it; its properties are the members' then its own; its required names are all of them.
     /// </summary>
     private sealed class Facets
     {
@@ -417,6 +417,18 @@ internal sealed class OpenApiSchemas
             [.. ownFirst.SelectMany(schema => (IEnumerable<string>?)schema.Required ?? []).Distinct()];
 
         internal IOpenApiSchema? Items() => First(schema => schema.Items);
+
+        /// <summary>
+        /// What it says of the members it does not declare: <c>false</c> forbids them, a schema admits them (the guard
+        /// spells <c>true</c> as the empty schema, see <see cref="OpenObjects"/>), the library reads nothing else.
+        /// </summary>
+        internal AdditionalProperties Additional() =>
+            ownFirst.Select(Admission).FirstOrDefault(said => said is not null) ?? AdditionalProperties.Unspecified();
+
+        private static AdditionalProperties? Admission(IOpenApiSchema schema) =>
+            !schema.AdditionalPropertiesAllowed ? AdditionalProperties.Forbidden()
+            : schema.AdditionalProperties is not null ? AdditionalProperties.Admitted()
+            : null;
 
         internal IReadOnlyList<ExampleValue> Enumeration() =>
             [.. (First(schema => schema.Enum is { Count: > 0 } values ? values : null) ?? []).Select(JsonValue)];

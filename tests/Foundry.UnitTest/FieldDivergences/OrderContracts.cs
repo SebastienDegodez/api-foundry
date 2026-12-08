@@ -17,10 +17,17 @@ internal static class OrderContracts
 
     public static RestContract OrderApi() => OrderApi([]);
 
-    /// <summary>Order API 1.3 whose <c>POST /orders</c> also declares <c>metadata</c>, an object with no declared property, and <c>discount</c>, a number of minimum 0 and no maximum.</summary>
-    public static RestContract OrderApiWithMetadataAndDiscount()
+    /// <summary>
+    /// Order API 1.3 whose <c>POST /orders</c> also declares <c>metadata</c>, an object with that
+    /// <c>additionalProperties</c> that declares the string <c>source</c> or no property, and <c>discount</c>, a number
+    /// of minimum 0 and no maximum.
+    /// </summary>
+    public static RestContract OrderApiWithMetadataAndDiscount(AdditionalProperties additional, bool declaresSource)
     {
-        var metadata = new SchemaSpecification(DeclaredValues.None(), new SchemaStructure(SchemaType.Of("object"), SchemaMembers.None()));
+        KeyValuePair<string, SchemaSpecification>[] declared = declaresSource ? [new("source", Scalar("string", null))] : [];
+        var metadata = new SchemaSpecification(
+            DeclaredValues.None(),
+            new SchemaStructure(SchemaType.Of("object"), new SchemaMembers(new Properties(declared, [], additional), null)));
         var discount = new SchemaSpecification(
             DeclaredValues.None(),
             new SchemaStructure(SchemaType.Of("number"), SchemaMembers.None()),
