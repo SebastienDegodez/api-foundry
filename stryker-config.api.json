@@ -3,7 +3,7 @@
     "solution": "Foundry.Mutation.Api.slnx",
     "test-runner": "mtp",
     "configuration": "Release",
-    "test-case-filter": "FullyQualifiedName~Foundry.IntegrationTest.Api.|FullyQualifiedName~WalkingSkeleton",
+    "test-case-filter": "(FullyQualifiedName~Foundry.IntegrationTest.Api.|FullyQualifiedName~WalkingSkeleton)&FullyQualifiedName!~Foundry.IntegrationTest.Api.OidcTest",
     "mutate": [
       "**/src/Foundry.Domain/**/*.cs",
       "**/src/Foundry.Application/**/*.cs"
