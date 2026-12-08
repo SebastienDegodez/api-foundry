@@ -6,7 +6,7 @@ namespace Foundry.UnitTest.ScenarioWorkflows;
 
 /// <summary>
 /// Order API 1.3 as the Background of scenario-workflows.feature describes it, in the shape the workflow contracts gateway
-/// answers: each operation with its operationId, its path parameters, its success status, its named examples and their
+/// answers: each operation with its operationId, its path parameters then its query ones, its success status, its named examples and their
 /// scalar values, its links and the enumerated properties of its success body. The swagger-parser reading of the same
 /// contract is proven by the infrastructure tests and the walking skeleton.
 /// </summary>
@@ -37,6 +37,9 @@ internal sealed partial class OrderApiWorkflowContract
     public void Body(string identifier, string example, string pointer, string value) =>
         DraftOf(identifier).Examples[example].Body[pointer] = value;
 
+    /// <summary>A query parameter the operation declares, after its path parameters.</summary>
+    public void Query(string identifier, string parameter) => DraftOf(identifier).Queries.Add(parameter);
+
     public void Enumerate(string identifier, string field, IReadOnlyList<string> values) =>
         DraftOf(identifier).Fields.Add(new EnumeratedField(field, [.. values]));
 
@@ -60,6 +63,8 @@ internal sealed partial class OrderApiWorkflowContract
 
         internal List<EnumeratedField> Fields { get; } = [];
 
+        internal List<string> Queries { get; } = [];
+
         /// <summary><c>payOrder orderId=$response.body#/id</c>.</summary>
         internal void Link(string written)
         {
@@ -70,7 +75,8 @@ internal sealed partial class OrderApiWorkflowContract
 
         internal WorkflowOperation Operation()
         {
-            var parameters = PathParameter().Matches(Key.Value).Select(match => new DeclaredParameter(match.Groups[1].Value, ParameterPlace.Path));
+            var parameters = PathParameter().Matches(Key.Value).Select(match => new DeclaredParameter(match.Groups[1].Value, ParameterPlace.Path))
+                .Concat(Queries.Select(query => new DeclaredParameter(query, ParameterPlace.Query)));
             return new WorkflowOperation(
                 Key,
                 new OperationFacts(
