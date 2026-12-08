@@ -148,7 +148,7 @@ On commence petit (décidé, §12) : le Markdown et l'index (P2.1, P2.2) d'abord
 |---|---|
 | P3.1 | Chaque nouvelle version de contrat est comparée à la précédente ; chaque changement est classé cassant ou compatible (algorithme de la phase 1) |
 | P3.2 | Foundry prépare le rejeu : les exemples vérifiés de la version précédente et des échantillons de trafic, remis à Microcks comme exemples (dédoublonnés, valeurs masquées remplacées). Microcks exécute le rejeu avec son exécuteur de tests contre le mock de la nouvelle version. Foundry ne rejoue rien ; le portail montre ce qui échoue, d'après le résultat de Microcks |
-| P3.3 | Le portail montre qui consomme l'opération touchée (d'après le trafic) et prévient ces équipes avant la fusion |
+| P3.3 | Le portail montre qui consomme l'opération touchée et prévient ces équipes avant la fusion. Un consommateur est repéré par le nom du service appelant dans le trafic ; à défaut, par un abonnement qu'il déclare |
 | P3.4 | Pour chaque changement cassant, un guide de migration est proposé (avant / après, dans le langage du SDK), relu par l'équipe propriétaire avant publication |
 | P3.5 | Le portail montre le calendrier : nouvelle version disponible sur le mock, ancienne version servie jusqu'à une date, équipes migrées |
 
@@ -188,7 +188,7 @@ Forme décidée (§8, §12) : le code typé est généré à la demande dans le 
 | P6.1 | Chaque API est interne par défaut ; son équipe propriétaire l'ouvre à une ou plusieurs entreprises partenaires nommées, par une décision tracée |
 | P6.2 | L'équipe peut masquer des opérations, des champs ou des exemples aux partenaires ; contenu, SDK, CLI et MCP partenaires sont générés depuis la partie ouverte seulement |
 | P6.3 | Un partenaire s'authentifie avec l'identité de son entreprise (fédération) ; ses comptes et leurs droits sont gérés par entreprise |
-| P6.4 | Un partenaire enregistre une application et obtient sans attente une clé de bac à sable, qui vise un mock dédié à son entreprise, isolé du mock interne et des autres partenaires. Ce mock est protégé par l'authentification de Microcks (à confirmer : qu'elle couvre bien les appels aux mocks, sinon la passerelle de la plateforme s'en charge, voir l'étude §6) ; Foundry ne relaie aucun appel |
+| P6.4 | Un partenaire enregistre une application et obtient sans attente une clé de bac à sable, qui vise un mock dédié à son entreprise, isolé du mock interne et des autres partenaires. Ce mock est protégé par une passerelle de la plateforme placée devant Microcks (clé, débit, journal) ; Foundry ne relaie aucun appel. Si l'authentification de Microcks couvre aussi les appels aux mocks, elle s'ajoute à la passerelle (à confirmer, voir l'étude §6) |
 | P6.5 | L'accès à la recette est une demande, accordée ou refusée par l'équipe propriétaire ; la production reste hors du portail |
 | P6.6 | Les clés sont limitées à des API et des droits, expirent, se révoquent ; le serveur MCP partenaire utilise un jeton délégué, jamais la clé |
 | P6.7 | Le portail partenaire n'expose ni trafic, ni dictionnaires, ni mémoire, ni règles, ni skills d'équipe, ni noms de dépôts ou d'équipes internes |
@@ -282,7 +282,6 @@ Par transition : A — la régénération donne le diff exact, la compilation la
 
 | ID | Question | Pourquoi elle compte |
 |---|---|---|
-| Q14 | Comment repère-t-on les consommateurs à prévenir d'un changement (P3.3) ? Recommandé : le nom du service appelant dans le trafic, à défaut un abonnement déclaré | Qui est prévenu |
 | Q15 | Des échantillons de trafic remis à Microcks pour le rejeu (P3.2) doivent-ils être relus avant ? La phase 1 ne sort rien sans validation | Données de recette |
 | Q16 | Si l'IA rédige un guide de migration ou un correctif (P3.4, P5.5), sa sortie est séparée et signalée comme en phase 1 ; d'accord ? | Principe « déterministe d'abord » |
 | Q5 | Le portail accueille-t-il des pages libres écrites par les équipes (guides, tutoriels), en Markdown relu en PR ? Piste appréciée, à réfléchir. Pour : contexte métier que le contrat ne dit pas, aussi utile aux agents ; même circuit de revue que le reste. Contre : contenu non vérifié par Microcks ni par le trafic (contraire au principe « rien de non vérifié » sauf marquage explicite), risque de pages périmées, surface de plus à filtrer pour les partenaires | Principe 1, P2, P6.2 |
@@ -315,7 +314,8 @@ Par transition : A — la régénération donne le diff exact, la compilation la
 | Bac à sable partenaire (2026-12-07) | Un mock dédié par partenaire, isolé du mock interne et des autres partenaires |
 | Native AOT (2026-12-07) | Obligatoire pour le code client .NET et sa bibliothèque d'exécution |
 | Responsabilités (2026-12-07) | L'équipe API Foundry possède le générateur ; l'équipe propriétaire d'une API supporte ses partenaires |
-| Bac à sable partenaire protégé (2026-12-08) | Par l'authentification de Microcks ; Foundry ne relaie aucun appel au mock |
+| Bac à sable partenaire protégé (2026-12-08) | Par une passerelle de la plateforme devant Microcks, choix sûr tant qu'on n'a pas confirmé que l'authentification de Microcks couvre les appels aux mocks ; Foundry ne relaie aucun appel |
+| Consommateurs à prévenir (2026-12-08) | Le nom du service appelant vu dans le trafic ; à défaut, un abonnement déclaré par l'équipe consommatrice (P3.3) |
 | Contexte d'équipe (2026-12-08) | Reste privé à l'équipe : les autres voient contrat, exemples relus, comptes de trafic et écarts (principe 5) |
 | Rejeu (2026-12-08) | Exécuté par Microcks ; Foundry prépare les entrées et affiche le résultat (P3.2) |
 | Vocabulaire (2026-12-08) | Pas de « conforme » : on affiche des écarts contrat / trafic datés, comme en phase 1 |
