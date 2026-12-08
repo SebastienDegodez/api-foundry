@@ -10,7 +10,7 @@ namespace Foundry.IntegrationTest.Forges;
 /// sends and refuses it broken, refuses a request without the sign-in page suppressed, and checks the token.
 /// </summary>
 [Collection(SharedInfrastructure.MicrocksCollection)]
-public sealed class AzureDevOpsSimulationTests(SharedInfrastructure infrastructure)
+public sealed class AzureDevOpsSimulationTests(SharedInfrastructure infrastructure) : IClassFixture<StartedContainers>
 {
     private const string Repository = "3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b";
     private const string Git = "/contoso/Payments/_apis/git/repositories/" + Repository;

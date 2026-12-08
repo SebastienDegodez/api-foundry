@@ -15,7 +15,7 @@ namespace Foundry.IntegrationTest.Forges;
 /// tests/Resources.
 /// </summary>
 [Collection(SharedInfrastructure.MicrocksCollection)]
-public sealed class GitHubConnectorTests(SharedInfrastructure infrastructure) : IAsyncLifetime
+public sealed class GitHubConnectorTests(SharedInfrastructure infrastructure) : IAsyncLifetime, IClassFixture<StartedContainers>
 {
     /// <summary>The service name and version of GitHub's official description.</summary>
     private const string Service = "GitHub v3 REST API";

@@ -12,7 +12,7 @@ namespace Foundry.IntegrationTest.Containers;
 /// reserved host <c>github.invalid</c>, which never resolves.
 /// </summary>
 [Collection(SharedInfrastructure.MicrocksCollection)]
-public sealed class MicrocksImportedApisTests(SharedInfrastructure infrastructure)
+public sealed class MicrocksImportedApisTests(SharedInfrastructure infrastructure) : IClassFixture<StartedContainers>
 {
     private const string GitHub = "http://github.invalid";
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);

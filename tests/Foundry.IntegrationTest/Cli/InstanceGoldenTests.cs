@@ -11,7 +11,7 @@ namespace Foundry.IntegrationTest.Cli;
 /// the real entry point of the command line, in a copy of the fixtures.
 /// </summary>
 [Collection(SharedInfrastructure.MicrocksCollection)]
-public sealed class InstanceGoldenTests(SharedInfrastructure infrastructure) : IDisposable
+public sealed class InstanceGoldenTests(SharedInfrastructure infrastructure) : IDisposable, IClassFixture<StartedContainers>
 {
     private static readonly string[] Fixtures = ["capture.har", "openapi.yaml", "order.arazzo.yaml", "body.md"];
 

@@ -23,6 +23,7 @@ expect "dotnet" tests/Foundry.UnitTest/Features/x.feature
 expect "dotnet" tests/Resources/api/served-operations.txt
 expect "dotnet" scripts/aot-check.sh
 expect "dotnet" scripts/mutation/merge.py
+expect "dotnet" stryker-config.api.json Foundry.Mutation.Api.slnx
 expect "deploy dotnet webui" src/Foundry.Infrastructure/Resources/i18n/messages.properties
 expect "deploy" deploy/helm/foundry/values.yaml
 expect "deploy" samples/kind/install.sh

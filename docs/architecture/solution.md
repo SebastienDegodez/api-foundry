@@ -10,6 +10,7 @@
 | Format | `dotnet format Foundry.slnx` |
 | Native AOT gate | `bash scripts/aot-check.sh` |
 | Mutation (Domain and Application, 90 %) | `bash scripts/mutation/mutation.sh since origin/main` (changed files), `bash scripts/mutation/mutation.sh full` (everything) |
+| Mutation from the API tests (Domain and Application, gate in mutation-api.yml rising to 80 %, needs Docker) | `bash scripts/mutation/mutation.sh api` |
 
 A runnable sample (Keycloak, Microcks, web page, smoke test) is in `samples/docker-compose/README.md`.
 
@@ -30,7 +31,7 @@ The two `team-space` scenarios not delivered yet (S2, S3) are the only exception
 
 ### Containers: one per run, not one per class
 
-`SharedInfrastructure` (an xUnit v3 assembly fixture) starts ONE Microcks (uber image) and ONE Keycloak (images pinned in `SharedInfrastructure`, network alias `keycloak` on a shared network so the `microcks` realm's front-end URL `http://keycloak:8080` resolves; it imports `microcks-realm.json` and `foundry-realm.json`) per run, and removes both even if one fails to. This deliberately deviates from the skill's one container per test class: the cloud machine crashed with about 20 containers. The simulation artefacts are in `tests/Resources/`.
+`SharedInfrastructure` (an xUnit v3 assembly fixture) starts ONE Microcks (uber image) and ONE Keycloak (images pinned in `SharedInfrastructure`, network alias `keycloak` on a shared network so the `microcks` realm's front-end URL `http://keycloak:8080` resolves; it imports `microcks-realm.json` and `foundry-realm.json`) once per run, on first use (a test class that needs them declares `IClassFixture<StartedContainers>`), and removes both even if one fails to. This deliberately deviates from the skill's one container per test class: the cloud machine crashed with about 20 containers. The simulation artefacts are in `tests/Resources/`.
 
 ### Architecture rules (NetArchTest)
 
