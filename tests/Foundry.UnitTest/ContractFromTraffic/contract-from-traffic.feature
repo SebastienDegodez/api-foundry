@@ -171,3 +171,23 @@ Feature: Consolider un OpenAPI depuis le trafic
     And Karim qui confirme le motif « /orders »
     When Karim demande la consolidation du flux « orders-svc »
     Then l'OpenAPI proposé type « note » en string ou null, « deletedAt » en null et ne type ni « pin » ni « code »
+
+  @AC-03 @rules
+  Scenario: S18_L'aperçu compte les corps que l'inférence n'a pas lus : au-delà de 200 par emplacement, ou illisibles
+    Given le Collector de orders-team qui exporte 203 créations « POST /orders » du service « orders-svc », chacune avec customer.id, dont les 2 premières au corps de requête tronqué
+    And Karim qui confirme le motif « /orders »
+    When Karim prévisualise l'OpenAPI du flux « orders-svc »
+    Then l'aperçu compte, de ce que l'inférence n'a ni lu ni écrit, exactement :
+      | genre      | nombre |
+      | body       | 6      |
+      | unreadable | 2      |
+
+  @AC-03 @rules
+  Scenario: S19_L'aperçu compte les membres jamais nommés, sous un champ comme dans les éléments d'un tableau
+    Given le Collector de orders-team qui exporte 40 créations « POST /orders » du service « orders-svc », dont le « stock » de chacune porte, sous l'identifiant UUID de son entrepôt, une quantity et des lots
+    And le Collector de orders-team qui exporte aussi 40 créations « POST /orders » de « orders-svc » dont chaque ligne « lines » porte un sku et, sous l'identifiant UUID de son entrepôt, la quantity qu'il en sert
+    And Karim qui confirme le motif « /orders »
+    When Karim prévisualise l'OpenAPI du flux « orders-svc »
+    Then l'aperçu compte, de ce que l'inférence n'a ni lu ni écrit, exactement :
+      | genre | nombre |
+      | name  | 80     |
