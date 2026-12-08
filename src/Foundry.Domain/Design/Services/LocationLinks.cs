@@ -72,22 +72,16 @@ public static partial class LocationLinks
     /// <summary>The call's operation and the <c>GET</c> operation its <c>Location</c> names, matched as a <c>GET</c> of that path.</summary>
     private static Sighting? SightingOf(OperationTemplates templates, LocationCall call) =>
         templates.Match(call.Call, NoDecision) is { } producer
-        && Path(Located(call)) is { } path
+        && Path(call.Answer.Location) is { } path
         && templates.Match(new CallTarget(Read, path), NoDecision) is { } target
         && !target.Operation.Equals(producer.Operation)
             ? new Sighting(new StepChain(producer.Operation, target.Operation), Expressions(target.Values, call.Answer.Body))
             : null;
 
-    /// <summary>The <c>Location</c> a call answered; a missing one is refused.</summary>
-    // Stryker disable once String : exception message, never shown
-    private static string Located(LocationCall call) =>
-        call.Answer.Location ?? throw new ArgumentNullException(nameof(call), "A located call answers a Location header");
-
     /// <summary>For each path parameter of the target, the member of the body that holds the value the <c>Location</c> gives it.</summary>
-    private static OrderedDictionary<string, string> Expressions(PathValues values, string? body)
+    private static OrderedDictionary<string, string> Expressions(PathValues values, string body)
     {
-        // Stryker disable once String : exception message, never shown
-        var members = Members(body ?? throw new ArgumentNullException(nameof(body), "A located answer carries a body"));
+        var members = Members(body);
         var found = values.Names()
             .Select(name => (Name: name, Member: values.Value(name) is { } value ? Member(members, value) : null))
             .Where(pair => pair.Member is not null);
