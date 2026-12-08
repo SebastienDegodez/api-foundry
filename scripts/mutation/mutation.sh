@@ -11,7 +11,7 @@
 #   scripts/mutation/mutation.sh api [output]             the complementary run: one Stryker run on Foundry.Mutation.Api.slnx
 #                                                (stryker-config.api.json): the same mutants, killed only by the API tests
 #                                                of Foundry.IntegrationTest (walking skeletons). Needs Docker. CI runs it
-#                                                on main, gate 80 %.
+#                                                on main, gate in .github/workflows/mutation-api.yml.
 #
 # THRESHOLD (default 90) is the combined score under which the script fails; a run that mapped no test always fails.
 set -euo pipefail
