@@ -78,6 +78,14 @@ public sealed class FieldDivergencesSteps
         sources.Bind(ShopTeam, new RepositoryScope(Forge.GitHub, "shop/*"));
     }
 
+    [Given(@"^(.+) (\d+\.\d+), importée dans Microcks, que Foundry ne lit pas comme un contrat REST$")]
+    public void ANonRestApi(string name, string version)
+    {
+        var api = ApiIdentity.Of(name.Trim(), version);
+        ImportApi(api, OrderContracts.ShopApi());
+        contractReader.DeclareNonRest(api.Name.Value + "-" + api.Version.Value + ".yaml");
+    }
+
     [When(@"^le Collector de payments-team exporte 40 créations de commande de « orders-svc », dont 37 sans « customer\.email », chacune dans sa trace$")]
     public void FortyCreationsWithoutEmail()
     {
@@ -102,6 +110,13 @@ public sealed class FieldDivergencesSteps
     [When(@"^le Collector de payments-team exporte une création de commande de « orders-svc » dont « total » vaut -5, répondue 201$")]
     public void ACreationWithANegativeTotal() =>
         Export([new ServerCall("POST", "/orders", "", 201, "{" + Customer + ",\"total\":-5}", "{\"id\":\"O-2\",\"status\":\"PAID\"}", NoHeader)]);
+
+    [When(@"^le Collector de payments-team exporte 2 créations de commande de « orders-svc » dont « total » vaut -5, la seconde avec un « customer » qui n'est pas un objet JSON valide$")]
+    public void TwoNegativeTotalsOneUnreadable() =>
+        Export([
+            new ServerCall("POST", "/orders", "", 201, "{" + Customer + ",\"total\":-5}", "{\"id\":\"O-2\",\"status\":\"PAID\"}", NoHeader),
+            new ServerCall("POST", "/orders", "", 201, "{\"customer\":{\"id\":\"C-1042\",\"email\":\"lea.durand@example.com\",},\"total\":-5}", "{\"id\":\"O-3\",\"status\":\"PAID\"}", NoHeader),
+        ]);
 
     [When(@"^le Collector de payments-team exporte 3 créations de panier de « basket-svc » répondues avec l'en-tête « ([^»]+) »$")]
     public void ThreeBaskets(string header) =>
@@ -133,6 +148,21 @@ public sealed class FieldDivergencesSteps
             "{\"customer\":{\"id\":\"C-1042\",\"email\":\"lea.durand@example.com\"," + extras + "}}",
             "{\"id\":\"O-1\",\"status\":\"PAID\"}", NoHeader)]);
     }
+
+    [Given(@"^Order API 1\.3 déclare aussi dans « POST /orders » « metadata », un objet libre sans propriété déclarée, et « discount », au minimum 0 sans maximum$")]
+    public void OrderApiWithAFreeObjectAndAMinimum() => ImportApi(OrderContracts.OrderApiIdentity, OrderContracts.OrderApiWithMetadataAndDiscount());
+
+    [When(@"^le Collector de payments-team exporte une création de commande de « orders-svc » dont « metadata » porte « ([^»]+) » et « ([^»]+) », répondue 201$")]
+    public void ACreationWithMetadata(string first, string second) =>
+        Export([new ServerCall(
+            "POST", "/orders", "", 201,
+            "{" + Customer + ",\"metadata\":{\"" + first + "\":\"web\",\"" + second + "\":\"mobile\"}}", "{\"id\":\"O-3\",\"status\":\"PAID\"}", NoHeader)]);
+
+    [When(@"^le Collector de payments-team exporte une création de commande de « orders-svc » dont « discount » vaut (-?\d+), répondue 201$")]
+    public void ACreationWithADiscount(int discount) =>
+        Export([new ServerCall(
+            "POST", "/orders", "", 201,
+            "{" + Customer + ",\"discount\":" + discount.ToString(System.Globalization.CultureInfo.InvariantCulture) + "}", "{\"id\":\"O-4\",\"status\":\"PAID\"}", NoHeader)]);
 
     [When(@"^Inès ouvre les écarts de payments-team$")]
     public void InesOpensTheDivergences() => listed = listDivergences.Handle(new ListFieldDivergencesQuery(PaymentsTeam));
@@ -222,6 +252,10 @@ public sealed class FieldDivergencesSteps
         Assert.Equal((0, withheld), (Divergence.OtherValues, Divergence.WithheldValues));
     }
 
+    [Then(@"^« POST /orders » d'Order API 1\.3 ne diverge pas$")]
+    public void TheCreationDoesNotDiverge() =>
+        Assert.Empty(Api(OrderContracts.OrderApiIdentity)?.Operations.Where(listedOperation => listedOperation.Operation == CreateOrder) ?? []);
+
     [Then(@"^« POST /orders » d'Order API 1\.3 compte (\d+) appels observés, dont (\d+) non lus$")]
     public void CallsAndUnreadCalls(int calls, int unread)
     {
@@ -236,6 +270,13 @@ public sealed class FieldDivergencesSteps
         Assert.Equal(count, divergences.Divergences.Count);
         Assert.Equal([rule], divergences.Divergences.Select(view => view.Rule).Distinct());
         Assert.Equal(unlisted, divergences.Unlisted);
+    }
+
+    [Then(@"^aucun écart n'est signalé sur « ([^»]+) »$")]
+    public void NoDivergenceAt(string place)
+    {
+        var operations = Api(OrderContracts.OrderApiIdentity)?.Operations ?? [];
+        Assert.DoesNotContain(place, operations.SelectMany(operation => operation.Divergences).Select(Place));
     }
 
     private void ImportApi(ApiIdentity api, RestContract contract)

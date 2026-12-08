@@ -18,6 +18,7 @@ using Foundry.UnitTest.DeliveryPreview;
 using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.ScenarioWorkflows;
 using Reqnroll;
+using StepView = Foundry.Application.Shared.Design.ScenarioWorkflows.WorkflowStepView;
 using Workflows = Foundry.Application.Shared.Design.TrafficWorkflows;
 
 namespace Foundry.UnitTest.TrafficWorkflows;
@@ -88,6 +89,10 @@ public sealed partial class TrafficWorkflowsSteps
     public void HeaderSessions(int count, string header, DataTable operations) =>
         traffic.Sessions(PaymentsTeam, count, header, Column(operations));
 
+    [Given(@"^(\d+) sessions observées, chacune corrélée par son en-tête « ([^»]+) », qui font (\d+) appels, en alternance « ([^»]+) » puis « ([^»]+) »$")]
+    public void AlternateCalls(int count, string header, int calls, string first, string second) =>
+        traffic.Sessions(PaymentsTeam, count, header, [.. Enumerable.Range(0, calls).Select(index => index % 2 == 0 ? first : second)]);
+
     [Given(@"^(\d+) sessions observées, chacune corrélée seulement par son trace_id, qui appellent dans l'ordre :$")]
     public void TraceSessions(int count, DataTable operations) => traffic.Sessions(PaymentsTeam, count, string.Empty, Column(operations));
 
@@ -109,6 +114,16 @@ public sealed partial class TrafficWorkflowsSteps
         Assert.True(workflow.Built, "not built: " + workflow);
         Assert.Equal(steps, workflow.Steps.Count);
         Assert.Equal(file, workflow.File);
+    }
+
+    [Then(@"^aucun workflow n'est proposé depuis le trafic : son appel n° (\d+), « ([^»]+) », est signalé « ([^»]+) » pour « ([^»]+) »$")]
+    public void FlaggedCall(int position, string operation, string flag, string detail)
+    {
+        var workflow = Only().Workflow;
+        Assert.False(workflow.Built, workflow.ToString());
+        Assert.Equal(
+            new StepView(position, operation, string.Empty, string.Empty, string.Empty, [], [], [], flag, detail),
+            Assert.Single(workflow.Steps, step => step.Flag.Length > 0));
     }
 
     [Then(@"^ses étapes appellent dans l'ordre (.+)$")]

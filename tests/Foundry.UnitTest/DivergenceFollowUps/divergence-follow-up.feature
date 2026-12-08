@@ -126,3 +126,53 @@ Feature: Donner une suite graduée à un écart
     Then la prévisualisation de la PR d'Order API 1.3 laisse « 201 · status » en l'état : « values-withheld »
     And aucune modification n'est proposée
     And le statut de 80 caractères ne figure ni dans le journal ni dans la prévisualisation
+
+  @AC-03 @rules
+  Scenario Outline: S12_Le test Microcks n'est proposé que pour le nom et la version de l'API où l'opération diverge
+    Given le Collector de payments-team exporte 40 créations de commande de « orders-svc », dont 37 sans « customer.email »
+    And Microcks connaît aussi le service « 6571a0c2e4b0f1d2a3c4b5d7 » de <API> <version>
+    When Inès demande le test Microcks de « POST /orders » pour <API> <version>
+    Then la demande est refusée : « DivergenceNotFound »
+
+    Examples:
+      | API       | version |
+      | Order API | 1.2     |
+      | Shop API  | 1.3     |
+
+  @AC-01 @rules
+  Scenario: S13_La suite d'un écart montre le choix qui le tient, « none » tant que personne n'a décidé
+    Given le Collector de payments-team exporte 40 créations de commande de « orders-svc », dont 12 répondues avec le statut « SHIPPED », les 28 autres avec « PAID »
+    When Foundry détecte les écarts de payments-team
+    Then l'écart « 201 · status » de « POST /orders » porte le choix « none »
+    When Inès juge le contrat en retard sur l'écart « 201 · status » de « POST /orders » d'Order API 1.3
+    Then l'écart « 201 · status » de « POST /orders » porte le choix « contract-outdated »
+
+  @AC-04 @rules
+  Scenario: S14_Les modes de suite propres à une API sont listés par nom d'API puis par version
+    Given payments-team règle le mode de suite de ces API, dans cet ordre :
+      | API       | version | mode         |
+      | Shop API  | 1.0     | pr-only      |
+      | Order API | 1.3     | alert-and-pr |
+      | Order API | 1.2     | pr-only      |
+    When Foundry détecte les écarts de payments-team
+    Then les modes de suite par API sont, dans l'ordre :
+      | API       | version | mode         |
+      | Order API | 1.2     | pr-only      |
+      | Order API | 1.3     | alert-and-pr |
+      | Shop API  | 1.0     | pr-only      |
+
+  @AC-02 @rules
+  Scenario: S15_Chaque correction de la mise à jour nomme son écart et ce qu'elle écrit
+    Given payments-team met à jour ses contrats en mode « add-new »
+    And le Collector de payments-team exporte 40 créations de commande de « orders-svc », dont 37 sans « customer.email », 12 répondues avec le statut « SHIPPED » ou « REFUNDED », 2 répondues 202, toutes avec l'en-tête « x-request-id », et 8 lectures de « /orders/O-1/history »
+    When Inès juge le contrat en retard sur l'écart « request · customer.email » de « POST /orders » d'Order API 1.3
+    And Inès juge le contrat en retard sur l'écart « 201 · header x-request-id » de « POST /orders » d'Order API 1.3
+    And Inès juge le contrat en retard sur l'écart « 201 · status » de « POST /orders » d'Order API 1.3
+    And Inès juge le contrat en retard sur l'écart « 202 » de « POST /orders » d'Order API 1.3
+    Then la prévisualisation de la PR d'Order API 1.3 propose ces corrections :
+      | règle                    | écart                         | correction            | issue                 |
+      | required-field-absent    | request · customer.email      | customer.email        | corrected             |
+      | header-not-declared      | 201 · header x-request-id     |                       | rule-not-corrected    |
+      | value-outside-enum       | 201 · status                  | "REFUNDED", "SHIPPED" | corrected             |
+      | status-not-declared      | 202                           | 202                   | corrected             |
+      | operation-not-documented | GET /orders/{orderId}/history |                       | pattern-not-confirmed |

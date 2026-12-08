@@ -160,3 +160,19 @@ Feature: Rattacher chaque flux à son contrat
     Given le fichier .foundry/mappings.yaml de payments-team qui rattache chacun des services « svc-1 » à « svc-102 » à Order API 1.3
     When le Collector de payments-team exporte 1 lecture « GET /orders/C-1 » de chacun des services « svc-1 » à « svc-102 »
     Then Order API 1.3 liste 100 flux rattachés, de « svc-1 » à « svc-100 », et en compte 2 de plus
+
+  @AC-03 @edge-case
+  Scenario: S17_Une copie que Foundry ne sait pas comparer est listée non comparée, jamais identique
+    Given Order API 1.3, avec la référence mal orthographiée, importée dans Microcks et dans « openapi.yaml » du dépôt payments/order-api de payments-team
+    And la copie « openapi.yaml » du dépôt dont Foundry ne sait pas lire la forme
+    And la configuration de payments-team qui désigne Microcks source primaire
+    When Inès liste les sources des contrats de payments-team
+    Then Order API 1.3 a pour source primaire « microcks:Order API-1.3.yaml » et pour source secondaire « git:openapi.yaml », non comparée
+
+  @AC-03 @hostile
+  Scenario: S18_Un contrat que Foundry ne sait pas lire n'est pas listé et ne cache pas les autres
+    Given Broken API 1.0 importée dans Microcks, que Foundry ne sait pas lire
+    When Inès liste les sources des contrats de payments-team
+    Then API Pastry 2.0 a pour seule source « microcks:API Pastry-2.0.yaml »
+    And Order API 1.3 a pour seule source « microcks:Order API-1.3.yaml »
+    And aucune source de Broken API 1.0 n'est listée

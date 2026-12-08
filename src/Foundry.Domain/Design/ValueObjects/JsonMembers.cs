@@ -81,6 +81,9 @@ internal sealed class JsonMembers
     /// <summary>The JSON text of a member name: quoted, quotes and backslashes escaped.</summary>
     internal static string Quoted(string name) => "\"" + name.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
 
+    /// <summary>The JSON text of the member whose name is written so, quotes and escapes kept, as <see cref="Names"/> gives it.</summary>
+    internal string Written(string name) => members[name];
+
     /// <summary>The JSON text of the member of that name; null when there is none.</summary>
     internal string? Member(string name) => members.TryGetValue(Quoted(name), out var value) ? value : null;
 

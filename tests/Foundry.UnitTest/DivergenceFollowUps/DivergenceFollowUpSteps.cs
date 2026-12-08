@@ -207,6 +207,17 @@ public sealed class DivergenceFollowUpSteps : IDisposable
             "{\"id\":\"O-1\",\"status\":\"" + Shipped(index, status) + "\"}",
             new Dictionary<string, string> { [header.Trim()] = "req-" + index })));
 
+    [Given(@"^le Collector de payments-team exporte 40 créations de commande de « orders-svc », dont 37 sans « customer\.email », 12 répondues avec le statut « ([^»]+) » ou « ([^»]+) », 2 répondues 202, toutes avec l'en-tête « ([^»]+) », et 8 lectures de « ([^»]+) »$")]
+    public void FourDivergencesAndHistoryReads(string first, string second, string header, string path)
+    {
+        Export(PaymentsTeam, Enumerable.Range(1, 40).Select(index => new ServerCall(
+            "POST", "/orders", "", index > 38 ? 202 : 201,
+            "{" + (index <= 37 ? WithoutEmail : Customer) + "}",
+            "{\"id\":\"O-1\",\"status\":\"" + Shipped(index, index % 2 == 0 ? first.Trim() : second.Trim()) + "\"}",
+            new Dictionary<string, string> { [header.Trim()] = "req-" + index })));
+        Export(PaymentsTeam, Enumerable.Range(1, 8).Select(_ => new ServerCall("GET", path.Trim(), "", 200, "", "{\"events\":[]}", NoHeader)));
+    }
+
     [Given(@"^le Collector de payments-team exporte 3 créations de commande de « orders-svc » répondues avec un statut de 80 caractères$")]
     public void CreationsWithALongStatus()
     {
@@ -263,6 +274,25 @@ public sealed class DivergenceFollowUpSteps : IDisposable
 
     [When(@"^Karim, de shop-team, demande la prévisualisation de la PR d'Order API 1\.3$")]
     public void KarimAsksThePreview() => Refused(() => Preview(ShopTeam));
+
+    [Given(@"^Microcks connaît aussi le service « ([^»]+) » de (.+) (\d+\.\d+)$")]
+    public void MicrocksKnowsAnotherService(string identifier, string name, string version) =>
+        doubles.Service(ApiIdentity.Of(name.Trim(), version), identifier.Trim());
+
+    [Given(@"^payments-team règle le mode de suite de ces API, dans cet ordre :$")]
+    public void TheApiModes(DataTable modes)
+    {
+        foreach (var row in modes.Rows)
+        {
+            doubles.Mode(
+                ApiIdentity.Of(row["API"], row["version"]),
+                DivergenceModeExtensions.Named(row["mode"]) ?? throw new ArgumentException(row["mode"], nameof(modes)));
+        }
+    }
+
+    [When(@"^Inès demande le test Microcks de « ([^»]+) » pour (.+) (\d+\.\d+)$")]
+    public void InesAsksTheTestOf(string operation, string name, string version) =>
+        proposal = Refused(() => proposeTest.Handle(new ProposeMicrocksTestQuery(PaymentsTeam, ApiIdentity.Of(name.Trim(), version), new OperationKey(operation.Trim()))));
 
     [When(@"^Foundry détecte les écarts de payments-team$")]
     public void FoundryDetects() => listed = followUps.Handle(new ListDivergenceFollowUpsQuery(PaymentsTeam));
@@ -396,6 +426,27 @@ public sealed class DivergenceFollowUpSteps : IDisposable
             ?? throw new Xunit.Sdk.XunitException("no follow-up of " + place + " in " + string.Join(", ", Listed.FollowUps));
         Assert.Equal((alert, pullRequest.Trim()), (YesNo(followUp.Alert), followUp.PullRequest));
     }
+
+    [Then(@"^l'écart « ([^»]+) » de « ([^»]+) » porte le choix « ([^»]+) »$")]
+    public void TheChoiceOf(string place, string operation, string choice)
+    {
+        listed = followUps.Handle(new ListDivergenceFollowUpsQuery(PaymentsTeam));
+        var followUp = Listed.FollowUps.FirstOrDefault(view => view.Divergence.Operation == operation.Trim() && Place(view.Divergence) == place.Trim())
+            ?? throw new Xunit.Sdk.XunitException("no follow-up of " + place + " in " + string.Join(", ", Listed.FollowUps));
+        Assert.Equal(choice.Trim(), followUp.Choice);
+    }
+
+    [Then(@"^la prévisualisation de la PR d'Order API 1\.3 propose ces corrections :$")]
+    public void ThePreviewProposes(DataTable expected) =>
+        Assert.Equal(
+            expected.Rows.Select(row => string.Join(" | ", row["règle"], row["écart"], row["correction"], row["issue"])),
+            Previewed.Corrections.Select(correction => string.Join(" | ", correction.Rule, correction.Arguments[0], correction.Correction, correction.Outcome)));
+
+    [Then(@"^les modes de suite par API sont, dans l'ordre :$")]
+    public void TheApiModesInOrder(DataTable expected) =>
+        Assert.Equal(
+            expected.Rows.Select(row => string.Join(" | ", row["API"], row["version"], row["mode"])),
+            Listed.Apis.Select(api => string.Join(" | ", api.ApiName, api.ApiVersion, api.Mode)));
 
     [Then(@"^la prévisualisation de la PR d'Order API 1\.3, sans que personne n'ait jugé, corrige (\d+) écarts?$")]
     public void ThePreviewWithoutJudgement(int corrected)

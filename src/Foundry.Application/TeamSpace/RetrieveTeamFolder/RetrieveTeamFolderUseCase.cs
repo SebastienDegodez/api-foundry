@@ -25,6 +25,7 @@ public sealed class RetrieveTeamFolderUseCase(
         var allowed = repositories.Repositories(teamSpaceId).Names()
             .Where(name => access.Allows(teamSpaceId, name))
             .Select(name => new AllowedRepository(name.Forge.Identifier, name.Value)).ToValueList();
+        // Stryker disable once String : a text without a confidenceThreshold line reads Unset, as the empty text does
         var configuration = new ConfigurationText(files.ConfigurationTextOf(teamSpaceId) ?? "");
         try
         {

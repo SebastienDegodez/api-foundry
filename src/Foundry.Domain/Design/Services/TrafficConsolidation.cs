@@ -26,6 +26,7 @@ public sealed class TrafficConsolidation
 
     public ConsolidatedDocument Consolidate(IReadOnlyList<PatternedCall> calls)
     {
+        // Stryker disable once Linq : a GroupBy group is never empty
         var toConfirm = calls.Where(call => !call.Decided())
             .GroupBy(call => call.Operation().Key(), StringComparer.Ordinal)
             .Select(group => new PatternToConfirm(group.First().Operation(), group.Count()));

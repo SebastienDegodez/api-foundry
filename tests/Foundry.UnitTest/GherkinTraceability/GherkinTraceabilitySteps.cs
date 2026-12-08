@@ -1,7 +1,7 @@
 // Bindings of gherkin-traceability.feature: Claire's team space with an in-memory team folder and mappings file, the
 // scenarios a step names read by an in-memory scenario reader, generating through the GenerateExamplesFromScenarios use
 // case and reading the items in the proposal review (RetrieveProposal) and the links in the scenario coverage
-// (TraceScenarios). Scenario names start with their number (S1_…S5_).
+// (TraceScenarios). Scenario names start with their number (S1_…S6_).
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Proposal;
@@ -208,6 +208,11 @@ public sealed class GherkinTraceabilitySteps
         Assert.Equal(
             [new ProposalNote("UncoveredScenario", [first]), new ProposalNote("UncoveredScenario", [second])],
             review!.Notes);
+
+    // S6_Une référence de Claire prime sur un motif
+    [Given(@"^le fichier « ([^»]+) » avec le scénario « ([^»]+) » dont le pas est « ([^»]+) »$")]
+    public void TheFeatureWithTheScenarioAndItsStep(string feature, string name, string step) =>
+        Scenario(feature, name, [], [step], ScenarioRows.None());
 
     private void Scenario(string feature, string name, IReadOnlyList<string> tags, IReadOnlyList<string> steps, ScenarioRows rows)
     {

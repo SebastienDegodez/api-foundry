@@ -10,6 +10,7 @@ public sealed class ExampleSet
         var keys = new HashSet<ExampleKey>();
         if (examples.Select(example => example.Key()).FirstOrDefault(key => !keys.Add(key)) is { } duplicate)
         {
+            // Stryker disable once String : exception message, read by no behaviour
             throw new ArgumentException("Two examples are named " + duplicate);
         }
 

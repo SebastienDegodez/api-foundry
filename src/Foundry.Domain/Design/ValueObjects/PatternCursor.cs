@@ -39,6 +39,7 @@ internal sealed class PatternCursor
 
     internal void Expect(char expected)
     {
+        // Stryker disable once Block,Statement : a group left open is no .NET regex, PatternValues.Finds refuses it the same way
         if (!Skip(expected))
         {
             throw new UnsupportedPatternException();
@@ -49,6 +50,7 @@ internal sealed class PatternCursor
     internal string UpTo(char closing)
     {
         var close = pattern.IndexOf(closing, position);
+        // Stryker disable once Block,Statement : slicing to -1 raises an ArgumentOutOfRangeException, which PatternValues refuses the same way
         if (close < 0)
         {
             throw new UnsupportedPatternException();

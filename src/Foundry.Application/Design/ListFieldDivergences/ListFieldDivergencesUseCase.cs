@@ -48,6 +48,7 @@ public sealed class ListFieldDivergencesUseCase(
                     api.Name.Value, api.Version.Value, contract.Source, contract.Document.Name, [.. divergences.Operations.Select(Operation)]);
         }
         catch (Exception failed) when (failed is not OutOfMemoryException)
+        // Stryker disable once Block : Stryker ends the mutated method with return default, the null this block returns
         {
             return null;
         }

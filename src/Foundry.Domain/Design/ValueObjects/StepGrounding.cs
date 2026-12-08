@@ -127,6 +127,7 @@ internal sealed partial class StepGrounding
             .Where(taken => taken.Producer().Equals(output.Producer()) && taken.Name() == output.Name())
             .All(taken => taken.Expression() == output.Expression());
 
+    // Stryker disable once Linq : ChosenOf only gets the id of an earlier grounded step (Producer reads them), First never misses
     private NamedExample? ChosenOf(StepId id) =>
         Grounded().Where(step => step.Call.Id.Equals(id)).Select(step => step.Call.Example.Example).FirstOrDefault();
 
@@ -134,6 +135,7 @@ internal sealed partial class StepGrounding
     {
         var baseName = operation.Identifier() is { } identifier && Plain(identifier) ? identifier : "step-" + heading.Position;
         var taken = Grounded().Select(step => step.Call.Id.Value).ToList();
+        // Stryker disable once Linq : the ranks never end and the taken ids are finite, First never misses
         return new StepId(
             Enumerable.Range(1, int.MaxValue).Select(rank => rank == 1 ? baseName : baseName + "-" + rank)
                 .First(id => !taken.Contains(id)));

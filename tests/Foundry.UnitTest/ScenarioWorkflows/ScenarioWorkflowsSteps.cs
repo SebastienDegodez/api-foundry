@@ -147,6 +147,15 @@ public sealed class ScenarioWorkflowsSteps
     public void PatternWithParameters(int count) =>
         mappings.Pattern(string.Join(' ', Enumerable.Range(0, count).Select(index => "{p" + index.ToString(CultureInfo.InvariantCulture) + "}")), "POST /orders");
 
+    [Given(@"^le fichier « ([^»]+) » avec le scénario « ([^»]+) » de (\d+) pas « ([^»]+) »$")]
+    public void RepeatedSteps(string path, string name, int count, string step) => features.Scenario(path, name, [.. Enumerable.Repeat(step, count)]);
+
+    [Given(@"^le fichier « ([^»]+) » que le lecteur Gherkin ne sait pas lire$")]
+    public void UnreadableFeature(string path) => features.Unreadable(path);
+
+    [Given(@"^\.foundry/mappings\.yaml ajoute le motif « ([^»]+) » vers « ([^»]+) »$")]
+    public void AddedPattern(string pattern, string operation) => mappings.Pattern(pattern, operation);
+
     [Given(@"Order API 1.3 importée dans Microcks depuis le dépôt de l'équipe des commandes")]
     public void OrderApiOfTheOrdersTeam()
     {
@@ -280,6 +289,21 @@ public sealed class ScenarioWorkflowsSteps
     public void UnreadPatterns(int count) =>
         Assert.True(Flows().Unread.Contains(new Workflows.UnreadView("pattern", count)), Flows().Unread.ToString());
 
+    [Then(@"^le pas n° (\d+) de « ([^»]+) », « ([^»]+) », est signalé « ([^»]+) » pour « ([^»]+) », sans opération ni exemple$")]
+    public void FlaggedAt(int position, string name, string text, string flag, string detail) =>
+        Assert.Equal(
+            new Workflows.WorkflowStepView(position, text, string.Empty, string.Empty, string.Empty, [], [], [], flag, detail),
+            Assert.Single(Workflow(name).Steps, step => step.Flag.Length > 0));
+
+    [Then(@"^seule (\d+) valeur capturée est comptée non lue$")]
+    public void OnlyUnreadCaptures(int count) => Assert.Equal([new Workflows.UnreadView("capture", count)], Flows().Unread);
+
+    [Then(@"^seul (\d+) fichier est compté non lu$")]
+    public void OnlyUnreadFeatures(int count) => Assert.Equal([new Workflows.UnreadView("feature", count)], Flows().Unread);
+
+    [Then(@"^rien n'est compté non lu$")]
+    public void NothingUnread() => Assert.Empty(Flows().Unread);
+
     [Then(@"^le téléchargement est refusé : le workflow de « ([^»]+) » n'est plus celui prévisualisé$")]
     public void Outdated(string name)
     {
@@ -329,7 +353,7 @@ public sealed class ScenarioWorkflowsSteps
     [Given(@"^la relecture « ([^»]+) » relit la commande ([^ ]+) au statut ([^ ]+)$")]
     public void OrderReading(string example, string id, string status) => Reading(example, id, status);
 
-    [Given(@"^l'en-tête « Location: ([^»]+) » observé sur (\d+) créations « ([^»]+) » qui renvoient l'id ([^ ]+)$")]
+    [Given(@"^l'en-tête « Location: ([^»]+) » observé sur (\d+) créations? « ([^»]+) » qui renvoie(?:nt)? l'id ([^ ]+)$")]
     public void ObservedLocations(string location, int creations, string operation, string id) =>
         traffic.Creations(PaymentsTeam, operation, creations, location, "{\"id\":\"" + id + "\",\"status\":\"CREATED\"}");
 

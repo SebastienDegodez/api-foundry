@@ -95,3 +95,81 @@ Feature: Voir les écarts au niveau du champ
     When le Collector de payments-team exporte 40 créations de commande de « checkout-svc », dont 12 répondues avec le statut « SHIPPED »
     And Inès ouvre les écarts de payments-team
     Then aucun écart d'Order API 1.3 n'apparaît
+
+  @AC-03 @rules
+  Scenario: S11_Un objet libre, sans propriété déclarée, admet tout objet reçu
+    Given Order API 1.3 déclare aussi dans « POST /orders » « metadata », un objet libre sans propriété déclarée, et « discount », au minimum 0 sans maximum
+    When le Collector de payments-team exporte une création de commande de « orders-svc » dont « metadata » porte « source » et « channel », répondue 201
+    And Inès ouvre les écarts de payments-team
+    Then aucun écart n'est signalé sur « request · metadata »
+
+  @AC-03 @rules
+  Scenario: S12_Une borne déclarée seule s'applique : une valeur sous le seul minimum est cassante
+    Given Order API 1.3 déclare aussi dans « POST /orders » « metadata », un objet libre sans propriété déclarée, et « discount », au minimum 0 sans maximum
+    When le Collector de payments-team exporte une création de commande de « orders-svc » dont « discount » vaut -1, répondue 201
+    And Inès ouvre les écarts de payments-team
+    Then l'écart « request · discount » est « value-outside-bounds », cassant, de niveau erreur, dans 1 appel sur 1
+
+  @AC-03 @rules
+  Scenario Outline: S13_Un en-tête que HTTP envoie de lui-même n'est jamais un écart, même quand le contrat ne le déclare pas
+    When le Collector de payments-team exporte 40 créations de commande de « orders-svc », toutes répondues avec l'en-tête « <en-tête> »
+    And Inès ouvre les écarts de payments-team
+    Then « POST /orders » d'Order API 1.3 ne diverge pas
+
+    Examples:
+      | en-tête                   |
+      | content-type              |
+      | content-length            |
+      | content-encoding          |
+      | content-language          |
+      | content-location          |
+      | content-range             |
+      | content-disposition       |
+      | date                      |
+      | server                    |
+      | connection                |
+      | keep-alive                |
+      | transfer-encoding         |
+      | trailer                   |
+      | upgrade                   |
+      | vary                      |
+      | cache-control             |
+      | pragma                    |
+      | etag                      |
+      | last-modified             |
+      | expires                   |
+      | age                       |
+      | location                  |
+      | via                       |
+      | alt-svc                   |
+      | accept-ranges             |
+      | allow                     |
+      | retry-after               |
+      | set-cookie                |
+      | strict-transport-security |
+      | x-content-type-options    |
+      | x-frame-options           |
+      | x-xss-protection          |
+      | referrer-policy           |
+      | content-security-policy   |
+      | permissions-policy        |
+      | www-authenticate          |
+      | proxy-authenticate        |
+      | timing-allow-origin       |
+      | report-to                 |
+      | nel                       |
+      | server-timing             |
+
+  @hostile
+  Scenario: S14_Un contrat que Foundry ne lit pas comme REST est laissé de côté, les écarts des autres restent comptés
+    Given Events API 1.0, importée dans Microcks, que Foundry ne lit pas comme un contrat REST
+    When le Collector de payments-team exporte 40 créations de commande de « orders-svc », dont 12 répondues avec le statut « SHIPPED »
+    And Inès ouvre les écarts de payments-team
+    Then l'écart « 201 · status » est « value-outside-enum », cassant, de niveau erreur, dans 12 appels sur 40
+
+  @robustness
+  Scenario: S15_Un appel dont le corps se révèle illisible en cours de lecture ne compte que comme non lu
+    When le Collector de payments-team exporte 2 créations de commande de « orders-svc » dont « total » vaut -5, la seconde avec un « customer » qui n'est pas un objet JSON valide
+    And Inès ouvre les écarts de payments-team
+    Then « POST /orders » d'Order API 1.3 compte 2 appels observés, dont 1 non lus
+    And l'écart « request · total » est « value-outside-bounds », cassant, de niveau erreur, dans 1 appels sur 1

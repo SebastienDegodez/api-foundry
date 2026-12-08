@@ -50,6 +50,7 @@ public sealed class ListContractSourcesUseCase(
             return new Copy(contract, outlines.Outline(contract.Content).Api);
         }
         catch (Exception notOutlined) when (notOutlined is not OutOfMemoryException)
+        // Stryker disable once Block : Stryker ends the mutated method with return default, the null this block returns
         {
             return null;
         }

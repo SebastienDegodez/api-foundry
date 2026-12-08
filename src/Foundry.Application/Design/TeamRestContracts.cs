@@ -27,6 +27,7 @@ internal sealed class TeamRestContracts(ListTeamContractsUseCase teamContracts, 
             return new ReadContract(contract.Source, contract.Owner, document, contractReader.Read(document));
         }
         catch (Exception unreadable) when (unreadable is not OutOfMemoryException)
+        // Stryker disable once Block : Stryker ends the mutated method with return default, the null this block returns
         {
             return null;
         }

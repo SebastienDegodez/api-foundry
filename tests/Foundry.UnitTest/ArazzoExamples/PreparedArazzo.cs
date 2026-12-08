@@ -31,6 +31,13 @@ internal sealed class PreparedArazzo : IArazzoReaderGateway
         workflows = new WrittenWorkflows([new WrittenWorkflow(workflowId, [.. steps])]);
     }
 
+    /// <summary>The workflow described, repeated under the identifiers <c>flow-1</c> to <c>flow-count</c>.</summary>
+    public void Repeat(int count)
+    {
+        var steps = workflows.Workflows[0].Steps;
+        workflows = new WrittenWorkflows([.. Enumerable.Range(1, count).Select(index => new WrittenWorkflow("flow-" + index, steps))]);
+    }
+
     public WrittenWorkflows Read(ArazzoDocument document) => workflows;
 
     /// <summary><c>orderId=$response.body#/id</c>, several separated by <c>;</c>.</summary>

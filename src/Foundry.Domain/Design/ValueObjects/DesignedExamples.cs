@@ -159,6 +159,7 @@ internal sealed class DesignedExamples
     private string Unique(WorkflowOperation operation, string name)
     {
         var taken = operation.Examples().Select(example => example.Name).Concat(Earlier(operation).Select(example => example.Name())).ToHashSet();
+        // Stryker disable once Linq : int.MaxValue ranks for a finite set of names, First never runs out
         return Enumerable.Range(1, int.MaxValue).Select(rank => rank == 1 ? name : name + "-" + rank)
             .First(candidate => !taken.Contains(candidate));
     }

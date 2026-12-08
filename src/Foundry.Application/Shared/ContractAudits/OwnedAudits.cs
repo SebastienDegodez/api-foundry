@@ -88,6 +88,7 @@ public sealed class OwnedAudits(
             return owners;
         }
         catch (MicrocksUnavailableException)
+        // Stryker disable once Block : Stryker ends the mutated method with return default, the null this block returns
         {
             return null;
         }

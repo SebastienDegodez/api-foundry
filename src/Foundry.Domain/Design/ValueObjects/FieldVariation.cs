@@ -5,6 +5,7 @@ namespace Foundry.Domain.Design;
 /// <summary>One field a contract declares and the values it took across the calls of a class (E2.14, E2.15).</summary>
 internal sealed record FieldVariation(ObservedField Field, ObservedSeries Series)
 {
+    // Stryker disable once String : exception message, read by no behaviour
     internal static FieldVariation Of(FieldReading reading) =>
         new(reading.Field, ObservedSeries.Of(reading.Value ?? throw new InvalidOperationException("No value present")));
 

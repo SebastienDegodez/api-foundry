@@ -12,6 +12,7 @@ internal sealed class ClaireFeatures : IScenarioReaderGateway
 {
     private readonly OrderedDictionary<string, List<Scenario>> scenarios = [];
     private readonly OrderedDictionary<string, IReadOnlyList<string>> backgrounds = [];
+    private readonly HashSet<string> unreadable = [];
 
     internal void Background(string path, IReadOnlyList<string> steps)
     {
@@ -25,9 +26,24 @@ internal sealed class ClaireFeatures : IScenarioReaderGateway
         ScenariosOf(path).Add(Domain.Design.Scenario.Of(path, name, [], new ScenarioSteps(background ?? [], steps), ScenarioRows.None()));
     }
 
+    /// <summary>A file the Gherkin reader refuses, as it refuses a text that is no Gherkin.</summary>
+    internal void Unreadable(string path)
+    {
+        unreadable.Add(path);
+        ScenariosOf(path);
+    }
+
     internal IReadOnlyList<FeatureDocument> Documents() => [.. scenarios.Keys.Select(path => new FeatureDocument(path, "Feature: " + path))];
 
-    public IReadOnlyList<Scenario> Read(FeatureDocument feature) => scenarios.TryGetValue(feature.Path, out var found) ? [.. found] : [];
+    public IReadOnlyList<Scenario> Read(FeatureDocument feature)
+    {
+        if (unreadable.Contains(feature.Path))
+        {
+            throw new InvalidDataException("no Gherkin in " + feature.Path);
+        }
+
+        return scenarios.TryGetValue(feature.Path, out var found) ? [.. found] : [];
+    }
 
     private List<Scenario> ScenariosOf(string path)
     {

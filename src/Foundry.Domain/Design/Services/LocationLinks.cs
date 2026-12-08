@@ -79,12 +79,14 @@ public static partial class LocationLinks
             : null;
 
     /// <summary>The <c>Location</c> a call answered; a missing one is refused.</summary>
+    // Stryker disable once String : exception message, never shown
     private static string Located(LocationCall call) =>
         call.Answer.Location ?? throw new ArgumentNullException(nameof(call), "A located call answers a Location header");
 
     /// <summary>For each path parameter of the target, the member of the body that holds the value the <c>Location</c> gives it.</summary>
     private static OrderedDictionary<string, string> Expressions(PathValues values, string? body)
     {
+        // Stryker disable once String : exception message, never shown
         var members = Members(body ?? throw new ArgumentNullException(nameof(body), "A located answer carries a body"));
         var found = values.Names()
             .Select(name => (Name: name, Member: values.Value(name) is { } value ? Member(members, value) : null))
@@ -96,6 +98,7 @@ public static partial class LocationLinks
     {
         if (body.Length > LongestBody)
         {
+            // Stryker disable once String : JsonMembers.Of gives no member for any text that does not open an object, "" as any other
             return JsonMembers.Of(string.Empty);
         }
 
@@ -105,6 +108,7 @@ public static partial class LocationLinks
         }
         catch (Exception malformed) when (malformed is IndexOutOfRangeException or ArgumentOutOfRangeException)
         {
+            // Stryker disable once String : JsonMembers.Of gives no member for any text that does not open an object, "" as any other
             return JsonMembers.Of(string.Empty);
         }
     }

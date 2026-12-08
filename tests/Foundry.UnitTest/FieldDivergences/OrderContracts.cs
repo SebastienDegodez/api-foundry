@@ -15,14 +15,27 @@ internal static class OrderContracts
     public static readonly ApiIdentity OrderApiIdentity = ApiIdentity.Of("Order API", "1.3");
     public static readonly ApiIdentity ShopApiIdentity = ApiIdentity.Of("Shop API", "1.0");
 
-    public static RestContract OrderApi()
+    public static RestContract OrderApi() => OrderApi([]);
+
+    /// <summary>Order API 1.3 whose <c>POST /orders</c> also declares <c>metadata</c>, an object with no declared property, and <c>discount</c>, a number of minimum 0 and no maximum.</summary>
+    public static RestContract OrderApiWithMetadataAndDiscount()
+    {
+        var metadata = new SchemaSpecification(DeclaredValues.None(), new SchemaStructure(SchemaType.Of("object"), SchemaMembers.None()));
+        var discount = new SchemaSpecification(
+            DeclaredValues.None(),
+            new SchemaStructure(SchemaType.Of("number"), SchemaMembers.None()),
+            new SchemaConstraints(new NumericRange(NumericBound.Inclusive(0m), null), (string?)null));
+        return OrderApi([new("metadata", metadata), new("discount", discount)]);
+    }
+
+    private static RestContract OrderApi(KeyValuePair<string, SchemaSpecification>[] extras)
     {
         var customer = Object([new("id", Scalar("string", null)), new("email", Scalar("string", "email"))], ["id", "email"]);
         var total = new SchemaSpecification(
             DeclaredValues.None(),
             new SchemaStructure(SchemaType.Of("number"), SchemaMembers.None()),
             new SchemaConstraints(new NumericRange(NumericBound.Inclusive(0m), NumericBound.Inclusive(100000m)), (string?)null));
-        var order = Object([new("customer", customer), new("total", total)], ["customer"]);
+        var order = Object([new("customer", customer), new("total", total), .. extras], ["customer"]);
         var status = new SchemaSpecification(
             new DeclaredValues(null, new EnumeratedValues([new ExampleValue("\"PENDING\""), new ExampleValue("\"PAID\"")])),
             new SchemaStructure(SchemaType.Of("string"), SchemaMembers.None()));
