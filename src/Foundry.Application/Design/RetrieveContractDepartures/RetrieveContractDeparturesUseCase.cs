@@ -50,12 +50,15 @@ public sealed class RetrieveContractDeparturesUseCase(
             update.AddsOperations() && departures.Count != 0 ? Additions(query, read) : ContractDeparturesViewModel.Additions.None());
     }
 
+    /// <summary>
+    /// The coverage of that API only, which measures the copy its divergences were read on: both read the repository's
+    /// copy first and keep one per API.
+    /// </summary>
     private ContractDeparturesViewModel.Additions Additions(RetrieveContractDeparturesQuery query, FieldDivergenceListViewModel.ApiDivergences read)
     {
         var undocumented = coverage
             .Handle(new MeasureContractCoverageQuery(query.TeamSpaceId, ApiIdentity.Of(read.ApiName, read.ApiVersion)))
             .Apis
-            .Where(api => api.ApiName == read.ApiName && api.ApiVersion == read.ApiVersion && api.Source == read.Source)
             .SelectMany(api => api.Undocumented)
             .ToList();
         return new ContractDeparturesViewModel.Additions(
