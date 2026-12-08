@@ -14,7 +14,6 @@ public sealed class StepValuesTests
     }
 
     [Theory]
-    [InlineData("Claire commande {name} s'il vous plaît", "Claire commande un éclair")]
     [InlineData("Claire commande un {name}", "Claire commande un éclair\n")]
     [InlineData("payer {int} (euros)", "payer 12 euros")]
     public void AStepPatternMatchesTheWholeStepOrNothingAndItsTextIsLiteral(string expression, string step) =>

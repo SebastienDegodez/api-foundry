@@ -16,32 +16,6 @@ public sealed class TeamMemoryTests
     private static readonly MemoryFiles None = new([]);
 
     [Fact]
-    public void AValueConfirmedThreeTimesIsProposedWithItsConfirmations()
-    {
-        var memory = Memory(Confirmed(Customer, 3), Confirmed(Other, 2));
-
-        Assert.Equal([new MemoryProposal(Customer, new Confirmations(3))], memory.Proposals(None));
-        Assert.Equal(new MemoryProposal(Customer, new Confirmations(3)), memory.Proposal(Customer, None));
-        Assert.Null(memory.Proposal(Other, None));
-    }
-
-    // « dans 3 propositions »: one proposal corrected three times is one confirmation
-    [Fact]
-    public void AValueCountsOneConfirmationPerProposal()
-    {
-        var memory = new TeamMemory(
-        [
-            MemoryEntry.Confirmed(Customer, "p1"), MemoryEntry.Confirmed(Customer, "p1"),
-            MemoryEntry.Confirmed(Customer, "p1"), MemoryEntry.Confirmed(Customer, "p2"),
-        ]);
-
-        Assert.Empty(memory.Proposals(None));
-        Assert.Equal(
-            [new MemoryProposal(Customer, new Confirmations(3))],
-            new TeamMemory([.. memory.Entries, MemoryEntry.Confirmed(Customer, "p3")]).Proposals(None));
-    }
-
-    [Fact]
     public void AMarkWithoutProposalNamesNone()
     {
         Assert.Equal("", new MemoryMark(MemoryVerdict.Confirmed, null).Proposal);

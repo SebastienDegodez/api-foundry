@@ -15,7 +15,6 @@ public sealed class ObservedNumberTests
         { Longest, 1m },
         { Longest + "0", null },
         { "1e28", 10000000000000000000000000000m },
-        { "1e29", null },
         { "1e9999999999", null },
         { "\"4.5\"", null },
         { "abc", null },

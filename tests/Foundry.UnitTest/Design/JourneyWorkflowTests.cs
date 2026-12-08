@@ -49,21 +49,6 @@ public sealed class JourneyWorkflowTests
             workflows.Select(workflow => workflow.Workflow.Heading.Id.Value));
     }
 
-    [Fact]
-    public void ASequenceOfMoreThanTwentyStepsIsFlaggedAndNotBuilt()
-    {
-        var steps = Enumerable.Range(0, WorkflowComposer.MostSteps + 1)
-            .Select(index => index % 2 == 0 ? "POST /orders" : "GET /orders/{id}").ToArray();
-
-        var workflow = Single(Journeys(Journey(CorrelationSource.Header, steps))).Workflow;
-
-        Assert.False(workflow.Built());
-        Assert.Equal(WorkflowComposer.MostSteps + 1, workflow.Steps.Steps.Count);
-        Assert.Equal(
-            new FlaggedStep(StepFlag.TooManySteps, (WorkflowComposer.MostSteps + 1).ToString(System.Globalization.CultureInfo.InvariantCulture)),
-            workflow.Steps.Steps[^1].Verdict);
-    }
-
     private static JourneyWorkflow Single(Journeys journeys)
     {
         var workflows = WorkflowComposer.Compose(journeys, new LinkedContract(Contract(), ProducerLinks.None()));

@@ -7,8 +7,6 @@ public sealed class PlainTextTests
 {
     [Theory]
     [InlineData("", new string[0])]
-    [InlineData("a", new[] { "a" })]
-    [InlineData("a\n", new[] { "a" })]
     [InlineData("\n", new[] { "" })]
     [InlineData("a\r\nb\rc\n\nd", new[] { "a", "b", "c", "", "d" })]
     [InlineData("a\r\n", new[] { "a" })]

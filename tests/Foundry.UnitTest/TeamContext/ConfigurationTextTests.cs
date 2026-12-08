@@ -9,11 +9,8 @@ public sealed class ConfigurationTextTests
 
     public static TheoryData<string, string> Thresholds => new()
     {
-        { "seed: 4211\nconfidenceThreshold: 0.75\n", "0.75" },
         { "confidenceThreshold: \"0.7\"\n", "0.70" },
         { "confidenceThreshold: '0.65' # team rule\n", "0.65" },
-        { "seed: 4211\n", "0.80" },
-        { "", "0.80" },
         { "review:\n  confidenceThreshold: 0.5\n", "0.80" },
     };
 

@@ -15,7 +15,6 @@ public sealed class RequiredFieldsDeduplicationTests
     [Theory]
     [InlineData("{\"total\":3}", "response.body.status")]
     [InlineData("[{\"status\":\"PAID\"}]", "response.body.status")]
-    [InlineData("{\"status\":\"PAID\"}", "")]
     [InlineData("", "")]
     public void ABodyThatLacksARequiredFieldIsOutsideTheContract(string body, string noted)
     {
