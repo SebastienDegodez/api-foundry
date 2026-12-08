@@ -15,12 +15,9 @@ public sealed record ScenarioRows
 
     public static ScenarioRows None() => new([]);
 
+    /// <summary>The same rows, in the same order, each with the same cells.</summary>
     public bool Equals(ScenarioRows? other) =>
-        other is not null && Rows.Count == other.Rows.Count && Rows.Zip(other.Rows).All(pair => SameRow(pair.First, pair.Second));
+        other is not null && Rows.Count == other.Rows.Count && Rows.Zip(other.Rows).All(pair => OrderedMaps.SameEntries(pair.First, pair.Second));
 
-    public override int GetHashCode() =>
-        Rows.Aggregate(0, (hash, row) => HashCode.Combine(hash, row.Aggregate(0, (sum, pair) => unchecked(sum + HashCode.Combine(pair.Key, pair.Value)))));
-
-    private static bool SameRow(IReadOnlyDictionary<string, string> row, IReadOnlyDictionary<string, string> other) =>
-        row.Count == other.Count && row.All(pair => other.TryGetValue(pair.Key, out var value) && value == pair.Value);
+    public override int GetHashCode() => Rows.Aggregate(0, (hash, row) => HashCode.Combine(hash, OrderedMaps.EntriesHash(row)));
 }
