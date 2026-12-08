@@ -350,6 +350,23 @@ public sealed class ContractFromTrafficSteps
         traffic.Export(OrdersTeam, service, Enumerable.Range(0, count).Select(index => Created(index,
             "{\"note\":" + (index % 2 == 0 ? "\"livrer le matin\"" : "null") + ",\"deletedAt\":null,\"pin\":\"***\",\"code\":" + (index % 2 == 0 ? "null" : "\"***\"") + "}")));
 
+    [Given(@"^le Collector de orders-team qui exporte (\d+) créations « POST /orders » du service « (\S+) », chacune avec customer\.id, dont les (\d+) premières au corps de requête tronqué$")]
+    public void OrdersPartlyTruncated(int count, string service, int truncated) =>
+        traffic.Export(OrdersTeam, service, Enumerable.Range(0, count).Select(index => Created(index,
+            "{\"customer\":{\"id\":\"C-" + index + "\"}" + (index < truncated ? string.Empty : "}"))));
+
+    [Given(@"^le Collector de orders-team qui exporte aussi (\d+) créations « POST /orders » de « (\S+) » dont chaque ligne « lines » porte un sku et, sous l'identifiant UUID de son entrepôt, la quantity qu'il en sert$")]
+    public void OrdersWithWarehouseLines(int count, string service) =>
+        traffic.Export(OrdersTeam, service, Enumerable.Range(0, count).Select(index => Created(200 + index,
+            "{\"lines\":[{\"sku\":\"A-" + index + "\",\"" + ObservedKey(index) + "\":{\"quantity\":" + (index + 1) + "}}]}")));
+
+    /// <summary>The preview's count of what the inference neither read nor wrote, by kind, nothing else.</summary>
+    [Then(@"^l'aperçu compte, de ce que l'inférence n'a ni lu ni écrit, exactement :$")]
+    public void PreviewUnread(DataTable unread) =>
+        Assert.Equal(
+            unread.Rows.Select(row => new UnreadView(row["genre"], int.Parse(row["nombre"], System.Globalization.CultureInfo.InvariantCulture))).ToList(),
+            Previewed().Contract.Unread.ToList());
+
     [Then(@"^les « tags » du corps de requête de « POST /orders » écrivent (\d+) propriétés? et (un|aucun) dictionnaire additionalProperties$")]
     public void TagsSchema(int written, string dictionary)
     {

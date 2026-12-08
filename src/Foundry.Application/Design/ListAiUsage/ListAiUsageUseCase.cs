@@ -108,8 +108,8 @@ public sealed class ListAiUsageUseCase(IAiUsageJournalGateway journal)
         public static CallCount Of(DateTimeOffset at) => new(at, 1);
 
         /// <summary>This count with one call more at this time.</summary>
-        public CallCount With(DateTimeOffset at) => new(at < First ? at : First, Calls + 1);
+        public CallCount With(DateTimeOffset at) => Plus(Of(at));
 
-        public CallCount Plus(CallCount other) => new(other.First < First ? other.First : First, Calls + other.Calls);
+        public CallCount Plus(CallCount other) => new(new[] { other.First, First }.Min(), Calls + other.Calls);
     }
 }

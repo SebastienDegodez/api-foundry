@@ -160,6 +160,9 @@ public sealed class ContractCorrectionSteps
         sources.Delete(Location);
     }
 
+    [Given(@"^Microcks qui liste encore Order API 1\.3 mais ne livre plus son contrat depuis l'audit$")]
+    public void MicrocksNoLongerDeliversTheContract() => sources.WithholdContracts();
+
     [When(@"^Inès demande la correction de « (.*)»$")]
     public void InesAsksForTheCorrectionOf(string contract)
     {
@@ -315,6 +318,9 @@ public sealed class ContractCorrectionSteps
     {
         Assert.Equal(readBeforeKarim, sources.RepositoriesRead());
     }
+
+    [Then(@"^la correction est refusée : Microcks est indisponible$")]
+    public void TheCorrectionIsRefusedAsMicrocksUnavailable() => Assert.IsType<MicrocksUnavailableException>(refusal);
 
     [Then(@"^la correction est refusée : « git:openapi.yaml » n'est plus dans sa source$")]
     public void TheCorrectionOfADeletedContractIsRefused()

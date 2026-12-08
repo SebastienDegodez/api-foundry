@@ -49,6 +49,7 @@ public sealed record FacetKind
     /// The schema a place references, by name: never compared itself (a schema renamed is the same shape), it names the
     /// alternative a schema referenced alone stands for beside a <c>oneOf</c> or an <c>anyOf</c>.
     /// </summary>
+    // Stryker disable once String : internal name, never shown: a name is never compared, so never a change
     public static FacetKind Named => Of("named", Removed(ChangeVerdict.Compatible, ChangeVerdict.Compatible), Removed(ChangeVerdict.Compatible, ChangeVerdict.Compatible));
 
     /// <summary>

@@ -54,17 +54,10 @@ internal abstract class DynamicForm
     private static bool AdmitsAnyText(SchemaSpecification schema, int length) =>
         schema.Pattern is null && !schema.Enumeration.Enumerates() && schema.Format is null && schema.Length.Admits(length);
 
-    private static bool IsAsciiLetterOrDigit(char character) => char.IsAsciiLetterOrDigit(character);
-
-    /// <summary>A hexadecimal digit: a Unicode decimal digit, or a Latin letter a-f, ASCII or fullwidth.</summary>
-    private static bool IsHexadecimal(char character) =>
-        char.IsDigit(character) || char.IsAsciiHexDigit(character)
-        || character is >= 'Ａ' and <= 'Ｆ' or >= 'ａ' and <= 'ｆ';
-
     private sealed class DateTimeForm : DynamicForm
     {
         protected override bool Recognises(string text) =>
-            text.Length >= 20 && text.Length <= 40 && text.IndexOf('T', StringComparison.Ordinal) == 10
+            text.Length >= 20 && text.IndexOf('T', StringComparison.Ordinal) == 10
             && IsoDateTimes.IsOffsetDateTime(text);
 
         protected override ExampleValue? ExpressionFor(string first, SchemaSpecification schema) =>
@@ -83,7 +76,7 @@ internal abstract class DynamicForm
     {
         protected override bool Recognises(string text) =>
             text.Length == 36
-            && Enumerable.Range(0, text.Length).All(at => IsDash(at) ? text[at] == '-' : IsHexadecimal(text[at]));
+            && Enumerable.Range(0, text.Length).All(at => IsDash(at) ? text[at] == '-' : char.IsAsciiHexDigit(text[at]));
 
         protected override ExampleValue? ExpressionFor(string first, SchemaSpecification schema) =>
             ExampleValue.OfText("{{ uuid() }}");
@@ -97,8 +90,8 @@ internal abstract class DynamicForm
 
         protected override bool Recognises(string text) =>
             text.Length >= 16
-            && text.All(character => IsAsciiLetterOrDigit(character) || Signs.Contains(character, StringComparison.Ordinal))
-            && text.Any(char.IsDigit) && text.Any(char.IsLetter);
+            && text.All(character => char.IsAsciiLetterOrDigit(character) || Signs.Contains(character, StringComparison.Ordinal))
+            && text.Any(char.IsAsciiDigit) && text.Any(char.IsAsciiLetter);
 
         protected override ExampleValue? ExpressionFor(string first, SchemaSpecification schema) =>
             AdmitsAnyText(schema, first.Length) ? ExampleValue.OfText("{{ randomString(" + first.Length + ") }}") : null;

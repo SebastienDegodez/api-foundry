@@ -96,6 +96,15 @@ public sealed partial class UnstableAndMaskedFieldsSteps
         }
     }
 
+    [Given(@"^payments-team a observé (\d+) lectures « GET (/payments/[^»]+) » répondant 200 le status « ([^»]+) » et le createdAt « ([^»]+) », dont le requestId vaut tour à tour « ([^»]+) » et « ([^»]+) »$")]
+    public void ReadsAlternatingRequestIds(int calls, string path, string status, string createdAt, string first, string second)
+    {
+        for (var call = 0; call < calls; call++)
+        {
+            traffic.Receive(PaymentsTeam, 1, "GET " + path, 200, string.Empty, Payment(path, status, createdAt, call % 2 == 0 ? first : second));
+        }
+    }
+
     [Given(@"^payments-team a observé (\d+) créations « POST /payments » répondant 201, dont le corps envoie « customer\.email » « ([^»]+) », « customer\.name » « ([^»]+) » et « iban » « ([^»]+) »$")]
     public void Creations(int calls, string email, string name, string iban)
     {

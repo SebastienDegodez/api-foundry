@@ -23,7 +23,13 @@ internal sealed class PatternParser
     internal IPatternNode Parse()
     {
         var pattern = Alternatives();
-        return cursor.AtEnd() ? pattern : throw new UnsupportedPatternException();
+        // Stryker disable once Block,Statement : a sequence stops early only at an unmatched ')', which .NET refuses too, so PatternValues.Finds gives no value the same way
+        if (!cursor.AtEnd())
+        {
+            throw new UnsupportedPatternException();
+        }
+
+        return pattern;
     }
 
     /// <summary>
@@ -72,10 +78,15 @@ internal sealed class PatternParser
             '.' => OneOf(PatternEscapes.Alphanumeric),
             '\\' => Escaped(),
             '^' or '$' => new Node(_ => { }),
-            '*' or '+' or '?' or '{' or ')' => throw new UnsupportedPatternException(),
+            '{' or ')' => throw new UnsupportedPatternException(),
+            _ when Quantifier(character) => throw new UnsupportedPatternException(),
             _ => new Node(text => text.Append(character)),
         };
     }
+
+    /// <summary>A quantifier read where an atom should be: at the start of a sequence or after another quantifier.</summary>
+    // Stryker disable once Logical : read as a literal instead, such a quantifier has nothing to repeat, which .NET refuses too, so PatternValues.Finds gives no value the same way
+    private static bool Quantifier(char character) => character is '*' or '+' or '?';
 
     /// <summary>
     /// A group whose opening parenthesis was just read; of the <c>(?</c> groups, only <c>(?:)</c> and the atomic

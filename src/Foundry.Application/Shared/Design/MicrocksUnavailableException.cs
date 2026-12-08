@@ -1,6 +1,9 @@
 namespace Foundry.Application.Shared.Design;
 
-/// <summary>Refusal: Microcks does not answer. The audit goes on with the other sources.</summary>
+/// <summary>
+/// Refusal: Microcks does not answer. The audit goes on with the other sources; the correction of a contract Microcks
+/// holds stops, the contract being out of reach rather than gone.
+/// </summary>
 public sealed class MicrocksUnavailableException : Exception
 {
     /// <summary>The reason code of the refusal.</summary>

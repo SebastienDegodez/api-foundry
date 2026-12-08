@@ -158,3 +158,11 @@ Feature: Corriger son contrat par un patch minimal
       | audit.error-responses v1 | 400        |
       | audit.examples v1        |            |
       | audit.naming v1          |            |
+
+  @error-case
+  Scenario: S14_Microcks qui ne livre plus le contrat refuse la correction comme indisponible, pas comme introuvable
+    Given Order API 1.3 importée dans Microcks, avec la référence mal orthographiée
+    And l'audit des contrats de payments-team
+    And Microcks qui liste encore Order API 1.3 mais ne livre plus son contrat depuis l'audit
+    When Inès demande la correction de « microcks:Order API-1.3.yaml »
+    Then la correction est refusée : Microcks est indisponible

@@ -147,3 +147,13 @@ Feature: Mesurer la couverture du contrat par le trafic
   Scenario: S19_Au-delà de 100 paramètres non documentés, les usages des suivants sont comptés sans être listés
     When le Collector de payments-team exporte 2 appels « GET /orders » dont chaque requête porte 60 noms différents du service « order-api »
     Then la couverture de Order API 1.3 liste 100 paramètres non documentés et compte 20 usages de paramètre non listés
+
+  @AC-02 @hostile-input
+  Scenario Outline: S20_Une opération dont un segment de chemin se lit comme une valeur n'est jamais listée, ses appels sont comptés
+    When le Collector de payments-team exporte 3 appels « <appel> » du service « order-api »
+    Then la couverture de Order API 1.3 liste 0 opérations non documentées et compte 3 appels d'opérations jamais listées
+
+    Examples:
+      | appel                            |
+      | GET /users/bob@example.com       |
+      | GET /keys/sk_live_abcdefghijkl   |

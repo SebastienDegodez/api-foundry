@@ -105,7 +105,7 @@ Context: Contract governance. Trigger: « Run audit », the Audit list, « Corre
 | Reads | Query | `ListTeamContracts` | each `TeamContract` with its `Owner` |
 | State change | Domain Event | `ContractAudited` | only for the contracts whose owner admits the team (its own, or common) |
 | Outcome | Read Model | `AuditOverview` | each `AuditSummary` with `Common: yes/no` (a Microcks contract whose API no team owns) |
-| Trigger | Query | `CorrectContract` | refused with `ApiOwnedByAnotherTeam` when the contract, read again, is no longer the team's (an importer moved it since the audit) |
+| Trigger | Query | `CorrectContract` | refused with `ContractAuditNotFound` when the contract is no longer the team's (an importer moved it since the audit): its audit is no longer the team's to read |
 
 Rules:
 

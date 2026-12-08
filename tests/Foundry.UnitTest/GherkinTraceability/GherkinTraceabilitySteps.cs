@@ -132,6 +132,18 @@ public sealed class GherkinTraceabilitySteps
         }
     }
 
+    /// <summary>
+    /// A pattern that starts with <c>{</c> is refused (a quantifier with nothing to repeat), although .NET reads it as a
+    /// literal: the size is drawn from nothing else, so the request body leaves it out.
+    /// </summary>
+    [Then(@"^l'exemple « ([^»]+) » n'écrit aucune taille : le motif « ([^»]+) » n'est pas lu$")]
+    public void TheExampleWritesNoSize(string name, string pattern)
+    {
+        var body = writtenFiles[^1].Stream().Single(example => example.Name() == name).Request().Body!.Json;
+        Assert.DoesNotContain("\"size\"", body, StringComparison.Ordinal);
+        Assert.DoesNotContain(pattern, body, StringComparison.Ordinal);
+    }
+
     // S3_Le tag de Claire prime sur le motif
     [Given(@"^le fichier « ([^»]+) » avec le scénario « ([^»]+) » tagué « ([^»]+) » dont le pas est « ([^»]+) »$")]
     public void TheFeatureWithTheTaggedScenario(string feature, string name, string tag, string step) =>

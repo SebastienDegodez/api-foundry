@@ -15,7 +15,4 @@ public sealed record SessionTally(int Header, int Trace)
 
     /// <summary>Every session that follows the sequence.</summary>
     public int Sessions() => Header + Trace;
-
-    /// <summary>What correlates the sequence: the header when one session carries it.</summary>
-    public CorrelationSource Correlation() => Header > 0 ? CorrelationSource.Header : CorrelationSource.Trace;
 }
