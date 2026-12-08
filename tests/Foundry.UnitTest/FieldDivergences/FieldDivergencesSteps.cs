@@ -36,6 +36,13 @@ public sealed class FieldDivergencesSteps
     private static readonly Dictionary<string, string> Levels = new() { ["erreur"] = "error", ["avertissement"] = "warning", ["info"] = "info" };
     private static readonly Dictionary<string, string> NoHeader = [];
 
+    private static readonly Dictionary<string, AdditionalProperties> Admissions = new()
+    {
+        ["libre"] = AdditionalProperties.Unspecified(),
+        ["fermé par additionalProperties: false"] = AdditionalProperties.Forbidden(),
+        ["ouvert par additionalProperties: true"] = AdditionalProperties.Admitted(),
+    };
+
     private readonly CorrectionSources sources = new();
     private readonly InMemoryContractReader contractReader = new();
     private readonly DivergenceTraffic traffic = new();
@@ -149,8 +156,9 @@ public sealed class FieldDivergencesSteps
             "{\"id\":\"O-1\",\"status\":\"PAID\"}", NoHeader)]);
     }
 
-    [Given(@"^Order API 1\.3 déclare aussi dans « POST /orders » « metadata », un objet libre sans propriété déclarée, et « discount », au minimum 0 sans maximum$")]
-    public void OrderApiWithAFreeObjectAndAMinimum() => ImportApi(OrderContracts.OrderApiIdentity, OrderContracts.OrderApiWithMetadataAndDiscount());
+    [Given(@"^Order API 1\.3 déclare aussi dans « POST /orders » « metadata », un objet (libre|fermé par additionalProperties: false|ouvert par additionalProperties: true),? (sans propriété déclarée|qui déclare « source »), et « discount », au minimum 0 sans maximum$")]
+    public void OrderApiWithAnObjectAndAMinimum(string admission, string declared) =>
+        ImportApi(OrderContracts.OrderApiIdentity, OrderContracts.OrderApiWithMetadataAndDiscount(Admissions[admission], declared != "sans propriété déclarée"));
 
     [When(@"^le Collector de payments-team exporte une création de commande de « orders-svc » dont « metadata » porte « ([^»]+) » et « ([^»]+) », répondue 201$")]
     public void ACreationWithMetadata(string first, string second) =>

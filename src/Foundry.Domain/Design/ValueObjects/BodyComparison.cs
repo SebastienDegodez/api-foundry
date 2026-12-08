@@ -4,8 +4,9 @@ namespace Foundry.Domain.Design;
 /// A body compared with its schema, walked from its root along the declared object schemas (E2.9), at most
 /// <see cref="Deepest"/> levels: each property its present object requires and the body leaves out; each scalar value
 /// outside its schema, as <c>traffic.dedup v1</c> tells it (<see cref="FieldPartition"/>); an object or an array given
-/// another value; then each member of an object that declares properties the contract does not declare. Array items,
-/// <c>pattern</c>, <c>format</c> and <c>additionalProperties</c> are not judged.
+/// another value; then each member the contract does not declare of an object closed to it: one whose
+/// <c>additionalProperties</c> is <c>false</c>, or that declares properties and says nothing of others
+/// (<see cref="AdditionalProperties"/>). Array items, <c>pattern</c> and <c>format</c> are not judged.
 /// </summary>
 internal sealed class BodyComparison
 {
@@ -37,7 +38,7 @@ internal sealed class BodyComparison
             Property(path.Child(name), new DeclaredField(required.Contains(name), properties.Schema(name)!), observed);
         }
 
-        if (declared.Count == 0)
+        if (!properties.Closed())
         {
             return;
         }

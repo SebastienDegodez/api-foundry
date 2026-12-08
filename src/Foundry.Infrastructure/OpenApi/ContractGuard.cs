@@ -11,7 +11,8 @@ namespace Foundry.Infrastructure.OpenApi;
 /// A contract is hostile input (§11 Isolation): this keeps the reader inside the document. It bounds the text (size, depth,
 /// nodes, aliases), refuses a text that is not one OpenAPI 3.x document, refuses every reference that leaves the document
 /// (a <c>$ref</c>, a discriminator mapping, a link's <c>operationRef</c>, an example's <c>externalValue</c>), and hands back
-/// the document as plain YAML with its aliases and merge keys expanded. Every refusal is a
+/// the document as plain YAML with its aliases and merge keys expanded, and its objects open by
+/// <c>additionalProperties: true</c> spelled so the reader tells them apart (<see cref="OpenObjects"/>). Every refusal is a
 /// <see cref="ContractNotSupportedException"/>. Nothing here touches the file system or the network, and the OpenAPI reader
 /// that reads the result is configured to resolve nothing outside it either: two barriers, each enough on its own.
 /// </summary>
@@ -22,10 +23,10 @@ internal static partial class ContractGuard
     private static readonly string[] SchemaReferences = ["$ref", "$dynamicRef", "$recursiveRef"];
 
     /// <summary>Keywords whose value is example data, never a reference.</summary>
-    private static readonly HashSet<string> ExampleData = new(StringComparer.Ordinal) { "example", "default", "const", "enum" };
+    internal static readonly HashSet<string> ExampleData = new(StringComparer.Ordinal) { "example", "default", "const", "enum" };
 
     /// <summary>Keywords whose mapping has names for keys, not keywords.</summary>
-    private static readonly HashSet<string> NamedMaps = new(StringComparer.Ordinal)
+    internal static readonly HashSet<string> NamedMaps = new(StringComparer.Ordinal)
     {
         "properties", "patternProperties", "dependentSchemas", "$defs", "definitions", "schemas", "content", "parameters",
         "headers", "responses", "paths", "callbacks", "links", "encoding", "requestBodies", "securitySchemes", "pathItems",
@@ -66,12 +67,14 @@ internal static partial class ContractGuard
             throw new RefusedException();
         }
 
-        // A text that names no anchor, alias or merge key is already plain YAML: its tree is checked as it is and the text
-        // handed back as it came, without a copy of the tree or a second text of the same size.
+        // A text that names no anchor, alias or merge key and opens no object by additionalProperties: true is already
+        // plain YAML: its tree is checked as it is and the text handed back as it came, without a copy of the tree or a
+        // second text of the same size.
         var plain = measured.Repeats ? (YamlMappingNode)Expanded(root, new Budget(), 0) : root;
         Scan(plain, Role.Keywords, false);
         RefusePointerChains(plain);
-        if (!measured.Repeats)
+        var spelled = OpenObjects.Spelled(plain);
+        if (!measured.Repeats && !spelled)
         {
             return text;
         }

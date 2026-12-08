@@ -173,3 +173,29 @@ Feature: Voir les écarts au niveau du champ
     And Inès ouvre les écarts de payments-team
     Then « POST /orders » d'Order API 1.3 compte 2 appels observés, dont 1 non lus
     And l'écart « request · total » est « value-outside-bounds », cassant, de niveau erreur, dans 1 appels sur 1
+
+  @AC-03 @rules
+  Scenario: S16_Un objet fermé par additionalProperties: false, sans propriété déclarée, signale chaque champ reçu
+    Given Order API 1.3 déclare aussi dans « POST /orders » « metadata », un objet fermé par additionalProperties: false sans propriété déclarée, et « discount », au minimum 0 sans maximum
+    When le Collector de payments-team exporte une création de commande de « orders-svc » dont « metadata » porte « source » et « channel », répondue 201
+    And Inès ouvre les écarts de payments-team
+    Then les écarts de « POST /orders » d'Order API 1.3 sont, dans l'ordre :
+      | écart                      | règle              | impact       | niveau | appels |
+      | request · metadata.source  | field-not-declared | non-breaking | info   | 1 / 1  |
+      | request · metadata.channel | field-not-declared | non-breaking | info   | 1 / 1  |
+
+  @AC-03 @rules
+  Scenario: S17_Un objet fermé par additionalProperties: false signale les seuls champs reçus qu'il ne déclare pas
+    Given Order API 1.3 déclare aussi dans « POST /orders » « metadata », un objet fermé par additionalProperties: false qui déclare « source », et « discount », au minimum 0 sans maximum
+    When le Collector de payments-team exporte une création de commande de « orders-svc » dont « metadata » porte « source » et « channel », répondue 201
+    And Inès ouvre les écarts de payments-team
+    Then les écarts de « POST /orders » d'Order API 1.3 sont, dans l'ordre :
+      | écart                      | règle              | impact       | niveau | appels |
+      | request · metadata.channel | field-not-declared | non-breaking | info   | 1 / 1  |
+
+  @AC-03 @rules
+  Scenario: S18_Un objet ouvert par additionalProperties: true admet les champs qu'il ne déclare pas, même s'il déclare des propriétés
+    Given Order API 1.3 déclare aussi dans « POST /orders » « metadata », un objet ouvert par additionalProperties: true qui déclare « source », et « discount », au minimum 0 sans maximum
+    When le Collector de payments-team exporte une création de commande de « orders-svc » dont « metadata » porte « source » et « channel », répondue 201
+    And Inès ouvre les écarts de payments-team
+    Then « POST /orders » d'Order API 1.3 ne diverge pas
