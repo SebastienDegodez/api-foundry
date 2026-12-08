@@ -11,7 +11,8 @@
 #   scripts/mutation/mutation.sh api [output]             the complementary run: one Stryker run on Foundry.Mutation.Api.slnx
 #                                                (stryker-config.api.json): the same mutants, killed only by the API tests
 #                                                of Foundry.IntegrationTest (walking skeletons). Needs Docker. CI runs it
-#                                                on main, gate 80 %.
+#                                                on main, gate 80 %, in SHARD_COUNT jobs side by side: SHARD_INDEX (0-based)
+#                                                picks the source files of one (scripts/mutation/shard.py).
 #
 # THRESHOLD (default 90) is the combined score under which the script fails; a run that mapped no test always fails.
 set -euo pipefail
@@ -37,9 +38,16 @@ case "$mode" in
     out="${2:-$root/StrykerOutput/api}"
     rm -rf "$out" && mkdir -p "$out" && out="$(cd "$out" && pwd)"
     cd "$root"
-    dotnet tool run dotnet-stryker --skip-version-check --config-file stryker-config.api.json --output "$out"
-    python3 "$summary" --threshold "$threshold" --label "Domain + Application, from the API tests" \
-      "$out/reports/mutation-report.json"
+    config=stryker-config.api.json
+    label="Domain + Application, from the API tests"
+    if [ -n "${SHARD_COUNT:-}" ]; then
+      config="$out/stryker-config.json"
+      python3 "$root/scripts/mutation/shard.py" --config stryker-config.api.json --count "$SHARD_COUNT" \
+        --index "${SHARD_INDEX:?SHARD_INDEX goes with SHARD_COUNT}" --output "$config"
+      label="$label, shard $((SHARD_INDEX + 1))/$SHARD_COUNT"
+    fi
+    dotnet tool run dotnet-stryker --skip-version-check --config-file "$config" --output "$out"
+    python3 "$summary" --threshold "$threshold" --label "$label" "$out/reports/mutation-report.json"
     ;;
   since)
     target="${2:?usage: scripts/mutation/mutation.sh since <target> [output]}"

@@ -2,7 +2,8 @@ name: Mutation from the API
 
 # Complementary Stryker.NET run: the mutants of Foundry.Domain + Foundry.Application, killed only by the API tests of
 # Foundry.IntegrationTest (the walking skeletons, through Foundry.Api, with Testcontainers). It tells how much of the
-# core the API journeys prove on their own. Gate 80 %. The report is kept on the `memory` branch, in mutation-api/,
+# core the API journeys prove on their own. Gate 80 %. One run takes more than the 6 h of a hosted job, so it runs in
+# 12 shards side by side (scripts/mutation/shard.py), whose reports are united (scripts/mutation/union.py). The report is kept on the `memory` branch, in mutation-api/,
 # beside the report of the unit run (mutation/).
 on:
   # A pull request that changes the run itself measures it once (no save: only main writes to memory).
@@ -12,6 +13,8 @@ on:
       - stryker-config.api.json
       - tests/Foundry.IntegrationTest/Containers/**
       - scripts/mutation/mutation.sh
+      - scripts/mutation/shard.py
+      - scripts/mutation/union.py
       - .github/workflows/mutation-api.yml
   push:
     branches:
@@ -29,6 +32,8 @@ on:
       - scripts/mutation/mutation.sh
       - scripts/mutation/memory.sh
       - scripts/mutation/summary.py
+      - scripts/mutation/shard.py
+      - scripts/mutation/union.py
       - .github/workflows/mutation-api.yml
   workflow_dispatch:
 
@@ -45,12 +50,14 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  complete:
-    name: Stryker.NET from the API tests
+  shard:
+    name: Stryker.NET from the API tests, shard ${{ matrix.index }}
     runs-on: ubuntu-latest
     timeout-minutes: 350
-    permissions:
-      contents: write # pushes the report to the memory branch
+    strategy:
+      fail-fast: false
+      matrix:
+        index: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -64,33 +71,65 @@ jobs:
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '.config/dotnet-tools.json', 'global.json') }}
           restore-keys: nuget-${{ runner.os }}-
-      - name: Complete run
+      - name: Run the shard
         env:
-          THRESHOLD: 0 # the gate is its own step, after the save
+          THRESHOLD: 0 # the gate is on the united report
+          SHARD_COUNT: 12
+          SHARD_INDEX: ${{ matrix.index }}
+        run: bash scripts/mutation/mutation.sh api StrykerOutput/api
+      - name: Upload the report of the shard
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-api-shard-${{ matrix.index }}
+          path: StrykerOutput/api/reports/mutation-report.json
+          if-no-files-found: ignore
+
+  complete:
+    name: Stryker.NET from the API tests, gate 80 %
+    needs: shard
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # pushes the report to the memory branch
+      actions: read # downloads the reports of the shards
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Download the reports of the shards
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "$GITHUB_RUN_ID" --repo "$GITHUB_REPOSITORY" --pattern 'mutation-api-shard-*' --dir StrykerOutput/shards
+      - name: Unite the shards
         run: |
-          mkdir -p StrykerOutput
-          bash scripts/mutation/mutation.sh api StrykerOutput/api | tee StrykerOutput/summary.txt
+          count="$(find StrykerOutput/shards -name mutation-report.json | wc -l)"
+          if [ "$count" -ne 12 ]; then echo "Only $count of the 12 shards gave a report: no complete score."; exit 1; fi
+          mkdir -p StrykerOutput/api
+          python3 scripts/mutation/union.py --output StrykerOutput/api/mutation-report.json \
+            $(find StrykerOutput/shards -name mutation-report.json | sort)
+          python3 scripts/mutation/summary.py --threshold 80 --label "Domain + Application, from the API tests" \
+            StrykerOutput/api/mutation-report.json | tee StrykerOutput/summary.txt || true
       - name: Save to the memory branch
         if: github.ref == 'refs/heads/main'
         run: |
           mkdir -p StrykerOutput/memory
-          gzip -c StrykerOutput/api/reports/mutation-report.json > StrykerOutput/memory/mutation-report.json.gz
-          python3 scripts/mutation/summary.py --threshold 80 --label "Domain + Application, from the API tests" \
-            StrykerOutput/api/reports/mutation-report.json > StrykerOutput/memory/summary.txt || true
+          gzip -c StrykerOutput/api/mutation-report.json > StrykerOutput/memory/mutation-report.json.gz
+          cp StrykerOutput/summary.txt StrykerOutput/memory/summary.txt
           echo "$GITHUB_SHA" > StrykerOutput/memory/sha.txt
           bash scripts/mutation/memory.sh save StrykerOutput/memory "$GITHUB_SHA" mutation-api
       - name: Gate 80 %
         run: |
           python3 scripts/mutation/summary.py --threshold 80 --label "Domain + Application, from the API tests" \
-            StrykerOutput/api/reports/mutation-report.json
+            StrykerOutput/api/mutation-report.json
       - name: Summary
         if: always()
         run: |
-          { echo "## Mutation from the API tests (Domain + Application), gate 80 %"; echo '```'; tail -n 2 StrykerOutput/memory/summary.txt 2>/dev/null || tail -n 2 StrykerOutput/summary.txt || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-      - name: Upload the reports
+          { echo "## Mutation from the API tests (Domain + Application), gate 80 %"; echo '```'; tail -n 2 StrykerOutput/summary.txt 2>/dev/null || echo "no united report"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the united report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mutation-api
-          path: StrykerOutput/api/reports/
+          path: StrykerOutput/api/mutation-report.json
           if-no-files-found: ignore
