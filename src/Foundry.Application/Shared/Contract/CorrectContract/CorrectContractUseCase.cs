@@ -8,10 +8,9 @@ namespace Foundry.Application.Shared.Contract;
 /// Handles <see cref="CorrectContractQuery"/> (E1.9, E1.15): the last audit of that key in the caller's team space
 /// (<see cref="ContractAuditNotFoundException"/> otherwise, §11 Isolation) and the primary source of its API
 /// (<see cref="ContractIsSecondarySourceException"/> otherwise, E2.4), the contract as its source holds it now
-/// (<see cref="ContractNoLongerFoundException"/> otherwise) and still the caller's to change, its own or a common API
-/// (<c>ApiOwnedByAnotherTeam</c> otherwise: an importer may have moved it to another team since the audit, API
-/// ownership rule), the corrections the domain decides from its outline, applied to its original text by the
-/// <see cref="IContractEditor"/>. Writes nothing, records nothing.
+/// (<see cref="ContractNoLongerFoundException"/> otherwise), the corrections the domain decides from its outline, applied
+/// to its original text by the <see cref="IContractEditor"/>. The audit already proves the contract is the caller's to
+/// change: an audit disappears from the team space when its API moves to another team. Writes nothing, records nothing.
 /// </summary>
 public sealed class CorrectContractUseCase(
     RetrieveContractAuditUseCase audits,
@@ -25,7 +24,6 @@ public sealed class CorrectContractUseCase(
         var audited = audit.Contract;
         var located = contracts.Retrieve(new RetrieveTeamContractQuery(query.TeamSpaceId, audited.Origin.Source.Identifier, audited.Origin.Artifact, audited.Api))
             ?? throw new ContractNoLongerFoundException(query.Contract);
-        located.Contract.Owner.RequireChangeBy(query.TeamSpaceId, audited.Api);
         var current = located.Contract.Content;
         var planned = new ContractCorrector(outlines.Outline(current)).Plan(audit.Report.Findings);
         var edited = editor.Edit(current, planned.Edits());
