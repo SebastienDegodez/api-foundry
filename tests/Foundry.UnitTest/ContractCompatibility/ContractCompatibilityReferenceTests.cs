@@ -229,6 +229,20 @@ public sealed class ContractCompatibilityReferenceTests
             Rows(CompatibilityClassifier.Classify(Shape("body-optional.yaml"), Shape("openapi.yaml"))));
 
     [Fact]
+    public void A_query_parameter_added_to_a_request_is_compatible()
+    {
+        var current = Order("openapi.yaml");
+        var proposed = current.Replace(
+            "          schema:\n            type: string\n      responses:",
+            "          schema:\n            type: string\n        - name: lang\n          in: query\n          schema:\n            type: string\n      responses:",
+            StringComparison.Ordinal);
+
+        Assert.Equal(
+            [["GET /orders/{orderId}", "request", "query.lang", "parameter", "", "added", "compatible"]],
+            Rows(CompatibilityClassifier.Classify(shapes.Shape(current), shapes.Shape(proposed))));
+    }
+
+    [Fact]
     public void An_enumeration_on_a_free_request_field_breaks()
     {
         var current = Order("openapi.yaml");
