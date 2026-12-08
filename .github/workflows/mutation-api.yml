@@ -37,7 +37,7 @@ permissions:
   contents: read
 
 env:
-  GATE: 42 # first run 42.9 % (7 Dec 2026); target 80 %
+  GATE: 48 # 48.5 % on 8 Dec 2026; target 80 %
 
 defaults:
   run:
