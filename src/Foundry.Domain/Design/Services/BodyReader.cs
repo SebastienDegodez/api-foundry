@@ -289,7 +289,7 @@ internal sealed class BodyReader
     private bool Next(char expected)
     {
         SkipSpaces();
-        bool found = position < text.Length && text[position] == expected;
+        bool found = text.AsSpan(position).StartsWith(expected);
         position += found ? 1 : 0;
         return found;
     }

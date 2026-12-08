@@ -57,7 +57,7 @@ internal abstract class DynamicForm
     private sealed class DateTimeForm : DynamicForm
     {
         protected override bool Recognises(string text) =>
-            text.Length >= 20 && text.Length <= 40 && text.IndexOf('T', StringComparison.Ordinal) == 10
+            text.Length >= 20 && text.IndexOf('T', StringComparison.Ordinal) == 10
             && IsoDateTimes.IsOffsetDateTime(text);
 
         protected override ExampleValue? ExpressionFor(string first, SchemaSpecification schema) =>

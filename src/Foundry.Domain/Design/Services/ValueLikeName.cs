@@ -56,7 +56,7 @@ internal static class ValueLikeName
 
     /// <summary><c>2024-01-31</c>, at its start.</summary>
     private static bool Date(string name) =>
-        name.Length >= 10 && Digits(name[..4]) && name[4] == '-' && Digits(name[5..7]) && name[7] == '-' && Digits(name[8..10]);
+        name is [_, _, _, _, '-', _, _, '-', _, _, ..] && Digits(name[..4]) && Digits(name[5..7]) && Digits(name[8..10]);
 
     private static bool Digits(string text) => text.All(Digit);
 
