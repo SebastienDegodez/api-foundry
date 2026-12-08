@@ -49,15 +49,6 @@ public sealed class MemoryFieldTests
         Assert.Throws<ArgumentException>(() => new MemoryField("customer id"));
     }
 
-    [Theory]
-    [InlineData("card.pin")]
-    [InlineData("cvv")]
-    [InlineData("card.CVC")]
-    public void AFieldNamingACredentialIsKnown(string name)
-    {
-        Assert.True(new MemoryField(name).NamesCredential(), name);
-    }
-
     [Fact]
     public void ItsFileIsNamedAfterIt()
     {

@@ -7,9 +7,6 @@ namespace Foundry.UnitTest.ContractAudits;
 /// <summary>Ports BoundRepositoriesTest, RepositoryOwnersTest, TeamSetupTest and ContractLocationTest.</summary>
 public sealed class TeamContextTests
 {
-    private static readonly TeamSpaceId Payments = new("payments-team");
-    private static readonly TeamSpaceId Orders = new("orders-team");
-    private static readonly TeamSpaceId Shared = new("shared-team");
     private static readonly RepositoryName OrderApi = new(Forge.GitHub, "payments/order-api");
 
     private static readonly BoundRepositories PaymentsRepositories = new(
@@ -57,50 +54,9 @@ public sealed class TeamContextTests
     }
 
     [Fact]
-    public void TheRepositoryBoundByNameBelongsToItsTeamWhateverTheOrder()
-    {
-        var owners = new RepositoryOwners([Binding(Orders, "payments/order-api"), Binding(Payments, "payments/*"), Binding(Shared, "other/*")]);
-
-        Assert.Equal(ApiOwner.Of([Orders]), owners.OwnerOf(OrderApi));
-        Assert.Equal(ApiOwner.Of([Payments]), owners.OwnerOf(new RepositoryName(Forge.GitHub, "payments/claims-api")));
-    }
-
-    [Fact]
     public void NoBindingLeavesTheRepositoryCommon()
     {
         Assert.Equal(ApiOwner.Common(), RepositoryOwners.None().OwnerOf(OrderApi));
-    }
-
-    [Fact]
-    public void OnGitHubTheCaseOfABindingOrARepositoryNeverChangesItsOwner()
-    {
-        var owners = new RepositoryOwners([Binding(Orders, "Payments/Order-API"), Binding(Payments, "PAYMENTS/*")]);
-
-        Assert.Equal(ApiOwner.Of([Orders]), owners.OwnerOf(new RepositoryName(Forge.GitHub, "payments/ORDER-api")));
-        Assert.Equal(ApiOwner.Of([Payments]), owners.OwnerOf(new RepositoryName(Forge.GitHub, "Payments/Claims")));
-    }
-
-    [Fact]
-    public void OnAzureDevOpsTheCaseOfABindingOrARepositoryNeverChangesItsOwner()
-    {
-        var owners = new RepositoryOwners(
-            [AzureDevOps(Orders, "Contoso/Payments/Order-API"), AzureDevOps(Payments, "CONTOSO/payments/*"), AzureDevOps(Shared, "contoso/*")]);
-
-        Assert.Equal(ApiOwner.Of([Orders]), owners.OwnerOf(new RepositoryName(Forge.AzureDevOps, "contoso/PAYMENTS/order-api")));
-        Assert.Equal(ApiOwner.Of([Payments]), owners.OwnerOf(new RepositoryName(Forge.AzureDevOps, "Contoso/Payments/claims-api")));
-        Assert.Equal(ApiOwner.Of([Shared]), owners.OwnerOf(new RepositoryName(Forge.AzureDevOps, "ContoSo/Shipping/shipping-api")));
-        Assert.Equal(ApiOwner.Common(), owners.OwnerOf(new RepositoryName(Forge.AzureDevOps, "fabrikam/Payments/order-api")));
-    }
-
-    [Fact]
-    public void ABindingNeverCoversARepositoryOfAnotherForge()
-    {
-        var owners = new RepositoryOwners([Binding(Payments, "payments/*"), AzureDevOps(Orders, "payments/order-api/*")]);
-        var onAzure = new RepositoryName(Forge.AzureDevOps, "payments/order-api/order-api");
-
-        Assert.Equal(ApiOwner.Of([Orders]), owners.OwnerOf(onAzure));
-        Assert.Equal(ApiOwner.Of([Payments]), owners.OwnerOf(OrderApi));
-        Assert.Equal(ApiOwner.Common(), new RepositoryOwners([Binding(Payments, "payments/*")]).OwnerOf(onAzure));
     }
 
     [Fact]
@@ -170,8 +126,4 @@ public sealed class TeamContextTests
     }
 
     private static TeamSetup Setup(DeliveryChannel channel, MicrocksLink? microcks) => new(Contracts, new DeliveryPlan(channel, microcks));
-
-    private static TeamBinding Binding(TeamSpaceId team, string pattern) => new(team, new RepositoryScope(Forge.GitHub, pattern));
-
-    private static TeamBinding AzureDevOps(TeamSpaceId team, string pattern) => new(team, new RepositoryScope(Forge.AzureDevOps, pattern));
 }

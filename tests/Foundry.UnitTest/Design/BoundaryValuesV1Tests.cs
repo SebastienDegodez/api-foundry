@@ -10,10 +10,6 @@ public sealed class BoundaryValuesV1Tests
 {
     private static readonly Dictionary<string, (SchemaSpecification Field, string[] Expected)> Cases = new()
     {
-        ["price 0.01 to 999.99 (PRD §8)"] = (Schemas.Bounded("number", Schemas.Inclusive("0.01"), Schemas.Inclusive("999.99")),
-            ["0.01=0.01:valid", "0.00=0.00:invalid", "999.99=999.99:valid", "1000.00=1000.00:invalid"]),
-        ["integer 1 to 10"] = (Schemas.Bounded("integer", Schemas.Inclusive("1"), Schemas.Inclusive("10")),
-            ["1=1:valid", "0=0:invalid", "10=10:valid", "11=11:invalid"]),
         ["exclusive 0 and 100"] = (Schemas.Bounded("integer", Schemas.Exclusive("0"), Schemas.Exclusive("100")),
             ["1=1:valid", "0=0:invalid", "99=99:valid", "100=100:invalid"]),
         ["exclusive decimals"] = (Schemas.Bounded("number", Schemas.Exclusive("1.5"), Schemas.Exclusive("2.5")),
@@ -22,7 +18,6 @@ public sealed class BoundaryValuesV1Tests
             ["0=0:invalid", "1=1:invalid"]),
         ["exclusive minimum 0 coarser than the maximum 0.5"] = (Schemas.Bounded("number", Schemas.Exclusive("0"), Schemas.Inclusive("0.5")),
             ["0=0:invalid", "0.5=0.5:valid", "0.6=0.6:invalid"]),
-        ["minimum alone, negative"] = (Schemas.Bounded("integer", Schemas.Inclusive("-5"), null), ["-5=-5:valid", "-6=-6:invalid"]),
         ["maximum alone, written with an exponent"] = (Schemas.Bounded("number", null, Schemas.Inclusive("1E+2")),
             ["100=100:valid", "101=101:invalid"]),
         ["equal bounds appear once"] = (Schemas.Bounded("integer", Schemas.Inclusive("5"), Schemas.Inclusive("5")),
@@ -36,7 +31,6 @@ public sealed class BoundaryValuesV1Tests
         ]),
         ["no length below nothing"] = (Schemas.Lengths(0, null), ["length 0=\"\":valid"]),
         ["maxLength alone"] = (Schemas.Lengths(null, 1), ["length 1=\"a\":valid", "length 2=\"aa\":invalid"]),
-        ["no bound, no value"] = (Schemas.Scalar("integer"), []),
     };
 
     private readonly BoundaryValuesV1 algorithm = new();

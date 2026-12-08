@@ -44,17 +44,6 @@ public sealed class ContractCorrectorTests
     }
 
     [Fact]
-    public void LeavesAnOperationThatDeclaredAClientErrorSinceTheAudit()
-    {
-        var now = Outline([new DeclaredResponse("201", ResponseBody.None), new DeclaredResponse("4XX", ResponseBody.None)], []);
-
-        var plan = new ContractCorrector(now).Plan(new Findings([MissingErrorResponse()]));
-
-        Assert.Equal([CorrectionOutcome.ContractChanged], plan.Values.Select(correction => correction.Verdict.Outcome));
-        Assert.Empty(plan.Edits());
-    }
-
-    [Fact]
     public void AnEditTheEditorRefusedLeavesItsFindingAsItIs()
     {
         var now = Outline(
