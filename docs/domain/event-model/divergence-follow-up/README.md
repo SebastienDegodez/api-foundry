@@ -158,7 +158,7 @@ Rules (E2.10, E2.13, E1.15):
 - Only the operations the contract documents change in the `documented-only` mode: no path, method or response of an undocumented operation is written.
 - The API must be the team's own or common: the divergences of another team's API are never shown, so its update is refused before the contract is read (`DivergenceNotFound`). Nothing is written, nothing is recorded.
 
-Refusals: those of `RetrieveContractDepartures` and of `RetrieveTeamContract` (`ContractNoLongerFound`, `ContractNotReadable`).
+Refusals: those of `RetrieveContractDepartures` and of `RetrieveTeamContract` (`ContractNoLongerFound`, `MicrocksUnavailable`, `ContractNotReadable`).
 
 ## Preview and open the pull request of the update
 

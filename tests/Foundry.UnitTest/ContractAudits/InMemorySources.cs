@@ -43,6 +43,7 @@ internal class InMemorySources :
     private readonly List<RepositoryName> read = [];
     private readonly Dictionary<TeamSpaceId, AuditRuleChoices> rules = [];
     private bool microcksStopped;
+    private bool contractsWithheld;
 
     public List<string> Left { get; } = [];
 
@@ -99,6 +100,9 @@ internal class InMemorySources :
 
     public void StopMicrocks() => microcksStopped = true;
 
+    /// <summary>Microcks still lists its APIs but no longer delivers their contracts: it does not answer that read.</summary>
+    public void WithholdContracts() => contractsWithheld = true;
+
     public IReadOnlyList<RepositoryName> RepositoriesRead() => [.. read];
 
     /// <summary>The API's main artifact is imported into Microcks from this repository.</summary>
@@ -124,7 +128,7 @@ internal class InMemorySources :
     public ContractDocument? ContractOf(ApiIdentity api)
     {
         AnswerIfRunning();
-        return imported.GetValueOrDefault(api);
+        return contractsWithheld ? throw new MicrocksUnavailableException() : imported.GetValueOrDefault(api);
     }
 
     public RepositoryFiles? FilesOn(RepositoryBranch branch)

@@ -16,4 +16,4 @@ The detailed behaviour lives in one folder per feature:
 | [Workflows from Gherkin scenarios](scenario-workflows/README.md) | `ProposeContractLinks` (Query of the open host service `Foundry.Application.Shared.ContractAudits`): the minimal patch that adds to the contract the links deduced from traffic | `ContractLinksProposal` | E3.7, E1.15 |
 | [Team audit rules](team-audit-rules/README.md) | `AuditContracts` and `ListContractAudits` with the team ruleset, `ListAuditRules` (Query) | `AuditOverview` (ruleset, disabled rules, unreadable contracts), `AuditRuleList` | E1.18, FR-118 |
 
-Refusals: `ContractAuditNotFound`, `ContractNotReadable`, `ContractNoLongerFound`, `AuditRulesInvalid`, `AuditRulesNotReadable`, `ContractIsSecondarySource`; none changes state or raises an event.
+Refusals: `ContractAuditNotFound`, `ContractNotReadable`, `ContractNoLongerFound`, `MicrocksUnavailable`, `AuditRulesInvalid`, `AuditRulesNotReadable`, `ContractIsSecondarySource`; none changes state or raises an event.

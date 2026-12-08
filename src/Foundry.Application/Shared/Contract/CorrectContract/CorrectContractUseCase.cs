@@ -8,9 +8,10 @@ namespace Foundry.Application.Shared.Contract;
 /// Handles <see cref="CorrectContractQuery"/> (E1.9, E1.15): the last audit of that key in the caller's team space
 /// (<see cref="ContractAuditNotFoundException"/> otherwise, §11 Isolation) and the primary source of its API
 /// (<see cref="ContractIsSecondarySourceException"/> otherwise, E2.4), the contract as its source holds it now
-/// (<see cref="ContractNoLongerFoundException"/> otherwise), the corrections the domain decides from its outline, applied
-/// to its original text by the <see cref="IContractEditor"/>. The audit already proves the contract is the caller's to
-/// change: an audit disappears from the team space when its API moves to another team. Writes nothing, records nothing.
+/// (<see cref="ContractNoLongerFoundException"/> otherwise, <see cref="MicrocksUnavailableException"/> when Microcks
+/// does not answer), the corrections the domain decides from its outline, applied to its original text by the
+/// <see cref="IContractEditor"/>. The audit already proves the contract is the caller's to change: an audit disappears
+/// from the team space when its API moves to another team. Writes nothing, records nothing.
 /// </summary>
 public sealed class CorrectContractUseCase(
     RetrieveContractAuditUseCase audits,
