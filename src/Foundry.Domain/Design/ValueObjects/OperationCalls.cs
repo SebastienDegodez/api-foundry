@@ -21,9 +21,9 @@ public sealed record OperationCalls(TrafficOperation Operation, ValueList<Observ
     private const string MediaTypeCharacters = "abcdefghijklmnopqrstuvwxyz0123456789!#$&^_.+-/";
     private const int LongestMediaType = 127;
 
-    internal ConsolidatedOperation Consolidated(HiddenParameters hidden, DocumentBudget document)
+    internal ConsolidatedOperation Consolidated(HiddenParameters hidden, Allowance document, Omissions omissions)
     {
-        var budget = new InferenceBudget(document);
+        var budget = new InferenceBudget(document, omissions);
         var fields = new List<InferredField>();
         var node = new OrderedDictionary<string, IDocumentNode>(StringComparer.Ordinal);
         List<IDocumentNode> parameters = [.. PathParameters(), .. QueryParameters(hidden, budget, fields)];

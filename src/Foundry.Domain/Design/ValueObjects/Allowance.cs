@@ -1,30 +1,31 @@
 namespace Foundry.Domain.Design;
 
 /// <summary>
-/// What one operation may still spend: places, each a field of the document, and characters of body text read.
+/// What may still be spent (§11 Données, cost): a <see cref="Quota"/> left, drawn from a wider allowance when there is
+/// one, so that a spending is taken from both or from neither. One operation has its own, within the one of the whole
+/// document (<see cref="InferenceBudget"/>).
 /// </summary>
 internal sealed class Allowance
 {
-    private int places;
-    private long characters;
+    private readonly Allowance? within;
+    private Quota left;
 
-    internal Allowance(int places, long characters)
+    internal Allowance(Quota left, Allowance? within = null)
     {
-        this.places = places;
-        this.characters = characters;
+        this.left = left;
+        this.within = within;
     }
 
-    internal bool Place()
-    {
-        bool left = places > 0;
-        places -= left ? 1 : 0;
-        return left;
-    }
+    /// <summary>Takes one place, when one is left.</summary>
+    internal bool Place() => Spend(new Quota(1, 0));
 
-    internal bool Read(string body)
+    /// <summary>Takes the characters of a body, when that many are left.</summary>
+    internal bool Read(string body) => Spend(new Quota(0, body.Length));
+
+    private bool Spend(Quota cost)
     {
-        bool left = body.Length <= characters;
-        characters -= left ? body.Length : 0;
-        return left;
+        bool spent = left.Covers(cost) && (within?.Spend(cost) ?? true);
+        left = spent ? left.Less(cost) : left;
+        return spent;
     }
 }

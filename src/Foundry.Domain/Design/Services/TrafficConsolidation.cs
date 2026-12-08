@@ -39,8 +39,8 @@ public sealed class TrafficConsolidation
             .ToList();
         int leftOut = decided.Count - described.Sum(operation => operation.Calls.Count);
         var omissions = new Omissions();
-        var budget = new DocumentBudget(omissions);
-        ValueList<ConsolidatedOperation> consolidated = [.. described.Select(operation => operation.Consolidated(hidden, budget))];
+        var document = InferenceBudget.Document();
+        ValueList<ConsolidatedOperation> consolidated = [.. described.Select(operation => operation.Consolidated(hidden, document, omissions))];
         return new ConsolidatedDocument(
             Document(consolidated),
             new ConsolidationReport(consolidated, new Unread(new PendingCalls([.. toConfirm], leftOut), omissions)));
