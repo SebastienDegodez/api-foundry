@@ -35,7 +35,7 @@
 Deux règles de la phase 1 pèsent sur tout le reste :
 
 - **Foundry ne fait que lire Microcks**, avec un compte de service en lecture seule (`src/Foundry.Infrastructure/Microcks/MicrocksServiceAccount.cs`, [ARCHITECTURE.md](../../ARCHITECTURE.md) § Entry points). Microcks ne déclenche rien dans Foundry ([PRD de la phase 1](../PRD.md) §4, principe 5).
-- **Un use case agit pour une seule équipe** ; le contenu d'une autre équipe est indiscernable d'un contenu absent ([context-map.md](../architecture/context-map.md) § Team spaces and identity). L'audit d'une API n'est visible que de son équipe ([api-ownership](../domain/event-model/api-ownership/README.md)).
+- **Un cas d'usage agit pour une seule équipe** ; le contenu d'une autre équipe est indiscernable d'un contenu absent ([context-map.md](../architecture/context-map.md) § Team spaces and identity). L'audit d'une API n'est visible que de son équipe ([api-ownership](../domain/event-model/api-ownership/README.md)).
 
 ## 3. Indicateur par indicateur
 
@@ -49,7 +49,7 @@ Légende de l'état : **existe** (réutilisable tel quel), **partiel** (calculé
 | Résultat d'audit (P1.2) | `audits.json` de l'équipe propriétaire | Erreurs et avertissements du dernier audit | Partiel | Aujourd'hui à la main. Cible : audit automatique à chaque contrat changé (empreinte du contenu) | Audit déterministe et local, peu coûteux. Mais il dépend des règles de l'équipe : pour une API commune, quel jeu de règles ? Voir Q2 |
 | Écarts contrat / trafic (P1.1, P1.2) | Trafic de l'équipe qui possède le flux | `ListFieldDivergences`, classés cassants ou non | Partiel | En continu côté réception ; agrégat compté toutes les 10 min | Trafic en mémoire par réplique : perdu au redémarrage, différent d'une réplique à l'autre. Il faut persister des **comptes**, jamais des valeurs (NFR-P02) |
 | Opérations observées (fiche de l'API) | Même trafic | `MeasureContractCoverage` | Partiel | Même agrégat | Même risque. « Non observée » n'est jamais une alerte (phase 1, E2.10) |
-| Vu dans le trafic, par champ (P1.3) | Même trafic | Nombre d'appels où le champ est présent, par opération | Partiel : les écarts donnent des proportions, pas un compte par champ conforme | Même agrégat | Compter les champs coûte un parcours des corps ; à borner comme le reste de la réception |
+| Vu dans le trafic, par champ (P1.3) | Même trafic | Nombre d'appels où le champ est présent, par opération | Partiel : les écarts donnent des proportions, pas un compte par champ | Même agrégat | Compter les champs coûte un parcours des corps ; à borner comme le reste de la réception |
 | Exemples vérifiés, relus (P1.4) | `decisions.jsonl` (relecteur, date, opération, nom d'exemple) | Accepté par une personne, puis livré par PR | Partiel | Événementiel : à chaque décision et PR ouverte | Le journal ne porte **pas l'API** : seule la proposition la porte, et elle est oubliée après la rétention. Il faut un journal des exemples livrés avec l'API |
 | Exemples rejoués dans Microcks (P1.4) | Microcks : exemples importés et résultats de ses tests | Jointure API, opération, nom d'exemple | Manque | Lecture planifiée | Foundry ne lit aujourd'hui ni les exemples ni les tests de Microcks. Lecture seule possible, sans rien lancer (phase 1, principe 7) |
 | Technique, provenance des valeurs (P1.4) | Proposition (origine de chaque valeur, algorithme) | Recopiée au moment de la livraison | Partiel | Événementiel | Perdue avec la proposition : à figer dans la projection lors de la PR |
@@ -60,7 +60,7 @@ Légende de l'état : **existe** (réutilisable tel quel), **partiel** (calculé
 | Recherche API, opérations, champs (P1.6) | La projection | Index | Manque | Reconstruit à chaque changement de projection | Voir § 7 |
 | Fiabilité du catalogue (maquette) | La projection | Comptes sur les documents | Manque, simple | À chaque passe | « Agents connectés » relève de P2 |
 
-Une tension avec la phase 1 : son principe 7 interdit à Foundry de rendre un **verdict ou score de conformité**. La maquette dit « Conforme au trafic ». Le catalogue doit écrire un fait daté (« aucun écart sur 1 284 appels, vu il y a 2 h ») plutôt qu'un verdict.
+Une tension avec la phase 1 : son principe 7 interdit à Foundry de rendre un **verdict ou score de conformité**. Une première maquette disait « Conforme au trafic » ; elle affiche désormais « 0 écart contrat / trafic », daté. Le catalogue doit écrire un fait daté (« aucun écart sur 1 284 appels, vu il y a 2 h ») plutôt qu'un verdict.
 
 ## 4. Identité et rattachement des personnes aux équipes
 
@@ -151,9 +151,9 @@ Une bibliothèque de recherche fondée sur la réflexion est à écarter : elle 
 
 | | 1. Calcul à la volée | 2. Projection sur fichiers partagés | 3. Projection dans PostgreSQL |
 |---|---|---|---|
-| Principe | Le portail appelle les use cases existants à chaque page | Projecteur en arrière-plan, un document JSON par API et par public, index en mémoire | Même projecteur, tables par locataire, recherche plein texte |
+| Principe | Le portail appelle les cas d'usage existants à chaque page | Projecteur en arrière-plan, un document JSON par API et par public, index en mémoire | Même projecteur, tables par locataire, recherche plein texte |
 | Pour | Rien de nouveau à stocker | Même stockage que l'existant (`docs/architecture/deployment.md` § Storage) ; aucune dépendance ; rapide à livrer | Vrai service hébergé ; montée en charge ; une seule source pour toutes les répliques |
-| Contre | Lent (lecture complète de Microcks par page) ; use cases limités à une équipe, donc pas de vue transverse ; trafic différent selon la réplique | Volume partagé à accès multiple ; au-delà de quelques milliers d'API, à revoir | Nouvelle dépendance, migrations, sauvegardes ; essai AOT obligatoire |
+| Contre | Lent (lecture complète de Microcks par page) ; cas d'usage limités à une équipe, donc pas de vue transverse ; trafic différent selon la réplique | Volume partagé à accès multiple ; au-delà de quelques milliers d'API, à revoir | Nouvelle dépendance, migrations, sauvegardes ; essai AOT obligatoire |
 | Visibilité | Difficile : filtrage à chaque appel | Un document par public, pas de filtrage à la lecture | Idem, plus filtrage par ligne |
 | SaaS | Non | Oui pour une entreprise par instance | Oui, y compris plusieurs entreprises |
 
@@ -161,7 +161,7 @@ Une bibliothèque de recherche fondée sur la réflexion est à écarter : elle 
 
 **Option 2, derrière un port.** Un port `ICatalogueStore` dans l'application, une implémentation sur fichiers dans l'infrastructure. L'option 3 remplace l'implémentation le jour où le multi-entreprise se confirme, sans toucher au projecteur ni au portail.
 
-- Le projecteur vit dans `Foundry.Api` comme service d'arrière-plan ; la logique de projection est un use case, testable en Gherkin comme le reste.
+- Le projecteur vit dans `Foundry.Api` comme service d'arrière-plan ; la logique de projection est un cas d'usage, testable en Gherkin comme le reste.
 - La projection est un **nouveau contexte en lecture** (« Catalogue »), aval de Test design, Contract governance, Proposal and decision et Traffic observation, par leurs contrats publiés. Il ne modifie rien.
 - Pour le mock partenaire : voie A (git + importeur), avec fusion automatique de la règle d'équipe. Elle garde Foundry en lecture seule sur Microcks.
 - Les données manquantes (exemples livrés, agrégats de trafic, lecture Microcks, contrat proposé) sont des évolutions de la phase 1, à porter par leurs contextes.
@@ -193,7 +193,7 @@ Second incrément : agrégats de trafic persistés (écarts, champs vus, opérat
 | Q2 | Quel jeu de règles pour l'audit affiché : celui de l'équipe propriétaire, ou un jeu commun à l'entreprise ? Et pour une API commune ? | Deux équipes obtiennent aujourd'hui deux audits différents du même contrat |
 | Q3 | « Vérifié » exige-t-il la fusion de la PR, l'import dans Microcks et un test Microcks réussi, ou la relecture suffit-elle au départ ? | Définit le compte « exemples vérifiés » |
 | Q4 | Un exemple accepté par la règle automatique de l'équipe compte-t-il comme « relu » ? | Principe 1 du portail : la preuve affichée doit être honnête |
-| Q5 | D'où viennent les consommateurs : spans clients, attribut d'appelant, en-tête déclaré ? | Aucun échange ne garde l'appelant aujourd'hui (P3.3) |
+| Q5 | D'où viennent les consommateurs : spans clients, attribut d'appelant, en-tête déclaré ? Tranchée (PRD §12) | Aucun échange ne garde l'appelant aujourd'hui (P3.3) |
 | Q6 | « SaaS » veut-il dire une entreprise par instance hébergée, ou plusieurs entreprises sur une instance ? | Choix entre options 2 et 3 |
 | Q7 | Mock partenaire : Foundry peut-il écrire dans Microcks (voie B), ou tout passe-t-il par git (voie A) ? | Règle de la phase 1, délai « sans attente » de P6.4 |
 | Q8 | Événements et GraphQL entrent-ils dans P1, alors que Foundry ne lit que des contrats OpenAPI REST ? | La maquette les montre |
