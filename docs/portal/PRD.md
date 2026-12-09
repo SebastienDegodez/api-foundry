@@ -2,8 +2,8 @@
 
 | | |
 |---|---|
-| Statut | **Brouillon** : à façonner par le propriétaire produit avant tout découpage en épics |
-| Date | 2026-12-07 |
+| Statut | **Validé** : prêt pour le découpage en épics et stories |
+| Date | 2026-12-09 (brouillon du 2026-12-07) |
 | Rapport au PRD existant | Complète `docs/PRD.md` sans le modifier. Ce document décrit la phase 2 ; le PRD existant reste la référence de la phase 1 |
 | Maquettes | Toutes les maquettes de ce document sont des maquettes : rien de ce qu'elles montrent n'existe encore |
 
@@ -82,7 +82,7 @@ Les principes de la phase 1 restent vrais. La phase 2 en ajoute :
 2. **Le mock d'abord.** Tout essai (page d'opération, SDK, CLI, agent) vise le mock Microcks par défaut. Viser la recette est un choix explicite ; la production n'est jamais branchée.
 3. **Un contenu, plusieurs lecteurs.** La page HTML, le Markdown, le serveur MCP, le SDK et la CLI sortent du même contrat et des mêmes exemples. Aucun ne dit autre chose que les autres.
 4. **Lecture pour les agents, proposition pour l'écriture.** Un agent lit avec les droits de son équipe. Sa seule écriture est une proposition, relue par l'équipe propriétaire comme toute autre.
-5. **Contexte d'équipe privé.** Chaque espace d'équipe reste isolé, comme en phase 1. Une autre équipe interne voit d'une API son contrat, ses exemples relus, des comptes de trafic et ses écarts. Elle ne voit jamais les dictionnaires, la mémoire, les règles ni les skills de l'équipe.
+5. **Contexte d'équipe privé.** Chaque espace d'équipe reste isolé, comme en phase 1. Une autre équipe interne voit d'une API son contrat, ses exemples relus, des comptes de trafic, ses écarts et le résumé daté de son audit (nombre d'erreurs et d'avertissements). Le détail de l'audit reste à l'équipe propriétaire. Elle ne voit jamais les dictionnaires, la mémoire, les règles ni les skills de l'équipe.
 6. **Microcks sert, Foundry publie.** Microcks sert les mocks ; Foundry ne sert aucune réponse simulée lui-même.
 7. **La sécurité avant tout pour l'externe.** Rien n'est ouvert à un partenaire par défaut : chaque API est ouverte explicitement par son équipe propriétaire, à une entreprise nommée. Un partenaire ne voit ni trafic, ni contexte d'équipe, ni nom interne. Ses clés sont limitées, expirantes, révocables et jamais exposées à un agent.
 8. **Les bons outils pour les partenaires.** Un partenaire reçoit les mêmes outils qu'une équipe interne (SDK, CLI, MCP, Markdown), générés depuis la seule partie des contrats qui lui est ouverte.
@@ -91,7 +91,9 @@ Les principes de la phase 1 restent vrais. La phase 2 en ajoute :
 
 - Foundry publie désormais un portail et un serveur MCP. La phase 1 mettait MCP de côté comme protocole à simuler. Ici, rien n'est simulé : le serveur MCP est une porte du portail pour les agents, en lecture, avec une seule écriture, la proposition (P2.4).
 - Foundry ne sert toujours aucun mock et n'exécute aucun test lui-même. Microcks sert les mocks et exécute les rejeux ; Foundry prépare les entrées et affiche les résultats.
-- Les espaces d'équipe restent isolés (principe 5).
+- Les espaces d'équipe restent isolés (principe 5). Seuls les écarts et le résumé d'audit deviennent visibles des autres équipes internes ; le détail de l'audit reste privé.
+- Foundry reste en lecture seule sur Microcks. Ce qu'il prépare pour Microcks (exemples de rejeu, contrat filtré d'un partenaire) passe par git : une PR, puis l'importeur de Microcks. Le test est lancé par la CI de l'équipe ; Foundry en lit le résultat.
+- La phase 1 n'utilise aucun code tiers. Pour le code client, une exception est assumée : un générateur libre (NSwag ou un autre) retenu après un essai Native AOT, un générateur maison en repli (P4.10).
 - Une proposition de contrat venue d'un agent suit la même revue humaine que toute autre : diff relu, puis PR.
 
 ## 5. Glossaire
@@ -122,7 +124,7 @@ D'où viennent les données du catalogue, comment elles sont calculées et rafra
 | ID | Exigence |
 |---|---|
 | P1.1 | Le catalogue liste les API visibles par l'utilisateur, filtrables par « Toutes », « Mes API », « Communes », protocole, état (écarts, sans contrat, contrat proposé) |
-| P1.2 | Chaque API montre son équipe, sa version, ses écarts contrat / trafic (cassants et non cassants, par exemple « 0 écart contrat / trafic », ou « pas de trafic observé »), le nombre d'exemples vérifiés et le résultat de l'audit, chacun daté |
+| P1.2 | Chaque API montre son équipe, sa version, ses écarts contrat / trafic (cassants et non cassants, par exemple « 0 écart contrat / trafic », ou « pas de trafic observé »), le nombre d'exemples vérifiés et le résumé de l'audit (nombre d'erreurs et d'avertissements, le détail reste à l'équipe propriétaire), chacun daté |
 | P1.3 | Une page d'opération montre champs, types, règles métier portées par le contrat, et pour chaque champ des comptes tirés du trafic de recette (nombre d'appels où il apparaît), jamais de valeur brute |
 | P1.4 | La page montre les exemples vérifiés, nominaux et d'erreur, avec la technique qui les a produits, la provenance des valeurs et qui les a relus |
 | P1.5 | La page donne l'adresse du mock Microcks de l'API ; un essai depuis la page vise le mock par défaut |
@@ -147,7 +149,7 @@ On commence petit (décidé, §12) : le Markdown et l'index (P2.1, P2.2) d'abord
 | ID | Exigence |
 |---|---|
 | P3.1 | Chaque nouvelle version de contrat est comparée à la précédente ; chaque changement est classé cassant ou compatible (algorithme de la phase 1) |
-| P3.2 | Foundry prépare le rejeu : les exemples vérifiés de la version précédente et des échantillons de trafic, remis à Microcks comme exemples (dédoublonnés, valeurs masquées remplacées). Microcks exécute le rejeu avec son exécuteur de tests contre le mock de la nouvelle version. Foundry ne rejoue rien ; le portail montre ce qui échoue, d'après le résultat de Microcks |
+| P3.2 | Foundry prépare le rejeu : les exemples vérifiés de la version précédente et des échantillons de trafic, écrits comme exemples dans git (dédoublonnés, valeurs masquées remplacées), proposés en PR puis importés par l'importeur de Microcks. La CI de l'équipe lance le test Microcks contre le mock de la nouvelle version. Foundry ne rejoue rien et n'écrit rien dans Microcks ; le portail montre ce qui échoue, d'après le résultat de Microcks |
 | P3.3 | Le portail montre qui consomme l'opération touchée et prévient ces équipes avant la fusion. Un consommateur est repéré par le nom du service appelant dans le trafic ; à défaut, par un abonnement qu'il déclare |
 | P3.4 | Pour chaque changement cassant, un guide de migration est proposé (avant / après, dans le langage du SDK), relu par l'équipe propriétaire avant publication |
 | P3.5 | Le portail montre le calendrier : nouvelle version disponible sur le mock, ancienne version servie jusqu'à une date, équipes migrées |
@@ -188,7 +190,7 @@ Forme décidée (§8, §12) : le code typé est généré à la demande dans le 
 | P6.1 | Chaque API est interne par défaut ; son équipe propriétaire l'ouvre à une ou plusieurs entreprises partenaires nommées, par une décision tracée |
 | P6.2 | L'équipe peut masquer des opérations, des champs ou des exemples aux partenaires ; contenu, SDK, CLI et MCP partenaires sont générés depuis la partie ouverte seulement |
 | P6.3 | Un partenaire s'authentifie avec l'identité de son entreprise (fédération) ; ses comptes et leurs droits sont gérés par entreprise |
-| P6.4 | Un partenaire enregistre une application et obtient sans attente une clé de bac à sable, qui vise un mock dédié à son entreprise, isolé du mock interne et des autres partenaires. Ce mock est protégé par une passerelle de la plateforme placée devant Microcks (clé, débit, journal) ; Foundry ne relaie aucun appel |
+| P6.4 | Un partenaire enregistre une application et obtient sans attente une clé de bac à sable, qui vise un mock dédié à son entreprise, isolé du mock interne et des autres partenaires. Le contrat filtré (P6.2) arrive dans Microcks par git et l'importeur, jamais par une écriture de Foundry. Ce mock est protégé par une passerelle de la plateforme placée devant Microcks (clé, débit, journal) ; Foundry ne relaie aucun appel |
 | P6.5 | L'accès à la recette est une demande, accordée ou refusée par l'équipe propriétaire ; la production reste hors du portail |
 | P6.6 | Les clés sont limitées à des API et des droits, expirent, se révoquent ; le serveur MCP partenaire utilise un jeton délégué, jamais la clé |
 | P6.7 | Le portail partenaire n'expose ni trafic, ni dictionnaires, ni mémoire, ni règles, ni skills d'équipe, ni noms de dépôts ou d'équipes internes |
@@ -257,7 +259,7 @@ flowchart LR
 
 - Une commande écrit dans le dépôt du consommateur le code typé des seules opérations qu'il utilise, un fichier de verrouillage et un index des signatures pour l'agent. Le tout passe par une PR relue.
 - Le code généré reste fin. Il s'appuie sur une **petite bibliothèque d'exécution par langage**, écrite à la main et empaquetée (authentification, reprises, pagination, idempotence). Elle change rarement, se publie sur un flux interne ou privé et s'audite facilement.
-- Le générateur porte peu de logique : un générateur maison sur notre modèle intermédiaire devient abordable. Pour .NET, un essai Native AOT tranche entre générateur maison et générateur libre limité aux modèles (beaucoup sérialisent par réflexion, ce qui casse en Native AOT ; les unions et les énumérations tolérantes s'y traduisent mal).
+- Le générateur porte peu de logique. Pour .NET, on retient un générateur libre après un essai Native AOT (P4.10), un générateur maison sur notre modèle intermédiaire en repli (beaucoup sérialisent par réflexion, ce qui casse en Native AOT ; les unions et les énumérations tolérantes s'y traduisent mal).
 - Le **paquet publié** reste une option, plus tard, pour un partenaire qui l'exige : sur un flux privé par partenaire, jamais sur un registre public (décidé, §12).
 - Générateur et bibliothèque sont aussi livrables **hors ligne** (binaire et lot de contrats signé).
 
@@ -299,7 +301,7 @@ Par transition : A : la régénération donne le diff exact, la compilation la l
 | Fuite de données de recette par le portail | Comptes et valeurs relues seulement (NFR-P02) |
 | Un partenaire voit ce qui ne lui est pas destiné | Fermé par défaut, ouverture explicite par API et par entreprise, tests d'isolation, revue de sécurité (P6.1, NFR-P06, NFR-P07) |
 | Une clé partenaire fuit | Clés limitées, expirantes, révocables, bac à sable sans données réelles, journal (P6.6, P6.8) |
-| Le générateur stagne ou produit un code médiocre | Générateur fin sur notre modèle intermédiaire, bibliothèque d'exécution écrite à la main ; le générateur se remplace par langage |
+| Le générateur stagne ou produit un code médiocre | Générateur libre retenu après essai Native AOT, maison en repli ; bibliothèque d'exécution écrite à la main ; le générateur se remplace par langage |
 | Un contrat injecte du code ou des instructions dans le code généré | Échappement des textes du contrat, génération vérifiée (P4.8) |
 | Génération non reproductible | Fichier de verrouillage (P4.5) |
 
@@ -320,6 +322,9 @@ Par transition : A : la régénération donne le diff exact, la compilation la l
 | Consommateurs à prévenir (2026-12-08) | Le nom du service appelant vu dans le trafic ; à défaut, un abonnement déclaré par l'équipe consommatrice (P3.3) |
 | Contexte d'équipe (2026-12-08) | Reste privé à l'équipe : les autres voient contrat, exemples relus, comptes de trafic et écarts (principe 5) |
 | Rejeu (2026-12-08) | Exécuté par Microcks ; Foundry prépare les entrées et affiche le résultat (P3.2) |
+| Audit visible (2026-12-09) | Résumé daté visible des autres équipes internes ; détail réservé à l'équipe propriétaire |
+| Microcks en lecture seule (2026-12-09) | Foundry n'écrit jamais dans Microcks : git, PR, importeur ; la CI de l'équipe lance le test, Foundry lit le résultat |
+| Générateur .NET (2026-12-09) | Exception assumée à « aucun code tiers » : générateur libre retenu après essai Native AOT, maison en repli |
 | Vocabulaire (2026-12-08) | Pas de « conforme » : on affiche des écarts contrat / trafic datés, comme en phase 1 |
 | Commencer petit (2026-12-08) | Markdown et index avant le serveur MCP ; .NET avant Python et Java |
 | Compatibilité du code généré (2026-12-08) | Rien pour l'instant ; commande de génération donnée par langage ; cible : service hébergé, comme un SaaS (P4.11) |
@@ -331,7 +336,7 @@ Par transition : A : la régénération donne le diff exact, la compilation la l
 
 ### Catalogue
 
-Chaque API avec son équipe, sa version, ses écarts contrat / trafic (par exemple « 0 écart contrat / trafic » et sa date), ses exemples vérifiés et son audit ; à droite, les changements récents et les comptes du catalogue. Couvre P1.1, P1.2, P1.7.
+Chaque API avec son équipe, sa version, ses écarts contrat / trafic (par exemple « 0 écart contrat / trafic » et sa date), ses exemples vérifiés et le résumé de son audit ; à droite, les changements récents et les comptes du catalogue. Couvre P1.1, P1.2, P1.7.
 
 <img src="maquettes/portal-catalogue.png" alt="Maquette du catalogue des API" width="880">
 

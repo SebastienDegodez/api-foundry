@@ -189,12 +189,12 @@ Second incrément : agrégats de trafic persistés (écarts, champs vus, opérat
 
 | ID | Question | Pourquoi elle compte |
 |---|---|---|
-| Q1 | Les autres équipes voient-elles le résumé d'audit et les écarts d'une API ? La phase 1 les réserve à l'équipe propriétaire | Règle d'isolation de la phase 1, P1.2 |
+| Q1 | Les autres équipes voient-elles le résumé d'audit et les écarts d'une API ? La phase 1 les réserve à l'équipe propriétaire Tranchée (PRD §12 : résumé daté visible, détail privé) | Règle d'isolation de la phase 1, P1.2 |
 | Q2 | Quel jeu de règles pour l'audit affiché : celui de l'équipe propriétaire, ou un jeu commun à l'entreprise ? Et pour une API commune ? | Deux équipes obtiennent aujourd'hui deux audits différents du même contrat |
 | Q3 | « Vérifié » exige-t-il la fusion de la PR, l'import dans Microcks et un test Microcks réussi, ou la relecture suffit-elle au départ ? | Définit le compte « exemples vérifiés » |
 | Q4 | Un exemple accepté par la règle automatique de l'équipe compte-t-il comme « relu » ? | Principe 1 du portail : la preuve affichée doit être honnête |
 | Q5 | D'où viennent les consommateurs : spans clients, attribut d'appelant, en-tête déclaré ? Tranchée (PRD §12) | Aucun échange ne garde l'appelant aujourd'hui (P3.3) |
 | Q6 | « SaaS » veut-il dire une entreprise par instance hébergée, ou plusieurs entreprises sur une instance ? | Choix entre options 2 et 3 |
-| Q7 | Mock partenaire : Foundry peut-il écrire dans Microcks (voie B), ou tout passe-t-il par git (voie A) ? | Règle de la phase 1, délai « sans attente » de P6.4 |
+| Q7 | Mock partenaire : Foundry peut-il écrire dans Microcks (voie B), ou tout passe-t-il par git (voie A) ? Tranchée (PRD §12 : voie A, git) | Règle de la phase 1, délai « sans attente » de P6.4 |
 | Q8 | Événements et GraphQL entrent-ils dans P1, alors que Foundry ne lit que des contrats OpenAPI REST ? | La maquette les montre |
 | Q9 | Le trafic doit-il quitter la mémoire de la réplique (agrégats seulement), ou l'affinité de session reste-t-elle la règle ? | Fiabilité des comptes, NFR-P02 |
