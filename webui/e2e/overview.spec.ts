@@ -29,22 +29,30 @@ test.describe('standalone Overview', () => {
     await expect(page.locator('#merge-rule')).toContainText('auto-merge on for this space');
   });
 
+  // The FR wording is not checked here: the mock serves English labels only (see the language switch below); the
+  // Gherkin scenarios and the view model test cover it. AC-05 (no value on the page) is not checked here either: the
+  // mock serves no value, so the page could not show one; S2 and DeliveredExamplesApiTest prove it on the server.
   test('shows the delivered examples journal of the team space, delivered only once merged (FR-104)', async ({ page }) => {
     await page.goto('/');
     const journal = page.getByRole('region', { name: 'Delivered examples', exact: true });
     const entries = journal.locator('#delivered-examples li');
     await expect(entries).toHaveCount(4);
     await expect(entries.nth(0)).toHaveText(
-      'acme-payments · 2.3.0 · POST /refunds · refus-devise-inconnue · declared errors · provenance: contract · not reviewed · 2026-12-12 · PR 490 · PR open'
+      'acme-payments · 2.3.0 · POST /refunds · remboursement-partiel-25-eur · boundary values · provenance: test traffic · reviewed by Inès · 2026-12-15 · PR 497 · PR open'
     );
     await expect(entries.nth(1)).toHaveText(
-      'acme-payments · 2.3.0 · POST /refunds · remboursement-total-devise-jpy · boundary values · provenance: test traffic · reviewed by Inès · 2026-12-11 · PR 488 · closed without merge'
+      'acme-payments · 2.3.0 · POST /refunds · refus-devise-inconnue · declared errors · provenance: contract · not reviewed · 2026-12-12 · PR 490 · PR open'
     );
     await expect(entries.nth(2)).toHaveText(
+      'acme-payments · 2.3.0 · POST /refunds · remboursement-total-devise-jpy · boundary values · provenance: test traffic · reviewed by Inès · 2026-12-11 · PR 488 · closed without merge'
+    );
+    await expect(entries.nth(3)).toHaveText(
       'acme-payments · 2.3.0 · POST /refunds · remboursement-partiel-25-eur · boundary values · provenance: test traffic · reviewed by Claire · 2026-12-10 · PR 482 · merged delivered'
     );
-    await expect(journal.locator('.delivered')).toHaveCount(2);
-    await expect(entries.nth(2).getByRole('link', { name: 'PR 482' })).toHaveAttribute('href', 'https://github.com/paiements/acme-payments/pull/482');
+    // AC-04: a new pull request of an example adds an entry; the former keeps its own.
+    await expect(entries.filter({ hasText: 'remboursement-partiel-25-eur' })).toHaveCount(2);
+    await expect(journal.locator('.delivered')).toHaveCount(1);
+    await expect(entries.nth(3).getByRole('link', { name: 'PR 482' })).toHaveAttribute('href', 'https://github.com/paiements/acme-payments/pull/482');
   });
 
   test('shows the contract against its traffic (zone 6)', async ({ page }) => {

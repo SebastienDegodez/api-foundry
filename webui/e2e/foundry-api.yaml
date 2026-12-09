@@ -1458,6 +1458,17 @@ paths:
                       - api: acme-payments
                         version: 2.3.0
                         operation: POST /refunds
+                        example: remboursement-partiel-25-eur
+                        technique: boundary-values
+                        origins: [traffic]
+                        reviewedBy: Inès
+                        openedAt: '2026-12-15T09:00:00Z'
+                        pullRequest: {address: 'https://github.com/paiements/acme-payments/pull/497', number: '497'}
+                        state: opened
+                        delivered: false
+                      - api: acme-payments
+                        version: 2.3.0
+                        operation: POST /refunds
                         example: refus-devise-inconnue
                         technique: declared-error
                         origins: [contract]
@@ -1486,17 +1497,6 @@ paths:
                         reviewedBy: Claire
                         openedAt: '2026-12-10T09:00:00Z'
                         pullRequest: {address: 'https://github.com/paiements/acme-payments/pull/482', number: '482'}
-                        state: merged
-                        delivered: true
-                      - api: acme-payments
-                        version: 2.2.0
-                        operation: GET /payments/{id}
-                        example: paiement-capture
-                        technique: nominal
-                        origins: [technique, ai]
-                        reviewedBy: Claire
-                        openedAt: '2026-12-01T14:30:00Z'
-                        pullRequest: {address: 'https://github.com/paiements/acme-payments/pull/471', number: '471'}
                         state: merged
                         delivered: true
   /api/microcks/apis:
