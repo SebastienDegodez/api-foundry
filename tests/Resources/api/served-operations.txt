@@ -12,6 +12,7 @@ GET /api/microcks/connection
 GET /api/algorithms
 GET /api/proposals/open
 GET /api/decisions
+GET /api/delivered-examples
 GET /api/proposals/{id}
 POST /api/proposals/{id}/items/accept
 POST /api/proposals/{id}/items/reject

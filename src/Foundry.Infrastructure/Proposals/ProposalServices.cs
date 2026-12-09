@@ -136,7 +136,8 @@ public static class ProposalServices
             provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IUnitOfWork>(), provider.GetRequiredService<DeliveryGate>(),
             provider.GetRequiredService<IPullRequestForgeGateway>(), provider.GetRequiredService<RepositoryAccess>(), provider.GetRequiredService<IdentifyRepositoryOwnerUseCase>(),
             provider.GetRequiredService<MergeAutomaticallyUseCase>().Schedule,
-            new PullRequestTrace(provider.GetRequiredService<IDecisionJournalGateway>(), provider.GetRequiredService<IDecisionClock>())));
+            new PullRequestTrace(provider.GetRequiredService<IDecisionJournalGateway>(), provider.GetRequiredService<IDeliveredExamplesJournalGateway>(),
+                provider.GetRequiredService<IDecisionClock>(), new StandardErrorPullRequestLog())));
         services.TryAddSingleton<ApproveProposalUseCase>();
         services.TryAddSingleton<DownloadExamplesArchiveUseCase>();
         services.TryAddSingleton<PreparePullRequestDescriptionUseCase>();
@@ -162,6 +163,7 @@ public static class ProposalServices
             provider.GetRequiredService<IDecisionClock>(), provider.GetRequiredService<IRejectionFilter>(), provider.GetRequiredService<ProposalLocks>()));
         services.TryAddSingleton<ListDecisionsUseCase>();
         services.TryAddSingleton<ListContractChangesUseCase>();
+        services.TryAddSingleton<ListDeliveredExamplesUseCase>();
         services.TryAddSingleton<RetrieveSourceContractUseCase>();
         services.TryAddSingleton<ReportOperationCoverageUseCase>();
         services.TryAddSingleton<ReportScenarioTracesUseCase>();

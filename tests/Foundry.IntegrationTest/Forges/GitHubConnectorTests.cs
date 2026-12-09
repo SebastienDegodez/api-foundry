@@ -17,15 +17,11 @@ namespace Foundry.IntegrationTest.Forges;
 [Collection(SharedInfrastructure.MicrocksCollection)]
 public sealed class GitHubConnectorTests(SharedInfrastructure infrastructure) : IAsyncLifetime, IClassFixture<StartedContainers>
 {
-    /// <summary>The service name and version of GitHub's official description.</summary>
-    private const string Service = "GitHub v3 REST API";
-    private const string Version = "1.1.4";
-    private const string AppId = "123456";
+    private const string AppId = GitHubSimulation.AppId;
     private const string Pushed = "8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b";
     private const string Examples = "apiVersion: mocks.microcks.io/v1alpha1\nkind: APIExamples\nmetadata:\n  name: Order API\n  version: '1.3'\noperations: {}\n";
 
-    private static readonly ForgeSimulation Simulation = new(Service, Version,
-        "github/api.github.com.2022-11-28.yaml", "github/github-metadata.yaml", "github/github-examples.yaml");
+    private static ForgeSimulation Simulation => GitHubSimulation.Simulation;
 
     private static readonly HttpClient Http = new();
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(5);

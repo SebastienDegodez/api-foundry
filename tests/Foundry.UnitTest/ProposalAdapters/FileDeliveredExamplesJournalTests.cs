@@ -1,0 +1,151 @@
+using System.Globalization;
+using Foundry.Domain.Proposal;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Proposal;
+
+namespace Foundry.UnitTest.ProposalAdapters;
+
+/// <summary>
+/// The delivered examples journal kept on disk (FR-104, §11 Audit): an opening and a settlement survive a restart, a pull
+/// request settles once whatever the replica, a team space reads only its own file, a line it cannot read is skipped, and no
+/// line holds a value of an example (NFR-02). Real temporary directories, no double.
+/// </summary>
+public sealed class FileDeliveredExamplesJournalTests : IDisposable
+{
+    private static readonly TeamSpaceId Payments = new("payments-team");
+    private const string Address = "https://github.com/paiements/acme-payments/pull/482";
+
+    private readonly string directory = Directory.CreateTempSubdirectory("foundry-delivered-examples-").FullName;
+    private readonly List<string> skipped = [];
+
+    public void Dispose() => Directory.Delete(directory, recursive: true);
+
+    [Fact]
+    public void KeepsAnOpeningAndItsSettlementAcrossARestartAndReadsOnlyItsOwnTeamSpace()
+    {
+        var opened = Opened("482", "Claire", [OriginKind.Contract, OriginKind.Traffic]);
+        var automatic = Opened("490", Reviewer.TeamRule.Name, []);
+
+        Journal().Record(Payments, opened);
+        Journal().Record(Payments, automatic);
+        Assert.True(Journal().Settle(Payments, Settled(Address, PullRequestState.Merged)));
+
+        Assert.Equal([new ExampleDelivery(opened, PullRequestState.Merged), new ExampleDelivery(automatic, PullRequestState.Opened)],
+            Journal().Journal(Payments).Entries().OrderBy(entry => entry.Opened.Opening.PullRequest.Pin().Number));
+        Assert.Empty(Journal().Journal(new TeamSpaceId("claims-team")).Entries());
+        Assert.Equal([Payments], Journal().TeamSpaces());
+    }
+
+    [Fact]
+    public void APullRequestSettlesOnceEvenWhenTwoReplicasSettleItAtOnce()
+    {
+        Journal().Record(Payments, Opened("482", "Claire", []));
+
+        var kept = new bool[8];
+        Parallel.For(0, kept.Length, index => kept[index] = Journal().Settle(Payments,
+            Settled(Address, index % 2 == 0 ? PullRequestState.Merged : PullRequestState.Closed)));
+
+        Assert.Single(kept, settled => settled);
+        Assert.Equal(2, File.ReadAllLines(FileOf(Payments)).Length);
+    }
+
+    [Fact]
+    public void SkipsALineItCannotReadAndIgnoresUnknownFields()
+    {
+        Journal().Record(Payments, Opened("482", "Claire", []));
+        File.AppendAllText(FileOf(Payments), "{torn\n"
+            + "{\"line\":\"reopened\",\"address\":\"" + Address + "\"}\n"
+            + "{\"line\":\"settled\",\"address\":\"" + Address + "\",\"state\":\"reverted\",\"settledAt\":\"2026-12-11T09:00:00Z\"}\n"
+            + "{\"line\":\"settled\",\"address\":\"" + Address + "\",\"state\":\"merged\"}\n"
+            + "\n"
+            + "{\"line\":\"settled\",\"address\":\"" + Address + "\",\"state\":\"closed\",\"settledAt\":\"2026-12-12T09:00:00Z\",\"later\":1}\n");
+
+        Assert.Equal([PullRequestState.Closed], Journal().Journal(Payments).Entries().Select(entry => entry.State));
+        Assert.Equal(4, skipped.Count);
+    }
+
+    [Fact]
+    public void AnOriginOfALaterVersionReadsAsUnknown()
+    {
+        Journal().Record(Payments, Opened("482", "Claire", [OriginKind.Traffic]));
+        File.WriteAllText(FileOf(Payments), File.ReadAllText(FileOf(Payments)).Replace("\"traffic\"", "\"sensor\"", StringComparison.Ordinal));
+
+        Assert.Equal([OriginKind.Unknown], Journal().Journal(Payments).Entries().Single().Opened.Example.Review.Production.Origins.Kinds);
+    }
+
+    [Fact]
+    public void ALineHoldsTheKindsOfOriginAndNeverAValue()
+    {
+        Journal().Record(Payments, Opened("482", "Claire", [OriginKind.Traffic]));
+
+        var line = File.ReadAllText(FileOf(Payments));
+        Assert.Contains("\"origins\":[\"traffic\"]", line, StringComparison.Ordinal);
+        Assert.Contains("\"line\":\"opened\"", line, StringComparison.Ordinal);
+        Assert.DoesNotContain("\"value", line, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void AFolderThatNamesNoTeamSpaceIsSkippedAndTold()
+    {
+        Journal().Record(Payments, Opened("482", "Claire", []));
+        Directory.CreateDirectory(Path.Combine(directory, "Not A Team"));
+        File.WriteAllText(Path.Combine(directory, "Not A Team", "delivered-examples.jsonl"), "");
+        Directory.CreateDirectory(Path.Combine(directory, "claims-team"));
+
+        Assert.Equal([Payments], Journal().TeamSpaces());
+        Assert.Single(skipped);
+    }
+
+    [Fact]
+    public void NoTeamSpaceWithoutTheFolder()
+    {
+        Assert.Empty(new FileDeliveredExamplesJournal(Path.Combine(directory, "missing")).TeamSpaces());
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(" ")]
+    public void ABlankDirectoryIsRefused(string blank)
+    {
+        Assert.ThrowsAny<ArgumentException>(() => new FileDeliveredExamplesJournal(blank));
+    }
+
+    [Theory]
+    [InlineData("Record", "teamSpaceId")]
+    [InlineData("Record", "opened")]
+    [InlineData("Settle", "teamSpaceId")]
+    [InlineData("Settle", "settled")]
+    [InlineData("Journal", "teamSpaceId")]
+    public void EveryArgumentIsRequired(string member, string parameter)
+    {
+        Action call = (member, parameter) switch
+        {
+            ("Record", "teamSpaceId") => () => Journal().Record(null!, Opened("482", "Claire", [])),
+            ("Record", _) => () => Journal().Record(Payments, null!),
+            ("Settle", "teamSpaceId") => () => Journal().Settle(null!, Settled(Address, PullRequestState.Merged)),
+            ("Settle", _) => () => Journal().Settle(Payments, null!),
+            _ => () => Journal().Journal(null!),
+        };
+
+        Assert.Throws<ArgumentNullException>(parameter, call);
+    }
+
+    private string FileOf(TeamSpaceId teamSpace) => Path.Combine(directory, teamSpace.Value, "delivered-examples.jsonl");
+
+    private FileDeliveredExamplesJournal Journal() => new(directory, message => { lock (skipped) { skipped.Add(message); } });
+
+    private static ExamplePullRequestOpened Opened(string number, string reviewer, OriginKind[] origins) => new(
+        new DeliveredExample(
+            new ExampleSubject(ApiIdentity.Of("acme-payments", "2.3.0"),
+                new ReviewItemKey(new OperationKey("POST /refunds"), new ItemName("remboursement-" + number))),
+            new ExampleReview(new ExampleProduction("boundary-values", new ValueOrigins([.. origins])), new Reviewer(reviewer))),
+        new PullRequestOpening(
+            new PullRequestLocation(
+                new PullRequestBranches(RepositoryBranch.Of(Forge.GitHub, "paiements/acme-payments", "main"),
+                    new BranchName("foundry/acme-payments-2.3.0-" + number)),
+                new Uri("https://github.com/paiements/acme-payments/pull/" + number), new PullRequestPin(number, new MergeCommit("8d2f3b6c"))),
+            DateTimeOffset.Parse("2026-12-10T09:00:00.123Z", CultureInfo.InvariantCulture)));
+
+    private static PullRequestSettled Settled(string address, PullRequestState state) =>
+        new(new PullRequestAddress(address), new PullRequestSettlement(state, DateTimeOffset.Parse("2026-12-11T09:00:00Z", CultureInfo.InvariantCulture)));
+}

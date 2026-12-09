@@ -577,6 +577,60 @@ paths:
           description: "Error answered by the host"
       tags:
         - "proposal"
+  /api/delivered-examples:
+    get:
+      operationId: "DeliveredExampleResource_list"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["entries"]
+                properties:
+                  entries:
+                    type: "array"
+                    items:
+                      type: "object"
+                      required: ["api", "version", "operation", "example", "technique", "origins", "reviewedBy", "openedAt", "pullRequest", "state", "delivered"]
+                      properties:
+                        api:
+                          type: "string"
+                        version:
+                          type: "string"
+                        operation:
+                          type: "string"
+                        example:
+                          type: "string"
+                        technique:
+                          type: "string"
+                        origins:
+                          type: "array"
+                          items:
+                            type: "string"
+                        reviewedBy:
+                          type: "string"
+                          nullable: true
+                        openedAt:
+                          type: "string"
+                        pullRequest:
+                          type: "object"
+                          required: ["address", "number"]
+                          properties:
+                            address:
+                              type: "string"
+                            number:
+                              type: "string"
+                        state:
+                          type: "string"
+                          enum: ["opened", "merged", "closed"]
+                        delivered:
+                          type: "boolean"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "proposal"
   /api/dictionary-proposals:
     get:
       operationId: "DictionaryProposalResource_list"
