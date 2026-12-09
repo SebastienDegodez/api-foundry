@@ -11,6 +11,6 @@ public sealed record ValueOrigins(ValueList<OriginKind> Kinds)
 {
     public static ValueOrigins Of(ItemValues traced)
     {
-        return new ValueOrigins(ConfidenceScore.Of(traced).Shares.Select(share => share.Kind).ToValueList());
+        return new ValueOrigins(ConfidenceScore.Of(traced).Kinds());
     }
 }

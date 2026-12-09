@@ -30,7 +30,7 @@ internal sealed record ProposedItem(ReviewItemKey Key, ProposedChange Change)
 
     internal ExampleProduction Production()
     {
-        return Change.Provenance.Production();
+        return Change.Production();
     }
 
     internal void DescribeTo(IProposalDescription description, Decision decision)

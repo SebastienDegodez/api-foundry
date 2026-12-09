@@ -1,3 +1,5 @@
+using Foundry.Domain.SharedKernel;
+
 namespace Foundry.Domain.Proposal;
 
 /// <summary>
@@ -14,6 +16,11 @@ internal sealed record DeliveryDraft(ProposedDelivery Proposed, PullRequestText?
     internal DeliveryDraft DescribedAs(PullRequestText text)
     {
         return new DeliveryDraft(Proposed, text);
+    }
+
+    internal ApiIdentity Api()
+    {
+        return Proposed.Api();
     }
 
     internal DeliveryCandidate Candidate(IRejectionFilter filter, IReadOnlyList<ReviewItemKey> rejected,

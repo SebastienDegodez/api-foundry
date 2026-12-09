@@ -61,7 +61,7 @@ internal sealed class Approval
 
     internal ApiIdentity Api()
     {
-        return draft.Proposed.Proposed.Subject.Api;
+        return draft.Api();
     }
 
     internal bool IsApproved()

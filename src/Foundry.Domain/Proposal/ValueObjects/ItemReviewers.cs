@@ -19,13 +19,13 @@ public sealed class ItemReviewers
     public static ItemReviewers Of(ProposalId proposal, IEnumerable<ProposalItemDecided> decisions)
     {
         return new ItemReviewers(decisions
-            .Where(decided => decided.Item.ProposalId == proposal && decided.Ruling.Verdict.Decision == VerdictKind.Accepted)
+            .Where(decided => decided.AcceptsAnItemOf(proposal))
             .ToValueList());
     }
 
     /// <summary>The person who last accepted this item; the team's rule when nobody did.</summary>
     internal Reviewer Of(ReviewItemKey key)
     {
-        return acceptances.LastOrDefault(decided => decided.Item.Key == key)?.Ruling.Stamp.Reviewer ?? Reviewer.TeamRule;
+        return acceptances.LastOrDefault(decided => decided.Decides(key))?.Reviewer() ?? Reviewer.TeamRule;
     }
 }

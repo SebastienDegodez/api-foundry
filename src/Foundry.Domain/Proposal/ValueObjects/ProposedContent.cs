@@ -18,6 +18,11 @@ public sealed record ProposedContent(ProposalSubject Subject, Deliverables Deliv
         return Deliverables.Files;
     }
 
+    internal ApiIdentity Api()
+    {
+        return Subject.Api;
+    }
+
     public CoverageReport Report()
     {
         return Deliverables.Report;

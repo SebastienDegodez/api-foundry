@@ -1,3 +1,5 @@
+using Foundry.Domain.SharedKernel;
+
 namespace Foundry.Domain.Proposal;
 
 /// <summary>
@@ -9,6 +11,11 @@ public sealed record ProposedDelivery(ProposedContent Proposed, SourceContract? 
     public ProposedFiles Files()
     {
         return Proposed.Files();
+    }
+
+    internal ApiIdentity Api()
+    {
+        return Proposed.Api();
     }
 
     internal ProposedDelivery Delivering(ProposedFiles files)
