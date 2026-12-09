@@ -208,6 +208,12 @@ describe('the Review resources of the HTTP adapter', () => {
     expect((await asked(api => api.proposal('p1'))).method).toBeUndefined();
   });
 
+  it('reads the delivered examples journal of the team space with a GET', async () => {
+    const sent = await asked(api => api.deliveredExamples());
+    expect(sent.url).toBe('http://foundry/api/delivered-examples');
+    expect(sent.method).toBeUndefined();
+  });
+
   it('accepts an item with a POST of its operation and name as JSON', async () => {
     const sent = await asked(api => api.acceptItem('p1', item));
     expect(sent.url).toBe('http://foundry/api/proposals/p1/items/accept');

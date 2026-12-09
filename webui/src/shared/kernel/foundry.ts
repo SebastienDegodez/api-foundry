@@ -19,6 +19,25 @@ export type Decisions = { entries: DecisionEntry[]; automaticAcceptance?: boolea
 
 export type ContractChange = { change: string; file: string; address: string; openedAt: string };
 
+// GET /api/delivered-examples (FR-104): each example a pull request opened delivers, the most recent opening first. The
+// origins are kinds only, never a value; reviewedBy is null when no person accepted the example; delivered only once
+// the pull request is merged.
+export type DeliveredExample = {
+  api: string;
+  version: string;
+  operation: string;
+  example: string;
+  technique: string;
+  origins: string[];
+  reviewedBy: string | null;
+  openedAt: string;
+  pullRequest: { address: string; number: string };
+  state: 'opened' | 'merged' | 'closed';
+  delivered: boolean;
+};
+
+export type DeliveredExamples = { entries: DeliveredExample[] };
+
 export type OpenProposals = { openProposals?: number; pendingItems?: number; values?: number; aiValues?: number };
 
 // GET /api/traffic/coverage (E2.18): the coverage of each contract by its traffic.

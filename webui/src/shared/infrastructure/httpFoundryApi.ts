@@ -25,6 +25,7 @@ import {
   type MicrocksTestProposal,
   type DictionaryProposals,
   type Decisions,
+  type DeliveredExamples,
   type GherkinWorkflowSources,
   type HarReport,
   type ImportedApi,
@@ -121,6 +122,7 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
     decisions: proposalId =>
       ask<Decisions>(proposalId ? `/api/decisions?proposal=${encodeURIComponent(proposalId)}` : '/api/decisions'),
     contractChanges: () => ask<{ changes: ContractChange[] }>('/api/contract-changes'),
+    deliveredExamples: () => ask<DeliveredExamples>('/api/delivered-examples'),
     microcksApis: () => ask<ImportedApi[]>('/api/microcks/apis'),
     openProposals: () => ask<OpenProposals>('/api/proposals/open'),
     trafficCoverage: () => ask<TrafficCoverage>('/api/traffic/coverage'),

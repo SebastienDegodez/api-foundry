@@ -17,6 +17,7 @@ const viewModel: OverviewViewModel = {
   pullRequests: [{ address: 'https://github.com/o/r/pull/42', forge: 'GitHub', number: '42', kind: 'examples', file: 'openapi.yaml', status: 'Opened' }],
   archives: [{ name: 'order-1.zip', href: 'http://foundry/a.zip' }],
   noDelivery: false,
+  deliveredExamples: { rows: [], empty: '[ui.deliveredExamples.empty]' },
   log: [{ key: 0, who: 'Ada', what: 'accepted getOrder', when: 'GET /orders · 10:00' }],
   teamRule: { title: 'Team rule', summary: 'auto-accepted 2 examples', state: 'on' },
   mergeRule: { title: 'Team rule', summary: 'auto-merged 1 pull requests', state: 'merge off' },
@@ -60,6 +61,13 @@ describe('OverviewView', () => {
     expect(log.textContent).toContain('Ada accepted getOrder');
     expect(container.querySelector('#team-rule')?.textContent).toContain('auto-accepted 2 examples');
     expect(container.querySelector('#merge-rule')?.textContent).toContain('merge off');
+  });
+
+  it('closes the main column with the delivered examples journal of the team space', () => {
+    const { container } = render(<OverviewView viewModel={viewModel} />);
+    const journal = within(container).getByRole('region', { name: '[ui.overview.deliveredExamples]' });
+    expect(container.querySelector('.columns .main')?.lastElementChild).toBe(journal);
+    expect(journal.textContent).toContain('[ui.deliveredExamples.empty]');
   });
 
   it('says so when nothing was delivered or decided', () => {
