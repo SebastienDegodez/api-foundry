@@ -33,6 +33,7 @@ internal static class HttpApi
         services.TryAddSingleton<IGapFillingLog, LoggedGapFilling>();
         services.AddFoundryProposals(configuration);
         services.AddFoundryProposalPurge(configuration);
+        services.AddFoundryPullRequestFollowUp(configuration);
         // EP-014-S05: after the proposals, whose Microcks, forges, bindings and checks it reads.
         services.TryAddSingleton<IContractAuditLog, LoggedContractAudit>();
         services.TryAddSingleton<IContractChangeLog, LoggedContractChanges>();

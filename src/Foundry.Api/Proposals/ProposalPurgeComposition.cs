@@ -43,15 +43,18 @@ internal static class ProposalPurgeComposition
     /// <summary>The longest wait a <see cref="PeriodicTimer"/> takes, in milliseconds.</summary>
     private const long MostMilliseconds = uint.MaxValue - 1L;
 
+    /// <summary>The interval between two rounds of the purge, as <see cref="IntervalOf(IConfiguration, string)"/> reads it.</summary>
+    internal static TimeSpan IntervalOf(IConfiguration configuration) => IntervalOf(configuration, Setting);
+
     /// <summary>
-    /// The interval between two rounds: <c>PT10M</c> unless set, read as any Foundry duration (<see cref="FoundryDurations"/>).
-    /// Zero or negative switches the purge off; above zero it is from 1 ms to the longest wait of a <see cref="PeriodicTimer"/>,
-    /// else the start is refused.
+    /// The interval between two rounds of a periodic service, the <paramref name="setting"/>: <c>PT10M</c> unless set, read as
+    /// any Foundry duration (<see cref="FoundryDurations"/>). Zero or negative switches the service off; above zero it is from
+    /// 1 ms to the longest wait of a <see cref="PeriodicTimer"/>, else the start is refused.
     /// </summary>
-    internal static TimeSpan IntervalOf(IConfiguration configuration)
+    internal static TimeSpan IntervalOf(IConfiguration configuration, string setting)
     {
-        var text = FoundrySettings.Text(configuration, Setting) is { Length: > 0 } value ? value : "PT10M";
-        var interval = Read(text);
+        var text = FoundrySettings.Text(configuration, setting) is { Length: > 0 } value ? value : "PT10M";
+        var interval = Read(text, setting);
         if (interval <= TimeSpan.Zero)
         {
             return interval;
@@ -59,10 +62,10 @@ internal static class ProposalPurgeComposition
 
         return interval >= TimeSpan.FromMilliseconds(1) && interval.TotalMilliseconds <= MostMilliseconds
             ? interval
-            : throw new InvalidOperationException($"{Setting} must be zero (off) or from 1 ms to {MostMilliseconds} ms, not '{Printable.Of(text)}'");
+            : throw new InvalidOperationException($"{setting} must be zero (off) or from 1 ms to {MostMilliseconds} ms, not '{Printable.Of(text)}'");
     }
 
-    private static TimeSpan Read(string text)
+    private static TimeSpan Read(string text, string setting)
     {
         try
         {
@@ -70,7 +73,7 @@ internal static class ProposalPurgeComposition
         }
         catch (Exception unreadable) when (unreadable is FormatException or OverflowException or ArgumentException)
         {
-            throw new InvalidOperationException($"{Setting} is not a duration: '{Printable.Of(text)}' (10m, 600, 500ms, PT10M)", unreadable);
+            throw new InvalidOperationException($"{setting} is not a duration: '{Printable.Of(text)}' (10m, 600, 500ms, PT10M)", unreadable);
         }
     }
 }
