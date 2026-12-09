@@ -189,7 +189,7 @@ Second incrément : agrégats de trafic persistés (écarts, champs vus, opérat
 
 | ID | Question | Pourquoi elle compte |
 |---|---|---|
-| Q1 | Les autres équipes voient-elles le résumé d'audit et les écarts d'une API ? La phase 1 les réserve à l'équipe propriétaire Tranchée (PRD §12 : résumé daté visible, détail privé) | Règle d'isolation de la phase 1, P1.2 |
+| Q1 | Les autres équipes voient-elles le résumé d'audit et les écarts d'une API ? La phase 1 les réserve à l'équipe propriétaire. Tranchée (PRD §12 : résumé daté visible, détail privé) | Règle d'isolation de la phase 1, P1.2 |
 | Q2 | Quel jeu de règles pour l'audit affiché : celui de l'équipe propriétaire, ou un jeu commun à l'entreprise ? Et pour une API commune ? | Deux équipes obtiennent aujourd'hui deux audits différents du même contrat |
 | Q3 | « Vérifié » exige-t-il la fusion de la PR, l'import dans Microcks et un test Microcks réussi, ou la relecture suffit-elle au départ ? | Définit le compte « exemples vérifiés » |
 | Q4 | Un exemple accepté par la règle automatique de l'équipe compte-t-il comme « relu » ? | Principe 1 du portail : la preuve affichée doit être honnête |
