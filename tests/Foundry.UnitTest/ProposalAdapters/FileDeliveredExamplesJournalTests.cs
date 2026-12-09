@@ -62,6 +62,8 @@ public sealed class FileDeliveredExamplesJournalTests : IDisposable
 
         Assert.Equal([PullRequestState.Closed], Journal().Journal(Payments).Entries().Select(entry => entry.State));
         Assert.Equal(4, skipped.Count);
+        // The operator reads which state no version of the journal writes.
+        Assert.Contains(skipped, told => told.Contains("reverted", StringComparison.Ordinal));
     }
 
     [Fact]
