@@ -10,6 +10,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: infra-measure-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   shard:
     name: Infrastructure mutants, ${{ matrix.name }}
@@ -49,7 +53,10 @@ jobs:
           print(json.dumps(config, indent=2))
           PY
       - name: Stryker
+        # Infrastructure is compiled against the reference assemblies of Domain and Application, which are not in the
+        # measured solution: build everything first.
         run: |
+          dotnet build Foundry.slnx -c Release
           dotnet tool restore
           dotnet tool run dotnet-stryker --skip-version-check --config-file stryker-measure.json --output "$PWD/StrykerOutput"
       - name: Test stats
