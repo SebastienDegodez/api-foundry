@@ -278,6 +278,7 @@ FR-104, NFR-02. Once the forge opened and pinned a pull request, `OpenPullReques
 
 The journal is an append-only log, not an aggregate, like the decision journal: it outlives the proposals, the purge never reads it, and a new pull request of the same example adds an entry.
 
+## Repository
 
 | Interface | Layer and namespace | For | Implementation in this story |
 | --- | --- | --- | --- |
