@@ -19,4 +19,20 @@ public static class PullRequestLogTexts
         return "The pull request of proposal " + Printable.Of(proposalId) + " opened; the journal could not keep it: "
             + Printable.Of(failure);
     }
+
+    /// <summary>The delivered examples journal could not keep the examples of the pull request opened.</summary>
+    // Stryker disable once all : operator log text, not mutated (Sebastien, 2026-12-06)
+    public static string DeliveredExamplesNotKept(string proposalId, string? failure)
+    {
+        return "The pull request of proposal " + Printable.Of(proposalId)
+            + " opened; the delivered examples journal could not keep its examples: " + Printable.Of(failure);
+    }
+
+    /// <summary>The forge did not pin the pull request opened.</summary>
+    // Stryker disable once all : operator log text, not mutated (Sebastien, 2026-12-06)
+    public static string DeliveredExamplesNotPinned(string proposalId)
+    {
+        return "The pull request of proposal " + Printable.Of(proposalId)
+            + " opened without a number: its examples are not kept in the delivered examples journal";
+    }
 }

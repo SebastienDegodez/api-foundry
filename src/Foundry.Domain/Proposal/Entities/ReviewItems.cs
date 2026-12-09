@@ -1,3 +1,5 @@
+using Foundry.Domain.SharedKernel;
+
 namespace Foundry.Domain.Proposal;
 
 /// <summary>The review items of one proposal, in submission order; their keys are unique (P-I3).</summary>
@@ -91,6 +93,11 @@ internal sealed class ReviewItems
     internal IReadOnlyList<ReviewItemKey> Delivered()
     {
         return [.. items.Where(item => !item.IsRejected()).Select(item => item.Key())];
+    }
+
+    internal IReadOnlyList<DeliveredExample> DeliveredExamples(ApiIdentity api, ItemReviewers reviewers)
+    {
+        return [.. items.Where(item => !item.IsRejected()).Select(item => item.DeliveredExample(api, reviewers))];
     }
 
     internal IReadOnlyList<ReviewItemKey> Keys()

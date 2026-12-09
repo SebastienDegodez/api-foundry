@@ -65,6 +65,11 @@ public sealed record Provenance(Producer Producer, ItemTrace Trace)
         return Trace.Calls();
     }
 
+    internal ExampleProduction Production()
+    {
+        return new ExampleProduction(Technique(), ValueOrigins.Of(Traced()));
+    }
+
     public ConfidenceScore Confidence()
     {
         return ConfidenceScore.Of(Traced());

@@ -104,6 +104,11 @@ internal sealed class ReviewedContent
         return material.Delivered();
     }
 
+    internal IReadOnlyList<DeliveredExample> DeliveredExamples(ItemReviewers reviewers)
+    {
+        return material.DeliveredExamples(approval.Api(), reviewers);
+    }
+
     internal void Approve(IRejectionFilter filter, Func<PullRequestText> generated, IDeliveryChecks checks)
     {
         int pending = material.PendingCount();

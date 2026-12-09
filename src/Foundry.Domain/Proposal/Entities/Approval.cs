@@ -1,3 +1,5 @@
+using Foundry.Domain.SharedKernel;
+
 namespace Foundry.Domain.Proposal;
 
 /// <summary>
@@ -55,6 +57,11 @@ internal sealed class Approval
             new ProposedContent(approved.Subject, filter.WithoutRejected(approved.Files(), withdrawn),
                 new CoverageReport([])),
             draft.Proposed.Contract);
+    }
+
+    internal ApiIdentity Api()
+    {
+        return draft.Proposed.Proposed.Subject.Api;
     }
 
     internal bool IsApproved()

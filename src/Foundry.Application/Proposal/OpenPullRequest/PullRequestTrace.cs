@@ -8,6 +8,7 @@ namespace Foundry.Application.Proposal;
 public sealed class PullRequestTrace
 {
     private readonly IDecisionJournalGateway journal;
+    private readonly IDeliveredExamplesJournalGateway deliveries;
     private readonly IDecisionClock clock;
     private readonly IPullRequestLog log;
 
@@ -18,8 +19,19 @@ public sealed class PullRequestTrace
 
     /// <summary>A trace that tells <paramref name="log"/> each entry the journal could not keep.</summary>
     public PullRequestTrace(IDecisionJournalGateway journal, IDecisionClock clock, IPullRequestLog log)
+        : this(journal, new NowhereDeliveries(), clock, log)
+    {
+    }
+
+    /// <summary>
+    /// A trace that also keeps, in the team space's delivered examples journal, each example the pull request delivers
+    /// (FR-104), and tells <paramref name="log"/> each entry a journal could not keep.
+    /// </summary>
+    public PullRequestTrace(IDecisionJournalGateway journal, IDeliveredExamplesJournalGateway deliveries, IDecisionClock clock,
+        IPullRequestLog log)
     {
         this.journal = journal;
+        this.deliveries = deliveries;
         this.clock = clock;
         this.log = log;
     }
@@ -29,12 +41,16 @@ public sealed class PullRequestTrace
 
     /// <summary>
     /// Journals the opening for every item of the frozen snapshot, in the name of the person who opened it, the pull
-    /// request's address as reason; an entry the journal could not keep is logged, the opening stands.
+    /// request's address as reason, then keeps each example it delivers in the delivered examples journal, with the person
+    /// who accepted it (FR-104); an entry a journal could not keep is logged, the opening stands. A pull request the forge
+    /// did not pin cannot be followed: its examples are not kept, and that is logged.
     /// </summary>
-    internal void Trace(DomainProposal proposal, OpenPullRequestCommand command, OpenedPullRequest opened)
+    internal void Trace(DomainProposal proposal, OpenPullRequestCommand command, OpenedPullRequest opened,
+        PullRequestBranches branches)
     {
+        DateTimeOffset now = clock.Now();
         Ruling ruling = new(Verdict.PullRequestOpened(new DecisionReason(opened.Address.OriginalString)),
-            new DecisionStamp(command.OpenedBy, clock.Now()));
+            new DecisionStamp(command.OpenedBy, now));
         try
         {
             proposal.JournalPullRequest(ruling, decided => journal.Record(command.TeamSpaceId, decided));
@@ -44,6 +60,32 @@ public sealed class PullRequestTrace
 #pragma warning restore CA1031
         {
             log.JournalNotKept(command.ProposalId.Value, failed.Message);
+        }
+
+        if (opened.Pin is not { } pin)
+        {
+            log.DeliveredExamplesNotPinned(command.ProposalId.Value);
+            return;
+        }
+
+        KeepDeliveredExamples(proposal, command, new PullRequestOpening(new PullRequestLocation(branches, opened.Address, pin), now));
+    }
+
+    private void KeepDeliveredExamples(DomainProposal proposal, OpenPullRequestCommand command, PullRequestOpening opening)
+    {
+        try
+        {
+            ItemReviewers reviewers = ItemReviewers.Of(command.ProposalId, journal.Decisions(command.TeamSpaceId));
+            foreach (ExamplePullRequestOpened opened in proposal.ExamplesOpened(opening, reviewers))
+            {
+                deliveries.Record(command.TeamSpaceId, opened);
+            }
+        }
+#pragma warning disable CA1031 // The journal, whatever the reason it fails, never fails an opened pull request.
+        catch (Exception failed) when (failed is not OutOfMemoryException)
+#pragma warning restore CA1031
+        {
+            log.DeliveredExamplesNotKept(command.ProposalId.Value, failed.Message);
         }
     }
 
@@ -55,6 +97,20 @@ public sealed class PullRequestTrace
         }
 
         public IReadOnlyList<ProposalItemDecided> Decisions(TeamSpaceId teamSpaceId) => [];
+    }
+
+    private sealed class NowhereDeliveries : IDeliveredExamplesJournalGateway
+    {
+        public void Record(TeamSpaceId teamSpaceId, ExamplePullRequestOpened opened)
+        {
+            // kept nowhere
+        }
+
+        public bool Settle(TeamSpaceId teamSpaceId, PullRequestSettled settled) => false;
+
+        public ExampleDeliveries Journal(TeamSpaceId teamSpaceId) => new([], []);
+
+        public IReadOnlyList<TeamSpaceId> TeamSpaces() => [];
     }
 
     private sealed class SystemClock : IDecisionClock
