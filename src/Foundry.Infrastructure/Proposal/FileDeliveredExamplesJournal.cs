@@ -97,7 +97,7 @@ public sealed class FileDeliveredExamplesJournal : IDeliveredExamplesJournalGate
         catch (Exception unreadable) when (!StoreFiles.IsFatal(unreadable))
         {
             // Stryker disable once String : log text; the call itself is the tested "skipped and told" contract (Sebastien, 2026-12-06)
-            skipped($"Skipped an unreadable line of the delivered examples journal {journal.FileOf(teamSpaceId)}: {unreadable.Message}");
+            skipped(Printable.Of($"Skipped an unreadable line of the delivered examples journal {journal.FileOf(teamSpaceId)}: {unreadable.Message}"));
             return null;
         }
     }
