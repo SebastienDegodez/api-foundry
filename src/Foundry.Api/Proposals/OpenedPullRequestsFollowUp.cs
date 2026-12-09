@@ -8,7 +8,7 @@ namespace Foundry.Api.Proposals;
 /// and keeps it merged or closed without a merge (FR-104): a hosted service. A round that fails is logged and the next one
 /// comes; the shutdown ends the wait. Every replica runs it; a pull request settles once whatever the replica.
 /// </summary>
-internal sealed partial class DeliveredPullRequestsFollowUp(Action round, TimeSpan interval, TimeProvider clock, ILogger<DeliveredPullRequestsFollowUp> logger)
+internal sealed partial class OpenedPullRequestsFollowUp(Action round, TimeSpan interval, TimeProvider clock, ILogger<OpenedPullRequestsFollowUp> logger)
     : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stopping)
@@ -45,6 +45,6 @@ internal sealed partial class DeliveredPullRequestsFollowUp(Action round, TimeSp
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "A round of the follow-up of the delivered pull requests failed: {Failure}: {Reason}")]
+    [LoggerMessage(Level = LogLevel.Warning, Message = "A round of the follow-up of the opened pull requests failed: {Failure}: {Reason}")]
     private static partial void LogRoundFailed(ILogger logger, string failure, string reason);
 }

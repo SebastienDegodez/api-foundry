@@ -9,7 +9,7 @@ timeline
   title Delivered examples journal
   section Command
     OpenPullRequest : writes one entry per example of the pull request
-    FollowDeliveredPullRequests : every ten minutes, the state of each pull request still open
+    FollowOpenedPullRequests : every ten minutes, the state of each pull request still open
   section Event
     ExamplePullRequestOpened : an example, its provenance, its reviewer, its pull request
     PullRequestSettled : merged or closed without a merge, once per pull request
@@ -40,12 +40,12 @@ Rules:
 
 ## Follow the state of the pull requests
 
-Trigger: the hosted `DeliveredPullRequestsFollowUp`, at a fixed interval of the instance (`foundry.proposals.follow-up-interval`, ten minutes by default; zero or less switches it off).
+Trigger: the hosted `OpenedPullRequestsFollowUp`, at a fixed interval of the instance (`foundry.proposals.follow-up-interval`, ten minutes by default; zero or less switches it off).
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Prior state | Read Model | `ExampleDeliveries.OpenPullRequests` | each pull request of each team space's journal still « PR open », once |
-| Trigger | Command | `FollowDeliveredPullRequests` | none |
+| Trigger | Command | `FollowOpenedPullRequests` | none |
 | Reads | Gateway | `IPullRequestMergesGateway.StatusOf` | the pull request of the pinned number on its forge (GitHub, Azure DevOps) |
 | State change | Domain Event | `PullRequestSettled` | `PullRequestAddress`, `PullRequestSettlement` (`PullRequestState` `Merged` or `Closed`, settled at) |
 | Writes | Gateway | `IDeliveredExamplesJournalGateway.Settle` | appended once per address, read and written under the journal's lock |

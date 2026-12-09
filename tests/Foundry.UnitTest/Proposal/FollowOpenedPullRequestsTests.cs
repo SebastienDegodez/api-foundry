@@ -11,7 +11,7 @@ namespace Foundry.UnitTest.Proposal;
 /// What delivered-examples.feature does not reach (FR-104): a forge that says a pull request is neither merged nor closed
 /// settles nothing, and a forge that fails on one pull request is logged on one line while the others are followed.
 /// </summary>
-public sealed class FollowDeliveredPullRequestsTests
+public sealed class FollowOpenedPullRequestsTests
 {
     private static readonly TeamSpaceId Payments = new("payments-team");
     private static readonly DateTimeOffset Opened = DateTimeOffset.Parse("2026-12-10T09:00:00Z", CultureInfo.InvariantCulture);
@@ -63,7 +63,7 @@ public sealed class FollowDeliveredPullRequestsTests
     }
 
     private void Follow(SayingForge forge) =>
-        new FollowDeliveredPullRequestsUseCase(journal, forge, clock, new CollectedLog(logged)).Handle(new FollowDeliveredPullRequestsCommand());
+        new FollowOpenedPullRequestsUseCase(journal, forge, clock, new CollectedLog(logged)).Handle(new FollowOpenedPullRequestsCommand());
 
     private void Open(string number) => journal.Record(Payments, new ExamplePullRequestOpened(
         new DeliveredExample(

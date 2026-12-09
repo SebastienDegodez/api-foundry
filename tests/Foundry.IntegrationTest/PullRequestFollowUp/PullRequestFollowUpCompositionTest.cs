@@ -8,7 +8,7 @@ using Microsoft.Extensions.Hosting;
 
 namespace Foundry.IntegrationTest.PullRequestFollowUp;
 
-/// <summary>The interval of the follow-up of the delivered pull requests, and the wiring checked when the host starts.</summary>
+/// <summary>The interval of the follow-up of the opened pull requests, and the wiring checked when the host starts.</summary>
 public sealed class PullRequestFollowUpCompositionTest
 {
     private static IConfiguration Settings(string? interval) => new ConfigurationBuilder()

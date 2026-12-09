@@ -158,7 +158,7 @@ Raised by the root after the state change; immutable records carrying identities
 | `CheckDelivery` | Query of the open host service, Read Model `DeliveryVerdict` | `Foundry.Application.Proposal` | `IProposalRepository`, `DeliveryGate` | E1.10 |
 | `OpenPullRequest` | Command, answers the Read Model `OpenedPullRequest` | `Foundry.Application.Proposal` | `IProposalRepository`, `IUnitOfWork`, `DeliveryGate`, `IPullRequestForgeGateway`, `RepositoryAccess` and `IdentifyRepositoryOwner` (Team context), then `IDecisionJournalGateway` and `IDecisionClock` (the opening journaled), `IDeliveredExamplesJournalGateway` (its examples, when the forge pinned it) and `ScheduleAutomaticMerge` | E1.5, E1.10, E1.13, §11 Isolation, §11 Audit |
 | `ListDeliveredExamples` | Query, Read Model `DeliveredExamplesViewModel` | `Foundry.Application.Proposal` | `IDeliveredExamplesJournalGateway` | FR-104, NFR-02, §11 Isolation |
-| `FollowDeliveredPullRequests` | Command, run by `DeliveredPullRequestsFollowUp` | `Foundry.Application.Proposal` | `IDeliveredExamplesJournalGateway`, `IPullRequestMergesGateway` (`StatusOf`), `IDecisionClock` | FR-104 |
+| `FollowOpenedPullRequests` | Command, run by `OpenedPullRequestsFollowUp` | `Foundry.Application.Proposal` | `IDeliveredExamplesJournalGateway`, `IPullRequestMergesGateway` (`StatusOf`), `IDecisionClock` | FR-104 |
 | `ScheduleAutomaticMerge`, `MergeAutomatically` | Commands | `Foundry.Application.Proposal` | `IProposalRepository`, `IAutomaticMerges`, `MergeEligibility` (`ITeamAcceptanceRules`, `DeliveryGate`, `RepositoryAccess` and `IdentifyRepositoryOwner` of Team context), `IPullRequestMergesGateway`, `IDecisionJournalGateway`, `IDecisionClock` | E4.3, E1.13, E1.5, §11 Audit |
 | `RetrieveAutomaticMerge` | Query, Read Model `AutomaticMergeReview` | `Foundry.Application.Proposal` | `IProposalRepository`, `IAutomaticMerges`, `ITeamAcceptanceRules` | E4.3, §19 |
 | `AcceptAutomatically` | Command, run by `SubmitProposal` after each submission it is given the rule for | `Foundry.Application.Proposal` | `IProposalRepository`, `IUnitOfWork`, `IDecisionJournalGateway`, `IDecisionClock`, `DeliveryGate`, `ITeamAcceptanceRules` (Team context's `RetrieveAutomaticAcceptance`) | E4.3, E1.13, E1.10 |
@@ -274,7 +274,7 @@ The journal is an append-only log, not an aggregate: it guards no invariant acro
 
 FR-104, NFR-02. Once the forge opened and pinned a pull request, `OpenPullRequest` asks the aggregate for `ExamplesOpened`: one `ExamplePullRequestOpened` per example the frozen snapshot delivers, with its API, its item key, its technique, the kinds of origin of its values (`ValueOrigins`, never a value) and its reviewer, the last person who accepted the item in the decision journal (`ItemReviewers`) or the team rule (« not reviewed »). The use case appends them to the team space's `IDeliveredExamplesJournalGateway`; a journal that cannot keep them is logged and the opening stands, as for the decision journal.
 
-`FollowDeliveredPullRequests` reads each team space's `ExampleDeliveries`, asks the forge for each pull request still open (`IPullRequestMergesGateway.StatusOf`, by its pinned number) and appends a `PullRequestSettled` when the forge says merged or closed; any other answer leaves it open for the next round, a forge that fails is logged and the others are followed. `PullRequestState.Delivers()` is the one definition of « delivered »: merged only. `ListDeliveredExamples` answers the caller's team space, most recent opening first.
+`FollowOpenedPullRequests` reads each team space's `ExampleDeliveries`, asks the forge for each pull request still open (`IPullRequestMergesGateway.StatusOf`, by its pinned number) and appends a `PullRequestSettled` when the forge says merged or closed; any other answer leaves it open for the next round, a forge that fails is logged and the others are followed. `PullRequestState.Delivers()` is the one definition of « delivered »: merged only. `ListDeliveredExamples` answers the caller's team space, most recent opening first.
 
 The journal is an append-only log, not an aggregate, like the decision journal: it outlives the proposals, the purge never reads it, and a new pull request of the same example adds an entry.
 
@@ -286,7 +286,7 @@ The journal is an append-only log, not an aggregate, like the decision journal: 
 
 One handler changes one proposal and persists it through the `IUnitOfWork` port in one transaction (CONTRIBUTING.md § Where code belongs, row « Use case (command or query) »); its implementation saves through the `IProposalRepository`, one file per proposal.
 
-`IKeptProposalsGateway` (Application, `Foundry.Application.Proposal`, implemented by `FileProposalStore`) answers « which team spaces hold proposals? » and forgets those of a team space submitted before a time. `ForgetExpiredProposals` (Command, `Foundry.Application.Proposal`, EP-008-S06 AC-03, H3) reads each team space's `traffic.retentionDays` (`ITeamTrafficSettingsGateway`, 7 days by default, since a proposal holds values read from traffic) for its oldest kept submission and forgets the older proposals; `Foundry.Api.Proposals.ExpiredProposalsPurge` runs it every `foundry.proposals.purge-interval` (ten minutes). The journal keeps their decisions (§11 Audit), and the delivered examples journal their examples (FR-104). `Foundry.Api.Proposals.DeliveredPullRequestsFollowUp` runs `FollowDeliveredPullRequests` the same way, every `foundry.proposals.follow-up-interval` (ten minutes).
+`IKeptProposalsGateway` (Application, `Foundry.Application.Proposal`, implemented by `FileProposalStore`) answers « which team spaces hold proposals? » and forgets those of a team space submitted before a time. `ForgetExpiredProposals` (Command, `Foundry.Application.Proposal`, EP-008-S06 AC-03, H3) reads each team space's `traffic.retentionDays` (`ITeamTrafficSettingsGateway`, 7 days by default, since a proposal holds values read from traffic) for its oldest kept submission and forgets the older proposals; `Foundry.Api.Proposals.ExpiredProposalsPurge` runs it every `foundry.proposals.purge-interval` (ten minutes). The journal keeps their decisions (§11 Audit), and the delivered examples journal their examples (FR-104). `Foundry.Api.Proposals.OpenedPullRequestsFollowUp` runs `FollowOpenedPullRequests` the same way, every `foundry.proposals.follow-up-interval` (ten minutes).
 
 ## Gateway
 
@@ -367,9 +367,9 @@ flowchart LR
   Proposal --> ExamplePullRequestOpened[ExamplePullRequestOpened: Domain Event]
   ExamplePullRequestOpened --> DeliveredExample[DeliveredExample: Value Object]
   DeliveredExample --> ValueOrigins[ValueOrigins: Value Object]
-  FollowDeliveredPullRequests[FollowDeliveredPullRequests: Command] --> DeliveredExamplesJournal
-  FollowDeliveredPullRequests --> PullRequestMerges[PullRequestMerges: Gateway]
-  FollowDeliveredPullRequests --> PullRequestSettled[PullRequestSettled: Domain Event]
+  FollowOpenedPullRequests[FollowOpenedPullRequests: Command] --> DeliveredExamplesJournal
+  FollowOpenedPullRequests --> PullRequestMerges[PullRequestMerges: Gateway]
+  FollowOpenedPullRequests --> PullRequestSettled[PullRequestSettled: Domain Event]
   PullRequestSettled --> PullRequestState[PullRequestState: Value Object]
   ListDeliveredExamples[ListDeliveredExamples: Query] --> DeliveredExamplesJournal
   DeliveredExamplesJournal --> ExampleDeliveries[ExampleDeliveries: Value Object]

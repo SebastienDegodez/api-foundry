@@ -1,7 +1,7 @@
 // Bindings of delivered-examples.feature: each pull request enters through the use cases the Review screen calls
 // (SubmitProposal, AcceptItem, OpenPullRequest), the team's rule of automatic acceptance wired as the composition root wires
 // it; the proposals' retention through ForgetExpiredProposals; the follow-up of the pull requests through
-// FollowDeliveredPullRequests, as the instance's timer calls it; the team space through ListDeliveredExamples. Proposals,
+// FollowOpenedPullRequests, as the instance's timer calls it; the team space through ListDeliveredExamples. Proposals,
 // decisions and delivered examples are kept in memory, the clocks are moved by the steps, the forge is
 // DeliveredExamplesForge. An entry is rendered with the product's French labels (MessageBundle), never a table of these
 // bindings. Scenario names start with their number (S1_, S2_).
@@ -122,7 +122,7 @@ public sealed class DeliveredExamplesSteps
     public void FoundryFollowsThePullRequests(string date)
     {
         SetClocks(date);
-        new FollowDeliveredPullRequestsUseCase(deliveries, forge, clock).Handle(new FollowDeliveredPullRequestsCommand());
+        new FollowOpenedPullRequestsUseCase(deliveries, forge, clock).Handle(new FollowOpenedPullRequestsCommand());
     }
 
     [When(@"^Inès ouvre l'espace de ([a-z-]+) le (\d{4}-\d{2}-\d{2})$")]

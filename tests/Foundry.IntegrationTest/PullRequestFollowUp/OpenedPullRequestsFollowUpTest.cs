@@ -4,14 +4,14 @@ using Microsoft.Extensions.Logging;
 
 namespace Foundry.IntegrationTest.PullRequestFollowUp;
 
-/// <summary>The scheduled follow-up of the delivered pull requests as a hosted service (FR-104).</summary>
-public sealed class DeliveredPullRequestsFollowUpTest : IDisposable
+/// <summary>The scheduled follow-up of the opened pull requests as a hosted service (FR-104).</summary>
+public sealed class OpenedPullRequestsFollowUpTest : IDisposable
 {
     private static readonly TimeSpan Interval = TimeSpan.FromMinutes(10);
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
 
     private readonly SteppedTime time = new();
-    private readonly CollectedLogger<DeliveredPullRequestsFollowUp> logger = new();
+    private readonly CollectedLogger<OpenedPullRequestsFollowUp> logger = new();
     private readonly SemaphoreSlim rounds = new(0);
     private int count;
     private Action failing = () => { };
@@ -19,7 +19,7 @@ public sealed class DeliveredPullRequestsFollowUpTest : IDisposable
     public void Dispose() => rounds.Dispose();
 
     /// <summary>Starts the service and waits until it waits on its timer: the host starts it without waiting for its first line.</summary>
-    private async Task<DeliveredPullRequestsFollowUp> Started(TimeSpan interval)
+    private async Task<OpenedPullRequestsFollowUp> Started(TimeSpan interval)
     {
         var followUp = FollowUp(interval);
         await followUp.StartAsync(TestContext.Current.CancellationToken);
@@ -32,7 +32,7 @@ public sealed class DeliveredPullRequestsFollowUpTest : IDisposable
         return followUp;
     }
 
-    private DeliveredPullRequestsFollowUp FollowUp(TimeSpan interval) => new(() =>
+    private OpenedPullRequestsFollowUp FollowUp(TimeSpan interval) => new(() =>
     {
         Interlocked.Increment(ref count);
         try

@@ -4,25 +4,25 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Application.Proposal;
 
 /// <summary>
-/// Handles <see cref="FollowDeliveredPullRequestsCommand"/> (FR-104): for each team space holding a delivered examples
+/// Handles <see cref="FollowOpenedPullRequestsCommand"/> (FR-104): for each team space holding a delivered examples
 /// journal, each pull request still opened there is asked of its forge (<see cref="IPullRequestMergesGateway.StatusOf"/>);
 /// one merged or closed without a merge is kept settled, once, at the time of the clock; any other answer leaves it opened
 /// for the next round. A pull request whose forge fails is logged and asked again at the next round, the others are
 /// followed all the same.
 /// </summary>
-public sealed class FollowDeliveredPullRequestsUseCase(
-    IDeliveredExamplesJournalGateway journal,
+public sealed class FollowOpenedPullRequestsUseCase(
+    IDeliveredExamplesJournalGateway deliveries,
     IPullRequestMergesGateway forge,
     IDecisionClock clock,
     IPullRequestFollowUpLog? log = null)
 {
     private readonly IPullRequestFollowUpLog log = log ?? new NoPullRequestFollowUpLog();
 
-    public void Handle(FollowDeliveredPullRequestsCommand command)
+    public void Handle(FollowOpenedPullRequestsCommand command)
     {
-        foreach (var teamSpace in journal.TeamSpaces())
+        foreach (var teamSpace in deliveries.TeamSpaces())
         {
-            foreach (var pullRequest in journal.Journal(teamSpace).OpenPullRequests())
+            foreach (var pullRequest in deliveries.Journal(teamSpace).OpenPullRequests())
             {
                 Follow(teamSpace, pullRequest);
             }
@@ -35,7 +35,7 @@ public sealed class FollowDeliveredPullRequestsUseCase(
         {
             if (Settled(forge.StatusOf(pullRequest).Readiness) is { } state)
             {
-                journal.Settle(teamSpace, new PullRequestSettled(new PullRequestAddress(pullRequest.Address().OriginalString),
+                deliveries.Settle(teamSpace, new PullRequestSettled(new PullRequestAddress(pullRequest.Address().OriginalString),
                     new PullRequestSettlement(state, clock.Now())));
             }
         }
