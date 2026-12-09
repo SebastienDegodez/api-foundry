@@ -142,18 +142,20 @@ describe('useOverviewViewModel', () => {
     });
 
     it('links no pull request outside https, and says so when nothing was delivered', async () => {
+      // One API for every render: a new one would read the resources again at each render, endlessly.
       const unlinked = { ...refund, pullRequest: { address: 'javascript:alert(1)', number: '1' } };
-      const { result } = renderHook(() => useOverviewViewModel({
-        api: fakeFoundryApi({ deliveredExamples: async () => ({ entries: [unlinked] }) }), labels: journalLabels, language: 'fr'
-      }));
-      await waitFor(() => expect(result.current.deliveredExamples.rows).toHaveLength(1));
-      expect(result.current.deliveredExamples.rows[0]?.pullRequest.href).toBeNull();
+      const linking = fakeFoundryApi({ deliveredExamples: async () => ({ entries: [unlinked] }) });
+      const down = fakeFoundryApi({ deliveredExamples: async () => { throw new Error('down'); } });
+      const linked = renderHook(() => useOverviewViewModel({ api: linking, labels: journalLabels, language: 'fr' }));
+      const empty = renderHook(() => useOverviewViewModel({ api: down, labels: journalLabels, language: 'fr' }));
 
-      const empty = renderHook(() => useOverviewViewModel({
-        api: fakeFoundryApi({ deliveredExamples: async () => { throw new Error('down'); } }), labels: journalLabels, language: 'fr'
-      }));
+      await waitFor(() => expect(linked.result.current.deliveredExamples.rows).toHaveLength(1));
+      // The journal answers no entry from the start: the mode tells the resources were read.
       await waitFor(() => expect(empty.result.current.mode).not.toBeNull());
+      expect(linked.result.current.deliveredExamples.rows[0]?.pullRequest.href).toBeNull();
       expect(empty.result.current.deliveredExamples).toEqual({ rows: [], empty: 'Aucun exemple livré.' });
+      linked.unmount();
+      empty.unmount();
     });
   });
 
