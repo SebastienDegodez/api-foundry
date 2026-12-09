@@ -1,0 +1,10 @@
+<Solution>
+  <!-- One-off measure (pull request only, not merged): the mutants of Foundry.Infrastructure against every test. -->
+  <Folder Name="/src/">
+    <Project Path="src/Foundry.Infrastructure/Foundry.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Foundry.UnitTest/Foundry.UnitTest.csproj" />
+    <Project Path="tests/Foundry.IntegrationTest/Foundry.IntegrationTest.csproj" />
+  </Folder>
+</Solution>

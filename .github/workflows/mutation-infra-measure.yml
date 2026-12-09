@@ -1,0 +1,57 @@
+name: Measure Infrastructure tests (one-off)
+
+# One-off measure, never merged: Stryker.NET mutates Foundry.Infrastructure against every test (unit + integration),
+# in 8 shards by folder, and prints for each test the mutants it kills and those it alone kills.
+on:
+  pull_request:
+    paths:
+      - .github/workflows/mutation-infra-measure.yml
+
+permissions:
+  contents: read
+
+jobs:
+  shard:
+    name: Infrastructure mutants, ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: g1, folders: "TeamContext Stores Settings Draws" }
+          - { name: g2, folders: "Design Checks" }
+          - { name: g3, folders: "Ai ContractAudits Plugin" }
+          - { name: g4, folders: "OpenApi ContractCorrection ExampleCorrection Rejections Archive" }
+          - { name: g5, folders: "Traffic Microcks HarImport" }
+          - { name: g6, folders: "Proposal Proposals AzureDevOps" }
+          - { name: g7, folders: "GitHub Forges Messages FoundryInstances" }
+          - { name: g8, folders: "ContractCompatibility JsonTrees Yaml GeneratedDocuments ApiExamples ROOT" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Config of the shard
+        env:
+          FOLDERS: ${{ matrix.folders }}
+        run: |
+          python3 - <<'PY'
+          import json, os
+          globs = []
+          for folder in os.environ["FOLDERS"].split():
+              globs.append("**/src/Foundry.Infrastructure/*.cs" if folder == "ROOT" else f"**/src/Foundry.Infrastructure/{folder}/**/*.cs")
+          config = {"stryker-config": {
+              "solution": os.path.abspath("Foundry.Mutation.Infra.slnx"), "test-runner": "mtp", "configuration": "Release",
+              "mutate": globs, "reporters": ["cleartext", "json"], "additional-timeout": 180000,
+              "thresholds": {"high": 90, "low": 80, "break": 0}}}
+          json.dump(config, open("stryker-measure.json", "w"), indent=2)
+          print(json.dumps(config, indent=2))
+          PY
+      - name: Stryker
+        run: |
+          dotnet tool restore
+          dotnet tool run dotnet-stryker --skip-version-check --config-file stryker-measure.json --output "$PWD/StrykerOutput"
+      - name: Test stats
+        if: always()
+        run: python3 scripts/measure/test_stats.py StrykerOutput/reports/mutation-report.json
