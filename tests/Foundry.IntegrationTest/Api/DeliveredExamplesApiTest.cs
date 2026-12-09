@@ -48,7 +48,7 @@ public sealed class DeliveredExamplesApiTest(SharedInfrastructure infrastructure
     public async Task The_team_space_still_shows_the_example_Claire_reviewed_once_its_proposal_is_forgotten()
     {
         await using var host = new DeliveredExamplesHost(infrastructure);
-        var id = await Delivered(host);
+        var id = await PullRequestOpened(host);
 
         host.Time.Advance(TimeSpan.FromDays(8));
         await Forgotten(host, id);
@@ -67,7 +67,7 @@ public sealed class DeliveredExamplesApiTest(SharedInfrastructure infrastructure
     public async Task Neither_the_answer_nor_the_journal_file_holds_a_value_of_the_example()
     {
         await using var host = new DeliveredExamplesHost(infrastructure);
-        await Delivered(host);
+        await PullRequestOpened(host);
 
         using var client = host.CreateClient();
         using var response = await client.SendAsync(Proposals.Request(HttpMethod.Get, "/api/delivered-examples", TeamSpace), TestContext.Current.CancellationToken);
@@ -86,7 +86,7 @@ public sealed class DeliveredExamplesApiTest(SharedInfrastructure infrastructure
     public async Task Another_team_space_reads_none_of_these_entries()
     {
         await using var host = new DeliveredExamplesHost(infrastructure);
-        await Delivered(host);
+        await PullRequestOpened(host);
 
         var (status, journal) = await Send(host, HttpMethod.Get, "/api/delivered-examples", groups: "claims-team");
 
@@ -95,7 +95,7 @@ public sealed class DeliveredExamplesApiTest(SharedInfrastructure infrastructure
     }
 
     /// <summary>The proposal saved as a generation submits it, its example accepted by Claire, its pull request opened.</summary>
-    private static async Task<string> Delivered(DeliveredExamplesHost host)
+    private static async Task<string> PullRequestOpened(DeliveredExamplesHost host)
     {
         var id = Seed(host.Services);
         var (accepted, _) = await Send(host, HttpMethod.Post, $"/api/proposals/{id}/items/accept",
