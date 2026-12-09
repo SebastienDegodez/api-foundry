@@ -12,6 +12,7 @@ timeline
   section Event
     ProposalApproved : when this approval froze the snapshot
     ProposalItemDecided : PullRequestOpened, one per item of the frozen snapshot, journaled
+    ExamplePullRequestOpened : one per example, in the delivered examples journal
   section Read Model
     OpenedPullRequest : the pull request address and its branch
 ```
@@ -27,6 +28,7 @@ Trigger: a person opening the pull request from the preview before delivery, rea
 | State change | Domain Event | `ProposalApproved` | `ProposalId`, `TeamSpaceId`; only when the proposal was not approved yet |
 | Then | Gateway | `IPullRequestForgeGateway` | `Delivery: PullRequestDelivery (Branches: PullRequestBranches (Base: RepositoryBranch, Head: BranchName), Change: PullRequestChange (Files, Description))`, the files and the frozen text of the `ApprovedSnapshot` |
 | Then | Domain Event | `ProposalItemDecided` | one per item whose example the frozen snapshot holds (not rejected; a withdrawn one included, P-I2): `Decision: PullRequestOpened`, `Reason: DecisionReason` (the pull request's address), `Reviewer: Reviewer` (`OpenedBy`), `DecidedAt` from the `IDecisionClock`; appended to the team space's decision journal ([Decision journal](../decision-journal/README.md)) |
+| Then | Domain Event | `ExamplePullRequestOpened` | one per example of the pinned pull request, appended to the team space's [delivered examples journal](../delivered-examples/README.md) |
 | Outcome | Read Model | `OpenedPullRequest` | `Address: text` (the pull request's web address), `Branch: BranchName` |
 
 Rules:
@@ -40,6 +42,7 @@ Rules:
 - The branch is only ever created, never moved: on GitHub it is a new reference, on Azure DevOps the branch is first created at the base commit only where no branch of that name exists (from no commit; one held already is refused with `PullRequestBranchExists`), then one push moves it from the base commit to the commit of the files. Foundry never forces a reference, and deletes only the branch it created, from the commit it left it at: a branch moved by someone else is left. A deletion the forge refuses is logged (branch, repository, status; never the token).
 - The opening is journaled once the forge opened it, never before: a refusal journals nothing. An entry the journal cannot keep is logged and the opening stands (the pull request exists on the forge). `PullRequestOpened` changes no item's decision. The overview's Deliveries (zone 8) lists each pull request the journal keeps, once, with its number and address; its decision log (zone 9) shows who opened it.
 - On the page, the opening is offered only where it can succeed: the button is disabled, and says why, while no example is accepted (only the ZIP is offered), while the team space reaches no repository, or while a check of zone 5 fails (the check named). Any refusal of the command is shown next to the button, as the entry point words it in the person's language (English or French).
+- The examples of a pull request the forge pinned are written to the [delivered examples journal](../delivered-examples/README.md) after the decision journal, state « PR open »; a journal that cannot keep them is logged and the opening stands.
 - Nothing is remembered by Foundry but the journal: a second opening of the same proposal finds its branch taken and is refused with `PullRequestBranchExists`, so one proposal never opens two pull requests.
 
 Refusals (none creates a branch):
@@ -62,4 +65,4 @@ Observed: `OpenedPullRequest.Address` and `.Branch`; the journal's `PullRequestO
 
 | Slice | Issue and acceptance criteria |
 | --- | --- |
-| Open the pull request of a reviewed proposal | #22 AC-02, AC-03, AC-04; #84 AC-02, AC-03, AC-04 (Azure DevOps); #196 AC-01, AC-02, AC-03 (from the Review and Preview screens, journaled) |
+| Open the pull request of a reviewed proposal | #22 AC-02, AC-03, AC-04; #84 AC-02, AC-03, AC-04 (Azure DevOps); #196 AC-01, AC-02, AC-03 (from the Review and Preview screens, journaled); #536 AC-01 (its examples written to the delivered examples journal) |

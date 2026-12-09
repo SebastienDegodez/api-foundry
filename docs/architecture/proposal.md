@@ -133,6 +133,8 @@ Raised by the root after the state change; immutable records carrying identities
 | `ProposalItemDecided` | `DecidedItem` (`ProposalId`, `ReviewItemKey`), `Ruling` (`VerdictKind`, `DecisionReason`, `Reviewer`, time) | a person accepts, rejects (E1.13) or corrects (E5.1, `VerdictKind` `Corrected`) an item; the decision journal appends it as it is (§11 Audit) |
 | `ProposalApproved` | `ProposalId`, `TeamSpaceId` | a person approves, every check passed, and the snapshot is frozen |
 | `PullRequestDescriptionEdited` | `ProposalId`, `TeamSpaceId` | a person rewrites the pull request title and body before approval (story #21) |
+| `ExamplePullRequestOpened` | `DeliveredExample` (`ExampleSubject`: `ApiIdentity`, `ReviewItemKey`; `ExampleReview`: `ExampleProduction` (technique, `ValueOrigins`), `Reviewer`), `PullRequestOpening` (`PullRequestLocation`, opened at) | Foundry opened a pinned pull request: one per example it delivers (`Proposal.ExamplesOpened`), for the delivered examples journal (FR-104) |
+| `PullRequestSettled` | `PullRequestAddress`, `PullRequestSettlement` (`PullRequestState`, settled at) | the follow-up finds the pull request merged or closed without a merge (FR-104) |
 
 `ProposalItemDecided` carries the author, the reason and the time on top of identities: it is the audit record itself (E1.13, §11 Audit). The use case that took the decision appends it to the journal; no event is dispatched to another context.
 
@@ -154,7 +156,9 @@ Raised by the root after the state change; immutable records carrying identities
 | `PreparePullRequestDescription` | Query, Read Model `PullRequestDescription` | `Foundry.Application.Proposal` | `IProposalRepository`, `IPullRequestLanguagesGateway` | E1.10, E1.20, E1.21 |
 | `PreviewDelivery` | Query, Read Model `DeliveryPreview` | `Foundry.Application.Proposal` | `IProposalRepository`, `DeliveryGate` | E1.10 |
 | `CheckDelivery` | Query of the open host service, Read Model `DeliveryVerdict` | `Foundry.Application.Proposal` | `IProposalRepository`, `DeliveryGate` | E1.10 |
-| `OpenPullRequest` | Command, answers the Read Model `OpenedPullRequest` | `Foundry.Application.Proposal` | `IProposalRepository`, `IUnitOfWork`, `DeliveryGate`, `IPullRequestForgeGateway`, `RepositoryAccess` and `IdentifyRepositoryOwner` (Team context), then `IDecisionJournalGateway` and `IDecisionClock` (the opening journaled) and `ScheduleAutomaticMerge` | E1.5, E1.10, E1.13, §11 Isolation, §11 Audit |
+| `OpenPullRequest` | Command, answers the Read Model `OpenedPullRequest` | `Foundry.Application.Proposal` | `IProposalRepository`, `IUnitOfWork`, `DeliveryGate`, `IPullRequestForgeGateway`, `RepositoryAccess` and `IdentifyRepositoryOwner` (Team context), then `IDecisionJournalGateway` and `IDecisionClock` (the opening journaled), `IDeliveredExamplesJournalGateway` (its examples, when the forge pinned it) and `ScheduleAutomaticMerge` | E1.5, E1.10, E1.13, §11 Isolation, §11 Audit |
+| `ListDeliveredExamples` | Query, Read Model `DeliveredExamplesViewModel` | `Foundry.Application.Proposal` | `IDeliveredExamplesJournalGateway` | FR-104, NFR-02, §11 Isolation |
+| `FollowDeliveredPullRequests` | Command, run by `DeliveredPullRequestsFollowUp` | `Foundry.Application.Proposal` | `IDeliveredExamplesJournalGateway`, `IPullRequestMergesGateway` (`StatusOf`), `IDecisionClock` | FR-104 |
 | `ScheduleAutomaticMerge`, `MergeAutomatically` | Commands | `Foundry.Application.Proposal` | `IProposalRepository`, `IAutomaticMerges`, `MergeEligibility` (`ITeamAcceptanceRules`, `DeliveryGate`, `RepositoryAccess` and `IdentifyRepositoryOwner` of Team context), `IPullRequestMergesGateway`, `IDecisionJournalGateway`, `IDecisionClock` | E4.3, E1.13, E1.5, §11 Audit |
 | `RetrieveAutomaticMerge` | Query, Read Model `AutomaticMergeReview` | `Foundry.Application.Proposal` | `IProposalRepository`, `IAutomaticMerges`, `ITeamAcceptanceRules` | E4.3, §19 |
 | `AcceptAutomatically` | Command, run by `SubmitProposal` after each submission it is given the rule for | `Foundry.Application.Proposal` | `IProposalRepository`, `IUnitOfWork`, `IDecisionJournalGateway`, `IDecisionClock`, `DeliveryGate`, `ITeamAcceptanceRules` (Team context's `RetrieveAutomaticAcceptance`) | E4.3, E1.13, E1.10 |
@@ -266,7 +270,14 @@ The journal is an append-only log, not an aggregate: it guards no invariant acro
 
 `ListDecisions` reads the journal of the caller's team space, filtered on a `ProposalId` when one is given, most recent first, into the `DecisionHistory` read model. Each `DecisionEntry` names its `Delivery`: the `ArchiveName` of its proposal once approved, read through `IProposalRepository`. It answers no entry, never `ProposalNotFound`, for a proposal without decision or one Foundry no longer holds: the absent-proposal convention covers queries on a proposal, this one reads the journal (§11 Audit: the journal invents nothing).
 
-## Repository
+## Delivered examples journal
+
+FR-104, NFR-02. Once the forge opened and pinned a pull request, `OpenPullRequest` asks the aggregate for `ExamplesOpened`: one `ExamplePullRequestOpened` per example the frozen snapshot delivers, with its API, its item key, its technique, the kinds of origin of its values (`ValueOrigins`, never a value) and its reviewer, the last person who accepted the item in the decision journal (`ItemReviewers`) or the team rule (« not reviewed »). The use case appends them to the team space's `IDeliveredExamplesJournalGateway`; a journal that cannot keep them is logged and the opening stands, as for the decision journal.
+
+`FollowDeliveredPullRequests` reads each team space's `ExampleDeliveries`, asks the forge for each pull request still open (`IPullRequestMergesGateway.StatusOf`, by its pinned number) and appends a `PullRequestSettled` when the forge says merged or closed; any other answer leaves it open for the next round, a forge that fails is logged and the others are followed. `PullRequestState.Delivers()` is the one definition of « delivered »: merged only. `ListDeliveredExamples` answers the caller's team space, most recent opening first.
+
+The journal is an append-only log, not an aggregate, like the decision journal: it outlives the proposals, the purge never reads it, and a new pull request of the same example adds an entry.
+
 
 | Interface | Layer and namespace | For | Implementation in this story |
 | --- | --- | --- | --- |
@@ -274,7 +285,7 @@ The journal is an append-only log, not an aggregate: it guards no invariant acro
 
 One handler changes one proposal and persists it through the `IUnitOfWork` port in one transaction (CONTRIBUTING.md § Where code belongs, row « Use case (command or query) »); its implementation saves through the `IProposalRepository`, one file per proposal.
 
-`IKeptProposalsGateway` (Application, `Foundry.Application.Proposal`, implemented by `FileProposalStore`) answers « which team spaces hold proposals? » and forgets those of a team space submitted before a time. `ForgetExpiredProposals` (Command, `Foundry.Application.Proposal`, EP-008-S06 AC-03, H3) reads each team space's `traffic.retentionDays` (`ITeamTrafficSettingsGateway`, 7 days by default, since a proposal holds values read from traffic) for its oldest kept submission and forgets the older proposals; `Foundry.Api.Proposals.ExpiredProposalsPurge` runs it every `foundry.proposals.purge-interval` (ten minutes). The journal keeps their decisions (§11 Audit).
+`IKeptProposalsGateway` (Application, `Foundry.Application.Proposal`, implemented by `FileProposalStore`) answers « which team spaces hold proposals? » and forgets those of a team space submitted before a time. `ForgetExpiredProposals` (Command, `Foundry.Application.Proposal`, EP-008-S06 AC-03, H3) reads each team space's `traffic.retentionDays` (`ITeamTrafficSettingsGateway`, 7 days by default, since a proposal holds values read from traffic) for its oldest kept submission and forgets the older proposals; `Foundry.Api.Proposals.ExpiredProposalsPurge` runs it every `foundry.proposals.purge-interval` (ten minutes). The journal keeps their decisions (§11 Audit), and the delivered examples journal their examples (FR-104). `Foundry.Api.Proposals.DeliveredPullRequestsFollowUp` runs `FollowDeliveredPullRequests` the same way, every `foundry.proposals.follow-up-interval` (ten minutes).
 
 ## Gateway
 
@@ -282,6 +293,7 @@ One handler changes one proposal and persists it through the `IUnitOfWork` port 
 | --- | --- | --- | --- |
 | `IArchiveWriterGateway` | Application, `Foundry.Application.Proposal` | « Pack these files into one archive. » Returns its content | `Foundry.Infrastructure.Archive.ZipArchiveWriter`: ZIP with fixed entry timestamps and entries in the given order, so the same snapshot gives the same bytes (CONTRIBUTING.md § Domain changes). |
 | `IDecisionJournalGateway` | Application, `Foundry.Application.Proposal` (a read-oriented append-only log, no aggregate) | « Keep this decision in the team space's journal » and « Which decisions does the journal of this team space hold, for this proposal or all? » | `Foundry.Infrastructure.Proposal.FileDecisionJournal` (story #59): one JSON-lines file per team space, `<team space>/decisions.jsonl`, under the directory set by `foundry.decisions.directory`, appended under an exclusive file lock and read under a shared one, so replicas sharing the directory never interleave lines; it survives a restart. A line it cannot read (torn, or a decision it does not know) is skipped with a warning, unknown fields are ignored. **Evolution rule:** additions only. |
+| `IDeliveredExamplesJournalGateway` | Application, `Foundry.Application.Proposal` (a read-oriented append-only log, no aggregate) | « Keep the examples of this opened pull request », « Keep how this pull request settled, unless it already did », « What does this team space's journal hold? » and « Which team spaces hold one? » | `Foundry.Infrastructure.Proposal.FileDeliveredExamplesJournal` (FR-104): one JSON-lines file per team space, `<team space>/delivered-examples.jsonl`, beside the decision journal under `foundry.decisions.directory`, appended under an exclusive file lock and read under a shared one; a settlement is read and appended under the same lock, once per pull request whatever the replica. A line it cannot read is skipped with a warning; it holds names and kinds of origin, never a value (NFR-02). |
 | `IDecisionClock` | Application, `Foundry.Application.Proposal` | « What time is it? » Returns an instant | `Foundry.Infrastructure.Proposals.SystemDecisionClock`: the system clock in UTC. Tests give a fixed time. |
 | `ITeamAcceptanceRules` | Application, `Foundry.Application.Proposal` | « Which rule does this team space write for automatic acceptance? » Returns an `AcceptanceSetting`: whether the team allows it and its `ReviewThreshold`; its `rule()` is the optional `AcceptanceRule`, none when the team does not allow it or its threshold is not valid (deny by default) | `Foundry.Api` wires it to Team context's published `RetrieveAutomaticAcceptance`; `RetrieveProposal` and the decision journal's endpoint read it too, to show whether the rule is on (E4.3). **Evolution rule:** additions only. |
 | `IConfidenceThresholds` | Application, `Foundry.Application.Proposal` | « Under which confidence score is an item of this team space below its threshold? » Returns a `ReviewThreshold` for a `TeamSpaceId`: the threshold as a decimal and whether the team wrote it validly | `Foundry.Api` wires it to Team context's published `RetrieveConfidenceThreshold`: the key `confidenceThreshold` of the team space's `.foundry/config.yaml`, 0.80 when absent (valid), 0.80 and not valid when written wrongly or when the file cannot be read (E4.3, E5.3). `RetrieveProposal` and `SummarizeOpenProposals` both read it. An automatic decision never relies on a threshold that is not valid. **Evolution rule:** additions only. |
@@ -350,6 +362,17 @@ flowchart LR
   OpenPullRequest[OpenPullRequest: Command] --> ProposalRepository
   OpenPullRequest --> DeliveryGate
   OpenPullRequest --> PullRequestForge[PullRequestForge: Gateway]
+  OpenPullRequest --> DeliveredExamplesJournal[DeliveredExamplesJournal: Gateway]
+  Proposal --> ExamplePullRequestOpened[ExamplePullRequestOpened: Domain Event]
+  ExamplePullRequestOpened --> DeliveredExample[DeliveredExample: Value Object]
+  DeliveredExample --> ValueOrigins[ValueOrigins: Value Object]
+  FollowDeliveredPullRequests[FollowDeliveredPullRequests: Command] --> DeliveredExamplesJournal
+  FollowDeliveredPullRequests --> PullRequestMerges[PullRequestMerges: Gateway]
+  FollowDeliveredPullRequests --> PullRequestSettled[PullRequestSettled: Domain Event]
+  PullRequestSettled --> PullRequestState[PullRequestState: Value Object]
+  ListDeliveredExamples[ListDeliveredExamples: Query] --> DeliveredExamplesJournal
+  DeliveredExamplesJournal --> ExampleDeliveries[ExampleDeliveries: Value Object]
+  ListDeliveredExamples --> DeliveredExamplesViewModel[DeliveredExamplesViewModel: Read Model]
   PullRequestForge --> PullRequestDelivery[PullRequestDelivery: Value Object]
   PullRequestDelivery --> ApprovedSnapshot
   PullRequestForge --> OpenedPullRequest[OpenedPullRequest: Read Model]
