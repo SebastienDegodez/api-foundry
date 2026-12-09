@@ -99,6 +99,7 @@ public sealed class PullRequestTrace
         public IReadOnlyList<ProposalItemDecided> Decisions(TeamSpaceId teamSpaceId) => [];
     }
 
+    /// <summary>A delivered examples journal that keeps nothing: the trace only records in it, never reads it.</summary>
     private sealed class NowhereDeliveries : IDeliveredExamplesJournalGateway
     {
         public void Record(TeamSpaceId teamSpaceId, ExamplePullRequestOpened opened)
@@ -106,11 +107,14 @@ public sealed class PullRequestTrace
             // kept nowhere
         }
 
-        public bool Settle(TeamSpaceId teamSpaceId, PullRequestSettled settled) => false;
+        public bool Settle(TeamSpaceId teamSpaceId, PullRequestSettled settled) => throw NotAsked();
 
-        public ExampleDeliveries Journal(TeamSpaceId teamSpaceId) => new([], []);
+        public ExampleDeliveries Journal(TeamSpaceId teamSpaceId) => throw NotAsked();
 
-        public IReadOnlyList<TeamSpaceId> TeamSpaces() => [];
+        public IReadOnlyList<TeamSpaceId> TeamSpaces() => throw NotAsked();
+
+        // Stryker disable once String : exception message (Sebastien, 2026-12-06)
+        private static NotSupportedException NotAsked() => new("the trace never reads the delivered examples journal");
     }
 
     private sealed class SystemClock : IDecisionClock

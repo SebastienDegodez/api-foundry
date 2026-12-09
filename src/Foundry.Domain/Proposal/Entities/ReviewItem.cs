@@ -114,12 +114,11 @@ public sealed class ReviewItem
 
     /// <summary>
     /// This item as a pull request delivers it (FR-104): reviewed by the person who accepted it, by the team's rule when
-    /// the rule accepted it or a person withdrew that acceptance.
+    /// no person did (the rule accepted it, then kept or withdrew that acceptance).
     /// </summary>
     internal DeliveredExample DeliveredExample(ApiIdentity api, ItemReviewers reviewers)
     {
-        Reviewer reviewer = decision == Decision.Accepted ? reviewers.Of(Key()) : Reviewer.TeamRule;
-        return new DeliveredExample(new ExampleSubject(api, Key()), new ExampleReview(proposed.Production(), reviewer));
+        return new DeliveredExample(new ExampleSubject(api, Key()), new ExampleReview(proposed.Production(), reviewers.Of(Key())));
     }
 
     internal ReviewItemKey Key()

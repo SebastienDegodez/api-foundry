@@ -22,8 +22,10 @@ public static class PullRequestStates
     public static string Text(this PullRequestState state) => EnumCodes.Kebab(state.ToString());
 
     /// <summary>The state of this code; <see cref="ArgumentOutOfRangeException"/> for a code no state writes.</summary>
-    public static PullRequestState WithText(string text) =>
-        Enum.GetValues<PullRequestState>().Where(state => state.Text() == text).Cast<PullRequestState?>().FirstOrDefault()
+    public static PullRequestState WithText(string text)
+    {
         // Stryker disable once String : exception message (Sebastien, 2026-12-06)
-        ?? throw new ArgumentOutOfRangeException(nameof(text), text, "not a pull request state");
+        return Enum.GetValues<PullRequestState>().Cast<PullRequestState?>().FirstOrDefault(state => state!.Value.Text() == text)
+            ?? throw new ArgumentOutOfRangeException(nameof(text), text, "not a pull request state");
+    }
 }
