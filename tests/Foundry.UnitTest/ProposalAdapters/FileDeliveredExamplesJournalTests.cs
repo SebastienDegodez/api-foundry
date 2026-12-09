@@ -74,14 +74,15 @@ public sealed class FileDeliveredExamplesJournalTests : IDisposable
     }
 
     [Fact]
-    public void ALineHoldsTheKindsOfOriginAndNeverAValue()
+    // No value can reach a line: an opening holds none by construction. NFR-02 on the file is proven end to end by
+    // DeliveredExamplesApiTest and scenario S2.
+    public void ALineKeepsTheKindsOfOriginAsCodes()
     {
         Journal().Record(Payments, Opened("482", "Claire", [OriginKind.Traffic]));
 
         var line = File.ReadAllText(FileOf(Payments));
         Assert.Contains("\"origins\":[\"traffic\"]", line, StringComparison.Ordinal);
         Assert.Contains("\"line\":\"opened\"", line, StringComparison.Ordinal);
-        Assert.DoesNotContain("\"value", line, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

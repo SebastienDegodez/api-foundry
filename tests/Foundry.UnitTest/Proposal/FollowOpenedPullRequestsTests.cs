@@ -59,6 +59,7 @@ public sealed class FollowOpenedPullRequestsTests
         Follow(forge);
         Follow(forge);
 
+        Assert.Equal([PullRequestState.Merged], journal.Journal(Payments).Entries().Select(entry => entry.State));
         Assert.Equal(1, forge.Asked);
     }
 
