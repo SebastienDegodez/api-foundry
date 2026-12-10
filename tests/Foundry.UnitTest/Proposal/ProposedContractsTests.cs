@@ -51,7 +51,7 @@ public sealed class ProposedContractsTests
     [InlineData("reject", "reject")]
     public void ADecidedContractRefusesAnyOtherDecisionAndJournalsNothingMore(string first, string second)
     {
-        var id = ProposedHealthCheck();
+        var id = ProposeTheHealthCheckContract();
         Act(first, Payments, id);
 
         Assert.Throws<ProposedContractAlreadyDecidedException>(() => Act(second, Payments, id));
@@ -65,7 +65,7 @@ public sealed class ProposedContractsTests
     [InlineData("reject")]
     public void AnotherTeamSpacesContractIsAnAbsentOne(string action)
     {
-        var id = ProposedHealthCheck();
+        var id = ProposeTheHealthCheckContract();
 
         var refused = Assert.Throws<ProposedContractNotFoundException>(() => Act(action, Claims, id));
 
@@ -78,7 +78,7 @@ public sealed class ProposedContractsTests
     public void TheSameDocumentPreviewedAgainProposesNothingNewAndChangedTrafficProposesANewContract()
     {
         clock.Set(At("2026-12-09T10:00:00Z"));
-        var first = ProposedHealthCheck();
+        var first = ProposeTheHealthCheckContract();
         Accept(Payments, first);
         clock.Set(At("2026-12-10T10:00:00Z"));
 
@@ -127,7 +127,7 @@ public sealed class ProposedContractsTests
     }
 
     /// <summary>The health checks of payment-webhooks received, their path confirmed and previewed: the id of the contract proposed.</summary>
-    private string ProposedHealthCheck()
+    private string ProposeTheHealthCheckContract()
     {
         Receive(Call.Get(Health, "{\"status\":\"UP\"}"));
         Confirm(Health);

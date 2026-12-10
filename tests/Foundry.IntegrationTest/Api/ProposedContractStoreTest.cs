@@ -72,7 +72,7 @@ public sealed class ProposedContractStoreTest(SharedInfrastructure infrastructur
     [Theory]
     [InlineData("accept", "accepted")]
     [InlineData("reject", "rejected")]
-    public async Task A_proposed_contract_is_decided_by_the_caller_at_a_UTC_time_and_rejected_without_a_body(string action, string state)
+    public async Task A_proposed_contract_accepted_or_rejected_with_no_body_is_decided_by_the_caller_at_a_UTC_time(string action, string state)
     {
         await using var host = Host();
         var id = await ProposeAsync(host);
