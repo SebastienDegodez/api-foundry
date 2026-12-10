@@ -9,7 +9,8 @@ namespace Foundry.UnitTest.DesignAdapters;
 /// <summary>
 /// What a required property no rank of PRD §9 resolves becomes (#615, <c>generators.required</c> v1), on contracts read by the
 /// real reader: a boolean drawn from the seed, an error's code from its status, an identifier numbered after its name and
-/// noted generic, anything else left out and noted to complete; an optional property is left out in silence, as before.
+/// noted generic, anything else left out and noted to complete, a required name without schema and the element of a required array no rank
+/// resolves included; an optional property is left out in silence, as before.
 /// </summary>
 public sealed class RequiredPropertiesTests
 {
@@ -115,6 +116,49 @@ public sealed class RequiredPropertiesTests
 
         Assert.Null(Body(example)[name]);
         Assert.Equal([new ValueNote(new ValuePath("response.body." + name), "RequiredValueToComplete")], example.Values().Notes);
+    }
+
+    [Fact]
+    public void ARequiredNameWithoutSchemaUnderPropertiesIsLeftToComplete()
+    {
+        var example = Nominal(Response("200", "[flag, ghost]", "flag: {type: boolean}"), ExamplesMode.Complete);
+
+        Assert.Null(Body(example)["ghost"]);
+        Assert.Equal([new ValueNote(new ValuePath("response.body.ghost"), "RequiredValueToComplete")], example.Values().Notes);
+    }
+
+    [Fact]
+    public void ARequiredNameWithoutSchemaTakesTheValueTheContractExampleGivesIt()
+    {
+        var example = Nominal(Contracts.Of("3.0.3", """
+              /claims:
+                get:
+                  responses:
+                    "200":
+                      description: found
+                      content:
+                        application/json:
+                          schema:
+                            type: object
+                            required: [flag, ghost]
+                            properties: {flag: {type: boolean}}
+                            example: {flag: true, ghost: boo}
+            """), ExamplesMode.Complete);
+
+        Assert.Equal("boo", (string?)Body(example)["ghost"]);
+        Assert.Empty(example.Values().Notes);
+    }
+
+    [Fact]
+    public void TheElementOfARequiredArrayNoRankResolvesIsLeftToComplete_AnOptionalArrayStaysEmptyInSilence()
+    {
+        var example = Nominal(
+            Response("200", "[tags]", "tags: {type: array, items: {type: string}}, labels: {type: array, items: {type: string}}"),
+            ExamplesMode.Complete);
+
+        Assert.Equal("[]", Body(example)["tags"]!.ToJsonString());
+        Assert.Equal("[]", Body(example)["labels"]!.ToJsonString());
+        Assert.Equal([new ValueNote(new ValuePath("response.body.tags[0]"), "RequiredValueToComplete")], example.Values().Notes);
     }
 
     [Fact]
