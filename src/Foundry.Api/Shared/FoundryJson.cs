@@ -44,6 +44,8 @@ namespace Foundry.Api.Shared;
 [JsonSerializable(typeof(DecisionHistoryView))]
 [JsonSerializable(typeof(DeliveredExamplesView))]
 [JsonSerializable(typeof(ProposedContractListView))]
+[JsonSerializable(typeof(ProposedContractView))]
+[JsonSerializable(typeof(ProposedContractRejection))]
 [JsonSerializable(typeof(OpenProposalsSummary))]
 [JsonSerializable(typeof(ItemDecision))]
 [JsonSerializable(typeof(ItemCorrection))]

@@ -1302,6 +1302,255 @@ paths:
           description: "Error answered by the host"
       tags:
         - "proposal"
+  /api/proposed-contracts:
+    get:
+      operationId: "ProposedContractResource_list"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["contracts"]
+                properties:
+                  contracts:
+                    type: "array"
+                    items:
+                      type: "object"
+                      required: ["id", "flow", "proposedAt", "operations", "state", "decidedBy", "decidedAt"]
+                      properties:
+                        id:
+                          type: "string"
+                        flow:
+                          type: "string"
+                        proposedAt:
+                          type: "string"
+                        operations:
+                          type: "integer"
+                        state:
+                          type: "string"
+                          enum: ["pending", "accepted", "rejected"]
+                        decidedBy:
+                          type: "string"
+                          nullable: true
+                        decidedAt:
+                          type: "string"
+                          nullable: true
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "proposal"
+  "/api/proposed-contracts/{id}":
+    get:
+      operationId: "ProposedContractResource_retrieve"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["id", "flow", "proposedAt", "state", "decidedBy", "decidedAt", "operations", "document"]
+                properties:
+                  id:
+                    type: "string"
+                  flow:
+                    type: "string"
+                  proposedAt:
+                    type: "string"
+                  state:
+                    type: "string"
+                    enum: ["pending", "accepted", "rejected"]
+                  decidedBy:
+                    type: "string"
+                    nullable: true
+                  decidedAt:
+                    type: "string"
+                    nullable: true
+                  operations:
+                    type: "array"
+                    items:
+                      type: "object"
+                      required: ["method", "path", "calls", "fields"]
+                      properties:
+                        method:
+                          type: "string"
+                        path:
+                          type: "string"
+                        calls:
+                          type: "integer"
+                        fields:
+                          type: "array"
+                          items:
+                            type: "object"
+                            required: ["place", "path", "required", "types"]
+                            properties:
+                              place:
+                                type: "string"
+                              path:
+                                type: "string"
+                              required:
+                                type: "boolean"
+                              types:
+                                type: "array"
+                                items:
+                                  type: "string"
+                  document:
+                    type: "string"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "proposal"
+  "/api/proposed-contracts/{id}/accept":
+    post:
+      operationId: "ProposedContractResource_accept"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["id", "flow", "proposedAt", "state", "decidedBy", "decidedAt", "operations", "document"]
+                properties:
+                  id:
+                    type: "string"
+                  flow:
+                    type: "string"
+                  proposedAt:
+                    type: "string"
+                  state:
+                    type: "string"
+                    enum: ["pending", "accepted", "rejected"]
+                  decidedBy:
+                    type: "string"
+                    nullable: true
+                  decidedAt:
+                    type: "string"
+                    nullable: true
+                  operations:
+                    type: "array"
+                    items:
+                      type: "object"
+                      required: ["method", "path", "calls", "fields"]
+                      properties:
+                        method:
+                          type: "string"
+                        path:
+                          type: "string"
+                        calls:
+                          type: "integer"
+                        fields:
+                          type: "array"
+                          items:
+                            type: "object"
+                            required: ["place", "path", "required", "types"]
+                            properties:
+                              place:
+                                type: "string"
+                              path:
+                                type: "string"
+                              required:
+                                type: "boolean"
+                              types:
+                                type: "array"
+                                items:
+                                  type: "string"
+                  document:
+                    type: "string"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "proposal"
+  "/api/proposed-contracts/{id}/reject":
+    post:
+      operationId: "ProposedContractResource_reject"
+      parameters:
+        - name: "id"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: "object"
+              properties:
+                reason:
+                  type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["id", "flow", "proposedAt", "state", "decidedBy", "decidedAt", "operations", "document"]
+                properties:
+                  id:
+                    type: "string"
+                  flow:
+                    type: "string"
+                  proposedAt:
+                    type: "string"
+                  state:
+                    type: "string"
+                    enum: ["pending", "accepted", "rejected"]
+                  decidedBy:
+                    type: "string"
+                    nullable: true
+                  decidedAt:
+                    type: "string"
+                    nullable: true
+                  operations:
+                    type: "array"
+                    items:
+                      type: "object"
+                      required: ["method", "path", "calls", "fields"]
+                      properties:
+                        method:
+                          type: "string"
+                        path:
+                          type: "string"
+                        calls:
+                          type: "integer"
+                        fields:
+                          type: "array"
+                          items:
+                            type: "object"
+                            required: ["place", "path", "required", "types"]
+                            properties:
+                              place:
+                                type: "string"
+                              path:
+                                type: "string"
+                              required:
+                                type: "boolean"
+                              types:
+                                type: "array"
+                                items:
+                                  type: "string"
+                  document:
+                    type: "string"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "proposal"
   /api/repositories/contract:
     get:
       operationId: "RepositoryContractResource_inspect"
