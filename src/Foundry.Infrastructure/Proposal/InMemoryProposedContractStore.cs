@@ -6,19 +6,20 @@ namespace Foundry.Infrastructure.Proposal;
 /// <summary>
 /// The proposed contracts of every team space, kept in memory behind one lock, for the scenarios of the use cases, as
 /// <see cref="InMemoryProposalStore"/>: a contract is found only in its own team space (P-I4), a new one is kept only when
-/// none of its identity is, a decided one replaces the one it was found as. It keeps the contract objects themselves: it
-/// suits one request at a time, a server needs <see cref="FileProposedContractStore"/>.
+/// none of its identity is, a decided one replaces the one it was found as. As <see cref="FileProposedContractStore"/>, it
+/// keeps what a contract records, never the object itself: a <see cref="Find"/> rebuilds a contract of its own, so a decision
+/// that is not saved is not kept. It suits one request at a time, a server needs <see cref="FileProposedContractStore"/>.
 /// </summary>
 public sealed class InMemoryProposedContractStore : IProposedContractRepository
 {
     private readonly Lock gate = new();
-    private readonly List<ProposedContract> kept = [];
+    private readonly List<StoredProposedContract> kept = [];
 
     public ProposedContract? Find(ProposedContractId id, TeamSpaceId teamSpaceId)
     {
         lock (gate)
         {
-            return kept.Find(contract => contract.IsIdentifiedBy(id, teamSpaceId));
+            return Recalled().FirstOrDefault(contract => contract.IsIdentifiedBy(id, teamSpaceId));
         }
     }
 
@@ -27,8 +28,8 @@ public sealed class InMemoryProposedContractStore : IProposedContractRepository
         ArgumentNullException.ThrowIfNull(contract);
         lock (gate)
         {
-            kept.RemoveAll(other => other.SharesIdentityWith(contract));
-            kept.Add(contract);
+            kept.RemoveAll(other => other.Contract().SharesIdentityWith(contract));
+            kept.Add(StoredProposedContract.Of(contract));
         }
     }
 
@@ -36,7 +37,9 @@ public sealed class InMemoryProposedContractStore : IProposedContractRepository
     {
         lock (gate)
         {
-            return [.. kept.Where(contract => contract.BelongsTo(teamSpaceId))];
+            return [.. Recalled().Where(contract => contract.BelongsTo(teamSpaceId))];
         }
     }
+
+    private IEnumerable<ProposedContract> Recalled() => kept.Select(stored => stored.Contract());
 }
