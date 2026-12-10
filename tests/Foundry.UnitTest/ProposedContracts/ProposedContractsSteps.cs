@@ -14,15 +14,10 @@ using System.Globalization;
 using System.Text;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Design;
-using Foundry.Application.Shared.TeamContext;
-using Foundry.Application.Shared.Traffic;
 using Foundry.Domain.Design;
-using Foundry.Domain.TeamContext;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamSpace;
-using Foundry.Infrastructure.GeneratedDocuments;
 using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Proposal;
 using Foundry.UnitTest.ContractCorrection;
@@ -68,7 +63,7 @@ public sealed class ProposedContractsSteps
     private TeamSpaceId team = new("payments-team");
     private string? flow;
     private IReadOnlyList<string> operations = [];
-    private TrafficContractPreview? proposed;
+    private TrafficContractPreview? preview;
     private DateTimeOffset clockAtProposal;
     private ProposedContractViewModel? reread;
 
@@ -154,8 +149,8 @@ public sealed class ProposedContractsSteps
         Assert.Equal(Decision.Pending, whole.State);
         Assert.Equal(operations.Order(StringComparer.Ordinal),
             whole.Operations.Select(operation => operation.Method + " " + operation.Path).Order(StringComparer.Ordinal));
-        Assert.Equal(proposed!.Contract.Operations.Sum(operation => operation.Fields.Count), whole.Operations.Sum(operation => operation.Fields.Count));
-        Assert.Equal(proposed.Contract.Document, whole.Document);
+        Assert.Equal(preview!.Contract.Operations.Sum(operation => operation.Fields.Count), whole.Operations.Sum(operation => operation.Fields.Count));
+        Assert.Equal(preview.Contract.Document, whole.Document);
     }
 
     [Then(@"^(\w+) et (\w+) sont décrits avec leur type (texte)$")]
@@ -164,7 +159,7 @@ public sealed class ProposedContractsSteps
         Assert.NotNull(reread);
         foreach (var name in new[] { first, second })
         {
-            var described = reread.Operations.SelectMany(operation => operation.Fields).Where(field => Names(field, name)).ToList();
+            var described = reread.Operations.SelectMany(operation => operation.Fields).Where(field => IsNamed(field, name)).ToList();
             Assert.True(described.Count > 0, "no field « " + name + " » in " + reread);
             Assert.All(described, field => Assert.Equal([Types[type]], field.Types));
         }
@@ -221,16 +216,16 @@ public sealed class ProposedContractsSteps
     private void Propose()
     {
         clockAtProposal = clock.Now();
-        proposed = foundry.Preview.Preview(new PreviewTrafficContractQuery(team, flow!));
-        Assert.Equal(operations.Count, proposed.Contract.Operations.Count);
-        Assert.True(proposed.Checks.Deliverable, "the checks of E1.10 block the proposed contract: " + proposed.Checks);
+        preview = foundry.Preview.Preview(new PreviewTrafficContractQuery(team, flow!));
+        Assert.Equal(operations.Count, preview.Contract.Operations.Count);
+        Assert.True(preview.Checks.Deliverable, "the checks of E1.10 block the proposed contract: " + preview.Checks);
     }
 
     /// <summary>The id of the contract proposed for that flow: the digest of the preview that proposed it.</summary>
     private string ProposedId(string flowName)
     {
         Assert.Equal(flow, flowName);
-        return proposed!.Digest;
+        return preview!.Digest;
     }
 
     /// <summary>The proposed contract of that id as the team space lists it, if it does.</summary>
@@ -251,7 +246,7 @@ public sealed class ProposedContractsSteps
     /// <summary>A field and its text value in a body of the session, as OTLP JSON writes a body: in a string, quotes escaped.</summary>
     private static string Carried(string field, string value) => "\\\"" + field + "\\\":\\\"" + value + "\\\"";
 
-    private static bool Names(ProposedFieldView field, string name) =>
+    private static bool IsNamed(ProposedFieldView field, string name) =>
         field.Path == name || field.Path.EndsWith("." + name, StringComparison.Ordinal);
 
     private static DateTimeOffset At(string date, string time) =>
@@ -267,25 +262,15 @@ public sealed class ProposedContractsSteps
     /// </summary>
     private Foundry Start()
     {
-        var observedExchanges = new ListObservedExchangesUseCase(traffic, traffic, traffic);
-        var teamContracts = new ListTeamContractsUseCase(
-            new ApiOwnership(sources, new IdentifyRepositoryOwnerUseCase(sources)),
-            sources,
-            new RetrieveDeclaredContractFilesUseCase(sources),
-            new RepositoryDeclaration(sources),
-            sources,
-            sources);
-        var pathPatterns = new PathPatterns(teamContracts, contractReader, observedExchanges, new RetrieveTeamDictionariesUseCase(patterns), patterns);
-        var flows = new TrafficFlows(teamContracts, contractReader, sources, new RetrieveTrafficMappingsUseCase(new NoTrafficMappings()));
-        var consolidate = new ConsolidateTrafficContractUseCase(flows, observedExchanges, pathPatterns, new YamlGeneratedDocuments());
+        var design = new TrafficDesign(traffic, sources, contractReader, patterns);
         return new Foundry(
-            new ConfirmPathPatternUseCase(new ListPathPatternsUseCase(pathPatterns), patterns, patterns),
-            new PreviewTrafficContractUseCase(consolidate, checks, proposedContracts, clock),
+            design.Confirm,
+            new PreviewTrafficContractUseCase(design.Consolidate, checks, proposedContracts, clock),
             new ListProposedContractsUseCase(proposedContracts),
             new RetrieveProposedContractUseCase(proposedContracts),
             new AcceptProposedContractUseCase(proposedContracts, journal, clock),
             new RejectProposedContractUseCase(proposedContracts, journal, clock),
-            new BindTrafficFlowsUseCase(flows, observedExchanges));
+            design.BindFlows);
     }
 
     private sealed record Foundry(
@@ -296,10 +281,4 @@ public sealed class ProposedContractsSteps
         AcceptProposedContractUseCase Accept,
         RejectProposedContractUseCase Reject,
         BindTrafficFlowsUseCase BindFlows);
-
-    /// <summary>A team without <c>.foundry/mappings.yaml</c>: every flow is bound by its service name or a label, or unmatched.</summary>
-    private sealed class NoTrafficMappings : ITeamTrafficMappingsGateway
-    {
-        public TrafficMappings Traffic(TeamSpaceId teamSpaceId) => new([]);
-    }
 }

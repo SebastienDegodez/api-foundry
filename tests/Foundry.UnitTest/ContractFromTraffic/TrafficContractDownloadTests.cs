@@ -1,5 +1,4 @@
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Proposal;
@@ -63,19 +62,14 @@ public sealed class TrafficContractDownloadTests
     private TrafficContractFile Download() => Download("orders-svc");
 
     private TrafficContractFile Download(string flow) =>
-        new DownloadTrafficContractUseCase(proposedContracts, checks, new NoConsolidation()).Download(new DownloadTrafficContractQuery(OrdersTeam, flow, Digest));
+        new DownloadTrafficContractUseCase(proposedContracts, checks, new TrafficDesign(new OrdersTraffic()).Consolidate)
+            .Download(new DownloadTrafficContractQuery(OrdersTeam, flow, Digest));
 
     /// <summary>The contract a preview of that flow proposed, its document as it is, whatever the checks would have said.</summary>
     private void Propose(string flow, string document) => proposedContracts.Save(ProposedContract.Propose(new ProposedContractId(Digest), OrdersTeam,
         new ProposedContractContent(new ProposedFlow(flow, new ItemName(flow + ".openapi.yaml")),
             new ContractStructure([new ProposedOperation(new OperationRoute("POST", "/orders"), new OperationEvidence(1, []))], new DocumentText(document))),
         DateTimeOffset.UnixEpoch));
-
-    /// <summary>A download of a proposed contract consolidates nothing.</summary>
-    private sealed class NoConsolidation : ITrafficContractConsolidation
-    {
-        public ConsolidatedContractViewModel Consolidate(ConsolidateTrafficContractQuery query) => throw new InvalidOperationException("not asked");
-    }
 
     /// <summary>The checks of the acceptance tests, which keep every candidate they read.</summary>
     private sealed class RecordedChecks : IDeliveryChecks
