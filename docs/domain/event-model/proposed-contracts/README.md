@@ -37,7 +37,7 @@ Rules:
 - **Only what may be delivered.** A consolidation with no operation, or whose checks of E1.10 block, proposes nothing.
 - **Once per document.** The same document proposed again finds the proposed contract already kept (same id): no duplicate, no new date, no new state. A traffic that changes the document proposes a new contract, dated; the former stays as it is (Q2).
 - **Kept without limit.** No purge reads the proposed contracts (Q3).
-- **The download stays.** `DownloadTrafficContract` reads the proposed contract of the digest previewed, instead of the preview kept in memory; `TrafficContractOutdated` when none is kept (Q4).
+- **The download stays.** `DownloadTrafficContract` reads the proposed contract of the digest previewed, instead of the preview kept in memory; `TrafficContractOutdated` when none is kept (Q4), `TrafficContractEmpty` when the flow has no operation (such a document is never kept).
 
 ## Read the proposed contracts
 
