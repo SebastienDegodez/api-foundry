@@ -8,7 +8,7 @@ namespace Foundry.Infrastructure.Catalogue;
 
 /// <summary>
 /// Composition of the catalogue (FR-101, FR-102): the store of its internal view in <c>foundry.decisions.directory</c>,
-/// the projection and the reading of the catalogue.
+/// the lock that lets one replica project at a time, the projection and the reading of the catalogue.
 /// </summary>
 public static class CatalogueServices
 {
@@ -16,6 +16,7 @@ public static class CatalogueServices
     {
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<ICatalogueStoreGateway>(_ => new FileCatalogueStore(StoreServices.DecisionsDirectoryOf(configuration)));
+        services.TryAddSingleton(_ => new CatalogueProjectionLock(StoreServices.DecisionsDirectoryOf(configuration)));
         services.TryAddSingleton<ProjectCatalogueUseCase>();
         services.TryAddSingleton<ReadCatalogueUseCase>();
         return services;

@@ -9,6 +9,7 @@ import type {
   AutomaticMerge,
   BuiltFile,
   Cancellation,
+  Catalogue,
   Conformance,
   ContractAudit,
   ContractChange,
@@ -144,6 +145,8 @@ export interface FoundryApi {
   contractCorrection(key: string): Promise<CorrectionPreview>;
   openContractCorrection(key: string, digest: string): Promise<OpenedPullRequest>;
   aiEngines(): Promise<AiEngines>;
+  // The catalogue of the portal, as the last pass of its projection kept it (FR-101, FR-102).
+  catalogue(): Promise<Catalogue>;
   // Only an administrator reads them.
   aiProviders(): Promise<AiProviders>;
   aiUsage(): Promise<AiUsage>;

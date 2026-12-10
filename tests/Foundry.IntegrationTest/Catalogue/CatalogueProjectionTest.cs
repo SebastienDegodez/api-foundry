@@ -1,0 +1,94 @@
+using Foundry.Api.Catalogue;
+using Foundry.IntegrationTest.ProposalPurge;
+using Microsoft.Extensions.Logging;
+
+namespace Foundry.IntegrationTest.Catalogue;
+
+/// <summary>The projection of the catalogue as a hosted service (EP-001-S01, FR-101): a pass at start, then one at each interval.</summary>
+public sealed class CatalogueProjectionTest : IDisposable
+{
+    private static readonly TimeSpan Interval = TimeSpan.FromMinutes(10);
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(10);
+
+    private readonly SteppedTime time = new();
+    private readonly CollectedLogger<CatalogueProjection> logger = new();
+    private readonly SemaphoreSlim passes = new(0);
+    private int count;
+    private Action failing = () => { };
+
+    public void Dispose() => passes.Dispose();
+
+    private CatalogueProjection Projection(TimeSpan interval) => new(() =>
+    {
+        Interlocked.Increment(ref count);
+        try
+        {
+            failing();
+        }
+        finally
+        {
+            passes.Release();
+        }
+    }, interval, time, logger);
+
+    [Fact]
+    public async Task Runs_a_pass_at_start_then_one_at_each_interval()
+    {
+        using var projection = Projection(Interval);
+
+        await projection.StartAsync(TestContext.Current.CancellationToken);
+        Assert.True(await passes.WaitAsync(Patience, TestContext.Current.CancellationToken));
+        await WaitingOnItsTimer();
+        time.Advance(Interval - TimeSpan.FromSeconds(1));
+        Assert.Equal(1, count);
+        time.Advance(TimeSpan.FromSeconds(1));
+        Assert.True(await passes.WaitAsync(Patience, TestContext.Current.CancellationToken));
+
+        Assert.Equal(2, count);
+        await projection.StopAsync(TestContext.Current.CancellationToken);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-10)]
+    public async Task Projects_nothing_when_the_interval_is_zero_or_negative(int minutes)
+    {
+        using var projection = Projection(TimeSpan.FromMinutes(minutes));
+
+        await projection.StartAsync(TestContext.Current.CancellationToken);
+        await projection.ExecuteTask!.WaitAsync(Patience, TestContext.Current.CancellationToken);
+        time.Advance(TimeSpan.FromDays(1));
+
+        Assert.Equal((0, 0), (count, time.TimersCreated));
+    }
+
+    [Fact]
+    public async Task A_failing_pass_is_logged_and_the_next_one_comes()
+    {
+        failing = () => throw new InvalidOperationException("Microcks does not answer");
+        using var projection = Projection(Interval);
+
+        await projection.StartAsync(TestContext.Current.CancellationToken);
+        Assert.True(await passes.WaitAsync(Patience, TestContext.Current.CancellationToken));
+        await WaitingOnItsTimer();
+        failing = () => { };
+        time.Advance(Interval);
+        Assert.True(await passes.WaitAsync(Patience, TestContext.Current.CancellationToken));
+
+        Assert.Equal(2, count);
+        var entry = Assert.Single(logger.Entries);
+        Assert.Equal(LogLevel.Warning, entry.Level);
+        Assert.Contains("InvalidOperationException: Microcks does not answer", entry.Message, StringComparison.Ordinal);
+        Assert.False(projection.ExecuteTask!.IsCompleted);
+        await projection.StopAsync(TestContext.Current.CancellationToken);
+    }
+
+    private async Task WaitingOnItsTimer()
+    {
+        var deadline = DateTime.UtcNow + Patience;
+        while (time.TimersCreated == 0 && DateTime.UtcNow < deadline)
+        {
+            await Task.Delay(10, TestContext.Current.CancellationToken);
+        }
+    }
+}

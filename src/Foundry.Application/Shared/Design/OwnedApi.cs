@@ -17,4 +17,7 @@ public sealed record OwnedApi
     public ApiOwner Owner { get; }
 
     public IReadOnlyList<string> Labels { get; }
+
+    /// <summary>When Microcks last imported the API's main artifact; none when Microcks gives no date.</summary>
+    public DateTimeOffset? ImportedAt { get; init; }
 }

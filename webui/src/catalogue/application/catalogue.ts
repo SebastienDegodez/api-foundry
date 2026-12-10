@@ -1,0 +1,43 @@
+import type { CatalogueApi, CatalogueOwner } from '../../shared/kernel/foundry';
+import type { Label } from '../../shared/kernel/labels';
+// The catalogue of the portal (FR-101, FR-102) as pure functions: what Karim reads of each API Foundry listed. Every rule
+// (which APIs, which version, who owns them) is Foundry's: the page only writes its answers.
+
+// The owner as people read it: its teams, « API commune », or « propriétaire inconnu », never common when unknown.
+export function ownerText(label: Label, owner: CatalogueOwner): string {
+  if (owner.kind === 'unknown') {
+    return label('ui.catalogue.owner.unknown');
+  }
+  return owner.kind === 'team' ? owner.teams.join(', ') : label('ui.catalogue.owner.common');
+}
+
+// The version as Microcks names it, written « v2.3.0 » when it starts with a digit.
+export function versionText(version: string): string {
+  return /^\d/.test(version) ? `v${version}` : version;
+}
+
+const twoDigits = (value: number) => String(value).padStart(2, '0');
+
+// When Microcks imported the API, in the person's time: « importée le 2026-12-09 à 10:12 »; unknown without a date.
+export function importText(label: Label, importedAt: string | null | undefined): string {
+  const at = new Date(importedAt ?? '');
+  if (!importedAt || Number.isNaN(at.getTime())) {
+    return label('ui.catalogue.importedUnknown');
+  }
+  const day = `${at.getFullYear()}-${twoDigits(at.getMonth() + 1)}-${twoDigits(at.getDate())}`;
+  return label('ui.catalogue.imported', day, `${twoDigits(at.getHours())}:${twoDigits(at.getMinutes())}`);
+}
+
+export type CatalogueRow = { key: string; name: string; owner: string; kind: CatalogueOwner['kind']; version: string; imported: string };
+
+// One row per API, in the order Foundry listed them.
+export function catalogueRows(label: Label, apis: CatalogueApi[]): CatalogueRow[] {
+  return apis.map(api => ({
+    key: `${api.name} ${api.version}`,
+    name: api.name,
+    owner: ownerText(label, api.owner),
+    kind: api.owner.kind,
+    version: versionText(api.version),
+    imported: importText(label, api.importedAt)
+  }));
+}

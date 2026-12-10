@@ -12,7 +12,6 @@ using Foundry.Application.ContractAudits;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Infrastructure.Ai;
-using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Proposals;
@@ -49,8 +48,7 @@ internal static class HttpApi
         // EP-014-S02: after the other compositions, so an adapter they register first wins (TryAdd).
         services.AddFoundryTeamSpace(configuration);
         // EP-001-S01: the catalogue of the portal, after the proposals, whose Microcks and bindings its projection reads.
-        services.AddFoundryCatalogue(configuration);
-        services.AddHostedService<CatalogueProjection>();
+        services.AddFoundryCatalogueProjection(configuration);
         services.AddExceptionHandler<RefusalHandler>();
         services.AddProblemDetails();
         return services;

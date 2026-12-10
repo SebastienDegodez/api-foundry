@@ -1,0 +1,48 @@
+@scope (#catalogue) {
+  .zone-header {
+    margin-bottom: 1em;
+  }
+  .zone-header h2 {
+    margin: 0;
+    font-size: 1.3em;
+  }
+  .zone-header p {
+    margin: 0.2em 0 0;
+    color: var(--muted);
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    width: 100%;
+    border-collapse: collapse;
+  }
+  th,
+  td {
+    padding: 0.6em 1em;
+    text-align: left;
+    border-bottom: 1px solid var(--line);
+  }
+  tbody tr:last-child > * {
+    border-bottom: none;
+  }
+  thead th {
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 0.9em;
+  }
+  tbody th {
+    font-weight: 600;
+  }
+  .owner.common,
+  .owner.unknown {
+    font-style: italic;
+  }
+  .version {
+    font-family: var(--mono);
+  }
+  .imported,
+  .empty {
+    color: var(--muted);
+  }
+}

@@ -6,8 +6,9 @@ import type { Label } from '../kernel/labels';
 
 export const HOME = 'overview';
 
-// Zone 2: Overview first, then the screens by what they are for.
+// Zone 2: Overview first, then the screens by what they are for; the Portal (the catalogue) first, standalone only.
 export const GROUPS: { key: string; screens: string[] }[] = [
+  { key: 'portal', screens: ['catalogue'] },
   { key: 'build', screens: ['generate', 'review', 'workflows'] },
   { key: 'check', screens: ['divergences', 'audit'] },
   { key: 'configure', screens: ['sources', 'context', 'settings'] },
@@ -119,7 +120,7 @@ function trafficState(traffic: { apis?: { calls: number }[] } | null | undefined
 }
 
 // The screens the React front shows so far; the others come with their own issues.
-export const AVAILABLE_SCREENS = [HOME, 'generate', 'review', 'workflows', 'divergences', 'audit', 'sources', 'context', 'settings', 'admin'];
+export const AVAILABLE_SCREENS = [HOME, 'catalogue', 'generate', 'review', 'workflows', 'divergences', 'audit', 'sources', 'context', 'settings', 'admin'];
 
 // The screen the page opens on: standalone, the one its link names (« #generate ») when it is built; inside Microcks,
 // the Overview. The Review has no link of its own: it needs a proposal (« ?proposal=<id> », or one Generate created).
@@ -133,8 +134,11 @@ export function openingScreen(hash: string | null | undefined, standalone: boole
 export type NavigationEntry = { screen: string; text: string; current: boolean; disabled: boolean; count: number | null };
 export type NavigationGroup = { key: string; heading: string | null; entries: NavigationEntry[] };
 
+// The screens of standalone Foundry only: inside a host page they are no entry.
+const STANDALONE_ONLY = ['admin', 'catalogue'];
+
 // Zone 2: the Overview first, then the screens by what they are for (grouped, standalone), or all in one row (inside a
-// host page, where the Administration screen is not an entry). Only the screens available are offered.
+// host page, where the Administration and the catalogue are not entries). Only the screens available are offered.
 export function navigationEntries(label: Label, screen: string, grouped: boolean, available: string[] = AVAILABLE_SCREENS,
   disabled: Record<string, boolean> = {}, counts: Record<string, number> = {}) {
   const entry = (name: string): NavigationEntry => ({
@@ -142,7 +146,7 @@ export function navigationEntries(label: Label, screen: string, grouped: boolean
   });
   const shown = GROUPS.map(group => ({
     key: group.key,
-    entries: group.screens.filter(name => available.includes(name) && (grouped || name !== 'admin')).map(entry)
+    entries: group.screens.filter(name => available.includes(name) && (grouped || !STANDALONE_ONLY.includes(name))).map(entry)
   })).filter(group => group.entries.length > 0);
   return {
     home: entry(HOME),

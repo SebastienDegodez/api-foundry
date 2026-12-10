@@ -25,7 +25,7 @@ Context: Catalogue. Trigger: the projector of the instance (a hosted service), a
 | Trigger | Command | `ProjectCatalogue` | — |
 | Reads | Query | `ApiOwnership.Imported` (Test design, published) | per REST API: `Api: ApiIdentity`, `Owner: ApiOwner` (teams, common or unknown), `ImportedAt: date?` (when Microcks last imported its main artifact) |
 | Reads | Clock | `TimeProvider` | the date of the pass |
-| State change | Read Model | `InternalCatalogue` | entries `CatalogueEntry`: `ApiName`, `ApiVersion`, `ApiOwner`, `ApiProtocol` (`REST`), `ImportDate?`; the date of the pass |
+| State change | Read Model | `InternalCatalogue` | entries `CatalogueEntry`: the API served (`ServedApi`: `ApiIdentity`, `ApiProtocol` `REST`) and its import (`ApiImport`: `ApiOwner`, `ImportDate?`); the date of the pass |
 | Writes | Gateway | `ICatalogueStoreGateway.Write` | `<foundry.decisions.directory>/.catalogue/internal.json`, replaced whole |
 
 Rules:
@@ -36,6 +36,7 @@ Rules:
 - **Import date.** The service's Microcks `metadata.lastUpdate`, else `metadata.createdOn`, else none.
 - **Public facts only.** Name, version, owner, protocol, import date; no private data of a team.
 - **One replica at a time.** A pass runs under the exclusive lock `.catalogue/projection.lock`, taken without waiting; a replica that finds it held skips its pass.
+- **Unreadable document.** A document the store cannot read (written by a later version) counts as no catalogue, with a warning; the next pass writes it again.
 - **A failed pass changes nothing.** Microcks absent or not answering: the pass writes nothing, the last document stays; the failure is logged, never thrown.
 
 ## Read the catalogue

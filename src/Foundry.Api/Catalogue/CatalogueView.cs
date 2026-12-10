@@ -1,18 +1,27 @@
 using Foundry.Application.Catalogue;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Api.Catalogue;
 
 /// <summary>
 /// The catalogue as JSON: each API with its name, version, protocol, owner (<c>team</c>, <c>common</c> or
-/// <c>unknown</c>, and its teams) and import date. Skeleton of DISTILL: the APIs come with DELIVER.
+/// <c>unknown</c>, and its teams) and import date, absent when Microcks gave none. <c>unknown</c> is only an owner Foundry
+/// cannot tell, never a common API.
 /// </summary>
 internal sealed record CatalogueView(IReadOnlyList<CatalogueApiView> Apis)
 {
-    public static CatalogueView Of(CatalogueViewModel catalogue) => new([]);
+    public static CatalogueView Of(CatalogueViewModel catalogue) =>
+        new([.. catalogue.Apis.Select(api => new CatalogueApiView(
+            api.Api.Name.Value, api.Api.Version.Value, api.Protocol, CatalogueOwnerView.Of(api.Owner), api.ImportedAt))]);
 }
 
 /// <summary>An API of the catalogue as JSON.</summary>
 internal sealed record CatalogueApiView(string Name, string Version, string Protocol, CatalogueOwnerView Owner, DateTimeOffset? ImportedAt);
 
 /// <summary>The owner of an API of the catalogue as JSON: its kind and its teams.</summary>
-internal sealed record CatalogueOwnerView(string Kind, IReadOnlyList<string> Teams);
+internal sealed record CatalogueOwnerView(string Kind, IReadOnlyList<string> Teams)
+{
+    public static CatalogueOwnerView Of(ApiOwner owner) => new(KindOf(owner), [.. owner.Teams.Select(team => team.Value)]);
+
+    private static string KindOf(ApiOwner owner) => owner.IsUnknown() ? "unknown" : owner.IsCommon() ? "common" : "team";
+}

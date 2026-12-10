@@ -1,17 +1,53 @@
-using Foundry.Application.Catalogue;
+using Foundry.Application.Proposal;
 
 namespace Foundry.Api.Catalogue;
 
 /// <summary>
 /// The projector of the catalogue (FR-101, FR-102): a hosted service, after the model of
-/// <see cref="Proposals.ExpiredProposalsPurge"/>, that runs a pass of <see cref="ProjectCatalogueUseCase"/> at start.
-/// Skeleton of DISTILL: one pass at start only; the interval, the projection lock and the logged failure come with DELIVER.
+/// <see cref="Proposals.ExpiredProposalsPurge"/>, that runs a pass at start, then at a fixed interval of the instance
+/// (<c>foundry.catalogue.projection-interval</c>, ten minutes by default; zero or less switches it off). A pass that fails
+/// is logged and the next one comes; the shutdown ends the wait. The pages never trigger a pass: they read what the last
+/// one kept.
 /// </summary>
-internal sealed class CatalogueProjection(ProjectCatalogueUseCase project) : BackgroundService
+internal sealed partial class CatalogueProjection(Action pass, TimeSpan interval, TimeProvider clock, ILogger<CatalogueProjection> logger) : BackgroundService
 {
-    protected override Task ExecuteAsync(CancellationToken stopping)
+    protected override async Task ExecuteAsync(CancellationToken stopping)
     {
-        project.Handle(new ProjectCatalogueCommand());
-        return Task.CompletedTask;
+        if (interval <= TimeSpan.Zero)
+        {
+            return;
+        }
+
+        // The pass at start runs beside the start of the host, never before it.
+        await Task.Yield();
+        using var ticks = new PeriodicTimer(interval, clock);
+        try
+        {
+            do
+            {
+                Project();
+            }
+            while (await ticks.WaitForNextTickAsync(stopping));
+        }
+        catch (OperationCanceledException) when (stopping.IsCancellationRequested)
+        {
+            // The host is stopping.
+        }
     }
+
+    /// <summary>One pass of the projection, as the timer runs it: a failure is logged, never thrown.</summary>
+    internal void Project()
+    {
+        try
+        {
+            pass();
+        }
+        catch (Exception failed) when (failed is not (OutOfMemoryException or AccessViolationException))
+        {
+            LogPassFailed(logger, failed.GetType().Name, Printable.Of(failed.Message));
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "A pass of the catalogue projection failed: {Failure}: {Reason}")]
+    private static partial void LogPassFailed(ILogger logger, string failure, string reason);
 }
