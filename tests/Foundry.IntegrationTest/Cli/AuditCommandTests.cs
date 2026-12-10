@@ -62,7 +62,7 @@ public sealed class AuditCommandTests : IDisposable
         Assert.True(english.ExitCode == 0, english.Errors);
         Assert.Contains("warning audit.expected-errors v1 GET /customers/by-siren/{siren}:8: 404 expected, not declared", english.Output, StringComparison.Ordinal);
         Assert.Contains("1 findings: 0 errors, 1 warnings", english.Output, StringComparison.Ordinal);
-        Assert.Contains("audit.expected-errors v1 GET /customers/by-siren/{siren}:8: 404 attendue, non déclarée", french.Output, StringComparison.Ordinal);
+        Assert.Contains("avertissement audit.expected-errors v1 GET /customers/by-siren/{siren}:8 : 404 attendue, non déclarée", french.Output, StringComparison.Ordinal);
     }
 
     [Fact]
