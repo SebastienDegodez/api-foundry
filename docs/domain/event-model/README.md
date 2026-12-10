@@ -22,7 +22,7 @@ The per-context files are indexes of the features, by context: [design.md](desig
 | [Contracts imported in Microcks](microcks-contracts/README.md) | Test design |
 | [Contracts read in git repositories](repository-contracts/README.md) | Test design, Team context |
 | [Pull request delivery](pull-request-delivery/README.md) | Proposal and decision, Team context |
-| [Pipeline generation](pipeline-generation/README.md) | Proposal and decision, Test design |
+| [Pipeline generation](pipeline-generation/README.md) | Proposal and decision, Test design, Contract governance |
 | [Screen commands](screen-commands/README.md) | Traffic observation, Test design, Proposal and decision (entry point only) |
 | [First launch](first-launch/README.md) | Team context, Test design |
 | [Coverage by operation and technique](coverage/README.md) | Proposal and decision, Test design |
