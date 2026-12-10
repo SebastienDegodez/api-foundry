@@ -1,5 +1,6 @@
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
+using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
@@ -13,9 +14,10 @@ namespace Foundry.Application.PipelineGeneration;
 /// reflects the validity of the artefacts and its report gives the coverage per operation; E1.10: the checks before
 /// delivery): chains the use cases of the web page in the order the page calls them, inspect the contract, generate and
 /// submit the examples, report the coverage per operation, check the delivery, and export the checked files only when no
-/// check failed. It holds no business rule and checks no ownership: it runs on the local team folder of the person who
-/// runs it, which is why it, and no other use case, may run the generation besides the <c>Propose*</c> ones. The export
-/// reads the gate once more, as <see cref="ExportDeliveryUseCase"/> always does (P-I5); nothing is stored.
+/// check failed; it lists the error responses the contract is expected to declare and does not, as the audit finds them
+/// (E1.9). It holds no business rule and checks no ownership: it runs on the local team folder of the person who runs it,
+/// which is why it, and no other use case, may run the generation besides the <c>Propose*</c> ones. The export reads the
+/// gate once more, as <see cref="ExportDeliveryUseCase"/> always does (P-I5); nothing is stored.
 /// </summary>
 public sealed class RunPipelineGenerationUseCase
 {
@@ -24,6 +26,7 @@ public sealed class RunPipelineGenerationUseCase
     private readonly ReportOperationCoverageUseCase coverage;
     private readonly CheckDeliveryUseCase check;
     private readonly ExportDeliveryUseCase export;
+    private readonly ListUndeclaredErrorsUseCase undeclaredErrors;
 
     /// <summary>
     /// Takes the gateways and builds the use cases of the page from them, so that no entry point composes the example
@@ -38,7 +41,8 @@ public sealed class RunPipelineGenerationUseCase
         IProposalRepository proposals,
         IUnitOfWork unitOfWork,
         DeliveryGate gate,
-        IArchiveWriterGateway archiveWriter)
+        IArchiveWriterGateway archiveWriter,
+        IContractOutlines outlines)
     {
         inspect = new InspectContractUseCase(contractReader);
         generate = new GenerateExamplesUseCase(
@@ -51,6 +55,7 @@ public sealed class RunPipelineGenerationUseCase
         coverage = new ReportOperationCoverageUseCase(proposals);
         check = new CheckDeliveryUseCase(proposals, gate);
         export = new ExportDeliveryUseCase(proposals, gate, archiveWriter);
+        undeclaredErrors = new ListUndeclaredErrorsUseCase(outlines);
     }
 
     public PipelineGenerationViewModel Run(RunPipelineGenerationCommand command)
@@ -64,6 +69,9 @@ public sealed class RunPipelineGenerationUseCase
             overview,
             report,
             verdict,
-            verdict.Deliverable ? export.Handle(new ExportDeliveryQuery(proposal, command.TeamSpaceId)) : null);
+            verdict.Deliverable ? export.Handle(new ExportDeliveryQuery(proposal, command.TeamSpaceId)) : null)
+        {
+            UndeclaredErrors = undeclaredErrors.List(command.Contract.Content),
+        };
     }
 }
