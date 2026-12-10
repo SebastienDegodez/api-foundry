@@ -64,6 +64,7 @@ public sealed class RunPipelineGenerationUseCase
             overview,
             report,
             verdict,
+            new ValueNotesReportViewModel([]),
             verdict.Deliverable ? export.Handle(new ExportDeliveryQuery(proposal, command.TeamSpaceId)) : null);
     }
 }
