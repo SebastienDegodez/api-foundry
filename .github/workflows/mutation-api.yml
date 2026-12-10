@@ -96,6 +96,18 @@ jobs:
         if: always()
         run: |
           { echo "## Mutation from the API tests (Domain + Application), gate $GATE %"; echo '```'; tail -n 2 StrykerOutput/memory/summary.txt 2>/dev/null || tail -n 2 StrykerOutput/summary.txt || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Debug log digest # TEMPORARY diagnosis: artifacts cannot be read from where the fix is made
+        if: always()
+        run: |
+          log=$(ls StrykerOutput/api/logs/*.txt 2>/dev/null | head -1) || true
+          [ -n "$log" ] || exit 0
+          wc -l "$log"
+          for pattern in 'timed out' 'Timeout' 'Restarting test server' 'Discard' 'Starting test server' 'Killed' 'Survived' 'Using .* ms as test run timeout'; do
+            printf '%6s  %s\n' "$(grep -c -- "$pattern" "$log")" "$pattern"
+          done
+          grep -E 'ms as test run timeout' "$log" | sed -E 's/.*Using ([0-9]+) ms.*/\1/' | sort -n | uniq -c | tail -20 || true
+          awk 'NR % 200 == 0' "$log" | cut -c1-300 | tail -80
+          tail -n 150 "$log" | cut -c1-300
       - name: Upload the reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
