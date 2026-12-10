@@ -16,9 +16,10 @@ namespace Foundry.UnitTest.Proposal;
 /// What proposed-contracts.feature does not reach (FR-107, E1.13, §11 Isolation): a decision on a proposed contract is final,
 /// another team space's proposed contract is an absent one, the same document previewed again proposes nothing new while
 /// traffic that changes it proposes a new contract (decision Q2), a document with no operation or that the checks of E1.10
-/// block is not proposed, and the team space reads its proposed contracts the most recent first. The traffic of
-/// payment-webhooks is kept in the in-memory <see cref="OrdersTraffic"/> and consolidated by Test design's real use case
-/// (<see cref="TrafficDesign"/>); only the format checks are scripted (<see cref="ScriptedDeliveryChecks"/>).
+/// block is not proposed, a field is kept by its place, path, presence and types only, and the team space reads its
+/// proposed contracts the most recent first. The traffic of payment-webhooks is kept in the in-memory
+/// <see cref="OrdersTraffic"/> and consolidated by Test design's real use case (<see cref="TrafficDesign"/>); only the format
+/// checks are scripted (<see cref="ScriptedDeliveryChecks"/>).
 /// </summary>
 public sealed class ProposedContractsTests
 {
@@ -103,6 +104,26 @@ public sealed class ProposedContractsTests
 
         Assert.Equal((true, null, null, false), (unconfirmed.Contract.Empty, unconfirmed.Proposal, blocked.Proposal, blocked.Checks.Deliverable));
         Assert.Empty(List());
+    }
+
+    [Fact]
+    public void AProposedContractDescribesEachFieldByItsPlacePathPresenceAndTypesOnly()
+    {
+        Receive(Call.Post(Settlements, "{\"iban\":\"FR7630006000011234567890189\",\"merchantName\":\"Boulangerie Martin\"}", "{\"status\":\"received\"}"));
+        Receive(Call.Post(Settlements, "{\"iban\":\"FR7630006000011234567890189\"}", "{\"status\":\"received\"}"));
+        Confirm(Settlements);
+
+        var read = Retrieve(Payments, Preview().Proposal!);
+
+        var operation = Assert.Single(read.Operations);
+        Assert.Equal(("POST", Settlements, 2), (operation.Method, operation.Path, operation.Calls));
+        Assert.Equal(
+            [
+                new ProposedFieldView("request", "iban", true, ["string"]),
+                new ProposedFieldView("request", "merchantName", false, ["string"]),
+                new ProposedFieldView("response 201", "status", true, ["string"]),
+            ],
+            operation.Fields);
     }
 
     /// <summary>The health checks of payment-webhooks received, their path confirmed and previewed: the id of the contract proposed.</summary>
