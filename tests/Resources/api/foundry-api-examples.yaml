@@ -587,6 +587,16 @@ operations:
           checks:
             deliverable: true
             checks: []
+  GET /api/delivered-examples:
+    none:
+      request:
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          entries: []
   GET /api/contract-changes:
     none:
       request:

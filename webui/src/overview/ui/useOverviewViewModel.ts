@@ -10,6 +10,7 @@ import {
   builtBy,
   byTeamRule,
   clockTime,
+  deliveredExampleRows,
   deliveries,
   divergencesToJudge,
   latestEntries,
@@ -27,6 +28,19 @@ export type PullRequestRow = {
   file: string;
   status: string;
 };
+
+// The delivered examples journal (FR-104): one line per example, « API · version · operation · example · technique ·
+// provenance · reviewer · day », then its pull request, its state and, once merged, « delivered ».
+export type DeliveredExampleLine = {
+  key: string;
+  entry: string;
+  // No link to a pull request outside https.
+  pullRequest: { text: string; href: string | null };
+  state: string;
+  delivered: string | null;
+};
+
+export type DeliveredExamplesZone = { rows: DeliveredExampleLine[]; empty: string | null };
 
 export type LogRow = { key: number; who: string; what: string; when: string };
 
@@ -80,6 +94,7 @@ export type OverviewViewModel = {
   pullRequests: PullRequestRow[];
   archives: { name: string; href: string }[];
   noDelivery: boolean;
+  deliveredExamples: DeliveredExamplesZone;
   log: LogRow[];
   teamRule: RuleLine;
   mergeRule: RuleLine;
@@ -93,7 +108,7 @@ export type OverviewViewModel = {
 const quiet = (kind: string) => kind === 'unobserved' || kind === 'silent';
 
 const NOTHING_READ: OverviewData = {
-  entries: [], teamRule: false, mergeRule: false, changes: [], contracts: null, open: null, traffic: null, followUps: null
+  entries: [], teamRule: false, mergeRule: false, changes: [], delivered: [], contracts: null, open: null, traffic: null, followUps: null
 };
 
 export type OverviewViewModelInput = {
@@ -170,6 +185,19 @@ export function useOverviewViewModel({ api, labels, language, proposalId, onRefu
   const omitted = traffic ? omittedLines(label, traffic, true) : [];
   const transitions = transitionRow(coverage);
   const toJudge = divergencesToJudge(data.followUps);
+  // A code the page has no label for is shown as it is.
+  const named = (prefix: string, code: string) => labels[`${prefix}.${code}`] ?? code;
+  const delivered: DeliveredExampleLine[] = deliveredExampleRows(data.delivered).map(row => ({
+    key: row.key,
+    entry: [row.api, row.version, row.operation, row.example, named('ui.deliveredExamples.technique', row.technique),
+      label('ui.deliveredExamples.provenance',
+        row.origins.length > 0 ? row.origins.map(origin => named('ui.deliveredExamples.origin', origin)).join(', ') : '—'),
+      row.reviewedBy === null ? label('ui.deliveredExamples.notReviewed') : label('ui.deliveredExamples.reviewedBy', row.reviewedBy),
+      row.openedOn].filter(part => part !== '').join(' · '),
+    pullRequest: { text: label('ui.deliveredExamples.pullRequest', row.pullRequest.number), href: row.linked ? row.pullRequest.address : null },
+    state: label(`ui.deliveredExamples.state.${row.state}`),
+    delivered: row.delivered ? label('ui.deliveredExamples.delivered') : null
+  }));
 
   const actions: HeadingAction[] = [
     ...(onAudit ? [{ id: 'overview-audit', text: label('ui.overview.audit'), primary: false, run: onAudit }] : []),
@@ -248,6 +276,7 @@ export function useOverviewViewModel({ api, labels, language, proposalId, onRefu
     })),
     archives,
     noDelivery: opened.length === 0 && archives.length === 0,
+    deliveredExamples: { rows: delivered, empty: delivered.length === 0 ? label('ui.deliveredExamples.empty') : null },
     log: latestEntries(data.entries).map((entry, key) => ({
       key,
       who: byTeamRule(entry) ? label('ui.overview.log.teamRule') : (entry.reviewer ?? ''),

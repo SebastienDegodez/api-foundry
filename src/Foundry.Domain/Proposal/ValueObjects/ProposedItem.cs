@@ -28,6 +28,11 @@ internal sealed record ProposedItem(ReviewItemKey Key, ProposedChange Change)
         path.TracedIn(Change.Provenance.Traced());
     }
 
+    internal ExampleProduction Production()
+    {
+        return Change.Production();
+    }
+
     internal void DescribeTo(IProposalDescription description, Decision decision)
     {
         description.Item(Key, Change.Provenance, decision);

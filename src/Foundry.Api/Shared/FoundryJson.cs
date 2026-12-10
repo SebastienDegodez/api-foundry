@@ -42,6 +42,7 @@ namespace Foundry.Api.Shared;
 [JsonSerializable(typeof(AutomaticMergeView))]
 [JsonSerializable(typeof(CoverageView))]
 [JsonSerializable(typeof(DecisionHistoryView))]
+[JsonSerializable(typeof(DeliveredExamplesView))]
 [JsonSerializable(typeof(OpenProposalsSummary))]
 [JsonSerializable(typeof(ItemDecision))]
 [JsonSerializable(typeof(ItemCorrection))]

@@ -8,7 +8,8 @@ namespace Foundry.IntegrationTest.Api;
 
 /// <summary>
 /// The caller of a host test while OIDC is off: the groups of the <c>Test-Groups</c> header, comma separated, else the
-/// host's own (<see cref="TestIdentityOptions.Groups"/>); neither, the request is anonymous.
+/// host's own (<see cref="TestIdentityOptions.Groups"/>); neither, the request is anonymous. The caller is <c>nadia</c>, or
+/// the person the <c>Test-Subject</c> header names.
 /// </summary>
 public sealed class TestIdentity(IOptionsMonitor<TestIdentityOptions> options, ILoggerFactory logger, UrlEncoder encoder)
     : AuthenticationHandler<TestIdentityOptions>(options, logger, encoder)
@@ -16,6 +17,8 @@ public sealed class TestIdentity(IOptionsMonitor<TestIdentityOptions> options, I
     public const string Name = "Test";
 
     public const string Header = "Test-Groups";
+
+    public const string SubjectHeader = "Test-Subject";
 
     protected override Task<AuthenticateResult> HandleAuthenticateAsync()
     {
@@ -27,7 +30,7 @@ public sealed class TestIdentity(IOptionsMonitor<TestIdentityOptions> options, I
 
         var claims = groups.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
             .Select(group => new Claim("groups", group))
-            .Prepend(new Claim("sub", "nadia"));
+            .Prepend(new Claim("sub", Request.Headers.TryGetValue(SubjectHeader, out var subject) ? subject.ToString() : "nadia"));
         var principal = new ClaimsPrincipal(new ClaimsIdentity(claims, Name, "sub", "groups"));
         return Task.FromResult(AuthenticateResult.Success(new AuthenticationTicket(principal, Name)));
     }

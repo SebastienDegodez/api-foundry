@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { DecisionEntry } from '../../shared/kernel/foundry';
-import { automaticallyAccepted, automaticallyMerged, builtBy, byTeamRule, clockTime, deliveries, divergencesToJudge, forgeOf, latestEntries, loadOverview, pullRequests } from './overview';
+import type { DecisionEntry, DeliveredExample } from '../../shared/kernel/foundry';
+import { automaticallyAccepted, automaticallyMerged, builtBy, byTeamRule, clockTime, deliveredExampleRows, deliveries, divergencesToJudge, forgeOf, latestEntries, loadOverview, pullRequests } from './overview';
 
 describe('the overview (PRD §19, Vue d\'ensemble)', () => {
   it('zone 5 gives every value of the open proposals to algorithms when no AI set one', () => {
@@ -115,6 +115,38 @@ describe('the links of the pull requests delivered (zone 8)', () => {
   });
 });
 
+const refund: DeliveredExample = {
+  api: 'acme-payments', version: '2.3.0', operation: 'POST /refunds', example: 'remboursement-partiel-25-eur',
+  technique: 'boundary-values', origins: ['traffic'], reviewedBy: 'Claire', openedAt: '2026-12-10T09:00:00Z',
+  pullRequest: { address: 'https://github.com/paiements/acme-payments/pull/482', number: '482' }, state: 'merged', delivered: true
+};
+
+describe('the delivered examples journal (FR-104)', () => {
+  it('keeps each entry as the resource gives it, in its order, with the day the pull request opened in UTC', () => {
+    const closed = { ...refund, example: 'remboursement-total-devise-jpy', reviewedBy: null, origins: [], state: 'closed' as const,
+      delivered: false, openedAt: '2026-12-11T23:30:00-02:00', pullRequest: { address: 'https://github.com/paiements/acme-payments/pull/488', number: '488' } };
+    expect(deliveredExampleRows([closed, refund])).toEqual([
+      { key: 'https://github.com/paiements/acme-payments/pull/488 POST /refunds remboursement-total-devise-jpy', api: 'acme-payments',
+        version: '2.3.0', operation: 'POST /refunds', example: 'remboursement-total-devise-jpy', technique: 'boundary-values', origins: [],
+        reviewedBy: null, openedOn: '2026-12-12', pullRequest: { address: 'https://github.com/paiements/acme-payments/pull/488', number: '488' },
+        linked: true, state: 'closed', delivered: false },
+      { key: 'https://github.com/paiements/acme-payments/pull/482 POST /refunds remboursement-partiel-25-eur', api: 'acme-payments',
+        version: '2.3.0', operation: 'POST /refunds', example: 'remboursement-partiel-25-eur', technique: 'boundary-values', origins: ['traffic'],
+        reviewedBy: 'Claire', openedOn: '2026-12-10', pullRequest: { address: 'https://github.com/paiements/acme-payments/pull/482', number: '482' },
+        linked: true, state: 'merged', delivered: true }
+    ]);
+  });
+
+  it('links only a pull request at an https address, and leaves an unreadable opening without a day', () => {
+    const row = deliveredExampleRows([{ ...refund, openedAt: 'soon', pullRequest: { address: 'javascript:alert(1)', number: '1' } }])[0]!;
+    expect([row.linked, row.openedOn]).toEqual([false, '']);
+  });
+
+  it('lists nothing without an entry', () => {
+    expect(deliveredExampleRows([])).toEqual([]);
+  });
+});
+
 describe('loadOverview', () => {
   const traffic = { windowDays: 7, windowHours: 168, apis: [], unreached: [] };
   const followUps = { mode: 'alert-pr-on-demand', update: 'documented-only', rules: [], apis: [], followUps: [], alerts: 0 };
@@ -123,6 +155,7 @@ describe('loadOverview', () => {
     messages: async () => ({ messages: {}, language: 'en' }),
     decisions: async () => ({ entries: [{ decision: 'accepted', decidedAt: 'x' }], automaticAcceptance: true, automaticMerge: false }),
     contractChanges: async () => ({ changes: [] }),
+    deliveredExamples: async () => ({ entries: [refund] }),
     microcksApis: async () => [1, 2, 3],
     openProposals: async () => ({ pendingItems: 4 }),
     trafficCoverage: async () => traffic,
@@ -130,9 +163,9 @@ describe('loadOverview', () => {
     proposalCoverage: async () => { throw new Error('not asked'); }
   };
 
-  it('reads the six resources of the overview', async () => {
+  it('reads the seven resources of the overview', async () => {
     expect(await loadOverview(answering)).toEqual({
-      entries: [{ decision: 'accepted', decidedAt: 'x' }], teamRule: true, mergeRule: false, changes: [],
+      entries: [{ decision: 'accepted', decidedAt: 'x' }], teamRule: true, mergeRule: false, changes: [], delivered: [refund],
       contracts: 3, open: { pendingItems: 4 }, traffic, followUps
     });
   });
@@ -142,8 +175,8 @@ describe('loadOverview', () => {
       throw new Error('down');
     };
     expect(await loadOverview({ ...answering, decisions: refusing, microcksApis: refusing, openProposals: refusing,
-      contractChanges: refusing, trafficCoverage: refusing, divergenceFollowUps: refusing })).toEqual({
-      entries: [], teamRule: false, mergeRule: false, changes: [], contracts: null, open: null, traffic: null, followUps: null
+      contractChanges: refusing, deliveredExamples: refusing, trafficCoverage: refusing, divergenceFollowUps: refusing })).toEqual({
+      entries: [], teamRule: false, mergeRule: false, changes: [], delivered: [], contracts: null, open: null, traffic: null, followUps: null
     });
   });
 });

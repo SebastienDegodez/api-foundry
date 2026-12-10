@@ -40,6 +40,12 @@ public sealed record ConfidenceScore(ValueList<OriginShare> Shares)
             : null;
     }
 
+    /// <summary>The kinds of origin of the values, each once, in the order of <see cref="OriginKind"/>.</summary>
+    internal ValueList<OriginKind> Kinds()
+    {
+        return Shares.Select(share => share.Kind).ToValueList();
+    }
+
     public bool NeedsAPerson()
     {
         return Shares.Any(share => share.Kind.NeedsAPerson());

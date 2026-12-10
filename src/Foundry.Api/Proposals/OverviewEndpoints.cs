@@ -9,9 +9,10 @@ namespace Foundry.Api.Proposals;
 
 /// <summary>
 /// The overview of the team space's proposals: what waits for a decision (<c>GET /api/proposals/open</c>), the decision
-/// journal, filtered on one proposal with <c>?proposal=&lt;id&gt;</c> (<c>GET /api/decisions</c>), and the coverage of one
-/// proposal before delivery (<c>GET /api/proposals/{id}/coverage</c>), which chains the queries the CLI chains for its
-/// report, so both show the same figures.
+/// journal, filtered on one proposal with <c>?proposal=&lt;id&gt;</c> (<c>GET /api/decisions</c>), the delivered examples
+/// journal (<c>GET /api/delivered-examples</c>, FR-104), and the coverage of one proposal before delivery
+/// (<c>GET /api/proposals/{id}/coverage</c>), which chains the queries the CLI chains for its report, so both show the
+/// same figures.
 /// </summary>
 internal static class OverviewEndpoints
 {
@@ -26,6 +27,8 @@ internal static class OverviewEndpoints
                 decisions.Handle(new ListDecisionsQuery(teamSpace, string.IsNullOrWhiteSpace(proposal) ? null : new ProposalId(proposal))),
                 rules.Of(teamSpace));
         });
+        api.MapGet("/delivered-examples", (HttpContext context, CallerTeamSpace caller, ListDeliveredExamplesUseCase deliveredExamples) =>
+            DeliveredExamplesView.Of(deliveredExamples.Handle(new ListDeliveredExamplesQuery(caller.Of(context)))));
         api.MapGet("/proposals/{id}/coverage", (string id, HttpContext context, CallerTeamSpace caller, RetrieveSourceContractUseCase sourceContract,
             InspectContractUseCase inspect, ReportOperationCoverageUseCase operationCoverage, ReportScenarioTracesUseCase scenarioTraces,
             ReportTransitionCoverageUseCase transitionCoverage) =>

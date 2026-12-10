@@ -454,6 +454,39 @@ paths:
                       "ui.decision.withdrawalOpen": "Open the withdrawal",
                       "ui.decision.withdrawalProposed": "Withdrawal proposed: open its review to deliver the pull request that removes the example",
                       "ui.decision.withdrawn.by": "Withdrawn by {0} · {1}",
+                      "ui.deliveredExamples.delivered": "delivered",
+                      "ui.deliveredExamples.empty": "No example delivered yet.",
+                      "ui.deliveredExamples.notReviewed": "not reviewed",
+                      "ui.deliveredExamples.origin.ai": "AI",
+                      "ui.deliveredExamples.origin.ai-skill": "AI with a skill",
+                      "ui.deliveredExamples.origin.arazzo": "Arazzo workflow",
+                      "ui.deliveredExamples.origin.contract": "contract",
+                      "ui.deliveredExamples.origin.dictionary": "dictionary",
+                      "ui.deliveredExamples.origin.dispatch": "dispatch key",
+                      "ui.deliveredExamples.origin.expression": "Microcks expression",
+                      "ui.deliveredExamples.origin.generator": "generator",
+                      "ui.deliveredExamples.origin.gherkin": "gherkin",
+                      "ui.deliveredExamples.origin.masked": "masked, to complete",
+                      "ui.deliveredExamples.origin.memory": "memory",
+                      "ui.deliveredExamples.origin.reviewer": "reviewer",
+                      "ui.deliveredExamples.origin.technique": "technique",
+                      "ui.deliveredExamples.origin.traffic": "test traffic",
+                      "ui.deliveredExamples.origin.unknown": "unknown origin",
+                      "ui.deliveredExamples.provenance": "provenance: {0}",
+                      "ui.deliveredExamples.pullRequest": "PR {0}",
+                      "ui.deliveredExamples.reviewedBy": "reviewed by {0}",
+                      "ui.deliveredExamples.state.closed": "closed without merge",
+                      "ui.deliveredExamples.state.merged": "merged",
+                      "ui.deliveredExamples.state.opened": "PR open",
+                      "ui.deliveredExamples.technique.arazzo": "Arazzo workflow",
+                      "ui.deliveredExamples.technique.boundary-values": "boundary values",
+                      "ui.deliveredExamples.technique.constraint-negative": "constraint negatives",
+                      "ui.deliveredExamples.technique.declared-error": "declared errors",
+                      "ui.deliveredExamples.technique.equivalence-partitions": "equivalence partitions",
+                      "ui.deliveredExamples.technique.gherkin": "Gherkin scenario",
+                      "ui.deliveredExamples.technique.nominal": "nominal",
+                      "ui.deliveredExamples.technique.state-transitions": "state transitions",
+                      "ui.deliveredExamples.technique.traffic": "observed traffic",
                       "ui.differences.absent.alternative": "no alternative {0}",
                       "ui.differences.absent.body": "not declared",
                       "ui.differences.absent.enum-value": "{0} not in the enum",
@@ -572,6 +605,7 @@ paths:
                       "ui.divergences.unmatched": "Unmatched traffic",
                       "ui.divergences.unmatched.intro": "Flows no contract claims. Bind one by a line of .foundry/mappings.yaml, or by the label foundry-service-name of its API in Microcks.",
                       "ui.divergences.unmatched.none": "Every observed flow is bound to a contract.",
+                      "ui.divergences.unnamed": "{0} exchanges exported without service.name: name the service in its Collector to bind them.",
                       "ui.divergences.unreached": "Not reached: {0}. Its contracts are not compared.",
                       "ui.download": "Download ZIP",
                       "ui.edit": "Edit",
@@ -764,6 +798,7 @@ paths:
                       "ui.overview.contractVsTraffic": "Contract vs traffic",
                       "ui.overview.contractVsTraffic.none": "No traffic observed yet: findings show here once Foundry receives traffic.",
                       "ui.overview.coverage.elsewhere": "Coverage shows for the proposal open on this page; {0} proposals of the team space are waiting for a decision.",
+                      "ui.overview.deliveredExamples": "Delivered examples",
                       "ui.overview.deliveries": "Deliveries",
                       "ui.overview.deliveries.kind.correction": "contract correction",
                       "ui.overview.deliveries.kind.examples": "examples",
@@ -1405,6 +1440,65 @@ paths:
                         address: https://github.com/acme-payments/payments-api-contracts/pull/38
                         reviewer: payments-team
                         openedAt: '2026-11-12T08:30:00Z'
+  /api/delivered-examples:
+    get:
+      operationId: deliveredExamples
+      summary: The delivered examples journal of the team space, the most recent opening first (FR-104).
+      responses:
+        '200':
+          description: The journal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveredExamples'
+              examples:
+                journal:
+                  value:
+                    entries:
+                      - api: acme-payments
+                        version: 2.3.0
+                        operation: POST /refunds
+                        example: remboursement-partiel-25-eur
+                        technique: boundary-values
+                        origins: [traffic]
+                        reviewedBy: Inès
+                        openedAt: '2026-12-15T09:00:00Z'
+                        pullRequest: {address: 'https://github.com/paiements/acme-payments/pull/497', number: '497'}
+                        state: opened
+                        delivered: false
+                      - api: acme-payments
+                        version: 2.3.0
+                        operation: POST /refunds
+                        example: refus-devise-inconnue
+                        technique: declared-error
+                        origins: [contract]
+                        reviewedBy: null
+                        openedAt: '2026-12-12T08:00:00Z'
+                        pullRequest: {address: 'https://github.com/paiements/acme-payments/pull/490', number: '490'}
+                        state: opened
+                        delivered: false
+                      - api: acme-payments
+                        version: 2.3.0
+                        operation: POST /refunds
+                        example: remboursement-total-devise-jpy
+                        technique: boundary-values
+                        origins: [traffic]
+                        reviewedBy: Inès
+                        openedAt: '2026-12-11T09:00:00Z'
+                        pullRequest: {address: 'https://github.com/paiements/acme-payments/pull/488', number: '488'}
+                        state: closed
+                        delivered: false
+                      - api: acme-payments
+                        version: 2.3.0
+                        operation: POST /refunds
+                        example: remboursement-partiel-25-eur
+                        technique: boundary-values
+                        origins: [traffic]
+                        reviewedBy: Claire
+                        openedAt: '2026-12-10T09:00:00Z'
+                        pullRequest: {address: 'https://github.com/paiements/acme-payments/pull/482', number: '482'}
+                        state: merged
+                        delivered: true
   /api/microcks/apis:
     get:
       operationId: microcksApis
@@ -5433,6 +5527,35 @@ components:
         changes:
           type: array
           items: {$ref: '#/components/schemas/ContractChange'}
+    DeliveredExamples:
+      type: object
+      required: [entries]
+      properties:
+        entries:
+          type: array
+          items: {$ref: '#/components/schemas/DeliveredExample'}
+    DeliveredExample:
+      type: object
+      required: [api, version, operation, example, technique, origins, reviewedBy, openedAt, pullRequest, state, delivered]
+      properties:
+        api: {type: string}
+        version: {type: string}
+        operation: {type: string}
+        example: {type: string}
+        technique: {type: string}
+        origins:
+          type: array
+          items: {type: string}
+        reviewedBy: {type: [string, 'null']}
+        openedAt: {type: string, format: date-time}
+        pullRequest:
+          type: object
+          required: [address, number]
+          properties:
+            address: {type: string}
+            number: {type: string}
+        state: {type: string, enum: [opened, merged, closed]}
+        delivered: {type: boolean}
     ImportedApi:
       type: object
       required: [name, version, owners, common, mine, changeable, labels]

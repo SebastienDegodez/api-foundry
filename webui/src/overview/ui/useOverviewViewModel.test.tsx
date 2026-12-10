@@ -98,6 +98,67 @@ describe('useOverviewViewModel', () => {
     expect(result.current).toMatchObject({ pending: 0, toJudge: '—', mode: null, builtByFigure: '—', noDelivery: true, log: [], pullRequests: [] });
   });
 
+  describe('the delivered examples journal (FR-104)', () => {
+    const journalLabels = {
+      'ui.deliveredExamples.technique.boundary-values': 'valeurs limites',
+      'ui.deliveredExamples.origin.traffic': 'trafic de recette',
+      'ui.deliveredExamples.origin.ai': 'IA',
+      'ui.deliveredExamples.provenance': 'provenance : {0}',
+      'ui.deliveredExamples.reviewedBy': 'relu par {0}',
+      'ui.deliveredExamples.notReviewed': 'non relu',
+      'ui.deliveredExamples.pullRequest': 'PR {0}',
+      'ui.deliveredExamples.state.opened': 'PR ouverte',
+      'ui.deliveredExamples.state.merged': 'fusionnée',
+      'ui.deliveredExamples.delivered': 'livré',
+      'ui.deliveredExamples.empty': 'Aucun exemple livré.'
+    };
+    const refund = {
+      api: 'acme-payments', version: '2.3.0', operation: 'POST /refunds', example: 'remboursement-partiel-25-eur',
+      technique: 'boundary-values', origins: ['traffic', 'ai'], reviewedBy: 'Claire', openedAt: '2026-12-10T09:00:00Z',
+      pullRequest: { address: 'https://github.com/paiements/acme-payments/pull/482', number: '482' }, state: 'merged' as const, delivered: true
+    };
+
+    it('writes each entry in the order of the team space, delivered only once merged', async () => {
+      const api = fakeFoundryApi({
+        deliveredExamples: async () => ({ entries: [
+          { ...refund, example: 'refus-devise-inconnue', reviewedBy: null, origins: [], technique: 'mystery', state: 'opened' as const,
+            delivered: false, pullRequest: { address: 'https://github.com/paiements/acme-payments/pull/490', number: '490' } },
+          refund
+        ] })
+      });
+      const { result } = renderHook(() => useOverviewViewModel({ api, labels: journalLabels, language: 'fr' }));
+      await waitFor(() => expect(result.current.deliveredExamples.rows).toHaveLength(2));
+      expect(result.current.deliveredExamples.empty).toBeNull();
+      expect(result.current.deliveredExamples.rows).toEqual([
+        { key: 'https://github.com/paiements/acme-payments/pull/490 POST /refunds refus-devise-inconnue',
+          entry: 'acme-payments · 2.3.0 · POST /refunds · refus-devise-inconnue · mystery · provenance : — · non relu · 2026-12-10',
+          pullRequest: { text: 'PR 490', href: 'https://github.com/paiements/acme-payments/pull/490' },
+          state: 'PR ouverte', delivered: null },
+        { key: 'https://github.com/paiements/acme-payments/pull/482 POST /refunds remboursement-partiel-25-eur',
+          entry: 'acme-payments · 2.3.0 · POST /refunds · remboursement-partiel-25-eur · valeurs limites · provenance : trafic de recette, IA · relu par Claire · 2026-12-10',
+          pullRequest: { text: 'PR 482', href: 'https://github.com/paiements/acme-payments/pull/482' },
+          state: 'fusionnée', delivered: 'livré' }
+      ]);
+    });
+
+    it('links no pull request outside https, and says so when nothing was delivered', async () => {
+      // One API for every render: a new one would read the resources again at each render, endlessly.
+      const unlinked = { ...refund, pullRequest: { address: 'javascript:alert(1)', number: '1' } };
+      const linking = fakeFoundryApi({ deliveredExamples: async () => ({ entries: [unlinked] }) });
+      const down = fakeFoundryApi({ deliveredExamples: async () => { throw new Error('down'); } });
+      const linked = renderHook(() => useOverviewViewModel({ api: linking, labels: journalLabels, language: 'fr' }));
+      const empty = renderHook(() => useOverviewViewModel({ api: down, labels: journalLabels, language: 'fr' }));
+
+      await waitFor(() => expect(linked.result.current.deliveredExamples.rows).toHaveLength(1));
+      // The journal answers no entry from the start: the mode tells the resources were read.
+      await waitFor(() => expect(empty.result.current.mode).not.toBeNull());
+      expect(linked.result.current.deliveredExamples.rows[0]?.pullRequest.href).toBeNull();
+      expect(empty.result.current.deliveredExamples).toEqual({ rows: [], empty: 'Aucun exemple livré.' });
+      linked.unmount();
+      empty.unmount();
+    });
+  });
+
   describe('coverage (zones 6 and 7)', () => {
     const coverageLabels = {
       'ui.technique.nominal': 'Nominal',

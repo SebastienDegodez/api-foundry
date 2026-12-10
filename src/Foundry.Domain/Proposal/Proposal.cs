@@ -111,6 +111,16 @@ public sealed class Proposal
             .Select(key => Journaled(new ProposalItemDecided(new DecidedItem(identity.Id, key), ruling), journal))];
     }
 
+    /// <summary>
+    /// The examples a pull request of this proposal delivers, one per item it does not reject, each with the person who
+    /// accepted it, or the team's rule when no person did (FR-104): the lines of the delivered examples journal.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public IReadOnlyList<ExamplePullRequestOpened> ExamplesOpened(PullRequestOpening opening, ItemReviewers reviewers)
+    {
+        return [.. reviewed.DeliveredExamples(reviewers).Select(example => new ExamplePullRequestOpened(example, opening))];
+    }
+
     [MethodImpl(MethodImplOptions.Synchronized)]
     public CancelledAcceptance CancelAutomaticAcceptance(ReviewItemKey key, DecisionStamp stamp,
         ProposalId withdrawalId, IRejectionFilter filter, Action<ProposalItemDecided> journal)

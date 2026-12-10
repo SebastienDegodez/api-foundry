@@ -1,0 +1,48 @@
+@scope (section.overview section.zone[aria-labelledby='delivered-examples-title']) {
+  h3 {
+    margin: 0;
+    color: var(--ink);
+    font-size: var(--card-title);
+    font-weight: 700;
+  }
+  p {
+    margin: 0;
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.6em;
+  }
+  .rows li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.5em;
+    align-items: baseline;
+    color: var(--ink);
+    font-size: 0.9em;
+    overflow-wrap: anywhere;
+  }
+  .empty {
+    color: var(--muted);
+    font-size: 0.85em;
+  }
+  .mono {
+    font-family: var(--mono);
+    font-size: 0.95em;
+    color: var(--primary);
+  }
+  .state {
+    color: var(--muted);
+  }
+  .delivered {
+    justify-self: end;
+    color: var(--accepted);
+    font-weight: 600;
+    font-size: 0.85em;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    padding: 0 0.6em;
+  }
+}

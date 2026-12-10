@@ -1,6 +1,6 @@
 // What the overview shows (PRD §19, Vue d'ensemble, E5.6), read from the HTTP resources: no figure is computed here
 // that a resource does not give.
-import type { ContractChange, DecisionEntry, Delivery, DivergenceFollowUps, OpenProposals, TrafficCoverage } from '../../shared/kernel/foundry';
+import type { ContractChange, DecisionEntry, DeliveredExample, Delivery, DivergenceFollowUps, OpenProposals, TrafficCoverage } from '../../shared/kernel/foundry';
 import type { OverviewGateway } from './OverviewGateway';
 
 export type BuiltBy = { algorithms: number; ai: number };
@@ -116,11 +116,31 @@ export function divergencesToJudge(followUps: Partial<Pick<DivergenceFollowUps, 
   return followUps?.followUps ? followUps.followUps.filter(followUp => followUp.awaitsDecision).length : null;
 }
 
+// The day a pull request opened, as the delivered examples journal shows it: YYYY-MM-DD in UTC; none when unreadable.
+function dayOf(instant: string): string {
+  const time = new Date(instant);
+  return Number.isNaN(time.getTime()) ? '' : time.toISOString().slice(0, 10);
+}
+
+export type DeliveredExampleRow = Omit<DeliveredExample, 'openedAt'> & { key: string; openedOn: string; linked: boolean };
+
+// The delivered examples journal of the team space (FR-104): each entry as the resource gives it and in its order (the
+// most recent opening first), with the day its pull request opened; only an https pull request is linked.
+export function deliveredExampleRows(entries: DeliveredExample[]): DeliveredExampleRow[] {
+  return entries.map(({ openedAt, ...entry }) => ({
+    ...entry,
+    key: `${entry.pullRequest.address} ${entry.operation} ${entry.example}`,
+    openedOn: dayOf(openedAt),
+    linked: linked(entry.pullRequest.address)
+  }));
+}
+
 export type OverviewData = {
   entries: DecisionEntry[];
   teamRule: boolean;
   mergeRule: boolean;
   changes: ContractChange[];
+  delivered: DeliveredExample[];
   contracts: number | null;
   open: OpenProposals | null;
   traffic: TrafficCoverage | null;
@@ -130,9 +150,10 @@ export type OverviewData = {
 // The resources the overview reads, asked together. A resource that does not answer leaves its zone in its empty
 // state, never an invented figure.
 export async function loadOverview(api: OverviewGateway): Promise<OverviewData> {
-  const [decisions, changes, apis, open, traffic, followUps] = await Promise.all([
+  const [decisions, changes, delivered, apis, open, traffic, followUps] = await Promise.all([
     api.decisions().catch(() => null),
     api.contractChanges().catch(() => null),
+    api.deliveredExamples().catch(() => null),
     api.microcksApis().catch(() => null),
     api.openProposals().catch(() => null),
     api.trafficCoverage().catch(() => null),
@@ -143,6 +164,7 @@ export async function loadOverview(api: OverviewGateway): Promise<OverviewData> 
     teamRule: decisions?.automaticAcceptance === true,
     mergeRule: decisions?.automaticMerge === true,
     changes: changes?.changes ?? [],
+    delivered: delivered?.entries ?? [],
     contracts: Array.isArray(apis) ? apis.length : null,
     open,
     traffic,
