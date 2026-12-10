@@ -27,6 +27,18 @@ public sealed class RequiredPropertiesTests
         Assert.Empty(example.Values().Notes);
     }
 
+    /// <summary>The value the seed draws, pinned: seed 4211 of the scenarios and one that draws the other value.</summary>
+    [Theory]
+    [InlineData("4211", "true")]
+    [InlineData("3", "false")]
+    public void TheSeedDrawsTheSameBooleanEachTimeAndAnotherSeedTheOtherValue(string seed, string drawn)
+    {
+        var contract = Response("200", "[flag]", "flag: {type: boolean}");
+
+        Assert.Equal(drawn, Body(Nominal(contract, ExamplesMode.Complete, seed))["flag"]!.ToJsonString());
+        Assert.Equal(drawn, Body(Nominal(contract, ExamplesMode.Complete, seed))["flag"]!.ToJsonString());
+    }
+
     [Theory]
     [InlineData("404", "NOT_FOUND")]
     [InlineData("400", "BAD_REQUEST")]
@@ -114,17 +126,17 @@ public sealed class RequiredPropertiesTests
         Assert.Empty(example.Values().Notes);
     }
 
-    private static Example Nominal(ContractDocument document, ExamplesMode mode) =>
-        Design(document, mode).Single(example => example.Name() == "nominal");
+    private static Example Nominal(ContractDocument document, ExamplesMode mode, string seed = "4211") =>
+        Design(document, mode, seed).Single(example => example.Name() == "nominal");
 
     private static Example Error(string status, string property) =>
         Design(Response(status, "[" + property[..property.IndexOf(':', StringComparison.Ordinal)] + "]", property), ExamplesMode.Complete)
             .Single(example => example.Name() == "declared-error-" + status);
 
-    private static IReadOnlyList<Example> Design(ContractDocument document, ExamplesMode mode)
+    private static IReadOnlyList<Example> Design(ContractDocument document, ExamplesMode mode, string seed = "4211")
     {
         var contract = new OpenApiContractReader().Read(document);
-        var resolution = ValueResolution.Of(new Seed("4211"), mode, ValueLanguage.French, new DigestDrawSource());
+        var resolution = ValueResolution.Of(new Seed(seed), mode, ValueLanguage.French, new DigestDrawSource());
         return [.. ExampleDesigner.Standard().Design(contract, resolution).Examples.Stream()];
     }
 
