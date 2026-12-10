@@ -10,7 +10,8 @@ namespace Foundry.Infrastructure.ApiExamples;
 
 /// <summary>
 /// Writes examples as an APIExamples <c>v1alpha1</c> file of Microcks: block style, operations keyed <c>VERB /path</c>,
-/// <c>response.status</c> as a string, request parameters and bodies and response bodies as the YAML of their JSON, a
+/// <c>response.status</c> as a string, the headers a request sends (<c>Accept</c>) as text, request parameters and bodies
+/// and response bodies as the YAML of their JSON, a
 /// number with the digits it was written with, the examples in the order they are given. A YAML node tree is built and
 /// emitted: no reflection serializer, so the writer is Native AOT safe.
 /// </summary>
@@ -67,6 +68,13 @@ public sealed class YamlApiExamplesWriter : IApiExamplesWriterGateway
             var parameters = new YamlMappingNode();
             request.Parameters.ForEach((name, value) => parameters.Children[Key(name)] = Value(value));
             node.Add(Key("parameters"), parameters);
+        }
+
+        if (request.Parameters.SendsHeaders())
+        {
+            var headers = new YamlMappingNode();
+            request.Parameters.ForEachHeader((name, value) => headers.Children[Key(name)] = Text(value));
+            node.Add(Key("headers"), headers);
         }
 
         if (request.Body is { } body)

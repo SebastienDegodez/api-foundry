@@ -6,8 +6,8 @@ namespace Foundry.Cli;
 
 /// <summary>
 /// Prints what a pipeline run answered, in the person's language: the coverage of each operation and its summary, the
-/// verdict of each check with its findings, then what was written, or the failed checks on the error output. Codes, paths
-/// and operation keys are printed as they are.
+/// verdict of each check with its findings, the notes on the values when there are any (what remains to complete), then
+/// what was written, or the failed checks on the error output. Codes, paths and operation keys are printed as they are.
 /// </summary>
 internal sealed class PipelineReport(MessageBundle messages, TextWriter output, TextWriter errors)
 {
@@ -20,6 +20,7 @@ internal sealed class PipelineReport(MessageBundle messages, TextWriter output, 
         Out(messages.Text("coverage.summary", coverage.WithNominal(), coverage.OperationCount(), coverage.WithError()));
         Out(messages.Text("checks.heading"));
         result.Verdict.Checks.ToList().ForEach(Print);
+        Print(result.Notes);
     }
 
     /// <summary>What was written: exit code 0.</summary>
@@ -53,6 +54,18 @@ internal sealed class PipelineReport(MessageBundle messages, TextWriter output, 
     {
         Out("  " + messages.Text("check.line", Label(check), messages.Text("outcome." + check.Outcome)));
         check.Findings.ToList().ForEach(finding => Out("    " + Finding(finding)));
+    }
+
+    private void Print(ValueNotesReportViewModel notes)
+    {
+        if (notes.Notes.Count == 0)
+        {
+            return;
+        }
+
+        Out(messages.Text("notes.heading"));
+        notes.Notes.ToList().ForEach(note => Out("  " + messages.Text(
+            "note.line", note.Item.Operation.Value, note.Item.ItemName.Value, note.Path, messages.TextOr("note." + note.Reason, note.Reason))));
     }
 
     private string Label(CheckVerdict check) => messages.Text("check." + check.Check);
