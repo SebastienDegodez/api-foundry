@@ -8,11 +8,9 @@ namespace Foundry.Domain.Proposal;
 /// </summary>
 public sealed record ProposedFlow(TrafficFlowName Name, ItemName File)
 {
-    /// <summary>The operation a decision on the whole contract names: every operation of it.</summary>
-    private static readonly OperationKey Whole = new("*");
-
+    /// <summary>The item a decision on the whole contract names: every operation of it (<c>*</c>) in its file.</summary>
     internal ReviewItemKey Item()
     {
-        return new ReviewItemKey(Whole, File);
+        return new ReviewItemKey(new OperationKey("*"), File);
     }
 }
