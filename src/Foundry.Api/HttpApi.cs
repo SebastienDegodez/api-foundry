@@ -1,3 +1,4 @@
+using Foundry.Api.Catalogue;
 using Foundry.Api.ContractAudits;
 using Foundry.Api.Design;
 using Foundry.Api.Proposals;
@@ -11,6 +12,7 @@ using Foundry.Application.ContractAudits;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Infrastructure.Ai;
+using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Proposals;
@@ -46,6 +48,9 @@ internal static class HttpApi
         services.AddSingleton<HarImports>();
         // EP-014-S02: after the other compositions, so an adapter they register first wins (TryAdd).
         services.AddFoundryTeamSpace(configuration);
+        // EP-001-S01: the catalogue of the portal, after the proposals, whose Microcks and bindings its projection reads.
+        services.AddFoundryCatalogue(configuration);
+        services.AddHostedService<CatalogueProjection>();
         services.AddExceptionHandler<RefusalHandler>();
         services.AddProblemDetails();
         return services;
@@ -82,7 +87,8 @@ internal static class HttpApi
             .MapEditedValueValidation()
             .MapContractAudits()
             .MapContractCorrection()
-            .MapContractChanges();
+            .MapContractChanges()
+            .MapCatalogue();
         api.MapGroup("/proposals")
             .MapProposalGeneration()
             .MapScenarioFileCheck()
