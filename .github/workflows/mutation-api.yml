@@ -118,7 +118,7 @@ jobs:
           echo '--- discards'; grep -iE -B2 'discard' short.txt | cut -c1-260 | head -60
           echo '--- 120 lines after the 60th mutant run'; awk '/Test run for "/{n++} n>=60' short.txt | head -120 | cut -c1-260
           echo '--- slow steps (gap > 5 s between two lines)'
-          awk '{ split(substr($1,12,8),t,":"); s=t[1]*3600+t[2]*60+t[3]; if (p!="" && s-p>5) print s-p "s before: " substr($0,1,240); if ($1 ~ /^20/) p=s }' short.txt | sort -rn | head -40
+          awk '$1 ~ /^20/ { split(substr($1,12,8),t,":"); s=t[1]*3600+t[2]*60+t[3]; if (p!="" && s-p>5) print s-p "s before: " substr($0,1,240) " | after: " q; p=s; q=substr($0,1,200) }' short.txt | sort -rn | head -40
       - name: Upload the reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
