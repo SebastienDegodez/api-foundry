@@ -4,6 +4,7 @@
     "test-runner": "mtp",
     "configuration": "Release",
     "test-case-filter": "(FullyQualifiedName~Foundry.IntegrationTest.Api.|FullyQualifiedName~WalkingSkeleton)&FullyQualifiedName!~Foundry.IntegrationTest.Api.OidcTest",
+    "additional-timeout": 120000,
     "mutate": [
       "**/src/Foundry.Domain/**/*.cs",
       "**/src/Foundry.Application/**/*.cs"

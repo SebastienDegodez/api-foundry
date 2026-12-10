@@ -5,6 +5,10 @@ name: Mutation from the API
 # core the API journeys prove on their own. The gate (GATE below) starts at the score of the first run and goes up step
 # by step towards 80 %, as walking skeletons are added: never lower it. The report is kept on the `memory` branch, in mutation-api/,
 # beside the report of the unit run (mutation/).
+# additional-timeout (stryker-config.api.json) is high on purpose: when Stryker captures the coverage of one test, it
+# allows max(30 s, 1.5 x its first run + additional-timeout). A test that starts the containers or imports GitHub's
+# description into Microcks needs more; past it the test is "dubious", the test host restarts with its containers, the
+# next tests time out too, and every mutant then runs every test (more than 2 h).
 on:
   # A pull request that changes the run itself measures it once (no save: only main writes to memory).
   pull_request:
