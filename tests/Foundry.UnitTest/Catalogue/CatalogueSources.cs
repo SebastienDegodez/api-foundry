@@ -10,16 +10,19 @@ namespace Foundry.UnitTest.Catalogue;
 
 /// <summary>
 /// In-memory doubles of what the catalogue reads and keeps: Microcks' imported APIs, with the repository of their
-/// importer and their import date, the administrator's bindings, and the store of the catalogue. Microcks offers only its
-/// REST services (the port's contract, <see cref="IMicrocksContractsGateway"/>): an Events service a scenario imports is
-/// kept here and never offered. The real Microcks, with its Events service, is read in a container by the integration
-/// tests (§11 Tests).
+/// importer and their import date, and the contract it holds for each of them (none until a scenario gives one), the
+/// administrator's bindings, the audit rules each team chose (none until a scenario gives them), and the store of the
+/// catalogue. Microcks offers only its REST services (the port's contract, <see cref="IMicrocksContractsGateway"/>): an
+/// Events service a scenario imports is kept here and never offered. The real Microcks, with its Events service, is read
+/// in a container by the integration tests (§11 Tests); the suite of the scenarios runs no container (AGENTS.md).
 /// </summary>
-internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBindings, ICatalogueStoreGateway
+internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBindings, ITeamAuditRulesGateway, ICatalogueStoreGateway
 {
     private readonly List<ImportedApi> imported = [];
     private readonly Dictionary<ApiIdentity, DateTimeOffset> events = [];
+    private readonly Dictionary<ApiIdentity, ContractDocument> contracts = [];
     private readonly List<TeamBinding> bindings = [];
+    private readonly Dictionary<TeamSpaceId, AuditRuleChoices> rules = [];
     private InternalCatalogue? kept;
 
     public void ImportApi(ImportedApi api) => imported.Add(api);
@@ -27,13 +30,21 @@ internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBin
     /// <summary>An Events (AsyncAPI) service Microcks holds: never one of its REST services.</summary>
     public void ImportEventService(ApiIdentity service, DateTimeOffset importedAt) => events[service] = importedAt;
 
+    /// <summary>The contract Microcks holds for this API from now on, as a team's pipeline imports it.</summary>
+    public void Hold(ApiIdentity api, ContractDocument contract) => contracts[api] = contract;
+
     public void Bind(TeamBinding binding) => bindings.Add(binding);
+
+    /// <summary>The audit rules this team chose (its <c>.foundry/rules/audit.yaml</c>).</summary>
+    public void Rules(TeamSpaceId team, AuditRuleChoices choices) => rules[team] = choices;
 
     public IReadOnlyList<ImportedApi> ImportedApis() => [.. imported];
 
-    public ContractDocument? ContractOf(ApiIdentity api) => null;
+    public ContractDocument? ContractOf(ApiIdentity api) => contracts.GetValueOrDefault(api);
 
     public RepositoryOwners Owners() => new(bindings);
+
+    public AuditRuleChoices? Read(TeamSpaceId teamSpaceId) => rules.GetValueOrDefault(teamSpaceId);
 
     public void Write(InternalCatalogue catalogue) => kept = catalogue;
 

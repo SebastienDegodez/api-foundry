@@ -2,7 +2,7 @@ using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Contract;
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.ContractAudits;
+namespace Foundry.Application.Shared.ContractAudits;
 
 /// <summary>
 /// The ruleset a team space audits with (E1.18): the one it composed in its <c>.foundry/rules/audit.yaml</c>, named after
