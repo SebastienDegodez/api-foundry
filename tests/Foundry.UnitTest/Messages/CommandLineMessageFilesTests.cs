@@ -1,3 +1,5 @@
+using System.Reflection;
+using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Messages;
@@ -47,6 +49,26 @@ public sealed class CommandLineMessageFilesTests
             .Concat(Enum.GetValues<CheckOutcome>().Select(outcome => "outcome." + outcome.ToString().ToLowerInvariant()));
 
         Assert.Empty(needed.Except(bundle.Keys));
+    }
+
+    /// <summary>
+    /// Every reason a note on a value can give (<see cref="ValueNote"/>, and the incomplete exchange of an observed call) has
+    /// its words in both languages: the report of <c>foundry generate</c> reads them strictly.
+    /// </summary>
+    [Theory]
+    [InlineData("en")]
+    [InlineData("fr")]
+    public void Every_value_note_reason_has_its_message(string tag)
+    {
+        var bundle = MessageBundle.ForCommandLine(tag == "fr" ? Language.French : Language.English);
+        var reasons = typeof(ValueNote).GetFields(BindingFlags.NonPublic | BindingFlags.Static)
+            .Where(field => field.IsLiteral)
+            .Select(field => (string)field.GetRawConstantValue()!)
+            .Append(ObservedCall.Incomplete)
+            .ToList();
+
+        Assert.Equal(7, reasons.Count);
+        Assert.Empty(reasons.Select(reason => "note." + reason).Except(bundle.Keys));
     }
 
     /// <summary>The words of the commands that drive a Foundry instance (E5.4): every key they read is in both languages.</summary>

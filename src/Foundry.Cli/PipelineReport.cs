@@ -67,7 +67,7 @@ internal sealed class PipelineReport(MessageBundle messages, TextWriter output, 
 
         Out(messages.Text("notes.heading"));
         notes.Notes.ToList().ForEach(note => Out("  " + messages.Text(
-            "note.line", note.Item.Operation.Value, note.Item.ItemName.Value, note.Path, messages.TextOr("note." + note.Reason, note.Reason))));
+            "note.line", note.Item.Operation.Value, note.Item.ItemName.Value, note.Path, messages.Required("note." + note.Reason))));
     }
 
     private string Label(CheckVerdict check) => messages.Text("check." + check.Check);
