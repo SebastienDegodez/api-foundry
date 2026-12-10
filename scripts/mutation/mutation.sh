@@ -37,7 +37,8 @@ case "$mode" in
     out="${2:-$root/StrykerOutput/api}"
     rm -rf "$out" && mkdir -p "$out" && out="$(cd "$out" && pwd)"
     cd "$root"
-    dotnet tool run dotnet-stryker --skip-version-check --config-file stryker-config.api.json --output "$out"
+    # shellcheck disable=SC2086 # STRYKER_ARGS holds extra options, split on purpose (e.g. --log-to-file)
+    dotnet tool run dotnet-stryker --skip-version-check --config-file stryker-config.api.json --output "$out" ${STRYKER_ARGS:-}
     python3 "$summary" --threshold "$threshold" --label "Domain + Application, from the API tests" \
       "$out/reports/mutation-report.json"
     ;;
