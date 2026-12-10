@@ -166,6 +166,27 @@ Une bibliothèque de recherche fondée sur la réflexion est à écarter : elle 
 - Pour le mock partenaire : voie A (git + importeur), avec fusion automatique de la règle d'équipe. Elle garde Foundry en lecture seule sur Microcks.
 - Les données manquantes (exemples livrés, agrégats de trafic, lecture Microcks, contrat proposé) sont des évolutions de la phase 1, à porter par leurs contextes.
 
+### Stockage retenu (2026-12-10)
+
+Décidé par le propriétaire produit : on garde le volume partagé, sans base serveur, et on ajoute **SQLite** comme base embarquée.
+
+```mermaid
+flowchart LR
+  VOL[(Volume partagé<br/>JSON / JSONL + verrous<br/>source de l'état)]
+  subgraph R[Chaque réplique]
+    SQ[(SQLite local<br/>disque du pod)]
+    API[Foundry.Api]
+  end
+  VOL -->|passe de projection| SQ --> API
+  GIT[(Dépôts : contenu écrit<br/>par des humains, PR)] -->|lecture| API
+```
+
+- **Accès aux données** : Microsoft.Data.Sqlite et Dapper.AOT, dans l'infrastructure, derrière les repositories du domaine. Les deux passent l'essai Native AOT sans avertissement ([aot-dependencies.md](../architecture/aot-dependencies.md)).
+- **EF Core écarté** : en Native AOT, il fonctionne avec des requêtes précompilées mais émet des avertissements de trimming, refuse les migrations et les requêtes composées dynamiquement, et reste classé expérimental, déconseillé en production.
+- **Jamais de fichier SQLite partagé** entre répliques sur un volume réseau : les verrous de fichiers n'y sont pas fiables et le journal WAL n'y fonctionne pas.
+- **Rôle proposé**, à confirmer : SQLite sert d'index local à chaque réplique (catalogue, recherche plein texte, filtres), reconstruit depuis le volume, qui reste la source.
+- **Vers PostgreSQL** : un second adaptateur (Npgsql et Dapper.AOT, sans avertissement Native AOT non plus), un script de schéma par base, les mêmes tests d'infrastructure joués contre les deux. Le domaine, l'application et les Gherkin ne changent pas.
+
 ## 10. Premier incrément
 
 **« Catalogue interne REST, sans trafic. »** Une petite équipe, quelques semaines.

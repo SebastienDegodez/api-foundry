@@ -278,7 +278,6 @@ Par transition : A : la régénération donne le diff exact, la compilation la l
 - Une console d'appel vers la production.
 - La facturation et les offres commerciales aux partenaires.
 - L'accès des partenaires à la production : le portail s'arrête à la recette.
-- La rédaction libre de documentation (guides, tutoriels) au-delà de ce que le contrat et les exemples portent (voir Q18).
 - La garantie de compatibilité entre code généré et bibliothèque d'exécution (cible : service hébergé, comme un SaaS).
 
 ## 10. Questions ouvertes
@@ -288,7 +287,6 @@ Par transition : A : la régénération donne le diff exact, la compilation la l
 | Q15 | Des échantillons de trafic remis à Microcks pour le rejeu (P3.2) doivent-ils être relus avant ? La phase 1 ne sort rien sans validation | Données de recette |
 | Q16 | Si l'IA rédige un guide de migration ou un correctif (P3.4, P5.5), sa sortie est séparée et signalée comme en phase 1 ; d'accord ? | Principe « déterministe d'abord » |
 | Q17 | L'authentification de Microcks couvre-t-elle les appels aux mocks ? Si oui, elle s'ajoute à la passerelle (étude §6) | Sécurité du bac à sable |
-| Q18 | Le portail accueille-t-il des pages libres écrites par les équipes (guides, tutoriels), en Markdown relu en PR ? Piste appréciée, à réfléchir. Pour : contexte métier que le contrat ne dit pas, aussi utile aux agents ; même circuit de revue que le reste. Contre : contenu non vérifié par Microcks ni par le trafic (contraire au principe « rien de non vérifié » sauf marquage explicite), risque de pages périmées, surface de plus à filtrer pour les partenaires | Principe 1, P2, P6.2 |
 
 ## 11. Risques
 
@@ -331,6 +329,9 @@ Par transition : A : la régénération donne le diff exact, la compilation la l
 | Lieu du portail (2026-12-07) | Dans Foundry autonome, avec son identité, sa langue et son thème clair / sombre |
 | CLI (2026-12-07) | Une seule CLI `foundry`, l'API en argument (P5.1) |
 | Transition (2026-12-07) | Les trois transitions sont visées : d'une version à la suivante, d'appels à la main à du code typé, vers les agents. Régénérer le code client par une commande dès que l'API change est un objectif (§8) |
+| Pages libres (2026-12-10) | Les équipes peuvent écrire des pages libres (guides, tutoriels) en Markdown, dans leur dépôt, relues en PR. Elles sont marquées comme non vérifiées par Microcks ni par le trafic (ancienne Q18) |
+| Contenu et état (2026-12-10) | Ce qu'écrivent des humains (contrats, règles de génération, pages, réglages d'équipe) vit dans git et change par PR. Ce que Foundry produit (catalogue, comptes de trafic, audits, décisions, applications et clés partenaires) n'est jamais commité : il vit dans le stockage de Foundry |
+| Stockage de l'état (2026-12-10) | Pas de base serveur pour l'instant : le volume partagé reste. SQLite vient en base embarquée, accédée par Microsoft.Data.Sqlite et Dapper.AOT derrière les repositories ; EF Core est écarté tant que son support Native AOT reste expérimental. Passer à PostgreSQL = un nouvel adaptateur (voir l'étude §9) |
 
 ## 13. Maquettes
 
