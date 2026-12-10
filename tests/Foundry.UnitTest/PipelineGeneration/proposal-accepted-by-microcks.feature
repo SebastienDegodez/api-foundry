@@ -22,6 +22,13 @@ Feature: Une proposition que Microcks accepte, ou qui dit ce qui reste à compl�
     Then le contrôle « Corps conformes au contrat » liste « nominal » (customerId, name) et « declared-error-404 » (code)
     And les fichiers de la proposition sont écrits
 
+  @AC-02 @happy-path
+  Scenario: S9_Karim voit le contrôle des corps ne lister que le nom d'entreprise laissé à compléter
+    Given le contrat « customer-accounts » et un espace d'équipe sans dictionnaire ni IA
+    When Karim lance foundry generate
+    Then le contrôle « Corps conformes au contrat » liste seulement « nominal » (name)
+    And les fichiers de la proposition générée sont écrits
+
   @AC-03 @happy-path
   Scenario: S3_Karim obtient l'en-tête Accept là où l'opération répond en plusieurs types de média
     Given le contrat « pastry » et un espace d'équipe sans dictionnaire ni IA

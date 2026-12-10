@@ -4,7 +4,7 @@
 // reader, APIExamples writer, delivery checks, draws), none of which does I/O; the team folder is in memory. What Microcks
 // itself answers on these proposals is judged outside the suite, against a real Microcks; these scenarios pin what it is
 // given: bodies that follow their schema, the media type asked by Accept, a dispatch key of its own per example. Scenario
-// names start with their number (S1_…S8_).
+// names start with their number (S1_…S9_).
 using Foundry.Infrastructure.ContractAudits;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Nodes;
@@ -81,7 +81,7 @@ public sealed class ProposalAcceptedByMicrocksSteps
 
     private PipelineGenerationViewModel Run => runs[^1];
 
-    // S1, S3, S4, S5, S6
+    // S1, S3, S4, S5, S6, S9
     [Given(@"^le contrat « ([^»]+) » et un espace d'équipe sans dictionnaire ni IA$")]
     public void TheContractAndATeamSpaceWithoutDictionaryNorAi(string contract) => contractName = contract;
 
@@ -152,6 +152,24 @@ public sealed class ProposalAcceptedByMicrocksSteps
         Assert.Equal(
             [(first, firstFields), (second, secondFields)],
             verdict.Findings.Select(finding => (finding.Path[(finding.Path.LastIndexOf(' ') + 1)..], finding.Detail)));
+    }
+
+    // S9_Karim voit le contrôle des corps ne lister que le nom d'entreprise laissé à compléter
+    [Then(@"^le contrôle « ([^»]+) » liste seulement « ([^»]+) » \(([^)]+)\)$")]
+    public void TheCheckListsOnly(string check, string example, string fields)
+    {
+        var verdict = Assert.Single(Run.Verdict.Checks, verdict => verdict.Check == Checks[check]);
+        Assert.Equal("flagged", verdict.Outcome);
+        var finding = Assert.Single(verdict.Findings);
+        Assert.Equal((example, fields), (finding.Path[(finding.Path.LastIndexOf(' ') + 1)..], finding.Detail));
+    }
+
+    [Then("les fichiers de la proposition générée sont écrits")]
+    public void TheFilesOfTheGeneratedProposalAreWritten()
+    {
+        Assert.True(Run.Verdict.Deliverable);
+        Assert.NotNull(Run.Export);
+        Assert.Single(Run.Export.Files);
     }
 
     [Then("les fichiers de la proposition sont écrits")]
