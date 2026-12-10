@@ -8,6 +8,8 @@
   <ItemGroup>
     <!-- OIDC bearer tokens (PRD H12): Native AOT checked by spikes/AotDependencies. -->
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
+    <!-- Lifts the transitive Microsoft.Bcl.Cryptography (via Microsoft.IdentityModel.Tokens) above GHSA-jhxf-6qff-p2jg. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Foundry.IntegrationTest" />
