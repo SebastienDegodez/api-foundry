@@ -1,9 +1,9 @@
 import { useEffect, useEffectEvent, useState } from 'react';
 import type { OverviewGateway } from '../application/OverviewGateway';
-import type { ProposalCoverage } from '../../shared/kernel/foundry';
+import type { ProposalCoverage, ProposedContract } from '../../shared/kernel/foundry';
 import { findingText, impactText, omittedLines, shownRows } from '../../shared/application/contractCoverage';
 import { share as fillOf, techniqueRows, transitionRow } from '../application/coverage';
-import { labelOf, refusalOf, techniqueLabel, type Labels, type Refusal } from '../../shared/kernel/labels';
+import { labelOf, refusalOf, refusalText, techniqueLabel, type Labels, type Refusal } from '../../shared/kernel/labels';
 import {
   automaticallyAccepted,
   automaticallyMerged,
@@ -19,6 +19,7 @@ import {
   type OverviewData
 } from '../application/overview';
 import { forgeName } from '../../shared/application/forge';
+import { decidable, fieldText, operationCount, proposedOn, stateText, withDecided } from '../application/proposedContracts';
 
 export type PullRequestRow = {
   address: string;
@@ -41,6 +42,31 @@ export type DeliveredExampleLine = {
 };
 
 export type DeliveredExamplesZone = { rows: DeliveredExampleLine[]; empty: string | null };
+
+// A proposed contract as the person reads it (FR-107): « payment-webhooks · proposed on 2026-12-09 at 10:00 · 3 operations »,
+// its state, Read, which unfolds its operations, their fields and the document, and, while pending, Accept and Reject.
+export type ProposedContractAction = { id: string; text: string; primary: boolean; disabled: boolean; run: () => void };
+
+export type ProposedContractReading = {
+  operations: { key: string; title: string; fields: string[] }[];
+  documentTitle: string;
+  document: string;
+};
+
+export type ProposedContractLine = {
+  key: string;
+  flow: string;
+  proposed: string;
+  operations: string;
+  state: string;
+  decided: boolean;
+  read: { text: string; expanded: boolean; run: () => void };
+  decisions: ProposedContractAction[];
+  // The contract whole, once Read unfolded it and Foundry answered.
+  reading: ProposedContractReading | null;
+};
+
+export type ProposedContractsZone = { intro: string; rows: ProposedContractLine[]; empty: string | null; refusal: string | null };
 
 export type LogRow = { key: number; who: string; what: string; when: string };
 
@@ -95,6 +121,7 @@ export type OverviewViewModel = {
   archives: { name: string; href: string }[];
   noDelivery: boolean;
   deliveredExamples: DeliveredExamplesZone;
+  proposedContracts: ProposedContractsZone;
   log: LogRow[];
   teamRule: RuleLine;
   mergeRule: RuleLine;
@@ -108,7 +135,7 @@ export type OverviewViewModel = {
 const quiet = (kind: string) => kind === 'unobserved' || kind === 'silent';
 
 const NOTHING_READ: OverviewData = {
-  entries: [], teamRule: false, mergeRule: false, changes: [], delivered: [], contracts: null, open: null, traffic: null, followUps: null
+  entries: [], teamRule: false, mergeRule: false, changes: [], delivered: [], proposed: [], contracts: null, open: null, traffic: null, followUps: null
 };
 
 export type OverviewViewModelInput = {
@@ -131,6 +158,10 @@ export function useOverviewViewModel({ api, labels, language, proposalId, onRefu
   const [data, setData] = useState<OverviewData>(NOTHING_READ);
   const [coverage, setCoverage] = useState<ProposalCoverage | null>(null);
   const reportRefusal = useEffectEvent((refusal: Refusal | null) => onRefusal?.(refusal));
+  // The proposed contract Read unfolded, whole once Foundry answered; the one a decision waits for; what Foundry refused.
+  const [reading, setReading] = useState<{ id: string; contract: ProposedContract | null } | null>(null);
+  const [deciding, setDeciding] = useState<string | null>(null);
+  const [proposalRefusal, setProposalRefusal] = useState<Refusal | null>(null);
 
   useEffect(() => {
     let current = true;
@@ -167,6 +198,54 @@ export function useOverviewViewModel({ api, labels, language, proposalId, onRefu
     };
   }, [api]);
 
+  // After a decision, the list and the journal are read again: the journal shows the new entry. A resource that does not
+  // answer keeps what the zone shows.
+  const reloadDecided = () =>
+    Promise.all([api.proposedContracts().catch(() => null), api.decisions().catch(() => null)]).then(([proposed, decisions]) =>
+      setData(current => ({
+        ...current,
+        proposed: proposed?.contracts ?? current.proposed,
+        ...(decisions
+          ? { entries: decisions.entries, teamRule: decisions.automaticAcceptance === true, mergeRule: decisions.automaticMerge === true }
+          : {})
+      }))
+    );
+
+  const readContract = (id: string) => {
+    if (reading?.id === id) {
+      setReading(null);
+      return;
+    }
+    setReading({ id, contract: null });
+    setProposalRefusal(null);
+    api.proposedContract(id).then(
+      contract => setReading(current => (current?.id === id ? { id, contract } : current)),
+      (error: unknown) => {
+        setProposalRefusal(refusalOf(error));
+        setReading(current => (current?.id === id ? null : current));
+      }
+    );
+  };
+
+  // The refresh rule: the answer of the command replaces the contract's row, then the list and the journal are read
+  // again; a refused decision (already decided, unknown) shows its message, and the list is read again too.
+  const decideContract = (id: string, command: () => Promise<ProposedContract>) => {
+    setDeciding(id);
+    setProposalRefusal(null);
+    command()
+      .then(
+        decided => {
+          setData(current => ({ ...current, proposed: withDecided(current.proposed ?? [], decided) }));
+          setReading(current => (current?.id === id ? { id, contract: decided } : current));
+        },
+        (error: unknown) => setProposalRefusal(refusalOf(error))
+      )
+      .finally(() => {
+        setDeciding(null);
+        void reloadDecided();
+      });
+  };
+
   const label = (key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters);
   const share = builtBy(data.open);
   const opened = pullRequests(data.entries, data.changes);
@@ -198,6 +277,46 @@ export function useOverviewViewModel({ api, labels, language, proposalId, onRefu
     state: label(`ui.deliveredExamples.state.${row.state}`),
     delivered: row.delivered ? label('ui.deliveredExamples.delivered') : null
   }));
+
+  const readingOf = (contract: ProposedContract): ProposedContractReading => ({
+    operations: contract.operations.map(operation => ({
+      key: `${operation.method} ${operation.path}`,
+      title: `${operation.method} ${operation.path} · ${label(operation.calls === 1 ? 'ui.trafficContract.calls.one' : 'ui.trafficContract.calls.many', operation.calls)}`,
+      fields: operation.fields.length > 0
+        ? operation.fields.map(field => fieldText(label, field))
+        : [label('ui.overview.proposedContracts.noField')]
+    })),
+    documentTitle: label('ui.overview.proposedContracts.document'),
+    document: contract.document
+  });
+  const proposedRows: ProposedContractLine[] = (data.proposed ?? []).map(entry => {
+    const expanded = reading?.id === entry.id;
+    return {
+      key: entry.id,
+      flow: entry.flow,
+      proposed: proposedOn(label, entry),
+      operations: operationCount(label, entry.operations),
+      state: stateText(label, entry),
+      decided: !decidable(entry),
+      read: {
+        text: label(expanded ? 'ui.overview.proposedContracts.close' : 'ui.overview.proposedContracts.read'),
+        expanded,
+        run: () => readContract(entry.id)
+      },
+      decisions: decidable(entry)
+        ? [
+            { id: 'accept', text: label('ui.overview.proposedContracts.accept'), primary: true, disabled: deciding !== null,
+              run: () => decideContract(entry.id, () => api.acceptProposedContract(entry.id)) },
+            { id: 'reject', text: label('ui.overview.proposedContracts.reject'), primary: false, disabled: deciding !== null,
+              run: () => decideContract(entry.id, () => api.rejectProposedContract(entry.id)) }
+          ]
+        : [],
+      reading: expanded && reading.contract ? readingOf(reading.contract) : null
+    };
+  });
+
+  // A list that could not be read is unavailable, never empty.
+  const proposedEmpty = data.proposed === null ? 'ui.overview.proposedContracts.unavailable' : 'ui.overview.proposedContracts.empty';
 
   const actions: HeadingAction[] = [
     ...(onAudit ? [{ id: 'overview-audit', text: label('ui.overview.audit'), primary: false, run: onAudit }] : []),
@@ -277,6 +396,12 @@ export function useOverviewViewModel({ api, labels, language, proposalId, onRefu
     archives,
     noDelivery: opened.length === 0 && archives.length === 0,
     deliveredExamples: { rows: delivered, empty: delivered.length === 0 ? label('ui.deliveredExamples.empty') : null },
+    proposedContracts: {
+      intro: label('ui.overview.proposedContracts.intro'),
+      rows: proposedRows,
+      empty: proposedRows.length === 0 ? label(proposedEmpty) : null,
+      refusal: proposalRefusal ? refusalText(labels, proposalRefusal) : null
+    },
     log: latestEntries(data.entries).map((entry, key) => ({
       key,
       who: byTeamRule(entry) ? label('ui.overview.log.teamRule') : (entry.reviewer ?? ''),

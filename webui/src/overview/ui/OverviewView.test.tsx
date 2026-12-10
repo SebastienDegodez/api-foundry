@@ -18,6 +18,7 @@ const viewModel: OverviewViewModel = {
   archives: [{ name: 'order-1.zip', href: 'http://foundry/a.zip' }],
   noDelivery: false,
   deliveredExamples: { rows: [], empty: '[ui.deliveredExamples.empty]' },
+  proposedContracts: { intro: '[ui.overview.proposedContracts.intro]', rows: [], empty: '[ui.overview.proposedContracts.empty]', refusal: null },
   log: [{ key: 0, who: 'Ada', what: 'accepted getOrder', when: 'GET /orders · 10:00' }],
   teamRule: { title: 'Team rule', summary: 'auto-accepted 2 examples', state: 'on' },
   mergeRule: { title: 'Team rule', summary: 'auto-merged 1 pull requests', state: 'merge off' },
@@ -68,6 +69,13 @@ describe('OverviewView', () => {
     const journal = within(container).getByRole('region', { name: '[ui.overview.deliveredExamples]' });
     expect(container.querySelector('.columns .main')?.lastElementChild).toBe(journal);
     expect(journal.textContent).toContain('[ui.deliveredExamples.empty]');
+  });
+
+  it('puts the proposed contracts of the team space right after the coverage of the contracts', () => {
+    const { container } = render(<OverviewView viewModel={viewModel} />);
+    const proposed = within(container).getByRole('region', { name: '[ui.overview.proposedContracts]' });
+    expect(proposed.previousElementSibling?.getAttribute('aria-labelledby')).toBe('contract-traffic-title');
+    expect(proposed.textContent).toContain('[ui.overview.proposedContracts.empty]');
   });
 
   it('says so when nothing was delivered or decided', () => {

@@ -150,12 +150,20 @@ describe('the delivered examples journal (FR-104)', () => {
 describe('loadOverview', () => {
   const traffic = { windowDays: 7, windowHours: 168, apis: [], unreached: [] };
   const followUps = { mode: 'alert-pr-on-demand', update: 'documented-only', rules: [], apis: [], followUps: [], alerts: 0 };
+  const proposed = {
+    id: 'b6f1d1c0', flow: 'payment-webhooks', proposedAt: '2026-12-09T10:00:00Z', operations: 3, state: 'pending' as const,
+    decidedBy: null, decidedAt: null
+  };
   const answering = {
     url: (path: string) => path,
     messages: async () => ({ messages: {}, language: 'en' }),
     decisions: async () => ({ entries: [{ decision: 'accepted', decidedAt: 'x' }], automaticAcceptance: true, automaticMerge: false }),
     contractChanges: async () => ({ changes: [] }),
     deliveredExamples: async () => ({ entries: [refund] }),
+    proposedContracts: async () => ({ contracts: [proposed] }),
+    proposedContract: async () => { throw new Error('not asked'); },
+    acceptProposedContract: async () => { throw new Error('not asked'); },
+    rejectProposedContract: async () => { throw new Error('not asked'); },
     microcksApis: async () => [1, 2, 3],
     openProposals: async () => ({ pendingItems: 4 }),
     trafficCoverage: async () => traffic,
@@ -163,10 +171,10 @@ describe('loadOverview', () => {
     proposalCoverage: async () => { throw new Error('not asked'); }
   };
 
-  it('reads the seven resources of the overview', async () => {
+  it('reads the eight resources of the overview', async () => {
     expect(await loadOverview(answering)).toEqual({
       entries: [{ decision: 'accepted', decidedAt: 'x' }], teamRule: true, mergeRule: false, changes: [], delivered: [refund],
-      contracts: 3, open: { pendingItems: 4 }, traffic, followUps
+      proposed: [proposed], contracts: 3, open: { pendingItems: 4 }, traffic, followUps
     });
   });
 
@@ -175,8 +183,8 @@ describe('loadOverview', () => {
       throw new Error('down');
     };
     expect(await loadOverview({ ...answering, decisions: refusing, microcksApis: refusing, openProposals: refusing,
-      contractChanges: refusing, deliveredExamples: refusing, trafficCoverage: refusing, divergenceFollowUps: refusing })).toEqual({
-      entries: [], teamRule: false, mergeRule: false, changes: [], delivered: [], contracts: null, open: null, traffic: null, followUps: null
+      contractChanges: refusing, deliveredExamples: refusing, proposedContracts: refusing, trafficCoverage: refusing, divergenceFollowUps: refusing })).toEqual({
+      entries: [], teamRule: false, mergeRule: false, changes: [], delivered: [], proposed: null, contracts: null, open: null, traffic: null, followUps: null
     });
   });
 });

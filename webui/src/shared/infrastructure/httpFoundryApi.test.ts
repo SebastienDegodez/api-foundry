@@ -214,6 +214,21 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(sent.method).toBeUndefined();
   });
 
+  it('lists the proposed contracts of the team space and reads one whole with a GET by its path', async () => {
+    const listed = await asked(api => api.proposedContracts());
+    expect([listed.url, listed.method]).toEqual(['http://foundry/api/proposed-contracts', undefined]);
+    const read = await asked(api => api.proposedContract('a b/c'));
+    expect([read.url, read.method]).toEqual(['http://foundry/api/proposed-contracts/a%20b%2Fc', undefined]);
+  });
+
+  it('accepts a proposed contract with a bodiless POST, and rejects one with its reason, if any, as JSON', async () => {
+    const accepted = await asked(api => api.acceptProposedContract('c1'));
+    expect(accepted).toMatchObject({ url: 'http://foundry/api/proposed-contracts/c1/accept', method: 'POST', json: undefined });
+    const rejected = await asked(api => api.rejectProposedContract('c1', 'legacy'));
+    expect(rejected).toMatchObject({ url: 'http://foundry/api/proposed-contracts/c1/reject', method: 'POST', json: { reason: 'legacy' } });
+    expect((await asked(api => api.rejectProposedContract('c1'))).json).toEqual({});
+  });
+
   it('accepts an item with a POST of its operation and name as JSON', async () => {
     const sent = await asked(api => api.acceptItem('p1', item));
     expect(sent.url).toBe('http://foundry/api/proposals/p1/items/accept');

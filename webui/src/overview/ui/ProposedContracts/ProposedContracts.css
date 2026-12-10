@@ -1,0 +1,91 @@
+@scope (section.overview section.zone[aria-labelledby='proposed-contracts-title']) {
+  h3 {
+    margin: 0;
+    color: var(--ink);
+    font-size: var(--card-title);
+    font-weight: 700;
+  }
+  h4 {
+    margin: 0;
+    color: var(--ink);
+    font-size: 0.85em;
+    font-weight: 600;
+  }
+  p {
+    margin: 0;
+  }
+  ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 0.6em;
+  }
+  .intro,
+  .empty {
+    color: var(--muted);
+    font-size: 0.85em;
+  }
+  .refusal {
+    color: var(--ink);
+    font-size: 0.85em;
+    border-left: 3px solid var(--rejected);
+    padding-left: 0.6em;
+  }
+  .rows > li {
+    display: grid;
+    gap: 0.5em;
+    color: var(--ink);
+    font-size: 0.9em;
+    overflow-wrap: anywhere;
+  }
+  .line {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.5em;
+    align-items: baseline;
+  }
+  .actions {
+    display: flex;
+    gap: 0.4em;
+  }
+  .mono {
+    font-family: var(--mono);
+    font-size: 0.95em;
+  }
+  .state {
+    color: var(--muted);
+  }
+  .state.decided {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .reading {
+    display: grid;
+    gap: 0.5em;
+    border-top: 1px solid var(--line);
+    padding-top: 0.5em;
+  }
+  .operations {
+    gap: 0.4em;
+  }
+  .fields {
+    gap: 0.1em;
+    padding-left: 1em;
+    color: var(--muted);
+    font-size: 0.9em;
+  }
+  .document {
+    margin: 0;
+    max-height: 16em;
+    overflow: auto;
+    padding: 0.6em;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--soft);
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 0.85em;
+    white-space: pre;
+  }
+}

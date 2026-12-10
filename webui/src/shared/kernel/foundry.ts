@@ -38,6 +38,30 @@ export type DeliveredExample = {
 
 export type DeliveredExamples = { entries: DeliveredExample[] };
 
+// A proposed contract (FR-107): the contract Foundry deduced from the traffic of a flow without a contract, kept until a
+// person accepts or rejects it. Structure only, never a value of the traffic (NFR-02). The instants are ISO-8601, UTC.
+export type ProposedContractState = 'pending' | 'accepted' | 'rejected';
+
+// GET /api/proposed-contracts: the proposed contracts of the team space, the most recent first.
+export type ProposedContractEntry = {
+  id: string;
+  flow: string;
+  proposedAt: string;
+  operations: number;
+  state: ProposedContractState;
+  decidedBy: string | null;
+  decidedAt: string | null;
+};
+
+export type ProposedContracts = { contracts: ProposedContractEntry[] };
+
+export type ProposedField = { place: string; path: string; required: boolean; types: string[] };
+
+export type ProposedOperation = { method: string; path: string; calls: number; fields: ProposedField[] };
+
+// GET /api/proposed-contracts/{id}, and the answer of its accept and reject: the contract whole, to read it.
+export type ProposedContract = Omit<ProposedContractEntry, 'operations'> & { operations: ProposedOperation[]; document: string };
+
 export type OpenProposals = { openProposals?: number; pendingItems?: number; values?: number; aiValues?: number };
 
 // GET /api/traffic/coverage (E2.18): the coverage of each contract by its traffic.
