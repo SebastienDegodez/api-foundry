@@ -11,6 +11,7 @@ public sealed class AuditCommandTests : IDisposable
 {
     private const string OrderApi = "reference/order-api-1.3-audit/order-api.yaml";
     private const string PaymentApi = "reference/payment-api-2.1-audit/payment-api.yaml";
+    private const string CustomerAccounts = "reference/customer-accounts-1.0/openapi.yaml";
 
     private readonly string directory = Directory.CreateTempSubdirectory("foundry-audit-command-").FullName;
 
@@ -49,6 +50,19 @@ public sealed class AuditCommandTests : IDisposable
         Assert.True(run.ExitCode == 0, run.Errors);
         Assert.Contains("0 constats : 0 erreurs, 0 avertissements", run.Output, StringComparison.Ordinal);
         Assert.Equal(0, JsonDocument.Parse(File.ReadAllText(sarif)).RootElement.GetProperty("runs")[0].GetProperty("results").GetArrayLength());
+    }
+
+    // contract-audit.feature S16 (#616 AC-01), on the contract file: the 404 a resource named in the path makes expected
+    [Fact]
+    public void The_audit_names_the_expected_error_the_contract_does_not_declare_as_a_warning()
+    {
+        var english = CliRun.Of("audit", "--contract", CustomerAccounts);
+        var french = CliRun.In(CliRun.French, "audit", "--contract", CustomerAccounts);
+
+        Assert.True(english.ExitCode == 0, english.Errors);
+        Assert.Contains("warning audit.expected-errors v1 GET /customers/by-siren/{siren}:8: 404 expected, not declared", english.Output, StringComparison.Ordinal);
+        Assert.Contains("1 findings: 0 errors, 1 warnings", english.Output, StringComparison.Ordinal);
+        Assert.Contains("audit.expected-errors v1 GET /customers/by-siren/{siren}:8: 404 attendue, non déclarée", french.Output, StringComparison.Ordinal);
     }
 
     [Fact]

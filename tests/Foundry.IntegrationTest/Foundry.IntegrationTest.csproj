@@ -72,6 +72,7 @@
     <None Include="../Resources/cli/reference/payment-api-2.1-audit/*" Link="Cli/reference/payment-api-2.1-audit/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- foundry generate (EP-015): the reference datasets and Karim's team space of the command line tests. -->
     <None Include="../Resources/cli/reference/order-api-1.0/*" Link="Cli/reference/order-api-1.0/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Resources/cli/reference/customer-accounts-1.0/*" Link="Cli/reference/customer-accounts-1.0/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/cli/reference/order-api-1.0-secret/*" Link="Cli/reference/order-api-1.0-secret/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/cli/reference/login-api-1.0/*" Link="Cli/reference/login-api-1.0/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/cli/reference/order-api-implementation/*" Link="Cli/reference/order-api-implementation/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

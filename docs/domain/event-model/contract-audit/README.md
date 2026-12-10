@@ -48,7 +48,8 @@ Trigger: the person clicks « Run audit » (zone 1).
 
 Rules:
 
-- Each contract is outlined by the `IContractOutlines` gateway, then audited by the ruleset `foundry v1`: `audit.references v1` (validity, error), `audit.error-responses v1` (error responses, error), `audit.examples v1` (examples, warning), `audit.naming v1` (naming, warning) ([contract.md](../../../architecture/contract.md) § Rules and ruleset).
+- Each contract is outlined by the `IContractOutlines` gateway, then audited by the ruleset `foundry v1`: `audit.references v1` (validity, error), `audit.error-responses v1` (error responses, error), `audit.expected-errors v1` (error responses, warning), `audit.examples v1` (examples, warning), `audit.naming v1` (naming, warning) ([contract.md](../../../architecture/contract.md) § Rules and ruleset).
+- `audit.expected-errors v1` names each client error response an operation is expected to declare and does not, one finding per status at the operation, the status as its argument (« 404 expected, not declared »): `404` when its path names a parameter, `400` when its request body has a schema with constraints (required fields, a format, a pattern, an enumeration, a bound), `401` when a security requirement applies to it (its own, else the document's; an operation that writes its own `security: []` has none), `403` when that requirement names scopes. A status its responses declare, as is or as its range (`4XX`), is not found. No signal of the contract makes `409`, `422`, `429` or a `5xx` expected: none is looked for.
 - A finding is a `RuleCitation` (rule, version, family, level) and an `Observation` (arguments, locations). Findings come in ruleset order, then in contract order.
 - The same contract and the same ruleset give the same findings (deterministic, E1.9).
 - Each source that answered replaces all its audits: a contract no longer there, or a repository the administrator no longer binds to the team space, leaves no audit to list or download. A source in `Unreached` keeps its last audits. The audits of git keep the repository they were read from, replaced or kept with them, and are shown only while it is still the team's declared repository and its owner admits the team (§11 Isolation). Audits are kept per team space (§11 Isolation), in a file of the directory every replica shares, so that they survive a restart and every replica shows the same ones (§11 Scalability).
@@ -104,7 +105,7 @@ Rules:
 | Slice | Issue and acceptance criteria |
 | --- | --- |
 | Collect the contracts of a team space | #25 (zone 2 of the Audit mock-up, « contracts found in Microcks and in git ») |
-| Audit the contracts of a team space | #25 AC-01, AC-02; the unreadable contracts listed and logged, #85 |
+| Audit the contracts of a team space | #25 AC-01, AC-02; the unreadable contracts listed and logged, #85; the expected errors a contract does not declare, #616 AC-01, AC-02, AC-03, AC-04 |
 | List the audited contracts | #25 (zone 2) |
 | Read the findings of a contract | #25 AC-01, AC-02 (zone 3) |
 | Export the findings as SARIF | #25 AC-03 (example 3, audit in CI) |

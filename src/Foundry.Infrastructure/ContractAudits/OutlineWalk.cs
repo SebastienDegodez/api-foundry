@@ -245,15 +245,17 @@ internal sealed class OutlineWalk(int allowance)
     }
 
     /// <summary>
-    /// What the security rules read of an operation (E1.18): no security requirement applies to it (its own <c>security</c>,
-    /// else the document's; none, an empty list or an empty requirement <c>{}</c>), it declares itself public on purpose
-    /// (its own <c>security: []</c>), a path parameter of type integer, a method that changes state.
+    /// What the expected errors read of an operation, then what the security rules read of it (E1.18): no security
+    /// requirement applies to it (its own <c>security</c>, else the document's; none, an empty list or an empty requirement
+    /// <c>{}</c>), it declares itself public on purpose (its own <c>security: []</c>), a path parameter of type integer, a
+    /// method that changes state.
     /// </summary>
     private OperationTraits Traits(YamlMapping operation, List<string> path)
     {
-        var traits = new List<OperationTrait>();
         var own = Nodes.Value(operation, "security");
-        if (Unsecured(own ?? Nodes.Value(root, "security")))
+        var security = own ?? Nodes.Value(root, "security");
+        var traits = Expecting(operation, path, security);
+        if (Unsecured(security))
         {
             traits.Add(OperationTrait.Unsecured);
         }
@@ -271,6 +273,37 @@ internal sealed class OutlineWalk(int allowance)
         }
         return new OperationTraits(traits);
     }
+
+    /// <summary>
+    /// What the expected errors read of an operation (E1.9): its path names a parameter (<c>{siren}</c>), its request body
+    /// has a schema with constraints, a security requirement applies to it (its own <c>security</c>, else the document's),
+    /// and that requirement names scopes.
+    /// </summary>
+    private List<OperationTrait> Expecting(YamlMapping operation, List<string> path, YamlNode? security)
+    {
+        var traits = new List<OperationTrait>();
+        if (path[1].Contains('{', StringComparison.Ordinal))
+        {
+            traits.Add(OperationTrait.IdentifiedResource);
+        }
+        if (new RequestBodyConstraints(root).Constrain(operation))
+        {
+            traits.Add(OperationTrait.ConstrainedBody);
+        }
+        if (!Unsecured(security))
+        {
+            traits.Add(OperationTrait.Authenticated);
+        }
+        if (!Unsecured(security) && Scoped(security))
+        {
+            traits.Add(OperationTrait.ScopedAuthorization);
+        }
+        return traits;
+    }
+
+    /// <summary>A requirement names scopes: <c>- oauth2: [read:claims]</c>.</summary>
+    private static bool Scoped(YamlNode? security) =>
+        Nodes.Items(security).Select(Nodes.Mapping).OfType<YamlMapping>().Any(requirement => requirement.Entries.Any(scheme => Nodes.Items(scheme.Value).Count > 0));
 
     private static bool Unsecured(YamlNode? security)
     {
