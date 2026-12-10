@@ -26,6 +26,8 @@ import {
   type DictionaryProposals,
   type Decisions,
   type DeliveredExamples,
+  type ProposedContract,
+  type ProposedContracts,
   type GherkinWorkflowSources,
   type HarReport,
   type ImportedApi,
@@ -123,6 +125,11 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
       ask<Decisions>(proposalId ? `/api/decisions?proposal=${encodeURIComponent(proposalId)}` : '/api/decisions'),
     contractChanges: () => ask<{ changes: ContractChange[] }>('/api/contract-changes'),
     deliveredExamples: () => ask<DeliveredExamples>('/api/delivered-examples'),
+    proposedContracts: () => ask<ProposedContracts>('/api/proposed-contracts'),
+    proposedContract: id => ask<ProposedContract>(proposedContractPath(id)),
+    acceptProposedContract: id => ask<ProposedContract>(`${proposedContractPath(id)}/accept`, 'post'),
+    rejectProposedContract: (id, reason) =>
+      ask<ProposedContract>(`${proposedContractPath(id)}/reject`, { json: reason ? { reason } : {} }),
     microcksApis: () => ask<ImportedApi[]>('/api/microcks/apis'),
     openProposals: () => ask<OpenProposals>('/api/proposals/open'),
     trafficCoverage: () => ask<TrafficCoverage>('/api/traffic/coverage'),
@@ -337,6 +344,8 @@ const contract = (key: string) => `contract=${encodeURIComponent(key)}`;
 const apiQuery = (apiName: string, apiVersion: string) => `api=${encodeURIComponent(apiName)}&version=${encodeURIComponent(apiVersion)}`;
 
 const proposalPath = (proposalId: string) => `/api/proposals/${encodeURIComponent(proposalId)}`;
+
+const proposedContractPath = (id: string) => `/api/proposed-contracts/${encodeURIComponent(id)}`;
 
 // The chosen contract in a form: the API Microcks imported (name, version), else the file.
 export function withContract(form: FormData, contract: ContractSource): FormData {

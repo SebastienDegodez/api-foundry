@@ -18,6 +18,8 @@ import type {
   CorrectionPreview,
   Decisions,
   DeliveredExamples,
+  ProposedContract,
+  ProposedContracts,
   DeliveryPreview,
   DictionaryProposals,
   DivergenceFollowUps,
@@ -75,6 +77,11 @@ export interface FoundryApi {
   contractChanges(): Promise<{ changes: ContractChange[] }>;
   // The delivered examples journal of the team space (FR-104).
   deliveredExamples(): Promise<DeliveredExamples>;
+  // The proposed contracts of the team space (FR-107), one whole, and the decision on one: accept or reject.
+  proposedContracts(): Promise<ProposedContracts>;
+  proposedContract(id: string): Promise<ProposedContract>;
+  acceptProposedContract(id: string): Promise<ProposedContract>;
+  rejectProposedContract(id: string, reason?: string): Promise<ProposedContract>;
   microcksApis(): Promise<ImportedApi[]>;
   openProposals(): Promise<OpenProposals>;
   trafficCoverage(): Promise<TrafficCoverage>;

@@ -80,7 +80,7 @@ Context: Proposal and decision. Trigger: the person picks an unmatched flow and 
 Rules:
 
 - The checks of E1.10 run as before any delivery: the document is read by Microsoft.OpenApi as the contract of the delivery (`openapi-valid`), and its whole text is read for secrets (`no-secret`: a key or token fails, a credential is flagged), since Foundry wrote all of it (a contract a person wrote, such as one a correction changes, is never read whole); no APIExamples file leaves with it, so the checks that read only those files have nothing to read and are shown not applicable.
-- The preview is kept for its download (`IPreviewedTrafficContractsGateway`), by team space and digest, 15 minutes, the 10 latest of a team space and 16 Mi characters for all: kept in memory, never written to disk nor elsewhere. Refusals: those of `ConsolidateTrafficContract`.
+- A document with at least one operation and no blocking check is kept as a proposed contract of the team space, by its digest, structure only ([Proposed contracts](../proposed-contracts/README.md), FR-107, NFR-02); the same document previewed again keeps nothing new. Refusals: those of `ConsolidateTrafficContract`.
 
 ## Download the contract of a flow
 
@@ -89,13 +89,13 @@ Context: Proposal and decision. Trigger: the person clicks Â« Download OpenAPI Â
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `DownloadTrafficContract` (`Foundry.Application.Proposal`) | `TeamSpaceId`, `Flow: text`, `Previewed: text` (the `Digest` of the preview the person read) |
-| Then | Gateway | `IPreviewedTrafficContractsGateway`, then `IDeliveryChecks` | the preview kept by its digest; the checks as for the preview |
+| Then | Repository | `IProposedContractRepository`, then `IDeliveryChecks` | the proposed contract kept by its digest; the checks as for the preview |
 | Outcome | Read Model | `TrafficContractFile` | `Name: text`, `Content: text` (YAML) |
 
 Rules:
 
-- The file is the document of the preview kept by its digest, whatever the traffic received or forgotten since (the exchange log is bounded) and whatever the decisions taken since: else, a preview never made, past its time, pushed out by newer ones or of another team space, `TrafficContractOutdated`; the person previews again. The file is always the one the person read (E1.10, principle 1).
-- A document with no operation (no pattern confirmed yet) is `TrafficContractEmpty`; a document a check fails on is `DeliveryBlocked`.
+- The file is the document of the proposed contract kept by its digest, whatever the traffic received or forgotten since (the exchange log is bounded) and whatever the decisions taken since: else, a preview never kept, of another flow or of another team space, `TrafficContractOutdated`; the person previews again. The file is always the one the person read (E1.10, principle 1).
+- A document with no operation (no pattern confirmed yet) is never kept: when no proposed contract answers the digest, the flow is consolidated again only to tell `TrafficContractEmpty` from `TrafficContractOutdated`; a document a check fails on is `DeliveryBlocked`.
 - The pull request of a new contract is not offered: no repository path is known for an API that has no contract yet.
 
 Refusals (none writes anything):

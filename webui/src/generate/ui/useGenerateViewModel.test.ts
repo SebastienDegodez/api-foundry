@@ -342,7 +342,7 @@ describe('useGenerateViewModel', () => {
         flow: 'orders-svc', algorithms: ['schema.inference v1'], toConfirm: [], leftOut: 3, unread: [], document: 'openapi: 3.1.0',
         operations: [{ method: 'POST', path: '/orders', calls: 2, fields: [] }]
       },
-      file: 'orders-svc.yaml', digest: 'abc', checks: { deliverable: true, checks: [] }
+      file: 'orders-svc.yaml', digest: 'abc', checks: { deliverable: true, checks: [] }, proposal: 'abc'
     };
 
     it('lists the flows without contract once, when the kind is chosen', async () => {

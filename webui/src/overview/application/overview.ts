@@ -1,6 +1,15 @@
 // What the overview shows (PRD §19, Vue d'ensemble, E5.6), read from the HTTP resources: no figure is computed here
 // that a resource does not give.
-import type { ContractChange, DecisionEntry, DeliveredExample, Delivery, DivergenceFollowUps, OpenProposals, TrafficCoverage } from '../../shared/kernel/foundry';
+import type {
+  ContractChange,
+  DecisionEntry,
+  DeliveredExample,
+  Delivery,
+  DivergenceFollowUps,
+  OpenProposals,
+  ProposedContractEntry,
+  TrafficCoverage
+} from '../../shared/kernel/foundry';
 import type { OverviewGateway } from './OverviewGateway';
 
 export type BuiltBy = { algorithms: number; ai: number };
@@ -141,6 +150,8 @@ export type OverviewData = {
   mergeRule: boolean;
   changes: ContractChange[];
   delivered: DeliveredExample[];
+  // The proposed contracts of the team space (FR-107); null when the resource did not answer.
+  proposed: ProposedContractEntry[] | null;
   contracts: number | null;
   open: OpenProposals | null;
   traffic: TrafficCoverage | null;
@@ -150,10 +161,11 @@ export type OverviewData = {
 // The resources the overview reads, asked together. A resource that does not answer leaves its zone in its empty
 // state, never an invented figure.
 export async function loadOverview(api: OverviewGateway): Promise<OverviewData> {
-  const [decisions, changes, delivered, apis, open, traffic, followUps] = await Promise.all([
+  const [decisions, changes, delivered, proposed, apis, open, traffic, followUps] = await Promise.all([
     api.decisions().catch(() => null),
     api.contractChanges().catch(() => null),
     api.deliveredExamples().catch(() => null),
+    api.proposedContracts().catch(() => null),
     api.microcksApis().catch(() => null),
     api.openProposals().catch(() => null),
     api.trafficCoverage().catch(() => null),
@@ -165,6 +177,7 @@ export async function loadOverview(api: OverviewGateway): Promise<OverviewData> 
     mergeRule: decisions?.automaticMerge === true,
     changes: changes?.changes ?? [],
     delivered: delivered?.entries ?? [],
+    proposed: proposed?.contracts ?? null,
     contracts: Array.isArray(apis) ? apis.length : null,
     open,
     traffic,

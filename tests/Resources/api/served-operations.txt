@@ -13,6 +13,9 @@ GET /api/algorithms
 GET /api/proposals/open
 GET /api/decisions
 GET /api/delivered-examples
+# FR-107: the proposed contracts of payments-team, none on the parity host. Left out: reading, accepting and rejecting one
+# (404: the parity flow has no confirmed pattern, so no contract is proposed, and its id is a digest no example can know).
+GET /api/proposed-contracts
 GET /api/proposals/{id}
 POST /api/proposals/{id}/items/accept
 POST /api/proposals/{id}/items/reject

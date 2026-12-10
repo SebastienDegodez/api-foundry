@@ -828,6 +828,24 @@ paths:
                       "ui.overview.log.teamRuleOn": "on for this space",
                       "ui.overview.log.teamRuleSummary": "auto-accepted {0} examples",
                       "ui.overview.mode": "Mode: {0}",
+                      "ui.overview.proposedContracts": "Proposed contracts",
+                      "ui.overview.proposedContracts.accept": "Accept",
+                      "ui.overview.proposedContracts.acceptedBy": "accepted by {0} on {1} at {2}",
+                      "ui.overview.proposedContracts.close": "Close",
+                      "ui.overview.proposedContracts.document": "OpenAPI document",
+                      "ui.overview.proposedContracts.empty": "No contract proposed yet: preview the contract of a flow without a contract in Generate.",
+                      "ui.overview.proposedContracts.intro": "Contracts Foundry deduced from the traffic of flows without a contract. Only their structure is kept, never a value of the traffic.",
+                      "ui.overview.proposedContracts.noField": "no field",
+                      "ui.overview.proposedContracts.operations.many": "{0} operations",
+                      "ui.overview.proposedContracts.operations.one": "{0} operation",
+                      "ui.overview.proposedContracts.optional": "optional",
+                      "ui.overview.proposedContracts.pending": "pending review",
+                      "ui.overview.proposedContracts.proposedOn": "proposed on {0} at {1}",
+                      "ui.overview.proposedContracts.read": "Read",
+                      "ui.overview.proposedContracts.reject": "Reject",
+                      "ui.overview.proposedContracts.rejectedBy": "rejected by {0} on {1} at {2}",
+                      "ui.overview.proposedContracts.required": "required",
+                      "ui.overview.proposedContracts.unavailable": "The proposed contracts could not be read this time: open the Overview again later.",
                       "ui.overview.space": "Space",
                       "ui.overview.tagline": "Foundry proposes, you decide. Algorithms build contracts, examples and workflows from your contracts, scenarios and traffic; nothing reaches Microcks without your review.",
                       "ui.overview.toJudge": "divergences to judge",
@@ -1499,6 +1517,158 @@ paths:
                         pullRequest: {address: 'https://github.com/paiements/acme-payments/pull/482', number: '482'}
                         state: merged
                         delivered: true
+  /api/proposed-contracts:
+    get:
+      operationId: proposedContracts
+      summary: The contracts Foundry proposed from the traffic of flows without a contract, the most recent first, each with its state (FR-107). Structure only, never a value of the traffic (NFR-02).
+      responses:
+        '200':
+          description: The proposed contracts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposedContracts'
+              examples:
+                contracts:
+                  value:
+                    contracts:
+                      - id: 5d0c3e2a9b8f41f7a6e2c4d1b0a9f8e7d6c5b4a3928170f6e5d4c3b2a1908f7e
+                        flow: payment-webhooks
+                        proposedAt: '2026-12-09T10:00:00Z'
+                        operations: 3
+                        state: pending
+                        decidedBy: null
+                        decidedAt: null
+                      - id: 8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3b2c1d0e9f8a7b
+                        flow: refund-events
+                        proposedAt: '2026-12-08T16:45:00Z'
+                        operations: 1
+                        state: rejected
+                        decidedBy: Inès
+                        decidedAt: '2026-12-08T17:05:00Z'
+  /api/proposed-contracts/{id}:
+    get:
+      operationId: proposedContract
+      summary: A proposed contract whole, to read it before deciding (FR-107). One example, dispatched on its id.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            pending:
+              value: 5d0c3e2a9b8f41f7a6e2c4d1b0a9f8e7d6c5b4a3928170f6e5d4c3b2a1908f7e
+      responses:
+        '200':
+          description: The proposed contract
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposedContract'
+              examples:
+                pending:
+                  value:
+                    id: 5d0c3e2a9b8f41f7a6e2c4d1b0a9f8e7d6c5b4a3928170f6e5d4c3b2a1908f7e
+                    flow: payment-webhooks
+                    proposedAt: '2026-12-09T10:00:00Z'
+                    state: pending
+                    decidedBy: null
+                    decidedAt: null
+                    operations:
+                      - method: POST
+                        path: /webhooks/payments
+                        calls: 12
+                        fields:
+                          - {place: request, path: amount, required: true, types: [integer]}
+                          - {place: request, path: currency, required: true, types: [string]}
+                      - method: POST
+                        path: /webhooks/refunds
+                        calls: 4
+                        fields:
+                          - {place: request, path: reason, required: false, types: [string]}
+                      - method: GET
+                        path: /webhooks/health
+                        calls: 2
+                        fields: []
+                    document: "openapi: 3.0.3\ninfo:\n  title: payment-webhooks\n  version: 0.1.0\npaths:\n  /webhooks/payments:\n    post: {}\n"
+  /api/proposed-contracts/{id}/accept:
+    post:
+      operationId: acceptProposedContract
+      summary: Accepts a pending proposed contract; answers it as it now reads (FR-107). A state change only, no pull request.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            accepted:
+              value: 5d0c3e2a9b8f41f7a6e2c4d1b0a9f8e7d6c5b4a3928170f6e5d4c3b2a1908f7e
+      responses:
+        '200':
+          description: The proposed contract, accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposedContract'
+              examples:
+                accepted:
+                  value:
+                    id: 5d0c3e2a9b8f41f7a6e2c4d1b0a9f8e7d6c5b4a3928170f6e5d4c3b2a1908f7e
+                    flow: payment-webhooks
+                    proposedAt: '2026-12-09T10:00:00Z'
+                    state: accepted
+                    decidedBy: Inès
+                    decidedAt: '2026-12-11T14:20:00Z'
+                    operations:
+                      - method: POST
+                        path: /webhooks/payments
+                        calls: 12
+                        fields:
+                          - {place: request, path: amount, required: true, types: [integer]}
+                    document: "openapi: 3.0.3\ninfo:\n  title: payment-webhooks\n"
+  /api/proposed-contracts/{id}/reject:
+    post:
+      operationId: rejectProposedContract
+      summary: Rejects a pending proposed contract, with a reason if any; answers it as it now reads (FR-107).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            rejected:
+              value: 5d0c3e2a9b8f41f7a6e2c4d1b0a9f8e7d6c5b4a3928170f6e5d4c3b2a1908f7e
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: {type: string}
+      responses:
+        '200':
+          description: The proposed contract, rejected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposedContract'
+              examples:
+                rejected:
+                  value:
+                    id: 5d0c3e2a9b8f41f7a6e2c4d1b0a9f8e7d6c5b4a3928170f6e5d4c3b2a1908f7e
+                    flow: payment-webhooks
+                    proposedAt: '2026-12-09T10:00:00Z'
+                    state: rejected
+                    decidedBy: Inès
+                    decidedAt: '2026-12-11T14:25:00Z'
+                    operations:
+                      - method: POST
+                        path: /webhooks/payments
+                        calls: 12
+                        fields:
+                          - {place: request, path: amount, required: true, types: [integer]}
+                    document: "openapi: 3.0.3\ninfo:\n  title: payment-webhooks\n"
   /api/microcks/apis:
     get:
       operationId: microcksApis
@@ -2262,6 +2432,7 @@ paths:
                         - check: operation-keys
                           outcome: passed
                           findings: []
+                    proposal: 9f2c1d7a
   /api/traffic/contracts/file:
     get:
       operationId: trafficContractFile
@@ -5556,6 +5727,56 @@ components:
             number: {type: string}
         state: {type: string, enum: [opened, merged, closed]}
         delivered: {type: boolean}
+    ProposedContracts:
+      type: object
+      required: [contracts]
+      properties:
+        contracts:
+          type: array
+          items: {$ref: '#/components/schemas/ProposedContractEntry'}
+    ProposedContractEntry:
+      type: object
+      required: [id, flow, proposedAt, operations, state, decidedBy, decidedAt]
+      properties:
+        id: {type: string}
+        flow: {type: string}
+        proposedAt: {type: string, format: date-time}
+        operations: {type: integer}
+        state: {type: string, enum: [pending, accepted, rejected]}
+        decidedBy: {type: [string, 'null']}
+        decidedAt: {type: [string, 'null'], format: date-time}
+    ProposedContract:
+      type: object
+      required: [id, flow, proposedAt, state, decidedBy, decidedAt, operations, document]
+      properties:
+        id: {type: string}
+        flow: {type: string}
+        proposedAt: {type: string, format: date-time}
+        state: {type: string, enum: [pending, accepted, rejected]}
+        decidedBy: {type: [string, 'null']}
+        decidedAt: {type: [string, 'null'], format: date-time}
+        operations:
+          type: array
+          items:
+            type: object
+            required: [method, path, calls, fields]
+            properties:
+              method: {type: string}
+              path: {type: string}
+              calls: {type: integer}
+              fields:
+                type: array
+                items:
+                  type: object
+                  required: [place, path, required, types]
+                  properties:
+                    place: {type: string}
+                    path: {type: string}
+                    required: {type: boolean}
+                    types:
+                      type: array
+                      items: {type: string}
+        document: {type: string}
     ImportedApi:
       type: object
       required: [name, version, owners, common, mine, changeable, labels]
@@ -6040,10 +6261,11 @@ components:
           items: {type: string}
     TrafficContractPreview:
       type: object
-      required: [contract, file, digest, checks]
+      required: [contract, file, digest, checks, proposal]
       properties:
         file: {type: string}
         digest: {type: string}
+        proposal: {type: [string, 'null']}
         contract:
           type: object
           required: [flow, algorithms, operations, toConfirm, leftOut, unread, document]

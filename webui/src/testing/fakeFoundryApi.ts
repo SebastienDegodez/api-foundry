@@ -1,4 +1,4 @@
-import type { AuditOverview, ContractAudit, CorrectionPreview, DeliveryPreview, DivergenceFollowUps, FieldDivergence, FieldDivergenceList, ReviewItem, ReviewedProposal, TeamFolderChange, TrafficListener } from '../shared/kernel/foundry';
+import type { AuditOverview, ContractAudit, CorrectionPreview, DeliveryPreview, DivergenceFollowUps, FieldDivergence, FieldDivergenceList, ProposedContract, ReviewItem, ReviewedProposal, TeamFolderChange, TrafficListener } from '../shared/kernel/foundry';
 import type { FoundryApi } from '../shared/infrastructure/FoundryApi';
 
 // A proposal of Acme Payments as Foundry shows it, each part replaceable by a test.
@@ -132,6 +132,18 @@ export function aDivergenceFollowUps(overrides: Partial<DivergenceFollowUps> = {
   return { mode: 'alert-pr-on-demand', update: 'on-demand', rules: [], apis: [], followUps, alerts: 1, ...overrides };
 }
 
+// A contract Foundry proposed from the traffic of payment-webhooks, pending, each part replaceable by a test.
+export function aProposedContract(overrides: Partial<ProposedContract> = {}): ProposedContract {
+  return {
+    id: 'b6f1d1c0', flow: 'payment-webhooks', proposedAt: '2026-12-09T10:00:00Z', state: 'pending', decidedBy: null, decidedAt: null,
+    operations: [{
+      method: 'POST', path: '/webhooks/payments', calls: 12,
+      fields: [{ place: 'body', path: 'amount', required: true, types: ['integer'] }]
+    }],
+    document: 'openapi: 3.0.3\ninfo:\n  title: payment-webhooks\n', ...overrides
+  };
+}
+
 // A hand-written FoundryApi for tests: each resource answers what the test gave, nothing else.
 export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi {
   return {
@@ -140,6 +152,10 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     decisions: async () => ({ entries: [] }),
     contractChanges: async () => ({ changes: [] }),
     deliveredExamples: async () => ({ entries: [] }),
+    proposedContracts: async () => ({ contracts: [] }),
+    proposedContract: async id => ({ ...aProposedContract(), id }),
+    acceptProposedContract: async id => ({ ...aProposedContract(), id, state: 'accepted', decidedBy: 'ines', decidedAt: '2026-12-11T14:20:00Z' }),
+    rejectProposedContract: async id => ({ ...aProposedContract(), id, state: 'rejected', decidedBy: 'ines', decidedAt: '2026-12-11T14:25:00Z' }),
     microcksApis: async () => [],
     openProposals: async () => ({}),
     trafficCoverage: async () => ({ windowDays: 0, windowHours: 0, apis: [], unreached: [] }),
@@ -172,7 +188,7 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     trafficBindings: async () => ({ apis: [], unmatched: [], unlisted: 0, unreached: [] }),
     previewTrafficContract: async flow => ({
       contract: { flow, algorithms: [], operations: [], toConfirm: [], leftOut: 0, unread: [], document: '' },
-      file: `${flow}.yaml`, digest: 'digest', checks: { deliverable: false, checks: [] }
+      file: `${flow}.yaml`, digest: 'digest', checks: { deliverable: false, checks: [] }, proposal: null
     }),
     trafficContractFile: (flow, digest) => `http://foundry/api/traffic/contracts/file?flow=${flow}&previewed=${digest}`,
     contractSources: async () => ({ apis: [], unreached: [] }),

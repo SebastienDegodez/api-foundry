@@ -56,6 +56,9 @@
           Link="Simulations/traffic/tokens.properties" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/reference/pastry-session/pastry-session.otlp.json"
           Link="Simulations/reference/pastry-session.otlp.json" CopyToOutputDirectory="PreserveNewest" />
+    <!-- #544: the recorded recette session of payment-webhooks, which the walking skeleton of the proposed contracts exports. -->
+    <None Include="../Resources/reference/payment-webhooks/payment-webhooks.otlp.json"
+          Link="Simulations/reference/payment-webhooks.otlp.json" CopyToOutputDirectory="PreserveNewest" />
     <!-- The test team folders, read by FileSystemTeamFolder in the receiver tests. -->
     <None Include="../Resources/team-spaces/**/*"
           Link="Simulations/team-spaces/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

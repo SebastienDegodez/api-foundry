@@ -15,7 +15,9 @@ using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using Foundry.Infrastructure.GeneratedDocuments;
+using Foundry.Infrastructure.Proposal;
 using Foundry.UnitTest.ContractCorrection;
+using Foundry.UnitTest.DecisionJournal;
 using Foundry.UnitTest.DeliveryPreview;
 using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.PathPatternDecisions;
@@ -71,9 +73,9 @@ public sealed class ContractFromTrafficSteps
             patterns,
             new YamlGeneratedDocuments());
         var checks = new ScriptedDeliveryChecks();
-        var previews = new KeptPreviews();
-        preview = new PreviewTrafficContractUseCase(consolidate, checks, previews);
-        download = new DownloadTrafficContractUseCase(previews, checks);
+        var proposedContracts = new InMemoryProposedContractStore();
+        preview = new PreviewTrafficContractUseCase(consolidate, checks, proposedContracts, new FixedDecisionClock());
+        download = new DownloadTrafficContractUseCase(proposedContracts, checks, consolidate);
     }
 
     [Given(@"^Order API 1\.3, avec « POST /orders », importée dans Microcks avec le label « foundry-service-name=orders-svc »$")]

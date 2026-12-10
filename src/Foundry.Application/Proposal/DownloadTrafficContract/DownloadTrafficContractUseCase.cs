@@ -1,27 +1,39 @@
+using Foundry.Application.Shared.Design;
 using Foundry.Domain.Proposal;
 
 namespace Foundry.Application.Proposal;
 
 /// <summary>
-/// Handles <see cref="DownloadTrafficContractQuery"/> (E2.4, E1.10): the file is the document of the preview the person
-/// read, kept by its digest, whatever the traffic received or forgotten since; a preview no longer kept (past its time,
-/// pushed out by newer ones, never made, or another team space's) is refused with
-/// <see cref="TrafficContractOutdatedException"/>. The document must have an operation
-/// (<see cref="TrafficContractEmptyException"/>) and pass the checks of E1.10, its whole text read for secrets
-/// (<c>DeliveryBlocked</c>). Nothing is written.
+/// Handles <see cref="DownloadTrafficContractQuery"/> (E2.4, E1.10, FR-107): the file is the document of the contract the
+/// preview the person read proposed, kept by its digest, whatever the traffic received or forgotten since, and as long as
+/// the team space keeps it. A preview that proposed nothing, of another flow or another team space, is refused with
+/// <see cref="TrafficContractOutdatedException"/>, or <see cref="TrafficContractEmptyException"/> when the flow still has
+/// no operation. The document passes the checks of E1.10 again, its whole text read for secrets (<c>DeliveryBlocked</c>).
+/// Nothing is written.
 /// </summary>
-public sealed class DownloadTrafficContractUseCase(IPreviewedTrafficContractsGateway previews, IDeliveryChecks checks)
+public sealed class DownloadTrafficContractUseCase(
+    IProposedContractRepository proposedContracts,
+    IDeliveryChecks checks,
+    ITrafficContractConsolidation consolidation)
 {
     public TrafficContractFile Download(DownloadTrafficContractQuery query)
     {
-        var contract = previews.Previewed(query.TeamSpaceId, query.Previewed) ?? throw new TrafficContractOutdatedException(query.Flow);
-        if (contract.Empty)
+        var proposed = proposedContracts.Find(new ProposedContractId(query.Previewed), query.TeamSpaceId) is { } kept
+            ? ProposedContractReading.Whole(kept)
+            : null;
+        if (proposed is null || proposed.Flow != query.Flow)
         {
-            throw new TrafficContractEmptyException(query.Flow);
+            throw NotProposed(query);
         }
 
-        var delivery = new TrafficContractDelivery(contract);
+        var delivery = new TrafficContractDelivery(proposed.Flow, proposed.Document);
         delivery.Candidate().CheckedWholeWith(checks);
-        return new TrafficContractFile(delivery.File(), contract.Document);
+        return new TrafficContractFile(delivery.File(), proposed.Document);
     }
+
+    /// <summary>Why nothing was proposed for that preview: the flow has no operation yet, or its contract changed since.</summary>
+    private Exception NotProposed(DownloadTrafficContractQuery query) =>
+        consolidation.Consolidate(new ConsolidateTrafficContractQuery(query.TeamSpaceId, query.Flow)).Empty
+            ? new TrafficContractEmptyException(query.Flow)
+            : new TrafficContractOutdatedException(query.Flow);
 }
