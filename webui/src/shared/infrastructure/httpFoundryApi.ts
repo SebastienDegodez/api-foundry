@@ -10,6 +10,7 @@ import {
   type AutomaticMerge,
   type BuiltFile,
   type Cancellation,
+  type Catalogue,
   type ContractChange,
   type ContractAudit,
   type ContractSources,
@@ -210,6 +211,7 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
     openContractCorrection: (key, digest) =>
       ask<OpenedPullRequest>(`/api/audits/correction/pull-request?${contract(key)}&digest=${encodeURIComponent(digest)}`, 'post'),
     aiEngines: () => ask<AiEngines>('/api/ai-engines'),
+    catalogue: () => ask<Catalogue>('/api/portal/catalogue'),
     aiProviders: () => ask<AiProviders>('/api/admin/ai-providers'),
     aiUsage: () => ask<AiUsage>('/api/admin/ai-usage'),
     teamMemory: () => ask<TeamMemory>('/api/team-memory'),

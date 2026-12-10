@@ -1,0 +1,22 @@
+namespace Foundry.Domain.Catalogue;
+
+/// <summary>
+/// The internal view of the catalogue (FR-101, FR-102): its entries (<see cref="CatalogueEntries"/>, one per API name)
+/// and the date of the pass of the projection that read them.
+/// </summary>
+public sealed class InternalCatalogue
+{
+    private InternalCatalogue(CatalogueEntries entries, DateTimeOffset projectedAt)
+    {
+        Entries = entries;
+        ProjectedAt = projectedAt;
+    }
+
+    public CatalogueEntries Entries { get; }
+
+    public DateTimeOffset ProjectedAt { get; }
+
+    /// <summary>The catalogue of these imported APIs, as the pass made at <paramref name="projectedAt"/> read them.</summary>
+    public static InternalCatalogue Of(IEnumerable<CatalogueEntry> entries, DateTimeOffset projectedAt) =>
+        new(CatalogueEntries.MostRecentOf(entries), projectedAt);
+}

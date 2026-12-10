@@ -164,6 +164,17 @@ paths:
                       "ui.banner.withoutMicrocks.text": "Contracts come from git. Examples are delivered as PR or ZIP, ready to import in any Microcks.",
                       "ui.banner.withoutMicrocks.title": "Working without Microcks.",
                       "ui.cancel": "Cancel",
+                      "ui.catalogue.api": "API",
+                      "ui.catalogue.empty": "No API in the catalogue yet: it fills at the next reading of Microcks.",
+                      "ui.catalogue.imported": "imported on {0} at {1}",
+                      "ui.catalogue.importedAt": "Import",
+                      "ui.catalogue.importedUnknown": "import date unknown",
+                      "ui.catalogue.intro": "Every REST API imported in Microcks, with its team and its version, dated by their import.",
+                      "ui.catalogue.owner": "Team",
+                      "ui.catalogue.owner.common": "Common API",
+                      "ui.catalogue.owner.unknown": "Unknown owner",
+                      "ui.catalogue.title": "API catalogue",
+                      "ui.catalogue.version": "Version",
                       "ui.compatibility.alert.breaking": "This contract breaks its current consumers: raise its major version and warn them before you merge.",
                       "ui.compatibility.alert.risky": "A response may now carry a value, a status or a shape its clients do not know yet: check them before you merge.",
                       "ui.compatibility.by": "by {0}",
@@ -763,6 +774,7 @@ paths:
                       "ui.nav.build": "Build",
                       "ui.nav.check": "Check",
                       "ui.nav.configure": "Configure",
+                      "ui.nav.portal": "Portal",
                       "ui.note.IncompleteExchange": "incomplete exchange: the observed response carried no body",
                       "ui.note.MaskedValueToComplete": "masked by the sender, no format or dictionary to replace it: to complete",
                       "ui.note.NoRequiredField": "no required field, written as an empty object",
@@ -1205,6 +1217,7 @@ paths:
                       "ui.sources.waiting": "Waiting for traffic",
                       "ui.tab.admin": "AI providers",
                       "ui.tab.audit": "Audit",
+                      "ui.tab.catalogue": "Catalogue",
                       "ui.tab.context": "Context",
                       "ui.tab.divergences": "Contract vs traffic",
                       "ui.tab.generate": "Generate",
@@ -4482,6 +4495,30 @@ paths:
                       "unreadable": ["legacy-space"],
                       "listed": true
                     }
+  /api/portal/catalogue:
+    get:
+      operationId: catalogue
+      summary: 'The catalogue of the portal: each REST API of Microcks once per name, its owner, its version and its import date (FR-101, FR-102).'
+      responses:
+        '200':
+          description: The answer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogueView'
+              examples:
+                catalogue:
+                  value:
+                    {
+                      "apis": [
+                        {"name": "acme-payments", "version": "2.3.0", "protocol": "REST",
+                         "owner": {"kind": "team", "teams": ["payments-team"]}, "importedAt": "2026-12-09T10:12:00Z"},
+                        {"name": "geo-referential", "version": "1.3.0", "protocol": "REST",
+                         "owner": {"kind": "common", "teams": []}, "importedAt": "2026-12-09T09:40:00Z"},
+                        {"name": "legacy-invoices", "version": "1.0.0", "protocol": "REST",
+                         "owner": {"kind": "unknown", "teams": []}, "importedAt": "2026-12-01T08:00:00Z"}
+                      ]
+                    }
   /api/team-memory:
     get:
       operationId: teamMemory
@@ -6766,6 +6803,26 @@ components:
               credential: {type: string, description: 'Where the secret comes from (an environment variable or a key file), never the secret'}
               everySpace: {type: boolean}
               spaces: {type: array, items: {type: string}}
+    CatalogueView:
+      type: object
+      required: [apis]
+      properties:
+        apis:
+          type: array
+          items:
+            type: object
+            required: [name, version, protocol, owner, importedAt]
+            properties:
+              name: {type: string}
+              version: {type: string}
+              protocol: {type: string}
+              owner:
+                type: object
+                required: [kind, teams]
+                properties:
+                  kind: {type: string, enum: [team, common, unknown]}
+                  teams: {type: array, items: {type: string}}
+              importedAt: {type: [string, 'null'], format: date-time}
     AiUsageView:
       type: object
       required: [days, providers, latest, unreadable, listed]

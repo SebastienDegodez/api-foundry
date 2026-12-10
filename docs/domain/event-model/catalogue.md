@@ -1,0 +1,10 @@
+# Event model — Catalogue
+
+Context: Catalogue (`catalogue`, Supporting), downstream of Test design ([context map](../../architecture/context-map.md)).
+Catalogue holds no aggregate: a pass of its projection reads the APIs Microcks imported with their owner, through Test design's published `ApiOwnership`, and keeps the internal view of the catalogue in the directory the replicas share; the portal reads what the last pass kept and never reads Microcks. It changes nothing upstream.
+
+The detailed behaviour lives in one folder per feature:
+
+| Feature | Commands and queries of this context | Read Models | PRD |
+| --- | --- | --- | --- |
+| [API catalogue](api-catalogue/README.md) | `ProjectCatalogue` (Command, a pass of the projection, through the port `ICatalogueStoreGateway`), `ReadCatalogue` (Query) | `InternalCatalogue`, `CatalogueViewModel` | FR-101, FR-102, NFR-01 |

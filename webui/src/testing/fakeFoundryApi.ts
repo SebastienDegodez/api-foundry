@@ -216,6 +216,7 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     contractCorrection: async key => aCorrection({ contract: key }),
     openContractCorrection: async () => ({ address: 'https://github.com/acme/payments/pull/21', branch: 'foundry/fix-order-api' }),
     aiEngines: async () => ({ engines: [], chosen: null }),
+    catalogue: async () => ({ apis: [] }),
     aiProviders: async () => ({ providers: [] }),
     aiUsage: async () => ({ days: 30, providers: [], latest: [], unreadable: [], listed: true }),
     teamMemory: async () => ({ proposed: [], promoted: [], threshold: 3 }),

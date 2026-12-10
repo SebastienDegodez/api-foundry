@@ -1,0 +1,49 @@
+using Foundry.Application.Catalogue;
+using Foundry.Application.Shared.Design;
+using Foundry.Application.Shared.TeamContext;
+using Foundry.Domain.Catalogue;
+using Foundry.Domain.Design;
+using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
+
+namespace Foundry.UnitTest.Catalogue;
+
+/// <summary>
+/// In-memory doubles of what the catalogue reads and keeps: Microcks' imported APIs, with the repository of their
+/// importer and their import date, the administrator's bindings, and the store of the catalogue. Microcks offers only its
+/// REST services (the port's contract, <see cref="IMicrocksContractsGateway"/>): an Events service a scenario imports is
+/// kept here and never offered. The real Microcks, with its Events service, is read in a container by the integration
+/// tests (§11 Tests).
+/// </summary>
+internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBindings, ICatalogueStoreGateway
+{
+    private readonly List<ImportedApi> imported = [];
+    private readonly Dictionary<ApiIdentity, DateTimeOffset> events = [];
+    private readonly List<TeamBinding> bindings = [];
+    private InternalCatalogue? kept;
+
+    public void ImportApi(ImportedApi api) => imported.Add(api);
+
+    /// <summary>An Events (AsyncAPI) service Microcks holds: never one of its REST services.</summary>
+    public void ImportEventService(ApiIdentity service, DateTimeOffset importedAt) => events[service] = importedAt;
+
+    public void Bind(TeamBinding binding) => bindings.Add(binding);
+
+    public IReadOnlyList<ImportedApi> ImportedApis() => [.. imported];
+
+    public ContractDocument? ContractOf(ApiIdentity api) => null;
+
+    public RepositoryOwners Owners() => new(bindings);
+
+    public void Write(InternalCatalogue catalogue) => kept = catalogue;
+
+    public InternalCatalogue? Read() => kept;
+}
+
+/// <summary>The clock of the pass of the catalogue: 2026-12-09 at 10:20 UTC, after every import of the scenarios.</summary>
+internal sealed class PassClock : TimeProvider
+{
+    public static readonly DateTimeOffset Now = new(2026, 12, 9, 10, 20, 0, TimeSpan.Zero);
+
+    public override DateTimeOffset GetUtcNow() => Now;
+}

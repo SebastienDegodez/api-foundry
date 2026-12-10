@@ -777,6 +777,49 @@ paths:
           description: "Error answered by the host"
       tags:
         - "teamcontext"
+  /api/portal/catalogue:
+    get:
+      operationId: "CatalogueResource_catalogue"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["apis"]
+                properties:
+                  apis:
+                    type: "array"
+                    items:
+                      type: "object"
+                      required: ["name", "version", "protocol", "owner", "importedAt"]
+                      properties:
+                        name:
+                          type: "string"
+                        version:
+                          type: "string"
+                        protocol:
+                          type: "string"
+                        owner:
+                          type: "object"
+                          required: ["kind", "teams"]
+                          properties:
+                            kind:
+                              type: "string"
+                              enum: ["team", "common", "unknown"]
+                            teams:
+                              type: "array"
+                              items:
+                                type: "string"
+                        importedAt:
+                          type: "string"
+                          format: "date-time"
+                          nullable: true
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
   /api/proposals:
     post:
       operationId: "ProposalResource_generate"

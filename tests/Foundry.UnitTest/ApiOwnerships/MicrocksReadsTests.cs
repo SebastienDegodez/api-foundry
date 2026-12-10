@@ -197,6 +197,23 @@ public sealed class MicrocksReadsTests
         Assert.Contains(microcks.Requests, request => request.RawUrl == "/api/resources/service/a%20b~%2Ac%2F%C3%A9");
     }
 
+    // The import date of the catalogue (EP-001-S01, FR-102): Microcks' lastUpdate, else createdOn, in epoch milliseconds or ISO-8601.
+    [Theory]
+    [InlineData("{\"createdOn\":1764000000000,\"lastUpdate\":1796811120000}", "2026-12-09T10:12:00Z")]
+    [InlineData("{\"lastUpdate\":\"2026-12-09T10:12:00.000+00:00\"}", "2026-12-09T10:12:00Z")]
+    [InlineData("{\"createdOn\":1796811120000}", "2026-12-09T10:12:00Z")]
+    [InlineData("{\"createdOn\":1796811120000,\"lastUpdate\":\"not a date\"}", "2026-12-09T10:12:00Z")]
+    [InlineData("{\"lastUpdate\":-99999999999999999}", null)]
+    [InlineData("{}", null)]
+    public void The_import_date_is_the_last_update_of_the_service_else_its_creation(string metadata, string? importedAt)
+    {
+        using var microcks = new Answers((path, _) => Json(path.StartsWith("/api/services", StringComparison.Ordinal)
+            ? "[{\"name\":\"Order API\",\"version\":\"1.0\",\"type\":\"REST\",\"metadata\":" + metadata + "}]"
+            : "[]"));
+
+        Assert.Equal(importedAt is null ? null : DateTimeOffset.Parse(importedAt, System.Globalization.CultureInfo.InvariantCulture), Assert.Single(Reader(microcks).ImportedApis()).ImportedAt);
+    }
+
     private static MicrocksRestContracts Reader(Answers microcks) => new(microcks.Uri, Timeout, MicrocksServiceAccount.Anonymous());
 
     private static Answer Json(string body) => new(200, [("Content-Type", "application/json")], Encoding.UTF8.GetBytes(body));

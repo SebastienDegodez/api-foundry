@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using Foundry.Application.Design;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Design;
@@ -15,9 +16,10 @@ namespace Foundry.Infrastructure.Microcks;
 /// <c>repositoryUrl</c> and <c>serviceRefs</c>; a job of a secondary artifact, such as an APIExamples file, never decides
 /// it); a main-artifact importer whose last import failed (<c>lastImportError</c>) no longer names its APIs, so its
 /// repository is kept as unlinked for the APIs whose source artifact is its file, which never become common nor another
-/// importer's that way; its labels are the service's <c>metadata.labels</c>, as <c>key=value</c> (API ownership rule).
-/// The service of an API gives the test Foundry proposes (E2.10): its identifier and the path of Microcks' test launcher
-/// for it, <c>/tests/create?service=&lt;id&gt;</c>, Foundry never launching it (principles 5 and 7).
+/// importer's that way; its labels are the service's <c>metadata.labels</c>, as <c>key=value</c> (API ownership rule);
+/// its import date, the service's <c>metadata.lastUpdate</c>, else its <c>metadata.createdOn</c> (FR-102). The service of
+/// an API gives the test Foundry proposes (E2.10): its identifier and the path of Microcks' test launcher for it,
+/// <c>/tests/create?service=&lt;id&gt;</c>, Foundry never launching it (principles 5 and 7).
 /// </summary>
 public sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicrocksServicesGateway
 {
@@ -25,6 +27,9 @@ public sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicrocks
     private const string Rest = "REST";
     private const string OpenApi = "OPEN_API_SPEC";
     private const string TestLauncher = "/tests/create?service=";
+
+    private static readonly long EarliestMilliseconds = DateTimeOffset.MinValue.ToUnixTimeMilliseconds();
+    private static readonly long LatestMilliseconds = DateTimeOffset.MaxValue.ToUnixTimeMilliseconds();
 
     private static readonly Uri GitHubApi = new("https://api.github.com");
     private static readonly Uri AzureDevOps = new("https://dev.azure.com");
@@ -70,7 +75,26 @@ public sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicrocks
     private static ImportedApi Imported(JsonTree service, Dictionary<ApiIdentity, List<RepositoryName>> imported, Dictionary<ApiIdentity, List<RepositoryName>> unlinked)
     {
         var api = Identity(service);
-        return new ImportedApi(api, imported.GetValueOrDefault(api) ?? [], Labels(service), unlinked.GetValueOrDefault(api) ?? []);
+        return new ImportedApi(api, imported.GetValueOrDefault(api) ?? [], Labels(service), unlinked.GetValueOrDefault(api) ?? [])
+        {
+            ImportedAt = Instant(service.Path("metadata").Path("lastUpdate")) ?? Instant(service.Path("metadata").Path("createdOn")),
+        };
+    }
+
+    /// <summary>
+    /// An instant of a service's metadata, as Microcks writes it: milliseconds since the epoch, or ISO-8601 text; none
+    /// when absent or unreadable. Microcks updates <c>lastUpdate</c> at each import of the main artifact, and also when
+    /// someone edits the labels or the annotations of the service in Microcks; <c>createdOn</c> keeps the first import.
+    /// </summary>
+    private static DateTimeOffset? Instant(JsonTree field)
+    {
+        if (field.IsTextual && DateTimeOffset.TryParse(field.AsText(), CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var written))
+        {
+            return written;
+        }
+
+        var milliseconds = field.AsLong(long.MinValue);
+        return milliseconds >= EarliestMilliseconds && milliseconds <= LatestMilliseconds ? DateTimeOffset.FromUnixTimeMilliseconds(milliseconds) : null;
     }
 
     private ContractDocument Contract(JsonTree service, ApiIdentity api)

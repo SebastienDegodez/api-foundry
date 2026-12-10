@@ -445,6 +445,12 @@ export type AiUsage = {
   listed: boolean;
 };
 
+// GET /api/portal/catalogue (FR-101, FR-102): each REST API of Microcks once per name, its most recent version, its owner
+// (its teams, common or unknown, never common when unknown) and when Microcks imported it (null when Microcks gave no date).
+export type CatalogueOwner = { kind: 'team' | 'common' | 'unknown'; teams: string[] };
+export type CatalogueApi = { name: string; version: string; protocol: string; owner: CatalogueOwner; importedAt?: string | null };
+export type Catalogue = { apis: CatalogueApi[] };
+
 // GET /api/team-memory and POST /api/team-memory/discard (E4.2): the values the team confirmed, to promote or discard.
 export type LearnedValue = { field: string; value: string; confirmations: number };
 export type TeamMemory = {
