@@ -43,6 +43,9 @@ public sealed class ProposedContractsSteps
     private static readonly Reviewer Ines = new("Inès");
     private static readonly Decider InesDecides = new("Inès");
     private static readonly Dictionary<string, string> Types = new() { ["texte"] = "string" };
+
+    /// <summary>The operation a decision on a whole proposed contract names: every operation of it.</summary>
+    private static readonly OperationKey EveryOperation = new("*");
     private static readonly Dictionary<string, VerdictKind> Verdicts = new()
     {
         ["l'acceptation"] = VerdictKind.Accepted,
@@ -187,6 +190,7 @@ public sealed class ProposedContractsSteps
         Assert.Equal(Verdicts[decision], entry.Decision);
         Assert.Equal(Ines, entry.Reviewer);
         Assert.Equal(At(date, time), entry.DecidedAt);
+        Assert.Equal(new ReviewItemKey(EveryOperation, new ItemName(flowName + ".openapi.yaml")), entry.Item);
     }
 
     [Then(@"^le flux ([a-z-]+) reste sans contrat$")]
