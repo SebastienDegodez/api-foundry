@@ -17,7 +17,7 @@ public sealed class FileProposedContractStoreTests : IDisposable
 
     private static readonly TeamSpaceId Payments = new("payments-team");
     private static readonly DateTimeOffset ProposedAt = At("2026-12-09T10:00:00Z");
-    private static readonly DecisionStamp Ines = new(new Reviewer("Inès"), At("2026-12-11T14:20:00Z"));
+    private static readonly DecisionStamp InesAt1420 = new(new Reviewer("Inès"), At("2026-12-11T14:20:00Z"));
 
     private readonly string directory = Directory.CreateTempSubdirectory("foundry-proposed-contracts-").FullName;
     private readonly List<string> skipped = [];
@@ -29,13 +29,13 @@ public sealed class FileProposedContractStoreTests : IDisposable
     {
         Store().Save(Proposed("payment-webhooks"));
         var found = Store().Find(new ProposedContractId(Id), Payments)!;
-        found.Reject(new DecisionReason("legacy"), Ines);
+        found.Reject(new DecisionReason("legacy"), InesAt1420);
         Store().Save(found);
 
         var read = Recorded(Store().Find(new ProposedContractId(Id), Payments)!);
 
         Assert.Equal(Recorded(found), read);
-        Assert.Equal(new Ruling(Verdict.Rejected(new DecisionReason("legacy")), Ines), read.Timeline!.Ruling);
+        Assert.Equal(new Ruling(Verdict.Rejected(new DecisionReason("legacy")), InesAt1420), read.Timeline!.Ruling);
         Assert.Null(Store().Find(new ProposedContractId(Id), new TeamSpaceId("claims-team")));
         Assert.Empty(Store().AllIn(new TeamSpaceId("claims-team")));
         Assert.Single(Store().AllIn(Payments));
@@ -47,15 +47,15 @@ public sealed class FileProposedContractStoreTests : IDisposable
         Store().Save(Proposed("payment-webhooks"));
         var first = Store().Find(new ProposedContractId(Id), Payments)!;
         var second = Store().Find(new ProposedContractId(Id), Payments)!;
-        first.Accept(Ines);
+        first.Accept(InesAt1420);
         Store().Save(first);
 
         Store().Save(Proposed("another-flow"));
-        second.Reject(DecisionReason.None(), Ines);
+        second.Reject(DecisionReason.None(), InesAt1420);
 
         Assert.Throws<ProposalChangedMeanwhileException>(() => Store().Save(second));
         var kept = Recorded(Store().Find(new ProposedContractId(Id), Payments)!);
-        Assert.Equal(("payment-webhooks", Verdict.Accepted()), (kept.Content!.Flow.Name, kept.Timeline!.Ruling!.Verdict));
+        Assert.Equal((new TrafficFlowName("payment-webhooks"), Verdict.Accepted()), (kept.Content!.Flow.Name, kept.Timeline!.Ruling!.Verdict));
     }
 
     [Theory]
@@ -107,10 +107,16 @@ public sealed class FileProposedContractStoreTests : IDisposable
     private static ProposedContract Proposed(string flow) => ProposedContract.Propose(new ProposedContractId(Id), Payments, Content(flow), ProposedAt);
 
     private static ProposedContractContent Content(string flow) => new(
-        new ProposedFlow(flow, new ItemName(flow + ".openapi.yaml")),
+        new ProposedFlow(new TrafficFlowName(flow), new ItemName(flow + ".openapi.yaml")),
         new ContractStructure(
-            [new ProposedOperation(new OperationRoute("POST", "/webhooks/settlements"), new OperationEvidence(230,
-                [new ProposedField(new FieldPlacement("request", "iban"), new FieldSchema(true, ["string"]))]))],
+            new ProposedOperations([new ProposedOperation(
+                new OperationRoute(new RouteMethod("POST"), new RoutePath("/webhooks/settlements")),
+                new OperationEvidence(new CallsSeen(230), new ProposedFields([
+                    new ProposedField(new FieldPlacement(new BodyPlace("request"), new BodyPath("iban")),
+                        new FieldSchema(FieldPresence.Required, new FieldTypes([new FieldType("string")]))),
+                    new ProposedField(new FieldPlacement(new BodyPlace("response 202"), new BodyPath("reference")),
+                        new FieldSchema(FieldPresence.Optional, new FieldTypes([new FieldType("string"), new FieldType("integer")]))),
+                ])))]),
             new DocumentText("openapi: 3.1.0\n")));
 
     private static Recording Recorded(ProposedContract contract)

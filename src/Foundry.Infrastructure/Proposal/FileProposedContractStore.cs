@@ -234,8 +234,8 @@ internal sealed record StoredProposedContract(
         new ProposedContractId(Id),
         new TeamSpaceId(TeamSpace),
         new ProposedContractContent(
-            new ProposedFlow(Flow, new ItemName(File)),
-            new ContractStructure([.. Operations.Select(operation => operation.Operation())], new DocumentText(Document))),
+            new ProposedFlow(new TrafficFlowName(Flow), new ItemName(File)),
+            new ContractStructure(new ProposedOperations(Operations.Select(operation => operation.Operation())), new DocumentText(Document))),
         new ReviewTimeline(StoreFiles.Instant(ProposedAt), Ruling?.Ruling()));
 
     private sealed class Recorder : IProposedContractRecording
@@ -258,10 +258,10 @@ internal sealed record StoredProposedContract(
         internal StoredProposedContract Stored() => new(
             id!.Value,
             teamSpace!.Value,
-            content!.Flow.Name,
+            content!.Flow.Name.Value,
             content.Flow.File.Value,
             StoreFiles.InstantText(timeline!.ProposedAt),
-            [.. content.Structure.Operations.Select(StoredProposedOperation.Of)],
+            [.. content.Structure.Operations.Map(StoredProposedOperation.Of)],
             content.Structure.Document.Value,
             timeline.Ruling is { } ruling ? StoredRuling.Of(ruling) : null);
     }
@@ -270,20 +270,23 @@ internal sealed record StoredProposedContract(
 /// <summary>One operation: its method, path pattern, calls and fields.</summary>
 internal sealed record StoredProposedOperation(string Method, string Path, int Calls, List<StoredProposedField> Fields)
 {
-    internal static StoredProposedOperation Of(ProposedOperation operation) => new(operation.Route.Method, operation.Route.Path,
-        operation.Evidence.Calls, [.. operation.Evidence.Fields.Select(StoredProposedField.Of)]);
+    internal static StoredProposedOperation Of(ProposedOperation operation) => new(operation.Route.Method.Value,
+        operation.Route.Path.Value, operation.Evidence.Calls.Count, [.. operation.Evidence.Fields.Map(StoredProposedField.Of)]);
 
-    internal ProposedOperation Operation() =>
-        new(new OperationRoute(Method, Path), new OperationEvidence(Calls, [.. Fields.Select(field => field.Field())]));
+    internal ProposedOperation Operation() => new(
+        new OperationRoute(new RouteMethod(Method), new RoutePath(Path)),
+        new OperationEvidence(new CallsSeen(Calls), new ProposedFields(Fields.Select(field => field.Field()))));
 }
 
 /// <summary>One field: its place, path, whether required, and the types it was seen with; never a value.</summary>
 internal sealed record StoredProposedField(string Place, string Path, bool Required, List<string> Types)
 {
-    internal static StoredProposedField Of(ProposedField field) =>
-        new(field.Placement.Place, field.Placement.Path, field.Schema.Required, [.. field.Schema.Types]);
+    internal static StoredProposedField Of(ProposedField field) => new(field.Placement.Place.Value, field.Placement.Path.Value,
+        field.Schema.Presence == FieldPresence.Required, [.. field.Schema.Types.Names()]);
 
-    internal ProposedField Field() => new(new FieldPlacement(Place, Path), new FieldSchema(Required, [.. Types]));
+    internal ProposedField Field() => new(
+        new FieldPlacement(new BodyPlace(Place), new BodyPath(Path)),
+        new FieldSchema(Required ? FieldPresence.Required : FieldPresence.Optional, new FieldTypes(Types.Select(type => new FieldType(type)))));
 }
 
 /// <summary>The decision on a contract: <c>ACCEPTED</c> or <c>REJECTED</c>, the reason, who and when.</summary>

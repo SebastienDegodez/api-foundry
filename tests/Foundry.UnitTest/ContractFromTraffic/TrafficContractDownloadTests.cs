@@ -67,8 +67,10 @@ public sealed class TrafficContractDownloadTests
 
     /// <summary>The contract a preview of that flow proposed, its document as it is, whatever the checks would have said.</summary>
     private void Propose(string flow, string document) => proposedContracts.Save(ProposedContract.Propose(new ProposedContractId(Digest), OrdersTeam,
-        new ProposedContractContent(new ProposedFlow(flow, new ItemName(flow + ".openapi.yaml")),
-            new ContractStructure([new ProposedOperation(new OperationRoute("POST", "/orders"), new OperationEvidence(1, []))], new DocumentText(document))),
+        new ProposedContractContent(new ProposedFlow(new TrafficFlowName(flow), new ItemName(flow + ".openapi.yaml")),
+            new ContractStructure(new ProposedOperations([new ProposedOperation(
+                new OperationRoute(new RouteMethod("POST"), new RoutePath("/orders")),
+                new OperationEvidence(new CallsSeen(1), new ProposedFields([])))]), new DocumentText(document))),
         DateTimeOffset.UnixEpoch));
 
     /// <summary>The checks of the acceptance tests, which keep every candidate they read.</summary>

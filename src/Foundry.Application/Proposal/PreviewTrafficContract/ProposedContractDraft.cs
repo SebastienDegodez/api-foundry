@@ -1,6 +1,5 @@
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Proposal;
-using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Proposal;
 
@@ -13,14 +12,16 @@ namespace Foundry.Application.Proposal;
 internal static class ProposedContractDraft
 {
     internal static ProposedContractContent Of(ConsolidatedContractViewModel contract, TrafficContractDelivery delivery) => new(
-        new ProposedFlow(contract.Flow, new ItemName(delivery.File())),
-        new ContractStructure([.. contract.Operations.Select(Operation)], new DocumentText(contract.Document)));
+        new ProposedFlow(new TrafficFlowName(contract.Flow), new ItemName(delivery.File())),
+        new ContractStructure(new ProposedOperations(contract.Operations.Select(Operation)), new DocumentText(contract.Document)));
 
     private static ProposedOperation Operation(ConsolidatedContractViewModel.OperationView operation) => new(
-        new OperationRoute(operation.Method, operation.Path),
-        new OperationEvidence(operation.Calls, [.. operation.Fields.Select(Field)]));
+        new OperationRoute(new RouteMethod(operation.Method), new RoutePath(operation.Path)),
+        new OperationEvidence(new CallsSeen(operation.Calls), new ProposedFields(operation.Fields.Select(Field))));
 
     private static ProposedField Field(ConsolidatedContractViewModel.InferredFieldView field) => new(
-        new FieldPlacement(field.Place, field.Path),
-        new FieldSchema(field.Required, [.. field.Types.Select(type => type.Type)]));
+        new FieldPlacement(new BodyPlace(field.Place), new BodyPath(field.Path)),
+        new FieldSchema(Presence(field.Required), new FieldTypes(field.Types.Select(type => new FieldType(type.Type)))));
+
+    private static FieldPresence Presence(bool required) => required ? FieldPresence.Required : FieldPresence.Optional;
 }

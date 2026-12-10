@@ -11,7 +11,7 @@ internal sealed record ProposedContractIdentity(ProposedContractId Id, TeamSpace
     }
 
     /// <summary>The proposal the decision journal files a decision on this contract under: the same text as its id.</summary>
-    internal ProposalId Decided()
+    internal ProposalId JournalProposal()
     {
         return new ProposalId(Id.Value);
     }

@@ -29,19 +29,24 @@ internal sealed class ProposedContractReading : IProposedContractRecording
         var ruling = timeline!.Ruling;
         return new ProposedContractViewModel(
             id!.Value,
-            content!.Flow.Name,
+            content!.Flow.Name.Value,
             timeline.ProposedAt,
             ruling?.Verdict.Decision.ItemDecision() ?? Decision.Pending,
             ruling?.Stamp.Reviewer.Name,
             ruling?.Stamp.DecidedAt,
-            [.. content.Structure.Operations.Select(Operation)],
+            [.. content.Structure.Operations.Map(Operation)],
             content.Structure.Document.Value);
     }
 
     private static ProposedOperationView Operation(ProposedOperation operation) => new(
-        operation.Route.Method,
-        operation.Route.Path,
-        operation.Evidence.Calls,
-        [.. operation.Evidence.Fields.Select(field => new ProposedFieldView(
-            field.Placement.Place, field.Placement.Path, field.Schema.Required, field.Schema.Types))]);
+        operation.Route.Method.Value,
+        operation.Route.Path.Value,
+        operation.Evidence.Calls.Count,
+        [.. operation.Evidence.Fields.Map(Field)]);
+
+    private static ProposedFieldView Field(ProposedField field) => new(
+        field.Placement.Place.Value,
+        field.Placement.Path.Value,
+        field.Schema.Presence == FieldPresence.Required,
+        [.. field.Schema.Types.Names()]);
 }

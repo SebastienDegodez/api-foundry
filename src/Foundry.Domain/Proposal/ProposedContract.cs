@@ -53,13 +53,13 @@ public sealed class ProposedContract
     /// </summary>
     public ProposalItemDecided Accept(DecisionStamp stamp)
     {
-        return review.Decide(identity.Decided(), new Ruling(Verdict.Accepted(), stamp));
+        return review.Decide(identity.JournalProposal(), new Ruling(Verdict.Accepted(), stamp));
     }
 
     /// <summary>Rejects the contract, with the reason given or none (FR-107, E1.13): the flow stays without a contract.</summary>
     public ProposalItemDecided Reject(DecisionReason reason, DecisionStamp stamp)
     {
-        return review.Decide(identity.Decided(), new Ruling(Verdict.Rejected(reason), stamp));
+        return review.Decide(identity.JournalProposal(), new Ruling(Verdict.Rejected(reason), stamp));
     }
 
     public void RecordTo(IProposedContractRecording recording)

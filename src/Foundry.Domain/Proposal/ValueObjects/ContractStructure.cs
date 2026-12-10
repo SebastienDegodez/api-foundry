@@ -1,5 +1,3 @@
-using Foundry.Domain.SharedKernel;
-
 namespace Foundry.Domain.Proposal;
 
 /// <summary>
@@ -7,4 +5,4 @@ namespace Foundry.Domain.Proposal;
 /// the OpenAPI document written from them (names, types, <c>required</c> lists). It has no place for an example, an enum,
 /// a default or any other value observed in the traffic (NFR-02).
 /// </summary>
-public sealed record ContractStructure(ValueList<ProposedOperation> Operations, DocumentText Document);
+public sealed record ContractStructure(ProposedOperations Operations, DocumentText Document);
