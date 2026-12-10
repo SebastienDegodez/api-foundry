@@ -23,13 +23,13 @@ public sealed class VersionPrecedenceTest
     [InlineData("2.3.0", "2026-12-09T10:12", "2.3.0-", "2026-12-01T08:00", "2.3.0")]
     [InlineData("alpha", null, "beta", "2026-12-01T08:00", "beta")]
     [InlineData("alpha", "2026-12-09T10:12", "beta", "2026-12-09T10:12", "beta")]
-    public void The_most_recent_version_ranks_first(string version, string? importedAt, string other, string? otherImportedAt, string first)
+    public void The_most_recent_version_ranks_first(string version, string? importedAt, string other, string? otherImportedAt, string expectedListed)
     {
         var one = Entry(version, importedAt);
         var another = Entry(other, otherImportedAt);
 
-        Assert.Equal(first, Version(VersionPrecedence.First(one, another)));
-        Assert.Equal(first, Version(VersionPrecedence.First(another, one)));
+        Assert.Equal(expectedListed, Version(VersionPrecedence.First(one, another)));
+        Assert.Equal(expectedListed, Version(VersionPrecedence.First(another, one)));
     }
 
     private static CatalogueEntry Entry(string version, string? importedAt) => new(

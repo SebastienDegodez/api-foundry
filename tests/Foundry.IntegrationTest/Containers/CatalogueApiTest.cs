@@ -44,6 +44,11 @@ public sealed class CatalogueApiTest(SharedInfrastructure infrastructure) : ICla
         var acme = apis.EnumerateArray().Where(api => api.GetProperty("name").GetString() == "acme-payments").ToList();
         var listed = Assert.Single(acme);
         Assert.Equal(["payments-team"], listed.GetProperty("owner").GetProperty("teams").EnumerateArray().Select(team => team.GetString()));
+        Assert.Equal("2.3.0", listed.GetProperty("version").GetString());
+        Assert.Equal("REST", listed.GetProperty("protocol").GetString());
+        Assert.Equal("team", listed.GetProperty("owner").GetProperty("kind").GetString());
+        Assert.Equal(JsonValueKind.String, listed.GetProperty("importedAt").ValueKind);
+        Assert.True(listed.GetProperty("importedAt").TryGetDateTimeOffset(out _), "importedAt reads as a date");
     }
 
     // AC-03 against the real Microcks: its Events service orders-events 1.2.0 never enters the catalogue of P1.

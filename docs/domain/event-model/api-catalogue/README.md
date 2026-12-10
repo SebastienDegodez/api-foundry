@@ -25,7 +25,7 @@ Context: Catalogue. Trigger: the projector of the instance (a hosted service), a
 | Trigger | Command | `ProjectCatalogue` | — |
 | Reads | Query | `ApiOwnership.Imported` (Test design, published) | per REST API: `Api: ApiIdentity`, `Owner: ApiOwner` (teams, common or unknown), `ImportedAt: date?` (when Microcks last imported its main artifact) |
 | Reads | Clock | `TimeProvider` | the date of the pass |
-| State change | Read Model | `InternalCatalogue` | entries `CatalogueEntry`: the API served (`ServedApi`: `ApiIdentity`, `ApiProtocol` `REST`) and its import (`ApiImport`: `ApiOwner`, `ImportDate?`); the date of the pass |
+| State change | Read Model | `InternalCatalogue` | entries `CatalogueEntries` (first-class collection, one `CatalogueEntry` per API name): the API served (`ServedApi`: `ApiIdentity`, `ApiProtocol` `REST`) and its import (`ApiImport`: `ApiOwner`, `ImportDate?`); the date of the pass |
 | Writes | Gateway | `ICatalogueStoreGateway.Write` | `<foundry.decisions.directory>/.catalogue/internal.json`, replaced whole |
 
 Rules:

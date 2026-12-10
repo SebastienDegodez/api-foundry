@@ -10,4 +10,7 @@ public sealed record CatalogueEntry(ServedApi Api, ApiImport Import)
     internal ApiVersion Version() => Api.Version();
 
     internal ImportDate Imported() => Import.Date;
+
+    /// <summary>The order of the ordinal texts of the two versions: above zero when this one comes after.</summary>
+    internal int OrdinalOrder(CatalogueEntry other) => Api.OrdinalOrder(other.Api);
 }

@@ -1,3 +1,5 @@
+using Foundry.Domain.Catalogue;
+
 namespace Foundry.Application.Catalogue;
 
 /// <summary>
@@ -7,6 +9,6 @@ namespace Foundry.Application.Catalogue;
 public sealed class ReadCatalogueUseCase(ICatalogueStoreGateway store)
 {
     public CatalogueViewModel Handle(ReadCatalogueQuery query) =>
-        new((store.Read()?.Entries ?? []).Select(entry => new CatalogueApiViewModel(
+        new((store.Read()?.Entries ?? CatalogueEntries.None).Select(entry => new CatalogueApiViewModel(
             entry.Api.Identity, entry.Import.Owner, entry.Api.Protocol.Name, entry.Import.Date.At)));
 }

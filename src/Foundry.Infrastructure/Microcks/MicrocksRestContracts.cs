@@ -83,8 +83,8 @@ public sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicrocks
 
     /// <summary>
     /// An instant of a service's metadata, as Microcks writes it: milliseconds since the epoch, or ISO-8601 text; none
-    /// when absent or unreadable. Microcks updates <c>lastUpdate</c> at each import of the main artifact, and
-    /// <c>createdOn</c> keeps the first one.
+    /// when absent or unreadable. Microcks updates <c>lastUpdate</c> at each import of the main artifact, and also when
+    /// someone edits the labels or the annotations of the service in Microcks; <c>createdOn</c> keeps the first import.
     /// </summary>
     private static DateTimeOffset? Instant(JsonTree field)
     {

@@ -13,17 +13,17 @@ public sealed class CatalogueProjectionTest : IDisposable
     private readonly SteppedTime time = new();
     private readonly CollectedLogger<CatalogueProjection> logger = new();
     private readonly SemaphoreSlim passes = new(0);
-    private int count;
-    private Action failing = () => { };
+    private int passCount;
+    private Action whatThePassDoes = () => { };
 
     public void Dispose() => passes.Dispose();
 
     private CatalogueProjection Projection(TimeSpan interval) => new(() =>
     {
-        Interlocked.Increment(ref count);
+        Interlocked.Increment(ref passCount);
         try
         {
-            failing();
+            whatThePassDoes();
         }
         finally
         {
@@ -40,11 +40,11 @@ public sealed class CatalogueProjectionTest : IDisposable
         Assert.True(await passes.WaitAsync(Patience, TestContext.Current.CancellationToken));
         await WaitingOnItsTimer();
         time.Advance(Interval - TimeSpan.FromSeconds(1));
-        Assert.Equal(1, count);
+        Assert.Equal(1, passCount);
         time.Advance(TimeSpan.FromSeconds(1));
         Assert.True(await passes.WaitAsync(Patience, TestContext.Current.CancellationToken));
 
-        Assert.Equal(2, count);
+        Assert.Equal(2, passCount);
         await projection.StopAsync(TestContext.Current.CancellationToken);
     }
 
@@ -59,23 +59,23 @@ public sealed class CatalogueProjectionTest : IDisposable
         await projection.ExecuteTask!.WaitAsync(Patience, TestContext.Current.CancellationToken);
         time.Advance(TimeSpan.FromDays(1));
 
-        Assert.Equal((0, 0), (count, time.TimersCreated));
+        Assert.Equal((0, 0), (passCount, time.TimersCreated));
     }
 
     [Fact]
     public async Task A_failing_pass_is_logged_and_the_next_one_comes()
     {
-        failing = () => throw new InvalidOperationException("Microcks does not answer");
+        whatThePassDoes = () => throw new InvalidOperationException("Microcks does not answer");
         using var projection = Projection(Interval);
 
         await projection.StartAsync(TestContext.Current.CancellationToken);
         Assert.True(await passes.WaitAsync(Patience, TestContext.Current.CancellationToken));
         await WaitingOnItsTimer();
-        failing = () => { };
+        whatThePassDoes = () => { };
         time.Advance(Interval);
         Assert.True(await passes.WaitAsync(Patience, TestContext.Current.CancellationToken));
 
-        Assert.Equal(2, count);
+        Assert.Equal(2, passCount);
         var entry = Assert.Single(logger.Entries);
         Assert.Equal(LogLevel.Warning, entry.Level);
         Assert.Contains("InvalidOperationException: Microcks does not answer", entry.Message, StringComparison.Ordinal);

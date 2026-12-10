@@ -8,4 +8,9 @@ public sealed record ServedApi(ApiIdentity Identity, ApiProtocol Protocol)
     internal ApiName Name() => Identity.Name;
 
     internal ApiVersion Version() => Identity.Version;
+
+    /// <summary>The order of the ordinal texts of the two versions: above zero when this one comes after.</summary>
+    internal int OrdinalOrder(ServedApi other) => string.CompareOrdinal(VersionText(), other.VersionText());
+
+    private string VersionText() => Identity.Version.Value;
 }

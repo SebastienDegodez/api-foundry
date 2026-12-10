@@ -32,7 +32,7 @@ public sealed class CatalogueProjectionLock
 
         try
         {
-            return Held(pass);
+            return RunUnderFileLock(pass);
         }
         finally
         {
@@ -40,7 +40,7 @@ public sealed class CatalogueProjectionLock
         }
     }
 
-    private bool Held(Action pass)
+    private bool RunUnderFileLock(Action pass)
     {
         StoreFiles.RefuseLinks(file);
         FileStream exclusive;

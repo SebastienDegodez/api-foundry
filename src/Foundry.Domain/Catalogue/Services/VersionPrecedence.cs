@@ -19,7 +19,7 @@ public static class VersionPrecedence
         }
 
         var imported = one.Imported().CompareTo(other.Imported());
-        return imported != 0 ? imported : string.CompareOrdinal(one.Version().Value, other.Version().Value);
+        return imported != 0 ? imported : one.OrdinalOrder(other);
     }
 
     private static int ByNumbers(NumberedVersion? one, NumberedVersion? other) => one is null || other is null ? 0 : one.CompareTo(other);

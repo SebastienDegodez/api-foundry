@@ -6811,7 +6811,7 @@ components:
           type: array
           items:
             type: object
-            required: [name, version, protocol, owner]
+            required: [name, version, protocol, owner, importedAt]
             properties:
               name: {type: string}
               version: {type: string}
@@ -6822,7 +6822,7 @@ components:
                 properties:
                   kind: {type: string, enum: [team, common, unknown]}
                   teams: {type: array, items: {type: string}}
-              importedAt: {type: string}
+              importedAt: {type: [string, 'null'], format: date-time}
     AiUsageView:
       type: object
       required: [days, providers, latest, unreadable, listed]

@@ -5,8 +5,8 @@ namespace Foundry.Api.Catalogue;
 
 /// <summary>
 /// The catalogue as JSON: each API with its name, version, protocol, owner (<c>team</c>, <c>common</c> or
-/// <c>unknown</c>, and its teams) and import date, absent when Microcks gave none. <c>unknown</c> is only an owner Foundry
-/// cannot tell, never a common API.
+/// <c>unknown</c>, and its teams) and import date, written <c>null</c> when Microcks gave none. <c>unknown</c> is only an
+/// owner Foundry cannot tell, never a common API.
 /// </summary>
 internal sealed record CatalogueView(IReadOnlyList<CatalogueApiView> Apis)
 {
