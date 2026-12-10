@@ -12,13 +12,17 @@ namespace Foundry.IntegrationTest.Api;
 /// recorded recette session of payment-webhooks (<c>payment-webhooks.otlp.json</c>), whose bodies carry an iban and a
 /// merchant name, to the OTLP receiver; the team confirms the path pattern of each operation and previews the consolidated
 /// OpenAPI of the flow, which proposes its contract. The files of the proposed contracts hold none of those values; the
-/// contract is read whole, decided once, and only by its team space. The contract sources are the shared Microcks.
+/// contract is read whole, decided once, and only by its team space; accepted or rejected, with no body for a rejection, it
+/// tells who decided and when, in UTC. The contract sources are the shared Microcks.
 /// </summary>
 [Collection(SharedInfrastructure.MicrocksCollection)]
 public sealed class ProposedContractStoreTest(SharedInfrastructure infrastructure) : IClassFixture<StartedContainers>, IDisposable
 {
     private const string TeamSpace = "payments-team";
     private const string Flow = "payment-webhooks";
+
+    /// <summary>The caller of the test host when the request names none (<see cref="TestIdentity"/>).</summary>
+    private const string DefaultCaller = "nadia";
 
     /// <summary>The values of the traffic the proposed contract never keeps (NFR-02).</summary>
     private static readonly string[] RawValues = ["FR7630006000011234567890189", "Boulangerie Martin"];
@@ -59,10 +63,27 @@ public sealed class ProposedContractStoreTest(SharedInfrastructure infrastructur
         await elsewhere.AssertRefusedAsync(HttpStatusCode.NotFound, "ProposedContractNotFound");
         Assert.Equal(HttpStatusCode.OK, rejected.StatusCode);
         var decided = await rejected.JsonAsync();
-        Assert.Equal(("rejected", "nadia"), (decided.GetProperty("state").GetString(), decided.GetProperty("decidedBy").GetString()));
+        Assert.Equal(("rejected", DefaultCaller), (decided.GetProperty("state").GetString(), decided.GetProperty("decidedBy").GetString()));
         await again.AssertRefusedAsync(HttpStatusCode.Conflict, "ProposedContractAlreadyDecided");
         var entry = Assert.Single((await decisionsRead.JsonAsync()).GetProperty("entries").EnumerateArray());
         Assert.Equal(("rejected", "legacy"), (entry.GetProperty("decision").GetString(), entry.GetProperty("reason").GetString()));
+    }
+
+    [Theory]
+    [InlineData("accept", "accepted")]
+    [InlineData("reject", "rejected")]
+    public async Task A_proposed_contract_is_decided_by_the_caller_at_a_UTC_time_and_rejected_without_a_body(string action, string state)
+    {
+        await using var host = Host();
+        var id = await ProposeAsync(host);
+
+        using var decided = await host.SendAsync(HttpMethod.Post, "/api/proposed-contracts/" + id + "/" + action, TeamSpace);
+
+        Assert.Equal(HttpStatusCode.OK, decided.StatusCode);
+        var contract = await decided.JsonAsync();
+        Assert.Equal((id, state, DefaultCaller), (contract.GetProperty("id").GetString(), contract.GetProperty("state").GetString(),
+            contract.GetProperty("decidedBy").GetString()));
+        Assert.EndsWith("Z", contract.GetProperty("decidedAt").GetString(), StringComparison.Ordinal);
     }
 
     public void Dispose() => Directory.Delete(decisions, recursive: true);
