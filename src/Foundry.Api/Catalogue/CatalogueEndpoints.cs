@@ -1,4 +1,5 @@
 using Foundry.Application.Catalogue;
+using Foundry.Domain.Catalogue;
 
 namespace Foundry.Api.Catalogue;
 
@@ -10,7 +11,7 @@ internal static class CatalogueEndpoints
 {
     public static RouteGroupBuilder MapCatalogue(this RouteGroupBuilder api)
     {
-        api.MapGet("/portal/catalogue", (ReadCatalogueUseCase read) => CatalogueView.Of(read.Handle(new ReadCatalogueQuery())));
+        api.MapGet("/portal/catalogue", (ReadCatalogueUseCase read) => CatalogueView.Of(read.Handle(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null)))));
         return api;
     }
 }

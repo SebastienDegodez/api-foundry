@@ -1,4 +1,5 @@
 using Foundry.Application.Catalogue;
+using Foundry.Domain.Catalogue;
 using Foundry.Infrastructure.Stores;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,6 +18,7 @@ public static class CatalogueServices
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<ICatalogueStoreGateway>(_ => new FileCatalogueStore(StoreServices.DecisionsDirectoryOf(configuration)));
         services.TryAddSingleton(_ => new CatalogueProjectionLock(StoreServices.DecisionsDirectoryOf(configuration)));
+        services.TryAddSingleton(new StalenessThreshold(TimeSpan.Zero));
         services.TryAddSingleton<ProjectCatalogueUseCase>();
         services.TryAddSingleton<ReadCatalogueUseCase>();
         return services;
