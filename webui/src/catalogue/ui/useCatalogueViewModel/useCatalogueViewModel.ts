@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { Catalogue, CatalogueScope } from '../../../shared/kernel/foundry';
 import type { CatalogueGateway } from '../../application/CatalogueGateway';
-import { catalogueRows, verificationText, type CatalogueRow } from '../../application/catalogue';
+import { catalogueRows, verificationText, verifiedOnText, type CatalogueRow } from '../../application/catalogue';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../../shared/kernel/labels';
 
 export type CatalogueViewModelInput = {
@@ -26,6 +26,9 @@ export type CatalogueViewModel = {
   empty: string | null;
   // « vérifié il y a 8 min », « ancienne · vérifié il y a 7 j 1 h »; none before the first verification.
   verification: string | null;
+  // The date of the last verification as Foundry gives it, and as the person reads it in their time; none before the first.
+  verifiedAt: string | null;
+  verifiedOn: string | null;
   stale: boolean;
   scopes: ScopeChoice[];
   chooseScope: (scope: CatalogueScope) => void;
@@ -49,14 +52,14 @@ export function useCatalogueViewModel({ api, labels, onRefusal }: CatalogueViewM
   const reading = useRef(0);
 
   useEffect(() => {
-    const mine = ++reading.current;
+    const thisReading = ++reading.current;
     setCatalogue(null);
     api.catalogue({ scope, protocol: protocol || null }).then(read => {
-      if (mine === reading.current) {
+      if (thisReading === reading.current) {
         setCatalogue(read);
         setProtocols(read.protocols);
       }
-    }, error => mine === reading.current && reportRefusal(refusalOf(error)));
+    }, error => thisReading === reading.current && reportRefusal(refusalOf(error)));
     return () => {
       reading.current++;
     };
@@ -68,6 +71,8 @@ export function useCatalogueViewModel({ api, labels, onRefusal }: CatalogueViewM
     rows: catalogue && catalogueRows(label, catalogue.apis),
     empty: catalogue && catalogue.apis.length === 0 ? label(filtered ? 'ui.catalogue.emptyFiltered' : 'ui.catalogue.empty') : null,
     verification: catalogue && verificationText(label, catalogue),
+    verifiedAt: catalogue?.verifiedAt ?? null,
+    verifiedOn: verifiedOnText(catalogue?.verifiedAt ?? null),
     stale: catalogue?.stale ?? false,
     scopes: SCOPES.map(value => ({ value, label: label(`ui.catalogue.scope.${value}`), chosen: value === scope })),
     chooseScope: setScope,

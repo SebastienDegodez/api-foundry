@@ -12,8 +12,12 @@ namespace Foundry.IntegrationTest.Catalogue;
 /// the .NET host and its production composition root, <c>GET /api/portal/catalogue</c> reads the projected document of 500
 /// APIs a last pass kept (<c>tests/Resources/reference/api-catalogue-500</c>) through the real file store, while nothing
 /// answers at the address of Microcks. A load measured on the wall clock, trait <c>Category=Timing</c>, as the other
-/// response-time tests of the host: the scenarios of the catalogue read no clock they do not set.
+/// response-time tests of the host: the scenarios of the catalogue read no clock they do not set. It runs alone, in a
+/// collection that no other test of the assembly runs beside, so that it measures Foundry rather than the tests next to
+/// it; each request is timed from its sending to the last byte of its answer, the names it lists checked once the clock is
+/// stopped.
 /// </summary>
+[Collection(CatalogueResponseTimeTests.Name)]
 public sealed class CatalogueResponseTimeTest
 {
     private const string Catalogue = "/api/portal/catalogue";
@@ -43,27 +47,27 @@ public sealed class CatalogueResponseTimeTest
             using var host = new StoppedMicrocksHost(decisions.FullName, NothingListening());
             using var client = host.CreateClient();
             // Warm-up, not measured: one request per client pays for the JIT and the first connection.
-            await Task.WhenAll(Enumerable.Range(0, Clients).Select(_ => ReadAsync(client, token)));
+            await Task.WhenAll(Enumerable.Range(0, Clients).Select(_ => SendAsync(client, token)));
 
-            var answers = new ConcurrentBag<(TimeSpan Took, HttpStatusCode Status, List<string> Listed)>();
+            var answers = new ConcurrentBag<(TimeSpan Took, HttpStatusCode Status, byte[] Body)>();
             await Task.WhenAll(Enumerable.Range(0, Clients).Select(first => Task.Run(async () =>
             {
                 for (var request = first; request < Requests; request += Clients)
                 {
                     var start = Stopwatch.GetTimestamp();
-                    var (status, listed) = await ReadAsync(client, token);
-                    answers.Add((Stopwatch.GetElapsedTime(start), status, listed));
+                    var (status, body) = await SendAsync(client, token);
+                    answers.Add((Stopwatch.GetElapsedTime(start), status, body));
                 }
             }, token)));
 
             Assert.Equal(Requests, answers.Count);
             var times = answers.Select(answer => answer.Took).Order().ToList();
-            var percentile = times[(int)Math.Ceiling(Percentile / 100.0 * times.Count) - 1];
-            Assert.True(percentile < limit, $"the {Percentile}th percentile is {percentile.TotalMilliseconds} ms");
+            var percentile = Rank(times, Percentile);
+            Assert.True(percentile < limit, $"the {Percentile}th percentile is {Milliseconds(percentile)} ms (50th {Milliseconds(Rank(times, 50))} ms, max {Milliseconds(times[^1])} ms)");
             Assert.All(answers, answer =>
             {
                 Assert.Equal(HttpStatusCode.OK, answer.Status);
-                Assert.Equal(verified, answer.Listed);
+                Assert.Equal(verified, Listed(answer.Body));
             });
         }
         finally
@@ -95,17 +99,25 @@ public sealed class CatalogueResponseTimeTest
         return "http://127.0.0.1:" + port;
     }
 
-    private static async Task<(HttpStatusCode Status, List<string> Listed)> ReadAsync(HttpClient client, CancellationToken token)
+    /// <summary>One request of the catalogue, until the last byte of its answer: its status and its body, unread.</summary>
+    private static async Task<(HttpStatusCode Status, byte[] Body)> SendAsync(HttpClient client, CancellationToken token)
     {
         using var request = ContractApiTest.Request(HttpMethod.Get, Catalogue, Karim);
-        using var response = await client.SendAsync(request, token);
-        if (response.StatusCode != HttpStatusCode.OK)
-        {
-            return (response.StatusCode, []);
-        }
-        var apis = (await ContractApiTest.Body(response)).GetProperty("apis");
-        return (response.StatusCode, [.. apis.EnumerateArray().Select(api => api.GetProperty("name").GetString() ?? string.Empty)]);
+        using var response = await client.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, token);
+        return (response.StatusCode, await response.Content.ReadAsByteArrayAsync(token));
     }
+
+    /// <summary>The names of the APIs an answer lists, in its order.</summary>
+    private static List<string> Listed(byte[] body)
+    {
+        using var catalogue = JsonDocument.Parse(body);
+        return [.. catalogue.RootElement.GetProperty("apis").EnumerateArray().Select(api => api.GetProperty("name").GetString() ?? string.Empty)];
+    }
+
+    /// <summary>The time under which that percent of the sorted times fall (nearest rank).</summary>
+    private static TimeSpan Rank(List<TimeSpan> sorted, int percent) => sorted[(int)Math.Ceiling(percent / 100.0 * sorted.Count) - 1];
+
+    private static string Milliseconds(TimeSpan time) => time.TotalMilliseconds.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
 
     /// <summary>The host reading its catalogue in this shared directory, Microcks at an address where nothing answers.</summary>
     private sealed class StoppedMicrocksHost(string decisions, string microcks) : FoundryHost
@@ -117,4 +129,11 @@ public sealed class CatalogueResponseTimeTest
             ["foundry.microcks.timeout"] = "1s",
         };
     }
+}
+
+/// <summary>The response time of the catalogue runs alone: no other test of the assembly runs beside it.</summary>
+[CollectionDefinition(Name, DisableParallelization = true)]
+public sealed class CatalogueResponseTimeTests
+{
+    public const string Name = "catalogue-response-time";
 }

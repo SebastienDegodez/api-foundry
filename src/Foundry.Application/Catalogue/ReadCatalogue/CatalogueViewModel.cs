@@ -25,5 +25,5 @@ public sealed record CatalogueViewModel
     public bool Stale { get; init; }
 
     /// <summary>The protocols the protocol filter offers.</summary>
-    public IReadOnlyList<ApiProtocol> Protocols { get; init; } = [];
+    public required ApiProtocols Protocols { get; init; }
 }

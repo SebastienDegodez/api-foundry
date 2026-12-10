@@ -31,7 +31,7 @@ public sealed class ReadCatalogueUseCase
             VerifiedAt = verification.At,
             Age = verification.Age,
             Stale = verification.IsStaleUnder(threshold),
-            Protocols = ApiProtocol.Known,
+            Protocols = ApiProtocols.Known,
         };
     }
 }

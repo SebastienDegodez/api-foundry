@@ -13,6 +13,7 @@
   --accepted: var(--foundry-accepted, #217a3c);
   --rejected: var(--foundry-rejected, #b42318);
   --ai: var(--foundry-ai, #855800);
+  --warning: var(--foundry-warning, #855800);
   --rest: var(--foundry-rest, #4d7c0f);
   --graphql: var(--foundry-graphql, #b5007a);
   --event: var(--foundry-event, #a34b00);

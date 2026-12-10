@@ -25,8 +25,11 @@ public sealed class CatalogueVerification
     /// <summary>How long ago the last pass ran, to the whole minute below; none before the first one.</summary>
     public TimeSpan? Age => at is null ? null : TimeSpan.FromMinutes(Math.Truncate(elapsed.TotalMinutes));
 
-    /// <summary>The verification of a pass made at <paramref name="at"/>, seen at <paramref name="now"/>.</summary>
-    public static CatalogueVerification Of(DateTimeOffset at, DateTimeOffset now) => new(at, now - at);
+    /// <summary>
+    /// The verification of a pass made at <paramref name="at"/>, seen at <paramref name="now"/>; a pass stamped ahead of
+    /// that clock (the clocks of two replicas apart) ran no time ago, never a negative one.
+    /// </summary>
+    public static CatalogueVerification Of(DateTimeOffset at, DateTimeOffset now) => new(at, TimeSpan.FromTicks(Math.Max(0, (now - at).Ticks)));
 
     /// <summary>Whether the verification is older than the threshold, strictly; never before the first pass.</summary>
     public bool IsStaleUnder(StalenessThreshold threshold) => at is not null && threshold.IsPassedBy(elapsed);

@@ -11,13 +11,13 @@ namespace Foundry.UnitTest.Catalogue;
 internal sealed class KeptCatalogue : ICatalogueStoreGateway
 {
     private InternalCatalogue? kept;
-    private bool lastPass;
+    private bool microcksStopped;
 
     /// <summary>No pass verifies the catalogue again: the document kept stays the one of the last pass.</summary>
-    public void KeepTheLastPass() => lastPass = true;
+    public void KeepTheLastPass() => microcksStopped = true;
 
     public void Write(InternalCatalogue catalogue) =>
-        kept = lastPass ? throw new InvalidOperationException("no pass verifies the catalogue after the last one") : catalogue;
+        kept = microcksStopped ? throw new InvalidOperationException("no pass verifies the catalogue after the last one") : catalogue;
 
     public InternalCatalogue? Read() => kept;
 }

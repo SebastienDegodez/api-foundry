@@ -19,24 +19,26 @@ namespace Foundry.IntegrationTest.Api;
 /// <c>GET /api/portal/catalogue</c> with bearer tokens of the <c>foundry</c> realm of the shared Keycloak, the caller's
 /// teams read from the <c>groups</c> claim. Lucas belongs to checkout-team and payments-team, the administrator only to
 /// the administrators' group (<c>foundry-admins</c>), Karim to claims-team. The catalogue is the document a last pass kept
-/// in the host's shared directory (acme-payments of payments-team, acme-orders of orders-team, acme-geo common,
-/// acme-legacy of an unknown owner); Microcks is stopped (nothing listens at its address), so every pass of the host fails
+/// in the host's shared directory (acme-payments of payments-team, acme-orders of orders-team, acme-admin of a team named
+/// as the administrators' group, acme-geo common, acme-legacy of an unknown owner): the administrator's group is never one
+/// of their teams, so acme-admin is listed under « Toutes » and never under their « Mes API »; Microcks is stopped (nothing listens at its address), so every pass of the host fails
 /// and writes nothing; the clock of the host is the test's.
 /// </summary>
 public sealed class CatalogueFiltersEntryTest(SharedInfrastructure infrastructure) : IClassFixture<StartedContainers>
 {
     private const string Catalogue = "/api/portal/catalogue";
+    private const string AdministratorsGroup = "foundry-admins";
     private static readonly DateTimeOffset LastPass = new(2026, 12, 10, 9, 0, 0, TimeSpan.Zero);
-    private static readonly string[] EveryApi = ["acme-geo", "acme-legacy", "acme-orders", "acme-payments"];
+    private static readonly string[] EveryApi = ["acme-admin", "acme-geo", "acme-legacy", "acme-orders", "acme-payments"];
     private static readonly HttpClient Keycloak = new();
 
     [Theory]
     [InlineData("lucas", "?scope=mine", new[] { "acme-payments" })]
     [InlineData("administrator", "?scope=mine", new string[0])]
-    [InlineData("lucas", "", new[] { "acme-geo", "acme-legacy", "acme-orders", "acme-payments" })]
-    [InlineData("administrator", "?scope=all", new[] { "acme-geo", "acme-legacy", "acme-orders", "acme-payments" })]
+    [InlineData("lucas", "", new[] { "acme-admin", "acme-geo", "acme-legacy", "acme-orders", "acme-payments" })]
+    [InlineData("administrator", "?scope=all", new[] { "acme-admin", "acme-geo", "acme-legacy", "acme-orders", "acme-payments" })]
     [InlineData("karim", "?scope=common", new[] { "acme-geo" })]
-    [InlineData("karim", "?scope=all&protocol=REST", new[] { "acme-geo", "acme-legacy", "acme-orders", "acme-payments" })]
+    [InlineData("karim", "?scope=all&protocol=REST", new[] { "acme-admin", "acme-geo", "acme-legacy", "acme-orders", "acme-payments" })]
     [InlineData("karim", "?scope=common&protocol=REST", new[] { "acme-geo" })]
     public async Task Each_person_reads_the_APIs_of_the_scope_and_protocol_they_chose_and_the_protocol_filter_offers_REST_alone(
         string person, string filters, string[] listed)
@@ -138,6 +140,7 @@ public sealed class CatalogueFiltersEntryTest(SharedInfrastructure infrastructur
             [
                 Entry("acme-payments", "2.3.0", ApiOwner.Of([new TeamSpaceId("payments-team")])),
                 Entry("acme-orders", "1.2.0", ApiOwner.Of([new TeamSpaceId("orders-team")])),
+                Entry("acme-admin", "1.0.0", ApiOwner.Of([new TeamSpaceId(AdministratorsGroup)])),
                 Entry("acme-geo", "1.3.0", ApiOwner.Common()),
                 Entry("acme-legacy", "1.0.0", ApiOwner.Unknown()),
             ], LastPass));

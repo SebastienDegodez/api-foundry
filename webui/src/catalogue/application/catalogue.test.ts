@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ageText, catalogueRows, importText, ownerText, verificationText, versionText } from './catalogue';
+import { ageText, catalogueRows, importText, ownerText, verificationText, verifiedOnText, versionText } from './catalogue';
 
 const label = (key: string, ...parameters: unknown[]) => [key, ...parameters].join('|');
 // Instants written in the time of the machine that runs the tests, as the person's browser reads them.
@@ -34,6 +34,14 @@ describe('catalogue', () => {
     expect(importText(label, importedAt)).toBe(text);
   });
 
+  it.each([
+    [local(2026, 12, 10, 9, 0), '2026-12-10 09:00'],
+    [null, null],
+    ['not a date', null]
+  ])('writes the date of the last verification %s in the time of the person', (verifiedAt, text) => {
+    expect(verifiedOnText(verifiedAt)).toBe(text);
+  });
+
   it('writes one row per API, in the order Foundry listed them', () => {
     expect(catalogueRows(label, [
       { name: 'acme-payments', version: '2.3.0', protocol: 'REST', owner: { kind: 'team', teams: ['payments-team'] }, importedAt: local(2026, 12, 9, 10, 12) },
@@ -63,7 +71,7 @@ describe('catalogue', () => {
     [{ ageMinutes: 7 * 24 * 60 + 60, stale: true }, 'ui.catalogue.stale|ui.catalogue.verified|7 j 1 h'],
     [{ ageMinutes: null, stale: false }, null]
   ])('dates the last verification %j, marked stale only when Foundry finds it so', (catalogue, text) => {
-    const both = (key: string, ...parameters: unknown[]) => (key.startsWith('ui.catalogue.age.') ? units(key, ...parameters) : label(key, ...parameters));
-    expect(verificationText(both, catalogue)).toBe(text);
+    const labelWithAgeUnits = (key: string, ...parameters: unknown[]) => (key.startsWith('ui.catalogue.age.') ? units(key, ...parameters) : label(key, ...parameters));
+    expect(verificationText(labelWithAgeUnits, catalogue)).toBe(text);
   });
 });

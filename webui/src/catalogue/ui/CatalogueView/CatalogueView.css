@@ -14,9 +14,9 @@
     margin-top: 0.4em;
     font-size: 0.9em;
   }
-  /* « ancienne »: the warning colour of the theme, AA on the page in Paper and Deep Ink. */
+  /* « ancienne »: the warning colour of the theme, AA on the page in Paper (5.8:1) and Deep Ink (6.8:1). */
   .zone-header p.verified.stale {
-    color: var(--ai);
+    color: var(--warning);
     font-weight: 600;
   }
   .filters {

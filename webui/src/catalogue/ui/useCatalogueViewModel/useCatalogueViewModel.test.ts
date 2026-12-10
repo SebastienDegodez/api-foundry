@@ -30,7 +30,7 @@ const catalogue: Catalogue = { apis: [
   { name: 'acme-payments', version: '2.3.0', protocol: 'REST', owner: { kind: 'team', teams: ['payments-team'] }, importedAt: local(2026, 12, 9, 10, 12) },
   { name: 'geo-referential', version: '1.3.0', protocol: 'REST', owner: { kind: 'common', teams: [] }, importedAt: local(2026, 12, 9, 9, 40) },
   { name: 'legacy-invoices', version: '1.0.0', protocol: 'REST', owner: { kind: 'unknown', teams: [] }, importedAt: local(2026, 12, 1, 8, 0) }
-], verifiedAt: '2026-12-10T09:00:00Z', ageMinutes: 8, stale: false, protocols: ['REST'] };
+], verifiedAt: local(2026, 12, 10, 9, 0), ageMinutes: 8, stale: false, protocols: ['REST'] };
 
 const none = (overrides: Partial<Catalogue> = {}): Catalogue => ({ apis: [], verifiedAt: null, ageMinutes: null, stale: false, protocols: ['REST'], ...overrides });
 
@@ -101,8 +101,9 @@ describe('useCatalogueViewModel', () => {
     const hook = setup({ catalogue: () => first.promise });
     hook.rerender({ api: fakeFoundryApi({ catalogue: async () => none() }) });
     await waitFor(() => expect(hook.result.current.rows).toEqual([]));
-    first.resolve(catalogue);
-    await Promise.resolve();
+    await act(async () => {
+      first.resolve(catalogue);
+    });
     expect(hook.result.current.rows).toEqual([]);
     hook.unmount();
   });
@@ -112,6 +113,7 @@ describe('useCatalogueViewModel', () => {
     const hook = setup({ catalogue: catalogueOf });
     await waitFor(() => expect(hook.result.current.verification).toBe('vérifié il y a 8 min'));
     expect(catalogueOf).toHaveBeenCalledWith({ scope: 'all', protocol: null });
+    expect([hook.result.current.verifiedAt, hook.result.current.verifiedOn]).toEqual([local(2026, 12, 10, 9, 0), '2026-12-10 09:00']);
     expect(hook.result.current.stale).toBe(false);
     expect(hook.result.current.scopes).toEqual([
       { value: 'all', label: 'Toutes', chosen: true },
@@ -124,7 +126,7 @@ describe('useCatalogueViewModel', () => {
   it.each([
     [{ ageMinutes: 7 * 24 * 60, stale: false }, 'vérifié il y a 7 j', false],
     [{ ageMinutes: 7 * 24 * 60 + 60, stale: true }, 'ancienne · vérifié il y a 7 j 1 h', true],
-    [{ ageMinutes: null, stale: false }, null, false]
+    [{ verifiedAt: null, ageMinutes: null, stale: false }, null, false]
   ])('writes the verification %j as « %s », marked stale only when Foundry finds it so', async (verified, text, stale) => {
     const hook = setup({ catalogue: async () => ({ ...catalogue, ...verified }) });
     await waitFor(() => expect(hook.result.current.rows).not.toBeNull());
@@ -165,8 +167,9 @@ describe('useCatalogueViewModel', () => {
     expect(hook.result.current.protocols).toEqual(['REST']);
     mine.resolve(none());
     await waitFor(() => expect(hook.result.current.rows).toEqual([]));
-    all.resolve(catalogue);
-    await Promise.resolve();
+    await act(async () => {
+      all.resolve(catalogue);
+    });
     expect(hook.result.current.rows).toEqual([]);
     hook.unmount();
   });

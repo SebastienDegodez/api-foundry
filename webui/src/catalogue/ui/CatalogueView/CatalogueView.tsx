@@ -2,25 +2,32 @@
 // (« ancienne » once stale), the filters (« Toutes », « Mes API », « Communes », and the protocol), then each REST API
 // with its team (or « API commune », or « propriétaire inconnu »), its version and when Microcks imported it. Read only;
 // every expression is a row of the ViewModel.
+import { useId } from 'react';
 import type { CatalogueViewModel } from '../useCatalogueViewModel/useCatalogueViewModel';
 
 export type CatalogueViewProps = { viewModel: CatalogueViewModel };
 
 export const CatalogueView = ({ viewModel: vm }: CatalogueViewProps) => {
   const { label } = vm;
+  // The scope radios of this catalogue form one group of their own, whatever else the page holds.
+  const scopeGroup = useId();
   return (
     <section id="catalogue" className="catalogue" aria-labelledby="catalogue-title">
       <header className="zone-header">
         <h2 id="catalogue-title">{label('ui.catalogue.title')}</h2>
         <p>{label('ui.catalogue.intro')}</p>
-        {vm.verification ? <p className={vm.stale ? 'verified stale' : 'verified'}>{vm.verification}</p> : null}
+        {vm.verification ? (
+          <p className={vm.stale ? 'verified stale' : 'verified'}>
+            <time dateTime={vm.verifiedAt ?? undefined} title={vm.verifiedOn ?? undefined}>{vm.verification}</time>
+          </p>
+        ) : null}
       </header>
       <div className="filters" role="group" aria-label={label('ui.catalogue.filters')}>
         <fieldset className="scope">
           <legend>{label('ui.catalogue.scope')}</legend>
           {vm.scopes.map(scope => (
             <label key={scope.value}>
-              <input type="radio" name="catalogue-scope" value={scope.value} checked={scope.chosen} onChange={() => vm.chooseScope(scope.value)} />
+              <input type="radio" name={scopeGroup} value={scope.value} checked={scope.chosen} onChange={() => vm.chooseScope(scope.value)} />
               {scope.label}
             </label>
           ))}

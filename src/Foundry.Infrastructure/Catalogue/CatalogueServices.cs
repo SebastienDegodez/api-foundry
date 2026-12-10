@@ -12,8 +12,9 @@ namespace Foundry.Infrastructure.Catalogue;
 /// Composition of the catalogue (FR-101, FR-102): the store of its internal view in <c>foundry.decisions.directory</c>,
 /// the lock that lets one replica project at a time, the projection and the reading of the catalogue, with the staleness
 /// threshold of the instance (NFR-03): <c>foundry.catalogue.stale-after</c> (<c>FOUNDRY_CATALOGUE_STALE_AFTER</c>), an
-/// ISO-8601 duration (<c>P7D</c>, the default) or a number and a unit (<c>7d</c>, <c>12h</c>); one that cannot be read,
-/// zero or negative stops the start naming it.
+/// ISO-8601 duration (<c>P7D</c>, the default) or a number and a unit (<c>7d</c>, <c>12h</c>), read when the threshold is
+/// first resolved, which the composition root does at the start: one that cannot be read, zero or negative stops the start
+/// naming it. A threshold registered before is kept and the setting left unread.
 /// </summary>
 public static class CatalogueServices
 {
@@ -26,7 +27,7 @@ public static class CatalogueServices
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<ICatalogueStoreGateway>(_ => new FileCatalogueStore(StoreServices.DecisionsDirectoryOf(configuration)));
         services.TryAddSingleton(_ => new CatalogueProjectionLock(StoreServices.DecisionsDirectoryOf(configuration)));
-        services.TryAddSingleton(StalenessThresholdOf(configuration));
+        services.TryAddSingleton(_ => StalenessThresholdOf(configuration));
         services.TryAddSingleton<ProjectCatalogueUseCase>();
         services.TryAddSingleton<ReadCatalogueUseCase>();
         return services;

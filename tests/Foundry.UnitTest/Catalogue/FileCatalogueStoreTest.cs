@@ -7,7 +7,8 @@ namespace Foundry.UnitTest.Catalogue;
 /// <summary>
 /// The catalogue kept in the directory the replicas share (EP-001-S01, FR-101): its internal view written whole and read
 /// back, nothing before the first pass, a document it cannot read counted as none; one replica projects at a time. The
-/// document read stays in memory until a pass of any replica replaces it (EP-001-S02, AC-05: 500 APIs under 300 ms).
+/// document read stays in memory until a pass of any replica replaces it (EP-001-S02, AC-05: 500 APIs under 300 ms), five
+/// seconds at most when the file does not tell the pass apart.
 /// </summary>
 public sealed class FileCatalogueStoreTest : IDisposable
 {
@@ -75,6 +76,26 @@ public sealed class FileCatalogueStoreTest : IDisposable
     }
 
     [Fact]
+    public void A_pass_of_another_replica_the_file_does_not_tell_apart_is_read_once_the_copy_in_memory_is_five_seconds_old()
+    {
+        var clock = new SteppedClock();
+        var replica = new FileCatalogueStore(directory, skipped.Add, clock);
+        var document = Path.Combine(directory, ".catalogue", "internal.json");
+        replica.Write(InternalCatalogue.Of([Entry("acme-payments", "2.3.0", ApiOwner.Common(), null)], PassedAt));
+        var writtenAt = File.GetLastWriteTimeUtc(document);
+        Assert.Equal("2.3.0", Versions(replica.Read()));
+
+        Store().Write(InternalCatalogue.Of([Entry("acme-payments", "2.3.1", ApiOwner.Common(), null)], PassedAt));
+        File.SetLastWriteTimeUtc(document, writtenAt);
+        clock.Advance(TimeSpan.FromMilliseconds(4_999));
+        var kept = Versions(replica.Read());
+        clock.Advance(TimeSpan.FromMilliseconds(1));
+        var readAgain = Versions(replica.Read());
+
+        Assert.Equal(("2.3.0", "2.3.1"), (kept, readAgain));
+    }
+
+    [Fact]
     public void A_document_that_cannot_be_read_is_not_kept_and_the_next_pass_is_read()
     {
         Directory.CreateDirectory(Path.Combine(directory, ".catalogue"));
@@ -108,6 +129,21 @@ public sealed class FileCatalogueStoreTest : IDisposable
 
     private FileCatalogueStore Store() => new(directory, skipped.Add);
 
+    private static string Versions(InternalCatalogue? catalogue) =>
+        string.Join(", ", (catalogue?.Entries ?? CatalogueEntries.None).Select(entry => entry.Api.Identity.Version.Value));
+
     private static CatalogueEntry Entry(string name, string version, ApiOwner owner, DateTimeOffset? importedAt) =>
         new(new ServedApi(ApiIdentity.Of(name, version), ApiProtocol.Rest), new ApiImport(owner, new ImportDate(importedAt)));
+}
+
+/// <summary>A clock whose timestamps move only when the test moves them, one tick a tenth of a microsecond.</summary>
+internal sealed class SteppedClock : TimeProvider
+{
+    private long now;
+
+    public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+
+    public override long GetTimestamp() => now;
+
+    public void Advance(TimeSpan elapsed) => now += elapsed.Ticks;
 }

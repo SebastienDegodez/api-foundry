@@ -10,6 +10,8 @@ const viewModel = (overrides: Partial<CatalogueViewModel> = {}): CatalogueViewMo
     { key: 'legacy-invoices 1.0.0', name: 'legacy-invoices', owner: 'propriétaire inconnu', kind: 'unknown', version: 'v1.0.0', imported: 'importée le 2026-12-01 à 08:00' }],
   empty: null,
   verification: 'vérifié il y a 8 min',
+  verifiedAt: '2026-12-10T09:00:00Z',
+  verifiedOn: '2026-12-10 10:00',
   stale: false,
   scopes: [
     { value: 'all', label: 'Toutes', chosen: true },
@@ -53,13 +55,21 @@ describe('CatalogueView', () => {
   it('dates the last verification under the header, marked stale only when the catalogue is', () => {
     const fresh = render(<CatalogueView viewModel={viewModel()} />);
     expect(fresh.container.querySelector('.zone-header p.verified')?.textContent).toBe('vérifié il y a 8 min');
+    const date = fresh.container.querySelector('.zone-header p.verified time');
+    expect([date?.getAttribute('datetime'), date?.getAttribute('title')]).toEqual(['2026-12-10T09:00:00Z', '2026-12-10 10:00']);
     expect(fresh.container.querySelector('.verified.stale')).toBeNull();
     cleanup();
     const stale = render(<CatalogueView viewModel={viewModel({ verification: 'ancienne · vérifié il y a 7 j 1 h', stale: true })} />);
     expect(stale.container.querySelector('.zone-header p.verified.stale')?.textContent).toBe('ancienne · vérifié il y a 7 j 1 h');
     cleanup();
-    const never = render(<CatalogueView viewModel={viewModel({ verification: null })} />);
+    const never = render(<CatalogueView viewModel={viewModel({ verification: null, verifiedAt: null, verifiedOn: null })} />);
     expect(never.container.querySelector('.verified')).toBeNull();
+  });
+
+  it('names the scope group of each catalogue on the page apart', () => {
+    const { container } = render(<><CatalogueView viewModel={viewModel()} /><CatalogueView viewModel={viewModel()} /></>);
+    const groups = new Set([...container.querySelectorAll<HTMLInputElement>('fieldset.scope input[type="radio"]')].map(radio => radio.name));
+    expect(groups.size).toBe(2);
   });
 
   it('offers « Toutes », « Mes API », « Communes » and the protocols Foundry offers, and hands each choice to the ViewModel', () => {
@@ -68,9 +78,10 @@ describe('CatalogueView', () => {
     const filters = container.querySelector('.filters[role="group"]');
     expect(filters?.getAttribute('aria-label')).toBe('[ui.catalogue.filters]');
     expect(filters?.querySelector('legend')?.textContent).toBe('[ui.catalogue.scope]');
-    const radios = [...container.querySelectorAll<HTMLInputElement>('input[type="radio"][name="catalogue-scope"]')];
-    expect(radios.map(radio => [radio.value, radio.checked, radio.parentElement?.textContent])).toEqual([
-      ['all', true, 'Toutes'], ['mine', false, 'Mes API'], ['common', false, 'Communes']]);
+    const radios = [...container.querySelectorAll<HTMLInputElement>('fieldset.scope input[type="radio"]')];
+    expect(radios[0]?.name).not.toBe('');
+    expect(radios.map(radio => [radio.name, radio.value, radio.checked, radio.parentElement?.textContent])).toEqual([
+      [radios[0]?.name, 'all', true, 'Toutes'], [radios[0]?.name, 'mine', false, 'Mes API'], [radios[0]?.name, 'common', false, 'Communes']]);
     const select = container.querySelector<HTMLSelectElement>('label.protocol select')!;
     expect([...select.options].map(option => [option.value, option.textContent])).toEqual([['', '[ui.catalogue.protocol.any]'], ['REST', 'REST']]);
     fireEvent.click(radios[2]!);

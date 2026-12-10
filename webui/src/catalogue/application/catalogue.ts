@@ -18,14 +18,24 @@ export function versionText(version: string): string {
 
 const twoDigits = (value: number) => String(value).padStart(2, '0');
 
+// The day and the time of an instant in the person's time zone, « 2026-12-09 » and « 10:12 »; none without a readable one.
+function dayAndTime(instant: string | null | undefined): [string, string] | null {
+  const at = new Date(instant ?? '');
+  if (!instant || Number.isNaN(at.getTime())) {
+    return null;
+  }
+  return [`${at.getFullYear()}-${twoDigits(at.getMonth() + 1)}-${twoDigits(at.getDate())}`, `${twoDigits(at.getHours())}:${twoDigits(at.getMinutes())}`];
+}
+
 // When Microcks imported the API, in the person's time: « importée le 2026-12-09 à 10:12 »; unknown without a date.
 export function importText(label: Label, importedAt: string | null | undefined): string {
-  const at = new Date(importedAt ?? '');
-  if (!importedAt || Number.isNaN(at.getTime())) {
-    return label('ui.catalogue.importedUnknown');
-  }
-  const day = `${at.getFullYear()}-${twoDigits(at.getMonth() + 1)}-${twoDigits(at.getDate())}`;
-  return label('ui.catalogue.imported', day, `${twoDigits(at.getHours())}:${twoDigits(at.getMinutes())}`);
+  const imported = dayAndTime(importedAt);
+  return imported ? label('ui.catalogue.imported', ...imported) : label('ui.catalogue.importedUnknown');
+}
+
+// The date of the last verification in the person's time (NFR-03), « 2026-12-10 09:00 »; none before the first one.
+export function verifiedOnText(verifiedAt: string | null): string | null {
+  return dayAndTime(verifiedAt)?.join(' ') ?? null;
 }
 
 export type CatalogueRow = { key: string; name: string; owner: string; kind: CatalogueOwner['kind']; version: string; imported: string };
