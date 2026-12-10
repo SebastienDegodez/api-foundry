@@ -200,7 +200,7 @@ export function useOverviewViewModel({ api, labels, language, proposalId, onRefu
 
   // After a decision, the list and the journal are read again: the journal shows the new entry. A resource that does not
   // answer keeps what the zone shows.
-  const reloadDecided = () =>
+  const reloadAfterDecision = () =>
     Promise.all([api.proposedContracts().catch(() => null), api.decisions().catch(() => null)]).then(([proposed, decisions]) =>
       setData(current => ({
         ...current,
@@ -242,7 +242,7 @@ export function useOverviewViewModel({ api, labels, language, proposalId, onRefu
       )
       .finally(() => {
         setDeciding(null);
-        void reloadDecided();
+        void reloadAfterDecision();
       });
   };
 

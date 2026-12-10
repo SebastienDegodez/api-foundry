@@ -1579,13 +1579,13 @@ paths:
                         path: /webhooks/payments
                         calls: 12
                         fields:
-                          - {place: body, path: amount, required: true, types: [integer]}
-                          - {place: body, path: currency, required: true, types: [string]}
+                          - {place: request, path: amount, required: true, types: [integer]}
+                          - {place: request, path: currency, required: true, types: [string]}
                       - method: POST
                         path: /webhooks/refunds
                         calls: 4
                         fields:
-                          - {place: body, path: reason, required: false, types: [string]}
+                          - {place: request, path: reason, required: false, types: [string]}
                       - method: GET
                         path: /webhooks/health
                         calls: 2
@@ -1624,7 +1624,7 @@ paths:
                         path: /webhooks/payments
                         calls: 12
                         fields:
-                          - {place: body, path: amount, required: true, types: [integer]}
+                          - {place: request, path: amount, required: true, types: [integer]}
                     document: "openapi: 3.0.3\ninfo:\n  title: payment-webhooks\n"
   /api/proposed-contracts/{id}/reject:
     post:
@@ -1667,7 +1667,7 @@ paths:
                         path: /webhooks/payments
                         calls: 12
                         fields:
-                          - {place: body, path: amount, required: true, types: [integer]}
+                          - {place: request, path: amount, required: true, types: [integer]}
                     document: "openapi: 3.0.3\ninfo:\n  title: payment-webhooks\n"
   /api/microcks/apis:
     get:
@@ -2432,6 +2432,7 @@ paths:
                         - check: operation-keys
                           outcome: passed
                           findings: []
+                    proposal: 9f2c1d7a
   /api/traffic/contracts/file:
     get:
       operationId: trafficContractFile
@@ -6260,10 +6261,11 @@ components:
           items: {type: string}
     TrafficContractPreview:
       type: object
-      required: [contract, file, digest, checks]
+      required: [contract, file, digest, checks, proposal]
       properties:
         file: {type: string}
         digest: {type: string}
+        proposal: {type: [string, 'null']}
         contract:
           type: object
           required: [flow, algorithms, operations, toConfirm, leftOut, unread, document]

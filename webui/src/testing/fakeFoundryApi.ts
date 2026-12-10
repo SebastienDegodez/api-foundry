@@ -188,7 +188,7 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     trafficBindings: async () => ({ apis: [], unmatched: [], unlisted: 0, unreached: [] }),
     previewTrafficContract: async flow => ({
       contract: { flow, algorithms: [], operations: [], toConfirm: [], leftOut: 0, unread: [], document: '' },
-      file: `${flow}.yaml`, digest: 'digest', checks: { deliverable: false, checks: [] }
+      file: `${flow}.yaml`, digest: 'digest', checks: { deliverable: false, checks: [] }, proposal: null
     }),
     trafficContractFile: (flow, digest) => `http://foundry/api/traffic/contracts/file?flow=${flow}&previewed=${digest}`,
     contractSources: async () => ({ apis: [], unreached: [] }),

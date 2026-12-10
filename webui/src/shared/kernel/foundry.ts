@@ -276,6 +276,8 @@ export type TrafficContractPreview = {
   file: string;
   digest: string;
   checks: { deliverable: boolean; checks: CheckVerdict[] };
+  // The id of the contract the preview proposed to the team space; null when it has no operation or the checks block it.
+  proposal: string | null;
 };
 
 // GET /api/proposals/{id}/preview (E1.10): what approving the proposal would let out of Foundry, and why.
