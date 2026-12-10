@@ -4,4 +4,7 @@ namespace Foundry.Domain.Catalogue;
 public sealed record ApiProtocol(string Name)
 {
     public static ApiProtocol Rest { get; } = new("REST");
+
+    /// <summary>The protocols the catalogue knows, those its protocol filter offers: REST alone in P1.</summary>
+    public static IReadOnlyList<ApiProtocol> Known { get; } = [Rest];
 }

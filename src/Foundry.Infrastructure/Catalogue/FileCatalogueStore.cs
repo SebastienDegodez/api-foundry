@@ -12,7 +12,10 @@ namespace Foundry.Infrastructure.Catalogue;
 /// <c>.catalogue/</c>, which no team space can be named (a team space never starts with <c>.</c>): the internal view in
 /// <c>internal.json</c>, written beside then moved in place, so that a reader sees the former or the next document whole
 /// and a crash while writing keeps the former. A document it cannot read (written by a later version) counts as no
-/// catalogue and is reported to <c>skipped</c>: the next pass writes it again.
+/// catalogue and is reported to <c>skipped</c>: the next pass writes it again. The document read stays in memory with the
+/// fingerprint of its file (last write and length): a reading only looks at the file, and reads it again once a pass of
+/// any replica replaced it (AC-05 of EP-001-S02: 500 APIs under 300 ms). Concurrent readings share the copy in memory
+/// without the lock of the process, which only a reading of the file takes; a document it cannot read is never kept.
 /// </summary>
 public sealed class FileCatalogueStore : ICatalogueStoreGateway
 {
@@ -23,6 +26,7 @@ public sealed class FileCatalogueStore : ICatalogueStoreGateway
 
     private readonly string file;
     private readonly Action<string> skipped;
+    private volatile KeptDocument? kept;
 
     /// <param name="directory">The folder shared by the replicas (<c>foundry.decisions.directory</c>).</param>
     /// <param name="skipped">Told why a document was ignored; a warning on the standard error by default.</param>
@@ -41,15 +45,27 @@ public sealed class FileCatalogueStore : ICatalogueStoreGateway
         {
             StoreFiles.RefuseLinks(file);
             StoreFiles.Replace(file, JsonSerializer.SerializeToUtf8Bytes(StoredCatalogue.Of(catalogue), StoredCatalogueJson.Default.StoredCatalogue));
+            kept = null;
         }
     }
 
     public InternalCatalogue? Read()
     {
+        StoreFiles.RefuseLinks(file);
+        var known = kept;
+        return known is not null && known.Fingerprint == DocumentFingerprint.Of(file) ? known.Catalogue : ReadAgain();
+    }
+
+    /// <summary>Reads the file under the lock of the process, and keeps what it read when it could read it.</summary>
+    private InternalCatalogue? ReadAgain()
+    {
         lock (StoreFiles.InProcess(file))
         {
             StoreFiles.RefuseLinks(file);
-            return File.Exists(file) ? Parsed(file) : null;
+            var fingerprint = DocumentFingerprint.Of(file);
+            var catalogue = fingerprint is null ? null : Parsed(file);
+            kept = fingerprint is not null && catalogue is not null ? new KeptDocument(fingerprint, catalogue) : null;
+            return catalogue;
         }
     }
 
@@ -67,6 +83,20 @@ public sealed class FileCatalogueStore : ICatalogueStoreGateway
         }
     }
 }
+
+/// <summary>What tells two versions of the document apart: the last write of its file, in UTC, and its length.</summary>
+internal sealed record DocumentFingerprint(DateTime LastWriteUtc, long Length)
+{
+    /// <summary>The fingerprint of the file; none when there is no file.</summary>
+    internal static DocumentFingerprint? Of(string file)
+    {
+        var document = new FileInfo(file);
+        return document.Exists ? new DocumentFingerprint(document.LastWriteTimeUtc, document.Length) : null;
+    }
+}
+
+/// <summary>The catalogue read, with the fingerprint of the file it was read from.</summary>
+internal sealed record KeptDocument(DocumentFingerprint Fingerprint, InternalCatalogue Catalogue);
 
 /// <summary>The internal view of the catalogue as a file. Additions only.</summary>
 internal sealed record StoredCatalogue(string ProjectedAt, List<StoredCatalogueApi> Apis)

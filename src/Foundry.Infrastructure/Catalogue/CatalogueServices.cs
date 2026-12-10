@@ -1,5 +1,6 @@
 using Foundry.Application.Catalogue;
 using Foundry.Domain.Catalogue;
+using Foundry.Infrastructure.Settings;
 using Foundry.Infrastructure.Stores;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -9,18 +10,38 @@ namespace Foundry.Infrastructure.Catalogue;
 
 /// <summary>
 /// Composition of the catalogue (FR-101, FR-102): the store of its internal view in <c>foundry.decisions.directory</c>,
-/// the lock that lets one replica project at a time, the projection and the reading of the catalogue.
+/// the lock that lets one replica project at a time, the projection and the reading of the catalogue, with the staleness
+/// threshold of the instance (NFR-03): <c>foundry.catalogue.stale-after</c> (<c>FOUNDRY_CATALOGUE_STALE_AFTER</c>), an
+/// ISO-8601 duration (<c>P7D</c>, the default) or a number and a unit (<c>7d</c>, <c>12h</c>); one that cannot be read,
+/// zero or negative stops the start naming it.
 /// </summary>
 public static class CatalogueServices
 {
+    public const string StaleAfter = "foundry.catalogue.stale-after";
+
+    private static readonly TimeSpan StandardStaleAfter = TimeSpan.FromDays(7);
+
     public static IServiceCollection AddFoundryCatalogue(this IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton(TimeProvider.System);
         services.TryAddSingleton<ICatalogueStoreGateway>(_ => new FileCatalogueStore(StoreServices.DecisionsDirectoryOf(configuration)));
         services.TryAddSingleton(_ => new CatalogueProjectionLock(StoreServices.DecisionsDirectoryOf(configuration)));
-        services.TryAddSingleton(new StalenessThreshold(TimeSpan.Zero));
+        services.TryAddSingleton(StalenessThresholdOf(configuration));
         services.TryAddSingleton<ProjectCatalogueUseCase>();
         services.TryAddSingleton<ReadCatalogueUseCase>();
         return services;
+    }
+
+    private static StalenessThreshold StalenessThresholdOf(IConfiguration configuration)
+    {
+        try
+        {
+            return new StalenessThreshold(FoundrySettings.Duration(configuration, StaleAfter, StandardStaleAfter));
+        }
+        catch (Exception unusable) when (unusable is FormatException or OverflowException or ArgumentException)
+        {
+            // Stryker disable once String : exception message
+            throw new ArgumentException($"{StaleAfter} cannot be read: {unusable.Message}", nameof(configuration), unusable);
+        }
     }
 }

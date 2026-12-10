@@ -6,7 +6,8 @@ namespace Foundry.UnitTest.Catalogue;
 
 /// <summary>
 /// The catalogue kept in the directory the replicas share (EP-001-S01, FR-101): its internal view written whole and read
-/// back, nothing before the first pass, a document it cannot read counted as none; one replica projects at a time.
+/// back, nothing before the first pass, a document it cannot read counted as none; one replica projects at a time. The
+/// document read stays in memory until a pass of any replica replaces it (EP-001-S02, AC-05: 500 APIs under 300 ms).
 /// </summary>
 public sealed class FileCatalogueStoreTest : IDisposable
 {
@@ -48,6 +49,42 @@ public sealed class FileCatalogueStoreTest : IDisposable
 
         Assert.Null(Store().Read());
         Assert.Single(skipped);
+    }
+
+    [Fact]
+    public void A_second_reading_without_a_pass_in_between_does_not_read_the_document_again()
+    {
+        Store().Write(InternalCatalogue.Of([Entry("acme-payments", "2.3.0", ApiOwner.Common(), null)], PassedAt));
+        var store = Store();
+
+        Assert.Same(store.Read(), store.Read());
+    }
+
+    [Fact]
+    public void A_pass_of_another_replica_on_the_shared_folder_is_read_at_the_next_reading()
+    {
+        var replica = Store();
+        replica.Write(InternalCatalogue.Of([Entry("acme-payments", "2.3.0", ApiOwner.Common(), null)], PassedAt));
+        Assert.Single(replica.Read()?.Entries ?? CatalogueEntries.None);
+
+        Store().Write(InternalCatalogue.Of(
+            [Entry("acme-payments", "2.3.0", ApiOwner.Common(), null), Entry("acme-geo", "1.3.0", ApiOwner.Common(), null)], PassedAt.AddMinutes(10)));
+        var read = replica.Read();
+
+        Assert.Equal((2, PassedAt.AddMinutes(10)), (read?.Entries.Count(), read?.ProjectedAt));
+    }
+
+    [Fact]
+    public void A_document_that_cannot_be_read_is_not_kept_and_the_next_pass_is_read()
+    {
+        Directory.CreateDirectory(Path.Combine(directory, ".catalogue"));
+        File.WriteAllText(Path.Combine(directory, ".catalogue", "internal.json"), "{ not json");
+        var store = Store();
+        Assert.Null(store.Read());
+
+        Store().Write(InternalCatalogue.Of([Entry("acme-geo", "1.3.0", ApiOwner.Common(), null)], PassedAt));
+
+        Assert.Equal(["acme-geo"], store.Read()?.Entries.Select(entry => entry.Api.Identity.Name.Value));
     }
 
     [Fact]

@@ -449,7 +449,19 @@ export type AiUsage = {
 // (its teams, common or unknown, never common when unknown) and when Microcks imported it (null when Microcks gave no date).
 export type CatalogueOwner = { kind: 'team' | 'common' | 'unknown'; teams: string[] };
 export type CatalogueApi = { name: string; version: string; protocol: string; owner: CatalogueOwner; importedAt?: string | null };
-export type Catalogue = { apis: CatalogueApi[] };
+// With the date of the last pass of the projection, how many whole minutes ago it ran and whether that is stale (NFR-03;
+// null and false before the first pass), and the protocols the protocol filter offers.
+export type Catalogue = {
+  apis: CatalogueApi[];
+  verifiedAt: string | null;
+  ageMinutes: number | null;
+  stale: boolean;
+  protocols: string[];
+};
+// The filters a person chooses (FR-101): « Toutes », « Mes API » (the teams of their identity) or « Communes », and a
+// protocol, none for every protocol; they add up.
+export type CatalogueScope = 'all' | 'mine' | 'common';
+export type CatalogueFilter = { scope: CatalogueScope; protocol: string | null };
 
 // GET /api/team-memory and POST /api/team-memory/discard (E4.2): the values the team confirmed, to promote or discard.
 export type LearnedValue = { field: string; value: string; confirmations: number };
