@@ -48,7 +48,7 @@ test.describe('the proposed contracts of the Overview', () => {
       'POST /webhooks/payments · 12 calls', 'POST /webhooks/refunds · 4 calls', 'GET /webhooks/health · 2 calls'
     ]);
     await expect(reading.locator('.fields li')).toHaveText([
-      'body amount · required · integer', 'body currency · required · string', 'body reason · optional · string', 'no field'
+      'request amount · required · integer', 'request currency · required · string', 'request reason · optional · string', 'no field'
     ]);
     await expect(reading.getByRole('heading', { name: 'OpenAPI document' })).toBeVisible();
     await expect(reading.locator('pre')).toContainText('title: payment-webhooks');
