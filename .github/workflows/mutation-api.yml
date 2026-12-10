@@ -75,6 +75,9 @@ jobs:
       - name: Complete run
         env:
           THRESHOLD: 0 # the gate is its own step, after the save
+          # Each API test starts its own host, whose configuration watches its files: in the long-lived test process
+          # of Stryker the hosts reach the runner's 128 inotify instances, and every later host fails to start.
+          DOTNET_hostBuilder__reloadConfigOnChange: "false"
           STRYKER_ARGS: --log-to-file # the debug log, uploaded with the reports, even when the run is cancelled
         run: |
           mkdir -p StrykerOutput
@@ -106,8 +109,11 @@ jobs:
             printf '%6s  %s\n' "$(grep -c -- "$pattern" "$log")" "$pattern"
           done
           grep -E 'ms as test run timeout' "$log" | sed -E 's/.*Using ([0-9]+) ms.*/\1/' | sort -n | uniq -c | tail -20 || true
-          awk 'NR % 200 == 0' "$log" | cut -c1-300 | tail -80
-          tail -n 150 "$log" | cut -c1-300
+          printf '%6s  %s\n' "$(grep -c 'inotify' "$log")" 'inotify'
+          grep -oE '^[0-9T:.-]+.*Test run for "[0-9]+: [^"]*" is "[a-z]+"' "$log" | sed -E 's/^([0-9T:-]+)\.[0-9]+.*is "([a-z]+)"/\1 \2/' > runs.txt || true
+          echo "mutant runs: $(wc -l < runs.txt)"; awk '{print $2}' runs.txt | sort | uniq -c
+          awk 'NR % 50 == 1' runs.txt
+          tail -n 3 runs.txt
       - name: Upload the reports
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
