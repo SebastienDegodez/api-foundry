@@ -13,7 +13,6 @@ public sealed class RejectProposedContractUseCase(IProposedContractRepository pr
 
     public ProposedContractViewModel Handle(RejectProposedContractCommand command)
     {
-        ArgumentNullException.ThrowIfNull(command);
         return decisions.Take(command.TeamSpaceId, command.Id, command.Reviewer, (contract, stamp) => contract.Reject(command.Reason, stamp));
     }
 }

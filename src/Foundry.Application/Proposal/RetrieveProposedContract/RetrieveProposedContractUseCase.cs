@@ -11,7 +11,6 @@ public sealed class RetrieveProposedContractUseCase(IProposedContractRepository 
 {
     public ProposedContractViewModel Handle(RetrieveProposedContractQuery query)
     {
-        ArgumentNullException.ThrowIfNull(query);
         var id = new ProposedContractId(query.Id);
         return ProposedContractReading.Whole(proposedContracts.Find(id, query.TeamSpaceId) ?? throw new ProposedContractNotFoundException(id));
     }

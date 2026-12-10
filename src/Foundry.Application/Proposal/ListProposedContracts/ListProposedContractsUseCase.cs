@@ -10,11 +10,9 @@ public sealed class ListProposedContractsUseCase(IProposedContractRepository pro
 {
     public ProposedContractListViewModel Handle(ListProposedContractsQuery query)
     {
-        ArgumentNullException.ThrowIfNull(query);
         return new ProposedContractListViewModel([.. proposedContracts.AllIn(query.TeamSpaceId)
             .Select(ProposedContractReading.Whole)
             .OrderByDescending(contract => contract.ProposedAt)
-            .ThenBy(contract => contract.Id, StringComparer.Ordinal)
             .Select(ProposedContractSummary.Of)]);
     }
 }
