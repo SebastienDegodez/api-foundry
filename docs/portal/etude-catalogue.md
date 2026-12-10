@@ -166,6 +166,35 @@ Une bibliothèque de recherche fondée sur la réflexion est à écarter : elle 
 - Pour le mock partenaire : voie A (git + importeur), avec fusion automatique de la règle d'équipe. Elle garde Foundry en lecture seule sur Microcks.
 - Les données manquantes (exemples livrés, agrégats de trafic, lecture Microcks, contrat proposé) sont des évolutions de la phase 1, à porter par leurs contextes.
 
+### Stockage retenu (2026-12-10)
+
+Décidé par le propriétaire produit : un modèle **hybride**. Ce qu'un humain rédige et que Microcks consomme reste hors de la base, dans git ; tout le reste va en base, dans **SQLite**, ou reste en fichiers sur le volume partagé comme aujourd'hui. Pas de base serveur pour l'instant.
+
+```mermaid
+flowchart LR
+  subgraph GIT[Dépôts git : rédigé par des humains, relu en PR]
+    C[Contrats, exemples,<br/>règles de génération,<br/>pages Markdown, réglages d'équipe]
+  end
+  MK[(Microcks<br/>importeur)]
+  subgraph F[Foundry]
+    API[Foundry.Api]
+    SQ[(SQLite<br/>catalogue, comptes de trafic,<br/>audits, décisions, propositions,<br/>applications et clés partenaires)]
+  end
+  C -->|importe| MK
+  C -->|lit| API
+  MK -->|lit, GET| API
+  API <-->|repositories| SQ
+  API <-->|ou mode fichiers| VOL[(Volume partagé<br/>JSON / JSONL)]
+  API -->|PR| C
+```
+
+- **Frontière** : un contenu va dans git s'il est écrit ou relu par un humain et lu par Microcks ou par une équipe dans son dépôt. Le reste est produit par Foundry, change souvent et n'est jamais commité.
+- **Deux modes de stockage, un même port** : le mode fichiers actuel sur le volume partagé reste disponible, et SQLite s'y ajoute. L'instance choisit son mode par configuration ; chaque repository a les deux adaptateurs, joués par les mêmes tests d'infrastructure.
+- **Accès aux données** : Microsoft.Data.Sqlite et Dapper.AOT, dans l'infrastructure, derrière les repositories du domaine. Les deux passent l'essai Native AOT sans avertissement ([aot-dependencies.md](../architecture/aot-dependencies.md)).
+- **EF Core écarté** : en Native AOT, il fonctionne avec des requêtes précompilées mais émet des avertissements de trimming, refuse les migrations et les requêtes composées dynamiquement, et reste classé expérimental, déconseillé en production.
+- **Un seul écrivain** : SQLite étant la source de l'état, une seule réplique écrit la base, sur un volume dédié. Un fichier SQLite partagé par plusieurs répliques sur un volume réseau est exclu : les verrous de fichiers n'y sont pas fiables et le journal WAL n'y fonctionne pas.
+- **Vers PostgreSQL**, le jour où plusieurs répliques doivent écrire : un second adaptateur (Npgsql et Dapper.AOT, sans avertissement Native AOT non plus), un script de schéma par base, les mêmes tests d'infrastructure joués contre les deux. Le domaine, l'application et les Gherkin ne changent pas.
+
 ## 10. Premier incrément
 
 **« Catalogue interne REST, sans trafic. »** Une petite équipe, quelques semaines.

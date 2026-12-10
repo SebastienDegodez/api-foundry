@@ -14,6 +14,13 @@ It prints `OK <name>` or `FAIL <name>: reason` per dependency and exits non-zero
 | Grpc.AspNetCore + Google.Protobuf + Grpc.Tools + Grpc.Net.Client (OTLP traces) | ✅ | none | The repository's OTLP protos compiled by Grpc.Tools; Kestrel on a random port; one `ExportTraceServiceRequest` through gRPC (HTTP/2) and one OTLP/HTTP protobuf body (`POST /v1/traces`) over HTTP/2 and over HTTP/1.1, as real exporters send it, received and decoded. |
 | Microsoft.AspNetCore.Authentication.JwtBearer | ✅ | none | Keys found by OIDC metadata discovery over HTTP/1.1 (`/.well-known/openid-configuration` then `jwks_uri`, as with Keycloak); token signed in process with `JsonWebTokenHandler`, validated by the JwtBearer handler (401 without token, 200 with it). Set `MapInboundClaims = false` to keep the `sub` claim name. |
 | System.CommandLine | ✅ | none | Parses a command with an option (`RootCommand`, `Command`, `Option<T>`, `GetValue`). |
+| Microsoft.Data.Sqlite (bundled native SQLite) | ✅ | none | Local SQLite file: a transaction, write-ahead logging, full-text search (FTS5). The native library ships beside the binary. |
+| Dapper + Dapper.AOT | ✅ | none | Queries and commands mapped at build time (interceptors, `[module: DapperAot]`): filtered query, update, scalar. A list of parameter objects is not expanded into several executions: one call per row. |
+
+## Rejected
+
+- **EF Core with SQLite**: runs in Native AOT only with a compiled model and precompiled queries, and still reports trimming and AOT warnings (the `DbContext` constructor itself is marked), no `EnsureCreated` nor migrations, no dynamically composed queries, entities must not be sealed. Microsoft labels it experimental and advises against production.
+- **linq2db**: publishes with warnings and fails at start-up.
 
 ## Reading the result
 

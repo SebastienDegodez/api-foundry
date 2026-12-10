@@ -5,6 +5,8 @@
     <IsPackable>false</IsPackable>
     <!-- Spike code: documentation and style analyzers are not the point, trimming and AOT analyzers are. -->
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <!-- Dapper.AOT generates its command and row mapping at build time, through interceptors. -->
+    <InterceptorsNamespaces>$(InterceptorsNamespaces);Dapper.AOT</InterceptorsNamespaces>
     <NoWarn>$(NoWarn);CA1303;CA1848;CA2007</NoWarn>
   </PropertyGroup>
   <ItemGroup>
@@ -20,6 +22,9 @@
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" />
     <PackageReference Include="Microsoft.Bcl.Cryptography" />
     <PackageReference Include="System.CommandLine" />
+    <PackageReference Include="Microsoft.Data.Sqlite" />
+    <PackageReference Include="Dapper" />
+    <PackageReference Include="Dapper.AOT" />
   </ItemGroup>
   <ItemGroup>
     <!-- The design adapters (OpenAPI reader, APIExamples writer, draws) run natively too. -->
