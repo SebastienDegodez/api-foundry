@@ -234,7 +234,10 @@
         "staleAfter": {
           "description": "The staleness threshold, strictly positive: an ISO-8601 duration (P7D) or a number and a unit (7d, 12h).",
           "type": "string",
-          "pattern": "^(P([0-9]+D(T([0-9]+H([0-9]+M)?([0-9]+S)?|[0-9]+M([0-9]+S)?|[0-9]+S))?|T([0-9]+H([0-9]+M)?([0-9]+S)?|[0-9]+M([0-9]+S)?|[0-9]+S))|[0-9]+(ms|s|m|h|d))$"
+          "pattern": "^(P([0-9]+D(T([0-9]+H([0-9]+M)?([0-9]+S)?|[0-9]+M([0-9]+S)?|[0-9]+S))?|T([0-9]+H([0-9]+M)?([0-9]+S)?|[0-9]+M([0-9]+S)?|[0-9]+S))|[0-9]+(ms|s|m|h|d))$",
+          "not": {
+            "pattern": "^(P(0+D)?(T(0+H)?(0+M)?(0+S)?)?|0+(ms|s|m|h|d))$"
+          }
         }
       }
     },

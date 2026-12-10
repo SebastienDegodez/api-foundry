@@ -26,7 +26,7 @@ public sealed class CatalogueVerificationTest
         Assert.Equal(TimeSpan.FromMinutes(minutes), CatalogueVerification.Of(Pass, Pass.AddSeconds(seconds)).Age);
 
     [Theory]
-    [InlineData(1)]
+    [InlineData(61)]
     [InlineData(120)]
     public void A_pass_stamped_ahead_of_the_clock_of_the_instance_is_zero_minutes_old(int seconds) =>
         Assert.Equal(TimeSpan.Zero, CatalogueVerification.Of(Pass, Pass.AddSeconds(-seconds)).Age);

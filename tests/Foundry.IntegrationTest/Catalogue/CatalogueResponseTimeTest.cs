@@ -62,8 +62,8 @@ public sealed class CatalogueResponseTimeTest
 
             Assert.Equal(Requests, answers.Count);
             var times = answers.Select(answer => answer.Took).Order().ToList();
-            var percentile = Rank(times, Percentile);
-            Assert.True(percentile < limit, $"the {Percentile}th percentile is {Milliseconds(percentile)} ms (50th {Milliseconds(Rank(times, 50))} ms, max {Milliseconds(times[^1])} ms)");
+            var percentile = TimeAtPercentile(times, Percentile);
+            Assert.True(percentile < limit, $"the {Percentile}th percentile is {Milliseconds(percentile)} ms (50th {Milliseconds(TimeAtPercentile(times, 50))} ms, max {Milliseconds(times[^1])} ms)");
             Assert.All(answers, answer =>
             {
                 Assert.Equal(HttpStatusCode.OK, answer.Status);
@@ -115,7 +115,7 @@ public sealed class CatalogueResponseTimeTest
     }
 
     /// <summary>The time under which that percent of the sorted times fall (nearest rank).</summary>
-    private static TimeSpan Rank(List<TimeSpan> sorted, int percent) => sorted[(int)Math.Ceiling(percent / 100.0 * sorted.Count) - 1];
+    private static TimeSpan TimeAtPercentile(List<TimeSpan> sorted, int percent) => sorted[(int)Math.Ceiling(percent / 100.0 * sorted.Count) - 1];
 
     private static string Milliseconds(TimeSpan time) => time.TotalMilliseconds.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
 
