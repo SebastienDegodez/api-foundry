@@ -164,6 +164,7 @@ public static class ProposalServices
         services.TryAddSingleton<ListDecisionsUseCase>();
         services.TryAddSingleton<ListContractChangesUseCase>();
         services.TryAddSingleton<ListDeliveredExamplesUseCase>();
+        services.TryAddSingleton<ListProposedContractsUseCase>();
         services.TryAddSingleton<RetrieveSourceContractUseCase>();
         services.TryAddSingleton<ReportOperationCoverageUseCase>();
         services.TryAddSingleton<ReportScenarioTracesUseCase>();

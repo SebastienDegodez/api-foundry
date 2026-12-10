@@ -75,6 +75,7 @@ internal static class HttpApi
             .MapDivergences()
             .MapPathPatterns()
             .MapProposalOverview()
+            .MapProposedContracts()
             .MapTeamSpace(app.Configuration)
             .MapTeamFolder()
             .MapTeamMemory()

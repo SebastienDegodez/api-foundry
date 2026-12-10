@@ -84,6 +84,8 @@ public static class TrafficDesignServices
         services.TryAddSingleton(DivergenceDecisionsBoundOf(configuration));
         services.TryAddSingleton<IMicrocksServicesGateway>(provider => new MicrocksConsoleServices(
             provider.GetRequiredService<IMicrocksContractsGateway>(), FoundrySettings.Text(configuration, "foundry.microcks.console-url")));
+        // The contracts proposed from traffic (FR-107), one JSON document each under foundry.decisions.directory.
+        services.TryAddSingleton<IProposedContractRepository, FileProposedContractStore>();
         services.TryAddSingleton<IPreviewedTrafficContractsGateway>(provider => new InMemoryPreviewedTrafficContracts(
             provider.GetRequiredService<TimeProvider>(), PreviewTime, PreviewsPerTeam, PreviewCharacters));
         services.TryAddSingleton<IContractUpdateWording, MessagesContractUpdateWording>();
