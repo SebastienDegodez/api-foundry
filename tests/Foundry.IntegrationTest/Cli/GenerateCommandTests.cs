@@ -45,6 +45,21 @@ public sealed class GenerateCommandTests : IDisposable
         Assert.Contains("Écrit : " + examples, lines);
     }
 
+    // pipeline-generation.feature S4 (#616 AC-06): the report reminds of the 404 the contract does not declare, none generated
+    [Fact]
+    public void The_report_lists_the_expected_error_the_contract_does_not_declare_and_generates_no_example_of_it()
+    {
+        var run = CliRun.Of("generate", "--contract", TeamSpaces.Contract("customer-accounts-1.0"), "--team-space", TeamSpace, "--output-directory", Output, "--language", "fr");
+
+        Assert.True(run.ExitCode == 0, run.Described);
+        var lines = run.Output.Split('\n').Select(line => line.Trim()).ToList();
+        Assert.Contains("GET /customers/by-siren/{siren} : 404 attendue, non déclarée", lines);
+        Assert.Single(lines, line => line.Contains("non déclarée", StringComparison.Ordinal));
+        var examples = File.ReadAllText(Path.Combine(Output, "examples", "customer-accounts-1.0.examples.yaml"));
+        Assert.Contains("400", examples, StringComparison.Ordinal);
+        Assert.DoesNotContain("404", examples, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void The_zip_holds_the_examples_at_their_repository_path()
     {

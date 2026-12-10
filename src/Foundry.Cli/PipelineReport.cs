@@ -5,9 +5,10 @@ using Foundry.Infrastructure.Messages;
 namespace Foundry.Cli;
 
 /// <summary>
-/// Prints what a pipeline run answered, in the person's language: the coverage of each operation and its summary, the
-/// verdict of each check with its findings, the notes on the values when there are any (what remains to complete), then
-/// what was written, or the failed checks on the error output. Codes, paths and operation keys are printed as they are.
+/// Prints what a pipeline run answered, in the person's language: the coverage of each operation and its summary, each
+/// error response expected and not declared, the verdict of each check with its findings, the notes on the values when
+/// there are any (what remains to complete), then what was written, or the failed checks on the error output. Codes,
+/// paths and operation keys are printed as they are.
 /// </summary>
 internal sealed class PipelineReport(MessageBundle messages, TextWriter output, TextWriter errors)
 {
@@ -18,6 +19,7 @@ internal sealed class PipelineReport(MessageBundle messages, TextWriter output, 
         var coverage = result.Coverage;
         coverage.Operations.ToList().ForEach(operation => Out(Line(operation)));
         Out(messages.Text("coverage.summary", coverage.WithNominal(), coverage.OperationCount(), coverage.WithError()));
+        result.UndeclaredErrors.ToList().ForEach(error => Out(messages.Text("report.undeclared-error", error.Operation, error.Status)));
         Out(messages.Text("checks.heading"));
         result.Verdict.Checks.ToList().ForEach(Print);
         Print(result.Notes);

@@ -42,7 +42,7 @@ Rules:
 
 - No file: no choices, and the team audits with the built-in ruleset `foundry v1`.
 - With a file, the ruleset is the team's own, `<team space> v<version>`: the team raises the version when it changes its choices, so a finding always cites the ruleset that produced it.
-- The group `foundry` (`audit.references`, `audit.error-responses`, `audit.examples`, `audit.naming`) is always on. The group `security` runs only when `sets` names it.
+- The group `foundry` (`audit.references`, `audit.error-responses`, `audit.expected-errors`, `audit.examples`, `audit.naming`) is always on. The group `security` runs only when `sets` names it.
 - A rule the file does not name keeps its default level.
 
 Refusals (none changes state or raises an event):
@@ -87,5 +87,5 @@ Observed: the ruleset and each rule's setting, on the Context screen and in each
 | Slice | Issue and acceptance criteria |
 | --- | --- |
 | Choose the audit rules of a team space | #85 AC-01, AC-02, AC-03 |
-| Audit with the team ruleset | #85 AC-01 (FR-118), AC-02 (API2:2023), AC-03 (disabled rule counted, the ruleset of the audits shown after a change of the rules); the unreadable contracts listed (follow-up of #25) |
+| Audit with the team ruleset | #85 AC-01 (FR-118), AC-02 (API2:2023), AC-03 (disabled rule counted, the ruleset of the audits shown after a change of the rules); the unreadable contracts listed (follow-up of #25); the level of `audit.expected-errors` set by the team, #616 AC-05 |
 | List the rules of the team ruleset | #85 AC-02 (the ten categories; zone 2 of the Context mock-up) |
