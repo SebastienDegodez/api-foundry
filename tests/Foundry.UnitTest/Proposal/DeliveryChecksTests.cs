@@ -149,7 +149,8 @@ public sealed class DeliveryChecksTests
         DeliveryCandidate candidate = new(Delivered(new ProposedFile(Examples, "AKIAIOSFODNN7EXAMPLE")), null);
         CheckResult openApi = new(DeliveryCheck.OpenapiValid, [new CheckFinding(FindingReason.ContractMissing, "", "")]);
         CheckReport report = candidate.Report([openApi, CheckResult.Passed(DeliveryCheck.ApiExamplesValid),
-            CheckResult.Passed(DeliveryCheck.OperationKeysConform), CheckResult.Passed(DeliveryCheck.ArazzoValid)]);
+            CheckResult.Passed(DeliveryCheck.OperationKeysConform), CheckResult.Passed(DeliveryCheck.BodiesConform),
+            CheckResult.Passed(DeliveryCheck.ArazzoValid)]);
         Assert.Equal([DeliveryCheck.OpenapiValid, DeliveryCheck.NoSecret], report.Failed().Select(result => result.Check).ToList());
         Assert.False(report.Deliverable());
         Assert.Equal(candidate.Proposed().Files(), candidate.Files());

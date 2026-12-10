@@ -1,0 +1,88 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Foundry.Domain.Proposal;
+using Json.Schema;
+using Microsoft.OpenApi;
+
+namespace Foundry.Infrastructure.Checks;
+
+/// <summary>
+/// The check of E1.10 that compares each body of the APIExamples files with the schema the contract gives it, as Microcks'
+/// <c>OPEN_API_SCHEMA</c> test does: the response body of a JSON media type against the response of its status
+/// (<see cref="ValueSchema"/>), the request body against the request's. An example whose bodies the schemas refuse is one
+/// <c>BodyOffContract</c> finding, at <c>&lt;operation&gt; &lt;example&gt;</c>, listing the fields refused: a missing
+/// required one by its path (<c>customerId</c>, <c>openClaims[0].type</c>), any other where it sits, a request body's
+/// prefixed <c>request.</c>, a whole body <c>body</c>. The finding only flags: what leaves still leaves, and says what remains
+/// to complete. A body the contract gives no schema, or whose schema the validator cannot evaluate, is not judged; without
+/// contract, nothing is (the contract checks already say so).
+/// </summary>
+internal static class BodyConformance
+{
+    private const string Required = "required";
+    private const string Request = "request";
+    private const string Response = "response";
+
+    internal static CheckResult Check(OpenApiDocument? document, IReadOnlyList<ApiExamplesFile> files)
+    {
+        if (document is null)
+        {
+            return CheckResult.Passed(DeliveryCheck.BodiesConform);
+        }
+
+        var schemas = new ContractSchemas(document);
+        return new CheckResult(DeliveryCheck.BodiesConform, [.. files
+            .SelectMany(file => Examples(file.Tree))
+            .Select(example => Finding(document, schemas, example.Operation, example.Name, example.Exchange))
+            .OfType<CheckFinding>()]);
+    }
+
+    private static IEnumerable<(string Operation, string Name, JsonObject Exchange)> Examples(JsonObject? tree) =>
+        (tree?["operations"] as JsonObject ?? [])
+            .SelectMany(operation => (operation.Value as JsonObject ?? [])
+                .Where(example => example.Value is JsonObject)
+                .Select(example => (operation.Key, example.Key, (JsonObject)example.Value!)));
+
+    private static CheckFinding? Finding(OpenApiDocument document, ContractSchemas schemas, string operation, string name, JsonObject exchange)
+    {
+        var status = (exchange[Response]?["status"] as JsonValue)?.ToString();
+        var fields = Refused(document, schemas, operation, Request, exchange, status).Select(field => Request + "." + field)
+            .Concat(JsonMedia(exchange) ? Refused(document, schemas, operation, Response, exchange, status) : [])
+            .ToList();
+        return fields.Count == 0 ? null : new CheckFinding(FindingReason.BodyOffContract, operation + " " + name, string.Join(", ", fields));
+    }
+
+    /// <summary>Whether the example's response is of a JSON media type (<c>application/json</c>, <c>application/problem+json</c>).</summary>
+    private static bool JsonMedia(JsonObject exchange) =>
+        (exchange[Response]?["mediaType"] as JsonValue)?.ToString() is { } media
+        && (media.EndsWith("/json", StringComparison.OrdinalIgnoreCase) || media.EndsWith("+json", StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>The fields the schema of one side's body refuses, none when that side has no body or the contract no schema for it.</summary>
+    private static IEnumerable<string> Refused(OpenApiDocument document, ContractSchemas schemas, string operation, string side, JsonObject exchange, string? status)
+    {
+        var place = ValuePlace.Of(side + ".body")!;
+        var body = exchange[side] as JsonObject;
+        if (body is null || !body.ContainsKey("body") || ValueSchema.Root(document, operation, place, status) is not { } root)
+        {
+            return [];
+        }
+
+        var value = body["body"];
+        try
+        {
+            var schema = schemas.Of(root.Schema);
+            return schema.Violations(value).SelectMany(error => Fields(schema, error, place, value)).Distinct();
+        }
+        catch (Exception unevaluable) when (unevaluable is RefResolutionException or JsonSchemaException or ArgumentException or JsonException)
+        {
+            return [];
+        }
+    }
+
+    private static IEnumerable<string> Fields(ContractSchema schema, SchemaError error, ValuePlace place, JsonNode? value)
+    {
+        var at = place.Below(error.InstanceLocation, value);
+        return error.Keyword == Required
+            ? schema.Missing(error, value).Select(name => at.Length == 0 ? name : at + "." + name)
+            : [at.Length == 0 ? "body" : at];
+    }
+}

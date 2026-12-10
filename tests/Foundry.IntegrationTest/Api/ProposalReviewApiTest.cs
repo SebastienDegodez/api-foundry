@@ -254,11 +254,11 @@ public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<Foun
 
         Assert.Equal(HttpStatusCode.OK, status);
         var checks = verdict.GetProperty("checks").EnumerateArray().ToList();
-        Assert.Equal(["openapi-valid", "api-examples-v1alpha1", "operation-keys", "arazzo-1.1", "no-secret", "ai-file-flagged"],
+        Assert.Equal(["openapi-valid", "api-examples-v1alpha1", "operation-keys", "bodies-conform", "arazzo-1.1", "no-secret", "ai-file-flagged"],
             checks.Select(check => check.GetProperty("check").GetString()));
         Assert.Equal(("OpenAPI valid", "failed"), (checks[0].GetProperty("name").GetString(), checks[0].GetProperty("outcome").GetString()));
         Assert.True(checks[0].GetProperty("findings")[0].GetProperty("fails").GetBoolean());
-        Assert.Equal("passed", checks[4].GetProperty("outcome").GetString());
+        Assert.Equal("passed", checks[5].GetProperty("outcome").GetString());
     }
 
     [Fact]

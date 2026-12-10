@@ -92,6 +92,24 @@ public sealed class GenerateCommandTests : IDisposable
         Assert.True(File.Exists(Path.Combine(Output, "examples", "login-api-1.0.examples.yaml")), run.Described);
     }
 
+    // #615: what no rank resolves is named, never dropped in silence; a run with nothing to complete prints no such section
+    [Fact]
+    public void The_report_names_the_values_to_complete_or_review_and_still_writes_the_files()
+    {
+        var run = CliRun.Of("generate", "--contract", TeamSpaces.Contract("claims-and-contracts"), "--team-space", TeamSpace, "--output-directory", Output, "--language", "fr");
+        var complete = CliRun.Of("generate", "--contract", TeamSpaces.Contract("order-api-1.0"), "--team-space", TeamSpace, "--output-directory", Path.Combine(workspace, "order"));
+
+        Assert.True(run.ExitCode == 0, run.Described);
+        var lines = run.Output.Split('\n').Select(line => line.Trim()).ToList();
+        Assert.Contains("Valeurs à compléter ou à relire", lines);
+        Assert.Contains("GET /customers/{customerId}/open-items nominal : response.body.openClaims[0].type (valeur obligatoire à compléter)", lines);
+        Assert.Contains("GET /customers/{customerId}/open-items nominal : response.body.openClaims[0].claimId (valeur générique à remplacer)", lines);
+        Assert.Contains("Corps conformes au contrat : signalé", lines);
+        Assert.Contains("GET /customers/{customerId}/open-items nominal : corps hors de leur schéma (openClaims[0].type), à compléter ou corriger", lines);
+        Assert.True(File.Exists(Path.Combine(Output, "examples", "claims-and-contracts-1.0.0.examples.yaml")), run.Described);
+        Assert.DoesNotContain("Values to complete or review", complete.Output, StringComparison.Ordinal);
+    }
+
     // S2, on real data: the generated file copies the secret the contract holds
     [Fact]
     public void A_secret_copied_from_the_contract_fails_the_pipeline_naming_its_check_and_writes_nothing()

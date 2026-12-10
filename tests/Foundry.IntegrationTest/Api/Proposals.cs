@@ -99,6 +99,6 @@ internal static class Proposals
     public sealed class PassingFormatChecks : IDeliveryChecks
     {
         public CheckReport Check(DeliveryCandidate candidate) => candidate.Report(
-            [.. new[] { DeliveryCheck.OpenapiValid, DeliveryCheck.ApiExamplesValid, DeliveryCheck.OperationKeysConform, DeliveryCheck.ArazzoValid }.Select(CheckResult.Passed)]);
+            [.. new[] { DeliveryCheck.OpenapiValid, DeliveryCheck.ApiExamplesValid, DeliveryCheck.OperationKeysConform, DeliveryCheck.BodiesConform, DeliveryCheck.ArazzoValid }.Select(CheckResult.Passed)]);
     }
 }
