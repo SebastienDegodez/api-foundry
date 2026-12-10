@@ -1,18 +1,47 @@
-// The catalogue page of the portal (FR-101, FR-102, NFR-01): its header, then each REST API with its team (or « API
-// commune », or « propriétaire inconnu »), its version and when Microcks imported it. Read only; every expression is a
-// row of the ViewModel.
+// The catalogue page of the portal (FR-101, FR-102, NFR-01, NFR-03): its header with the date of the last verification
+// (« ancienne » once stale), the filters (« Toutes », « Mes API », « Communes », and the protocol), then each REST API
+// with its team (or « API commune », or « propriétaire inconnu »), its version and when Microcks imported it. Read only;
+// every expression is a row of the ViewModel.
+import { useId } from 'react';
 import type { CatalogueViewModel } from '../useCatalogueViewModel/useCatalogueViewModel';
 
 export type CatalogueViewProps = { viewModel: CatalogueViewModel };
 
 export const CatalogueView = ({ viewModel: vm }: CatalogueViewProps) => {
   const { label } = vm;
+  // The scope radios of this catalogue form one group of their own, whatever else the page holds.
+  const scopeGroup = useId();
   return (
     <section id="catalogue" className="catalogue" aria-labelledby="catalogue-title">
       <header className="zone-header">
         <h2 id="catalogue-title">{label('ui.catalogue.title')}</h2>
         <p>{label('ui.catalogue.intro')}</p>
+        {vm.verification ? (
+          <p className={vm.stale ? 'verified stale' : 'verified'}>
+            <time dateTime={vm.verifiedAt ?? undefined} title={vm.verifiedOn ?? undefined}>{vm.verification}</time>
+          </p>
+        ) : null}
       </header>
+      <div className="filters" role="group" aria-label={label('ui.catalogue.filters')}>
+        <fieldset className="scope">
+          <legend>{label('ui.catalogue.scope')}</legend>
+          {vm.scopes.map(scope => (
+            <label key={scope.value}>
+              <input type="radio" name={scopeGroup} value={scope.value} checked={scope.chosen} onChange={() => vm.chooseScope(scope.value)} />
+              {scope.label}
+            </label>
+          ))}
+        </fieldset>
+        <label className="protocol">
+          {label('ui.catalogue.protocol')}
+          <select className="foundry-select" value={vm.protocol} onChange={event => vm.chooseProtocol(event.target.value)}>
+            <option value="">{label('ui.catalogue.protocol.any')}</option>
+            {vm.protocols.map(protocol => (
+              <option key={protocol} value={protocol}>{protocol}</option>
+            ))}
+          </select>
+        </label>
+      </div>
       {vm.empty ? <p className="empty">{vm.empty}</p> : null}
       {vm.rows && vm.rows.length > 0 ? (
         <table className="card">

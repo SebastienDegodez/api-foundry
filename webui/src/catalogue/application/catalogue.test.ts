@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { catalogueRows, importText, ownerText, versionText } from './catalogue';
+import { ageText, catalogueRows, importText, ownerText, verificationText, verifiedOnText, versionText } from './catalogue';
 
 const label = (key: string, ...parameters: unknown[]) => [key, ...parameters].join('|');
 // Instants written in the time of the machine that runs the tests, as the person's browser reads them.
@@ -34,6 +34,14 @@ describe('catalogue', () => {
     expect(importText(label, importedAt)).toBe(text);
   });
 
+  it.each([
+    [local(2026, 12, 10, 9, 0), '2026-12-10 09:00'],
+    [null, null],
+    ['not a date', null]
+  ])('writes the date of the last verification %s in the time of the person', (verifiedAt, text) => {
+    expect(verifiedOnText(verifiedAt)).toBe(text);
+  });
+
   it('writes one row per API, in the order Foundry listed them', () => {
     expect(catalogueRows(label, [
       { name: 'acme-payments', version: '2.3.0', protocol: 'REST', owner: { kind: 'team', teams: ['payments-team'] }, importedAt: local(2026, 12, 9, 10, 12) },
@@ -42,5 +50,28 @@ describe('catalogue', () => {
       { key: 'acme-payments 2.3.0', name: 'acme-payments', owner: 'payments-team', kind: 'team', version: 'v2.3.0', imported: 'ui.catalogue.imported|2026-12-09|10:12' },
       { key: 'legacy-invoices 1.0.0', name: 'legacy-invoices', owner: 'ui.catalogue.owner.unknown', kind: 'unknown', version: 'v1.0.0', imported: 'ui.catalogue.importedUnknown' }
     ]);
+  });
+
+  const units = (key: string, ...parameters: unknown[]) =>
+    ({ 'ui.catalogue.age.days': `${parameters[0]} j`, 'ui.catalogue.age.hours': `${parameters[0]} h`, 'ui.catalogue.age.minutes': `${parameters[0]} min` })[key] ?? key;
+
+  it.each([
+    [8, '8 min'],
+    [7 * 24 * 60, '7 j'],
+    [7 * 24 * 60 + 60, '7 j 1 h'],
+    [65, '1 h 5 min'],
+    [24 * 60 + 5, '1 j'],
+    [0, '0 min']
+  ])('writes an age of %i minutes as « %s »: two units at most, a zero unit left out', (minutes, text) => {
+    expect(ageText(units, minutes)).toBe(text);
+  });
+
+  it.each([
+    [{ ageMinutes: 8, stale: false }, 'ui.catalogue.verified|8 min'],
+    [{ ageMinutes: 7 * 24 * 60 + 60, stale: true }, 'ui.catalogue.stale|ui.catalogue.verified|7 j 1 h'],
+    [{ ageMinutes: null, stale: false }, null]
+  ])('dates the last verification %j, marked stale only when Foundry finds it so', (catalogue, text) => {
+    const labelWithAgeUnits = (key: string, ...parameters: unknown[]) => (key.startsWith('ui.catalogue.age.') ? units(key, ...parameters) : label(key, ...parameters));
+    expect(verificationText(labelWithAgeUnits, catalogue)).toBe(text);
   });
 });

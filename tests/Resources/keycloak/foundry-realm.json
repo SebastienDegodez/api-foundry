@@ -7,6 +7,12 @@
     },
     {
       "name": "claims-team"
+    },
+    {
+      "name": "checkout-team"
+    },
+    {
+      "name": "foundry-admins"
     }
   ],
   "users": [
@@ -44,6 +50,43 @@
       ],
       "groups": [
         "/claims-team"
+      ]
+    },
+    {
+      "username": "lucas",
+      "enabled": true,
+      "email": "lucas@example.test",
+      "emailVerified": true,
+      "firstName": "Lucas",
+      "lastName": "Checkout",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "lucas-password",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/checkout-team",
+        "/payments-team"
+      ]
+    },
+    {
+      "username": "administrator",
+      "enabled": true,
+      "email": "administrator@example.test",
+      "emailVerified": true,
+      "firstName": "Nadia",
+      "lastName": "Administration",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "administrator-password",
+          "temporary": false
+        }
+      ],
+      "groups": [
+        "/foundry-admins"
       ]
     }
   ],

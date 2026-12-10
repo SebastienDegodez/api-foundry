@@ -1,0 +1,12 @@
+openapi: 3.0.3
+info:
+  title: acme-geo
+  version: "1.3.0"
+  description: An API of the catalogue of the portal (EP-001-S02, filters), one operation.
+paths:
+  /areas:
+    get:
+      operationId: list-areas
+      responses:
+        '200':
+          description: OK

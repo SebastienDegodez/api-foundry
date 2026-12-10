@@ -10,6 +10,46 @@
     margin: 0.2em 0 0;
     color: var(--muted);
   }
+  .zone-header p.verified {
+    margin-top: 0.4em;
+    font-size: 0.9em;
+  }
+  /* « ancienne »: the warning colour of the theme, AA on the page in Paper (5.8:1) and Deep Ink (6.8:1). */
+  .zone-header p.verified.stale {
+    color: var(--warning);
+    font-weight: 600;
+  }
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.6em 2em;
+    margin-bottom: 1em;
+  }
+  .filters fieldset {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4em 1em;
+    margin: 0;
+    padding: 0;
+    border: none;
+  }
+  .filters legend {
+    float: left;
+    margin-right: 0.4em;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .filters label {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4em;
+  }
+  .filters label.protocol {
+    color: var(--muted);
+    font-weight: 600;
+  }
   .card {
     background: var(--surface);
     border: 1px solid var(--line);
