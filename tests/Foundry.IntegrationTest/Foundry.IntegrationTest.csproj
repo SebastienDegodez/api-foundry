@@ -63,6 +63,9 @@
     <None Include="../Resources/reference/payment-webhooks/payment-webhooks.otlp.json"
           Link="Simulations/reference/payment-webhooks.otlp.json" CopyToOutputDirectory="PreserveNewest" />
     <!-- The test team folders, read by FileSystemTeamFolder in the receiver tests. -->
+    <!-- #615 AC-04: the contracts of the microcks-agentic-workflow repository whose proposal Microcks must accept. -->
+    <None Include="../Resources/reference/proposal-accepted-by-microcks/*.yaml"
+          Link="Containers/proposal-accepted-by-microcks/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/team-spaces/**/*"
           Link="Simulations/team-spaces/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
