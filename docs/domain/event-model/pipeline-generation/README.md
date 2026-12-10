@@ -12,11 +12,13 @@ timeline
     GenerateExamples : Command, as from the web page
     CheckDelivery : Query of the open host service
     ReportOperationCoverage : Query, raises no event
+    ReportValueNotes : Query, raises no event
     ExportDelivery : Query, refused while a check fails
   section Event
     ProposalSubmitted : raised by GenerateExamples, as from the web page
   section Read Model
     OperationCoverageReport : per operation, the techniques of its examples
+    ValueNotesReport : the values to complete or review
     DeliveryVerdict : deliverable, one verdict per check
     DeliveryExport : the checked files and their archive
 ```
@@ -34,6 +36,8 @@ Trigger: a pipeline step running `foundry generate --contract <source>`. The com
 | Then | Query | `CheckDelivery` | see [Check a delivery](../delivery-preview/README.md#check-a-delivery) |
 | Then | Query | `ReportOperationCoverage` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId`, `Operations: list of OperationKey` (the contract's, from `ContractOverview`) |
 | Outcome | Read Model | `OperationCoverageReport` | `Operations: list of OperationCoverage (Operation: OperationKey, Techniques: list of TechniqueCode)`; `WithNominal: count`, `WithError: count`, `OperationCount: count` |
+| Then | Query | `ReportValueNotes` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
+| Outcome | Read Model | `ValueNotesReport` | `Notes: list of (Item: ReviewItemKey, Path: text, Reason: text)` |
 | Then | Query | `ExportDelivery` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
 | Outcome | Read Model | `DeliveryExport` | `ArchiveName: ArchiveName`, `Files: list of ProposedFile (Path: text, Content: text)`, `Archive: bytes` (ZIP of the files, the paths of PRD §10) |
 
@@ -41,6 +45,7 @@ Rules:
 
 - The coverage of an operation lists, in item order and once each, the technique codes of the items that would leave (an item not rejected, E1.13): `nominal`, `declared-error`, `constraint-negative`, `boundary-values`, `equivalence-partitions`, `gherkin`. An operation of the contract with no such item has none. The report follows the order of the operations it is given.
 - An operation is covered by a nominal when one of its techniques is `nominal`; by an error when one is `declared-error` or `constraint-negative` (the examples of the error responses the contract declares, E1.2, E1.17). The printed summary is « 6/6 opérations avec un nominal, 4/6 avec une erreur » (« 6/6 operations with a nominal, 4/6 with an error »).
+- `ReportValueNotes` lists, in item order, the notes on the values of the items that would leave (a rejected item's notes no longer concern the delivery): a required value no rank resolves (`RequiredValueToComplete`), an identifier numbered after its name (`GenericPlaceholder`), see [value resolution](../value-resolution/README.md). The CLI prints them after the checks, under « Valeurs à compléter ou à relire » (« Values to complete or review »), one line per note: « GET /customers/{customerId}/open-items nominal : response.body.openClaims[0].type (valeur obligatoire à compléter) »; no such section when there is none. A note never changes the exit code: the check `bodies-conform` flags the same bodies ([checks](../delivery-preview/README.md#the-checks)), so a proposal Microcks would refuse never leaves without saying what remains to complete.
 - `ExportDelivery` reads the same `DeliveryCandidate` as the checks, through `DeliveryGate`: the files without the examples of rejected items. It runs the checks itself on that candidate and answers its files only when no check failed (P-I5); a flagged check does not block. Nothing is stored, no event is raised, no snapshot is frozen: the proposal stays unapproved.
 - The CLI writes the exported files under `--output-directory` (the current directory by default), at their repository paths with `--out files` (the default; every path is checked to stay under the directory before the first file is written), or the archive `<file-name stem>-examples.zip` with `--out zip`. It writes nothing when a check failed. It opens no branch and no pull request and sends nothing to Microcks: what a pipeline writes reaches a repository or Microcks only through a later step a person controls (E1.5).
 - The exit code reflects only the validity of the artefacts Foundry produced (E1.6): `0` when no check failed (flags included), `2` when a check failed, the failed check named on the error output (« Contrôle en échec : APIExamples valides contre v1alpha1 »). Foundry never calls the implementation and never reads a Microcks test result, so a non-conforming implementation never changes it (principle 7).
@@ -49,10 +54,10 @@ Rules:
 
 Refusals (none raises an event): `ProposalNotFound` (P-I4) and `DeliveryBlocked` (P-I5) on `ReportOperationCoverage` and `ExportDelivery`; on the CLI, the exit codes above.
 
-Observed: the exit code; the coverage lines (« 6/6 opérations avec un nominal, 4/6 avec une erreur ») and one line per operation with its techniques; the verdict of each check and the failed check named; the files or the archive written, or none.
+Observed: the exit code; the coverage lines (« 6/6 opérations avec un nominal, 4/6 avec une erreur ») and one line per operation with its techniques; the verdict of each check and the failed check named; the values to complete or review; the files or the archive written, or none.
 
 ## Traceability
 
 | Slice | Issue and acceptance criteria |
 | --- | --- |
-| Run a pipeline generation | #31 AC-01 (E1.6), AC-02 (E1.6, E1.10), AC-03 (E1.6) |
+| Run a pipeline generation | #31 AC-01 (E1.6), AC-02 (E1.6, E1.10), AC-03 (E1.6); #615 AC-01, AC-02 (the values to complete named, the bodies off their schema flagged, the files still written), AC-04 (E1.6, E1.10) |
