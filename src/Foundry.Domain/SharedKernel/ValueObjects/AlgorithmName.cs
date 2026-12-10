@@ -11,7 +11,7 @@ public sealed record AlgorithmName
 
     public AlgorithmName(string value)
     {
-        Value = PlainText.IsBlank(value) ? throw new ArgumentException(Blank, nameof(value)) : PlainText.Strip(value);
+        Value = string.IsNullOrWhiteSpace(value) ? throw new ArgumentException(Blank, nameof(value)) : value.Trim();
     }
 
     public string Value { get; }

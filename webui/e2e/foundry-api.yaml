@@ -164,6 +164,17 @@ paths:
                       "ui.banner.withoutMicrocks.text": "Contracts come from git. Examples are delivered as PR or ZIP, ready to import in any Microcks.",
                       "ui.banner.withoutMicrocks.title": "Working without Microcks.",
                       "ui.cancel": "Cancel",
+                      "ui.catalogue.api": "API",
+                      "ui.catalogue.empty": "No API in the catalogue yet: it fills at the next reading of Microcks.",
+                      "ui.catalogue.imported": "imported on {0} at {1}",
+                      "ui.catalogue.importedAt": "Import",
+                      "ui.catalogue.importedUnknown": "import date unknown",
+                      "ui.catalogue.intro": "Every REST API imported in Microcks, with its team and its version, dated by their import.",
+                      "ui.catalogue.owner": "Team",
+                      "ui.catalogue.owner.common": "Common API",
+                      "ui.catalogue.owner.unknown": "Unknown owner",
+                      "ui.catalogue.title": "API catalogue",
+                      "ui.catalogue.version": "Version",
                       "ui.compatibility.alert.breaking": "This contract breaks its current consumers: raise its major version and warn them before you merge.",
                       "ui.compatibility.alert.risky": "A response may now carry a value, a status or a shape its clients do not know yet: check them before you merge.",
                       "ui.compatibility.by": "by {0}",
@@ -454,6 +465,39 @@ paths:
                       "ui.decision.withdrawalOpen": "Open the withdrawal",
                       "ui.decision.withdrawalProposed": "Withdrawal proposed: open its review to deliver the pull request that removes the example",
                       "ui.decision.withdrawn.by": "Withdrawn by {0} · {1}",
+                      "ui.deliveredExamples.delivered": "delivered",
+                      "ui.deliveredExamples.empty": "No example delivered yet.",
+                      "ui.deliveredExamples.notReviewed": "not reviewed",
+                      "ui.deliveredExamples.origin.ai": "AI",
+                      "ui.deliveredExamples.origin.ai-skill": "AI with a skill",
+                      "ui.deliveredExamples.origin.arazzo": "Arazzo workflow",
+                      "ui.deliveredExamples.origin.contract": "contract",
+                      "ui.deliveredExamples.origin.dictionary": "dictionary",
+                      "ui.deliveredExamples.origin.dispatch": "dispatch key",
+                      "ui.deliveredExamples.origin.expression": "Microcks expression",
+                      "ui.deliveredExamples.origin.generator": "generator",
+                      "ui.deliveredExamples.origin.gherkin": "gherkin",
+                      "ui.deliveredExamples.origin.masked": "masked, to complete",
+                      "ui.deliveredExamples.origin.memory": "memory",
+                      "ui.deliveredExamples.origin.reviewer": "reviewer",
+                      "ui.deliveredExamples.origin.technique": "technique",
+                      "ui.deliveredExamples.origin.traffic": "test traffic",
+                      "ui.deliveredExamples.origin.unknown": "unknown origin",
+                      "ui.deliveredExamples.provenance": "provenance: {0}",
+                      "ui.deliveredExamples.pullRequest": "PR {0}",
+                      "ui.deliveredExamples.reviewedBy": "reviewed by {0}",
+                      "ui.deliveredExamples.state.closed": "closed without merge",
+                      "ui.deliveredExamples.state.merged": "merged",
+                      "ui.deliveredExamples.state.opened": "PR open",
+                      "ui.deliveredExamples.technique.arazzo": "Arazzo workflow",
+                      "ui.deliveredExamples.technique.boundary-values": "boundary values",
+                      "ui.deliveredExamples.technique.constraint-negative": "constraint negatives",
+                      "ui.deliveredExamples.technique.declared-error": "declared errors",
+                      "ui.deliveredExamples.technique.equivalence-partitions": "equivalence partitions",
+                      "ui.deliveredExamples.technique.gherkin": "Gherkin scenario",
+                      "ui.deliveredExamples.technique.nominal": "nominal",
+                      "ui.deliveredExamples.technique.state-transitions": "state transitions",
+                      "ui.deliveredExamples.technique.traffic": "observed traffic",
                       "ui.differences.absent.alternative": "no alternative {0}",
                       "ui.differences.absent.body": "not declared",
                       "ui.differences.absent.enum-value": "{0} not in the enum",
@@ -572,6 +616,7 @@ paths:
                       "ui.divergences.unmatched": "Unmatched traffic",
                       "ui.divergences.unmatched.intro": "Flows no contract claims. Bind one by a line of .foundry/mappings.yaml, or by the label foundry-service-name of its API in Microcks.",
                       "ui.divergences.unmatched.none": "Every observed flow is bound to a contract.",
+                      "ui.divergences.unnamed": "{0} exchanges exported without service.name: name the service in its Collector to bind them.",
                       "ui.divergences.unreached": "Not reached: {0}. Its contracts are not compared.",
                       "ui.download": "Download ZIP",
                       "ui.edit": "Edit",
@@ -729,6 +774,7 @@ paths:
                       "ui.nav.build": "Build",
                       "ui.nav.check": "Check",
                       "ui.nav.configure": "Configure",
+                      "ui.nav.portal": "Portal",
                       "ui.note.IncompleteExchange": "incomplete exchange: the observed response carried no body",
                       "ui.note.MaskedValueToComplete": "masked by the sender, no format or dictionary to replace it: to complete",
                       "ui.note.NoRequiredField": "no required field, written as an empty object",
@@ -764,6 +810,7 @@ paths:
                       "ui.overview.contractVsTraffic": "Contract vs traffic",
                       "ui.overview.contractVsTraffic.none": "No traffic observed yet: findings show here once Foundry receives traffic.",
                       "ui.overview.coverage.elsewhere": "Coverage shows for the proposal open on this page; {0} proposals of the team space are waiting for a decision.",
+                      "ui.overview.deliveredExamples": "Delivered examples",
                       "ui.overview.deliveries": "Deliveries",
                       "ui.overview.deliveries.kind.correction": "contract correction",
                       "ui.overview.deliveries.kind.examples": "examples",
@@ -793,6 +840,24 @@ paths:
                       "ui.overview.log.teamRuleOn": "on for this space",
                       "ui.overview.log.teamRuleSummary": "auto-accepted {0} examples",
                       "ui.overview.mode": "Mode: {0}",
+                      "ui.overview.proposedContracts": "Proposed contracts",
+                      "ui.overview.proposedContracts.accept": "Accept",
+                      "ui.overview.proposedContracts.acceptedBy": "accepted by {0} on {1} at {2}",
+                      "ui.overview.proposedContracts.close": "Close",
+                      "ui.overview.proposedContracts.document": "OpenAPI document",
+                      "ui.overview.proposedContracts.empty": "No contract proposed yet: preview the contract of a flow without a contract in Generate.",
+                      "ui.overview.proposedContracts.intro": "Contracts Foundry deduced from the traffic of flows without a contract. Only their structure is kept, never a value of the traffic.",
+                      "ui.overview.proposedContracts.noField": "no field",
+                      "ui.overview.proposedContracts.operations.many": "{0} operations",
+                      "ui.overview.proposedContracts.operations.one": "{0} operation",
+                      "ui.overview.proposedContracts.optional": "optional",
+                      "ui.overview.proposedContracts.pending": "pending review",
+                      "ui.overview.proposedContracts.proposedOn": "proposed on {0} at {1}",
+                      "ui.overview.proposedContracts.read": "Read",
+                      "ui.overview.proposedContracts.reject": "Reject",
+                      "ui.overview.proposedContracts.rejectedBy": "rejected by {0} on {1} at {2}",
+                      "ui.overview.proposedContracts.required": "required",
+                      "ui.overview.proposedContracts.unavailable": "The proposed contracts could not be read this time: open the Overview again later.",
                       "ui.overview.space": "Space",
                       "ui.overview.tagline": "Foundry proposes, you decide. Algorithms build contracts, examples and workflows from your contracts, scenarios and traffic; nothing reaches Microcks without your review.",
                       "ui.overview.toJudge": "divergences to judge",
@@ -1152,6 +1217,7 @@ paths:
                       "ui.sources.waiting": "Waiting for traffic",
                       "ui.tab.admin": "AI providers",
                       "ui.tab.audit": "Audit",
+                      "ui.tab.catalogue": "Catalogue",
                       "ui.tab.context": "Context",
                       "ui.tab.divergences": "Contract vs traffic",
                       "ui.tab.generate": "Generate",
@@ -1405,6 +1471,217 @@ paths:
                         address: https://github.com/acme-payments/payments-api-contracts/pull/38
                         reviewer: payments-team
                         openedAt: '2026-11-12T08:30:00Z'
+  /api/delivered-examples:
+    get:
+      operationId: deliveredExamples
+      summary: The delivered examples journal of the team space, the most recent opening first (FR-104).
+      responses:
+        '200':
+          description: The journal
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeliveredExamples'
+              examples:
+                journal:
+                  value:
+                    entries:
+                      - api: acme-payments
+                        version: 2.3.0
+                        operation: POST /refunds
+                        example: remboursement-partiel-25-eur
+                        technique: boundary-values
+                        origins: [traffic]
+                        reviewedBy: Inès
+                        openedAt: '2026-12-15T09:00:00Z'
+                        pullRequest: {address: 'https://github.com/paiements/acme-payments/pull/497', number: '497'}
+                        state: opened
+                        delivered: false
+                      - api: acme-payments
+                        version: 2.3.0
+                        operation: POST /refunds
+                        example: refus-devise-inconnue
+                        technique: declared-error
+                        origins: [contract]
+                        reviewedBy: null
+                        openedAt: '2026-12-12T08:00:00Z'
+                        pullRequest: {address: 'https://github.com/paiements/acme-payments/pull/490', number: '490'}
+                        state: opened
+                        delivered: false
+                      - api: acme-payments
+                        version: 2.3.0
+                        operation: POST /refunds
+                        example: remboursement-total-devise-jpy
+                        technique: boundary-values
+                        origins: [traffic]
+                        reviewedBy: Inès
+                        openedAt: '2026-12-11T09:00:00Z'
+                        pullRequest: {address: 'https://github.com/paiements/acme-payments/pull/488', number: '488'}
+                        state: closed
+                        delivered: false
+                      - api: acme-payments
+                        version: 2.3.0
+                        operation: POST /refunds
+                        example: remboursement-partiel-25-eur
+                        technique: boundary-values
+                        origins: [traffic]
+                        reviewedBy: Claire
+                        openedAt: '2026-12-10T09:00:00Z'
+                        pullRequest: {address: 'https://github.com/paiements/acme-payments/pull/482', number: '482'}
+                        state: merged
+                        delivered: true
+  /api/proposed-contracts:
+    get:
+      operationId: proposedContracts
+      summary: The contracts Foundry proposed from the traffic of flows without a contract, the most recent first, each with its state (FR-107). Structure only, never a value of the traffic (NFR-02).
+      responses:
+        '200':
+          description: The proposed contracts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposedContracts'
+              examples:
+                contracts:
+                  value:
+                    contracts:
+                      - id: 5d0c3e2a9b8f41f7a6e2c4d1b0a9f8e7d6c5b4a3928170f6e5d4c3b2a1908f7e
+                        flow: payment-webhooks
+                        proposedAt: '2026-12-09T10:00:00Z'
+                        operations: 3
+                        state: pending
+                        decidedBy: null
+                        decidedAt: null
+                      - id: 8a7b6c5d4e3f2a1b0c9d8e7f6a5b4c3d2e1f0a9b8c7d6e5f4a3b2c1d0e9f8a7b
+                        flow: refund-events
+                        proposedAt: '2026-12-08T16:45:00Z'
+                        operations: 1
+                        state: rejected
+                        decidedBy: Inès
+                        decidedAt: '2026-12-08T17:05:00Z'
+  /api/proposed-contracts/{id}:
+    get:
+      operationId: proposedContract
+      summary: A proposed contract whole, to read it before deciding (FR-107). One example, dispatched on its id.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            pending:
+              value: 5d0c3e2a9b8f41f7a6e2c4d1b0a9f8e7d6c5b4a3928170f6e5d4c3b2a1908f7e
+      responses:
+        '200':
+          description: The proposed contract
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposedContract'
+              examples:
+                pending:
+                  value:
+                    id: 5d0c3e2a9b8f41f7a6e2c4d1b0a9f8e7d6c5b4a3928170f6e5d4c3b2a1908f7e
+                    flow: payment-webhooks
+                    proposedAt: '2026-12-09T10:00:00Z'
+                    state: pending
+                    decidedBy: null
+                    decidedAt: null
+                    operations:
+                      - method: POST
+                        path: /webhooks/payments
+                        calls: 12
+                        fields:
+                          - {place: request, path: amount, required: true, types: [integer]}
+                          - {place: request, path: currency, required: true, types: [string]}
+                      - method: POST
+                        path: /webhooks/refunds
+                        calls: 4
+                        fields:
+                          - {place: request, path: reason, required: false, types: [string]}
+                      - method: GET
+                        path: /webhooks/health
+                        calls: 2
+                        fields: []
+                    document: "openapi: 3.0.3\ninfo:\n  title: payment-webhooks\n  version: 0.1.0\npaths:\n  /webhooks/payments:\n    post: {}\n"
+  /api/proposed-contracts/{id}/accept:
+    post:
+      operationId: acceptProposedContract
+      summary: Accepts a pending proposed contract; answers it as it now reads (FR-107). A state change only, no pull request.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            accepted:
+              value: 5d0c3e2a9b8f41f7a6e2c4d1b0a9f8e7d6c5b4a3928170f6e5d4c3b2a1908f7e
+      responses:
+        '200':
+          description: The proposed contract, accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposedContract'
+              examples:
+                accepted:
+                  value:
+                    id: 5d0c3e2a9b8f41f7a6e2c4d1b0a9f8e7d6c5b4a3928170f6e5d4c3b2a1908f7e
+                    flow: payment-webhooks
+                    proposedAt: '2026-12-09T10:00:00Z'
+                    state: accepted
+                    decidedBy: Inès
+                    decidedAt: '2026-12-11T14:20:00Z'
+                    operations:
+                      - method: POST
+                        path: /webhooks/payments
+                        calls: 12
+                        fields:
+                          - {place: request, path: amount, required: true, types: [integer]}
+                    document: "openapi: 3.0.3\ninfo:\n  title: payment-webhooks\n"
+  /api/proposed-contracts/{id}/reject:
+    post:
+      operationId: rejectProposedContract
+      summary: Rejects a pending proposed contract, with a reason if any; answers it as it now reads (FR-107).
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            rejected:
+              value: 5d0c3e2a9b8f41f7a6e2c4d1b0a9f8e7d6c5b4a3928170f6e5d4c3b2a1908f7e
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason: {type: string}
+      responses:
+        '200':
+          description: The proposed contract, rejected
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposedContract'
+              examples:
+                rejected:
+                  value:
+                    id: 5d0c3e2a9b8f41f7a6e2c4d1b0a9f8e7d6c5b4a3928170f6e5d4c3b2a1908f7e
+                    flow: payment-webhooks
+                    proposedAt: '2026-12-09T10:00:00Z'
+                    state: rejected
+                    decidedBy: Inès
+                    decidedAt: '2026-12-11T14:25:00Z'
+                    operations:
+                      - method: POST
+                        path: /webhooks/payments
+                        calls: 12
+                        fields:
+                          - {place: request, path: amount, required: true, types: [integer]}
+                    document: "openapi: 3.0.3\ninfo:\n  title: payment-webhooks\n"
   /api/microcks/apis:
     get:
       operationId: microcksApis
@@ -2168,6 +2445,7 @@ paths:
                         - check: operation-keys
                           outcome: passed
                           findings: []
+                    proposal: 9f2c1d7a
   /api/traffic/contracts/file:
     get:
       operationId: trafficContractFile
@@ -4217,6 +4495,30 @@ paths:
                       "unreadable": ["legacy-space"],
                       "listed": true
                     }
+  /api/portal/catalogue:
+    get:
+      operationId: catalogue
+      summary: 'The catalogue of the portal: each REST API of Microcks once per name, its owner, its version and its import date (FR-101, FR-102).'
+      responses:
+        '200':
+          description: The answer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogueView'
+              examples:
+                catalogue:
+                  value:
+                    {
+                      "apis": [
+                        {"name": "acme-payments", "version": "2.3.0", "protocol": "REST",
+                         "owner": {"kind": "team", "teams": ["payments-team"]}, "importedAt": "2026-12-09T10:12:00Z"},
+                        {"name": "geo-referential", "version": "1.3.0", "protocol": "REST",
+                         "owner": {"kind": "common", "teams": []}, "importedAt": "2026-12-09T09:40:00Z"},
+                        {"name": "legacy-invoices", "version": "1.0.0", "protocol": "REST",
+                         "owner": {"kind": "unknown", "teams": []}, "importedAt": "2026-12-01T08:00:00Z"}
+                      ]
+                    }
   /api/team-memory:
     get:
       operationId: teamMemory
@@ -5433,6 +5735,85 @@ components:
         changes:
           type: array
           items: {$ref: '#/components/schemas/ContractChange'}
+    DeliveredExamples:
+      type: object
+      required: [entries]
+      properties:
+        entries:
+          type: array
+          items: {$ref: '#/components/schemas/DeliveredExample'}
+    DeliveredExample:
+      type: object
+      required: [api, version, operation, example, technique, origins, reviewedBy, openedAt, pullRequest, state, delivered]
+      properties:
+        api: {type: string}
+        version: {type: string}
+        operation: {type: string}
+        example: {type: string}
+        technique: {type: string}
+        origins:
+          type: array
+          items: {type: string}
+        reviewedBy: {type: [string, 'null']}
+        openedAt: {type: string, format: date-time}
+        pullRequest:
+          type: object
+          required: [address, number]
+          properties:
+            address: {type: string}
+            number: {type: string}
+        state: {type: string, enum: [opened, merged, closed]}
+        delivered: {type: boolean}
+    ProposedContracts:
+      type: object
+      required: [contracts]
+      properties:
+        contracts:
+          type: array
+          items: {$ref: '#/components/schemas/ProposedContractEntry'}
+    ProposedContractEntry:
+      type: object
+      required: [id, flow, proposedAt, operations, state, decidedBy, decidedAt]
+      properties:
+        id: {type: string}
+        flow: {type: string}
+        proposedAt: {type: string, format: date-time}
+        operations: {type: integer}
+        state: {type: string, enum: [pending, accepted, rejected]}
+        decidedBy: {type: [string, 'null']}
+        decidedAt: {type: [string, 'null'], format: date-time}
+    ProposedContract:
+      type: object
+      required: [id, flow, proposedAt, state, decidedBy, decidedAt, operations, document]
+      properties:
+        id: {type: string}
+        flow: {type: string}
+        proposedAt: {type: string, format: date-time}
+        state: {type: string, enum: [pending, accepted, rejected]}
+        decidedBy: {type: [string, 'null']}
+        decidedAt: {type: [string, 'null'], format: date-time}
+        operations:
+          type: array
+          items:
+            type: object
+            required: [method, path, calls, fields]
+            properties:
+              method: {type: string}
+              path: {type: string}
+              calls: {type: integer}
+              fields:
+                type: array
+                items:
+                  type: object
+                  required: [place, path, required, types]
+                  properties:
+                    place: {type: string}
+                    path: {type: string}
+                    required: {type: boolean}
+                    types:
+                      type: array
+                      items: {type: string}
+        document: {type: string}
     ImportedApi:
       type: object
       required: [name, version, owners, common, mine, changeable, labels]
@@ -5874,7 +6255,7 @@ components:
         key: {type: string}
     TrafficFlowBindings:
       type: object
-      required: [apis, unmatched, unlisted, unreached]
+      required: [apis, unmatched, unlisted, unnamed, unreached]
       properties:
         apis:
           type: array
@@ -5900,6 +6281,7 @@ components:
                     rule: {type: string}
                     exchanges: {type: integer}
               unlisted: {type: integer}
+        unnamed: {type: integer}
         unmatched:
           type: array
           items:
@@ -5916,10 +6298,11 @@ components:
           items: {type: string}
     TrafficContractPreview:
       type: object
-      required: [contract, file, digest, checks]
+      required: [contract, file, digest, checks, proposal]
       properties:
         file: {type: string}
         digest: {type: string}
+        proposal: {type: [string, 'null']}
         contract:
           type: object
           required: [flow, algorithms, operations, toConfirm, leftOut, unread, document]
@@ -6420,6 +6803,26 @@ components:
               credential: {type: string, description: 'Where the secret comes from (an environment variable or a key file), never the secret'}
               everySpace: {type: boolean}
               spaces: {type: array, items: {type: string}}
+    CatalogueView:
+      type: object
+      required: [apis]
+      properties:
+        apis:
+          type: array
+          items:
+            type: object
+            required: [name, version, protocol, owner, importedAt]
+            properties:
+              name: {type: string}
+              version: {type: string}
+              protocol: {type: string}
+              owner:
+                type: object
+                required: [kind, teams]
+                properties:
+                  kind: {type: string, enum: [team, common, unknown]}
+                  teams: {type: array, items: {type: string}}
+              importedAt: {type: [string, 'null'], format: date-time}
     AiUsageView:
       type: object
       required: [days, providers, latest, unreadable, listed]

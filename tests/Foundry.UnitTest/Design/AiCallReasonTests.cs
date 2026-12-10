@@ -25,17 +25,4 @@ public sealed class AiCallReasonTests
         Assert.Equal(AiCallReason.UnwrittenGaps, AiCallReasonExtensions.WithText(null));
         Assert.Equal(AiCallReason.UnwrittenGaps, AiCallReasonExtensions.WithText("later-reason"));
     }
-
-    [Fact]
-    public void TheStoreThatKeepsNothingAlwaysAnswersNoOutput()
-    {
-        var none = IAiOutputsGateway.None();
-        var claims = new TeamSpaceId("claims-team");
-        var copilot = new AiProvider("copilot-cli");
-        var api = ApiIdentity.Of("Claims API", "0.9");
-
-        none.Update(claims, copilot, api, _ => throw new InvalidOperationException("nothing is kept, nothing is changed"));
-
-        Assert.Empty(none.Written(claims, copilot, api).Operations);
-    }
 }

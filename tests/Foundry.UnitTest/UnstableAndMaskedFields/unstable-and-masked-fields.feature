@@ -67,3 +67,32 @@ Feature: Rendre les champs instables et masqués exploitables
     Then dans l'exemple proposé de « POST /payments », 1 champ est signalé à compléter : « request.body.customer.email »
     And dans l'exemple proposé de « POST /payments », « customer.email » garde la valeur reçue « *** »
     And la proposition indique qu'il manque une graine pour remplacer les valeurs masquées
+
+  @AC-01 @edge-case
+  Scenario Outline: S7_Claire voit signalé, et gardé tel quel, tout texte reçu contenant « {{ » que Microcks lirait comme une expression, quel que soit le nom de son champ
+    Given payments-team a observé 40 lectures « GET /payments/P-1 » répondant 200, dont le corps porte « <champ> » qui vaut « Bonjour {{ client }} »
+    When Claire demande les exemples de Payments API 1.0 depuis le trafic
+    Then dans l'exemple proposé de « GET /payments/{id} », seul « <champ> » est signalé comme expression observée et garde la valeur reçue « Bonjour {{ client }} »
+
+    Examples:
+      | champ         |
+      | note          |
+      | meta.note     |
+      | note "client" |
+      | C:\\notes     |
+
+  @AC-01 @edge-case
+  Scenario Outline: S8_Claire garde le requestId observé dont les chiffres hexadécimaux ne sont pas ASCII, qui ne se lit pas comme un UUID
+    Given payments-team a observé 40 lectures « GET /payments/P-1 » répondant 200 le status « PAID » et le createdAt « 2026-12-04T09:30:00Z », dont le requestId vaut tour à tour « <premier> » et « <second> »
+    When Claire demande les exemples de Payments API 1.0 depuis le trafic
+    Then l'exemple proposé de « GET /payments/{id} » répond :
+      | champ     | valeur               | origine |
+      | id        | P-1                  | traffic |
+      | status    | PAID                 | traffic |
+      | createdAt | 2026-12-04T09:30:00Z | traffic |
+      | requestId | <premier>            | traffic |
+
+    Examples:
+      | premier                              | second                               |
+      | 3f6c2ａ9e-1b7d-4c2e-9ａ41-0d5b8e7f1c23 | 8ａb99dbf-c8d8-4ff0-ａa9e-18b0259449b7 |
+      | ３f6c2a9e-1b7d-4c2e-9a41-0d5b8e7f1c23 | ８ab99dbf-c8d8-4ff0-aa9e-18b0259449b7 |

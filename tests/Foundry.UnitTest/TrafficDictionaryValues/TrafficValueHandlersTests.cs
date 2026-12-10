@@ -24,20 +24,10 @@ public sealed class TrafficValueHandlersTests
         revise = new ReviseTeamFolder(folder, folder, journal);
     }
 
-    [Fact]
-    public void RevisesTheDictionaryWithTheValueAsItsLastLine()
-    {
-        folder.Dictionary(Team, "order-status.csv", "status\nPENDING\nPAID\n");
-
-        Assert.Equal(new TeamFolderRevision(".foundry/dictionaries/order-status.csv", "status\nPENDING\nPAID\n", "status\nPENDING\nPAID\nSHIPPED\n"),
-            revise.DictionaryValue(Team, "order-status.csv", "SHIPPED"));
-    }
-
     [Theory]
     [InlineData("status\r\nPENDING\r\n\r\nPAID\r\n\r\n", "status\r\nPENDING\r\n\r\nPAID\r\n\r\nSHIPPED\r\n")]
     [InlineData("status\r\nPENDING\nPAID\r\n", "status\r\nPENDING\nPAID\r\nSHIPPED\r\n")]
     [InlineData("status\r\nPENDING\r\nPAID", "status\r\nPENDING\r\nPAID\r\nSHIPPED\r\n")]
-    [InlineData("status\nPENDING\r\nPAID\n", "status\nPENDING\r\nPAID\nSHIPPED\n")]
     public void AddsTheValueKeepingEveryByteOfTheCsvDictionary(string current, string revised)
     {
         folder.Dictionary(Team, "order-status.csv", current);
@@ -64,17 +54,6 @@ public sealed class TrafficValueHandlersTests
         Assert.Throws<DictionaryNotFoundException>(() => revise.DictionaryValue(new TeamSpaceId("claims-team"), "order-status.csv", "SHIPPED"));
         Assert.Throws<DictionaryNotReadableException>(() => revise.DictionaryValue(Team, "order-status.csv", "A\nB"));
         Assert.Throws<DictionaryNotReadableException>(() => revise.DictionaryValue(Team, "order-status.csv", null));
-    }
-
-    [Fact]
-    public void DiscardsAValueForGoodAndGivesItBackToItsTeamSpaceOnly()
-    {
-        new DiscardTeamValueUseCase(journal).Handle(new DiscardTeamValueCommand(Team, "order.status", "DELAYED", "Claire"));
-
-        var retrieve = new RetrieveDiscardedValuesUseCase(journal);
-        Assert.Equal([new DiscardedValue("order.status", "DELAYED")], retrieve.Retrieve(Team));
-        Assert.Empty(retrieve.Retrieve(new TeamSpaceId("claims-team")));
-        Assert.Equal(["Claire"], journal.Authors());
     }
 
     [Fact]

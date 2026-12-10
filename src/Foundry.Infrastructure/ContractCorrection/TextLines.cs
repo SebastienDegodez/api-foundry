@@ -159,7 +159,7 @@ internal sealed class TextLines
         return text[..end];
     }
 
-    private static bool IsSpace(char character) => PlainText.IsBlank(character.ToString());
+    private static bool IsSpace(char character) => string.IsNullOrWhiteSpace(character.ToString());
 
     private string FirstEnding() => endings.FirstOrDefault(text => text.Length > 0) ?? "\n";
 

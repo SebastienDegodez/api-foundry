@@ -85,13 +85,21 @@ public sealed class ContractTrafficCoverageSteps
     }
 
     [Given(@"^Order API 1\.3 qui déclare la clé d'API « ([^»]+) » dans la requête$")]
-    public void OrderApiDeclaresAQueryKey(string name) => servers.DeclareQueryKey("Order API-1.3.yaml", PlainText.Strip(name));
+    public void OrderApiDeclaresAQueryKey(string name) => servers.DeclareQueryKey("Order API-1.3.yaml", name.Trim());
 
     [Given(@"^la lecture des clés d'API de Order API 1\.3 qui échoue$")]
     public void TheQueryKeysOfOrderApiCannotBeRead() => servers.FailOn("Order API-1.3.yaml");
 
     [Given(@"^Payment API 2\.1, commune, importée dans Microcks avec « GET /payments »$")]
     public void PaymentApiInMicrocks() => ImportApi(ApiIdentity.Of("Payment API", "2.1"), [new("GET /payments", [])]);
+
+    [Given(@"^Order API 1\.3 qui déclare aussi (\d+) opérations « GET /reports/<mot> »$")]
+    public void OrderApiDeclaresMoreOperations(int count) =>
+        contractReader.Prepare(
+            "Order API-1.3.yaml",
+            CoverageContracts.Contract(
+                ApiIdentity.Of("Order API", "1.3"),
+                [.. OrderApi(["status"]), .. Enumerable.Range(0, count).Select(index => new KeyValuePair<string, string[]>("GET /reports/" + Word(index), []))]));
 
     [Given(@"^(\d+) autres API communes importées dans Microcks, chacune avec « GET /items »$")]
     public void OtherCommonApis(int count)
@@ -116,23 +124,44 @@ public sealed class ContractTrafficCoverageSteps
     public void AnExportWithAQuery(int count, string method, string path, string query, string service) =>
         Export(service, count, method, path, query, TimeSpan.Zero);
 
+    [When(@"^le Collector de payments-team exporte (\d+) appels? « (\w+) ([^»]+) » sans service\.name$")]
+    public void AnUnnamedExport(int count, string method, string path) =>
+        Export(string.Empty, count, method, path, null, TimeSpan.Zero);
+
+    [When(@"^le Collector de payments-team exporte (\d+) appels? « (\w+) ([^»]+) » avec la requête « ([^»]+) » sans service\.name$")]
+    public void AnUnnamedExportWithAQuery(int count, string method, string path, string query) =>
+        Export(string.Empty, count, method, path, query, TimeSpan.Zero);
+
     [When(@"^le Collector de payments-team exporte 1 appel à chacun des (\d+) chemins « GET /reports/<mot> » du service « ([^»]+) »$")]
     public void ManyUndocumentedPaths(int count, string service) =>
         traffic.Export(
             PaymentsTeam,
-            PlainText.Strip(service),
+            service.Trim(),
             Enumerable.Range(0, count).Select(index => new CoverageTraffic.Call(Get, "/reports/" + Word(index), null)),
             TimeSpan.Zero);
+
+    [When(@"^le Collector de payments-team exporte (\d+) appels « GET /reports/<mot> » dont le mot fait (\d+) lettres, du service « ([^»]+) »$")]
+    public void CallsWithALongSegment(int count, int letters, string service) =>
+        Export(service, count, Get, "/reports/" + string.Concat(Enumerable.Range(0, letters).Select(index => (char)('a' + (index % 26)))), null, TimeSpan.Zero);
 
     [When(@"^le Collector de payments-team exporte 1 appel « GET /orders » dont la requête porte (\d+) noms différents du service « ([^»]+) »$")]
     public void ManyQueryNames(int count, string service) =>
         Export(service, 1, Get, "/orders", string.Join('&', Enumerable.Range(0, count).Select(index => "filter" + Word(index) + "=1")), TimeSpan.Zero);
 
+    [When(@"^le Collector de payments-team exporte (\d+) appels « GET /orders » dont chaque requête porte (\d+) noms différents du service « ([^»]+) »$")]
+    public void ManyCallsOfManyQueryNames(int calls, int names, string service) =>
+        traffic.Export(
+            PaymentsTeam,
+            service.Trim(),
+            Enumerable.Range(0, calls).Select(call => new CoverageTraffic.Call(
+                Get, "/orders", string.Join('&', Enumerable.Range(call * names, names).Select(index => "filter" + Word(index) + "=1")))),
+            TimeSpan.Zero);
+
     [Then(@"^la couverture de Order API 1\.3 liste le paramètre « ([^»]+) » de « ([^»]+) », non documenté, dans (\d+) appels? sur (\d+)$")]
     public void TheParameterIsListed(string name, string operation, int calls, int of)
     {
         var parameters = OrderApiCoverage().Parameters;
-        Assert.Contains(new UndocumentedParameterView(PlainText.Strip(operation), PlainText.Strip(name), calls, of), parameters);
+        Assert.Contains(new UndocumentedParameterView(operation.Trim(), name.Trim(), calls, of), parameters);
     }
 
     [Then(@"^la couverture de Order API 1\.3 ne liste aucun autre paramètre$")]
@@ -141,7 +170,7 @@ public sealed class ContractTrafficCoverageSteps
     [Then(@"^la couverture de Order API 1\.3 liste l'opération « (\w+) ([^»]+) », non documentée, appelée (\d+) fois, avec l'action « proposer l'ajout » et le paramètre de chemin « ([^»]+) »$")]
     public void TheOperationIsListed(string method, string pattern, int calls, string parameter) =>
         Assert.Equal(
-            [new UndocumentedOperationView(method, PlainText.Strip(pattern), "proposed", [PlainText.Strip(parameter)], calls, "200", ProposeAddition)],
+            [new UndocumentedOperationView(method, pattern.Trim(), "proposed", [parameter.Trim()], calls, "200", ProposeAddition)],
             OrderApiCoverage().Undocumented);
 
     [Then(@"^la couverture de Order API 1\.3 affiche « ([^»]+) » non observée depuis (\d+) jours, sans alerte$")]
@@ -149,7 +178,7 @@ public sealed class ContractTrafficCoverageSteps
     {
         var measured = Measure(PaymentsTeam);
         Assert.Equal([days, days * 24L], new[] { measured.WindowDays, measured.WindowHours });
-        Assert.Contains(new UnobservedView(PlainText.Strip(operation), NotReported), Api(measured, "Order API", "1.3").Unobserved);
+        Assert.Contains(new UnobservedView(operation.Trim(), NotReported), Api(measured, "Order API", "1.3").Unobserved);
     }
 
     [Then(@"^la couverture de Order API 1\.3 n'affiche pas « ([^»]+) » non observée$")]
@@ -157,7 +186,7 @@ public sealed class ContractTrafficCoverageSteps
     {
         var api = OrderApiCoverage();
         Assert.NotEmpty(api.Unobserved);
-        Assert.DoesNotContain(PlainText.Strip(operation), api.Unobserved.Select(view => view.Operation));
+        Assert.DoesNotContain(operation.Trim(), api.Unobserved.Select(view => view.Operation));
     }
 
     [Then(@"^la couverture de Order API 1\.3 n'a observé aucun appel, sur une fenêtre vide, sans alerte$")]
@@ -203,6 +232,14 @@ public sealed class ContractTrafficCoverageSteps
     [Then(@"^la couverture de Order API 1\.3 ne liste aucune opération non documentée$")]
     public void NoUndocumentedOperation() => Assert.Empty(OrderApiCoverage().Undocumented);
 
+    [Then(@"^la couverture de Order API 1\.3 liste (\d+) opérations non documentées et compte (\d+) appels d'opérations jamais listées$")]
+    public void WithheldOperations(int listed, int withheld)
+    {
+        var api = OrderApiCoverage();
+        Assert.Equal(listed, api.Undocumented.Count);
+        Assert.Equal(withheld == 0 ? [] : [new OmittedView("withheld-operation", withheld)], api.Omitted);
+    }
+
     [Then(@"^la couverture de Order API 1\.3 compte (\d+) noms de paramètre jamais listés$")]
     public void WithheldNames(int count) => Assert.Equal([new OmittedView("withheld-parameter", count)], OrderApiCoverage().Omitted);
 
@@ -220,6 +257,22 @@ public sealed class ContractTrafficCoverageSteps
         var api = OrderApiCoverage();
         Assert.Equal(listed, api.Parameters.Count);
         Assert.Equal([new OmittedView("query-name", unread)], api.Omitted);
+    }
+
+    [Then(@"^la couverture de Order API 1\.3 affiche (\d+) opérations non observées et compte (\d+) opérations non observées non listées$")]
+    public void TheUnobservedOperationsAreBounded(int listed, int unlisted)
+    {
+        var api = OrderApiCoverage();
+        Assert.Equal(listed, api.Unobserved.Count);
+        Assert.Equal([new OmittedView("unobserved", unlisted)], api.Omitted);
+    }
+
+    [Then(@"^la couverture de Order API 1\.3 liste (\d+) paramètres non documentés et compte (\d+) usages de paramètre non listés$")]
+    public void TheParametersAreBounded(int listed, int unlisted)
+    {
+        var api = OrderApiCoverage();
+        Assert.Equal(listed, api.Parameters.Count);
+        Assert.Equal([new OmittedView("parameter", unlisted)], api.Omitted);
     }
 
     [Then(@"^la couverture de payments-team mesure (\d+) contrats et compte (\d+) contrats non mesurés$")]
@@ -248,8 +301,8 @@ public sealed class ContractTrafficCoverageSteps
     private void Export(string service, int count, string method, string path, string? query, TimeSpan ago) =>
         traffic.Export(
             PaymentsTeam,
-            PlainText.Strip(service),
-            Enumerable.Repeat(new CoverageTraffic.Call(method, PlainText.Strip(path), query is null ? null : PlainText.Strip(query)), count),
+            service.Trim(),
+            Enumerable.Repeat(new CoverageTraffic.Call(method, path.Trim(), query is null ? null : query.Trim()), count),
             ago);
 
     private ApiCoverage OrderApiCoverage() => Api(Measure(PaymentsTeam), "Order API", "1.3");

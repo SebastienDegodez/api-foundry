@@ -1,7 +1,7 @@
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { FoundryRefusal, type ImportedApi, type ProposalCoverage, type TrafficCoverage } from '../../shared/kernel/foundry';
-import { fakeFoundryApi } from '../../testing/fakeFoundryApi';
+import { FoundryRefusal, type ImportedApi, type ProposalCoverage, type ProposedContractEntry, type TrafficCoverage } from '../../shared/kernel/foundry';
+import { aProposedContract, fakeFoundryApi } from '../../testing/fakeFoundryApi';
 import { useOverviewViewModel } from './useOverviewViewModel';
 
 const labels = {
@@ -96,6 +96,67 @@ describe('useOverviewViewModel', () => {
     const { result } = renderHook(() => useOverviewViewModel({ api, labels, language: 'en' }));
     await waitFor(() => expect(result.current.contractsFigure).toBe('—'));
     expect(result.current).toMatchObject({ pending: 0, toJudge: '—', mode: null, builtByFigure: '—', noDelivery: true, log: [], pullRequests: [] });
+  });
+
+  describe('the delivered examples journal (FR-104)', () => {
+    const journalLabels = {
+      'ui.deliveredExamples.technique.boundary-values': 'valeurs limites',
+      'ui.deliveredExamples.origin.traffic': 'trafic de recette',
+      'ui.deliveredExamples.origin.ai': 'IA',
+      'ui.deliveredExamples.provenance': 'provenance : {0}',
+      'ui.deliveredExamples.reviewedBy': 'relu par {0}',
+      'ui.deliveredExamples.notReviewed': 'non relu',
+      'ui.deliveredExamples.pullRequest': 'PR {0}',
+      'ui.deliveredExamples.state.opened': 'PR ouverte',
+      'ui.deliveredExamples.state.merged': 'fusionnée',
+      'ui.deliveredExamples.delivered': 'livré',
+      'ui.deliveredExamples.empty': 'Aucun exemple livré.'
+    };
+    const refund = {
+      api: 'acme-payments', version: '2.3.0', operation: 'POST /refunds', example: 'remboursement-partiel-25-eur',
+      technique: 'boundary-values', origins: ['traffic', 'ai'], reviewedBy: 'Claire', openedAt: '2026-12-10T09:00:00Z',
+      pullRequest: { address: 'https://github.com/paiements/acme-payments/pull/482', number: '482' }, state: 'merged' as const, delivered: true
+    };
+
+    it('writes each entry in the order of the team space, delivered only once merged', async () => {
+      const api = fakeFoundryApi({
+        deliveredExamples: async () => ({ entries: [
+          { ...refund, example: 'refus-devise-inconnue', reviewedBy: null, origins: [], technique: 'mystery', state: 'opened' as const,
+            delivered: false, pullRequest: { address: 'https://github.com/paiements/acme-payments/pull/490', number: '490' } },
+          refund
+        ] })
+      });
+      const { result } = renderHook(() => useOverviewViewModel({ api, labels: journalLabels, language: 'fr' }));
+      await waitFor(() => expect(result.current.deliveredExamples.rows).toHaveLength(2));
+      expect(result.current.deliveredExamples.empty).toBeNull();
+      expect(result.current.deliveredExamples.rows).toEqual([
+        { key: 'https://github.com/paiements/acme-payments/pull/490 POST /refunds refus-devise-inconnue',
+          entry: 'acme-payments · 2.3.0 · POST /refunds · refus-devise-inconnue · mystery · provenance : — · non relu · 2026-12-10',
+          pullRequest: { text: 'PR 490', href: 'https://github.com/paiements/acme-payments/pull/490' },
+          state: 'PR ouverte', delivered: null },
+        { key: 'https://github.com/paiements/acme-payments/pull/482 POST /refunds remboursement-partiel-25-eur',
+          entry: 'acme-payments · 2.3.0 · POST /refunds · remboursement-partiel-25-eur · valeurs limites · provenance : trafic de recette, IA · relu par Claire · 2026-12-10',
+          pullRequest: { text: 'PR 482', href: 'https://github.com/paiements/acme-payments/pull/482' },
+          state: 'fusionnée', delivered: 'livré' }
+      ]);
+    });
+
+    it('links no pull request outside https, and says so when nothing was delivered', async () => {
+      // One API for every render: a new one would read the resources again at each render, endlessly.
+      const unlinked = { ...refund, pullRequest: { address: 'javascript:alert(1)', number: '1' } };
+      const linking = fakeFoundryApi({ deliveredExamples: async () => ({ entries: [unlinked] }) });
+      const down = fakeFoundryApi({ deliveredExamples: async () => { throw new Error('down'); } });
+      const linked = renderHook(() => useOverviewViewModel({ api: linking, labels: journalLabels, language: 'fr' }));
+      const empty = renderHook(() => useOverviewViewModel({ api: down, labels: journalLabels, language: 'fr' }));
+
+      await waitFor(() => expect(linked.result.current.deliveredExamples.rows).toHaveLength(1));
+      // The journal answers no entry from the start: the mode tells the resources were read.
+      await waitFor(() => expect(empty.result.current.mode).not.toBeNull());
+      expect(linked.result.current.deliveredExamples.rows[0]?.pullRequest.href).toBeNull();
+      expect(empty.result.current.deliveredExamples).toEqual({ rows: [], empty: 'Aucun exemple livré.' });
+      linked.unmount();
+      empty.unmount();
+    });
   });
 
   describe('coverage (zones 6 and 7)', () => {
@@ -244,6 +305,168 @@ describe('useOverviewViewModel', () => {
         useOverviewViewModel({ api, labels: coverageLabels, language: 'en', proposalId: 'p1', onRefusal: r => refusals.push(r) }));
       await waitFor(() => expect(refusals).toEqual([null, { message: 'Unknown proposal', reason: 'proposal.unknown', parameters: ['p1'] }]));
       expect(result.current.operationCoverage).toBeNull();
+    });
+  });
+
+  describe('the proposed contracts of the team space (FR-107)', () => {
+    const proposedLabels = {
+      'ui.overview.proposedContracts.intro': 'Structure only.',
+      'ui.overview.proposedContracts.empty': 'No contract proposed yet.',
+      'ui.overview.proposedContracts.unavailable': 'Not read this time.',
+      'ui.overview.proposedContracts.proposedOn': 'proposed on {0} at {1}',
+      'ui.overview.proposedContracts.operations.one': '{0} operation',
+      'ui.overview.proposedContracts.operations.many': '{0} operations',
+      'ui.overview.proposedContracts.pending': 'pending review',
+      'ui.overview.proposedContracts.acceptedBy': 'accepted by {0} on {1} at {2}',
+      'ui.overview.proposedContracts.rejectedBy': 'rejected by {0} on {1} at {2}',
+      'ui.overview.proposedContracts.read': 'Read',
+      'ui.overview.proposedContracts.close': 'Close',
+      'ui.overview.proposedContracts.accept': 'Accept',
+      'ui.overview.proposedContracts.reject': 'Reject',
+      'ui.overview.proposedContracts.required': 'required',
+      'ui.overview.proposedContracts.noField': 'no field',
+      'ui.overview.proposedContracts.document': 'OpenAPI document',
+      'ui.trafficContract.calls.many': '{0} calls',
+      'ui.refusal.ProposedContractAlreadyDecided': 'Already decided.'
+    };
+    const pending: ProposedContractEntry = {
+      id: 'b6f1d1c0', flow: 'payment-webhooks', proposedAt: '2026-12-09T10:00:00Z', operations: 3, state: 'pending', decidedBy: null, decidedAt: null
+    };
+    const rejected: ProposedContractEntry = {
+      ...pending, id: 'a0', flow: 'refunds', operations: 1, state: 'rejected', decidedBy: 'Inès', decidedAt: '2026-12-11T14:25:00Z'
+    };
+
+    it('writes each contract in the order of the team space, Accept and Reject only while pending', async () => {
+      const api = fakeFoundryApi({ proposedContracts: async () => ({ contracts: [pending, rejected] }) });
+      const { result, unmount } = renderHook(() => useOverviewViewModel({ api, labels: proposedLabels, language: 'en' }));
+      await waitFor(() => expect(result.current.proposedContracts.rows).toHaveLength(2));
+      const zone = result.current.proposedContracts;
+      expect([zone.intro, zone.empty, zone.refusal]).toEqual(['Structure only.', null, null]);
+      expect(zone.rows.map(row => [row.key, row.flow, row.proposed, row.operations, row.state, row.decided])).toEqual([
+        ['b6f1d1c0', 'payment-webhooks', 'proposed on 2026-12-09 at 10:00', '3 operations', 'pending review', false],
+        ['a0', 'refunds', 'proposed on 2026-12-09 at 10:00', '1 operation', 'rejected by Inès on 2026-12-11 at 14:25', true]
+      ]);
+      expect(zone.rows.map(row => row.decisions.map(decision => [decision.text, decision.primary]))).toEqual([
+        [['Accept', true], ['Reject', false]], []
+      ]);
+      expect(zone.rows.map(row => [row.read.text, row.read.expanded, row.reading])).toEqual([['Read', false, null], ['Read', false, null]]);
+      unmount();
+    });
+
+    it('says so when no contract was proposed, and when the list could not be read', async () => {
+      const empty = renderHook(() => useOverviewViewModel({ api: fakeFoundryApi(), labels: proposedLabels, language: 'en' }));
+      await waitFor(() => expect(empty.result.current.proposedContracts.empty).toBe('No contract proposed yet.'));
+      const down = fakeFoundryApi({ proposedContracts: async () => { throw new Error('down'); } });
+      const unread = renderHook(() => useOverviewViewModel({ api: down, labels: proposedLabels, language: 'en' }));
+      await waitFor(() => expect(unread.result.current.proposedContracts.empty).toBe('Not read this time.'));
+      expect(unread.result.current.proposedContracts.rows).toEqual([]);
+      empty.unmount();
+      unread.unmount();
+    });
+
+    it('unfolds a contract whole on Read, and folds it again', async () => {
+      const asked: string[] = [];
+      const api = fakeFoundryApi({
+        proposedContracts: async () => ({ contracts: [pending] }),
+        proposedContract: async id => {
+          asked.push(id);
+          return aProposedContract({ id, operations: [
+            { method: 'POST', path: '/webhooks/payments', calls: 12, fields: [{ place: 'body', path: 'amount', required: true, types: ['integer'] }] },
+            { method: 'GET', path: '/health', calls: 2, fields: [] }
+          ] });
+        }
+      });
+      const { result, unmount } = renderHook(() => useOverviewViewModel({ api, labels: proposedLabels, language: 'en' }));
+      await waitFor(() => expect(result.current.proposedContracts.rows).toHaveLength(1));
+      act(() => result.current.proposedContracts.rows[0]!.read.run());
+      await waitFor(() => expect(result.current.proposedContracts.rows[0]!.reading).not.toBeNull());
+      const row = result.current.proposedContracts.rows[0]!;
+      expect([row.read.text, row.read.expanded, asked]).toEqual(['Close', true, ['b6f1d1c0']]);
+      expect(row.reading).toEqual({
+        operations: [
+          { key: 'POST /webhooks/payments', title: 'POST /webhooks/payments · 12 calls', fields: ['body amount · required · integer'] },
+          { key: 'GET /health', title: 'GET /health · 2 calls', fields: ['no field'] }
+        ],
+        documentTitle: 'OpenAPI document',
+        document: aProposedContract().document
+      });
+      act(() => result.current.proposedContracts.rows[0]!.read.run());
+      expect([result.current.proposedContracts.rows[0]!.read.expanded, result.current.proposedContracts.rows[0]!.reading]).toEqual([false, null]);
+      unmount();
+    });
+
+    it('accepts a pending contract: its row takes the answer, then the list and the journal are read again', async () => {
+      let listed = [pending];
+      let journalReads = 0;
+      const decidedAt = '2026-12-11T14:20:00Z';
+      const api = fakeFoundryApi({
+        proposedContracts: async () => ({ contracts: listed }),
+        decisions: async () => {
+          journalReads += 1;
+          return { entries: journalReads > 1 ? [{ decision: 'accepted', reviewer: 'Inès', itemName: 'payment-webhooks.openapi.yaml', operation: '*', decidedAt }] : [] };
+        },
+        acceptProposedContract: async id => {
+          listed = [{ ...pending, state: 'accepted', decidedBy: 'Inès', decidedAt }];
+          return aProposedContract({ id, state: 'accepted', decidedBy: 'Inès', decidedAt });
+        }
+      });
+      const { result, unmount } = renderHook(() => useOverviewViewModel({
+        api, labels: { ...proposedLabels, 'ui.overview.log.accepted': 'accepted {0}' }, language: 'en'
+      }));
+      await waitFor(() => expect(result.current.proposedContracts.rows).toHaveLength(1));
+      act(() => result.current.proposedContracts.rows[0]!.decisions[0]!.run());
+      expect(result.current.proposedContracts.rows[0]!.decisions.map(decision => decision.disabled)).toEqual([true, true]);
+      await waitFor(() => expect(result.current.log).toHaveLength(1));
+      const row = result.current.proposedContracts.rows[0]!;
+      expect([row.state, row.decided, row.decisions, row.operations]).toEqual(['accepted by Inès on 2026-12-11 at 14:20', true, [], '3 operations']);
+      expect(result.current.log[0]?.what).toBe('accepted payment-webhooks.openapi.yaml');
+      expect(result.current.proposedContracts.refusal).toBeNull();
+      unmount();
+    });
+
+    it('rejects a pending contract without a reason', async () => {
+      const rejectedWith: unknown[][] = [];
+      let listed = [pending];
+      let journalReads = 0;
+      const api = fakeFoundryApi({
+        proposedContracts: async () => ({ contracts: listed }),
+        decisions: async () => {
+          journalReads += 1;
+          return { entries: [] };
+        },
+        rejectProposedContract: async (...parameters) => {
+          rejectedWith.push(parameters);
+          listed = [{ ...pending, state: 'rejected', decidedBy: 'Inès', decidedAt: '2026-12-11T14:25:00Z' }];
+          return aProposedContract({ id: pending.id, state: 'rejected', decidedBy: 'Inès', decidedAt: '2026-12-11T14:25:00Z' });
+        }
+      });
+      const { result, unmount } = renderHook(() => useOverviewViewModel({ api, labels: proposedLabels, language: 'en' }));
+      await waitFor(() => expect(result.current.proposedContracts.rows).toHaveLength(1));
+      act(() => result.current.proposedContracts.rows[0]!.decisions[1]!.run());
+      await waitFor(() => expect(journalReads).toBe(2));
+      await waitFor(() => expect(result.current.proposedContracts.rows[0]!.state).toBe('rejected by Inès on 2026-12-11 at 14:25'));
+      expect(rejectedWith).toEqual([['b6f1d1c0']]);
+      unmount();
+    });
+
+    it('shows a refused decision in the language of the page, then reads the list again', async () => {
+      let reads = 0;
+      const api = fakeFoundryApi({
+        proposedContracts: async () => {
+          reads += 1;
+          return { contracts: [reads > 1 ? { ...rejected, id: pending.id, flow: pending.flow } : pending] };
+        },
+        acceptProposedContract: async () => {
+          throw new FoundryRefusal('Ce contrat proposé est déjà décidé.', 'ProposedContractAlreadyDecided', []);
+        }
+      });
+      const { result, unmount } = renderHook(() => useOverviewViewModel({ api, labels: proposedLabels, language: 'en' }));
+      await waitFor(() => expect(result.current.proposedContracts.rows).toHaveLength(1));
+      act(() => result.current.proposedContracts.rows[0]!.decisions[0]!.run());
+      await waitFor(() => expect(result.current.proposedContracts.rows[0]!.decided).toBe(true));
+      expect(result.current.proposedContracts.refusal).toBe('Already decided.');
+      expect(result.current.proposedContracts.rows[0]!.state).toBe('rejected by Inès on 2026-12-11 at 14:25');
+      unmount();
     });
   });
 });

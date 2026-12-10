@@ -10,7 +10,7 @@ namespace Foundry.IntegrationTest.Containers;
 /// read-only service account and that it answers.
 /// </summary>
 [Collection(SharedInfrastructure.MicrocksCollection)]
-public sealed class MicrocksContractsApiTest(SharedInfrastructure infrastructure)
+public sealed class MicrocksContractsApiTest(SharedInfrastructure infrastructure) : IClassFixture<StartedContainers>
 {
     [Fact]
     public async Task The_overview_of_the_API_a_person_picks_in_Microcks()

@@ -13,7 +13,7 @@ namespace Foundry.IntegrationTest.Containers;
 /// An API Microcks does not hold ends with exit code 1.
 /// </summary>
 [Collection(SharedInfrastructure.MicrocksCollection)]
-public sealed class MicrocksGenerateTests(SharedInfrastructure infrastructure) : IDisposable
+public sealed class MicrocksGenerateTests(SharedInfrastructure infrastructure) : IDisposable, IClassFixture<StartedContainers>
 {
     private readonly string directory = Directory.CreateTempSubdirectory("foundry-generate-microcks-").FullName;
 

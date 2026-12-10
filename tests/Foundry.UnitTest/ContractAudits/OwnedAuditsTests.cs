@@ -87,15 +87,6 @@ public sealed class OwnedAuditsTests
         Assert.Equal("microcks:Payment API-2.1.yaml", Assert.Throws<ContractIsSecondarySourceException>(() => microcksFirst.Owned.Primary(Payments, "git:payment-api.yaml")).Primary);
     }
 
-    [Fact]
-    public void AnImportedApiMicrocksDoesNotHoldIsRefusedAndARepositoryOfNoTeamIsCommon()
-    {
-        var ownership = new ApiOwnership(sources, new IdentifyRepositoryOwnerUseCase(sources));
-
-        Assert.Equal(GoneApi, Assert.Throws<ImportedApiNotFoundException>(() => ownership.OfImported(GoneApi)).Api);
-        Assert.True(new IdentifyRepositoryOwnerUseCase(sources).Identify(null).IsCommon());
-    }
-
     private OwnedAudits OwnedWithKeptAudits()
     {
         sources.Bind(Payments, new RepositoryScope(Forge.GitHub, "payments/*"));

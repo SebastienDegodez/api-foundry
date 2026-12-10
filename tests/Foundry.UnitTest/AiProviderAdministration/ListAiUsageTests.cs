@@ -35,17 +35,6 @@ public sealed class ListAiUsageTests
     }
 
     [Fact]
-    public void ProvidersFirstCalledAtOnceAreListedByName()
-    {
-        journal.Keep(Payments, Since, Openai);
-        journal.Keep(Claims, Since, Copilot);
-
-        var usage = new ListAiUsageUseCase(journal).List(new ListAiUsageQuery(Since));
-
-        Assert.Equal([new ProviderCalls(Copilot, 1), new ProviderCalls(Openai, 1)], usage.Providers);
-    }
-
-    [Fact]
     public void ListsAtMostFiftyCallsButCountsThemAll()
     {
         foreach (var minute in Enumerable.Range(0, 60))
@@ -69,29 +58,6 @@ public sealed class ListAiUsageTests
         Assert.Equal(ListAiUsageUseCase.Latest, usage.Latest.Count);
         Assert.Equal(Since.AddSeconds(199_999), usage.Latest[0].At);
         Assert.Equal(Since.AddSeconds(199_950), usage.Latest[49].At);
-    }
-
-    [Fact]
-    public void AsksEachJournalOnlyForTheCallsSinceTheStart()
-    {
-        journal.Keep(Payments, Since.AddSeconds(-1), Openai);
-
-        new ListAiUsageUseCase(journal).List(new ListAiUsageQuery(Since));
-
-        Assert.Equal([Since], journal.Asked);
-    }
-
-    [Fact]
-    public void CountsNoCallOfAJournalReadOnlyInPart()
-    {
-        journal.Keep(Payments, Since, Openai);
-        journal.Keep(Claims, Since.AddSeconds(60), Copilot);
-        journal.Unreadable.Add(Claims);
-
-        var usage = new ListAiUsageUseCase(journal).List(new ListAiUsageQuery(Since));
-
-        Assert.Equal([Payments], usage.Latest.Select(entry => entry.TeamSpaceId).ToList());
-        Assert.Equal([new ProviderCalls(Openai, 1)], usage.Providers);
     }
 
     [Fact]

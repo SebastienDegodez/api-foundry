@@ -12,7 +12,7 @@ namespace Foundry.IntegrationTest.Containers;
 /// reserved host <c>github.invalid</c>, which never resolves.
 /// </summary>
 [Collection(SharedInfrastructure.MicrocksCollection)]
-public sealed class MicrocksImportedApisTests(SharedInfrastructure infrastructure)
+public sealed class MicrocksImportedApisTests(SharedInfrastructure infrastructure) : IClassFixture<StartedContainers>
 {
     private const string GitHub = "http://github.invalid";
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(10);
@@ -33,6 +33,19 @@ public sealed class MicrocksImportedApisTests(SharedInfrastructure infrastructur
 
         Assert.Equal(await File.ReadAllTextAsync(order, token), contract?.Content);
         Assert.Equal(servicesBefore, await Http.GetStringAsync(new Uri(url, "api/services?page=0&size=200"), token));
+    }
+
+    // The import date of the catalogue (EP-001-S01, FR-102): the date Microcks gives the service at its import.
+    [Fact]
+    public void An_API_carries_the_date_Microcks_imported_it()
+    {
+        var before = DateTimeOffset.UtcNow.AddSeconds(-5);
+        infrastructure.Microcks.ImportAsMainArtifact(SharedInfrastructure.Simulation("reference/order-api-1.3.yaml"));
+        var reader = new MicrocksRestContracts(infrastructure.Microcks.GetHttpEndpoint(), Timeout, MicrocksServiceAccount.Anonymous());
+
+        var importedAt = reader.ImportedApis().Single(imported => imported.Api == ApiIdentity.Of("Order API", "1.3")).ImportedAt;
+
+        Assert.InRange(importedAt ?? DateTimeOffset.MinValue, before, DateTimeOffset.UtcNow.AddSeconds(5));
     }
 
     [Fact]

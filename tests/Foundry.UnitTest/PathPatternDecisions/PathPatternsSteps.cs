@@ -133,7 +133,7 @@ public sealed partial class PathPatternsSteps
 
     [Then(@"^le paramètre (\S+) de « (\S+) » vient du contrat « ([^»]+) »$")]
     public void TheParameterComesFromTheContract(string name, string pattern, string api) =>
-        AssertOrigin(name, pattern, NamingSource.Contract, PlainText.Strip(api));
+        AssertOrigin(name, pattern, NamingSource.Contract, api.Trim());
 
     [Then(@"^le paramètre (\S+) de « (\S+) » vient du segment précédent « (\S+) »$")]
     public void TheParameterComesFromThePreviousSegment(string name, string pattern, string segment) =>
@@ -144,7 +144,7 @@ public sealed partial class PathPatternsSteps
         AssertOrigin(name, pattern, NamingSource.Dictionary, dictionary);
 
     [Then(@"^les motifs citent l'algorithme « ([^»]+) »$")]
-    public void ThePatternsCiteTheAlgorithm(string algorithm) => Assert.Equal(PlainText.Strip(algorithm), Patterns().Algorithm.Text());
+    public void ThePatternsCiteTheAlgorithm(string algorithm) => Assert.Equal(algorithm.Trim(), Patterns().Algorithm.Text());
 
     [Then(@"^aucun motif ne porte de nom générique$")]
     public void NoPatternHasAGenericName()

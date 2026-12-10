@@ -32,7 +32,7 @@ public sealed class ResponseSpecifications
     /// </summary>
     internal ResponseSpecification? Answering(string status) =>
         new[] { status, status[..Math.Min(1, status.Length)] + Range, Default }
-            .SelectMany(declared => responses.Where(response => PlainText.EqualsIgnoringCase(response.Status, declared)).Take(1))
+            .SelectMany(declared => responses.Where(response => string.Equals(response.Status, declared, StringComparison.OrdinalIgnoreCase)).Take(1))
             .FirstOrDefault();
 
     /// <summary>Whether the response the call takes declares that header.</summary>

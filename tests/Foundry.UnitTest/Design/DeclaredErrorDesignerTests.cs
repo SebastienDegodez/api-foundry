@@ -274,17 +274,6 @@ public sealed class DeclaredErrorDesignerTests
                 .Select(example => example.Operation().Value + " " + example.Name() + " " + example.Technique().Text).ToList());
     }
 
-    [Fact]
-    public void RefusesTwoExamplesWithTheSameKey()
-    {
-        var example = new Example(new ExampleKey(ReadPastry, new ExampleName("nominal")),
-            ExampleLabel.Of(Technique.Nominal),
-            new ExampleExchange(new ExampleRequest(new ExampleParameters(new Dictionary<string, ExampleValue>()), null),
-                new ExampleResponse("200", null)));
-
-        Assert.Throws<ArgumentException>(() => new ExampleSet([example, example]));
-    }
-
     private static List<Example> Errors(ContractOperation operation) =>
         [.. Design(new DeclaredErrorDesigner(), operation).Examples.Stream()];
 

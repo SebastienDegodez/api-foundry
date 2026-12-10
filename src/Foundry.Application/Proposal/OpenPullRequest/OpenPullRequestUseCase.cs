@@ -77,7 +77,7 @@ public sealed class OpenPullRequestUseCase
         unitOfWork.Commit(proposal);
         PullRequestDelivery delivery = PullRequestDelivery.Of(command.Base, command.ProposalId, snapshot);
         OpenedPullRequest opened = forge.Open(delivery);
-        trace.Trace(proposal, command, opened);
+        trace.Trace(proposal, command, opened, delivery.Branches);
         if (opened.Pin is { } pin)
         {
             ScheduleAutomaticMerge(new ScheduleAutomaticMergeCommand(command.ProposalId, command.TeamSpaceId,

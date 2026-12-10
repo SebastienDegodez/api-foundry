@@ -32,6 +32,7 @@ public sealed partial class UnstableAndMaskedFieldsSteps
     private const string ProposalName = "traffic-payments";
     private const string MaskedValueToComplete = "MaskedValueToComplete";
     private const string Untraced = "non tracée";
+    private const string ObservedTemplate = "ObservedTemplate";
 
     private static readonly TeamSpaceId PaymentsTeam = new("payments-team");
     private static readonly ApiIdentity PaymentsApi = ApiIdentity.Of("Payments API", "1.0");
@@ -95,6 +96,15 @@ public sealed partial class UnstableAndMaskedFieldsSteps
         }
     }
 
+    [Given(@"^payments-team a observé (\d+) lectures « GET (/payments/[^»]+) » répondant 200 le status « ([^»]+) » et le createdAt « ([^»]+) », dont le requestId vaut tour à tour « ([^»]+) » et « ([^»]+) »$")]
+    public void ReadsAlternatingRequestIds(int calls, string path, string status, string createdAt, string first, string second)
+    {
+        for (var call = 0; call < calls; call++)
+        {
+            traffic.Receive(PaymentsTeam, 1, "GET " + path, 200, string.Empty, Payment(path, status, createdAt, call % 2 == 0 ? first : second));
+        }
+    }
+
     [Given(@"^payments-team a observé (\d+) créations « POST /payments » répondant 201, dont le corps envoie « customer\.email » « ([^»]+) », « customer\.name » « ([^»]+) » et « iban » « ([^»]+) »$")]
     public void Creations(int calls, string email, string name, string iban)
     {
@@ -104,6 +114,15 @@ public sealed partial class UnstableAndMaskedFieldsSteps
             ["iban"] = iban,
         };
         traffic.Receive(PaymentsTeam, calls, "POST /payments", 201, Compact(body), """{"id":"P-1","status":"PENDING"}""");
+    }
+
+    [Given(@"^payments-team a observé (\d+) lectures « GET (/payments/[^»]+) » répondant 200, dont le corps porte « ([^»]+) » qui vaut « ([^»]+) »$")]
+    public void ReadsCarryingAText(int calls, string path, string field, string text)
+    {
+        var body = new JsonObject { ["id"] = path[(path.LastIndexOf('/') + 1)..], ["status"] = "PAID" };
+        var names = field.Split('.');
+        names[..^1].Aggregate(body, (parent, name) => (JsonObject)(parent[name] = new JsonObject()))[names[^1]] = text;
+        traffic.Receive(PaymentsTeam, calls, "GET " + path, 200, string.Empty, Compact(body));
     }
 
     [When(@"^Claire demande les exemples de Payments API 1\.0 depuis le trafic$")]
@@ -171,6 +190,14 @@ public sealed partial class UnstableAndMaskedFieldsSteps
     {
         Assert.Contains(RequestMember(operation, field), new[] { first, second });
         Assert.Equal(origin, Origin(Item(operation), "request.body." + field));
+    }
+
+    [Then(@"^dans l'exemple proposé de « ([^»]+) », seul « ([^»]+) » est signalé comme expression observée et garde la valeur reçue « ([^»]+) »$")]
+    public void OnlyTheFieldIsNotedAsAnObservedTemplate(string operation, string field, string received)
+    {
+        Assert.Equal(["response.body." + field], Item(operation).Notes.Where(note => note.Reason == ObservedTemplate).Select(note => note.Path));
+        var body = written.Only(operation).Response().Payload?.Body?.Json ?? throw new Xunit.Sdk.XunitException("no response body of " + operation);
+        Assert.Equal(received, Member(body, field));
     }
 
     [Then(@"^la proposition indique qu'il manque une graine pour remplacer les valeurs masquées$")]

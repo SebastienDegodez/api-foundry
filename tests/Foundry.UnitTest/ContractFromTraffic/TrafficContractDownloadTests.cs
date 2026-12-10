@@ -1,9 +1,8 @@
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Proposal;
 using Foundry.UnitTest.DeliveryPreview;
-using static Foundry.Application.Shared.Design.ConsolidatedContractViewModel;
 
 namespace Foundry.UnitTest.ContractFromTraffic;
 
@@ -11,21 +10,22 @@ namespace Foundry.UnitTest.ContractFromTraffic;
 /// The download of an OpenAPI consolidated from traffic that contract-from-traffic.feature leaves open (E2.4, E1.10): the
 /// checks of E1.10 read the whole document before it leaves, the file is named from the flow key with every character other
 /// than a lower-case ASCII letter, a digit or <c>-</c> written <c>-</c>, and the pull request text the checks read names it.
+/// The document downloaded is the one of the contract its preview proposed (FR-107), kept here as it is.
 /// </summary>
 public sealed class TrafficContractDownloadTests
 {
-    private const string Digest = "previewed";
+    private const string Digest = "5f3ad1c4a8e0b7d2c6f9e1a4b3d7c0e8f2a5b9c1d4e7f0a3b6c9d2e5f8a1b4c7";
     private const string Document = "openapi: 3.0.3\npaths:\n  /orders:\n    post: {}\n";
 
     private static readonly TeamSpaceId OrdersTeam = new("orders-team");
 
-    private readonly KeptPreviews previews = new();
+    private readonly InMemoryProposedContractStore proposedContracts = new();
     private readonly RecordedChecks checks = new();
 
     [Fact]
     public void ASecretInTheDocumentBlocksTheDownload()
     {
-        previews.Keep(OrdersTeam, Digest, Consolidated("orders-svc", Document + "# aws: AKIAIOSFODNN7EXAMPLE\n"));
+        Propose("orders-svc", Document + "# aws: AKIAIOSFODNN7EXAMPLE\n");
 
         var blocked = Assert.Throws<DeliveryBlockedException>(Download);
 
@@ -36,7 +36,7 @@ public sealed class TrafficContractDownloadTests
     [Fact]
     public void ADocumentTheChecksPassLeavesUnderTheNameOfItsFlowAndThePullRequestTextNamesIt()
     {
-        previews.Keep(OrdersTeam, Digest, Consolidated("orders-svc", Document));
+        Propose("orders-svc", Document);
 
         var file = Download();
 
@@ -54,16 +54,24 @@ public sealed class TrafficContractDownloadTests
     [InlineData("", "traffic.openapi.yaml")]
     public void TheFileNameKeepsOnlyLowerCaseAsciiLettersDigitsAndDashesOfTheFlow(string flow, string name)
     {
-        previews.Keep(OrdersTeam, Digest, Consolidated(flow, Document));
+        Propose(flow, Document);
 
-        Assert.Equal(name, Download().Name);
+        Assert.Equal(name, Download(flow).Name);
     }
 
-    private TrafficContractFile Download() =>
-        new DownloadTrafficContractUseCase(previews, checks).Download(new DownloadTrafficContractQuery(OrdersTeam, "orders-svc", Digest));
+    private TrafficContractFile Download() => Download("orders-svc");
 
-    private static ConsolidatedContractViewModel Consolidated(string flow, string document) =>
-        new(flow, [], [new OperationView("POST", "/orders", 1, [])], [], 0, [], document);
+    private TrafficContractFile Download(string flow) =>
+        new DownloadTrafficContractUseCase(proposedContracts, checks, new TrafficDesign(new OrdersTraffic()).Consolidate)
+            .Download(new DownloadTrafficContractQuery(OrdersTeam, flow, Digest));
+
+    /// <summary>The contract a preview of that flow proposed, its document as it is, whatever the checks would have said.</summary>
+    private void Propose(string flow, string document) => proposedContracts.Save(ProposedContract.Propose(new ProposedContractId(Digest), OrdersTeam,
+        new ProposedContractContent(new ProposedFlow(new TrafficFlowName(flow), new ItemName(flow + ".openapi.yaml")),
+            new ContractStructure(new ProposedOperations([new ProposedOperation(
+                new OperationRoute(new RouteMethod("POST"), new RoutePath("/orders")),
+                new OperationEvidence(new CallsSeen(1), new ProposedFields([])))]), new DocumentText(document))),
+        DateTimeOffset.UnixEpoch));
 
     /// <summary>The checks of the acceptance tests, which keep every candidate they read.</summary>
     private sealed class RecordedChecks : IDeliveryChecks

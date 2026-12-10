@@ -27,6 +27,7 @@ internal abstract class DynamicForm
     /// <summary>The form of an observed value, <see cref="None"/> for any other.</summary>
     internal static DynamicForm Of(ExampleValue value)
     {
+        // Stryker disable once String : "" and "Stryker was here!" fit no form (too short for a date-time, a space for a nonce): Of gives None either way
         string text = BoundedText(value) ?? "";
         return Values.FirstOrDefault(form => form.Recognises(text)) ?? None;
     }
@@ -53,17 +54,10 @@ internal abstract class DynamicForm
     private static bool AdmitsAnyText(SchemaSpecification schema, int length) =>
         schema.Pattern is null && !schema.Enumeration.Enumerates() && schema.Format is null && schema.Length.Admits(length);
 
-    private static bool IsAsciiLetterOrDigit(char character) => char.IsAsciiLetterOrDigit(character);
-
-    /// <summary>A hexadecimal digit: a Unicode decimal digit, or a Latin letter a-f, ASCII or fullwidth.</summary>
-    private static bool IsHexadecimal(char character) =>
-        char.IsDigit(character) || char.IsAsciiHexDigit(character)
-        || character is >= 'Ａ' and <= 'Ｆ' or >= 'ａ' and <= 'ｆ';
-
     private sealed class DateTimeForm : DynamicForm
     {
         protected override bool Recognises(string text) =>
-            text.Length >= 20 && text.Length <= 40 && text.IndexOf('T', StringComparison.Ordinal) == 10
+            text.Length >= 20 && text.IndexOf('T', StringComparison.Ordinal) == 10
             && IsoDateTimes.IsOffsetDateTime(text);
 
         protected override ExampleValue? ExpressionFor(string first, SchemaSpecification schema) =>
@@ -82,7 +76,7 @@ internal abstract class DynamicForm
     {
         protected override bool Recognises(string text) =>
             text.Length == 36
-            && Enumerable.Range(0, text.Length).All(at => IsDash(at) ? text[at] == '-' : IsHexadecimal(text[at]));
+            && Enumerable.Range(0, text.Length).All(at => IsDash(at) ? text[at] == '-' : char.IsAsciiHexDigit(text[at]));
 
         protected override ExampleValue? ExpressionFor(string first, SchemaSpecification schema) =>
             ExampleValue.OfText("{{ uuid() }}");
@@ -96,8 +90,8 @@ internal abstract class DynamicForm
 
         protected override bool Recognises(string text) =>
             text.Length >= 16
-            && text.All(character => IsAsciiLetterOrDigit(character) || Signs.Contains(character, StringComparison.Ordinal))
-            && text.Any(char.IsDigit) && text.Any(char.IsLetter);
+            && text.All(character => char.IsAsciiLetterOrDigit(character) || Signs.Contains(character, StringComparison.Ordinal))
+            && text.Any(char.IsAsciiDigit) && text.Any(char.IsAsciiLetter);
 
         protected override ExampleValue? ExpressionFor(string first, SchemaSpecification schema) =>
             AdmitsAnyText(schema, first.Length) ? ExampleValue.OfText("{{ randomString(" + first.Length + ") }}") : null;
@@ -105,6 +99,7 @@ internal abstract class DynamicForm
 
     private sealed class NoForm : DynamicForm
     {
+        // Stryker disable once Boolean : None is the last form of the table and the fallback of Of, so whether it recognises a text changes nothing
         protected override bool Recognises(string text) => false;
 
         protected override ExampleValue? ExpressionFor(string first, SchemaSpecification schema) => null;

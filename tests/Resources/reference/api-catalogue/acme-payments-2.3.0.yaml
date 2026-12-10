@@ -1,0 +1,12 @@
+openapi: 3.0.3
+info:
+  title: acme-payments
+  version: "2.3.0"
+  description: An API of the catalogue of the portal (EP-001-S01), one operation.
+paths:
+  /payments:
+    get:
+      operationId: list-payments
+      responses:
+        '200':
+          description: OK

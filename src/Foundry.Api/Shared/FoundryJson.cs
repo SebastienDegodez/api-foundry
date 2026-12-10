@@ -1,6 +1,7 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Foundry.Api.Catalogue;
 using Foundry.Api.ContractAudits;
 using Foundry.Api.Design;
 using Foundry.Api.Settings;
@@ -24,6 +25,7 @@ namespace Foundry.Api.Shared;
 /// </summary>
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
 [JsonSerializable(typeof(Refusal))]
+[JsonSerializable(typeof(CatalogueView))]
 [JsonSerializable(typeof(UiMessages))]
 [JsonSerializable(typeof(AlgorithmListViewModel))]
 [JsonSerializable(typeof(ContractView))]
@@ -42,6 +44,10 @@ namespace Foundry.Api.Shared;
 [JsonSerializable(typeof(AutomaticMergeView))]
 [JsonSerializable(typeof(CoverageView))]
 [JsonSerializable(typeof(DecisionHistoryView))]
+[JsonSerializable(typeof(DeliveredExamplesView))]
+[JsonSerializable(typeof(ProposedContractListView))]
+[JsonSerializable(typeof(ProposedContractView))]
+[JsonSerializable(typeof(ProposedContractRejection))]
 [JsonSerializable(typeof(OpenProposalsSummary))]
 [JsonSerializable(typeof(ItemDecision))]
 [JsonSerializable(typeof(ItemCorrection))]

@@ -12,7 +12,7 @@ public sealed partial record PropertyName
 
     public PropertyName(string spelling, Location location)
     {
-        Spelling = PlainText.IsBlank(spelling) ? throw new ArgumentException(NotBlank, nameof(spelling)) : spelling;
+        Spelling = string.IsNullOrWhiteSpace(spelling) ? throw new ArgumentException(NotBlank, nameof(spelling)) : spelling;
         Location = location;
     }
 
@@ -25,7 +25,7 @@ public sealed partial record PropertyName
     /// <c>order_id</c> and <c>order-id</c> are all <c>order id</c>.
     /// </summary>
     public string Words() =>
-        string.Join(' ', WordBoundary().Split(Spelling).Where(word => word.Length > 0).Select(PlainText.LowerCaseRoot));
+        string.Join(' ', WordBoundary().Split(Spelling).Where(word => word.Length > 0).Select(word => word.ToLowerInvariant()));
 
     [GeneratedRegex("[_\\-\x20\t\n\x0B\f\r.]+|(?<=[a-z0-9])(?=[A-Z])|(?<=[A-Z])(?=[A-Z][a-z])")]
     private static partial Regex WordBoundary();

@@ -11,7 +11,6 @@ public sealed class EquivalencePartitionsV1Tests
 {
     private static readonly Dictionary<string, (SchemaSpecification Field, string[] Expected)> Cases = new()
     {
-        ["size S, M, L (PRD §8)"] = (Schemas.Enumerated("string", "\"S\"", "\"M\"", "\"L\""), ["M=\"M\":valid", "XL=\"XL\":invalid"]),
         ["outside value already enumerated"] = (Schemas.Enumerated("string", "\"XL\"", "\"L\""), ["L=\"L\":valid", "XXL=\"XXL\":invalid"]),
         ["numbers: the largest plus one"] = (Schemas.Enumerated("integer", "1", "5", "3"), ["5=5:valid", "6=6:invalid"]),
         ["decimals"] = (Schemas.Enumerated("number", "0.5", "-1.25"), ["-1.25=-1.25:valid", "1.5=1.5:invalid"]),

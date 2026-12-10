@@ -48,15 +48,15 @@ internal sealed class MemoryTeamFolder : ITeamFolderGateway, ITeamFolderFilesGat
 
     public TeamDictionary ReadDictionary(DictionaryName dictionary, string text)
     {
-        var lines = PlainText.Lines(text).Where(line => !PlainText.IsBlank(line)).ToList();
+        var lines = PlainText.Lines(text).Where(line => !string.IsNullOrWhiteSpace(line)).ToList();
         if (lines.Count == 0 || !lines[0].EndsWith(':')
-            || !lines[1..].All(line => PlainText.Strip(line).StartsWith("- ", StringComparison.Ordinal)))
+            || !lines[1..].All(line => line.Trim().StartsWith("- ", StringComparison.Ordinal)))
         {
             throw new DictionaryNotReadableException(dictionary);
         }
 
         var field = lines[0][..^1];
-        return new TeamDictionary(dictionary, field, lines[1..].Select(line => PlainText.Strip(PlainText.Strip(line)[2..])));
+        return new TeamDictionary(dictionary, field, lines[1..].Select(line => (line.Trim()[2..]).Trim()));
     }
 
     private IReadOnlyDictionary<string, string> Files(TeamSpaceId teamSpaceId) =>

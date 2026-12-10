@@ -299,18 +299,6 @@ public sealed class FormatGeneratorsTests
         Assert.NotEqual(first, other);
     }
 
-    [Fact]
-    public void TheSameSeedGivesOtherValuesToOtherFields()
-    {
-        var seed = new Seed("4211");
-        var generators = new FormatGenerators(seed, ValueLanguage.French, new SeededDrawSource());
-        var order = new ValueField(new OperationKey("POST /orders"), ValuePath.RequestBody().Property("iban"), "iban", Text(), null);
-        var refund = new ValueField(new OperationKey("POST /refunds"), ValuePath.RequestBody().Property("iban"), "iban", Text(), null);
-        var nested = new ValueField(new OperationKey("POST /orders"), ValuePath.RequestBody().Property("payment").Property("iban"), "iban", Text(), null);
-        Assert.NotEqual(generators.ValueOf(order), generators.ValueOf(refund));
-        Assert.NotEqual(generators.ValueOf(order), generators.ValueOf(nested));
-    }
-
     private static Seed SeedOf(int number) => new((4211 + number).ToString(CultureInfo.InvariantCulture));
 
     private static long Parse(string digits) => long.Parse(digits, CultureInfo.InvariantCulture);

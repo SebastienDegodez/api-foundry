@@ -33,3 +33,9 @@ Feature: Démarrer Foundry autonome par un premier lancement
     When Nadia termine le premier lancement avec la livraison « zip » et l'IA « aucune »
     Then aucune installation d'application GitHub n'est demandée pour l'espace « payments-team »
     And l'espace « payments-team » génère sans IA
+
+  @AC-02 @edge-case
+  Scenario: S4_Avant tout choix, l'accueil n'annonce ni fonctionnement sans Microcks ni application GitHub
+    Given l'espace « payments-team » à son premier lancement
+    Then l'accueil de l'espace « payments-team » n'annonce ni le bandeau « Working without Microcks » ni d'application GitHub à installer
+    And l'espace « payments-team » génère sans IA

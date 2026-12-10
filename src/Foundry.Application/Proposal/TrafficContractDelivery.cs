@@ -11,28 +11,31 @@ namespace Foundry.Application.Proposal;
 /// in any header, and what the checks read before it leaves, the document as the contract of the delivery; no APIExamples
 /// file leaves with it, so none is listed.
 /// </summary>
-internal sealed record TrafficContractDelivery(ConsolidatedContractViewModel Contract)
+internal sealed record TrafficContractDelivery(string Flow, string Document)
 {
     internal const string Version = "0.1.0";
     private const string Extension = ".openapi.yaml";
+
+    /// <summary>The delivery of a contract consolidated from traffic.</summary>
+    internal static TrafficContractDelivery Of(ConsolidatedContractViewModel contract) => new(contract.Flow, contract.Document);
 
     internal string File() => Stem() + Extension;
 
     internal DeliveryCandidate Candidate()
     {
         var content = new ProposedContent(
-            new ProposalSubject(ApiIdentity.Of(Contract.Flow, Version), new FileStem(Stem())),
+            new ProposalSubject(ApiIdentity.Of(Flow, Version), new FileStem(Stem())),
             new ProposedFiles([]),
             new CoverageReport([]));
         return new DeliveryCandidate(
             new DeliveryContent(content, new PullRequestText(File(), "OpenAPI consolidated from traffic: " + File())),
-            new SourceContract(File(), Contract.Document));
+            new SourceContract(File(), Document));
     }
 
     private string Stem()
     {
         var stem = new StringBuilder();
-        foreach (Rune character in Contract.Flow.EnumerateRunes())
+        foreach (Rune character in Flow.EnumerateRunes())
         {
             stem.Append(Kept(character) ? (char)character.Value : '-');
         }

@@ -8,7 +8,8 @@ namespace Foundry.Application.Design;
 /// <summary>
 /// Each contract the team space owns or shares (E2.9, E2.10, E2.11; §11 Isolation, API ownership rule), an API in both
 /// sources being one, its repository's first, compared field by field with the calls <see cref="TrafficCalls"/> gives it:
-/// those of the flows bound to it and those of unmatched or unnamed flows its paths match (E2.4, E2.12). Another team's
+/// those of the flows bound to it and the HAR calls its paths match, never those of an unmatched flow nor those exported
+/// without a service (E2.4, E2.12). Another team's
 /// API is never listed; a contract whose comparison fails is left out. Computed when read, from the traffic kept: no
 /// score, no verdict (principle 7).
 /// </summary>
@@ -47,6 +48,7 @@ public sealed class ListFieldDivergencesUseCase(
                     api.Name.Value, api.Version.Value, contract.Source, contract.Document.Name, [.. divergences.Operations.Select(Operation)]);
         }
         catch (Exception failed) when (failed is not OutOfMemoryException)
+        // Stryker disable once Block : Stryker ends the mutated method with return default, the null this block returns
         {
             return null;
         }

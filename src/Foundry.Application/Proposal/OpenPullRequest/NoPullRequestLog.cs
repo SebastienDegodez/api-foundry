@@ -10,4 +10,12 @@ internal sealed class NoPullRequestLog : IPullRequestLog
     public void JournalNotKept(string proposalId, string? failure)
     {
     }
+
+    public void DeliveredExamplesNotKept(string proposalId, string? failure)
+    {
+    }
+
+    public void DeliveredExamplesNotPinned(string proposalId)
+    {
+    }
 }

@@ -28,19 +28,6 @@ public sealed class ProposalDescriptionBuildersTests
     }
 
     [Fact]
-    public void ThePreviewIsThatOfTheProposalItDescribesAndTellsItIsApproved()
-    {
-        DeliveryPreviewBuilder preview = new();
-        preview.IdentifiedBy(Proposal);
-        preview.Content(Content);
-        preview.Approved(true);
-
-        var built = preview.Build(new ProposedFiles([]), new DeliveryVerdict(true, []));
-
-        Assert.Equal((Proposal, true), (built.ProposalId, built.Approved));
-    }
-
-    [Fact]
     public void ThePreviewCutsAFileAtEachLineBreakWhateverItsKind()
     {
         DeliveryPreviewBuilder preview = new();

@@ -25,6 +25,7 @@ public sealed class ApiChangeRights(ApiOwnership ownership, IContractReaderGatew
             return ownership.OfImported(api);
         }
         catch (Exception unknown) when (unknown is ImportedApiNotFoundException or MicrocksUnavailableException)
+        // Stryker disable once Block : Stryker ends the mutated method with return default, the null this block returns
         {
             return null;
         }

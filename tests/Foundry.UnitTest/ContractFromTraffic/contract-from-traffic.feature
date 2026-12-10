@@ -109,3 +109,85 @@ Feature: Consolider un OpenAPI depuis le trafic
     And la mémoire de trafic de orders-team, pleine, oublie la réception des 40 premières créations
     And Karim télécharge l'OpenAPI qu'il a prévisualisé
     Then le fichier téléchargé est « orders-svc.openapi.yaml » et son contenu est le document prévisualisé
+
+  @AC-01 @edge-case
+  Scenario: S12_Un corps indenté se lit comme un corps compact
+    Given le Collector de orders-team qui exporte 40 créations « POST /orders » du service « orders-svc », chacune avec customer.id, en JSON indenté
+    And Karim qui confirme le motif « /orders »
+    When Karim demande la consolidation du flux « orders-svc »
+    Then le champ « customer.id » du corps de requête de « POST /orders » est obligatoire, présent 40 fois sur 40
+
+  @AC-02 @rules
+  Scenario Outline: S13_Un objet d'au moins 20 noms, la plupart vus dans une seule de ses 3 occurrences ou plus, devient un dictionnaire dont seuls les noms présents dans la moitié des objets restent écrits
+    Given le Collector de orders-team qui exporte <créations> créations « POST /orders » du service « orders-svc », dont les « tags » portent <rares> mots vus chacun dans une seule création, <communs> mots vus dans toutes et le mot « gift » dans <gift> d'entre elles
+    And Karim qui confirme le motif « /orders »
+    When Karim demande la consolidation du flux « orders-svc »
+    Then les « tags » du corps de requête de « POST /orders » écrivent <écrits> propriétés et <dictionnaire> dictionnaire additionalProperties
+
+    Examples:
+      | créations | rares | communs | gift | écrits | dictionnaire |
+      | 40        | 24    | 0       | 20   | 1      | un           |
+      | 40        | 24    | 0       | 19   | 0      | un           |
+      | 40        | 20    | 0       | 0    | 0      | un           |
+      | 40        | 19    | 0       | 0    | 19     | aucun        |
+      | 3         | 20    | 0       | 0    | 0      | un           |
+      | 2         | 20    | 0       | 0    | 20     | aucun        |
+      | 40        | 10    | 10      | 0    | 20     | aucun        |
+
+  @AC-02 @rules
+  Scenario Outline: S14_Des clés qui se lisent comme des valeurs ne sont jamais écrites et, quand elles sont la majorité des noms, font de l'objet un dictionnaire
+    Given le Collector de orders-team qui exporte <créations> créations « POST /orders » du service « orders-svc », dont les « tags » portent chacune une clé UUID qui leur est propre, <communs> mots vus dans toutes et le mot « fragile » dans <fragile> d'entre elles
+    And Karim qui confirme le motif « /orders »
+    When Karim demande la consolidation du flux « orders-svc »
+    Then les « tags » du corps de requête de « POST /orders » écrivent <écrits> propriétés et un dictionnaire additionalProperties
+    And le champ « tags.* » du corps de requête de « POST /orders » est facultatif, présent <entrées> fois sur <entrées>
+    And l'OpenAPI proposé ne contient aucune des clés UUID observées
+
+    Examples:
+      | créations | communs | fragile | écrits | entrées |
+      | 40        | 0       | 2       | 0      | 42      |
+      | 11        | 10      | 1       | 11     | 11      |
+
+  @AC-02 @happy-path
+  Scenario: S15_Les valeurs d'un dictionnaire, des objets, sont décrites par un seul schéma
+    Given le Collector de orders-team qui exporte 40 créations « POST /orders » du service « orders-svc », dont le « stock » de chacune porte, sous l'identifiant UUID de son entrepôt, une quantity et des lots
+    And Karim qui confirme le motif « /orders »
+    When Karim demande la consolidation du flux « orders-svc »
+    Then le dictionnaire « stock » de l'OpenAPI proposé décrit chaque entrepôt : « quantity » de type integer et « lots » un tableau de textes, tous deux exigés
+
+  @AC-01 @happy-path
+  Scenario: S16_Les éléments d'un tableau forment un seul schéma items, un élément vu en deux types est signalé en conflit
+    Given le Collector de orders-team qui exporte 40 créations « POST /orders » du service « orders-svc », chacune avec 2 lignes « lines » portant un sku, dont une seule ligne sans quantity, et des « codes » faits de deux nombres et d'un texte
+    And Karim qui confirme le motif « /orders »
+    When Karim demande la consolidation du flux « orders-svc »
+    Then le champ « lines[].sku » du corps de requête de « POST /orders » est obligatoire, présent 80 fois sur 80
+    And le champ « lines[].quantity » du corps de requête de « POST /orders » est facultatif, présent 79 fois sur 80
+    And le champ « codes[] » du corps de requête de « POST /orders » est en conflit : integer 80 fois sur 120, string 40 fois sur 120
+    And l'OpenAPI proposé décrit « lines » comme un tableau dont les éléments exigent « sku »
+
+  @AC-02 @edge-case
+  Scenario: S17_Un champ parfois null est nullable, un champ toujours null est de type null, un champ dont un masque a pu cacher le type n'a pas de type
+    Given le Collector de orders-team qui exporte 40 créations « POST /orders » du service « orders-svc », dont la « note » vaut tantôt un texte tantôt null, le « deletedAt » toujours null, le « pin » toujours masqué « *** » et le « code » tantôt null tantôt masqué
+    And Karim qui confirme le motif « /orders »
+    When Karim demande la consolidation du flux « orders-svc »
+    Then l'OpenAPI proposé type « note » en string ou null, « deletedAt » en null et ne type ni « pin » ni « code »
+
+  @AC-03 @rules
+  Scenario: S18_L'aperçu compte les corps que l'inférence n'a pas lus : au-delà de 200 par emplacement, ou illisibles
+    Given le Collector de orders-team qui exporte 203 créations « POST /orders » du service « orders-svc », chacune avec customer.id, dont les 2 premières au corps de requête tronqué
+    And Karim qui confirme le motif « /orders »
+    When Karim prévisualise l'OpenAPI du flux « orders-svc »
+    Then l'aperçu compte, de ce que l'inférence n'a ni lu ni écrit, exactement :
+      | genre      | nombre |
+      | body       | 6      |
+      | unreadable | 2      |
+
+  @AC-03 @rules
+  Scenario: S19_L'aperçu compte les membres jamais nommés, sous un champ comme dans les éléments d'un tableau
+    Given le Collector de orders-team qui exporte 40 créations « POST /orders » du service « orders-svc », dont le « stock » de chacune porte, sous l'identifiant UUID de son entrepôt, une quantity et des lots
+    And le Collector de orders-team qui exporte aussi 40 créations « POST /orders » de « orders-svc » dont chaque ligne « lines » porte un sku et, sous l'identifiant UUID de son entrepôt, la quantity qu'il en sert
+    And Karim qui confirme le motif « /orders »
+    When Karim prévisualise l'OpenAPI du flux « orders-svc »
+    Then l'aperçu compte, de ce que l'inférence n'a ni lu ni écrit, exactement :
+      | genre | nombre |
+      | name  | 80     |

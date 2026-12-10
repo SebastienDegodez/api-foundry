@@ -1,3 +1,5 @@
+using Foundry.Domain.SharedKernel;
+
 namespace Foundry.Domain.Proposal;
 
 /// <summary>
@@ -79,6 +81,11 @@ internal sealed class ReviewMaterial
     internal IReadOnlyList<ReviewItemKey> Delivered()
     {
         return items.Delivered();
+    }
+
+    internal IReadOnlyList<DeliveredExample> DeliveredExamples(ApiIdentity api, ItemReviewers reviewers)
+    {
+        return items.DeliveredExamples(api, reviewers);
     }
 
     internal IReadOnlyList<ReviewItemKey> Rejected()

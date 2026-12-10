@@ -130,11 +130,31 @@ Raised by the root after the state change; immutable records carrying identities
 | Event | Payload | Raised when |
 | --- | --- | --- |
 | `ProposalSubmitted` | `ProposalId`, `TeamSpaceId` | a proposal is created from a submission |
-| `ProposalItemDecided` | `DecidedItem` (`ProposalId`, `ReviewItemKey`), `Ruling` (`VerdictKind`, `DecisionReason`, `Reviewer`, time) | a person accepts, rejects (E1.13) or corrects (E5.1, `VerdictKind` `Corrected`) an item; the decision journal appends it as it is (§11 Audit) |
+| `ProposalItemDecided` | `DecidedItem` (`ProposalId`, `ReviewItemKey`), `Ruling` (`VerdictKind`, `DecisionReason`, `Reviewer`, time) | a person accepts, rejects (E1.13) or corrects (E5.1, `VerdictKind` `Corrected`) an item, or accepts or rejects a proposed contract (FR-107, raised by `ProposedContract`); the decision journal appends it as it is (§11 Audit) |
 | `ProposalApproved` | `ProposalId`, `TeamSpaceId` | a person approves, every check passed, and the snapshot is frozen |
 | `PullRequestDescriptionEdited` | `ProposalId`, `TeamSpaceId` | a person rewrites the pull request title and body before approval (story #21) |
+| `ExamplePullRequestOpened` | `DeliveredExample` (`ExampleSubject`: `ApiIdentity`, `ReviewItemKey`; `ExampleReview`: `ExampleProduction` (technique, `ValueOrigins`), `Reviewer`), `PullRequestOpening` (`PullRequestLocation`, opened at) | Foundry opened a pinned pull request: one per example it delivers (`Proposal.ExamplesOpened`), for the delivered examples journal (FR-104) |
+| `PullRequestSettled` | `PullRequestAddress`, `PullRequestSettlement` (`PullRequestState`, settled at) | the follow-up finds the pull request merged or closed without a merge (FR-104) |
 
 `ProposalItemDecided` carries the author, the reason and the time on top of identities: it is the audit record itself (E1.13, §11 Audit). The use case that took the decision appends it to the journal; no event is dispatched to another context.
+
+## Aggregate `ProposedContract`
+
+FR-107, NFR-02, §11 Isolation. A contract Foundry deduced from the traffic of a flow without a contract is kept until a person accepts or rejects it, and a decision is final: that invariant spans successive commands on one identity, so `ProposedContract` is an aggregate of its own, not a `Proposal` (whose example files, items decided one by one, approval, delivery and purge at the traffic's retention do not fit one decision on a whole, kept without limit).
+
+- **Root:** `ProposedContract`, identified by `ProposedContractId`, the SHA-256 digest of its document (the document names its flow in `info.title`, so two flows never share an id), carrying `TeamSpaceId` (`ProposedContractIdentity`).
+- **Inside:** the `ContractReview` entity: the `ProposedContractContent` (the `ProposedFlow`, its `TrafficFlowName` and the file `<flow key>.openapi.yaml`, and the `ContractStructure`: the first-class collection `ProposedOperations`, each `ProposedOperation` with its `OperationRoute` (`RouteMethod`, `RoutePath`) and `OperationEvidence` (`CallsSeen`, and the first-class collection `ProposedFields`, each `ProposedField` with its `FieldPlacement` (`BodyPlace`, `BodyPath`) and `FieldSchema` (`FieldPresence`, the first-class collection `FieldTypes`)), and the document text) and its `ReviewTimeline` (proposed at, then the `Ruling` once decided).
+- **Created by** `ProposedContract.Propose` from the `ProposedContractDraft` that `PreviewTrafficContract` builds from the `ConsolidatedContract`, copying its structure only: never the patterns still to confirm (their text may hold an observed path segment), never the unread calls, and no field able to hold an observed value (no example, enum or default) (NFR-02). `ProposedContract.Recall` rebuilds a stored one.
+- **Consistency boundary:** one proposed contract; a command changes one in one transaction.
+
+Invariants:
+
+- A proposed contract belongs to its team space: another team's id is answered `ProposedContractNotFound` (HTTP 404, §11 Isolation).
+- A decided contract refuses any other decision: `ProposedContractAlreadyDecided` (HTTP 409).
+- Accepting or rejecting changes the state only (no pull request, no publication, no binding of the flow); the flow stays without a contract.
+- A traffic that changes the document gives another digest, so another proposed contract dated anew; the former keeps its state. The same document consolidated again finds the proposed contract already kept, decided or not.
+
+`Accept(DecisionStamp)` and `Reject(DecisionReason, DecisionStamp)` answer a `ProposalItemDecided` of the existing format: `DecidedItem` = (`ProposalId` of the same text as the `ProposedContractId`, `ReviewItemKey` with operation `*` and item name `<flow key>.openapi.yaml`), `Ruling` = accepted or rejected with the `Reviewer` and the time of `IDecisionClock`. The decision journal keeps it unchanged in its format, and `ListDecisions` shows it with no delivery.
 
 ## Use cases
 
@@ -154,7 +174,9 @@ Raised by the root after the state change; immutable records carrying identities
 | `PreparePullRequestDescription` | Query, Read Model `PullRequestDescription` | `Foundry.Application.Proposal` | `IProposalRepository`, `IPullRequestLanguagesGateway` | E1.10, E1.20, E1.21 |
 | `PreviewDelivery` | Query, Read Model `DeliveryPreview` | `Foundry.Application.Proposal` | `IProposalRepository`, `DeliveryGate` | E1.10 |
 | `CheckDelivery` | Query of the open host service, Read Model `DeliveryVerdict` | `Foundry.Application.Proposal` | `IProposalRepository`, `DeliveryGate` | E1.10 |
-| `OpenPullRequest` | Command, answers the Read Model `OpenedPullRequest` | `Foundry.Application.Proposal` | `IProposalRepository`, `IUnitOfWork`, `DeliveryGate`, `IPullRequestForgeGateway`, `RepositoryAccess` and `IdentifyRepositoryOwner` (Team context), then `IDecisionJournalGateway` and `IDecisionClock` (the opening journaled) and `ScheduleAutomaticMerge` | E1.5, E1.10, E1.13, §11 Isolation, §11 Audit |
+| `OpenPullRequest` | Command, answers the Read Model `OpenedPullRequest` | `Foundry.Application.Proposal` | `IProposalRepository`, `IUnitOfWork`, `DeliveryGate`, `IPullRequestForgeGateway`, `RepositoryAccess` and `IdentifyRepositoryOwner` (Team context), then `IDecisionJournalGateway` and `IDecisionClock` (the opening journaled), `IDeliveredExamplesJournalGateway` (its examples, when the forge pinned it) and `ScheduleAutomaticMerge` | E1.5, E1.10, E1.13, §11 Isolation, §11 Audit |
+| `ListDeliveredExamples` | Query, Read Model `DeliveredExamplesViewModel` | `Foundry.Application.Proposal` | `IDeliveredExamplesJournalGateway` | FR-104, NFR-02, §11 Isolation |
+| `FollowOpenedPullRequests` | Command, run by `OpenedPullRequestsFollowUp` | `Foundry.Application.Proposal` | `IDeliveredExamplesJournalGateway`, `IPullRequestMergesGateway` (`StatusOf`), `IDecisionClock` | FR-104 |
 | `ScheduleAutomaticMerge`, `MergeAutomatically` | Commands | `Foundry.Application.Proposal` | `IProposalRepository`, `IAutomaticMerges`, `MergeEligibility` (`ITeamAcceptanceRules`, `DeliveryGate`, `RepositoryAccess` and `IdentifyRepositoryOwner` of Team context), `IPullRequestMergesGateway`, `IDecisionJournalGateway`, `IDecisionClock` | E4.3, E1.13, E1.5, §11 Audit |
 | `RetrieveAutomaticMerge` | Query, Read Model `AutomaticMergeReview` | `Foundry.Application.Proposal` | `IProposalRepository`, `IAutomaticMerges`, `ITeamAcceptanceRules` | E4.3, §19 |
 | `AcceptAutomatically` | Command, run by `SubmitProposal` after each submission it is given the rule for | `Foundry.Application.Proposal` | `IProposalRepository`, `IUnitOfWork`, `IDecisionJournalGateway`, `IDecisionClock`, `DeliveryGate`, `ITeamAcceptanceRules` (Team context's `RetrieveAutomaticAcceptance`) | E4.3, E1.13, E1.10 |
@@ -165,8 +187,11 @@ Raised by the root after the state change; immutable records carrying identities
 | `ExportDelivery` | Query, Read Model `DeliveryExport` | `Foundry.Application.Proposal` | `IProposalRepository`, `DeliveryGate`, `IArchiveWriterGateway` | E1.6, E1.10 |
 | `PreviewTeamFolderChange` | Query, Read Model `TeamFolderChangePreview` | `Foundry.Application.Proposal` | `ReviseTeamFolder` (Team context), `IPullRequestLanguagesGateway`, `ITeamFolderWording` | E5.3 |
 | `OpenTeamFolderPullRequest` | Command, answers the Read Model `OpenedPullRequest` | `Foundry.Application.Proposal` | `RepositoryAccess`, `ReviseTeamFolder` (Team context), `IPullRequestLanguagesGateway`, `ITeamFolderWording`, `IPullRequestForgeGateway` | E5.3, E1.5 |
-| `PreviewTrafficContract` | Query, Read Model `TrafficContractPreview` | `Foundry.Application.Proposal` | `ConsolidateTrafficContract` (Test design), `IDeliveryChecks` | E2.4, E1.10 |
-| `DownloadTrafficContract` | Query, Read Model `TrafficContractFile` | `Foundry.Application.Proposal` | `ConsolidateTrafficContract` (Test design), `IDeliveryChecks` | E2.4, E1.10 |
+| `PreviewTrafficContract` | Query that keeps the proposed contract (idempotent), Read Model `TrafficContractPreview` | `Foundry.Application.Proposal` | `ConsolidateTrafficContract` (Test design), `IDeliveryChecks`, `IProposedContractRepository`, `IDecisionClock` | E2.4, E1.10, FR-107, NFR-02 |
+| `DownloadTrafficContract` | Query, Read Model `TrafficContractFile` | `Foundry.Application.Proposal` | `IProposedContractRepository`, `IDeliveryChecks`, `ConsolidateTrafficContract` (Test design, only to tell an empty flow) | E2.4, E1.10, FR-107 |
+| `ListProposedContracts` | Query, Read Model `ProposedContractListViewModel` | `Foundry.Application.Proposal` | `IProposedContractRepository` | FR-107, §11 Isolation |
+| `RetrieveProposedContract` | Query, Read Model `ProposedContractViewModel` | `Foundry.Application.Proposal` | `IProposedContractRepository` | FR-107, §11 Isolation |
+| `AcceptProposedContract`, `RejectProposedContract` | Commands, answer the Read Model `ProposedContractViewModel` | `Foundry.Application.Proposal` | `IProposedContractRepository`, `IDecisionJournalGateway`, `IDecisionClock` | FR-107, E1.13, §11 Audit |
 
 `DownloadExamplesArchive` packs the files of the approved snapshot into one ZIP each time a person downloads it: nothing is stored, no event is raised. `ProposalReview` shows, for each item, its technique and its algorithm, and the proposal's `CoverageReport` (story #12 AC-01, AC-03). `ExamplesArchive` shows the `ArchiveName`, its entries (the proposed files' repository paths, in snapshot order: `examples/api-pastry-2.0.examples.yaml`) and the archive content. Entries keep the repository layout of PRD §10, so the ZIP and a later pull request hold the same paths.
 
@@ -211,7 +236,11 @@ The pull request goes only to the primary source (E2.4): the repository and bran
 
 ### Contract from traffic
 
-`PreviewTrafficContract` and `DownloadTrafficContract` (E2.4, E1.10, [contract from traffic](../domain/event-model/contract-from-traffic/README.md)) carry the OpenAPI document Test design consolidates from a flow without contract the way a contract correction is previewed: no aggregate, no event, nothing stored but the preview kept a short while in memory. The preview asks Test design for the `ConsolidatedContract` through its published `ConsolidateTrafficContract`; both give `IDeliveryChecks` a `DeliveryCandidate` with no file, the document as its `SourceContract` (`<flow key>.openapi.yaml`) and a title naming that file, so Microsoft.OpenApi reads the document (`openapi-valid`) before anything leaves; the report is then `CheckReport.ReadingItsContract()`, whose no-secret check also reads the whole document with the rules of an examples file (a key or token fails, a credential is flagged), since Foundry wrote all of it. Only this delivery reads its contract whole: a contract correction reads only its pull request text for secrets, as before, the example tokens a person wrote in a contract being theirs. The preview answers the consolidation, the file name, the SHA-256 digest of the document and the `DeliveryVerdict`, and keeps the consolidation by team space and digest (`IPreviewedTrafficContractsGateway`, in memory: 15 minutes, the 10 latest of a team space, 16 Mi characters for all). The download takes that preview back and refuses with `TrafficContractOutdated` (HTTP 409) when it is no longer kept, with `TrafficContractEmpty` (HTTP 409) when the document has no operation, and with `DeliveryBlocked` (HTTP 409, P-I5) when a check fails; else it answers the file name and its YAML text. The pull request of a new contract is not offered: no repository path is known for an API that has no contract yet.
+`PreviewTrafficContract` and `DownloadTrafficContract` (E2.4, E1.10, [contract from traffic](../domain/event-model/contract-from-traffic/README.md)) carry the OpenAPI document Test design consolidates from a flow without contract the way a contract correction is previewed. The preview asks Test design for the `ConsolidatedContract` through its published `ConsolidateTrafficContract`; both give `IDeliveryChecks` a `DeliveryCandidate` with no file, the document as its `SourceContract` (`<flow key>.openapi.yaml`) and a title naming that file, so Microsoft.OpenApi reads the document (`openapi-valid`) before anything leaves; the report is then `CheckReport.ReadingItsContract()`, whose no-secret check also reads the whole document with the rules of an examples file (a key or token fails, a credential is flagged), since Foundry wrote all of it. Only this delivery reads its contract whole: a contract correction reads only its pull request text for secrets, as before, the example tokens a person wrote in a contract being theirs. The preview answers the consolidation, the file name, the SHA-256 digest of the document, the `DeliveryVerdict` and the id of the proposed contract; when the document has an operation and no check blocks it, it keeps a `ProposedContract` under that digest unless one is already kept (see [Proposed contracts](#proposed-contracts)). The download reads that proposed contract back by team space and digest and checks it is the flow's; when none is kept it consolidates the flow once more only to tell an empty flow (`TrafficContractEmpty`, HTTP 409) from a preview never kept or outdated (`TrafficContractOutdated`, HTTP 409); it refuses with `DeliveryBlocked` (HTTP 409, P-I5) when a check fails; else it answers the file name and its YAML text. The pull request of a new contract is not offered: no repository path is known for an API that has no contract yet.
+
+### Proposed contracts
+
+Event model: [Proposed contracts](../domain/event-model/proposed-contracts/README.md). `ListProposedContracts` answers the proposed contracts of the caller's team space, the most recent first (then by id), each with its flow, when it was proposed, its number of operations, its state (`Pending`, `Accepted`, `Rejected`, the `Decision` enumeration) and, once decided, who decided and when. `RetrieveProposedContract` answers one whole to read it: its operations, their fields and types, and the document. `AcceptProposedContract` and `RejectProposedContract` (reason optional) find the contract or refuse `ProposedContractNotFound`, decide it, append the `ProposalItemDecided` to the decision journal, then save it: a decision the journal did not keep is never saved, as for `AcceptItem`. Endpoints: `GET /api/proposed-contracts`, `GET /api/proposed-contracts/{id}`, `POST /api/proposed-contracts/{id}/accept`, `POST /api/proposed-contracts/{id}/reject` (optional body `{ "reason": "…" }`), the reviewer read by `ProposalCaller`. The Overview of the team space lists them in its Proposed contracts zone, with Read, Accept and Reject.
 
 ### Workflows from Gherkin scenarios
 
@@ -266,15 +295,24 @@ The journal is an append-only log, not an aggregate: it guards no invariant acro
 
 `ListDecisions` reads the journal of the caller's team space, filtered on a `ProposalId` when one is given, most recent first, into the `DecisionHistory` read model. Each `DecisionEntry` names its `Delivery`: the `ArchiveName` of its proposal once approved, read through `IProposalRepository`. It answers no entry, never `ProposalNotFound`, for a proposal without decision or one Foundry no longer holds: the absent-proposal convention covers queries on a proposal, this one reads the journal (§11 Audit: the journal invents nothing).
 
+## Delivered examples journal
+
+FR-104, NFR-02. Once the forge opened and pinned a pull request, `OpenPullRequest` asks the aggregate for `ExamplesOpened`: one `ExamplePullRequestOpened` per example the frozen snapshot delivers, with its API, its item key, its technique, the kinds of origin of its values (`ValueOrigins`, never a value) and its reviewer, the last person who accepted the item in the decision journal (`ItemReviewers`) or the team rule (« not reviewed »). The use case appends them to the team space's `IDeliveredExamplesJournalGateway`; a journal that cannot keep them is logged and the opening stands, as for the decision journal.
+
+`FollowOpenedPullRequests` reads each team space's `ExampleDeliveries`, asks the forge for each pull request still open (`IPullRequestMergesGateway.StatusOf`, by its pinned number) and appends a `PullRequestSettled` when the forge says merged or closed; any other answer leaves it open for the next round, a forge that fails is logged and the others are followed. `PullRequestState.Delivers()` is the one definition of « delivered »: merged only. `ListDeliveredExamples` answers the caller's team space, most recent opening first.
+
+The journal is an append-only log, not an aggregate, like the decision journal: it outlives the proposals, the purge never reads it, and a new pull request of the same example adds an entry.
+
 ## Repository
 
 | Interface | Layer and namespace | For | Implementation in this story |
 | --- | --- | --- | --- |
 | `IProposalRepository` | Domain, `Foundry.Domain.Proposal` (it returns the aggregate whose invariants it guards) | load a `Proposal` by `ProposalId` within a `TeamSpaceId`; save it; every proposal of a team space | `Foundry.Infrastructure.Proposal.FileProposalStore` (EP-008-S06, §11 Scalability): one JSON document per proposal, `<foundry.decisions.directory>/<team space>/proposals/<SHA-256 of its id>.json`, holding what `Proposal.RecordTo` tells (`IProposalRecording`: identity, delivery as corrected, edited text, approved snapshot, items with their decisions, notes, notices) and the time it was first saved; rebuilt by a `ProposalRecall`. Each load reads the file and rebuilds a proposal of its own, remembering the digest of what it read; under the lock of `proposals.lock`, shared by every replica, a save refuses with `ProposalChangedMeanwhile` (HTTP 409) a proposal whose file changed or was forgotten since it was loaded, then writes the next document beside the former and moves it in place. A document it cannot read is skipped with a warning. **Evolution rule:** additions only. The CLI keeps `InMemoryProposalStore`: its run is one process. |
+| `IProposedContractRepository` | Domain, `Foundry.Domain.Proposal` | load a `ProposedContract` by `ProposedContractId` within a `TeamSpaceId`; save it; every proposed contract of a team space | `Foundry.Infrastructure.Proposal.FileProposedContractStore` (FR-107): one JSON document per proposed contract, `<foundry.decisions.directory>/<team space>/proposed-contracts/<id>.json` (the id must be a SHA-256 digest), holding what `ProposedContract.RecordTo` tells (`IProposedContractRecording`: identity, content, timeline). Like `FileProposalStore`: written beside the former then moved in place under the lock of the document's `.lock` file, shared by every replica; a new contract is written only when no document holds its id (never overwritten); a loaded contract whose document changed since is refused with `ProposalChangedMeanwhile` (HTTP 409); a link is never followed; a document it cannot read is skipped and reported. No purge: it does not implement `IKeptProposalsGateway`, a proposed contract is kept without limit. It holds structure only, never a value of the traffic (NFR-02). `InMemoryProposedContractStore` serves the Gherkin scenarios. **Evolution rule:** additions only. |
 
 One handler changes one proposal and persists it through the `IUnitOfWork` port in one transaction (CONTRIBUTING.md § Where code belongs, row « Use case (command or query) »); its implementation saves through the `IProposalRepository`, one file per proposal.
 
-`IKeptProposalsGateway` (Application, `Foundry.Application.Proposal`, implemented by `FileProposalStore`) answers « which team spaces hold proposals? » and forgets those of a team space submitted before a time. `ForgetExpiredProposals` (Command, `Foundry.Application.Proposal`, EP-008-S06 AC-03, H3) reads each team space's `traffic.retentionDays` (`ITeamTrafficSettingsGateway`, 7 days by default, since a proposal holds values read from traffic) for its oldest kept submission and forgets the older proposals; `Foundry.Api.Proposals.ExpiredProposalsPurge` runs it every `foundry.proposals.purge-interval` (ten minutes). The journal keeps their decisions (§11 Audit).
+`IKeptProposalsGateway` (Application, `Foundry.Application.Proposal`, implemented by `FileProposalStore`) answers « which team spaces hold proposals? » and forgets those of a team space submitted before a time. `ForgetExpiredProposals` (Command, `Foundry.Application.Proposal`, EP-008-S06 AC-03, H3) reads each team space's `traffic.retentionDays` (`ITeamTrafficSettingsGateway`, 7 days by default, since a proposal holds values read from traffic) for its oldest kept submission and forgets the older proposals; `Foundry.Api.Proposals.ExpiredProposalsPurge` runs it every `foundry.proposals.purge-interval` (ten minutes). The journal keeps their decisions (§11 Audit), and the delivered examples journal their examples (FR-104). `Foundry.Api.Proposals.OpenedPullRequestsFollowUp` runs `FollowOpenedPullRequests` the same way, every `foundry.proposals.follow-up-interval` (ten minutes).
 
 ## Gateway
 
@@ -282,6 +320,7 @@ One handler changes one proposal and persists it through the `IUnitOfWork` port 
 | --- | --- | --- | --- |
 | `IArchiveWriterGateway` | Application, `Foundry.Application.Proposal` | « Pack these files into one archive. » Returns its content | `Foundry.Infrastructure.Archive.ZipArchiveWriter`: ZIP with fixed entry timestamps and entries in the given order, so the same snapshot gives the same bytes (CONTRIBUTING.md § Domain changes). |
 | `IDecisionJournalGateway` | Application, `Foundry.Application.Proposal` (a read-oriented append-only log, no aggregate) | « Keep this decision in the team space's journal » and « Which decisions does the journal of this team space hold, for this proposal or all? » | `Foundry.Infrastructure.Proposal.FileDecisionJournal` (story #59): one JSON-lines file per team space, `<team space>/decisions.jsonl`, under the directory set by `foundry.decisions.directory`, appended under an exclusive file lock and read under a shared one, so replicas sharing the directory never interleave lines; it survives a restart. A line it cannot read (torn, or a decision it does not know) is skipped with a warning, unknown fields are ignored. **Evolution rule:** additions only. |
+| `IDeliveredExamplesJournalGateway` | Application, `Foundry.Application.Proposal` (a read-oriented append-only log, no aggregate) | « Keep the examples of this opened pull request », « Keep how this pull request settled, unless it already did », « What does this team space's journal hold? » and « Which team spaces hold one? » | `Foundry.Infrastructure.Proposal.FileDeliveredExamplesJournal` (FR-104): one JSON-lines file per team space, `<team space>/delivered-examples.jsonl`, beside the decision journal under `foundry.decisions.directory`, appended under an exclusive file lock and read under a shared one; a settlement is read and appended under the same lock, once per pull request whatever the replica. A line it cannot read is skipped with a warning; it holds names and kinds of origin, never a value (NFR-02). |
 | `IDecisionClock` | Application, `Foundry.Application.Proposal` | « What time is it? » Returns an instant | `Foundry.Infrastructure.Proposals.SystemDecisionClock`: the system clock in UTC. Tests give a fixed time. |
 | `ITeamAcceptanceRules` | Application, `Foundry.Application.Proposal` | « Which rule does this team space write for automatic acceptance? » Returns an `AcceptanceSetting`: whether the team allows it and its `ReviewThreshold`; its `rule()` is the optional `AcceptanceRule`, none when the team does not allow it or its threshold is not valid (deny by default) | `Foundry.Api` wires it to Team context's published `RetrieveAutomaticAcceptance`; `RetrieveProposal` and the decision journal's endpoint read it too, to show whether the rule is on (E4.3). **Evolution rule:** additions only. |
 | `IConfidenceThresholds` | Application, `Foundry.Application.Proposal` | « Under which confidence score is an item of this team space below its threshold? » Returns a `ReviewThreshold` for a `TeamSpaceId`: the threshold as a decimal and whether the team wrote it validly | `Foundry.Api` wires it to Team context's published `RetrieveConfidenceThreshold`: the key `confidenceThreshold` of the team space's `.foundry/config.yaml`, 0.80 when absent (valid), 0.80 and not valid when written wrongly or when the file cannot be read (E4.3, E5.3). `RetrieveProposal` and `SummarizeOpenProposals` both read it. An automatic decision never relies on a threshold that is not valid. **Evolution rule:** additions only. |
@@ -311,6 +350,20 @@ flowchart LR
   RejectItem --> DecisionJournal
   RejectItem --> ProposalRepository
   ListDecisions[ListDecisions: Query] --> DecisionJournal
+  PreviewTrafficContract[PreviewTrafficContract: Query] --> ProposedContractRepository[ProposedContractRepository: Repository]
+  PreviewTrafficContract --> ProposedContractDraft[ProposedContractDraft: Value Object]
+  DownloadTrafficContract[DownloadTrafficContract: Query] --> ProposedContractRepository
+  ListProposedContracts[ListProposedContracts: Query] --> ProposedContractRepository
+  RetrieveProposedContract[RetrieveProposedContract: Query] --> ProposedContractRepository
+  AcceptProposedContract[AcceptProposedContract: Command] --> ProposedContractRepository
+  RejectProposedContract[RejectProposedContract: Command] --> ProposedContractRepository
+  AcceptProposedContract --> DecisionJournal
+  RejectProposedContract --> DecisionJournal
+  ProposedContractRepository --> ProposedContract[ProposedContract: Aggregate Root]
+  ProposedContract --> ContractReview[ContractReview: Entity]
+  ContractReview --> ContractStructure[ContractStructure: Value Object]
+  ContractReview --> ReviewTimeline[ReviewTimeline: Value Object]
+  ProposedContract --> ProposalItemDecided
   ListDecisions --> ProposalRepository
   ListDecisions --> DecisionHistory[DecisionHistory: Read Model]
   Proposal --> ProposalItemDecided[ProposalItemDecided: Domain Event]
@@ -350,6 +403,17 @@ flowchart LR
   OpenPullRequest[OpenPullRequest: Command] --> ProposalRepository
   OpenPullRequest --> DeliveryGate
   OpenPullRequest --> PullRequestForge[PullRequestForge: Gateway]
+  OpenPullRequest --> DeliveredExamplesJournal[DeliveredExamplesJournal: Gateway]
+  Proposal --> ExamplePullRequestOpened[ExamplePullRequestOpened: Domain Event]
+  ExamplePullRequestOpened --> DeliveredExample[DeliveredExample: Value Object]
+  DeliveredExample --> ValueOrigins[ValueOrigins: Value Object]
+  FollowOpenedPullRequests[FollowOpenedPullRequests: Command] --> DeliveredExamplesJournal
+  FollowOpenedPullRequests --> PullRequestMerges[PullRequestMerges: Gateway]
+  FollowOpenedPullRequests --> PullRequestSettled[PullRequestSettled: Domain Event]
+  PullRequestSettled --> PullRequestState[PullRequestState: Value Object]
+  ListDeliveredExamples[ListDeliveredExamples: Query] --> DeliveredExamplesJournal
+  DeliveredExamplesJournal --> ExampleDeliveries[ExampleDeliveries: Value Object]
+  ListDeliveredExamples --> DeliveredExamplesViewModel[DeliveredExamplesViewModel: Read Model]
   PullRequestForge --> PullRequestDelivery[PullRequestDelivery: Value Object]
   PullRequestDelivery --> ApprovedSnapshot
   PullRequestForge --> OpenedPullRequest[OpenedPullRequest: Read Model]

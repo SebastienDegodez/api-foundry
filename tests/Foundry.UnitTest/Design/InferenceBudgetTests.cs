@@ -13,7 +13,7 @@ public sealed class InferenceBudgetTests
     [Fact]
     public void AtMostFourHundredPlacesPerOperationTheOthersCounted()
     {
-        var budget = new InferenceBudget(new DocumentBudget(omissions));
+        var budget = new InferenceBudget(InferenceBudget.Document(), omissions);
 
         Assert.Equal(InferenceBudget.Places, Enumerable.Range(0, InferenceBudget.Places + 5).Count(_ => budget.Place()));
         Assert.False(budget.Place());
@@ -23,20 +23,20 @@ public sealed class InferenceBudgetTests
     [Fact]
     public void AtMostFourThousandPlacesForAllTheOperationsOfADocumentTheOthersCounted()
     {
-        var document = new DocumentBudget(omissions);
-        int operations = DocumentBudget.Places / InferenceBudget.Places;
+        var document = InferenceBudget.Document();
+        int operations = InferenceBudget.DocumentPlaces / InferenceBudget.Places;
 
-        long taken = Enumerable.Range(0, operations + 1).Select(_ => new InferenceBudget(document))
+        long taken = Enumerable.Range(0, operations + 1).Select(_ => new InferenceBudget(document, omissions))
             .Sum(budget => (long)Enumerable.Range(0, InferenceBudget.Places).Count(_ => budget.Place()));
 
-        Assert.Equal(DocumentBudget.Places, taken);
+        Assert.Equal(InferenceBudget.DocumentPlaces, taken);
         Assert.Equal(new Dictionary<Omission, int> { [Omission.Field] = InferenceBudget.Places }, omissions.Made());
     }
 
     [Fact]
     public void AtMostTwoMebibytesOfBodyTextPerOperationTheOthersCounted()
     {
-        var budget = new InferenceBudget(new DocumentBudget(omissions));
+        var budget = new InferenceBudget(InferenceBudget.Document(), omissions);
         string mebibyte = new('a', 1_048_576);
 
         Assert.Equal(2, Enumerable.Range(0, 3).Count(_ => budget.Read(mebibyte)));
@@ -49,7 +49,7 @@ public sealed class InferenceBudgetTests
     [Fact]
     public void NothingOmittedCountsNothing()
     {
-        new InferenceBudget(new DocumentBudget(omissions)).Omit(Omission.Status, 0);
+        new InferenceBudget(InferenceBudget.Document(), omissions).Omit(Omission.Status, 0);
 
         Assert.Empty(omissions.Made());
         omissions.Add(Omission.Name, 2);
@@ -60,7 +60,7 @@ public sealed class InferenceBudgetTests
     [Fact]
     public void APropertyBeyondTheBudgetIsNotAdded()
     {
-        var budget = new InferenceBudget(new DocumentBudget(omissions));
+        var budget = new InferenceBudget(InferenceBudget.Document(), omissions);
         foreach (int _ in Enumerable.Range(0, InferenceBudget.Places - 1))
         {
             budget.Place();
@@ -92,12 +92,5 @@ public sealed class InferenceBudgetTests
         Assert.True(hidden.Hides("X-Amz-Signature"));
         Assert.False(hidden.Hides("X-Amz-Date"));
         Assert.False(hidden.Hides("page"));
-    }
-
-    [Fact]
-    public void AFieldIsRequiredWhenPresentInEveryObject()
-    {
-        Assert.True(new Presence(40, 40).Required());
-        Assert.False(new Presence(37, 40).Required());
     }
 }

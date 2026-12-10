@@ -1,9 +1,11 @@
 import { ContractTrafficZone } from './ContractTrafficZone/ContractTrafficZone';
 import { DecisionLog } from './DecisionLog/DecisionLog';
+import { DeliveredExamples } from './DeliveredExamples/DeliveredExamples';
 import { Deliveries } from './Deliveries/Deliveries';
 import { FigureCard } from './FigureCard/FigureCard';
 import { OverviewHeading } from './OverviewHeading/OverviewHeading';
 import { OperationCoverage } from './OperationCoverage/OperationCoverage';
+import { ProposedContracts } from './ProposedContracts/ProposedContracts';
 import { TechniqueCoverage } from './TechniqueCoverage/TechniqueCoverage';
 import type { OverviewViewModel } from './useOverviewViewModel';
 import { WaitingZone } from './WaitingZone/WaitingZone';
@@ -11,7 +13,8 @@ import { WaitingZone } from './WaitingZone/WaitingZone';
 export type OverviewViewProps = { viewModel: OverviewViewModel };
 
 // The overview (PRD §19, Vue d'ensemble): its zones and ids. Zone 6 is the coverage of the contracts (compact), zone 7
-// the coverage of the operations and of the proposal.
+// the coverage of the operations and of the proposal; the proposed contracts of the team space (FR-107) follow zone 6;
+// the delivered examples journal of the team space (FR-104) closes the main column.
 export const OverviewView = ({ viewModel }: OverviewViewProps) => {
   const { label } = viewModel;
   return (
@@ -38,7 +41,9 @@ export const OverviewView = ({ viewModel }: OverviewViewProps) => {
       <div className="columns">
         <div className="main">
           <ContractTrafficZone traffic={viewModel.contractTraffic} mode={viewModel.mode} label={label} />
+          <ProposedContracts zone={viewModel.proposedContracts} label={label} />
           <OperationCoverage coverage={viewModel.operationCoverage} noCoverage={viewModel.noCoverage} label={label} />
+          <DeliveredExamples journal={viewModel.deliveredExamples} label={label} />
         </div>
 
         <div className="side">

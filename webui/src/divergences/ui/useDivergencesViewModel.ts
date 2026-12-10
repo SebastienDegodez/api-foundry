@@ -118,6 +118,7 @@ export type DivergencesViewModel = {
       } | null;
     }[];
     unlisted: string | null;
+    unnamed: string | null;
     none: boolean;
   };
 };
@@ -324,7 +325,8 @@ export const useDivergencesViewModel = ({ api, labels, onRefusal }: DivergencesV
             : null
       })),
       unlisted: bindings && bindings.unmatched.length > 0 && bindings.unlisted > 0 ? label('ui.divergences.unlisted', bindings.unlisted) : null,
-      none: bindings !== null && bindings.unmatched.length === 0
+      unnamed: bindings?.unnamed ? label('ui.divergences.unnamed', bindings.unnamed) : null,
+      none: bindings !== null && bindings.unmatched.length === 0 && !bindings.unnamed
     }
   };
 };

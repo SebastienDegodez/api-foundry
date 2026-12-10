@@ -19,6 +19,49 @@ export type Decisions = { entries: DecisionEntry[]; automaticAcceptance?: boolea
 
 export type ContractChange = { change: string; file: string; address: string; openedAt: string };
 
+// GET /api/delivered-examples (FR-104): each example a pull request opened delivers, the most recent opening first. The
+// origins are kinds only, never a value; reviewedBy is null when no person accepted the example; delivered only once
+// the pull request is merged.
+export type DeliveredExample = {
+  api: string;
+  version: string;
+  operation: string;
+  example: string;
+  technique: string;
+  origins: string[];
+  reviewedBy: string | null;
+  openedAt: string;
+  pullRequest: { address: string; number: string };
+  state: 'opened' | 'merged' | 'closed';
+  delivered: boolean;
+};
+
+export type DeliveredExamples = { entries: DeliveredExample[] };
+
+// A proposed contract (FR-107): the contract Foundry deduced from the traffic of a flow without a contract, kept until a
+// person accepts or rejects it. Structure only, never a value of the traffic (NFR-02). The instants are ISO-8601, UTC.
+export type ProposedContractState = 'pending' | 'accepted' | 'rejected';
+
+// GET /api/proposed-contracts: the proposed contracts of the team space, the most recent first.
+export type ProposedContractEntry = {
+  id: string;
+  flow: string;
+  proposedAt: string;
+  operations: number;
+  state: ProposedContractState;
+  decidedBy: string | null;
+  decidedAt: string | null;
+};
+
+export type ProposedContracts = { contracts: ProposedContractEntry[] };
+
+export type ProposedField = { place: string; path: string; required: boolean; types: string[] };
+
+export type ProposedOperation = { method: string; path: string; calls: number; fields: ProposedField[] };
+
+// GET /api/proposed-contracts/{id}, and the answer of its accept and reject: the contract whole, to read it.
+export type ProposedContract = Omit<ProposedContractEntry, 'operations'> & { operations: ProposedOperation[]; document: string };
+
 export type OpenProposals = { openProposals?: number; pendingItems?: number; values?: number; aiValues?: number };
 
 // GET /api/traffic/coverage (E2.18): the coverage of each contract by its traffic.
@@ -198,6 +241,8 @@ export type TrafficBindings = {
   }[];
   unmatched: { service: string; host?: string | null; exchanges: number; unknownApi?: string | null }[];
   unlisted: number;
+  // The exchanges a Collector exported without service.name: no rule binds them until it names one.
+  unnamed?: number;
   unreached: string[];
 };
 
@@ -231,6 +276,8 @@ export type TrafficContractPreview = {
   file: string;
   digest: string;
   checks: { deliverable: boolean; checks: CheckVerdict[] };
+  // The id of the contract the preview proposed to the team space; null when it has no operation or the checks block it.
+  proposal: string | null;
 };
 
 // GET /api/proposals/{id}/preview (E1.10): what approving the proposal would let out of Foundry, and why.
@@ -397,6 +444,12 @@ export type AiUsage = {
   unreadable: string[];
   listed: boolean;
 };
+
+// GET /api/portal/catalogue (FR-101, FR-102): each REST API of Microcks once per name, its most recent version, its owner
+// (its teams, common or unknown, never common when unknown) and when Microcks imported it (null when Microcks gave no date).
+export type CatalogueOwner = { kind: 'team' | 'common' | 'unknown'; teams: string[] };
+export type CatalogueApi = { name: string; version: string; protocol: string; owner: CatalogueOwner; importedAt?: string | null };
+export type Catalogue = { apis: CatalogueApi[] };
 
 // GET /api/team-memory and POST /api/team-memory/discard (E4.2): the values the team confirmed, to promote or discard.
 export type LearnedValue = { field: string; value: string; confirmations: number };

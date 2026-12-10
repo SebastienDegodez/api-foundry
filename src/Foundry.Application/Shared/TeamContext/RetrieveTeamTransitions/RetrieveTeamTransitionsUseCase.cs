@@ -20,7 +20,7 @@ public sealed class RetrieveTeamTransitionsUseCase(ITeamTransitionFilesGateway f
         new[] { transition.Field, transition.From, transition.To }.All(Written)
         && transition.From!.Trim() != transition.To!.Trim();
 
-    private static bool Written(string? text) => text is not null && !string.IsNullOrWhiteSpace(text) && text.Length <= LongestText;
+    private static bool Written(string? text) => !string.IsNullOrWhiteSpace(text) && text.Length <= LongestText;
 
     private static TeamTransitions.TeamTransitionView View(ITeamTransitionFilesGateway.DeclaredTransition transition) =>
         new(transition.Field!.Trim(), transition.From!.Trim(), transition.To!.Trim());

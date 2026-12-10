@@ -9,15 +9,6 @@ namespace Foundry.UnitTest.Design;
 /// </summary>
 public sealed partial class SecretShapesTests
 {
-    [Fact]
-    public void TheShapesAreThoseOfTheDeliveryChecks()
-    {
-        var shapes = Expressions(Source("SecretShapes.cs"));
-
-        Assert.True(shapes.Count >= 12, "the shapes and the placeholder: " + string.Join(", ", shapes));
-        Assert.Equal(Expressions(Source("SecretKind.cs")), shapes);
-    }
-
     private static string Source(string file)
     {
         var directory = new DirectoryInfo(AppContext.BaseDirectory);

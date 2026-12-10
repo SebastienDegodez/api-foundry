@@ -208,6 +208,27 @@ describe('the Review resources of the HTTP adapter', () => {
     expect((await asked(api => api.proposal('p1'))).method).toBeUndefined();
   });
 
+  it('reads the delivered examples journal of the team space with a GET', async () => {
+    const sent = await asked(api => api.deliveredExamples());
+    expect(sent.url).toBe('http://foundry/api/delivered-examples');
+    expect(sent.method).toBeUndefined();
+  });
+
+  it('lists the proposed contracts of the team space and reads one whole with a GET by its path', async () => {
+    const listed = await asked(api => api.proposedContracts());
+    expect([listed.url, listed.method]).toEqual(['http://foundry/api/proposed-contracts', undefined]);
+    const read = await asked(api => api.proposedContract('a b/c'));
+    expect([read.url, read.method]).toEqual(['http://foundry/api/proposed-contracts/a%20b%2Fc', undefined]);
+  });
+
+  it('accepts a proposed contract with a bodiless POST, and rejects one with its reason, if any, as JSON', async () => {
+    const accepted = await asked(api => api.acceptProposedContract('c1'));
+    expect(accepted).toMatchObject({ url: 'http://foundry/api/proposed-contracts/c1/accept', method: 'POST', json: undefined });
+    const rejected = await asked(api => api.rejectProposedContract('c1', 'legacy'));
+    expect(rejected).toMatchObject({ url: 'http://foundry/api/proposed-contracts/c1/reject', method: 'POST', json: { reason: 'legacy' } });
+    expect((await asked(api => api.rejectProposedContract('c1'))).json).toEqual({});
+  });
+
   it('accepts an item with a POST of its operation and name as JSON', async () => {
     const sent = await asked(api => api.acceptItem('p1', item));
     expect(sent.url).toBe('http://foundry/api/proposals/p1/items/accept');
@@ -283,6 +304,11 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(urls.map(sent => sent.url)).toEqual(['http://foundry/api/admin/ai-providers', 'http://foundry/api/admin/ai-usage']);
     expect(urls.map(sent => sent.method)).toEqual([undefined, undefined]);
     expect(urls.map(sent => sent.body)).toEqual([undefined, undefined]);
+  });
+
+  it('reads the catalogue of the portal with a GET, sending nothing but the session', async () => {
+    const sent = await asked(api => api.catalogue());
+    expect(sent).toMatchObject({ url: 'http://foundry/api/portal/catalogue', method: undefined, body: undefined });
   });
 
   it('discards a learned value and a value seen in traffic with a POST of its field and value', async () => {

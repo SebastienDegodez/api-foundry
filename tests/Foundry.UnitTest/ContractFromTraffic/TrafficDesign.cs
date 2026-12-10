@@ -1,0 +1,57 @@
+using Foundry.Application.Design;
+using Foundry.Application.Shared.Design;
+using Foundry.Application.Shared.TeamContext;
+using Foundry.Application.Shared.Traffic;
+using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
+using Foundry.Infrastructure.GeneratedDocuments;
+using Foundry.UnitTest.ContractCorrection;
+using Foundry.UnitTest.NominalExamples;
+using Foundry.UnitTest.PathPatternDecisions;
+
+namespace Foundry.UnitTest.ContractFromTraffic;
+
+/// <summary>
+/// Test design's use cases on the traffic of a team space, wired as the composition root wires them: the exchanges from
+/// <c>ListObservedExchanges</c> over the in-memory <see cref="OrdersTraffic"/>, the team's contracts from
+/// <c>ListTeamContracts</c> over the in-memory Microcks (<see cref="CorrectionSources"/>), the path patterns confirmed in the
+/// in-memory <see cref="InMemoryPathDecisions"/>, no traffic mapping, and the document written by the real
+/// <see cref="YamlGeneratedDocuments"/>. Built again over the same stores, it is Foundry started again.
+/// </summary>
+internal sealed class TrafficDesign
+{
+    /// <summary>Over that traffic, with no contract in Microcks and no path pattern confirmed yet.</summary>
+    public TrafficDesign(OrdersTraffic traffic)
+        : this(traffic, new CorrectionSources(), new InMemoryContractReader(), new InMemoryPathDecisions())
+    {
+    }
+
+    public TrafficDesign(OrdersTraffic traffic, CorrectionSources sources, InMemoryContractReader contractReader, InMemoryPathDecisions patterns)
+    {
+        var observedExchanges = new ListObservedExchangesUseCase(traffic, traffic, traffic);
+        var teamContracts = new ListTeamContractsUseCase(
+            new ApiOwnership(sources, new IdentifyRepositoryOwnerUseCase(sources)),
+            sources,
+            new RetrieveDeclaredContractFilesUseCase(sources),
+            new RepositoryDeclaration(sources),
+            sources,
+            sources);
+        var pathPatterns = new PathPatterns(teamContracts, contractReader, observedExchanges, new RetrieveTeamDictionariesUseCase(patterns), patterns);
+        var flows = new TrafficFlows(teamContracts, contractReader, sources, new RetrieveTrafficMappingsUseCase(new NoTrafficMappings()));
+        Confirm = new ConfirmPathPatternUseCase(new ListPathPatternsUseCase(pathPatterns), patterns, patterns);
+        Consolidate = new ConsolidateTrafficContractUseCase(flows, observedExchanges, pathPatterns, new YamlGeneratedDocuments());
+        BindFlows = new BindTrafficFlowsUseCase(flows, observedExchanges);
+    }
+
+    public ConfirmPathPatternUseCase Confirm { get; }
+
+    public ConsolidateTrafficContractUseCase Consolidate { get; }
+
+    public BindTrafficFlowsUseCase BindFlows { get; }
+
+    /// <summary>A team without <c>.foundry/mappings.yaml</c>: every flow is bound by its service name or a label, or unmatched.</summary>
+    private sealed class NoTrafficMappings : ITeamTrafficMappingsGateway
+    {
+        public TrafficMappings Traffic(TeamSpaceId teamSpaceId) => TrafficMappings.None();
+    }
+}

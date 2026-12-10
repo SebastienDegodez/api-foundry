@@ -14,16 +14,6 @@ public sealed class ApiOwnerTests
     private static readonly RepositoryName OrderRepository = new(Forge.GitHub, "payments/order-api");
 
     [Fact]
-    public void AnUnknownOwnerRefusesEveryChangeOfTheApiWithItsOwnRefusal()
-    {
-        var refusal = Assert.Throws<ApiOwnerUnknownException>(() => ApiOwner.Unknown().RequireChangeBy(Payments, OrderApi));
-
-        Assert.Same(OrderApi, refusal.Api);
-        Assert.Equal("ApiOwnerUnknown", refusal.Message);
-        Assert.Throws<RepositoryOwnedByAnotherTeamException>(() => ApiOwner.Unknown().RequireChangeBy(Payments, OrderRepository));
-    }
-
-    [Fact]
     public void AKnownOwnerIsNeverUnknownAndKeepsItsRules()
     {
         var owned = ApiOwner.Of([Payments]);

@@ -14,7 +14,7 @@ namespace Foundry.IntegrationTest.Api;
 /// (<c>microcks-foundry</c> by default), the caller's team spaces read from its <c>groups</c> claim; the probes stay open.
 /// Nadia belongs to payments-team, Karim to claims-team.
 /// </summary>
-public sealed class OidcTest(SharedInfrastructure infrastructure)
+public sealed class OidcTest(SharedInfrastructure infrastructure) : IClassFixture<StartedContainers>
 {
     private static readonly HttpClient Keycloak = new();
 

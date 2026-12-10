@@ -9,7 +9,7 @@ namespace Foundry.Application.Shared.Design;
 /// </summary>
 public sealed class ApiOwnership(IMicrocksContractsGateway microcks, IdentifyRepositoryOwnerUseCase owners)
 {
-    /// <summary>Every API imported into Microcks, with its owner.</summary>
+    /// <summary>Every API imported into Microcks, with its owner and its import date.</summary>
     public IReadOnlyList<OwnedApi> Imported() => [.. microcks.ImportedApis().Select(Owned)];
 
     /// <summary>The owner of this imported API; refused when Microcks no longer holds it.</summary>
@@ -22,8 +22,8 @@ public sealed class ApiOwnership(IMicrocksContractsGateway microcks, IdentifyRep
     {
         var teams = TeamsOf(imported.Repositories);
         return teams.Count == 0 && TeamsOf(imported.UnlinkedRepositories).Count > 0
-            ? new OwnedApi(imported.Api, ApiOwner.Unknown(), imported.Labels)
-            : new OwnedApi(imported.Api, ApiOwner.Of(teams), imported.Labels);
+            ? new OwnedApi(imported.Api, ApiOwner.Unknown(), imported.Labels) { ImportedAt = imported.ImportedAt }
+            : new OwnedApi(imported.Api, ApiOwner.Of(teams), imported.Labels) { ImportedAt = imported.ImportedAt };
     }
 
     private List<TeamSpaceId> TeamsOf(IEnumerable<RepositoryName> repositories) =>

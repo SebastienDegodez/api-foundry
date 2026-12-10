@@ -76,7 +76,7 @@ internal sealed partial class WorkflowCompletion
     /// the first the contract declares.
     /// </summary>
     private static bool OtherStatus(WorkflowOperation operation, IReadOnlyList<string> conditions) =>
-        conditions.Select(condition => StatusCode().Match(PlainText.Strip(condition))).Where(match => match.Success)
+        conditions.Select(condition => StatusCode().Match(condition.Trim())).Where(match => match.Success)
             .Select(match => int.Parse(match.Groups[1].Value, CultureInfo.InvariantCulture))
             .Any(code => operation.Success() is not { } success || success.Code != code);
 
@@ -116,7 +116,7 @@ internal sealed partial class WorkflowCompletion
             .Any(field => !field.Values.Contains(criterion.Value));
 
     private static ValueList<FieldCriterion> Criteria(IReadOnlyList<string> conditions) =>
-        conditions.Select(condition => Criterion().Match(PlainText.Strip(condition))).Where(match => match.Success)
+        conditions.Select(condition => Criterion().Match(condition.Trim())).Where(match => match.Success)
             .Select(match => new FieldCriterion(match.Groups[1].Value, match.Groups[2].Value)).ToValueList();
 
     [GeneratedRegex(@"\A\$statusCode[ \t\n\x0B\f\r]*==[ \t\n\x0B\f\r]*([0-9]{3})\z")]
@@ -167,7 +167,7 @@ internal sealed partial class WorkflowCompletion
 
         private PropagatedValue? Reference(KeyValuePair<string, string> parameter)
         {
-            var written = PlainText.Strip(parameter.Value);
+            var written = parameter.Value.Trim();
             var reference = StepOutput().Match(written);
             return reference.Success
                 && outputs.TryGetValue(reference.Groups[1].Value, out var answered)

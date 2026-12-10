@@ -20,6 +20,6 @@ public sealed record PathSegment(string Text)
 
     /// <summary>The expression <c>[vV]\p{Nd}+(\.\p{Nd}+)*</c>, whole.</summary>
     private bool Version() =>
-        Text.Length > 1 && Text[0] is 'v' or 'V'
+        Text is ['v' or 'V', ..]
         && Text[1..].Split('.').All(part => part.Length > 0 && part.EnumerateRunes().All(Rune.IsDigit));
 }

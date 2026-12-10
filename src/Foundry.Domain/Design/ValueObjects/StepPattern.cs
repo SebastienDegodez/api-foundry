@@ -10,7 +10,7 @@ namespace Foundry.Domain.Design;
 /// <c>{int}</c>, <c>{float}</c>, <c>{word}</c> and <c>{string}</c> capture without naming a field. The whole step
 /// must match.
 /// </summary>
-public sealed partial record StepPattern
+public sealed partial class StepPattern
 {
     private static readonly HashSet<string> Types = ["", "int", "float", "word", "string"];
 
@@ -25,7 +25,7 @@ public sealed partial record StepPattern
 
     public StepPattern(string expression)
     {
-        Expression = PlainText.IsBlank(expression) ? throw new ArgumentException(ExpressionBlank, nameof(expression)) : expression;
+        Expression = string.IsNullOrWhiteSpace(expression) ? throw new ArgumentException(ExpressionBlank, nameof(expression)) : expression;
         compiled = new Lazy<CompiledStep>(() => CompiledStep.Of(Expression));
     }
 
@@ -52,10 +52,6 @@ public sealed partial record StepPattern
             return (null, true);
         }
     }
-
-    public bool Equals(StepPattern? other) => other is not null && Expression == other.Expression;
-
-    public override int GetHashCode() => Expression.GetHashCode(StringComparison.Ordinal);
 
     /// <summary>
     /// The expression as an anchored .NET regular expression, read without backtracking: its literal text escaped, each

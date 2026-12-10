@@ -29,5 +29,5 @@ public sealed record MemoryFile(string File, DictionaryEntries Entries) : ITarge
     }
 
     private static List<string> Segments(string dotted) =>
-        [.. PlainText.LowerCaseRoot(dotted).Split('.').Select(PlainText.Strip).Where(segment => segment.Length != 0)];
+        [.. dotted.ToLowerInvariant().Split('.').Select(part => part.Trim()).Where(segment => segment.Length != 0)];
 }

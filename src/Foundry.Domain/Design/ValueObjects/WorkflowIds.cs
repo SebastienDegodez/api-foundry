@@ -36,7 +36,7 @@ internal sealed partial class WorkflowIds
     internal WorkflowId Journey(string name) => Free(Traffic + Ascii(name));
 
     private static string Ascii(string name) =>
-        Outer().Replace(Outside().Replace(PlainText.LowerCaseRoot(name), "-"), "");
+        Outer().Replace(Outside().Replace(name.ToLowerInvariant(), "-"), "");
 
     /// <summary>
     /// The first id free for this base, the base cut before its rank so that the id keeps both within
@@ -45,6 +45,7 @@ internal sealed partial class WorkflowIds
     private WorkflowId Free(string ascii)
     {
         var baseName = ascii.Length == 0 || ascii == Traffic ? ascii + unnamed : ascii;
+        // Stryker disable once Linq : Ranks() never ends, First never runs out
         var id = Ranks().Select(rank => Cut(baseName, LongestId - rank.Length) + rank).First(candidate => !taken.Contains(candidate));
         taken.Add(id);
         return new WorkflowId(id);

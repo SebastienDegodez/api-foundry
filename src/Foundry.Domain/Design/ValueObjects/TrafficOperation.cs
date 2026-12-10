@@ -13,7 +13,7 @@ public sealed record TrafficOperation
 
     public TrafficOperation(string method, PathPattern pattern)
     {
-        Method = PlainText.UpperCaseRoot(method);
+        Method = method.ToUpperInvariant();
         Pattern = pattern;
     }
 

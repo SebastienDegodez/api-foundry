@@ -10,7 +10,7 @@ public sealed record AddedResponse
 
     public AddedResponse(string status, string description)
     {
-        Status = PlainText.IsBlank(status) || PlainText.IsBlank(description)
+        Status = string.IsNullOrWhiteSpace(status) || string.IsNullOrWhiteSpace(description)
             ? throw new ArgumentException(NeedsStatusAndDescription, nameof(status))
             : status;
         Description = description;

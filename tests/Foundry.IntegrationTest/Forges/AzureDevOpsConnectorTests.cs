@@ -15,7 +15,7 @@ namespace Foundry.IntegrationTest.Forges;
 /// Foundry created deleted.
 /// </summary>
 [Collection(SharedInfrastructure.MicrocksCollection)]
-public sealed class AzureDevOpsConnectorTests(SharedInfrastructure infrastructure)
+public sealed class AzureDevOpsConnectorTests(SharedInfrastructure infrastructure) : IClassFixture<StartedContainers>
 {
     private const string OrderApi = "contoso/Payments/order-api";
     private const string Pushed = "8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b";

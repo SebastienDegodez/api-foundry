@@ -16,10 +16,19 @@ internal sealed class PatternCursor
     internal bool At(char expected) => !AtEnd() && pattern[position] == expected;
 
     /// <summary>Whether a range dash comes next: a <c>-</c> followed by a character other than the closing bracket of its class.</summary>
-    internal bool AtRangeDash() => At('-') && position + 1 < pattern.Length && pattern[position + 1] != ']';
+    internal bool AtRangeDash() => At('-') && pattern.AsSpan(position + 1) is [not ']', ..];
 
     /// <summary>The next character, read; refused at the end of the pattern.</summary>
-    internal char Next() => AtEnd() ? throw new UnsupportedPatternException() : pattern[position++];
+    internal char Next()
+    {
+        // Stryker disable once Block,Statement : reading past the end raises an IndexOutOfRangeException, which PatternValues refuses the same way
+        if (AtEnd())
+        {
+            throw new UnsupportedPatternException();
+        }
+
+        return pattern[position++];
+    }
 
     /// <summary>Reads the expected character when it comes next.</summary>
     internal bool Skip(char expected)
@@ -39,6 +48,7 @@ internal sealed class PatternCursor
 
     internal void Expect(char expected)
     {
+        // Stryker disable once Block,Statement : a group left open is no .NET regex, PatternValues.Finds refuses it the same way
         if (!Skip(expected))
         {
             throw new UnsupportedPatternException();
@@ -49,6 +59,7 @@ internal sealed class PatternCursor
     internal string UpTo(char closing)
     {
         var close = pattern.IndexOf(closing, position);
+        // Stryker disable once Block,Statement : slicing to -1 raises an ArgumentOutOfRangeException, which PatternValues refuses the same way
         if (close < 0)
         {
             throw new UnsupportedPatternException();

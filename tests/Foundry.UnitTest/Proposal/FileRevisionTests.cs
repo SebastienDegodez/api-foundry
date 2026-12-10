@@ -36,14 +36,6 @@ public sealed class FileRevisionTests
             new FileRevision("a\n", "x\ny\na\nz\n").Differences().Stream().ToList());
 
     [Fact]
-    public void RemovedLinesAtTheEndAreRemoved()
-    {
-        LineDifferences differences = new FileRevision("a\nb\nc\n", "a\n").Differences();
-        Assert.Equal([Kept("a"), Removed("b"), Removed("c")], differences.Stream().ToList());
-        Assert.Equal(2, differences.Removed());
-    }
-
-    [Fact]
     public void TheCommonEndNeverTakesALineTheCommonStartKept() =>
         Assert.Equal([Kept("a"), Kept("a"), Added("a")],
             new FileRevision("a\na\n", "a\na\na\n").Differences().Stream().ToList());

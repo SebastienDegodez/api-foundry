@@ -56,3 +56,20 @@ Feature: Scénarios Gherkin reliés aux exemples qu'ils produisent
     And le rapport liste la référence orpheline « features/order.feature#annuler-une-commande »
     And le rapport liste les scénarios non couverts « features/order.feature#annuler-la-commande » et « features/order.feature#suivre-une-livraison »
     And la proposition signale les scénarios non couverts « features/order.feature#annuler-la-commande » et « features/order.feature#suivre-une-livraison »
+
+  @AC-03 @edge-case
+  Scenario: S6_Une référence de Claire prime sur un motif qui couvre le même scénario
+    Given le fichier « features/order-flow.feature » avec le scénario « Commander un millefeuille » dont le pas est « Claire commande un Millefeuille taille L »
+    And .foundry/mappings.yaml relie la référence « features/order-flow.feature#commander-un-millefeuille » à « lire une pâtisserie »
+    And .foundry/mappings.yaml relie le motif « Claire commande un {name} taille {size} » à « commander une pâtisserie »
+    When Claire génère depuis le Gherkin
+    Then « features/order-flow.feature#commander-un-millefeuille » est relié à « lire une pâtisserie » par « reference »
+    And l'exemple produit pour « lire une pâtisserie » affiche le lien « reference »
+
+  @edge-case
+  Scenario: S7_Une taille dont le motif commence par « { » n'est jamais tirée de ce motif
+    Given le contrat Pastry Orders 1.0 avec « lire une pâtisserie » et « commander une pâtisserie », dont la taille suit « {M} »
+    And le fichier « features/order-flow.feature » avec le scénario « Commander un millefeuille » dont le pas est « Claire commande un Millefeuille »
+    And .foundry/mappings.yaml relie le motif « Claire commande un {name} » à « commander une pâtisserie »
+    When Claire génère depuis le Gherkin
+    Then l'exemple « commander-un-millefeuille » n'écrit aucune taille : le motif « {M} » n'est pas lu

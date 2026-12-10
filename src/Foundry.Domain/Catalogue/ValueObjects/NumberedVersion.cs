@@ -1,0 +1,39 @@
+using Foundry.Domain.SharedKernel;
+
+namespace Foundry.Domain.Catalogue;
+
+/// <summary>
+/// A version written as dotted numbers (<c>2.3.0</c>), with an optional leading <c>v</c> and an optional pre-release
+/// suffix (<c>2.3.0-rc1</c>): compared segment by segment as numbers (<see cref="VersionSegments"/>), a pre-release under
+/// its release.
+/// </summary>
+internal sealed class NumberedVersion
+{
+    private readonly VersionSegments segments;
+    private readonly bool preRelease;
+
+    private NumberedVersion(VersionSegments segments, bool preRelease)
+    {
+        this.segments = segments;
+        this.preRelease = preRelease;
+    }
+
+    /// <summary>The version as numbers; none when it is not written as dotted numbers.</summary>
+    internal static NumberedVersion? Of(ApiVersion version)
+    {
+        var text = Unprefixed(version.Value);
+        var suffix = text.IndexOf('-', StringComparison.Ordinal);
+        var segments = VersionSegments.Of(suffix < 0 ? text : text[..suffix]);
+        return segments is not null && suffix != text.Length - 1 ? new NumberedVersion(segments, suffix >= 0) : null;
+    }
+
+    /// <summary>Above zero when this version comes after the other one, below zero when before, zero when they are equal.</summary>
+    internal int CompareTo(NumberedVersion other)
+    {
+        var differing = segments.CompareTo(other.segments);
+        return differing != 0 ? differing : other.preRelease.CompareTo(preRelease);
+    }
+
+    /// <summary>The version without its optional leading <c>v</c>.</summary>
+    private static string Unprefixed(string text) => text.StartsWith('v') ? text[1..] : text;
+}

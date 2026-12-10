@@ -89,6 +89,7 @@ public sealed class ComposeScenarioWorkflowsUseCase
     {
         var link = deduced.Link.Link.Link;
         var producer = deduced.Link.Operation;
+        // Stryker disable once Linq : a deduced link's producer is an operation of this contract (LocationLinks.Deduce matches its templates), First never misses
         return new ScenarioWorkflows.DeducedLinkView(
             producer.Value,
             contract.Operations.Operations.FirstOrDefault(operation => operation.Key.Equals(producer))?.Facts.Behaviour.Answer.Success is { } success
@@ -112,15 +113,17 @@ public sealed class ComposeScenarioWorkflowsUseCase
             return scenarioReader.Read(feature);
         }
         catch (Exception unreadable) when (unreadable is not OutOfMemoryException)
+        // Stryker disable once Block : an emptied catch ends the method on the default return Stryker adds, null, as this one does
         {
             return null;
         }
     }
 
+    // Stryker disable once Logical : GherkinMapping refuses a blank source and a missing operation, the filter keeps every mapping either way
     private StepPatterns Patterns(ComposeScenarioWorkflowsQuery query) =>
         StepPatterns.Of(
             [.. mappings.Retrieve(new RetrieveGherkinMappingsQuery(query.TeamSpaceId)).Patterns
-                .Where(mapping => mapping.Source is not null && !PlainText.IsBlank(mapping.Source) && mapping.Operation is not null)
+                .Where(mapping => !string.IsNullOrWhiteSpace(mapping.Source) && mapping.Operation is not null)
                 .Select(mapping => new ScenarioMappings.PatternMapping(new StepPattern(mapping.Source), mapping.Operation))]);
 
     private ScenarioWorkflows.ScenarioWorkflowView View(ScenarioWorkflow workflow, WorkflowContract contract, string builtFrom) =>

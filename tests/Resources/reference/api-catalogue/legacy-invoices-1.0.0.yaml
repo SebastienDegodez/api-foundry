@@ -1,0 +1,12 @@
+openapi: 3.0.3
+info:
+  title: legacy-invoices
+  version: "1.0.0"
+  description: An API of the catalogue of the portal (EP-001-S01), one operation.
+paths:
+  /invoices:
+    get:
+      operationId: list-invoices
+      responses:
+        '200':
+          description: OK

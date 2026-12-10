@@ -1,3 +1,5 @@
+using Foundry.Domain.SharedKernel;
+
 namespace Foundry.Domain.Proposal;
 
 /// <summary>
@@ -108,6 +110,15 @@ public sealed class ReviewItem
     internal bool IsRejected()
     {
         return decision == Decision.Rejected;
+    }
+
+    /// <summary>
+    /// This item as a pull request delivers it (FR-104): reviewed by the person who accepted it, by the team's rule when
+    /// no person did (the rule accepted it, then kept or withdrew that acceptance).
+    /// </summary>
+    internal DeliveredExample DeliveredExample(ApiIdentity api, ItemReviewers reviewers)
+    {
+        return new DeliveredExample(new ExampleSubject(api, Key()), new ExampleReview(proposed.Production(), reviewers.Of(Key())));
     }
 
     internal ReviewItemKey Key()

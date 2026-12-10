@@ -35,8 +35,8 @@ Rules (E2.14):
   | --- | --- | --- |
   | a date and time (ISO 8601, `T`, an offset or `Z`) | `2026-12-04T09:30:00Z` | `{{ now(yyyy-MM-dd'T'HH:mm:ssXXX) }}` |
   | a date | `2026-12-04` | `{{ now(yyyy-MM-dd) }}` |
-  | a UUID | `3f6c2a9e-1b7d-4c2e-9a41-0d5b8e7f1c23` | `{{ uuid() }}` |
-  | a nonce: 16 to 128 letters, digits, `-`, `_`, `+`, `/` or `=`, with at least one letter and one digit | `kDJV4s1VsqNfR7YKvn5e1rko` | `{{ randomString(24) }}`, the length of the first value, only when the field's schema declares no `pattern` (its presence is checked, it is never run), no `enum`, no `format`, and its `minLength`/`maxLength` admit that length; otherwise the first value is kept |
+  | a UUID, its hexadecimal digits ASCII (`0-9`, `a-f`, `A-F`) | `3f6c2a9e-1b7d-4c2e-9a41-0d5b8e7f1c23` | `{{ uuid() }}` |
+  | a nonce: 16 to 128 ASCII letters, digits, `-`, `_`, `+`, `/` or `=`, with at least one letter and one digit | `kDJV4s1VsqNfR7YKvn5e1rko` | `{{ randomString(24) }}`, the length of the first value, only when the field's schema declares no `pattern` (its presence is checked, it is never run), no `enum`, no `format`, and its `minLength`/`maxLength` admit that length; otherwise the first value is kept |
 
 - A field equal on every call of its class keeps its observed value (`status` `PAID` on 40 calls stays `PAID`), a date or a UUID included: only a change makes a field unstable.
 - A field that changes without a form of the table (`name` `Millefeuille` then `Eclair`, two values of one class), or whose values take two forms, keeps the value of the first call: Foundry never invents a value for it.
@@ -44,7 +44,7 @@ Rules (E2.14):
 - A body string the sender sent holding `{{` (`"Hello {{ request.body }}"`) keeps its observed value, unescaped, and the candidate is noted `ObservedTemplate` on its path, so the reviewer tells it from an expression Foundry wrote; Microcks will read it as a template.
 - Only response body fields become expressions: a request parameter or body field keeps its observed value, since Microcks matches requests on them (PRD §5).
 - The expression is traced: `Origin` = `microcks expression`, kind `expression` in the review.
-- Bounded on untrusted traffic (§11 Données): one comparison per declared field per call, against the value the class keeps; a form is told from at most 128 characters of a JSON string, by its characters or by the ISO-8601 grammar (`IsoDateTimes`), whose failure only means « not this form »; no `pattern` of a contract is run on an observed value.
+- Bounded on untrusted traffic (§11 Données): one comparison per declared field per call, against the value the class keeps; a form is told from at most 128 characters of a JSON string, by its characters or by .NET exact ISO-8601 parsing (`IsoDateTimes`), whose failure only means « not this form »; no `pattern` of a contract is run on an observed value.
 
 Observed: in `TrafficCandidateList`, the candidate of 40 reads of `GET /payments/P-1` holds `createdAt` = `{{ now(yyyy-MM-dd'T'HH:mm:ssXXX) }}`, `requestId` = `{{ uuid() }}`, `status` = `PAID`, `id` = `P-1`.
 

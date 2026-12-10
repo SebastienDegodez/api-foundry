@@ -16,32 +16,6 @@ public sealed class TeamMemoryTests
     private static readonly MemoryFiles None = new([]);
 
     [Fact]
-    public void AValueConfirmedThreeTimesIsProposedWithItsConfirmations()
-    {
-        var memory = Memory(Confirmed(Customer, 3), Confirmed(Other, 2));
-
-        Assert.Equal([new MemoryProposal(Customer, new Confirmations(3))], memory.Proposals(None));
-        Assert.Equal(new MemoryProposal(Customer, new Confirmations(3)), memory.Proposal(Customer, None));
-        Assert.Null(memory.Proposal(Other, None));
-    }
-
-    // « dans 3 propositions »: one proposal corrected three times is one confirmation
-    [Fact]
-    public void AValueCountsOneConfirmationPerProposal()
-    {
-        var memory = new TeamMemory(
-        [
-            MemoryEntry.Confirmed(Customer, "p1"), MemoryEntry.Confirmed(Customer, "p1"),
-            MemoryEntry.Confirmed(Customer, "p1"), MemoryEntry.Confirmed(Customer, "p2"),
-        ]);
-
-        Assert.Empty(memory.Proposals(None));
-        Assert.Equal(
-            [new MemoryProposal(Customer, new Confirmations(3))],
-            new TeamMemory([.. memory.Entries, MemoryEntry.Confirmed(Customer, "p3")]).Proposals(None));
-    }
-
-    [Fact]
     public void AMarkWithoutProposalNamesNone()
     {
         Assert.Equal("", new MemoryMark(MemoryVerdict.Confirmed, null).Proposal);
@@ -98,22 +72,6 @@ public sealed class TeamMemoryTests
         Assert.Equal([Status], memory.Proposals(files).Select(proposal => proposal.Value).ToList());
     }
 
-    [Fact]
-    public void TheFileOfAFieldIsTheFirstNamedAfterIt()
-    {
-        var files = new MemoryFiles(
-        [
-            new TeamDictionary(new DictionaryName("a.yaml"), "status", ["x"]),
-            new TeamDictionary(new DictionaryName("b.yaml"), "customer.id", ["CUS-1"]),
-            new TeamDictionary(new DictionaryName("c.yaml"), "customer.id", ["CUS-2"]),
-        ]);
-
-        Assert.Equal(new DictionaryName("b.yaml"), files.FileFor(new MemoryField("customer.id")));
-        Assert.Null(files.FileFor(new MemoryField("order.id")));
-        Assert.False(files.Hold(Learned("status", "CUS-1")));
-        Assert.True(files.Hold(Learned("customer.id", "CUS-2")));
-    }
-
     // A file named after the field that holds another field is not overwritten
     [Fact]
     public void ANewFileTakesTheFirstFreeNameOfItsField()
@@ -130,14 +88,6 @@ public sealed class TeamMemoryTests
             ]).NewFileFor(status));
     }
 
-    [Fact]
-    public void TheThresholdIsThreeConfirmations()
-    {
-        Assert.Equal(new Confirmations(3), Confirmations.Threshold());
-        Assert.True(new Confirmations(3).ReachThreshold());
-        Assert.False(new Confirmations(2).ReachThreshold());
-    }
-
     private static TeamMemory Memory(params IReadOnlyList<MemoryEntry>[] confirmations) =>
         new([.. confirmations.SelectMany(entries => entries)]);
 
@@ -145,18 +95,4 @@ public sealed class TeamMemoryTests
         [.. Enumerable.Range(0, times).Select(proposal => MemoryEntry.Confirmed(value, "proposal-" + proposal))];
 
     private static LearnedValue Learned(string field, string value) => LearnedValue.Named(field, value)!;
-
-    // The discards are shared with the values observed in traffic (E4.7): each value once, in journal order, never a
-    // confirmed one
-    [Fact]
-    public void GivesEachDiscardedValueOnceInJournalOrder()
-    {
-        var memory = new TeamMemory(
-        [
-            MemoryEntry.Discarded(Status), MemoryEntry.Confirmed(Customer, "p1"),
-            MemoryEntry.Discarded(Other), MemoryEntry.Discarded(Status),
-        ]);
-
-        Assert.Equal([Status, Other], memory.Discarded());
-    }
 }

@@ -33,6 +33,7 @@ internal sealed class FieldVariations
     /// </summary>
     internal Example Stabilized(Example candidate)
     {
+        // Stryker disable once String : exception message, read by no behaviour
         var stable = variations.Where(ChangesOnItsOwn).Aggregate(candidate,
             (example, variation) => variation.Field.Rewritten(example, variation.Expression()
                 ?? throw new InvalidOperationException("No value present")));

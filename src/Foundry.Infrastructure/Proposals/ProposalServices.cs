@@ -62,6 +62,9 @@ public static class ProposalServices
         services.TryAddSingleton<IProposalRepository>(provider => provider.GetRequiredService<FileProposalStore>());
         services.TryAddSingleton<IKeptProposalsGateway>(provider => provider.GetRequiredService<FileProposalStore>());
         services.TryAddSingleton<IUnitOfWork, RepositoryUnitOfWork>();
+        // The contracts proposed from traffic (FR-107): one JSON document each in the same folder, never purged.
+        services.TryAddSingleton<IProposedContractRepository>(_ => new FileProposedContractStore(DecisionsDirectoryOf(configuration),
+            reason => Console.Error.WriteLine("proposed contract skipped: " + reason)));
         // One decisions.jsonl per team space in the same folder, appended.
         services.TryAddSingleton<IDecisionJournalGateway>(_ => new FileDecisionJournal(DecisionsDirectoryOf(configuration),
             reason => Console.Error.WriteLine("decision skipped: " + reason)));
@@ -136,7 +139,8 @@ public static class ProposalServices
             provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IUnitOfWork>(), provider.GetRequiredService<DeliveryGate>(),
             provider.GetRequiredService<IPullRequestForgeGateway>(), provider.GetRequiredService<RepositoryAccess>(), provider.GetRequiredService<IdentifyRepositoryOwnerUseCase>(),
             provider.GetRequiredService<MergeAutomaticallyUseCase>().Schedule,
-            new PullRequestTrace(provider.GetRequiredService<IDecisionJournalGateway>(), provider.GetRequiredService<IDecisionClock>())));
+            new PullRequestTrace(provider.GetRequiredService<IDecisionJournalGateway>(), provider.GetRequiredService<IDeliveredExamplesJournalGateway>(),
+                provider.GetRequiredService<IDecisionClock>(), new StandardErrorPullRequestLog())));
         services.TryAddSingleton<ApproveProposalUseCase>();
         services.TryAddSingleton<DownloadExamplesArchiveUseCase>();
         services.TryAddSingleton<PreparePullRequestDescriptionUseCase>();
@@ -162,6 +166,11 @@ public static class ProposalServices
             provider.GetRequiredService<IDecisionClock>(), provider.GetRequiredService<IRejectionFilter>(), provider.GetRequiredService<ProposalLocks>()));
         services.TryAddSingleton<ListDecisionsUseCase>();
         services.TryAddSingleton<ListContractChangesUseCase>();
+        services.TryAddSingleton<ListDeliveredExamplesUseCase>();
+        services.TryAddSingleton<ListProposedContractsUseCase>();
+        services.TryAddSingleton<RetrieveProposedContractUseCase>();
+        services.TryAddSingleton<AcceptProposedContractUseCase>();
+        services.TryAddSingleton<RejectProposedContractUseCase>();
         services.TryAddSingleton<RetrieveSourceContractUseCase>();
         services.TryAddSingleton<ReportOperationCoverageUseCase>();
         services.TryAddSingleton<ReportScenarioTracesUseCase>();

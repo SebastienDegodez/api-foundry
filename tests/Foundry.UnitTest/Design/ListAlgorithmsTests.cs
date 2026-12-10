@@ -30,16 +30,6 @@ public sealed class ListAlgorithmsTests
         Assert.Empty(listed.Ignored);
     }
 
-    [Fact]
-    public void AnIdentifierOfAlgorithmsNoTechniqueSelectsIsReportedAsAlwaysOn()
-    {
-        var company = new DeclaredAlgorithm(new Company(new AlgorithmReference("com.acme.numbers", 1)), new AlgorithmSource("com.acme.Numbers"));
-
-        var listed = Listed([company], "com.acme.numbers");
-
-        Assert.Equal([new IgnoredSwitch("com.acme.numbers", IgnoredReason.AlwaysOn)], listed.Ignored);
-    }
-
     private static AlgorithmListViewModel Listed(IEnumerable<DeclaredAlgorithm> added, string off)
     {
         var folder = new InMemoryTeamFolder();

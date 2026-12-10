@@ -106,6 +106,13 @@ public sealed class FirstLaunchSteps
         Assert.False(overview.GitHubAppRequired, "ZIP only asks for no GitHub App");
     }
 
+    [Then(@"l'accueil de l'espace « {word} » n'annonce ni le bandeau « Working without Microcks » ni d'application GitHub à installer")]
+    public void NothingAnnouncedBeforeAnyChoice(string name)
+    {
+        var overview = Overview(name);
+        Assert.Equal((true, (string?)null, false, false), (overview.FirstLaunch, overview.Delivery, overview.WithoutMicrocks, overview.GitHubAppRequired));
+    }
+
     [Then(@"l'espace « {word} » génère sans IA")]
     public void GeneratesWithoutAi(string name)
     {

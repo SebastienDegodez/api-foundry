@@ -20,16 +20,11 @@ internal static class TemplateMembers
             return [];
         }
 
-        return Readable(json) is { } members ? Templates(members, under, depth) : [];
+        return Readable(json).SelectMany(member => Member(member.Value, under.Property(member.Key), depth));
     }
 
-    private static IEnumerable<ValuePath> Templates(JsonMembers members, ValuePath under, int depth) =>
-        members.Names().SelectMany(quoted => Member(members, new ExampleValue(quoted).Text(), under, depth));
-
-    private static IEnumerable<ValuePath> Member(JsonMembers members, string name, ValuePath under, int depth)
+    private static IEnumerable<ValuePath> Member(string value, ValuePath path, int depth)
     {
-        ValuePath path = under.Property(name);
-        string value = members.Member(name) ?? "";
         if (value.StartsWith('{'))
         {
             return Walked(value, path, depth + 1);
@@ -39,15 +34,17 @@ internal static class TemplateMembers
         return member.IsText() && member.Text().Contains(Template, StringComparison.Ordinal) ? [path] : [];
     }
 
-    private static JsonMembers? Readable(string json)
+    /// <summary>Each member of the object, its name read (escapes and all), with its JSON text; none for a text Foundry cannot read.</summary>
+    private static IReadOnlyList<KeyValuePair<string, string>> Readable(string json)
     {
         try
         {
-            return JsonMembers.Of(json);
+            JsonMembers members = JsonMembers.Of(json);
+            return [.. members.Names().Select(written => KeyValuePair.Create(JsonStrings.Unquoted(written), members.Written(written)))];
         }
-        catch (Exception malformed) when (malformed is IndexOutOfRangeException or ArgumentOutOfRangeException)
+        catch (Exception malformed) when (malformed is IndexOutOfRangeException or ArgumentOutOfRangeException or FormatException)
         {
-            return null;
+            return [];
         }
     }
 }

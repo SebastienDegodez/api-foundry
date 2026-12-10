@@ -11,4 +11,10 @@ public interface IPullRequestLog
 
     /// <summary>The journal could not keep the pull request opened.</summary>
     void JournalNotKept(string proposalId, string? failure);
+
+    /// <summary>The delivered examples journal could not keep the examples of the pull request opened (FR-104).</summary>
+    void DeliveredExamplesNotKept(string proposalId, string? failure);
+
+    /// <summary>The forge did not pin the pull request opened: its examples are not kept, nothing could follow it (FR-104).</summary>
+    void DeliveredExamplesNotPinned(string proposalId);
 }

@@ -10,6 +10,7 @@ import {
   type AutomaticMerge,
   type BuiltFile,
   type Cancellation,
+  type Catalogue,
   type ContractChange,
   type ContractAudit,
   type ContractSources,
@@ -25,6 +26,9 @@ import {
   type MicrocksTestProposal,
   type DictionaryProposals,
   type Decisions,
+  type DeliveredExamples,
+  type ProposedContract,
+  type ProposedContracts,
   type GherkinWorkflowSources,
   type HarReport,
   type ImportedApi,
@@ -121,6 +125,12 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
     decisions: proposalId =>
       ask<Decisions>(proposalId ? `/api/decisions?proposal=${encodeURIComponent(proposalId)}` : '/api/decisions'),
     contractChanges: () => ask<{ changes: ContractChange[] }>('/api/contract-changes'),
+    deliveredExamples: () => ask<DeliveredExamples>('/api/delivered-examples'),
+    proposedContracts: () => ask<ProposedContracts>('/api/proposed-contracts'),
+    proposedContract: id => ask<ProposedContract>(proposedContractPath(id)),
+    acceptProposedContract: id => ask<ProposedContract>(`${proposedContractPath(id)}/accept`, 'post'),
+    rejectProposedContract: (id, reason) =>
+      ask<ProposedContract>(`${proposedContractPath(id)}/reject`, { json: reason ? { reason } : {} }),
     microcksApis: () => ask<ImportedApi[]>('/api/microcks/apis'),
     openProposals: () => ask<OpenProposals>('/api/proposals/open'),
     trafficCoverage: () => ask<TrafficCoverage>('/api/traffic/coverage'),
@@ -201,6 +211,7 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
     openContractCorrection: (key, digest) =>
       ask<OpenedPullRequest>(`/api/audits/correction/pull-request?${contract(key)}&digest=${encodeURIComponent(digest)}`, 'post'),
     aiEngines: () => ask<AiEngines>('/api/ai-engines'),
+    catalogue: () => ask<Catalogue>('/api/portal/catalogue'),
     aiProviders: () => ask<AiProviders>('/api/admin/ai-providers'),
     aiUsage: () => ask<AiUsage>('/api/admin/ai-usage'),
     teamMemory: () => ask<TeamMemory>('/api/team-memory'),
@@ -335,6 +346,8 @@ const contract = (key: string) => `contract=${encodeURIComponent(key)}`;
 const apiQuery = (apiName: string, apiVersion: string) => `api=${encodeURIComponent(apiName)}&version=${encodeURIComponent(apiVersion)}`;
 
 const proposalPath = (proposalId: string) => `/api/proposals/${encodeURIComponent(proposalId)}`;
+
+const proposedContractPath = (id: string) => `/api/proposed-contracts/${encodeURIComponent(id)}`;
 
 // The chosen contract in a form: the API Microcks imported (name, version), else the file.
 export function withContract(form: FormData, contract: ContractSource): FormData {

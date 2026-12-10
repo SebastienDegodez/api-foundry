@@ -9,8 +9,9 @@ namespace Foundry.Application.Design;
 /// keeps, read through <c>ListObservedExchanges</c> and translated into Test design's own <see cref="ObservedCall"/>
 /// values, become the candidate examples of each contract of the team space (<c>ListTeamContracts</c>) whose operations
 /// they match, whichever team owns it: every team sees every API (API ownership rule). The calls of a flow bound to an
-/// API (<see cref="TrafficFlows"/>, E2.4) reach that API only; those of an unmatched flow, or without a service, every API
-/// their path matches. An API its repository holds is read from there first; a contract Foundry cannot read is left out.
+/// API (<see cref="TrafficFlows"/>, E2.4) reach that API only; those of an imported HAR file, every API their path
+/// matches; those of an unmatched flow or exported without a service, none until a person binds them: another team's
+/// API, which no flow is bound to, gets candidates from HAR files only. An API its repository holds is read from there first; a contract Foundry cannot read is left out.
 /// Reads only.
 /// </summary>
 public sealed class TrafficCandidates

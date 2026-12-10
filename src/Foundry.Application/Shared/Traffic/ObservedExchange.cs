@@ -4,7 +4,7 @@ namespace Foundry.Application.Shared.Traffic;
 /// Published language: one exchange of a team space, as plain values: its method, path, query, status, headers and
 /// bodies as the sender recorded them (E2.2, E2.7), and the flow it belongs to: the service its Collector named
 /// (<c>service.name</c>) and the host it reached, either unknown (E2.4), and the trace id of its span, unknown for a HAR
-/// call (E2.9).
+/// call (E2.9), and whether a person imported it from a HAR file (E2.17).
 /// </summary>
 public sealed class ObservedExchange
 {
@@ -19,7 +19,8 @@ public sealed class ObservedExchange
         string? responseBody,
         string? service,
         string? host,
-        string? traceId)
+        string? traceId,
+        bool recorded = false)
     {
         Method = method;
         Path = path;
@@ -32,6 +33,7 @@ public sealed class ObservedExchange
         Service = service;
         Host = host;
         TraceId = traceId;
+        Recorded = recorded;
     }
 
     public string Method { get; }
@@ -55,4 +57,7 @@ public sealed class ObservedExchange
     public string? Host { get; }
 
     public string? TraceId { get; }
+
+    /// <summary>Whether a person imported it from a HAR file: it then reaches every contract its path matches.</summary>
+    public bool Recorded { get; }
 }

@@ -40,7 +40,7 @@ internal static partial class PersonalValues
             return false;
         }
 
-        string compact = PlainText.UpperCaseRoot(value.Replace(" ", "", StringComparison.Ordinal));
+        string compact = value.Replace(" ", "", StringComparison.Ordinal).ToUpperInvariant();
         return (compact[4..] + compact[..4]).Select(Base36Digit)
             .Aggregate(0, (rest, digit) => ((rest * (digit < 10 ? 10 : 100)) + digit) % Modulus) == 1;
     }

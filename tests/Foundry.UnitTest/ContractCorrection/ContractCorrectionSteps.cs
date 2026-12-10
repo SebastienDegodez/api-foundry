@@ -160,6 +160,9 @@ public sealed class ContractCorrectionSteps
         sources.Delete(Location);
     }
 
+    [Given(@"^Microcks qui liste encore Order API 1\.3 mais ne livre plus son contrat depuis l'audit$")]
+    public void MicrocksNoLongerDeliversTheContract() => sources.WithholdContracts();
+
     [When(@"^Inès demande la correction de « (.*)»$")]
     public void InesAsksForTheCorrectionOf(string contract)
     {
@@ -288,6 +291,14 @@ public sealed class ContractCorrectionSteps
         Assert.False(Previewed.Deliverable);
     }
 
+    [Then(@"^chaque constat montre cette correction :$")]
+    public void EachFindingShowsThisCorrection(DataTable table)
+    {
+        Assert.Equal(
+            table.Rows.Select(row => new[] { row["règle"], row["correction"] }),
+            Previewed.Corrections.Select(correction => new[] { correction.Citation, correction.Correction }));
+    }
+
     [Then(@"^les constats « audit\.references v1 » et « audit\.error-responses v1 » ne sont pas corrigés : le contrat a changé depuis l'audit$")]
     public void TheFindingsOfAChangedContractAreNotCorrected()
     {
@@ -307,6 +318,9 @@ public sealed class ContractCorrectionSteps
     {
         Assert.Equal(readBeforeKarim, sources.RepositoriesRead());
     }
+
+    [Then(@"^la correction est refusée : Microcks est indisponible$")]
+    public void TheCorrectionIsRefusedAsMicrocksUnavailable() => Assert.IsType<MicrocksUnavailableException>(refusal);
 
     [Then(@"^la correction est refusée : « git:openapi.yaml » n'est plus dans sa source$")]
     public void TheCorrectionOfADeletedContractIsRefused()

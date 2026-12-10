@@ -12,7 +12,7 @@ namespace Foundry.Application.Design;
 /// flow bound by the <see cref="TrafficFlows"/> of the team space or listed unmatched, the host of its first exchange
 /// beside; at most <see cref="TrafficFlowBindingsViewModel.Listed"/> unmatched flows and as many flows per API are listed,
 /// the others counted. An exchange without a service belongs to no flow. Observed names are compared as text, never run as
-/// a pattern. Reads only.
+/// a pattern. The exchanges a Collector exported without a service are counted apart: no rule binds them. Reads only.
 /// </summary>
 public sealed class BindTrafficFlowsUseCase(TrafficFlows flows, ListObservedExchangesUseCase observedExchanges)
 {
@@ -21,7 +21,8 @@ public sealed class BindTrafficFlowsUseCase(TrafficFlows flows, ListObservedExch
         var read = flows.Contracts(teamSpaceId);
         var table = flows.Table(teamSpaceId, read);
         var byKey = new OrderedDictionary<string, Flow>(StringComparer.Ordinal);
-        foreach (var exchange in observedExchanges.List(teamSpaceId).Where(exchange => exchange.Service is not null))
+        var observed = observedExchanges.List(teamSpaceId);
+        foreach (var exchange in observed.Where(exchange => exchange.Service is not null))
         {
             Grouped(byKey, new FlowName(exchange.Service!), exchange);
         }
@@ -37,6 +38,7 @@ public sealed class BindTrafficFlowsUseCase(TrafficFlows flows, ListObservedExch
             [.. table.Stream().Select(api => View(api, bound.GetValueOrDefault(api.Api) ?? []))],
             [.. unmatched.Take(Listed)],
             Unlisted(unmatched),
+            observed.Count(exchange => exchange.Service is null && !exchange.Recorded),
             [.. read.Unreached]);
     }
 

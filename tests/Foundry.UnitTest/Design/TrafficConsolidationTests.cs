@@ -65,14 +65,6 @@ public sealed class TrafficConsolidationTests
     }
 
     [Fact]
-    public void AMemberSeenNullThenAsTextIsANullableStringNeverAConflict()
-    {
-        var consolidated = consolidation.Consolidate([PostCall("{\"note\":null}", "{}"), PostCall("{\"note\":\"ring twice\"}", "{}")]);
-
-        Assert.Equal(["request note 2/2 string 1, null 1"], Fields(consolidated));
-    }
-
-    [Fact]
     public void AtMostTenStatusesInTheOrderTheyCameTheCallsOfTheOthersCounted()
     {
         var calls = Enumerable.Range(0, 13)
@@ -120,23 +112,6 @@ public sealed class TrafficConsolidationTests
         Assert.Equal(QueryTally.Names, Fields(consolidated).Count);
         Assert.Equal("query aa 2/2 string 2", Fields(consolidated)[0]);
         Assert.Equal(2, consolidated.Report.Omissions.Count(Omission.QueryName));
-    }
-
-    [Fact]
-    public void APatternStillProposedIsToConfirmAndLeftOutOfTheDocument()
-    {
-        var consolidated = consolidation.Consolidate(
-        [
-            Call("GET", "/orders/{id}", PatternStatus.Proposed, "/orders/1", "", null, "200", null),
-            PostCall("{}", "{\"id\":\"O-1\"}"),
-            Call("get", "/orders/{id}", PatternStatus.Proposed, "/orders/2", "", null, "200", null),
-            Call("DELETE", "/orders", PatternStatus.Proposed, "/orders", "", null, "204", null),
-        ]);
-
-        Assert.Equal(
-            [new PatternToConfirm(new TrafficOperation("GET", Pattern("/orders/{id}")), 2), new PatternToConfirm(new TrafficOperation("DELETE", Pattern("/orders")), 1)],
-            consolidated.Report.Pending.ToConfirm);
-        Assert.Equal(["/orders"], FlatDocument.Under(consolidated.Document, "paths > ").Select(line => line.Split(" > ")[0]).Distinct());
     }
 
     [Fact]

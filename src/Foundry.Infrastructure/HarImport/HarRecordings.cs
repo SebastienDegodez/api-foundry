@@ -375,7 +375,7 @@ public sealed class HarRecordings(int entryLimit, int bodyLimit) : IRecordingRea
 
             var path = url.AbsolutePath;
             var query = url.Query is ['?', .. var asked] ? asked : null;
-            var exchange = new Exchange(
+            var exchange = Exchange.Imported(
                 new ExchangeRequest(
                     new RequestLine(new HttpMethod(method.ToUpperInvariant()), new RequestTarget(path, query)),
                     new HttpMessage(Request.JoinedHeaders(), Request.Body)),

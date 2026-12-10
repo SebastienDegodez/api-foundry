@@ -1,4 +1,4 @@
-@scope (section.overview) to (header.heading > *, section.zone.waiting > *, section.zone.card > *, section.zone.contract-traffic > *, section.zone.operations, section.zone.coverage, section.zone[aria-labelledby='deliveries-title'] > *, #decision-log > *) {
+@scope (section.overview) to (header.heading > *, section.zone.waiting > *, section.zone.card > *, section.zone.contract-traffic > *, section.zone.operations, section.zone.coverage, section.zone[aria-labelledby='deliveries-title'] > *, section.zone[aria-labelledby='delivered-examples-title'] > *, section.zone[aria-labelledby='proposed-contracts-title'] > *, #decision-log > *) {
   .overview,
   :scope.overview {
     display: grid;

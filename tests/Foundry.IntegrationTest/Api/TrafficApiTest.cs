@@ -23,7 +23,7 @@ public sealed class TrafficApiTest(TrafficHost host, TrafficSourcesHost sources)
         using var response = await host.SendAsync(HttpMethod.Get, "/api/traffic/bindings", "binding-team");
 
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-        Assert.Equal("""{"apis":[],"unmatched":[{"service":"orders-service","host":null,"exchanges":1,"unknownApi":null}],"unlisted":0,"unreached":["microcks"]}""",
+        Assert.Equal("""{"apis":[],"unmatched":[{"service":"orders-service","host":null,"exchanges":1,"unknownApi":null}],"unlisted":0,"unnamed":0,"unreached":["microcks"]}""",
             await response.TextAsync());
     }
 

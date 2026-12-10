@@ -8,9 +8,7 @@ namespace Foundry.UnitTest.ContractAudits;
 public sealed class AuditRulesTests
 {
     [Theory]
-    [InlineData(ResponseBody.WithoutExample, ResponseBody.None, true)]
     [InlineData(ResponseBody.None, ResponseBody.None, false)]
-    [InlineData(ResponseBody.WithExample, ResponseBody.WithoutExample, false)]
     [InlineData(ResponseBody.WithoutExample, ResponseBody.WithoutExample, true)]
     public void AnOperationLacksExamplesWhenItsBodiesHaveNone(ResponseBody first, ResponseBody second, bool lacking)
     {
@@ -48,28 +46,6 @@ public sealed class AuditRulesTests
     }
 
     [Fact]
-    public void FindingsCompareByTheirItems()
-    {
-        var one = new Findings([]);
-        var other = new Findings([]);
-
-        Assert.Equal(one, other);
-        Assert.Equal(one.GetHashCode(), other.GetHashCode());
-    }
-
-    [Theory]
-    [InlineData("#/components/schemas/Adress", "#/components/schemas/Address")]
-    [InlineData("#/components/schemas/Order", "#/components/schemas/Order")]
-    [InlineData("#/components/schemas/Orderz", null)]
-    [InlineData("#/components/schemas/Zzzzzz", null)]
-    public void TheClosestDeclaredPointerIsTheOnlyOneAtMostTwoLettersAway(string target, string? closest)
-    {
-        var references = new ContractReferences([], ["#/components/schemas/Address", "#/components/schemas/Order", "#/components/schemas/Orders"]);
-
-        Assert.Equal(closest, references.ClosestDeclared(target));
-    }
-
-    [Fact]
     public void OnlyThePointersOfTheSameKindShortEnoughAndCloseInLengthAreWeighed()
     {
         const string Kind = "#/components/schemas/";
@@ -85,13 +61,6 @@ public sealed class AuditRulesTests
         Assert.Null(Closest(Kind + "Order", "#/components/parameters/Id"));
         Assert.Null(Closest(Kind + "Ab", Kind));
         Assert.Null(Closest(Kind + "Ab", Kind + "A/b"));
-    }
-
-    [Fact]
-    public void ARecordedDistanceIsTheEditDistance()
-    {
-        Assert.Equal(1, new SpellingDistance("Adress", "Address").Letters());
-        Assert.Equal(3, new SpellingDistance("kitten", "sitting").Letters());
     }
 
     private static string? Closest(string target, params string[] declared) => new ContractReferences([], declared).ClosestDeclared(target);

@@ -23,6 +23,7 @@ internal sealed class InMemoryObservedTraffic : TimeProvider, IExchangeLog, ITea
         {
             ["http.request.method"] = call[0],
             ["url.path"] = call[1],
+            [SpanAttributes.Service] = Foundry.UnitTest.Traffic.ContractServices.Of(call[1]),
             ["http.response.status_code"] = "200",
             ["http.response.body.content"] = "{\"ok\":true}",
             ["http.response.header.content-type"] = "application/json",

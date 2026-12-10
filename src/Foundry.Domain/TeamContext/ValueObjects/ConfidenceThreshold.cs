@@ -39,6 +39,7 @@ public sealed record ConfidenceThreshold(decimal Value)
 
     private static decimal Checked(decimal value)
     {
+        // Stryker disable once Arithmetic : minus 0.00m gives the same value, scale and text (only a zero's sign bit differs, read nowhere)
         return value < 0 || value > 1 || decimal.Round(value, Decimals) != value
             ? throw new ConfidenceThresholdInvalidException(value.ToString(CultureInfo.InvariantCulture))
             : decimal.Round(value, Decimals) + 0.00m;

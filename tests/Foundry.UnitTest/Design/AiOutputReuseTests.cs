@@ -69,9 +69,7 @@ public sealed class AiOutputReuseTests
         Generate(ClaimsAiContracts.Claims(null), new Store(false, false), new Journal(true));
 
         Assert.Single(engine.Questions());
-        Assert.Contains(
-            warnings.Messages,
-            warning => warning.Contains("left out of the generation", StringComparison.Ordinal) && warning.Contains(".foundry/skills/broken/SKILL.md", StringComparison.Ordinal));
+        Assert.Contains("SkillLeftOut .foundry/skills/broken/SKILL.md", warnings.Messages);
     }
 
     [Fact]
@@ -81,7 +79,7 @@ public sealed class AiOutputReuseTests
 
         Assert.Single(engine.Questions());
         Assert.Equal("120.00", Value(ClaimsAiContracts.Declare, "amount").Value());
-        Assert.Contains(warnings.Messages, warning => warning.Contains("cannot be read", StringComparison.Ordinal));
+        Assert.Contains("OutputsNotReadable", warnings.Messages);
     }
 
     [Fact]
@@ -90,7 +88,7 @@ public sealed class AiOutputReuseTests
         Generate(ClaimsAiContracts.Claims(null), new Store(false, true), new Journal(true));
 
         Assert.Equal("ai copilot-cli gpt-4.1", Value(ClaimsAiContracts.Declare, "amount").Origin());
-        Assert.Contains(warnings.Messages, warning => warning.Contains("cannot be kept", StringComparison.Ordinal));
+        Assert.Contains("OutputsNotKept", warnings.Messages);
     }
 
     [Fact]
@@ -102,7 +100,7 @@ public sealed class AiOutputReuseTests
 
         Assert.False(Value(ClaimsAiContracts.Declare, "amount").Origin().StartsWith("ai ", StringComparison.Ordinal));
         Assert.Equal(0, store.Writes);
-        Assert.Contains(warnings.Messages, warning => warning.Contains("could not be journaled", StringComparison.Ordinal));
+        Assert.Contains("CallNotJournaled", warnings.Messages);
     }
 
     private void Generate(RestContract contract, IAiOutputsGateway store, IAiUsageJournalGateway journal)
@@ -131,22 +129,19 @@ public sealed class AiOutputReuseTests
         public IReadOnlyList<SkillReading> SkillsOf(TeamSpaceId teamSpaceId) => read();
     }
 
-    /// <summary>The warnings of the gap filling, worded by the production texts.</summary>
+    /// <summary>The warnings of the gap filling: which one was logged, and the file of a skill left out.</summary>
     private sealed class RecordedWarnings : IGapFillingLog
     {
         internal List<string> Messages { get; } = [];
 
         public void SkillLeftOut(TeamSpaceId teamSpaceId, string file, string reason) =>
-            Messages.Add(GapFillingLogTexts.SkillLeftOut(teamSpaceId, file, reason));
+            Messages.Add(nameof(SkillLeftOut) + " " + file);
 
-        public void CallNotJournaled(TeamSpaceId teamSpaceId) =>
-            Messages.Add(GapFillingLogTexts.CallNotJournaled(teamSpaceId));
+        public void CallNotJournaled(TeamSpaceId teamSpaceId) => Messages.Add(nameof(CallNotJournaled));
 
-        public void OutputsNotReadable(TeamSpaceId teamSpaceId, string failure) =>
-            Messages.Add(GapFillingLogTexts.OutputsNotReadable(teamSpaceId, failure));
+        public void OutputsNotReadable(TeamSpaceId teamSpaceId, string failure) => Messages.Add(nameof(OutputsNotReadable));
 
-        public void OutputsNotKept(TeamSpaceId teamSpaceId, string failure) =>
-            Messages.Add(GapFillingLogTexts.OutputsNotKept(teamSpaceId, failure));
+        public void OutputsNotKept(TeamSpaceId teamSpaceId, string failure) => Messages.Add(nameof(OutputsNotKept));
     }
 
     /// <summary>A store of AI outputs that keeps nothing, and may fail to read or to write.</summary>

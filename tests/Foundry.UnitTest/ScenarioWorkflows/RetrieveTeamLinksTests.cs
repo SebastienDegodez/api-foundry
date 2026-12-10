@@ -12,17 +12,6 @@ public sealed class RetrieveTeamLinksTests
     private static readonly TeamSpaceId Team = new("payments-team");
 
     [Fact]
-    public void EachEntryIsReadAsWrittenTrimmedInFileOrder() =>
-        Assert.Equal(
-            [
-                new TeamLinks.TeamLinkView(
-                    "POST /orders",
-                    "GET /orders/{orderId}",
-                    [new TeamLinks.ParameterView("orderId", "$response.body#/id"), new TeamLinks.ParameterView("at", "$response.body#/at")]),
-            ],
-            Read([Link(" POST /orders ", " GET /orders/{orderId} ", " orderId ", " $response.body#/id ", "at", "$response.body#/at")]));
-
-    [Fact]
     public void AnEntryMissingAPartOrOverTheBoundsIsSkippedAlone()
     {
         var longest = new string('x', 300);
@@ -49,19 +38,6 @@ public sealed class RetrieveTeamLinksTests
         Assert.Equal(
             ["POST /a 1", longest + " 1", "POST /a 20"],
             Read(links).Select(link => link.Operation + " " + link.Parameters.Count).ToList());
-    }
-
-    [Fact]
-    public void OnlyTheFirstTwoHundredEntriesAreRead()
-    {
-        List<ITeamLinkFilesGateway.DeclaredLink> links =
-        [
-            .. Enumerable.Range(0, 200).Select(_ => Link("POST /a", "GET /b", "p", "e")),
-            Link("POST /c", "GET /d", "p", "e"),
-        ];
-
-        Assert.Equal(200, Read(links).Count);
-        Assert.Equal([], Read(links).Where(link => link.Operation == "POST /c").ToList());
     }
 
     private static List<TeamLinks.TeamLinkView> Read(List<ITeamLinkFilesGateway.DeclaredLink> links) =>

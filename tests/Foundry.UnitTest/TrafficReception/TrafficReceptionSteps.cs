@@ -244,9 +244,9 @@ public sealed class TrafficReceptionSteps
     public void KarimOpensTheCandidatesOfOrderApi() =>
         refusedOpening = () => proposeTrafficExamples.Handle(new ProposeTrafficExamplesCommand("traffic-order-api", PaymentsTeam, OrderApi));
 
-    [Then(@"^l'ouverture est refusée : le trafic n'a donné aucun candidat pour Order API 1\.3$")]
-    public void TheOpeningIsRefused() =>
-        Assert.Equal(OrderApi, Assert.Throws<TrafficCandidatesNotFoundException>(RefusedOpening).Api);
+    [Then(@"^l'ouverture est refusée : le trafic n'a donné aucun candidat pour (.+) (\d+\.\d+)$")]
+    public void TheOpeningIsRefused(string name, string version) =>
+        Assert.Equal(ApiIdentity.Of(name, version), Assert.Throws<TrafficCandidatesNotFoundException>(RefusedOpening).Api);
 
     [Then(@"^la proposition d'API Pastry 2\.0 a ces candidats :$")]
     public void TheProposalHasTheseCandidates(DataTable expected)
@@ -286,19 +286,11 @@ public sealed class TrafficReceptionSteps
         refusedOpening = () => proposeTrafficExamples.Handle(new ProposeTrafficExamplesCommand("traffic-api-pastry", PaymentsTeam, ApiPastry));
     }
 
-    [Then(@"^Order API 1\.3, commune, et API Pastry 2\.0, de bakery-team, ont des candidats$")]
-    public void BothApisHaveCandidatesWithTheirOwner() =>
+    [Then(@"^seule Order API 1\.3, commune, a des candidats$")]
+    public void OnlyTheCommonApiHasCandidates() =>
         Assert.Equal(
-            [(OrderApi, ApiOwner.Common()), (ApiPastry, ApiOwner.Of([BakeryTeam]))],
+            [(OrderApi, ApiOwner.Common())],
             OpenedCandidates.Select(candidates => (candidates.Api, candidates.Owner)));
-
-    [Then(@"^l'ouverture est refusée : API Pastry 2\.0 appartient à bakery-team$")]
-    public void TheOpeningIsRefusedOwnedByBakery()
-    {
-        var refusal = Assert.Throws<ApiOwnedByAnotherTeamException>(RefusedOpening);
-        Assert.Equal(ApiPastry, refusal.Api);
-        Assert.Equal([BakeryTeam], refusal.Owner.Teams);
-    }
 
     [Then(@"^Karim ouvre les candidats d'Order API 1\.3, une API commune$")]
     public void KarimOpensTheCommonApiCandidates()

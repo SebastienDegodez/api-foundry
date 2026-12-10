@@ -5,7 +5,9 @@ Feature: Mesurer la couverture du contrat par le trafic
   ou paramètres que les appelants utilisent sans que le contrat les documente, afin de voir ce que son contrat ne
   documente pas et ce que le trafic n'a pas encore exercé (E2.18). Une opération que personne n'a appelée est affichée
   « non observée », jamais signalée absente (E2.10). Le trafic d'un flux rattaché à l'API compte pour elle seule ; celui
-  d'un flux non rattaché compte pour les opérations dont il emprunte le chemin (E2.4). La réception OTLP, la lecture du
+  d'un flux non rattaché, ou d'un span sans service.name, ne compte pour aucune API tant qu'une personne ne l'a pas
+  rattaché, car il peut emprunter les chemins de plusieurs contrats (E2.4) ; un fichier HAR importé compte pour les
+  opérations dont il emprunte le chemin (E2.17). La réception OTLP, la lecture du
   contrat par swagger-parser et la page sont prouvées par les tests de foundry-app.
 
   Background:
@@ -41,12 +43,18 @@ Feature: Mesurer la couverture du contrat par le trafic
     Then la couverture de Order API 1.3 affiche « DELETE /orders/{orderId} » non observée depuis 2 jours, sans alerte
 
   @AC-02 @rules
-  Scenario: S5_Un flux non rattaché compte pour les opérations dont il emprunte le chemin, jamais comme opération non documentée
+  Scenario: S5_Un flux non rattaché ne compte pour aucun contrat tant qu'une personne ne l'a pas rattaché
     When le Collector de payments-team exporte 2 appels « GET /orders » avec la requête « status=PAID&page=2 » du service « basket-svc »
     And le Collector de payments-team exporte 3 appels « GET /baskets/B-1 » du service « basket-svc »
-    Then la couverture de Order API 1.3 n'affiche pas « GET /orders » non observée
-    And la couverture de Order API 1.3 liste le paramètre « page » de « GET /orders », non documenté, dans 2 appels sur 2
-    And la couverture de Order API 1.3 ne liste aucune opération non documentée
+    Then la couverture de Order API 1.3 n'a observé aucun appel, sans alerte
+    And la couverture de Order API 1.3 ne liste aucune opération ni aucun paramètre non documentés
+
+  @AC-02 @rules
+  Scenario: S5b_Un appel exporté sans service.name ne compte pour aucun contrat non plus
+    When le Collector de payments-team exporte 2 appels « GET /orders » avec la requête « status=PAID&page=2 » sans service.name
+    And le Collector de payments-team exporte 3 appels « GET /baskets/B-1 » sans service.name
+    Then la couverture de Order API 1.3 n'a observé aucun appel, sans alerte
+    And la couverture de Order API 1.3 ne liste aucune opération ni aucun paramètre non documentés
 
   @AC-01 @hostile-input
   Scenario: S6_Un nom de paramètre qui se lit comme une valeur ou porte un secret n'est jamais listé, il est compté
@@ -107,3 +115,45 @@ Feature: Mesurer la couverture du contrat par le trafic
     And le Collector de payments-team exporte 8 appels « GET /orders/C-1042/history » du service « order-api »
     Then la couverture de payments-team ne mesure pas Shop API 1.0
     And la couverture de shop-team affiche les 3 opérations de Order API 1.3 non observées et ne liste aucune opération non documentée
+
+  @AC-02 @hostile-input
+  Scenario: S15_Une opération dont la méthode n'est pas d'OpenAPI n'est jamais listée, ses appels sont comptés
+    When le Collector de payments-team exporte 3 appels « PURGE /reports » du service « order-api »
+    Then la couverture de Order API 1.3 liste 0 opérations non documentées et compte 3 appels d'opérations jamais listées
+
+  @AC-02 @hostile-input
+  Scenario Outline: S16_Une opération dont un segment de chemin dépasse 128 caractères n'est jamais listée, ses appels sont comptés
+    When le Collector de payments-team exporte 3 appels « GET /reports/<mot> » dont le mot fait <lettres> lettres, du service « order-api »
+    Then la couverture de Order API 1.3 liste <listées> opérations non documentées et compte <retenus> appels d'opérations jamais listées
+
+    Examples:
+      | lettres | listées | retenus |
+      | 128     | 1       | 0       |
+      | 129     | 0       | 3       |
+
+  @AC-01 @rules
+  Scenario: S17_Un nom de requête entre crochets, comme filter[status], est listé sous le nom du paramètre qui le porte
+    When le Collector de payments-team exporte 7 appels « GET /orders » avec la requête « filter[status]=PAID&filter[total][gte]=10 » du service « order-api »
+    Then la couverture de Order API 1.3 liste le paramètre « filter » de « GET /orders », non documenté, dans 7 appels sur 7
+    And la couverture de Order API 1.3 ne liste aucun autre paramètre
+
+  @AC-03 @hostile-input
+  Scenario: S18_Au-delà de 100 opérations non observées, les suivantes sont comptées sans être listées
+    Given Order API 1.3 qui déclare aussi 117 opérations « GET /reports/<mot> »
+    When le Collector de payments-team exporte 1 appel « GET /orders » du service « order-api »
+    Then la couverture de Order API 1.3 affiche 100 opérations non observées et compte 19 opérations non observées non listées
+
+  @AC-01 @hostile-input
+  Scenario: S19_Au-delà de 100 paramètres non documentés, les usages des suivants sont comptés sans être listés
+    When le Collector de payments-team exporte 2 appels « GET /orders » dont chaque requête porte 60 noms différents du service « order-api »
+    Then la couverture de Order API 1.3 liste 100 paramètres non documentés et compte 20 usages de paramètre non listés
+
+  @AC-02 @hostile-input
+  Scenario Outline: S20_Une opération dont un segment de chemin se lit comme une valeur n'est jamais listée, ses appels sont comptés
+    When le Collector de payments-team exporte 3 appels « <appel> » du service « order-api »
+    Then la couverture de Order API 1.3 liste 0 opérations non documentées et compte 3 appels d'opérations jamais listées
+
+    Examples:
+      | appel                            |
+      | GET /users/bob@example.com       |
+      | GET /keys/sk_live_abcdefghijkl   |

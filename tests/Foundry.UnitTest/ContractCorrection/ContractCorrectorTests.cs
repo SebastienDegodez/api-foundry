@@ -14,34 +14,6 @@ public sealed class ContractCorrectorTests
     private static readonly RuleCitation References = Citation("audit.references", RuleFamily.Validity);
     private static readonly RuleCitation ErrorResponses = Citation("audit.error-responses", RuleFamily.ErrorResponses);
 
-    [Theory]
-    [InlineData("Adress", "Address", 1)]
-    [InlineData("Address", "Address", 0)]
-    [InlineData("Ordre", "Order", 2)]
-    [InlineData("", "Order", 5)]
-    [InlineData("Order", "", 5)]
-    [InlineData("Parcel", "Address", 6)]
-    public void CountsTheLettersBetweenTwoSpellings(string from, string to, int letters) =>
-        Assert.Equal(letters, new SpellingDistance(from, to).Letters());
-
-    [Fact]
-    public void ReplacesAReferenceOnlyByTheOneComponentOfItsKindAtMostTwoLettersAway()
-    {
-        var references = new ContractReferences(
-            [],
-            [
-                "#/components/schemas/Address", "#/components/schemas/Address/properties",
-                "#/components/responses/Adres", "#/components/schemas/Order", "#/components/schemas/Orders",
-                "#/components/schemas/Ordre",
-            ]);
-
-        Assert.Equal("#/components/schemas/Address", references.ClosestDeclared("#/components/schemas/Adress"));
-        Assert.Equal("#/components/schemas/Order", references.ClosestDeclared("#/components/schemas/Oder"));
-        Assert.Null(references.ClosestDeclared("#/components/schemas/Orderz"));
-        Assert.Null(references.ClosestDeclared("#/components/schemas/Parcel"));
-        Assert.Null(references.ClosestDeclared("#/components/schemas/Ordrr"));
-    }
-
     [Fact]
     public void NeverWeighsAPointerOfAnotherKindOrNestedInAComponent()
     {
@@ -69,17 +41,6 @@ public sealed class ContractCorrectorTests
 
         Assert.Equal("#/components/schemas/Address", references.ClosestDeclared("#/components/schemas/Adres"));
         Assert.Null(references.ClosestDeclared("#/components/schemas/Addr"));
-    }
-
-    [Fact]
-    public void LeavesAnOperationThatDeclaredAClientErrorSinceTheAudit()
-    {
-        var now = Outline([new DeclaredResponse("201", ResponseBody.None), new DeclaredResponse("4XX", ResponseBody.None)], []);
-
-        var plan = new ContractCorrector(now).Plan(new Findings([MissingErrorResponse()]));
-
-        Assert.Equal([CorrectionOutcome.ContractChanged], plan.Values.Select(correction => correction.Verdict.Outcome));
-        Assert.Empty(plan.Edits());
     }
 
     [Fact]

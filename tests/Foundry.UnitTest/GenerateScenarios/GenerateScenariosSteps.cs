@@ -1,16 +1,19 @@
 // Bindings of generate-scenarios.feature: Lina's team space with an in-memory team folder and no mapping (her scenarios link
 // by their tags), the scenarios of a file read by an in-memory scenario reader (a file that is not Gherkin holds none, as the
 // io.cucumber:gherkin reader answers), each attached file checked through the CheckScenarioFile query, then the generation
-// through GenerateExamplesFromScenarios with the accepted files, read in the proposal review (RetrieveProposal). Scenario
-// names start with their number (S1_, S2_).
+// through ProposeScenarioExamples, the entry point of the generation, with the accepted files (Claims API 0.9, unknown to
+// an empty Microcks, is Lina's team's own), read in the proposal review (RetrieveProposal). Scenario names start with their
+// number (S1_, S2_).
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
+using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
+using Foundry.UnitTest.ContractAudits;
 using Foundry.UnitTest.Design;
 using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.TeamSpace;
@@ -32,7 +35,7 @@ public sealed class GenerateScenariosSteps
     private readonly OrderedDictionary<string, FeatureDocument> files = [];
     private readonly InMemoryProposalRepository proposals = new();
     private readonly CheckScenarioFileUseCase check;
-    private readonly GenerateExamplesFromScenariosUseCase generate;
+    private readonly ProposeScenarioExamplesUseCase propose;
 
     private ScenarioFileSummary? summary;
     private ProposalReviewViewModel? review;
@@ -44,13 +47,16 @@ public sealed class GenerateScenariosSteps
             new RetrieveGherkinMappingsUseCase(new NoMappings()),
             new PreparedScenarios(scenarios));
         check = new CheckScenarioFileUseCase(contractReader, scenarioLinks);
-        generate = new GenerateExamplesFromScenariosUseCase(
-            new RetrieveGenerationSettingsUseCase(teamFolder),
-            contractReader,
-            scenarioLinks,
-            new ApiDisplayNameWriter(),
-            new SubmitProposalUseCase(proposals),
-            new SeededDrawSource());
+        var microcks = new InMemorySources();
+        propose = new ProposeScenarioExamplesUseCase(
+            new ApiChangeRights(new ApiOwnership(microcks, new IdentifyRepositoryOwnerUseCase(microcks)), contractReader),
+            new GenerateExamplesFromScenariosUseCase(
+                new RetrieveGenerationSettingsUseCase(teamFolder),
+                contractReader,
+                scenarioLinks,
+                new ApiDisplayNameWriter(),
+                new SubmitProposalUseCase(proposals),
+                new SeededDrawSource()));
     }
 
     [Given(@"^l'équipe de Lina a la graine (\d+)$")]
@@ -77,7 +83,7 @@ public sealed class GenerateScenariosSteps
     public void LinaAttachesTheFileThenGenerates(string path)
     {
         summary = Attached(path);
-        generate.Generate(new GenerateExamplesFromScenariosCommand(Proposal.Value, LinasTeam, ClaimsContracts.Document, [files[path]]));
+        propose.Handle(new GenerateExamplesFromScenariosCommand(Proposal.Value, LinasTeam, ClaimsContracts.Document, [files[path]]));
         review = new RetrieveProposalUseCase(proposals).Handle(new RetrieveProposalQuery(Proposal, LinasTeam));
     }
 

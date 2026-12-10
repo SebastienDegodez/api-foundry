@@ -441,6 +441,23 @@ operations:
           url: http://microcks:8080
           serviceAccount: foundry-reader
           reachable: true
+  GET /api/portal/catalogue:
+    listed:
+      request:
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          apis:
+            - name: acme-payments
+              version: 2.3.0
+              protocol: REST
+              owner:
+                kind: team
+                teams: [payments-team]
+              importedAt: "2026-12-09T10:12:00Z"
   GET /api/algorithms:
     catalogue:
       request:
@@ -587,6 +604,26 @@ operations:
           checks:
             deliverable: true
             checks: []
+  GET /api/delivered-examples:
+    none:
+      request:
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          entries: []
+  GET /api/proposed-contracts:
+    none:
+      request:
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          contracts: []
   GET /api/contract-changes:
     none:
       request:
@@ -656,6 +693,7 @@ operations:
           checks:
             deliverable: true
             checks: []
+          proposal: null
   GET /api/traffic/divergences:
     none:
       request:

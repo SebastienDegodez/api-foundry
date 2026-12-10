@@ -14,7 +14,6 @@ public sealed class StepValuesTests
     }
 
     [Theory]
-    [InlineData("Claire commande {name} s'il vous plaît", "Claire commande un éclair")]
     [InlineData("Claire commande un {name}", "Claire commande un éclair\n")]
     [InlineData("payer {int} (euros)", "payer 12 euros")]
     public void AStepPatternMatchesTheWholeStepOrNothingAndItsTextIsLiteral(string expression, string step) =>
@@ -64,41 +63,21 @@ public sealed class StepValuesTests
     }
 
     [Theory]
-    [InlineData("\u001Cx-id\u001C", "x-id")]
+    [InlineData("\u00A0x-id\t", "x-id")]
     [InlineData(" X-Id ", "x-id")]
     public void ACorrelationHeaderIsStrippedOfWhiteSpace(string written, string name) =>
         Assert.Equal(name, CorrelationHeader.Of(written).Name);
 
     [Theory]
-    [InlineData("\u00A0x-id")]
-    [InlineData("\u0130d")]
-    public void ACorrelationHeaderKeepsANonBreakingSpaceAndLowersADottedCapitalI(string written) =>
-        Assert.Throws<CorrelationHeaderInvalidException>(() => CorrelationHeader.Of(written));
-
-    [Theory]
-    [InlineData("\u001C", "x", FeatureDocument.PathBlank)]
-    [InlineData("p", "\u001C\t", FeatureDocument.ContentBlank)]
+    [InlineData("\u00A0", "x", FeatureDocument.PathBlank)]
+    [InlineData("p", "\u2003\t", FeatureDocument.ContentBlank)]
     public void AFeatureDocumentOfWhiteSpaceIsBlank(string path, string content, string reason) =>
         Assert.Equal(reason, Assert.Throws<ArgumentException>(() => new FeatureDocument(path, content)).Message.Split(" (")[0]);
-
-    [Theory]
-    [InlineData("\u00A0", "x")]
-    [InlineData("p", "\u00A0")]
-    public void AFeatureDocumentOfANonBreakingSpaceIsNotBlank(string path, string content) =>
-        Assert.Equal(content, new FeatureDocument(path, content).Content);
 
     [Fact]
     public void AStepPatternOfWhiteSpaceIsBlank()
     {
-        Assert.Throws<ArgumentException>(() => new StepPattern("\u001C"));
-        Assert.Equal("\u00A0", new StepPattern("\u00A0").Expression);
-    }
-
-    [Fact]
-    public void AWorkflowIdLowersADottedCapitalIInvariantly()
-    {
-        var ids = new WorkflowIds([], "workflow");
-
-        Assert.Equal(["i-stanbul", "traffic-i-stanbul"], [ids.Next("\u0130STANBUL").Value, ids.Journey("\u0130STANBUL").Value]);
+        Assert.Throws<ArgumentException>(() => new StepPattern("\t"));
+        Assert.Throws<ArgumentException>(() => new StepPattern("\u00A0"));
     }
 }

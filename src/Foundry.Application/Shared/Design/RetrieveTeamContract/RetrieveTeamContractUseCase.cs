@@ -9,8 +9,9 @@ namespace Foundry.Application.Shared.Design;
 /// Microcks still names it with that artifact; or the file at that path on the branch
 /// <see cref="ListTeamContractsUseCase.Main"/> of the team's repository, when an administrator bound that repository to
 /// the team space and the team's contract pattern matches the path (§11 Isolation, deny by default); with the team
-/// spaces its API belongs to (<see cref="ApiOwnership"/>). None when the source no longer holds it or does not answer.
-/// Reads only.
+/// spaces its API belongs to (<see cref="ApiOwnership"/>). None when the source no longer holds it, or when the repository
+/// does not answer; refused with <see cref="MicrocksUnavailableException"/> when Microcks does not answer, so that the
+/// caller does not take a source out of reach for a contract gone. Reads only.
 /// </summary>
 public sealed class RetrieveTeamContractUseCase(
     ApiOwnership ownership,
@@ -35,7 +36,8 @@ public sealed class RetrieveTeamContractUseCase(
                 ? new LocatedTeamContract(new TeamContract(TeamContract.Microcks, document.Name, document.Content, ownership.OfImported(query.Api)), null)
                 : null;
         }
-        catch (Exception unreadable) when (unreadable is MicrocksUnavailableException or ContractNotSupportedException or ImportedApiNotFoundException)
+        catch (Exception unreadable) when (unreadable is ContractNotSupportedException or ImportedApiNotFoundException)
+        // Stryker disable once Block : Stryker ends the mutated method with return default, the null this block returns
         {
             return null;
         }
@@ -58,6 +60,7 @@ public sealed class RetrieveTeamContractUseCase(
                 : null;
         }
         catch (RepositoryUnavailableException)
+        // Stryker disable once Block : Stryker ends the mutated method with return default, the null this block returns
         {
             return null;
         }

@@ -156,9 +156,9 @@ Rules (E2.10, E2.13, E1.15):
 - Every other rule is `rule-not-corrected`: a type, a bound, an undeclared header or property cannot be told from traffic alone without guessing.
 - The place is found from the operation down the schemas the contract declares, following its local `$ref` (`#/components/…`), at most 16 of them and 16 levels; a place written in flow style on several lines, through an alias, in a JSON contract, or not found is `layout-not-supported`. A one-line flow list (`enum: [PENDING, PAID]`, `required: [id, email]`) is edited inside its brackets. Every other line stays byte for byte, as for an audit correction.
 - Only the operations the contract documents change in the `documented-only` mode: no path, method or response of an undocumented operation is written.
-- The API must still be the team's own or common (`ApiOwnedByAnotherTeam`). Nothing is written, nothing is recorded.
+- The API must be the team's own or common: the divergences of another team's API are never shown, so its update is refused before the contract is read (`DivergenceNotFound`). Nothing is written, nothing is recorded.
 
-Refusals: those of `RetrieveContractDepartures` and of `RetrieveTeamContract` (`ContractNoLongerFound`, `ContractNotReadable`).
+Refusals: those of `RetrieveContractDepartures` and of `RetrieveTeamContract` (`ContractNoLongerFound`, `MicrocksUnavailable`, `ContractNotReadable`).
 
 ## Preview and open the pull request of the update
 

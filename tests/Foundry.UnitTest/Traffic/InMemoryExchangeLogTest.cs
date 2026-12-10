@@ -150,7 +150,7 @@ public sealed class InMemoryExchangeLogTest
     }
 
     private static Exchange Exchange(string body) =>
-        new(
+        Foundry.Domain.Traffic.Exchange.Imported(
             new ExchangeRequest(
                 new RequestLine(new HttpMethod("GET"), new RequestTarget("/pastry/Baba", "size=S")),
                 new HttpMessage(new Headers(new Dictionary<string, string> { ["accept"] = "application/json" }), null)),

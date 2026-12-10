@@ -13,8 +13,8 @@ const label = (key: string) => (LABELS as Record<string, string>)[key] ?? key;
 describe('the navigation of Foundry standalone (PRD §19, zones 1 and 2)', () => {
   it('opens on the Overview, then groups the screens as the mock-up does', () => {
     expect(HOME).toBe('overview');
-    expect(GROUPS.map((group: any) => group.key)).toEqual(['build', 'check', 'configure', 'administration']);
-    expect(SCREENS).toEqual(['overview', 'generate', 'review', 'workflows', 'divergences', 'audit', 'sources',
+    expect(GROUPS.map((group: any) => group.key)).toEqual(['portal', 'build', 'check', 'configure', 'administration']);
+    expect(SCREENS).toEqual(['overview', 'catalogue', 'generate', 'review', 'workflows', 'divergences', 'audit', 'sources',
       'context', 'settings', 'admin']);
   });
 
@@ -90,7 +90,7 @@ describe('the navigation of the React front', () => {
   const named = (key: string) => (key.startsWith('ui.tab.') ? `tab ${key.slice(7)}` : `nav ${key.slice(7)}`);
 
   it('offers only the screens ported so far', () => {
-    expect(AVAILABLE_SCREENS).toEqual(['overview', 'generate', 'review', 'workflows', 'divergences', 'audit', 'sources', 'context', 'settings', 'admin']);
+    expect(AVAILABLE_SCREENS).toEqual(['overview', 'catalogue', 'generate', 'review', 'workflows', 'divergences', 'audit', 'sources', 'context', 'settings', 'admin']);
   });
 
   it('opens a ported screen a link names standalone, else the Overview', () => {
@@ -108,6 +108,8 @@ describe('the navigation of the React front', () => {
     expect(openingScreen('#settings', false)).toBe('overview');
     expect(openingScreen('#admin', true)).toBe('admin');
     expect(openingScreen('#admin', false)).toBe('overview');
+    expect(openingScreen('#catalogue', true)).toBe('catalogue');
+    expect(openingScreen('#catalogue', false)).toBe('overview');
     expect(openingScreen('#review', true)).toBe('overview');
     expect(openingScreen('', true)).toBe('overview');
     expect(openingScreen('#generate', false)).toBe('overview');
@@ -117,7 +119,9 @@ describe('the navigation of the React front', () => {
     const navigation = navigationEntries(named, 'generate', true);
 
     expect(navigation.home).toEqual({ screen: 'overview', text: 'tab overview', current: false, disabled: false, count: null });
-    expect(navigation.groups).toEqual([{ key: 'build', heading: 'nav build',
+    expect(navigation.groups).toEqual([{ key: 'portal', heading: 'nav portal',
+      entries: [{ screen: 'catalogue', text: 'tab catalogue', current: false, disabled: false, count: null }] },
+    { key: 'build', heading: 'nav build',
       entries: [{ screen: 'generate', text: 'tab generate', current: true, disabled: false, count: null },
         { screen: 'review', text: 'tab review', current: false, disabled: false, count: null },
         { screen: 'workflows', text: 'tab workflows', current: false, disabled: false, count: null }] },
@@ -150,19 +154,20 @@ describe('the navigation of the React front', () => {
   it('marks the screens disabled and the figure of each', () => {
     const navigation = navigationEntries(named, 'overview', true, AVAILABLE_SCREENS, { review: true }, { review: 7 });
 
-    expect(navigation.groups[0]?.entries.map(entry => [entry.screen, entry.disabled, entry.count]))
+    expect(navigation.groups[1]?.entries.map(entry => [entry.screen, entry.disabled, entry.count]))
       .toEqual([['generate', false, null], ['review', true, 7], ['workflows', false, null]]);
-    expect(navigation.groups[1]?.entries.map(entry => [entry.screen, entry.count])).toEqual([['divergences', null], ['audit', null]]);
-    const counted = navigationEntries(named, 'overview', true, AVAILABLE_SCREENS, {}, { audit: 4, divergences: 12 }).groups[1]?.entries;
+    expect(navigation.groups[2]?.entries.map(entry => [entry.screen, entry.count])).toEqual([['divergences', null], ['audit', null]]);
+    const counted = navigationEntries(named, 'overview', true, AVAILABLE_SCREENS, {}, { audit: 4, divergences: 12 }).groups[2]?.entries;
     expect(counted?.map(entry => [entry.screen, entry.count])).toEqual([['divergences', 12], ['audit', 4]]);
-    expect(navigation.groups[2]?.entries.map(entry => entry.screen)).toEqual(['sources', 'context', 'settings']);
+    expect(navigation.groups[3]?.entries.map(entry => entry.screen)).toEqual(['sources', 'context', 'settings']);
   });
 
-  it('keeps the Administration screen out of the row inside a host page, and offers it grouped under its own heading', () => {
+  it('keeps the Administration screen and the catalogue out of the row inside a host page, and offers them grouped under their own heading', () => {
     const all = AVAILABLE_SCREENS;
 
     expect(navigationEntries(named, 'overview', false, all).groups[0]?.entries.map(entry => entry.screen)).toEqual(['generate', 'review', 'workflows', 'divergences', 'audit', 'sources', 'context', 'settings']);
-    expect(navigationEntries(named, 'overview', true, all).groups.map(group => group.key)).toEqual(['build', 'check', 'configure', 'administration']);
-    expect(navigationEntries(named, 'admin', true, all).groups[3]?.entries.map(entry => [entry.screen, entry.current])).toEqual([['admin', true]]);
+    expect(navigationEntries(named, 'overview', true, all).groups.map(group => group.key)).toEqual(['portal', 'build', 'check', 'configure', 'administration']);
+    expect(navigationEntries(named, 'catalogue', true, all).groups[0]?.entries.map(entry => [entry.screen, entry.current])).toEqual([['catalogue', true]]);
+    expect(navigationEntries(named, 'admin', true, all).groups[4]?.entries.map(entry => [entry.screen, entry.current])).toEqual([['admin', true]]);
   });
 });

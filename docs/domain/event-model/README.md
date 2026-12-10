@@ -2,7 +2,7 @@
 
 One folder per feature, named after what the feature does (never after a story or issue number). Each folder's `README.md` holds the feature's slices: for each slice its trigger (Command or Query), state change (Domain Event), outcome (Read Model), rules, refusals and the `Observed:` fields, across every bounded context the feature touches, then a traceability table to the issues' acceptance criteria.
 
-The per-context files are indexes of the features, by context: [design.md](design.md) (Test design), [proposal.md](proposal.md) (Proposal and decision), [teamcontext.md](teamcontext.md) (Team context), [contract.md](contract.md) (Contract governance), [traffic.md](traffic.md) (Traffic observation).
+The per-context files are indexes of the features, by context: [design.md](design.md) (Test design), [proposal.md](proposal.md) (Proposal and decision), [teamcontext.md](teamcontext.md) (Team context), [contract.md](contract.md) (Contract governance), [traffic.md](traffic.md) (Traffic observation), [catalogue.md](catalogue.md) (Catalogue).
 
 | Feature | Contexts |
 | --- | --- |
@@ -56,5 +56,8 @@ The per-context files are indexes of the features, by context: [design.md](desig
 | [Automatic merge](automatic-merge/README.md) | Proposal and decision, Team context |
 | [Algorithm catalogue](algorithm-catalogue/README.md) | Test design, Team context |
 | [Space settings](space-settings/README.md) | Team context, Proposal and decision, entry point |
+| [Delivered examples journal](delivered-examples/README.md) | Proposal and decision, entry point |
+| [Proposed contracts](proposed-contracts/README.md) | Proposal and decision, entry point |
+| [API catalogue](api-catalogue/README.md) | Catalogue, reads Test design and Team context, entry point |
 
 A story that extends a feature edits that feature's folder; a story that brings a new feature adds a folder and a row here and in the index of each context it touches. Slices are named by what they do, never numbered.

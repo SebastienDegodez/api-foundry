@@ -23,7 +23,7 @@ internal sealed class JsonMembers
 
     internal static JsonMembers Of(string json)
     {
-        var text = PlainText.Strip(json);
+        var text = json.Trim();
         if (!text.StartsWith('{'))
         {
             return None();
@@ -36,7 +36,7 @@ internal sealed class JsonMembers
             var nameEnd = EndOfString(text, at);
             var valueStart = SkipSpaces(text, SkipSpaces(text, nameEnd) + 1);
             var valueEnd = EndOfValue(text, valueStart);
-            members[text[at..nameEnd]] = PlainText.Strip(text[valueStart..valueEnd]);
+            members[text[at..nameEnd]] = text[valueStart..valueEnd].Trim();
             at = SkipSpaces(text, SkipSpaces(text, valueEnd) + 1);
         }
 
@@ -51,7 +51,7 @@ internal sealed class JsonMembers
     /// </summary>
     internal static JsonMembers Object(string json)
     {
-        var text = PlainText.Strip(json);
+        var text = json.Trim();
         var members = new OrderedDictionary<string, string>();
         var at = SkipSpaces(text, 1);
         var closing = at;
@@ -61,7 +61,7 @@ internal sealed class JsonMembers
             var nameEnd = EndOfString(text, at);
             var valueStart = SkipSpaces(text, SkipSpaces(text, nameEnd) + 1);
             var valueEnd = EndOfValue(text, valueStart);
-            members[text[at..nameEnd]] = PlainText.Strip(text[valueStart..valueEnd]);
+            members[text[at..nameEnd]] = text[valueStart..valueEnd].Trim();
             closing = SkipSpaces(text, valueEnd);
             at = SkipSpaces(text, closing + 1);
             more = text[closing] == ',';
@@ -80,6 +80,9 @@ internal sealed class JsonMembers
 
     /// <summary>The JSON text of a member name: quoted, quotes and backslashes escaped.</summary>
     internal static string Quoted(string name) => "\"" + name.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
+
+    /// <summary>The JSON text of the member whose name is written so, quotes and escapes kept, as <see cref="Names"/> gives it.</summary>
+    internal string Written(string name) => members[name];
 
     /// <summary>The JSON text of the member of that name; null when there is none.</summary>
     internal string? Member(string name) => members.TryGetValue(Quoted(name), out var value) ? value : null;
@@ -104,7 +107,7 @@ internal sealed class JsonMembers
     private static int SkipSpaces(string text, int at)
     {
         var next = at;
-        while (next < text.Length && PlainText.IsSpace(text[next]))
+        while (next < text.Length && char.IsWhiteSpace(text[next]))
         {
             next++;
         }

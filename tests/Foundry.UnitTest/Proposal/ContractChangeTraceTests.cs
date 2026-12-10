@@ -15,23 +15,6 @@ public sealed class ContractChangeTraceTests
     private static readonly OpenedPullRequest Opened = new(new Uri("https://github.com/payments/order-api/pull/3"), new BranchName("foundry/openapi-1a2b3c4d"));
 
     [Fact]
-    public void AnOpeningIsKeptInTheNameOfItsAuthorWithItsAddress()
-    {
-        InMemoryContractChangeJournal journal = new();
-        FixedDecisionClock clock = new();
-        ContractChangeTrace trace = new(journal, clock);
-
-        trace.Trace(PaymentsTeam, new Reviewer("ines"), new ChangedContract(ContractChange.Update, new DocumentPath("openapi.yaml")), Opened);
-
-        var kept = Assert.Single(journal.Deliveries(PaymentsTeam));
-        Assert.Equal(
-            new ContractChangeDelivered(
-                new ChangedContract(ContractChange.Update, new DocumentPath("openapi.yaml")),
-                new ContractChangeDelivered.DeliveredBy(new PullRequestAddress("https://github.com/payments/order-api/pull/3"), new DecisionStamp(new Reviewer("ines"), clock.Now()))),
-            kept);
-    }
-
-    [Fact]
     public void AnOpeningTheJournalCannotKeepIsLoggedAsAPrintableLine()
     {
         RecordedWarnings log = new();

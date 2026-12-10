@@ -55,7 +55,7 @@ public sealed class FlowName
     private static string KeyOf(string value)
     {
         StringBuilder key = new();
-        foreach (Rune character in PlainText.LowerCaseRoot(PlainText.Strip(value)).EnumerateRunes())
+        foreach (Rune character in value.Trim().ToLowerInvariant().EnumerateRunes())
         {
             Append(key, character);
         }

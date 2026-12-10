@@ -1,3 +1,4 @@
+using Foundry.Api.Catalogue;
 using Foundry.Api.ContractAudits;
 using Foundry.Api.Design;
 using Foundry.Api.Proposals;
@@ -33,6 +34,7 @@ internal static class HttpApi
         services.TryAddSingleton<IGapFillingLog, LoggedGapFilling>();
         services.AddFoundryProposals(configuration);
         services.AddFoundryProposalPurge(configuration);
+        services.AddFoundryPullRequestFollowUp(configuration);
         // EP-014-S05: after the proposals, whose Microcks, forges, bindings and checks it reads.
         services.TryAddSingleton<IContractAuditLog, LoggedContractAudit>();
         services.TryAddSingleton<IContractChangeLog, LoggedContractChanges>();
@@ -45,6 +47,8 @@ internal static class HttpApi
         services.AddSingleton<HarImports>();
         // EP-014-S02: after the other compositions, so an adapter they register first wins (TryAdd).
         services.AddFoundryTeamSpace(configuration);
+        // EP-001-S01: the catalogue of the portal, after the proposals, whose Microcks and bindings its projection reads.
+        services.AddFoundryCatalogueProjection(configuration);
         services.AddExceptionHandler<RefusalHandler>();
         services.AddProblemDetails();
         return services;
@@ -74,13 +78,15 @@ internal static class HttpApi
             .MapDivergences()
             .MapPathPatterns()
             .MapProposalOverview()
+            .MapProposedContracts()
             .MapTeamSpace(app.Configuration)
             .MapTeamFolder()
             .MapTeamMemory()
             .MapEditedValueValidation()
             .MapContractAudits()
             .MapContractCorrection()
-            .MapContractChanges();
+            .MapContractChanges()
+            .MapCatalogue();
         api.MapGroup("/proposals")
             .MapProposalGeneration()
             .MapScenarioFileCheck()

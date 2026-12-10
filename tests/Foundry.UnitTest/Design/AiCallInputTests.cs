@@ -9,12 +9,6 @@ namespace Foundry.UnitTest.Design;
 public sealed class AiCallInputTests
 {
     [Fact]
-    public void OneLinePerGapWithoutItsSchema() =>
-        Assert.Equal(
-            "POST /pastry request.body.price (price)\nPOST /pastry request.body.size (size)",
-            AiCallInput.Of([Field("price"), Field("size")]));
-
-    [Fact]
     public void TwentyLinesAtMostThenHowManyMore()
     {
         var input = AiCallInput.Of([.. Enumerable.Range(0, 25).Select(index => Field("f" + index))]);

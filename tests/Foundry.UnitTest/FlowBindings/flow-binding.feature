@@ -95,6 +95,18 @@ Feature: Rattacher chaque flux à son contrat
     Then le trafic non rattaché de payments-team liste « loyalty-svc » sur l'hôte « loyalty.preprod.local », avec 2 échanges
     And aucun flux n'est rattaché
 
+  @AC-04 @rules
+  Scenario: S10b_Un flux non rattaché n'est candidat d'aucun contrat, même quand il en emprunte les chemins
+    When le Collector de payments-team exporte 2 lectures « GET /pastry/Eclair » du service « bakery-svc » sur l'hôte « bakery.preprod.local »
+    Then le trafic de payments-team ne donne aucun candidat
+    And le trafic non rattaché de payments-team liste « bakery-svc » sur l'hôte « bakery.preprod.local », avec 2 échanges
+
+  @AC-04 @rules
+  Scenario: S10c_Un appel exporté sans service.name n'est candidat d'aucun contrat, le trafic non rattaché le compte
+    When le Collector de payments-team exporte 2 lectures « GET /pastry/Eclair » sans service.name
+    Then le trafic de payments-team ne donne aucun candidat
+    And le trafic non rattaché de payments-team compte 2 échanges sans service.name
+
   @isolation
   Scenario: S11_Un flux n'est jamais rattaché à l'API d'une autre équipe
     Given Shop API 1.0, avec « GET /baskets/{id} », importée dans Microcks depuis le dépôt shop/shop-api que l'administrateur lie à shop-team
@@ -148,3 +160,19 @@ Feature: Rattacher chaque flux à son contrat
     Given le fichier .foundry/mappings.yaml de payments-team qui rattache chacun des services « svc-1 » à « svc-102 » à Order API 1.3
     When le Collector de payments-team exporte 1 lecture « GET /orders/C-1 » de chacun des services « svc-1 » à « svc-102 »
     Then Order API 1.3 liste 100 flux rattachés, de « svc-1 » à « svc-100 », et en compte 2 de plus
+
+  @AC-03 @edge-case
+  Scenario: S17_Une copie que Foundry ne sait pas comparer est listée non comparée, jamais identique
+    Given Order API 1.3, avec la référence mal orthographiée, importée dans Microcks et dans « openapi.yaml » du dépôt payments/order-api de payments-team
+    And la copie « openapi.yaml » du dépôt dont Foundry ne sait pas lire la forme
+    And la configuration de payments-team qui désigne Microcks source primaire
+    When Inès liste les sources des contrats de payments-team
+    Then Order API 1.3 a pour source primaire « microcks:Order API-1.3.yaml » et pour source secondaire « git:openapi.yaml », non comparée
+
+  @AC-03 @hostile
+  Scenario: S18_Un contrat que Foundry ne sait pas lire n'est pas listé et ne cache pas les autres
+    Given Broken API 1.0 importée dans Microcks, que Foundry ne sait pas lire
+    When Inès liste les sources des contrats de payments-team
+    Then API Pastry 2.0 a pour seule source « microcks:API Pastry-2.0.yaml »
+    And Order API 1.3 a pour seule source « microcks:Order API-1.3.yaml »
+    And aucune source de Broken API 1.0 n'est listée

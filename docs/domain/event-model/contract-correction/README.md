@@ -32,7 +32,8 @@ Rules:
 
 - Microcks: the contract Microcks holds for that API now, when Microcks still names it with that artifact.
 - Git: the file at that path on the branch `main` of the team's repository, only when an administrator bound that repository to the team space (`foundry.github.team-bindings`, deny by default, §11 Isolation) and the team's contract pattern matches the path. Any other read is none, so another team's repository is never asked.
-- None when the source no longer holds it, or does not answer.
+- None when the source no longer holds it, or when the repository does not answer.
+- Refused with `MicrocksUnavailable` when Microcks does not answer: a contract out of reach is not a contract gone.
 
 ## Correct an audited contract
 
@@ -61,7 +62,8 @@ Rules:
 Refusals (none changes state):
 
 - `ContractAuditNotFound`: no audit of that key in the caller's team space (§11 Isolation). HTTP 404.
-- `ContractNoLongerFound`: the source no longer holds the contract, or does not answer. HTTP 404, « run the audit again ».
+- `ContractNoLongerFound`: the source no longer holds the contract, or the repository does not answer. HTTP 404, « run the audit again ».
+- `MicrocksUnavailable`: Microcks holds the contract but does not answer when it is read again. HTTP 503, « Microcks unavailable ».
 - `ContractNotReadable`: the contract as it is now cannot be read (same rules as the audit). HTTP 422.
 
 Observed: `ContractCorrection.Revised` against `.Current`, line by line; `.Corrections[].Outcome` and `.Correction`.

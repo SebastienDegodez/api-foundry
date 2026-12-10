@@ -103,3 +103,20 @@ Feature: Confirmer les paramètres de chemin nommés
     Given payments-team a reçu des appels sur 502 chemins de forme différente
     When Karim ouvre les motifs proposés
     Then 500 motifs sont listés et 2 autres sont comptés
+
+  @error-case
+  Scenario Outline: S11_Une correction en <nom>, un mot générique suivi ou non de chiffres, est refusée et rien n'est tracé
+    Given Order API 1.3, avec « GET /orders/{orderId} », importée dans Microcks
+    And payments-team a reçu les appels « GET /orders/C-1042 » et « GET /orders/C-1099 »
+    When Karim tente de corriger le motif « /orders/{orderId} » en « /orders/{<nom>} »
+    Then la décision est refusée : PathCorrectionInvalid
+    And le journal des motifs est vide
+
+    Examples:
+      | nom        |
+      | parameter2 |
+      | arg        |
+      | argument3  |
+      | var1       |
+      | variable   |
+      | p3         |

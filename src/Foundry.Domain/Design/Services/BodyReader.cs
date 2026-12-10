@@ -45,6 +45,7 @@ internal sealed class BodyReader
             return new BodyReader(text).Whole();
         }
         catch (Exception unreadable) when (unreadable is UnreadableBodyException or IndexOutOfRangeException)
+        // Stryker disable once Block : an emptied catch ends the method on the default return Stryker adds, null, as this one does
         {
             return null;
         }
@@ -169,6 +170,7 @@ internal sealed class BodyReader
         }
 
         int known = Escaped.IndexOf(escape, StringComparison.Ordinal);
+        // Stryker disable once Statement : without it Unescaped[-1] raises IndexOutOfRangeException, which Read turns into no value as it does the refusal
         Require(known >= 0);
         return Unescaped[known];
     }
@@ -287,7 +289,7 @@ internal sealed class BodyReader
     private bool Next(char expected)
     {
         SkipSpaces();
-        bool found = position < text.Length && text[position] == expected;
+        bool found = text.AsSpan(position).StartsWith(expected);
         position += found ? 1 : 0;
         return found;
     }

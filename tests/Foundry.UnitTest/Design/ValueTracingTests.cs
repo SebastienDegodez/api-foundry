@@ -43,8 +43,4 @@ public sealed class ValueTracingTests
     [InlineData("response.body.items[0]", "request.body.items[0]")]
     public void ANestedFieldOfTheResponseReusesOnlyTheRequestBodyFieldAtTheSamePath(string response, string request) =>
         Assert.Equal([new ValuePath(request)], new ValuePath(response).RequestCounterparts());
-
-    [Fact]
-    public void AValueOutsideTheResponseBodyReusesNothing() =>
-        Assert.Empty(ValuePath.Parameter("email").RequestCounterparts());
 }

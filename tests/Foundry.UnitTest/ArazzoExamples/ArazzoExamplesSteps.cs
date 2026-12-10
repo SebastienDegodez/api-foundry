@@ -76,9 +76,33 @@ public sealed class ArazzoExamplesSteps
         orderApi.Body("getOrder", example, "/status", status);
     }
 
+    [Given(@"^Order API 1\.3 retrouve aussi le paiement d'une commande, « ([^»]+) » d'operationId ([A-Za-z]+), par le paramètre de requête ([A-Za-z]+)$")]
+    public void APaymentFoundByQuery(string operation, string identifier, string parameter)
+    {
+        orderApi.Operation(operation, identifier, 200, [], string.Empty);
+        orderApi.Query(identifier, parameter);
+        restContract.Operation(operation, "200");
+        restContract.Query(operation, parameter);
+    }
+
+    [Given(@"^l'exemple accepté « ([^»]+) » de findPayment relit ([^ ]+) et renvoie le paiement ([^ ]+)$")]
+    public void AcceptedPaymentSearch(string example, string order, string payment)
+    {
+        orderApi.Example("findPayment", example);
+        orderApi.Parameter("findPayment", example, "orderId", order);
+        orderApi.Body("findPayment", example, "/id", payment);
+    }
+
     [Given(@"^l'Arazzo « ([^»]+) » décrit le workflow « ([^»]+) » :$")]
     public void ExistingArazzo(string file, string workflowId, DataTable steps) =>
         arazzo.Describe(file, workflowId, [.. steps.Rows.Select(row => (IReadOnlyDictionary<string, string>)steps.Header.ToDictionary(column => column, column => row[column]))]);
+
+    [Given(@"^l'Arazzo « ([^»]+) » répète ce workflow (\d+) fois, de « flow-1 » à « flow-\d+ »$")]
+    public void TheWorkflowRepeated(string file, int count)
+    {
+        Assert.Equal(file, arazzo.File);
+        arazzo.Repeat(count);
+    }
 
     [When(@"Claire génère les exemples du workflow")]
     public void ClaireGenerates()
@@ -96,6 +120,23 @@ public sealed class ArazzoExamplesSteps
             new WrittenExamples(this),
             new SubmitProposalUseCase(proposals),
             new SeededDrawSource()).Generate(new GenerateArazzoExamplesCommand(Proposal.Value, PaymentsTeam, Contract, new ArazzoDocument(arazzo.File, "arazzo: 1.1.0")));
+    }
+
+    [Then(@"^(\d+) workflows sont complétés, de « ([^»]+) » à « ([^»]+) », et (\d+) sont comptés comme non lus$")]
+    public void TheWorkflowsAreBounded(int count, string first, string last, int unread)
+    {
+        Assert.NotNull(completed);
+        Assert.Equal(
+            new object[] { count, first, last, unread },
+            new object[] { completed.Workflows.Count, completed.Workflows[0].WorkflowId, completed.Workflows[^1].WorkflowId, completed.UnreadWorkflows });
+    }
+
+    [Then(@"^chaque étape des workflows complétés reçoit un exemple, sans signalement$")]
+    public void EveryStepIsGivenWithoutFlag()
+    {
+        Assert.NotNull(completed);
+        Assert.All(completed.Workflows.SelectMany(workflow => workflow.Steps), step =>
+            Assert.Equal(new object[] { false, string.Empty, string.Empty }, new object[] { string.IsNullOrEmpty(step.Example), step.Flag, step.Detail }));
     }
 
     [Then(@"chaque étape reçoit un exemple :")]

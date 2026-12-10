@@ -10,8 +10,10 @@ namespace Foundry.Domain.Design;
 /// </summary>
 internal sealed record FieldPartition(string Text)
 {
+    // Stryker disable once String : the text of a partition is only compared, never shown, and no observed value is a bare empty text
     internal static readonly FieldPartition Absent = new("absent");
     internal static readonly FieldPartition Valid = new("valid");
+    // Stryker disable once String : the text of a partition is only compared, never shown, and no observed value is a bare empty text
     internal static readonly FieldPartition Outside = new("outside");
 
     /// <summary>The partition of a value read from a JSON body.</summary>
@@ -79,6 +81,7 @@ internal sealed record FieldPartition(string Text)
         }
         if (schema.Enumeration.Enumerates())
         {
+            // Stryker disable once String : exception message, read by no behaviour
             return schema.Enumeration.Declared(value) is { } declared
                 ? new FieldPartition(declared.Json)
                 : throw new InvalidOperationException("No value present");

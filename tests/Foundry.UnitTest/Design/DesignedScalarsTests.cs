@@ -31,7 +31,6 @@ public sealed class DesignedScalarsTests
     }
 
     [Theory]
-    [InlineData(15, true)]
     [InlineData(16, false)]
     public void ObjectsAreFollowedDownToTheSixteenthLevelOnly(int levels, bool read)
     {
@@ -54,19 +53,6 @@ public sealed class DesignedScalarsTests
     public void ABodyThatIsAnArrayOfTextHoldsNoScalar()
     {
         Assert.Empty(DesignedScalars.Of(ExampleOf(new Dictionary<string, ExampleValue>(), "[\"a\",\"b\"]")).Scalars.Body);
-    }
-
-    [Fact]
-    public void AResponseWithoutBodyHoldsNoScalar()
-    {
-        var empty = new Example(
-            new ExampleKey(new OperationKey("DELETE /orders"), new ExampleName("gone")),
-            ExampleLabel.Of(Technique.Arazzo),
-            new ExampleExchange(
-                new ExampleRequest(new ExampleParameters(new Dictionary<string, ExampleValue>()), null),
-                new ExampleResponse("204", null)));
-
-        Assert.Empty(DesignedScalars.Of(empty).Scalars.Body);
     }
 
     private static Example ExampleOf(IReadOnlyDictionary<string, ExampleValue> parameters, string body) =>

@@ -11,7 +11,7 @@ namespace Foundry.IntegrationTest.Containers;
 /// protected Microcks with its service account too.
 /// </summary>
 [Collection(SharedInfrastructure.MicrocksCollection)]
-public sealed class MicrocksAuditTests(SharedInfrastructure infrastructure) : IDisposable
+public sealed class MicrocksAuditTests(SharedInfrastructure infrastructure) : IDisposable, IClassFixture<StartedContainers>
 {
     private readonly string directory = Directory.CreateTempSubdirectory("foundry-audit-microcks-").FullName;
 

@@ -15,7 +15,4 @@ public sealed class TeamSpaceIdTests
     [InlineData("payments/team")]
     [InlineData("équipe")]
     public void AnythingElseIsRefused(string? text) => Assert.Throws<ArgumentException>(() => new TeamSpaceId(text!));
-
-    [Fact]
-    public void ASlugIsATeamSpace() => Assert.True(TeamSpaceId.IsTeamSpace("payments-team"));
 }

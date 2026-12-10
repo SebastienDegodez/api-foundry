@@ -261,7 +261,7 @@ public sealed class AutomaticMergeSteps
     public void TheMergeIs(string state)
     {
         var review = Review();
-        string read = review.Status is { } status ? PlainText.LowerCaseRoot(status.State.ToString()) : "none";
+        string read = review.Status is { } status ? status.State.ToString().ToLowerInvariant() : "none";
         Assert.Equal(state, read);
         Assert.Equal(review.Status, merges.Saved(Proposal, team!));
         if (review.PullRequest is { } pullRequest)

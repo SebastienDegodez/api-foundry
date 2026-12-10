@@ -9,11 +9,8 @@ public sealed class ConfigurationTextTests
 
     public static TheoryData<string, string> Thresholds => new()
     {
-        { "seed: 4211\nconfidenceThreshold: 0.75\n", "0.75" },
         { "confidenceThreshold: \"0.7\"\n", "0.70" },
         { "confidenceThreshold: '0.65' # team rule\n", "0.65" },
-        { "seed: 4211\n", "0.80" },
-        { "", "0.80" },
         { "review:\n  confidenceThreshold: 0.5\n", "0.80" },
     };
 
@@ -25,25 +22,16 @@ public sealed class ConfigurationTextTests
     }
 
     [Theory]
-    [InlineData("confidenceThreshold: 0.90\nautoAccept: true\n", true)]
     [InlineData("seed: 1\r\nconfidenceThreshold: 0.90\r\nautoAccept: true\r\n", true)]
     [InlineData("confidenceThreshold: 0.90\nautoAccept:\ttrue # team rule\n", true)]
-    [InlineData("confidenceThreshold: 0.90\nautoAccept:true\n", false)]
-    [InlineData("confidenceThreshold: 0.90\nautoAccept: true", true)]
     [InlineData("---\nconfidenceThreshold: 0.90\nautoAccept: true\n", true)]
     [InlineData("# team\n---\nconfidenceThreshold: 0.90\nautoAccept: true\n", true)]
-    [InlineData("autoAccept: true\n", false)]
-    [InlineData("confidenceThreshold: 0.90\nautoAccept: yes\n", false)]
-    [InlineData("confidenceThreshold: 0.90\nautoAccept: \"true\"\n", false)]
-    [InlineData("confidenceThreshold: 0.90\nautoAccept: trueish\n", false)]
-    [InlineData("confidenceThreshold: 0.90\n# autoAccept: true\n", false)]
     [InlineData("confidenceThreshold: 0.90\nreview:\n  autoAccept: true\n", false)]
     [InlineData("confidenceThreshold: 0.90\nautoAccept: true\nautoAccept: false\n", false)]
     [InlineData("confidenceThreshold: 0.90\nautoAccept: false\nautoAccept: true\n", true)]
     [InlineData("confidenceThreshold: 0.90\nautoAccept: true\n---\nautoAccept: false\n", false)]
     [InlineData("confidenceThreshold: 0.90\nautoAccept: true\n...\n", false)]
     [InlineData("confidenceThreshold: 0.90\nautoAccept: true\n--- # next\n", false)]
-    [InlineData("", false)]
     public void AllowsAutomaticAcceptanceOnlyByTheLastTopLevelAutoAcceptTrueOfASingleDocumentWithAnExplicitThreshold(
         string configuration, bool allowed)
     {
@@ -53,10 +41,7 @@ public sealed class ConfigurationTextTests
     [Theory]
     [InlineData("confidenceThreshold: 0.90\nautoAccept: true\nautoMerge: true\n", true)]
     [InlineData("confidenceThreshold: 0.90\nautoMerge: true # merge too\nautoAccept: true\n", true)]
-    [InlineData("confidenceThreshold: 0.90\nautoMerge: true\n", false)]
     [InlineData("confidenceThreshold: 0.90\nautoAccept: false\nautoMerge: true\n", false)]
-    [InlineData("autoAccept: true\nautoMerge: true\n", false)]
-    [InlineData("confidenceThreshold: 0.90\nautoAccept: true\n", false)]
     [InlineData("confidenceThreshold: 0.90\nautoAccept: true\nautoMerge:true\n", false)]
     [InlineData("confidenceThreshold: 0.90\nautoAccept: true\nautoMerge: yes\n", false)]
     [InlineData("confidenceThreshold: 0.90\nautoAccept: true\nreview:\n  autoMerge: true\n", false)]

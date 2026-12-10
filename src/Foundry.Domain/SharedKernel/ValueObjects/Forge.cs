@@ -42,7 +42,7 @@ public sealed class Forge
     /// <c>Payments/Order-API</c> is <c>payments/order-api</c>; Azure DevOps names stay as written, as a person reads
     /// them, and its bindings still cover them whatever their case.
     /// </summary>
-    public string Normalized(string? name) => this == GitHub ? PlainText.LowerCaseRoot(name ?? "null") : name ?? "null";
+    public string Normalized(string? name) => this == GitHub ? (name ?? "null").ToLowerInvariant() : name ?? "null";
 
     /// <summary>
     /// Refuses, with <see cref="RepositoryLocationInvalid"/>, a text that is not the start of this forge's repository

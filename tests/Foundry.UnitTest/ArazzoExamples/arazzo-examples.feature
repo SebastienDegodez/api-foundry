@@ -64,3 +64,22 @@ Feature: Compléter les exemples d'un Arazzo existant
     When Claire génère les exemples du workflow
     Then l'étape « getOrder » est signalée NoCoherentExample, sur « GET /orders/{orderId} »
     And aucun exemple nouveau n'est proposé pour « GET /orders/{orderId} »
+
+  @bounds
+  Scenario: S5_Au-delà de 20 workflows, les suivants ne sont pas complétés mais comptés comme non lus
+    Given l'Arazzo « place-and-pay-an-order.arazzo.yaml » répète ce workflow 22 fois, de « flow-1 » à « flow-22 »
+    When Claire génère les exemples du workflow
+    Then 20 workflows sont complétés, de « flow-1 » à « flow-20 », et 2 sont comptés comme non lus
+    And chaque étape des workflows complétés reçoit un exemple, sans signalement
+
+  @AC-03 @edge-case
+  Scenario: S6_Un exemple accepté qui relit la même commande mais répond un autre paiement n'est pas réutilisé, et aucun n'est inventé à sa place
+    Given Order API 1.3 retrouve aussi le paiement d'une commande, « GET /payments » d'operationId findPayment, par le paramètre de requête orderId
+    And l'exemple accepté « paiement-commande » de findPayment relit ORD-104233 et renvoie le paiement PAY-5531
+    And l'Arazzo « find-a-payment.arazzo.yaml » décrit le workflow « find-a-payment » :
+      | étape       | opération   | paramètres                                 | sorties                    | critères                         |
+      | createOrder | createOrder |                                            | orderId=$response.body#/id |                                  |
+      | findPayment | findPayment | orderId=$steps.createOrder.outputs.orderId |                            | $response.body#/id == 'PAY-7781' |
+    When Claire génère les exemples du workflow
+    Then l'étape « findPayment » est signalée NoCoherentExample, sur « GET /payments »
+    And aucun exemple nouveau n'est proposé pour « GET /payments »

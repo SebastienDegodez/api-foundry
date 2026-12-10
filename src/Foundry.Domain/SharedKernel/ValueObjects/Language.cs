@@ -25,7 +25,7 @@ public sealed class Language
 
     private static Language? Supporting(string languageTag)
     {
-        var primary = PlainText.LowerCaseRoot(PlainText.Strip(languageTag).Split('-', 2)[0]);
+        var primary = (languageTag.Trim().Split('-', 2)[0]).ToLowerInvariant();
         return new[] { French, English }.FirstOrDefault(language => language.Tag == primary);
     }
 }

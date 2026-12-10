@@ -113,7 +113,7 @@ internal sealed partial class TrafficEdits(MarkedMapping root, TextLines text)
         {
             return null;
         }
-        var method = PlainText.LowerCaseRoot(operation[0]);
+        var method = operation[0].ToLowerInvariant();
         var path = operation[1];
         if (Paths() is not { } paths || Block(paths.Value) is not { } items)
         {
@@ -261,7 +261,7 @@ internal sealed partial class TrafficEdits(MarkedMapping root, TextLines text)
     /// <summary>A text written as YAML reads it back: a plain word, else a double-quoted string.</summary>
     private static string Scalar(string value) => IsPlain(value) ? value : Quoted(value);
 
-    private static bool IsPlain(string value) => PlainWord().IsMatch(value) && !Reserved.Contains(PlainText.LowerCaseRoot(value));
+    private static bool IsPlain(string value) => PlainWord().IsMatch(value) && !Reserved.Contains(value.ToLowerInvariant());
 
     private static MarkedEntry? Tuple(MarkedMapping mapping, string key) =>
         mapping.Entries.FirstOrDefault(tuple => key == YamlNodes.Scalar(tuple.Key) && tuple.Written);
@@ -303,7 +303,7 @@ internal sealed partial class TrafficEdits(MarkedMapping root, TextLines text)
         {
             return null;
         }
-        return Block(Member(Block(Member(items, operation[1])), PlainText.LowerCaseRoot(operation[0])));
+        return Block(Member(Block(Member(items, operation[1])), operation[0].ToLowerInvariant()));
     }
 
     private static MarkedNode? ResponsesNode(MarkedMapping operation) => Member(operation, "responses");
@@ -340,7 +340,7 @@ internal sealed partial class TrafficEdits(MarkedMapping root, TextLines text)
     private static MarkedNode? JsonMedia(MarkedMapping? content) =>
         content?.Entries
             .Where(tuple => tuple.Written)
-            .Where(tuple => MediaType().IsMatch(PlainText.LowerCaseRoot(YamlNodes.Scalar(tuple.Key) ?? string.Empty)))
+            .Where(tuple => MediaType().IsMatch((YamlNodes.Scalar(tuple.Key) ?? string.Empty).ToLowerInvariant()))
             .Select(tuple => tuple.Value)
             .FirstOrDefault();
 

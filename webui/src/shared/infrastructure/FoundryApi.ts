@@ -9,6 +9,7 @@ import type {
   AutomaticMerge,
   BuiltFile,
   Cancellation,
+  Catalogue,
   Conformance,
   ContractAudit,
   ContractChange,
@@ -17,6 +18,9 @@ import type {
   ContractSources,
   CorrectionPreview,
   Decisions,
+  DeliveredExamples,
+  ProposedContract,
+  ProposedContracts,
   DeliveryPreview,
   DictionaryProposals,
   DivergenceFollowUps,
@@ -72,6 +76,13 @@ export interface FoundryApi {
   // The journal of the team space, or of one proposal.
   decisions(proposalId?: string): Promise<Decisions>;
   contractChanges(): Promise<{ changes: ContractChange[] }>;
+  // The delivered examples journal of the team space (FR-104).
+  deliveredExamples(): Promise<DeliveredExamples>;
+  // The proposed contracts of the team space (FR-107), one whole, and the decision on one: accept or reject.
+  proposedContracts(): Promise<ProposedContracts>;
+  proposedContract(id: string): Promise<ProposedContract>;
+  acceptProposedContract(id: string): Promise<ProposedContract>;
+  rejectProposedContract(id: string, reason?: string): Promise<ProposedContract>;
   microcksApis(): Promise<ImportedApi[]>;
   openProposals(): Promise<OpenProposals>;
   trafficCoverage(): Promise<TrafficCoverage>;
@@ -134,6 +145,8 @@ export interface FoundryApi {
   contractCorrection(key: string): Promise<CorrectionPreview>;
   openContractCorrection(key: string, digest: string): Promise<OpenedPullRequest>;
   aiEngines(): Promise<AiEngines>;
+  // The catalogue of the portal, as the last pass of its projection kept it (FR-101, FR-102).
+  catalogue(): Promise<Catalogue>;
   // Only an administrator reads them.
   aiProviders(): Promise<AiProviders>;
   aiUsage(): Promise<AiUsage>;

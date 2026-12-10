@@ -36,6 +36,7 @@ public sealed class ProposalLocks
         Under(proposal, teamSpace, () =>
         {
             work();
+            // Stryker disable once Boolean : Run ignores the value Under returns
             return true;
         });
     }

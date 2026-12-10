@@ -33,9 +33,10 @@ internal static class AiCallSkills
     {
         var kept = new StringBuilder(citations[0]);
         var written = 1;
-        while (written < citations.Count && kept.Length + Separator.Length + citations[written].Length <= Longest - More)
+        foreach (var citation in citations.Skip(1).TakeWhile(next => kept.Length + Separator.Length + next.Length <= Longest - More))
         {
-            kept.Append(Separator).Append(citations[written++]);
+            kept.Append(Separator).Append(citation);
+            written++;
         }
         return kept + " … and " + (citations.Count - written) + " more";
     }

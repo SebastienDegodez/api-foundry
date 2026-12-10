@@ -77,7 +77,34 @@ public sealed class OpenPullRequestTests
 
         Assert.Equal(new Uri("https://github.com/claims/claims-api/pull/42"), opened.Address);
         Assert.Single(full.Asked);
-        Assert.Equal([PullRequestLogTexts.JournalNotKept(Claims.Value, "journal full")], log.Messages);
+        Assert.Equal([PullRequestLogTexts.JournalNotKept(Claims.Value, "journal full"), PullRequestLogTexts.DeliveredExamplesNotPinned(Claims.Value)],
+            log.Messages);
+    }
+
+    /// <summary>
+    /// A delivered examples journal that cannot keep the examples of a pull request (FR-104) never undoes it either: the
+    /// failure is logged, the person gets its address.
+    /// </summary>
+    [Fact]
+    public void AnOpeningTheDeliveredExamplesJournalCannotKeepStillAnswersThePullRequest()
+    {
+        InMemoryProposalRepository proposals = new();
+        InMemoryDecisionJournal journal = new();
+        FixedDecisionClock clock = new();
+        new SubmitProposalUseCase(proposals).Handle(new SubmitProposalCommand(Claims.Value, ClaimsQa, "Claims API", "0.9", Claims.Value,
+            [new SubmittedFile("examples/claims-api-0.9.examples.yaml", "kind: APIExamples\n")],
+            [new ReviewItemDraft(Example.Operation, Example.ItemName.Value, "nominal")]));
+        new AcceptItemUseCase(proposals, proposals, journal, clock).Handle(new AcceptItemCommand(Claims, ClaimsQa, Example, new Reviewer("Lina")));
+        RecordedWarnings log = new();
+        OpenPullRequestUseCase openPullRequest = new(proposals, proposals, DeliveryGates.Gate(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()),
+            new PinningForge(), AdminBindings.DeclaredAndBound(new Declared()), new IdentifyRepositoryOwnerUseCase(new NoBindings()),
+            _ => { }, new PullRequestTrace(journal, new FullDeliveries(), clock, log), log);
+
+        var opened = openPullRequest.Handle(new OpenPullRequestCommand(Claims, ClaimsQa, RepositoryBranch.Of(Forge.GitHub, ClaimsApi.Value, "main"),
+            new Reviewer("Lina")));
+
+        Assert.Equal(new Uri("https://github.com/claims/claims-api/pull/7"), opened.Address);
+        Assert.Equal([PullRequestLogTexts.DeliveredExamplesNotKept(Claims.Value, "delivered examples journal full")], log.Messages);
     }
 
     public static TheoryData<string?, string> Texts => new()
@@ -111,6 +138,18 @@ public sealed class OpenPullRequestTests
         public IReadOnlyList<ProposalItemDecided> Decisions(TeamSpaceId teamSpaceId) => [];
     }
 
+    private sealed class FullDeliveries : IDeliveredExamplesJournalGateway
+    {
+        public void Record(TeamSpaceId teamSpaceId, ExamplePullRequestOpened opened) =>
+            throw new InvalidOperationException("delivered examples journal full");
+
+        public bool Settle(TeamSpaceId teamSpaceId, PullRequestSettled settled) => false;
+
+        public ExampleDeliveries Journal(TeamSpaceId teamSpaceId) => new([], []);
+
+        public IReadOnlyList<TeamSpaceId> TeamSpaces() => [];
+    }
+
     private sealed class PinningForge : IPullRequestForgeGateway
     {
         public OpenedPullRequest Open(Foundry.Domain.Proposal.PullRequestDelivery delivery) =>
@@ -137,5 +176,11 @@ public sealed class OpenPullRequestTests
 
         public void JournalNotKept(string proposalId, string? failure) =>
             Messages.Add(PullRequestLogTexts.JournalNotKept(proposalId, failure));
+
+        public void DeliveredExamplesNotKept(string proposalId, string? failure) =>
+            Messages.Add(PullRequestLogTexts.DeliveredExamplesNotKept(proposalId, failure));
+
+        public void DeliveredExamplesNotPinned(string proposalId) =>
+            Messages.Add(PullRequestLogTexts.DeliveredExamplesNotPinned(proposalId));
     }
 }

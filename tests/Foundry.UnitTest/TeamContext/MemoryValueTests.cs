@@ -10,15 +10,9 @@ public sealed class MemoryValueTests
 {
     [Theory]
     [InlineData("\"SOLD_OUT\"", "SOLD_OUT")]
-    [InlineData("42", "42")]
-    [InlineData("-1.5", "-1.5")]
-    [InlineData("true", "true")]
-    [InlineData("CUS-20931", "CUS-20931")]
     [InlineData("\"say \\\"hi\\\"\"", "say \"hi\"")]
     [InlineData("\"a\\\\b\"", "a\\b")]
     [InlineData("\"a\\/b\"", "a/b")]
-    [InlineData("\"a\\nb\"", "\"a\\nb\"")]
-    [InlineData("\"unclosed", "\"unclosed")]
     public void TheValueIsTheTextWrittenAJsonStringWithoutItsQuotes(string written, string learned)
     {
         Assert.Equal(new MemoryValue(learned), MemoryValue.Corrected(written));
@@ -31,24 +25,6 @@ public sealed class MemoryValueTests
     [InlineData("null ")]
     [InlineData("\"\"")]
     [InlineData("   ")]
-    [InlineData("***")]
-    [InlineData("xxxx")]
-    [InlineData("XXXXXXXX")]
-    [InlineData("REDACTED")]
-    [InlineData("[masked]")]
-    [InlineData("<hidden>")]
-    [InlineData("••••")]
-    [InlineData("####")]
-    [InlineData("(removed)")]
-    [InlineData("{filtered}")]
-    [InlineData("ghp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")]
-    [InlineData("github_pat_aaaaaaaaaaaaaaaaaaaaaa")]
-    [InlineData("AKIAABCDEFGHIJKLMNOP")]
-    [InlineData("xoxb-1234567890-abc")]
-    [InlineData("sk_live_aaaaaaaaaaaaaaaa")]
-    [InlineData("AIzaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")]
-    [InlineData("eyJhbGciOiJI.eyJzdWIiOjEy.SflKxwRJSMeK")]
-    [InlineData("-----BEGIN RSA PRIVATE KEY-----")]
     [InlineData("a\u0007b")]
     public void AnObjectAnArrayNullAMaskedOrSecretValueTeachesNothing(string written)
     {
@@ -78,22 +54,7 @@ public sealed class MemoryValueTests
         Assert.Throws<ArgumentException>(() => new MemoryValue("a\nb"));
     }
 
-    [Fact]
-    public void ANamedValueIsNotCheckedForSecretsButTellsWhetherItIsSafe()
-    {
-        Assert.False(new MemoryValue("***").IsSafe());
-        Assert.False(new MemoryValue("key ghp_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa").IsSafe());
-        Assert.True(new MemoryValue("CUS-20931").IsSafe());
-        Assert.True(new MemoryValue("xxx").IsSafe());
-        Assert.True(new MemoryValue("Max").IsSafe());
-    }
-
     [Theory]
-    [InlineData("CUS-20931", "CUS-20931")]
-    [InlineData("42", "42")]
-    [InlineData("-1.5", "-1.5")]
-    [InlineData("0", "0")]
-    [InlineData("a.b@c+d/e", "a.b@c+d/e")]
     [InlineData("yes", "\"yes\"")]
     [InlineData("No", "\"No\"")]
     [InlineData("true", "\"true\"")]

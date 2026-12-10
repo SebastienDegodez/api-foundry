@@ -66,3 +66,25 @@ Feature: Enchaîner les étapes par un lien déduit de l'en-tête Location ou d�
     And le patch proposé est minimal : 6 lignes ajoutées, aucune retirée
     When Claire télécharge le contrat avec ses links qu'elle a prévisualisé
     Then le contrat téléchargé est « order-api-1.3.yaml », le patch prévisualisé
+
+  @bounds
+  Scenario: S15_Au-delà de 1000 créations observées, seules les plus récentes déduisent un lien
+    Given l'en-tête « Location: /payments/PAY-7781 » observé sur 1 création « POST /orders » qui renvoie l'id PAY-7781
+    And l'en-tête « Location: /orders/ORD-104233 » observé sur 1000 créations « POST /orders » qui renvoient l'id ORD-104233
+    And le fichier « features/order-flow.feature » avec le scénario « Relire la commande créée » et ses pas :
+      | Claire crée une commande                   |
+      | Claire relit la commande au statut CREATED |
+    When Claire construit les workflows
+    Then le lien de « POST /orders » vers la relecture « GET /orders/{orderId} » est déduit de l'en-tête Location observé sur 1000 créations
+
+  @AC-02 @error-case
+  Scenario: S16_Un lien déclaré qui nomme un autre paramètre que celui de l'opération visée n'enchaîne pas l'étape
+    Given .foundry/dictionaries/links.yaml de l'équipe de Claire déclare les liens :
+      | opération    | cible                     | paramètre | expression         |
+      | POST /orders | GET /payments/{paymentId} | orderId   | $response.body#/id |
+    And le fichier « features/order-flow.feature » avec le scénario « Relire un paiement après une commande » et ses pas :
+      | Claire crée une commande |
+      | Claire relit le paiement |
+    When Claire construit les workflows
+    Then aucun workflow n'est proposé pour « Relire un paiement après une commande »
+    And l'étape « Claire relit le paiement » est signalée « UnchainedParameter » pour « paymentId »

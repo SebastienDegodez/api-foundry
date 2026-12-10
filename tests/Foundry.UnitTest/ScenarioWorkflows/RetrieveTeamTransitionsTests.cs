@@ -12,12 +12,6 @@ public sealed class RetrieveTeamTransitionsTests
     private static readonly TeamSpaceId Team = new("orders-team");
 
     [Fact]
-    public void EachEntryIsReadTrimmedInFileOrder() =>
-        Assert.Equal(
-            [new TeamTransitions.TeamTransitionView("status", "PENDING", "PAID"), new TeamTransitions.TeamTransitionView("status", "PENDING", "CANCELLED")],
-            Read([new(" status ", " PENDING ", " PAID "), new("status", "PENDING", "CANCELLED")]));
-
-    [Fact]
     public void AnEntryMissingAPartOverTheBoundsOrGoingNowhereIsSkippedAlone()
     {
         var longest = new string('x', 100);

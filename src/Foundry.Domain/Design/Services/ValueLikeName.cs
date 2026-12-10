@@ -49,14 +49,14 @@ internal static class ValueLikeName
 
     private static bool Uuid(string name)
     {
-        var lower = PlainText.LowerCaseRoot(name);
+        var lower = name.ToLowerInvariant();
         return name.Length == UuidLength && UuidDashes.All(index => lower[index] == '-')
             && lower.Where(character => character != '-').All(character => Hexadecimal.Contains(character, StringComparison.Ordinal));
     }
 
     /// <summary><c>2024-01-31</c>, at its start.</summary>
     private static bool Date(string name) =>
-        name.Length >= 10 && Digits(name[..4]) && name[4] == '-' && Digits(name[5..7]) && name[7] == '-' && Digits(name[8..10]);
+        name is [_, _, _, _, '-', _, _, '-', _, _, ..] && Digits(name[..4]) && Digits(name[5..7]) && Digits(name[8..10]);
 
     private static bool Digits(string text) => text.All(Digit);
 
@@ -86,14 +86,14 @@ internal static class ValueLikeName
 
     private static bool Secret(string name)
     {
-        var lower = PlainText.LowerCaseRoot(name);
+        var lower = name.ToLowerInvariant();
         return SecretPrefixes.Any(prefix => lower.StartsWith(prefix, StringComparison.Ordinal))
             || (name.Length >= KeyLength && KeyPrefixes.Any(prefix => name.StartsWith(prefix, StringComparison.Ordinal)));
     }
 
     private static bool HexadecimalRun(string name)
     {
-        var lower = PlainText.LowerCaseRoot(name);
+        var lower = name.ToLowerInvariant();
         return name.Length >= HexadecimalLength
             && lower.All(character => Hexadecimal.Contains(character, StringComparison.Ordinal))
             && lower.Any(Digit);

@@ -9,9 +9,9 @@ namespace Foundry.Api.Traffic;
 /// The OpenAPI consolidated from the traffic of a flow of the caller's team space that has no contract (E2.4; Generate
 /// screen, zone 1, « Contract from traffic »): previewed with the checks of E1.10
 /// (<c>GET /api/traffic/contracts?flow=</c>), then downloaded with the digest of that preview
-/// (<c>GET /api/traffic/contracts/file?flow=&amp;previewed=</c>), whose document is kept a short while, so that calls
-/// received or forgotten since never change the file. Translates the request into the use cases' inputs; the rules live
-/// in Test design and Proposal and decision.
+/// (<c>GET /api/traffic/contracts/file?flow=&amp;previewed=</c>): the preview proposes the contract to the team space
+/// (FR-107) and the download reads that proposed contract, so that calls received or forgotten since never change the file.
+/// Translates the request into the use cases' inputs; the rules live in Test design and Proposal and decision.
 /// </summary>
 internal static class TrafficContractEndpoints
 {
@@ -42,8 +42,12 @@ internal static class TrafficContractEndpoints
         string.IsNullOrWhiteSpace(value) ? throw new MalformedRequestException(name + " is required") : value;
 }
 
-/// <summary>The preview of a contract from traffic: the contract, its file name, the digest its download names and its checks.</summary>
-internal sealed record TrafficContractPreviewView(TrafficContractPreviewView.ConsolidatedContractView Contract, string File, string Digest, DeliveryVerdict Checks)
+/// <summary>
+/// The preview of a contract from traffic: the contract, its file name, the digest its download names, its checks and the id
+/// of the contract it proposed to the team space (<c>null</c> when it proposed none, FR-107).
+/// </summary>
+internal sealed record TrafficContractPreviewView(TrafficContractPreviewView.ConsolidatedContractView Contract, string File, string Digest, DeliveryVerdict Checks,
+    string? Proposal)
 {
     /// <summary>The contract consolidated from a flow.</summary>
     internal sealed record ConsolidatedContractView(
@@ -60,6 +64,6 @@ internal sealed record TrafficContractPreviewView(TrafficContractPreviewView.Con
         var contract = preview.Contract;
         return new TrafficContractPreviewView(
             new ConsolidatedContractView(contract.Flow, contract.Algorithms, contract.Operations, contract.ToConfirm, contract.LeftOut, contract.Unread, contract.Document),
-            preview.File, preview.Digest, preview.Checks);
+            preview.File, preview.Digest, preview.Checks, preview.Proposal);
     }
 }

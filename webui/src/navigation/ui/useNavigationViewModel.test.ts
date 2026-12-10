@@ -2,13 +2,14 @@ import { renderHook } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { useNavigationViewModel } from './useNavigationViewModel';
 
-const labels = { 'ui.tab.overview': 'Overview', 'ui.tab.generate': 'Generate', 'ui.nav.build': 'Build', 'ui.nav.configure': 'Configure', 'ui.nav.check': 'Check', 'ui.tab.divergences': 'Contract vs traffic', 'ui.tab.audit': 'Audit', 'ui.tab.sources': 'Sources', 'ui.tab.context': 'Context', 'ui.tab.settings': 'Settings', 'ui.nav.administration': 'Administration', 'ui.tab.admin': 'AI providers', 'ui.screens': 'Screens' };
+const labels = { 'ui.tab.overview': 'Overview', 'ui.tab.generate': 'Generate', 'ui.nav.build': 'Build', 'ui.nav.configure': 'Configure', 'ui.nav.check': 'Check', 'ui.tab.divergences': 'Contract vs traffic', 'ui.tab.audit': 'Audit', 'ui.tab.sources': 'Sources', 'ui.tab.context': 'Context', 'ui.tab.settings': 'Settings', 'ui.nav.administration': 'Administration', 'ui.tab.admin': 'AI providers', 'ui.nav.portal': 'Portal', 'ui.tab.catalogue': 'Catalogue', 'ui.screens': 'Screens' };
 
 describe('useNavigationViewModel', () => {
   it('writes the entries in the language of the labels, the screen shown current', () => {
     const { result } = renderHook(() => useNavigationViewModel({ labels, screen: 'generate', grouped: true, onScreen: vi.fn() }));
     expect(result.current.home).toEqual({ screen: 'overview', text: 'Overview', current: false, disabled: false, count: null });
-    expect(result.current.groups).toEqual([{ key: 'build', heading: 'Build', entries: [{ screen: 'generate', text: 'Generate', current: true, disabled: false, count: null }, { screen: 'review', text: 'ui.tab.review', current: false, disabled: false, count: null },
+    expect(result.current.groups).toEqual([{ key: 'portal', heading: 'Portal', entries: [{ screen: 'catalogue', text: 'Catalogue', current: false, disabled: false, count: null }] },
+      { key: 'build', heading: 'Build', entries: [{ screen: 'generate', text: 'Generate', current: true, disabled: false, count: null }, { screen: 'review', text: 'ui.tab.review', current: false, disabled: false, count: null },
         { screen: 'workflows', text: 'ui.tab.workflows', current: false, disabled: false, count: null }] },
       { key: 'check', heading: 'Check', entries: [{ screen: 'divergences', text: 'Contract vs traffic', current: false, disabled: false, count: null },
         { screen: 'audit', text: 'Audit', current: false, disabled: false, count: null }] },
@@ -30,7 +31,7 @@ describe('useNavigationViewModel', () => {
     const { result } = renderHook(() => useNavigationViewModel({
       labels: named, screen: 'overview', grouped: true, onScreen: vi.fn(), disabled: { review: true }, counts: { review: 7 }
     }));
-    expect(result.current.groups[0]?.entries.find(entry => entry.screen === 'review'))
+    expect(result.current.groups[1]?.entries.find(entry => entry.screen === 'review'))
       .toEqual({ screen: 'review', text: 'Review', current: false, disabled: true, count: 7 });
   });
 });
