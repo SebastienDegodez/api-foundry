@@ -8,12 +8,13 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed class ListProposedContractsUseCase(IProposedContractRepository proposedContracts)
 {
-    private readonly ProposedContractListViewModel listed = new([]);
-
     public ProposedContractListViewModel Handle(ListProposedContractsQuery query)
     {
         ArgumentNullException.ThrowIfNull(query);
-        proposedContracts.AllIn(query.TeamSpaceId);
-        return listed;
+        return new ProposedContractListViewModel([.. proposedContracts.AllIn(query.TeamSpaceId)
+            .Select(ProposedContractReading.Whole)
+            .OrderByDescending(contract => contract.ProposedAt)
+            .ThenBy(contract => contract.Id, StringComparer.Ordinal)
+            .Select(ProposedContractSummary.Of)]);
     }
 }

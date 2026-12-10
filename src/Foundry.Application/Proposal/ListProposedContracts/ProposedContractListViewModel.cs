@@ -17,4 +17,8 @@ public sealed record ProposedContractSummary(
     int Operations,
     Decision State,
     string? DecidedBy,
-    DateTimeOffset? DecidedAt);
+    DateTimeOffset? DecidedAt)
+{
+    internal static ProposedContractSummary Of(ProposedContractViewModel contract) => new(contract.Id, contract.Flow,
+        contract.ProposedAt, contract.Operations.Count, contract.State, contract.DecidedBy, contract.DecidedAt);
+}

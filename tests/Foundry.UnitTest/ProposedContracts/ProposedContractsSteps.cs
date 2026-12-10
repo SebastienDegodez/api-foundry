@@ -59,7 +59,6 @@ public sealed class ProposedContractsSteps
     private readonly OrdersTraffic traffic = new();
     private readonly InMemoryPathDecisions patterns = new();
     private readonly ScriptedDeliveryChecks checks = new();
-    private readonly KeptPreviews previews = new();
     private readonly InMemoryDecisionJournal journal = new();
     private readonly InMemoryProposalStore proposals = new();
     private readonly InMemoryProposedContractStore proposedContracts = new();
@@ -264,7 +263,7 @@ public sealed class ProposedContractsSteps
 
     /// <summary>
     /// One start of Foundry: every use case of the scenarios, built as the composition root builds them, over the traffic,
-    /// pattern decisions, previews, decisions and proposed contracts this scenario keeps.
+    /// pattern decisions, decisions and proposed contracts this scenario keeps.
     /// </summary>
     private Foundry Start()
     {
@@ -281,11 +280,11 @@ public sealed class ProposedContractsSteps
         var consolidate = new ConsolidateTrafficContractUseCase(flows, observedExchanges, pathPatterns, new YamlGeneratedDocuments());
         return new Foundry(
             new ConfirmPathPatternUseCase(new ListPathPatternsUseCase(pathPatterns), patterns, patterns),
-            new PreviewTrafficContractUseCase(consolidate, checks, previews),
+            new PreviewTrafficContractUseCase(consolidate, checks, proposedContracts, clock),
             new ListProposedContractsUseCase(proposedContracts),
-            new RetrieveProposedContractUseCase(),
-            new AcceptProposedContractUseCase(),
-            new RejectProposedContractUseCase(),
+            new RetrieveProposedContractUseCase(proposedContracts),
+            new AcceptProposedContractUseCase(proposedContracts, journal, clock),
+            new RejectProposedContractUseCase(proposedContracts, journal, clock),
             new BindTrafficFlowsUseCase(flows, observedExchanges));
     }
 

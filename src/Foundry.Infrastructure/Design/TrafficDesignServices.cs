@@ -31,18 +31,13 @@ namespace Foundry.Infrastructure.Design;
 /// workflows built from traffic, the HAR import, the field divergences and their follow-up, the path patterns and the coverage
 /// of the contracts. The divergence settings are read from each team's <c>config.yaml</c> (<see cref="FileSystemTeamFolder"/>),
 /// the divergence decisions kept on disk beside the proposals (<see cref="FileDivergenceDecisionJournal"/>), the services
-/// Microcks holds read with its read-only service account, the previewed contracts kept a short while in the replica's memory;
+/// Microcks holds read with its read-only service account;
 /// the path decisions and the contract changes are journaled by the stores (<see cref="StoreServices"/>), the traffic mappings
 /// and the first launches read from the team folder. Needs Traffic observation, the contracts, the proposals and the team space
 /// composed too.
 /// </summary>
 public static class TrafficDesignServices
 {
-    /// <summary>The previews of a contract from traffic are kept 15 minutes, the 10 latest of a team space, 16 Mi characters in all.</summary>
-    private static readonly TimeSpan PreviewTime = TimeSpan.FromMinutes(15);
-    private const int PreviewsPerTeam = 10;
-    private const long PreviewCharacters = 16L * 1024 * 1024;
-
     /// <summary>The setting of the decisions a team space's divergence journal keeps at most (<see cref="DivergenceDecisionsBound.Standard"/> by default).</summary>
     public const string MostDivergenceDecisions = "foundry.divergences.most-decisions";
 
@@ -84,10 +79,6 @@ public static class TrafficDesignServices
         services.TryAddSingleton(DivergenceDecisionsBoundOf(configuration));
         services.TryAddSingleton<IMicrocksServicesGateway>(provider => new MicrocksConsoleServices(
             provider.GetRequiredService<IMicrocksContractsGateway>(), FoundrySettings.Text(configuration, "foundry.microcks.console-url")));
-        // The contracts proposed from traffic (FR-107), one JSON document each under foundry.decisions.directory.
-        services.TryAddSingleton<IProposedContractRepository, FileProposedContractStore>();
-        services.TryAddSingleton<IPreviewedTrafficContractsGateway>(provider => new InMemoryPreviewedTrafficContracts(
-            provider.GetRequiredService<TimeProvider>(), PreviewTime, PreviewsPerTeam, PreviewCharacters));
         services.TryAddSingleton<IContractUpdateWording, MessagesContractUpdateWording>();
         services.TryAddSingleton<IGeneratedDocumentWriterGateway, YamlGeneratedDocuments>();
         services.TryAddSingleton<IContractServers, OpenApiServerHosts>();
