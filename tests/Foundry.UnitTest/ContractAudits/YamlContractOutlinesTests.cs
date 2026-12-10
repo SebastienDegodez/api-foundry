@@ -190,6 +190,10 @@ public sealed class YamlContractOutlinesTests
     [InlineData("{type: object, required: [v]}", true)]
     [InlineData("{type: object, required: []}", false)]
     [InlineData("{type: string, format: date}", true)]
+    [InlineData("{type: string, format: binary}", false)]
+    [InlineData("{type: string, format: byte}", false)]
+    [InlineData("{type: object, properties: {file: {type: string, format: binary}}}", false)]
+    [InlineData("{type: object, required: [file], properties: {file: {type: string, format: binary}}}", true)]
     [InlineData("{type: string, pattern: '^C-'}", true)]
     [InlineData("{type: string, enum: [A]}", true)]
     [InlineData("{const: A}", true)]
@@ -218,6 +222,19 @@ public sealed class YamlContractOutlinesTests
             + "components:\n  schemas:\n    Bounded/Claim: {type: string, maxLength: 9}\n";
 
         Assert.Equal(constrained, outlines.Outline(contract).Operations().Values[0].Has(OperationTrait.ConstrainedBody));
+    }
+
+    /// <summary>A <c>default</c> response describes no particular status: it does not declare the expected error, a status or its range does.</summary>
+    [Theory]
+    [InlineData("default", "404")]
+    [InlineData("'404'", "")]
+    [InlineData("4XX", "")]
+    public void ADefaultResponseDoesNotDeclareTheExpectedError(string status, string undeclared)
+    {
+        var contract = Head + "paths:\n  /claims/{claimId}:\n    get:\n      responses:\n        '200': {description: A}\n        "
+            + status + ": {description: B}\n";
+
+        Assert.Equal(undeclared, string.Join(", ", outlines.Outline(contract).Operations().Values[0].UndeclaredErrors()));
     }
 
     [Fact]

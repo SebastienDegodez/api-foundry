@@ -2,7 +2,8 @@ namespace Foundry.Infrastructure.ContractAudits;
 
 /// <summary>
 /// Whether the request body of an operation has a schema with constraints (E1.9): required fields, a format, a pattern, an
-/// enumeration or a constant, a bound on a number, a text, a list or an object. Follows the local <c>$ref</c> of the body
+/// enumeration or a constant, a bound on a number, a text, a list or an object. A format that only tells how the content
+/// is encoded (<c>binary</c>, <c>byte</c>: an uploaded file, a base64 text) bounds nothing a server would refuse. Follows the local <c>$ref</c> of the body
 /// and of its schemas (<c>#/components/requestBodies/…</c>, <c>#/components/schemas/…</c>) into properties, items,
 /// compositions and additional properties; each node once, so a recursive schema or a shared one is read once.
 /// </summary>
@@ -10,9 +11,12 @@ internal sealed class RequestBodyConstraints(YamlMapping root)
 {
     private static readonly string[] Keywords =
     [
-        "format", "pattern", "enum", "const", "multipleOf", "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum",
+        "pattern", "enum", "const", "multipleOf", "minimum", "maximum", "exclusiveMinimum", "exclusiveMaximum",
         "minLength", "maxLength", "minItems", "maxItems", "minProperties", "maxProperties",
     ];
+
+    /// <summary>The formats that tell how a content is encoded, not what it may hold.</summary>
+    private static readonly string[] Encodings = ["binary", "byte"];
 
     private static readonly string[] Compositions = ["allOf", "oneOf", "anyOf"];
 
@@ -30,7 +34,9 @@ internal sealed class RequestBodyConstraints(YamlMapping root)
         {
             return false;
         }
-        var constrained = Nodes.Items(Nodes.Value(schema, "required")).Count > 0 || Keywords.Any(keyword => Nodes.Value(schema, keyword) is not null);
+        var constrained = Nodes.Items(Nodes.Value(schema, "required")).Count > 0
+            || Keywords.Any(keyword => Nodes.Value(schema, keyword) is not null)
+            || Nodes.Scalar(Nodes.Value(schema, "format")) is { } format && !Encodings.Contains(format, StringComparer.Ordinal);
         return constrained || Children(schema).Any(Constrained);
     }
 
