@@ -331,7 +331,7 @@ Par transition : A : la régénération donne le diff exact, la compilation la l
 | Transition (2026-12-07) | Les trois transitions sont visées : d'une version à la suivante, d'appels à la main à du code typé, vers les agents. Régénérer le code client par une commande dès que l'API change est un objectif (§8) |
 | Pages libres (2026-12-10) | Les équipes peuvent écrire des pages libres (guides, tutoriels) en Markdown, dans leur dépôt, relues en PR. Elles sont marquées comme non vérifiées par Microcks ni par le trafic (ancienne Q18) |
 | Contenu et état (2026-12-10) | Modèle hybride : ce qu'un humain rédige et que Microcks consomme (contrats, exemples, règles de génération, pages, réglages d'équipe) vit dans git et change par PR. Le reste (catalogue, comptes de trafic, audits, décisions, propositions, applications et clés partenaires, journal des exemples livrés) va en base et n'est jamais commité |
-| Stockage de l'état (2026-12-10) | SQLite, sans base serveur pour l'instant, accédée par Microsoft.Data.Sqlite et Dapper.AOT derrière les repositories ; une seule réplique écrit. EF Core est écarté tant que son support Native AOT reste expérimental. Passer à PostgreSQL = un nouvel adaptateur (voir l'étude §9) |
+| Stockage de l'état (2026-12-10) | Deux modes derrière les mêmes repositories : fichiers sur le volume partagé (actuel, gardé) ou SQLite. Pas de base serveur pour l'instant. SQLite est accédée par Microsoft.Data.Sqlite et Dapper.AOT derrière les repositories ; une seule réplique écrit. EF Core est écarté tant que son support Native AOT reste expérimental. Passer à PostgreSQL = un nouvel adaptateur (voir l'étude §9) |
 
 ## 13. Maquettes
 
