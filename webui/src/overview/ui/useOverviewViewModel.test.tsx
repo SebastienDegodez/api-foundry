@@ -338,7 +338,7 @@ describe('useOverviewViewModel', () => {
 
     it('writes each contract in the order of the team space, Accept and Reject only while pending', async () => {
       const api = fakeFoundryApi({ proposedContracts: async () => ({ contracts: [pending, rejected] }) });
-      const { result } = renderHook(() => useOverviewViewModel({ api, labels: proposedLabels, language: 'en' }));
+      const { result, unmount } = renderHook(() => useOverviewViewModel({ api, labels: proposedLabels, language: 'en' }));
       await waitFor(() => expect(result.current.proposedContracts.rows).toHaveLength(2));
       const zone = result.current.proposedContracts;
       expect([zone.intro, zone.empty, zone.refusal]).toEqual(['Structure only.', null, null]);
@@ -350,6 +350,7 @@ describe('useOverviewViewModel', () => {
         [['Accept', true], ['Reject', false]], []
       ]);
       expect(zone.rows.map(row => [row.read.text, row.read.expanded, row.reading])).toEqual([['Read', false, null], ['Read', false, null]]);
+      unmount();
     });
 
     it('says so when no contract was proposed, and when the list could not be read', async () => {
@@ -359,6 +360,8 @@ describe('useOverviewViewModel', () => {
       const unread = renderHook(() => useOverviewViewModel({ api: down, labels: proposedLabels, language: 'en' }));
       await waitFor(() => expect(unread.result.current.proposedContracts.empty).toBe('Not read this time.'));
       expect(unread.result.current.proposedContracts.rows).toEqual([]);
+      empty.unmount();
+      unread.unmount();
     });
 
     it('unfolds a contract whole on Read, and folds it again', async () => {
@@ -373,7 +376,7 @@ describe('useOverviewViewModel', () => {
           ] });
         }
       });
-      const { result } = renderHook(() => useOverviewViewModel({ api, labels: proposedLabels, language: 'en' }));
+      const { result, unmount } = renderHook(() => useOverviewViewModel({ api, labels: proposedLabels, language: 'en' }));
       await waitFor(() => expect(result.current.proposedContracts.rows).toHaveLength(1));
       act(() => result.current.proposedContracts.rows[0]!.read.run());
       await waitFor(() => expect(result.current.proposedContracts.rows[0]!.reading).not.toBeNull());
@@ -389,6 +392,7 @@ describe('useOverviewViewModel', () => {
       });
       act(() => result.current.proposedContracts.rows[0]!.read.run());
       expect([result.current.proposedContracts.rows[0]!.read.expanded, result.current.proposedContracts.rows[0]!.reading]).toEqual([false, null]);
+      unmount();
     });
 
     it('accepts a pending contract: its row takes the answer, then the list and the journal are read again', async () => {
@@ -406,7 +410,7 @@ describe('useOverviewViewModel', () => {
           return aProposedContract({ id, state: 'accepted', decidedBy: 'Inès', decidedAt });
         }
       });
-      const { result } = renderHook(() => useOverviewViewModel({
+      const { result, unmount } = renderHook(() => useOverviewViewModel({
         api, labels: { ...proposedLabels, 'ui.overview.log.accepted': 'accepted {0}' }, language: 'en'
       }));
       await waitFor(() => expect(result.current.proposedContracts.rows).toHaveLength(1));
@@ -417,24 +421,32 @@ describe('useOverviewViewModel', () => {
       expect([row.state, row.decided, row.decisions, row.operations]).toEqual(['accepted by Inès on 2026-12-11 at 14:20', true, [], '3 operations']);
       expect(result.current.log[0]?.what).toBe('accepted payment-webhooks.openapi.yaml');
       expect(result.current.proposedContracts.refusal).toBeNull();
+      unmount();
     });
 
     it('rejects a pending contract without a reason', async () => {
       const rejectedWith: unknown[][] = [];
       let listed = [pending];
+      let journalReads = 0;
       const api = fakeFoundryApi({
         proposedContracts: async () => ({ contracts: listed }),
+        decisions: async () => {
+          journalReads += 1;
+          return { entries: [] };
+        },
         rejectProposedContract: async (...parameters) => {
           rejectedWith.push(parameters);
           listed = [{ ...pending, state: 'rejected', decidedBy: 'Inès', decidedAt: '2026-12-11T14:25:00Z' }];
           return aProposedContract({ id: pending.id, state: 'rejected', decidedBy: 'Inès', decidedAt: '2026-12-11T14:25:00Z' });
         }
       });
-      const { result } = renderHook(() => useOverviewViewModel({ api, labels: proposedLabels, language: 'en' }));
+      const { result, unmount } = renderHook(() => useOverviewViewModel({ api, labels: proposedLabels, language: 'en' }));
       await waitFor(() => expect(result.current.proposedContracts.rows).toHaveLength(1));
       act(() => result.current.proposedContracts.rows[0]!.decisions[1]!.run());
+      await waitFor(() => expect(journalReads).toBe(2));
       await waitFor(() => expect(result.current.proposedContracts.rows[0]!.state).toBe('rejected by Inès on 2026-12-11 at 14:25'));
       expect(rejectedWith).toEqual([['b6f1d1c0']]);
+      unmount();
     });
 
     it('shows a refused decision in the language of the page, then reads the list again', async () => {
@@ -448,12 +460,13 @@ describe('useOverviewViewModel', () => {
           throw new FoundryRefusal('Ce contrat proposé est déjà décidé.', 'ProposedContractAlreadyDecided', []);
         }
       });
-      const { result } = renderHook(() => useOverviewViewModel({ api, labels: proposedLabels, language: 'en' }));
+      const { result, unmount } = renderHook(() => useOverviewViewModel({ api, labels: proposedLabels, language: 'en' }));
       await waitFor(() => expect(result.current.proposedContracts.rows).toHaveLength(1));
       act(() => result.current.proposedContracts.rows[0]!.decisions[0]!.run());
       await waitFor(() => expect(result.current.proposedContracts.rows[0]!.decided).toBe(true));
       expect(result.current.proposedContracts.refusal).toBe('Already decided.');
       expect(result.current.proposedContracts.rows[0]!.state).toBe('rejected by Inès on 2026-12-11 at 14:25');
+      unmount();
     });
   });
 });
