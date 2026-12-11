@@ -14,11 +14,7 @@ public sealed class VersionComparisons : IEnumerable<VersionComparison>
 
     private VersionComparisons(IEnumerable<VersionComparison> comparisons)
     {
-        this.comparisons = [.. comparisons
-            .OrderByDescending(comparison => comparison.ComparedAt())
-            .ThenBy(comparison => comparison.Api().Value, StringComparer.Ordinal)
-            .ThenBy(comparison => comparison.PullRequest().Repository.Value, StringComparer.Ordinal)
-            .ThenBy(comparison => comparison.PullRequest().Number.Value)];
+        this.comparisons = [.. comparisons.Order(VersionComparison.MostRecentFirst)];
     }
 
     /// <summary>Before the first comparison.</summary>
@@ -42,7 +38,7 @@ public sealed class VersionComparisons : IEnumerable<VersionComparison>
 
     /// <summary>The comparisons of the pull requests of this repository.</summary>
     public VersionComparisons On(RepositoryName repository) =>
-        new(comparisons.Where(comparison => comparison.PullRequest().Repository == repository));
+        new(comparisons.Where(comparison => comparison.IsOn(repository)));
 
     /// <summary>
     /// The comparisons this pull request proposes, kept as they are with their dates while its head did not move and no

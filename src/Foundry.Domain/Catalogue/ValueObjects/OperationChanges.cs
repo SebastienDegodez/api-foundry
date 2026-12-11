@@ -13,7 +13,7 @@ public sealed class OperationChanges : IEnumerable<OperationChange>
     }
 
     /// <summary>How many of them break a consumer.</summary>
-    public int Breaking() => changes.Count(change => change.Judgement.IsBreaking());
+    public int Breaking() => changes.Count(change => change.IsBreaking());
 
     public IEnumerator<OperationChange> GetEnumerator() => changes.GetEnumerator();
 

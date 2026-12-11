@@ -11,6 +11,9 @@ public sealed record ShapeFacts
 
     public override int GetHashCode() => Values.Aggregate(0, (hash, fact) => HashCode.Combine(hash, fact));
 
+    /// <summary>Each fact in its canonical form (<see cref="ShapeFact.Canonical"/>), in ordinal order, one a line (FR-301).</summary>
+    public string Canonical() => string.Join('\n', Values.Select(fact => fact.Canonical()).Order(StringComparer.Ordinal));
+
     /// <summary>The facts of this shape the other one no longer holds, in this order.</summary>
     public IReadOnlyList<ShapeFact> MissingFrom(ShapeFacts other)
     {

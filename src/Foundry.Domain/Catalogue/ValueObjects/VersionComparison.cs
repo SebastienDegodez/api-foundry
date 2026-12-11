@@ -8,11 +8,17 @@ namespace Foundry.Domain.Catalogue;
 /// </summary>
 public sealed record VersionComparison(ComparisonSubject Subject, ComparisonOutcome Outcome)
 {
+    /// <summary>The most recent first, then by API, repository and number of pull request.</summary>
+    internal static IComparer<VersionComparison> MostRecentFirst { get; } = Comparer<VersionComparison>.Create((one, other) => one.CompareWith(other));
+
     public ApiName Api() => Subject.Api;
 
     public DateTimeOffset ComparedAt() => State().ComparedAt;
 
     public bool IsMerged() => State().IsMerged();
+
+    /// <summary>Whether its pull request is one of this repository.</summary>
+    public bool IsOn(RepositoryName repository) => Subject.IsOn(repository);
 
     /// <summary>Whether this pull request proposes it.</summary>
     public bool IsProposedBy(PullRequestKey pullRequest) => Subject.Key() == pullRequest;
@@ -44,4 +50,10 @@ public sealed record VersionComparison(ComparisonSubject Subject, ComparisonOutc
     public PullRequestKey PullRequest() => Subject.Key();
 
     private ComparisonState State() => Outcome.State();
+
+    private int CompareWith(VersionComparison other)
+    {
+        var recency = other.ComparedAt().CompareTo(ComparedAt());
+        return recency != 0 ? recency : Subject.CompareWith(other.Subject);
+    }
 }

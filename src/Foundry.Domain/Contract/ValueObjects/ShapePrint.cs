@@ -11,18 +11,8 @@ namespace Foundry.Domain.Contract;
 /// </summary>
 public sealed record ShapePrint(string Digest)
 {
-    private const char Between = '\u0000';
-    private const char Apart = '\u0001';
-
-    /// <summary>The print of this shape.</summary>
-    public static ShapePrint Of(ContractShape shape)
-    {
-        var facts = shape.Facts.Values.Select(Written).Order(StringComparer.Ordinal);
-        return new ShapePrint(Sha256(shape.Version.Text + '\n' + string.Join('\n', facts)));
-    }
-
-    private static string Written(ShapeFact fact) =>
-        string.Join(Between, fact.Place.Segments) + Apart + fact.Facet.Kind.Identifier + Apart + fact.Facet.Value;
+    /// <summary>The print of this shape: the hash of its canonical text (<see cref="ContractShape.CanonicalText"/>).</summary>
+    public static ShapePrint Of(ContractShape shape) => new(Sha256(shape.CanonicalText()));
 
     private static string Sha256(string text) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
 }

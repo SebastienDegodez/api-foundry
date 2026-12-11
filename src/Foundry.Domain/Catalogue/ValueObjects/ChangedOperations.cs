@@ -25,7 +25,7 @@ public sealed class ChangedOperations : IEnumerable<ChangedOperation>
     public static ChangedOperations Of(IEnumerable<ChangedOperation> operations) => new(operations, false);
 
     /// <summary>How many changes break a consumer.</summary>
-    public int Breaking() => operations.Sum(operation => operation.Changes.Breaking());
+    public int Breaking() => operations.Sum(operation => operation.Breaking());
 
     public IEnumerator<ChangedOperation> GetEnumerator() => operations.GetEnumerator();
 
