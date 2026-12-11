@@ -10,7 +10,7 @@ namespace Foundry.UnitTest.DeliveryPreview;
 internal sealed class ScriptedDeliveryChecks : IDeliveryChecks
 {
     private static readonly DeliveryCheck[] FormatChecks =
-        [DeliveryCheck.OpenapiValid, DeliveryCheck.ApiExamplesValid, DeliveryCheck.OperationKeysConform, DeliveryCheck.ArazzoValid];
+        [DeliveryCheck.OpenapiValid, DeliveryCheck.ApiExamplesValid, DeliveryCheck.OperationKeysConform, DeliveryCheck.BodiesConform, DeliveryCheck.ArazzoValid];
 
     private readonly Dictionary<DeliveryCheck, List<CheckFinding>> scripted = [];
 

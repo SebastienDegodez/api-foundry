@@ -1,0 +1,39 @@
+openapi: 3.0.3
+info:
+  title: Customer Accounts
+  version: "1.0"
+  description: Customer Accounts 1.0, whose read by SIREN names its customer in the path and declares no 404.
+paths:
+  /customers/by-siren/{siren}:
+    get:
+      operationId: getCustomerBySiren
+      parameters:
+        - name: siren
+          in: path
+          required: true
+          schema:
+            type: string
+          example: "552100554"
+      responses:
+        "200":
+          description: The customer of this SIREN
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Customer'
+              examples:
+                martin:
+                  value:
+                    customerId: C-1042
+                    name: Boulangerie Martin
+        "400":
+          description: The SIREN is not nine digits
+components:
+  schemas:
+    Customer:
+      type: object
+      properties:
+        customerId:
+          type: string
+        name:
+          type: string

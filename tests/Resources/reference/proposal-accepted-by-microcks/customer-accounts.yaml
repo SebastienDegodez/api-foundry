@@ -1,0 +1,67 @@
+openapi: "3.0.3"
+info:
+  title: Customer accounts
+  version: "1.0.0"
+  description: "Internal CRM: finds the customer account of a company by its SIREN (French company number)."
+paths:
+  "/customers/by-siren/{siren}":
+    get:
+      operationId: getCustomerBySiren
+      summary: Find a customer account by SIREN
+      parameters:
+        - name: siren
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The customer account
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Customer"
+        "404":
+          description: No customer account for this SIREN
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/Error"
+components:
+  schemas:
+    Customer:
+      type: object
+      properties:
+        customerId:
+          type: string
+        siren:
+          type: string
+        name:
+          type: string
+        segment:
+          type: string
+          enum:
+            - TPE
+            - PME
+            - ETI
+        customerSince:
+          type: string
+          format: date
+        declaredHeadcount:
+          type: integer
+      required:
+        - customerId
+        - siren
+        - name
+        - segment
+        - customerSince
+        - declaredHeadcount
+    Error:
+      type: object
+      required:
+        - code
+      properties:
+        code:
+          type: string
+        message:
+          type: string

@@ -72,8 +72,9 @@ describe('the contract consolidated from the traffic of a flow', () => {
       .toEqual([{ check: 'openapi-valid', name: 'OpenAPI valid', outcome: 'failed', result: 'Failed',
         findings: ['paths · bad', 'only'] }]);
     expect(checkRows(label, { checks: [{ check: 'operation-keys', outcome: 'passed', findings: [] },
+      { check: 'bodies-conform', outcome: 'passed', findings: [] },
       { check: 'openapi-valid', outcome: 'passed', findings: [] }] }).map((check: any) => [check.outcome, check.result]))
-      .toEqual([['not-applicable', 'Not applicable'], ['passed', 'Passed']]);
+      .toEqual([['not-applicable', 'Not applicable'], ['not-applicable', 'Not applicable'], ['passed', 'Passed']]);
     expect(checkRows(label, null)).toEqual([]);
   });
 

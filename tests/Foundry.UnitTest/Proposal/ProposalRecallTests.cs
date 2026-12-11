@@ -19,7 +19,8 @@ public sealed class ProposalRecallTests
     private static readonly Checks AllPassed = new(candidate => candidate.Report(
     [
         CheckResult.Passed(DeliveryCheck.OpenapiValid), CheckResult.Passed(DeliveryCheck.ApiExamplesValid),
-        CheckResult.Passed(DeliveryCheck.OperationKeysConform), CheckResult.Passed(DeliveryCheck.ArazzoValid),
+        CheckResult.Passed(DeliveryCheck.OperationKeysConform), CheckResult.Passed(DeliveryCheck.BodiesConform),
+        CheckResult.Passed(DeliveryCheck.ArazzoValid),
     ]));
 
     private static readonly Writer PullRequestWriter = new(proposal => new PullRequestText("generated", "body"));

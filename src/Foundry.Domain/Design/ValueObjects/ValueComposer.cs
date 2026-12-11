@@ -4,17 +4,18 @@ namespace Foundry.Domain.Design;
 /// Resolves a field with the <see cref="ValueResolution"/>; a response field first reuses the value its request gave the
 /// field of the same name, when its own schema accepts that value (E1.8). An object without a value of its own is made
 /// of its properties' values, an array of its items' values. In required-only mode (E1.16) an object is always made of
-/// its required properties only, and one that requires none is noted <c>NoRequiredField</c>.
+/// its required properties only, and one that requires none is noted <c>NoRequiredField</c>. A required property no rank
+/// resolves is never left out in silence: it takes what its contract alone gives, or is noted to complete
+/// (<see cref="RequiredValues"/>); in a response, the status it answers is what gives an error's code. A required name
+/// the object does not declare under its properties takes the value the contract's example gives it, or is noted to
+/// complete; so is each element of a required array that no rank resolves.
 /// </summary>
 internal sealed class ValueComposer(ValueResolution resolution, ValueRecorder recorder)
 {
-    internal ExampleValue? Resolve(ValueField field)
-    {
-        var structure = field.Schema.Structure;
-        var composedOnly = resolution.RequiredOnly() && structure.IsComposite();
-        var resolved = composedOnly ? null : Requested(field) ?? resolution.Resolve(field);
-        return resolved is not null ? recorder.Record(field.Path, resolved) : Composed(field, structure);
-    }
+    internal ExampleValue? Resolve(ValueField field) => Resolve(field, null);
+
+    /// <summary>The body of a response of <paramref name="status"/>.</summary>
+    internal ExampleValue? ResolveAnswer(ValueField field, string status) => Resolve(field, status);
 
     /// <summary>The value a technique sets at <paramref name="path"/>, traced to that technique.</summary>
     internal ExampleValue Designed(ValuePath path, ResolvedValue designed) => recorder.Replace(path, designed);
@@ -29,6 +30,15 @@ internal sealed class ValueComposer(ValueResolution resolution, ValueRecorder re
         return recorder.Replace(parameter.Path, designed);
     }
 
+    /// <summary>The values an example the contract declares already gives a path parameter: no other example takes them (PRD §5).</summary>
+    internal void Served(ValueField parameter, IReadOnlyList<ExampleValue> served)
+    {
+        foreach (var value in served)
+        {
+            resolution.Take(parameter, value);
+        }
+    }
+
     /// <summary>A value the contract declares where no schema describes it.</summary>
     internal ExampleValue? Declared(ValuePath path, ExampleValue? declared) =>
         declared is null ? null : recorder.Record(path, new ResolvedValue(declared, ValueOrigin.Contract()));
@@ -41,17 +51,26 @@ internal sealed class ValueComposer(ValueResolution resolution, ValueRecorder re
         return requested is not null && field.Schema.Accepts(requested.Value) ? requested : null;
     }
 
-    private ExampleValue? Composed(ValueField field, SchemaStructure structure)
+    /// <summary>The value of a field; <paramref name="required"/> when its object requires it, so that no element of it is dropped in silence.</summary>
+    private ExampleValue? Resolve(ValueField field, string? status, bool required = false)
+    {
+        var structure = field.Schema.Structure;
+        var composedOnly = resolution.RequiredOnly() && structure.IsComposite();
+        var resolved = composedOnly ? null : Requested(field) ?? resolution.Resolve(field);
+        return resolved is not null ? recorder.Record(field.Path, resolved) : Composed(field, structure, status, required);
+    }
+
+    private ExampleValue? Composed(ValueField field, SchemaStructure structure, string? status, bool required)
     {
         if (structure.Type.IsObject())
         {
-            return Object(field, structure.Members.Properties);
+            return Object(field, structure.Members.Properties, status);
         }
 
-        return structure.Type.IsArray() ? Array(field, structure.Members.Items) : null;
+        return structure.Type.IsArray() ? Array(field, structure.Members.Items, status, required) : null;
     }
 
-    private ExampleValue Object(ValueField field, Properties properties)
+    private ExampleValue Object(ValueField field, Properties properties, string? status)
     {
         var names = resolution.RequiredOnly() ? properties.Required() : properties.Names();
         if (names.Count == 0 && resolution.RequiredOnly())
@@ -62,23 +81,44 @@ internal sealed class ValueComposer(ValueResolution resolution, ValueRecorder re
         var contractExample = ContractExample(field);
         var declared = contractExample is null ? null : JsonText.Members(contractExample);
         var members = names
-            .Select(name => Member(field, properties, name, declared))
+            .Select(name => Member(field, properties, name, declared, status))
+            .Concat(properties.RequiredUndeclared().Select(name => Undeclared(field, name, declared)))
             .OfType<string>();
         return new ExampleValue("{" + string.Join(",", members) + "}");
     }
 
-    private string? Member(ValueField field, Properties properties, string name, OrderedDictionary<string, ExampleValue>? declared)
+    /// <summary>A property's member of the object, none when it has no value; a required one is completed or noted.</summary>
+    private string? Member(ValueField field, Properties properties, string name, OrderedDictionary<string, ExampleValue>? declared, string? status)
     {
         var schema = properties.Schema(name);
-        var value = schema is null ? null : Resolve(field.Property(name, schema, declared?.GetValueOrDefault(name)));
+        var property = schema is null ? null : field.Property(name, schema, declared?.GetValueOrDefault(name));
+        var required = properties.Required().Contains(name);
+        var value = property is null ? null : Resolve(property, status, required) ?? Completed(property, required, status);
         return value is null ? null : JsonText.Quoted(name) + ":" + value.Json;
     }
 
+    /// <summary>A required member without schema: the value the contract's example gives it, else none, noted to complete.</summary>
+    private string? Undeclared(ValueField field, string name, OrderedDictionary<string, ExampleValue>? declared)
+    {
+        var path = field.Path.Property(name);
+        var value = Declared(path, declared?.GetValueOrDefault(name));
+        if (value is null)
+        {
+            recorder.Note(path, ValueNote.RequiredValueToComplete);
+            return null;
+        }
+
+        return JsonText.Quoted(name) + ":" + value.Json;
+    }
+
+    private ExampleValue? Completed(ValueField property, bool required, string? status) =>
+        required ? resolution.Completed(property, status, recorder) : null;
+
     /// <summary>
     /// An array of its items' values: one per element of the declared example, else one; an empty array without item
-    /// schema or item value.
+    /// schema or item value. An element of a required array that has no value is noted to complete.
     /// </summary>
-    private ExampleValue Array(ValueField field, SchemaSpecification? items)
+    private ExampleValue Array(ValueField field, SchemaSpecification? items, string? status, bool required)
     {
         var contractExample = ContractExample(field);
         var elements = contractExample is null ? null : JsonText.Elements(contractExample);
@@ -86,10 +126,21 @@ internal sealed class ValueComposer(ValueResolution resolution, ValueRecorder re
         var values = items is null
             ? []
             : Enumerable.Range(0, declared.Count)
-                .Select(index => Resolve(field.Element(index, items, declared[index])))
+                .Select(index => Element(field.Element(index, items, declared[index]), status, required))
                 .OfType<ExampleValue>()
                 .Select(value => value.Json);
         return new ExampleValue("[" + string.Join(",", values) + "]");
+    }
+
+    private ExampleValue? Element(ValueField element, string? status, bool required)
+    {
+        var value = Resolve(element, status);
+        if (value is null && required)
+        {
+            recorder.Note(element.Path, ValueNote.RequiredValueToComplete);
+        }
+
+        return value;
     }
 
     /// <summary>

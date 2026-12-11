@@ -26,3 +26,10 @@ Feature: Lancer Foundry dans son pipeline en CLI
     When le pipeline de Karim lance la génération
     Then la génération est livrable
     And le fichier « examples/order-api-1.0.examples.yaml » est produit
+
+  @AC-06 @expected-errors @edge-case
+  Scenario: S4_Le rapport du pipeline de Karim rappelle l'erreur attendue que le contrat ne déclare pas, sans l'inventer
+    Given le contrat « Customer Accounts 1.0 » dont GET /customers/by-siren/{siren} ne déclare que 200 et 400
+    When le pipeline de Karim lance la génération
+    Then le rapport liste « 404 attendue, non déclarée » pour « GET /customers/by-siren/{siren} »
+    And la proposition ne contient aucun exemple 404 pour « GET /customers/by-siren/{siren} »

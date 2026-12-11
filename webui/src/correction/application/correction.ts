@@ -142,7 +142,7 @@ export function fieldDifferences(label: Label, compatibility: Pick<ContractCompa
 // Zone 5 of the preview, « Checks before opening »: the checks of E1.10 run on the fixed contract and the pull request
 // text, each with its result and, when it did not pass, what it found. A correction carries no APIExamples file, so the
 // checks that read only those files pass with nothing to read: they are « Not applicable », never « Passed ».
-const ON_EXAMPLE_FILES = ['api-examples-v1alpha1', 'operation-keys', 'arazzo-1.1', 'ai-file-flagged'];
+const ON_EXAMPLE_FILES = ['api-examples-v1alpha1', 'operation-keys', 'bodies-conform', 'arazzo-1.1', 'ai-file-flagged'];
 
 export type CorrectionCheck = { check: string; name: string; outcome: string; result: string; mark: string; findings: string[] };
 

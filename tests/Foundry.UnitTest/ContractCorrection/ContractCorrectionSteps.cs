@@ -332,7 +332,7 @@ public sealed class ContractCorrectionSteps
     public void TheChecksPassed(int count)
     {
         Assert.Equal(
-            ["openapi-valid", "api-examples-v1alpha1", "operation-keys", "arazzo-1.1", "no-secret", "ai-file-flagged"],
+            ["openapi-valid", "api-examples-v1alpha1", "operation-keys", "bodies-conform", "arazzo-1.1", "no-secret", "ai-file-flagged"],
             Previewed.Checks.Checks.Select(check => check.Check));
         Assert.Equal([count, 0], [Previewed.Checks.Checks.Count(check => check.Outcome == "passed"), Previewed.Checks.Checks.Sum(check => check.Findings.Count)]);
         Assert.True(Previewed.Checks.Deliverable);
