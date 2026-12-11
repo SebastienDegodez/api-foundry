@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Design;
+using Foundry.Infrastructure.Yaml;
 using YamlDotNet.Core;
 using YamlDotNet.Core.Events;
 using YamlDotNet.RepresentationModel;
@@ -57,7 +58,7 @@ internal static partial class ContractGuard
             throw new RefusedException();
         }
 
-        var stream = new YamlStream();
+        var stream = BoundedYamlStream.Create();
         var measured = new Measured(new Parser(new StringReader(text)));
         stream.Load(measured);
 

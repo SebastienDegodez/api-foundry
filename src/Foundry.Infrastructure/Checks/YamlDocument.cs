@@ -28,7 +28,7 @@ internal sealed record YamlDocument(JsonNode? Tree, string? Unreadable)
 
         try
         {
-            var stream = new YamlStream();
+            var stream = BoundedYamlStream.Create();
             using (var reader = new StringReader(text))
             {
                 stream.Load(reader);
