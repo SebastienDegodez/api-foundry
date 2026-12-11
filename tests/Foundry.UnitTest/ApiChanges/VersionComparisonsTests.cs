@@ -41,7 +41,7 @@ public sealed class VersionComparisonsTests
     [Fact]
     public void A_classification_the_algorithm_could_not_make_is_unavailable_without_any_change()
     {
-        var unavailable = ChangedOperations.None;
+        var unavailable = ChangedOperations.Unclassified;
 
         Assert.True(unavailable.Unavailable);
         Assert.Empty(unavailable);

@@ -111,7 +111,7 @@ internal sealed class ProposedVersionComparison(
         var classified = compatibility.Classify(current.Text, proposal.Text);
         if (classified.Compatibility == ContractCompatibilityViewModel.Unavailable)
         {
-            return ChangedOperations.None;
+            return ChangedOperations.Unclassified;
         }
 
         IReadOnlyList<IdentifiedOperation> named = [.. proposal.Identified.Operations, .. current.Identified?.Operations ?? []];
@@ -152,13 +152,13 @@ internal sealed class ProposedVersionComparison(
     }
 
     /// <summary>A contract file a pull request changes, and what it is.</summary>
-    private sealed record ProposedContract(string Text, ContractVersionPrint Identified)
+    private sealed record ProposedContract(string Text, IdentifiedContract Identified)
     {
         public bool Names(ApiName api) => Identified.Name == api.Value;
     }
 
     /// <summary>The text of the version in force, and what it is; none when it cannot be read.</summary>
-    private sealed record ContractInForce(string Text, ContractVersionPrint? Identified)
+    private sealed record ContractInForce(string Text, IdentifiedContract? Identified)
     {
         public ContractPrint Print() => new(Identified?.Print ?? string.Empty);
     }

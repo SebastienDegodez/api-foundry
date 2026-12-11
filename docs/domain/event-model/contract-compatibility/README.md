@@ -15,7 +15,7 @@ timeline
     none : a classification is read, never recorded
   section Read Model
     ContractCompatibility : the overall verdict, the current and the suggested version, each classified change
-    ContractVersionPrint : the name and version of a contract text, the print of its shape, its operations
+    IdentifiedContract : the name and version of a contract text, the print of its shape, its operations
 ```
 
 ## Classify a proposed contract
@@ -73,7 +73,7 @@ Context: Contract governance. Trigger: Catalogue, through the open host service 
 | --- | --- | --- | --- |
 | Trigger | Query | `IdentifyContractVersion` (new) | `Content: text` (a contract text) |
 | Reads | Gateway | `IContractShapes` | the text read into a `ContractShape`, as for `ClassifyCompatibility` |
-| Outcome | Read Model | `ContractVersionPrint` (new) | `Name: text` (`info.title`), `Version: text` (`info.version`), `Print: text` (`ShapePrint`), `Operations: list of IdentifiedOperation` (`Key: text`, `VERB /path`; `Id: text?`, its `operationId`, none when the contract gives none); none when the text is not an OpenAPI 3.x document or is beyond the bounds of the shape |
+| Outcome | Read Model | `IdentifiedContract` (new) | `Name: text` (`info.title`), `Version: text` (`info.version`), `Print: text` (`ShapePrint`), `Operations: list of IdentifiedOperation` (`Key: text`, `VERB /path`; `Id: text?`, its `operationId`, none when the contract gives none); none when the text is not an OpenAPI 3.x document or is beyond the bounds of the shape |
 
 Rules:
 

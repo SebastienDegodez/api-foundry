@@ -11,13 +11,13 @@ namespace Foundry.Application.Shared.Contract;
 /// </summary>
 public sealed class IdentifyContractVersionUseCase(IContractShapes shapes)
 {
-    public ContractVersionPrint? Identify(string content)
+    public IdentifiedContract? Identify(string content)
     {
         try
         {
             var shape = shapes.Shape(content);
             var names = shapes.Names(content);
-            return new ContractVersionPrint(names.Title, shape.Version.Text, ShapePrint.Of(shape).Digest, names.Operations);
+            return new IdentifiedContract(names.Title, shape.Version.Text, ShapePrint.Of(shape).Digest, names.Operations);
         }
         catch (ContractNotReadableException)
         {

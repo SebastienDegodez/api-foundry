@@ -17,7 +17,7 @@ public sealed class ChangedOperations : IEnumerable<ChangedOperation>
     }
 
     /// <summary>The algorithm could not compare the two texts.</summary>
-    public static ChangedOperations None { get; } = new([], true);
+    public static ChangedOperations Unclassified { get; } = new([], true);
 
     /// <summary>Whether the algorithm could not compare the two texts.</summary>
     public bool Unavailable { get; }

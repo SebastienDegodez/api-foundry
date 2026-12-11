@@ -209,7 +209,7 @@ internal sealed record StoredComparison(
             new ComparisonBasis(new ComparedVersions(new ApiVersion(CurrentVersion), new ApiVersion(ProposedVersion)), new ComparisonPrint(new ContractPrint(CurrentPrint), new ContractPrint(ProposedPrint))),
             new ComparisonFindings(
                 new ComparisonState(StoreFiles.Instant(ComparedAt), MergedAt is { } mergedAt ? StoreFiles.Instant(mergedAt) : null),
-                Unavailable ? ChangedOperations.None : ChangedOperations.Of(Operations.Select(operation => operation.Operation())))));
+                Unavailable ? ChangedOperations.Unclassified : ChangedOperations.Of(Operations.Select(operation => operation.Operation())))));
 }
 
 /// <summary>The changes of one operation: its verb and path, its <c>operationId</c> when a contract gives one, and each change.</summary>

@@ -9,15 +9,15 @@ namespace Foundry.UnitTest.ContractCompatibility;
 /// </summary>
 public sealed class IdentifyContractVersionUseCaseTests
 {
-    private const string Contract = "openapi: 3.0.3\ninfo:\n  title: acme-payments\n  version: '3.0.0'\npaths: {}\n";
+    private const string ContractBeyondTheBounds = "openapi: 3.0.3\ninfo:\n  title: acme-payments\n  version: '3.0.0'\npaths: {}\n";
 
     [Theory]
     [InlineData("swagger: '2.0'\ninfo:\n  title: acme-payments\n  version: '3.0.0'\npaths: {}\n")]
-    [InlineData(Contract)]
+    [InlineData(ContractBeyondTheBounds)]
     public void A_text_that_is_not_an_OpenAPI_3_document_or_beyond_the_bounds_of_the_shape_gives_no_answer(string content)
     {
         var shapes = new TooLargeShapes(new YamlContractShapes());
-        shapes.Refuse(Contract);
+        shapes.Refuse(ContractBeyondTheBounds);
 
         Assert.Null(new IdentifyContractVersionUseCase(shapes).Identify(content));
     }
