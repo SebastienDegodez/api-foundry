@@ -22,7 +22,10 @@ namespace Foundry.IntegrationTest.Containers;
 /// refunds.create of S1 on its OTLP receiver with the token of payments-team, each row at the time S1 gives it on the
 /// host's fixed clock, then stops cleanly at the time of the last call; a second host, on the same shared volume, its clock
 /// fixed at the time Inès opens her team space, sums the counts at its start and serves them to Inès of payments-team on
-/// <c>GET /api/traffic/counts</c>. Every value it sends or expects is one of S1 or of its Background.
+/// <c>GET /api/traffic/counts</c>. Every value of the traffic it sends or expects is one of S1 or of its Background; the
+/// token of payments-team (that of the test tokens file) and the media types of the OTLP export
+/// (<c>application/x-protobuf</c>) and of the bodies (<c>application/json</c>) are wiring of the reception, which S1 does
+/// not name.
 /// </summary>
 [Collection(SharedInfrastructure.MicrocksCollection)]
 public sealed class TrafficCountsWalkingSkeletonTest(SharedInfrastructure infrastructure) : IClassFixture<StartedContainers>

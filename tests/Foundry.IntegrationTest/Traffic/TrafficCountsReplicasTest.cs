@@ -6,7 +6,7 @@ namespace Foundry.IntegrationTest.Traffic;
 /// <summary>
 /// The traffic counts on real hosts (EP-001-S09, FR-102, FR-103, NFR-02), against the shared Microcks of the run, which
 /// holds acme-payments 2.3.0 and the label that binds the flow refunds-svc to it: replicas of Foundry on one shared volume
-/// receive the calls of refunds.create in OTLP, count them at their pass of ten minutes or at their clean stop (Q1), and
+/// receive the calls of refunds.create in OTLP, count them at their pass of ten minutes or at their clean stop, and
 /// the projector sums them. The team space shows the same counts whichever replica it asks, after a restart of every
 /// replica too; neither it nor the catalogue, nor the files kept, ever hold a value of the traffic; an operation without
 /// any call is « no traffic observed ». Every value is one of the story.
@@ -27,13 +27,14 @@ public sealed class TrafficCountsReplicasTest(SharedInfrastructure infrastructur
     /// <summary>A refund of the example: its paymentId, its reason and its amount, 2500 cents.</summary>
     private static readonly string Refund = "{\"paymentId\":\"" + Payment + "\",\"reason\":\"requested_by_customer\",\"amount\":2500}";
 
-    /// <summary>The call of AC-03: its paymentId, its amount and its IBAN, and the response that repeats them.</summary>
-    private static readonly string Carrying = "{\"paymentId\":\"" + Payment + "\",\"amount\":2500,\"iban\":\"" + Iban + "\"}";
+    /// <summary>The request body of the call of AC-03: its paymentId, its amount and its IBAN.</summary>
+    private static readonly string RequestCarryingValues = "{\"paymentId\":\"" + Payment + "\",\"amount\":2500,\"iban\":\"" + Iban + "\"}";
 
-    private static readonly string Answered = "{\"paymentId\":\"" + Payment + "\",\"amount\":2500}";
+    /// <summary>The response body of the call of AC-03, which repeats its paymentId and its amount.</summary>
+    private static readonly string ResponseRepeatingValues = "{\"paymentId\":\"" + Payment + "\",\"amount\":2500}";
 
-    /// <summary>What the team space shows of the traffic: every route that reads it, the catalogue's included.</summary>
-    private static readonly string[] Shown =
+    /// <summary>Every route of the team space that shows something of the traffic, the catalogue's included.</summary>
+    private static readonly string[] RoutesShowingTraffic =
         [Counts, "/api/traffic/divergences", "/api/traffic/coverage", "/api/traffic/exchanges", "/api/portal/catalogue",
             "/api/portal/catalogue?scope=mine", "/api/portal/catalogue?scope=common"];
 
@@ -56,7 +57,8 @@ public sealed class TrafficCountsReplicasTest(SharedInfrastructure infrastructur
         var fromSecond = await second.OperationOnceCountedAsync(Refunds, 1240, token);
         var fromFirst = await first.OperationOnceCountedAsync(Refunds, 1240, token);
 
-        Assert.Equal((1240, 1240), (CountsReplica.CallsOf(fromFirst), CountsReplica.CallsOf(fromSecond)));
+        Assert.Equal(1240, CountsReplica.CallsOf(fromFirst));
+        Assert.Equal(1240, CountsReplica.CallsOf(fromSecond));
         Assert.Equal(1240, Presence(fromFirst, "reason"));
     }
 
@@ -80,7 +82,8 @@ public sealed class TrafficCountsReplicasTest(SharedInfrastructure infrastructur
         var fromFirst = await restartedFirst.OperationOnceCountedAsync(Refunds, 1240, token);
         var fromSecond = await restartedSecond.OperationOnceCountedAsync(Refunds, 1240, token);
 
-        Assert.Equal((1240, 1240), (CountsReplica.CallsOf(fromFirst), CountsReplica.CallsOf(fromSecond)));
+        Assert.Equal(1240, CountsReplica.CallsOf(fromFirst));
+        Assert.Equal(1240, CountsReplica.CallsOf(fromSecond));
     }
 
     [Fact]
@@ -90,7 +93,7 @@ public sealed class TrafficCountsReplicasTest(SharedInfrastructure infrastructur
         using var restarted = await RestartedAfterTheCallCarryingValues(token);
 
         Assert.Equal(1, CountsReplica.CallsOf(await restarted.OperationOnceCountedAsync(Refunds, 1, token)));
-        foreach (var route in Shown)
+        foreach (var route in RoutesShowingTraffic)
         {
             var text = await restarted.TextAsync(route, token);
             Assert.All(Values(), value => Assert.DoesNotContain(value, text, StringComparison.Ordinal));
@@ -127,14 +130,15 @@ public sealed class TrafficCountsReplicasTest(SharedInfrastructure infrastructur
 
         Assert.NotNull(capture);
         var shown = capture.Value;
-        Assert.Equal(
-            ("no-traffic-observed", "not-reported", JsonValueKind.Null, JsonValueKind.Null, 0),
-            (shown.GetProperty("traffic").GetString(), shown.GetProperty("impact").GetString(), shown.GetProperty("calls").ValueKind,
-                shown.GetProperty("breaking").ValueKind, shown.GetProperty("divergences").GetArrayLength()));
+        Assert.Equal("no-traffic-observed", shown.GetProperty("traffic").GetString());
+        Assert.Equal("not-reported", shown.GetProperty("impact").GetString());
+        Assert.Equal(JsonValueKind.Null, shown.GetProperty("calls").ValueKind);
+        Assert.Equal(JsonValueKind.Null, shown.GetProperty("breaking").ValueKind);
+        Assert.Empty(shown.GetProperty("divergences").EnumerateArray());
     }
 
     /// <summary>
-    /// A replica receives the call of AC-03 at 10:00, stops cleanly at 10:05 (Q1), and a replica starts on the same volume
+    /// A replica receives the call of AC-03 at 10:00, stops cleanly at 10:05, and a replica starts on the same volume
     /// at 10:30: the replica restarted, which sums the counts at its start.
     /// </summary>
     private async Task<CountsReplica> RestartedAfterTheCallCarryingValues(CancellationToken token)
@@ -142,7 +146,7 @@ public sealed class TrafficCountsReplicasTest(SharedInfrastructure infrastructur
         var microcks = Microcks();
         using (var stopped = new CountsReplica(microcks, volume.FullName, new ManualClock(LastCall)))
         {
-            await stopped.ReceiveAsync(1, Carrying, Answered, token);
+            await stopped.ReceiveAsync(1, RequestCarryingValues, ResponseRepeatingValues, token);
             stopped.Clock.MoveTo(Stopped);
         }
 
@@ -158,7 +162,7 @@ public sealed class TrafficCountsReplicasTest(SharedInfrastructure infrastructur
     }
 
     /// <summary>The values the calls carried, and their bodies: none may be shown nor kept.</summary>
-    private static string[] Values() => [Payment, Iban, Iban.Replace(" ", string.Empty, StringComparison.Ordinal), "requested_by_customer", Carrying, Answered];
+    private static string[] Values() => [Payment, Iban, Iban.Replace(" ", string.Empty, StringComparison.Ordinal), "requested_by_customer", RequestCarryingValues, ResponseRepeatingValues];
 
     private static int? Presence(JsonElement? operation, string field) =>
         operation?.GetProperty("fields").EnumerateArray()
