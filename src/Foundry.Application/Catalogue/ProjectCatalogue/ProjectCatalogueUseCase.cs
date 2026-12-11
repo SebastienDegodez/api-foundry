@@ -1,6 +1,7 @@
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Catalogue;
 
@@ -11,10 +12,9 @@ namespace Foundry.Application.Catalogue;
 /// answer, the pass fails and writes nothing, so the last catalogue stays. Each version a pull request open on a
 /// repository bound to the API's team proposes (<see cref="PullRequestContracts"/>, <see cref="IdentifyContractVersionUseCase"/>)
 /// is compared with the version in force (<see cref="RetrieveImportedContractUseCase"/>) by <c>diff.classifier v1</c>
-/// (<see cref="ClassifyCompatibilityUseCase"/>), dated by the pass (FR-301, NFR-03).
+/// (<see cref="ClassifyCompatibilityUseCase"/>), dated by the pass (FR-301, NFR-03), starting from the comparisons the
+/// previous pass kept (<see cref="ProposedVersionComparison"/>).
 /// </summary>
-// Skeleton of EP-003-S02 (DISTILL): DELIVER reads the pull requests, the versions and the compatibility; the suppression goes with it.
-#pragma warning disable CS9113
 public sealed class ProjectCatalogueUseCase(
     ApiOwnership ownership,
     PullRequestContracts pullRequests,
@@ -23,12 +23,19 @@ public sealed class ProjectCatalogueUseCase(
     ClassifyCompatibilityUseCase compatibility,
     ICatalogueStoreGateway store,
     TimeProvider clock)
-#pragma warning restore CS9113
 {
     public void Handle(ProjectCatalogueCommand command)
     {
-        var entries = ownership.Imported().Select(owned =>
-            new CatalogueEntry(new ServedApi(owned.Api, ApiProtocol.Rest), new ApiImport(owned.Owner, new ImportDate(owned.ImportedAt))));
-        store.Write(InternalCatalogue.Of(entries, clock.GetUtcNow()));
+        var owned = ownership.Imported();
+        var entries = CatalogueEntries.MostRecentOf(owned.Select(api =>
+            new CatalogueEntry(new ServedApi(api.Api, ApiProtocol.Rest), new ApiImport(api.Owner, new ImportDate(api.ImportedAt)))));
+        var now = clock.GetUtcNow();
+        var comparison = new ProposedVersionComparison(pullRequests, versions, imported, compatibility, store.Read()?.Comparisons ?? VersionComparisons.None, now);
+        var comparisons = comparison.Compare(entries.Select(entry => new BoundApi(entry.Api.Identity, BoundRepositoriesOf(owned, entry.Api.Identity.Name))).ToList());
+        store.Write(InternalCatalogue.Of(entries, new CataloguePass(now, comparisons)));
     }
+
+    /// <summary>The bound repositories of every version of this name.</summary>
+    private static IReadOnlyList<RepositoryName> BoundRepositoriesOf(IEnumerable<OwnedApi> owned, ApiName name) =>
+        [.. owned.Where(api => api.Api.Name == name).SelectMany(api => api.BoundRepositories).Distinct()];
 }

@@ -81,6 +81,8 @@ Rules:
 - **Bounds.** The bounds of the shape above hold: a text beyond them gives no answer, never a partial print.
 - The same text gives the same answer: nothing random, nothing recorded.
 
+Observed: `IContractShapes.Names` (new) reads the title and the operations (`VERB /path` and `operationId`) of the text under the same bounds as its shape; `ShapePrint` is the lower-case hexadecimal SHA-256 of the version text and the facts of the shape, sorted by ordinal. A Swagger 2.0 text or a text beyond the bounds gives no answer.
+
 ## Show the compatibility in the preview
 
 Context: Proposal and decision. Trigger: a person opens the preview of a contract Foundry proposes ([preview the correction](../contract-correction/README.md#preview-the-correction)).
@@ -106,3 +108,4 @@ Observed: `ContractCorrectionPreview.Compatibility`; the line of the pull reques
 | --- | --- |
 | Classify a proposed contract | #27 AC-01, AC-02, AC-03 (E1.14, E1.12) |
 | Show the compatibility in the preview | #27 AC-01, AC-02, AC-03 (zones 2 and 3 of the pull request preview) |
+| Identify a contract version | #554 AC-04 (a new head with an unchanged print is not compared again), AC-01 (the API named by `info.title`, its operations named by their `operationId`) |

@@ -1,0 +1,4 @@
+namespace Foundry.Domain.Catalogue;
+
+/// <summary>What changed, as <c>diff.classifier v1</c> names it: its kind (<c>enum-value</c>) and its value (<c>PARTIALLY_REFUNDED</c>), empty when it has none.</summary>
+public sealed record ChangeFacet(string Kind, string Value);

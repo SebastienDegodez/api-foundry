@@ -799,7 +799,7 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["apis", "verifiedAt", "ageMinutes", "stale", "protocols"]
+                required: ["apis", "verifiedAt", "ageMinutes", "stale", "protocols", "recentChanges"]
                 properties:
                   verifiedAt:
                     type: "string"
@@ -842,6 +842,25 @@ paths:
                           type: "string"
                           format: "date-time"
                           nullable: true
+                  recentChanges:
+                    description: "EP-003-S02 (FR-301, NFR-03): the « Changements récents » panel, every comparison the last pass kept, the most recent first, whatever the scope and the protocol."
+                    type: "array"
+                    items:
+                      type: "object"
+                      required: ["api", "currentVersion", "proposedVersion", "breaking", "comparedAt"]
+                      properties:
+                        api:
+                          type: "string"
+                        currentVersion:
+                          type: "string"
+                        proposedVersion:
+                          type: "string"
+                        breaking:
+                          type: "integer"
+                          format: "int32"
+                        comparedAt:
+                          type: "string"
+                          format: "date-time"
         default:
           description: "Error answered by the host"
       tags:

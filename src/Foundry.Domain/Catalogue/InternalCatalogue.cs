@@ -1,25 +1,33 @@
 namespace Foundry.Domain.Catalogue;
 
 /// <summary>
-/// The internal view of the catalogue (FR-101, FR-102): its entries (<see cref="CatalogueEntries"/>, one per API name)
-/// and the date of the pass of the projection that read them.
+/// The internal view of the catalogue (FR-101, FR-102, FR-301): its entries (<see cref="CatalogueEntries"/>, one per API
+/// name) and the pass of the projection that read them, with the comparisons of the versions proposed it kept.
 /// </summary>
 public sealed class InternalCatalogue
 {
-    private InternalCatalogue(CatalogueEntries entries, DateTimeOffset projectedAt)
+    private readonly CataloguePass pass;
+
+    private InternalCatalogue(CatalogueEntries entries, CataloguePass pass)
     {
         Entries = entries;
-        ProjectedAt = projectedAt;
+        this.pass = pass;
     }
 
     public CatalogueEntries Entries { get; }
 
-    public DateTimeOffset ProjectedAt { get; }
+    public DateTimeOffset ProjectedAt => pass.At;
+
+    /// <summary>The comparisons of the versions proposed before their merge, the most recent first.</summary>
+    public VersionComparisons Comparisons => pass.Comparisons;
 
     /// <summary>The verification of this catalogue, its pass, as seen at <paramref name="now"/>.</summary>
     public CatalogueVerification VerificationAt(DateTimeOffset now) => CatalogueVerification.Of(ProjectedAt, now);
 
-    /// <summary>The catalogue of these imported APIs, as the pass made at <paramref name="projectedAt"/> read them.</summary>
+    /// <summary>The catalogue of these imported APIs, as the pass made at <paramref name="projectedAt"/> read them, with no comparison.</summary>
     public static InternalCatalogue Of(IEnumerable<CatalogueEntry> entries, DateTimeOffset projectedAt) =>
-        new(CatalogueEntries.MostRecentOf(entries), projectedAt);
+        new(CatalogueEntries.MostRecentOf(entries), new CataloguePass(projectedAt, VersionComparisons.None));
+
+    /// <summary>The catalogue of these entries, as this pass read them.</summary>
+    public static InternalCatalogue Of(CatalogueEntries entries, CataloguePass pass) => new(entries, pass);
 }

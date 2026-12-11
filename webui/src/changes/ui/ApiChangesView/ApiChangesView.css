@@ -1,0 +1,96 @@
+@scope (#changes) {
+  .crumbs {
+    font-size: 0.9em;
+    color: var(--muted);
+    margin-bottom: 0.75em;
+  }
+  .link {
+    font: inherit;
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--primary);
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  h2 {
+    margin: 0 0 1em;
+    font-size: 1.3em;
+  }
+  .empty,
+  .compared,
+  .note {
+    color: var(--muted);
+  }
+  .comparison {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    margin-bottom: 1.25em;
+    overflow: hidden;
+  }
+  .comparison > header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.4em 1.2em;
+    padding: 0.9em 1.2em;
+    border-bottom: 1px solid var(--line);
+  }
+  .comparison > header h3 {
+    margin: 0;
+    font-size: 1.15em;
+    font-family: var(--mono);
+  }
+  .comparison > header p {
+    margin: 0;
+  }
+  .state.merged a {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .note {
+    margin: 0;
+    padding: 0.9em 1.2em;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  th,
+  td {
+    padding: 0.6em 1.2em;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--line);
+  }
+  tbody:last-child tr:last-child > * {
+    border-bottom: none;
+  }
+  thead th {
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 0.9em;
+  }
+  tbody th {
+    font-weight: 600;
+  }
+  tbody th code {
+    display: block;
+    font-family: var(--mono);
+    font-weight: 400;
+    font-size: 0.85em;
+    color: var(--muted);
+  }
+  /* The verdict of diff.classifier v1, in the colours the compatibility of a correction gives it. */
+  .verdict {
+    font-weight: 600;
+    color: var(--accepted);
+  }
+  .verdict.breaking {
+    color: var(--rejected);
+  }
+  .verdict.risky {
+    color: var(--ai);
+  }
+}

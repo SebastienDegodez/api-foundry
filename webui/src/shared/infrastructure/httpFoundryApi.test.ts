@@ -315,6 +315,11 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(sent).toMatchObject({ url, method: undefined, body: undefined });
   });
 
+  it('reads the « Changements » page of an API by its name, escaped in the path, with a GET sending nothing but the session', async () => {
+    const sent = await asked(api => api.apiChanges('acme payments/v2'));
+    expect(sent).toMatchObject({ url: 'http://foundry/api/portal/apis/acme%20payments%2Fv2/changes', method: undefined, body: undefined });
+  });
+
   it('discards a learned value and a value seen in traffic with a POST of its field and value', async () => {
     const learned = await asked(api => api.discardLearnedValue('customer.id', 'CUS-20931'));
     expect(learned).toMatchObject({ url: 'http://foundry/api/team-memory/discard', method: 'POST' });

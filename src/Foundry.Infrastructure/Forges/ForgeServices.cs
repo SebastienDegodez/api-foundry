@@ -56,7 +56,8 @@ public static class ForgeServices
     private static ForgeRoutes RoutesOf(GitHubAccess gitHub, AzureDevOpsAccess azureDevOps) => new(
         new Dictionary<Forge, IRepositoryContractsGateway> { [Forge.GitHub] = gitHub.Contracts, [Forge.AzureDevOps] = azureDevOps.Contracts },
         new Dictionary<Forge, IPullRequestForgeGateway> { [Forge.GitHub] = gitHub.PullRequests, [Forge.AzureDevOps] = azureDevOps.PullRequests },
-        new Dictionary<Forge, IRepositoryContractFilesGateway> { [Forge.GitHub] = gitHub.Files, [Forge.AzureDevOps] = azureDevOps.Files });
+        new Dictionary<Forge, IRepositoryContractFilesGateway> { [Forge.GitHub] = gitHub.Files, [Forge.AzureDevOps] = azureDevOps.Files },
+        new Dictionary<Forge, IRepositoryPullRequestsGateway> { [Forge.GitHub] = gitHub.Proposals });
 
     private static Uri Address(IConfiguration configuration, string name, string standard) =>
         new(FoundrySettings.Text(configuration, name) is { Length: > 0 } address ? address : standard);

@@ -462,6 +462,12 @@ operations:
           ageMinutes: 8
           stale: false
           protocols: [REST]
+          recentChanges:
+            - api: acme-payments
+              currentVersion: 2.4.1
+              proposedVersion: 3.0.0
+              breaking: 1
+              comparedAt: "2026-12-09T09:50:00Z"
   # EP-003-S02: the « Changements » page of an API the parity host's catalogue holds (the HTTP API contract itself).
   GET /api/portal/apis/{name}/changes:
     compared:

@@ -1,3 +1,5 @@
+using Foundry.Domain.Catalogue;
+
 namespace Foundry.Application.Catalogue;
 
 /// <summary>
@@ -21,6 +23,23 @@ public sealed record VersionComparisonViewModel(
 
     /// <summary>The state of a comparison whose pull request was merged, kept until the next version.</summary>
     public const string Merged = "merged";
+
+    /// <summary>The comparison as the page shows it, its changes as <c>diff.classifier v1</c> gave them.</summary>
+    public static VersionComparisonViewModel Of(VersionComparison comparison)
+    {
+        var (subject, outcome) = comparison;
+        var key = subject.PullRequest.Key;
+        var state = outcome.Findings.State;
+        return new(
+            outcome.Basis.Versions.Current.Value,
+            outcome.Basis.Versions.Proposed.Value,
+            state.IsMerged() ? Merged : Proposed,
+            state.MergedAt,
+            new ProposingPullRequestViewModel(key.Repository.Value, key.Number, subject.PullRequest.Head.Address, subject.PullRequest.Head.Commit),
+            state.ComparedAt,
+            outcome.Findings.Operations.Unavailable,
+            [.. outcome.Findings.Operations.Select(OperationChangesViewModel.Of)]);
+    }
 }
 
 /// <summary>The pull request that proposes a version: its repository, its number, its address and its head commit.</summary>
@@ -30,7 +49,13 @@ public sealed record ProposingPullRequestViewModel(string Repository, int Number
 /// The changes of one operation, named by its identifier (<c>refunds.create</c>) when the contract gives one, and by its
 /// verb and path (<c>POST /refunds</c>) as <c>diff.classifier v1</c> names it.
 /// </summary>
-public sealed record OperationChangesViewModel(string Operation, string Key, IReadOnlyList<ApiChangeViewModel> Changes);
+public sealed record OperationChangesViewModel(string Operation, string Key, IReadOnlyList<ApiChangeViewModel> Changes)
+{
+    public static OperationChangesViewModel Of(ChangedOperation operation) =>
+        new(operation.Name.Shown(), operation.Name.Key.Value, [.. operation.Changes.Select(change => new ApiChangeViewModel(
+            change.Site.Place.Part, change.Site.Place.Location, change.Site.Facet.Kind, change.Site.Facet.Value,
+            change.Judgement.Sign, change.Judgement.Verdict))]);
+}
 
 /// <summary>
 /// One change, as <c>diff.classifier v1</c> gives it, unchanged: its part (<c>request</c> or the response status), its

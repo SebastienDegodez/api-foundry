@@ -131,11 +131,12 @@ public sealed class ApiChangesSteps
     [Then(@"^la page montre « (v\S+ → v\S+) »$")]
     public void ThePageShows(string versions) => Assert.Contains(versions, Compared(Opened()));
 
+    // Compared as a set: the page groups the changes by operation, and the order within an operation is the algorithm's own.
     [Then(@"^sous (\S+), la page montre ces changements :$")]
     public void UnderTheOperationThePageShowsTheseChanges(string operation, DataTable expected) =>
         Assert.Equal(
-            expected.Rows.Select(row => (row["changement"], row["classement"])).ToList(),
-            ChangesOf(Assert.Single(Assert.Single(Opened().Comparisons).Operations, changed => changed.Operation == operation)));
+            expected.Rows.Select(row => (row["changement"], row["classement"])).Order(),
+            ChangesOf(Assert.Single(Assert.Single(Opened().Comparisons).Operations, changed => changed.Operation == operation)).Order());
 
     [Then(@"^la comparaison porte (?:toujours )?« (comparée le .+) »$")]
     public void TheComparisonIsDated(string dated) =>

@@ -2,18 +2,22 @@
 // Foundry listed under the filters chosen (« Toutes », « Mes API », « Communes », and a protocol, which add up), with its
 // owner (its team, « API commune » or « propriétaire inconnu »), its version and when Microcks imported it, and when the
 // catalogue was last verified, « ancienne » once Foundry finds it stale. Read only: the page reads what the last pass of
-// the projection kept, never Microcks; Foundry filters and dates it. A refusal is shown by the shell; an answer is
-// dropped when it is no longer the one asked for (a new API, other filters, or the end of the screen).
+// the projection kept, never Microcks; Foundry filters and dates it. Beside them, the « Changements récents » panel (FR-301,
+// NFR-03): each comparison Foundry kept, whatever the filters, and from it or from an API, its « Changements » page. A
+// refusal is shown by the shell; an answer is dropped when it is no longer the one asked for (a new API, other filters, or
+// the end of the screen).
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { Catalogue, CatalogueScope } from '../../../shared/kernel/foundry';
 import type { CatalogueGateway } from '../../application/CatalogueGateway';
-import { catalogueRows, verificationText, verifiedOnText, type CatalogueRow } from '../../application/catalogue';
+import { catalogueRows, recentChangeLines, verificationText, verifiedOnText, type CatalogueRow, type RecentChangeLine } from '../../application/catalogue';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../../shared/kernel/labels';
 
 export type CatalogueViewModelInput = {
   api: CatalogueGateway;
   labels: Labels;
   onRefusal: (refusal: Refusal | null) => void;
+  // Opens the « Changements » page of an API, by its name.
+  onChanges: (api: string) => void;
 };
 
 export type ScopeChoice = { value: CatalogueScope; label: string; chosen: boolean };
@@ -36,11 +40,15 @@ export type CatalogueViewModel = {
   protocol: string;
   protocols: string[];
   chooseProtocol: (protocol: string) => void;
+  // The « Changements récents » panel once the catalogue is read, and what it says when Foundry kept no comparison.
+  recentChanges: RecentChangeLine[] | null;
+  recentEmpty: string | null;
+  openChanges: (api: string) => void;
 };
 
 const SCOPES: CatalogueScope[] = ['all', 'mine', 'common'];
 
-export function useCatalogueViewModel({ api, labels, onRefusal }: CatalogueViewModelInput): CatalogueViewModel {
+export function useCatalogueViewModel({ api, labels, onRefusal, onChanges }: CatalogueViewModelInput): CatalogueViewModel {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const reportRefusal = useEffectEvent((refusal: Refusal | null) => onRefusal(refusal));
   const [catalogue, setCatalogue] = useState<Catalogue | null>(null);
@@ -78,6 +86,9 @@ export function useCatalogueViewModel({ api, labels, onRefusal }: CatalogueViewM
     chooseScope: setScope,
     protocol,
     protocols,
-    chooseProtocol: setProtocol
+    chooseProtocol: setProtocol,
+    recentChanges: catalogue && recentChangeLines(label, catalogue.recentChanges),
+    recentEmpty: catalogue && catalogue.recentChanges.length === 0 ? label('ui.catalogue.recent.empty') : null,
+    openChanges: onChanges
   };
 }

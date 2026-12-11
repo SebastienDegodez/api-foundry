@@ -1,3 +1,5 @@
+using Foundry.Domain.Catalogue;
+
 namespace Foundry.Application.Catalogue;
 
 /// <summary>
@@ -9,7 +11,13 @@ public sealed class ReadApiChangesUseCase(ICatalogueStoreGateway store)
 {
     public ApiChangesViewModel Handle(ReadApiChangesQuery query)
     {
-        _ = store.Read();
-        return new([]);
+        var catalogue = store.Read();
+        var comparisons = (catalogue?.Comparisons ?? VersionComparisons.None).Of(query.Api);
+        var entries = catalogue?.Entries ?? CatalogueEntries.None;
+        return new(comparisons.Select(VersionComparisonViewModel.Of))
+        {
+            FirstVersion = !comparisons.Any() && entries.IsFirstVersion(query.Api),
+            ImportedAt = entries.Named(query.Api)?.Import.Date.At,
+        };
     }
 }

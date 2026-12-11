@@ -71,4 +71,6 @@ internal sealed class CorrectionSources : InMemorySources, ITeamRepositoriesGate
         unreadable.Contains(content)
             ? throw new ContractNotReadableException(ContractNotReadableReason.TooLarge)
             : shapes.GetValueOrDefault(content) ?? new ContractShape(new ContractVersion(string.Empty), new ShapeFacts([]));
+
+    public ContractNames Names(string content) => new(string.Empty, []);
 }

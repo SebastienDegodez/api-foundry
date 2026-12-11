@@ -1,0 +1,43 @@
+using Foundry.Domain.SharedKernel;
+
+namespace Foundry.Domain.Catalogue;
+
+/// <summary>
+/// The version a pull request proposes, compared with the version in force by <c>diff.classifier v1</c> (FR-301, NFR-03):
+/// which API and which pull request, what was compared and what was found, dated by the pass that compared it.
+/// </summary>
+public sealed record VersionComparison(ComparisonSubject Subject, ComparisonOutcome Outcome)
+{
+    public ApiName Api() => Subject.Api;
+
+    public DateTimeOffset ComparedAt() => State().ComparedAt;
+
+    public bool IsMerged() => State().IsMerged();
+
+    /// <summary>Whether this pull request proposes it.</summary>
+    public bool IsProposedBy(PullRequestKey pullRequest) => Subject.Key() == pullRequest;
+
+    /// <summary>Whether its pull request was last read at this head commit.</summary>
+    public bool IsAt(string head) => Subject.IsAt(head);
+
+    /// <summary>Whether it compared the shapes of these prints: then nothing is computed again.</summary>
+    public bool Compared(ComparisonPrint print) => Outcome.Print() == print;
+
+    /// <summary>Whether the shape in force is the one it compared.</summary>
+    public bool ComparedInForce(string print) => Outcome.Print().Current == print;
+
+    /// <summary>The same comparison, with its date, its pull request read at this head.</summary>
+    public VersionComparison MovedTo(PullRequestHead head) => this with { Subject = Subject.MovedTo(head) };
+
+    /// <summary>The same comparison, kept once its pull request merged on this date (Q2).</summary>
+    public VersionComparison MergedOn(DateTimeOffset mergedAt) =>
+        this with { Outcome = Outcome.MergedOn(mergedAt) };
+
+    /// <summary>Whether a comparison of the same API was made after this one: the next version.</summary>
+    internal bool IsFollowedBy(VersionComparison other) => other.Api() == Api() && other.ComparedAt() > ComparedAt();
+
+    /// <summary>The pull request that proposes it.</summary>
+    public PullRequestKey PullRequest() => Subject.Key();
+
+    private ComparisonState State() => Outcome.State();
+}

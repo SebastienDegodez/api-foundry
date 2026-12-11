@@ -168,6 +168,8 @@ paths:
                       "ui.catalogue.age.hours": "{0} h",
                       "ui.catalogue.age.minutes": "{0} min",
                       "ui.catalogue.api": "API",
+                      "ui.catalogue.changes": "Changes",
+                      "ui.catalogue.changes.of": "Changes of {0}",
                       "ui.catalogue.empty": "No API in the catalogue yet: it fills at the next reading of Microcks.",
                       "ui.catalogue.emptyFiltered": "No API matches these filters.",
                       "ui.catalogue.filters": "Catalogue filters",
@@ -180,6 +182,9 @@ paths:
                       "ui.catalogue.owner.unknown": "Unknown owner",
                       "ui.catalogue.protocol": "Protocol",
                       "ui.catalogue.protocol.any": "Every protocol",
+                      "ui.catalogue.recent.empty": "No proposed version being compared yet.",
+                      "ui.catalogue.recent.line": "{0} {1} → {2} · {3} breaking · {4}",
+                      "ui.catalogue.recent.title": "Recent changes",
                       "ui.catalogue.scope": "Show",
                       "ui.catalogue.scope.all": "All",
                       "ui.catalogue.scope.common": "Common",
@@ -188,6 +193,32 @@ paths:
                       "ui.catalogue.title": "API catalogue",
                       "ui.catalogue.verified": "verified {0} ago",
                       "ui.catalogue.version": "Version",
+                      "ui.changes.catalogue": "Catalogue",
+                      "ui.changes.change": "Change",
+                      "ui.changes.change.enum-value.request.added": "{1} added to the enumeration {0} of the request",
+                      "ui.changes.change.enum-value.request.removed": "{1} removed from the enumeration {0} of the request",
+                      "ui.changes.change.enum-value.response.added": "{1} added to the enumeration {0} of the response",
+                      "ui.changes.change.enum-value.response.removed": "{1} removed from the enumeration {0} of the response",
+                      "ui.changes.change.property.request.added": "field {0} added to the request",
+                      "ui.changes.change.property.request.added.breaking": "required field {0} added to the request",
+                      "ui.changes.change.property.request.added.compatible": "optional field {0} added to the request",
+                      "ui.changes.change.property.request.removed": "field {0} removed from the request",
+                      "ui.changes.change.property.response.added": "field {0} added to the response",
+                      "ui.changes.change.property.response.removed": "field {0} removed from the response",
+                      "ui.changes.compared": "compared on {0} at {1}",
+                      "ui.changes.firstVersion": "first version, nothing to compare · {0}",
+                      "ui.changes.merged": "merged on {0} at {1}",
+                      "ui.changes.noChange": "Nothing changes for the consumers but the version.",
+                      "ui.changes.none": "No proposed version of this API is being compared.",
+                      "ui.changes.operation": "Operation",
+                      "ui.changes.proposedBy": "proposed by pull request #{0} of {1}",
+                      "ui.changes.title": "Changes",
+                      "ui.changes.unavailable": "Foundry could not classify the changes of this version (contract unreadable or too large): check its consumers yourself before merging.",
+                      "ui.changes.verdict": "Classification",
+                      "ui.changes.verdict.breaking": "breaking",
+                      "ui.changes.verdict.compatible": "compatible",
+                      "ui.changes.verdict.risky": "risky for clients",
+                      "ui.changes.versions": "{0} → {1}",
                       "ui.compatibility.alert.breaking": "This contract breaks its current consumers: raise its major version and warn them before you merge.",
                       "ui.compatibility.alert.risky": "A response may now carry a value, a status or a shape its clients do not know yet: check them before you merge.",
                       "ui.compatibility.by": "by {0}",
@@ -4551,7 +4582,10 @@ paths:
                         {"name": "acme-payments", "version": "2.3.0", "protocol": "REST",
                          "owner": {"kind": "team", "teams": ["payments-team"]}, "importedAt": "2026-12-09T10:12:00Z"}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST"]
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST"],
+                      "recentChanges": [
+                        {"api": "acme-payments", "currentVersion": "2.4.1", "proposedVersion": "3.0.0", "breaking": 1, "comparedAt": "2026-12-09T09:50:00Z"}
+                      ]
                     }
                 mine:
                   value:
@@ -4560,7 +4594,7 @@ paths:
                         {"name": "acme-payments", "version": "2.3.0", "protocol": "REST",
                          "owner": {"kind": "team", "teams": ["payments-team"]}, "importedAt": "2026-12-09T10:12:00Z"}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST"]
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST"], "recentChanges": []
                     }
                 common:
                   value:
@@ -4569,7 +4603,7 @@ paths:
                         {"name": "acme-geo", "version": "1.3.0", "protocol": "REST",
                          "owner": {"kind": "common", "teams": []}, "importedAt": "2026-12-09T09:40:00Z"}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST"]
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST"], "recentChanges": []
                     }
                 allRest:
                   value:
@@ -4584,7 +4618,7 @@ paths:
                         {"name": "acme-payments", "version": "2.3.0", "protocol": "REST",
                          "owner": {"kind": "team", "teams": ["payments-team"]}, "importedAt": "2026-12-09T10:12:00Z"}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST"]
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST"], "recentChanges": []
                     }
                 commonRest:
                   value:
@@ -4593,7 +4627,7 @@ paths:
                         {"name": "acme-geo", "version": "1.3.0", "protocol": "REST",
                          "owner": {"kind": "common", "teams": []}, "importedAt": "2026-12-09T09:40:00Z"}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST"]
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST"], "recentChanges": []
                     }
   /api/team-memory:
     get:
@@ -6881,7 +6915,7 @@ components:
               spaces: {type: array, items: {type: string}}
     CatalogueView:
       type: object
-      required: [apis, verifiedAt, ageMinutes, stale, protocols]
+      required: [apis, verifiedAt, ageMinutes, stale, protocols, recentChanges]
       properties:
         verifiedAt: {type: [string, 'null'], format: date-time}
         ageMinutes: {type: [integer, 'null']}
@@ -6903,6 +6937,17 @@ components:
                   kind: {type: string, enum: [team, common, unknown]}
                   teams: {type: array, items: {type: string}}
               importedAt: {type: [string, 'null'], format: date-time}
+        recentChanges:
+          type: array
+          items:
+            type: object
+            required: [api, currentVersion, proposedVersion, breaking, comparedAt]
+            properties:
+              api: {type: string}
+              currentVersion: {type: string}
+              proposedVersion: {type: string}
+              breaking: {type: integer}
+              comparedAt: {type: string, format: date-time}
     AiUsageView:
       type: object
       required: [days, providers, latest, unreadable, listed]
