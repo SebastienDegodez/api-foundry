@@ -41,7 +41,7 @@ public sealed class ListFieldDivergencesUseCase(
         var api = contract.Contract.Api;
         try
         {
-            var divergences = new ComparedCalls(observed.ForApi(api).Select(Compared)).Compare(contract.Contract, observed.Decisions);
+            var divergences = new ComparedCalls(observed.ForApi(api).Select(TrafficCalls.Compared)).Compare(contract.Contract, observed.Decisions);
             return divergences.Operations.Count == 0
                 ? null
                 : new ApiDivergences(
@@ -53,11 +53,6 @@ public sealed class ListFieldDivergencesUseCase(
             return null;
         }
     }
-
-    private static ComparedCall Compared(ObservedExchange exchange) =>
-        new(TrafficCalls.Call(exchange), new CallTrail(
-            exchange.TraceId,
-            exchange.ResponseHeaders.Keys.Select(name => name.ToLowerInvariant()).Distinct().Order(StringComparer.Ordinal).ToValueList()));
 
     private static OperationDivergences Operation(DivergentOperation operation)
     {

@@ -10,6 +10,18 @@ namespace Foundry.Application.Design;
 public sealed record TrafficCountsViewModel(
     DateTimeOffset? CountedAt, long WindowDays, long WindowHours, ValueList<TrafficCountsViewModel.ApiCountsView> Apis)
 {
+    /// <summary>The traffic of an operation some call of which was counted.</summary>
+    public const string TrafficObserved = "observed";
+
+    /// <summary>The traffic of an operation no call of which was counted: « no traffic observed » (FR-102).</summary>
+    public const string NoTrafficObserved = "no-traffic-observed";
+
+    /// <summary>An operation nobody called is never reported (E2.10), as the coverage of the contract writes it.</summary>
+    public const string NotReported = ContractCoverageViewModel.NotReported;
+
+    /// <summary>The impact of an operation observed without divergence.</summary>
+    public const string NoDivergence = "none";
+
     /// <summary>The operations of one API, those its contract declares.</summary>
     public sealed record ApiCountsView(string ApiName, string ApiVersion, ValueList<OperationCountsView> Operations);
 

@@ -1,4 +1,8 @@
-using System.Diagnostics.CodeAnalysis;
+using Foundry.Application.Shared.Traffic;
+using Foundry.Domain.Design;
+using Foundry.Domain.SharedKernel;
+using static Foundry.Application.Design.TrafficCountsViewModel;
+
 namespace Foundry.Application.Design;
 
 /// <summary>
@@ -8,9 +12,58 @@ namespace Foundry.Application.Design;
 /// </summary>
 public sealed class ReadTrafficCountsUseCase(ISummedTrafficCountsGateway summed, TrafficFlows flows)
 {
-    private readonly ISummedTrafficCountsGateway summed = summed;
-    private readonly TrafficFlows flows = flows;
+    public TrafficCountsViewModel Handle(ReadTrafficCountsQuery query)
+    {
+        var teamSpaceId = query.TeamSpaceId;
+        var sum = summed.Read(teamSpaceId);
+        var shown = new HashSet<ApiIdentity>();
+        ValueList<ApiCountsView> apis = [.. flows.Contracts(teamSpaceId).Contracts
+            .Where(contract => contract.Owner.Admits(teamSpaceId))
+            .Where(contract => shown.Add(contract.Contract.Api))
+            .Select(contract => Api(contract.Contract, sum?.Of(contract.Contract.Api)))];
+        var window = new ObservationWindow(sum?.Window ?? TimeSpan.Zero);
+        return new TrafficCountsViewModel(sum?.CountedAt, window.Days, window.Hours, apis);
+    }
 
-    [SuppressMessage("Performance", "CA1822", Justification = "Skeleton of DISTILL: DELIVER gives it its behaviour and its state")]
-    public TrafficCountsViewModel Handle(ReadTrafficCountsQuery query) => new(null, 0, 0, []);
+    private static ApiCountsView Api(RestContract contract, SummedTrafficCounts.ApiCounts? counted) =>
+        new(contract.Api.Name.Value, contract.Api.Version.Value,
+            [.. contract.OperationKeys().Select(operation => counted?.Of(operation) is { } observed ? Observed(observed) : Unobserved(operation))]);
+
+    /// <summary>An operation nobody called: no traffic observed, never reported (E2.10), none of its counts.</summary>
+    private static OperationCountsView Unobserved(OperationKey operation) =>
+        new(operation.Value, NoTrafficObserved, NotReported, null, [], [], null, null);
+
+    private static OperationCountsView Observed(SummedTrafficCounts.OperationCounted operation)
+    {
+        ValueList<DivergenceCountView> divergences = [.. operation.Divergences.Select(Divergence).OfType<DivergenceCountView>()];
+        var breaking = divergences.Count(divergence => divergence.Impact == DivergenceImpact.Breaking.Identifier());
+        var nonBreaking = divergences.Count - breaking;
+        return new OperationCountsView(
+            operation.Operation,
+            TrafficObserved,
+            Impact(breaking, nonBreaking),
+            operation.Calls,
+            [.. operation.Fields.Select(field => new FieldCountView(field.Part, string.Join('.', field.Path), field.Calls))],
+            divergences,
+            breaking,
+            nonBreaking);
+    }
+
+    /// <summary>Breaking when one divergence is, non-breaking when there are only such, <c>none</c> without divergence.</summary>
+    private static string Impact(int breaking, int nonBreaking)
+    {
+        if (breaking > 0)
+        {
+            return DivergenceImpact.Breaking.Identifier();
+        }
+
+        return nonBreaking > 0 ? DivergenceImpact.NonBreaking.Identifier() : NoDivergence;
+    }
+
+    /// <summary>A divergence with the impact of its rule; none for a rule this version does not know.</summary>
+    private static DivergenceCountView? Divergence(SummedTrafficCounts.DivergenceCounted divergence) =>
+        DivergenceRule.Values.FirstOrDefault(rule => rule.Identifier() == divergence.Rule) is { } rule
+            ? new DivergenceCountView(
+                divergence.Part, divergence.Location, string.Join('.', divergence.Path), divergence.Rule, rule.Impact.Identifier(), divergence.Calls)
+            : null;
 }

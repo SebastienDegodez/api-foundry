@@ -1,12 +1,15 @@
-using System.Diagnostics.CodeAnalysis;
 using Foundry.Application.Shared.Traffic;
 using Foundry.Domain.Design;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Design;
 
 /// <summary>
 /// Handles <see cref="SumTrafficCountsCommand"/> (FR-102, FR-103): sums, for each team space, the counts of every replica
-/// still within the team's retention, dated by the clock of the pass, and writes that sum.
+/// still within the team's retention, dated by the clock of the pass, and writes that sum. An hour of counts leaves the
+/// sum once that whole hour has left the retention (Q2); the counts of a replica nothing of which is kept any more go
+/// (Q3). The window is the retention, or less when the counts kept count since later. A pass that changes neither the
+/// counts nor the window writes nothing.
 /// </summary>
 public sealed class SumTrafficCountsUseCase(
     IReplicaTrafficCountsRepository counts,
@@ -14,13 +17,34 @@ public sealed class SumTrafficCountsUseCase(
     ISummedTrafficCountsGateway summed,
     TimeProvider clock)
 {
-    private readonly IReplicaTrafficCountsRepository counts = counts;
-    private readonly ITeamTrafficSettingsGateway settings = settings;
-    private readonly ISummedTrafficCountsGateway summed = summed;
-    private readonly TimeProvider clock = clock;
-
-    [SuppressMessage("Performance", "CA1822", Justification = "Skeleton of DISTILL: DELIVER gives it its behaviour and its state")]
     public void Handle(SumTrafficCountsCommand command)
     {
+        var now = clock.GetUtcNow();
+        foreach (var teamSpaceId in counts.TeamSpaces())
+        {
+            Sum(teamSpaceId, now);
+        }
+    }
+
+    private void Sum(TeamSpaceId teamSpaceId, DateTimeOffset now)
+    {
+        var retention = settings.SettingsOf(teamSpaceId).Retention;
+        var oldestKept = retention.OldestKept(now);
+        var replicas = counts.AllIn(teamSpaceId);
+        foreach (var expired in replicas.Where(replica => replica.ExpiredAt(oldestKept)))
+        {
+            counts.Remove(teamSpaceId, expired);
+        }
+
+        var sum = replicas
+            .Where(replica => !replica.ExpiredAt(oldestKept))
+            .Aggregate(TrafficSum.None(), (total, replica) => replica.AddTo(total, oldestKept));
+        var next = SummedTrafficCounts.Of(now, retention.Window(now, sum.CountingSince()), sum);
+        if (summed.Read(teamSpaceId) is { } previous && previous.Same(next))
+        {
+            return;
+        }
+
+        summed.Write(teamSpaceId, next);
     }
 }
