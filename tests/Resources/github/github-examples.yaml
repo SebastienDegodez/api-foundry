@@ -44,8 +44,9 @@
 # acme-payments, holds a pull request open, #42, at head a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0, that changes the
 # contract file acme-payments.yaml to propose acme-payments 3.0.0 (EP-003-S02): a token only for payments-contracts with
 # contents:read and pull_requests:read (or contents:read alone), the open pull requests listed, the files of #42, and
-# acme-payments.yaml read at that head (the text of reference/api-changes/acme-payments-3.0.0.yaml, base64). Anything
-# else on these operations is refused. The
+# acme-payments.yaml read at that head (the text of reference/api-changes/acme-payments-3.0.0.yaml, base64); read one
+# by one, #42 is open, #40 merged on 2026-12-10 at 14:05 UTC, #41 closed without a merge, #44 merged without a date and
+# #45 in a state GitHub does not give. Anything else on these operations is refused. The
 # other operations of the official description answer with GitHub's own examples, which no test relies on.
 apiVersion: mocks.microcks.io/v1alpha1
 kind: APIExamples
@@ -1548,6 +1549,106 @@ operations:
             sha: 8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b
           base:
             ref: release/1.x
+    payments-contracts-pull-42:
+      request:
+        parameters:
+          owner: acme
+          repo: payments-contracts
+          pull_number: 42
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          number: 42
+          state: open
+          draft: false
+          html_url: https://github.com/acme/payments-contracts/pull/42
+          head:
+            ref: acme-payments-3.0.0
+            sha: a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0
+          base:
+            ref: main
+    payments-contracts-pull-40:
+      request:
+        parameters:
+          owner: acme
+          repo: payments-contracts
+          pull_number: 40
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          number: 40
+          state: closed
+          draft: false
+          merged: true
+          merged_at: '2026-12-10T14:05:00Z'
+          html_url: https://github.com/acme/payments-contracts/pull/40
+          head:
+            ref: acme-payments-3.0.0
+            sha: a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0
+          base:
+            ref: main
+    payments-contracts-pull-41:
+      request:
+        parameters:
+          owner: acme
+          repo: payments-contracts
+          pull_number: 41
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          number: 41
+          state: closed
+          draft: false
+          merged: false
+          html_url: https://github.com/acme/payments-contracts/pull/41
+          head:
+            ref: acme-payments-3.0.0
+            sha: a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0
+          base:
+            ref: main
+    payments-contracts-pull-44:
+      request:
+        parameters:
+          owner: acme
+          repo: payments-contracts
+          pull_number: 44
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          number: 44
+          state: closed
+          draft: false
+          merged: true
+          html_url: https://github.com/acme/payments-contracts/pull/44
+          head:
+            ref: acme-payments-3.0.0
+            sha: a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0
+          base:
+            ref: main
+    payments-contracts-pull-45:
+      request:
+        parameters:
+          owner: acme
+          repo: payments-contracts
+          pull_number: 45
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          number: 45
+          state: locked
+          draft: false
+          merged: false
+          html_url: https://github.com/acme/payments-contracts/pull/45
+          head:
+            ref: acme-payments-3.0.0
+            sha: a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0
+          base:
+            ref: main
     unexpected-pull-request-read:
       request:
         parameters:

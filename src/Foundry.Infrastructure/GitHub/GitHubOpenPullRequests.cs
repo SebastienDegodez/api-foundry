@@ -14,7 +14,8 @@ namespace Foundry.Infrastructure.GitHub;
 /// them changes and does not remove (<c>GET …/pulls/{number}/files</c>, the first <see cref="PageSize"/>), that may be a
 /// contract (<c>.yaml</c>, <c>.yml</c>, <c>.json</c>), read at its head commit (<c>GET …/contents/{path}?ref={sha}</c>,
 /// base64), a fork's included; and what became of one (<c>GET …/pulls/{number}</c>): open, merged on its
-/// <c>merged_at</c>, or closed. A repository of another forge, or one the App is not installed on, holds none; a pull
+/// <c>merged_at</c>, or closed without a merge; another state, or merged without a readable <c>merged_at</c>, has no
+/// outcome. A repository of another forge, or one the App is not installed on, holds none; a pull
 /// request GitHub does not know has no outcome. GitHub not answering in time, or answering an error, is
 /// <see cref="RepositoryUnavailableException"/>.
 /// </summary>
@@ -84,14 +85,14 @@ internal sealed class GitHubOpenPullRequests(GitHubApp app) : IRepositoryPullReq
             return null;
         }
         var pullRequest = GitHubApp.Succeeded(answer);
-        if (pullRequest.Path("state").AsText() == "open")
+        return (pullRequest.Path("state").AsText(), pullRequest.Path("merged").AsBoolean(false)) switch
         {
-            return new PullRequestOutcome(PullRequestState.Open, null);
-        }
-        return pullRequest.Path("merged").AsBoolean(false) && DateTimeOffset.TryParse(pullRequest.Path("merged_at").AsText(),
-            CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var merged)
-            ? new PullRequestOutcome(PullRequestState.Merged, merged)
-            : new PullRequestOutcome(PullRequestState.Closed, null);
+            ("open", _) => new PullRequestOutcome(PullRequestState.Open, null),
+            ("closed", false) => new PullRequestOutcome(PullRequestState.Closed, null),
+            ("closed", true) when DateTimeOffset.TryParse(pullRequest.Path("merged_at").AsText(), CultureInfo.InvariantCulture,
+                DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var merged) => new PullRequestOutcome(PullRequestState.Merged, merged),
+            _ => null,
+        };
     }
 
     private static bool IsContract(string file) => ContractExtensions.Any(extension => file.EndsWith(extension, StringComparison.OrdinalIgnoreCase));

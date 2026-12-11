@@ -139,6 +139,10 @@ operations:
       const states = {"42": "pull-42-clean", "51": "pull-51-blocked", "52": "pull-52-dirty", "53": "pull-53-clean", "54": "pull-54-clean",
           "55": "pull-55-pushed", "56": "pull-56-closed", "57": "pull-57-merged", "58": "pull-58-retargeted"};
       const number = mockRequest.getURIParameter("pull_number");
+      const onPaymentsContracts = mockRequest.getURIParameter("owner") === "acme" && mockRequest.getURIParameter("repo") === "payments-contracts";
+      const outcomes = {"42": "payments-contracts-pull-42", "40": "payments-contracts-pull-40", "41": "payments-contracts-pull-41",
+          "44": "payments-contracts-pull-44", "45": "payments-contracts-pull-45"};
+      if (onPaymentsContracts) { return outcomes[number] || "unexpected-pull-request-read"; }
       return onOrderApi && states[number] ? states[number] : "unexpected-pull-request-read";
   PUT /repos/{owner}/{repo}/pulls/{pull_number}/merge:
     dispatcher: JS
