@@ -17,7 +17,7 @@ internal static class ProposedYaml
     /// <summary>The node tree of a file; empty when it is no YAML or over the reading limits.</summary>
     internal static YamlStream Read(string content)
     {
-        var stream = new YamlStream();
+        var stream = BoundedYamlStream.Create();
         if (!ContractGuard.IsWithinLimits(content))
         {
             return stream;
