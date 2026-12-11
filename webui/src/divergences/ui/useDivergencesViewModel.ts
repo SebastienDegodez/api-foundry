@@ -1,7 +1,8 @@
 // The ViewModel of the Contract vs traffic screen (PRD §19), zone by zone: the header with « Run comparison now », which
 // reads every zone again since Foundry compares each contract with its traffic when it is read (1), the filters of the field-level
 // divergences, breaking or not (2), the divergences, each with its finding, impact and level (3; E2.9, E2.11), the coverage
-// of each contract by its traffic (3; E2.18), the secondary source of each contract compared with its primary, never changed
+// of each contract by its traffic (3; E2.18), the counts of the traffic every replica kept, summed, which survive a restart
+// (3; FR-102, FR-103: names and numbers only, « no traffic observed » for an operation nobody called), the secondary source of each contract compared with its primary, never changed
 // (4), and the traffic no contract claims, each flow with its host and the line that would bind it (5; E2.4). Foundry never
 // writes that line itself: the person adds it to her team folder, or sets the label in Microcks. « Review » opens the
 // divergence detail of an operation: the field-level differences, what the contract declares, what the traffic shows, the
@@ -13,7 +14,7 @@
 // shown again, and the detail is derived, never copied. While a choice of « Who is right? » is sent the detail cannot be
 // left; the update previewed replaces the screen until its Back.
 import { useCallback, useEffect, useEffectEvent, useMemo, useRef, useState } from 'react';
-import type { ContractSources, CorrectionPreview, DivergenceFollowUps, FieldDivergenceList, FollowUp, TrafficBindings, TrafficCoverage } from '../../shared/kernel/foundry';
+import type { ContractSources, CorrectionPreview, DivergenceFollowUps, FieldDivergenceList, FollowUp, TrafficBindings, TrafficCounts, TrafficCoverage } from '../../shared/kernel/foundry';
 import type { DivergencesGateway } from '../application/DivergencesGateway';
 import { windowText } from '../../shared/application/contractCoverage';
 import {
@@ -21,6 +22,7 @@ import {
   operationImpactText, operations, placeText, traceText, type Filter, type Operation
 } from '../application/divergences';
 import { differingText, mappableApis, mappingSnippet, secondarySources } from '../application/flows';
+import { countRows, summedText, type CountRow } from '../application/trafficCounts';
 import { sourceText } from '../../shared/kernel/flows';
 import { followUpOf, replaced, stateText } from '../application/followUp';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../shared/kernel/labels';
@@ -41,6 +43,8 @@ export type DivergencesViewModel = {
   compare: { text: string; disabled: boolean; run: () => void } | null;
   // The coverage as read (null before it), for the zone that shows it.
   coverage: { data: TrafficCoverage | null; intro: string | null };
+  // The counts of each operation, summed from every replica (null intro before they are read).
+  counts: { intro: string | null; rows: CountRow[]; none: string | null };
   // The operation under review, with what « Who is right? » needs; null when the list is shown.
   detail: {
     key: string;
@@ -130,6 +134,7 @@ export const useDivergencesViewModel = ({ api, labels, onRefusal }: DivergencesV
   const [sources, setSources] = useState<ContractSources | null>(null);
   const [bindings, setBindings] = useState<TrafficBindings | null>(null);
   const [coverage, setCoverage] = useState<TrafficCoverage | null>(null);
+  const [trafficCounts, setTrafficCounts] = useState<TrafficCounts | null>(null);
   const [divergences, setDivergences] = useState<FieldDivergenceList | null>(null);
   const [followUps, setFollowUps] = useState<DivergenceFollowUps | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
@@ -153,6 +158,7 @@ export const useDivergencesViewModel = ({ api, labels, onRefusal }: DivergencesV
       setSources(null);
       setBindings(null);
       setCoverage(null);
+      setTrafficCounts(null);
       setDivergences(null);
       setFollowUps(null);
       setReviewed(null);
@@ -173,6 +179,7 @@ export const useDivergencesViewModel = ({ api, labels, onRefusal }: DivergencesV
       read(() => api.trafficBindings(), setBindings),
       read(() => api.fieldDivergences(), setDivergences),
       read(() => api.trafficCoverage(), setCoverage),
+      read(() => api.trafficCounts(), setTrafficCounts),
       read(() => api.divergenceFollowUps(), setFollowUps)
     ]).then(() => mine === scope.current && setComparing(false));
     return () => {
@@ -189,6 +196,7 @@ export const useDivergencesViewModel = ({ api, labels, onRefusal }: DivergencesV
   const listed = useMemo(() => operations(divergences), [divergences]);
   const detail = listed.find(operation => operation.key === reviewed) ?? null;
   const secondaries = secondarySources(sources);
+  const countsShown = countRows(label, trafficCounts);
 
   const detailModel: DivergencesViewModel['detail'] = detail
     ? {
@@ -249,6 +257,11 @@ export const useDivergencesViewModel = ({ api, labels, onRefusal }: DivergencesV
       ? null
       : { text: label('ui.divergences.compare'), disabled: comparing, run: () => !comparing && setRound(current => current + 1) },
     coverage: { data: coverage, intro: coverage ? label('ui.coverage.traffic.intro', windowText(label, coverage)) : null },
+    counts: {
+      intro: countsIntro(label, trafficCounts),
+      rows: countsShown,
+      none: trafficCounts && countsShown.length === 0 ? label('ui.counts.none') : null
+    },
     detail: detailModel,
     divergences: {
       intro: label('ui.divergences.fields.intro', divergences?.algorithm ?? ''),
@@ -330,3 +343,11 @@ export const useDivergencesViewModel = ({ api, labels, onRefusal }: DivergencesV
     }
   };
 };
+
+// What the counts cover and when they were summed; that none was summed yet; nothing before they are read.
+function countsIntro(label: DivergencesViewModel['label'], counts: TrafficCounts | null) {
+  if (!counts) {
+    return null;
+  }
+  return counts.countedAt ? label('ui.counts.intro', windowText(label, { windowDays: counts.windowDays, windowHours: counts.windowHours }), summedText(counts.countedAt)) : label('ui.counts.notSummed');
+}

@@ -94,6 +94,28 @@ export type TrafficCoverage = {
   unreached: string[];
 };
 
+// GET /api/traffic/counts (FR-102, FR-103, NFR-02): the counts of the traffic every replica kept, summed, that survive a
+// restart: names and numbers only, never a value. An operation without any call counted is « no-traffic-observed », its
+// impact « not-reported », none of its counts given.
+export type FieldCount = { part: string; field: string; calls: number };
+export type DivergenceCount = { part: string; location: string; field: string; rule: string; impact: string; calls: number };
+export type OperationCounts = {
+  operation: string;
+  traffic: string;
+  impact: string;
+  calls: number | null;
+  fields: FieldCount[];
+  divergences: DivergenceCount[];
+  breaking: number | null;
+  nonBreaking: number | null;
+};
+export type TrafficCounts = {
+  countedAt: string | null;
+  windowDays: number;
+  windowHours: number;
+  apis: { apiName: string; apiVersion: string; operations: OperationCounts[] }[];
+};
+
 // GET /api/proposals/{id}/coverage (E5.2, E3.5): the coverage of a proposal.
 export type TransitionCoverage = {
   covered: number;
