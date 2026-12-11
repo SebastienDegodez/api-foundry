@@ -7,7 +7,7 @@ public sealed record ComparisonSubject(ApiName Api, ProposingPullRequest PullReq
 {
     internal PullRequestKey Key() => PullRequest.Key;
 
-    internal bool IsAt(string commit) => PullRequest.IsAt(commit);
+    internal bool IsAt(ProposingPullRequest pullRequest) => PullRequest.IsAt(pullRequest);
 
     /// <summary>The same subject, its pull request read at this head.</summary>
     internal ComparisonSubject MovedTo(PullRequestHead head) => this with { PullRequest = PullRequest.MovedTo(head) };

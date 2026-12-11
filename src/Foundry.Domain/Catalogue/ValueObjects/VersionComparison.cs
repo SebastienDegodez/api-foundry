@@ -17,14 +17,18 @@ public sealed record VersionComparison(ComparisonSubject Subject, ComparisonOutc
     /// <summary>Whether this pull request proposes it.</summary>
     public bool IsProposedBy(PullRequestKey pullRequest) => Subject.Key() == pullRequest;
 
-    /// <summary>Whether its pull request was last read at this head commit.</summary>
-    public bool IsAt(string head) => Subject.IsAt(head);
-
     /// <summary>Whether it compared the shapes of these prints: then nothing is computed again.</summary>
-    public bool Compared(ComparisonPrint print) => Outcome.Print() == print;
+    public bool HasCompared(ComparisonPrint print) => Outcome.Print() == print;
 
     /// <summary>Whether the shape in force is the one it compared.</summary>
-    public bool ComparedInForce(string print) => Outcome.Print().Current == print;
+    public bool HasComparedInForce(string print) => Outcome.Print().Current == print;
+
+    /// <summary>Whether its pull request is still at this head and the shape in force of its API is the one it compared.</summary>
+    internal bool IsUnchanged(ProposingPullRequest pullRequest, Func<ApiName, string?> inForce) =>
+        Subject.IsAt(pullRequest) && inForce(Api()) is { } print && HasComparedInForce(print);
+
+    /// <summary>What the end of its pull request makes of it (Q2); kept as it is once already merged, its end not asked.</summary>
+    internal VersionComparison? EndedBy(Func<PullRequestKey, PullRequestEnd> endOf) => IsMerged() ? this : endOf(PullRequest()).Of(this);
 
     /// <summary>The same comparison, with its date, its pull request read at this head.</summary>
     public VersionComparison MovedTo(PullRequestHead head) => this with { Subject = Subject.MovedTo(head) };

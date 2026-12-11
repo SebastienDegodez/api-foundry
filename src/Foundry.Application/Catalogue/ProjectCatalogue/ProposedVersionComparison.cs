@@ -6,16 +6,15 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Application.Catalogue;
 
 /// <summary>
-/// The comparisons of one pass of the projection (FR-301, NFR-03): for each repository bound to the team of an API, the
-/// pull requests open on it (<see cref="PullRequestContracts"/>); each contract file one of them changes, read at its
-/// head, is a proposed version of the API it names (<see cref="IdentifyContractVersionUseCase"/>), the first by path
-/// order, unless it has the shape and the version of the version in force; it is compared with the text Microcks holds
-/// of the version in force (<see cref="RetrieveImportedContractUseCase"/>) by <c>diff.classifier v1</c>
-/// (<see cref="ClassifyCompatibilityUseCase"/>), each change kept with its verdict, dated by the pass. The same prints,
-/// proposed and in force, keep the comparison of the previous pass and its date: nothing is computed again. A repository
-/// whose forge does not answer keeps the comparisons of the previous pass. A pull request no longer listed open withdraws
-/// its comparison once closed without a merge, and keeps it merged once merged, until a more recent comparison of the same
-/// API (<see cref="VersionComparisons.KeptOf"/>).
+/// The reads of one pass of the projection for the comparisons (FR-301, NFR-03): for each repository bound to the team of
+/// an API, the pull requests open on it (<see cref="PullRequestContracts"/>); each contract file one of them changes, read
+/// at its head, is a proposed version of the API it names (<see cref="IdentifyContractVersionUseCase"/>), the first by
+/// path order; it is compared with the text Microcks holds of the version in force
+/// (<see cref="RetrieveImportedContractUseCase"/>) by <c>diff.classifier v1</c> (<see cref="ClassifyCompatibilityUseCase"/>),
+/// each change kept with its verdict, dated by the pass. What is kept, compared again, withdrawn or merged is the rule of
+/// <see cref="VersionComparisons"/>: <see cref="VersionComparisons.UnchangedFor"/>, <see cref="VersionComparisons.Comparing"/>,
+/// <see cref="VersionComparisons.LeftOpenOn"/>, <see cref="VersionComparisons.KeptWhileUnreachable"/> and
+/// <see cref="VersionComparisons.KeptOf"/>.
 /// </summary>
 internal sealed class ProposedVersionComparison(
     PullRequestContracts pullRequests,
@@ -29,65 +28,53 @@ internal sealed class ProposedVersionComparison(
 
     public VersionComparisons Compare(IReadOnlyList<BoundApi> apis) =>
         VersionComparisons.KeptOf(apis.SelectMany(api => api.Repositories).Distinct()
-            .SelectMany(repository => On(repository, [.. apis.Where(api => api.Repositories.Contains(repository))])));
+            .SelectMany(repository => ComparisonsOn(repository, [.. apis.Where(api => api.Repositories.Contains(repository))])));
 
-    private IReadOnlyList<VersionComparison> On(RepositoryName repository, IReadOnlyList<BoundApi> apis)
+    private IReadOnlyList<VersionComparison> ComparisonsOn(RepositoryName repository, IReadOnlyList<BoundApi> apis)
     {
         try
         {
             var open = pullRequests.OpenOn(repository);
-            var listed = open.Select(pullRequest => new PullRequestKey(repository, pullRequest.Number)).ToHashSet();
             return [
                 .. open.SelectMany(pullRequest => ProposedBy(repository, pullRequest, apis)),
-                .. previous.On(repository).Where(comparison => !listed.Contains(comparison.PullRequest())).Select(Ended).OfType<VersionComparison>()];
+                .. previous.LeftOpenOn(repository, [.. open.Select(pullRequest => new PullRequestKey(repository, pullRequest.Number))], EndOf)];
         }
         catch (RepositoryUnavailableException)
         {
-            return [.. previous.On(repository)];
+            return [.. previous.KeptWhileUnreachable(repository)];
         }
     }
 
     /// <summary>
-    /// The comparisons of an open pull request: those of the previous pass as they are when its head did not move and the
-    /// shape in force did not change, so that no file is read; otherwise the comparisons of the files read at its head.
+    /// The comparisons of an open pull request: those of the previous pass as they are while nothing they compared moved,
+    /// so that no file is read; otherwise the comparisons of the files read at its head.
     /// </summary>
     private IEnumerable<VersionComparison> ProposedBy(RepositoryName repository, OpenPullRequest open, IReadOnlyList<BoundApi> apis)
     {
         var pullRequest = new ProposingPullRequest(new PullRequestKey(repository, open.Number), new PullRequestHead(open.Address, open.Head));
-        var compared = previous.ProposedBy(pullRequest.Key);
-        if (compared.Any() && compared.All(comparison => comparison.IsAt(open.Head) && InForceOf(comparison, apis) is { } current && comparison.ComparedInForce(current.Print())))
+        if (previous.UnchangedFor(pullRequest, api => PrintInForce(api, apis)) is { } unchanged)
         {
-            return compared;
+            return unchanged;
         }
 
         var proposals = Proposals(repository, open);
+        var previousOfPullRequest = previous.ProposedBy(pullRequest.Key);
         return apis
-            .Select(api => proposals.FirstOrDefault(proposal => proposal.Names(api.InForce.Name)) is { } proposal ? Compared(api, pullRequest, proposal, compared) : null)
+            .Select(api => proposals.FirstOrDefault(proposal => proposal.Names(api.InForce.Name)) is { } proposal ? ComparisonOf(api, pullRequest, proposal, previousOfPullRequest) : null)
             .OfType<VersionComparison>();
     }
 
-    private ContractInForce? InForceOf(VersionComparison comparison, IReadOnlyList<BoundApi> apis) =>
-        apis.FirstOrDefault(api => api.InForce.Name == comparison.Api()) is { } api ? InForce(api.InForce) : null;
+    /// <summary>The print of the shape in force of this API; none when it is not bound here or Microcks holds no contract of it.</summary>
+    private string? PrintInForce(ApiName name, IReadOnlyList<BoundApi> apis) =>
+        apis.FirstOrDefault(api => api.InForce.Name == name) is { } api ? InForce(api.InForce)?.Print() : null;
 
-    /// <summary>
-    /// A comparison whose pull request is no longer listed open (Q2): withdrawn once it closed without a merge; kept, merged
-    /// on the date the forge gives, once merged; kept as it is when the forge cannot tell, or once already merged.
-    /// </summary>
-    private VersionComparison? Ended(VersionComparison comparison)
+    /// <summary>What became of a pull request no longer listed open, as its forge tells it.</summary>
+    private PullRequestEnd EndOf(PullRequestKey pullRequest) => pullRequests.OutcomeOf(pullRequest.Repository, pullRequest.Number) switch
     {
-        if (comparison.IsMerged())
-        {
-            return comparison;
-        }
-
-        var outcome = pullRequests.OutcomeOf(comparison.PullRequest().Repository, comparison.PullRequest().Number);
-        return outcome switch
-        {
-            { State: PullRequestState.Closed } => null,
-            { State: PullRequestState.Merged, MergedAt: { } mergedAt } => comparison.MergedOn(mergedAt),
-            _ => comparison,
-        };
-    }
+        { State: PullRequestState.Closed } => PullRequestEnd.Closed,
+        { State: PullRequestState.Merged, MergedAt: { } mergedAt } => PullRequestEnd.MergedOn(mergedAt),
+        _ => PullRequestEnd.Unknown,
+    };
 
     /// <summary>The contract files the pull request changes, read at its head, by path order, that are an OpenAPI 3.x document within the bounds.</summary>
     private List<ProposedContract> Proposals(RepositoryName repository, OpenPullRequest open) =>
@@ -96,11 +83,8 @@ internal sealed class ProposedVersionComparison(
             .Select(file => versions.Identify(file.Content) is { } identified ? new ProposedContract(file.Content, identified) : null)
             .OfType<ProposedContract>()];
 
-    /// <summary>
-    /// The comparison of a proposed version: none when it has the shape and the version of the version in force; the one of
-    /// the previous pass, with its date, read at the new head, when the prints are the same (NFR-03); a new one otherwise.
-    /// </summary>
-    private VersionComparison? Compared(BoundApi api, ProposingPullRequest pullRequest, ProposedContract proposal, VersionComparisons compared)
+    /// <summary>The comparison of a proposed version, as <see cref="VersionComparisons.Comparing"/> decides it among those of the previous pass.</summary>
+    private VersionComparison? ComparisonOf(BoundApi api, ProposingPullRequest pullRequest, ProposedContract proposal, VersionComparisons previousOfPullRequest)
     {
         if (InForce(api.InForce) is not { } current)
         {
@@ -108,16 +92,11 @@ internal sealed class ProposedVersionComparison(
         }
 
         var print = new ComparisonPrint(current.Print(), proposal.Identified.Print);
-        if (print.ProposesNothing())
-        {
-            return null;
-        }
-
-        return compared.Of(api.InForce.Name).FirstOrDefault(comparison => comparison.Compared(print))?.MovedTo(pullRequest.Head) ?? new VersionComparison(
+        return previousOfPullRequest.Comparing(api.InForce.Name, print, pullRequest.Head, () => new VersionComparison(
             new ComparisonSubject(api.InForce.Name, pullRequest),
             new ComparisonOutcome(
                 new ComparisonBasis(new ComparedVersions(api.InForce.Version, new ApiVersion(proposal.Identified.Version)), print),
-                new ComparisonFindings(ComparisonState.ProposedAt(now), Changes(current, proposal))));
+                new ComparisonFindings(ComparisonState.ProposedAt(now), Changes(current, proposal)))));
     }
 
     /// <summary>The changes <c>diff.classifier v1</c> gives, grouped by operation, each operation named by its <c>operationId</c> in the proposed contract, else in the contract in force.</summary>
