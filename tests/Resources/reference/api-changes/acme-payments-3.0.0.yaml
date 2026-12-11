@@ -1,0 +1,61 @@
+openapi: 3.0.3
+info:
+  title: acme-payments
+  version: "3.0.0"
+  description: "The version of acme-payments a pull request proposes (EP-003-S02): reason leaves the response of refunds.create, metadata, optional, enters its request, PARTIALLY_REFUNDED enters the status of refunds.get."
+paths:
+  /refunds:
+    post:
+      operationId: refunds.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [paymentId, amount]
+              properties:
+                paymentId:
+                  type: string
+                amount:
+                  type: integer
+                metadata:
+                  type: object
+                  additionalProperties:
+                    type: string
+      responses:
+        '201':
+          description: The refund created.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, status]
+                properties:
+                  id:
+                    type: string
+                  status:
+                    type: string
+  /refunds/{refundId}:
+    get:
+      operationId: refunds.get
+      parameters:
+        - name: refundId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The refund.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, status]
+                properties:
+                  id:
+                    type: string
+                  status:
+                    type: string
+                    enum: [PENDING, REFUNDED, PARTIALLY_REFUNDED, FAILED]

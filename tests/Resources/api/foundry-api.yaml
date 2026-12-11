@@ -846,6 +846,102 @@ paths:
           description: "Error answered by the host"
       tags:
         - "catalogue"
+  /api/portal/apis/{name}/changes:
+    get:
+      operationId: "CatalogueResource_changes"
+      description: "EP-003-S02 (FR-301, NFR-03): the « Changements » page of an API, as the last pass of the projection kept it: each version a pull request proposes before its merge, compared with the version in force by diff.classifier v1, its changes by operation with the verdict of the algorithm, unchanged."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["comparisons", "firstVersion", "importedAt"]
+                properties:
+                  firstVersion:
+                    type: "boolean"
+                  importedAt:
+                    type: "string"
+                    format: "date-time"
+                    nullable: true
+                  comparisons:
+                    type: "array"
+                    items:
+                      type: "object"
+                      required: ["currentVersion", "proposedVersion", "state", "mergedAt", "pullRequest", "comparedAt", "unavailable", "operations"]
+                      properties:
+                        currentVersion:
+                          type: "string"
+                        proposedVersion:
+                          type: "string"
+                        state:
+                          type: "string"
+                          enum: ["proposed", "merged"]
+                        mergedAt:
+                          type: "string"
+                          format: "date-time"
+                          nullable: true
+                        pullRequest:
+                          type: "object"
+                          required: ["repository", "number", "url", "head"]
+                          properties:
+                            repository:
+                              type: "string"
+                            number:
+                              type: "integer"
+                              format: "int32"
+                            url:
+                              type: "string"
+                            head:
+                              type: "string"
+                        comparedAt:
+                          type: "string"
+                          format: "date-time"
+                        unavailable:
+                          type: "boolean"
+                        operations:
+                          type: "array"
+                          items:
+                            type: "object"
+                            required: ["operation", "key", "changes"]
+                            properties:
+                              operation:
+                                type: "string"
+                              key:
+                                type: "string"
+                              changes:
+                                type: "array"
+                                items:
+                                  type: "object"
+                                  required: ["part", "location", "kind", "value", "sign", "verdict"]
+                                  properties:
+                                    part:
+                                      type: "string"
+                                    location:
+                                      type: "array"
+                                      items:
+                                        type: "string"
+                                    kind:
+                                      type: "string"
+                                    value:
+                                      type: "string"
+                                    sign:
+                                      type: "string"
+                                      enum: ["removed", "added"]
+                                    verdict:
+                                      type: "string"
+                                      enum: ["breaking", "compatible", "risky"]
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
   /api/proposals:
     post:
       operationId: "ProposalResource_generate"

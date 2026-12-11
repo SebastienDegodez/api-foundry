@@ -28,6 +28,7 @@ public static class ForgeServices
         services.TryAddSingleton<IRepositoryContractsGateway>(provider => provider.GetRequiredService<ForgeRoutes>());
         services.TryAddSingleton<IRepositoryContractFilesGateway>(provider => provider.GetRequiredService<ForgeRoutes>());
         services.TryAddSingleton<IPullRequestForgeGateway>(provider => provider.GetRequiredService<ForgeRoutes>());
+        services.TryAddSingleton<IRepositoryPullRequestsGateway>(provider => provider.GetRequiredService<ForgeRoutes>());
         return services;
     }
 

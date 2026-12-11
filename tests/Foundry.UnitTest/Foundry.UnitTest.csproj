@@ -80,6 +80,9 @@
           Link="ProposedContracts/reference/legacy-batch.otlp.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/reference/shipping-api-1.3.0-compatibility/*.yaml"
           Link="ContractCompatibility/reference/shipping-api-1.3.0-compatibility/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- EP-003-S02: the versions of acme-payments and geo-referential its pull requests propose, and what diff.classifier v1 gives. -->
+    <None Include="../Resources/reference/api-changes/*"
+          Link="ApiChanges/reference/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <!-- The reference skills and agents of a company and two team spaces (FileSystemTeamSkillsTest), kept beside the test. -->
   <ItemGroup>

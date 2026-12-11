@@ -6,11 +6,13 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Foundry.Application.Catalogue;
+using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
+using Foundry.Infrastructure.ContractCompatibility;
 using Reqnroll;
 
 namespace Foundry.UnitTest.Catalogue;
@@ -30,7 +32,15 @@ public sealed class CatalogueSteps
 
     public CatalogueSteps()
     {
-        project = new ProjectCatalogueUseCase(new ApiOwnership(sources, new IdentifyRepositoryOwnerUseCase(sources)), sources, new PassClock());
+        var shapes = new YamlContractShapes();
+        project = new ProjectCatalogueUseCase(
+            new ApiOwnership(sources, new IdentifyRepositoryOwnerUseCase(sources)),
+            new PullRequestContracts(sources),
+            new IdentifyContractVersionUseCase(shapes),
+            new RetrieveImportedContractUseCase(sources),
+            new ClassifyCompatibilityUseCase(shapes),
+            sources,
+            new PassClock());
         read = new ReadCatalogueUseCase(sources, new StalenessThreshold(TimeSpan.FromDays(7)), new PassClock());
     }
 

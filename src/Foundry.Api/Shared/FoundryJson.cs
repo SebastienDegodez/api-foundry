@@ -26,6 +26,7 @@ namespace Foundry.Api.Shared;
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web)]
 [JsonSerializable(typeof(Refusal))]
 [JsonSerializable(typeof(CatalogueView))]
+[JsonSerializable(typeof(ApiChangesView))]
 [JsonSerializable(typeof(UiMessages))]
 [JsonSerializable(typeof(AlgorithmListViewModel))]
 [JsonSerializable(typeof(ContractView))]

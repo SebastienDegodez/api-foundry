@@ -11,7 +11,7 @@ namespace Foundry.Infrastructure.Forges;
 /// pull request opened, by the gateway of its repository's forge (<c>github</c>, <c>azure-devops</c>). A forge without a
 /// gateway is unavailable, the others stay usable.
 /// </summary>
-public sealed class ForgeRoutes : IRepositoryContractsGateway, IRepositoryContractFilesGateway, IPullRequestForgeGateway
+public sealed class ForgeRoutes : IRepositoryContractsGateway, IRepositoryContractFilesGateway, IPullRequestForgeGateway, IRepositoryPullRequestsGateway
 {
     private readonly Dictionary<Forge, IRepositoryContractsGateway> contracts;
     private readonly Dictionary<Forge, IPullRequestForgeGateway> pullRequests;
@@ -50,4 +50,11 @@ public sealed class ForgeRoutes : IRepositoryContractsGateway, IRepositoryContra
         var forge = delivery.Base().Repository.Forge;
         return (pullRequests.GetValueOrDefault(forge) ?? throw new ForgeUnavailableException(forge)).Open(delivery);
     }
+
+    // Skeleton of EP-003-S02 (DISTILL): DELIVER routes these reads to the pull request gateway of each forge.
+    public IReadOnlyList<OpenPullRequest> OpenOn(RepositoryName repository) => [];
+
+    public IReadOnlyList<PullRequestContract> FilesOf(RepositoryName repository, OpenPullRequest pullRequest) => [];
+
+    public PullRequestOutcome? OutcomeOf(RepositoryName repository, int number) => null;
 }

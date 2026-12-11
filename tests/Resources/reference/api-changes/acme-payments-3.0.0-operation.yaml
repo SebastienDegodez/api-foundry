@@ -1,0 +1,63 @@
+openapi: 3.0.3
+info:
+  title: acme-payments
+  version: "3.0.0"
+  description: "The same v3.0.0 of acme-payments, a later commit of the pull request adding currency, required, to the request of refunds.create (EP-003-S02): the print of its operations changes."
+paths:
+  /refunds:
+    post:
+      operationId: refunds.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [paymentId, amount, currency]
+              properties:
+                paymentId:
+                  type: string
+                amount:
+                  type: integer
+                currency:
+                  type: string
+                metadata:
+                  type: object
+                  additionalProperties:
+                    type: string
+      responses:
+        '201':
+          description: The refund created.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, status]
+                properties:
+                  id:
+                    type: string
+                  status:
+                    type: string
+  /refunds/{refundId}:
+    get:
+      operationId: refunds.get
+      parameters:
+        - name: refundId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The refund.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, status]
+                properties:
+                  id:
+                    type: string
+                  status:
+                    type: string
+                    enum: [PENDING, REFUNDED, PARTIALLY_REFUNDED, FAILED]

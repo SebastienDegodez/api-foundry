@@ -18,6 +18,8 @@ GET /api/delivered-examples
 GET /api/proposed-contracts
 # FR-101, FR-102: the catalogue of the portal, as the last pass of the projection kept it (any API Microcks holds, or none).
 GET /api/portal/catalogue
+# EP-003-S02 (FR-301): the « Changements » page of an API the parity host's catalogue holds.
+GET /api/portal/apis/{name}/changes
 GET /api/proposals/{id}
 POST /api/proposals/{id}/items/accept
 POST /api/proposals/{id}/items/reject

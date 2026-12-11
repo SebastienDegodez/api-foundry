@@ -1,0 +1,59 @@
+openapi: 3.0.3
+info:
+  title: acme-payments
+  version: "2.4.1"
+  description: "The version of acme-payments in force (EP-003-S02), compared with the versions its pull requests propose."
+paths:
+  /refunds:
+    post:
+      operationId: refunds.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [paymentId, amount]
+              properties:
+                paymentId:
+                  type: string
+                amount:
+                  type: integer
+      responses:
+        '201':
+          description: The refund created.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, status]
+                properties:
+                  id:
+                    type: string
+                  status:
+                    type: string
+                  reason:
+                    type: string
+  /refunds/{refundId}:
+    get:
+      operationId: refunds.get
+      parameters:
+        - name: refundId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The refund.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, status]
+                properties:
+                  id:
+                    type: string
+                  status:
+                    type: string
+                    enum: [PENDING, REFUNDED, FAILED]
