@@ -194,8 +194,8 @@ internal sealed record StoredComparison(
         var (key, head) = subject.PullRequest;
         var state = outcome.Findings.State;
         return new(
-            subject.Api.Value, key.Repository.Forge.Identifier, key.Repository.Value, key.Number, head.Address.AbsoluteUri, head.Commit,
-            outcome.Basis.Versions.Current.Value, outcome.Basis.Versions.Proposed.Value, outcome.Basis.Print.Current, outcome.Basis.Print.Proposed,
+            subject.Api.Value, key.Repository.Forge.Identifier, key.Repository.Value, key.Number.Value, head.Address.AbsoluteUri, head.Commit.Text,
+            outcome.Basis.Versions.Current.Value, outcome.Basis.Versions.Proposed.Value, outcome.Basis.Print.Current.Text, outcome.Basis.Print.Proposed.Text,
             StoreFiles.InstantText(state.ComparedAt), outcome.Findings.Operations.Unavailable,
             [.. outcome.Findings.Operations.Select(StoredOperationChanges.Of)],
             state.MergedAt is { } mergedAt ? StoreFiles.InstantText(mergedAt) : null);
@@ -203,10 +203,10 @@ internal sealed record StoredComparison(
 
     internal VersionComparison Comparison() => new(
         new ComparisonSubject(new ApiName(Api), new ProposingPullRequest(
-            new PullRequestKey(new RepositoryName(Foundry.Domain.SharedKernel.Forge.Named(Forge), Repository), Number),
-            new PullRequestHead(new Uri(Address), Head))),
+            new PullRequestKey(new RepositoryName(Foundry.Domain.SharedKernel.Forge.Named(Forge), Repository), new PullRequestNumber(Number)),
+            new PullRequestHead(new Uri(Address), new CommitId(Head)))),
         new ComparisonOutcome(
-            new ComparisonBasis(new ComparedVersions(new ApiVersion(CurrentVersion), new ApiVersion(ProposedVersion)), new ComparisonPrint(CurrentPrint, ProposedPrint)),
+            new ComparisonBasis(new ComparedVersions(new ApiVersion(CurrentVersion), new ApiVersion(ProposedVersion)), new ComparisonPrint(new ContractPrint(CurrentPrint), new ContractPrint(ProposedPrint))),
             new ComparisonFindings(
                 new ComparisonState(StoreFiles.Instant(ComparedAt), MergedAt is { } mergedAt ? StoreFiles.Instant(mergedAt) : null),
                 Unavailable ? ChangedOperations.None : ChangedOperations.Of(Operations.Select(operation => operation.Operation())))));
@@ -216,21 +216,22 @@ internal sealed record StoredComparison(
 internal sealed record StoredOperationChanges(string Key, List<StoredChange> Changes, string? Identifier = null)
 {
     internal static StoredOperationChanges Of(ChangedOperation operation) =>
-        new(operation.Name.Key.Value, [.. operation.Changes.Select(StoredChange.Of)], operation.Name.Identifier);
+        new(operation.Name.Key.Value, [.. operation.Changes.Select(StoredChange.Of)], operation.Name.Identifier?.Text);
 
     internal ChangedOperation Operation() =>
-        new(new OperationName(new OperationKey(Key), Identifier), new OperationChanges(Changes.Select(change => change.Change())));
+        new(new OperationName(new OperationKey(Key), Identifier is null ? null : new OperationId(Identifier)), new OperationChanges(Changes.Select(change => change.Change())));
 }
 
 /// <summary>One change as <c>diff.classifier v1</c> gave it.</summary>
 internal sealed record StoredChange(string Part, List<string> Location, string Kind, string Value, string Sign, string Verdict)
 {
     internal static StoredChange Of(OperationChange change) => new(
-        change.Site.Place.Part, [.. change.Site.Place.Location], change.Site.Facet.Kind, change.Site.Facet.Value,
-        change.Judgement.Sign, change.Judgement.Verdict);
+        change.Site.Place.Part.Text, [.. change.Site.Place.Location], change.Site.Facet.Kind.Text, change.Site.Facet.Value.Text,
+        change.Judgement.Sign.Text, change.Judgement.Verdict.Text);
 
     internal OperationChange Change() =>
-        new(new ChangeSite(new ChangePlace(Part, [.. Location]), new ChangeFacet(Kind, Value)), new ChangeJudgement(Sign, Verdict));
+        new(new ChangeSite(new ChangePlace(new MessagePart(Part), [.. Location]), new ChangeFacet(new ChangeKind(Kind), new ChangeValue(Value))),
+            new ChangeJudgement(new ChangeSign(Sign), new ChangeVerdict(Verdict)));
 }
 
 /// <summary>The JSON of the catalogue document, generated at build time (Native AOT, no reflection): camel-case names, every field but the import date required.</summary>

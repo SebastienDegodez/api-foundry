@@ -35,7 +35,7 @@ public sealed record VersionComparisonViewModel(
             outcome.Basis.Versions.Proposed.Value,
             state.IsMerged() ? Merged : Proposed,
             state.MergedAt,
-            new ProposingPullRequestViewModel(key.Repository.Value, key.Number, subject.PullRequest.Head.Address, subject.PullRequest.Head.Commit),
+            new ProposingPullRequestViewModel(key.Repository.Value, key.Number.Value, subject.PullRequest.Head.Address, subject.PullRequest.Head.Commit.Text),
             state.ComparedAt,
             outcome.Findings.Operations.Unavailable,
             [.. outcome.Findings.Operations.Select(OperationChangesViewModel.Of)]);
@@ -53,8 +53,8 @@ public sealed record OperationChangesViewModel(string Operation, string Key, IRe
 {
     public static OperationChangesViewModel Of(ChangedOperation operation) =>
         new(operation.Name.Shown(), operation.Name.Key.Value, [.. operation.Changes.Select(change => new ApiChangeViewModel(
-            change.Site.Place.Part, change.Site.Place.Location, change.Site.Facet.Kind, change.Site.Facet.Value,
-            change.Judgement.Sign, change.Judgement.Verdict))]);
+            change.Site.Place.Part.Text, change.Site.Place.Location, change.Site.Facet.Kind.Text, change.Site.Facet.Value.Text,
+            change.Judgement.Sign.Text, change.Judgement.Verdict.Text))]);
 }
 
 /// <summary>

@@ -21,11 +21,11 @@ public sealed record VersionComparison(ComparisonSubject Subject, ComparisonOutc
     public bool HasCompared(ComparisonPrint print) => Outcome.Print() == print;
 
     /// <summary>Whether the shape in force is the one it compared.</summary>
-    public bool HasComparedInForce(string print) => Outcome.Print().Current == print;
+    public bool HasComparedInForce(ContractPrint print) => Outcome.Print().Current == print;
 
     /// <summary>Whether its pull request is still at this head and the shape in force of its API is the one it compared.</summary>
-    internal bool IsUnchanged(ProposingPullRequest pullRequest, Func<ApiName, string?> inForce) =>
-        Subject.IsAt(pullRequest) && inForce(Api()) is { } print && HasComparedInForce(print);
+    internal bool IsUnchanged(CommitId head, Func<ApiName, ContractPrint?> inForce) =>
+        Subject.IsAt(head) && inForce(Api()) is { } print && HasComparedInForce(print);
 
     /// <summary>What the end of its pull request makes of it (Q2); kept as it is once already merged, its end not asked.</summary>
     internal VersionComparison? EndedBy(Func<PullRequestKey, PullRequestEnd> endOf) => IsMerged() ? this : endOf(PullRequest()).Of(this);

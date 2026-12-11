@@ -13,20 +13,21 @@ public sealed class VersionComparisonsTests
 {
     private static readonly ApiName AcmePayments = new("acme-payments");
     private static readonly RepositoryName PaymentsContracts = new(Forge.GitHub, "acme/payments-contracts");
-    private static readonly PullRequestHead Head = new(new Uri("https://github.com/acme/payments-contracts/pull/42"), "a1b2c3d");
-    private static readonly ProposingPullRequest Proposing = new(new PullRequestKey(PaymentsContracts, 42), Head);
+    private static readonly PullRequestHead Head = new(new Uri("https://github.com/acme/payments-contracts/pull/42"), new CommitId("a1b2c3d"));
+    private static readonly ProposingPullRequest Proposing = new(new PullRequestKey(PaymentsContracts, new PullRequestNumber(42)), Head);
+    private static readonly ContractPrint Proposed = new("proposed");
     private static readonly DateTimeOffset FirstPass = new(2026, 12, 9, 9, 50, 0, TimeSpan.Zero);
     private static readonly DateTimeOffset NextPass = new(2026, 12, 9, 10, 0, 0, TimeSpan.Zero);
-    private static readonly VersionComparison Compared = Comparison(new ComparisonPrint("in-force", "proposed"), FirstPass);
+    private static readonly VersionComparison Compared = Comparison(new ComparisonPrint(new ContractPrint("in-force"), Proposed), FirstPass);
     private static readonly VersionComparisons Previous = VersionComparisons.Of([Compared]);
 
     [Fact]
     public void A_shape_in_force_that_changed_makes_a_new_comparison_dated_by_the_pass()
     {
-        var print = new ComparisonPrint("in-force-reimported", "proposed");
+        var print = new ComparisonPrint(new ContractPrint("in-force-reimported"), Proposed);
         var recompared = Comparison(print, NextPass);
 
-        Assert.Null(Previous.UnchangedFor(Proposing, _ => "in-force-reimported"));
+        Assert.Null(Previous.UnchangedFor(Proposing.Key, Head.Commit, _ => new ContractPrint("in-force-reimported")));
         Assert.Equal(recompared, Previous.ProposedBy(Proposing.Key).Comparing(AcmePayments, print, Head, () => recompared));
     }
 

@@ -18,7 +18,7 @@ public sealed class VersionComparisons : IEnumerable<VersionComparison>
             .OrderByDescending(comparison => comparison.ComparedAt())
             .ThenBy(comparison => comparison.Api().Value, StringComparer.Ordinal)
             .ThenBy(comparison => comparison.PullRequest().Repository.Value, StringComparer.Ordinal)
-            .ThenBy(comparison => comparison.PullRequest().Number)];
+            .ThenBy(comparison => comparison.PullRequest().Number.Value)];
     }
 
     /// <summary>Before the first comparison.</summary>
@@ -48,10 +48,10 @@ public sealed class VersionComparisons : IEnumerable<VersionComparison>
     /// The comparisons this pull request proposes, kept as they are with their dates while its head did not move and no
     /// shape in force they compared changed (NFR-03): then no file is read; none otherwise, or when it proposes none.
     /// </summary>
-    public VersionComparisons? UnchangedFor(ProposingPullRequest pullRequest, Func<ApiName, string?> inForce)
+    public VersionComparisons? UnchangedFor(PullRequestKey pullRequest, CommitId head, Func<ApiName, ContractPrint?> inForce)
     {
-        var proposed = ProposedBy(pullRequest.Key);
-        return proposed.Any() && proposed.All(comparison => comparison.IsUnchanged(pullRequest, inForce)) ? proposed : null;
+        var proposed = ProposedBy(pullRequest);
+        return proposed.Any() && proposed.All(comparison => comparison.IsUnchanged(head, inForce)) ? proposed : null;
     }
 
     /// <summary>

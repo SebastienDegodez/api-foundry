@@ -37,7 +37,7 @@ internal sealed class ProposedVersionComparison(
             var open = pullRequests.OpenOn(repository);
             return [
                 .. open.SelectMany(pullRequest => ProposedBy(repository, pullRequest, apis)),
-                .. previous.LeftOpenOn(repository, [.. open.Select(pullRequest => new PullRequestKey(repository, pullRequest.Number))], EndOf)];
+                .. previous.LeftOpenOn(repository, [.. open.Select(pullRequest => new PullRequestKey(repository, new PullRequestNumber(pullRequest.Number)))], EndOf)];
         }
         catch (RepositoryUnavailableException)
         {
@@ -51,30 +51,36 @@ internal sealed class ProposedVersionComparison(
     /// </summary>
     private IEnumerable<VersionComparison> ProposedBy(RepositoryName repository, OpenPullRequest open, IReadOnlyList<BoundApi> apis)
     {
-        var pullRequest = new ProposingPullRequest(new PullRequestKey(repository, open.Number), new PullRequestHead(open.Address, open.Head));
-        if (previous.UnchangedFor(pullRequest, api => PrintInForce(api, apis)) is { } unchanged)
+        var key = new PullRequestKey(repository, new PullRequestNumber(open.Number));
+        var head = new PullRequestHead(open.Address, new CommitId(open.Head));
+        if (previous.UnchangedFor(key, head.Commit, api => PrintInForce(api, apis)) is { } unchanged)
         {
             return unchanged;
         }
 
         var proposals = Proposals(repository, open);
-        var previousOfPullRequest = previous.ProposedBy(pullRequest.Key);
+        var pullRequest = new ProposingPullRequest(key, head);
+        var previousOfPullRequest = previous.ProposedBy(key);
         return apis
             .Select(api => proposals.FirstOrDefault(proposal => proposal.Names(api.InForce.Name)) is { } proposal ? ComparisonOf(api, pullRequest, proposal, previousOfPullRequest) : null)
             .OfType<VersionComparison>();
     }
 
     /// <summary>The print of the shape in force of this API; none when it is not bound here or Microcks holds no contract of it.</summary>
-    private string? PrintInForce(ApiName name, IReadOnlyList<BoundApi> apis) =>
+    private ContractPrint? PrintInForce(ApiName name, IReadOnlyList<BoundApi> apis) =>
         apis.FirstOrDefault(api => api.InForce.Name == name) is { } api ? InForce(api.InForce)?.Print() : null;
 
     /// <summary>What became of a pull request no longer listed open, as its forge tells it.</summary>
-    private PullRequestEnd EndOf(PullRequestKey pullRequest) => pullRequests.OutcomeOf(pullRequest.Repository, pullRequest.Number) switch
+    private PullRequestEnd EndOf(PullRequestKey pullRequest)
     {
-        { State: PullRequestState.Closed } => PullRequestEnd.Closed,
-        { State: PullRequestState.Merged, MergedAt: { } mergedAt } => PullRequestEnd.MergedOn(mergedAt),
-        _ => PullRequestEnd.Unknown,
-    };
+        var (repository, number) = pullRequest;
+        return pullRequests.OutcomeOf(repository, number.Value) switch
+        {
+            { State: PullRequestState.Closed } => PullRequestEnd.Closed,
+            { State: PullRequestState.Merged, MergedAt: { } mergedAt } => PullRequestEnd.MergedOn(mergedAt),
+            _ => PullRequestEnd.Unknown,
+        };
+    }
 
     /// <summary>The contract files the pull request changes, read at its head, by path order, that are an OpenAPI 3.x document within the bounds.</summary>
     private List<ProposedContract> Proposals(RepositoryName repository, OpenPullRequest open) =>
@@ -91,7 +97,7 @@ internal sealed class ProposedVersionComparison(
             return null;
         }
 
-        var print = new ComparisonPrint(current.Print(), proposal.Identified.Print);
+        var print = new ComparisonPrint(current.Print(), new ContractPrint(proposal.Identified.Print));
         return previousOfPullRequest.Comparing(api.InForce.Name, print, pullRequest.Head, () => new VersionComparison(
             new ComparisonSubject(api.InForce.Name, pullRequest),
             new ComparisonOutcome(
@@ -110,11 +116,15 @@ internal sealed class ProposedVersionComparison(
 
         IReadOnlyList<IdentifiedOperation> named = [.. proposal.Identified.Operations, .. current.Identified?.Operations ?? []];
         return ChangedOperations.Of(classified.Changes.GroupBy(change => change.Operation).Select(operation => new ChangedOperation(
-            new OperationName(new OperationKey(operation.Key), named.FirstOrDefault(identified => identified.Key == operation.Key && identified.Id is not null)?.Id),
+            new OperationName(new OperationKey(operation.Key), IdOf(operation.Key, named)),
             new OperationChanges(operation.Select(change => new OperationChange(
-                new ChangeSite(new ChangePlace(change.Part, [.. change.Location]), new ChangeFacet(change.Kind, change.Value)),
-                new ChangeJudgement(change.Sign, change.Verdict)))))));
+                new ChangeSite(new ChangePlace(new MessagePart(change.Part), [.. change.Location]), new ChangeFacet(new ChangeKind(change.Kind), new ChangeValue(change.Value))),
+                new ChangeJudgement(new ChangeSign(change.Sign), new ChangeVerdict(change.Verdict))))))));
     }
+
+    /// <summary>The <c>operationId</c> of this operation, the first the contracts give; none when they give none.</summary>
+    private static OperationId? IdOf(string operation, IReadOnlyList<IdentifiedOperation> named) =>
+        named.FirstOrDefault(identified => identified.Key == operation && identified.Id is not null) is { Id: { } id } ? new OperationId(id) : null;
 
     /// <summary>The text Microcks holds of the version in force, read once a pass; none when Microcks holds no OpenAPI contract of it.</summary>
     private ContractInForce? InForce(ApiIdentity api)
@@ -150,6 +160,6 @@ internal sealed class ProposedVersionComparison(
     /// <summary>The text of the version in force, and what it is; none when it cannot be read.</summary>
     private sealed record ContractInForce(string Text, ContractVersionPrint? Identified)
     {
-        public string Print() => Identified?.Print ?? string.Empty;
+        public ContractPrint Print() => new(Identified?.Print ?? string.Empty);
     }
 }

@@ -21,6 +21,6 @@ public sealed class ShapePrintTests
         var proposed = ShapePrint.Of(new ContractShape(new ContractVersion("3.0.0"), new ShapeFacts([Reason, Operation])));
 
         Assert.Equal(inForce, proposed);
-        Assert.True(new ComparisonPrint(inForce.Digest, proposed.Digest).ProposesNothing());
+        Assert.True(new ComparisonPrint(new ContractPrint(inForce.Digest), new ContractPrint(proposed.Digest)).ProposesNothing());
     }
 }
