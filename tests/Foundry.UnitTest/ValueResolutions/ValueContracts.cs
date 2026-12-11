@@ -83,14 +83,14 @@ internal static class ValueContracts
                 CreateOrder,
                 new OperationSpecification(
                     new RequestSpecification(ParameterSpecifications.None(), Object(order, [])),
-                    new ResponseSpecifications([new ResponseSpecification("201", (DeclaredContent?)null)]))));
+                    new ResponseSpecifications([ContentResponse.Of("201", null)]))));
     }
 
     private static RestContract Contract(string name, string version, params ContractOperation[] operations) =>
         new(ApiIdentity.Of(name, version), new ContractPaths(new ContractOperations(operations), new UnresolvedReferences([])));
 
     private static ResponseSpecifications Ok(SchemaSpecification body) =>
-        new([new ResponseSpecification("200", new DeclaredContent(Json, new BodySpecification(body, DeclaredExamples.None())))]);
+        new([ContentResponse.Of("200", new DeclaredContent(Json, new BodySpecification(body, DeclaredExamples.None())))]);
 
     private static SchemaSpecification Object(OrderedDictionary<string, SchemaSpecification> fields, IReadOnlyList<string> required) =>
         new(DeclaredValues.None(), new SchemaStructure(SchemaType.Of("object"), new SchemaMembers(new Properties(fields, required), null)));

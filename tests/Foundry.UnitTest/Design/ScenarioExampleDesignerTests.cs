@@ -48,7 +48,7 @@ public sealed class ScenarioExampleDesignerTests
                     Order,
                     new OperationSpecification(
                         new RequestSpecification(ParameterSpecifications.None(), null),
-                        new ResponseSpecifications([new ResponseSpecification("400", (DeclaredContent?)null)])))),
+                        new ResponseSpecifications([ContentResponse.Of("400", null)])))),
                 new ScenarioCoverage([Link(plain, Order, LinkOrigin.Tag, new Dictionary<string, string>())], [], []),
                 Resolution).Stream());
     }
@@ -253,7 +253,7 @@ public sealed class ScenarioExampleDesignerTests
                 new SchemaStructure(SchemaType.Of("string"), SchemaMembers.None()),
                 new SchemaConstraints(NumericRange.None(), "^[A-Z]")),
         };
-        var created = new ResponseSpecifications([new ResponseSpecification("201", (DeclaredContent?)null)]);
+        var created = new ResponseSpecifications([ContentResponse.Of("201", null)]);
         return Contract(
             new ContractOperation(
                 Read,

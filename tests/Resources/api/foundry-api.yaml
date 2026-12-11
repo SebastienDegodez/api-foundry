@@ -2164,6 +2164,20 @@ paths:
           description: "Error answered by the host"
       tags:
         - "traffic"
+  /api/traffic/counts:
+    get:
+      operationId: "TrafficCountsResource_counts"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "traffic"
   /api/traffic/divergences:
     get:
       operationId: "DivergencesResource_divergences"

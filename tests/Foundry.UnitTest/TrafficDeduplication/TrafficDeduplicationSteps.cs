@@ -130,17 +130,17 @@ public sealed class TrafficDeduplicationSteps
             new OperationKey("GET /pastry/{name}"),
             new OperationSpecification(
                 new RequestSpecification(new ParameterSpecifications(new OrderedDictionary<string, SchemaSpecification> { ["name"] = text }), (SchemaSpecification?)null),
-                new ResponseSpecifications([JsonResponse(pastry, "200"), new ResponseSpecification("404", (DeclaredContent?)null)])));
+                new ResponseSpecifications([JsonResponse(pastry, "200"), ContentResponse.Of("404", null)])));
         var create = new ContractOperation(
             new OperationKey("POST /order"),
             new OperationSpecification(
                 new RequestSpecification(ParameterSpecifications.None(), order),
-                new ResponseSpecifications([JsonResponse(order, "201"), new ResponseSpecification("400", (DeclaredContent?)null)])));
+                new ResponseSpecifications([JsonResponse(order, "201"), ContentResponse.Of("400", null)])));
         return new RestContract(ApiPastry, new ContractPaths(new ContractOperations([read, create]), new UnresolvedReferences([])));
     }
 
     private static ResponseSpecification JsonResponse(SchemaSpecification schema, string status) =>
-        new(status, new DeclaredContent(Json, new BodySpecification(schema, DeclaredExamples.None())));
+        ContentResponse.Of(status, new DeclaredContent(Json, new BodySpecification(schema, DeclaredExamples.None())));
 
     private static SchemaSpecification Scalar(string type, EnumeratedValues values) =>
         new(new DeclaredValues(null, values), new SchemaStructure(SchemaType.Of(type), SchemaMembers.None()));

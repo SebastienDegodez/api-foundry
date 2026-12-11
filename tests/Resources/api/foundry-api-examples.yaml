@@ -764,6 +764,19 @@ operations:
           apisLeftOut: 0
           unreached:
             - git
+  GET /api/traffic/counts:
+    nothing-summed:
+      request:
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          countedAt: null
+          windowDays: 0
+          windowHours: 0
+          apis: []
   # EP-014-S03, the AI engines and their administration (payments-team has no engine on the parity host; the administrator
   # is named by the Test-Groups header of the test identity), the scenario file check, the workflows from scenarios and the
   # examples of an existing Arazzo whose one step has no operation (200: nothing proposed).

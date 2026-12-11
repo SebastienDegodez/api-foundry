@@ -25,7 +25,7 @@ internal static class CustomerContracts
             new ContractPaths(
                 new ContractOperations([new ContractOperation(CreateCustomer,
                     new OperationSpecification(new RequestSpecification(ParameterSpecifications.None(), Object(body)),
-                        new ResponseSpecifications([new ResponseSpecification("201", (DeclaredContent?)null)])))]),
+                        new ResponseSpecifications([ContentResponse.Of("201", null)])))]),
                 new UnresolvedReferences([])));
     }
 

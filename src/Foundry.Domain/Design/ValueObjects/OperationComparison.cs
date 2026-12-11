@@ -31,4 +31,7 @@ internal sealed class OperationComparison
     internal OperationTally Tally() => tally;
 
     internal DivergentOperation Divergent() => new(operation.Operation, tally);
+
+    /// <summary>The counts of the operation's calls (FR-102, FR-103).</summary>
+    internal ApiTrafficCounts Counts() => tally.Counts(operation.Operation);
 }

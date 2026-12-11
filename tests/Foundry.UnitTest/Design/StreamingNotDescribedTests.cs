@@ -108,7 +108,7 @@ public sealed class StreamingNotDescribedTests
     private static SchemaSpecification Schema(string type, SchemaMembers members) =>
         new(DeclaredValues.None(), new SchemaStructure(SchemaType.Of(type), members));
 
-    private static ResponseSpecification JsonResponse(string status) => new(status, Content(Json));
+    private static ResponseSpecification JsonResponse(string status) => ContentResponse.Of(status, Content(Json));
 
     private static DeclaredContent Content(MediaType mediaType) =>
         new(mediaType, new BodySpecification(null,

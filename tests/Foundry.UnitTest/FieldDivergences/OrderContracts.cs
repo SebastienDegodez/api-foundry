@@ -51,7 +51,7 @@ internal static class OrderContracts
             new OperationKey("POST /orders"),
             new OperationSpecification(
                 new RequestSpecification(ParameterSpecifications.None(), order),
-                new ResponseSpecifications([Json("201", answered), new ResponseSpecification("400", (DeclaredContent?)null)])));
+                new ResponseSpecifications([Json("201", answered), ContentResponse.Of("400", null)])));
         var read = new ContractOperation(
             new OperationKey("GET /orders/{orderId}"),
             new OperationSpecification(
@@ -73,7 +73,7 @@ internal static class OrderContracts
         new(api, new ContractPaths(new ContractOperations(operations), new UnresolvedReferences([])));
 
     private static ResponseSpecification Json(string status, SchemaSpecification schema) =>
-        new(status, new DeclaredContent(new MediaType("application/json"), new BodySpecification(schema, DeclaredExamples.None())));
+        ContentResponse.Of(status, new DeclaredContent(new MediaType("application/json"), new BodySpecification(schema, DeclaredExamples.None())));
 
     private static SchemaSpecification Scalar(string type, string? format) =>
         new(DeclaredValues.None(), new SchemaStructure(new SchemaType(type, format), SchemaMembers.None()));

@@ -109,6 +109,29 @@ public sealed class ComparedCallsTests
         Assert.Equal(["request query page value-outside-type 1/1"], Divergences(divergences));
     }
 
+    [Fact]
+    public void ABodyIsJudgedDownToItsDeepestLevelNeverDeeper()
+    {
+        // Every level declares an integer v and the next level in a; the body nests 17 levels, one more than the 16 the
+        // walk reads (§11 Données), each v given a text.
+        var schema = Schemas.Object("v", Schemas.Scalar("integer"));
+        var body = "{\"v\":\"x\"}";
+        foreach (var _ in Enumerable.Range(1, 16))
+        {
+            schema = Schemas.Object("v", Schemas.Scalar("integer"), "a", schema);
+            body = "{\"v\":\"x\",\"a\":" + body + "}";
+        }
+
+        var contract = new RestContract(ApiIdentity.Of("Shop API", "1.0"), new ContractPaths(
+            new ContractOperations([Operation("POST /depths", [], schema, [Response("201", Schemas.Object())], new DeclaredHeaders(new Dictionary<string, IReadOnlyList<string>>()))]),
+            new UnresolvedReferences([])));
+        var divergences = new ComparedCalls([Call("POST", "/depths", "", body, 201, "{}")]).Compare(contract, new PathDecisions([]));
+
+        var found = Divergences(divergences);
+        Assert.Contains("request body " + string.Join(".", Enumerable.Repeat("a", 15).Append("v")) + " value-outside-type 1/1", found);
+        Assert.Equal(16, found.Count);
+    }
+
     private static string Padded(int length)
     {
         var start = Order[..^1] + ",\"pad\":\"";
@@ -141,9 +164,9 @@ public sealed class ComparedCallsTests
             [
                 Operation("GET /shops/{shopId}", parameters, Schemas.Object(), [Response("200", answer)], none),
                 Operation(
-                    "POST /shops/{shopId}/orders", parameters, order, [Response("201", answer), new ResponseSpecification("4XX", (DeclaredContent?)null)],
+                    "POST /shops/{shopId}/orders", parameters, order, [Response("201", answer), ContentResponse.Of("4XX", null)],
                     new DeclaredHeaders(new Dictionary<string, IReadOnlyList<string>> { ["201"] = ["X-Order-Version"], ["4XX"] = ["x-refusal"] })),
-                Operation("DELETE /shops/{shopId}", parameters, Schemas.Object(), [new ResponseSpecification("default", (DeclaredContent?)null)], none),
+                Operation("DELETE /shops/{shopId}", parameters, Schemas.Object(), [ContentResponse.Of("default", null)], none),
             ]),
             new UnresolvedReferences([])));
         return new ComparedCalls(calls).Compare(contract, new PathDecisions([]));
@@ -163,7 +186,7 @@ public sealed class ComparedCallsTests
             new RequestSpecification(new ParameterSpecifications(parameters), body), new ResponseSpecifications(responses, headers)));
 
     private static ResponseSpecification Response(string status, SchemaSpecification schema) =>
-        new(status, new DeclaredContent(Json, new BodySpecification(schema, DeclaredExamples.None())));
+        ContentResponse.Of(status, new DeclaredContent(Json, new BodySpecification(schema, DeclaredExamples.None())));
 
     private static ComparedCall Call(string method, string path, string query, string body, int status, string answer, params string[] headers) =>
         new(

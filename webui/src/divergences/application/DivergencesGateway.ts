@@ -1,8 +1,10 @@
-import type { ContractSources, CorrectionPreview, DivergenceFollowUps, DivergenceReference, FieldDivergenceList, FollowUp, MicrocksTestProposal, TrafficBindings, TrafficCoverage } from '../../shared/kernel/foundry';
+import type { ContractSources, CorrectionPreview, DivergenceFollowUps, DivergenceReference, FieldDivergenceList, FollowUp, MicrocksTestProposal, TrafficBindings, TrafficCounts, TrafficCoverage } from '../../shared/kernel/foundry';
 
 // What the Contract vs traffic screen asks of Foundry, and nothing more: app/ hands it the HTTP adapter.
 export interface DivergencesGateway {
   trafficCoverage(): Promise<TrafficCoverage>;
+  // The counts of the traffic every replica kept, summed, that survive a restart (FR-102, FR-103).
+  trafficCounts(): Promise<TrafficCounts>;
   trafficBindings(): Promise<TrafficBindings>;
   contractSources(): Promise<ContractSources>;
   divergenceFollowUps(): Promise<DivergenceFollowUps>;

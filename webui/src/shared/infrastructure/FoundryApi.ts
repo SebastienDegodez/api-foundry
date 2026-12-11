@@ -63,6 +63,7 @@ import type {
   TrafficBindings,
   TrafficCandidates,
   TrafficContractPreview,
+  TrafficCounts,
   TrafficCoverage,
   TrafficListener,
   TrafficWorkflowSources,
@@ -87,6 +88,7 @@ export interface FoundryApi {
   microcksApis(): Promise<ImportedApi[]>;
   openProposals(): Promise<OpenProposals>;
   trafficCoverage(): Promise<TrafficCoverage>;
+  trafficCounts(): Promise<TrafficCounts>;
   proposalCoverage(proposalId: string): Promise<ProposalCoverage>;
   teamSpace(): Promise<TeamSettings>;
   teamSetup(): Promise<TeamSetup>;

@@ -51,6 +51,6 @@ public static class ClaimsAiContracts
             operation,
             new OperationSpecification(
                 new RequestSpecification(ParameterSpecifications.None(), body),
-                new ResponseSpecifications([new ResponseSpecification("201", (DeclaredContent?)null)])));
+                new ResponseSpecifications([ContentResponse.Of("201", null)])));
     }
 }

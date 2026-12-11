@@ -39,7 +39,7 @@ internal static class ContractMother
             key,
             new OperationSpecification(
                 new RequestSpecification(ParameterSpecifications.None(), (SchemaSpecification?)null),
-                new ResponseSpecifications([new ResponseSpecification("200", new DeclaredContent(new MediaType("application/json"), new BodySpecification(ObjectSchema, DeclaredExamples.None())))]))));
+                new ResponseSpecifications([ContentResponse.Of("200", new DeclaredContent(new MediaType("application/json"), new BodySpecification(ObjectSchema, DeclaredExamples.None())))]))));
         return new RestContract(
             ApiIdentity.Of(apiName, apiVersion),
             new ContractPaths(new ContractOperations([.. contractOperations]), new UnresolvedReferences([])));

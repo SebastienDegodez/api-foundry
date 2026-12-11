@@ -10,8 +10,9 @@ namespace Foundry.Application.Design;
 /// sources being one, its repository's first, compared field by field with the calls <see cref="TrafficCalls"/> gives it:
 /// those of the flows bound to it and the HAR calls its paths match, never those of an unmatched flow nor those exported
 /// without a service (E2.4, E2.12). Another team's
-/// API is never listed; a contract whose comparison fails is left out. Computed when read, from the traffic kept: no
-/// score, no verdict (principle 7).
+/// API is never listed; a call whose reading fails is counted unread and a contract whose comparison fails otherwise is
+/// left out, never failing the list (§11 Données). Computed when read, from the traffic kept: no score, no verdict
+/// (principle 7).
 /// </summary>
 public sealed class ListFieldDivergencesUseCase(
     TrafficFlows flows, ListObservedExchangesUseCase observedExchanges, IPathDecisionJournalGateway pathDecisions)
@@ -41,7 +42,7 @@ public sealed class ListFieldDivergencesUseCase(
         var api = contract.Contract.Api;
         try
         {
-            var divergences = new ComparedCalls(observed.ForApi(api).Select(Compared)).Compare(contract.Contract, observed.Decisions);
+            var divergences = new ComparedCalls(observed.ForApi(api).Select(TrafficCalls.Compared)).Compare(contract.Contract, observed.Decisions);
             return divergences.Operations.Count == 0
                 ? null
                 : new ApiDivergences(
@@ -53,11 +54,6 @@ public sealed class ListFieldDivergencesUseCase(
             return null;
         }
     }
-
-    private static ComparedCall Compared(ObservedExchange exchange) =>
-        new(TrafficCalls.Call(exchange), new CallTrail(
-            exchange.TraceId,
-            exchange.ResponseHeaders.Keys.Select(name => name.ToLowerInvariant()).Distinct().Order(StringComparer.Ordinal).ToValueList()));
 
     private static OperationDivergences Operation(DivergentOperation operation)
     {

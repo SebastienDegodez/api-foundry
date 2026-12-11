@@ -19,7 +19,7 @@ public sealed class DeclaredErrorDesignerTests
     [Fact]
     public void ReproducesTheErrorResponseWithItsNominalPayload()
     {
-        var notFound = new ResponseSpecification("404",
+        var notFound = ContentResponse.Of("404",
             new DeclaredContent(Json, new BodySpecification(null, Declared("{\"title\":\"Unknown\"}"))));
 
         var example = Errors(Operation(ReadPastry, NoRequest, notFound))[0];
@@ -294,7 +294,7 @@ public sealed class DeclaredErrorDesignerTests
     private static ContractOperation Operation(OperationKey key, RequestSpecification request, params ResponseSpecification[] responses) =>
         new(key, new OperationSpecification(request, new ResponseSpecifications(responses)));
 
-    private static ResponseSpecification Response(string status) => new(status, (DeclaredContent?)null);
+    private static ResponseSpecification Response(string status) => ContentResponse.Of(status, null);
 
     private static DeclaredExamples Declared(string example) =>
         new(new Dictionary<string, ExampleValue> { ["example"] = new ExampleValue(example) });

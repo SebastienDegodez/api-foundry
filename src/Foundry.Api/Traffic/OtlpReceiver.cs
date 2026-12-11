@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Net;
+using Foundry.Application.Design;
 using Foundry.Application.Traffic;
 using Foundry.Domain.SharedKernel;
 using Microsoft.AspNetCore.Hosting.Server;
@@ -28,19 +29,24 @@ namespace Foundry.Api.Traffic;
 /// one may hold, 413; a payload that is not an OTLP export, 400. Its spans are queued (<see cref="IngestTracesUseCase"/>):
 /// a full queue, 429, a team space that switched its reception off, 503 (E2.5), each with its delay. It answers as soon
 /// as the export is queued, then keeps it off the request (<see cref="KeepQueuedTracesUseCase"/>), the export's bytes
-/// reserved until then. It never answers 500 on what a sender sent. Every ten minutes, each team space forgets the traffic
-/// its retention no longer keeps.
+/// reserved until then. It never answers 500 on what a sender sent. Every ten minutes, the replica counts the traffic it
+/// received (<see cref="CountObservedTrafficUseCase"/>, under a replica name drawn at its start), then each team space
+/// forgets the traffic its retention no longer keeps; a clean stop counts one last time, once the exports it accepted are
+/// kept and after the pass under way, if any (FR-102, FR-103). The host may stop it twice at once (a test host stops it,
+/// then the entry point it woke stops it again): it stops once, and every stop returns only once the last count is written,
+/// so that whoever stopped it may remove the folder of its counts.
 /// </summary>
 internal sealed partial class OtlpReceiver(
     IngestTracesUseCase ingestTraces,
     KeepQueuedTracesUseCase keepQueuedTraces,
     ForgetExpiredTrafficUseCase forgetExpiredTraffic,
+    CountObservedTrafficUseCase countObservedTraffic,
     ITrafficTokensGateway tokens,
     OtlpLimits limits,
     TimeProvider clock,
     ILoggerFactory loggers) : IHostedService, IAsyncDisposable
 {
-    private static readonly TimeSpan ForgetEvery = TimeSpan.FromMinutes(10);
+    private static readonly TimeSpan PassEvery = TimeSpan.FromMinutes(10);
     private static readonly TimeSpan DrainAtMost = TimeSpan.FromSeconds(5);
     private const int MostHeaderBytes = 16_384;
 
@@ -54,6 +60,11 @@ internal sealed partial class OtlpReceiver(
     private ITimer? housekeeping;
     private readonly ConcurrentDictionary<long, Task> keeping = new();
     private long kept;
+    private string replica = string.Empty;
+    private readonly Lock stopLock = new();
+    private Task? stopped;
+    private readonly Lock passLock = new();
+    private bool countedLast;
 
     /// <summary>The port the HTTP receiver listens on, the one it was given unless it was 0.</summary>
     public int Port => BoundPort(httpEndpoint);
@@ -94,11 +105,21 @@ internal sealed partial class OtlpReceiver(
         var started = new KestrelServer(Options.Create(kestrel), new SocketTransportFactory(Options.Create(new SocketTransportOptions()), serverLoggers), serverLoggers);
         await started.StartAsync(new OtlpApplication(Handle), cancellationToken);
         server = started;
-        housekeeping = clock.CreateTimer(_ => Forget(), null, ForgetEvery, ForgetEvery);
+        replica = Guid.NewGuid().ToString("N");
+        housekeeping = clock.CreateTimer(_ => CountThenForget(), null, PassEvery, PassEvery);
         LogListening(logger, limits.Host, Port, OtlpRequest.Traces, GrpcPort);
     }
 
-    public async Task StopAsync(CancellationToken cancellationToken)
+    /// <summary>Stops the receiver once: a stop asked while another runs returns with it, once the last count is written.</summary>
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        lock (stopLock)
+        {
+            return stopped ??= StopOnceAsync(cancellationToken);
+        }
+    }
+
+    private async Task StopOnceAsync(CancellationToken cancellationToken)
     {
         housekeeping?.Dispose();
         if (server is not null)
@@ -107,6 +128,7 @@ internal sealed partial class OtlpReceiver(
         }
 
         await DrainAsync(cancellationToken);
+        CountLast();
     }
 
     /// <summary>
@@ -312,6 +334,47 @@ internal sealed partial class OtlpReceiver(
         slots.Release(export.TeamSpace, export.Reservation);
     }
 
+    /// <summary>
+    /// The pass every ten minutes: the replica counts what it received, then forgets what expired; none once the stop
+    /// counted for the last time (disposing the timer does not wait for a pass under way).
+    /// </summary>
+    private void CountThenForget()
+    {
+        lock (passLock)
+        {
+            if (countedLast)
+            {
+                return;
+            }
+
+            Count();
+            Forget();
+        }
+    }
+
+    /// <summary>The last count of a clean stop, after the pass under way if any: no pass counts after it.</summary>
+    private void CountLast()
+    {
+        lock (passLock)
+        {
+            countedLast = true;
+            Count();
+        }
+    }
+
+    /// <summary>One counting pass of this replica; a failure is logged, never thrown.</summary>
+    private void Count()
+    {
+        try
+        {
+            countObservedTraffic.Handle(new CountObservedTrafficCommand(replica));
+        }
+        catch (Exception failure)
+        {
+            LogNotCounted(logger, failure);
+        }
+    }
+
     private void Forget()
     {
         try
@@ -358,6 +421,9 @@ internal sealed partial class OtlpReceiver(
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "{Exports} answered OTLP exports not kept before the receiver stopped")]
     private static partial void LogNotDrained(ILogger logger, int exports);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Received traffic not counted")]
+    private static partial void LogNotCounted(ILogger logger, Exception failure);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "Expired traffic not forgotten")]
     private static partial void LogNotForgotten(ILogger logger, Exception failure);

@@ -42,8 +42,8 @@ internal static class OrderApiContract
                 new SchemaStructure(SchemaType.Of("string"), SchemaMembers.None()));
         }
 
-        var responses = new List<ResponseSpecification> { new(success, success == "204" ? null : Body()) };
-        responses.AddRange(errors.Select(error => new ResponseSpecification(error, (DeclaredContent?)null)));
+        var responses = new List<ResponseSpecification> { ContentResponse.Of(success, success == "204" ? null : Body()) };
+        responses.AddRange(errors.Select(error => ContentResponse.Of(error, null)));
         return new ContractOperation(
             new OperationKey(key),
             new OperationSpecification(

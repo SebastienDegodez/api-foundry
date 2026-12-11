@@ -50,7 +50,7 @@ internal sealed class OpenAiCompatibleContract(string name)
     internal void DeclareError(string businessName, string status, string body)
     {
         DeclareOperation(businessName);
-        operations[Operation(businessName)].Errors.Add(new ResponseSpecification(status, Content(body)));
+        operations[Operation(businessName)].Errors.Add(ContentResponse.Of(status, Content(body)));
     }
 
     /// <summary>The request body offers <c>stream</c> (a boolean) and the request example the contract declares is <paramref name="request"/>.</summary>
@@ -91,7 +91,7 @@ internal sealed class OpenAiCompatibleContract(string name)
 
         internal OperationSpecification Specification()
         {
-            var responses = new List<ResponseSpecification> { new("200", Content(Response)) };
+            var responses = new List<ResponseSpecification> { ContentResponse.Of("200", Content(Response)) };
             responses.AddRange(Errors);
             return new OperationSpecification(
                 new RequestSpecification(new ParameterSpecifications(new OrderedDictionary<string, SchemaSpecification>()), Body()),
