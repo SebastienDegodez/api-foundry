@@ -7,7 +7,7 @@ const comparison = {
   key: 'acme/payments-contracts 42',
   versions: 'v2.4.1 → v3.0.0',
   merged: false,
-  state: 'proposée par la pull request n°42 de acme/payments-contracts',
+  stateText: 'proposée par la pull request n°42 de acme/payments-contracts',
   address: 'https://github.com/acme/payments-contracts/pull/42',
   compared: 'comparée le 2026-12-09 à 09:50',
   note: null,
