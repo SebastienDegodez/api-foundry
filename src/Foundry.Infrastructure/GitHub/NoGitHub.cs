@@ -24,7 +24,7 @@ internal sealed class NoGitHub : IRepositoryContractsGateway, IRepositoryContrac
 
     public IReadOnlyList<OpenPullRequest> OpenOn(RepositoryName repository) => throw new RepositoryUnavailableException(Forge.GitHub);
 
-    public IReadOnlyList<PullRequestContract> FilesOf(RepositoryName repository, OpenPullRequest pullRequest) => throw new RepositoryUnavailableException(Forge.GitHub);
+    public IReadOnlyList<PullRequestContract> ContractsOf(RepositoryName repository, OpenPullRequest pullRequest) => throw new RepositoryUnavailableException(Forge.GitHub);
 
     public PullRequestOutcome? OutcomeOf(RepositoryName repository, int number) => throw new RepositoryUnavailableException(Forge.GitHub);
 }

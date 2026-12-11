@@ -32,7 +32,7 @@ internal sealed class GitHubOpenPullRequests(GitHubApp app) : IRepositoryPullReq
                 .Select(Listed)
                 .OfType<OpenPullRequest>()]);
 
-    public IReadOnlyList<PullRequestContract> FilesOf(RepositoryName repository, OpenPullRequest pullRequest) =>
+    public IReadOnlyList<PullRequestContract> ContractsOf(RepositoryName repository, OpenPullRequest pullRequest) =>
         Read<IReadOnlyList<PullRequestContract>>(repository, [], (path, token) =>
             [.. GitHubApp.Succeeded(app.Api.Get(path + "/pulls/" + Number(pullRequest.Number) + "/files?per_page=" + PageSize.ToString(CultureInfo.InvariantCulture), token)).Elements()
                 .Take(PageSize)

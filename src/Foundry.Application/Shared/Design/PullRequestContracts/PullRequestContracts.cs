@@ -14,7 +14,7 @@ public sealed class PullRequestContracts(IRepositoryPullRequestsGateway forge)
     public IReadOnlyList<OpenPullRequest> OpenOn(RepositoryName repository) => forge.OpenOn(repository);
 
     /// <summary>The contract files this pull request changes, read at its head commit.</summary>
-    public IReadOnlyList<PullRequestContract> ContractsOf(RepositoryName repository, OpenPullRequest pullRequest) => forge.FilesOf(repository, pullRequest);
+    public IReadOnlyList<PullRequestContract> ContractsOf(RepositoryName repository, OpenPullRequest pullRequest) => forge.ContractsOf(repository, pullRequest);
 
     /// <summary>What became of this pull request; none when the forge cannot tell.</summary>
     public PullRequestOutcome? OutcomeOf(RepositoryName repository, int number) => forge.OutcomeOf(repository, number);

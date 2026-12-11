@@ -17,7 +17,7 @@ public sealed class ForgeRoutes : IRepositoryContractsGateway, IRepositoryContra
     private readonly Dictionary<Forge, IRepositoryContractsGateway> contracts;
     private readonly Dictionary<Forge, IPullRequestForgeGateway> pullRequests;
     private readonly Dictionary<Forge, IRepositoryContractFilesGateway> files;
-    private readonly Dictionary<Forge, IRepositoryPullRequestsGateway> proposals = [];
+    private readonly Dictionary<Forge, IRepositoryPullRequestsGateway> pullRequestReads = [];
 
     public ForgeRoutes(IReadOnlyDictionary<Forge, IRepositoryContractsGateway> contracts, IReadOnlyDictionary<Forge, IPullRequestForgeGateway> pullRequests)
         : this(contracts, pullRequests, new Dictionary<Forge, IRepositoryContractFilesGateway>())
@@ -40,10 +40,10 @@ public sealed class ForgeRoutes : IRepositoryContractsGateway, IRepositoryContra
         IReadOnlyDictionary<Forge, IRepositoryContractsGateway> contracts,
         IReadOnlyDictionary<Forge, IPullRequestForgeGateway> pullRequests,
         IReadOnlyDictionary<Forge, IRepositoryContractFilesGateway> files,
-        IReadOnlyDictionary<Forge, IRepositoryPullRequestsGateway> proposals)
+        IReadOnlyDictionary<Forge, IRepositoryPullRequestsGateway> pullRequestReads)
         : this(contracts, pullRequests, files)
     {
-        this.proposals = new Dictionary<Forge, IRepositoryPullRequestsGateway>(proposals);
+        this.pullRequestReads = new Dictionary<Forge, IRepositoryPullRequestsGateway>(pullRequestReads);
     }
 
     public RepositoryFiles? FilesOn(RepositoryBranch branch)
@@ -64,13 +64,13 @@ public sealed class ForgeRoutes : IRepositoryContractsGateway, IRepositoryContra
         return (pullRequests.GetValueOrDefault(forge) ?? throw new ForgeUnavailableException(forge)).Open(delivery);
     }
 
-    public IReadOnlyList<OpenPullRequest> OpenOn(RepositoryName repository) => ProposalsOn(repository).OpenOn(repository);
+    public IReadOnlyList<OpenPullRequest> OpenOn(RepositoryName repository) => PullRequestsOn(repository).OpenOn(repository);
 
-    public IReadOnlyList<PullRequestContract> FilesOf(RepositoryName repository, OpenPullRequest pullRequest) =>
-        ProposalsOn(repository).FilesOf(repository, pullRequest);
+    public IReadOnlyList<PullRequestContract> ContractsOf(RepositoryName repository, OpenPullRequest pullRequest) =>
+        PullRequestsOn(repository).ContractsOf(repository, pullRequest);
 
-    public PullRequestOutcome? OutcomeOf(RepositoryName repository, int number) => ProposalsOn(repository).OutcomeOf(repository, number);
+    public PullRequestOutcome? OutcomeOf(RepositoryName repository, int number) => PullRequestsOn(repository).OutcomeOf(repository, number);
 
-    private IRepositoryPullRequestsGateway ProposalsOn(RepositoryName repository) =>
-        proposals.GetValueOrDefault(repository.Forge) ?? throw new RepositoryUnavailableException(repository.Forge);
+    private IRepositoryPullRequestsGateway PullRequestsOn(RepositoryName repository) =>
+        pullRequestReads.GetValueOrDefault(repository.Forge) ?? throw new RepositoryUnavailableException(repository.Forge);
 }

@@ -65,7 +65,7 @@ internal sealed class ProposedVersionSources : IMicrocksContractsGateway, IInsta
             .Where(pullRequest => pullRequest.Repository == repository && pullRequest.Outcome.State == PullRequestState.Open)
             .Select(pullRequest => pullRequest.Listed())];
 
-    public IReadOnlyList<PullRequestContract> FilesOf(RepositoryName repository, OpenPullRequest pullRequest) =>
+    public IReadOnlyList<PullRequestContract> ContractsOf(RepositoryName repository, OpenPullRequest pullRequest) =>
         [.. pullRequests
             .Where(open => open.Repository == repository && open.Number == pullRequest.Number && open.Head == pullRequest.Head)
             .Select(open => new PullRequestContract(open.Path, open.Contract))];

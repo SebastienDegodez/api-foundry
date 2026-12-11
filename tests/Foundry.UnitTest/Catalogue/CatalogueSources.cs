@@ -37,7 +37,7 @@ internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBin
 
     public IReadOnlyList<OpenPullRequest> OpenOn(RepositoryName repository) => [];
 
-    public IReadOnlyList<PullRequestContract> FilesOf(RepositoryName repository, OpenPullRequest pullRequest) => [];
+    public IReadOnlyList<PullRequestContract> ContractsOf(RepositoryName repository, OpenPullRequest pullRequest) => [];
 
     public PullRequestOutcome? OutcomeOf(RepositoryName repository, int number) => null;
 

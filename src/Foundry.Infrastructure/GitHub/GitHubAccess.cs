@@ -12,13 +12,13 @@ namespace Foundry.Infrastructure.GitHub;
 /// </summary>
 public sealed class GitHubAccess
 {
-    private GitHubAccess(IRepositoryContractsGateway contracts, IRepositoryContractFilesGateway files, IPullRequestForgeGateway pullRequests, IPullRequestMergesGateway merges, IRepositoryPullRequestsGateway proposals)
+    private GitHubAccess(IRepositoryContractsGateway contracts, IRepositoryContractFilesGateway files, IPullRequestForgeGateway pullRequests, IPullRequestMergesGateway merges, IRepositoryPullRequestsGateway pullRequestReads)
     {
         Contracts = contracts;
         Files = files;
         PullRequests = pullRequests;
         Merges = merges;
-        Proposals = proposals;
+        PullRequestReads = pullRequestReads;
     }
 
     public IRepositoryContractsGateway Contracts { get; }
@@ -32,7 +32,7 @@ public sealed class GitHubAccess
     public IPullRequestMergesGateway Merges { get; }
 
     /// <summary>The gateway that reads the pull requests open on a bound repository and their contract files (FR-301).</summary>
-    public IRepositoryPullRequestsGateway Proposals { get; }
+    public IRepositoryPullRequestsGateway PullRequestReads { get; }
 
     /// <summary>No GitHub App: every read and every pull request is unavailable.</summary>
     public static GitHubAccess None()
