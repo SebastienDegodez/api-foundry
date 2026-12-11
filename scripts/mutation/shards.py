@@ -1,7 +1,7 @@
 """Splits the complete run of mutation-api.yml into eight shards that run side by side, then combines their reports.
 
 The API tests start a host for each test, so one mutant costs seconds: the complete run does not fit in the 2 h of one
-job. Each shard mutates one part of Foundry.Domain + Foundry.Application (the parts do not overlap and cover all of it);
+job. Each shard mutates one part of Foundry.Api + Foundry.Infrastructure (the parts do not overlap and cover all of it);
 each file of the combined report comes from the shard that owns it, the other shards only list it as ignored.
 
     python3 scripts/mutation/shards.py names                        the shard names, as a JSON list (the job matrix)
@@ -14,44 +14,34 @@ import sys
 
 from merge import relative
 
-DOMAIN = "src/Foundry.Domain/"
-APPLICATION = "src/Foundry.Application/"
-DESIGN = DOMAIN + "Design/"
-VALUE_OBJECTS = DESIGN + "ValueObjects/"
-PROPOSAL = DOMAIN + "Proposal/"
-CONTRACT = DOMAIN + "Contract/"
-TEAM_CONTEXT = DOMAIN + "TeamContext/"
-APPLICATION_PROPOSAL = APPLICATION + "Proposal/"
+API = "src/Foundry.Api/"
+INFRA = "src/Foundry.Infrastructure/"
 
-# name -> (what it mutates: (folder, None) for the whole folder, (folder, "A-L") for the files of the folder itself whose
-# name starts with one of these capitals; folders inside them left to another shard). Sized on the mutants each part
-# had to test in a complete run (about 500 each, about 5 s a mutant).
+
+def infra(*folders):
+    return [INFRA + folder + "/" for folder in folders]
+
+
+# name -> (folders it mutates, folders inside them left to another shard). Sized on the lines of C# of each part (about
+# 3 000 each); the other folders of Infrastructure and its root files go to infrastructure-other.
 SHARDS = {
-    "value-objects-a-l": ([(VALUE_OBJECTS, "A-L")], []),
-    "value-objects-m-z": ([(VALUE_OBJECTS, "M-Z")], []),
-    "design-other": ([(DESIGN, None)], [VALUE_OBJECTS]),
-    "domain-proposal": ([(PROPOSAL, None)], []),
-    "contract-and-team-context": ([(CONTRACT, None), (TEAM_CONTEXT, None)], []),
-    "domain-other": ([(DOMAIN, None)], [DESIGN, PROPOSAL, CONTRACT, TEAM_CONTEXT]),
-    "application-proposal": ([(APPLICATION_PROPOSAL, None)], []),
-    "application-other": ([(APPLICATION, None)], [APPLICATION_PROPOSAL]),
+    "api-traffic": ([API + "Traffic/"], []),
+    "api-other": ([API], [API + "Traffic/"]),
+    "infrastructure-team-context-and-traffic": (infra("TeamContext", "Traffic"), []),
+    "infrastructure-design-and-proposal": (infra("Design", "Proposal", "Proposals"), []),
+    "infrastructure-ai-checks-and-audits": (infra("Ai", "Checks", "ContractAudits"), []),
+    "infrastructure-openapi-microcks-and-correction": (infra("OpenApi", "Microcks", "ContractCorrection"), []),
+    "infrastructure-forges-and-imports": (infra("AzureDevOps", "GitHub", "Forges", "HarImport", "Messages"), []),
+    "infrastructure-other": ([INFRA], infra("TeamContext", "Traffic", "Design", "Proposal", "Proposals", "Ai", "Checks",
+                                            "ContractAudits", "OpenApi", "Microcks", "ContractCorrection", "AzureDevOps",
+                                            "GitHub", "Forges", "HarImport", "Messages")),
 }
-
-
-def includes(path, folder, letters):
-    if not path.startswith(folder):
-        return False
-    if letters is None:
-        return True
-    rest = path[len(folder):]
-    first, last = letters.split("-")
-    return "/" not in rest and first <= rest[:1] <= last
 
 
 def owner(path):
     """The shard that mutates this file (a path relative to the repository), else None."""
     for name, (included, excluded) in SHARDS.items():
-        if any(includes(path, folder, letters) for folder, letters in included) \
+        if any(path.startswith(folder) for folder in included) \
                 and not any(path.startswith(folder) for folder in excluded):
             return name
     return None
@@ -59,7 +49,7 @@ def owner(path):
 
 def mutate(name):
     included, excluded = SHARDS[name]
-    globs = [f"**/{folder}**/*.cs" if letters is None else f"**/{folder}[{letters}]*.cs" for folder, letters in included]
+    globs = [f"**/{folder}**/*.cs" for folder in included]
     return globs + [f"!**/{folder}**/*.cs" for folder in excluded]
 
 

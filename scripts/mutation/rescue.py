@@ -1,0 +1,120 @@
+"""Gives the API tests a second chance on the mutants of Foundry.Domain + Foundry.Application that the unit run left alive.
+
+The unit run (mutation.yml: unit tests + Gherkin) owns the score of Domain + Application. The API run (mutation-api.yml)
+mutates Api + Infrastructure, and also tests again only the survivors of the unit run: a survivor that an API test
+kills is "rescued", and `summary.py --rescued` counts it as detected in the score of the unit run.
+
+    python3 scripts/mutation/rescue.py mutate --report <unit report> --changed <file> [--root <repository>]
+        the --mutate options of the survivors, one per line: each a span of characters around one mutant
+        (`**/src/.../File.cs{start..end}`), so Stryker builds only those mutants (and any other inside the same span).
+    python3 scripts/mutation/rescue.py rescued --report <unit report> --changed <file> --output <json> <API report> ...
+        the survivors of the unit report that the API reports detected, as a JSON list of identities.
+
+A survivor is kept only when its file is unchanged since the unit report (`--changed` lists the paths changed since
+then, one per line): elsewhere its location no longer matches the source.
+"""
+import argparse
+import json
+import os
+import sys
+
+from merge import files_of, identity
+
+DETECTED = {"Killed", "Timeout"}
+UNDETECTED = {"Survived", "NoCoverage"}
+CORE = ("src/Foundry.Domain/", "src/Foundry.Application/")
+MARGIN = 2  # characters around the mutant: Stryker's span filter keeps the mutants inside the span
+
+
+def survivors(report, changed):
+    """Path -> undetected mutants of Domain + Application, in the files left unchanged since the report."""
+    found = {}
+    for path, content in files_of(report).items():
+        if not path.startswith(CORE) or path in changed:
+            continue
+        mutants = [mutant for mutant in content.get("mutants", []) if mutant.get("status") in UNDETECTED]
+        if mutants:
+            found[path] = mutants
+    return found
+
+
+def offset(starts, position):
+    """Character index of a 1-based line and column (as Stryker's JSON report gives them)."""
+    line = min(max(position.get("line", 1), 1), len(starts))
+    return starts[line - 1] + max(position.get("column", 1) - 1, 0)
+
+
+def line_starts(text):
+    starts = [0]
+    for index, character in enumerate(text):
+        if character == "\n":
+            starts.append(index + 1)
+    return starts
+
+
+def mutate(report, changed, root):
+    patterns = []
+    for path, mutants in sorted(survivors(report, changed).items()):
+        source = os.path.join(root, path)
+        if not os.path.isfile(source):
+            continue
+        with open(source, encoding="utf-8-sig") as text:
+            content = text.read()
+        starts = line_starts(content)
+        spans = set()
+        for mutant in mutants:
+            location = mutant.get("location", {})
+            start = max(offset(starts, location.get("start", {})) - MARGIN, 0)
+            end = min(offset(starts, location.get("end", {})) + MARGIN, len(content))
+            spans.add((start, end))
+        patterns += [f"**/{path}{{{start}..{end}}}" for start, end in sorted(spans)]
+    return patterns
+
+
+def key(path, mutant):
+    return [path, *identity(mutant)]
+
+
+def rescued(report, changed, api_reports):
+    wanted = {tuple(key(path, mutant)) for path, mutants in survivors(report, changed).items() for mutant in mutants}
+    found = set()
+    for api in api_reports:
+        for path, content in files_of(api).items():
+            for mutant in content.get("mutants", []):
+                candidate = tuple(key(path, mutant))
+                if mutant.get("status") in DETECTED and candidate in wanted:
+                    found.add(candidate)
+    return [list(item) for item in sorted(found, key=lambda item: tuple("" if part is None else str(part) for part in item))]
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    commands = parser.add_subparsers(dest="command", required=True)
+    for name in ("mutate", "rescued"):
+        command = commands.add_parser(name)
+        command.add_argument("--report", required=True, help="JSON report of the unit run (memory branch, mutation/)")
+        command.add_argument("--changed", required=True, help="paths changed since that report, one per line")
+    commands.choices["mutate"].add_argument("--root", default=".", help="the repository, to read the sources")
+    commands.choices["rescued"].add_argument("--output", required=True)
+    commands.choices["rescued"].add_argument("reports", nargs="+", help="JSON reports of the API run on the survivors")
+    arguments = parser.parse_args(argv)
+    with open(arguments.report, encoding="utf-8") as source:
+        report = json.load(source)
+    with open(arguments.changed, encoding="utf-8") as source:
+        changed = {line.strip() for line in source if line.strip()}
+    if arguments.command == "mutate":
+        print("\n".join(mutate(report, changed, arguments.root)))
+        return 0
+    api_reports = []
+    for path in arguments.reports:
+        with open(path, encoding="utf-8") as source:
+            api_reports.append(json.load(source))
+    found = rescued(report, changed, api_reports)
+    with open(arguments.output, "w", encoding="utf-8") as target:
+        json.dump(found, target)
+    print(f"Survivors of the unit run detected by the API tests: {len(found)}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

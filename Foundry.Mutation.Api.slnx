@@ -1,9 +1,12 @@
 <Solution>
-  <!-- Complementary mutation run (scripts/mutation/mutation.sh api, stryker-config.api.json): the two projects Stryker
-       mutates, tested only through the API tests of Foundry.IntegrationTest (the walking skeletons). -->
+  <!-- Complementary mutation run (scripts/mutation/mutation.sh api, stryker-config.api.json): Stryker mutates Foundry.Api and
+       Foundry.Infrastructure, tested by the API and integration tests of Foundry.IntegrationTest. Foundry.Domain and
+       Foundry.Application are here for the survivors of the unit run only (scripts/mutation/rescue.py). -->
   <Folder Name="/src/">
+    <Project Path="src/Foundry.Api/Foundry.Api.csproj" />
     <Project Path="src/Foundry.Application/Foundry.Application.csproj" />
     <Project Path="src/Foundry.Domain/Foundry.Domain.csproj" />
+    <Project Path="src/Foundry.Infrastructure/Foundry.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Foundry.IntegrationTest/Foundry.IntegrationTest.csproj" />

@@ -9,10 +9,11 @@
 #                                                solution mode, so this mode runs project by project (config in
 #                                                tests/Foundry.UnitTest) and combines the reports.
 #   scripts/mutation/mutation.sh api [output]             the complementary run: one Stryker run on Foundry.Mutation.Api.slnx
-#                                                (stryker-config.api.json): the same mutants, killed only by the API tests
-#                                                of Foundry.IntegrationTest (walking skeletons). Needs Docker. CI runs it
-#                                                on main, gate in .github/workflows/mutation-api.yml. MUTATE, one glob
-#                                                per line, replaces the files it mutates (a shard, or the changed files).
+#                                                (stryker-config.api.json): the mutants of Foundry.Api + Foundry.Infrastructure,
+#                                                killed by the API and integration tests of Foundry.IntegrationTest. Needs
+#                                                Docker. CI runs it, gate in .github/workflows/mutation-api.yml. MUTATE, one
+#                                                glob per line, replaces the files it mutates (a shard, the changed files, or
+#                                                the survivors of the unit run: scripts/mutation/rescue.py). LABEL names them.
 #
 # THRESHOLD (default 90) is the combined score under which the script fails; a run that mapped no test always fails.
 set -euo pipefail
@@ -43,7 +44,7 @@ case "$mode" in
       [ -n "$pattern" ] && mutate+=(--mutate "$pattern")
     done <<< "${MUTATE:-}"
     dotnet tool run dotnet-stryker --skip-version-check --config-file stryker-config.api.json --output "$out" "${mutate[@]}"
-    python3 "$summary" --threshold "$threshold" --label "Domain + Application, from the API tests" \
+    python3 "$summary" --threshold "$threshold" --label "${LABEL:-Api + Infrastructure, from the integration tests}" \
       "$out/reports/mutation-report.json"
     ;;
   since)

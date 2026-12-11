@@ -10,15 +10,16 @@ import shards  # noqa: E402
 
 ROOT = "/home/runner/work/api-foundry/api-foundry/"
 SOURCES = [
-    "src/Foundry.Domain/Design/ValueObjects/Shape.cs",
-    "src/Foundry.Domain/Design/ValueObjects/Lifecycle.cs",
-    "src/Foundry.Domain/Design/Services/Draws.cs",
-    "src/Foundry.Domain/Design/IDraws.cs",
-    "src/Foundry.Domain/Proposal/Proposal.cs",
-    "src/Foundry.Domain/Contract/Contract.cs",
-    "src/Foundry.Domain/Marker.cs",
-    "src/Foundry.Application/Proposal/OpenPullRequest/OpenPullRequestUseCase.cs",
-    "src/Foundry.Application/Design/GenerateExamples/GenerateExamplesUseCase.cs",
+    "src/Foundry.Api/Traffic/TrafficRoutes.cs",
+    "src/Foundry.Api/Program.cs",
+    "src/Foundry.Api/Proposals/ProposalRoutes.cs",
+    "src/Foundry.Infrastructure/TeamContext/Skills.cs",
+    "src/Foundry.Infrastructure/Proposals/Store.cs",
+    "src/Foundry.Infrastructure/Checks/Check.cs",
+    "src/Foundry.Infrastructure/Microcks/Client.cs",
+    "src/Foundry.Infrastructure/GitHub/Forge.cs",
+    "src/Foundry.Infrastructure/Yaml/Reader.cs",
+    "src/Foundry.Infrastructure/AssemblyMarker.cs",
 ]
 
 
@@ -31,25 +32,24 @@ def report(statuses_by_file):
 
 
 class ShardsTest(unittest.TestCase):
-    def test_every_source_of_domain_and_application_has_one_shard(self):
+    def test_every_source_of_api_and_infrastructure_has_one_shard(self):
         self.assertEqual(
-            ["value-objects-m-z", "value-objects-a-l", "design-other", "design-other", "domain-proposal",
-             "contract-and-team-context", "domain-other", "application-proposal", "application-other"],
+            ["api-traffic", "api-other", "api-other", "infrastructure-team-context-and-traffic",
+             "infrastructure-design-and-proposal", "infrastructure-ai-checks-and-audits",
+             "infrastructure-openapi-microcks-and-correction", "infrastructure-forges-and-imports",
+             "infrastructure-other", "infrastructure-other"],
             [shards.owner(path) for path in SOURCES])
 
-    def test_a_file_outside_domain_and_application_has_no_shard(self):
-        self.assertIsNone(shards.owner("src/Foundry.Api/Program.cs"))
+    def test_a_file_outside_api_and_infrastructure_has_no_shard(self):
+        self.assertIsNone(shards.owner("src/Foundry.Domain/Marker.cs"))
 
     def test_the_mutate_options_exclude_what_another_shard_owns(self):
-        self.assertEqual(
-            ["**/src/Foundry.Domain/**/*.cs", "!**/src/Foundry.Domain/Design/**/*.cs", "!**/src/Foundry.Domain/Proposal/**/*.cs",
-             "!**/src/Foundry.Domain/Contract/**/*.cs", "!**/src/Foundry.Domain/TeamContext/**/*.cs"],
-            shards.mutate("domain-other"))
+        self.assertEqual(["**/src/Foundry.Api/**/*.cs", "!**/src/Foundry.Api/Traffic/**/*.cs"], shards.mutate("api-other"))
 
-    def test_a_letter_range_mutates_the_files_of_the_folder_itself_by_their_first_capital(self):
-        self.assertEqual(["**/src/Foundry.Domain/Design/ValueObjects/[A-L]*.cs"], shards.mutate("value-objects-a-l"))
-        self.assertEqual("value-objects-a-l", shards.owner("src/Foundry.Domain/Design/ValueObjects/Lifecycle.cs"))
-        self.assertEqual("value-objects-m-z", shards.owner("src/Foundry.Domain/Design/ValueObjects/Member.cs"))
+    def test_the_folders_of_infrastructure_are_split_without_overlap(self):
+        included = [folder for name, (folders, _) in shards.SHARDS.items() if name != "infrastructure-other"
+                    for folder in folders if folder.startswith(shards.INFRA)]
+        self.assertEqual(sorted(included), sorted(shards.SHARDS["infrastructure-other"][1]))
 
     def test_each_file_of_the_combined_report_comes_from_its_owner(self):
         everywhere_ignored = {path: "Ignored" for path in SOURCES}
