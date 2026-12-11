@@ -1,15 +1,18 @@
 namespace Foundry.Domain.Design;
 
 /// <summary>
-/// What one call could be judged on (E2.9): the scopes it counts in, its status or an object of a side's body; and what
-/// it did not read, a body or names never listed.
+/// What one call could be judged on (E2.9): the scopes it counts in, its status or an object of a side's body, and the
+/// declared body fields it carries (FR-103); and what it did not read, a body or names never listed.
 /// </summary>
 internal sealed class CallScopes
 {
-    private readonly HashSet<string> judged = [];
+    private readonly ReadPlaces read = new();
     private readonly UnreadCounts unread = new();
 
-    internal void Judge(string scope) => judged.Add(scope);
+    internal void Judge(string scope) => read.Judge(scope);
+
+    /// <summary>A declared body field the call carries.</summary>
+    internal void Present(DivergencePlace field) => read.Present(field);
 
     internal void Unnamed(int count) => unread.Unnamed(count);
 
@@ -18,11 +21,14 @@ internal sealed class CallScopes
     /// <summary>These scopes and counts added to those of a part of the same call.</summary>
     internal void Keep(CallScopes other)
     {
-        judged.UnionWith(other.judged);
+        read.Keep(other.read);
         unread.Unnamed(other.UnnamedCount());
     }
 
-    internal IReadOnlySet<string> Judged() => judged.ToHashSet();
+    internal IReadOnlySet<string> Judged() => read.Judged();
+
+    /// <summary>The declared body fields the call carries.</summary>
+    internal IReadOnlySet<DivergencePlace> Present() => read.Present();
 
     internal int UnnamedCount() => unread.Names;
 

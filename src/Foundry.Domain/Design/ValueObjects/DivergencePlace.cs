@@ -23,6 +23,9 @@ public sealed record DivergencePlace(string Part, DivergenceField Field)
 
     internal static string Calls() => AllCalls;
 
+    /// <summary>A field of the body of that part, at that path.</summary>
+    internal static DivergencePlace BodyField(string part, FieldPath path) => new(part, new DivergenceField(DivergenceLocation.Body, path));
+
     /// <summary>The calls whose body of that part carried the object at that path.</summary>
     internal static string BodyOf(string part, FieldPath parent) => part + Body + parent.Names;
 }

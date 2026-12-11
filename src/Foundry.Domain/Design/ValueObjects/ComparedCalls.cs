@@ -18,7 +18,21 @@ public sealed class ComparedCalls
     }
 
     /// <summary>The divergences of the contract, a path a person kept fixed matching only an operation of that exact path (E2.12).</summary>
-    public ContractDivergences Compare(RestContract contract, PathDecisions decisions)
+    public ContractDivergences Compare(RestContract contract, PathDecisions decisions) =>
+        new(Compared(contract, decisions)
+            .Where(comparison => comparison.Tally().Diverges())
+            .Select(comparison => comparison.Divergent())
+            .ToValueList());
+
+    /// <summary>
+    /// The counts of the calls (FR-102, FR-103, NFR-02): of each operation some call reached, its calls, the calls each
+    /// body field it declares appears in and the calls of each divergence; names and numbers only, never a value.
+    /// </summary>
+    public OperationCounts Count(RestContract contract, PathDecisions decisions) =>
+        Compared(contract, decisions).Aggregate(OperationCounts.None(), (counts, comparison) => counts.Plus(comparison.Counts()));
+
+    /// <summary>The comparison of each operation some call reached, in contract order.</summary>
+    private List<OperationComparison> Compared(RestContract contract, PathDecisions decisions)
     {
         var templates = new OperationTemplates(contract.OperationKeys());
         var byOperation = new Dictionary<OperationKey, OperationComparison>();
@@ -30,12 +44,7 @@ public sealed class ComparedCalls
             Comparison(contract, match!.Operation, byOperation)?.Compare(call, match);
         }
 
-        return new ContractDivergences(contract.OperationKeys()
-            .Select(key => byOperation.GetValueOrDefault(key))
-            .OfType<OperationComparison>()
-            .Where(comparison => comparison.Tally().Diverges())
-            .Select(comparison => comparison.Divergent())
-            .ToValueList());
+        return [.. contract.OperationKeys().Select(key => byOperation.GetValueOrDefault(key)).OfType<OperationComparison>()];
     }
 
     private static OperationComparison? Comparison(
