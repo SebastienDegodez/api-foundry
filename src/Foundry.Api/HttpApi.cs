@@ -81,6 +81,7 @@ internal static class HttpApi
             .MapHarImport()
             .MapDivergences()
             .MapPathPatterns()
+            .MapTrafficCounts()
             .MapProposalOverview()
             .MapProposedContracts()
             .MapTeamSpace(app.Configuration)

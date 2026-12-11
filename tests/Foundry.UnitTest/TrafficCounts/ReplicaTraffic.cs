@@ -1,0 +1,66 @@
+using System.Globalization;
+using Foundry.Application.Shared.Traffic;
+using Foundry.Domain.SharedKernel;
+using Foundry.Domain.Traffic;
+
+namespace Foundry.UnitTest.TrafficCounts;
+
+/// <summary>
+/// The traffic one replica keeps in memory since it started, as the OTLP reception keeps it: each export of a Collector
+/// read by the domain into exchanges, received at the time of the clock, with the <c>service.name</c> and the trace id the
+/// OTLP reader gives every span. Lost when the replica stops, as <c>InMemoryExchangeLog</c> is. The OTLP readers are
+/// proven by the infrastructure tests, the reception by the integration tests.
+/// </summary>
+internal sealed class ReplicaTraffic(TimeProvider clock) : IExchangeLog
+{
+    private readonly Dictionary<TeamSpaceId, List<ReceivedTraffic>> log = [];
+    private int traces;
+
+    /// <summary>One export of these calls by that service, each in a trace of its own.</summary>
+    public void Export(TeamSpaceId teamSpaceId, string service, IEnumerable<ServerCall> calls) =>
+        Append(teamSpaceId, new ReceivedTraffic(
+            clock.GetUtcNow(), new Spans([.. calls.Select(call => Span(service, call))]).Receive(BodyAttributes.Standard())));
+
+    private Span Span(string service, ServerCall call)
+    {
+        traces++;
+        var attributes = new Dictionary<string, string>
+        {
+            ["http.request.method"] = call.Method,
+            ["url.path"] = call.Path,
+            ["http.response.status_code"] = call.Status.ToString(CultureInfo.InvariantCulture),
+            [SpanAttributes.Service] = service,
+            ["http.request.header.content-type"] = "application/json",
+            ["http.response.header.content-type"] = "application/json",
+            [SpanAttributes.Trace] = traces.ToString("x32", CultureInfo.InvariantCulture),
+        };
+        if (call.RequestBody.Length != 0)
+        {
+            attributes["http.request.body.content"] = call.RequestBody;
+        }
+        if (call.ResponseBody.Length != 0)
+        {
+            attributes["http.response.body.content"] = call.ResponseBody;
+        }
+        return new Span(SpanKind.Server, new SpanAttributes(attributes));
+    }
+
+    public void Append(TeamSpaceId teamSpaceId, ReceivedTraffic traffic)
+    {
+        if (!log.TryGetValue(teamSpaceId, out var received))
+        {
+            log[teamSpaceId] = received = [];
+        }
+        received.Add(traffic);
+    }
+
+    public TrafficHistory History(TeamSpaceId teamSpaceId) => new(log.GetValueOrDefault(teamSpaceId) ?? []);
+
+    public void ForgetBefore(TeamSpaceId teamSpaceId, DateTimeOffset oldestKept) =>
+        log.GetValueOrDefault(teamSpaceId)?.RemoveAll(traffic => traffic.ReceivedAt < oldestKept);
+
+    public IReadOnlySet<TeamSpaceId> TeamSpaces() => log.Keys.ToHashSet();
+
+    /// <summary>One HTTP server call of a service, as its Collector records it.</summary>
+    internal sealed record ServerCall(string Method, string Path, int Status, string RequestBody, string ResponseBody);
+}
