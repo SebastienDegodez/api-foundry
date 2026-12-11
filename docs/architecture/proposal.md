@@ -182,7 +182,7 @@ Invariants:
 | `AcceptAutomatically` | Command, run by `SubmitProposal` after each submission it is given the rule for | `Foundry.Application.Proposal` | `IProposalRepository`, `IUnitOfWork`, `IDecisionJournalGateway`, `IDecisionClock`, `DeliveryGate`, `ITeamAcceptanceRules` (Team context's `RetrieveAutomaticAcceptance`) | E4.3, E1.13, E1.10 |
 | `CancelAutomaticAcceptance` | Command, answers `CancelledAcceptance` | `Foundry.Application.Proposal` | `IProposalRepository`, `IUnitOfWork`, `IDecisionJournalGateway`, `IDecisionClock`, `IRejectionFilter` | E4.3, §11 Audit |
 | `ReportOperationCoverage` | Query, Read Model `OperationCoverageReport` | `Foundry.Application.Proposal` | `IProposalRepository` | E1.6, E5.2 |
-| `ReportValueNotes` | Query, Read Model `ValueNotesReport` (the notes on the values of the items that leave: `RequiredValueToComplete`, `GenericPlaceholder`…, in item order; #615) | `Foundry.Application.Proposal` | `IProposalRepository` | E1.6, E1.8 |
+| `ReportValueNotes` | Query, Read Model `ValueNotesReport` (the notes on the values of the items that leave: `RequiredValueToComplete`, `DeducedValueToReview`, `GenericPlaceholder`…, in item order; #615) | `Foundry.Application.Proposal` | `IProposalRepository` | E1.6, E1.8 |
 | `RetrieveSourceContract` | Query, Read Model `SourceContract` (optional) | `Foundry.Application.Proposal` | `IProposalRepository` | E5.2 |
 | `ReportScenarioTraces` | Query, Read Model `ScenarioTraceReport` | `Foundry.Application.Proposal` | `IProposalRepository` | E1.3, E5.2 |
 | `ExportDelivery` | Query, Read Model `DeliveryExport` | `Foundry.Application.Proposal` | `IProposalRepository`, `DeliveryGate`, `IArchiveWriterGateway` | E1.6, E1.10 |
