@@ -56,7 +56,7 @@ public sealed class AzureDevOpsPullRequestReadsTests(SharedInfrastructure infras
     [Theory]
     [InlineData(44)]
     [InlineData(45)]
-    public void A_status_the_reads_do_not_foresee_gives_no_outcome(int number) =>
+    public void A_status_not_foreseen_or_a_merge_without_its_date_gives_no_outcome(int number) =>
         Assert.Null(Reads().OutcomeOf(PaymentsContracts, number));
 
     [Fact]

@@ -42,7 +42,7 @@ public sealed class VersionComparisonsTests
     [Theory]
     [InlineData("unavailable", true, 0)]
     [InlineData("breaking", false, 1)]
-    public void A_classification_the_algorithm_could_not_make_is_unavailable_without_any_change(string compatibility, bool unavailable, int operations)
+    public void Only_a_classification_the_algorithm_made_keeps_its_changes(string compatibility, bool unavailable, int operations)
     {
         var changes = ChangedOperations.ClassifiedBy(new Classification(compatibility), () => [RefundsCreate]);
 
