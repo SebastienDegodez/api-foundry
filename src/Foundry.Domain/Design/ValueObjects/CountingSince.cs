@@ -7,5 +7,5 @@ namespace Foundry.Domain.Design;
 public sealed record CountingSince(DateTimeOffset Start)
 {
     /// <summary>The earlier of this start and that one.</summary>
-    internal CountingSince Earliest(CountingSince other) => other.Start < Start ? other : this;
+    internal CountingSince Earliest(CountingSince other) => new(new[] { Start, other.Start }.Min());
 }

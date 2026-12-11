@@ -8,7 +8,8 @@ namespace Foundry.Application.Design;
 /// Read model of <see cref="SumTrafficCountsUseCase"/> (FR-102, FR-103, NFR-02): when the counts of every replica of a team
 /// space were summed, the window they cover (the team's retention, or less when they count since later), and for each
 /// API counted its operations: their calls, the calls each declared body field appears in and the calls of each
-/// divergence. Names and numbers only, never a value; in a stable order, so that two sums of the same counts are equal.
+/// divergence. Names and numbers only, never a value; in a stable order, so that two sums of the same counts are equal and
+/// the team space lists the fields and divergences of an operation the same way whichever replica counted them first.
 /// </summary>
 public sealed record SummedTrafficCounts(DateTimeOffset CountedAt, TimeSpan Window, ValueList<SummedTrafficCounts.ApiCounts> Apis)
 {
@@ -62,6 +63,7 @@ public sealed record SummedTrafficCounts(DateTimeOffset CountedAt, TimeSpan Wind
 
         public DateTimeOffset? CountingSince() => since;
 
+        // Stryker disable once Linq : any order the counts do not decide makes two sums of the same counts equal (Same); the team space finds an API by its name and version, never by its place
         public ValueList<ApiCounts> Apis() =>
         [
             .. apis.Select(api => new ApiCounts(api.Key.Name.Value, api.Key.Version.Value, api.Value.Operations()))
@@ -89,24 +91,33 @@ public sealed record SummedTrafficCounts(DateTimeOffset CountedAt, TimeSpan Wind
                 place.Part, place.Field.Location.Identifier(), place.Field.Names.Names, divergence.Rule.Identifier(), calls.Value)));
         }
 
+        // Stryker disable once Linq : any order the counts do not decide makes two sums of the same counts equal (Same); the team space finds an operation by its key, never by its place
         public ValueList<OperationCounted> Operations() =>
         [
-            .. calls.Select(operation => new OperationCounted(
-                    operation.Key.Value,
-                    operation.Value,
-                    [.. fields
-                        .Where(field => field.Operation == operation.Key)
-                        .Select(field => field.Field)
-                        .OrderBy(field => field.Part, StringComparer.Ordinal)
-                        .ThenBy(field => string.Join('.', field.Path), StringComparer.Ordinal)],
-                    [.. divergences
-                        .Where(divergence => divergence.Operation == operation.Key)
-                        .Select(divergence => divergence.Divergence)
-                        .OrderBy(divergence => divergence.Part, StringComparer.Ordinal)
-                        .ThenBy(divergence => divergence.Location, StringComparer.Ordinal)
-                        .ThenBy(divergence => string.Join('.', divergence.Path), StringComparer.Ordinal)
-                        .ThenBy(divergence => divergence.Rule, StringComparer.Ordinal)]))
+            .. calls.Select(operation => new OperationCounted(operation.Key.Value, operation.Value, Fields(operation.Key), Divergences(operation.Key)))
                 .OrderBy(operation => operation.Operation, StringComparer.Ordinal),
+        ];
+
+        /// <summary>The fields of that operation as the team space lists them: by part, then by path.</summary>
+        private ValueList<FieldCounted> Fields(OperationKey operation) =>
+        [
+            .. fields
+                .Where(field => field.Operation == operation)
+                .Select(field => field.Field)
+                .OrderBy(field => field.Part, StringComparer.Ordinal)
+                .ThenBy(field => string.Join('.', field.Path), StringComparer.Ordinal),
+        ];
+
+        /// <summary>The divergences of that operation as the team space lists them: by part, location, path, then rule.</summary>
+        private ValueList<DivergenceCounted> Divergences(OperationKey operation) =>
+        [
+            .. divergences
+                .Where(divergence => divergence.Operation == operation)
+                .Select(divergence => divergence.Divergence)
+                .OrderBy(divergence => divergence.Part, StringComparer.Ordinal)
+                .ThenBy(divergence => divergence.Location, StringComparer.Ordinal)
+                .ThenBy(divergence => string.Join('.', divergence.Path), StringComparer.Ordinal)
+                .ThenBy(divergence => divergence.Rule, StringComparer.Ordinal),
         ];
     }
 }
