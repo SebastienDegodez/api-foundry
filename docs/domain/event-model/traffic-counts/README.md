@@ -27,16 +27,16 @@ Context: Test design. Trigger: `CountObservedTraffic`, on every replica, every 1
 | --- | --- | --- | --- |
 | Trigger | Command | `CountObservedTraffic` | `Replica: ReplicaId`, drawn at the replica's start |
 | Reads | Query | `ListObservedExchanges` (Traffic observation), the exchanges received after a time, each with when it was received; `ListTeamContracts`; the binding of each flow; the decided path patterns | the exchanges the replica has not counted yet |
-| State change | Aggregate | `ReplicaTrafficCounts` (saved, no event raised) | `Replica: ReplicaId`, `Period: CountedPeriod (Since, Last)`, `Slices: list of (Api, Hour, OperationCounts)` |
+| State change | Aggregate | `ReplicaTrafficCounts` (saved, no event raised) | `TeamSpaceId`, `Replica: ReplicaId`, `Period: CountedPeriod (Since: CountingSince, Last)`, `Hours: list of (ApiHour (Api, CountedHour), ApiTrafficCounts)` |
 
 Rules:
 
 - One document of counts per replica and per start, per team space: a restart never overwrites the counts of a former start, they stay summed until they leave the window.
 - Each exchange is counted once: a replica counts only what it received after the last exchange it counted.
 - Calls are bound to their contract as for [Field divergences](../field-divergences/README.md): the flows bound to the API, the calls of an imported HAR file its paths match, the path patterns a person decided. An unmatched flow is never counted.
-- For each API, the counts go to the slice of the hour the call was received in: the calls of each operation, the calls each declared body field appears in (request and response bodies), and the calls of each divergence, named by its part, location, field and rule, so its class breaking or not. The bounds and the name filters of the comparison apply: a name read as a value is never kept.
+- For each API, the counts go to the hour the call was received in: the calls of each operation, the calls each declared body field appears in (request and response bodies), and the calls of each divergence, named by its part, location, field and rule, so its class breaking or not. The bounds and the name filters of the comparison apply: a name read as a value is never kept.
 - A count is classified by the contract read when it is counted: a later contract never reclassifies it; a new version of an API starts its own counts.
-- The slices of an hour wholly past the team's retention leave the document at its next count.
+- The counts of an hour wholly past the team's retention leave the document at its next count.
 - An exchange nobody can compare (a contract Foundry cannot read, a source that did not answer) is not counted; the other team spaces still are.
 - A brutal stop loses at most the last 10 minutes of counts; a clean stop loses none.
 
@@ -52,9 +52,9 @@ Context: Test design. Trigger: `SumTrafficCounts`, run by the catalogue projecti
 
 Rules:
 
-- The sum holds the slices of every replica still in the team's retention (1 to 30 days, 7 by default): the calls of an hour leave the sum at the first pass after that whole hour has left the retention.
+- The sum holds the hours of counts of every replica still in the team's retention (1 to 30 days, 7 by default): the calls of an hour leave the sum at the first pass after that whole hour has left the retention.
 - `Window` is the retention, shortened to the earliest start whose counts are kept: counts begun 3 days ago cover 3 days.
-- The document of a replica none of whose slices is still in the window is removed: the counts of a replica gone stay summed until they expire, never dropped at once when replicas are fewer.
+- The document of a replica none of whose hours is still in the window is removed: the counts of a replica gone stay summed until they expire, never dropped at once when replicas are fewer.
 - A pass that finds nothing changed writes nothing.
 
 ## Read the counts of the team space
