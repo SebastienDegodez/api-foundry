@@ -1,0 +1,156 @@
+using System.Globalization;
+using Foundry.Application.Design;
+using Foundry.Domain.Design;
+using Foundry.Domain.SharedKernel;
+using Foundry.Domain.Traffic;
+using Foundry.Infrastructure.Design;
+
+namespace Foundry.UnitTest.TrafficCounts;
+
+/// <summary>
+/// The traffic counts kept in the directory the replicas share (EP-001-S09, FR-102, FR-103, NFR-02): the counts of each
+/// replica in <c>&lt;team space&gt;/traffic-counts/&lt;replica&gt;.json</c> and their sum in
+/// <c>&lt;team space&gt;/traffic-counts.json</c>, read back whole; nothing before the first; a document that cannot be read
+/// counts as none and is told. Values of the story: payments-team, acme-payments 2.3.0, refunds.create.
+/// </summary>
+public sealed class FileTrafficCountsTest : IDisposable
+{
+    private static readonly TeamSpaceId PaymentsTeam = new("payments-team");
+    private static readonly ApiIdentity AcmePayments = ApiIdentity.Of("acme-payments", "2.3.0");
+    private static readonly OperationKey Refunds = new("POST /refunds");
+    private static readonly DateTimeOffset Since = new(2026, 12, 2, 9, 58, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset Last = new(2026, 12, 9, 10, 0, 0, TimeSpan.Zero);
+
+    private readonly string directory = Directory.CreateTempSubdirectory("foundry-traffic-counts-").FullName;
+    private readonly List<string> skipped = [];
+
+    public void Dispose() => Directory.Delete(directory, recursive: true);
+
+    [Fact]
+    public void The_counts_of_a_replica_are_read_back_whole_from_their_own_file()
+    {
+        Replicas().Save(Counts("replica-1"));
+
+        var found = Replicas().Find(PaymentsTeam, new ReplicaId("replica-1"));
+
+        Assert.Equal(Recorded(Counts("replica-1")), Recorded(found!));
+        Assert.Equal(Recorded(Counts("replica-1")), Recorded(Assert.Single(Replicas().AllIn(PaymentsTeam))));
+        Assert.Equal([PaymentsTeam], Replicas().TeamSpaces());
+        Assert.Equal(["replica-1.json"], Directory.EnumerateFiles(Path.Combine(directory, "payments-team", "traffic-counts")).Select(Path.GetFileName));
+    }
+
+    [Fact]
+    public void The_counts_of_a_replica_removed_are_no_longer_read()
+    {
+        Replicas().Save(Counts("replica-1"));
+        Replicas().Save(Counts("replica-2"));
+
+        Replicas().Remove(Counts("replica-1"));
+
+        Assert.Equal("replica-2", Recorded(Assert.Single(Replicas().AllIn(PaymentsTeam))).Replica);
+        Assert.Null(Replicas().Find(PaymentsTeam, new ReplicaId("replica-1")));
+    }
+
+    [Fact]
+    public void Before_the_first_counts_there_is_none()
+    {
+        Assert.Null(Replicas().Find(PaymentsTeam, new ReplicaId("replica-1")));
+        Assert.Empty(Replicas().AllIn(PaymentsTeam));
+        Assert.Empty(Replicas().TeamSpaces());
+        Assert.Null(Sums().Read(PaymentsTeam));
+    }
+
+    [Theory]
+    [InlineData("{ not json")]
+    [InlineData("{\"replica\":\"replica-1\",\"since\":\"2026-12-02T09:58:00Z\",\"last\":\"2026-12-09T10:00:00Z\",\"hours\":[{\"api\":\"acme-payments\",\"version\":\"2.3.0\",\"hour\":\"2026-12-09T10:00:00Z\",\"counts\":[{\"kind\":\"PERHAPS\",\"operation\":\"POST /refunds\",\"calls\":3}]}]}")]
+    [InlineData("{\"replica\":\"replica-1\",\"since\":\"2026-12-02T09:58:00Z\",\"last\":\"2026-12-09T10:00:00Z\",\"hours\":[{\"api\":\"acme-payments\",\"version\":\"2.3.0\",\"hour\":\"2026-12-09T10:00:00Z\",\"counts\":[{\"kind\":\"DIVERGENCE\",\"operation\":\"POST /refunds\",\"calls\":3,\"part\":\"request\",\"location\":\"BODY\",\"path\":[\"amount\"],\"rule\":\"PERHAPS\"}]}]}")]
+    [InlineData("{\"replica\":\"../replica-2\",\"since\":\"2026-12-02T09:58:00Z\",\"last\":\"2026-12-09T10:00:00Z\",\"hours\":[]}")]
+    public void A_document_of_counts_that_cannot_be_read_counts_as_none_and_is_told(string content)
+    {
+        Directory.CreateDirectory(Path.Combine(directory, "payments-team", "traffic-counts"));
+        File.WriteAllText(Path.Combine(directory, "payments-team", "traffic-counts", "replica-1.json"), content);
+
+        Assert.Null(Replicas().Find(PaymentsTeam, new ReplicaId("replica-1")));
+        Assert.Empty(Replicas().AllIn(PaymentsTeam));
+        Assert.NotEmpty(skipped);
+    }
+
+    [Fact]
+    public void The_sum_written_by_a_pass_is_read_back_whole()
+    {
+        var sum = SummedTrafficCounts.Of(
+            Last.AddMinutes(30), RetentionPeriod.OfDays(7), Counts("replica-1").AddTo(TrafficSum.None(), Last.AddDays(-7)));
+
+        Sums().Write(PaymentsTeam, sum);
+
+        Assert.Equal(sum, Sums().Read(PaymentsTeam));
+        Assert.True(File.Exists(Path.Combine(directory, "payments-team", "traffic-counts.json")));
+    }
+
+    [Fact]
+    public void A_sum_that_cannot_be_read_counts_as_none_and_is_told()
+    {
+        Directory.CreateDirectory(Path.Combine(directory, "payments-team"));
+        File.WriteAllText(Path.Combine(directory, "payments-team", "traffic-counts.json"), "{ not json");
+
+        Assert.Null(Sums().Read(PaymentsTeam));
+        Assert.Single(skipped);
+    }
+
+    private FileReplicaTrafficCounts Replicas() => new(directory, skipped.Add);
+
+    private FileSummedTrafficCounts Sums() => new(directory, skipped.Add);
+
+    /// <summary>The counts of the story on 2026-12-09 at 10:00: 3 calls of refunds.create, their amount and one breaking divergence.</summary>
+    private static ReplicaTrafficCounts Counts(string replica) =>
+        ReplicaTrafficCounts.Recall(PaymentsTeam, new ReplicaId(replica), new CountedReceptions(
+            new CountedPeriod(new CountingSince(Since), Last),
+            HourlyCounts.Of([KeyValuePair.Create(new ApiHour(AcmePayments, CountedHour.Of(Last)), ApiTrafficCounts.Of(
+            [
+                Count(new CountedOperation(Refunds), 3),
+                Count(new CountedField(Refunds, new BodyFieldPlace("request", new FieldPath(["amount"]))), 3),
+                Count(new CountedDivergence(Refunds, new DivergenceKey(Amount(), DivergenceRule.ValueOutsideBounds)), 3),
+            ]))])));
+
+    private static DivergencePlace Amount() => new("request", new DivergenceField(DivergenceLocation.Body, new FieldPath(["amount"])));
+
+    private static KeyValuePair<ICountedTraffic, CallCount> Count(ICountedTraffic counted, int calls) => KeyValuePair.Create(counted, new CallCount(calls));
+
+    private static (string Replica, string Counted) Recorded(ReplicaTrafficCounts counts)
+    {
+        var recording = new Recording();
+        counts.RecordTo(recording);
+        return (recording.Replica, string.Join(" | ", recording.Lines.Order(StringComparer.Ordinal)));
+    }
+
+    /// <summary>What the counts tell of themselves, one line per identity, period and count.</summary>
+    private sealed class Recording : IReplicaTrafficCountsRecording
+    {
+        public string Replica { get; private set; } = string.Empty;
+
+        public List<string> Lines { get; } = [];
+
+        public void Identity(TeamSpaceId teamSpaceId, ReplicaId replica)
+        {
+            Replica = replica.Value;
+            Lines.Add(teamSpaceId.Value);
+        }
+
+        public void Period(CountedPeriod period) => Lines.Add(period.ToString());
+
+        public ITrafficCountsRecording Hour(ApiHour hour) => new HourLines(hour, Lines);
+    }
+
+    /// <summary>The counts of an hour, one line each.</summary>
+    private sealed class HourLines(ApiHour hour, List<string> lines) : ITrafficCountsRecording
+    {
+        public void Operation(OperationKey operation, CallCount calls) => Add(operation + " calls", calls);
+
+        public void Field(OperationKey operation, BodyFieldPlace field, CallCount calls) => Add(operation + " " + field, calls);
+
+        public void Divergence(OperationKey operation, DivergenceKey divergence, CallCount calls) => Add(operation + " " + divergence, calls);
+
+        private void Add(string counted, CallCount calls) =>
+            lines.Add(hour + " " + counted + " " + calls.Value.ToString(CultureInfo.InvariantCulture));
+    }
+}

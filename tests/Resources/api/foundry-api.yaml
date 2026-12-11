@@ -780,6 +780,18 @@ paths:
   /api/portal/catalogue:
     get:
       operationId: "CatalogueResource_catalogue"
+      parameters:
+        - name: "scope"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
+            enum: ["all", "mine", "common"]
+        - name: "protocol"
+          in: "query"
+          required: false
+          schema:
+            type: "string"
       responses:
         "200":
           description: "OK"
@@ -787,8 +799,22 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["apis"]
+                required: ["apis", "verifiedAt", "ageMinutes", "stale", "protocols"]
                 properties:
+                  verifiedAt:
+                    type: "string"
+                    format: "date-time"
+                    nullable: true
+                  ageMinutes:
+                    type: "integer"
+                    format: "int64"
+                    nullable: true
+                  stale:
+                    type: "boolean"
+                  protocols:
+                    type: "array"
+                    items:
+                      type: "string"
                   apis:
                     type: "array"
                     items:
@@ -2127,6 +2153,20 @@ paths:
   /api/traffic/coverage:
     get:
       operationId: "ContractCoverageResource_coverage"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "traffic"
+  /api/traffic/counts:
+    get:
+      operationId: "TrafficCountsResource_counts"
       responses:
         "200":
           description: "OK"

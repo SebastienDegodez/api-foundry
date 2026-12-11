@@ -65,7 +65,7 @@ public sealed class StateExampleDesignerTests
     {
         var operation = new ContractOperation(
             new OperationKey("GET /orders/{orderId}"),
-            new OperationSpecification(NoRequest, new ResponseSpecifications([new ResponseSpecification("200", (DeclaredContent?)null)])));
+            new OperationSpecification(NoRequest, new ResponseSpecifications([ContentResponse.Of("200", null)])));
 
         Assert.Empty(designer.Design(operation, Resolution).Examples.Stream());
     }
@@ -95,7 +95,7 @@ public sealed class StateExampleDesignerTests
     private List<Example> Design(string key, string status, SchemaSpecification body) =>
         [.. designer.Design(
             new ContractOperation(new OperationKey(key), new OperationSpecification(NoRequest,
-                new ResponseSpecifications([new ResponseSpecification(status,
+                new ResponseSpecifications([ContentResponse.Of(status,
                     new DeclaredContent(Json, new BodySpecification(body, DeclaredExamples.None())))]))),
             Resolution).Examples.Stream()];
 

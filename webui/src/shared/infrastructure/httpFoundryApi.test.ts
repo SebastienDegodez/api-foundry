@@ -29,10 +29,11 @@ describe('the HTTP adapter of Foundry', () => {
     await api.microcksApis();
     await api.openProposals();
     await api.trafficCoverage();
+    await api.trafficCounts();
     await api.proposalCoverage('a b/c');
     expect(calls.map(call => call.url)).toEqual(['http://foundry/api/messages', 'http://foundry/api/decisions',
       'http://foundry/api/contract-changes', 'http://foundry/api/microcks/apis', 'http://foundry/api/proposals/open', 'http://foundry/api/traffic/coverage',
-      'http://foundry/api/proposals/a%20b%2Fc/coverage']);
+      'http://foundry/api/traffic/counts', 'http://foundry/api/proposals/a%20b%2Fc/coverage']);
     expect(calls[0]?.headers).toEqual({ Accept: 'application/json', 'Accept-Language': 'fr', Authorization: 'Bearer abc' });
   });
 
@@ -306,9 +307,13 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(urls.map(sent => sent.body)).toEqual([undefined, undefined]);
   });
 
-  it('reads the catalogue of the portal with a GET, sending nothing but the session', async () => {
-    const sent = await asked(api => api.catalogue());
-    expect(sent).toMatchObject({ url: 'http://foundry/api/portal/catalogue', method: undefined, body: undefined });
+  it.each([
+    [{ scope: 'all' as const, protocol: null }, 'http://foundry/api/portal/catalogue?scope=all'],
+    [{ scope: 'mine' as const, protocol: null }, 'http://foundry/api/portal/catalogue?scope=mine'],
+    [{ scope: 'common' as const, protocol: 'REST' }, 'http://foundry/api/portal/catalogue?scope=common&protocol=REST']
+  ])('reads the catalogue of the portal under the filters %j with a GET, sending nothing but the session', async (filter, url) => {
+    const sent = await asked(api => api.catalogue(filter));
+    expect(sent).toMatchObject({ url, method: undefined, body: undefined });
   });
 
   it('discards a learned value and a value seen in traffic with a POST of its field and value', async () => {

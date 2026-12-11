@@ -11,6 +11,10 @@ public sealed record CatalogueEntry(ServedApi Api, ApiImport Import)
 
     internal ImportDate Imported() => Import.Date;
 
+    internal ApiOwner Owner() => Import.Owner;
+
+    internal bool IsServedWith(ApiProtocol protocol) => Api.Protocol == protocol;
+
     /// <summary>The order of the ordinal texts of the two versions: above zero when this one comes after.</summary>
     internal int OrdinalOrder(CatalogueEntry other) => Api.OrdinalOrder(other.Api);
 }

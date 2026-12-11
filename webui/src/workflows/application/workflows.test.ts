@@ -34,6 +34,7 @@ const labels = {
   'ui.workflows.unread.feature.many': '{0} feature files not read',
   'ui.trafficContract.check.arazzo-1.1': 'Arazzo workflows valid',
   'ui.trafficContract.check.operation-keys': 'Operation keys match the contract',
+  'ui.trafficContract.check.bodies-conform': 'Bodies conform to the contract',
   'ui.preview.outcome.passed': 'Passed',
   'ui.correction.check.notApplicable': 'Not applicable'
 };
@@ -148,9 +149,10 @@ describe('the Workflows screen', () => {
 
   it('shows the Arazzo check and the checks of example files as not applicable', () => {
     expect(checkRows(label, { checks: [{ check: 'operation-keys', outcome: 'passed' },
-      { check: 'arazzo-1.1', outcome: 'passed' }] })).toEqual([
+      { check: 'bodies-conform', outcome: 'passed' }, { check: 'arazzo-1.1', outcome: 'passed' }] })).toEqual([
       { check: 'operation-keys', name: 'Operation keys match the contract', outcome: 'not-applicable',
         result: 'Not applicable' },
+      { check: 'bodies-conform', name: 'Bodies conform to the contract', outcome: 'not-applicable', result: 'Not applicable' },
       { check: 'arazzo-1.1', name: 'Arazzo workflows valid', outcome: 'passed', result: 'Passed' }
     ]);
     expect(checkRows(label, null)).toEqual([]);

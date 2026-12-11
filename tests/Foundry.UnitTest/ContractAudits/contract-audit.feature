@@ -7,7 +7,9 @@ Feature: Auditer son contrat
   lit les contrats de l'équipe dans Microcks et dans son dépôt, sans jamais les modifier. Le rapport SARIF lui-même est
   validé contre son schéma par les tests de foundry-infrastructure, et l'écran Audit par ceux de foundry-app. Chaque
   équipe règle ses règles dans .foundry/rules/audit.yaml : erreur, avertissement ou désactivée, et active si elle veut le
-  jeu « security » inspiré de l'OWASP API Top 10 (E1.18) ; sans ce fichier, elle audite avec « foundry v1 ».
+  jeu « security » inspiré de l'OWASP API Top 10 (E1.18) ; sans ce fichier, elle audite avec « foundry v1 ». L'audit
+  nomme aussi chaque réponse d'erreur attendue que le contrat ne déclare pas : 404 pour une ressource identifiée dans le
+  chemin, 400 pour un corps de requête contraint, 401 sous un schéma de sécurité et 403 quand il porte des scopes.
 
   @AC-01 @walking-skeleton @happy-path
   Scenario: S1_Une référence vers un schéma inexistant donne une erreur qui nomme la référence et l'opération
@@ -156,3 +158,57 @@ Feature: Auditer son contrat
       | git:contracts/order-api.yaml  | primary   |
       | microcks:Payment API-2.1.yaml | primary   |
 
+
+  @AC-01 @expected-errors @happy-path
+  Scenario: S16_Une ressource identifiée dans le chemin sans réponse 404 donne un constat « 404 attendue »
+    Given Customer Accounts 1.0 importée dans Microcks, dont GET /customers/by-siren/{siren} ne déclare que 200 et 400
+    When Karim lance l'audit des contrats de claims-team
+    Then l'audit de claims-team donne ces constats d'erreur attendue :
+      | famille           | règle                    | niveau        | cite         | où                              |
+      | réponses d'erreur | audit.expected-errors v1 | avertissement | 404 attendue | GET /customers/by-siren/{siren} |
+
+  @AC-02 @expected-errors @happy-path
+  Scenario: S17_Un corps de requête contraint sans réponse 400 donne un constat « 400 attendue »
+    Given API Pastry 2.0 importée dans Microcks, dont PATCH /pastry/{name} reçoit un corps à champs requis et déclare 200 et 404, sans réponse 400
+    When Karim lance l'audit des contrats de claims-team
+    Then l'audit de claims-team donne ces constats d'erreur attendue :
+      | famille           | règle                    | niveau        | cite         | où                   |
+      | réponses d'erreur | audit.expected-errors v1 | avertissement | 400 attendue | PATCH /pastry/{name} |
+
+  @AC-03 @expected-errors @happy-path
+  Scenario: S18_Une opération sous un schéma OAuth2 à scopes sans 401 ni 403 donne deux constats
+    Given Claims and Contracts 1.0 importée dans Microcks, dont GET /claims est couverte par un schéma de sécurité OAuth2 à scopes et ne déclare ni 401 ni 403
+    When Karim lance l'audit des contrats de claims-team
+    Then l'audit de claims-team donne ces constats d'erreur attendue :
+      | famille           | règle                    | niveau        | cite         | où         |
+      | réponses d'erreur | audit.expected-errors v1 | avertissement | 401 attendue | GET /claims  |
+      | réponses d'erreur | audit.expected-errors v1 | avertissement | 403 attendue | GET /claims  |
+
+  @AC-03 @expected-errors @edge-case
+  Scenario: S19_Une opération sous un schéma de sécurité sans scope n'attend que la 401
+    Given Claims and Contracts 1.0 importée dans Microcks, dont GET /claims est couverte par un schéma de sécurité sans scope et ne déclare ni 401 ni 403
+    When Karim lance l'audit des contrats de claims-team
+    Then l'audit de claims-team donne ces constats d'erreur attendue :
+      | famille           | règle                    | niveau        | cite         | où         |
+      | réponses d'erreur | audit.expected-errors v1 | avertissement | 401 attendue | GET /claims  |
+
+  @AC-04 @expected-errors @edge-case
+  Scenario: S20_Une erreur attendue déjà déclarée, ou une opération sans paramètre de chemin, sans corps ni sécurité, ne donne aucun constat
+    Given Claims and Contracts 1.0 importée dans Microcks, dont GET /customers/{customerId}/open-items déclare déjà 404 et GET /status n'a ni paramètre de chemin, ni corps, ni sécurité
+    When Karim lance l'audit des contrats de claims-team
+    Then l'audit de claims-team ne donne aucun constat d'erreur attendue, ni à « GET /customers/{customerId}/open-items » ni à « GET /status »
+
+  @AC-05 @expected-errors @team-rules
+  Scenario Outline: S21_Le niveau des erreurs attendues se règle par équipe, comme pour les autres règles
+    Given Customer Accounts 1.0 importée dans Microcks, dont GET /customers/by-siren/{siren} ne déclare que 200 et 400
+    And claims-team règle « audit.expected-errors » en <réglage> dans .foundry/rules/audit.yaml, version 2
+    When Karim lance l'audit des contrats de claims-team
+    Then l'audit de claims-team donne ces constats d'erreur attendue :
+      | famille           | règle                    | niveau    | cite         | où                              |
+      | réponses d'erreur | audit.expected-errors v1 | <réglage> | 404 attendue | GET /customers/by-siren/{siren} |
+    And la liste des contrats audités de claims-team nomme le jeu de règles « claims-team v2 »
+
+    Examples:
+      | réglage       |
+      | avertissement |
+      | erreur        |

@@ -3,7 +3,7 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Application.Design;
 
 /// <summary>
-/// Read Model of the algorithm catalogue (E1.12), zone 2 of the Context screen: the eight algorithms Foundry brings, then
+/// Read Model of the algorithm catalogue (E1.12), zone 2 of the Context screen: the nine algorithms Foundry brings, then
 /// those a company added, each with its version and its state, and the names of the team's <c>disabledAlgorithms</c> that
 /// switch nothing off, with why.
 /// </summary>

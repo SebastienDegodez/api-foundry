@@ -50,7 +50,7 @@ internal static class ClaimsContracts
             new OperationSpecification(
                 new RequestSpecification(new ParameterSpecifications(parameters), null),
                 new ResponseSpecifications(
-                    [new ResponseSpecification("200", new DeclaredContent(Json, new BodySpecification(claim, DeclaredExamples.None())))])));
+                    [ContentResponse.Of("200", new DeclaredContent(Json, new BodySpecification(claim, DeclaredExamples.None())))])));
     }
 
     private static SchemaSpecification Text() =>

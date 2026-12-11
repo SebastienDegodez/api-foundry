@@ -6,6 +6,7 @@ using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.Shared.Traffic;
 using Foundry.Application.Traffic;
+using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.ContractCorrection;
@@ -49,6 +50,7 @@ public static class TrafficDesignServices
         services.AddFoundryStores(configuration);
         AddFlows(services);
         AddDivergences(services);
+        AddCounts(services, configuration);
         AddContractUpdate(services);
         AddDeliveries(services);
         return services;
@@ -127,6 +129,20 @@ public static class TrafficDesignServices
         services.TryAddSingleton<DecideDivergenceUseCase>();
         services.TryAddSingleton<ProposeMicrocksTestUseCase>();
         services.TryAddSingleton<IContractDepartures, RetrieveContractDeparturesUseCase>();
+    }
+
+    /// <summary>
+    /// The traffic counts (FR-102, FR-103, NFR-02): counted by each replica, summed by the projector, read by the team
+    /// space; the counts of each replica and their sum kept in the directory shared by the replicas.
+    /// </summary>
+    private static void AddCounts(IServiceCollection services, IConfiguration configuration)
+    {
+        var decisions = ProposalServices.DecisionsDirectoryOf(configuration);
+        services.TryAddSingleton<IReplicaTrafficCountsRepository>(_ => new FileReplicaTrafficCounts(decisions));
+        services.TryAddSingleton<ISummedTrafficCountsGateway>(_ => new FileSummedTrafficCounts(decisions));
+        services.TryAddSingleton<CountObservedTrafficUseCase>();
+        services.TryAddSingleton<SumTrafficCountsUseCase>();
+        services.TryAddSingleton<ReadTrafficCountsUseCase>();
     }
 
     /// <summary>

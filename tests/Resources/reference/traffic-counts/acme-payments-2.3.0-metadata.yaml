@@ -1,0 +1,9 @@
+# APIMetadata of acme-payments 2.3.0: the label that binds the flow refunds-svc to it (E2.4), imported as a secondary
+# artifact over acme-payments-2.3.0.yaml.
+apiVersion: mocks.microcks.io/v1alpha1
+kind: APIMetadata
+metadata:
+  name: acme-payments
+  version: 2.3.0
+  labels:
+    foundry-service-name: refunds-svc

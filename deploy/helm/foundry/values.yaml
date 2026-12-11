@@ -3,7 +3,7 @@
 #   helm install foundry deploy/helm/foundry --namespace foundry \
 #     --set oidc.authServerUrl=https://sso.example.com/realms/foundry \
 #     --set decisions.volume.persistentVolumeClaim.claimName=foundry-decisions
-# The values are documented in values.schema.json and docs/architecture/deployment.md: oidc, decisions, adminGroup, traffic.tokens, otlp.endpoint, microcks.consoleUrl
+# The values are documented in values.schema.json and docs/architecture/deployment.md: oidc, decisions, adminGroup, traffic.tokens, otlp.endpoint, microcks.consoleUrl, catalogue.staleAfter
 # and ai.openai; samples/kind/install.sh installs it on kind.
 
 # Proposals, the decision journal and the contract audits live on `decisions.volume`,
@@ -200,6 +200,13 @@ otlp:
   # The OTLP endpoint the Sources screen shows the teams (their Collector's
   # exporter), for instance https://otlp.foundry.example.com. Empty: none shown.
   endpoint: ""
+
+catalogue:
+  # The catalogue of the portal (NFR-03): every page shows when the catalogue was
+  # last verified (the last pass that read Microcks) and is marked stale when that
+  # verification is older than staleAfter, strictly. An ISO-8601 duration (P7D) or
+  # a number and a unit (7d, 12h); zero or negative stops the start.
+  staleAfter: P7D
 
 traffic:
   # The queue between the reception of exports and their keeping, in spans

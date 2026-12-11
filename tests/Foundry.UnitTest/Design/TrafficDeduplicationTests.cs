@@ -198,7 +198,7 @@ public sealed class TrafficDeduplicationTests
             new OperationKey("GET /pastry/{name}"),
             new OperationSpecification(
                 new RequestSpecification(new ParameterSpecifications(parameters), null),
-                new ResponseSpecifications([new ResponseSpecification("200", new DeclaredContent(Json, new BodySpecification(pastry, DeclaredExamples.None())))])));
+                new ResponseSpecifications([ContentResponse.Of("200", new DeclaredContent(Json, new BodySpecification(pastry, DeclaredExamples.None())))])));
         var create = new ContractOperation(
             new OperationKey("POST /order"),
             new OperationSpecification(
@@ -209,7 +209,7 @@ public sealed class TrafficDeduplicationTests
                         ["pastry"] = text,
                         ["quantity"] = Scalar("integer", EnumeratedValues.None(), NumericRange.None()),
                     })),
-                new ResponseSpecifications([new ResponseSpecification("201", (DeclaredContent?)null)])));
+                new ResponseSpecifications([ContentResponse.Of("201", null)])));
         return new RestContract(ApiIdentity.Of("API Pastry", "2.0"), new ContractPaths(new ContractOperations([read, create]), new UnresolvedReferences([])));
     }
 

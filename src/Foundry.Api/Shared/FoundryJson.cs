@@ -95,6 +95,7 @@ namespace Foundry.Api.Shared;
 [JsonSerializable(typeof(PathPatternsView))]
 [JsonSerializable(typeof(PathPatternRequest))]
 [JsonSerializable(typeof(ContractCoverageViewModel))]
+[JsonSerializable(typeof(TrafficCountsViewModel))]
 // EP-014-S03: the AI engines and their administration, the scenario file check, the workflows from scenarios, the
 // examples of an existing Arazzo.
 [JsonSerializable(typeof(AiEnginesView))]

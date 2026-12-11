@@ -4,6 +4,7 @@ import { DivergenceFilters } from './DivergenceFilters/DivergenceFilters';
 import { DivergencesHeading } from './DivergencesHeading/DivergencesHeading';
 import { FieldDivergences } from './FieldDivergences/FieldDivergences';
 import { SecondarySources } from './SecondarySources/SecondarySources';
+import { TrafficCounts } from './TrafficCounts/TrafficCounts';
 import { UnmatchedTraffic } from './UnmatchedTraffic/UnmatchedTraffic';
 import type { DivergencesViewModel } from './useDivergencesViewModel';
 
@@ -39,6 +40,8 @@ export const DivergencesView = ({ viewModel: vm, correction, coverage, followUp 
             {vm.coverage.intro ? <p className="intro">{vm.coverage.intro}</p> : null}
             <div className="scroll">{coverage}</div>
           </section>
+
+          <TrafficCounts label={label} counts={vm.counts} />
 
           <div className="columns">
             <SecondarySources label={label} secondaries={vm.secondaries} />

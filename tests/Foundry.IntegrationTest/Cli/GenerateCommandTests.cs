@@ -45,6 +45,21 @@ public sealed class GenerateCommandTests : IDisposable
         Assert.Contains("Écrit : " + examples, lines);
     }
 
+    // pipeline-generation.feature S4 (#616 AC-06): the report reminds of the 404 the contract does not declare, none generated
+    [Fact]
+    public void The_report_lists_the_expected_error_the_contract_does_not_declare_and_generates_no_example_of_it()
+    {
+        var run = CliRun.Of("generate", "--contract", TeamSpaces.Contract("customer-accounts-1.0"), "--team-space", TeamSpace, "--output-directory", Output, "--language", "fr");
+
+        Assert.True(run.ExitCode == 0, run.Described);
+        var lines = run.Output.Split('\n').Select(line => line.Trim()).ToList();
+        Assert.Contains("GET /customers/by-siren/{siren} : 404 attendue, non déclarée", lines);
+        Assert.Single(lines, line => line.Contains("non déclarée", StringComparison.Ordinal));
+        var examples = File.ReadAllText(Path.Combine(Output, "examples", "customer-accounts-1.0.examples.yaml"));
+        Assert.Contains("400", examples, StringComparison.Ordinal);
+        Assert.DoesNotContain("404", examples, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void The_zip_holds_the_examples_at_their_repository_path()
     {
@@ -90,6 +105,25 @@ public sealed class GenerateCommandTests : IDisposable
         Assert.True(run.ExitCode == 0, run.Described);
         Assert.Contains("No secret : flagged", run.Output, StringComparison.Ordinal);
         Assert.True(File.Exists(Path.Combine(Output, "examples", "login-api-1.0.examples.yaml")), run.Described);
+    }
+
+    // #615: what no rank resolves is named, never dropped in silence; a run with nothing to complete prints no such section
+    [Fact]
+    public void The_report_names_the_values_to_complete_or_review_and_still_writes_the_files()
+    {
+        var run = CliRun.Of("generate", "--contract", TeamSpaces.Contract("claims-and-contracts"), "--team-space", TeamSpace, "--output-directory", Output, "--language", "fr");
+        var complete = CliRun.Of("generate", "--contract", TeamSpaces.Contract("order-api-1.0"), "--team-space", TeamSpace, "--output-directory", Path.Combine(workspace, "order"));
+
+        Assert.True(run.ExitCode == 0, run.Described);
+        var lines = run.Output.Split('\n').Select(line => line.Trim()).ToList();
+        Assert.Contains("Valeurs à compléter ou à relire", lines);
+        Assert.Contains("GET /customers/{customerId}/open-items nominal : response.body.openClaims[0].type (valeur obligatoire à compléter)", lines);
+        Assert.Contains("GET /customers/{customerId}/open-items nominal : response.body.openClaims[0].claimId (valeur générique à remplacer)", lines);
+        Assert.Contains("GET /customers/{customerId}/open-items nominal : response.body.openClaims[0].litigation (valeur déduite du contrat, à relire)", lines);
+        Assert.Contains("Corps conformes au contrat : signalé", lines);
+        Assert.Contains("GET /customers/{customerId}/open-items nominal : corps hors de leur schéma (openClaims[0].type), à compléter ou corriger", lines);
+        Assert.True(File.Exists(Path.Combine(Output, "examples", "claims-and-contracts-1.0.0.examples.yaml")), run.Described);
+        Assert.DoesNotContain("Values to complete or review", complete.Output, StringComparison.Ordinal);
     }
 
     // S2, on real data: the generated file copies the secret the contract holds

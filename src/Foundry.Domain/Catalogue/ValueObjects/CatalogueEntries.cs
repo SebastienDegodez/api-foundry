@@ -26,6 +26,9 @@ public sealed class CatalogueEntries : IEnumerable<CatalogueEntry>
     public static CatalogueEntries MostRecentOf(IEnumerable<CatalogueEntry> imports) =>
         new(imports.GroupBy(entry => entry.Name()).Select(MostRecent).OrderBy(entry => entry.Name(), Alphabetical));
 
+    /// <summary>The entries the filter keeps, in the same order.</summary>
+    public CatalogueEntries KeptBy(CatalogueFilter filter) => new(entries.Where(filter.Keeps));
+
     public IEnumerator<CatalogueEntry> GetEnumerator() => entries.GetEnumerator();
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();

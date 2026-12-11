@@ -3,7 +3,8 @@
 Detected = Killed + Timeout; undetected = Survived + NoCoverage; other statuses (Ignored, CompileError…) are left out,
 as Stryker does. A test counts as Gherkin when Reqnroll generated it: Stryker lists only the tests it finds in source
 files, so a killer id missing from `testFiles` is a generated scenario test; a listed name containing "Feature." counts
-too. Exit code 1 when the combined score is under the threshold, when no mutant was tested, or when a report lists no
+too. Each undetected mutant is listed first (file, line, column, status, mutator, replacement), so the run's log is
+enough to work on the survivors without its report artifact. Exit code 1 when the combined score is under the threshold, when no mutant was tested, or when a report lists no
 test at all: Stryker then mapped no test to the mutants (wrong Stryker version, see scripts/mutation/mutation.sh), so neither the
 score nor the Gherkin share can be trusted.
 """
@@ -44,6 +45,21 @@ def summarise(reports):
     return detected, undetected, by_gherkin
 
 
+def undetected_mutants(reports):
+    """One line per Survived or NoCoverage mutant, in file then line order, its path from src/ when it has one."""
+    lines = []
+    for report in reports:
+        for path, source in sorted(report.get("files", {}).items()):
+            shown = path[path.index("src/"):] if "src/" in path else path
+            for mutant in source.get("mutants", []):
+                if mutant.get("status") in UNDETECTED:
+                    start = mutant.get("location", {}).get("start", {})
+                    lines.append((shown, start.get("line", 0), start.get("column", 0), mutant["status"],
+                                  mutant.get("mutatorName", ""), mutant.get("replacement", "")))
+    return [f"{path}:{line}:{column} {status} {mutator}: {replacement}" for path, line, column, status, mutator, replacement
+            in sorted(lines, key=lambda row: row[:3])]
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--threshold", type=float, default=90.0)
@@ -60,6 +76,10 @@ def main(argv=None):
     if tested == 0:
         print("No mutant tested: an empty run fails.")
         return 1
+    survivors = undetected_mutants(reports)
+    if survivors:
+        print("Undetected mutants:")
+        print("\n".join(survivors))
     score = 100.0 * detected / tested
     share = 100.0 * by_gherkin / detected if detected else 0.0
     print(f"{arguments.label}: {score:.1f} % ({detected}/{tested} mutants detected), threshold {arguments.threshold:g} %")

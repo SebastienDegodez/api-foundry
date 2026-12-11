@@ -94,6 +94,28 @@ export type TrafficCoverage = {
   unreached: string[];
 };
 
+// GET /api/traffic/counts (FR-102, FR-103, NFR-02): the counts of the traffic every replica kept, summed, that survive a
+// restart: names and numbers only, never a value. An operation without any call counted is « no-traffic-observed », its
+// impact « not-reported », none of its counts given.
+export type FieldCount = { part: string; field: string; calls: number };
+export type DivergenceCount = { part: string; location: string; field: string; rule: string; impact: string; calls: number };
+export type OperationCounts = {
+  operation: string;
+  traffic: string;
+  impact: string;
+  calls: number | null;
+  fields: FieldCount[];
+  divergences: DivergenceCount[];
+  breaking: number | null;
+  nonBreaking: number | null;
+};
+export type TrafficCounts = {
+  countedAt: string | null;
+  windowDays: number;
+  windowHours: number;
+  apis: { apiName: string; apiVersion: string; operations: OperationCounts[] }[];
+};
+
 // GET /api/proposals/{id}/coverage (E5.2, E3.5): the coverage of a proposal.
 export type TransitionCoverage = {
   covered: number;
@@ -449,7 +471,19 @@ export type AiUsage = {
 // (its teams, common or unknown, never common when unknown) and when Microcks imported it (null when Microcks gave no date).
 export type CatalogueOwner = { kind: 'team' | 'common' | 'unknown'; teams: string[] };
 export type CatalogueApi = { name: string; version: string; protocol: string; owner: CatalogueOwner; importedAt?: string | null };
-export type Catalogue = { apis: CatalogueApi[] };
+// With the date of the last pass of the projection, how many whole minutes ago it ran and whether that is stale (NFR-03;
+// null and false before the first pass), and the protocols the protocol filter offers.
+export type Catalogue = {
+  apis: CatalogueApi[];
+  verifiedAt: string | null;
+  ageMinutes: number | null;
+  stale: boolean;
+  protocols: string[];
+};
+// The filters a person chooses (FR-101): « Toutes », « Mes API » (the teams of their identity) or « Communes », and a
+// protocol, none for every protocol; they add up.
+export type CatalogueScope = 'all' | 'mine' | 'common';
+export type CatalogueFilter = { scope: CatalogueScope; protocol: string | null };
 
 // GET /api/team-memory and POST /api/team-memory/discard (E4.2): the values the team confirmed, to promote or discard.
 export type LearnedValue = { field: string; value: string; confirmations: number };

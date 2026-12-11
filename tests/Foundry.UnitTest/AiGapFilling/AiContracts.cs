@@ -46,7 +46,7 @@ public static class AiContracts
                         CreatePastry,
                         new OperationSpecification(
                             new RequestSpecification(ParameterSpecifications.None(), pastry),
-                            new ResponseSpecifications([new ResponseSpecification("201", (DeclaredContent?)null)]))),
+                            new ResponseSpecifications([ContentResponse.Of("201", null)]))),
                 ]),
                 new UnresolvedReferences([])));
     }

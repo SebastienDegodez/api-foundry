@@ -243,7 +243,7 @@ public sealed class PathNamingV2Tests
                         new OperationKey(key),
                         new OperationSpecification(
                             new RequestSpecification(new ParameterSpecifications(new OrderedDictionary<string, SchemaSpecification>()), null),
-                            new ResponseSpecifications([new ResponseSpecification("200", new DeclaredContent(Json, new BodySpecification(body, DeclaredExamples.None())))]))))]),
+                            new ResponseSpecifications([ContentResponse.Of("200", new DeclaredContent(Json, new BodySpecification(body, DeclaredExamples.None())))]))))]),
                 new UnresolvedReferences([])));
     }
 }

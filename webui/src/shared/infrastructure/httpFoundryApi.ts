@@ -61,6 +61,7 @@ import {
   type TrafficBindings,
   type TrafficCandidates,
   type TrafficContractPreview,
+  type TrafficCounts,
   type TrafficCoverage,
   type TrafficListener,
   type TrafficWorkflowSources,
@@ -134,6 +135,7 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
     microcksApis: () => ask<ImportedApi[]>('/api/microcks/apis'),
     openProposals: () => ask<OpenProposals>('/api/proposals/open'),
     trafficCoverage: () => ask<TrafficCoverage>('/api/traffic/coverage'),
+    trafficCounts: () => ask<TrafficCounts>('/api/traffic/counts'),
     proposalCoverage: proposalId => ask<ProposalCoverage>(`${proposalPath(proposalId)}/coverage`),
     teamSpace: () => ask<TeamSettings>('/api/team-space'),
     teamSetup: () => ask<TeamSetup>('/api/team-space/setup'),
@@ -211,7 +213,8 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
     openContractCorrection: (key, digest) =>
       ask<OpenedPullRequest>(`/api/audits/correction/pull-request?${contract(key)}&digest=${encodeURIComponent(digest)}`, 'post'),
     aiEngines: () => ask<AiEngines>('/api/ai-engines'),
-    catalogue: () => ask<Catalogue>('/api/portal/catalogue'),
+    catalogue: filter => ask<Catalogue>(`/api/portal/catalogue?scope=${filter.scope}`
+      + (filter.protocol ? `&protocol=${encodeURIComponent(filter.protocol)}` : '')),
     aiProviders: () => ask<AiProviders>('/api/admin/ai-providers'),
     aiUsage: () => ask<AiUsage>('/api/admin/ai-usage'),
     teamMemory: () => ask<TeamMemory>('/api/team-memory'),

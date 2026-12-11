@@ -1,11 +1,13 @@
-// The ViewModel of the catalogue page of the portal (FR-101, FR-102, NFR-01), standalone only: each REST API Foundry
-// listed, with its owner (its team, « API commune » or « propriétaire inconnu »), its version and when Microcks imported
-// it. Read only: the page reads what the last pass of the projection kept, never Microcks. A refusal is shown by the
-// shell; an answer is dropped when it is no longer the one asked for (a new API, or the end of the screen).
+// The ViewModel of the catalogue page of the portal (FR-101, FR-102, NFR-01, NFR-03), standalone only: each REST API
+// Foundry listed under the filters chosen (« Toutes », « Mes API », « Communes », and a protocol, which add up), with its
+// owner (its team, « API commune » or « propriétaire inconnu »), its version and when Microcks imported it, and when the
+// catalogue was last verified, « ancienne » once Foundry finds it stale. Read only: the page reads what the last pass of
+// the projection kept, never Microcks; Foundry filters and dates it. A refusal is shown by the shell; an answer is
+// dropped when it is no longer the one asked for (a new API, other filters, or the end of the screen).
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
-import type { Catalogue } from '../../../shared/kernel/foundry';
+import type { Catalogue, CatalogueScope } from '../../../shared/kernel/foundry';
 import type { CatalogueGateway } from '../../application/CatalogueGateway';
-import { catalogueRows, type CatalogueRow } from '../../application/catalogue';
+import { catalogueRows, verificationText, verifiedOnText, type CatalogueRow } from '../../application/catalogue';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../../shared/kernel/labels';
 
 export type CatalogueViewModelInput = {
@@ -14,33 +16,68 @@ export type CatalogueViewModelInput = {
   onRefusal: (refusal: Refusal | null) => void;
 };
 
+export type ScopeChoice = { value: CatalogueScope; label: string; chosen: boolean };
+
 export type CatalogueViewModel = {
   label: (key: string, ...parameters: unknown[]) => string;
   // Once the catalogue is read.
   rows: CatalogueRow[] | null;
-  // When the catalogue is read and lists no API.
+  // When the catalogue is read and lists no API: none yet, or none under the filters chosen.
   empty: string | null;
+  // « vérifié il y a 8 min », « ancienne · vérifié il y a 7 j 1 h »; none before the first verification.
+  verification: string | null;
+  // The date of the last verification as Foundry gives it, and as the person reads it in their time; none before the first.
+  verifiedAt: string | null;
+  verifiedOn: string | null;
+  stale: boolean;
+  scopes: ScopeChoice[];
+  chooseScope: (scope: CatalogueScope) => void;
+  // The protocol chosen, '' for every protocol, and those the protocol filter offers (Foundry's).
+  protocol: string;
+  protocols: string[];
+  chooseProtocol: (protocol: string) => void;
 };
+
+const SCOPES: CatalogueScope[] = ['all', 'mine', 'common'];
 
 export function useCatalogueViewModel({ api, labels, onRefusal }: CatalogueViewModelInput): CatalogueViewModel {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const reportRefusal = useEffectEvent((refusal: Refusal | null) => onRefusal(refusal));
   const [catalogue, setCatalogue] = useState<Catalogue | null>(null);
-  // The screen of one API: a new API, or the end of the screen, closes it.
-  const scope = useRef(0);
+  const [scope, setScope] = useState<CatalogueScope>('all');
+  const [protocol, setProtocol] = useState('');
+  // The protocols offered stay while other filters are read.
+  const [protocols, setProtocols] = useState<string[]>([]);
+  // The reading of one API under one set of filters: a new API, other filters, or the end of the screen, closes it.
+  const reading = useRef(0);
 
   useEffect(() => {
-    const mine = ++scope.current;
+    const thisReading = ++reading.current;
     setCatalogue(null);
-    api.catalogue().then(read => mine === scope.current && setCatalogue(read), error => mine === scope.current && reportRefusal(refusalOf(error)));
+    api.catalogue({ scope, protocol: protocol || null }).then(read => {
+      if (thisReading === reading.current) {
+        setCatalogue(read);
+        setProtocols(read.protocols);
+      }
+    }, error => thisReading === reading.current && reportRefusal(refusalOf(error)));
     return () => {
-      scope.current++;
+      reading.current++;
     };
-  }, [api]);
+  }, [api, scope, protocol]);
 
+  const filtered = scope !== 'all' || protocol !== '';
   return {
     label,
     rows: catalogue && catalogueRows(label, catalogue.apis),
-    empty: catalogue && catalogue.apis.length === 0 ? label('ui.catalogue.empty') : null
+    empty: catalogue && catalogue.apis.length === 0 ? label(filtered ? 'ui.catalogue.emptyFiltered' : 'ui.catalogue.empty') : null,
+    verification: catalogue && verificationText(label, catalogue),
+    verifiedAt: catalogue?.verifiedAt ?? null,
+    verifiedOn: verifiedOnText(catalogue?.verifiedAt ?? null),
+    stale: catalogue?.stale ?? false,
+    scopes: SCOPES.map(value => ({ value, label: label(`ui.catalogue.scope.${value}`), chosen: value === scope })),
+    chooseScope: setScope,
+    protocol,
+    protocols,
+    chooseProtocol: setProtocol
   };
 }

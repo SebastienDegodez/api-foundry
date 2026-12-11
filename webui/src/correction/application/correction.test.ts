@@ -135,6 +135,7 @@ describe('the checks before opening the pull request of a correction', () => {
     const checks = { deliverable: false, checks: [
       { check: 'openapi-valid', outcome: 'passed', findings: [] },
       { check: 'operation-keys', outcome: 'passed', findings: [] },
+      { check: 'bodies-conform', outcome: 'passed', findings: [] },
       { check: 'api-examples-v1alpha1', outcome: 'failed', findings: [{ reason: 'UnrecognisedFile', path: 'x.yaml',
         detail: '' }] },
       { check: 'no-secret', outcome: 'failed', findings: [{ reason: 'SecretFound', path: 'pull-request/body',
@@ -145,6 +146,8 @@ describe('the checks before opening the pull request of a correction', () => {
       { check: 'openapi-valid', name: 'ui.correction.check.openapi-valid', outcome: 'passed',
         result: 'ui.preview.outcome.passed', mark: '✓', findings: [] },
       { check: 'operation-keys', name: 'ui.correction.check.operation-keys', outcome: 'not-applicable',
+        result: 'ui.correction.check.notApplicable', mark: '–', findings: [] },
+      { check: 'bodies-conform', name: 'ui.correction.check.bodies-conform', outcome: 'not-applicable',
         result: 'ui.correction.check.notApplicable', mark: '–', findings: [] },
       { check: 'api-examples-v1alpha1', name: 'ui.correction.check.api-examples-v1alpha1', outcome: 'failed',
         result: 'ui.preview.outcome.failed', mark: '✕', findings: ['x.yaml'] },

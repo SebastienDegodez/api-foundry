@@ -19,6 +19,8 @@ var checks = new (string Name, Func<Task> Run)[]
     ("Grpc.AspNetCore + Google.Protobuf OTLP", () => ServerChecks.Run(ServerChecks.Otlp)),
     ("JwtBearer", () => ServerChecks.Run(ServerChecks.Jwt)),
     ("System.CommandLine", () => CommandLineChecks.Parse()),
+    ("Microsoft.Data.Sqlite WAL + FTS5", SqliteChecks.WalAndFullText),
+    ("Dapper.AOT on SQLite", SqliteChecks.DapperAot),
 };
 
 var failed = 0;

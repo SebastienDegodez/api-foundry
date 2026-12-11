@@ -65,7 +65,7 @@ public sealed class NominalExampleDesignerTests
     {
         Assert.NotNull(rule);
         var operation = Operation(ReadPastry, NoRequest,
-            new ResponseSpecification("200", new DeclaredContent(Json, new BodySpecification(schema, declared))));
+            ContentResponse.Of("200", new DeclaredContent(Json, new BodySpecification(schema, declared))));
 
         var payload = OnlyExample(operation).Response().Payload;
 
@@ -76,7 +76,7 @@ public sealed class NominalExampleDesignerTests
     [Fact]
     public void ADeclaredExampleWithoutSchemaIsTracedToTheContract()
     {
-        var operation = Operation(ReadPastry, NoRequest, new ResponseSpecification("200",
+        var operation = Operation(ReadPastry, NoRequest, ContentResponse.Of("200",
             new DeclaredContent(Json, new BodySpecification(null, Declared("{\"name\":\"Eclair\"}")))));
 
         Assert.Equal(
@@ -87,7 +87,7 @@ public sealed class NominalExampleDesignerTests
     [Fact]
     public void HasNoPayloadWhenTheResponseDeclaresNoContent()
     {
-        var operation = Operation(ReadPastry, NoRequest, new ResponseSpecification("204", (DeclaredContent?)null));
+        var operation = Operation(ReadPastry, NoRequest, ContentResponse.Of("204", null));
 
         Assert.Equal(new ExampleResponse("204", null), OnlyExample(operation).Response());
     }
@@ -96,7 +96,7 @@ public sealed class NominalExampleDesignerTests
     public void ResolvesAnObjectWithoutPropertiesToAnEmptyObject()
     {
         var empty = new SchemaSpecification(DeclaredValues.None(), new SchemaStructure(SchemaType.Of("object"), SchemaMembers.None()));
-        var operation = Operation(ReadPastry, NoRequest, new ResponseSpecification("200",
+        var operation = Operation(ReadPastry, NoRequest, ContentResponse.Of("200",
             new DeclaredContent(Json, new BodySpecification(empty, DeclaredExamples.None()))));
 
         var payload = OnlyExample(operation).Response().Payload;
@@ -116,7 +116,7 @@ public sealed class NominalExampleDesignerTests
     public void TakesTheFirstDeclaredSuccessResponse(string[] declaredStatuses, string[] nominalStatuses)
     {
         var operation = Operation(ReadPastry, NoRequest,
-            [.. declaredStatuses.Select(status => new ResponseSpecification(status, (DeclaredContent?)null))]);
+            [.. declaredStatuses.Select(status => ContentResponse.Of(status, null))]);
 
         var statuses = Design(Contract(operation)).Examples.Stream().Select(example => example.Response().Status).ToList();
 
@@ -129,8 +129,8 @@ public sealed class NominalExampleDesignerTests
         var listPastries = new OperationKey("GET /pastry");
 
         var names = Design(Contract(
-                Operation(listPastries, NoRequest, new ResponseSpecification("200", (DeclaredContent?)null)),
-                Operation(ReadPastry, NoRequest, new ResponseSpecification("200", (DeclaredContent?)null))))
+                Operation(listPastries, NoRequest, ContentResponse.Of("200", null)),
+                Operation(ReadPastry, NoRequest, ContentResponse.Of("200", null))))
             .Examples.Stream()
             .Select(example => example.Operation().Value + " " + example.Technique().Text + " " + example.Name()).ToList();
 
@@ -148,7 +148,7 @@ public sealed class NominalExampleDesignerTests
         };
         var operation = Operation(new OperationKey("PATCH /pastry/{name}"),
             new RequestSpecification(new ParameterSpecifications(parameters), Leaf("object", "{\"price\":4.6}")),
-            new ResponseSpecification("200", (DeclaredContent?)null));
+            ContentResponse.Of("200", null));
 
         var request = OnlyExample(operation).Request();
 
@@ -156,7 +156,7 @@ public sealed class NominalExampleDesignerTests
         request.Parameters.ForEach((name, value) => resolved.Add(name + "=" + value.Json));
         Assert.Equal(["name=\"Millefeuille\"", "size=\"L\""], resolved);
         Assert.False(request.Parameters.IsEmpty());
-        Assert.True(OnlyExample(Operation(ReadPastry, NoRequest, new ResponseSpecification("200", (DeclaredContent?)null)))
+        Assert.True(OnlyExample(Operation(ReadPastry, NoRequest, ContentResponse.Of("200", null)))
             .Request().Parameters.IsEmpty());
         Assert.Equal(new ExampleValue("{\"price\":4.6}"), request.Body);
     }
@@ -174,7 +174,7 @@ public sealed class NominalExampleDesignerTests
             new DeclaredValues(new ExampleValue("{\"name\":\"Eclair\",\"price\":2.5,\"description\":\"x\"}"), EnumeratedValues.None()),
             new SchemaStructure(SchemaType.Of("object"), new SchemaMembers(new Properties(properties, ["name", "price"]), null)));
         var operation = Operation(new OperationKey("PATCH /pastry/{name}"),
-            new RequestSpecification(ParameterSpecifications.None(), pastry), new ResponseSpecification("200", (DeclaredContent?)null));
+            new RequestSpecification(ParameterSpecifications.None(), pastry), ContentResponse.Of("200", null));
 
         var example = Design(Contract(operation), RequiredOnly).Examples.Stream().First();
 
@@ -194,7 +194,7 @@ public sealed class NominalExampleDesignerTests
             new DeclaredValues(new ExampleValue("[\"S\",\"L\"]"), EnumeratedValues.None()),
             new SchemaStructure(SchemaType.Of("array"), new SchemaMembers(Properties.None(), Leaf("string", null))));
         var operation = Operation(new OperationKey("PUT /sizes"),
-            new RequestSpecification(ParameterSpecifications.None(), sizes), new ResponseSpecification("200", (DeclaredContent?)null));
+            new RequestSpecification(ParameterSpecifications.None(), sizes), ContentResponse.Of("200", null));
 
         var example = Design(Contract(operation), RequiredOnly).Examples.Stream().First();
 
@@ -271,7 +271,7 @@ public sealed class NominalExampleDesignerTests
     public void AResponseWithoutSchemaNorExampleHoldsNoValueAndLeavesNoTrace()
     {
         var operation = Operation(ReadPastry, NoRequest,
-            new ResponseSpecification("200", new DeclaredContent(Json, new BodySpecification(null, DeclaredExamples.None()))));
+            ContentResponse.Of("200", new DeclaredContent(Json, new BodySpecification(null, DeclaredExamples.None()))));
 
         var example = OnlyExample(operation);
 
@@ -281,7 +281,7 @@ public sealed class NominalExampleDesignerTests
 
     private static Example RequiredOnlyRequest(SchemaSpecification body) =>
         Design(
-            Contract(Operation(new OperationKey("PUT /pastries"), new RequestSpecification(ParameterSpecifications.None(), body), new ResponseSpecification("200", (DeclaredContent?)null))),
+            Contract(Operation(new OperationKey("PUT /pastries"), new RequestSpecification(ParameterSpecifications.None(), body), ContentResponse.Of("200", null))),
             RequiredOnly).Examples.Stream().First();
 
     private static readonly ValueResolution RequiredOnly = ValueResolution.Of(new Seed("4211"), ExamplesMode.RequiredOnly,

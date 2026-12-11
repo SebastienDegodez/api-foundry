@@ -25,10 +25,18 @@ internal sealed class CallerTeamSpace(FoundryAdministrators administrators)
             return Member(caller, named.ToString());
         }
 
-        var teamSpaces = caller.FindAll(FoundrySecurity.RoleClaim).Select(claim => claim.Value)
-            .Where(TeamSpaceId.IsTeamSpace).Where(role => role != administrators.Group).Distinct(StringComparer.Ordinal).ToList();
-        return teamSpaces.Count == 1 ? new TeamSpaceId(teamSpaces[0]) : throw new TeamSpaceNotChosenException();
+        var teamSpaces = TeamsOf(caller);
+        return teamSpaces.Count == 1 ? teamSpaces[0] : throw new TeamSpaceNotChosenException();
     }
+
+    /// <summary>
+    /// Every team space of the caller (« Mes API » of the catalogue, FR-101): the groups of their identity that are team
+    /// spaces, never the administrators' group, each once. The <c>Foundry-Team-Space</c> header plays no part.
+    /// </summary>
+    public IReadOnlyList<TeamSpaceId> TeamsOf(ClaimsPrincipal caller) =>
+        [.. caller.FindAll(FoundrySecurity.RoleClaim).Select(claim => claim.Value)
+            .Where(TeamSpaceId.IsTeamSpace).Where(role => role != administrators.Group).Distinct(StringComparer.Ordinal)
+            .Select(role => new TeamSpaceId(role))];
 
     private TeamSpaceId Member(ClaimsPrincipal caller, string named) =>
         TeamSpaceId.IsTeamSpace(named) && named != administrators.Group && caller.IsInRole(named)

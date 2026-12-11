@@ -56,7 +56,7 @@ export function toConfirmRows(label: Label, contract: Pick<ConsolidatedContract,
 
 // The checks that read only APIExamples files: none leaves with the document,
 // so they pass with nothing to read and are shown as not applicable.
-const ON_EXAMPLE_FILES = ['api-examples-v1alpha1', 'operation-keys', 'arazzo-1.1', 'ai-file-flagged'];
+const ON_EXAMPLE_FILES = ['api-examples-v1alpha1', 'operation-keys', 'bodies-conform', 'arazzo-1.1', 'ai-file-flagged'];
 
 // The checks of E1.10 on the document, as before any delivery.
 export function checkRows(label: Label, checks: { checks: CheckVerdict[] } | null | undefined) {

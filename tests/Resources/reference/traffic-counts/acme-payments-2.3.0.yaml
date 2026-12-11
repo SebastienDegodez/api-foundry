@@ -1,0 +1,44 @@
+openapi: 3.0.3
+info:
+  title: acme-payments
+  version: "2.3.0"
+  description: >-
+    The API of payments-team whose traffic Foundry counts (EP-001-S09): refunds.create receives paymentId, reason, iban
+    and amount, bounded at 100000 cents; payments.capture captures a payment.
+paths:
+  /refunds:
+    post:
+      operationId: refunds.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [paymentId, amount]
+              properties:
+                paymentId:
+                  type: string
+                reason:
+                  type: string
+                iban:
+                  type: string
+                amount:
+                  type: integer
+                  minimum: 0
+                  maximum: 100000
+      responses:
+        '201':
+          description: Refund created
+  /payments/{paymentId}/capture:
+    post:
+      operationId: payments.capture
+      parameters:
+        - name: paymentId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Payment captured

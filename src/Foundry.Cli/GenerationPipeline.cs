@@ -4,6 +4,7 @@ using Foundry.Domain.Design;
 using Foundry.Infrastructure.ApiExamples;
 using Foundry.Infrastructure.Archive;
 using Foundry.Infrastructure.Checks;
+using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Draws;
 using Foundry.Infrastructure.OpenApi;
 using Foundry.Infrastructure.Plugin;
@@ -42,7 +43,8 @@ internal sealed class GenerationPipeline
             proposals,
             proposals,
             gate,
-            new ZipArchiveWriter());
+            new ZipArchiveWriter(),
+            new YamlContractOutlines());
     }
 
     public PipelineGenerationViewModel Run(ContractDocument contract, IReadOnlyList<Technique> techniques) =>

@@ -44,7 +44,7 @@ internal sealed class OpenApiSchemas
     /// <summary>
     /// The path and query parameters an example gives values to, by name, as Microcks reads them: an operation's parameter
     /// replaces its path item's of the same name and place, a header or a cookie is no example parameter, and a query
-    /// parameter named as a path parameter gives way to it.
+    /// parameter named as a path parameter gives way to it; with the values the named examples of the path parameters take.
     /// </summary>
     private ParameterSpecifications Parameters(IList<IOpenApiParameter>? pathParameters, IList<IOpenApiParameter>? operationParameters)
     {
@@ -66,8 +66,19 @@ internal sealed class OpenApiSchemas
             }
         }
 
-        return new ParameterSpecifications(parameters);
+        return new ParameterSpecifications(parameters, Served(byPlace.Values.Where(parameter => Place(parameter) == Path)));
     }
+
+    /// <summary>
+    /// The values the named examples of the path parameters give them, by name: Microcks serves the contract's own example of
+    /// each name on that value (PRD §5).
+    /// </summary>
+    private static Dictionary<string, IReadOnlyList<ExampleValue>> Served(IEnumerable<IOpenApiParameter> pathParameters) =>
+        pathParameters
+            .Where(parameter => parameter.Examples is { Count: > 0 })
+            .ToDictionary(
+                parameter => parameter.Name!,
+                parameter => (IReadOnlyList<ExampleValue>)[.. parameter.Examples!.Values.Select(example => JsonValue(example.Value)).Distinct()]);
 
     private static bool IsExamplePlace(string place) => place is Path or Query;
 

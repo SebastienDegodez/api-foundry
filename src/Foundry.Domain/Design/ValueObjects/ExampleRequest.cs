@@ -1,8 +1,11 @@
 namespace Foundry.Domain.Design;
 
-/// <summary>The request of an example: its parameters and its optional body.</summary>
+/// <summary>The request of an example: its parameters, with the headers it sends, and its optional body.</summary>
 public sealed record ExampleRequest(ExampleParameters Parameters, ExampleValue? Body)
 {
+    /// <summary>The same request asking for that media type by <c>Accept</c>; the same request without one.</summary>
+    internal ExampleRequest Asking(MediaType? mediaType) => mediaType is null ? this : this with { Parameters = Parameters.Accepting(mediaType) };
+
     /// <summary>The same request with the body field at <c>path</c> set to <c>value</c>.</summary>
     internal ExampleRequest WithBodyField(FieldPath path, ExampleValue value) => new(Parameters, Body?.Replaced(path, value));
 

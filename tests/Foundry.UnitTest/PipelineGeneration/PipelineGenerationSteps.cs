@@ -9,11 +9,14 @@ using System.Text.RegularExpressions;
 using Foundry.Application.Design;
 using Foundry.Application.PipelineGeneration;
 using Foundry.Application.Proposal;
+using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
+using Foundry.Domain.Contract;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
+using Foundry.UnitTest.ContractAudits;
 using Foundry.UnitTest.DeliveryPreview;
 using Foundry.UnitTest.Design;
 using Foundry.UnitTest.NominalExamples;
@@ -39,11 +42,15 @@ public sealed partial class PipelineGenerationSteps
     private readonly InMemoryTeamFolder teamFolder = new();
     private readonly ScriptedDeliveryChecks checks = new();
     private readonly DeliveryGate gate;
+    private readonly KnownOutlines outlines = new();
 
     private Func<ApiIdentity, ExampleSet, string> writer = (api, examples) => "apiVersion: mocks.microcks.io/v1alpha1\nkind: APIExamples\n";
     private DeliveryVerdict? verdict;
     private OperationCoverageReportViewModel? coverage;
     private DeliveryExportViewModel? export;
+    private ContractDocument document = OrderApiContract.Document();
+    private ExampleSet? written;
+    private IReadOnlyList<UndeclaredErrorViewModel>? undeclared;
 
     public PipelineGenerationSteps()
     {
@@ -59,11 +66,17 @@ public sealed partial class PipelineGenerationSteps
     [When("le pipeline de Karim lance la génération")]
     public void KarimsPipelineRunsTheGeneration()
     {
-        var run = new RunPipelineGenerationUseCase(contractReader, teamFolder, new WriterOf(writer), new NoAlgorithms(), new SeededDrawSource(), proposals, proposals, gate, new FixedArchiveWriter());
-        var result = run.Run(new RunPipelineGenerationCommand(Proposal.Value, TeamSpace, OrderApiContract.Document(), []));
+        var recording = new WriterOf((api, examples) =>
+        {
+            written = examples;
+            return writer(api, examples);
+        });
+        var run = new RunPipelineGenerationUseCase(contractReader, teamFolder, recording, new NoAlgorithms(), new SeededDrawSource(), proposals, proposals, gate, new FixedArchiveWriter(), outlines);
+        var result = run.Run(new RunPipelineGenerationCommand(Proposal.Value, TeamSpace, document, []));
         verdict = result.Verdict;
         coverage = result.Coverage;
         export = result.Export;
+        undeclared = result.UndeclaredErrors;
     }
 
     [Then(@"^le rapport de couverture par opération indique « ([^»]+) »$")]
@@ -129,6 +142,32 @@ public sealed partial class PipelineGenerationSteps
         Assert.True(verdict.Deliverable);
     }
 
+    // S4_Le rapport du pipeline de Karim rappelle l'erreur attendue que le contrat ne déclare pas, sans l'inventer
+    [Given(@"^le contrat « ([^»]+) » dont GET \/customers\/by-siren\/\{siren} ne déclare que 200 et 400$")]
+    public void AContractWithoutItsExpectedNotFound(string contract)
+    {
+        Assert.Equal(CustomerAccountsContract.Name, contract);
+        document = CustomerAccountsContract.Document();
+        contractReader.Prepare(document.Name, CustomerAccountsContract.RestContract());
+        outlines.Know(document.Content, AuditedContracts.CustomerAccountsOutline());
+    }
+
+    [Then(@"^le rapport liste « (\d{3}) attendue, non déclarée » pour « ([^»]+) »$")]
+    public void TheReportListsTheUndeclaredExpectedError(string status, string operation)
+    {
+        Assert.NotNull(undeclared);
+        Assert.Equal([new UndeclaredErrorViewModel(operation, status)], undeclared);
+    }
+
+    [Then(@"^la proposition ne contient aucun exemple (\d{3}) pour « ([^»]+) »$")]
+    public void TheProposalHoldsNoExampleOf(string status, string operation)
+    {
+        Assert.NotNull(written);
+        var examples = written.Stream().Where(example => example.Operation() == new OperationKey(operation)).ToList();
+        Assert.NotEmpty(examples);
+        Assert.DoesNotContain(examples, example => example.Response().Status == status);
+    }
+
     /// <summary>No algorithm declared: the standard techniques need none.</summary>
     private sealed class NoAlgorithms : IAlgorithmDeclarationsGateway
     {
@@ -139,6 +178,16 @@ public sealed partial class PipelineGenerationSteps
     private sealed class WriterOf(Func<ApiIdentity, ExampleSet, string> write) : IApiExamplesWriterGateway
     {
         public string Write(ApiIdentity api, ExampleSet examples) => write(api, examples);
+    }
+
+    /// <summary>The outlines the audit reads of the scenario's contracts; a contract it is not told of has no operation.</summary>
+    private sealed class KnownOutlines : IContractOutlines
+    {
+        private readonly Dictionary<string, ContractOutline> known = [];
+
+        public void Know(string content, ContractOutline outline) => known[content] = outline;
+
+        public ContractOutline Outline(string content) => known.GetValueOrDefault(content) ?? ContractFixtures.Empty("Order API", "1.0");
     }
 
     [GeneratedRegex(@"(\d+)/(\d+) opérations avec un nominal, (\d+)/(\d+) avec une erreur")]

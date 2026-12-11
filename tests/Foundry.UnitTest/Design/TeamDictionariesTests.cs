@@ -167,10 +167,10 @@ public sealed class TeamDictionariesTests
                         new OperationSpecification(new RequestSpecification(new ParameterSpecifications(parameters), null),
                             new ResponseSpecifications(
                             [
-                                new ResponseSpecification("200",
+                                ContentResponse.Of("200",
                                     new DeclaredContent(json, new BodySpecification(Object(pastry), DeclaredExamples.None()))),
-                                new ResponseSpecification("204", (DeclaredContent?)null),
-                                new ResponseSpecification("404",
+                                ContentResponse.Of("204", null),
+                                ContentResponse.Of("404",
                                     new DeclaredContent(json, new BodySpecification(Object(error), DeclaredExamples.None()))),
                             ]))),
                 ]),

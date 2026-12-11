@@ -16,10 +16,5 @@ public sealed record TeamSpaceId
 
     public string Value { get; }
 
-    public static bool IsTeamSpace(string? text) =>
-        !string.IsNullOrEmpty(text) && IsStart(text[0]) && text.All(IsSlugCharacter);
-
-    private static bool IsStart(char character) => char.IsAsciiLetterLower(character) || char.IsAsciiDigit(character);
-
-    private static bool IsSlugCharacter(char character) => IsStart(character) || character == '-';
+    public static bool IsTeamSpace(string? text) => Slug.IsSlug(text);
 }

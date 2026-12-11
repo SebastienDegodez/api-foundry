@@ -1,4 +1,4 @@
-import type { CatalogueApi, CatalogueOwner } from '../../shared/kernel/foundry';
+import type { Catalogue, CatalogueApi, CatalogueOwner } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
 // The catalogue of the portal (FR-101, FR-102) as pure functions: what Karim reads of each API Foundry listed. Every rule
 // (which APIs, which version, who owns them) is Foundry's: the page only writes its answers.
@@ -18,14 +18,24 @@ export function versionText(version: string): string {
 
 const twoDigits = (value: number) => String(value).padStart(2, '0');
 
+// The day and the time of an instant in the person's time zone, « 2026-12-09 » and « 10:12 »; none without a readable one.
+function dayAndTime(instant: string | null | undefined): [string, string] | null {
+  const at = new Date(instant ?? '');
+  if (!instant || Number.isNaN(at.getTime())) {
+    return null;
+  }
+  return [`${at.getFullYear()}-${twoDigits(at.getMonth() + 1)}-${twoDigits(at.getDate())}`, `${twoDigits(at.getHours())}:${twoDigits(at.getMinutes())}`];
+}
+
 // When Microcks imported the API, in the person's time: « importée le 2026-12-09 à 10:12 »; unknown without a date.
 export function importText(label: Label, importedAt: string | null | undefined): string {
-  const at = new Date(importedAt ?? '');
-  if (!importedAt || Number.isNaN(at.getTime())) {
-    return label('ui.catalogue.importedUnknown');
-  }
-  const day = `${at.getFullYear()}-${twoDigits(at.getMonth() + 1)}-${twoDigits(at.getDate())}`;
-  return label('ui.catalogue.imported', day, `${twoDigits(at.getHours())}:${twoDigits(at.getMinutes())}`);
+  const imported = dayAndTime(importedAt);
+  return imported ? label('ui.catalogue.imported', ...imported) : label('ui.catalogue.importedUnknown');
+}
+
+// The date of the last verification in the person's time (NFR-03), « 2026-12-10 09:00 »; none before the first one.
+export function verifiedOnText(verifiedAt: string | null): string | null {
+  return dayAndTime(verifiedAt)?.join(' ') ?? null;
 }
 
 export type CatalogueRow = { key: string; name: string; owner: string; kind: CatalogueOwner['kind']; version: string; imported: string };
@@ -40,4 +50,31 @@ export function catalogueRows(label: Label, apis: CatalogueApi[]): CatalogueRow[
     version: versionText(api.version),
     imported: importText(label, api.importedAt)
   }));
+}
+
+const MINUTES_A_DAY = 24 * 60;
+
+// How long ago the catalogue was verified, in the two largest units that follow each other, a zero one left out:
+// « 8 min », « 7 j », « 7 j 1 h », « 1 h 5 min ».
+export function ageText(label: Label, ageMinutes: number): string {
+  const units: [number, string][] = [
+    [Math.floor(ageMinutes / MINUTES_A_DAY), 'ui.catalogue.age.days'],
+    [Math.floor((ageMinutes % MINUTES_A_DAY) / 60), 'ui.catalogue.age.hours'],
+    [ageMinutes % 60, 'ui.catalogue.age.minutes']
+  ];
+  const largest = units.findIndex(([count]) => count > 0);
+  if (largest < 0) {
+    return label('ui.catalogue.age.minutes', 0);
+  }
+  return units.slice(largest, largest + 2).filter(([count]) => count > 0).map(([count, key]) => label(key, count)).join(' ');
+}
+
+// When the catalogue was last verified, as Foundry dated it (NFR-03): « vérifié il y a 8 min », or « ancienne · vérifié il
+// y a 7 j 1 h » once Foundry finds it stale; nothing before the first verification.
+export function verificationText(label: Label, catalogue: Pick<Catalogue, 'ageMinutes' | 'stale'>): string | null {
+  if (catalogue.ageMinutes === null) {
+    return null;
+  }
+  const verified = label('ui.catalogue.verified', ageText(label, catalogue.ageMinutes));
+  return catalogue.stale ? label('ui.catalogue.stale', verified) : verified;
 }

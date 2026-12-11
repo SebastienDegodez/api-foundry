@@ -1,3 +1,5 @@
+using Foundry.Domain.SharedKernel;
+
 namespace Foundry.Domain.Design;
 
 /// <summary>
@@ -41,6 +43,7 @@ public sealed class OperationTally
             judged.Judge(scope);
         }
 
+        judged.MarkPresent(findings.PresentFields());
         judged.Unread().Unnamed(findings.Scopes().UnnamedCount());
         foreach (Finding finding in findings.Findings())
         {
@@ -57,4 +60,14 @@ public sealed class OperationTally
     internal void Unread() => judged.Unread().UnreadCall();
 
     internal bool Diverges() => found.Any();
+
+    /// <summary>
+    /// The counts of the operation (FR-102, FR-103): its calls, the calls each declared body field appears in, and the
+    /// calls of each divergence listed.
+    /// </summary>
+    internal ApiTrafficCounts Counts(OperationKey operation) =>
+        ApiTrafficCounts.Of([
+            KeyValuePair.Create<ICountedTraffic, CallCount>(new CountedOperation(operation), new CallCount(Calls())),
+            .. found.Listed().Select(divergence => divergence.Counted(operation)),
+        ]).Plus(judged.FieldCounts(operation));
 }

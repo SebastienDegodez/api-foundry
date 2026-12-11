@@ -162,6 +162,9 @@ spec:
             # The queue between the reception of exports and their keeping (PRD E2.1, §11 Scalabilité).
             - name: FOUNDRY_TRAFFIC_QUEUE_SPANS
               value: {{ .Values.traffic.queueSpans | quote }}
+            # The staleness threshold of the catalogue of the portal (NFR-03).
+            - name: FOUNDRY_CATALOGUE_STALE_AFTER
+              value: {{ .Values.catalogue.staleAfter | quote }}
             {{- with .Values.otlp.endpoint }}
             # The OTLP endpoint the Sources screen shows the teams.
             - name: FOUNDRY_OTLP_ENDPOINT

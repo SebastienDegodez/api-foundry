@@ -11,6 +11,7 @@ using Foundry.Api.Workflows;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
+using Foundry.Domain.Catalogue;
 using Foundry.Infrastructure.Ai;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
@@ -61,6 +62,9 @@ internal static class HttpApi
         // A composition that misses what a generation needs (AI adapters and use cases, the gap filling log) stops the
         // start too, rather than the first generation.
         _ = app.Services.GetRequiredService<ProposeContractExamplesUseCase>();
+        // A staleness threshold of the catalogue that cannot be used stops the start, naming its setting, rather than the
+        // first reading of the catalogue.
+        _ = app.Services.GetRequiredService<StalenessThreshold>();
         app.UseExceptionHandler();
         app.UseFoundrySecurity();
         var api = app.MapGroup("/api").RequireAuthorization()
@@ -77,6 +81,7 @@ internal static class HttpApi
             .MapHarImport()
             .MapDivergences()
             .MapPathPatterns()
+            .MapTrafficCounts()
             .MapProposalOverview()
             .MapProposedContracts()
             .MapTeamSpace(app.Configuration)

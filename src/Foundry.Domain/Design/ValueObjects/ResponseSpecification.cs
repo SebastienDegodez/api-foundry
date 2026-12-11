@@ -13,12 +13,6 @@ public sealed record ResponseSpecification(string Status, DeclaredContents Conte
     {
     }
 
-    /// <summary>A response that declares its content's media type only, if any.</summary>
-    public ResponseSpecification(string status, DeclaredContent? content)
-        : this(status, content, content is null ? [] : new[] { content.MediaType }.ToValueList())
-    {
-    }
-
     /// <summary>The content of its first declared media type, if any.</summary>
     public DeclaredContent? Content() => Contents.Content;
 
@@ -39,6 +33,13 @@ public sealed record ResponseSpecification(string Status, DeclaredContents Conte
     /// <summary>Whether it describes an event stream (<c>text/event-stream</c>).</summary>
     internal bool DescribesStream() => Contents.DescribesStream();
 
+    /// <summary>
+    /// The exchange of an example taking this response: the request, asking for the media type of its content when it
+    /// declares several (<see cref="DeclaredContents.Negotiated"/>), and the nominal response.
+    /// </summary>
+    internal ExampleExchange Exchange(ExampleRequest request, ExampleValues values) =>
+        new(request.Asking(Contents.Negotiated()), Nominal(values));
+
     /// <summary>The response of an example taking this response: same status, nominal payload.</summary>
-    internal ExampleResponse Nominal(ExampleValues values) => new(Status, Contents.NominalPayload(values));
+    internal ExampleResponse Nominal(ExampleValues values) => new(Status, Contents.NominalPayload(values, Status));
 }

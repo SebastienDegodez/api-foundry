@@ -20,7 +20,7 @@ public class TrafficHost : FoundryHost;
 /// The same host whose contract sources answer: Microcks holds no API, so the HAR import reads the hosts of no contract
 /// instead of refusing.
 /// </summary>
-public sealed class TrafficSourcesHost : TrafficHost
+public class TrafficSourcesHost : TrafficHost
 {
     protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string> { ["foundry.har.max-file-size"] = "4096" };
 

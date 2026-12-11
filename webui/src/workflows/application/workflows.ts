@@ -215,7 +215,7 @@ export function linksProposal(label: Label, preview: { links?: ContractLinksPrev
 
 // The checks that read only APIExamples files: none leaves with a workflow, so they pass with nothing to read and are shown
 // as not applicable.
-const ON_EXAMPLE_FILES = ['api-examples-v1alpha1', 'operation-keys', 'ai-file-flagged'];
+const ON_EXAMPLE_FILES = ['api-examples-v1alpha1', 'operation-keys', 'bodies-conform', 'ai-file-flagged'];
 
 // The checks of E1.10 on the workflow's file, as before any delivery.
 export function checkRows(label: Label, checks: { checks: { check: string; outcome: string }[] } | null | undefined) {

@@ -9,7 +9,7 @@ public sealed record OperationSpecification(RequestSpecification Request, Respon
 
     internal ExampleExchange? NominalExchange(ExampleValues values) =>
         Responses.Nominal() is { } response
-            ? new ExampleExchange(Request.NominalRequest(values), response.Nominal(values))
+            ? response.Exchange(Request.NominalRequest(values), values)
             : null;
 
     /// <summary>
@@ -39,7 +39,7 @@ public sealed record OperationSpecification(RequestSpecification Request, Respon
     /// </summary>
     internal ExampleExchange? ExchangeWith(RequestField field, DesignedValue value, ResolvedValue designed, ExampleValues values) =>
         Response(value) is { } response
-            ? new ExampleExchange(Request.RequestWith(field, designed, values), response.Nominal(values))
+            ? response.Exchange(Request.RequestWith(field, designed, values), values)
             : null;
 
     /// <summary>
@@ -71,7 +71,7 @@ public sealed record OperationSpecification(RequestSpecification Request, Respon
     private Example Negative(ExampleContext context, ConstraintViolation violation, ResponseSpecification response)
     {
         ExampleValues values = context.Values();
-        ExampleExchange exchange = new(Request.Violating(violation, values), response.Nominal(values));
+        ExampleExchange exchange = response.Exchange(Request.Violating(violation, values), values);
         return new Example(new ExampleKey(context.Operation, violation.ExampleName()),
             ExampleLabel.Of(Technique.ConstraintNegative), exchange, violation.KeptFrom(values.Traces()));
     }
@@ -80,7 +80,7 @@ public sealed record OperationSpecification(RequestSpecification Request, Respon
     {
         ExampleLabel label = ExampleLabel.Of(Technique.DeclaredError);
         ExampleValues values = context.Values();
-        ExampleExchange exchange = new(Request.AbsentRequest(pathParameters, response.Status, values), response.Nominal(values));
+        ExampleExchange exchange = response.Exchange(Request.AbsentRequest(pathParameters, response.Status, values), values);
         return new Example(new ExampleKey(context.Operation, ExampleName.Of(label, response.Status)), label, exchange,
             values.Traces());
     }

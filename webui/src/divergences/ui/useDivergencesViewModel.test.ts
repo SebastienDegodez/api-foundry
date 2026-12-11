@@ -46,6 +46,11 @@ const labels = {
   'ui.followUp.state.ignored': 'Ignored',
   'ui.coverage.traffic.intro': 'Over {0}',
   'ui.coverage.traffic.window.days': '{0} days',
+  'ui.counts.intro': 'Counted over {0}, summed on {1}',
+  'ui.counts.notSummed': 'Not summed yet',
+  'ui.counts.none': 'No contract to count',
+  'ui.counts.calls.many': '{0} calls',
+  'ui.counts.noTraffic': 'No traffic observed',
   'ui.ref.sources.source.microcks': 'Microcks'
 };
 
@@ -128,6 +133,30 @@ describe('useDivergencesViewModel', () => {
     await waitFor(() => expect(hook.onRefusal).toHaveBeenCalledWith({ message: 'Divergences refused', reason: 'NotYours', parameters: [] }));
     await waitFor(() => expect(hook.result.current.coverage.intro).toBe('Over 7 days'));
     expect(hook.result.current.divergences.rows).toEqual([]);
+  });
+
+  it('shows the counts of each operation every replica kept, summed, and « no traffic observed » for one nobody called', async () => {
+    const hook = setup({
+      trafficCounts: async () => ({
+        countedAt: '2026-12-09T10:28:00+00:00', windowDays: 7, windowHours: 168,
+        apis: [{ apiName: 'acme-payments', apiVersion: '2.3.0', operations: [
+          { operation: 'POST /refunds', traffic: 'observed', impact: 'none', calls: 1240, fields: [], divergences: [], breaking: 0, nonBreaking: 0 },
+          { operation: 'POST /payments/{paymentId}/capture', traffic: 'no-traffic-observed', impact: 'not-reported', calls: null, fields: [],
+            divergences: [], breaking: null, nonBreaking: null }] }]
+      })
+    });
+    await waitFor(() => expect(hook.result.current.counts.rows).toHaveLength(2));
+    expect(hook.result.current.counts.intro).toBe('Counted over 7 days, summed on 2026-12-09 10:28 UTC');
+    expect(hook.result.current.counts.rows.map(row => [row.operation, row.calls, row.observed])).toEqual([
+      ['POST /refunds', '1240 calls', true], ['POST /payments/{paymentId}/capture', 'No traffic observed', false]]);
+    expect(hook.result.current.counts.none).toBeNull();
+  });
+
+  it('says when no count was summed yet, and when no contract is counted', async () => {
+    const hook = setup();
+    await waitFor(() => expect(hook.result.current.counts.intro).toBe('Not summed yet'));
+    expect(hook.result.current.counts.none).toBe('No contract to count');
+    expect(setup({ trafficCounts: () => new Promise(() => undefined) }).result.current.counts).toEqual({ intro: null, rows: [], none: null });
   });
 
   it('opens the detail of an operation with its differences, what the contract declares and what the traffic shows with its traces', async () => {

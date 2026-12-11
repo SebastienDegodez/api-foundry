@@ -10,6 +10,7 @@ import type {
   BuiltFile,
   Cancellation,
   Catalogue,
+  CatalogueFilter,
   Conformance,
   ContractAudit,
   ContractChange,
@@ -62,6 +63,7 @@ import type {
   TrafficBindings,
   TrafficCandidates,
   TrafficContractPreview,
+  TrafficCounts,
   TrafficCoverage,
   TrafficListener,
   TrafficWorkflowSources,
@@ -86,6 +88,7 @@ export interface FoundryApi {
   microcksApis(): Promise<ImportedApi[]>;
   openProposals(): Promise<OpenProposals>;
   trafficCoverage(): Promise<TrafficCoverage>;
+  trafficCounts(): Promise<TrafficCounts>;
   proposalCoverage(proposalId: string): Promise<ProposalCoverage>;
   teamSpace(): Promise<TeamSettings>;
   teamSetup(): Promise<TeamSetup>;
@@ -145,8 +148,8 @@ export interface FoundryApi {
   contractCorrection(key: string): Promise<CorrectionPreview>;
   openContractCorrection(key: string, digest: string): Promise<OpenedPullRequest>;
   aiEngines(): Promise<AiEngines>;
-  // The catalogue of the portal, as the last pass of its projection kept it (FR-101, FR-102).
-  catalogue(): Promise<Catalogue>;
+  // The catalogue of the portal, as the last pass of its projection kept it, under the filters chosen (FR-101, FR-102).
+  catalogue(filter: CatalogueFilter): Promise<Catalogue>;
   // Only an administrator reads them.
   aiProviders(): Promise<AiProviders>;
   aiUsage(): Promise<AiUsage>;
