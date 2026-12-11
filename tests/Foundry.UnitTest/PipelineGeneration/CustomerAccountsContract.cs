@@ -38,7 +38,7 @@ internal static class CustomerAccountsContract
                         BySiren,
                         new OperationSpecification(
                             new RequestSpecification(new ParameterSpecifications(parameters), (SchemaSpecification?)null),
-                            new ResponseSpecifications([new ResponseSpecification("200", customer), new ResponseSpecification("400", (DeclaredContent?)null)]))),
+                            new ResponseSpecifications([new ResponseSpecification("200", customer, [customer.MediaType]), new ResponseSpecification("400", null, [])]))),
                 ]),
                 new UnresolvedReferences([])));
     }
