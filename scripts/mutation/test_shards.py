@@ -11,13 +11,14 @@ import shards  # noqa: E402
 ROOT = "/home/runner/work/api-foundry/api-foundry/"
 SOURCES = [
     "src/Foundry.Domain/Design/ValueObjects/Shape.cs",
-    "src/Foundry.Domain/Design/ValueObjects/Deep/Pattern.cs",
+    "src/Foundry.Domain/Design/ValueObjects/Lifecycle.cs",
     "src/Foundry.Domain/Design/Services/Draws.cs",
     "src/Foundry.Domain/Design/IDraws.cs",
     "src/Foundry.Domain/Proposal/Proposal.cs",
     "src/Foundry.Domain/Contract/Contract.cs",
     "src/Foundry.Domain/Marker.cs",
     "src/Foundry.Application/Proposal/OpenPullRequest/OpenPullRequestUseCase.cs",
+    "src/Foundry.Application/Design/GenerateExamples/GenerateExamplesUseCase.cs",
 ]
 
 
@@ -32,8 +33,8 @@ def report(statuses_by_file):
 class ShardsTest(unittest.TestCase):
     def test_every_source_of_domain_and_application_has_one_shard(self):
         self.assertEqual(
-            ["design-value-objects", "design-value-objects", "design-and-proposal", "design-and-proposal",
-             "design-and-proposal", "domain-other", "domain-other", "application"],
+            ["value-objects-m-z", "value-objects-a-l", "design-other", "design-other", "domain-proposal",
+             "contract-and-team-context", "domain-other", "application-proposal", "application-other"],
             [shards.owner(path) for path in SOURCES])
 
     def test_a_file_outside_domain_and_application_has_no_shard(self):
@@ -41,8 +42,14 @@ class ShardsTest(unittest.TestCase):
 
     def test_the_mutate_options_exclude_what_another_shard_owns(self):
         self.assertEqual(
-            ["**/src/Foundry.Domain/**/*.cs", "!**/src/Foundry.Domain/Design/**/*.cs", "!**/src/Foundry.Domain/Proposal/**/*.cs"],
+            ["**/src/Foundry.Domain/**/*.cs", "!**/src/Foundry.Domain/Design/**/*.cs", "!**/src/Foundry.Domain/Proposal/**/*.cs",
+             "!**/src/Foundry.Domain/Contract/**/*.cs", "!**/src/Foundry.Domain/TeamContext/**/*.cs"],
             shards.mutate("domain-other"))
+
+    def test_a_letter_range_mutates_the_files_of_the_folder_itself_by_their_first_capital(self):
+        self.assertEqual(["**/src/Foundry.Domain/Design/ValueObjects/[A-L]*.cs"], shards.mutate("value-objects-a-l"))
+        self.assertEqual("value-objects-a-l", shards.owner("src/Foundry.Domain/Design/ValueObjects/Lifecycle.cs"))
+        self.assertEqual("value-objects-m-z", shards.owner("src/Foundry.Domain/Design/ValueObjects/Member.cs"))
 
     def test_each_file_of_the_combined_report_comes_from_its_owner(self):
         everywhere_ignored = {path: "Ignored" for path in SOURCES}
