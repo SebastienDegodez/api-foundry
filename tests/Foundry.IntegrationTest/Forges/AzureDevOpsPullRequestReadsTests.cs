@@ -12,7 +12,8 @@ namespace Foundry.IntegrationTest.Forges;
 /// The pull requests of a repository bound to a team space, read on Azure DevOps as on GitHub (FR-301), against Azure
 /// DevOps simulated by a real Microcks in a container (<see cref="AzureDevOpsSimulation"/>, PRD §11 Tests): those
 /// active, the contract files one of them changes read at its head commit, and what became of one (active, completed on
-/// its <c>closedDate</c>, abandoned), with a token that may only read code.
+/// its <c>closedDate</c>, abandoned; none for another status, or completed without a date), with a token that may only
+/// read code.
 /// </summary>
 [Collection(SharedInfrastructure.MicrocksCollection)]
 public sealed class AzureDevOpsPullRequestReadsTests(SharedInfrastructure infrastructure) : IClassFixture<StartedContainers>
@@ -51,6 +52,12 @@ public sealed class AzureDevOpsPullRequestReadsTests(SharedInfrastructure infras
     public void Tells_what_became_of_a_pull_request(int number, PullRequestState state, string? mergedAt) =>
         Assert.Equal(new PullRequestOutcome(state, mergedAt is null ? null : DateTimeOffset.Parse(mergedAt, System.Globalization.CultureInfo.InvariantCulture)),
             Reads().OutcomeOf(PaymentsContracts, number));
+
+    [Theory]
+    [InlineData(44)]
+    [InlineData(45)]
+    public void A_status_the_reads_do_not_foresee_gives_no_outcome(int number) =>
+        Assert.Null(Reads().OutcomeOf(PaymentsContracts, number));
 
     [Fact]
     public void A_pull_request_Azure_DevOps_does_not_know_has_no_outcome() =>

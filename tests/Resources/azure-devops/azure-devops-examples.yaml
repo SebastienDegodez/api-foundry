@@ -37,7 +37,8 @@
 # retargeted on release/1.x). The repository payments-contracts (FR-301) is read with any known token but the expired
 # one: its active pull requests are #42 (head a1b2c3d, iterations 1 and 2; at iteration 2 it edits acme-payments.yaml,
 # the acme-payments 3.0.0 reference contract at that head, and README.md, and deletes legacy-payments.yaml) and #43, a
-# draft at head b2c3d4e; #40 was completed on 2026-12-10 at 14:05 UTC, #41 abandoned. Anything else is refused.
+# draft at head b2c3d4e; #40 was completed on 2026-12-10 at 14:05 UTC, #41 abandoned, #44 has the status notSet and #45
+# is completed without a closedDate. Anything else is refused.
 apiVersion: mocks.microcks.io/v1alpha1
 kind: APIExamples
 metadata:
@@ -1192,6 +1193,42 @@ operations:
           lastMergeSourceCommit:
             commitId: a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0
           closedDate: '2026-12-10T16:30:00Z'
+    proposal-44:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: payments-contracts
+          pullRequestId: 44
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          pullRequestId: 44
+          status: notSet
+          isDraft: false
+          sourceRefName: refs/heads/acme-payments-3.0.0
+          targetRefName: refs/heads/main
+          lastMergeSourceCommit:
+            commitId: a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0
+    proposal-45:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: payments-contracts
+          pullRequestId: 45
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          pullRequestId: 45
+          status: completed
+          isDraft: false
+          sourceRefName: refs/heads/acme-payments-3.0.0
+          targetRefName: refs/heads/main
+          lastMergeSourceCommit:
+            commitId: a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0
     unexpected-read:
       request:
         parameters:

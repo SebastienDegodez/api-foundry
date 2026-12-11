@@ -15,8 +15,9 @@ namespace Foundry.Infrastructure.AzureDevOps;
 /// (<c>GET .../pullrequests/{id}/iterations</c>, then <c>.../iterations/{last}/changes?$top=</c><see cref="PageSize"/>),
 /// that may be a contract (<c>.yaml</c>, <c>.yml</c>, <c>.json</c>), read at its head commit (Git Items, with its
 /// content); and what became of one (<c>GET .../pullrequests/{id}</c>): <c>active</c> is open, <c>completed</c> merged on
-/// its <c>closedDate</c>, <c>abandoned</c> closed. A repository of another forge holds none; a pull request or a repository
-/// Azure DevOps does not know (404) has no outcome and no pull request. Azure DevOps not answering in time, or answering
+/// its <c>closedDate</c>, <c>abandoned</c> closed; another status, or <c>completed</c> without a readable
+/// <c>closedDate</c>, has no outcome. A repository of another forge holds none; a pull request or a repository Azure
+/// DevOps does not know (404) has no outcome and no pull request. Azure DevOps not answering in time, or answering
 /// an error, is <see cref="RepositoryUnavailableException"/>.
 /// </summary>
 internal sealed class AzureDevOpsOpenPullRequests(AzureDevOpsApi api) : IRepositoryPullRequestsGateway
@@ -115,7 +116,8 @@ internal sealed class AzureDevOpsOpenPullRequests(AzureDevOpsApi api) : IReposit
             "active" => new PullRequestOutcome(PullRequestState.Open, null),
             "completed" when DateTimeOffset.TryParse(pullRequest.Path("closedDate").AsText(), CultureInfo.InvariantCulture,
                 DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var merged) => new PullRequestOutcome(PullRequestState.Merged, merged),
-            _ => new PullRequestOutcome(PullRequestState.Closed, null),
+            "abandoned" => new PullRequestOutcome(PullRequestState.Closed, null),
+            _ => null,
         };
     }
 
