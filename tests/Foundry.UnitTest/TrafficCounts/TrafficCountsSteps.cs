@@ -1,4 +1,4 @@
-// Bindings of traffic-counts.feature: the Collector's exports are kept in the memory of the replica that receives them
+// Bindings of traffic-counts.feature: every value of a call, of a route and of a status is the scenario's; the Collector's exports are kept in the memory of the replica that receives them
 // (ReplicaTraffic), as the OTLP reception keeps them; CountingFoundry runs, on the clock of the scenarios, Test design's
 // CountObservedTrafficUseCase every ten minutes and at a clean stop, the projector's SumTrafficCountsUseCase, and the team
 // space's ReadTrafficCountsUseCase, the scenarios observing only what the team space reads. A restart keeps the shared
@@ -35,6 +35,9 @@ public sealed partial class TrafficCountsSteps
 
     private readonly CountingFoundry foundry = new();
 
+    /// <summary>The method and path, then the status, of each operation the Background names.</summary>
+    private readonly Dictionary<string, (OperationKey Key, int Status)> operations = new(StringComparer.Ordinal);
+
     private string service = string.Empty;
     private decimal most;
     private DateTimeOffset lastCall;
@@ -43,13 +46,17 @@ public sealed partial class TrafficCountsSteps
 
     private TrafficCountsViewModel Shown => shown ?? throw new InvalidOperationException("the team space was not opened");
 
-    [Given(@"^acme-payments 2\.3\.0, l'API de payments-team importée depuis son dépôt (acme/payments-contracts), déclare refunds\.create, qui reçoit paymentId, reason, iban et amount, borné à (\d+) centimes, et payments\.capture$")]
-    public void AcmePaymentsOfPaymentsTeam(string repository, decimal bound)
+    [Given(@"^acme-payments 2\.3\.0, l'API de payments-team importée depuis son dépôt (acme/payments-contracts), déclare refunds\.create, « ([^»]+) », qui reçoit paymentId, reason, iban et amount, borné à (\d+) centimes, et répond (\d{3}), et payments\.capture, « ([^»]+) », qui répond (\d{3})$")]
+    public void AcmePaymentsOfPaymentsTeam(string repository, string refunds, decimal bound, int created, string capture, int captured)
     {
         most = bound;
+        operations[Refunds] = (new OperationKey(refunds), created);
+        operations[Capture] = (new OperationKey(capture), captured);
         foundry.ImportApi(
             AcmePayments.Identity,
-            AcmePayments.Contract(bound),
+            AcmePayments.Contract(
+                operations[Refunds].Key, bound, created.ToString(CultureInfo.InvariantCulture),
+                operations[Capture].Key, captured.ToString(CultureInfo.InvariantCulture)),
             PaymentsTeam,
             new RepositoryName(Forge.GitHub, repository),
             new RepositoryScope(Forge.GitHub, repository.Split('/')[0] + "/*"));
@@ -73,23 +80,28 @@ public sealed partial class TrafficCountsSteps
     }
 
     [Given(@"^(\d[\d ]*) appels de recette à refunds\.create d'acme-payments sur (\d+) jours, le dernier reçu le (\S+) à (\S+), reason présent dans (\d[\d ]*), (\d+) appels enfreignant une règle classée cassante$")]
-    public void RefundsCalls(string total, int days, string day, string time, string withReason, int breaking)
+    public void RefundsCalls(string total, int days, string day, string time, string withReason, int breaking, DataTable received)
     {
-        var calls = Number(total);
-        var withoutReason = calls - Number(withReason);
+        var rows = received.Rows.Select(row => new ReceivedCalls(
+            DateTimeOffset.ParseExact(row["reçus le"], "yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal),
+            Number(row["appels"]), row["paymentId"], row["reason"], row["amount"])).ToList();
         lastCall = At(day, time);
-        var spacing = TimeSpan.FromDays(days) / calls;
-        for (var index = 1; index <= calls; index++)
+
+        // The table writes out the calls the step counts, no other.
+        Assert.Equal(
+            (Number(total), Number(withReason), breaking, lastCall, true),
+            (rows.Sum(row => row.Calls), rows.Where(row => row.Reason.Length != 0).Sum(row => row.Calls),
+                rows.Where(row => decimal.Parse(row.Amount, CultureInfo.InvariantCulture) > most).Sum(row => row.Calls),
+                rows.Max(row => row.At), lastCall - rows.Min(row => row.At) <= TimeSpan.FromDays(days)));
+        foreach (var row in rows.OrderBy(row => row.At))
         {
-            var amount = index > calls - breaking ? most + 1 : most;
-            var reason = index > withoutReason ? ",\"reason\":\"requested_by_customer\"" : string.Empty;
-            var body = "{\"paymentId\":\"pay_" + index.ToString(CultureInfo.InvariantCulture) + "\",\"iban\":\"FR14 2004 1010 0505 0001 3M02 606\""
-                + reason + ",\"amount\":" + amount.ToString(CultureInfo.InvariantCulture) + "}";
-            foundry.Receive(lastCall - (spacing * (calls - index)), PaymentsTeam, service, [Call(Refunds, body, string.Empty)]);
+            var reason = row.Reason.Length == 0 ? string.Empty : ",\"reason\":\"" + row.Reason + "\"";
+            var body = "{\"paymentId\":\"" + row.Payment + "\"" + reason + ",\"amount\":" + row.Amount + "}";
+            foundry.Receive(row.At, PaymentsTeam, service, Enumerable.Repeat(Call(Refunds, body, string.Empty), row.Calls));
         }
     }
 
-    [Given(@"^Foundry, arrêté proprement le (\S+) à (\S+), moins de (\d+) minutes après ce dernier appel, a redémarré \(même version\)$")]
+    [Given(@"^Foundry, arrêté proprement le (\S+) à (\S+), moins de (\d+) minutes après (?:ce dernier|cet) appel, a redémarré \(même version\)$")]
     public void FoundryStoppedCleanlyThenRestarted(string day, string time, int minutes)
     {
         var stopped = At(day, time);
@@ -97,19 +109,20 @@ public sealed partial class TrafficCountsSteps
         foundry.Restart(stopped);
     }
 
-    [Given(@"^un appel de recette à refunds\.create portant paymentId (\S+), amount (\d+) \(centimes\) et l'IBAN (.+)$")]
-    public void ARefundCarryingValues(string payment, int amount, string iban)
+    [Given(@"^un appel de recette à refunds\.create, reçu le (\S+) à (\S+), portant paymentId (\S+), amount (\d+) \(centimes\) et l'IBAN (.+)$")]
+    public void ARefundCarryingValues(string day, string time, string payment, int amount, string iban)
     {
+        lastCall = At(day, time);
         var request = "{\"paymentId\":\"" + payment + "\",\"amount\":" + amount.ToString(CultureInfo.InvariantCulture) + ",\"iban\":\"" + iban + "\"}";
         var response = "{\"paymentId\":\"" + payment + "\",\"amount\":" + amount.ToString(CultureInfo.InvariantCulture) + "}";
         carried = [iban, iban.Replace(" ", string.Empty, StringComparison.Ordinal), request, response];
-        foundry.Receive(foundry.Clock.Now, PaymentsTeam, service, [Call(Refunds, request, response)]);
+        foundry.Receive(lastCall, PaymentsTeam, service, [Call(Refunds, request, response)]);
     }
 
     [Given(@"^payments\.capture sans aucun appel de recette sur les (\d+) jours$")]
     public void NoCaptureCall(int days) => foundry.AdvanceTo(foundry.Clock.Now + TimeSpan.FromDays(days));
 
-    [Given(@"^Foundry a redémarré \(même version\) depuis(?: cet appel)?$")]
+    [Given(@"^Foundry a redémarré \(même version\) depuis$")]
     public void FoundryRestarted() => foundry.Restart(foundry.Clock.Now);
 
     [When(@"^Inès ouvre l'espace d'équipe de payments-team le (\S+) à (\S+)$")]
@@ -153,7 +166,7 @@ public sealed partial class TrafficCountsSteps
     public void SheSeesOnlyNamesAndNumbers()
     {
         var refunds = Operation(Refunds);
-        var names = AcmePayments.Names();
+        var names = AcmePayments.Names(operations.Values.Select(operation => operation.Key));
         var shownTexts = Texts(JsonSerializer.SerializeToElement(Shown)).ToList();
         Assert.Contains(refunds.Operation, shownTexts);
         Assert.All(shownTexts, text => Assert.True(
@@ -180,7 +193,7 @@ public sealed partial class TrafficCountsSteps
 
     private OperationCountsView Operation(string name)
     {
-        var key = AcmePayments.Operation(name).Value;
+        var key = operations[name].Key.Value;
         var api = Shown.Apis.FirstOrDefault(listed =>
                 listed.ApiName == AcmePayments.Identity.Name.Value && listed.ApiVersion == AcmePayments.Identity.Version.Value)
             ?? throw new Xunit.Sdk.XunitException("acme-payments 2.3.0 is not shown in the team space of payments-team: " + Shown);
@@ -188,11 +201,16 @@ public sealed partial class TrafficCountsSteps
             ?? throw new Xunit.Sdk.XunitException(name + " is not shown for acme-payments 2.3.0: " + api);
     }
 
+    /// <summary>A call of that operation, on its method and path, answered its status.</summary>
     private ServerCall Call(string operation, string request, string response)
     {
-        var (method, path) = AcmePayments.Route(operation);
-        return new ServerCall(method, path, 201, request, response);
+        var (key, status) = operations[operation];
+        var space = key.Value.IndexOf(' ', StringComparison.Ordinal);
+        return new ServerCall(key.Value[..space], key.Value[(space + 1)..], status, request, response);
     }
+
+    /// <summary>A row of the calls received: when, how many, and the values each carries (an empty reason: none).</summary>
+    private sealed record ReceivedCalls(DateTimeOffset At, int Calls, string Payment, string Reason, string Amount);
 
     private static DateTimeOffset At(string day, string time) =>
         DateTimeOffset.ParseExact(day + "T" + time + "Z", "yyyy-MM-dd'T'HH:mm'Z'", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal);
