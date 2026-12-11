@@ -344,7 +344,7 @@ public sealed class UnstableAndMaskedFieldsTests
     }
 
     private static ResponseSpecification JsonResponse(string status, SchemaSpecification schema) =>
-        new(status, new DeclaredContent(Json, new BodySpecification(schema, DeclaredExamples.None())));
+        ContentResponse.Of(status, new DeclaredContent(Json, new BodySpecification(schema, DeclaredExamples.None())));
 
     private static SchemaSpecification Scalar(SchemaType type, NumericRange range) =>
         new(DeclaredValues.None(), new SchemaStructure(type, SchemaMembers.None()), new SchemaConstraints(range, (string?)null));

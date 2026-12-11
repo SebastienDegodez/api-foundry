@@ -141,9 +141,9 @@ public sealed class ComparedCallsTests
             [
                 Operation("GET /shops/{shopId}", parameters, Schemas.Object(), [Response("200", answer)], none),
                 Operation(
-                    "POST /shops/{shopId}/orders", parameters, order, [Response("201", answer), new ResponseSpecification("4XX", (DeclaredContent?)null)],
+                    "POST /shops/{shopId}/orders", parameters, order, [Response("201", answer), ContentResponse.Of("4XX", null)],
                     new DeclaredHeaders(new Dictionary<string, IReadOnlyList<string>> { ["201"] = ["X-Order-Version"], ["4XX"] = ["x-refusal"] })),
-                Operation("DELETE /shops/{shopId}", parameters, Schemas.Object(), [new ResponseSpecification("default", (DeclaredContent?)null)], none),
+                Operation("DELETE /shops/{shopId}", parameters, Schemas.Object(), [ContentResponse.Of("default", null)], none),
             ]),
             new UnresolvedReferences([])));
         return new ComparedCalls(calls).Compare(contract, new PathDecisions([]));
@@ -163,7 +163,7 @@ public sealed class ComparedCallsTests
             new RequestSpecification(new ParameterSpecifications(parameters), body), new ResponseSpecifications(responses, headers)));
 
     private static ResponseSpecification Response(string status, SchemaSpecification schema) =>
-        new(status, new DeclaredContent(Json, new BodySpecification(schema, DeclaredExamples.None())));
+        ContentResponse.Of(status, new DeclaredContent(Json, new BodySpecification(schema, DeclaredExamples.None())));
 
     private static ComparedCall Call(string method, string path, string query, string body, int status, string answer, params string[] headers) =>
         new(

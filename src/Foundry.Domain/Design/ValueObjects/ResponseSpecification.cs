@@ -13,12 +13,6 @@ public sealed record ResponseSpecification(string Status, DeclaredContents Conte
     {
     }
 
-    /// <summary>A response that declares its content's media type only, if any.</summary>
-    public ResponseSpecification(string status, DeclaredContent? content)
-        : this(status, content, content is null ? [] : new[] { content.MediaType }.ToValueList())
-    {
-    }
-
     /// <summary>The content of its first declared media type, if any.</summary>
     public DeclaredContent? Content() => Contents.Content;
 

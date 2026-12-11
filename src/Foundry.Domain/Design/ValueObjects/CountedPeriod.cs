@@ -6,8 +6,11 @@ namespace Foundry.Domain.Design;
 /// </summary>
 public sealed record CountedPeriod(CountingSince Since, DateTimeOffset Last)
 {
-    /// <summary>This period and that of the receptions counted after it.</summary>
-    internal CountedPeriod Through(CountedPeriod later) => new(Since.Earliest(later.Since), Last > later.Last ? Last : later.Last);
+    /// <summary>
+    /// This period, through the last of the receptions counted after it: the same replica counted them, since the same
+    /// start, each received after <see cref="Last"/> (<see cref="IUncountedReceptions.After"/>).
+    /// </summary>
+    internal CountedPeriod Through(CountedPeriod later) => this with { Last = later.Last };
 
     /// <summary>Whether its last reception is still kept when the oldest reception kept is that one.</summary>
     internal bool LastKeptSince(DateTimeOffset oldestKept) => Last >= oldestKept;

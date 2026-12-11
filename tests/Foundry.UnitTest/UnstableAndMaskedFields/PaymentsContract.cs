@@ -39,7 +39,7 @@ internal static class PaymentsContract
     }
 
     private static ResponseSpecification JsonResponse(string status, SchemaSpecification schema) =>
-        new(status, new DeclaredContent(Json, new BodySpecification(schema, DeclaredExamples.None())));
+        ContentResponse.Of(status, new DeclaredContent(Json, new BodySpecification(schema, DeclaredExamples.None())));
 
     private static SchemaSpecification Scalar(SchemaType type, EnumeratedValues values) =>
         new(new DeclaredValues(null, values), new SchemaStructure(type, SchemaMembers.None()));

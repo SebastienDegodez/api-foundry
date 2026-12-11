@@ -47,7 +47,7 @@ internal static class DeclaredErrorsContracts
 
     /// <summary>An operation declaring its success response and a « non trouvée » one.</summary>
     internal static RestContract WithNotFound(string contractName, string businessName) =>
-        Contract(contractName, businessName, null, [new ResponseSpecification(NotFound, (DeclaredContent?)null)]);
+        Contract(contractName, businessName, null, [ContentResponse.Of(NotFound, null)]);
 
     /// <summary>
     /// An operation whose request body requires the field at <paramref name="fieldPath"/> in <paramref name="format"/>,
@@ -67,7 +67,7 @@ internal static class DeclaredErrorsContracts
         var body = new SchemaSpecification(
             new DeclaredValues(new ExampleValue(Nested(names, "\"lea.durand@example.com\"")), EnumeratedValues.None()),
             field.Structure);
-        var problem = new ResponseSpecification(
+        var problem = ContentResponse.Of(
             ValidationError,
             new DeclaredContent(Json, new BodySpecification(Object(), Declared("{\"title\":\"Invalid order\",\"status\":400}"))));
         return Contract(contractName, businessName, body, [problem]);
@@ -93,7 +93,7 @@ internal static class DeclaredErrorsContracts
         var success = SuccessStatus[verb];
         var responses = new List<ResponseSpecification>
         {
-            new(success, success == "204" ? null : new DeclaredContent(Json, new BodySpecification(Object(), Declared("{}")))),
+            ContentResponse.Of(success, success == "204" ? null : new DeclaredContent(Json, new BodySpecification(Object(), Declared("{}")))),
         };
         responses.AddRange(errorResponses);
         var lastSpace = contractName.LastIndexOf(' ');

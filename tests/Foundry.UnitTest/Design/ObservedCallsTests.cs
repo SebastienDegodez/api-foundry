@@ -134,7 +134,7 @@ public sealed class ObservedCallsTests
                 new OperationKey(key),
                 new OperationSpecification(
                     new RequestSpecification(ParameterSpecifications.None(), null),
-                    new ResponseSpecifications([new ResponseSpecification("200", new DeclaredContent(Json, new BodySpecification(anObject, DeclaredExamples.None())))]))))]),
+                    new ResponseSpecifications([ContentResponse.Of("200", new DeclaredContent(Json, new BodySpecification(anObject, DeclaredExamples.None())))]))))]),
             new UnresolvedReferences([])));
     }
 }

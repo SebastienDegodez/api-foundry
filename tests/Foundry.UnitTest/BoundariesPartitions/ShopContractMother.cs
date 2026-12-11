@@ -49,5 +49,5 @@ internal static class ShopContractMother
     }
 
     private static ResponseSpecification Response(string status) =>
-        new(status, new DeclaredContent(new MediaType("application/json"), new BodySpecification(Object, DeclaredExamples.None())));
+        ContentResponse.Of(status, new DeclaredContent(new MediaType("application/json"), new BodySpecification(Object, DeclaredExamples.None())));
 }

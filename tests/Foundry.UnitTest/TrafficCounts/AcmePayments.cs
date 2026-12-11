@@ -36,14 +36,14 @@ internal static class AcmePayments
             refunds,
             new OperationSpecification(
                 new RequestSpecification(ParameterSpecifications.None(), refund),
-                new ResponseSpecifications([new ResponseSpecification(created, (DeclaredContent?)null)])));
+                new ResponseSpecifications([ContentResponse.Of(created, null)])));
         var capture = new ContractOperation(
             captures,
             new OperationSpecification(
                 new RequestSpecification(
                     new ParameterSpecifications(new OrderedDictionary<string, SchemaSpecification> { ["paymentId"] = Text() }),
                     (SchemaSpecification?)null),
-                new ResponseSpecifications([new ResponseSpecification(captured, (DeclaredContent?)null)])));
+                new ResponseSpecifications([ContentResponse.Of(captured, null)])));
         return new RestContract(Identity, new ContractPaths(new ContractOperations([create, capture]), new UnresolvedReferences([])));
     }
 
