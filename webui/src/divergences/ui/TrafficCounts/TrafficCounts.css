@@ -57,7 +57,7 @@
   .totals {
     white-space: nowrap;
   }
-  .count.silent .calls {
+  .count.unobserved .calls {
     color: var(--muted);
   }
   .breaking .impact {

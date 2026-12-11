@@ -60,8 +60,8 @@ describe('the counts of the traffic of each operation', () => {
   });
 
   it('gives no total for an operation observed without divergence, and lists nothing before the counts', () => {
-    const quiet = { ...counts, apis: [{ ...counts.apis[0]!, operations: [{ ...counts.apis[0]!.operations[0]!, calls: 1, divergences: [], breaking: 0, nonBreaking: 0 }] }] };
-    expect(countRows(label, quiet).map(row => [row.calls, row.totals])).toEqual([['1 call', null]]);
+    const observedWithoutDivergence = { ...counts, apis: [{ ...counts.apis[0]!, operations: [{ ...counts.apis[0]!.operations[0]!, calls: 1, divergences: [], breaking: 0, nonBreaking: 0 }] }] };
+    expect(countRows(label, observedWithoutDivergence).map(row => [row.calls, row.totals])).toEqual([['1 call', null]]);
     expect(countRows(label, null)).toEqual([]);
   });
 

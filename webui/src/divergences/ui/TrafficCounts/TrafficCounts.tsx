@@ -27,7 +27,7 @@ export const TrafficCounts = ({ label, counts }: TrafficCountsProps) => (
           </thead>
           <tbody>
             {counts.rows.map(row => (
-              <tr key={row.key} className={`count ${row.observed ? 'observed' : 'silent'}`}>
+              <tr key={row.key} className={`count ${row.observed ? 'observed' : 'unobserved'}`}>
                 <td className="api-cell"><ApiChip name={row.api} /></td>
                 <td><code className="operation">{row.operation}</code></td>
                 <td className="calls">{row.calls}</td>

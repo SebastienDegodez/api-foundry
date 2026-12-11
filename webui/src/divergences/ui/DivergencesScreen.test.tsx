@@ -101,7 +101,7 @@ describe('DivergencesScreen', () => {
     expect(container.querySelector('#traffic-counts .intro')?.textContent).toBe('ui.counts.intro');
     const rows = [...container.querySelectorAll('#count-list tbody tr')];
     const observed = rows[0]!;
-    const silent = rows[1]!;
+    const unobserved = rows[1]!;
     expect(observed.className).toBe('count observed');
     expect(observed.querySelector('td.api-cell .api-chip .api')?.textContent).toBe('Payments API 1.0.0');
     expect(observed.querySelector('code.operation')?.textContent).toBe('POST /refunds');
@@ -109,8 +109,8 @@ describe('DivergencesScreen', () => {
     expect([...observed.querySelectorAll('td.fields li')].map(item => item.textContent)).toEqual(['ui.counts.field.many']);
     expect(observed.querySelector('td.divergences li.breaking .impact')?.textContent).toBe('ui.divergence.impact.breaking-clients');
     expect(observed.querySelector('td.totals')?.textContent).toBe('ui.counts.breaking.many');
-    expect(silent.className).toBe('count silent');
-    expect(silent.querySelector('td.calls')?.textContent).toBe('ui.counts.noTraffic');
+    expect(unobserved.className).toBe('count unobserved');
+    expect(unobserved.querySelector('td.calls')?.textContent).toBe('ui.counts.noTraffic');
     expect(container.querySelector('#traffic-counts p.muted')).toBeNull();
   });
 
