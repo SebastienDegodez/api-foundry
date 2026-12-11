@@ -6,10 +6,12 @@ namespace Foundry.Domain.Design;
 /// <summary>
 /// <c>generators.required</c> v1: what a required property becomes when no rank of PRD §9 gives it a value, from its
 /// contract alone, never a business value (E1.8). A boolean takes one of its two values, drawn from the team's seed; the
-/// <c>code</c> of an error response takes its status's code (<see cref="ErrorCodes"/>, <c>NOT_FOUND</c>); an identifier
-/// (<c>id</c>, <c>claimId</c>, <c>claim_id</c>) is numbered after its name as a path parameter is (<c>claimId-1</c>,
-/// <see cref="DispatchKeys"/>), and noted <c>GenericPlaceholder</c>. Each value is kept only when the property's schema
-/// accepts it. Anything else is left out of the example and noted <c>RequiredValueToComplete</c>: nothing is invented.
+/// <c>code</c> of an error response takes its status's code (<see cref="ErrorCodes"/>, <c>NOT_FOUND</c>); both are noted
+/// <c>DeducedValueToReview</c>, so that whoever runs after Foundry, a person or an AI agent, never takes them for final.
+/// An identifier (<c>id</c>, <c>claimId</c>, <c>claim_id</c>) is numbered after its name as a path parameter is
+/// (<c>claimId-1</c>, <see cref="DispatchKeys"/>), and noted <c>GenericPlaceholder</c>. Each value is kept only when the
+/// property's schema accepts it. Anything else is left out of the example and noted <c>RequiredValueToComplete</c>: nothing
+/// is invented.
 /// </summary>
 internal sealed partial class RequiredValues
 {
@@ -26,13 +28,14 @@ internal sealed partial class RequiredValues
     }
 
     /// <summary>
-    /// The value of a required property no rank resolved, recorded with its origin, in a response of
+    /// The value of a required property no rank resolved, recorded with its origin and noted, in a response of
     /// <paramref name="status"/> (none for a request); none, the property noted to complete, when the contract gives none.
     /// </summary>
     internal ExampleValue? Completed(ValueField field, string? status, ValueRecorder recorder)
     {
         if (Accepted(field, Deduced(field, status)) is { } deduced)
         {
+            recorder.Note(field.Path, ValueNote.DeducedValueToReview);
             return recorder.Record(field.Path, new ResolvedValue(deduced, Origin));
         }
 

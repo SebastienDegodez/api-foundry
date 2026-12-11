@@ -6,8 +6,9 @@ namespace Foundry.Domain.Design;
 /// E1.3); a value the sender masked that no rank of PRD §9 resolves (<c>MaskedValueToComplete</c>, E2.15); an observed text
 /// that holds <c>{{</c>, kept as observed although Microcks reads it as a template (<c>ObservedTemplate</c>, E2.14); a
 /// required property no rank of PRD §9 resolves and the contract alone does not give, left out for a person to complete
-/// (<c>RequiredValueToComplete</c>, E1.8); a required identifier numbered after its name, a generic value a person
-/// replaces (<c>GenericPlaceholder</c>, E1.8).
+/// (<c>RequiredValueToComplete</c>, E1.8); a required boolean or error code deduced from the contract alone, to review and
+/// never to take for final (<c>DeducedValueToReview</c>, E1.8); a required identifier numbered after its name, a generic
+/// value a person replaces (<c>GenericPlaceholder</c>, E1.8).
 /// </summary>
 public sealed record ValueNote(ValuePath Path, string Reason)
 {
@@ -16,5 +17,6 @@ public sealed record ValueNote(ValuePath Path, string Reason)
     internal const string MaskedValueToComplete = "MaskedValueToComplete";
     internal const string ObservedTemplate = "ObservedTemplate";
     internal const string RequiredValueToComplete = "RequiredValueToComplete";
+    internal const string DeducedValueToReview = "DeducedValueToReview";
     internal const string GenericPlaceholder = "GenericPlaceholder";
 }

@@ -195,7 +195,7 @@ public sealed class ProposalAcceptedByMicrocksSteps
         Assert.Null(Example(operation, example)["request"]!["headers"]);
     }
 
-    // S4_Karim retrouve ses booléens requis, avec la même valeur d'une génération à l'autre
+    // S4_Karim retrouve ses booléens requis, avec la même valeur d'une génération à l'autre, signalés à relire
     [Then(@"^« ([^»]+) » et « ([^»]+) » ont une valeur dans « ([^»]+) » de « ([^»]+) »$")]
     public void BothHaveAValue(string first, string second, string example, string operation)
     {
@@ -211,6 +211,10 @@ public sealed class ProposalAcceptedByMicrocksSteps
         Assert.Equal(Files(runs[0]), Files(runs[1]));
     }
 
+    [Then(@"^le rapport signale « ([^»]+) » et « ([^»]+) » comme valeurs déduites à relire dans « ([^»]+) » de « ([^»]+) »$")]
+    public void TheReportFlagsBothDeducedValues(string first, string second, string example, string operation) =>
+        Assert.Equal([first, second], NotedFields(operation, example, "DeducedValueToReview").Order(StringComparer.Ordinal));
+
     // S5_Karim obtient l'identifiant requis numéroté comme un paramètre de chemin, signalé comme valeur générique
     [Then(@"^« ([^»]+) » vaut « ([^»]+) » dans « ([^»]+) » de « ([^»]+) »$")]
     public void TheFieldIsWorth(string field, string value, string example, string operation) =>
@@ -220,10 +224,14 @@ public sealed class ProposalAcceptedByMicrocksSteps
     public void TheReportFlagsTheGenericValue(string field, string example, string operation) =>
         Assert.Equal([field], NotedFields(operation, example, "GenericPlaceholder"));
 
-    // S6_Karim obtient le code d'une erreur déclarée depuis son statut
+    // S6_Karim obtient le code d'une erreur déclarée depuis son statut, signalé à relire
     [Then(@"^« ([^»]+) » de « ([^»]+) » répond (\{.*\})$")]
     public void TheErrorAnswers(string example, string operation, string body) =>
         Assert.Equal(YamlJson.Canonical(JsonNode.Parse(body)), YamlJson.Canonical(Example(operation, example)["response"]!["body"]));
+
+    [Then(@"^le rapport signale « ([^»]+) » comme valeur déduite à relire dans « ([^»]+) » de « ([^»]+) »$")]
+    public void TheReportFlagsTheDeducedValue(string field, string example, string operation) =>
+        Assert.Equal([field], NotedFields(operation, example, "DeducedValueToReview"));
 
     // S7
     [Then(@"^« ([^»]+) » de « ([^»]+) » prend un autre « ([^»]+) » que ceux des exemples du contrat$")]

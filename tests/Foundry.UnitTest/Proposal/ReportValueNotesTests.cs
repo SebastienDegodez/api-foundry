@@ -24,13 +24,13 @@ public sealed class ReportValueNotesTests
     {
         Submit(
             Item("nominal", new NoteDraft("response.body.type", "RequiredValueToComplete"), new NoteDraft("response.body.claimId", "GenericPlaceholder")),
-            Item("declared-error-404", new NoteDraft("response.body.code", "RequiredValueToComplete")),
+            Item("declared-error-404", new NoteDraft("response.body.code", "DeducedValueToReview")),
             Item("declared-error-400"));
 
         var report = new ReportValueNotesUseCase(proposals).Handle(new ReportValueNotesQuery(Proposal, Claims));
 
         Assert.Equal(
-            [("nominal", "response.body.type", "RequiredValueToComplete"), ("nominal", "response.body.claimId", "GenericPlaceholder"), ("declared-error-404", "response.body.code", "RequiredValueToComplete")],
+            [("nominal", "response.body.type", "RequiredValueToComplete"), ("nominal", "response.body.claimId", "GenericPlaceholder"), ("declared-error-404", "response.body.code", "DeducedValueToReview")],
             report.Notes.Select(line => (line.Item.ItemName.Value, line.Path, line.Reason)));
     }
 

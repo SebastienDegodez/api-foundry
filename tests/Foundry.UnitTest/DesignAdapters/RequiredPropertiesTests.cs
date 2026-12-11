@@ -8,8 +8,8 @@ namespace Foundry.UnitTest.DesignAdapters;
 
 /// <summary>
 /// What a required property no rank of PRD §9 resolves becomes (#615, <c>generators.required</c> v1), on contracts read by the
-/// real reader: a boolean drawn from the seed, an error's code from its status, an identifier numbered after its name and
-/// noted generic, anything else left out and noted to complete, a required name without schema and the element of a required array no rank
+/// real reader: a boolean drawn from the seed and an error's code from its status, both noted to review, an identifier
+/// numbered after its name and noted generic, anything else left out and noted to complete, a required name without schema and the element of a required array no rank
 /// resolves included; an optional property is left out in silence, as before.
 /// </summary>
 public sealed class RequiredPropertiesTests
@@ -18,14 +18,14 @@ public sealed class RequiredPropertiesTests
     private static readonly string[] Booleans = ["true", "false"];
 
     [Fact]
-    public void ARequiredBooleanTakesOneOfItsTwoValuesFromTheSeed_AnOptionalOneStaysOut()
+    public void ARequiredBooleanTakesOneOfItsTwoValuesFromTheSeedNotedToReview_AnOptionalOneStaysOut()
     {
         var example = Nominal(Response("200", "[flag]", "flag: {type: boolean}, other: {type: boolean}"), ExamplesMode.Complete);
 
         Assert.Contains(Body(example)["flag"]!.ToJsonString(), Booleans);
         Assert.Null(Body(example)["other"]);
         Assert.Equal(Required, Origin(example, "response.body.flag"));
-        Assert.Empty(example.Values().Notes);
+        Assert.Equal([new ValueNote(new ValuePath("response.body.flag"), "DeducedValueToReview")], example.Values().Notes);
     }
 
     /// <summary>The value the seed draws, pinned: seed 4211 of the scenarios and one that draws the other value.</summary>
@@ -45,12 +45,13 @@ public sealed class RequiredPropertiesTests
     [InlineData("400", "BAD_REQUEST")]
     [InlineData("409", "CONFLICT")]
     [InlineData("503", "SERVICE_UNAVAILABLE")]
-    public void TheRequiredCodeOfADeclaredErrorIsTheCodeOfItsStatus(string status, string code)
+    public void TheRequiredCodeOfADeclaredErrorIsTheCodeOfItsStatusNotedToReview(string status, string code)
     {
         var example = Error(status, "code: {type: string}");
 
         Assert.Equal(code, (string?)Body(example)["code"]);
         Assert.Equal(Required, Origin(example, "response.body.code"));
+        Assert.Equal([new ValueNote(new ValuePath("response.body.code"), "DeducedValueToReview")], example.Values().Notes);
     }
 
     [Theory]
@@ -124,7 +125,7 @@ public sealed class RequiredPropertiesTests
         var example = Nominal(Response("200", "[flag, ghost]", "flag: {type: boolean}"), ExamplesMode.Complete);
 
         Assert.Null(Body(example)["ghost"]);
-        Assert.Equal([new ValueNote(new ValuePath("response.body.ghost"), "RequiredValueToComplete")], example.Values().Notes);
+        Assert.Contains(new ValueNote(new ValuePath("response.body.ghost"), "RequiredValueToComplete"), example.Values().Notes);
     }
 
     [Fact]

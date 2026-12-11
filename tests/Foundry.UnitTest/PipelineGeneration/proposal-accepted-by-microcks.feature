@@ -5,7 +5,8 @@ Feature: Une proposition que Microcks accepte, ou qui dit ce qui reste à compl�
   rapport dit exactement ce qui reste à compléter, afin qu'aucune proposition que Microcks refuse ne sorte sans le dire
   (issue #615). Foundry n'invente aucune valeur métier : il ne résout seul que ce qui se déduit du contrat (les deux
   valeurs d'un booléen, un identifiant numéroté comme un paramètre de chemin, le code d'un statut, une clé de dispatch
-  libre) et signale le reste. Les contrats sont ceux du dépôt microcks-agentic-workflow.
+  libre) et signale le reste. Chaque valeur qu'il déduit ainsi est signalée à relire, pour qu'un agent IA qui passe après lui
+  ne la prenne pas pour définitive. Les contrats sont ceux du dépôt microcks-agentic-workflow.
 
   @AC-01 @walking-skeleton @happy-path
   Scenario: S1_Karim voit nommé le champ obligatoire que rien ne résout, sans valeur inventée
@@ -37,11 +38,12 @@ Feature: Une proposition que Microcks accepte, ou qui dit ce qui reste à compl�
     And « nominal » de « GET /pastry », qui ne répond qu'en JSON, n'a pas d'en-tête Accept
 
   @AC-05 @happy-path
-  Scenario: S4_Karim retrouve ses booléens requis, avec la même valeur d'une génération à l'autre
+  Scenario: S4_Karim retrouve ses booléens requis, avec la même valeur d'une génération à l'autre, signalés à relire
     Given le contrat « claims-and-contracts » et un espace d'équipe sans dictionnaire ni IA
     When Karim lance foundry generate deux fois avec la même graine
     Then « litigation » et « pendingTermination » ont une valeur dans « nominal » de « GET /customers/{customerId}/open-items »
     And ces valeurs sont les mêmes aux deux générations
+    And le rapport signale « litigation » et « pendingTermination » comme valeurs déduites à relire dans « nominal » de « GET /customers/{customerId}/open-items »
 
   @AC-06 @happy-path
   Scenario: S5_Karim obtient l'identifiant requis numéroté comme un paramètre de chemin, signalé comme valeur générique
@@ -51,10 +53,11 @@ Feature: Une proposition que Microcks accepte, ou qui dit ce qui reste à compl�
     And le rapport signale « claimId » comme valeur générique dans « nominal » de « GET /customers/{customerId}/open-items »
 
   @AC-07 @happy-path
-  Scenario: S6_Karim obtient le code d'une erreur déclarée depuis son statut
+  Scenario: S6_Karim obtient le code d'une erreur déclarée depuis son statut, signalé à relire
     Given le contrat « customer-accounts » et un espace d'équipe sans dictionnaire ni IA
     When Karim lance foundry generate
     Then « declared-error-404 » de « GET /customers/by-siren/{siren} » répond {"code": "NOT_FOUND"}
+    And le rapport signale « code » comme valeur déduite à relire dans « declared-error-404 » de « GET /customers/by-siren/{siren} »
 
   @AC-08 @edge-case
   Scenario: S7_Karim obtient une clé de dispatch que les exemples du contrat ne prennent pas déjà

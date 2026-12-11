@@ -119,6 +119,7 @@ public sealed class GenerateCommandTests : IDisposable
         Assert.Contains("Valeurs à compléter ou à relire", lines);
         Assert.Contains("GET /customers/{customerId}/open-items nominal : response.body.openClaims[0].type (valeur obligatoire à compléter)", lines);
         Assert.Contains("GET /customers/{customerId}/open-items nominal : response.body.openClaims[0].claimId (valeur générique à remplacer)", lines);
+        Assert.Contains("GET /customers/{customerId}/open-items nominal : response.body.openClaims[0].litigation (valeur déduite du contrat, à relire)", lines);
         Assert.Contains("Corps conformes au contrat : signalé", lines);
         Assert.Contains("GET /customers/{customerId}/open-items nominal : corps hors de leur schéma (openClaims[0].type), à compléter ou corriger", lines);
         Assert.True(File.Exists(Path.Combine(Output, "examples", "claims-and-contracts-1.0.0.examples.yaml")), run.Described);
