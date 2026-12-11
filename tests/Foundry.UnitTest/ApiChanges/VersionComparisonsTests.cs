@@ -29,14 +29,14 @@ public sealed class VersionComparisonsTests
         var recompared = Comparison(print, NextPass);
 
         Assert.Null(Previous.UnchangedFor(Proposing.Key, Head.Commit, _ => new ContractPrint("in-force-reimported")));
-        Assert.Equal(recompared, Previous.ProposedBy(Proposing.Key).Comparing(AcmePayments, print, Head, () => recompared));
+        Assert.Equal(recompared, Previous.ProposedBy(Proposing.Key).KeptOrComparedAgain(AcmePayments, print, Head, () => recompared));
     }
 
     [Fact]
     public void A_repository_that_does_not_answer_or_a_pull_request_whose_outcome_is_unknown_keeps_its_comparisons()
     {
         Assert.Equal([Compared], Previous.KeptWhileUnreachable(PaymentsContracts));
-        Assert.Equal([Compared], Previous.LeftOpenOn(PaymentsContracts, [], _ => PullRequestEnd.Unknown));
+        Assert.Equal([Compared], Previous.NoLongerOpenOn(PaymentsContracts, [], _ => PullRequestEnd.Unknown));
     }
 
     [Theory]

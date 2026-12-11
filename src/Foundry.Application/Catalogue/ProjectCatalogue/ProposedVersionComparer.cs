@@ -12,8 +12,8 @@ namespace Foundry.Application.Catalogue;
 /// path order; it is compared with the text Microcks holds of the version in force
 /// (<see cref="RetrieveImportedContractUseCase"/>) by <c>diff.classifier v1</c> (<see cref="ClassifyCompatibilityUseCase"/>),
 /// each change kept with its verdict, dated by the pass. What is kept, compared again, withdrawn or merged is the rule of
-/// <see cref="VersionComparisons"/>: <see cref="VersionComparisons.UnchangedFor"/>, <see cref="VersionComparisons.Comparing"/>,
-/// <see cref="VersionComparisons.LeftOpenOn"/>, <see cref="VersionComparisons.KeptWhileUnreachable"/> and
+/// <see cref="VersionComparisons"/>: <see cref="VersionComparisons.UnchangedFor"/>, <see cref="VersionComparisons.KeptOrComparedAgain"/>,
+/// <see cref="VersionComparisons.NoLongerOpenOn"/>, <see cref="VersionComparisons.KeptWhileUnreachable"/> and
 /// <see cref="VersionComparisons.KeptOf"/>.
 /// </summary>
 internal sealed class ProposedVersionComparer(
@@ -37,7 +37,7 @@ internal sealed class ProposedVersionComparer(
             var open = pullRequests.OpenOn(repository);
             return [
                 .. open.SelectMany(pullRequest => ProposedBy(repository, pullRequest, apis)),
-                .. previous.LeftOpenOn(repository, [.. open.Select(pullRequest => new PullRequestKey(repository, new PullRequestNumber(pullRequest.Number)))], EndOf)];
+                .. previous.NoLongerOpenOn(repository, [.. open.Select(pullRequest => new PullRequestKey(repository, new PullRequestNumber(pullRequest.Number)))], EndOf)];
         }
         catch (RepositoryUnavailableException)
         {
@@ -89,7 +89,7 @@ internal sealed class ProposedVersionComparer(
             .Select(file => versions.Identify(file.Content) is { } identified ? new ProposedContract(file.Content, identified) : null)
             .OfType<ProposedContract>()];
 
-    /// <summary>The comparison of a proposed version, as <see cref="VersionComparisons.Comparing"/> decides it among those of the previous pass.</summary>
+    /// <summary>The comparison of a proposed version, as <see cref="VersionComparisons.KeptOrComparedAgain"/> decides it among those of the previous pass.</summary>
     private VersionComparison? ComparisonOf(BoundApi api, ProposingPullRequest pullRequest, ProposedContract proposal, VersionComparisons previousOfPullRequest)
     {
         if (InForce(api.InForce) is not { } current)
@@ -98,7 +98,7 @@ internal sealed class ProposedVersionComparer(
         }
 
         var print = new ComparisonPrint(current.Print(), new ContractPrint(proposal.Identified.Print));
-        return previousOfPullRequest.Comparing(api.InForce.Name, print, pullRequest.Head, () => new VersionComparison(
+        return previousOfPullRequest.KeptOrComparedAgain(api.InForce.Name, print, pullRequest.Head, () => new VersionComparison(
             new ComparisonSubject(api.InForce.Name, pullRequest),
             new ComparisonOutcome(
                 new ComparisonBasis(new ComparedVersions(api.InForce.Version, new ApiVersion(proposal.Identified.Version)), print),

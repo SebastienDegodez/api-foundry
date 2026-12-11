@@ -7,5 +7,8 @@ public sealed record ComparisonOutcome(ComparisonBasis Basis, ComparisonFindings
 
     internal ComparisonPrint Print() => Basis.Print;
 
+    /// <summary>Whether the shape in force it compared has this print.</summary>
+    internal bool HasComparedInForce(ContractPrint print) => Basis.HasCurrent(print);
+
     internal ComparisonOutcome MergedOn(DateTimeOffset mergedAt) => this with { Findings = Findings.MergedOn(mergedAt) };
 }

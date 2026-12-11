@@ -27,7 +27,7 @@ public sealed record VersionComparison(ComparisonSubject Subject, ComparisonOutc
     public bool HasCompared(ComparisonPrint print) => Outcome.Print() == print;
 
     /// <summary>Whether the shape in force is the one it compared.</summary>
-    public bool HasComparedInForce(ContractPrint print) => Outcome.Print().Current == print;
+    public bool HasComparedInForce(ContractPrint print) => Outcome.HasComparedInForce(print);
 
     /// <summary>Whether its pull request is still at this head and the shape in force of its API is the one it compared.</summary>
     internal bool IsUnchanged(CommitId head, Func<ApiName, ContractPrint?> inForce) =>

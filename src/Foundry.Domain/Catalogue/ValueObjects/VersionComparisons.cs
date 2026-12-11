@@ -55,7 +55,7 @@ public sealed class VersionComparisons : IEnumerable<VersionComparison>
     /// the version of the version in force; the one that compared these prints, with its date, read at this head; otherwise
     /// a new one, <paramref name="compare"/>, dated by the pass, which replaces it.
     /// </summary>
-    public VersionComparison? Comparing(ApiName api, ComparisonPrint print, PullRequestHead head, Func<VersionComparison> compare)
+    public VersionComparison? KeptOrComparedAgain(ApiName api, ComparisonPrint print, PullRequestHead head, Func<VersionComparison> compare)
     {
         if (print.ProposesNothing())
         {
@@ -74,7 +74,7 @@ public sealed class VersionComparisons : IEnumerable<VersionComparison>
     /// (<see cref="PullRequestEnd"/>): withdrawn, merged, or kept as it is; a comparison already merged is kept as it is, its
     /// end not asked again.
     /// </summary>
-    public VersionComparisons LeftOpenOn(RepositoryName repository, IReadOnlyCollection<PullRequestKey> open, Func<PullRequestKey, PullRequestEnd> endOf) =>
+    public VersionComparisons NoLongerOpenOn(RepositoryName repository, IReadOnlyCollection<PullRequestKey> open, Func<PullRequestKey, PullRequestEnd> endOf) =>
         new(On(repository)
             .Where(comparison => !open.Contains(comparison.PullRequest()))
             .Select(comparison => comparison.EndedBy(endOf))
