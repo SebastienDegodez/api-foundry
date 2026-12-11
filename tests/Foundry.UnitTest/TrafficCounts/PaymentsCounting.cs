@@ -19,14 +19,17 @@ internal static class PaymentsCounting
     private const string Service = "refunds-svc";
 
     /// <summary>Foundry with these versions of acme-payments imported (2.3.0 alone by default), not started yet.</summary>
-    public static CountingFoundry Counting(params ApiIdentity[] versions)
+    public static CountingFoundry Counting(params ApiIdentity[] versions) => Counting(DeclaredHeaders.None(), versions);
+
+    /// <summary>The same, the response of refunds.create declaring these headers.</summary>
+    public static CountingFoundry Counting(DeclaredHeaders headers, params ApiIdentity[] versions)
     {
         var foundry = new CountingFoundry();
         foreach (var version in versions.DefaultIfEmpty(AcmePayments.Identity))
         {
             foundry.ImportApi(
                 version,
-                AcmePayments.Contract(version, Refunds, 100000m, "201", Capture, "200"),
+                AcmePayments.Contract(version, Refunds, 100000m, "201", Capture, "200", headers),
                 PaymentsTeam,
                 new RepositoryName(Forge.GitHub, "acme/payments-contracts"),
                 new RepositoryScope(Forge.GitHub, "acme/*"));
@@ -40,6 +43,10 @@ internal static class PaymentsCounting
     /// <summary>refunds-svc receives that many refunds of that body at that moment.</summary>
     public static void ReceiveRefunds(this CountingFoundry foundry, DateTimeOffset at, int calls, string body) =>
         foundry.Receive(at, PaymentsTeam, Service, Enumerable.Repeat(new ReplicaTraffic.ServerCall("POST", "/refunds", 201, body, string.Empty), calls));
+
+    /// <summary>refunds-svc receives that many refunds of that body at that moment, each answered with these response headers.</summary>
+    public static void ReceiveRefunds(this CountingFoundry foundry, DateTimeOffset at, int calls, string body, IReadOnlyList<string> headers) =>
+        foundry.Receive(at, PaymentsTeam, Service, Enumerable.Repeat(new ReplicaTraffic.ServerCall("POST", "/refunds", 201, body, string.Empty, headers), calls));
 
     /// <summary>What the team space shows of refunds.create of that version of acme-payments.</summary>
     public static OperationCountsView RefundsShown(this CountingFoundry foundry, ApiIdentity? version = null)

@@ -58,10 +58,9 @@ internal sealed class TrafficCalls(
 
     /// <summary>
     /// One exchange as the comparison with a contract reads it: its call and its trail, the names of its response headers
-    /// in an order of their own, so that the names judged (at most <c>CallComparison.MostNames</c>) do not depend on the
-    /// order the span lists them in.
+    /// in ordinal order, so that of more than <c>CallComparison.MostNames</c> names the first in that order are judged,
+    /// whatever order the span lists them in (§11 Données).
     /// </summary>
-    // Stryker disable once Linq : sorted either way, the names judged no longer depend on the span; which of more than 64 names are judged no rule decides
     internal static ComparedCall Compared(ObservedExchange exchange) =>
         new(Call(exchange), new CallTrail(
             exchange.TraceId,

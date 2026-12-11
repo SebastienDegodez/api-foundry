@@ -24,8 +24,9 @@ internal static class AcmePayments
     public static RestContract Contract(OperationKey refunds, decimal most, string created, OperationKey captures, string captured) =>
         Contract(Identity, refunds, most, created, captures, captured);
 
-    /// <summary>The same contract under another version of the API.</summary>
-    public static RestContract Contract(ApiIdentity api, OperationKey refunds, decimal most, string created, OperationKey captures, string captured)
+    /// <summary>The same contract under another version of the API, the response of refunds.create declaring these headers.</summary>
+    public static RestContract Contract(
+        ApiIdentity api, OperationKey refunds, decimal most, string created, OperationKey captures, string captured, DeclaredHeaders? headers = null)
     {
         var amount = new SchemaSpecification(
             DeclaredValues.None(),
@@ -40,7 +41,7 @@ internal static class AcmePayments
             refunds,
             new OperationSpecification(
                 new RequestSpecification(ParameterSpecifications.None(), refund),
-                new ResponseSpecifications([ContentResponse.Of(created, null)])));
+                new ResponseSpecifications([ContentResponse.Of(created, null)], headers ?? DeclaredHeaders.None())));
         var capture = new ContractOperation(
             captures,
             new OperationSpecification(

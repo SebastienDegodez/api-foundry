@@ -42,6 +42,10 @@ internal sealed class ReplicaTraffic(TimeProvider clock) : IExchangeLog
         {
             attributes["http.response.body.content"] = call.ResponseBody;
         }
+        foreach (var name in call.ResponseHeaders ?? [])
+        {
+            attributes["http.response.header." + name] = "1";
+        }
         return new Span(SpanKind.Server, new SpanAttributes(attributes));
     }
 
@@ -61,6 +65,7 @@ internal sealed class ReplicaTraffic(TimeProvider clock) : IExchangeLog
 
     public IReadOnlySet<TeamSpaceId> TeamSpaces() => log.Keys.ToHashSet();
 
-    /// <summary>One HTTP server call of a service, as its Collector records it.</summary>
-    internal sealed record ServerCall(string Method, string Path, int Status, string RequestBody, string ResponseBody);
+    /// <summary>One HTTP server call of a service, as its Collector records it, with the names of its response headers.</summary>
+    internal sealed record ServerCall(
+        string Method, string Path, int Status, string RequestBody, string ResponseBody, IReadOnlyList<string>? ResponseHeaders = null);
 }

@@ -112,12 +112,11 @@ public sealed class ComparedCallsTests
     [Fact]
     public void ABodyIsJudgedDownToItsDeepestLevelNeverDeeper()
     {
-        // Every level declares an integer v and the next level in a; the body nests one level more than the walk reads,
-        // each v given a text.
-        var levels = BodyComparison.Deepest + 1;
+        // Every level declares an integer v and the next level in a; the body nests 17 levels, one more than the 16 the
+        // walk reads (§11 Données), each v given a text.
         var schema = Schemas.Object("v", Schemas.Scalar("integer"));
         var body = "{\"v\":\"x\"}";
-        foreach (var _ in Enumerable.Range(1, levels - 1))
+        foreach (var _ in Enumerable.Range(1, 16))
         {
             schema = Schemas.Object("v", Schemas.Scalar("integer"), "a", schema);
             body = "{\"v\":\"x\",\"a\":" + body + "}";
@@ -129,8 +128,8 @@ public sealed class ComparedCallsTests
         var divergences = new ComparedCalls([Call("POST", "/depths", "", body, 201, "{}")]).Compare(contract, new PathDecisions([]));
 
         var found = Divergences(divergences);
-        Assert.Contains("request body " + string.Join(".", Enumerable.Repeat("a", BodyComparison.Deepest - 1).Append("v")) + " value-outside-type 1/1", found);
-        Assert.Equal(BodyComparison.Deepest, found.Count);
+        Assert.Contains("request body " + string.Join(".", Enumerable.Repeat("a", 15).Append("v")) + " value-outside-type 1/1", found);
+        Assert.Equal(16, found.Count);
     }
 
     private static string Padded(int length)
