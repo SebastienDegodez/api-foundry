@@ -32,7 +32,9 @@ namespace Foundry.Api.Traffic;
 /// reserved until then. It never answers 500 on what a sender sent. Every ten minutes, the replica counts the traffic it
 /// received (<see cref="CountObservedTrafficUseCase"/>, under a replica name drawn at its start), then each team space
 /// forgets the traffic its retention no longer keeps; a clean stop counts one last time, once the exports it accepted are
-/// kept (FR-102, FR-103).
+/// kept and after the pass under way, if any (FR-102, FR-103). The host may stop it twice at once (a test host stops it,
+/// then the entry point it woke stops it again): it stops once, and every stop returns only once the last count is written,
+/// so that whoever stopped it may remove the folder of its counts.
 /// </summary>
 internal sealed partial class OtlpReceiver(
     IngestTracesUseCase ingestTraces,
@@ -44,7 +46,7 @@ internal sealed partial class OtlpReceiver(
     TimeProvider clock,
     ILoggerFactory loggers) : IHostedService, IAsyncDisposable
 {
-    private static readonly TimeSpan ForgetEvery = TimeSpan.FromMinutes(10);
+    private static readonly TimeSpan PassEvery = TimeSpan.FromMinutes(10);
     private static readonly TimeSpan DrainAtMost = TimeSpan.FromSeconds(5);
     private const int MostHeaderBytes = 16_384;
 
@@ -59,6 +61,10 @@ internal sealed partial class OtlpReceiver(
     private readonly ConcurrentDictionary<long, Task> keeping = new();
     private long kept;
     private string replica = string.Empty;
+    private readonly Lock stopLock = new();
+    private Task? stopped;
+    private readonly Lock passLock = new();
+    private bool countedLast;
 
     /// <summary>The port the HTTP receiver listens on, the one it was given unless it was 0.</summary>
     public int Port => BoundPort(httpEndpoint);
@@ -100,11 +106,20 @@ internal sealed partial class OtlpReceiver(
         await started.StartAsync(new OtlpApplication(Handle), cancellationToken);
         server = started;
         replica = Guid.NewGuid().ToString("N");
-        housekeeping = clock.CreateTimer(_ => CountThenForget(), null, ForgetEvery, ForgetEvery);
+        housekeeping = clock.CreateTimer(_ => CountThenForget(), null, PassEvery, PassEvery);
         LogListening(logger, limits.Host, Port, OtlpRequest.Traces, GrpcPort);
     }
 
-    public async Task StopAsync(CancellationToken cancellationToken)
+    /// <summary>Stops the receiver once: a stop asked while another runs returns with it, once the last count is written.</summary>
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        lock (stopLock)
+        {
+            return stopped ??= StopOnceAsync(cancellationToken);
+        }
+    }
+
+    private async Task StopOnceAsync(CancellationToken cancellationToken)
     {
         housekeeping?.Dispose();
         if (server is not null)
@@ -113,7 +128,7 @@ internal sealed partial class OtlpReceiver(
         }
 
         await DrainAsync(cancellationToken);
-        Count();
+        CountLast();
     }
 
     /// <summary>
@@ -319,11 +334,32 @@ internal sealed partial class OtlpReceiver(
         slots.Release(export.TeamSpace, export.Reservation);
     }
 
-    /// <summary>The pass every ten minutes: the replica counts what it received, then forgets what expired.</summary>
+    /// <summary>
+    /// The pass every ten minutes: the replica counts what it received, then forgets what expired; none once the stop
+    /// counted for the last time (disposing the timer does not wait for a pass under way).
+    /// </summary>
     private void CountThenForget()
     {
-        Count();
-        Forget();
+        lock (passLock)
+        {
+            if (countedLast)
+            {
+                return;
+            }
+
+            Count();
+            Forget();
+        }
+    }
+
+    /// <summary>The last count of a clean stop, after the pass under way if any: no pass counts after it.</summary>
+    private void CountLast()
+    {
+        lock (passLock)
+        {
+            countedLast = true;
+            Count();
+        }
     }
 
     /// <summary>One counting pass of this replica; a failure is logged, never thrown.</summary>
