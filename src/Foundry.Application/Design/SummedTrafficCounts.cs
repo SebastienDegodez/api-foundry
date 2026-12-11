@@ -1,22 +1,24 @@
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
+using Foundry.Domain.Traffic;
 
 namespace Foundry.Application.Design;
 
 /// <summary>
 /// Read model of <see cref="SumTrafficCountsUseCase"/> (FR-102, FR-103, NFR-02): when the counts of every replica of a team
-/// space were summed, the window they cover (the team's retention, or less when they count since later, Q2), and for each
+/// space were summed, the window they cover (the team's retention, or less when they count since later), and for each
 /// API counted its operations: their calls, the calls each declared body field appears in and the calls of each
 /// divergence. Names and numbers only, never a value; in a stable order, so that two sums of the same counts are equal.
 /// </summary>
 public sealed record SummedTrafficCounts(DateTimeOffset CountedAt, TimeSpan Window, ValueList<SummedTrafficCounts.ApiCounts> Apis)
 {
-    /// <summary>That sum, dated, with the window it covers.</summary>
-    public static SummedTrafficCounts Of(DateTimeOffset countedAt, TimeSpan window, TrafficSum sum) =>
-        new(countedAt, window, [.. sum.Apis()
-            .Select(api => new ApiCounts(api.Key.Name.Value, api.Key.Version.Value, Operations(api.Value)))
-            .OrderBy(api => api.ApiName, StringComparer.Ordinal)
-            .ThenBy(api => api.ApiVersion, StringComparer.Ordinal)]);
+    /// <summary>That sum, dated, with the window it covers within that retention.</summary>
+    public static SummedTrafficCounts Of(DateTimeOffset countedAt, RetentionPeriod retention, TrafficSum sum)
+    {
+        var summed = new Summed();
+        sum.RecordTo(summed);
+        return new(countedAt, retention.Window(countedAt, summed.CountingSince()), summed.Apis());
+    }
 
     /// <summary>Whether it holds the same counts and window as another, whenever summed.</summary>
     public bool Same(SummedTrafficCounts other) => this with { CountedAt = other.CountedAt } == other;
@@ -24,43 +26,6 @@ public sealed record SummedTrafficCounts(DateTimeOffset CountedAt, TimeSpan Wind
     /// <summary>The counts of that API; none when nothing was counted of it.</summary>
     public ApiCounts? Of(ApiIdentity api) =>
         Apis.FirstOrDefault(counted => counted.ApiName == api.Name.Value && counted.ApiVersion == api.Version.Value);
-
-    private static ValueList<OperationCounted> Operations(OperationCounts counts)
-    {
-        var entries = counts.Entries();
-        return [.. entries
-            .Where(entry => entry.Key is CountedOperation)
-            .Select(entry => Operation(entry.Key.Operation, entry.Value.Value, entries.Where(counted => counted.Key.Operation == entry.Key.Operation)))
-            .OrderBy(operation => operation.Operation, StringComparer.Ordinal)];
-    }
-
-    private static OperationCounted Operation(OperationKey operation, int calls, IEnumerable<KeyValuePair<ICountedTraffic, CallCount>> entries)
-    {
-        var counted = entries.ToList();
-        return new OperationCounted(
-            operation.Value,
-            calls,
-            [.. counted
-                .Where(entry => entry.Key is CountedField)
-                .Select(entry => Field(((CountedField)entry.Key).Field, entry.Value.Value))
-                .OrderBy(field => field.Part, StringComparer.Ordinal)
-                .ThenBy(field => string.Join('.', field.Path), StringComparer.Ordinal)],
-            [.. counted
-                .Where(entry => entry.Key is CountedDivergence)
-                .Select(entry => Divergence(((CountedDivergence)entry.Key).Divergence, entry.Value.Value))
-                .OrderBy(divergence => divergence.Part, StringComparer.Ordinal)
-                .ThenBy(divergence => divergence.Location, StringComparer.Ordinal)
-                .ThenBy(divergence => string.Join('.', divergence.Path), StringComparer.Ordinal)
-                .ThenBy(divergence => divergence.Rule, StringComparer.Ordinal)]);
-    }
-
-    private static FieldCounted Field(DivergencePlace field, int calls) => new(field.Part, field.Field.Names.Names, calls);
-
-    private static DivergenceCounted Divergence(DivergenceKey divergence, int calls)
-    {
-        var place = divergence.Place;
-        return new DivergenceCounted(place.Part, place.Field.Location.Identifier(), place.Field.Names.Names, divergence.Rule.Identifier(), calls);
-    }
 
     /// <summary>The operations of one API counted.</summary>
     public sealed record ApiCounts(string ApiName, string ApiVersion, ValueList<OperationCounted> Operations)
@@ -77,4 +42,71 @@ public sealed record SummedTrafficCounts(DateTimeOffset CountedAt, TimeSpan Wind
 
     /// <summary>A divergence: its part, its location, its path, the rule of <c>diff.classifier v1</c> that found it, and its calls.</summary>
     public sealed record DivergenceCounted(string Part, string Location, ValueList<string> Path, string Rule, int Calls);
+    /// <summary>The sum as it tells itself: since when it counts and, by API, its operations.</summary>
+    private sealed class Summed : ITrafficSumRecording
+    {
+        private readonly Dictionary<ApiIdentity, Counted> apis = [];
+        private DateTimeOffset? since;
+
+        public void Since(CountingSince since) => this.since = since.Start;
+
+        public ITrafficCountsRecording Api(ApiIdentity api)
+        {
+            if (!apis.TryGetValue(api, out var counted))
+            {
+                apis[api] = counted = new Counted();
+            }
+
+            return counted;
+        }
+
+        public DateTimeOffset? CountingSince() => since;
+
+        public ValueList<ApiCounts> Apis() =>
+        [
+            .. apis.Select(api => new ApiCounts(api.Key.Name.Value, api.Key.Version.Value, api.Value.Operations()))
+                .OrderBy(api => api.ApiName, StringComparer.Ordinal)
+                .ThenBy(api => api.ApiVersion, StringComparer.Ordinal),
+        ];
+    }
+
+    /// <summary>The counts of one API as they tell themselves, gathered by operation.</summary>
+    private sealed class Counted : ITrafficCountsRecording
+    {
+        private readonly Dictionary<OperationKey, int> calls = [];
+        private readonly List<(OperationKey Operation, FieldCounted Field)> fields = [];
+        private readonly List<(OperationKey Operation, DivergenceCounted Divergence)> divergences = [];
+
+        public void Operation(OperationKey operation, CallCount calls) => this.calls[operation] = calls.Value;
+
+        public void Field(OperationKey operation, BodyFieldPlace field, CallCount calls) =>
+            fields.Add((operation, new FieldCounted(field.Part, field.Path.Names, calls.Value)));
+
+        public void Divergence(OperationKey operation, DivergenceKey divergence, CallCount calls)
+        {
+            var place = divergence.Place;
+            divergences.Add((operation, new DivergenceCounted(
+                place.Part, place.Field.Location.Identifier(), place.Field.Names.Names, divergence.Rule.Identifier(), calls.Value)));
+        }
+
+        public ValueList<OperationCounted> Operations() =>
+        [
+            .. calls.Select(operation => new OperationCounted(
+                    operation.Key.Value,
+                    operation.Value,
+                    [.. fields
+                        .Where(field => field.Operation == operation.Key)
+                        .Select(field => field.Field)
+                        .OrderBy(field => field.Part, StringComparer.Ordinal)
+                        .ThenBy(field => string.Join('.', field.Path), StringComparer.Ordinal)],
+                    [.. divergences
+                        .Where(divergence => divergence.Operation == operation.Key)
+                        .Select(divergence => divergence.Divergence)
+                        .OrderBy(divergence => divergence.Part, StringComparer.Ordinal)
+                        .ThenBy(divergence => divergence.Location, StringComparer.Ordinal)
+                        .ThenBy(divergence => string.Join('.', divergence.Path), StringComparer.Ordinal)
+                        .ThenBy(divergence => divergence.Rule, StringComparer.Ordinal)]))
+                .OrderBy(operation => operation.Operation, StringComparer.Ordinal),
+        ];
+    }
 }

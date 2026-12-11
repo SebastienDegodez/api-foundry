@@ -12,7 +12,7 @@ internal sealed class CallScopes
     internal void Judge(string scope) => read.Judge(scope);
 
     /// <summary>A declared body field the call carries.</summary>
-    internal void Present(DivergencePlace field) => read.Present(field);
+    internal void MarkPresent(BodyFieldPlace field) => read.MarkPresent(field);
 
     internal void Unnamed(int count) => unread.Unnamed(count);
 
@@ -28,7 +28,7 @@ internal sealed class CallScopes
     internal IReadOnlySet<string> Judged() => read.Judged();
 
     /// <summary>The declared body fields the call carries.</summary>
-    internal IReadOnlySet<DivergencePlace> Present() => read.Present();
+    internal IReadOnlySet<BodyFieldPlace> PresentFields() => read.PresentFields();
 
     internal int UnnamedCount() => unread.Names;
 

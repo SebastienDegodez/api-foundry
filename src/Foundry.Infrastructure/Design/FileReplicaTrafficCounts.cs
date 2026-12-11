@@ -40,7 +40,7 @@ public sealed class FileReplicaTrafficCounts : IReplicaTrafficCountsRepository
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         ArgumentNullException.ThrowIfNull(replica);
-        return Read(FileOf(teamSpaceId, replica.Value));
+        return Read(teamSpaceId, FileOf(teamSpaceId, replica.Value));
     }
 
     public IReadOnlyList<ReplicaTrafficCounts> AllIn(TeamSpaceId teamSpaceId)
@@ -49,7 +49,7 @@ public sealed class FileReplicaTrafficCounts : IReplicaTrafficCountsRepository
         var folder = FolderOf(teamSpaceId);
         StoreFiles.RefuseLinks(folder);
         return Directory.Exists(folder)
-            ? [.. Directory.EnumerateFiles(folder, "*" + Extension).Order(StringComparer.Ordinal).Select(Read).OfType<ReplicaTrafficCounts>()]
+            ? [.. Directory.EnumerateFiles(folder, "*" + Extension).Order(StringComparer.Ordinal).Select(file => Read(teamSpaceId, file)).OfType<ReplicaTrafficCounts>()]
             : [];
     }
 
@@ -63,11 +63,10 @@ public sealed class FileReplicaTrafficCounts : IReplicaTrafficCountsRepository
                 .ToHashSet()
             : new HashSet<TeamSpaceId>();
 
-    public void Save(TeamSpaceId teamSpaceId, ReplicaTrafficCounts counts)
+    public void Save(ReplicaTrafficCounts counts)
     {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
         ArgumentNullException.ThrowIfNull(counts);
-        var stored = StoredReplicaCounts.Of(counts);
+        var (teamSpaceId, stored) = StoredReplicaCounts.Of(counts);
         var file = FileOf(teamSpaceId, stored.Replica);
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         lock (StoreFiles.InProcess(file))
@@ -77,11 +76,11 @@ public sealed class FileReplicaTrafficCounts : IReplicaTrafficCountsRepository
         }
     }
 
-    public void Remove(TeamSpaceId teamSpaceId, ReplicaTrafficCounts counts)
+    public void Remove(ReplicaTrafficCounts counts)
     {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
         ArgumentNullException.ThrowIfNull(counts);
-        var file = FileOf(teamSpaceId, StoredReplicaCounts.Of(counts).Replica);
+        var (teamSpaceId, stored) = StoredReplicaCounts.Of(counts);
+        var file = FileOf(teamSpaceId, stored.Replica);
         lock (StoreFiles.InProcess(file))
         {
             StoreFiles.RefuseLinks(file);
@@ -94,8 +93,8 @@ public sealed class FileReplicaTrafficCounts : IReplicaTrafficCountsRepository
 
     private string FileOf(TeamSpaceId teamSpaceId, string replica) => Path.Combine(FolderOf(teamSpaceId), replica + Extension);
 
-    /// <summary>The counts of that file, from memory while its fingerprint holds; none without a file or one it cannot read.</summary>
-    private ReplicaTrafficCounts? Read(string file)
+    /// <summary>The counts of that file of the team space, from memory while its fingerprint holds; none without a file or one it cannot read.</summary>
+    private ReplicaTrafficCounts? Read(TeamSpaceId teamSpaceId, string file)
     {
         StoreFiles.RefuseLinks(file);
         var fingerprint = DocumentFingerprint.Of(file);
@@ -110,7 +109,7 @@ public sealed class FileReplicaTrafficCounts : IReplicaTrafficCountsRepository
             kept[file] = known;
         }
 
-        return Recalled(file, known.Counts);
+        return Recalled(teamSpaceId, file, known.Counts);
     }
 
     private StoredReplicaCounts? Parsed(string file)
@@ -127,11 +126,11 @@ public sealed class FileReplicaTrafficCounts : IReplicaTrafficCountsRepository
         }
     }
 
-    private ReplicaTrafficCounts? Recalled(string file, StoredReplicaCounts? stored)
+    private ReplicaTrafficCounts? Recalled(TeamSpaceId teamSpaceId, string file, StoredReplicaCounts? stored)
     {
         try
         {
-            return stored?.Counts();
+            return stored?.Counts(teamSpaceId);
         }
         catch (Exception unreadable) when (!StoreFiles.IsFatal(unreadable))
         {
@@ -145,58 +144,86 @@ public sealed class FileReplicaTrafficCounts : IReplicaTrafficCountsRepository
     private sealed record KeptCounts(DocumentFingerprint Fingerprint, StoredReplicaCounts? Counts);
 }
 
-/// <summary>The counts of a replica as a file: the replica, since when it counts, the last reception counted, its hours. Additions only.</summary>
-internal sealed record StoredReplicaCounts(string Replica, string Since, string Last, List<StoredCountSlice> Slices)
+/// <summary>
+/// The counts of a replica as a file: the replica, since when it counts, the last reception counted, its hours. Its team
+/// space is its folder. Additions only.
+/// </summary>
+internal sealed record StoredReplicaCounts(string Replica, string Since, string Last, List<StoredCountedHour> Hours)
 {
-    internal static StoredReplicaCounts Of(ReplicaTrafficCounts counts)
+    /// <summary>The team space of the counts and their file.</summary>
+    internal static (TeamSpaceId TeamSpaceId, StoredReplicaCounts Stored) Of(ReplicaTrafficCounts counts)
     {
         var recording = new Recording();
         counts.RecordTo(recording);
         return recording.Stored();
     }
 
-    internal ReplicaTrafficCounts Counts() => ReplicaTrafficCounts.Recall(
+    internal ReplicaTrafficCounts Counts(TeamSpaceId teamSpaceId) => ReplicaTrafficCounts.Recall(
+        teamSpaceId,
         new ReplicaId(Replica),
         new CountedReceptions(
-            new CountedPeriod(StoreFiles.Instant(Since), StoreFiles.Instant(Last)),
-            SliceCounts.Of(Slices.Select(slice => slice.Entry()))));
+            new CountedPeriod(new CountingSince(StoreFiles.Instant(Since)), StoreFiles.Instant(Last)),
+            HourlyCounts.Of(Hours.Select(hour => hour.Entry()))));
 
     private sealed class Recording : IReplicaTrafficCountsRecording
     {
-        private readonly List<StoredCountSlice> slices = [];
+        private readonly List<StoredCountedHour> hours = [];
+        private TeamSpaceId? teamSpaceId;
         private string replica = string.Empty;
         private CountedPeriod? period;
 
-        public void Replica(ReplicaId replica, CountedPeriod period)
+        public void Identity(TeamSpaceId teamSpaceId, ReplicaId replica)
         {
+            this.teamSpaceId = teamSpaceId;
             this.replica = replica.Value;
-            this.period = period;
         }
 
-        public void Slice(ApiSlice slice, OperationCounts counts) => slices.Add(StoredCountSlice.Of(slice, counts));
+        public void Period(CountedPeriod period) => this.period = period;
 
-        public StoredReplicaCounts Stored() => new(
-            replica, StoreFiles.InstantText(period!.Since), StoreFiles.InstantText(period.Last),
-            [.. slices.OrderBy(slice => slice.Hour, StringComparer.Ordinal).ThenBy(slice => slice.Api, StringComparer.Ordinal).ThenBy(slice => slice.Version, StringComparer.Ordinal)]);
+        public ITrafficCountsRecording Hour(ApiHour hour)
+        {
+            var stored = StoredCountedHour.Of(hour);
+            hours.Add(stored);
+            return stored;
+        }
+
+        public (TeamSpaceId, StoredReplicaCounts) Stored() => (teamSpaceId!, new(
+            replica, StoreFiles.InstantText(period!.Since.Start), StoreFiles.InstantText(period.Last),
+            [.. hours.Select(hour => hour.Ordered())
+                .OrderBy(hour => hour.Hour, StringComparer.Ordinal)
+                .ThenBy(hour => hour.Api, StringComparer.Ordinal)
+                .ThenBy(hour => hour.Version, StringComparer.Ordinal)]));
     }
 }
 
-/// <summary>The counts of one API in one hour: the API, its version, the start of the hour in UTC, and its counts.</summary>
-internal sealed record StoredCountSlice(string Api, string Version, string Hour, List<StoredCount> Counts)
+/// <summary>
+/// The counts of one API in one hour: the API, its version, the start of the hour in UTC, and its counts, told to it one
+/// by one when written.
+/// </summary>
+internal sealed record StoredCountedHour(string Api, string Version, string Hour, List<StoredCount> Counts) : ITrafficCountsRecording
 {
-    internal static StoredCountSlice Of(ApiSlice slice, OperationCounts counts) => new(
-        slice.Api.Name.Value, slice.Api.Version.Value, StoreFiles.InstantText(slice.Slice.Start),
-        [.. counts.Entries().Select(StoredCount.Of).OrderBy(count => count.Order(), StringComparer.Ordinal)]);
+    internal static StoredCountedHour Of(ApiHour hour) =>
+        new(hour.Api.Name.Value, hour.Api.Version.Value, StoreFiles.InstantText(hour.Hour.Start), []);
 
-    internal KeyValuePair<ApiSlice, OperationCounts> Entry() => KeyValuePair.Create(
-        new ApiSlice(ApiIdentity.Of(Api, Version), CountSlice.Of(StoreFiles.Instant(Hour))),
-        OperationCounts.Of(Counts.Select(count => count.Entry())));
+    public void Operation(OperationKey operation, CallCount calls) => Counts.Add(StoredCount.OfOperation(operation, calls));
+
+    public void Field(OperationKey operation, BodyFieldPlace field, CallCount calls) => Counts.Add(StoredCount.OfField(operation, field, calls));
+
+    public void Divergence(OperationKey operation, DivergenceKey divergence, CallCount calls) =>
+        Counts.Add(StoredCount.OfDivergence(operation, divergence, calls));
+
+    /// <summary>The same hour, its counts in the order of the file.</summary>
+    internal StoredCountedHour Ordered() => this with { Counts = [.. Counts.OrderBy(count => count.Order(), StringComparer.Ordinal)] };
+
+    internal KeyValuePair<ApiHour, ApiTrafficCounts> Entry() => KeyValuePair.Create(
+        new ApiHour(ApiIdentity.Of(Api, Version), CountedHour.Of(StoreFiles.Instant(Hour))),
+        ApiTrafficCounts.Of(Counts.Select(count => count.Entry())));
 }
 
 /// <summary>
 /// One count: its kind (<c>OPERATION</c>, the calls of the operation; <c>FIELD</c>, the calls a declared body field appears
-/// in; <c>DIVERGENCE</c>, the calls of a divergence), its operation, its part, location, path and rule when it has one, and
-/// its calls. Names and numbers only.
+/// in; <c>DIVERGENCE</c>, the calls of a divergence), its operation, its part, the location and path of its field, and its
+/// rule when it has one, and its calls. Names and numbers only.
 /// </summary>
 internal sealed record StoredCount(
     string Kind, string Operation, int Calls, string? Part = null, string? Location = null, List<string>? Path = null, string? Rule = null)
@@ -205,15 +232,18 @@ internal sealed record StoredCount(
     private const string FieldKind = "FIELD";
     private const string DivergenceKind = "DIVERGENCE";
 
-    internal static StoredCount Of(KeyValuePair<ICountedTraffic, CallCount> count) => count.Key switch
+    internal static StoredCount OfOperation(OperationKey operation, CallCount calls) => new(OperationKind, operation.Value, calls.Value);
+
+    internal static StoredCount OfField(OperationKey operation, BodyFieldPlace field, CallCount calls) =>
+        new(FieldKind, operation.Value, calls.Value, field.Part, Path: [.. field.Path.Names]);
+
+    internal static StoredCount OfDivergence(OperationKey operation, DivergenceKey divergence, CallCount calls)
     {
-        CountedField field => new(FieldKind, field.Operation.Value, count.Value.Value, field.Field.Part,
-            StoreFiles.ConstantName(field.Field.Field.Location.Identifier()), [.. field.Field.Field.Names.Names]),
-        CountedDivergence divergence => new(DivergenceKind, divergence.Operation.Value, count.Value.Value, divergence.Divergence.Place.Part,
-            StoreFiles.ConstantName(divergence.Divergence.Place.Field.Location.Identifier()), [.. divergence.Divergence.Place.Field.Names.Names],
-            StoreFiles.ConstantName(divergence.Divergence.Rule.Identifier())),
-        _ => new(OperationKind, count.Key.Operation.Value, count.Value.Value),
-    };
+        var place = divergence.Place;
+        return new(DivergenceKind, operation.Value, calls.Value, place.Part,
+            StoreFiles.ConstantName(place.Field.Location.Identifier()), [.. place.Field.Names.Names],
+            StoreFiles.ConstantName(divergence.Rule.Identifier()));
+    }
 
     internal KeyValuePair<ICountedTraffic, CallCount> Entry() => KeyValuePair.Create(Counted(), new CallCount(Calls));
 
@@ -224,17 +254,18 @@ internal sealed record StoredCount(
     private ICountedTraffic Counted() => Kind switch
     {
         OperationKind => new CountedOperation(new OperationKey(Operation)),
-        FieldKind => new CountedField(new OperationKey(Operation), Place()),
+        FieldKind => new CountedField(new OperationKey(Operation), new BodyFieldPlace(PartOf(), new FieldPath([.. Path ?? []]))),
         DivergenceKind => new CountedDivergence(new OperationKey(Operation), new DivergenceKey(Place(), StoreFiles.Named(Rule, DivergenceRule.Values, rule => rule.Identifier()))),
         _ => throw new FormatException("Unknown kind of count: " + Kind),
     };
 
     // Stryker disable once String : exception message, the document is skipped and the text only goes to the log
-    private DivergencePlace Place() => new(
-        Part ?? throw new FormatException("A count without part"), new DivergenceField(Where(), new FieldPath([.. Path ?? []])));
+    private string PartOf() => Part ?? throw new FormatException("A count without part");
+
+    private DivergencePlace Place() => new(PartOf(), new DivergenceField(ParsedLocation(), new FieldPath([.. Path ?? []])));
 
     // Stryker disable once String : exception message, the document is skipped and the text only goes to the log
-    private DivergenceLocation Where() =>
+    private DivergenceLocation ParsedLocation() =>
         Enum.GetValues<DivergenceLocation>()
             .Where(location => StoreFiles.ConstantName(location.Identifier()) == Location)
             .Select(location => (DivergenceLocation?)location)

@@ -28,8 +28,8 @@ public sealed class ComparedCalls
     /// The counts of the calls (FR-102, FR-103, NFR-02): of each operation some call reached, its calls, the calls each
     /// body field it declares appears in and the calls of each divergence; names and numbers only, never a value.
     /// </summary>
-    public OperationCounts Count(RestContract contract, PathDecisions decisions) =>
-        Compared(contract, decisions).Aggregate(OperationCounts.None(), (counts, comparison) => counts.Plus(comparison.Counts()));
+    public ApiTrafficCounts Count(RestContract contract, PathDecisions decisions) =>
+        Compared(contract, decisions).Aggregate(ApiTrafficCounts.None(), (counts, comparison) => counts.Plus(comparison.Counts()));
 
     /// <summary>The comparison of each operation some call reached, in contract order.</summary>
     private List<OperationComparison> Compared(RestContract contract, PathDecisions decisions)

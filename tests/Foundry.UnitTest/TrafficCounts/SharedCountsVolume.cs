@@ -23,18 +23,21 @@ internal sealed class SharedCountsVolume : IReplicaTrafficCountsRepository, ISum
 
     public IReadOnlySet<TeamSpaceId> TeamSpaces() => replicas.Keys.ToHashSet();
 
-    public void Save(TeamSpaceId teamSpaceId, ReplicaTrafficCounts counts)
+    public void Save(ReplicaTrafficCounts counts)
     {
         var kept = KeptReplica.Of(counts);
-        if (!replicas.TryGetValue(teamSpaceId, out var team))
+        if (!replicas.TryGetValue(kept.TeamSpaceId, out var team))
         {
-            replicas[teamSpaceId] = team = [];
+            replicas[kept.TeamSpaceId] = team = [];
         }
         team[kept.Replica] = kept;
     }
 
-    public void Remove(TeamSpaceId teamSpaceId, ReplicaTrafficCounts counts) =>
-        replicas.GetValueOrDefault(teamSpaceId)?.Remove(KeptReplica.Of(counts).Replica);
+    public void Remove(ReplicaTrafficCounts counts)
+    {
+        var kept = KeptReplica.Of(counts);
+        replicas.GetValueOrDefault(kept.TeamSpaceId)?.Remove(kept.Replica);
+    }
 
     public SummedTrafficCounts? Read(TeamSpaceId teamSpaceId) => sums.GetValueOrDefault(teamSpaceId);
 
@@ -43,8 +46,10 @@ internal sealed class SharedCountsVolume : IReplicaTrafficCountsRepository, ISum
     /// <summary>The counts of one replica as they recorded themselves.</summary>
     private sealed class KeptReplica : IReplicaTrafficCountsRecording
     {
-        private readonly List<KeyValuePair<ApiSlice, OperationCounts>> slices = [];
+        private readonly List<KeptHour> hours = [];
         private CountedPeriod? period;
+
+        public TeamSpaceId TeamSpaceId { get; private set; } = new("none");
 
         public ReplicaId Replica { get; private set; } = new("none");
 
@@ -55,15 +60,38 @@ internal sealed class SharedCountsVolume : IReplicaTrafficCountsRepository, ISum
             return kept;
         }
 
-        void IReplicaTrafficCountsRecording.Replica(ReplicaId replica, CountedPeriod period)
+        public void Identity(TeamSpaceId teamSpaceId, ReplicaId replica)
         {
+            TeamSpaceId = teamSpaceId;
             Replica = replica;
-            this.period = period;
         }
 
-        public void Slice(ApiSlice slice, OperationCounts counts) => slices.Add(KeyValuePair.Create(slice, counts));
+        public void Period(CountedPeriod period) => this.period = period;
+
+        public ITrafficCountsRecording Hour(ApiHour hour)
+        {
+            var kept = new KeptHour(hour);
+            hours.Add(kept);
+            return kept;
+        }
 
         public ReplicaTrafficCounts Recalled() =>
-            ReplicaTrafficCounts.Recall(Replica, new CountedReceptions(period!, SliceCounts.Of(slices)));
+            ReplicaTrafficCounts.Recall(TeamSpaceId, Replica, new CountedReceptions(period!, HourlyCounts.Of(hours.Select(hour => hour.Entry()))));
+    }
+
+    /// <summary>The counts of one API in one hour as they recorded themselves.</summary>
+    private sealed class KeptHour(ApiHour hour) : ITrafficCountsRecording
+    {
+        private readonly List<KeyValuePair<ICountedTraffic, CallCount>> counts = [];
+
+        public void Operation(OperationKey operation, CallCount calls) => counts.Add(KeyValuePair.Create<ICountedTraffic, CallCount>(new CountedOperation(operation), calls));
+
+        public void Field(OperationKey operation, BodyFieldPlace field, CallCount calls) =>
+            counts.Add(KeyValuePair.Create<ICountedTraffic, CallCount>(new CountedField(operation, field), calls));
+
+        public void Divergence(OperationKey operation, DivergenceKey divergence, CallCount calls) =>
+            counts.Add(KeyValuePair.Create<ICountedTraffic, CallCount>(new CountedDivergence(operation, divergence), calls));
+
+        public KeyValuePair<ApiHour, ApiTrafficCounts> Entry() => KeyValuePair.Create(hour, ApiTrafficCounts.Of(counts));
     }
 }

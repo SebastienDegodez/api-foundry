@@ -1,3 +1,5 @@
+using Foundry.Domain.SharedKernel;
+
 namespace Foundry.Domain.Design;
 
 /// <summary>
@@ -15,10 +17,10 @@ internal sealed class JudgedCalls
     internal int Of(string scope) => scopes.GetValueOrDefault(scope, 0);
 
     /// <summary>One more call carrying each of these declared body fields.</summary>
-    internal void Present(IEnumerable<DivergencePlace> fields) => read.Present().Add(fields);
+    internal void MarkPresent(IEnumerable<BodyFieldPlace> fields) => read.MarkPresent(fields);
 
-    /// <summary>Each declared body field and the calls it appears in, in the order first seen.</summary>
-    internal IReadOnlyList<KeyValuePair<DivergencePlace, CallCount>> Presences() => read.Present().Entries();
+    /// <summary>The counts of the declared body fields of that operation: the calls each appears in.</summary>
+    internal ApiTrafficCounts FieldCounts(OperationKey operation) => read.FieldCounts(operation);
 
     internal UnreadCounts Unread() => read.Unread();
 }

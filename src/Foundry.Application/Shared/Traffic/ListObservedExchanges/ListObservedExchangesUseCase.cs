@@ -16,15 +16,14 @@ public sealed class ListObservedExchangesUseCase(IExchangeLog log, ITeamTrafficS
         [.. ReceivedAfter(teamSpaceId, null).Select(received => received.Exchange)];
 
     /// <summary>
-    /// The exchanges the team space keeps that it received after that moment, every one without a moment, in arrival
-    /// order, each with its reception.
+    /// The exchanges the team space keeps that it received after the last reception a count counted, every one without
+    /// any, in arrival order, each with its reception.
     /// </summary>
-    public IReadOnlyList<ReceivedExchange> ReceivedAfter(TeamSpaceId teamSpaceId, DateTimeOffset? counted) =>
-        [.. log.History(teamSpaceId)
+    public IReadOnlyList<ReceivedExchange> ReceivedAfter(TeamSpaceId teamSpaceId, DateTimeOffset? lastCounted) =>
+        log.History(teamSpaceId)
             .KeptSince(OldestKept(teamSpaceId))
-            .ReceivedAfter(counted)
-            .Receptions()
-            .SelectMany(received => received.Reception.Exchanges.All.Select(exchange => new ReceivedExchange(received.ReceivedAt, Observed(exchange))))];
+            .ReceivedAfter(lastCounted)
+            .ExchangesReceived((receivedAt, exchange) => new ReceivedExchange(receivedAt, Observed(exchange)));
 
     /// <summary>The oldest reception the team space's retention still keeps (§11 Données).</summary>
     public DateTimeOffset OldestKept(TeamSpaceId teamSpaceId) => settings.SettingsOf(teamSpaceId).Retention.OldestKept(clock.GetUtcNow());

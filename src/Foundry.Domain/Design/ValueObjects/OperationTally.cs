@@ -43,7 +43,7 @@ public sealed class OperationTally
             judged.Judge(scope);
         }
 
-        judged.Present(findings.Scopes().Present());
+        judged.MarkPresent(findings.PresentFields());
         judged.Unread().Unnamed(findings.Scopes().UnnamedCount());
         foreach (Finding finding in findings.Findings())
         {
@@ -65,10 +65,9 @@ public sealed class OperationTally
     /// The counts of the operation (FR-102, FR-103): its calls, the calls each declared body field appears in, and the
     /// calls of each divergence listed.
     /// </summary>
-    internal OperationCounts Counts(OperationKey operation) => OperationCounts.Of([
-        KeyValuePair.Create<ICountedTraffic, CallCount>(new CountedOperation(operation), new CallCount(Calls())),
-        .. judged.Presences().Select(field => KeyValuePair.Create<ICountedTraffic, CallCount>(new CountedField(operation, field.Key), field.Value)),
-        .. found.Listed().Select(divergence => KeyValuePair.Create<ICountedTraffic, CallCount>(
-            new CountedDivergence(operation, divergence.Key), new CallCount(divergence.Tally.Calls()))),
-    ]);
+    internal ApiTrafficCounts Counts(OperationKey operation) =>
+        ApiTrafficCounts.Of([
+            KeyValuePair.Create<ICountedTraffic, CallCount>(new CountedOperation(operation), new CallCount(Calls())),
+            .. found.Listed().Select(divergence => divergence.Counted(operation)),
+        ]).Plus(judged.FieldCounts(operation));
 }

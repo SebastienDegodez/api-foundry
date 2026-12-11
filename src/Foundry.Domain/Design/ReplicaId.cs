@@ -3,8 +3,8 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Domain.Design;
 
 /// <summary>
-/// One replica of Foundry, for one of its starts (FR-102, FR-103): a slug of lower-case letters, digits and hyphens,
-/// starting with a letter or a digit, so that it names one document of counts and no other.
+/// One replica of Foundry, for one of its starts, which identifies its traffic counts within a team space (FR-102,
+/// FR-103): a slug, so that it names one document of counts and no other.
 /// </summary>
 public sealed record ReplicaId
 {
@@ -13,7 +13,7 @@ public sealed record ReplicaId
 
     public ReplicaId(string value)
     {
-        Value = TeamSpaceId.IsTeamSpace(value) ? value : throw new ArgumentException(NotAReplica, nameof(value));
+        Value = Slug.IsSlug(value) ? value : throw new ArgumentException(NotAReplica, nameof(value));
     }
 
     public string Value { get; }

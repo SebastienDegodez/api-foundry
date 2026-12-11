@@ -14,7 +14,10 @@ internal sealed class CallFindings
     internal void Judge(string scope) => scopes.Judge(scope);
 
     /// <summary>A declared body field the call carries (FR-103).</summary>
-    internal void Present(DivergencePlace field) => scopes.Present(field);
+    internal void MarkPresent(BodyFieldPlace field) => scopes.MarkPresent(field);
+
+    /// <summary>The declared body fields the call carries (FR-103).</summary>
+    internal IReadOnlySet<BodyFieldPlace> PresentFields() => scopes.PresentFields();
 
     internal void Unnamed(int count) => scopes.Unnamed(count);
 

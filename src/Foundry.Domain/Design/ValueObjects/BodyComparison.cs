@@ -55,7 +55,7 @@ internal sealed class BodyComparison
     {
         if (observed.Member(path.Last()) is { } value)
         {
-            findings.Present(DivergencePlace.BodyField(part, path));
+            findings.MarkPresent(new BodyFieldPlace(part, path));
             Judge(path, declared, value);
             return;
         }

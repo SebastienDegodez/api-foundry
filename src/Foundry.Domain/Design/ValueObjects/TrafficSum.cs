@@ -1,5 +1,3 @@
-using Foundry.Domain.SharedKernel;
-
 namespace Foundry.Domain.Design;
 
 /// <summary>
@@ -8,34 +6,29 @@ namespace Foundry.Domain.Design;
 /// </summary>
 public sealed class TrafficSum
 {
-    private readonly DateTimeOffset? since;
-    private readonly Dictionary<ApiIdentity, OperationCounts> apis;
+    private readonly CountingSince? since;
+    private readonly CountsByApi apis;
 
-    private TrafficSum(DateTimeOffset? since, Dictionary<ApiIdentity, OperationCounts> apis)
+    private TrafficSum(CountingSince? since, CountsByApi apis)
     {
         this.since = since;
         this.apis = apis;
     }
 
-    public static TrafficSum None() => new(null, []);
+    public static TrafficSum None() => new(null, CountsByApi.None());
 
-    /// <summary>Since when the counts added up count: the start of the oldest replica among them; none without any.</summary>
-    public DateTimeOffset? CountingSince() => since;
-
-    /// <summary>Each API and its counts.</summary>
-    public IReadOnlyList<KeyValuePair<ApiIdentity, OperationCounts>> Apis() => [.. apis];
-
-    /// <summary>This sum and the counts of a replica that counts since then.</summary>
-    internal TrafficSum Plus(DateTimeOffset counting, SliceCounts counted)
+    /// <summary>Tells the recording since when the counts added up count, when some replica counted, then each API and its counts.</summary>
+    public void RecordTo(ITrafficSumRecording recording)
     {
-        var sum = new Dictionary<ApiIdentity, OperationCounts>(apis);
-        foreach (var (api, counts) in counted.ByApi())
+        if (since is { } start)
         {
-            sum[api] = sum.TryGetValue(api, out var known) ? known.Plus(counts) : counts;
+            recording.Since(start);
         }
 
-        return new TrafficSum(Earliest(counting), sum);
+        apis.RecordTo(recording);
     }
 
-    private DateTimeOffset Earliest(DateTimeOffset counting) => since is { } known && known < counting ? known : counting;
+    /// <summary>This sum and these hours of counts of a replica that counts since then.</summary>
+    internal TrafficSum Plus(CountingSince countingSince, HourlyCounts hours) =>
+        new(since?.Earliest(countingSince) ?? countingSince, hours.AddTo(apis));
 }

@@ -13,12 +13,15 @@ public sealed class TrafficHistory(IEnumerable<ReceivedTraffic> receptions)
     /// <summary>The receptions a retention still keeps at that moment (§11 Données).</summary>
     public TrafficHistory KeptSince(DateTimeOffset oldest) => new(receptions.Where(reception => reception.KeptSince(oldest)));
 
-    /// <summary>The receptions after that moment, every one without a moment (FR-102): what a count has not counted yet.</summary>
-    public TrafficHistory ReceivedAfter(DateTimeOffset? counted) =>
-        counted is { } last ? new(receptions.Where(reception => reception.ReceivedAt > last)) : this;
+    /// <summary>
+    /// The receptions after the last one counted, every one without any (FR-102): what a count has not counted yet.
+    /// </summary>
+    public TrafficHistory ReceivedAfter(DateTimeOffset? lastCounted) =>
+        lastCounted is { } last ? new(receptions.Where(reception => reception.ReceivedAt > last)) : this;
 
-    /// <summary>Its receptions, in arrival order.</summary>
-    public IReadOnlyList<ReceivedTraffic> Receptions() => receptions;
+    /// <summary>Its exchanges, in arrival order, each told with when it was received (FR-102).</summary>
+    public IReadOnlyList<T> ExchangesReceived<T>(Func<DateTimeOffset, Exchange, T> told) =>
+        [.. receptions.SelectMany(received => received.Reception.Exchanges.All.Select(exchange => told(received.ReceivedAt, exchange)))];
 
     /// <summary>Its exchanges, in arrival order.</summary>
     public Exchanges Exchanges() => new(receptions.SelectMany(received => received.Reception.Exchanges.All));

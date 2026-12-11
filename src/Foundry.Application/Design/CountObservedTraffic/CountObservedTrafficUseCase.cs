@@ -11,7 +11,7 @@ namespace Foundry.Application.Design;
 /// those <see cref="ListFieldDivergencesUseCase"/> compares: those of the flows bound to an API the team space owns or
 /// shares, an API in both sources being one, and the HAR calls its paths match; each in the hour it was received. The
 /// replica counts since it started, when this use case is built for it. A pass with nothing received writes nothing; the
-/// hours that left the retention are no longer kept (Q2).
+/// hours that left the team's retention are no longer kept.
 /// </summary>
 public sealed class CountObservedTrafficUseCase(
     TrafficFlows flows,
@@ -21,7 +21,7 @@ public sealed class CountObservedTrafficUseCase(
     TimeProvider clock)
 {
     private readonly TrafficCalls calls = new(flows, observedExchanges, pathDecisions);
-    private readonly DateTimeOffset started = clock.GetUtcNow();
+    private readonly CountingSince started = new(clock.GetUtcNow());
 
     public void Handle(CountObservedTrafficCommand command)
     {
@@ -34,52 +34,78 @@ public sealed class CountObservedTrafficUseCase(
 
     private void Count(TeamSpaceId teamSpaceId, ReplicaId replica)
     {
+        var uncounted = new UncountedReceptions(calls, observedExchanges, started, teamSpaceId);
         var kept = counts.Find(teamSpaceId, replica);
-        var received = observedExchanges.ReceivedAfter(teamSpaceId, kept?.LastCounted());
-        if (received.Count == 0)
-        {
-            return;
-        }
-
-        var hours = received.ToDictionary(exchange => exchange.Exchange, exchange => CountSlice.Of(exchange.ReceivedAt));
-        var counted = new CountedReceptions(
-            new CountedPeriod(started, received.Max(exchange => exchange.ReceivedAt)),
-            Slices(teamSpaceId, calls.Of(teamSpaceId, [.. received.Select(exchange => exchange.Exchange)]), exchange => hours[exchange]));
         if (kept is null)
         {
-            counts.Save(teamSpaceId, ReplicaTrafficCounts.Begin(replica, counted));
+            Save(ReplicaTrafficCounts.Begin(teamSpaceId, replica, uncounted));
             return;
         }
 
-        kept.Count(counted, observedExchanges.OldestKept(teamSpaceId));
-        counts.Save(teamSpaceId, kept);
-    }
-
-    /// <summary>The counts of each API the team space owns or shares, an API in both sources being one, hour by hour.</summary>
-    private static SliceCounts Slices(TeamSpaceId teamSpaceId, TrafficCalls.Observed observed, Func<ObservedExchange, CountSlice> hourOf)
-    {
-        var counted = new HashSet<ApiIdentity>();
-        return SliceCounts.Of(observed.Read.Contracts
-            .Where(contract => contract.Owner.Admits(teamSpaceId))
-            .Where(contract => counted.Add(contract.Contract.Api))
-            .SelectMany(contract => Slices(contract.Contract, observed, hourOf)));
-    }
-
-    /// <summary>The counts of the calls of the contract, hour by hour; none when its comparison fails.</summary>
-    private static IReadOnlyList<KeyValuePair<ApiSlice, OperationCounts>> Slices(
-        RestContract contract, TrafficCalls.Observed observed, Func<ObservedExchange, CountSlice> hourOf)
-    {
-        try
+        if (kept.Count(uncounted, observedExchanges.OldestKept(teamSpaceId)))
         {
-            return [.. observed.ForApi(contract.Api)
-                .GroupBy(hourOf)
-                .Select(hour => KeyValuePair.Create(
-                    new ApiSlice(contract.Api, hour.Key),
-                    new ComparedCalls(hour.Select(TrafficCalls.Compared)).Count(contract, observed.Decisions)))];
+            counts.Save(kept);
         }
-        catch (Exception failed) when (failed is not OutOfMemoryException)
+    }
+
+    private void Save(ReplicaTrafficCounts? first)
+    {
+        if (first is not null)
         {
-            return [];
+            counts.Save(first);
+        }
+    }
+
+    /// <summary>
+    /// The receptions of the team space the replica has not counted yet, read from Traffic observation's open host service
+    /// and counted on demand: the counts of each API the team space owns or shares, an API in both sources being one,
+    /// hour by hour.
+    /// </summary>
+    private sealed class UncountedReceptions(
+        TrafficCalls calls, ListObservedExchangesUseCase observedExchanges, CountingSince started, TeamSpaceId teamSpaceId) : IUncountedReceptions
+    {
+        public CountedReceptions? Every() => Counted(observedExchanges.ReceivedAfter(teamSpaceId, null));
+
+        public CountedReceptions? After(DateTimeOffset lastCounted) => Counted(observedExchanges.ReceivedAfter(teamSpaceId, lastCounted));
+
+        private CountedReceptions? Counted(IReadOnlyList<ReceivedExchange> received)
+        {
+            if (received.Count == 0)
+            {
+                return null;
+            }
+
+            var hours = received.ToDictionary(exchange => exchange.Exchange, exchange => CountedHour.Of(exchange.ReceivedAt));
+            return new CountedReceptions(
+                new CountedPeriod(started, received.Max(exchange => exchange.ReceivedAt)),
+                Hours(calls.Of(teamSpaceId, [.. received.Select(exchange => exchange.Exchange)]), exchange => hours[exchange]));
+        }
+
+        private HourlyCounts Hours(TrafficCalls.Observed observed, Func<ObservedExchange, CountedHour> hourOf)
+        {
+            var counted = new HashSet<ApiIdentity>();
+            return HourlyCounts.Of(observed.Read.Contracts
+                .Where(contract => contract.Owner.Admits(teamSpaceId))
+                .Where(contract => counted.Add(contract.Contract.Api))
+                .SelectMany(contract => Hours(contract.Contract, observed, hourOf)));
+        }
+
+        /// <summary>The counts of the calls of the contract, hour by hour; none when its comparison fails.</summary>
+        private static IReadOnlyList<KeyValuePair<ApiHour, ApiTrafficCounts>> Hours(
+            RestContract contract, TrafficCalls.Observed observed, Func<ObservedExchange, CountedHour> hourOf)
+        {
+            try
+            {
+                return [.. observed.ForApi(contract.Api)
+                    .GroupBy(hourOf)
+                    .Select(hour => KeyValuePair.Create(
+                        new ApiHour(contract.Api, hour.Key),
+                        new ComparedCalls(hour.Select(TrafficCalls.Compared)).Count(contract, observed.Decisions)))];
+            }
+            catch (Exception failed) when (failed is not OutOfMemoryException)
+            {
+                return [];
+            }
         }
     }
 }
