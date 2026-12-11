@@ -109,6 +109,30 @@ public sealed class ComparedCallsTests
         Assert.Equal(["request query page value-outside-type 1/1"], Divergences(divergences));
     }
 
+    [Fact]
+    public void ABodyIsJudgedDownToItsDeepestLevelNeverDeeper()
+    {
+        // Every level declares an integer v and the next level in a; the body nests one level more than the walk reads,
+        // each v given a text.
+        var levels = BodyComparison.Deepest + 1;
+        var schema = Schemas.Object("v", Schemas.Scalar("integer"));
+        var body = "{\"v\":\"x\"}";
+        foreach (var _ in Enumerable.Range(1, levels - 1))
+        {
+            schema = Schemas.Object("v", Schemas.Scalar("integer"), "a", schema);
+            body = "{\"v\":\"x\",\"a\":" + body + "}";
+        }
+
+        var contract = new RestContract(ApiIdentity.Of("Shop API", "1.0"), new ContractPaths(
+            new ContractOperations([Operation("POST /depths", [], schema, [Response("201", Schemas.Object())], new DeclaredHeaders(new Dictionary<string, IReadOnlyList<string>>()))]),
+            new UnresolvedReferences([])));
+        var divergences = new ComparedCalls([Call("POST", "/depths", "", body, 201, "{}")]).Compare(contract, new PathDecisions([]));
+
+        var found = Divergences(divergences);
+        Assert.Contains("request body " + string.Join(".", Enumerable.Repeat("a", BodyComparison.Deepest - 1).Append("v")) + " value-outside-type 1/1", found);
+        Assert.Equal(BodyComparison.Deepest, found.Count);
+    }
+
     private static string Padded(int length)
     {
         var start = Order[..^1] + ",\"pad\":\"";

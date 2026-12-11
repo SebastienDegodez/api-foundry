@@ -21,7 +21,11 @@ internal static class AcmePayments
         }.Union(operations.Select(operation => operation.Value)).ToHashSet(StringComparer.Ordinal);
 
     /// <summary>The contract, its <c>amount</c> bounded at <paramref name="most"/> cents, each operation answering its status.</summary>
-    public static RestContract Contract(OperationKey refunds, decimal most, string created, OperationKey captures, string captured)
+    public static RestContract Contract(OperationKey refunds, decimal most, string created, OperationKey captures, string captured) =>
+        Contract(Identity, refunds, most, created, captures, captured);
+
+    /// <summary>The same contract under another version of the API.</summary>
+    public static RestContract Contract(ApiIdentity api, OperationKey refunds, decimal most, string created, OperationKey captures, string captured)
     {
         var amount = new SchemaSpecification(
             DeclaredValues.None(),
@@ -44,7 +48,7 @@ internal static class AcmePayments
                     new ParameterSpecifications(new OrderedDictionary<string, SchemaSpecification> { ["paymentId"] = Text() }),
                     (SchemaSpecification?)null),
                 new ResponseSpecifications([ContentResponse.Of(captured, null)])));
-        return new RestContract(Identity, new ContractPaths(new ContractOperations([create, capture]), new UnresolvedReferences([])));
+        return new RestContract(api, new ContractPaths(new ContractOperations([create, capture]), new UnresolvedReferences([])));
     }
 
     private static SchemaSpecification Text() =>

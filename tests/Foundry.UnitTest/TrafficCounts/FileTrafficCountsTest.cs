@@ -64,6 +64,7 @@ public sealed class FileTrafficCountsTest : IDisposable
     [InlineData("{ not json")]
     [InlineData("{\"replica\":\"replica-1\",\"since\":\"2026-12-02T09:58:00Z\",\"last\":\"2026-12-09T10:00:00Z\",\"hours\":[{\"api\":\"acme-payments\",\"version\":\"2.3.0\",\"hour\":\"2026-12-09T10:00:00Z\",\"counts\":[{\"kind\":\"PERHAPS\",\"operation\":\"POST /refunds\",\"calls\":3}]}]}")]
     [InlineData("{\"replica\":\"replica-1\",\"since\":\"2026-12-02T09:58:00Z\",\"last\":\"2026-12-09T10:00:00Z\",\"hours\":[{\"api\":\"acme-payments\",\"version\":\"2.3.0\",\"hour\":\"2026-12-09T10:00:00Z\",\"counts\":[{\"kind\":\"DIVERGENCE\",\"operation\":\"POST /refunds\",\"calls\":3,\"part\":\"request\",\"location\":\"BODY\",\"path\":[\"amount\"],\"rule\":\"PERHAPS\"}]}]}")]
+    [InlineData("{\"replica\":\"../replica-2\",\"since\":\"2026-12-02T09:58:00Z\",\"last\":\"2026-12-09T10:00:00Z\",\"hours\":[]}")]
     public void A_document_of_counts_that_cannot_be_read_counts_as_none_and_is_told(string content)
     {
         Directory.CreateDirectory(Path.Combine(directory, "payments-team", "traffic-counts"));

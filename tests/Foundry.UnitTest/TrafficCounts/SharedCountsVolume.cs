@@ -23,8 +23,12 @@ internal sealed class SharedCountsVolume : IReplicaTrafficCountsRepository, ISum
 
     public IReadOnlySet<TeamSpaceId> TeamSpaces() => replicas.Keys.ToHashSet();
 
+    /// <summary>How many times a replica wrote its counts.</summary>
+    public int Saves { get; private set; }
+
     public void Save(ReplicaTrafficCounts counts)
     {
+        Saves++;
         var kept = KeptReplica.Of(counts);
         if (!replicas.TryGetValue(kept.TeamSpaceId, out var team))
         {
