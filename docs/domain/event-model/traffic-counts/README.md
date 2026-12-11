@@ -71,6 +71,7 @@ Context: Test design. Trigger: the person opens the Contract vs traffic screen.
 Rules:
 
 - APIs: those the team owns or shares, an API in both sources being one, as `ListTeamContracts` reads them; another team's API is never listed. Each operation its contract declares is listed, in the contract's order.
+- The fields of an operation are listed by part (a status such as `201`, then `request`), then by path; its divergences by part, then location (`body`, `header`, `query`…), then path, then rule; each in the order of the characters of their names (`201` before `request`, `amount` before `note`, `value-outside-bounds` before `value-outside-type`), the same on every replica and after a restart.
 - An operation with no call counted is « no traffic observed »: no count, never « 0 divergence » nor an alert (E2.10).
 - `Breaking` and `NonBreaking` count the divergences of the operation in each class, as the rule catalogue of [Field divergences](../field-divergences/README.md) classifies them; `Impact` is breaking when one of them is, `none` without divergence. A rule the catalogue no longer knows is not shown.
 - `WindowDays` and `WindowHours` are the summed window in whole days and whole hours, as the coverage writes its window; both 0 and no `CountedAt` before the first sum.
