@@ -55,6 +55,9 @@
     <!-- EP-001-S01: three REST APIs and an Events service of the catalogue of the portal. -->
     <None Include="../Resources/reference/api-catalogue/*.yaml"
           Link="Simulations/reference/api-catalogue/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- EP-001-S02: the projected document of a catalogue of 500 APIs a last pass kept, read under load (CatalogueResponseTimeTest). -->
+    <None Include="../Resources/reference/api-catalogue-500/internal.json"
+          Link="Simulations/reference/api-catalogue-500/internal.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/traffic/tokens.properties"
           Link="Simulations/traffic/tokens.properties" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/reference/pastry-session/pastry-session.otlp.json"

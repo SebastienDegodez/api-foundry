@@ -211,7 +211,8 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
     openContractCorrection: (key, digest) =>
       ask<OpenedPullRequest>(`/api/audits/correction/pull-request?${contract(key)}&digest=${encodeURIComponent(digest)}`, 'post'),
     aiEngines: () => ask<AiEngines>('/api/ai-engines'),
-    catalogue: () => ask<Catalogue>('/api/portal/catalogue'),
+    catalogue: filter => ask<Catalogue>(`/api/portal/catalogue?scope=${filter.scope}`
+      + (filter.protocol ? `&protocol=${encodeURIComponent(filter.protocol)}` : '')),
     aiProviders: () => ask<AiProviders>('/api/admin/ai-providers'),
     aiUsage: () => ask<AiUsage>('/api/admin/ai-usage'),
     teamMemory: () => ask<TeamMemory>('/api/team-memory'),

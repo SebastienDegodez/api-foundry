@@ -3,6 +3,7 @@ using System.Text.Json;
 using Foundry.Application.Catalogue;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
+using Foundry.Domain.Catalogue;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.Microcks;
 using Foundry.Infrastructure.TeamContext;
@@ -72,7 +73,7 @@ public sealed class CatalogueApiTest(SharedInfrastructure infrastructure) : ICla
         {
             new ProjectCatalogueUseCase(ownership, store, TimeProvider.System).Handle(new ProjectCatalogueCommand());
 
-            names = [.. new ReadCatalogueUseCase(store).Handle(new ReadCatalogueQuery()).Apis.Select(api => api.Api.Name.Value)];
+            names = [.. new ReadCatalogueUseCase(store, new StalenessThreshold(TimeSpan.FromDays(7)), TimeProvider.System).Handle(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null))).Apis.Select(api => api.Api.Name.Value)];
         }
         finally
         {

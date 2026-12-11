@@ -1,5 +1,5 @@
-import { cleanup, render } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { CatalogueView } from './CatalogueView';
 import type { CatalogueViewModel } from '../useCatalogueViewModel/useCatalogueViewModel';
 
@@ -9,6 +9,18 @@ const viewModel = (overrides: Partial<CatalogueViewModel> = {}): CatalogueViewMo
     { key: 'acme-payments 2.3.0', name: 'acme-payments', owner: 'payments-team', kind: 'team', version: 'v2.3.0', imported: 'importée le 2026-12-09 à 10:12' },
     { key: 'legacy-invoices 1.0.0', name: 'legacy-invoices', owner: 'propriétaire inconnu', kind: 'unknown', version: 'v1.0.0', imported: 'importée le 2026-12-01 à 08:00' }],
   empty: null,
+  verification: 'vérifié il y a 8 min',
+  verifiedAt: '2026-12-10T09:00:00Z',
+  verifiedOn: '2026-12-10 10:00',
+  stale: false,
+  scopes: [
+    { value: 'all', label: 'Toutes', chosen: true },
+    { value: 'mine', label: 'Mes API', chosen: false },
+    { value: 'common', label: 'Communes', chosen: false }],
+  chooseScope: vi.fn(),
+  protocol: '',
+  protocols: ['REST'],
+  chooseProtocol: vi.fn(),
   ...overrides
 });
 
@@ -38,5 +50,43 @@ describe('CatalogueView', () => {
     const { container } = render(<CatalogueView viewModel={viewModel({ rows: null })} />);
     expect(container.querySelector('h2#catalogue-title')).not.toBeNull();
     expect(container.querySelector('table')).toBeNull();
+  });
+
+  it('dates the last verification under the header, marked stale only when the catalogue is', () => {
+    const fresh = render(<CatalogueView viewModel={viewModel()} />);
+    expect(fresh.container.querySelector('.zone-header p.verified')?.textContent).toBe('vérifié il y a 8 min');
+    const date = fresh.container.querySelector('.zone-header p.verified time');
+    expect([date?.getAttribute('datetime'), date?.getAttribute('title')]).toEqual(['2026-12-10T09:00:00Z', '2026-12-10 10:00']);
+    expect(fresh.container.querySelector('.verified.stale')).toBeNull();
+    cleanup();
+    const stale = render(<CatalogueView viewModel={viewModel({ verification: 'ancienne · vérifié il y a 7 j 1 h', stale: true })} />);
+    expect(stale.container.querySelector('.zone-header p.verified.stale')?.textContent).toBe('ancienne · vérifié il y a 7 j 1 h');
+    cleanup();
+    const never = render(<CatalogueView viewModel={viewModel({ verification: null, verifiedAt: null, verifiedOn: null })} />);
+    expect(never.container.querySelector('.verified')).toBeNull();
+  });
+
+  it('names the scope group of each catalogue on the page apart', () => {
+    const { container } = render(<><CatalogueView viewModel={viewModel()} /><CatalogueView viewModel={viewModel()} /></>);
+    const groups = new Set([...container.querySelectorAll<HTMLInputElement>('fieldset.scope input[type="radio"]')].map(radio => radio.name));
+    expect(groups.size).toBe(2);
+  });
+
+  it('offers « Toutes », « Mes API », « Communes » and the protocols Foundry offers, and hands each choice to the ViewModel', () => {
+    const vm = viewModel();
+    const { container } = render(<CatalogueView viewModel={vm} />);
+    const filters = container.querySelector('.filters[role="group"]');
+    expect(filters?.getAttribute('aria-label')).toBe('[ui.catalogue.filters]');
+    expect(filters?.querySelector('legend')?.textContent).toBe('[ui.catalogue.scope]');
+    const radios = [...container.querySelectorAll<HTMLInputElement>('fieldset.scope input[type="radio"]')];
+    expect(radios[0]?.name).not.toBe('');
+    expect(radios.map(radio => [radio.name, radio.value, radio.checked, radio.parentElement?.textContent])).toEqual([
+      [radios[0]?.name, 'all', true, 'Toutes'], [radios[0]?.name, 'mine', false, 'Mes API'], [radios[0]?.name, 'common', false, 'Communes']]);
+    const select = container.querySelector<HTMLSelectElement>('label.protocol select')!;
+    expect([...select.options].map(option => [option.value, option.textContent])).toEqual([['', '[ui.catalogue.protocol.any]'], ['REST', 'REST']]);
+    fireEvent.click(radios[2]!);
+    fireEvent.change(select, { target: { value: 'REST' } });
+    expect(vm.chooseScope).toHaveBeenCalledWith('common');
+    expect(vm.chooseProtocol).toHaveBeenCalledWith('REST');
   });
 });

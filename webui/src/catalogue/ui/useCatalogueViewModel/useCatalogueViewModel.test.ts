@@ -1,4 +1,4 @@
-import { renderHook, waitFor } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { FoundryRefusal, type Catalogue } from '../../../shared/kernel/foundry';
 import { fakeFoundryApi } from '../../../testing/fakeFoundryApi';
@@ -11,7 +11,16 @@ const labels = {
   'ui.catalogue.owner.unknown': 'propriétaire inconnu',
   'ui.catalogue.imported': 'importée le {0} à {1}',
   'ui.catalogue.importedUnknown': 'date d\'import inconnue',
-  'ui.catalogue.empty': 'Aucune API au catalogue'
+  'ui.catalogue.empty': 'Aucune API au catalogue',
+  'ui.catalogue.emptyFiltered': 'Aucune API ne correspond à ces filtres.',
+  'ui.catalogue.scope.all': 'Toutes',
+  'ui.catalogue.scope.mine': 'Mes API',
+  'ui.catalogue.scope.common': 'Communes',
+  'ui.catalogue.verified': 'vérifié il y a {0}',
+  'ui.catalogue.stale': 'ancienne · {0}',
+  'ui.catalogue.age.days': '{0} j',
+  'ui.catalogue.age.hours': '{0} h',
+  'ui.catalogue.age.minutes': '{0} min'
 };
 
 const local = (year: number, month: number, day: number, hours: number, minutes: number) =>
@@ -21,7 +30,9 @@ const catalogue: Catalogue = { apis: [
   { name: 'acme-payments', version: '2.3.0', protocol: 'REST', owner: { kind: 'team', teams: ['payments-team'] }, importedAt: local(2026, 12, 9, 10, 12) },
   { name: 'geo-referential', version: '1.3.0', protocol: 'REST', owner: { kind: 'common', teams: [] }, importedAt: local(2026, 12, 9, 9, 40) },
   { name: 'legacy-invoices', version: '1.0.0', protocol: 'REST', owner: { kind: 'unknown', teams: [] }, importedAt: local(2026, 12, 1, 8, 0) }
-] };
+], verifiedAt: local(2026, 12, 10, 9, 0), ageMinutes: 8, stale: false, protocols: ['REST'] };
+
+const none = (overrides: Partial<Catalogue> = {}): Catalogue => ({ apis: [], verifiedAt: null, ageMinutes: null, stale: false, protocols: ['REST'], ...overrides });
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -57,7 +68,7 @@ describe('useCatalogueViewModel', () => {
   });
 
   it('says that the catalogue lists no API yet', async () => {
-    const hook = setup({ catalogue: async () => ({ apis: [] }) });
+    const hook = setup({ catalogue: async () => none() });
     await waitFor(() => expect(hook.result.current.empty).toBe('Aucune API au catalogue'));
     expect(hook.result.current.rows).toEqual([]);
     hook.unmount();
@@ -88,10 +99,77 @@ describe('useCatalogueViewModel', () => {
   it('starts again for a new API and drops the answer of the first', async () => {
     const first = deferred<Catalogue>();
     const hook = setup({ catalogue: () => first.promise });
-    hook.rerender({ api: fakeFoundryApi({ catalogue: async () => ({ apis: [] }) }) });
+    hook.rerender({ api: fakeFoundryApi({ catalogue: async () => none() }) });
     await waitFor(() => expect(hook.result.current.rows).toEqual([]));
-    first.resolve(catalogue);
-    await Promise.resolve();
+    await act(async () => {
+      first.resolve(catalogue);
+    });
+    expect(hook.result.current.rows).toEqual([]);
+    hook.unmount();
+  });
+
+  it('reads « Toutes » for every protocol first, and dates the last verification as Foundry found it', async () => {
+    const catalogueOf = vi.fn(async () => catalogue);
+    const hook = setup({ catalogue: catalogueOf });
+    await waitFor(() => expect(hook.result.current.verification).toBe('vérifié il y a 8 min'));
+    expect(catalogueOf).toHaveBeenCalledWith({ scope: 'all', protocol: null });
+    expect([hook.result.current.verifiedAt, hook.result.current.verifiedOn]).toEqual([local(2026, 12, 10, 9, 0), '2026-12-10 09:00']);
+    expect(hook.result.current.stale).toBe(false);
+    expect(hook.result.current.scopes).toEqual([
+      { value: 'all', label: 'Toutes', chosen: true },
+      { value: 'mine', label: 'Mes API', chosen: false },
+      { value: 'common', label: 'Communes', chosen: false }]);
+    expect([hook.result.current.protocol, hook.result.current.protocols]).toEqual(['', ['REST']]);
+    hook.unmount();
+  });
+
+  it.each([
+    [{ ageMinutes: 7 * 24 * 60, stale: false }, 'vérifié il y a 7 j', false],
+    [{ ageMinutes: 7 * 24 * 60 + 60, stale: true }, 'ancienne · vérifié il y a 7 j 1 h', true],
+    [{ verifiedAt: null, ageMinutes: null, stale: false }, null, false]
+  ])('writes the verification %j as « %s », marked stale only when Foundry finds it so', async (verified, text, stale) => {
+    const hook = setup({ catalogue: async () => ({ ...catalogue, ...verified }) });
+    await waitFor(() => expect(hook.result.current.rows).not.toBeNull());
+    expect([hook.result.current.verification, hook.result.current.stale]).toEqual([text, stale]);
+    hook.unmount();
+  });
+
+  it('reads the catalogue again under each scope and protocol chosen, the two adding up', async () => {
+    const catalogueOf = vi.fn(async () => catalogue);
+    const hook = setup({ catalogue: catalogueOf });
+    await waitFor(() => expect(hook.result.current.rows).not.toBeNull());
+    act(() => hook.result.current.chooseScope('common'));
+    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'common', protocol: null }));
+    act(() => hook.result.current.chooseProtocol('REST'));
+    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'common', protocol: 'REST' }));
+    act(() => hook.result.current.chooseProtocol(''));
+    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'common', protocol: null }));
+    expect(hook.result.current.scopes.find(scope => scope.chosen)?.value).toBe('common');
+    hook.unmount();
+  });
+
+  it('says that no API matches the filters chosen, not that the catalogue is empty', async () => {
+    const hook = setup({ catalogue: async filter => (filter.scope === 'mine' ? none({ ageMinutes: 8 }) : catalogue) });
+    await waitFor(() => expect(hook.result.current.rows).not.toBeNull());
+    act(() => hook.result.current.chooseScope('mine'));
+    await waitFor(() => expect(hook.result.current.empty).toBe('Aucune API ne correspond à ces filtres.'));
+    expect(hook.result.current.rows).toEqual([]);
+    hook.unmount();
+  });
+
+  it('drops the answer of filters no longer chosen and keeps the protocols offered while it reads', async () => {
+    const all = deferred<Catalogue>();
+    const mine = deferred<Catalogue>();
+    const hook = setup({ catalogue: async () => catalogue });
+    await waitFor(() => expect(hook.result.current.protocols).toEqual(['REST']));
+    hook.rerender({ api: fakeFoundryApi({ catalogue: filter => (filter.scope === 'mine' ? mine.promise : all.promise) }) });
+    act(() => hook.result.current.chooseScope('mine'));
+    expect(hook.result.current.protocols).toEqual(['REST']);
+    mine.resolve(none());
+    await waitFor(() => expect(hook.result.current.rows).toEqual([]));
+    await act(async () => {
+      all.resolve(catalogue);
+    });
     expect(hook.result.current.rows).toEqual([]);
     hook.unmount();
   });

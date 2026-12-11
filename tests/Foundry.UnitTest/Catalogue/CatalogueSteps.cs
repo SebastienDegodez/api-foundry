@@ -8,6 +8,7 @@ using System.Globalization;
 using Foundry.Application.Catalogue;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
+using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using Reqnroll;
@@ -30,7 +31,7 @@ public sealed class CatalogueSteps
     public CatalogueSteps()
     {
         project = new ProjectCatalogueUseCase(new ApiOwnership(sources, new IdentifyRepositoryOwnerUseCase(sources)), sources, new PassClock());
-        read = new ReadCatalogueUseCase(sources);
+        read = new ReadCatalogueUseCase(sources, new StalenessThreshold(TimeSpan.FromDays(7)), new PassClock());
     }
 
     [Given(@"^l'administrateur lie le dépôt « (\S+) » à (\S+) et le dépôt « (\S+) » à (\S+)$")]
@@ -57,7 +58,7 @@ public sealed class CatalogueSteps
     public void APassOfTheCatalogue() => project.Handle(new ProjectCatalogueCommand());
 
     [When(@"^Karim ouvre le catalogue$")]
-    public void KarimOpensTheCatalogue() => opened = read.Handle(new ReadCatalogueQuery());
+    public void KarimOpensTheCatalogue() => opened = read.Handle(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null)));
 
     [Then(@"^le catalogue liste ces API :$")]
     public void TheCatalogueListsTheseApis(DataTable expected) =>

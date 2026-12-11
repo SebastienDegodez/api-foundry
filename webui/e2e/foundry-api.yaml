@@ -164,8 +164,13 @@ paths:
                       "ui.banner.withoutMicrocks.text": "Contracts come from git. Examples are delivered as PR or ZIP, ready to import in any Microcks.",
                       "ui.banner.withoutMicrocks.title": "Working without Microcks.",
                       "ui.cancel": "Cancel",
+                      "ui.catalogue.age.days": "{0} d",
+                      "ui.catalogue.age.hours": "{0} h",
+                      "ui.catalogue.age.minutes": "{0} min",
                       "ui.catalogue.api": "API",
                       "ui.catalogue.empty": "No API in the catalogue yet: it fills at the next reading of Microcks.",
+                      "ui.catalogue.emptyFiltered": "No API matches these filters.",
+                      "ui.catalogue.filters": "Catalogue filters",
                       "ui.catalogue.imported": "imported on {0} at {1}",
                       "ui.catalogue.importedAt": "Import",
                       "ui.catalogue.importedUnknown": "import date unknown",
@@ -173,7 +178,15 @@ paths:
                       "ui.catalogue.owner": "Team",
                       "ui.catalogue.owner.common": "Common API",
                       "ui.catalogue.owner.unknown": "Unknown owner",
+                      "ui.catalogue.protocol": "Protocol",
+                      "ui.catalogue.protocol.any": "Every protocol",
+                      "ui.catalogue.scope": "Show",
+                      "ui.catalogue.scope.all": "All",
+                      "ui.catalogue.scope.common": "Common",
+                      "ui.catalogue.scope.mine": "My APIs",
+                      "ui.catalogue.stale": "stale · {0}",
                       "ui.catalogue.title": "API catalogue",
+                      "ui.catalogue.verified": "verified {0} ago",
                       "ui.catalogue.version": "Version",
                       "ui.compatibility.alert.breaking": "This contract breaks its current consumers: raise its major version and warn them before you merge.",
                       "ui.compatibility.alert.risky": "A response may now carry a value, a status or a shape its clients do not know yet: check them before you merge.",
@@ -4498,7 +4511,25 @@ paths:
   /api/portal/catalogue:
     get:
       operationId: catalogue
-      summary: 'The catalogue of the portal: each REST API of Microcks once per name, its owner, its version and its import date (FR-101, FR-102).'
+      summary: 'The catalogue of the portal: each REST API of Microcks once per name, its owner, its version and its import date, under the filters chosen, dated by its last verification 8 minutes ago (FR-101, FR-102, NFR-03). One example per filter, dispatched on scope and protocol: Lucas of checkout-team and payments-team reads « Mes API ».'
+      parameters:
+        - name: scope
+          in: query
+          required: false
+          schema: {type: string, enum: [all, mine, common]}
+          examples:
+            all: {value: all}
+            mine: {value: mine}
+            common: {value: common}
+            allRest: {value: all}
+            commonRest: {value: common}
+        - name: protocol
+          in: query
+          required: false
+          schema: {type: string}
+          examples:
+            allRest: {value: REST}
+            commonRest: {value: REST}
       responses:
         '200':
           description: The answer
@@ -4507,17 +4538,62 @@ paths:
               schema:
                 $ref: '#/components/schemas/CatalogueView'
               examples:
-                catalogue:
+                all:
+                  value:
+                    {
+                      "apis": [
+                        {"name": "acme-geo", "version": "1.3.0", "protocol": "REST",
+                         "owner": {"kind": "common", "teams": []}, "importedAt": "2026-12-09T09:40:00Z"},
+                        {"name": "acme-legacy", "version": "1.0.0", "protocol": "REST",
+                         "owner": {"kind": "unknown", "teams": []}, "importedAt": "2026-12-01T08:00:00Z"},
+                        {"name": "acme-orders", "version": "1.2.0", "protocol": "REST",
+                         "owner": {"kind": "team", "teams": ["orders-team"]}, "importedAt": "2026-12-08T16:45:00Z"},
+                        {"name": "acme-payments", "version": "2.3.0", "protocol": "REST",
+                         "owner": {"kind": "team", "teams": ["payments-team"]}, "importedAt": "2026-12-09T10:12:00Z"}
+                      ],
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST"]
+                    }
+                mine:
                   value:
                     {
                       "apis": [
                         {"name": "acme-payments", "version": "2.3.0", "protocol": "REST",
-                         "owner": {"kind": "team", "teams": ["payments-team"]}, "importedAt": "2026-12-09T10:12:00Z"},
-                        {"name": "geo-referential", "version": "1.3.0", "protocol": "REST",
+                         "owner": {"kind": "team", "teams": ["payments-team"]}, "importedAt": "2026-12-09T10:12:00Z"}
+                      ],
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST"]
+                    }
+                common:
+                  value:
+                    {
+                      "apis": [
+                        {"name": "acme-geo", "version": "1.3.0", "protocol": "REST",
+                         "owner": {"kind": "common", "teams": []}, "importedAt": "2026-12-09T09:40:00Z"}
+                      ],
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST"]
+                    }
+                allRest:
+                  value:
+                    {
+                      "apis": [
+                        {"name": "acme-geo", "version": "1.3.0", "protocol": "REST",
                          "owner": {"kind": "common", "teams": []}, "importedAt": "2026-12-09T09:40:00Z"},
-                        {"name": "legacy-invoices", "version": "1.0.0", "protocol": "REST",
-                         "owner": {"kind": "unknown", "teams": []}, "importedAt": "2026-12-01T08:00:00Z"}
-                      ]
+                        {"name": "acme-legacy", "version": "1.0.0", "protocol": "REST",
+                         "owner": {"kind": "unknown", "teams": []}, "importedAt": "2026-12-01T08:00:00Z"},
+                        {"name": "acme-orders", "version": "1.2.0", "protocol": "REST",
+                         "owner": {"kind": "team", "teams": ["orders-team"]}, "importedAt": "2026-12-08T16:45:00Z"},
+                        {"name": "acme-payments", "version": "2.3.0", "protocol": "REST",
+                         "owner": {"kind": "team", "teams": ["payments-team"]}, "importedAt": "2026-12-09T10:12:00Z"}
+                      ],
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST"]
+                    }
+                commonRest:
+                  value:
+                    {
+                      "apis": [
+                        {"name": "acme-geo", "version": "1.3.0", "protocol": "REST",
+                         "owner": {"kind": "common", "teams": []}, "importedAt": "2026-12-09T09:40:00Z"}
+                      ],
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST"]
                     }
   /api/team-memory:
     get:
@@ -6805,8 +6881,12 @@ components:
               spaces: {type: array, items: {type: string}}
     CatalogueView:
       type: object
-      required: [apis]
+      required: [apis, verifiedAt, ageMinutes, stale, protocols]
       properties:
+        verifiedAt: {type: [string, 'null'], format: date-time}
+        ageMinutes: {type: [integer, 'null']}
+        stale: {type: boolean}
+        protocols: {type: array, items: {type: string}}
         apis:
           type: array
           items:

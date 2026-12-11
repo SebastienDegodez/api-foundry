@@ -7,4 +7,4 @@ The detailed behaviour lives in one folder per feature:
 
 | Feature | Commands and queries of this context | Read Models | PRD |
 | --- | --- | --- | --- |
-| [API catalogue](api-catalogue/README.md) | `ProjectCatalogue` (Command, a pass of the projection, through the port `ICatalogueStoreGateway`), `ReadCatalogue` (Query) | `InternalCatalogue`, `CatalogueViewModel` | FR-101, FR-102, NFR-01 |
+| [API catalogue](api-catalogue/README.md) | `ProjectCatalogue` (Command, a pass of the projection, through the port `ICatalogueStoreGateway`), `ReadCatalogue` (Query, under a filter of scope and protocol, dated by the last pass and stale beyond the threshold of the instance) | `InternalCatalogue`, `CatalogueViewModel` | FR-101, FR-102, NFR-01, NFR-03 |
