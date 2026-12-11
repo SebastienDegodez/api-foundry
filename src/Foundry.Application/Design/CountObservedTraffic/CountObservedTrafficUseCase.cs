@@ -92,14 +92,24 @@ public sealed class CountObservedTrafficUseCase(
 
         /// <summary>
         /// The counts of the calls of the contract, hour by hour; a call whose reading fails is counted unread by the
-        /// comparison itself (<see cref="ComparedCalls"/>).
+        /// comparison itself (<see cref="ComparedCalls"/>), and a contract whose comparison fails otherwise is left out of
+        /// the pass, never failing the counts of the others (§11 Données).
         /// </summary>
-        private static IEnumerable<KeyValuePair<ApiHour, ApiTrafficCounts>> Hours(
-            RestContract contract, TrafficCalls.Observed observed, Func<ObservedExchange, CountedHour> hourOf) =>
-            observed.ForApi(contract.Api)
-                .GroupBy(hourOf)
-                .Select(hour => KeyValuePair.Create(
-                    new ApiHour(contract.Api, hour.Key),
-                    new ComparedCalls(hour.Select(TrafficCalls.Compared)).Count(contract, observed.Decisions)));
+        private static IReadOnlyList<KeyValuePair<ApiHour, ApiTrafficCounts>> Hours(
+            RestContract contract, TrafficCalls.Observed observed, Func<ObservedExchange, CountedHour> hourOf)
+        {
+            try
+            {
+                return [.. observed.ForApi(contract.Api)
+                    .GroupBy(hourOf)
+                    .Select(hour => KeyValuePair.Create(
+                        new ApiHour(contract.Api, hour.Key),
+                        new ComparedCalls(hour.Select(TrafficCalls.Compared)).Count(contract, observed.Decisions)))];
+            }
+            catch (Exception failed) when (failed is not OutOfMemoryException)
+            {
+                return [];
+            }
+        }
     }
 }
