@@ -42,6 +42,9 @@ public sealed class Properties
     /// <summary>The names of the required properties, in contract order.</summary>
     internal IReadOnlyList<string> Required() => [.. byName.Keys.Where(names.Required.Contains)];
 
+    /// <summary>The names the object requires without declaring them under its properties, in the order it requires them.</summary>
+    internal IReadOnlyList<string> RequiredUndeclared() => [.. names.Required.Where(name => !byName.ContainsKey(name)).Distinct()];
+
     /// <summary>Whether a member the object does not declare diverges from it (<see cref="AdditionalProperties"/>).</summary>
     internal bool Closed() => names.Additional.Closes(byName.Count != 0);
 

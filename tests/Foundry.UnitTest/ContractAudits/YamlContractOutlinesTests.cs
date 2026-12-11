@@ -157,6 +157,87 @@ public sealed class YamlContractOutlinesTests
     }
 
     [Fact]
+    public void ReadsWhatMakesAnErrorExpectedTheResourceInThePathTheConstrainedBodyAndTheSecurityThatApplies()
+    {
+        const string Expected = Head + "security:\n  - oauth2: [read:claims]\npaths:\n  /claims:\n"
+            + "    get:\n      responses: {'200': {description: A}}\n"
+            + "    post:\n      security:\n        - bearer: []\n      requestBody:\n        $ref: '#/components/requestBodies/NewClaim'\n"
+            + "      responses: {'201': {description: A}}\n"
+            + "  /claims/{claimId}:\n"
+            + "    put:\n      security: []\n      requestBody:\n        required: true\n        content:\n          application/json:\n"
+            + "            schema:\n              $ref: '#/components/schemas/Node'\n      responses: {'200': {description: A}}\n"
+            + "    patch:\n      security:\n        - {}\n        - oauth2: [write:claims]\n      requestBody:\n        content:\n"
+            + "          application/json:\n            schema:\n              allOf:\n                - type: object\n"
+            + "                  properties:\n                    tags:\n                      type: array\n"
+            + "                      items: {type: string, format: uuid}\n      responses: {'200': {description: A}}\n"
+            + "components:\n  requestBodies:\n    NewClaim:\n      content:\n        application/json:\n"
+            + "          schema:\n            $ref: '#/components/schemas/Claim'\n"
+            + "  schemas:\n    Claim:\n      type: object\n      required: [amount]\n      properties:\n        amount: {type: number}\n"
+            + "    Node:\n      type: object\n      properties:\n        label: {type: string}\n        child:\n"
+            + "          $ref: '#/components/schemas/Node'\n";
+
+        Assert.Equal(
+            [
+                "GET /claims Authenticated, ScopedAuthorization",
+                "POST /claims ChangesState, ConstrainedBody, Authenticated",
+                "PUT /claims/{claimId} Unsecured, Public, ChangesState, IdentifiedResource",
+                "PATCH /claims/{claimId} Unsecured, ChangesState, IdentifiedResource, ConstrainedBody",
+            ],
+            outlines.Outline(Expected).Operations().Values.Select(operation => operation.Location.Site.Name + " " + string.Join(", ", operation.Declaration.Traits.Values)));
+    }
+
+    [Theory]
+    [InlineData("{type: object, required: [v]}", true)]
+    [InlineData("{type: object, required: []}", false)]
+    [InlineData("{type: string, format: date}", true)]
+    [InlineData("{type: string, format: binary}", false)]
+    [InlineData("{type: string, format: byte}", false)]
+    [InlineData("{type: object, properties: {file: {type: string, format: binary}}}", false)]
+    [InlineData("{type: object, required: [file], properties: {file: {type: string, format: binary}}}", true)]
+    [InlineData("{type: string, pattern: '^C-'}", true)]
+    [InlineData("{type: string, enum: [A]}", true)]
+    [InlineData("{const: A}", true)]
+    [InlineData("{type: number, multipleOf: 2}", true)]
+    [InlineData("{type: number, minimum: 0}", true)]
+    [InlineData("{type: number, maximum: 9}", true)]
+    [InlineData("{type: number, exclusiveMinimum: 0}", true)]
+    [InlineData("{type: number, exclusiveMaximum: 9}", true)]
+    [InlineData("{type: string, minLength: 1}", true)]
+    [InlineData("{type: string, maxLength: 9}", true)]
+    [InlineData("{type: array, minItems: 1}", true)]
+    [InlineData("{type: array, maxItems: 9}", true)]
+    [InlineData("{type: object, minProperties: 1}", true)]
+    [InlineData("{type: object, maxProperties: 9}", true)]
+    [InlineData("{type: object, additionalProperties: {maxLength: 3}}", true)]
+    [InlineData("{oneOf: [{type: string}, {type: integer, minimum: 1}]}", true)]
+    [InlineData("{anyOf: [{type: string}, {pattern: x}]}", true)]
+    [InlineData("{type: object, properties: {v: {type: string}}, additionalProperties: true}", false)]
+    [InlineData("{$ref: '#/components/schemas/Missing'}", false)]
+    [InlineData("{$ref: 'other.yaml#/components/schemas/Claim'}", false)]
+    [InlineData("{$ref: '#/components/schemas/Bounded~1Claim'}", true)]
+    public void ARequestBodyIsConstrainedByAnyOfTheKeywordsThatBoundWhatItAccepts(string schema, bool constrained)
+    {
+        var contract = Head + "paths:\n  /claims:\n    post:\n      requestBody:\n        content:\n          application/json:\n"
+            + "            schema: " + schema + "\n      responses: {'201': {description: A}}\n"
+            + "components:\n  schemas:\n    Bounded/Claim: {type: string, maxLength: 9}\n";
+
+        Assert.Equal(constrained, outlines.Outline(contract).Operations().Values[0].Has(OperationTrait.ConstrainedBody));
+    }
+
+    /// <summary>A <c>default</c> response describes no particular status: it does not declare the expected error, a status or its range does.</summary>
+    [Theory]
+    [InlineData("default", "404")]
+    [InlineData("'404'", "")]
+    [InlineData("4XX", "")]
+    public void ADefaultResponseDoesNotDeclareTheExpectedError(string status, string undeclared)
+    {
+        var contract = Head + "paths:\n  /claims/{claimId}:\n    get:\n      responses:\n        '200': {description: A}\n        "
+            + status + ": {description: B}\n";
+
+        Assert.Equal(undeclared, string.Join(", ", outlines.Outline(contract).Operations().Values[0].UndeclaredErrors()));
+    }
+
+    [Fact]
     public void AKeyRepeatedInAnExamplePayloadIsNotAContractDefect()
     {
         Assert.Equal(ApiIdentity.Of("Claims API", "0.9"), outlines.Outline(Resources.Read(ClaimsApi)).Api);

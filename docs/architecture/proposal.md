@@ -75,7 +75,7 @@ Every command and query that names an existing proposal (`AcceptItem`, `RejectIt
 | `PullRequestText` | Value Object | a `PullRequestTitle`, not blank (`PullRequestTitleMissing`), on one line of at most 256 characters (`PullRequestTitleInvalid`), and a `PullRequestBody` of at most 65,536 characters (`PullRequestBodyTooLong`): GitHub's limits (E1.10). Azure DevOps keeps at most 4,000 characters of description: its adapter refuses a longer body with `PullRequestBodyTooLong` (4000) before anything is written, never cutting the reviewed text |
 | `IPullRequestWriter` | Gateway, a domain interface given to `approve` | « Write the pull request text Foundry generates for this proposal »: frozen at approval when nobody edited it; `Foundry.Application.Proposal.PullRequestDescriptions` writes it |
 | `IDeliveryChecks` | Gateway, a domain interface given to `approve` | « Which checks of E1.10 does this candidate pass? »; see § Gateway |
-| `DeliveryCheck` | Value Object | one of the checks of E1.10, with its code: `openapi-valid`, `api-examples-v1alpha1`, `operation-keys`, `arazzo-1.1` (the structure of an Arazzo file, E3.3), `no-secret`, `ai-file-flagged` |
+| `DeliveryCheck` | Value Object | one of the checks of E1.10, with its code: `openapi-valid`, `api-examples-v1alpha1`, `operation-keys`, `bodies-conform` (the bodies against the contract's schemas, a flag only), `arazzo-1.1` (the structure of an Arazzo file, E3.3), `no-secret`, `ai-file-flagged` |
 | `CheckReport` | Value Object | the `DeliveryCandidate` it checked and its `CheckResults`, one per `DeliveryCheck` in catalogue order (refused otherwise); no public constructor |
 | `CheckResults` | Value Object | first-class collection of `CheckResult`; its failed results, which `DeliveryBlocked` carries |
 | `CheckResult` | Value Object | a `DeliveryCheck` and its `CheckFinding`s; its `CheckOutcome`: `Failed` when a finding fails, `Flagged` when it only flags, `Passed` otherwise |
@@ -182,6 +182,7 @@ Invariants:
 | `AcceptAutomatically` | Command, run by `SubmitProposal` after each submission it is given the rule for | `Foundry.Application.Proposal` | `IProposalRepository`, `IUnitOfWork`, `IDecisionJournalGateway`, `IDecisionClock`, `DeliveryGate`, `ITeamAcceptanceRules` (Team context's `RetrieveAutomaticAcceptance`) | E4.3, E1.13, E1.10 |
 | `CancelAutomaticAcceptance` | Command, answers `CancelledAcceptance` | `Foundry.Application.Proposal` | `IProposalRepository`, `IUnitOfWork`, `IDecisionJournalGateway`, `IDecisionClock`, `IRejectionFilter` | E4.3, §11 Audit |
 | `ReportOperationCoverage` | Query, Read Model `OperationCoverageReport` | `Foundry.Application.Proposal` | `IProposalRepository` | E1.6, E5.2 |
+| `ReportValueNotes` | Query, Read Model `ValueNotesReport` (the notes on the values of the items that leave: `RequiredValueToComplete`, `DeducedValueToReview`, `GenericPlaceholder`…, in item order; #615) | `Foundry.Application.Proposal` | `IProposalRepository` | E1.6, E1.8 |
 | `RetrieveSourceContract` | Query, Read Model `SourceContract` (optional) | `Foundry.Application.Proposal` | `IProposalRepository` | E5.2 |
 | `ReportScenarioTraces` | Query, Read Model `ScenarioTraceReport` | `Foundry.Application.Proposal` | `IProposalRepository` | E1.3, E5.2 |
 | `ExportDelivery` | Query, Read Model `DeliveryExport` | `Foundry.Application.Proposal` | `IProposalRepository`, `DeliveryGate`, `IArchiveWriterGateway` | E1.6, E1.10 |
@@ -393,6 +394,8 @@ flowchart LR
   CheckDelivery --> DeliveryGate
   ReportOperationCoverage[ReportOperationCoverage: Query] --> ProposalRepository
   ReportOperationCoverage --> OperationCoverageReport[OperationCoverageReport: Read Model]
+  ReportValueNotes[ReportValueNotes: Query] --> ProposalRepository
+  ReportValueNotes --> ValueNotesReport[ValueNotesReport: Read Model]
   RetrieveSourceContract[RetrieveSourceContract: Query] --> ProposalRepository
   ReportScenarioTraces[ReportScenarioTraces: Query] --> ProposalRepository
   ReportScenarioTraces --> ScenarioTraceReport[ScenarioTraceReport: Read Model]

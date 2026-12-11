@@ -6,7 +6,7 @@ using static Foundry.Application.Design.AlgorithmListViewModel;
 namespace Foundry.Application.Design;
 
 /// <summary>
-/// Handles <see cref="ListAlgorithmsQuery"/>: the eight algorithms Foundry brings, then those the catalogue loaded when
+/// Handles <see cref="ListAlgorithmsQuery"/>: the nine algorithms Foundry brings, then those the catalogue loaded when
 /// Foundry started adds, each on unless the team space's own configuration switched its identifier off (E1.12, §11
 /// Isolation). Only the algorithms of the techniques a person selects can be switched off; the others are always on, and a
 /// name that switches nothing off is reported, not ignored. It changes nothing.

@@ -1,0 +1,65 @@
+openapi: "3.0.3"
+info:
+  title: Claims and contracts
+  version: "1.0.0"
+  description: "Internal claims and contracts: the open items of a customer (claims, unpaid premiums, termination)."
+paths:
+  "/customers/{customerId}/open-items":
+    get:
+      operationId: getOpenItems
+      summary: Open items of a customer
+      parameters:
+        - name: customerId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: The open items of the customer
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/OpenItems"
+components:
+  schemas:
+    OpenItems:
+      type: object
+      properties:
+        customerId:
+          type: string
+        openClaims:
+          type: array
+          items:
+            "$ref": "#/components/schemas/Claim"
+        unpaidPremiums:
+          type: number
+        pendingTermination:
+          type: boolean
+      required:
+        - customerId
+        - openClaims
+        - unpaidPremiums
+        - pendingTermination
+    Claim:
+      type: object
+      properties:
+        claimId:
+          type: string
+        type:
+          type: string
+        amount:
+          type: number
+        status:
+          type: string
+          enum:
+            - OPEN
+            - CLOSED
+        litigation:
+          type: boolean
+      required:
+        - claimId
+        - type
+        - amount
+        - status
+        - litigation

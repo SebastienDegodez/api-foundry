@@ -2,14 +2,25 @@ using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Domain.Design;
 
-/// <summary>The parameters of an operation by name, in contract order.</summary>
+/// <summary>
+/// The parameters of an operation by name, in contract order, and the values the contract's own named examples give its
+/// path parameters: Microcks already serves an example on each of them (PRD §5).
+/// </summary>
 public sealed class ParameterSpecifications
 {
     private readonly OrderedDictionary<string, SchemaSpecification> parameters;
+    private readonly Dictionary<string, IReadOnlyList<ExampleValue>> served;
 
     public ParameterSpecifications(OrderedDictionary<string, SchemaSpecification> parameters)
+        : this(parameters, new Dictionary<string, IReadOnlyList<ExampleValue>>())
+    {
+    }
+
+    /// <summary>The parameters, and by name the values the contract's named examples give its path parameters.</summary>
+    public ParameterSpecifications(OrderedDictionary<string, SchemaSpecification> parameters, IReadOnlyDictionary<string, IReadOnlyList<ExampleValue>> served)
     {
         this.parameters = new OrderedDictionary<string, SchemaSpecification>(parameters);
+        this.served = new Dictionary<string, IReadOnlyList<ExampleValue>>(served);
     }
 
     public static ParameterSpecifications None() => new(new OrderedDictionary<string, SchemaSpecification>());
@@ -30,7 +41,7 @@ public sealed class ParameterSpecifications
     internal ExampleParameters AbsentValues(IReadOnlySet<string> absent, string status, ExampleValues values) =>
         Resolved(parameters.Select(parameter => (parameter.Key, Value: absent.Contains(parameter.Key)
             ? parameter.Value.AbsentValue(parameter.Key, status)
-            : values.Parameter(parameter.Key, parameter.Value))));
+            : values.Parameter(parameter.Key, parameter.Value, Served(parameter.Key)))));
 
     /// <summary>The parameters whose schema resolves to a value, with that value.</summary>
     internal ExampleParameters NominalValues(ExampleValues values) => ValuesWith(FieldPath.Root(), null, values);
@@ -50,7 +61,10 @@ public sealed class ParameterSpecifications
     private ExampleParameters ValuesWith(FieldPath name, ResolvedValue? designed, ExampleValues values) =>
         Resolved(parameters.Select(parameter => (parameter.Key, Value: designed is not null && name.Text() == parameter.Key
             ? values.DesignedParameter(parameter.Key, parameter.Value, designed)
-            : values.Parameter(parameter.Key, parameter.Value))));
+            : values.Parameter(parameter.Key, parameter.Value, Served(parameter.Key)))));
+
+    /// <summary>The values the contract's named examples give that parameter.</summary>
+    private IReadOnlyList<ExampleValue> Served(string name) => served.GetValueOrDefault(name) ?? [];
 
     private static ExampleParameters Resolved(IEnumerable<(string Name, ExampleValue? Value)> found) => new(
         new OrderedDictionary<string, ExampleValue>(found

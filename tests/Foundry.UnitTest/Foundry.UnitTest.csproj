@@ -58,6 +58,11 @@
     <None Include="../Resources/reference/arazzo-order-flow/payer-une-commande.arazzo.yaml"
           Link="ProposalAdapters/reference/arazzo-order-flow/payer-une-commande.arazzo.yaml" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- The contracts of the microcks-agentic-workflow repository that foundry generate must turn into a proposal Microcks accepts (#615). -->
+  <ItemGroup>
+    <None Include="../Resources/reference/proposal-accepted-by-microcks/*.yaml"
+          Link="PipelineGeneration/reference/proposal-accepted-by-microcks/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
   <ItemGroup>
     <None Include="../Resources/reference/pastry-session-har/*.har"
           Link="HarImport/reference/pastry-session-har/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

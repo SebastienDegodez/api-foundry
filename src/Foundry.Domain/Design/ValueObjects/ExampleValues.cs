@@ -19,8 +19,16 @@ internal sealed class ExampleValues
         composer = new ValueComposer(resolution, new ValueRecorder());
     }
 
-    internal ExampleValue? Parameter(string name, SchemaSpecification schema) =>
-        composer.Resolve(new ValueField(operation, ValuePath.Parameter(name), name, schema, null));
+    /// <summary>
+    /// The value of a parameter; a path parameter takes none of the values the contract's named examples give it, which
+    /// Microcks already serves (<paramref name="served"/>, PRD §5).
+    /// </summary>
+    internal ExampleValue? Parameter(string name, SchemaSpecification schema, IReadOnlyList<ExampleValue> served)
+    {
+        var field = new ValueField(operation, ValuePath.Parameter(name), name, schema, null);
+        composer.Served(field, served);
+        return composer.Resolve(field);
+    }
 
     /// <summary>
     /// The value a technique sets on the field it varies, traced to that technique in place of the value resolved there
@@ -39,12 +47,12 @@ internal sealed class ExampleValues
         composer.Resolve(new ValueField(operation, ValuePath.RequestBody(), Body, schema, null));
 
     /// <summary>
-    /// The response body: its schema's value, the first declared example enclosing it; the declared example alone, from
-    /// the contract, without schema.
+    /// The body of a response of <paramref name="status"/>: its schema's value, the first declared example enclosing it;
+    /// the declared example alone, from the contract, without schema.
     /// </summary>
-    internal ExampleValue? ResponseBody(SchemaSpecification? schema, ExampleValue? declared) =>
+    internal ExampleValue? ResponseBody(SchemaSpecification? schema, ExampleValue? declared, string status) =>
         schema is not null
-            ? composer.Resolve(new ValueField(operation, ValuePath.ResponseBody(), Body, schema, declared))
+            ? composer.ResolveAnswer(new ValueField(operation, ValuePath.ResponseBody(), Body, schema, declared), status)
             : composer.Declared(ValuePath.ResponseBody(), declared);
 
     internal ValueTraces Traces() => composer.Traces();

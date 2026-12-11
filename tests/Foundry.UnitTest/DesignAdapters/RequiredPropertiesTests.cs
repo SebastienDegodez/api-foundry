@@ -1,0 +1,209 @@
+using System.Text.Json.Nodes;
+using Foundry.Domain.Design;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Draws;
+using Foundry.Infrastructure.OpenApi;
+
+namespace Foundry.UnitTest.DesignAdapters;
+
+/// <summary>
+/// What a required property no rank of PRD §9 resolves becomes (#615, <c>generators.required</c> v1), on contracts read by the
+/// real reader: a boolean drawn from the seed and an error's code from its status, both noted to review, an identifier
+/// numbered after its name and noted generic, anything else left out and noted to complete, a required name without schema and the element of a required array no rank
+/// resolves included; an optional property is left out in silence, as before.
+/// </summary>
+public sealed class RequiredPropertiesTests
+{
+    private const string Required = "generators.required v1";
+    private static readonly string[] Booleans = ["true", "false"];
+
+    [Fact]
+    public void ARequiredBooleanTakesOneOfItsTwoValuesFromTheSeedNotedToReview_AnOptionalOneStaysOut()
+    {
+        var example = Nominal(Response("200", "[flag]", "flag: {type: boolean}, other: {type: boolean}"), ExamplesMode.Complete);
+
+        Assert.Contains(Body(example)["flag"]!.ToJsonString(), Booleans);
+        Assert.Null(Body(example)["other"]);
+        Assert.Equal(Required, Origin(example, "response.body.flag"));
+        Assert.Equal([new ValueNote(new ValuePath("response.body.flag"), "DeducedValueToReview")], example.Values().Notes);
+    }
+
+    /// <summary>The value the seed draws, pinned: seed 4211 of the scenarios and one that draws the other value.</summary>
+    [Theory]
+    [InlineData("4211", "true")]
+    [InlineData("3", "false")]
+    public void TheSeedDrawsTheSameBooleanEachTimeAndAnotherSeedTheOtherValue(string seed, string drawn)
+    {
+        var contract = Response("200", "[flag]", "flag: {type: boolean}");
+
+        Assert.Equal(drawn, Body(Nominal(contract, ExamplesMode.Complete, seed))["flag"]!.ToJsonString());
+        Assert.Equal(drawn, Body(Nominal(contract, ExamplesMode.Complete, seed))["flag"]!.ToJsonString());
+    }
+
+    [Theory]
+    [InlineData("404", "NOT_FOUND")]
+    [InlineData("400", "BAD_REQUEST")]
+    [InlineData("409", "CONFLICT")]
+    [InlineData("503", "SERVICE_UNAVAILABLE")]
+    public void TheRequiredCodeOfADeclaredErrorIsTheCodeOfItsStatusNotedToReview(string status, string code)
+    {
+        var example = Error(status, "code: {type: string}");
+
+        Assert.Equal(code, (string?)Body(example)["code"]);
+        Assert.Equal(Required, Origin(example, "response.body.code"));
+        Assert.Equal([new ValueNote(new ValuePath("response.body.code"), "DeducedValueToReview")], example.Values().Notes);
+    }
+
+    [Theory]
+    [InlineData("200", "code: {type: string}")]
+    [InlineData("418", "code: {type: string}")]
+    [InlineData("404", "code: {type: string, maxLength: 3}")]
+    [InlineData("404", "reason: {type: string}")]
+    public void ACodeNoStatusGivesIsLeftToComplete(string status, string property)
+    {
+        var name = property[..property.IndexOf(':', StringComparison.Ordinal)];
+        var example = status == "200"
+            ? Nominal(Response(status, "[" + name + "]", property), ExamplesMode.Complete)
+            : Error(status, property);
+
+        Assert.Null(Body(example)[name]);
+        Assert.Equal([new ValueNote(new ValuePath("response.body." + name), "RequiredValueToComplete")], example.Values().Notes);
+    }
+
+    [Fact]
+    public void ARequiredCodeOfARequestBodyAnswersNoStatus()
+    {
+        var example = Nominal(Contracts.Of("3.0.3", """
+              /claims:
+                post:
+                  requestBody:
+                    content:
+                      application/json:
+                        schema: {type: object, required: [code], properties: {code: {type: string}}}
+                  responses:
+                    "404": {description: none}
+                    "201": {description: created}
+            """), ExamplesMode.Complete);
+
+        Assert.Equal("{}", example.Request().Body!.Json);
+        Assert.Equal([new ValueNote(new ValuePath("request.body.code"), "RequiredValueToComplete")], example.Values().Notes);
+    }
+
+    [Theory]
+    [InlineData("id")]
+    [InlineData("ID")]
+    [InlineData("claimId")]
+    [InlineData("claimID")]
+    [InlineData("claim_id")]
+    [InlineData("claim-id")]
+    [InlineData("claim2Id")]
+    public void ARequiredIdentifierIsNumberedAfterItsNameAndNotedGeneric(string name)
+    {
+        var example = Nominal(Response("200", "[\"" + name + "\"]", "\"" + name + "\": {type: string}"), ExamplesMode.RequiredOnly);
+
+        Assert.Equal(name + "-1", (string?)Body(example)[name]);
+        Assert.Equal(Required, Origin(example, "response.body." + name));
+        Assert.Equal([new ValueNote(new ValuePath("response.body." + name), "GenericPlaceholder")], example.Values().Notes);
+    }
+
+    [Theory]
+    [InlineData("paid", "{type: string}")]
+    [InlineData("idea", "{type: string}")]
+    [InlineData("CLAIMID", "{type: string}")]
+    [InlineData("claimId", "{type: string, maxLength: 4}")]
+    public void ARequiredFieldThatIsNoIdentifierOrRefusesTheNumberIsLeftToComplete(string name, string schema)
+    {
+        var example = Nominal(Response("200", "[" + name + "]", name + ": " + schema), ExamplesMode.Complete);
+
+        Assert.Null(Body(example)[name]);
+        Assert.Equal([new ValueNote(new ValuePath("response.body." + name), "RequiredValueToComplete")], example.Values().Notes);
+    }
+
+    [Fact]
+    public void ARequiredNameWithoutSchemaUnderPropertiesIsLeftToComplete()
+    {
+        var example = Nominal(Response("200", "[flag, ghost]", "flag: {type: boolean}"), ExamplesMode.Complete);
+
+        Assert.Null(Body(example)["ghost"]);
+        Assert.Contains(new ValueNote(new ValuePath("response.body.ghost"), "RequiredValueToComplete"), example.Values().Notes);
+    }
+
+    [Fact]
+    public void ARequiredNameWithoutSchemaTakesTheValueTheContractExampleGivesIt()
+    {
+        var example = Nominal(Contracts.Of("3.0.3", """
+              /claims:
+                get:
+                  responses:
+                    "200":
+                      description: found
+                      content:
+                        application/json:
+                          schema:
+                            type: object
+                            required: [flag, ghost]
+                            properties: {flag: {type: boolean}}
+                            example: {flag: true, ghost: boo}
+            """), ExamplesMode.Complete);
+
+        Assert.Equal("boo", (string?)Body(example)["ghost"]);
+        Assert.Empty(example.Values().Notes);
+    }
+
+    [Fact]
+    public void TheElementOfARequiredArrayNoRankResolvesIsLeftToComplete_AnOptionalArrayStaysEmptyInSilence()
+    {
+        var example = Nominal(
+            Response("200", "[tags]", "tags: {type: array, items: {type: string}}, labels: {type: array, items: {type: string}}"),
+            ExamplesMode.Complete);
+
+        Assert.Equal("[]", Body(example)["tags"]!.ToJsonString());
+        Assert.Equal("[]", Body(example)["labels"]!.ToJsonString());
+        Assert.Equal([new ValueNote(new ValuePath("response.body.tags[0]"), "RequiredValueToComplete")], example.Values().Notes);
+    }
+
+    [Fact]
+    public void AnOptionalTextNoRankResolvesStaysOutInSilence()
+    {
+        var example = Nominal(Response("200", "[]", "type: {type: string}"), ExamplesMode.Complete);
+
+        Assert.Equal("{}", Body(example).ToJsonString());
+        Assert.Empty(example.Values().Notes);
+    }
+
+    private static Example Nominal(ContractDocument document, ExamplesMode mode, string seed = "4211") =>
+        Design(document, mode, seed).Single(example => example.Name() == "nominal");
+
+    private static Example Error(string status, string property) =>
+        Design(Response(status, "[" + property[..property.IndexOf(':', StringComparison.Ordinal)] + "]", property), ExamplesMode.Complete)
+            .Single(example => example.Name() == "declared-error-" + status);
+
+    private static IReadOnlyList<Example> Design(ContractDocument document, ExamplesMode mode, string seed = "4211")
+    {
+        var contract = new OpenApiContractReader().Read(document);
+        var resolution = ValueResolution.Of(new Seed(seed), mode, ValueLanguage.French, new DigestDrawSource());
+        return [.. ExampleDesigner.Standard().Design(contract, resolution).Examples.Stream()];
+    }
+
+    /// <summary>A <c>GET /claims</c> whose response of that status (beside a 200 when it is an error) has an object body with these properties.</summary>
+    private static ContractDocument Response(string status, string required, string properties)
+    {
+        var lines = new List<string> { "  /claims:", "    get:", "      responses:" };
+        if (status != "200")
+        {
+            lines.Add("        \"200\": {description: found}");
+        }
+
+        lines.Add("        \"" + status + "\":");
+        lines.Add("          description: answer");
+        lines.Add("          content:");
+        lines.Add("            application/json:");
+        lines.Add("              schema: {type: object, required: " + required + ", properties: {" + properties + "}}");
+        return Contracts.Of("3.0.3", string.Join("\n", lines) + "\n");
+    }
+
+    private static JsonNode Body(Example example) => JsonNode.Parse(example.Response().Payload!.Body!.Json)!;
+
+    private static string Origin(Example example, string path) =>
+        example.Values().Values.Single(trace => trace.Path.Text == path).Origin().Source;
+}

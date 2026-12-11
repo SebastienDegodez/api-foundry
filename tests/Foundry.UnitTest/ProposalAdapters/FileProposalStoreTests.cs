@@ -904,7 +904,8 @@ public sealed class FileProposalStoreTests : IDisposable
         public CheckReport Check(DeliveryCandidate candidate) => candidate.Report(
         [
             CheckResult.Passed(DeliveryCheck.OpenapiValid), CheckResult.Passed(DeliveryCheck.ApiExamplesValid),
-            CheckResult.Passed(DeliveryCheck.OperationKeysConform), CheckResult.Passed(DeliveryCheck.ArazzoValid),
+            CheckResult.Passed(DeliveryCheck.OperationKeysConform), CheckResult.Passed(DeliveryCheck.BodiesConform),
+            CheckResult.Passed(DeliveryCheck.ArazzoValid),
         ]);
     }
 

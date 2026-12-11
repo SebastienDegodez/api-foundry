@@ -4,7 +4,7 @@ namespace Foundry.Infrastructure.Checks;
 
 /// <summary>
 /// The checks of E1.10 that read file formats: the contract through Microsoft.OpenApi, the APIExamples files against the
-/// v1alpha1 JSON schema of Microcks and their operation keys against the contract, the Arazzo files against the Arazzo JSON
+/// v1alpha1 JSON schema of Microcks, their operation keys against the contract and their bodies against its schemas, the Arazzo files against the Arazzo JSON
 /// schema; the domain adds its checks on the files' text. Nothing is kept between two calls.
 /// </summary>
 public sealed class ParsedDeliveryChecks : IDeliveryChecks
@@ -45,6 +45,7 @@ public sealed class ParsedDeliveryChecks : IDeliveryChecks
             contract.Validity(),
             ApiExamplesSchemaCheck.Check(candidate.Files()),
             contract.OperationKeys(files),
+            contract.Bodies(files),
             ArazzoSchemaCheck.Check(candidate.Files()),
         ]);
     }

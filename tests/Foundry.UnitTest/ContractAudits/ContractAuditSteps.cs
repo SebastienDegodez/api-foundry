@@ -358,6 +358,69 @@ public sealed class ContractAuditSteps
         Assert.Equal(entry.Trim(), invalid.Entry);
     }
 
+    [Given(@"Customer Accounts 1.0 importée dans Microcks, dont GET \/customers\/by-siren\/\{siren} ne déclare que 200 et 400")]
+    public void CustomerAccountsWithoutNotFound() => Import(AuditedContracts.CustomerAccounts, AuditedContracts.CustomerAccountsOutline());
+
+    [Given(@"API Pastry 2.0 importée dans Microcks, dont PATCH \/pastry\/\{name} reçoit un corps à champs requis et déclare 200 et 404, sans réponse 400")]
+    public void PastryWithoutBadRequest() => Import(AuditedContracts.Pastry, AuditedContracts.PastryOutline());
+
+    [Given(@"Claims and Contracts 1.0 importée dans Microcks, dont GET \/claims est couverte par un schéma de sécurité OAuth2 à scopes et ne déclare ni 401 ni 403")]
+    public void ClaimsUnderScopedOAuth2() => Import(AuditedContracts.ScopedClaims, AuditedContracts.SecuredClaimsOutline(scoped: true));
+
+    [Given(@"Claims and Contracts 1.0 importée dans Microcks, dont GET \/claims est couverte par un schéma de sécurité sans scope et ne déclare ni 401 ni 403")]
+    public void ClaimsUnderATokenWithoutScope() => Import(AuditedContracts.UnscopedClaims, AuditedContracts.SecuredClaimsOutline(scoped: false));
+
+    [Given(@"Claims and Contracts 1.0 importée dans Microcks, dont GET \/customers\/\{customerId}\/open-items déclare déjà 404 et GET \/status n'a ni paramètre de chemin, ni corps, ni sécurité")]
+    public void ClaimsDeclaringTheirExpectedErrors() => Import(AuditedContracts.DeclaredClaims, AuditedContracts.DeclaredClaimsOutline());
+
+    [Then(@"l'audit de claims-team donne ces constats d'erreur attendue :")]
+    public void TheAuditGivesTheseExpectedErrors(Reqnroll.DataTable table)
+    {
+        var expected = table.Rows
+            .Select(row => new List<string> { Families[row["famille"]].Identifier, row["règle"], Levels[row["niveau"]].Identifier, Expected(row["cite"]), row["où"] })
+            .ToList();
+        var actual = ExpectedErrorFindings(ClaimsTeam)
+            .Select(finding => new List<string>
+            {
+                finding.Citation.Rule.Family.Identifier,
+                finding.Citation.Rule.Identity.Text(),
+                finding.Level.Identifier,
+                string.Join(", ", finding.Observation.Arguments.Values),
+                string.Join(", ", Sites(finding)),
+            })
+            .ToList();
+        Assert.Equal(expected, actual);
+    }
+
+    [Then(@"l'audit de claims-team ne donne aucun constat d'erreur attendue, ni à « {}» ni à « {}»")]
+    public void TheAuditGivesNoExpectedErrorAt(string first, string second)
+    {
+        Assert.Single(listContractAudits.List(ClaimsTeam).Contracts);
+        var sites = ExpectedErrorFindings(ClaimsTeam).SelectMany(Sites).ToList();
+        Assert.DoesNotContain(first.Trim(), sites);
+        Assert.DoesNotContain(second.Trim(), sites);
+    }
+
+    [Then(@"la liste des contrats audités de claims-team nomme le jeu de règles « {}»")]
+    public void TheClaimsListNamesItsRuleset(string ruleset)
+    {
+        Assert.Equal(ruleset.Trim(), listContractAudits.List(ClaimsTeam).Ruleset);
+    }
+
+    private void Import(string content, ContractOutline outline) =>
+        sources.ImportApi(outline.Api, outline.Api.Name.Value + "-" + outline.Api.Version.Value + ".yaml", content, outline);
+
+    /// <summary>The findings of <c>audit.expected-errors</c> of every contract the team space audited.</summary>
+    private List<Finding> ExpectedErrorFindings(TeamSpaceId team) =>
+    [
+        .. listContractAudits.List(team).Contracts
+            .SelectMany(contract => retrieveContractAudit.Retrieve(team, contract.Key).Audit.Report.Findings.Values)
+            .Where(finding => finding.Citation.Rule.Identity.Id == "audit.expected-errors"),
+    ];
+
+    /// <summary>« 404 attendue »: the status the finding names.</summary>
+    private static string Expected(string cited) => cited[..cited.IndexOf(' ', StringComparison.Ordinal)];
+
     private void ImportOrderApi() =>
         sources.ImportApi(ApiIdentity.Of("Order API", "1.3"), "Order API-1.3.yaml", AuditedContracts.OrderApi, AuditedContracts.OrderApiOutline());
 
