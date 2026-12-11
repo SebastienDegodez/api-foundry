@@ -11,7 +11,8 @@ export type ComparisonBlock = {
   key: string;
   versions: string;
   merged: boolean;
-  state: string;
+  // The sentence of its state, the text of the link: the pull request that proposes it, or « fusionnée le … ».
+  stateText: string;
   address: string;
   compared: string;
   // Why no change is listed: the classification was unavailable, or nothing changes but the version.
@@ -76,7 +77,7 @@ export function comparisonBlocks(labels: Labels, comparisons: VersionComparison[
     key: `${comparison.pullRequest.repository} ${comparison.pullRequest.number}`,
     versions: labelOf(labels, 'ui.changes.versions', versionText(comparison.currentVersion), versionText(comparison.proposedVersion)),
     merged: comparison.state === 'merged',
-    state: stateText(labels, comparison),
+    stateText: stateText(labels, comparison),
     address: comparison.pullRequest.url,
     compared: labelOf(labels, 'ui.changes.compared', ...(dayAndTime(comparison.comparedAt) ?? ['', ''])),
     note: noteOf(labels, comparison),

@@ -16,7 +16,7 @@ namespace Foundry.Application.Catalogue;
 /// <see cref="VersionComparisons.LeftOpenOn"/>, <see cref="VersionComparisons.KeptWhileUnreachable"/> and
 /// <see cref="VersionComparisons.KeptOf"/>.
 /// </summary>
-internal sealed class ProposedVersionComparison(
+internal sealed class ProposedVersionComparer(
     PullRequestContracts pullRequests,
     IdentifyContractVersionUseCase versions,
     RetrieveImportedContractUseCase imported,

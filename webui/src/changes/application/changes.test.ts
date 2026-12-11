@@ -59,7 +59,7 @@ describe('changes', () => {
   it('writes each comparison: its versions, its state, its date, and each change under its operation with the verdict of the algorithm', () => {
     const [block] = comparisonBlocks(french, [aComparison()]);
     expect(block?.versions).toBe('v2.4.1 → v3.0.0');
-    expect([block?.merged, block?.state, block?.address]).toEqual(
+    expect([block?.merged, block?.stateText, block?.address]).toEqual(
       [false, 'proposée par la pull request n°42 de acme/payments-contracts', 'https://github.com/acme/payments-contracts/pull/42']);
     expect(block?.compared).toBe('comparée le 2026-12-09 à 09:50');
     expect(block?.note).toBeNull();
@@ -72,7 +72,7 @@ describe('changes', () => {
 
   it('marks a merged comparison « fusionnée le » with the date the forge gave', () => {
     const [block] = comparisonBlocks(french, [aComparison({ state: 'merged', mergedAt: local(2026, 12, 10, 14, 5) })]);
-    expect([block?.merged, block?.state]).toEqual([true, 'fusionnée le 2026-12-10 à 14:05']);
+    expect([block?.merged, block?.stateText]).toEqual([true, 'fusionnée le 2026-12-10 à 14:05']);
   });
 
   it('names an operation without identifier by its verb and path alone', () => {

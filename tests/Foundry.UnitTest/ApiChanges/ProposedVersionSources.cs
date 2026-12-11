@@ -14,9 +14,9 @@ namespace Foundry.UnitTest.ApiChanges;
 /// forge of the bound repositories, with its pull requests (open, merged on a date, or closed) and the contract file each
 /// changes at its head; and the store of the catalogue. The texts are the reference contracts of
 /// <c>tests/Resources/reference/api-changes/</c>. The use cases are tested on in-memory implementations of their
-/// interfaces (CONTRIBUTING.md, Domain changes; <c>mocking.strategy: inprocess</c> of the component in
-/// skraft-config.json), as <c>CatalogueSources</c> does; the real Microcks and the GitHub simulation are read in
-/// containers by the walking skeleton (§11 Tests).
+/// interfaces, the convention of Foundry.UnitTest (CONTRIBUTING.md, Domain changes; AGENTS.md, Test placement rules), as
+/// <c>CatalogueSources</c> does; the mocking strategy of the repository stays Microcks (skraft-config.json): the real
+/// Microcks and the GitHub simulation are read in containers by the walking skeleton (§11 Tests).
 /// </summary>
 internal sealed class ProposedVersionSources : IMicrocksContractsGateway, IInstanceBindings, IRepositoryPullRequestsGateway, ICatalogueStoreGateway
 {
@@ -39,13 +39,13 @@ internal sealed class ProposedVersionSources : IMicrocksContractsGateway, IInsta
 
     public void Push(int number, string head, string contract)
     {
-        var pullRequest = Named(number);
+        var pullRequest = Numbered(number);
         pullRequests[pullRequests.IndexOf(pullRequest)] = pullRequest with { Head = head, Contract = contract };
     }
 
     public void End(int number, PullRequestOutcome outcome)
     {
-        var pullRequest = Named(number);
+        var pullRequest = Numbered(number);
         pullRequests[pullRequests.IndexOf(pullRequest)] = pullRequest with { Outcome = outcome };
     }
 
@@ -77,7 +77,7 @@ internal sealed class ProposedVersionSources : IMicrocksContractsGateway, IInsta
 
     public InternalCatalogue? Read() => kept;
 
-    private ForgePullRequest Named(int number) => pullRequests.Single(pullRequest => pullRequest.Number == number);
+    private ForgePullRequest Numbered(int number) => pullRequests.Single(pullRequest => pullRequest.Number == number);
 
     /// <summary>A pull request of the forge: its repository, number and head, the contract file it changes, and its outcome.</summary>
     private sealed record ForgePullRequest(RepositoryName Repository, int Number, string Head, string Path, string Contract, PullRequestOutcome Outcome)

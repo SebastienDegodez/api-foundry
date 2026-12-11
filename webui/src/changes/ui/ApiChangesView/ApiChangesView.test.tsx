@@ -49,7 +49,7 @@ describe('ApiChangesView', () => {
   });
 
   it('marks a merged comparison', () => {
-    const { container } = render(<ApiChangesView viewModel={viewModel({ comparisons: [{ ...comparison, merged: true, state: 'fusionnée le 2026-12-10 à 14:05' }] })} />);
+    const { container } = render(<ApiChangesView viewModel={viewModel({ comparisons: [{ ...comparison, merged: true, stateText: 'fusionnée le 2026-12-10 à 14:05' }] })} />);
     expect(container.querySelector('.state.merged')?.textContent).toBe('fusionnée le 2026-12-10 à 14:05');
   });
 

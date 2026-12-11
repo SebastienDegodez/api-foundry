@@ -13,7 +13,7 @@ namespace Foundry.Application.Catalogue;
 /// repository bound to the API's team proposes (<see cref="PullRequestContracts"/>, <see cref="IdentifyContractVersionUseCase"/>)
 /// is compared with the version in force (<see cref="RetrieveImportedContractUseCase"/>) by <c>diff.classifier v1</c>
 /// (<see cref="ClassifyCompatibilityUseCase"/>), dated by the pass (FR-301, NFR-03), starting from the comparisons the
-/// previous pass kept (<see cref="ProposedVersionComparison"/>).
+/// previous pass kept (<see cref="ProposedVersionComparer"/>).
 /// </summary>
 public sealed class ProjectCatalogueUseCase(
     ApiOwnership ownership,
@@ -30,8 +30,8 @@ public sealed class ProjectCatalogueUseCase(
         var entries = CatalogueEntries.MostRecentOf(owned.Select(api =>
             new CatalogueEntry(new ServedApi(api.Api, ApiProtocol.Rest), new ApiImport(api.Owner, new ImportDate(api.ImportedAt)))));
         var now = clock.GetUtcNow();
-        var comparison = new ProposedVersionComparison(pullRequests, versions, imported, compatibility, store.Read()?.Comparisons ?? VersionComparisons.None, now);
-        var comparisons = comparison.Compare(entries.Select(entry => new BoundApi(entry.Api.Identity, BoundRepositoriesOf(owned, entry.Api.Identity.Name))).ToList());
+        var comparer = new ProposedVersionComparer(pullRequests, versions, imported, compatibility, store.Read()?.Comparisons ?? VersionComparisons.None, now);
+        var comparisons = comparer.Compare(entries.Select(entry => new BoundApi(entry.Api.Identity, BoundRepositoriesOf(owned, entry.Api.Identity.Name))).ToList());
         store.Write(InternalCatalogue.Of(entries, new CataloguePass(now, comparisons)));
     }
 

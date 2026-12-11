@@ -20,7 +20,7 @@ export const ApiChangesView = ({ viewModel: vm }: ApiChangesViewProps) => {
           <header>
             <h3>{comparison.versions}</h3>
             <p className={comparison.merged ? 'state merged' : 'state'}>
-              <a href={comparison.address} target="_blank" rel="noreferrer">{comparison.state}</a>
+              <a href={comparison.address} target="_blank" rel="noreferrer">{comparison.stateText}</a>
             </p>
             <p className="compared">{comparison.compared}</p>
           </header>
