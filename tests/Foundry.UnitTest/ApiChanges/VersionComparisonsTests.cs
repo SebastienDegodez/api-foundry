@@ -20,6 +20,7 @@ public sealed class VersionComparisonsTests
     private static readonly DateTimeOffset NextPass = new(2026, 12, 9, 10, 0, 0, TimeSpan.Zero);
     private static readonly VersionComparison Compared = Comparison(new ComparisonPrint(new ContractPrint("in-force"), Proposed), FirstPass);
     private static readonly VersionComparisons Previous = VersionComparisons.Of([Compared]);
+    private static readonly ChangedOperation RefundsCreate = new(new OperationName(new OperationKey("POST /refunds"), null), new OperationChanges([]));
 
     [Fact]
     public void A_shape_in_force_that_changed_makes_a_new_comparison_dated_by_the_pass()
@@ -38,14 +39,15 @@ public sealed class VersionComparisonsTests
         Assert.Equal([Compared], Previous.LeftOpenOn(PaymentsContracts, [], _ => PullRequestEnd.Unknown));
     }
 
-    [Fact]
-    public void A_classification_the_algorithm_could_not_make_is_unavailable_without_any_change()
+    [Theory]
+    [InlineData("unavailable", true, 0)]
+    [InlineData("breaking", false, 1)]
+    public void A_classification_the_algorithm_could_not_make_is_unavailable_without_any_change(string compatibility, bool unavailable, int operations)
     {
-        var unavailable = ChangedOperations.Unclassified;
+        var changes = ChangedOperations.ClassifiedBy(new Classification(compatibility), () => [RefundsCreate]);
 
-        Assert.True(unavailable.Unavailable);
-        Assert.Empty(unavailable);
-        Assert.Equal(0, unavailable.Breaking());
+        Assert.Equal(unavailable, changes.Unavailable);
+        Assert.Equal(operations, changes.Count());
     }
 
     private static VersionComparison Comparison(ComparisonPrint print, DateTimeOffset comparedAt) => new(

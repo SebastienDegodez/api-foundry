@@ -24,6 +24,13 @@ public sealed class ChangedOperations : IEnumerable<ChangedOperation>
 
     public static ChangedOperations Of(IEnumerable<ChangedOperation> operations) => new(operations, false);
 
+    /// <summary>
+    /// The changes of a comparison, as <c>diff.classifier v1</c> classified them: <see cref="Unclassified"/> when it could
+    /// not compare the two texts, the changes then not read.
+    /// </summary>
+    public static ChangedOperations ClassifiedBy(Classification classification, Func<IEnumerable<ChangedOperation>> changes) =>
+        classification.IsMade() ? Of(changes()) : Unclassified;
+
     /// <summary>How many changes break a consumer.</summary>
     public int Breaking() => operations.Sum(operation => operation.Breaking());
 

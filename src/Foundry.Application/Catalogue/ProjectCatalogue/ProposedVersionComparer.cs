@@ -109,13 +109,8 @@ internal sealed class ProposedVersionComparer(
     private ChangedOperations Changes(ContractInForce current, ProposedContract proposal)
     {
         var classified = compatibility.Classify(current.Text, proposal.Text);
-        if (classified.Compatibility == ContractCompatibilityViewModel.Unavailable)
-        {
-            return ChangedOperations.Unclassified;
-        }
-
         IReadOnlyList<IdentifiedOperation> named = [.. proposal.Identified.Operations, .. current.Identified?.Operations ?? []];
-        return ChangedOperations.Of(classified.Changes.GroupBy(change => change.Operation).Select(operation => new ChangedOperation(
+        return ChangedOperations.ClassifiedBy(new Classification(classified.Compatibility), () => classified.Changes.GroupBy(change => change.Operation).Select(operation => new ChangedOperation(
             new OperationName(new OperationKey(operation.Key), IdOf(operation.Key, named)),
             new OperationChanges(operation.Select(change => new OperationChange(
                 new ChangeSite(new ChangePlace(new MessagePart(change.Part), [.. change.Location]), new ChangeFacet(new ChangeKind(change.Kind), new ChangeValue(change.Value))),
