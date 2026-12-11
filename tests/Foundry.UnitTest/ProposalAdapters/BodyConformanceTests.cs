@@ -50,6 +50,22 @@ public sealed class BodyConformanceTests
             get:
               responses:
                 "200": {description: anything}
+          /upload:
+            put:
+              requestBody:
+                content:
+                  multipart/form-data:
+                    schema: {type: object, required: [file], properties: {file: {type: string, format: binary}}}
+              responses:
+                "204": {description: stored}
+          /notes:
+            put:
+              requestBody:
+                content:
+                  application/vnd.note+json:
+                    schema: {type: object, required: [text], properties: {text: {type: string}}}
+              responses:
+                "204": {description: stored}
           /odd:
             get:
               responses:
@@ -108,6 +124,28 @@ public sealed class BodyConformanceTests
             [("POST /claims nominal", "request.type, claimId, items[0].type"), ("GET /count nominal", "body")],
             result.Findings.Select(finding => (finding.Path(), finding.Detail())));
         Assert.All(result.Findings, finding => Assert.Equal(FindingReason.BodyOffContract, finding.Reason));
+    }
+
+    /// <summary>A request body is judged only when its operation takes JSON, as the response body only when it is JSON.</summary>
+    [Fact]
+    public void ARequestBodyIsJudgedOnlyWhenItsOperationTakesJson()
+    {
+        var result = Bodies(Examples("""
+              PUT /upload:
+                nominal:
+                  request:
+                    body: raw-bytes
+                  response:
+                    status: "204"
+              PUT /notes:
+                nominal:
+                  request:
+                    body: {}
+                  response:
+                    status: "204"
+            """));
+
+        Assert.Equal([("PUT /notes nominal", "request.text")], result.Findings.Select(finding => (finding.Path(), finding.Detail())));
     }
 
     [Fact]

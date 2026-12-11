@@ -9,7 +9,7 @@ namespace Foundry.Infrastructure.Checks;
 /// <summary>
 /// The check of E1.10 that compares each body of the APIExamples files with the schema the contract gives it, as Microcks'
 /// <c>OPEN_API_SCHEMA</c> test does: the response body of a JSON media type against the response of its status
-/// (<see cref="ValueSchema"/>), the request body against the request's. An example whose bodies the schemas refuse is one
+/// (<see cref="ValueSchema"/>), the request body against the request's when the operation takes a JSON media type. An example whose bodies the schemas refuse is one
 /// <c>BodyOffContract</c> finding, at <c>&lt;operation&gt; &lt;example&gt;</c>, listing the fields refused: a missing
 /// required one by its path (<c>customerId</c>, <c>openClaims[0].type</c>), any other where it sits, a request body's
 /// prefixed <c>request.</c>, a whole body <c>body</c>. The finding only flags: what leaves still leaves, and says what remains
@@ -45,7 +45,8 @@ internal static class BodyConformance
     private static CheckFinding? Finding(OpenApiDocument document, ContractSchemas schemas, string operation, string name, JsonObject exchange)
     {
         var status = (exchange[Response]?["status"] as JsonValue)?.ToString();
-        var fields = Refused(document, schemas, operation, Request, exchange, status).Select(field => Request + "." + field)
+        var fields = (TakesJson(document, operation) ? Refused(document, schemas, operation, Request, exchange, status) : [])
+            .Select(field => Request + "." + field)
             .Concat(JsonMedia(exchange) ? Refused(document, schemas, operation, Response, exchange, status) : [])
             .ToList();
         return fields.Count == 0 ? null : new CheckFinding(FindingReason.BodyOffContract, operation + " " + name, string.Join(", ", fields));
@@ -53,8 +54,13 @@ internal static class BodyConformance
 
     /// <summary>Whether the example's response is of a JSON media type (<c>application/json</c>, <c>application/problem+json</c>).</summary>
     private static bool JsonMedia(JsonObject exchange) =>
-        (exchange[Response]?["mediaType"] as JsonValue)?.ToString() is { } media
-        && (media.EndsWith("/json", StringComparison.OrdinalIgnoreCase) || media.EndsWith("+json", StringComparison.OrdinalIgnoreCase));
+        (exchange[Response]?["mediaType"] as JsonValue)?.ToString() is { } media && Json(media);
+
+    /// <summary>Whether the operation's request body takes a JSON media type: a form or a file is not judged.</summary>
+    private static bool TakesJson(OpenApiDocument document, string operation) => ValueSchema.RequestMediaTypes(document, operation).Any(Json);
+
+    private static bool Json(string media) =>
+        media.EndsWith("/json", StringComparison.OrdinalIgnoreCase) || media.EndsWith("+json", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>The fields the schema of one side's body refuses, none when that side has no body or the contract no schema for it.</summary>
     private static IEnumerable<string> Refused(OpenApiDocument document, ContractSchemas schemas, string operation, string side, JsonObject exchange, string? status)

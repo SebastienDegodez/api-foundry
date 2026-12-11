@@ -16,21 +16,31 @@ internal sealed record ValueSchema(IOpenApiSchema Schema, bool Required)
     /// <summary>The schema of the place's root, if the contract gives one.</summary>
     internal static ValueSchema? Root(OpenApiDocument api, string operation, ValuePlace place, string? status)
     {
-        var space = operation.IndexOf(' ', StringComparison.Ordinal);
-        if (space < 0 || api.Paths is null || !api.Paths.TryGetValue(operation[(space + 1)..], out var item) || item.Operations is null)
-        {
-            return null;
-        }
-
-        var verb = operation[..space];
-        var found = item.Operations.FirstOrDefault(entry => string.Equals(entry.Key.Method, verb, StringComparison.OrdinalIgnoreCase)).Value;
-        return found is null ? null : place.Kind switch
+        var (item, found) = Operation(api, operation);
+        return item is null || found is null ? null : place.Kind switch
         {
             "request.body" => found.RequestBody is { } body ? Body(body.Content, body.Required) : null,
             "response.body" => Response(found.Responses, status) is { } response ? Body(response.Content, true) : null,
             "request.parameters" => Parameter((found.Parameters ?? []).Concat(item.Parameters ?? []), place.Parameter),
             _ => null,
         };
+    }
+
+    /// <summary>The media types of the operation's request body, none when it has no body or the contract no such operation.</summary>
+    internal static IReadOnlyList<string> RequestMediaTypes(OpenApiDocument api, string operation) =>
+        [.. Operation(api, operation).Found?.RequestBody?.Content?.Keys ?? []];
+
+    /// <summary>The path item and the operation of <c>&lt;VERB&gt; &lt;path&gt;</c>, each none when the contract does not declare it.</summary>
+    private static (IOpenApiPathItem? Item, OpenApiOperation? Found) Operation(OpenApiDocument api, string operation)
+    {
+        var space = operation.IndexOf(' ', StringComparison.Ordinal);
+        if (space < 0 || api.Paths is null || !api.Paths.TryGetValue(operation[(space + 1)..], out var item) || item.Operations is null)
+        {
+            return (null, null);
+        }
+
+        var verb = operation[..space];
+        return (item, item.Operations.FirstOrDefault(entry => string.Equals(entry.Key.Method, verb, StringComparison.OrdinalIgnoreCase)).Value);
     }
 
     private static ValueSchema? Parameter(IEnumerable<IOpenApiParameter> parameters, string name) =>
