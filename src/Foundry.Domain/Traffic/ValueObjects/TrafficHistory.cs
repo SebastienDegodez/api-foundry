@@ -21,7 +21,7 @@ public sealed class TrafficHistory(IEnumerable<ReceivedTraffic> receptions)
 
     /// <summary>Its exchanges, in arrival order, each told with when it was received (FR-102).</summary>
     public IReadOnlyList<T> ExchangesReceived<T>(Func<DateTimeOffset, Exchange, T> told) =>
-        [.. receptions.SelectMany(received => received.Reception.Exchanges.All.Select(exchange => told(received.ReceivedAt, exchange)))];
+        [.. receptions.SelectMany(received => received.ExchangesTold(told))];
 
     /// <summary>Its exchanges, in arrival order.</summary>
     public Exchanges Exchanges() => new(receptions.SelectMany(received => received.Reception.Exchanges.All));
