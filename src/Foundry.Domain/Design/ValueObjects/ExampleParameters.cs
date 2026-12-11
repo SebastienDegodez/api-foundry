@@ -4,6 +4,11 @@ namespace Foundry.Domain.Design;
 /// The parameters of an example request by name, in contract order, and the headers it sends: <c>Accept</c> when its
 /// response may be served in several media types, so that Microcks serves the one the example answers.
 /// </summary>
+/// <remarks>
+/// Despite its name, it carries the request's headers as well as its parameters: the APIExamples writer writes both under
+/// <c>request</c> (<c>parameters</c>, then <c>headers</c>). The headers are kept apart from the parameters, so a header
+/// never reads as a parameter of the contract.
+/// </remarks>
 public sealed class ExampleParameters
 {
     private const string Accept = "Accept";
