@@ -28,6 +28,24 @@ class MutationSummaryTest(unittest.TestCase):
         )
         self.assertEqual((4, 1, 2), mutation_summary.summarise([domain, application]))
 
+    def test_lists_the_undetected_mutants_by_file_and_line(self):
+        def mutant(status, line, mutator, replacement):
+            return {"status": status, "mutatorName": mutator, "replacement": replacement,
+                    "location": {"start": {"line": line, "column": 9}}}
+
+        domain = {
+            "files": {"/home/runner/work/api-foundry/api-foundry/src/Foundry.Domain/B.cs": {"mutants": [
+                mutant("NoCoverage", 12, "Boolean mutation", "false"),
+                mutant("Killed", 3, "Equality mutation", "!="),
+                mutant("Survived", 4, "Equality mutation", "<"),
+            ]}},
+        }
+        self.assertEqual(
+            ["src/Foundry.Domain/B.cs:4:9 Survived Equality mutation: <",
+             "src/Foundry.Domain/B.cs:12:9 NoCoverage Boolean mutation: false"],
+            mutation_summary.undetected_mutants([domain]),
+        )
+
     def test_fails_under_the_threshold_and_on_an_empty_run(self):
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "r.json"
