@@ -7,8 +7,8 @@ public sealed record RuleGroup
 
     private RuleGroup(string identifier, Func<IReadOnlyList<IAuditRule>> members) => (Identifier, this.members) = (identifier, members);
 
-    /// <summary>The set every team audits with: references, error responses, examples, naming.</summary>
-    public static RuleGroup Foundry => new("foundry", () => [new ReferencesRule(), new ErrorResponsesRule(), new ExamplesRule(), new NamingRule()]);
+    /// <summary>The set every team audits with: references, error responses and expected errors, examples, naming.</summary>
+    public static RuleGroup Foundry => new("foundry", () => [new ReferencesRule(), new ErrorResponsesRule(), new ExpectedErrorsRule(), new ExamplesRule(), new NamingRule()]);
 
     /// <summary>The set inspired by the OWASP API Security Top 10.</summary>
     public static RuleGroup Security => new("security", () => SecurityRules.All);

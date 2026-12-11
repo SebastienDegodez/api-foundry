@@ -10,8 +10,8 @@ namespace Foundry.Infrastructure.Checks;
 
 /// <summary>
 /// The contract a proposal is designed from, read with Microsoft.OpenApi behind <see cref="ContractGuard"/> (nothing that
-/// leaves the document is followed): the OpenAPI validity check and the operation keys check of E1.10. Without a contract,
-/// both fail on <see cref="FindingReason.ContractMissing"/>.
+/// leaves the document is followed): the OpenAPI validity check, the operation keys check and the bodies check of E1.10.
+/// Without a contract, the first two fail on <see cref="FindingReason.ContractMissing"/>.
 /// </summary>
 internal sealed class ParsedContract
 {
@@ -70,6 +70,9 @@ internal sealed class ParsedContract
             .Where(key => !declared.Contains(key))
             .Select(key => new CheckFinding(FindingReason.UnknownOperation, file.Path, key)))]);
     }
+
+    /// <summary>The bodies of the files against the schemas of the contract (<see cref="BodyConformance"/>).</summary>
+    internal CheckResult Bodies(IReadOnlyList<ApiExamplesFile> files) => BodyConformance.Check(document, files);
 
     private ValueList<CheckFinding> Missing() => [new CheckFinding(FindingReason.ContractMissing, Path(), string.Empty)];
 

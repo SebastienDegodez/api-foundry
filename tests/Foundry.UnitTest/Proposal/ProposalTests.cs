@@ -21,7 +21,8 @@ public sealed class ProposalTests
     private static readonly Checks AllPassed = new(candidate => candidate.Report(
     [
         CheckResult.Passed(DeliveryCheck.OpenapiValid), CheckResult.Passed(DeliveryCheck.ApiExamplesValid),
-        CheckResult.Passed(DeliveryCheck.OperationKeysConform), CheckResult.Passed(DeliveryCheck.ArazzoValid),
+        CheckResult.Passed(DeliveryCheck.OperationKeysConform), CheckResult.Passed(DeliveryCheck.BodiesConform),
+        CheckResult.Passed(DeliveryCheck.ArazzoValid),
     ]));
 
     private static readonly PullRequestText Generated = new("foundry: generated", "generated body");
@@ -718,7 +719,7 @@ public sealed class ProposalTests
         new(candidate => candidate.Report([.. new[]
         {
             DeliveryCheck.OpenapiValid, DeliveryCheck.ApiExamplesValid, DeliveryCheck.OperationKeysConform,
-            DeliveryCheck.ArazzoValid,
+            DeliveryCheck.BodiesConform, DeliveryCheck.ArazzoValid,
         }.Select(check => check == failed ? new CheckResult(check, [finding]) : CheckResult.Passed(check))]));
 
     private static ReviewItem PricedAt(string price) =>

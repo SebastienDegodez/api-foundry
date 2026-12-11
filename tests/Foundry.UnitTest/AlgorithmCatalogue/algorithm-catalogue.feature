@@ -1,13 +1,13 @@
 @algorithm-catalogue
 Feature: Voir le catalogue d'algorithmes de son espace
 
-  Karim ouvre Contexte pour savoir quels algorithmes Foundry utilise pour son équipe : chacun des huit algorithmes du
+  Karim ouvre Contexte pour savoir quels algorithmes Foundry utilise pour son équipe : chacun des neuf algorithmes du
   PRD §8, et ceux qu'une entreprise ajoute, est listé avec sa version et son état (E1.12, §19 Contexte, zone 2). Une
   équipe désactive une technique dans .foundry/config.yaml, par la clé disabledAlgorithms : elle ne tourne plus. Les
   autres algorithmes, qu'aucune technique ne sélectionne, restent toujours actifs.
 
   @AC-01 @walking-skeleton @happy-path
-  Scenario: S1_Karim voit les huit algorithmes avec leur version, dans l'ordre de l'écran
+  Scenario: S1_Karim voit les neuf algorithmes avec leur version, dans l'ordre de l'écran
     Given l'espace « payments-team » sans algorithme désactivé
     When Karim ouvre Contexte dans « payments-team »
     Then la zone des algorithmes liste :
@@ -16,6 +16,7 @@ Feature: Voir le catalogue d'algorithmes de son espace
       | boundary.values        | 1       | activé        |
       | state.transitions      | 1       | activé        |
       | generators.format      | 1       | toujours actif |
+      | generators.required    | 1       | toujours actif |
       | path.naming            | 2       | toujours actif |
       | schema.inference       | 1       | toujours actif |
       | diff.classifier        | 1       | toujours actif |
@@ -30,7 +31,7 @@ Feature: Voir le catalogue d'algorithmes de son espace
     And l'algorithme « boundary.values » est « activé »
 
   @AC-01 @happy-path
-  Scenario: S3_Un algorithme qu'une entreprise ajoute est listé après les huit
+  Scenario: S3_Un algorithme qu'une entreprise ajoute est listé après les neuf
     Given l'espace « payments-team » sans algorithme désactivé
     And l'entreprise ajoute l'algorithme « contract.numbers v1 »
     When Karim ouvre Contexte dans « payments-team »

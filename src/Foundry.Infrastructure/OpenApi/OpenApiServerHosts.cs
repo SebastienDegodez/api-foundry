@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Design;
+using Foundry.Infrastructure.Yaml;
 using YamlDotNet.Core;
 using YamlDotNet.RepresentationModel;
 
@@ -47,7 +48,7 @@ public sealed partial class OpenApiServerHosts : IContractServers
 
         try
         {
-            var stream = new YamlStream();
+            var stream = BoundedYamlStream.Create();
             stream.Load(new StringReader(content));
             return stream.Documents.Count == 1 ? stream.Documents[0].RootNode as YamlMappingNode : null;
         }

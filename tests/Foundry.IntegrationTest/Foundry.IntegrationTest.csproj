@@ -69,6 +69,9 @@
     <None Include="../Resources/reference/payment-webhooks/payment-webhooks.otlp.json"
           Link="Simulations/reference/payment-webhooks.otlp.json" CopyToOutputDirectory="PreserveNewest" />
     <!-- The test team folders, read by FileSystemTeamFolder in the receiver tests. -->
+    <!-- #615 AC-04: the contracts of the microcks-agentic-workflow repository whose proposal Microcks must accept. -->
+    <None Include="../Resources/reference/proposal-accepted-by-microcks/*.yaml"
+          Link="Containers/proposal-accepted-by-microcks/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/team-spaces/**/*"
           Link="Simulations/team-spaces/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
@@ -78,8 +81,10 @@
     <None Include="../Resources/cli/reference/payment-api-2.1-audit/*" Link="Cli/reference/payment-api-2.1-audit/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- foundry generate (EP-015): the reference datasets and Karim's team space of the command line tests. -->
     <None Include="../Resources/cli/reference/order-api-1.0/*" Link="Cli/reference/order-api-1.0/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Resources/cli/reference/customer-accounts-1.0/*" Link="Cli/reference/customer-accounts-1.0/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/cli/reference/order-api-1.0-secret/*" Link="Cli/reference/order-api-1.0-secret/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/cli/reference/login-api-1.0/*" Link="Cli/reference/login-api-1.0/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Resources/reference/proposal-accepted-by-microcks/claims-and-contracts.yaml" Link="Cli/reference/claims-and-contracts/openapi.yaml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/cli/reference/order-api-implementation/*" Link="Cli/reference/order-api-implementation/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/cli/team-spaces/payments-team/.foundry/config.yaml" Link="Cli/team-spaces/payments-team/.foundry/config.yaml" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/cli/golden/audit/*" Link="Cli/golden/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

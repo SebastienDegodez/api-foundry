@@ -12,7 +12,7 @@ The detailed behaviour lives in one folder per feature:
 | [Team space](team-space/README.md) | `GenerateExamples` refused without the team's seed | E1.7 |
 | [Declared errors and constraint negatives](declared-errors/README.md) | `GenerateExamples` (techniques `declared-error`, `constraint-negative`) | E1.2, E1.17 |
 | [Boundary values and equivalence partitions](boundary-values-and-partitions/README.md) | `LoadAlgorithmCatalog` (Query, at start-up), `GenerateExamples` with `Techniques` | E1.2, E1.12, §8 |
-| [Algorithm catalogue](algorithm-catalogue/README.md) | `ListAlgorithms` (Query): the eight algorithms and the company's, with the state each team space gave them; `GenerateExamples` leaves out a switched-off technique | E1.12 |
+| [Algorithm catalogue](algorithm-catalogue/README.md) | `ListAlgorithms` (Query): the nine algorithms and the company's, with the state each team space gave them; `GenerateExamples` leaves out a switched-off technique | E1.12 |
 | [LLM simulation](llm-simulation/README.md) | `GenerateExamples` on an OpenAI-compatible contract | E1.2, E1.4 |
 | [Value resolution](value-resolution/README.md) | `GenerateExamples` with traced values | E1.7, E1.8, E1.16, §9 |
 | [Gherkin scenarios](gherkin-scenarios/README.md) | `GenerateExamplesFromScenarios` (bounded feature files, a file or a Microcks contract), `TraceScenarios` (Query), `CheckScenarioFile` (Query, step 2 of Generate); refusals `TooManyScenarioFiles`, `ScenarioFileTooLong`, `ScenarioFileWithoutScenario` | E1.3, §9 rank 2, §19 Générer |

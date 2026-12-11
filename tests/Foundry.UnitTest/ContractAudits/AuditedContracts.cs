@@ -14,6 +14,11 @@ internal static class AuditedContracts
     public const string OrderApi = "contrat Order API 1.3 avec quatre défauts";
     public const string PaymentApi = "contrat Payment API 2.1 sans défaut";
     public const string ClaimsApi = "contrat Claims API 0.9 dont une opération n'a aucun schéma de sécurité";
+    public const string CustomerAccounts = "contrat Customer Accounts 1.0 dont la lecture par SIREN ne déclare pas de 404";
+    public const string Pastry = "contrat API Pastry 2.0 dont la mise à jour d'une pâtisserie ne déclare pas de 400";
+    public const string ScopedClaims = "contrat Claims and Contracts 1.0 dont GET /claims est sous OAuth2 à scopes";
+    public const string UnscopedClaims = "contrat Claims and Contracts 1.0 dont GET /claims est sous un jeton sans scope";
+    public const string DeclaredClaims = "contrat Claims and Contracts 1.0 qui déclare ses erreurs attendues";
 
     public static readonly Site PostOrders = Site.Operation(new OperationKey("POST /orders"));
     public static readonly Site GetOrder = Site.Operation(new OperationKey("GET /orders/{orderId}"));
@@ -81,6 +86,43 @@ internal static class AuditedContracts
             ApiIdentity.Of("Claims API", "0.9"),
             new OutlineBody(operations, new ContractTerms(new ContractReferences([], []), new PropertyNames([Name("claimId", getClaim, 11)]))));
     }
+
+    /// <summary>Customer Accounts 1.0: GET /customers/by-siren/{siren} names its customer in the path and declares 200 and 400 only.</summary>
+    public static ContractOutline CustomerAccountsOutline() =>
+        Outlined("Customer Accounts", "1.0", Traited("GET /customers/by-siren/{siren}", [OperationTrait.Unsecured, OperationTrait.IdentifiedResource], "200", "400"));
+
+    /// <summary>API Pastry 2.0: PATCH /pastry/{name} takes a body whose fields are required, and declares 200 and 404 only.</summary>
+    public static ContractOutline PastryOutline() =>
+        Outlined(
+            "API Pastry",
+            "2.0",
+            Traited("PATCH /pastry/{name}", [OperationTrait.Unsecured, OperationTrait.IdentifiedResource, OperationTrait.ChangesState, OperationTrait.ConstrainedBody], "200", "404"));
+
+    /// <summary>Claims and Contracts 1.0: GET /claims under a security requirement, with scopes or not, declaring 200 only.</summary>
+    public static ContractOutline SecuredClaimsOutline(bool scoped) =>
+        Outlined(
+            "Claims and Contracts",
+            "1.0",
+            Traited("GET /claims", scoped ? [OperationTrait.Authenticated, OperationTrait.ScopedAuthorization] : [OperationTrait.Authenticated], "200"));
+
+    /// <summary>
+    /// Claims and Contracts 1.0 without security: GET /customers/{customerId}/open-items declares its 404, GET /status has no
+    /// path parameter and no body.
+    /// </summary>
+    public static ContractOutline DeclaredClaimsOutline() =>
+        Outlined(
+            "Claims and Contracts",
+            "1.0",
+            Traited("GET /customers/{customerId}/open-items", [OperationTrait.Unsecured, OperationTrait.IdentifiedResource], "200", "404"),
+            Traited("GET /status", [OperationTrait.Unsecured], "200"));
+
+    private static ContractOutline Outlined(string name, string version, params OperationOutline[] operations) =>
+        new(ApiIdentity.Of(name, version), new OutlineBody(new OperationOutlines([.. operations]), new ContractTerms(new ContractReferences([], []), new PropertyNames([]))));
+
+    private static OperationOutline Traited(string operation, IEnumerable<OperationTrait> traits, params string[] statuses) =>
+        new(
+            Location.Of(Site.Operation(new OperationKey(operation)), 8),
+            new OperationDeclaration(new DeclaredResponses([.. statuses.Select(status => Response(status, ResponseBody.None))]), new OperationTraits(traits)));
 
     private static OperationOutline Operation(Site site, int line, params DeclaredResponse[] responses) =>
         new(Location.Of(site, line), new DeclaredResponses([.. responses]));

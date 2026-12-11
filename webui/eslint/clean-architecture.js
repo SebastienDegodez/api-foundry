@@ -13,14 +13,20 @@
  *   export default [...yourConfig, ...cleanArchitecture({ root: 'src' })]
  *
  * Requires: eslint-plugin-boundaries@7, eslint-import-resolver-typescript, eslint-plugin-react,
- * eslint-plugin-jsx-a11y. Without the resolver, imports stay unresolved and every layer rule passes silently.
+ * eslint-plugin-jsx-a11y, @eslint/compat. Without the resolver, imports stay unresolved and every layer rule passes silently.
  * Pass `resolver: null` if your config already sets `settings['import/resolver']`.
  */
 import path from 'node:path'
 
+import { fixupPluginRules } from '@eslint/compat'
 import boundaries from 'eslint-plugin-boundaries'
-import jsxA11y from 'eslint-plugin-jsx-a11y'
-import react from 'eslint-plugin-react'
+import jsxA11yPlugin from 'eslint-plugin-jsx-a11y'
+import reactPlugin from 'eslint-plugin-react'
+
+// eslint-plugin-react and eslint-plugin-jsx-a11y still call the context methods ESLint 10 removed
+// (context.getFilename, context.getSourceCode…): the official compatibility layer puts them back.
+const react = fixupPluginRules(reactPlugin)
+const jsxA11y = fixupPluginRules(jsxA11yPlugin)
 
 const DEFAULT_RESOLVER = { typescript: { alwaysTryTypes: true } }
 
@@ -142,7 +148,7 @@ export default function cleanArchitecture({
       plugins: { react, 'jsx-a11y': jsxA11y, 'clean-architecture': { rules: { 'component-folder': componentFolder } } },
       settings: { react: { version: 'detect' } },
       rules: {
-        ...jsxA11y.flatConfigs.recommended.rules,
+        ...jsxA11yPlugin.flatConfigs.recommended.rules,
         'clean-architecture/component-folder': 'error',
         'react/function-component-definition': ['error', { namedComponents: 'arrow-function', unnamedComponents: 'arrow-function' }],
         'react/no-multi-comp': ['error', { ignoreStateless: false }],

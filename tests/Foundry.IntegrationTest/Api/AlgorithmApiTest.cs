@@ -4,7 +4,7 @@ using System.Text.Json;
 namespace Foundry.IntegrationTest.Api;
 
 /// <summary>
-/// <c>GET /api/algorithms</c> (E1.12, zone 2 of the Context screen): the eight algorithms Foundry brings, each with its
+/// <c>GET /api/algorithms</c> (E1.12, zone 2 of the Context screen): the nine algorithms Foundry brings, each with its
 /// version and its state for the caller's team space, read from that team's own <c>disabledAlgorithms</c> (§11
 /// Isolation), and the names that switch nothing off, with why. (AC-01)
 /// </summary>
@@ -17,7 +17,7 @@ public sealed class AlgorithmApiTest(FoundryHost host) : IClassFixture<FoundryHo
 
         var rows = catalogue.GetProperty("algorithms").EnumerateArray().ToList();
         Assert.Equal(
-            ["equivalence.partitions", "boundary.values", "state.transitions", "generators.format", "path.naming", "schema.inference", "diff.classifier", "traffic.dedup"],
+            ["equivalence.partitions", "boundary.values", "state.transitions", "generators.format", "generators.required", "path.naming", "schema.inference", "diff.classifier", "traffic.dedup"],
             rows.Select(row => row.GetProperty("algorithm").GetString()));
         Assert.Equal((1, "OFF"), Row(rows, "state.transitions"));
         Assert.Equal((1, "ON"), Row(rows, "boundary.values"));

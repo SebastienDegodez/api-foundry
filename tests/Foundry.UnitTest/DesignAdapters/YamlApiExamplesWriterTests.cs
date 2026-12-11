@@ -110,6 +110,18 @@ public sealed class YamlApiExamplesWriterTests
     }
 
     [Fact]
+    public void AnAcceptHeaderIsWrittenAsTextAfterTheParametersAndStaysValidForMicrocksSchema()
+    {
+        var request = Request(("name", "\"Eclair Cafe-2\""));
+        var asking = new ExampleRequest(request.Parameters.Accepting(new MediaType("application/json")), null);
+
+        var written = writer.Write(Pastry, Set(Example("GET /pastry/{name}", "nominal", asking, Response("200", "{}"))));
+
+        Assert.Contains("      request:\n        parameters:\n          name: Eclair Cafe-2\n        headers:\n          Accept: application/json\n", written, StringComparison.Ordinal);
+        Assert.True(Schema.Evaluate(JsonDocument.Parse(YamlJson.Read(written)!.ToJsonString()).RootElement, new EvaluationOptions { OutputFormat = OutputFormat.List }).IsValid);
+    }
+
+    [Fact]
     public void ABodyObservedInTrafficThatIsNotJsonIsWrittenAsTheTextItWas()
     {
         var written = writer.Write(Pastry, Set(Example("GET /p", "nominal", Request(), new ExampleResponse("200", new Payload(new MediaType("application/json"), new ExampleValue("not json {"))))));
