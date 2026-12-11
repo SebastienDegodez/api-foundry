@@ -7,7 +7,7 @@ name: Mutation from the API
 # mutation-api/, beside the report of the unit run (mutation/).
 #
 # Each API test starts a host, so one mutant costs seconds and the complete run takes hours:
-# - complete (weekly, by hand, or a pull request that changes the run itself): eight shards side by side (about 1 h 15 each)
+# - complete (weekly, by hand, or a pull request that changes the run itself): eight shards side by side (20 min to 2 h 30 each)
 #   (scripts/mutation/shards.py), their reports combined;
 # - push on main: only the mutants of the Domain and Application files changed since the report of `memory`, merged
 #   into it (scripts/mutation/merge.py). A change of a test or of another project shows at the next complete run.
@@ -103,7 +103,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.mode == 'changed'
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 180 # a mutant of a proposal journey costs up to 15 s
     permissions:
       contents: write # pushes the report to the memory branch
     steps:
@@ -175,7 +175,7 @@ jobs:
     needs: plan
     if: needs.plan.outputs.mode == 'complete'
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 300 # measured: from 2.6 s a mutant (contracts) to 13 s (proposal journeys)
     strategy:
       fail-fast: false
       matrix:
