@@ -1,6 +1,6 @@
 {
   "stryker-config": {
-    "solution": "Foundry.slnx",
+    "solution": "Foundry.Mutation.Core.slnx",
     "test-runner": "mtp",
     "configuration": "Release",
     "test-case-filter": "FullyQualifiedName!~Foundry.IntegrationTest.Api.OidcTest",

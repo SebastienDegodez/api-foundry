@@ -1,6 +1,6 @@
 name: Mutation POC, whole solution
 
-# POC, not to merge: Stryker.NET in solution mode on Foundry.slnx (unit + integration tests together), as Skraft's
+# POC, not to merge: Stryker.NET in solution mode, unit + integration tests together, one solution per scope, as Skraft's
 # quality-gates-dotnet G6 does (core = Domain + Application, boundary = Api + Infrastructure), only on the mutants
 # changed by one real story: #614 (commit c4dd442, 11 core files, 8 boundary files), --since its parent.
 # It measures the time, the scores, and whether Stryker 5.2.0's --since still misreads files in solution mode.
@@ -42,7 +42,7 @@ jobs:
         run: |
           cp -r poc /tmp/poc
           git checkout --quiet "$STORY"
-          cp /tmp/poc/stryker-config-*.json .
+          cp /tmp/poc/stryker-config-*.json /tmp/poc/*.slnx .
           echo "Files of the story ($STORY):"
           git diff --name-only "$STORY~1" "$STORY" -- src
       - name: Set up .NET

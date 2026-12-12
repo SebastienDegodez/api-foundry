@@ -1,0 +1,12 @@
+<Solution>
+  <!-- POC: Stryker in solution mode, only the two projects of one scope (Stryker starts one initial test run per
+       project to mutate, in parallel, on 2 test runners: with the six projects of Foundry.slnx it waited out). -->
+  <Folder Name="/src/">
+    <Project Path="src/Foundry.Api/Foundry.Api.csproj" />
+    <Project Path="src/Foundry.Infrastructure/Foundry.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Foundry.IntegrationTest/Foundry.IntegrationTest.csproj" />
+    <Project Path="tests/Foundry.UnitTest/Foundry.UnitTest.csproj" />
+  </Folder>
+</Solution>
