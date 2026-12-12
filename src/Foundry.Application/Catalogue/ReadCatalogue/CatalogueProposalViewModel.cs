@@ -1,3 +1,5 @@
+using Foundry.Domain.Catalogue;
+
 namespace Foundry.Application.Catalogue;
 
 /// <summary>
@@ -5,12 +7,9 @@ namespace Foundry.Application.Catalogue;
 /// NFR-02, NFR-03): the state of its review and its date, the date of the proposal while in review, of the decision
 /// otherwise. Never the reason of a decision nor who decided.
 /// </summary>
-public sealed record CatalogueProposalViewModel(ProposalReviewState State, DateTimeOffset At);
-
-/// <summary>The state of the review of a proposed contract: in review, accepted (nothing publishes it yet) or rejected.</summary>
-public enum ProposalReviewState
+public sealed record CatalogueProposalViewModel(ProposalReviewState State, DateTimeOffset At)
 {
-    InReview,
-    Accepted,
-    Rejected,
+    /// <summary>The dated review of this proposed contract; none for an API with a contract.</summary>
+    public static CatalogueProposalViewModel? Of(ContractProposal? proposal) =>
+        proposal is null ? null : new(proposal.Review.State, proposal.Review.Dates.Shown());
 }

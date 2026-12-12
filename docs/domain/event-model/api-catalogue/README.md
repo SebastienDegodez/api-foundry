@@ -126,7 +126,7 @@ Rules:
 - **Shape only.** The operations, their fields and their types; no value observed in the traffic (the proposed contract keeps none), no count of calls, no reason of a decision, no person who decided.
 - **An API the catalogue does not hold without contract.** The page is empty (HTTP 200), with no proposal and no operation: an API with a contract, or a name the catalogue does not list, tells nothing.
 
-Observed: `name`, `version`, `owner`, `proposedContract` (`state`, `at`) and `operations` (`method`, `path`, `fields` with `place`, `path`, `required`, `types`), each `null` or empty when the catalogue holds no API without contract of that name (`GET /api/portal/apis/{name}/proposed-contract`). The page, opened from the card, shows « Catalogue › Contrat proposé › loyalty-points », « proposé · non vérifié », « v0.1.0 · loyalty-team · contrat proposé : en revue depuis le 2026-12-04 », then per operation « POST /points » and a table Champ, Emplacement, Requis, Types.
+Observed: `name`, `version`, `owner`, `proposedContract` (`state`, `at`) and `operations` (`method`, `path`, `fields` with `place`, `path`, `required`, `types`), when the catalogue holds no API without contract of that name, `name` and `version` `null`, `operations` empty, `owner` and `proposedContract` left out (`GET /api/portal/apis/{name}/proposed-contract`). The page, opened from the card, shows « Catalogue › Contrat proposé › loyalty-points », « proposé · non vérifié », its version (v0.1.0), its team (loyalty-team) and its review (« contrat proposé : en revue depuis le 2026-12-04 »), then per operation « POST /points » and a table Champ, Emplacement, Obligatoire, Types.
 
 ## Audit an imported contract
 

@@ -1,0 +1,141 @@
+using System.Net;
+using System.Net.Sockets;
+using System.Text.Json;
+using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Catalogue;
+
+namespace Foundry.IntegrationTest.Api;
+
+/// <summary>
+/// The APIs without contract at the entry point (EP-001-S15, FR-101, FR-107): the parameter <c>state</c> of
+/// <c>GET /api/portal/catalogue</c>, the dated review of each proposed contract on its card, and
+/// <c>GET /api/portal/apis/{name}/proposed-contract</c>. The catalogue is the document a last pass kept in the host's
+/// shared directory (acme-payments with a contract, label-printer rejected, loyalty-points in review); Microcks is stopped,
+/// so every pass of the host fails and writes nothing.
+/// </summary>
+public sealed class CatalogueWithoutContractEntryTest
+{
+    private const string Catalogue = "/api/portal/catalogue";
+    private static readonly DateTimeOffset LastPass = new(2026, 12, 9, 10, 20, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset ProposedAt = new(2026, 12, 4, 9, 30, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset RejectedAt = new(2026, 12, 6, 16, 45, 0, TimeSpan.Zero);
+
+    [Theory]
+    [InlineData("", new[] { "acme-payments", "label-printer", "loyalty-points" })]
+    [InlineData("?state=without-contract", new[] { "label-printer", "loyalty-points" })]
+    [InlineData("?state=proposed", new[] { "loyalty-points" })]
+    [InlineData("?scope=common&state=without-contract", new string[0])]
+    public async Task The_state_of_the_contract_keeps_the_APIs_without_contract_or_those_whose_proposed_contract_is_under_way(string filters, string[] listed)
+    {
+        using var host = new CatalogueHost();
+        using var client = host.CreateClient();
+
+        using var response = await Get(client, Catalogue + filters);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(listed, (await ContractApiTest.Body(response)).GetProperty("apis").EnumerateArray().Select(api => api.GetProperty("name").GetString()));
+    }
+
+    [Fact]
+    public async Task Each_card_carries_the_dated_review_of_its_proposed_contract_and_none_for_an_API_with_a_contract()
+    {
+        using var host = new CatalogueHost();
+        using var client = host.CreateClient();
+
+        using var response = await Get(client, Catalogue);
+
+        var apis = (await ContractApiTest.Body(response)).GetProperty("apis").EnumerateArray().ToDictionary(api => api.GetProperty("name").GetString()!, api => api.GetProperty("proposedContract"));
+        Assert.Equal(JsonValueKind.Null, apis["acme-payments"].ValueKind);
+        Assert.Equal(("rejected", RejectedAt), (apis["label-printer"].GetProperty("state").GetString(), apis["label-printer"].GetProperty("at").GetDateTimeOffset()));
+        Assert.Equal(("inReview", ProposedAt), (apis["loyalty-points"].GetProperty("state").GetString(), apis["loyalty-points"].GetProperty("at").GetDateTimeOffset()));
+    }
+
+    [Fact]
+    public async Task A_state_the_catalogue_does_not_offer_is_refused_400()
+    {
+        using var host = new CatalogueHost();
+        using var client = host.CreateClient();
+
+        using var response = await Get(client, Catalogue + "?state=rejected");
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task The_page_of_a_proposed_contract_shows_its_version_owner_review_and_shape_and_is_empty_for_an_API_with_a_contract()
+    {
+        using var host = new CatalogueHost();
+        using var client = host.CreateClient();
+
+        using var proposed = await Get(client, "/api/portal/apis/loyalty-points/proposed-contract");
+        using var withContract = await Get(client, "/api/portal/apis/acme-payments/proposed-contract");
+
+        Assert.Equal(HttpStatusCode.OK, proposed.StatusCode);
+        var page = await ContractApiTest.Body(proposed);
+        Assert.Equal(("loyalty-points", "0.1.0", "loyalty-team"), (page.GetProperty("name").GetString(), page.GetProperty("version").GetString(), page.GetProperty("owner").GetProperty("teams")[0].GetString()));
+        Assert.Equal("inReview", page.GetProperty("proposedContract").GetProperty("state").GetString());
+        var operation = Assert.Single(page.GetProperty("operations").EnumerateArray());
+        Assert.Equal(("POST", "/points"), (operation.GetProperty("method").GetString(), operation.GetProperty("path").GetString()));
+        var field = Assert.Single(operation.GetProperty("fields").EnumerateArray());
+        Assert.Equal(("request", "points", true, "integer"), (field.GetProperty("place").GetString(), field.GetProperty("path").GetString(), field.GetProperty("required").GetBoolean(), field.GetProperty("types")[0].GetString()));
+        var empty = await ContractApiTest.Body(withContract);
+        Assert.Equal((JsonValueKind.Null, 0), (empty.GetProperty("name").ValueKind, empty.GetProperty("operations").GetArrayLength()));
+        Assert.False(empty.TryGetProperty("owner", out _) || empty.TryGetProperty("proposedContract", out _));
+    }
+
+    private static async Task<HttpResponseMessage> Get(HttpClient client, string address)
+    {
+        using var request = ContractApiTest.Request(HttpMethod.Get, address, "checkout-team");
+        return await client.SendAsync(request, TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>The host whose shared directory holds the document of the last pass, Microcks at an address where nothing answers.</summary>
+    private sealed class CatalogueHost : FoundryHost
+    {
+        private readonly DirectoryInfo decisions = Directory.CreateTempSubdirectory("foundry-catalogue-without-contract-");
+
+        public CatalogueHost()
+        {
+            new FileCatalogueStore(decisions.FullName).Write(InternalCatalogue.Of(CatalogueEntries.Of(
+            [
+                new CatalogueEntry(new ServedApi(ApiIdentity.Of("acme-payments", "2.3.0"), ApiProtocol.Rest), new ApiImport(ApiOwner.Of([new TeamSpaceId("payments-team")]), new ImportDate(null))),
+                WithoutContract("label-printer", "labelling-team", ProposalReviewState.Rejected, RejectedAt),
+                WithoutContract("loyalty-points", "loyalty-team", ProposalReviewState.InReview, null),
+            ], []), new CataloguePass(LastPass, VersionComparisons.None)));
+        }
+
+        protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
+        {
+            ["foundry.decisions.directory"] = decisions.FullName,
+            ["foundry.microcks.url"] = NothingListening(),
+            ["foundry.microcks.timeout"] = "1s",
+        };
+
+        protected override void Dispose(bool disposing)
+        {
+            base.Dispose(disposing);
+            if (disposing && Directory.Exists(decisions.FullName))
+            {
+                decisions.Delete(recursive: true);
+            }
+        }
+
+        private static CatalogueEntry WithoutContract(string name, string team, ProposalReviewState state, DateTimeOffset? decidedAt) =>
+            CatalogueEntry.WithoutContract(
+                new ServedApi(ApiIdentity.Of(name, "0.1.0"), ApiProtocol.Rest),
+                ApiOwner.Of([new TeamSpaceId(team)]),
+                new ContractProposal(
+                    new ProposalReview(state, new ReviewDates(ProposedAt, decidedAt)),
+                    new ProposedShape([new ShapeOperation(new ShapeRoute("POST", "/points"), [new ShapeField(new FieldSpot("request", "points"), new FieldKind(true, ["integer"]))])])));
+
+        private static string NothingListening()
+        {
+            var listener = new TcpListener(IPAddress.Loopback, 0);
+            listener.Start();
+            var port = ((IPEndPoint)listener.LocalEndpoint).Port;
+            listener.Stop();
+            return "http://127.0.0.1:" + port;
+        }
+    }
+}

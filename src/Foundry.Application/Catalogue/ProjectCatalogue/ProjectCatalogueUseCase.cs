@@ -1,7 +1,7 @@
-#pragma warning disable CS9113 // DISTILL skeleton: DELIVER lists the APIs without contract.
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
+using Foundry.Application.Shared.Proposal;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 
@@ -18,7 +18,9 @@ namespace Foundry.Application.Catalogue;
 /// <see cref="IdentifyContractVersionUseCase"/>) is compared with the version in force
 /// (<see cref="RetrieveImportedContractUseCase"/>) by <c>diff.classifier v1</c> (<see cref="ClassifyCompatibilityUseCase"/>),
 /// dated by the pass (FR-301, NFR-03), starting from the comparisons the previous pass kept
-/// (<see cref="ProposedVersionComparer"/>).
+/// (<see cref="ProposedVersionComparer"/>). Then each contract Proposal and decision proposed from traffic
+/// (<see cref="IProposedApisGateway"/>) lists an API without contract, for a name Microcks does not hold, neither audited
+/// nor compared, with the dated review and the shape of its proposed contract (EP-001-S15, FR-107).
 /// </summary>
 public sealed class ProjectCatalogueUseCase(
     ApiOwnership ownership,
@@ -41,7 +43,7 @@ public sealed class ProjectCatalogueUseCase(
         var audited = CatalogueEntries.Of(entries.Select(entry => Audited(entry, last?.AuditOf(entry) ?? CatalogueAudit.None, now)), FirstVersionsOf(entries));
         var comparer = new ProposedVersionComparer(pullRequests, versions, imported, compatibility, last?.Comparisons ?? VersionComparisons.None, now);
         var comparisons = comparer.Compare(entries.Select(entry => new BoundApi(entry.Api.Identity, BoundRepositoriesOf(owned, entry.Api.Identity.Name))).ToList());
-        store.Write(InternalCatalogue.Of(audited, new CataloguePass(now, comparisons)));
+        store.Write(InternalCatalogue.Of(audited.With(proposedApis.Proposed().Select(WithoutContract)), new CataloguePass(now, comparisons)));
     }
 
     /// <summary>The entry with the state of its audit after the audit of its contract at this pass.</summary>
@@ -55,6 +57,23 @@ public sealed class ProjectCatalogueUseCase(
             _ => audit,
         });
     }
+
+    /// <summary>The API without contract a contract proposed from traffic stands for, owned by the team that received it.</summary>
+    private static CatalogueEntry WithoutContract(ProposedApiViewModel proposed) => CatalogueEntry.WithoutContract(
+        new ServedApi(ApiIdentity.Of(proposed.Api, proposed.Version), ApiProtocol.Rest),
+        ApiOwner.Of([proposed.TeamSpace]),
+        new ContractProposal(
+            new ProposalReview(StateOf(proposed.State), new ReviewDates(proposed.ProposedAt, proposed.DecidedAt)),
+            new ProposedShape([.. proposed.Operations.Select(operation => new ShapeOperation(
+                new ShapeRoute(operation.Method, operation.Path),
+                [.. operation.Fields.Select(field => new ShapeField(new FieldSpot(field.Place, field.Path), new FieldKind(field.Required, field.Types)))]))])));
+
+    private static ProposalReviewState StateOf(ProposedApiState state) => state switch
+    {
+        ProposedApiState.Accepted => ProposalReviewState.Accepted,
+        ProposedApiState.Rejected => ProposalReviewState.Rejected,
+        _ => ProposalReviewState.InReview,
+    };
 
     /// <summary>The names of these entries Microcks holds in one version alone.</summary>
     private static IEnumerable<ApiName> FirstVersionsOf(CatalogueEntries entries) =>

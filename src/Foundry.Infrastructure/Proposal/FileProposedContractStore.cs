@@ -118,7 +118,17 @@ public sealed class FileProposedContractStore : IProposedContractRepository, IPr
     /// Whether the contract may be written over what the document holds now: a contract never found only where no document
     /// is (an equal one kept meanwhile stays as it is); a found one only over the very document it was found from.
     /// </summary>
-    public IReadOnlyList<TeamSpaceId> TeamSpaces() => [];
+    /// <summary>
+    /// The team spaces holding a folder of proposed contracts, in ordinal order: a folder that names no team space (the
+    /// catalogue's <c>.catalogue</c>, say) or a link is none (EP-001-S15).
+    /// </summary>
+    public IReadOnlyList<TeamSpaceId> TeamSpaces() => !Directory.Exists(directory)
+        ? []
+        : [.. Directory.EnumerateDirectories(directory)
+            .Select(Path.GetFileName)
+            .Where(name => TeamSpaceId.IsTeamSpace(name) && !StoreFiles.IsLink(Path.Combine(directory, name!)) && Directory.Exists(Path.Combine(directory, name!, Folder)))
+            .Order(StringComparer.Ordinal)
+            .Select(name => new TeamSpaceId(name!))];
 
     private static bool Replaces(ProposedContract contract, byte[]? current)
     {

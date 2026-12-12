@@ -13,16 +13,23 @@ namespace Foundry.Api.Catalogue;
 /// bare 400. <c>protocol</c> keeps the APIs served with it; none, every protocol. It reads what the last pass of the
 /// projection kept, never Microcks. <c>GET /api/portal/apis/{name}/changes</c>, signed in, no team space asked: the
 /// « Changements » page of an API, its versions proposed before their merge compared with the version in force (FR-301).
+/// <c>state</c> keeps the APIs without contract (<c>without-contract</c>) or those whose proposed contract is in review or
+/// accepted (<c>proposed</c>); any other value is a bare 400 (EP-001-S15). <c>GET /api/portal/apis/{name}/proposed-contract</c>:
+/// the proposed contract of an API without contract, its shape only (FR-107).
 /// </summary>
 internal static class CatalogueEndpoints
 {
     public static RouteGroupBuilder MapCatalogue(this RouteGroupBuilder api)
     {
-        api.MapGet("/portal/catalogue", (string? scope, string? protocol, HttpContext context, CallerTeamSpace caller, ReadCatalogueUseCase read) =>
-            CatalogueView.Of(read.Handle(new ReadCatalogueQuery(new CatalogueFilter(ScopeOf(scope, () => caller.TeamsOf(context.User)), ProtocolOf(protocol))))));
+        api.MapGet("/portal/catalogue", (string? scope, string? protocol, string? state, HttpContext context, CallerTeamSpace caller, ReadCatalogueUseCase read) =>
+            CatalogueView.Of(read.Handle(new ReadCatalogueQuery(
+                new CatalogueFilter(ScopeOf(scope, () => caller.TeamsOf(context.User)), ProtocolOf(protocol)), StateOf(state)))));
         // EP-003-S02: the « Changements » page of an API, as the last pass kept it (FR-301, NFR-03).
         api.MapGet("/portal/apis/{name}/changes", (string name, ReadApiChangesUseCase read) =>
             ApiChangesView.Of(read.Handle(new ReadApiChangesQuery(new ApiName(name)))));
+        // EP-001-S15: the proposed contract of an API without contract, as the last pass kept it (FR-107, NFR-02).
+        api.MapGet("/portal/apis/{name}/proposed-contract", (string name, ReadProposedContractUseCase read) =>
+            ProposedContractPageView.Of(read.Handle(new ReadProposedContractQuery(new ApiName(name)))));
         return api;
     }
 
@@ -33,6 +40,15 @@ internal static class CatalogueEndpoints
         "mine" => CatalogueScope.Mine(teams()),
         "common" => CatalogueScope.Common,
         _ => throw new MalformedRequestException("scope is all, mine or common"),
+    };
+
+    /// <summary>The state of the contract the request names: every state when it names none (EP-001-S15).</summary>
+    private static ContractState? StateOf(string? state) => state switch
+    {
+        null or "" => null,
+        "without-contract" => ContractState.WithoutContract,
+        "proposed" => ContractState.Proposed,
+        _ => throw new MalformedRequestException("state is without-contract or proposed"),
     };
 
     private static ApiProtocol? ProtocolOf(string? protocol) => string.IsNullOrWhiteSpace(protocol) ? null : new ApiProtocol(protocol);

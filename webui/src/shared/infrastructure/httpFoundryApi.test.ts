@@ -310,7 +310,10 @@ describe('the Review resources of the HTTP adapter', () => {
   it.each([
     [{ scope: 'all' as const, protocol: null }, 'http://foundry/api/portal/catalogue?scope=all'],
     [{ scope: 'mine' as const, protocol: null }, 'http://foundry/api/portal/catalogue?scope=mine'],
-    [{ scope: 'common' as const, protocol: 'REST' }, 'http://foundry/api/portal/catalogue?scope=common&protocol=REST']
+    [{ scope: 'common' as const, protocol: 'REST' }, 'http://foundry/api/portal/catalogue?scope=common&protocol=REST'],
+    [{ scope: 'all' as const, protocol: null, state: 'without-contract' as const }, 'http://foundry/api/portal/catalogue?scope=all&state=without-contract'],
+    [{ scope: 'mine' as const, protocol: 'REST', state: 'proposed' as const }, 'http://foundry/api/portal/catalogue?scope=mine&protocol=REST&state=proposed'],
+    [{ scope: 'all' as const, protocol: null, state: null }, 'http://foundry/api/portal/catalogue?scope=all']
   ])('reads the catalogue of the portal under the filters %j with a GET, sending nothing but the session', async (filter, url) => {
     const sent = await asked(api => api.catalogue(filter));
     expect(sent).toMatchObject({ url, method: undefined, body: undefined });
@@ -319,6 +322,11 @@ describe('the Review resources of the HTTP adapter', () => {
   it('reads the « Changements » page of an API by its name, escaped in the path, with a GET sending nothing but the session', async () => {
     const sent = await asked(api => api.apiChanges('acme payments/v2'));
     expect(sent).toMatchObject({ url: 'http://foundry/api/portal/apis/acme%20payments%2Fv2/changes', method: undefined, body: undefined });
+  });
+
+  it('reads the proposed contract of an API by its name, escaped in the path, with a GET sending nothing but the session', async () => {
+    const sent = await asked(api => api.proposedApiContract('loyalty points/v1'));
+    expect(sent).toMatchObject({ url: 'http://foundry/api/portal/apis/loyalty%20points%2Fv1/proposed-contract', method: undefined, body: undefined });
   });
 
   it('discards a learned value and a value seen in traffic with a POST of its field and value', async () => {

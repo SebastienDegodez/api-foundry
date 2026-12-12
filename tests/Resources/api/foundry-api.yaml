@@ -792,6 +792,13 @@ paths:
           required: false
           schema:
             type: "string"
+        - name: "state"
+          in: "query"
+          required: false
+          description: "EP-001-S15 (FR-101): « sans contrat » (without-contract) or « contrat proposé » (proposed: in review or accepted); none for every state."
+          schema:
+            type: "string"
+            enum: ["without-contract", "proposed"]
       responses:
         "200":
           description: "OK"
@@ -819,7 +826,7 @@ paths:
                     type: "array"
                     items:
                       type: "object"
-                      required: ["name", "version", "protocol", "owner", "importedAt", "audit"]
+                      required: ["name", "version", "protocol", "owner", "importedAt", "audit", "proposedContract"]
                       properties:
                         name:
                           type: "string"
@@ -862,6 +869,18 @@ paths:
                               type: "string"
                               format: "date-time"
                               nullable: true
+                        proposedContract:
+                          description: "EP-001-S15 (FR-107, NFR-02): the dated review of the proposed contract of an API without contract, deduced from traffic; null for an API with a contract. Never the reason of a decision nor who decided."
+                          type: "object"
+                          nullable: true
+                          required: ["state", "at"]
+                          properties:
+                            state:
+                              type: "string"
+                              enum: ["inReview", "accepted", "rejected"]
+                            at:
+                              type: "string"
+                              format: "date-time"
                   recentChanges:
                     description: "EP-003-S02 (FR-301, NFR-03): the « Changements récents » panel, every comparison the last pass kept, the most recent first, whatever the scope and the protocol."
                     type: "array"
@@ -881,6 +900,84 @@ paths:
                         comparedAt:
                           type: "string"
                           format: "date-time"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
+  /api/portal/apis/{name}/proposed-contract:
+    get:
+      operationId: "CatalogueResource_proposedContract"
+      description: "EP-001-S15 (FR-107, NFR-02): the proposed contract of an API without contract, as the last pass of the projection kept it, proposed and not verified: its version, its owner, the dated review and its shape (operations, fields, types), never a value of the traffic, the reason of a decision nor who decided. Name and version null, owner and review left out, and no operation, for a name the catalogue does not hold without contract."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["name", "version", "operations"]
+                properties:
+                  name:
+                    type: "string"
+                    nullable: true
+                  version:
+                    type: "string"
+                    nullable: true
+                  owner:
+                    description: "Left out for a name the catalogue does not hold without contract."
+                    type: "object"
+                    required: ["kind", "teams"]
+                    properties:
+                      kind:
+                        type: "string"
+                        enum: ["team", "common", "unknown"]
+                      teams:
+                        type: "array"
+                        items:
+                          type: "string"
+                  proposedContract:
+                    description: "Left out for a name the catalogue does not hold without contract."
+                    type: "object"
+                    required: ["state", "at"]
+                    properties:
+                      state:
+                        type: "string"
+                        enum: ["inReview", "accepted", "rejected"]
+                      at:
+                        type: "string"
+                        format: "date-time"
+                  operations:
+                    type: "array"
+                    items:
+                      type: "object"
+                      required: ["method", "path", "fields"]
+                      properties:
+                        method:
+                          type: "string"
+                        path:
+                          type: "string"
+                        fields:
+                          type: "array"
+                          items:
+                            type: "object"
+                            required: ["place", "path", "required", "types"]
+                            properties:
+                              place:
+                                type: "string"
+                              path:
+                                type: "string"
+                              required:
+                                type: "boolean"
+                              types:
+                                type: "array"
+                                items:
+                                  type: "string"
         default:
           description: "Error answered by the host"
       tags:

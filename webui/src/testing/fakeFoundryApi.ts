@@ -237,6 +237,7 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     aiEngines: async () => ({ engines: [], chosen: null }),
     catalogue: async () => ({ apis: [], verifiedAt: null, ageMinutes: null, stale: false, protocols: ['REST'], recentChanges: [] }),
     apiChanges: async () => ({ comparisons: [], firstVersion: false, importedAt: null }),
+    proposedApiContract: async () => ({ name: null, version: null, operations: [] }),
     aiProviders: async () => ({ providers: [] }),
     aiUsage: async () => ({ days: 30, providers: [], latest: [], unreadable: [], listed: true }),
     teamMemory: async () => ({ proposed: [], promoted: [], threshold: 3 }),

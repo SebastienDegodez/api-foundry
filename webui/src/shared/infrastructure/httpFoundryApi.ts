@@ -6,6 +6,7 @@ import {
   type ArazzoCompletion,
   type Algorithms,
   type ApiChanges,
+  type ProposedApiContract,
   type AuditOverview,
   type AuditRules,
   type AutomaticMerge,
@@ -215,8 +216,10 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
       ask<OpenedPullRequest>(`/api/audits/correction/pull-request?${contract(key)}&digest=${encodeURIComponent(digest)}`, 'post'),
     aiEngines: () => ask<AiEngines>('/api/ai-engines'),
     catalogue: filter => ask<Catalogue>(`/api/portal/catalogue?scope=${filter.scope}`
-      + (filter.protocol ? `&protocol=${encodeURIComponent(filter.protocol)}` : '')),
+      + (filter.protocol ? `&protocol=${encodeURIComponent(filter.protocol)}` : '')
+      + (filter.state ? `&state=${filter.state}` : '')),
     apiChanges: name => ask<ApiChanges>(`/api/portal/apis/${encodeURIComponent(name)}/changes`),
+    proposedApiContract: name => ask<ProposedApiContract>(`/api/portal/apis/${encodeURIComponent(name)}/proposed-contract`),
     aiProviders: () => ask<AiProviders>('/api/admin/ai-providers'),
     aiUsage: () => ask<AiUsage>('/api/admin/ai-usage'),
     teamMemory: () => ask<TeamMemory>('/api/team-memory'),
