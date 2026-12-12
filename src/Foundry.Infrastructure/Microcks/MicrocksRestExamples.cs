@@ -7,9 +7,10 @@ namespace Foundry.Infrastructure.Microcks;
 
 /// <summary>
 /// Reads, through Microcks' REST API and with reads only (FR-104, PRD §12), the examples Microcks imported for an API
-/// version and the finished tests that replayed them: the Anti-Corruption Layer that turns a REST service
-/// (<c>GET /api/services</c>), its messages (<c>GET /api/services/{id}?messages=true</c>: the name of each request and
-/// response pair, by operation) and its test results (<c>GET /api/tests/service/{id}</c>, the most recent first: the
+/// version and the finished tests that replayed them: the Anti-Corruption Layer that turns the versions of a REST API
+/// (<c>GET /api/services</c>, listed once for each API name), a REST service and its messages, read by name and version
+/// (<c>GET /api/services/{name}:{version}?messages=true</c>: the name of each request and response pair, by operation;
+/// <c>404 Not Found</c> when Microcks does not hold it) and its test results (<c>GET /api/tests/service/{id}</c>, the most recent first: the
 /// instant each test was launched, <c>testDate</c>, and, per operation, whether each request it replayed succeeded) into
 /// <see cref="MicrocksExamples"/>. It keeps the names of the examples, never their content (NFR-02), and launches no test.
 /// A test still running is not read. The test results are read page after page, the most recent first, until every
@@ -37,16 +38,15 @@ public sealed class MicrocksRestExamples : IMicrocksExamplesGateway
 
     public MicrocksExamples ExamplesOf(ApiIdentity api)
     {
-        var service = RestServices().FirstOrDefault(candidate =>
-            candidate.Path("name").AsText() == api.Name.Value && candidate.Path("version").AsText() == api.Version.Value);
-        if (service is null || service.Path("id").AsText() is not { Length: > 0 } identifier)
+        var held = reads.GetOrNone("/api/services/" + Uri.EscapeDataString(api.Name.Value + ":" + api.Version.Value) + "?messages=true");
+        if (held is null || held.Path("service").Path("type").AsText() != Rest
+            || held.Path("service").Path("id").AsText() is not { Length: > 0 } identifier)
         {
             return MicrocksExamples.None;
         }
 
-        var id = Uri.EscapeDataString(identifier);
-        List<ReviewItemKey> imported = [.. Imported(reads.Get("/api/services/" + id + "?messages=true"))];
-        return new MicrocksExamples([.. imported], [.. TestsOf(id, imported)]);
+        List<ReviewItemKey> imported = [.. Imported(held)];
+        return new MicrocksExamples([.. imported], [.. TestsOf(Uri.EscapeDataString(identifier), imported)]);
     }
 
     /// <summary>The examples of a service's messages, by operation and name: the name of each request and response pair.</summary>
