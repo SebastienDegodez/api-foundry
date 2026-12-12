@@ -1,3 +1,5 @@
+using Foundry.Domain.Catalogue;
+
 namespace Foundry.Application.Catalogue;
 
 /// <summary>
@@ -5,4 +7,12 @@ namespace Foundry.Application.Catalogue;
 /// warnings of its last successful audit and its date, and the date of its last failed audit; all none while it was never
 /// audited. Never its detail.
 /// </summary>
-public sealed record CatalogueAuditViewModel(int? Errors, int? Warnings, DateTimeOffset? AuditedAt, DateTimeOffset? FailedAt);
+public sealed record CatalogueAuditViewModel(int? Errors, int? Warnings, DateTimeOffset? AuditedAt, DateTimeOffset? FailedAt)
+{
+    /// <summary>The summary of this state of the audit.</summary>
+    public static CatalogueAuditViewModel Of(CatalogueAudit audit)
+    {
+        var counts = audit.Counts();
+        return new(counts?.Errors, counts?.Warnings, audit.AuditedAt(), audit.FailedAt());
+    }
+}

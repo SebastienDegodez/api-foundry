@@ -4,7 +4,7 @@ info:
   version: "2.3.0"
   description: >-
     acme-payments once Inès merged her change (EP-001-S03): refunds.create and payments.capture now declare their client
-    error response.
+    error responses, and every operation declares the 401 its security requirement expects.
 servers:
   - url: https://payments.acme.example/v2
     description: production
@@ -25,6 +25,8 @@ paths:
                 - id: pay-1
         '400':
           description: A filter that cannot be read
+        '401':
+          description: No valid token
         '403':
           description: Not one of the payments of the caller
         '429':
@@ -43,6 +45,8 @@ paths:
                 id: ref-1
         '400':
           description: A refund that cannot be read
+        '401':
+          description: No valid token
   /payments/{paymentId}/capture:
     post:
       operationId: payments.capture
@@ -64,8 +68,12 @@ paths:
                 id: pay-1
         '400':
           description: A capture that cannot be read
+        '401':
+          description: No valid token
         '403':
           description: Not a payment of the caller
+        '404':
+          description: No such payment
 components:
   securitySchemes:
     bearer:

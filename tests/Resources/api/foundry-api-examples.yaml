@@ -458,6 +458,11 @@ operations:
                 kind: team
                 teams: [payments-team]
               importedAt: "2026-12-09T10:12:00Z"
+              audit:
+                errors: 2
+                warnings: 5
+                auditedAt: "2026-12-09T10:20:00Z"
+                failedAt: null
           verifiedAt: "2026-12-10T09:00:00Z"
           ageMinutes: 8
           stale: false

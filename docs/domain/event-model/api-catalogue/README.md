@@ -30,7 +30,7 @@ Context: Catalogue. Trigger: the projector of the instance (a hosted service), a
 | Reads | Clock | `TimeProvider` | the date of the pass |
 | Reads | Gateway | `ICatalogueStoreGateway.Read` | the `InternalCatalogue` of the last pass: the state of the audit of each entry; none before the first pass |
 | Reads | Query | `AuditImportedContract` (Contract governance, published; slice below) | for each entry kept whose owner is known: `Api: ApiIdentity`, `Owner: ApiOwner`, `AuditedPrint: text?` (the print of the contract its last successful audit read, none when never audited or its last attempt failed) → `ImportedContractAudit` |
-| State change | Read Model | `InternalCatalogue` | entries `CatalogueEntries` (first-class collection, one `CatalogueEntry` per API name): the API served (`ServedApi`: `ApiIdentity`, `ApiProtocol` `REST`) and its import (`ApiImport`: `ApiOwner`, `ImportDate?`) with the state of its audit (`CatalogueAudit`: the last successful `AuditSummary`, its `FindingCounts` (errors, warnings) and its date, the print of the contract it summarises, the date of the last failed audit `AuditFailure?`); the date of the pass |
+| State change | Read Model | `InternalCatalogue` | entries `CatalogueEntries` (first-class collection, one `CatalogueEntry` per API name): the API served (`ServedApi`: `ApiIdentity`, `ApiProtocol` `REST`) and its facts (`ApiFacts`: its import `ApiImport` (`ApiOwner`, `ImportDate?`) and the state of its audit `CatalogueAudit`: the last successful `AuditSummary`, its `FindingCounts` (errors, warnings) and its date, the print of the contract it summarises, the date of the last failed audit `AuditFailure?`); the date of the pass |
 | Writes | Gateway | `ICatalogueStoreGateway.Write` | `<foundry.decisions.directory>/.catalogue/internal.json`, replaced whole |
 
 Rules:
@@ -84,9 +84,9 @@ Context: Contract governance (published in `Foundry.Application.Shared.ContractA
 
 Rules:
 
-- The same print as `AuditedPrint` answers `Unchanged` without auditing.
+- The rules of the owner are read first, then the text: the same print as `AuditedPrint` answers `Unchanged` without auditing; rules that cannot be read answer `Failed` even for an unchanged contract.
 - No finding, rule, location or ruleset name crosses the answer.
-- Failures, answered `Failed` with their code, never thrown: no contract in Microcks, a contract that cannot be read or is no OpenAPI contract (`ContractNotReadable`, `ContractNotSupported`), rules of the team that cannot be read or are invalid (`AuditRulesNotReadable`, `AuditRulesInvalid`), Microcks not answering for this contract.
+- Failures, answered `Failed` with their code, never thrown: no contract in Microcks, a contract that cannot be read or is no OpenAPI contract (`ContractNotReadable`, `ContractNotSupported`), rules of the team that cannot be read or are invalid (`AuditRulesNotReadable`, `AuditRulesInvalid`), Microcks not answering for this contract (`MicrocksUnavailable`), no contract in Microcks any more (`ContractNoLongerFound`).
 
 Observed: through the catalogue only, the errors, warnings and dates on the card of the API.
 

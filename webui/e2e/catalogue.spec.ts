@@ -154,3 +154,27 @@ test.describe('the filters of the catalogue and its last verification', () => {
     await page.screenshot({ path: 'e2e-captures/catalogue-stale-dark.png', fullPage: true });
   });
 });
+
+// The dated summary of the last audit on each card of the catalogue (EP-001-S03, FR-102, NFR-03), AC-01, AC-03, AC-05,
+// AC-06 on the page. The scenarios are tests/Foundry.UnitTest/Catalogue/catalogue-audit-summary.feature; the page writes
+// what Foundry kept of each audit, in French, and links to no detail. The mock answers acme-payments audited (2 errors,
+// 5 warnings), acme-orders failed after a successful audit, acme-legacy never audited.
+test.describe('the dated summary of the last audit on each card of the catalogue', () => {
+  test.use({ timezoneId: 'UTC' });
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+  });
+
+  test('S1_Karim voit sur la carte d\'une API d\'une autre équipe le résumé daté de son dernier audit', async ({ page }) => {
+    await chooseFrenchAndDark(page);
+    await page.goto('/#catalogue');
+
+    const audit = (name: string) => catalogue(page).locator('tbody tr', { has: page.locator('th', { hasText: name }) }).locator('td.audit');
+    await expect(audit('acme-payments')).toHaveText('audit : 2 erreurs, 5 avertissements · audité le 2026-12-09 à 10:20');
+    await expect(audit('acme-orders')).toHaveText('audit : 1 erreur, 0 avertissement · audité le 2026-12-08 à 17:00 · dernier audit en échec le 2026-12-10 à 08:50');
+    await expect(audit('acme-orders')).toHaveClass(/failed/);
+    await expect(audit('acme-legacy')).toHaveText('pas encore audité');
+    await expect(catalogue(page).locator('tbody a')).toHaveCount(0);
+    await page.screenshot({ path: 'e2e-captures/catalogue-audit-dark.png', fullPage: true });
+  });
+});

@@ -2,16 +2,32 @@ using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Domain.Catalogue;
 
-/// <summary>One API of the catalogue: the API served and its import, which gives its owner and its date (FR-101, FR-102).</summary>
-public sealed record CatalogueEntry(ServedApi Api, ApiImport Import)
+/// <summary>
+/// One API of the catalogue: the API served and its dated facts, its import, which gives its owner and its date, and the
+/// state of its audit (FR-101, FR-102).
+/// </summary>
+public sealed record CatalogueEntry(ServedApi Api, ApiFacts Facts)
 {
+    /// <summary>An API of the catalogue as Microcks imported it, never audited yet.</summary>
+    public CatalogueEntry(ServedApi api, ApiImport import)
+        : this(api, new ApiFacts(import, CatalogueAudit.None))
+    {
+    }
+
+    public ApiImport Import => Facts.Import;
+
+    public CatalogueAudit Audit => Facts.Audit;
+
+    /// <summary>The same API with this state of its audit.</summary>
+    public CatalogueEntry AuditedAs(CatalogueAudit audit) => this with { Facts = Facts with { Audit = audit } };
+
     internal ApiName Name() => Api.Name();
 
     internal ApiVersion Version() => Api.Version();
 
-    internal ImportDate Imported() => Import.Date;
+    internal ImportDate Imported() => Facts.Imported();
 
-    internal ApiOwner Owner() => Import.Owner;
+    internal ApiOwner Owner() => Facts.Owner();
 
     internal bool IsServedWith(ApiProtocol protocol) => Api.Protocol == protocol;
 

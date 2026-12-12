@@ -1,6 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
-using Foundry.Domain.SharedKernel;
-
 namespace Foundry.Application.Shared.Design;
 
 /// <summary>
@@ -17,7 +14,6 @@ public sealed class RetrieveImportedContractTextUseCase
         this.microcks = microcks;
     }
 
-    /// <summary>Skeleton (DISTILL): answers none until DELIVER reads <see cref="microcks"/>.</summary>
-    [SuppressMessage("Performance", "CA1822", Justification = "Skeleton (DISTILL): DELIVER reads the instance")]
-    public ImportedContractText? Handle(RetrieveImportedContractTextQuery query) => null;
+    public ImportedContractText? Handle(RetrieveImportedContractTextQuery query) =>
+        microcks.ContractOf(query.Api) is { } contract ? new ImportedContractText(contract.Name, contract.Content) : null;
 }

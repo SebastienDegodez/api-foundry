@@ -22,7 +22,7 @@ internal sealed record CatalogueView(IReadOnlyList<CatalogueApiView> Apis, DateT
 }
 
 /// <summary>An API of the catalogue as JSON.</summary>
-internal sealed record CatalogueApiView(string Name, string Version, string Protocol, CatalogueOwnerView Owner, DateTimeOffset? ImportedAt, CatalogueAuditViewModel? Audit);
+internal sealed record CatalogueApiView(string Name, string Version, string Protocol, CatalogueOwnerView Owner, DateTimeOffset? ImportedAt, CatalogueAuditViewModel Audit);
 
 /// <summary>The owner of an API of the catalogue as JSON: its kind and its teams.</summary>
 internal sealed record CatalogueOwnerView(string Kind, IReadOnlyList<string> Teams)

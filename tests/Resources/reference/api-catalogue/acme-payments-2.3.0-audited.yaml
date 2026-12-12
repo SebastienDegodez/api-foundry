@@ -3,8 +3,8 @@ info:
   title: acme-payments
   version: "2.3.0"
   description: >-
-    acme-payments as its last audit read it (EP-001-S03): audited with the ruleset of payments-team, two operations
-    declare no client error response (refunds.create, payments.capture).
+    acme-payments as its last audit read it (EP-001-S03): audited with the ruleset of payments-team, two public operations
+    declare no client error response (refunds.create, payments.capture), two secured readings declare no 403.
 servers:
   - url: https://payments.acme.example/v2
     description: production
@@ -25,13 +25,29 @@ paths:
                 - id: pay-1
         '400':
           description: A filter that cannot be read
+        '401':
+          description: No valid token
         '403':
           description: Not one of the payments of the caller
         '429':
           description: Too many requests
   /refunds:
+    get:
+      operationId: refunds.list
+      responses:
+        '200':
+          description: The refunds
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Refund'
+              example:
+                id: ref-1
+        '401':
+          description: No valid token
     post:
       operationId: refunds.create
+      security: []
       responses:
         '201':
           description: The refund
@@ -41,16 +57,23 @@ paths:
                 $ref: '#/components/schemas/Refund'
               example:
                 id: ref-1
-  /payments/{paymentId}/capture:
+  /captures:
+    get:
+      operationId: captures.list
+      responses:
+        '200':
+          description: The captures
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+              example:
+                id: pay-1
+        '401':
+          description: No valid token
     post:
       operationId: payments.capture
-      parameters:
-        - name: paymentId
-          in: path
-          required: true
-          schema:
-            type: string
-            maxLength: 64
+      security: []
       responses:
         '200':
           description: The captured payment

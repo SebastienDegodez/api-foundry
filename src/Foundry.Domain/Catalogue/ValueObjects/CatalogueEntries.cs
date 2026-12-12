@@ -29,6 +29,10 @@ public sealed class CatalogueEntries : IEnumerable<CatalogueEntry>
     /// <summary>The entries the filter keeps, in the same order.</summary>
     public CatalogueEntries KeptBy(CatalogueFilter filter) => new(entries.Where(filter.Keeps));
 
+    /// <summary>The state of the audit of the API of the same name as this entry; never audited when there is none.</summary>
+    public CatalogueAudit AuditOf(CatalogueEntry entry) =>
+        entries.FirstOrDefault(kept => kept.Name() == entry.Name())?.Audit ?? CatalogueAudit.None;
+
     public IEnumerator<CatalogueEntry> GetEnumerator() => entries.GetEnumerator();
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();

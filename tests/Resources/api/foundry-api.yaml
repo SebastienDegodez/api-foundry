@@ -819,7 +819,7 @@ paths:
                     type: "array"
                     items:
                       type: "object"
-                      required: ["name", "version", "protocol", "owner", "importedAt"]
+                      required: ["name", "version", "protocol", "owner", "importedAt", "audit"]
                       properties:
                         name:
                           type: "string"
@@ -842,6 +842,26 @@ paths:
                           type: "string"
                           format: "date-time"
                           nullable: true
+                        audit:
+                          type: "object"
+                          required: ["errors", "warnings", "auditedAt", "failedAt"]
+                          properties:
+                            errors:
+                              type: "integer"
+                              format: "int32"
+                              nullable: true
+                            warnings:
+                              type: "integer"
+                              format: "int32"
+                              nullable: true
+                            auditedAt:
+                              type: "string"
+                              format: "date-time"
+                              nullable: true
+                            failedAt:
+                              type: "string"
+                              format: "date-time"
+                              nullable: true
         default:
           description: "Error answered by the host"
       tags:
