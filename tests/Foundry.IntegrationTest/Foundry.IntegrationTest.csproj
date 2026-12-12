@@ -13,6 +13,8 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="xunit.v3" />
+    <!-- Code coverage of the pull requests (CI, coverage option of dotnet test): the ruleset of main asks 80 %. -->
+    <PackageReference Include="Microsoft.Testing.Extensions.CodeCoverage" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="NetArchTest.Rules" />
     <PackageReference Include="Microcks.Testcontainers" />

@@ -40,6 +40,9 @@ jobs:
     needs: changes
     if: needs.changes.outputs.dotnet == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # main only: keeps its coverage report on the memory branch
+      code-quality: write # uploads the code coverage
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -49,12 +52,85 @@ jobs:
           global-json-file: global.json
       - name: Build
         run: dotnet build Foundry.slnx --configuration Release
-      - name: Test
-        run: dotnet test --solution Foundry.slnx --configuration Release --no-build
+      - name: Test, with code coverage
+        env:
+          DOTNET_CLI_TELEMETRY_OPTOUT: '1'
+        run: |
+          dotnet test --solution Foundry.slnx --configuration Release --no-build \
+            --coverage --coverage-settings "$PWD/tests/coverage.config" --coverage-output-format cobertura
+          # One report per test project, each under its own generated name (a fixed name made the two overwrite each other).
+          mapfile -t reports < <(find . -path '*/TestResults/*.cobertura.xml' -not -path './coverage/*')
+          if [ "${#reports[@]}" -eq 0 ]; then echo "No coverage report found." >&2; exit 1; fi
+          printf 'Coverage report: %s\n' "${reports[@]}"
+          dotnet tool restore
+          mkdir -p coverage
+          dotnet tool run dotnet-coverage merge --output coverage/coverage.cobertura.xml --output-format cobertura "${reports[@]}"
+      # The gate itself: 80 % of the lines of the production assemblies, read from the merged report.
+      - name: Code coverage, gate 80 %
+        run: |
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import sys, xml.etree.ElementTree as e
+          rate = float(e.parse('coverage/coverage.cobertura.xml').getroot().get('line-rate')) * 100
+          print(f"Line coverage: {rate:.1f} % (gate 80 %)")
+          sys.exit(0 if rate >= 80 else 1)
+          PY
+      # The ruleset of main asks 80 % of code coverage, read from this upload (GitHub code coverage).
+      - name: Upload the code coverage
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/upload-code-coverage@2b21a77928be8d5168c2b9581a67f2adbebacc52 # v1.4.4
+        with:
+          file: coverage/coverage.cobertura.xml
+          language: C#
+          label: code-coverage/dotnet
+          # GitHub code coverage answers 404 for this repository (feature not available on its plan yet): the gate
+          # above is the one that blocks; the upload feeds the ruleset as soon as GitHub serves it.
+          fail-on-error: false
+      # A pull request that does not touch .NET uploads this report again (job coverage-unchanged below).
+      - name: Keep the code coverage of main (memory branch)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          gzip -c coverage/coverage.cobertura.xml > coverage/coverage.cobertura.xml.gz
+          rm coverage/coverage.cobertura.xml
+          echo "$GITHUB_SHA" > coverage/sha.txt
+          bash scripts/mutation/memory.sh save coverage "$GITHUB_SHA" coverage
       - name: Test the mutation scripts
         run: python3 -m unittest discover -s scripts/mutation
       - name: Publish with Native AOT (no trimming or AOT warning) and run the dependency spike
         run: bash scripts/aot-check.sh
+
+  coverage-unchanged:
+    name: Code coverage of main (no .NET change)
+    # The coverage rule of the ruleset waits for a report on every pull request: one that does not touch .NET gets
+    # the report of the last main run again, which is still true for its unchanged code.
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.dotnet != 'true' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      code-quality: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Load the coverage report of main
+        id: load
+        run: |
+          bash scripts/mutation/memory.sh load coverage coverage
+          if [ -f coverage/coverage.cobertura.xml.gz ]; then
+            gunzip -f coverage/coverage.cobertura.xml.gz
+            echo "found=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Upload it for this pull request
+        if: steps.load.outputs.found == 'true'
+        uses: actions/upload-code-coverage@2b21a77928be8d5168c2b9581a67f2adbebacc52 # v1.4.4
+        with:
+          file: coverage/coverage.cobertura.xml
+          language: C#
+          label: code-coverage/dotnet
+          # GitHub code coverage answers 404 for this repository (feature not available on its plan yet): the gate
+          # above is the one that blocks; the upload feeds the ruleset as soon as GitHub serves it.
+          fail-on-error: false
 
   webui:
     name: React web UI and scripts
@@ -138,7 +214,7 @@ jobs:
     name: CI ok
     # The one check to require on main: it always runs, and passes when every job passed or was skipped because its
     # zone did not change. A failed or cancelled job fails it.
-    needs: [changes, dotnet, webui, kind]
+    needs: [changes, dotnet, coverage-unchanged, webui, kind]
     if: always()
     runs-on: ubuntu-latest
     steps:
