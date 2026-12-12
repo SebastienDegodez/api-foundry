@@ -1,0 +1,23 @@
+{
+  "stryker-config": {
+    "solution": "Foundry.slnx",
+    "test-runner": "mtp",
+    "configuration": "Release",
+    "test-case-filter": "FullyQualifiedName!~Foundry.IntegrationTest.Api.OidcTest",
+    "additional-timeout": 120000,
+    "mutate": [
+      "**/src/Foundry.Api/**/*.cs",
+      "**/src/Foundry.Infrastructure/**/*.cs"
+    ],
+    "reporters": [
+      "cleartext",
+      "json",
+      "html"
+    ],
+    "thresholds": {
+      "high": 90,
+      "low": 80,
+      "break": 0
+    }
+  }
+}

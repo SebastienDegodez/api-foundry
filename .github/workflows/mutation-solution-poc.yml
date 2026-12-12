@@ -1,0 +1,85 @@
+name: Mutation POC, whole solution
+
+# POC, not to merge: Stryker.NET in solution mode on Foundry.slnx (unit + integration tests together), as Skraft's
+# quality-gates-dotnet G6 does (core = Domain + Application, boundary = Api + Infrastructure), only on the mutants
+# changed by one real story: #614 (commit c4dd442, 11 core files, 8 boundary files), --since its parent.
+# It measures the time, the scores, and whether Stryker 5.2.0's --since still misreads files in solution mode.
+on:
+  pull_request:
+    paths:
+      - poc/**
+      - .github/workflows/mutation-solution-poc.yml
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: mutation-solution-poc-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  STORY: c4dd442
+
+jobs:
+  scope:
+    name: Whole solution, --since, ${{ matrix.scope }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        scope: [core, boundary]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Move to the story, keep the POC configs
+        run: |
+          cp -r poc /tmp/poc
+          git checkout --quiet "$STORY"
+          cp /tmp/poc/stryker-config-*.json .
+          echo "Files of the story ($STORY):"
+          git diff --name-only "$STORY~1" "$STORY" -- src
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Cache NuGet packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '.config/dotnet-tools.json', 'global.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+      - name: Stryker, whole solution, --since the story's parent
+        env:
+          SCOPE: ${{ matrix.scope }}
+          DOTNET_hostBuilder__reloadConfigOnChange: "false"
+        run: |
+          dotnet tool restore >/dev/null
+          start=$(date +%s)
+          dotnet tool run dotnet-stryker --skip-version-check --config-file "stryker-config-$SCOPE.json" \
+            --since:"$(git rev-parse "$STORY~1")" --output "$PWD/StrykerOutput/$SCOPE" 2>&1 | tee stryker.log
+          echo "Duration: $(( ($(date +%s) - start) / 60 )) min" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Score
+        if: always()
+        env:
+          SCOPE: ${{ matrix.scope }}
+        run: |
+          grep -E "mutants created|NoCoverage|final mutation score|test files|Number of tests found|coverage capture complete|is a test file|Since" stryker.log \
+            | cut -c1-220 | head -60 | tee -a "$GITHUB_STEP_SUMMARY" || true
+          python3 scripts/mutation/summary.py --threshold 0 --label "POC $SCOPE (#614)" \
+            "StrykerOutput/$SCOPE/reports/mutation-report.json" | tail -n 2 | tee -a "$GITHUB_STEP_SUMMARY" || true
+      - name: Upload the report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: poc-${{ matrix.scope }}
+          path: |
+            StrykerOutput/${{ matrix.scope }}/reports/
+            stryker.log
+          if-no-files-found: ignore
