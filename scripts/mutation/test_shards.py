@@ -13,13 +13,6 @@ SOURCES = [
     "src/Foundry.Api/Traffic/TrafficRoutes.cs",
     "src/Foundry.Api/Program.cs",
     "src/Foundry.Api/Proposals/ProposalRoutes.cs",
-    "src/Foundry.Infrastructure/TeamContext/Skills.cs",
-    "src/Foundry.Infrastructure/Proposals/Store.cs",
-    "src/Foundry.Infrastructure/Checks/Check.cs",
-    "src/Foundry.Infrastructure/Microcks/Client.cs",
-    "src/Foundry.Infrastructure/GitHub/Forge.cs",
-    "src/Foundry.Infrastructure/Yaml/Reader.cs",
-    "src/Foundry.Infrastructure/AssemblyMarker.cs",
 ]
 
 
@@ -32,27 +25,14 @@ def report(statuses_by_file):
 
 
 class ShardsTest(unittest.TestCase):
-    def test_every_source_of_api_and_infrastructure_has_one_shard(self):
-        self.assertEqual(
-            ["api-traffic", "api-other", "api-other", "infrastructure-team-context", "infrastructure-proposal",
-             "infrastructure-checks", "infrastructure-microcks", "infrastructure-forges",
-             "infrastructure-contracts-and-stores", "infrastructure-other"],
-            [shards.owner(path) for path in SOURCES])
+    def test_every_source_of_api_has_one_shard(self):
+        self.assertEqual(["api-traffic", "api-other", "api-other"], [shards.owner(path) for path in SOURCES])
 
-    def test_a_file_outside_api_and_infrastructure_has_no_shard(self):
-        self.assertIsNone(shards.owner("src/Foundry.Domain/Marker.cs"))
+    def test_a_file_outside_api_has_no_shard(self):
+        self.assertIsNone(shards.owner("src/Foundry.Infrastructure/AssemblyMarker.cs"))
 
     def test_the_mutate_options_exclude_what_another_shard_owns(self):
         self.assertEqual(["**/src/Foundry.Api/**/*.cs", "!**/src/Foundry.Api/Traffic/**/*.cs"], shards.mutate("api-other"))
-
-    def test_each_shard_mutates_one_project(self):
-        self.assertEqual("Foundry.Api", shards.project("api-traffic"))
-        self.assertEqual("Foundry.Infrastructure", shards.project("infrastructure-other"))
-
-    def test_the_folders_of_infrastructure_are_split_without_overlap(self):
-        included = [folder for name, (folders, _) in shards.SHARDS.items() if name != "infrastructure-other"
-                    for folder in folders if folder.startswith(shards.INFRA)]
-        self.assertEqual(sorted(included), sorted(shards.SHARDS["infrastructure-other"][1]))
 
     def test_each_file_of_the_combined_report_comes_from_its_owner(self):
         everywhere_ignored = {path: "Ignored" for path in SOURCES}

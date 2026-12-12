@@ -8,15 +8,13 @@
 #                                                request). Stryker 5.2.0 --since misreads every file as a test file in
 #                                                solution mode, so this mode runs project by project (config in
 #                                                tests/Foundry.UnitTest) and combines the reports.
-#   scripts/mutation/mutation.sh api <project> [output]   the complementary run, from tests/Foundry.IntegrationTest
-#                                                (Docker needed), on one project (Stryker captures the coverage of every
-#                                                test once per project mutated): Foundry.Infrastructure against all the
-#                                                integration tests (stryker-config.integration.json), any other project
-#                                                (Foundry.Api; Foundry.Domain or Foundry.Application for the survivors of
-#                                                the unit run, scripts/mutation/rescue.py) against the API tests
-#                                                (stryker-config.api.json). CI runs it, gate in mutation-api.yml. MUTATE,
-#                                                one glob per line, replaces the files it mutates (a shard, the changed
-#                                                files, or the survivors). LABEL names them.
+#   scripts/mutation/mutation.sh api <project> [output]   the nightly run, from tests/Foundry.IntegrationTest (Docker needed
+#                                                for the few API tests that use Microcks): one project (Stryker captures
+#                                                the coverage of every test once per project it mutates) against the API
+#                                                tests (stryker-config.api.json): Foundry.Api, or Foundry.Domain and
+#                                                Foundry.Application for the survivors of the unit run (rescue.py). CI runs
+#                                                it, gate in mutation-api.yml. MUTATE, one glob per line, replaces the files
+#                                                it mutates (a shard, or the survivors). LABEL names them.
 #
 # THRESHOLD (default 90) is the combined score under which the script fails; a run that mapped no test always fails.
 set -euo pipefail
@@ -43,7 +41,6 @@ case "$mode" in
     out="${3:-$root/StrykerOutput/api}"
     rm -rf "$out" && mkdir -p "$out" && out="$(cd "$out" && pwd)"
     config="$root/stryker-config.api.json"
-    if [ "$project" = Foundry.Infrastructure ]; then config="$root/stryker-config.integration.json"; fi
     cd "$root/tests/Foundry.IntegrationTest"
     mutate=()
     while IFS= read -r pattern; do
@@ -51,7 +48,7 @@ case "$mode" in
     done <<< "${MUTATE:-}"
     dotnet tool run dotnet-stryker --skip-version-check --config-file "$config" --project "$project.csproj" \
       --output "$out" "${mutate[@]}"
-    python3 "$summary" --threshold "$threshold" --label "${LABEL:-$project, from the integration tests}" \
+    python3 "$summary" --threshold "$threshold" --label "${LABEL:-$project, from the API tests}" \
       "$out/reports/mutation-report.json"
     ;;
   since)
