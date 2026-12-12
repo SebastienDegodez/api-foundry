@@ -6,9 +6,9 @@ export const DEEP_INK = 'deep-ink';
 export const LANGUAGES = ['en', 'fr'];
 export const THEMES = [PAPER, DEEP_INK];
 
-export const SHELL_LABELS: Record<string, { preferences: string; language: string; deepInk: string }> = {
-  en: { preferences: 'Preferences', language: 'Language', deepInk: 'Dark colours' },
-  fr: { preferences: 'Préférences', language: 'Langue', deepInk: 'Couleurs sombres' }
+export const SHELL_LABELS: Record<string, { preferences: string; language: string; deepInk: string; signOut: string }> = {
+  en: { preferences: 'Preferences', language: 'Language', deepInk: 'Dark colours', signOut: 'Sign out' },
+  fr: { preferences: 'Préférences', language: 'Langue', deepInk: 'Couleurs sombres', signOut: 'Se déconnecter' }
 };
 
 // The language chosen, else the browser's, else English, among those offered.

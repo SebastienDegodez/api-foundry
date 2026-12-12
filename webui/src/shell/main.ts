@@ -20,6 +20,9 @@ function startPreferences(document: Document, window: Window, element: HTMLEleme
     document.getElementById('preferences')?.setAttribute('aria-label', labels.preferences);
     document.getElementById('language-label')!.textContent = labels.language;
     themeButton.setAttribute('aria-label', labels.deepInk);
+    const signOutButton = document.getElementById('sign-out') as HTMLButtonElement;
+    signOutButton.setAttribute('aria-label', labels.signOut);
+    signOutButton.title = labels.signOut;
   };
   const paint = (theme: string) => {
     page.dataset.theme = theme;
@@ -55,6 +58,11 @@ async function startLogin(element: MicrocksFoundryElement): Promise<void> {
     redirect: url => window.location.assign(url),
     search: () => window.location.search,
     hash: () => window.location.hash
+  });
+  const signOutButton = document.getElementById('sign-out') as HTMLButtonElement;
+  signOutButton.hidden = false;
+  signOutButton.addEventListener('click', () => {
+    void login.signOut();
   });
   const back = new URLSearchParams(window.location.search);
   try {
