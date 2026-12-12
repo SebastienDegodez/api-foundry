@@ -68,9 +68,9 @@ public sealed class CatalogueSteps
     public void AnApiImportedByAFailedImporterOf(string name, string version, string day, string time, string repository) =>
         sources.ImportApi(new ImportedApi(ApiIdentity.Of(name, version), [], [], [Repository(repository)]) { ImportedAt = At(day, time) });
 
-    [Given(@"^le service Événements (\S+) v(\S+) importé dans Microcks le (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2})$")]
-    public void AnEventsServiceImported(string name, string version, string day, string time) =>
-        sources.ImportEventService(ApiIdentity.Of(name, version), At(day, time));
+    [Given(@"^le service gRPC (\S+) v(\S+) importé dans Microcks le (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2})$")]
+    public void AGrpcServiceImported(string name, string version, string day, string time) =>
+        sources.ImportOtherService(ApiIdentity.Of(name, version), At(day, time));
 
     [Given(@"^une passe du catalogue faite après (?:cet import|ces imports)$")]
     public void APassOfTheCatalogue() => project.Handle(new ProjectCatalogueCommand());
