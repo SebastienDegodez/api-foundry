@@ -18,7 +18,8 @@ namespace Foundry.UnitTest.ApiChanges;
 /// path order of an API is its proposed version; a version with the shape and the version in force proposes nothing; a
 /// version in force that cannot be read is compared unavailable; an operation is named by its <c>operationId</c>, in the
 /// contract in force for a removed one, else by its verb and path; the page of a proposed version is never « première
-/// version », and the page of an API the catalogue does not hold is empty.
+/// version », nor the page of an API Microcks holds in two versions, and the page of an API the catalogue does not hold
+/// is empty.
 /// </summary>
 public sealed class ProposedVersionPassTests
 {
@@ -166,6 +167,19 @@ public sealed class ProposedVersionPassTests
         var page = PageOf(PaymentsApi);
         Assert.False(page.FirstVersion);
         Assert.Equal(VersionComparisonViewModel.Proposed, Assert.Single(page.Comparisons).State);
+    }
+
+    [Fact]
+    public void The_page_of_an_API_Microcks_holds_in_two_versions_without_a_comparison_is_not_a_first_version()
+    {
+        Import(PaymentsApi, "2.3.0", Refunds("2.3.0", RefundsGet));
+        Import(PaymentsApi, "2.4.1", Reference(PaymentsApi, "2.4.1"));
+
+        Pass(FirstPass);
+
+        var page = PageOf(PaymentsApi);
+        Assert.False(page.FirstVersion);
+        Assert.Empty(page.Comparisons);
     }
 
     [Fact]
