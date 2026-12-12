@@ -13,7 +13,8 @@ namespace Foundry.Api.Catalogue;
 /// (<c>FOUNDRY_CATALOGUE_PROJECTION_INTERVAL</c>): ISO-8601 (<c>PT10M</c>, the default) or <c>hh:mm:ss</c>; zero or
 /// negative, as <c>PT0S</c>, switches the projection off. Each pass runs under the projection lock: one replica at a time.
 /// After the catalogue, the pass sums the traffic counts of every replica (FR-102, FR-103), even when the catalogue failed,
-/// then reads in Microcks the delivered examples of every team space (FR-104, EP-001-S12), even when the others failed.
+/// then reads in Microcks the delivered examples of every team space (FR-104, EP-001-S12), even when the others failed:
+/// each step runs whatever the steps before it did, and every failure of the pass is thrown at its end, together.
 /// </summary>
 internal static class CatalogueComposition
 {
@@ -39,24 +40,38 @@ internal static class CatalogueComposition
         return services;
     }
 
-    private static Action PassOf(CatalogueProjectionLock projection, ProjectCatalogueUseCase project, SumTrafficCountsUseCase sum, ReadMicrocksExamplesUseCase examples) =>
-        () => projection.Alone(() =>
+    private static Action PassOf(CatalogueProjectionLock projection, ProjectCatalogueUseCase project, SumTrafficCountsUseCase sum, ReadMicrocksExamplesUseCase examples)
+    {
+        // A failure of the catalogue (Microcks out of reach) does not keep the counts from being summed, nor the examples read.
+        var steps = StepsOf(
+            () => project.Handle(new ProjectCatalogueCommand()),
+            () => sum.Handle(new SumTrafficCountsCommand()),
+            () => examples.Handle(new ReadMicrocksExamplesCommand()));
+        return () => projection.Alone(steps);
+    }
+
+    /// <summary>
+    /// These steps, run one after the other, each whatever the ones before it did; their failures, if any, are thrown at the
+    /// end, together, in their order, as an <see cref="AggregateException"/>, so that none hides another.
+    /// </summary>
+    internal static Action StepsOf(params Action[] steps) => () =>
+    {
+        var failures = new List<Exception>();
+        foreach (var step in steps)
         {
-            // A failure of the catalogue (Microcks out of reach) does not keep the counts from being summed.
             try
             {
-                project.Handle(new ProjectCatalogueCommand());
+                step();
             }
-            finally
+            catch (Exception failed) when (failed is not (OutOfMemoryException or AccessViolationException))
             {
-                try
-                {
-                    sum.Handle(new SumTrafficCountsCommand());
-                }
-                finally
-                {
-                    examples.Handle(new ReadMicrocksExamplesCommand());
-                }
+                failures.Add(failed);
             }
-        });
+        }
+
+        if (failures.Count > 0)
+        {
+            throw new AggregateException(failures);
+        }
+    };
 }
