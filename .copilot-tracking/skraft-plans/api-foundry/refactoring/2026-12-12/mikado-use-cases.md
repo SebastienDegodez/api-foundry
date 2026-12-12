@@ -68,7 +68,7 @@ graph TD
   U3 --> U3a
   U3b["[x] {U3b} Port Application/Design/IObservationWindows: ObservationWindow Of(TeamSpaceId); adapter asks RetrieveObservationWindowUseCase; MeasureContractCoverageUseCase takes it. test: harness<br/>discovered: 560b3c5<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:77: MeasureContractCoverageUseCase takes RetrieveObservationWindowUseCase"]
   U3 --> U3b
-  U3c["[ ] {U3c} Port Application/Design/ITrafficMappings: MappedFlows Of(TeamSpaceId); adapter asks RetrieveTrafficMappingsUseCase; TrafficFlows takes it. test: harness<br/>discovered: 560b3c5<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:77: TrafficFlows.cs:29 takes RetrieveTrafficMappingsUseCase"]
+  U3c["[x] {U3c} Port Application/Design/ITrafficMappings: MappedFlows Of(TeamSpaceId); adapter asks RetrieveTrafficMappingsUseCase; TrafficFlows takes it. test: harness<br/>discovered: 560b3c5<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:77: TrafficFlows.cs:29 takes RetrieveTrafficMappingsUseCase"]
   U3 --> U3c
   U4a["[ ] {U4a} Port Application/ContractAudits/ITeamContracts: TeamContracts Of(TeamSpaceId); adapter Infrastructure/ContractAudits asks ListTeamContractsUseCase; AuditContractsUseCase and ListContractSourcesUseCase take it. test: harness + ContractAudits features<br/>discovered: 560b3c5<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:77: AuditContractsUseCase.cs:18, ListContractSourcesUseCase.cs:19 take ListTeamContractsUseCase"]
   U4 --> U4a

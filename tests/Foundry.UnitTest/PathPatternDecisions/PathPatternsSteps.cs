@@ -54,7 +54,7 @@ public sealed partial class PathPatternsSteps
         confirmPathPattern = new ConfirmPathPatternUseCase(listPathPatterns, decisions, decisions);
         correctPathPattern = new CorrectPathPatternUseCase(listPathPatterns, decisions, decisions);
         trafficCandidates = new TrafficCandidates(
-            new TrafficFlows(teamContracts, contractReader, contracts, new RetrieveTrafficMappingsUseCase(new NoTrafficMappings())),
+            new TrafficFlows(teamContracts, contractReader, contracts, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new NoTrafficMappings()))),
             observedExchanges,
             decisions);
     }

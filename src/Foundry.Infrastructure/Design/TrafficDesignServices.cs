@@ -103,6 +103,7 @@ public static class TrafficDesignServices
         services.TryAddSingleton<RetrieveTeamContractUseCase>();
         services.TryAddSingleton<RetrieveTeamDictionariesUseCase>();
         services.TryAddSingleton<RetrieveTrafficMappingsUseCase>();
+        services.TryAddSingleton<ITrafficMappings, TeamTrafficMappings>();
         services.TryAddSingleton<ListServedHostsUseCase>();
         services.TryAddSingleton<RetrieveObservationWindowUseCase>();
 

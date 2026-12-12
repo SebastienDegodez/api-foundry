@@ -46,7 +46,7 @@ internal sealed class CountingFoundry
             new RepositoryDeclaration(sources),
             sources,
             sources);
-        flows = new TrafficFlows(teamContracts, contractReader, sources, new RetrieveTrafficMappingsUseCase(new NoTrafficMappings()));
+        flows = new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new NoTrafficMappings())));
     }
 
     public CountingClock Clock { get; } = new(DateTimeOffset.UnixEpoch);

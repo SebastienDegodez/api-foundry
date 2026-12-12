@@ -71,7 +71,7 @@ public sealed class FlowBindingSteps
         var teamContracts = new ListTeamContractsUseCase(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), new RepositoryDeclaration(sources), sources, sources);
         var primarySource = new RetrievePrimarySourceUseCase(new Designations(designations));
         var flows = new TrafficFlows(
-            teamContracts, contractReader, sources, new RetrieveTrafficMappingsUseCase(new TeamTrafficMappings(mappings)));
+            teamContracts, contractReader, sources, new Foundry.Infrastructure.Design.TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new TeamTrafficMappings(mappings))));
         var observedExchanges = new ObservedTrafficExchanges(new ListObservedExchangesUseCase(traffic, traffic, traffic));
         bindTrafficFlows = new BindTrafficFlowsUseCase(flows, observedExchanges);
         trafficCandidates = new TrafficCandidates(flows, observedExchanges, new NoPathDecisions());

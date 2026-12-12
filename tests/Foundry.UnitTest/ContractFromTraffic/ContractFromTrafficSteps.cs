@@ -69,7 +69,7 @@ public sealed class ContractFromTrafficSteps
         var patterns = new PathPatterns(teamContracts, contractReader, observedExchanges, new RetrieveTeamDictionariesUseCase(decisions), decisions);
         confirm = new ConfirmPathPatternUseCase(new ListPathPatternsUseCase(patterns), decisions, decisions);
         consolidate = new ConsolidateTrafficContractUseCase(
-            new TrafficFlows(teamContracts, contractReader, sources, new RetrieveTrafficMappingsUseCase(new NoTrafficMappings())),
+            new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new NoTrafficMappings()))),
             observedExchanges,
             patterns,
             new YamlGeneratedDocuments());
