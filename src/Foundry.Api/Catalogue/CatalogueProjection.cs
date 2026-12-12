@@ -6,7 +6,7 @@ namespace Foundry.Api.Catalogue;
 /// The projector of the catalogue (FR-101, FR-102): a hosted service, after the model of
 /// <see cref="Proposals.ExpiredProposalsPurge"/>, that runs a pass at start, then at a fixed interval of the instance
 /// (<c>foundry.catalogue.projection-interval</c>, ten minutes by default; zero or less switches it off). A pass that fails
-/// is logged and the next one comes; the shutdown ends the wait. The pages never trigger a pass: they read what the last
+/// is logged, each of its failures when it gathers several (<see cref="AggregateException"/>), and the next one comes; the shutdown ends the wait. The pages never trigger a pass: they read what the last
 /// one kept.
 /// </summary>
 internal sealed partial class CatalogueProjection(Action pass, TimeSpan interval, TimeProvider clock, ILogger<CatalogueProjection> logger) : BackgroundService
@@ -35,7 +35,7 @@ internal sealed partial class CatalogueProjection(Action pass, TimeSpan interval
         }
     }
 
-    /// <summary>One pass of the projection, as the timer runs it: a failure is logged, never thrown.</summary>
+    /// <summary>One pass of the projection, as the timer runs it: each failure is logged, never thrown.</summary>
     internal void Project()
     {
         try
@@ -44,7 +44,10 @@ internal sealed partial class CatalogueProjection(Action pass, TimeSpan interval
         }
         catch (Exception failed) when (failed is not (OutOfMemoryException or AccessViolationException))
         {
-            LogPassFailed(logger, failed.GetType().Name, Printable.Of(failed.Message));
+            foreach (var failure in failed is AggregateException all ? all.Flatten().InnerExceptions : [failed])
+            {
+                LogPassFailed(logger, failure.GetType().Name, Printable.Of(failure.Message));
+            }
         }
     }
 

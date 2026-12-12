@@ -14,7 +14,8 @@ namespace Foundry.Infrastructure.Stores;
 /// <summary>
 /// The stores kept beside the decision journal, in the folder of <c>foundry.decisions.directory</c> (<c>decisions</c> by
 /// default; <c>FOUNDRY_DECISIONS_DIRECTORY</c> in the environment), one folder per team space: the contract changes
-/// journal (<c>contract-changes.jsonl</c>), the delivered examples journal (<c>delivered-examples.jsonl</c>), the path
+/// journal (<c>contract-changes.jsonl</c>), the delivered examples journal (<c>delivered-examples.jsonl</c>) and the last
+/// reading of Microcks for its examples (<c>microcks-reading.json</c>), the path
 /// decisions journal (<c>path-decisions.jsonl</c>) and the last audits (<c>audits.json</c>). Building them touches no file.
 /// </summary>
 public static class StoreServices
@@ -26,6 +27,7 @@ public static class StoreServices
     {
         services.TryAddSingleton<IContractChangeJournalGateway>(_ => new FileContractChangeJournal(DecisionsDirectoryOf(configuration)));
         services.TryAddSingleton<IDeliveredExamplesJournalGateway>(_ => new FileDeliveredExamplesJournal(DecisionsDirectoryOf(configuration)));
+        services.TryAddSingleton<IMicrocksReadingStoreGateway>(_ => new FileMicrocksReadings(DecisionsDirectoryOf(configuration)));
         services.TryAddSingleton<IPathDecisionJournalGateway>(_ => new FilePathDecisionJournal(DecisionsDirectoryOf(configuration)));
         services.TryAddSingleton<IContractAuditsGateway>(_ => new FileContractAudits(DecisionsDirectoryOf(configuration)));
         return services;

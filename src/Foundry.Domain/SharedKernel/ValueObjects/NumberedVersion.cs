@@ -1,11 +1,10 @@
-using Foundry.Domain.SharedKernel;
-
-namespace Foundry.Domain.Catalogue;
+namespace Foundry.Domain.SharedKernel;
 
 /// <summary>
 /// A version written as dotted numbers (<c>2.3.0</c>), with an optional leading <c>v</c> and an optional pre-release
 /// suffix (<c>2.3.0-rc1</c>): compared segment by segment as numbers (<see cref="VersionSegments"/>), a pre-release under
-/// its release.
+/// its release. Shared kernel: the catalogue ranks the versions of an API with it, the delivered examples tell a later version
+/// with it.
 /// </summary>
 internal sealed class NumberedVersion
 {

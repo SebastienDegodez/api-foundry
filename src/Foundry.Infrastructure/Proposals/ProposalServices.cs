@@ -5,6 +5,7 @@ using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
+using Foundry.Domain.Catalogue;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
@@ -166,7 +167,10 @@ public static class ProposalServices
             provider.GetRequiredService<IDecisionClock>(), provider.GetRequiredService<IRejectionFilter>(), provider.GetRequiredService<ProposalLocks>()));
         services.TryAddSingleton<ListDecisionsUseCase>();
         services.TryAddSingleton<ListContractChangesUseCase>();
-        services.TryAddSingleton<ListDeliveredExamplesUseCase>();
+        // EP-001-S12: each entry with the last reading of Microcks, stale beyond the threshold of the catalogue (one setting).
+        services.TryAddSingleton(provider => new ListDeliveredExamplesUseCase(provider.GetRequiredService<IDeliveredExamplesJournalGateway>(),
+            provider.GetRequiredService<IMicrocksReadingStoreGateway>(), provider.GetRequiredService<StalenessThreshold>().Duration,
+            provider.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton<ListProposedContractsUseCase>();
         services.TryAddSingleton<RetrieveProposedContractUseCase>();
         services.TryAddSingleton<AcceptProposedContractUseCase>();

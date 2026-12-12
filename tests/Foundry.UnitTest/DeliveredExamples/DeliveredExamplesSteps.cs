@@ -173,7 +173,7 @@ public sealed class DeliveredExamplesSteps
     public void TheTeamSpaceShowsNeither(string teamSpace, string first, string second)
     {
         Assert.Equal(team, new TeamSpaceId(teamSpace));
-        var read = new ListDeliveredExamplesUseCase(deliveries).Handle(new ListDeliveredExamplesQuery(team));
+        var read = new ListDeliveredExamplesUseCase(deliveries, new InMemoryMicrocksReadings(), TimeSpan.FromDays(7), time).Handle(new ListDeliveredExamplesQuery(team));
         Assert.NotEmpty(read.Entries);
         string text = read.ToString() + string.Join("\n", Space(teamSpace));
         Assert.DoesNotContain(first, text, StringComparison.Ordinal);
@@ -214,7 +214,7 @@ public sealed class DeliveredExamplesSteps
     private List<ExampleRendering> Space(string teamSpace)
     {
         Assert.Equal(team, new TeamSpaceId(teamSpace));
-        return [.. new ListDeliveredExamplesUseCase(deliveries).Handle(new ListDeliveredExamplesQuery(team)).Entries.Select(Rendered)];
+        return [.. new ListDeliveredExamplesUseCase(deliveries, new InMemoryMicrocksReadings(), TimeSpan.FromDays(7), time).Handle(new ListDeliveredExamplesQuery(team)).Entries.Select(Rendered)];
     }
 
     private ExampleRendering EntryOf(string example) =>

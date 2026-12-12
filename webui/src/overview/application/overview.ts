@@ -4,7 +4,9 @@ import type {
   ContractChange,
   DecisionEntry,
   DeliveredExample,
+  DeliveredExamples,
   Delivery,
+  ExampleInMicrocks,
   DivergenceFollowUps,
   OpenProposals,
   ProposedContractEntry,
@@ -131,17 +133,53 @@ function dayOf(instant: string): string {
   return Number.isNaN(time.getTime()) ? '' : time.toISOString().slice(0, 10);
 }
 
-export type DeliveredExampleRow = Omit<DeliveredExample, 'openedAt'> & { key: string; openedOn: string; linked: boolean };
+// The hour of an instant, HH:mm in UTC; none when unreadable.
+function hourOf(instant: string): string {
+  const time = new Date(instant);
+  return Number.isNaN(time.getTime()) ? '' : time.toISOString().slice(11, 16);
+}
+
+// One part of what Microcks holds of an example, as a label of ui.deliveredExamples.microcks and its arguments.
+export type MicrocksPart = { label: 'imported' | 'notImported' | 'neverTested' | 'passed' | 'failed' | 'laterVersion'; args: string[] };
+
+// What Microcks holds of a delivered example (FR-104): « imported · last test passed on <day> at <hour> », « imported,
+// never tested », « not yet imported » or « delivered for v<version>, not yet imported in v<later> »; nothing before the
+// first reading, nor for a state this page does not know.
+export function microcksParts(version: string, microcks: ExampleInMicrocks | null | undefined): MicrocksPart[] {
+  if (!microcks) return [];
+  if (microcks.import === 'not-imported') return [{ label: 'notImported', args: [] }];
+  if (microcks.import === 'not-yet-in-later-version') return [{ label: 'laterVersion', args: [version, microcks.laterVersion ?? ''] }];
+  if (microcks.import !== 'imported') return [];
+  if (!microcks.lastTest) return [{ label: 'neverTested', args: [] }];
+  return [{ label: 'imported', args: [] }, { label: microcks.lastTest.outcome, args: [dayOf(microcks.lastTest.at), hourOf(microcks.lastTest.at)] }];
+}
+
+export type DeliveredExampleRow = Omit<DeliveredExample, 'openedAt' | 'microcks'> & {
+  key: string;
+  openedOn: string;
+  linked: boolean;
+  microcks: MicrocksPart[];
+};
 
 // The delivered examples journal of the team space (FR-104): each entry as the resource gives it and in its order (the
-// most recent opening first), with the day its pull request opened; only an https pull request is linked.
+// most recent opening first), with the day its pull request opened and what Microcks holds of it; only an https pull
+// request is linked.
 export function deliveredExampleRows(entries: DeliveredExample[]): DeliveredExampleRow[] {
-  return entries.map(({ openedAt, ...entry }) => ({
+  return entries.map(({ openedAt, microcks, ...entry }) => ({
     ...entry,
     key: `${entry.pullRequest.address} ${entry.operation} ${entry.example}`,
     openedOn: dayOf(openedAt),
-    linked: linked(entry.pullRequest.address)
+    linked: linked(entry.pullRequest.address),
+    microcks: microcksParts(entry.version, microcks)
   }));
+}
+
+// The last reading of Microcks for the delivered examples (NFR-03): its day, and whether it is stale; none before the
+// first reading.
+export type MicrocksReading = { readOn: string; stale: boolean } | null;
+
+export function microcksReading(journal: Pick<DeliveredExamples, 'microcksReadAt' | 'stale'> | null): MicrocksReading {
+  return journal?.microcksReadAt ? { readOn: dayOf(journal.microcksReadAt), stale: journal.stale === true } : null;
 }
 
 export type OverviewData = {
@@ -150,6 +188,8 @@ export type OverviewData = {
   mergeRule: boolean;
   changes: ContractChange[];
   delivered: DeliveredExample[];
+  // The last reading of Microcks for the delivered examples (FR-104, NFR-03); null before the first one.
+  reading: MicrocksReading;
   // The proposed contracts of the team space (FR-107); null when the resource did not answer.
   proposed: ProposedContractEntry[] | null;
   contracts: number | null;
@@ -177,6 +217,7 @@ export async function loadOverview(api: OverviewGateway): Promise<OverviewData> 
     mergeRule: decisions?.automaticMerge === true,
     changes: changes?.changes ?? [],
     delivered: delivered?.entries ?? [],
+    reading: microcksReading(delivered),
     proposed: proposed?.contracts ?? null,
     contracts: Array.isArray(apis) ? apis.length : null,
     open,
