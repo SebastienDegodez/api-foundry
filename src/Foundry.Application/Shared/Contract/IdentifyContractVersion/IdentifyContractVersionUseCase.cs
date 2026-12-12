@@ -20,6 +20,7 @@ public sealed class IdentifyContractVersionUseCase(IContractShapes shapes)
             return new IdentifiedContract(names.Title, shape.Version.Text, ShapePrint.Of(shape).Digest, names.Operations);
         }
         catch (ContractNotReadableException)
+        // Stryker disable once Block : Stryker ends the mutated method with return default, the null this block returns
         {
             return null;
         }

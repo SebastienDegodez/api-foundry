@@ -141,6 +141,7 @@ internal sealed class ProposedVersionComparer(
             return new ContractInForce(text, versions.Identify(text));
         }
         catch (Exception unavailable) when (unavailable is ImportedApiNotFoundException or ContractNotSupportedException)
+        // Stryker disable once Block : Stryker ends the mutated method with return default, the null this block returns
         {
             return null;
         }
@@ -155,6 +156,7 @@ internal sealed class ProposedVersionComparer(
     /// <summary>The text of the version in force, and what it is; none when it cannot be read.</summary>
     private sealed record ContractInForce(string Text, IdentifiedContract? Identified)
     {
+        // Stryker disable once String : a text in force that cannot be read has no print; any text stands for it, since the print of a proposed version is a digest, never equal to it, and is only compared with prints this same pass or code computes
         public ContractPrint Print() => new(Identified?.Print ?? string.Empty);
     }
 }
