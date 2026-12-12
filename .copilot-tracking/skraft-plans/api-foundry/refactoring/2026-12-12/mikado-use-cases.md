@@ -24,7 +24,7 @@ graph TD
   D["[ ] {D} Domain TeamContext uses no TeamSpace type<br/>discovered: 9665ef6<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:102: Domain_contexts_use_no_other_context lists TeamDictionary, DictionaryText, MemoryFiles, MemoryField and 3 exceptions"]
   G --> D
   class D observed
-  U1["[ ] {U1} Port for repository owners: ApiOwnership, ApiChangeRights, MergeEligibility, OwnedAudits take IdentifyRepositoryOwner<br/>discovered: 9665ef6<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:77: UseCaseKnownGaps.TakingAUseCase, reach listed by the naive run"]
+  U1["[x] {U1} Port for repository owners: ApiOwnership, ApiChangeRights, MergeEligibility, OwnedAudits take IdentifyRepositoryOwner<br/>discovered: 9665ef6<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:77: UseCaseKnownGaps.TakingAUseCase, reach listed by the naive run"]
   U --> U1
   class U1 observed
   U2["[ ] {U2} Port for declared contract files: ListTeamContracts, RetrieveTeamContract, OwnedAudits take RetrieveDeclaredContractFiles<br/>discovered: 9665ef6<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:77: UseCaseKnownGaps.TakingAUseCase, reach listed by the naive run"]
