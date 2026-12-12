@@ -7,10 +7,14 @@ too. Each undetected mutant is listed first (file, line, column, status, mutator
 enough to work on the survivors without its report artifact. Exit code 1 when the combined score is under the threshold, when no mutant was tested, or when a report lists no
 test at all: Stryker then mapped no test to the mutants (wrong Stryker version, see scripts/mutation/mutation.sh), so neither the
 score nor the Gherkin share can be trusted.
+With --rescued (the list scripts/mutation/rescue.py writes), an undetected mutant that the API tests killed counts as
+detected, and the score line says how many.
 """
 import argparse
 import json
 import sys
+
+from merge import identity, relative
 
 DETECTED = {"Killed", "Timeout"}
 UNDETECTED = {"Survived", "NoCoverage"}
@@ -29,30 +33,37 @@ def is_gherkin(test_id, listed):
     return test_id not in listed or "Feature." in listed[test_id]
 
 
-def summarise(reports):
-    detected = undetected = by_gherkin = 0
+def is_rescued(path, mutant, rescued):
+    return mutant.get("status") in UNDETECTED and (relative(path), *identity(mutant)) in rescued
+
+
+def summarise(reports, rescued=frozenset()):
+    detected = undetected = by_gherkin = by_api = 0
     for report in reports:
         listed = source_tests(report)
-        for source in report.get("files", {}).values():
+        for path, source in report.get("files", {}).items():
             for mutant in source.get("mutants", []):
                 status = mutant.get("status")
-                if status in DETECTED:
+                if is_rescued(path, mutant, rescued):
+                    detected += 1
+                    by_api += 1
+                elif status in DETECTED:
                     detected += 1
                     if any(is_gherkin(test_id, listed) for test_id in mutant.get("killedBy") or []):
                         by_gherkin += 1
                 elif status in UNDETECTED:
                     undetected += 1
-    return detected, undetected, by_gherkin
+    return detected, undetected, by_gherkin, by_api
 
 
-def undetected_mutants(reports):
+def undetected_mutants(reports, rescued=frozenset()):
     """One line per Survived or NoCoverage mutant, in file then line order, its path from src/ when it has one."""
     lines = []
     for report in reports:
         for path, source in sorted(report.get("files", {}).items()):
             shown = path[path.index("src/"):] if "src/" in path else path
             for mutant in source.get("mutants", []):
-                if mutant.get("status") in UNDETECTED:
+                if mutant.get("status") in UNDETECTED and not is_rescued(path, mutant, rescued):
                     start = mutant.get("location", {}).get("start", {})
                     lines.append((shown, start.get("line", 0), start.get("column", 0), mutant["status"],
                                   mutant.get("mutatorName", ""), mutant.get("replacement", "")))
@@ -64,25 +75,31 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--threshold", type=float, default=90.0)
     parser.add_argument("--label", default="Domain + Application", help="what the reports mutate, printed with the score")
+    parser.add_argument("--rescued", help="JSON list of the undetected mutants the API tests killed (rescue.py)")
     parser.add_argument("reports", nargs="*")
     arguments = parser.parse_args(argv)
     reports = [json.load(open(path, encoding="utf-8")) for path in arguments.reports]
+    rescued = frozenset()
+    if arguments.rescued:
+        with open(arguments.rescued, encoding="utf-8") as source:
+            rescued = frozenset(tuple(item) for item in json.load(source))
     unmapped = [path for path, report in zip(arguments.reports, reports) if not source_tests(report)]
     if unmapped:
         print("Stryker listed no test in " + ", ".join(unmapped) + ": tests were not mapped to mutants, the run is not trustworthy.")
         return 1
-    detected, undetected, by_gherkin = summarise(reports)
+    detected, undetected, by_gherkin, by_api = summarise(reports, rescued)
     tested = detected + undetected
     if tested == 0:
         print("No mutant tested: an empty run fails.")
         return 1
-    survivors = undetected_mutants(reports)
+    survivors = undetected_mutants(reports, rescued)
     if survivors:
         print("Undetected mutants:")
         print("\n".join(survivors))
     score = 100.0 * detected / tested
     share = 100.0 * by_gherkin / detected if detected else 0.0
-    print(f"{arguments.label}: {score:.1f} % ({detected}/{tested} mutants detected), threshold {arguments.threshold:g} %")
+    rescue = f", {by_api} of them by the API tests" if arguments.rescued else ""
+    print(f"{arguments.label}: {score:.1f} % ({detected}/{tested} mutants detected{rescue}), threshold {arguments.threshold:g} %")
     print(f"Killed by a Gherkin scenario: {share:.1f} % of detected mutants ({by_gherkin}/{detected})")
     return 0 if score >= arguments.threshold else 1
 

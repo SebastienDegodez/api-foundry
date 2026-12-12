@@ -8,15 +8,18 @@
 #                                                request). Stryker 5.2.0 --since misreads every file as a test file in
 #                                                solution mode, so this mode runs project by project (config in
 #                                                tests/Foundry.UnitTest) and combines the reports.
-#   scripts/mutation/mutation.sh api [output]             the complementary run: one Stryker run on Foundry.Mutation.Api.slnx
-#                                                (stryker-config.api.json): the same mutants, killed only by the API tests
-#                                                of Foundry.IntegrationTest (walking skeletons). Needs Docker. CI runs it
-#                                                on main, gate in .github/workflows/mutation-api.yml.
+#   scripts/mutation/mutation.sh api <project> [output]   the nightly run, from tests/Foundry.IntegrationTest (Docker needed
+#                                                for the few API tests that use Microcks): one project (Stryker captures
+#                                                the coverage of every test once per project it mutates) against the API
+#                                                tests (stryker-config.api.json): Foundry.Api, or Foundry.Domain and
+#                                                Foundry.Application for the survivors of the unit run (rescue.py). CI runs
+#                                                it, gate in mutation-api.yml. MUTATE, one glob per line, replaces the files
+#                                                it mutates (a shard, or the survivors). LABEL names them.
 #
 # THRESHOLD (default 90) is the combined score under which the script fails; a run that mapped no test always fails.
 set -euo pipefail
 
-mode="${1:?usage: scripts/mutation/mutation.sh full|api|since <target> [output]}"
+mode="${1:?usage: scripts/mutation/mutation.sh full|since <target>|api <project> [output]}"
 root="$(cd "$(dirname "$0")/../.." && pwd)"
 threshold="${THRESHOLD:-90}"
 summary="$root/scripts/mutation/summary.py"
@@ -34,11 +37,18 @@ case "$mode" in
     python3 "$summary" --threshold "$threshold" "$out/reports/mutation-report.json"
     ;;
   api)
-    out="${2:-$root/StrykerOutput/api}"
+    project="${2:?usage: scripts/mutation/mutation.sh api <project> [output]}"
+    out="${3:-$root/StrykerOutput/api}"
     rm -rf "$out" && mkdir -p "$out" && out="$(cd "$out" && pwd)"
-    cd "$root"
-    dotnet tool run dotnet-stryker --skip-version-check --config-file stryker-config.api.json --output "$out"
-    python3 "$summary" --threshold "$threshold" --label "Domain + Application, from the API tests" \
+    config="$root/stryker-config.api.json"
+    cd "$root/tests/Foundry.IntegrationTest"
+    mutate=()
+    while IFS= read -r pattern; do
+      [ -n "$pattern" ] && mutate+=(--mutate "$pattern")
+    done <<< "${MUTATE:-}"
+    dotnet tool run dotnet-stryker --skip-version-check --config-file "$config" --project "$project.csproj" \
+      --output "$out" "${mutate[@]}"
+    python3 "$summary" --threshold "$threshold" --label "${LABEL:-$project, from the API tests}" \
       "$out/reports/mutation-report.json"
     ;;
   since)

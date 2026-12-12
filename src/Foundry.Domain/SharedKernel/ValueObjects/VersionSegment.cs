@@ -1,4 +1,4 @@
-namespace Foundry.Domain.Catalogue;
+namespace Foundry.Domain.SharedKernel;
 
 /// <summary>
 /// One number of a dotted version, of any length and without its leading zeros (<c>010</c> reads <c>10</c>); a missing

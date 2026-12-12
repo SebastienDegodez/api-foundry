@@ -17,7 +17,7 @@ const viewModel: OverviewViewModel = {
   pullRequests: [{ address: 'https://github.com/o/r/pull/42', forge: 'GitHub', number: '42', kind: 'examples', file: 'openapi.yaml', status: 'Opened' }],
   archives: [{ name: 'order-1.zip', href: 'http://foundry/a.zip' }],
   noDelivery: false,
-  deliveredExamples: { rows: [], empty: '[ui.deliveredExamples.empty]' },
+  deliveredExamples: { rows: [], empty: '[ui.deliveredExamples.empty]', reading: null, stale: null },
   proposedContracts: { intro: '[ui.overview.proposedContracts.intro]', rows: [], empty: '[ui.overview.proposedContracts.empty]', refusal: null },
   log: [{ key: 0, who: 'Ada', what: 'accepted getOrder', when: 'GET /orders · 10:00' }],
   teamRule: { title: 'Team rule', summary: 'auto-accepted 2 examples', state: 'on' },

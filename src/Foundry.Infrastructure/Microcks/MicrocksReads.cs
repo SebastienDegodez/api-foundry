@@ -10,7 +10,7 @@ namespace Foundry.Infrastructure.Microcks;
 /// it takes a token with the client-credentials grant and keeps it until shortly before it expires. Each exchange, body
 /// included, is bounded by the timeout; no lock is held while waiting, so an unreachable Microcks or Keycloak never queues
 /// the requests behind one another. No answer within the timeout, an error status or a refused token is
-/// <see cref="MicrocksUnavailableException"/>.
+/// <see cref="MicrocksUnavailableException"/>; a read that may find nothing takes <c>404 Not Found</c> as none.
 /// </summary>
 internal sealed class MicrocksReads
 {
@@ -32,7 +32,12 @@ internal sealed class MicrocksReads
     }
 
     /// <summary>The JSON answer of a <c>GET</c> on this Microcks path.</summary>
-    public JsonTree Get(string path)
+    public JsonTree Get(string path) => Read(path, absentAllowed: false)!;
+
+    /// <summary>The JSON answer of a <c>GET</c> on this Microcks path; none when Microcks answers <c>404 Not Found</c>.</summary>
+    public JsonTree? GetOrNone(string path) => Read(path, absentAllowed: true);
+
+    private JsonTree? Read(string path, bool absentAllowed)
     {
         using var request = new HttpRequestMessage(HttpMethod.Get, microcks.Of(path));
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
@@ -40,7 +45,7 @@ internal sealed class MicrocksReads
         {
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", ValidToken(endpoint));
         }
-        return Send(request);
+        return Send(request, absentAllowed);
     }
 
     private string ValidToken(Uri endpoint)
@@ -64,16 +69,20 @@ internal sealed class MicrocksReads
         };
         request.Content.Headers.ContentType = new MediaTypeHeaderValue("application/x-www-form-urlencoded");
         request.Headers.Authorization = new AuthenticationHeaderValue("Basic", credentials);
-        var answer = Send(request);
+        var answer = Send(request, absentAllowed: false)!;
         return Token.Issued(answer.Path("access_token").AsText(), answer.Path("expires_in").AsLong(60), DateTimeOffset.UtcNow);
     }
 
-    private JsonTree Send(HttpRequestMessage request)
+    private JsonTree? Send(HttpRequestMessage request, bool absentAllowed)
     {
         using var deadline = new CancellationTokenSource(timeout);
         try
         {
             using var response = Client.Send(request, HttpCompletionOption.ResponseContentRead, deadline.Token);
+            if (absentAllowed && response.StatusCode == System.Net.HttpStatusCode.NotFound)
+            {
+                return null;
+            }
             if (!response.IsSuccessStatusCode)
             {
                 throw new MicrocksUnavailableException();

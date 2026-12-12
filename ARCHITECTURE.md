@@ -73,11 +73,12 @@ Every external system enters through an anti-corruption layer: a port in the app
 | --- | --- |
 | Read a contract | OpenAPI documents, from Microcks or from a Git repository |
 | Read team settings | The team's `.foundry/` folder (configuration, dictionaries, mappings, rules, skills) |
+| Read what Microcks holds | The examples Microcks imported and the results of its tests |
 | Read scenarios | Gherkin feature files |
 | Read traffic | OTLP trace exports, HAR recordings |
 | Deliver | Pull requests on GitHub or Azure DevOps; a ZIP download |
 | Fill gaps with AI | GitHub Copilot CLI, OpenAI-compatible endpoints |
-| Keep state | Decision journal and other journals (append-only files), proposals and contracts proposed from traffic (one file each) and last contract audits (one file per team space), AI outputs written once (one file per provider and API version), traffic counts (one document per replica and per start, and their sum per team space), on a directory every replica shares; traffic in memory |
+| Keep state | Decision journal and other journals (append-only files), proposals and contracts proposed from traffic (one file each), last contract audits and last readings of Microcks (one file per team space), AI outputs written once (one file per provider and API version), traffic counts (one document per replica and per start, and their sum per team space), on a directory every replica shares; traffic in memory |
 
 ## Folder layout of the core
 

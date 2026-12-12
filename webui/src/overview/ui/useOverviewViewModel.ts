@@ -39,9 +39,13 @@ export type DeliveredExampleLine = {
   pullRequest: { text: string; href: string | null };
   state: string;
   delivered: string | null;
+  // What Microcks holds of the example (FR-104); null before the first reading.
+  microcks: string | null;
 };
 
-export type DeliveredExamplesZone = { rows: DeliveredExampleLine[]; empty: string | null };
+// The zone, with the day of the last reading of Microcks and « stale » beyond the threshold (NFR-03); null before the
+// first reading.
+export type DeliveredExamplesZone = { rows: DeliveredExampleLine[]; empty: string | null; reading: string | null; stale: string | null };
 
 // A proposed contract as the person reads it (FR-107): « payment-webhooks · proposed on 2026-12-09 at 10:00 · 3 operations »,
 // its state, Read, which unfolds its operations, their fields and the document, and, while pending, Accept and Reject.
@@ -135,7 +139,7 @@ export type OverviewViewModel = {
 const quiet = (kind: string) => kind === 'unobserved' || kind === 'silent';
 
 const NOTHING_READ: OverviewData = {
-  entries: [], teamRule: false, mergeRule: false, changes: [], delivered: [], proposed: [], contracts: null, open: null, traffic: null, followUps: null
+  entries: [], teamRule: false, mergeRule: false, changes: [], delivered: [], reading: null, proposed: [], contracts: null, open: null, traffic: null, followUps: null
 };
 
 export type OverviewViewModelInput = {
@@ -275,7 +279,10 @@ export function useOverviewViewModel({ api, labels, language, proposalId, onRefu
       row.openedOn].filter(part => part !== '').join(' · '),
     pullRequest: { text: label('ui.deliveredExamples.pullRequest', row.pullRequest.number), href: row.linked ? row.pullRequest.address : null },
     state: label(`ui.deliveredExamples.state.${row.state}`),
-    delivered: row.delivered ? label('ui.deliveredExamples.delivered') : null
+    delivered: row.delivered ? label('ui.deliveredExamples.delivered') : null,
+    microcks: row.microcks.length > 0
+      ? row.microcks.map(part => label(`ui.deliveredExamples.microcks.${part.label}`, ...part.args)).join(' · ')
+      : null
   }));
 
   const readingOf = (contract: ProposedContract): ProposedContractReading => ({
@@ -395,7 +402,12 @@ export function useOverviewViewModel({ api, labels, language, proposalId, onRefu
     })),
     archives,
     noDelivery: opened.length === 0 && archives.length === 0,
-    deliveredExamples: { rows: delivered, empty: delivered.length === 0 ? label('ui.deliveredExamples.empty') : null },
+    deliveredExamples: {
+      rows: delivered,
+      empty: delivered.length === 0 ? label('ui.deliveredExamples.empty') : null,
+      reading: data.reading ? label('ui.deliveredExamples.microcks.readAt', data.reading.readOn) : null,
+      stale: data.reading?.stale ? label('ui.deliveredExamples.microcks.stale') : null
+    },
     proposedContracts: {
       intro: label('ui.overview.proposedContracts.intro'),
       rows: proposedRows,

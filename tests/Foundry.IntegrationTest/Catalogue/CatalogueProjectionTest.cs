@@ -83,6 +83,35 @@ public sealed class CatalogueProjectionTest : IDisposable
         await projection.StopAsync(TestContext.Current.CancellationToken);
     }
 
+    [Fact]
+    public void Each_step_of_a_pass_runs_after_a_failing_one_and_every_failure_is_logged()
+    {
+        var ran = new List<string>();
+        using var projection = new CatalogueProjection(CatalogueComposition.StepsOf(
+            () => { ran.Add("catalogue"); throw new InvalidOperationException("Microcks does not answer"); },
+            () => { ran.Add("counts"); throw new IOException("The traffic counts cannot be read"); },
+            () => ran.Add("examples")), Interval, time, logger);
+
+        projection.Project();
+
+        Assert.Equal(["catalogue", "counts", "examples"], ran);
+        Assert.Collection(logger.Entries,
+            entry => Assert.Contains("InvalidOperationException: Microcks does not answer", entry.Message, StringComparison.Ordinal),
+            entry => Assert.Contains("IOException: The traffic counts cannot be read", entry.Message, StringComparison.Ordinal));
+        Assert.All(logger.Entries, entry => Assert.Equal(LogLevel.Warning, entry.Level));
+    }
+
+    [Fact]
+    public void A_pass_whose_steps_all_succeed_logs_nothing()
+    {
+        var ran = 0;
+        using var projection = new CatalogueProjection(CatalogueComposition.StepsOf(() => ran++, () => ran++), Interval, time, logger);
+
+        projection.Project();
+
+        Assert.Equal((2, 0), (ran, logger.Entries.Count));
+    }
+
     private async Task WaitingOnItsTimer()
     {
         var deadline = DateTime.UtcNow + Patience;

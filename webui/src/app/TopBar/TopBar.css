@@ -53,6 +53,14 @@
     color: var(--ink);
     line-height: 0;
   }
+  .brand.logo .home {
+    display: flex;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+  }
   .brand.logo svg {
     display: block;
     height: 2.25rem;

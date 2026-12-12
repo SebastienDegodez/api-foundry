@@ -34,9 +34,21 @@ export type DeliveredExample = {
   pullRequest: { address: string; number: string };
   state: 'opened' | 'merged' | 'closed';
   delivered: boolean;
+  // What the last reading of Microcks held of the example (FR-104); null before the first reading. Older servers omit it.
+  microcks?: ExampleInMicrocks | null;
 };
 
-export type DeliveredExamples = { entries: DeliveredExample[] };
+// What Microcks holds of a delivered example (FR-104): not imported, imported with its last test (passed or failed,
+// launched at, ISO-8601 UTC) or never tested, or not yet imported in a later version of its API.
+export type ExampleInMicrocks = {
+  import: 'not-imported' | 'imported' | 'not-yet-in-later-version';
+  lastTest: { outcome: 'passed' | 'failed'; at: string } | null;
+  laterVersion: string | null;
+};
+
+// GET /api/delivered-examples: the journal, the date of the last reading of Microcks (null before the first one) and
+// whether it is stale, beyond the staleness threshold of the instance (NFR-03).
+export type DeliveredExamples = { entries: DeliveredExample[]; microcksReadAt?: string | null; stale?: boolean };
 
 // A proposed contract (FR-107): the contract Foundry deduced from the traffic of a flow without a contract, kept until a
 // person accepts or rejects it. Structure only, never a value of the traffic (NFR-02). The instants are ISO-8601, UTC.
