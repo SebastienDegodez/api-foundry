@@ -73,7 +73,7 @@ public sealed class CatalogueEntries : IEnumerable<CatalogueEntry>
     private static CatalogueEntry MostRecent(IEnumerable<CatalogueEntry> versions) => versions.Aggregate(VersionPrecedence.First);
 
     private static CatalogueEntry MostRecentlyProposed(IEnumerable<CatalogueEntry> proposals) =>
-        proposals.MaxBy(proposal => proposal.Proposal!.ProposedAt())!;
+        proposals.MaxBy(proposal => proposal.ProposedAt())!;
 
     private static int CompareNames(ApiName? name, ApiName? other)
     {

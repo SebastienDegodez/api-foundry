@@ -33,6 +33,9 @@ public sealed record CatalogueEntry(ServedApi Api, ApiFacts Facts)
 
     internal ApiName Name() => Api.Name();
 
+    /// <summary>When the contract of this API without contract was proposed; none for an API with a contract.</summary>
+    internal DateTimeOffset? ProposedAt() => Proposal?.ProposedAt();
+
     internal ApiVersion Version() => Api.Version();
 
     internal ImportDate Imported() => Facts.Imported();

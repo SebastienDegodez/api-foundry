@@ -11,4 +11,6 @@ public sealed record ProposalReview(ProposalReviewState State, ReviewDates Dates
     /// a rejected one no longer does.
     /// </summary>
     public bool IsUnderWay() => State != ProposalReviewState.Rejected;
+
+    internal DateTimeOffset ProposedAt() => Dates.ProposedAt;
 }

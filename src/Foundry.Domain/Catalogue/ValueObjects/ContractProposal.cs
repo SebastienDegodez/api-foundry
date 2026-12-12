@@ -6,7 +6,7 @@ namespace Foundry.Domain.Catalogue;
 /// </summary>
 public sealed record ContractProposal(ProposalReview Review, ProposedShape Shape)
 {
-    internal DateTimeOffset ProposedAt() => Review.Dates.ProposedAt;
+    internal DateTimeOffset ProposedAt() => Review.ProposedAt();
 
     internal bool IsUnderWay() => Review.IsUnderWay();
 }
