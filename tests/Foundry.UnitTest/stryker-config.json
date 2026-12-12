@@ -9,7 +9,8 @@
       "ignore-changes-in": [
         "**/*.md", "**/*.feature", "**/.gitignore", "**/webui/**", "**/docs/**", "**/.github/**", "**/deploy/**", "**/samples/**", "**/scripts/**",
         "**/spikes/**", "**/src/Foundry.Api/**", "**/src/Foundry.Cli/**", "**/src/Foundry.Infrastructure/**",
-        "**/src/Foundry.Analyzers/**", "**/tests/Foundry.IntegrationTest/**", "**/*.slnx", "**/stryker-config.json"
+        "**/src/Foundry.Analyzers/**", "**/tests/Foundry.IntegrationTest/**", "**/*.slnx", "**/stryker-config.json",
+        "**/tests/Resources/**", "**/*.csproj"
       ]
     }
   }
