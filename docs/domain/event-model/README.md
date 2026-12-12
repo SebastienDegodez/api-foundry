@@ -29,7 +29,7 @@ The per-context files are indexes of the features, by context: [design.md](desig
 | [Foundry inside Microcks](microcks-integration/README.md) | Proposal and decision, entry point (reads Team context, Test design) |
 | [Team folder editing](team-folder-editing/README.md) | Team context, Proposal and decision |
 | [Contract audit](contract-audit/README.md) | Contract governance, Test design, Team context |
-| [Contract compatibility](contract-compatibility/README.md) | Contract governance, Proposal and decision |
+| [Contract compatibility](contract-compatibility/README.md) | Contract governance, Proposal and decision, Catalogue |
 | [Contract correction](contract-correction/README.md) | Contract governance, Test design, Team context, Proposal and decision |
 | [Traffic reception](traffic-reception/README.md) | Traffic observation, Test design, Proposal and decision |
 | [API ownership](api-ownership/README.md) | Team context, Test design, Contract governance |

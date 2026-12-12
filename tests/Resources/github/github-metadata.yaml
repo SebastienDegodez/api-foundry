@@ -22,6 +22,9 @@ operations:
       const onAcmePayments = repositories.length === 1 && repositories[0] === "acme-payments";
       if (onAcmePayments && granted === "contents,pull_requests" && permissions.contents === "write"
           && permissions.pull_requests === "write") { return "acme-payments-write"; }
+      const onPaymentsContracts = repositories.length === 1 && repositories[0] === "payments-contracts";
+      const reads = Object.keys(permissions).every((permission) => permissions[permission] === "read");
+      if (onPaymentsContracts && reads && (granted === "contents,pull_requests" || granted === "contents")) { return "payments-contracts-read"; }
       return "unexpected-token";
   GET /repos/{owner}/{repo}/contents/{path}:
     dispatcher: JS
@@ -33,6 +36,9 @@ operations:
       if (onMain && path === "openapi.yaml" && store.get("order-api-main") === "reviewed") { return "order-api-contract-reviewed"; }
       if (onMain && path === "openapi.yaml") { return "order-api-contract"; }
       if (onMain && path === "absent.yaml") { return "absent-file"; }
+      const onProposal = mockRequest.getURIParameter("owner") === "acme" && mockRequest.getURIParameter("repo") === "payments-contracts"
+          && (query.ref || [])[0] === "a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0";
+      if (onProposal && path === "acme-payments.yaml") { return "payments-contracts-proposed"; }
       return "unexpected-content";
   PUT /repos/{owner}/{repo}/contents/{path}:
     dispatcher: JS
@@ -133,6 +139,10 @@ operations:
       const states = {"42": "pull-42-clean", "51": "pull-51-blocked", "52": "pull-52-dirty", "53": "pull-53-clean", "54": "pull-54-clean",
           "55": "pull-55-pushed", "56": "pull-56-closed", "57": "pull-57-merged", "58": "pull-58-retargeted"};
       const number = mockRequest.getURIParameter("pull_number");
+      const onPaymentsContracts = mockRequest.getURIParameter("owner") === "acme" && mockRequest.getURIParameter("repo") === "payments-contracts";
+      const outcomes = {"42": "payments-contracts-pull-42", "40": "payments-contracts-pull-40", "41": "payments-contracts-pull-41",
+          "44": "payments-contracts-pull-44", "45": "payments-contracts-pull-45"};
+      if (onPaymentsContracts) { return outcomes[number] || "unexpected-pull-request-read"; }
       return onOrderApi && states[number] ? states[number] : "unexpected-pull-request-read";
   PUT /repos/{owner}/{repo}/pulls/{pull_number}/merge:
     dispatcher: JS
@@ -145,3 +155,15 @@ operations:
       const known = onOrderApi && merges[number];
       if (!known || request.sha !== merges[number][0] || Object.keys(request).length !== 1) { return "unexpected-merge"; }
       return merges[number][1];
+  GET /repos/{owner}/{repo}/pulls:
+    dispatcher: JS
+    dispatcherRules: |-
+      const query = mockRequest.getRequest().parameters || {};
+      const onPaymentsContracts = mockRequest.getURIParameter("owner") === "acme" && mockRequest.getURIParameter("repo") === "payments-contracts";
+      const state = (query.state || ["open"])[0];
+      return onPaymentsContracts && state === "open" ? "payments-contracts-open" : "unexpected-pull-request-list";
+  GET /repos/{owner}/{repo}/pulls/{pull_number}/files:
+    dispatcher: JS
+    dispatcherRules: |-
+      const onPaymentsContracts = mockRequest.getURIParameter("owner") === "acme" && mockRequest.getURIParameter("repo") === "payments-contracts";
+      return onPaymentsContracts && mockRequest.getURIParameter("pull_number") === "42" ? "payments-contracts-pull-42-files" : "unexpected-pull-request-files";

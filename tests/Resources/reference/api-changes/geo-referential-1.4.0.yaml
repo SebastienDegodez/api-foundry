@@ -1,0 +1,23 @@
+openapi: 3.0.3
+info:
+  title: geo-referential
+  version: "1.4.0"
+  description: "The version of a common API a pull request proposes (EP-003-S02): its repository is bound to no team, so Foundry never reads it."
+paths:
+  /countries:
+    get:
+      operationId: countries.list
+      parameters:
+        - name: region
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: The countries.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: string

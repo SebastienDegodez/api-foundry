@@ -11,6 +11,10 @@ public sealed record ShapeFacts
 
     public override int GetHashCode() => Values.Aggregate(0, (hash, fact) => HashCode.Combine(hash, fact));
 
+    /// <summary>Each fact in its canonical form (<see cref="ShapeFact.Canonical"/>), in ordinal order, one a line (FR-301).</summary>
+    // Stryker disable once Linq : the print only needs an order that does not depend on the contract's; the descending ordinal order is one too, and a print is only compared with prints this same code computes
+    public string Canonical() => string.Join('\n', Values.Select(fact => fact.Canonical()).Order(StringComparer.Ordinal));
+
     /// <summary>The facts of this shape the other one no longer holds, in this order.</summary>
     public IReadOnlyList<ShapeFact> MissingFrom(ShapeFacts other)
     {

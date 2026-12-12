@@ -21,6 +21,8 @@ const labels = {
   'ui.catalogue.age.days': '{0} j',
   'ui.catalogue.age.hours': '{0} h',
   'ui.catalogue.age.minutes': '{0} min',
+  'ui.catalogue.recent.line': '{0} {1} → {2} · {3} cassant · {4}',
+  'ui.catalogue.recent.empty': 'Aucune version proposée en cours de comparaison pour l\'instant.',
   'ui.catalogue.audit.summary': 'audit : {0}, {1} · audité le {2} à {3}',
   'ui.catalogue.audit.errors.many': '{0} erreurs',
   'ui.catalogue.audit.warnings.many': '{0} avertissements',
@@ -38,9 +40,9 @@ const catalogue: Catalogue = { apis: [
     audit: { errors: null, warnings: null, auditedAt: null, failedAt: local(2026, 12, 9, 10, 20) } },
   { name: 'legacy-invoices', version: '1.0.0', protocol: 'REST', owner: { kind: 'unknown', teams: [] }, importedAt: local(2026, 12, 1, 8, 0),
     audit: { errors: null, warnings: null, auditedAt: null, failedAt: null } }
-], verifiedAt: local(2026, 12, 10, 9, 0), ageMinutes: 8, stale: false, protocols: ['REST'] };
+], verifiedAt: local(2026, 12, 10, 9, 0), ageMinutes: 8, stale: false, protocols: ['REST'], recentChanges: [] };
 
-const none = (overrides: Partial<Catalogue> = {}): Catalogue => ({ apis: [], verifiedAt: null, ageMinutes: null, stale: false, protocols: ['REST'], ...overrides });
+const none = (overrides: Partial<Catalogue> = {}): Catalogue => ({ apis: [], verifiedAt: null, ageMinutes: null, stale: false, protocols: ['REST'], recentChanges: [], ...overrides });
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -51,9 +53,10 @@ function deferred<T>() {
 
 function setup(overrides: Parameters<typeof fakeFoundryApi>[0] = {}) {
   const onRefusal = vi.fn();
+  const onChanges = vi.fn();
   const api = fakeFoundryApi({ catalogue: async () => catalogue, ...overrides });
-  const hook = renderHook((props: Partial<CatalogueViewModelInput>) => useCatalogueViewModel({ api, labels, onRefusal, ...props }), { initialProps: {} });
-  return { ...hook, api, onRefusal };
+  const hook = renderHook((props: Partial<CatalogueViewModelInput>) => useCatalogueViewModel({ api, labels, onRefusal, onChanges, ...props }), { initialProps: {} });
+  return { ...hook, api, onRefusal, onChanges };
 }
 
 describe('useCatalogueViewModel', () => {
@@ -179,6 +182,27 @@ describe('useCatalogueViewModel', () => {
       all.resolve(catalogue);
     });
     expect(hook.result.current.rows).toEqual([]);
+    hook.unmount();
+  });
+
+  it('announces each recent change Foundry kept, whatever the filters, and opens the « Changements » page of its API', async () => {
+    const recentChanges = [{ api: 'acme-payments', currentVersion: '2.4.1', proposedVersion: '3.0.0', breaking: 1, comparedAt: local(2026, 12, 9, 9, 50) }];
+    const hook = setup({ catalogue: async () => ({ ...catalogue, apis: [], recentChanges }) });
+    await waitFor(() => expect(hook.result.current.recentChanges).not.toBeNull());
+    expect(hook.result.current.recentChanges?.map(line => line.text)).toEqual(['acme-payments v2.4.1 → v3.0.0 · 1 cassant · 2026-12-09']);
+    expect(hook.result.current.recentEmpty).toBeNull();
+    hook.result.current.openChanges('acme-payments');
+    expect(hook.onChanges).toHaveBeenCalledWith('acme-payments');
+    hook.unmount();
+  });
+
+  it('says that no proposed version is being compared, and announces nothing before Foundry answers', async () => {
+    const pending = setup({ catalogue: () => new Promise(() => {}) });
+    expect([pending.result.current.recentChanges, pending.result.current.recentEmpty]).toEqual([null, null]);
+    pending.unmount();
+    const hook = setup();
+    await waitFor(() => expect(hook.result.current.recentEmpty).toBe('Aucune version proposée en cours de comparaison pour l\'instant.'));
+    expect(hook.result.current.recentChanges).toEqual([]);
     hook.unmount();
   });
 });

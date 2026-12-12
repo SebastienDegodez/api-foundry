@@ -43,6 +43,22 @@ public sealed class YamlContractShapes(long factLimit) : IContractShapes
         return new ContractShape(new ContractVersion(version), new ShapeFacts(new ShapeWalk(root, budget, nodes).Facts()));
     }
 
+    /// <summary>
+    /// What the text names (FR-301): its <c>info.title</c>, and each operation of its paths, in the order of the shape,
+    /// with its <c>operationId</c>. The text is bounded as for its shape.
+    /// </summary>
+    public ContractNames Names(string content)
+    {
+        if (content.Length > CodePointLimit && content.EnumerateRunes().Count() > CodePointLimit)
+        {
+            throw new ContractNotReadableException(ContractNotReadableReason.TooLarge);
+        }
+
+        var nodes = new ShapeNodes();
+        var root = Root(content, nodes);
+        return new ContractNames(nodes.Text(nodes.Child(root, "info"), "title") ?? string.Empty, ShapeWalk.Operations(root, nodes));
+    }
+
     private static YamlMapping Root(string content, ShapeNodes nodes)
     {
         var root = Parsed(content);

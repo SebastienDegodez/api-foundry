@@ -23,6 +23,9 @@ const viewModel = (overrides: Partial<CatalogueViewModel> = {}): CatalogueViewMo
   protocol: '',
   protocols: ['REST'],
   chooseProtocol: vi.fn(),
+  recentChanges: [{ key: '0 acme-payments 3.0.0', api: 'acme-payments', text: 'acme-payments v2.4.1 → v3.0.0 · 1 cassant · 2026-12-09', breaking: true }],
+  recentEmpty: null,
+  openChanges: vi.fn(),
   ...overrides
 });
 
@@ -92,5 +95,16 @@ describe('CatalogueView', () => {
     fireEvent.change(select, { target: { value: 'REST' } });
     expect(vm.chooseScope).toHaveBeenCalledWith('common');
     expect(vm.chooseProtocol).toHaveBeenCalledWith('REST');
+  });
+
+  it('opens the « Changements » page of an API from its name and from the « Changements récents » panel beside the table', () => {
+    const openChanges = vi.fn();
+    const { container } = render(<CatalogueView viewModel={viewModel({ openChanges })} />);
+    fireEvent.click(container.querySelector('tbody tr:last-child th button')!);
+    expect(openChanges).toHaveBeenLastCalledWith('legacy-invoices');
+    expect(container.querySelector('tbody tr:first-child th button')?.getAttribute('title')).toBe('[ui.catalogue.changes.of]');
+    expect(container.querySelector('#recent-changes h3')?.textContent).toBe('[ui.catalogue.recent.title]');
+    fireEvent.click(container.querySelector('#recent-changes li button')!);
+    expect(openChanges).toHaveBeenLastCalledWith('acme-payments');
   });
 });

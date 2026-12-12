@@ -10,6 +10,9 @@ public sealed record Facet(FacetKind Kind, string Value)
 
     public string Value { get; } = Value ?? throw new ArgumentNullException(nameof(Value), ValueAbsent);
 
+    /// <summary>Its kind, then its value, apart (FR-301): the facet in the canonical text of a shape.</summary>
+    public string Canonical(char apart) => Kind.Identifier + apart + Value;
+
     /// <summary>A facet without value: an operation, a property, a required flag.</summary>
     public static Facet Of(FacetKind kind) => new(kind, string.Empty);
 }

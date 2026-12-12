@@ -55,6 +55,23 @@ public sealed class FileCatalogueStoreTest : IDisposable
         Assert.Equal(catalogue.Entries.Select(entry => entry.Audit), Store().Read()?.Entries.Select(entry => entry.Audit));
     }
 
+    /// <summary>FR-301, Q3: each API keeps whether Microcks holds its name in one version alone, its first version.</summary>
+    [Fact]
+    public void Whether_each_API_is_a_first_version_is_read_back_whole()
+    {
+        var catalogue = InternalCatalogue.Of(
+        [
+            Entry("acme-payments", "2.3.0", ApiOwner.Common(), null),
+            Entry("acme-payments", "2.4.1", ApiOwner.Common(), null),
+            Entry("geo-referential", "1.3.0", ApiOwner.Common(), null),
+        ], PassedAt);
+
+        Store().Write(catalogue);
+        var read = Store().Read()?.Entries ?? CatalogueEntries.None;
+
+        Assert.Equal((false, true), (read.IsFirstVersion(new ApiName("acme-payments")), read.IsFirstVersion(new ApiName("geo-referential"))));
+    }
+
     /// <summary>EP-001-S03: the document is additions only; one written before the audit at the pass reads as never audited.</summary>
     [Fact]
     public void A_document_written_before_the_audit_at_the_pass_reads_every_API_as_never_audited()

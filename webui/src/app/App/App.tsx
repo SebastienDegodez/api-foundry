@@ -4,7 +4,6 @@ import { httpFoundryApi } from '../../shared/infrastructure/httpFoundryApi';
 import { bearerToken, type Session } from '../../shared/infrastructure/session';
 import type { ImportedApi } from '../../shared/kernel/foundry';
 import { AdminScreen } from '../../admin/ui/AdminScreen';
-import { CatalogueScreen } from '../../catalogue/ui/CatalogueScreen/CatalogueScreen';
 import { ContextScreen } from '../../context/ui/ContextScreen';
 import { GenerateScreen } from '../../generate/ui/GenerateScreen';
 import { NavigationScreen } from '../../navigation/ui/NavigationScreen';
@@ -22,6 +21,7 @@ import { labelOf, refusalText, type Refusal } from '../../shared/kernel/labels';
 import { HOME, openingScreen } from '../../shared/application/navigation';
 import { showsWithoutMicrocks } from '../../onboarding/application/setup';
 import { AuditWithCorrection } from '../AuditWithCorrection/AuditWithCorrection';
+import { CatalogueWithChanges } from '../CatalogueWithChanges/CatalogueWithChanges';
 import { DivergencesWithCorrection } from '../DivergencesWithCorrection/DivergencesWithCorrection';
 import { TeamSpaceLine } from '../TeamSpaceLine/TeamSpaceLine';
 import { TopBar } from '../TopBar/TopBar';
@@ -265,7 +265,7 @@ export const App = ({ base, host, language, session }: AppProps) => {
             onRefusal={setRefusal}
           />
         ) : null}
-        {screen === 'catalogue' ? <CatalogueScreen api={api} labels={speech.labels} onRefusal={setRefusal} /> : null}
+        {screen === 'catalogue' ? <CatalogueWithChanges api={api} labels={speech.labels} onRefusal={setRefusal} /> : null}
         {screen === 'settings' ? (
           <SettingsScreen api={api} labels={speech.labels} teamSpace={settings?.teamSpace} onRefusal={setRefusal} />
         ) : null}

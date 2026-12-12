@@ -1,6 +1,8 @@
+using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Catalogue;
 
@@ -10,30 +12,34 @@ namespace Foundry.Application.Catalogue;
 /// of the pass. Microcks offers its REST services only (<see cref="IMicrocksContractsGateway"/>); when it does not
 /// answer, the pass fails and writes nothing, so the last catalogue stays. Each entry kept is audited by
 /// <see cref="AuditImportedContractUseCase"/> when its contract changed (EP-001-S03), dated by the pass: the internal view
-/// keeps its dated summary, or the date of its failure beside its last successful summary, and nothing else of it.
+/// keeps its dated summary, or the date of its failure beside its last successful summary, and nothing else of it. Each
+/// version a pull request open on a repository bound to the API's team proposes (<see cref="PullRequestContracts"/>,
+/// <see cref="IdentifyContractVersionUseCase"/>) is compared with the version in force
+/// (<see cref="RetrieveImportedContractUseCase"/>) by <c>diff.classifier v1</c> (<see cref="ClassifyCompatibilityUseCase"/>),
+/// dated by the pass (FR-301, NFR-03), starting from the comparisons the previous pass kept
+/// (<see cref="ProposedVersionComparer"/>).
 /// </summary>
-public sealed class ProjectCatalogueUseCase
+public sealed class ProjectCatalogueUseCase(
+    ApiOwnership ownership,
+    AuditImportedContractUseCase audits,
+    PullRequestContracts pullRequests,
+    IdentifyContractVersionUseCase versions,
+    RetrieveImportedContractUseCase imported,
+    ClassifyCompatibilityUseCase compatibility,
+    ICatalogueStoreGateway store,
+    TimeProvider clock)
 {
-    private readonly ApiOwnership ownership;
-    private readonly AuditImportedContractUseCase audits;
-    private readonly ICatalogueStoreGateway store;
-    private readonly TimeProvider clock;
-
-    public ProjectCatalogueUseCase(ApiOwnership ownership, AuditImportedContractUseCase audits, ICatalogueStoreGateway store, TimeProvider clock)
-    {
-        this.ownership = ownership;
-        this.audits = audits;
-        this.store = store;
-        this.clock = clock;
-    }
-
     public void Handle(ProjectCatalogueCommand command)
     {
         var last = store.Read();
+        var owned = ownership.Imported();
+        var entries = CatalogueEntries.MostRecentOf(owned.Select(api =>
+            new CatalogueEntry(new ServedApi(api.Api, ApiProtocol.Rest), new ApiImport(api.Owner, new ImportDate(api.ImportedAt)))));
         var now = clock.GetUtcNow();
-        var imported = CatalogueEntries.MostRecentOf(ownership.Imported().Select(owned =>
-            new CatalogueEntry(new ServedApi(owned.Api, ApiProtocol.Rest), new ApiImport(owned.Owner, new ImportDate(owned.ImportedAt)))));
-        store.Write(InternalCatalogue.Of(imported.Select(entry => Audited(entry, last?.AuditOf(entry) ?? CatalogueAudit.None, now)), now));
+        var audited = CatalogueEntries.Of(entries.Select(entry => Audited(entry, last?.AuditOf(entry) ?? CatalogueAudit.None, now)), FirstVersionsOf(entries));
+        var comparer = new ProposedVersionComparer(pullRequests, versions, imported, compatibility, last?.Comparisons ?? VersionComparisons.None, now);
+        var comparisons = comparer.Compare(entries.Select(entry => new BoundApi(entry.Api.Identity, BoundRepositoriesOf(owned, entry.Api.Identity.Name))).ToList());
+        store.Write(InternalCatalogue.Of(audited, new CataloguePass(now, comparisons)));
     }
 
     /// <summary>The entry with the state of its audit after the audit of its contract at this pass.</summary>
@@ -47,4 +53,12 @@ public sealed class ProjectCatalogueUseCase
             _ => audit,
         });
     }
+
+    /// <summary>The names of these entries Microcks holds in one version alone.</summary>
+    private static IEnumerable<ApiName> FirstVersionsOf(CatalogueEntries entries) =>
+        entries.Select(entry => entry.Api.Identity.Name).Where(entries.IsFirstVersion);
+
+    /// <summary>The bound repositories of every version of this name.</summary>
+    private static IReadOnlyList<RepositoryName> BoundRepositoriesOf(IEnumerable<OwnedApi> owned, ApiName name) =>
+        [.. owned.Where(api => api.Api.Name == name).SelectMany(api => api.BoundRepositories).Distinct()];
 }

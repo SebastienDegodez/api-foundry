@@ -11,6 +11,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Foundry.Application.Catalogue;
+using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
@@ -19,6 +20,7 @@ using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using Foundry.Infrastructure.ContractAudits;
+using Foundry.Infrastructure.ContractCompatibility;
 using Reqnroll;
 
 namespace Foundry.UnitTest.Catalogue;
@@ -73,7 +75,16 @@ public sealed class CatalogueAuditSummarySteps
     {
         var audits = new AuditImportedContractUseCase(
             new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new RetrieveAuditRuleChoicesUseCase(sources)));
-        project = new ProjectCatalogueUseCase(new ApiOwnership(sources, new IdentifyRepositoryOwnerUseCase(sources)), audits, sources, passClock);
+        var shapes = new YamlContractShapes();
+        project = new ProjectCatalogueUseCase(
+            new ApiOwnership(sources, new IdentifyRepositoryOwnerUseCase(sources)),
+            audits,
+            new PullRequestContracts(sources),
+            new IdentifyContractVersionUseCase(shapes),
+            new RetrieveImportedContractUseCase(sources),
+            new ClassifyCompatibilityUseCase(shapes),
+            sources,
+            passClock);
         read = new ReadCatalogueUseCase(sources, new StalenessThreshold(TimeSpan.FromDays(7)), readClock);
     }
 
