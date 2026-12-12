@@ -88,8 +88,10 @@ public sealed class ApiOperationPageApiTest(SharedInfrastructure infrastructure)
             Assert.Equal(("OperationNotFound", "Opération introuvable dans la version en vigueur"),
                 (unknown.Body.GetProperty("reason").GetString(), unknown.Body.GetProperty("message").GetString()));
 
-            var other = await Answer(client, "/api/portal/apis/legacy-invoices/operations", token);
-            Assert.Equal((HttpStatusCode.NotFound, "ApiNotInCatalogue"), (other.Status, other.Body.GetProperty("reason").GetString()));
+            // A name no test of the shared Microcks imports: its catalogue holds the APIs of every test of the run.
+            var other = await Answer(client, "/api/portal/apis/never-imported/operations", token);
+            Assert.Equal(HttpStatusCode.NotFound, other.Status);
+            Assert.Equal("ApiNotInCatalogue", other.Body.GetProperty("reason").GetString());
         }
         finally
         {
