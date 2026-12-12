@@ -62,15 +62,30 @@ public sealed class ArchitectureTests
 
     /// <summary>
     /// The published shared code uses no feature folder. Known gaps, outside the Test design core and left to their
-    /// owners: the scenario and traffic workflows read ports kept in Design (IScenarioReaderGateway, IWorkflowContractsGateway,
-    /// IGeneratedDocumentWriterGateway).
+    /// owners: the scenario and traffic workflows, with the feature reader and the view builder taken out of them, read ports
+    /// kept in Design (IScenarioReaderGateway, IWorkflowContractsGateway, IGeneratedDocumentWriterGateway).
     /// </summary>
     [Fact]
     public void Application_shared_uses_no_feature() =>
         Assert.Empty(Rules.SharedUsesNoFeature(Layer.Application, "Foundry.Application.", "Shared",
             "Foundry.Application.Shared.Design.ComposeScenarioWorkflowsUseCase",
             "Foundry.Application.Shared.Design.ComposeTrafficWorkflowsUseCase",
-            "Foundry.Application.Shared.Design.ReportTransitionCoverageUseCase"));
+            "Foundry.Application.Shared.Design.ReportTransitionCoverageUseCase",
+            "Foundry.Application.Shared.Design.ScenarioFeatureReader",
+            "Foundry.Application.Shared.Design.WorkflowViewBuilder"));
+
+    /// <summary>
+    /// A use case never takes another use case: it reaches another context through a port of its own feature, an adapter of
+    /// Infrastructure asks the published use case. Known gaps, to move to a port feature by feature.
+    /// </summary>
+    [Fact]
+    public void Application_use_cases_take_no_other_use_case() =>
+        Assert.Empty(Rules.UseCasesTakingAUseCase(Layer.Application, UseCaseKnownGaps.TakingAUseCase));
+
+    /// <summary>A use case takes at most five parameters; more means it does several things. Known gaps, to split feature by feature.</summary>
+    [Fact]
+    public void Application_use_cases_take_at_most_five_parameters() =>
+        Assert.Empty(Rules.UseCasesOverTheParameterBound(Layer.Application, 5, UseCaseKnownGaps.OverTheParameterBound));
 
     /// <summary>
     /// A bounded context of the domain uses only itself and the shared kernel . Known gap, outside the Test design

@@ -123,6 +123,14 @@ public sealed class CounterExampleTests
             Rules.SharedUsesNoFeature(new Layer(Here, Fixtures + ".Features"), Fixtures + ".Features."));
 
     [Fact]
+    public void Use_case_rule_fails_on_a_use_case_that_takes_another_use_case() =>
+        Assert.Equal([Fixtures + ".Application.ChainingUseCase"], Rules.UseCasesTakingAUseCase(Application));
+
+    [Fact]
+    public void Parameter_bound_rule_fails_on_a_use_case_with_six_parameters() =>
+        Assert.Equal([Fixtures + ".Application.CrowdedUseCase"], Rules.UseCasesOverTheParameterBound(Application, 5));
+
+    [Fact]
     public void Guarded_entry_rule_fails_on_a_type_that_runs_the_guarded_use_case_around_its_guard()
     {
         var violations = Rules.UsedOnlyBy([Application], Fixtures + ".Application.GuardedUseCase", Rules.GenerationEntries);

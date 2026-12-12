@@ -59,7 +59,7 @@ public static class TestDesignServices
         }
 
         var tokenUrl = FoundrySettings.Text(configuration, "foundry.microcks.token-url") is { Length: > 0 } token ? new Uri(token) : null;
-        var reader = MicrocksServiceAccount.WithSecretFile(tokenUrl, MicrocksClientIdOf(configuration), 
+        var reader = MicrocksServiceAccount.WithSecretFile(tokenUrl, MicrocksClientIdOf(configuration),
             FoundrySettings.Text(configuration, "foundry.microcks.client-secret-path") is { Length: > 0 } secret ? secret : null);
         var repositories = new ImporterRepositories(
             new Uri(FoundrySettings.Text(configuration, "foundry.github.url") ?? "https://api.github.com"),

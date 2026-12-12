@@ -66,7 +66,8 @@ internal static class Refusals
         if (exception is ContractSourcesUnreachableException unreachable)
         {
             return Answer(StatusCodes.Status503ServiceUnavailable, "HarContractSourcesUnreachable", [string.Join(", ", unreachable.Sources)], language)
-                with { RetryAfterSeconds = 30 };
+                with
+            { RetryAfterSeconds = 30 };
         }
 
         return Mapped(exception) is var (status, reason, parameters) ? Answer(status, reason, parameters, language) : null;

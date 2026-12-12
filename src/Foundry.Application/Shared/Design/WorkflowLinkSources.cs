@@ -1,5 +1,4 @@
 using System.Globalization;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.Shared.Traffic;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -7,18 +6,13 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Application.Shared.Design;
 
 /// <summary>
-/// The links of a workflow other than the contract's (E3.4), for the workflows of scenarios and of journeys alike: those
-/// the team declares in its dictionary, and those the domain deduces from the <c>Location</c> headers of the team space's
-/// traffic (at most <see cref="LocationLinks.MostCalls"/> exchanges read). Reads only this team space (§11 Isolation).
+/// The links of a workflow that the traffic shows (E3.4), for the workflows of scenarios and of journeys alike: those the
+/// domain deduces from the <c>Location</c> headers of the team space's traffic (at most <see cref="LocationLinks.MostCalls"/>
+/// exchanges read).
 /// </summary>
-internal sealed class WorkflowLinkSources(RetrieveTeamLinksUseCase teamLinks, ListObservedExchangesUseCase observedExchanges)
+internal static class WorkflowLinkSources
 {
     private const string Location = "location";
-
-    private readonly TeamDeclaredLinks declaredLinks = new(teamLinks);
-
-    /// <summary>The exchanges the team space keeps, in the order they were kept.</summary>
-    internal IReadOnlyList<ObservedExchange> Exchanges(TeamSpaceId teamSpaceId) => observedExchanges.List(teamSpaceId);
 
     /// <summary>The links the <c>Location</c> headers of these exchanges show.</summary>
     internal static DeducedLinks Deduced(WorkflowContract contract, IReadOnlyList<ObservedExchange> exchanges) =>
@@ -72,7 +66,4 @@ internal sealed class WorkflowLinkSources(RetrieveTeamLinksUseCase teamLinks, Li
     /// <summary>The host of a URI, absolute or network-path (<c>//host/…</c>); none when the text is no URI or names no host.</summary>
     private static string? HostOf(string text) =>
         Uri.TryCreate(text.StartsWith("//", StringComparison.Ordinal) ? "http:" + text : text, UriKind.Absolute, out var uri) && uri.Host.Length != 0 ? uri.Host : null;
-
-    /// <summary>The links the team declares whose operation and target the contract holds, of origin <c>dictionary</c>.</summary>
-    internal ProducerLinks Declared(TeamSpaceId teamSpaceId, WorkflowContract contract) => declaredLinks.Of(teamSpaceId, contract);
 }

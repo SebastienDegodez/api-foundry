@@ -21,15 +21,31 @@ internal sealed record OtlpAnswer(int Status, string Text, long RetryAfterSecond
     /// <summary>The gRPC status code of each HTTP status the receiver answers.</summary>
     private static readonly Dictionary<int, int> GrpcCodes = new()
     {
-        [200] = 0, [400] = 3, [401] = 16, [404] = 12, [408] = 4, [411] = 3, [413] = 8, [415] = 12, [429] = 14, [503] = 14,
+        [200] = 0,
+        [400] = 3,
+        [401] = 16,
+        [404] = 12,
+        [408] = 4,
+        [411] = 3,
+        [413] = 8,
+        [415] = 12,
+        [429] = 14,
+        [503] = 14,
     };
 
     /// <summary>The reason phrases of the receiver's status lines.</summary>
     private static readonly Dictionary<int, string> ReasonPhrases = new()
     {
-        [200] = "OK", [400] = "Bad Request", [401] = "Unauthorized", [404] = "Not Found", [408] = "Request Timeout",
-        [411] = "Length Required", [413] = "Request Entity Too Large", [415] = "Unsupported Media Type",
-        [429] = "Too Many Requests", [503] = "Service Unavailable",
+        [200] = "OK",
+        [400] = "Bad Request",
+        [401] = "Unauthorized",
+        [404] = "Not Found",
+        [408] = "Request Timeout",
+        [411] = "Length Required",
+        [413] = "Request Entity Too Large",
+        [415] = "Unsupported Media Type",
+        [429] = "Too Many Requests",
+        [503] = "Service Unavailable",
     };
 
     public static OtlpAnswer Accepted() => new(200, string.Empty, NoRetry);
