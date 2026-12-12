@@ -23,6 +23,11 @@ internal static class CatalogueEndpoints
         // EP-003-S02: the « Changements » page of an API, as the last pass kept it (FR-301, NFR-03).
         api.MapGet("/portal/apis/{name}/changes", (string name, ReadApiChangesUseCase read) =>
             ApiChangesView.Of(read.Handle(new ReadApiChangesQuery(new ApiName(name)))));
+        // EP-001-S04: the page of an API and of one of its operations, as the last pass kept them (FR-103, FR-105, NFR-03).
+        api.MapGet("/portal/apis/{name}/operations", (string name, ReadApiOperationUseCase read) =>
+            ApiOperationView.Of(read.Handle(new ReadApiOperationQuery(new ApiName(name), null))));
+        api.MapGet("/portal/apis/{name}/operations/{operation}", (string name, string operation, ReadApiOperationUseCase read) =>
+            ApiOperationView.Of(read.Handle(new ReadApiOperationQuery(new ApiName(name), operation))));
         return api;
     }
 

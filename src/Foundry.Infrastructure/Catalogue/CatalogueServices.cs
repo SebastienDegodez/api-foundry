@@ -3,6 +3,7 @@ using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Catalogue;
+using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.Forges;
 using Foundry.Infrastructure.Settings;
 using Foundry.Infrastructure.Stores;
@@ -46,6 +47,14 @@ public static class CatalogueServices
         services.TryAddSingleton<ProjectCatalogueUseCase>();
         services.TryAddSingleton<ReadCatalogueUseCase>();
         services.TryAddSingleton<ReadApiChangesUseCase>();
+        // EP-001-S04: the page of an operation, its fields, types and rules, and the address of the mock of its API.
+        services.TryAddSingleton<IApiOperationsStoreGateway>(_ => new FileApiOperationsStore(StoreServices.DecisionsDirectoryOf(configuration)));
+        services.TryAddSingleton<IContractDescriptions, YamlContractDescriptions>();
+        services.TryAddSingleton<DescribeContractOperationsUseCase>();
+        services.TryAddSingleton<ProjectApiOperationsUseCase>();
+        services.TryAddSingleton(provider => new ReadApiOperationUseCase(
+            provider.GetRequiredService<ICatalogueStoreGateway>(), provider.GetRequiredService<IApiOperationsStoreGateway>(),
+            provider.GetRequiredService<StalenessThreshold>(), null, provider.GetRequiredService<TimeProvider>()));
         return services;
     }
 

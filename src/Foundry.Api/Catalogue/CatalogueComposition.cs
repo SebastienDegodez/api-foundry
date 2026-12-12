@@ -10,7 +10,7 @@ namespace Foundry.Api.Catalogue;
 /// <see cref="CatalogueProjection"/> at start then every <c>foundry.catalogue.projection-interval</c>
 /// (<c>FOUNDRY_CATALOGUE_PROJECTION_INTERVAL</c>): ISO-8601 (<c>PT10M</c>, the default) or <c>hh:mm:ss</c>; zero or
 /// negative, as <c>PT0S</c>, switches the projection off. Each pass runs under the projection lock: one replica at a time.
-/// After the catalogue, the pass sums the traffic counts of every replica (FR-102, FR-103), even when the catalogue failed.
+/// After the catalogue, the pass keeps the operations of each API it listed (FR-103); then it sums the traffic counts of every replica (FR-102, FR-103), even when the catalogue failed.
 /// </summary>
 internal static class CatalogueComposition
 {
@@ -27,6 +27,7 @@ internal static class CatalogueComposition
                 ? PassOf(
                     provider.GetRequiredService<CatalogueProjectionLock>(),
                     provider.GetRequiredService<ProjectCatalogueUseCase>(),
+                    provider.GetRequiredService<ProjectApiOperationsUseCase>(),
                     provider.GetRequiredService<SumTrafficCountsUseCase>())
                 : () => { };
             return new CatalogueProjection(pass, interval, provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ILogger<CatalogueProjection>>());
@@ -34,13 +35,14 @@ internal static class CatalogueComposition
         return services;
     }
 
-    private static Action PassOf(CatalogueProjectionLock projection, ProjectCatalogueUseCase project, SumTrafficCountsUseCase sum) =>
+    private static Action PassOf(CatalogueProjectionLock projection, ProjectCatalogueUseCase project, ProjectApiOperationsUseCase operations, SumTrafficCountsUseCase sum) =>
         () => projection.Alone(() =>
         {
             // A failure of the catalogue (Microcks out of reach) does not keep the counts from being summed.
             try
             {
                 project.Handle(new ProjectCatalogueCommand());
+                operations.Handle(new ProjectApiOperationsCommand());
             }
             finally
             {

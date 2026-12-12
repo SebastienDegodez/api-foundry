@@ -55,6 +55,9 @@
   <ItemGroup>
     <None Include="../Resources/reference/api-catalogue/*.yaml"
           Link="Catalogue/reference/api-catalogue/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- EP-001-S04: the contracts whose operations the page of an operation shows. -->
+    <None Include="../Resources/reference/api-operations/*.yaml"
+          Link="Catalogue/reference/api-operations/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <!-- The proposal adapters (delivery checks) read the reference files of tests/Resources. -->
   <ItemGroup>
