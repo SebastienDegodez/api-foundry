@@ -17,9 +17,9 @@ defaults:
   run:
     shell: bash
 
-concurrency:
-  group: mutation-solution-poc-${{ github.ref }}
-  cancel-in-progress: true
+concurrency: # one group per commit: a new commit does not cancel a run still measuring
+  group: mutation-solution-poc-${{ github.sha }}
+  cancel-in-progress: false
 
 env:
   STORY: c4dd442
@@ -61,6 +61,8 @@ jobs:
           DOTNET_hostBuilder__reloadConfigOnChange: "false"
         run: |
           dotnet tool restore >/dev/null
+          # The scope's solution leaves out the projects its projects reference: build them first (reference assemblies).
+          dotnet build Foundry.slnx -c Release --nologo -v quiet
           start=$(date +%s)
           dotnet tool run dotnet-stryker --skip-version-check --config-file "stryker-config-$SCOPE.json" \
             --since:"$(git rev-parse "$STORY~1")" --output "$PWD/StrykerOutput/$SCOPE" 2>&1 | tee stryker.log
