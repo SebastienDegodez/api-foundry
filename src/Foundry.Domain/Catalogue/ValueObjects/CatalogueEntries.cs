@@ -31,7 +31,7 @@ public sealed class CatalogueEntries : IEnumerable<CatalogueEntry>
 
     /// <summary>The state of the audit of the API of the same name as this entry; never audited when there is none.</summary>
     public CatalogueAudit AuditOf(CatalogueEntry entry) =>
-        entries.FirstOrDefault(kept => kept.Name() == entry.Name())?.Audit ?? CatalogueAudit.None;
+        entries.Where(entry.IsTheSameApiAs).Select(kept => kept.Audit).FirstOrDefault(CatalogueAudit.None);
 
     public IEnumerator<CatalogueEntry> GetEnumerator() => entries.GetEnumerator();
 

@@ -29,6 +29,9 @@ public sealed record CatalogueEntry(ServedApi Api, ApiFacts Facts)
 
     internal ApiOwner Owner() => Facts.Owner();
 
+    /// <summary>Whether this entry and the other are the same API of the catalogue: the same name, whatever the version.</summary>
+    internal bool IsTheSameApiAs(CatalogueEntry other) => Name() == other.Name();
+
     internal bool IsServedWith(ApiProtocol protocol) => Api.Protocol == protocol;
 
     /// <summary>The order of the ordinal texts of the two versions: above zero when this one comes after.</summary>
