@@ -51,6 +51,11 @@
     <None Include="../../src/Foundry.Infrastructure/Resources/schema/APIExamples-v1alpha1-schema.json"
           Link="DesignAdapters/schema/APIExamples-v1alpha1-schema.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- EP-001-S03: the contracts the in-memory Microcks of the scenarios of the audit summary of the catalogue holds. -->
+  <ItemGroup>
+    <None Include="../Resources/reference/api-catalogue/*.yaml"
+          Link="Catalogue/reference/api-catalogue/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
   <!-- The proposal adapters (delivery checks) read the reference files of tests/Resources. -->
   <ItemGroup>
     <None Include="../Resources/reference/delivery-checks/**/*.yaml"

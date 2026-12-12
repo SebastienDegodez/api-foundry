@@ -93,6 +93,7 @@ paths:
                       "ui.audit.role.secondary": "secondary",
                       "ui.audit.rule.audit.error-responses": "No 4xx response declared",
                       "ui.audit.rule.audit.examples": "Missing examples",
+                      "ui.audit.rule.audit.expected-errors": "{0} expected, not declared",
                       "ui.audit.rule.audit.naming": "Inconsistent naming {0}",
                       "ui.audit.rule.audit.references": "Unresolved reference {0}",
                       "ui.audit.rule.field-not-declared": "{0}: a property not declared",
@@ -125,6 +126,7 @@ paths:
                       "ui.audit.title": "Audit contracts",
                       "ui.audit.title.audit.error-responses": "No 4xx response declared",
                       "ui.audit.title.audit.examples": "Missing examples",
+                      "ui.audit.title.audit.expected-errors": "Expected error response not declared",
                       "ui.audit.title.audit.naming": "Inconsistent naming",
                       "ui.audit.title.audit.references": "Unresolved reference",
                       "ui.audit.title.security.authentication": "Authentication missing",
@@ -146,6 +148,7 @@ paths:
                       "ui.audit.why": "{0} Rule {1}.",
                       "ui.audit.why.audit.error-responses": "Without a declared 4xx response, consumers meet errors the contract does not describe and no error example can be designed for them.",
                       "ui.audit.why.audit.examples": "A response body without example leaves Microcks nothing to mock with and consumers nothing to read.",
+                      "ui.audit.why.audit.expected-errors": "The contract makes this error expected (a resource named in the path, a constrained request body, a security requirement or its scopes) without declaring it, by its status or its range (a default response does not count): consumers meet it undescribed and no example of it is generated.",
                       "ui.audit.why.audit.naming": "One name spelt two ways makes consumers map the same field twice and splits the code generated from the contract.",
                       "ui.audit.why.audit.references": "The schema this $ref points to does not exist in the contract: consumers, code generators and Microcks cannot read the operation as written.",
                       "ui.audit.why.security.authentication": "No security scheme applies to this operation: anyone can call it (broken authentication).",
@@ -168,6 +171,16 @@ paths:
                       "ui.catalogue.age.hours": "{0} h",
                       "ui.catalogue.age.minutes": "{0} min",
                       "ui.catalogue.api": "API",
+                      "ui.catalogue.audit.errors.many": "{0} errors",
+                      "ui.catalogue.audit.errors.one": "{0} error",
+                      "ui.catalogue.audit.errors.zero": "{0} errors",
+                      "ui.catalogue.audit.failed": "audit failed on {0} at {1}",
+                      "ui.catalogue.audit.lastFailed": "{0} · last audit failed on {1} at {2}",
+                      "ui.catalogue.audit.notYet": "not audited yet",
+                      "ui.catalogue.audit.summary": "audit: {0}, {1} · audited on {2} at {3}",
+                      "ui.catalogue.audit.warnings.many": "{0} warnings",
+                      "ui.catalogue.audit.warnings.one": "{0} warning",
+                      "ui.catalogue.audit.warnings.zero": "{0} warnings",
                       "ui.catalogue.changes": "Changes",
                       "ui.catalogue.changes.of": "Changes of {0}",
                       "ui.catalogue.empty": "No API in the catalogue yet: it fills at the next reading of Microcks.",
@@ -177,6 +190,7 @@ paths:
                       "ui.catalogue.importedAt": "Import",
                       "ui.catalogue.importedUnknown": "import date unknown",
                       "ui.catalogue.intro": "Every REST API imported in Microcks, with its team and its version, dated by their import.",
+                      "ui.catalogue.lastAudit": "Last audit",
                       "ui.catalogue.owner": "Team",
                       "ui.catalogue.owner.common": "Common API",
                       "ui.catalogue.owner.unknown": "Unknown owner",
@@ -306,6 +320,7 @@ paths:
                       "ui.context.algorithms.what.diff.classifier": "Classifies contract changes as breaking or non-breaking",
                       "ui.context.algorithms.what.equivalence.partitions": "Valid and invalid classes from types, enums, patterns, required fields",
                       "ui.context.algorithms.what.generators.format": "email, IBAN, date, UUID from the format and the field name",
+                      "ui.context.algorithms.what.generators.required": "Required boolean, error code, numbered identifier from the contract alone, flagged to review",
                       "ui.context.algorithms.what.path.naming": "Names path parameters from the contract or the dictionary",
                       "ui.context.algorithms.what.schema.inference": "Builds schemas from observed bodies, merges observations",
                       "ui.context.algorithms.what.state.transitions": "One example per state, one workflow per path, from enums and operations",
@@ -406,6 +421,7 @@ paths:
                       "ui.correction.check.ai-file-flagged": "AI-generated files flagged for review",
                       "ui.correction.check.api-examples-v1alpha1": "APIExamples valid against the v1alpha1 schema",
                       "ui.correction.check.arazzo-1.1": "Arazzo workflows are valid",
+                      "ui.correction.check.bodies-conform": "Bodies conform to the contract",
                       "ui.correction.check.no-secret": "No secret in the pull request text",
                       "ui.correction.check.notApplicable": "Not applicable",
                       "ui.correction.check.openapi-valid": "OpenAPI still valid",
@@ -840,11 +856,14 @@ paths:
                       "ui.nav.check": "Check",
                       "ui.nav.configure": "Configure",
                       "ui.nav.portal": "Portal",
+                      "ui.note.DeducedValueToReview": "value deduced from the contract alone (a boolean, the code of a declared error): to review, not a final value",
+                      "ui.note.GenericPlaceholder": "generic identifier numbered after its name: to replace with a real one",
                       "ui.note.IncompleteExchange": "incomplete exchange: the observed response carried no body",
                       "ui.note.MaskedValueToComplete": "masked by the sender, no format or dictionary to replace it: to complete",
                       "ui.note.NoRequiredField": "no required field, written as an empty object",
                       "ui.note.ObservedTemplate": "observed value with double braces, kept as received: not an expression Foundry wrote, though Microcks reads it as a template",
                       "ui.note.OutsideContract": "outside the contract: the contract does not allow the observed value",
+                      "ui.note.RequiredValueToComplete": "required, and neither the contract nor a dictionary gives a value: to complete",
                       "ui.notice": "{0}: {1}",
                       "ui.notices": "Notices",
                       "ui.origin.kind.ai": "AI",
@@ -953,6 +972,7 @@ paths:
                       "ui.preview.check.ai-file-flagged": "AI file flagged",
                       "ui.preview.check.api-examples-v1alpha1": "APIExamples valid against v1alpha1",
                       "ui.preview.check.arazzo-1.1": "Arazzo workflows valid",
+                      "ui.preview.check.bodies-conform": "Bodies conform to the contract",
                       "ui.preview.check.no-secret": "No secret",
                       "ui.preview.check.openapi-valid": "OpenAPI valid",
                       "ui.preview.check.operation-keys": "Operation keys match the contract",
@@ -965,6 +985,7 @@ paths:
                       "ui.preview.files": "Files · {0}",
                       "ui.preview.finding.AiFile": "{0}: generated by AI, review needed",
                       "ui.preview.finding.AiMentionMissing": "{0}: AI file without the mention \"Generated by AI, review needed\"",
+                      "ui.preview.finding.BodyOffContract": "{0}: bodies off their schema ({1}), to complete or correct",
                       "ui.preview.finding.ContractMissing": "no contract to check against",
                       "ui.preview.finding.OpenApiInvalid": "{0}: invalid OpenAPI ({1})",
                       "ui.preview.finding.SchemaViolation": "{0}: {1}",
@@ -1310,6 +1331,7 @@ paths:
                       "ui.trafficContract.check.ai-file-flagged": "AI-generated files flagged for review",
                       "ui.trafficContract.check.api-examples-v1alpha1": "APIExamples valid against the v1alpha1 schema",
                       "ui.trafficContract.check.arazzo-1.1": "Arazzo workflows valid",
+                      "ui.trafficContract.check.bodies-conform": "Bodies conform to the contract",
                       "ui.trafficContract.check.no-secret": "No secret in the file",
                       "ui.trafficContract.check.openapi-valid": "OpenAPI valid",
                       "ui.trafficContract.check.operation-keys": "Operation keys match the contract",
@@ -4603,7 +4625,7 @@ paths:
   /api/portal/catalogue:
     get:
       operationId: catalogue
-      summary: 'The catalogue of the portal: each REST API of Microcks once per name, its owner, its version and its import date, under the filters chosen, dated by its last verification 8 minutes ago (FR-101, FR-102, NFR-03). One example per filter, dispatched on scope and protocol: Lucas of checkout-team and payments-team reads « Mes API ».'
+      summary: 'The catalogue of the portal: each REST API of Microcks once per name, its owner, its version, its import date and the dated summary of its last audit (EP-001-S03), under the filters chosen, dated by its last verification 8 minutes ago (FR-101, FR-102, NFR-03). One example per filter, dispatched on scope and protocol: Lucas of checkout-team and payments-team reads « Mes API ».'
       parameters:
         - name: scope
           in: query
@@ -4635,13 +4657,17 @@ paths:
                     {
                       "apis": [
                         {"name": "acme-geo", "version": "1.3.0", "protocol": "REST",
-                         "owner": {"kind": "common", "teams": []}, "importedAt": "2026-12-09T09:40:00Z"},
+                         "owner": {"kind": "common", "teams": []}, "importedAt": "2026-12-09T09:40:00Z",
+                         "audit": {"errors": 0, "warnings": 1, "auditedAt": "2026-12-08T16:00:00Z", "failedAt": null}},
                         {"name": "acme-legacy", "version": "1.0.0", "protocol": "REST",
-                         "owner": {"kind": "unknown", "teams": []}, "importedAt": "2026-12-01T08:00:00Z"},
+                         "owner": {"kind": "unknown", "teams": []}, "importedAt": "2026-12-01T08:00:00Z",
+                         "audit": {"errors": null, "warnings": null, "auditedAt": null, "failedAt": null}},
                         {"name": "acme-orders", "version": "1.2.0", "protocol": "REST",
-                         "owner": {"kind": "team", "teams": ["orders-team"]}, "importedAt": "2026-12-08T16:45:00Z"},
+                         "owner": {"kind": "team", "teams": ["orders-team"]}, "importedAt": "2026-12-08T16:45:00Z",
+                         "audit": {"errors": 1, "warnings": 0, "auditedAt": "2026-12-08T17:00:00Z", "failedAt": "2026-12-10T08:50:00Z"}},
                         {"name": "acme-payments", "version": "2.3.0", "protocol": "REST",
-                         "owner": {"kind": "team", "teams": ["payments-team"]}, "importedAt": "2026-12-09T10:12:00Z"}
+                         "owner": {"kind": "team", "teams": ["payments-team"]}, "importedAt": "2026-12-09T10:12:00Z",
+                         "audit": {"errors": 2, "warnings": 5, "auditedAt": "2026-12-09T10:20:00Z", "failedAt": null}}
                       ],
                       "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST"],
                       "recentChanges": [
@@ -4653,7 +4679,8 @@ paths:
                     {
                       "apis": [
                         {"name": "acme-payments", "version": "2.3.0", "protocol": "REST",
-                         "owner": {"kind": "team", "teams": ["payments-team"]}, "importedAt": "2026-12-09T10:12:00Z"}
+                         "owner": {"kind": "team", "teams": ["payments-team"]}, "importedAt": "2026-12-09T10:12:00Z",
+                         "audit": {"errors": 2, "warnings": 5, "auditedAt": "2026-12-09T10:20:00Z", "failedAt": null}}
                       ],
                       "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST"], "recentChanges": []
                     }
@@ -4662,7 +4689,8 @@ paths:
                     {
                       "apis": [
                         {"name": "acme-geo", "version": "1.3.0", "protocol": "REST",
-                         "owner": {"kind": "common", "teams": []}, "importedAt": "2026-12-09T09:40:00Z"}
+                         "owner": {"kind": "common", "teams": []}, "importedAt": "2026-12-09T09:40:00Z",
+                         "audit": {"errors": 0, "warnings": 1, "auditedAt": "2026-12-08T16:00:00Z", "failedAt": null}}
                       ],
                       "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST"], "recentChanges": []
                     }
@@ -4671,13 +4699,17 @@ paths:
                     {
                       "apis": [
                         {"name": "acme-geo", "version": "1.3.0", "protocol": "REST",
-                         "owner": {"kind": "common", "teams": []}, "importedAt": "2026-12-09T09:40:00Z"},
+                         "owner": {"kind": "common", "teams": []}, "importedAt": "2026-12-09T09:40:00Z",
+                         "audit": {"errors": 0, "warnings": 1, "auditedAt": "2026-12-08T16:00:00Z", "failedAt": null}},
                         {"name": "acme-legacy", "version": "1.0.0", "protocol": "REST",
-                         "owner": {"kind": "unknown", "teams": []}, "importedAt": "2026-12-01T08:00:00Z"},
+                         "owner": {"kind": "unknown", "teams": []}, "importedAt": "2026-12-01T08:00:00Z",
+                         "audit": {"errors": null, "warnings": null, "auditedAt": null, "failedAt": null}},
                         {"name": "acme-orders", "version": "1.2.0", "protocol": "REST",
-                         "owner": {"kind": "team", "teams": ["orders-team"]}, "importedAt": "2026-12-08T16:45:00Z"},
+                         "owner": {"kind": "team", "teams": ["orders-team"]}, "importedAt": "2026-12-08T16:45:00Z",
+                         "audit": {"errors": 1, "warnings": 0, "auditedAt": "2026-12-08T17:00:00Z", "failedAt": "2026-12-10T08:50:00Z"}},
                         {"name": "acme-payments", "version": "2.3.0", "protocol": "REST",
-                         "owner": {"kind": "team", "teams": ["payments-team"]}, "importedAt": "2026-12-09T10:12:00Z"}
+                         "owner": {"kind": "team", "teams": ["payments-team"]}, "importedAt": "2026-12-09T10:12:00Z",
+                         "audit": {"errors": 2, "warnings": 5, "auditedAt": "2026-12-09T10:20:00Z", "failedAt": null}}
                       ],
                       "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST"], "recentChanges": []
                     }
@@ -4686,7 +4718,8 @@ paths:
                     {
                       "apis": [
                         {"name": "acme-geo", "version": "1.3.0", "protocol": "REST",
-                         "owner": {"kind": "common", "teams": []}, "importedAt": "2026-12-09T09:40:00Z"}
+                         "owner": {"kind": "common", "teams": []}, "importedAt": "2026-12-09T09:40:00Z",
+                         "audit": {"errors": 0, "warnings": 1, "auditedAt": "2026-12-08T16:00:00Z", "failedAt": null}}
                       ],
                       "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST"], "recentChanges": []
                     }
@@ -7034,7 +7067,7 @@ components:
           type: array
           items:
             type: object
-            required: [name, version, protocol, owner, importedAt]
+            required: [name, version, protocol, owner, importedAt, audit]
             properties:
               name: {type: string}
               version: {type: string}
@@ -7046,6 +7079,14 @@ components:
                   kind: {type: string, enum: [team, common, unknown]}
                   teams: {type: array, items: {type: string}}
               importedAt: {type: [string, 'null'], format: date-time}
+              audit:
+                type: object
+                required: [errors, warnings, auditedAt, failedAt]
+                properties:
+                  errors: {type: [integer, 'null']}
+                  warnings: {type: [integer, 'null']}
+                  auditedAt: {type: [string, 'null'], format: date-time}
+                  failedAt: {type: [string, 'null'], format: date-time}
         recentChanges:
           type: array
           items:

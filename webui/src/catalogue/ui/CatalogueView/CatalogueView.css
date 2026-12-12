@@ -107,4 +107,8 @@
   .empty {
     color: var(--muted);
   }
+  /* A failed audit: the warning colour of the theme, AA on the card in Paper (6.2:1) and Deep Ink (5.8:1). */
+  .audit.failed {
+    color: var(--warning);
+  }
 }

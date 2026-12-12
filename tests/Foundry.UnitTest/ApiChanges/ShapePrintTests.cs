@@ -1,6 +1,7 @@
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.Contract;
 using Foundry.Domain.SharedKernel;
+using ContractPrint = Foundry.Domain.Catalogue.ContractPrint;
 
 namespace Foundry.UnitTest.ApiChanges;
 

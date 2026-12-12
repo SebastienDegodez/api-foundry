@@ -10,7 +10,8 @@ namespace Foundry.Api.Catalogue;
 /// whole minutes ago it ran at the clock of the instance (both <c>null</c> before the first pass), whether it is stale;
 /// the protocols the protocol filter offers; and the « Changements récents » panel (FR-301): each comparison kept, the most
 /// recent first, its API, the version in force and the version proposed, how many changes break a consumer, and when it
-/// was compared.
+/// was compared. Each API carries the dated summary of its audit (EP-001-S03): <c>audit</c>, its <c>errors</c>,
+/// <c>warnings</c>, <c>auditedAt</c> and <c>failedAt</c>, each <c>null</c> when there is none; never its detail.
 /// </summary>
 internal sealed record CatalogueView(
     IReadOnlyList<CatalogueApiView> Apis,
@@ -22,7 +23,7 @@ internal sealed record CatalogueView(
 {
     public static CatalogueView Of(CatalogueViewModel catalogue) =>
         new([.. catalogue.Apis.Select(api => new CatalogueApiView(
-            api.Api.Name.Value, api.Api.Version.Value, api.Protocol, CatalogueOwnerView.Of(api.Owner), api.ImportedAt))],
+            api.Api.Name.Value, api.Api.Version.Value, api.Protocol, CatalogueOwnerView.Of(api.Owner), api.ImportedAt, api.Audit))],
             catalogue.VerifiedAt, catalogue.Age is { } age ? (long)age.TotalMinutes : null, catalogue.Stale,
             [.. catalogue.Protocols.Select(protocol => protocol.Name)],
             [.. catalogue.RecentChanges.Select(change => new RecentChangeView(
@@ -33,7 +34,7 @@ internal sealed record CatalogueView(
 internal sealed record RecentChangeView(string Api, string CurrentVersion, string ProposedVersion, int Breaking, DateTimeOffset ComparedAt);
 
 /// <summary>An API of the catalogue as JSON.</summary>
-internal sealed record CatalogueApiView(string Name, string Version, string Protocol, CatalogueOwnerView Owner, DateTimeOffset? ImportedAt);
+internal sealed record CatalogueApiView(string Name, string Version, string Protocol, CatalogueOwnerView Owner, DateTimeOffset? ImportedAt, CatalogueAuditViewModel Audit);
 
 /// <summary>The owner of an API of the catalogue as JSON: its kind and its teams.</summary>
 internal sealed record CatalogueOwnerView(string Kind, IReadOnlyList<string> Teams)

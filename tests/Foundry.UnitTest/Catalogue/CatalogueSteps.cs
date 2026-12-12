@@ -7,11 +7,13 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Foundry.Application.Catalogue;
 using Foundry.Application.Shared.Contract;
+using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
+using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.ContractCompatibility;
 using Reqnroll;
 
@@ -33,8 +35,11 @@ public sealed class CatalogueSteps
     public CatalogueSteps()
     {
         var shapes = new YamlContractShapes();
+        var audits = new AuditImportedContractUseCase(
+            new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new RetrieveAuditRuleChoicesUseCase(sources)));
         project = new ProjectCatalogueUseCase(
             new ApiOwnership(sources, new IdentifyRepositoryOwnerUseCase(sources)),
+            audits,
             new PullRequestContracts(sources),
             new IdentifyContractVersionUseCase(shapes),
             new RetrieveImportedContractUseCase(sources),

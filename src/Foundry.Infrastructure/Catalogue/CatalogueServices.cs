@@ -1,5 +1,6 @@
 using Foundry.Application.Catalogue;
 using Foundry.Application.Shared.Contract;
+using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Catalogue;
 using Foundry.Infrastructure.Forges;
@@ -17,7 +18,9 @@ namespace Foundry.Infrastructure.Catalogue;
 /// threshold of the instance (NFR-03): <c>foundry.catalogue.stale-after</c> (<c>FOUNDRY_CATALOGUE_STALE_AFTER</c>), an
 /// ISO-8601 duration (<c>P7D</c>, the default) or a number and a unit (<c>7d</c>, <c>12h</c>), read when the threshold is
 /// first resolved, which the composition root does at the start: one that cannot be read, zero or negative stops the start
-/// naming it. A threshold registered before is kept and the setting left unread.
+/// naming it. A threshold registered before is kept and the setting left unread. The pass audits the contract of each API
+/// whose contract changed (EP-001-S03) with the contract audits of Contract governance (<c>AddFoundryContractAudits</c>:
+/// the outlines and the rulesets of the teams), the text of the contract read from Microcks.
 /// </summary>
 public static class CatalogueServices
 {
@@ -31,6 +34,9 @@ public static class CatalogueServices
         services.TryAddSingleton<ICatalogueStoreGateway>(_ => new FileCatalogueStore(StoreServices.DecisionsDirectoryOf(configuration)));
         services.TryAddSingleton(_ => new CatalogueProjectionLock(StoreServices.DecisionsDirectoryOf(configuration)));
         services.TryAddSingleton(_ => StalenessThresholdOf(configuration));
+        // EP-001-S03: the dated summary of the audit of each contract that changed.
+        services.TryAddSingleton<RetrieveImportedContractTextUseCase>();
+        services.TryAddSingleton<AuditImportedContractUseCase>();
         // EP-003-S02: the versions the pull requests of the bound repositories propose, compared with the version in force.
         services.AddFoundryForges(configuration);
         services.TryAddSingleton<PullRequestContracts>();

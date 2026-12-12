@@ -11,14 +11,15 @@ namespace Foundry.UnitTest.ApiChanges;
 /// <summary>
 /// In-memory doubles of what the comparison of a proposed version reads and keeps (EP-003-S02): Microcks' imported APIs
 /// with the repository of their importer, their import date and their contract text; the administrator's bindings; the
-/// forge of the bound repositories, with its pull requests (open, merged on a date, or closed) and the contract file each
+/// audit rules of the teams, none chosen, as the pass audits each contract it sees change (EP-001-S03); the forge of the
+/// bound repositories, with its pull requests (open, merged on a date, or closed) and the contract file each
 /// changes at its head; and the store of the catalogue. The texts are the reference contracts of
 /// <c>tests/Resources/reference/api-changes/</c>. The use cases are tested on in-memory implementations of their
 /// interfaces, the convention of Foundry.UnitTest (CONTRIBUTING.md, Domain changes; AGENTS.md, Test placement rules), as
 /// <c>CatalogueSources</c> does; the mocking strategy of the repository stays Microcks (skraft-config.json): the real
 /// Microcks and the GitHub simulation are read in containers by the walking skeleton (§11 Tests).
 /// </summary>
-internal sealed class ProposedVersionSources : IMicrocksContractsGateway, IInstanceBindings, IRepositoryPullRequestsGateway, ICatalogueStoreGateway
+internal sealed class ProposedVersionSources : IMicrocksContractsGateway, IInstanceBindings, ITeamAuditRulesGateway, IRepositoryPullRequestsGateway, ICatalogueStoreGateway
 {
     private readonly List<ImportedApi> imported = [];
     private readonly Dictionary<ApiIdentity, string> contracts = [];
@@ -87,6 +88,8 @@ internal sealed class ProposedVersionSources : IMicrocksContractsGateway, IInsta
         contracts.TryGetValue(api, out var contract) ? new ContractDocument(api.Name.Value + ".yaml", contract) : null;
 
     public RepositoryOwners Owners() => new(bindings);
+
+    public AuditRuleChoices? Read(TeamSpaceId teamSpaceId) => null;
 
     public IReadOnlyList<OpenPullRequest> OpenOn(RepositoryName repository) =>
         unreachable.Contains(repository) ? throw new RepositoryUnavailableException(repository.Forge) : [.. pullRequests

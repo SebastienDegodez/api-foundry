@@ -86,6 +86,28 @@ internal static class Rules
         NetArchTest.Rules.Types.InAssembly(layer.Assembly).That()
             .ResideInNamespaceMatching($"^{System.Text.RegularExpressions.Regex.Escape(root + feature)}(\\.|$)");
 
+    /// <summary>
+    /// The types of <paramref name="feature"/> (a namespace of the layer) that reach one of <paramref name="ports"/>: by a
+    /// dependency of their own, or through a type of the layer that reaches one, however deep (a use case, a service it is
+    /// built on). The types that reach a port are gathered until no more are found, then the feature is scanned for them;
+    /// a nested type is named as the scan names it (<c>Outer/Nested</c>).
+    /// </summary>
+    public static string[] FeatureReachesNone(Layer layer, string feature, params string[] ports)
+    {
+        var reaching = new HashSet<string>(ports, StringComparer.Ordinal);
+        int known;
+        do
+        {
+            known = reaching.Count;
+            reaching.UnionWith(layer.BusinessTypes().And().HaveDependencyOnAny([.. reaching]).GetTypes()
+                .Select(type => type.FullName!.Replace('+', '/')));
+        }
+        while (reaching.Count > known);
+
+        return [.. Names(layer.BusinessTypes().And().ResideInNamespace(feature).Should().NotHaveDependencyOnAny([.. reaching]).GetResult())
+            .Order(StringComparer.Ordinal)];
+    }
+
     /// <summary>The use cases that may run the example generation: the <c>Propose*</c> ones, which check a right first, and the pipeline of <c>foundry generate</c>, which runs on the local team folder.</summary>
     public const string GenerationEntries = @"\.(Propose[A-Za-z]*|RunPipelineGeneration)UseCase$";
 

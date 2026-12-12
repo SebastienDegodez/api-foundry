@@ -37,6 +37,36 @@ public sealed class FileCatalogueStoreTest : IDisposable
         Assert.Equal(["internal.json"], Directory.EnumerateFiles(Path.Combine(directory, ".catalogue")).Select(Path.GetFileName));
     }
 
+    /// <summary>EP-001-S03: each API keeps the state of its audit, its last successful audit, its last failure, or none.</summary>
+    [Fact]
+    public void The_state_of_the_audit_of_each_API_is_read_back_whole()
+    {
+        var audited = CatalogueAudit.Succeeded(new AuditedPrint("5e1f"), new FindingCounts(2, 5), PassedAt);
+        var catalogue = InternalCatalogue.Of(
+        [
+            Entry("acme-payments", "2.3.0", ApiOwner.Of([new TeamSpaceId("payments-team")]), null).AuditedAs(audited.Failed(PassedAt.AddMinutes(50))),
+            Entry("checkout-carts", "1.0.0", ApiOwner.Of([new TeamSpaceId("checkout-team")]), null).AuditedAs(audited),
+            Entry("geo-referential", "1.3.0", ApiOwner.Common(), null).AuditedAs(CatalogueAudit.None.Failed(PassedAt)),
+            Entry("legacy-invoices", "1.0.0", ApiOwner.Unknown(), null),
+        ], PassedAt);
+
+        Store().Write(catalogue);
+
+        Assert.Equal(catalogue.Entries.Select(entry => entry.Audit), Store().Read()?.Entries.Select(entry => entry.Audit));
+    }
+
+    /// <summary>EP-001-S03: the document is additions only; one written before the audit at the pass reads as never audited.</summary>
+    [Fact]
+    public void A_document_written_before_the_audit_at_the_pass_reads_every_API_as_never_audited()
+    {
+        Directory.CreateDirectory(Path.Combine(directory, ".catalogue"));
+        File.WriteAllText(
+            Path.Combine(directory, ".catalogue", "internal.json"),
+            "{\"projectedAt\":\"2026-12-09T10:20:00Z\",\"apis\":[{\"name\":\"acme-payments\",\"version\":\"2.3.0\",\"protocol\":\"REST\",\"owner\":{\"knowledge\":\"KNOWN\",\"teams\":[]}}]}");
+
+        Assert.Equal([CatalogueAudit.None], Store().Read()?.Entries.Select(entry => entry.Audit));
+    }
+
     [Fact]
     public void Before_the_first_pass_there_is_no_catalogue() => Assert.Null(Store().Read());
 

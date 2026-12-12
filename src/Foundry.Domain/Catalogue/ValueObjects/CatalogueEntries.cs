@@ -47,6 +47,10 @@ public sealed class CatalogueEntries : IEnumerable<CatalogueEntry>
     /// <summary>Whether Microcks holds this name in one version alone: its entry is the first version of its name.</summary>
     public bool IsFirstVersion(ApiName name) => firstVersions.Contains(name);
 
+    /// <summary>The state of the audit of the API of the same name as this entry; never audited when there is none.</summary>
+    public CatalogueAudit AuditOf(CatalogueEntry entry) =>
+        entries.Where(entry.IsTheSameApiAs).Select(kept => kept.Audit).FirstOrDefault(CatalogueAudit.None);
+
     public IEnumerator<CatalogueEntry> GetEnumerator() => entries.GetEnumerator();
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();

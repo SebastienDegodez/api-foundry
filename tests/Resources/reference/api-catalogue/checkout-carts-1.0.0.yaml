@@ -1,0 +1,16 @@
+openapi: 3.0.3
+info:
+  title: checkout-carts
+  version: "1.0.0"
+  description: >-
+    An API of checkout-team in the catalogue of the portal (EP-001-S03): the API its team finds under « Mes API », one
+    operation.
+paths:
+  /carts:
+    get:
+      operationId: carts.list
+      responses:
+        '200':
+          description: OK
+        '400':
+          description: A filter that cannot be read
