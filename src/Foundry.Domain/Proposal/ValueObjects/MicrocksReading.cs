@@ -1,3 +1,5 @@
+using Foundry.Domain.SharedKernel;
+
 namespace Foundry.Domain.Proposal;
 
 /// <summary>
@@ -18,19 +20,18 @@ public sealed class MicrocksReading
     /// <summary>What Microcks held of each example of the journal, once per example.</summary>
     public IReadOnlyList<ReadExample> Examples { get; }
 
-    /// <summary>What Microcks held of this example; none when the reading does not hold it.</summary>
-    public ExampleInMicrocks? StateOf(ExampleSubject subject)
-    {
-        _ = (Examples, subject);
-        return null;
-    }
+    /// <summary>
+    /// The reading, at <paramref name="readAt"/>, of these examples of the journal, each once, in what Microcks holds of its
+    /// API name.
+    /// </summary>
+    public static MicrocksReading Read(DateTimeOffset readAt, IEnumerable<ExampleSubject> examples, Func<ApiName, MicrocksApi> microcks) =>
+        new(readAt, examples.Distinct().Select(subject => new ReadExample(subject, microcks(subject.Api.Name).StateOf(subject))));
 
-    /// <summary>Whether this reading is older than the staleness threshold, strictly, at <paramref name="now"/>.</summary>
-    public bool IsStaleAt(DateTimeOffset now, TimeSpan staleAfter)
-    {
-        _ = (ReadAt, now, staleAfter);
-        return false;
-    }
+    /// <summary>What Microcks held of this example; none when the reading does not hold it.</summary>
+    public ExampleInMicrocks? StateOf(ExampleSubject subject) => Examples.FirstOrDefault(read => read.Subject == subject)?.State;
+
+    /// <summary>Whether this reading is older than the staleness threshold, strictly, at <paramref name="now"/> (NFR-03).</summary>
+    public bool IsStaleAt(DateTimeOffset now, TimeSpan staleAfter) => now - ReadAt > staleAfter;
 }
 
 /// <summary>One example of the journal, and what Microcks held of it.</summary>

@@ -12,16 +12,17 @@ public sealed record MicrocksExamples(ValueList<ReviewItemKey> Imported, ValueLi
     public static MicrocksExamples None { get; } = new([], []);
 
     /// <summary>Whether Microcks imported this example, by its operation and its name.</summary>
-    public bool Holds(ReviewItemKey example)
-    {
-        _ = (Imported, example);
-        return false;
-    }
+    public bool Holds(ReviewItemKey example) => Imported.Contains(example);
 
-    /// <summary>The most recent test that replayed this example; none when no test did.</summary>
-    public LastTest? LastTestOf(ReviewItemKey example)
-    {
-        _ = (Tests, example);
-        return null;
-    }
+    /// <summary>
+    /// The most recently launched test that replayed this example, passed or failed, whoever launched it (Microcks does not
+    /// tell the team's CI from a person); none when no test did.
+    /// </summary>
+    public LastTest? LastTestOf(ReviewItemKey example) =>
+        Tests.SelectMany(run => run.Replays.Where(replay => replay.Example == example).Select(replay => new LastTest(replay.Outcome, run.At)))
+            .MaxBy(test => test.At);
+
+    /// <summary>Where this example stands in this version: imported, with its last test, or not imported.</summary>
+    public ExampleInMicrocks StateOf(ReviewItemKey example) =>
+        Holds(example) ? ExampleInMicrocks.ImportedWith(LastTestOf(example)) : ExampleInMicrocks.NotImported;
 }

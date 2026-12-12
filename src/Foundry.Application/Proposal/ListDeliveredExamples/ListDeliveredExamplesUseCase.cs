@@ -18,11 +18,12 @@ public sealed class ListDeliveredExamplesUseCase(
 {
     public DeliveredExamplesViewModel Handle(ListDeliveredExamplesQuery query)
     {
-        _ = (readings, staleAfter, clock);
-        return new(journal.Journal(query.TeamSpaceId).Entries().Select(Entry).ToValueList(), null, false);
+        var reading = readings.Read(query.TeamSpaceId);
+        return new(journal.Journal(query.TeamSpaceId).Entries().Select(delivery => Entry(delivery, reading)).ToValueList(),
+            reading?.ReadAt, reading?.IsStaleAt(clock.GetUtcNow(), staleAfter) ?? false);
     }
 
-    private static DeliveredExampleEntry Entry(ExampleDelivery delivery)
+    private static DeliveredExampleEntry Entry(ExampleDelivery delivery, MicrocksReading? reading)
     {
         var (example, opening) = (delivery.Opened.Example, delivery.Opened.Opening);
         var (subject, review) = (example.Subject, example.Review);
@@ -31,6 +32,9 @@ public sealed class ListDeliveredExamplesUseCase(
             review.Production.Origins.Kinds.Select(kind => kind.Text()).ToValueList(),
             review.ByAPerson() ? review.Reviewer.Name : null, opening.OpenedAt,
             new DeliveredPullRequest(opening.Address().Value, opening.PullRequest.Pin().Number), delivery.State.Text(),
-            delivery.Delivered(), null);
+            delivery.Delivered(), reading?.StateOf(subject) is { } held ? Microcks(held) : null);
     }
+
+    private static ExampleInMicrocksViewModel Microcks(ExampleInMicrocks held) => new(held.Import.Kind.Text(),
+        held.LastTest is { } test ? new LastTestViewModel(test.Outcome.Text(), test.At) : null, held.Import.LaterVersion?.Value);
 }
