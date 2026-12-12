@@ -27,7 +27,7 @@ graph TD
   U1["[x] {U1} Port for repository owners: ApiOwnership, ApiChangeRights, MergeEligibility, OwnedAudits take IdentifyRepositoryOwner<br/>discovered: 9665ef6<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:77: UseCaseKnownGaps.TakingAUseCase, reach listed by the naive run"]
   U --> U1
   class U1 observed
-  U2["[ ] {U2} Port for declared contract files: ListTeamContracts, RetrieveTeamContract, OwnedAudits take RetrieveDeclaredContractFiles<br/>discovered: 9665ef6<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:77: UseCaseKnownGaps.TakingAUseCase, reach listed by the naive run"]
+  U2["[x] {U2} Port for declared contract files: ListTeamContracts, RetrieveTeamContract, OwnedAudits take RetrieveDeclaredContractFiles<br/>discovered: 9665ef6<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:77: UseCaseKnownGaps.TakingAUseCase, reach listed by the naive run"]
   U --> U2
   class U2 observed
   U3["[ ] {U3} Port for observed traffic in Design: TrafficFlows, PathPatterns, TrafficCandidates, ListDictionaryProposals take ListObservedExchanges, RetrieveTrafficMappings, RetrieveObservationWindow<br/>discovered: 9665ef6<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:77: UseCaseKnownGaps.TakingAUseCase, reach listed by the naive run"]
