@@ -1,0 +1,2 @@
+Domain + Application, from the API tests: 50.2 % (3465/6896 mutants detected), threshold 48 %
+Killed by a Gherkin scenario: 0.0 % of detected mutants (0/3465)

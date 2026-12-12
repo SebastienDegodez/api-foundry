@@ -1,0 +1,2 @@
+Domain + Application: 94.0 % (6860/7295 mutants detected), threshold 0 %
+Killed by a Gherkin scenario: 65.6 % of detected mutants (4498/6860)
