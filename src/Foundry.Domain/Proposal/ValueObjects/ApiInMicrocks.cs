@@ -7,14 +7,14 @@ namespace Foundry.Domain.Proposal;
 /// of each. It tells where each delivered example of the API stands, joined by its version, operation and name (Q1 of
 /// EP-001-S12).
 /// </summary>
-public sealed class MicrocksApi
+public sealed class ApiInMicrocks
 {
     private static readonly Comparer<NumberedVersion?> Ranking = Comparer<NumberedVersion?>.Create((one, other) => one!.CompareTo(other!));
 
     private readonly IReadOnlyList<ApiVersion> versions;
     private readonly Func<ApiVersion, MicrocksExamples> examplesOf;
 
-    public MicrocksApi(IReadOnlyList<ApiVersion> versions, Func<ApiVersion, MicrocksExamples> examplesOf)
+    public ApiInMicrocks(IReadOnlyList<ApiVersion> versions, Func<ApiVersion, MicrocksExamples> examplesOf)
     {
         this.versions = versions;
         this.examplesOf = examplesOf;

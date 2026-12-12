@@ -21,13 +21,13 @@ public sealed class FileMicrocksReadingsTests : IDisposable
     {
         var reading = new MicrocksReading(ReadAt,
         [
-            new ReadExample(Subject("2.3.0", "remboursement-nominal"),
+            new ExampleReading(Subject("2.3.0", "remboursement-nominal"),
                 ExampleInMicrocks.ImportedWith(new LastTest(TestOutcome.Passed, new DateTimeOffset(2027, 1, 6, 9, 12, 0, TimeSpan.Zero)))),
-            new ReadExample(Subject("2.3.0", "devise-inconnue"),
+            new ExampleReading(Subject("2.3.0", "devise-inconnue"),
                 ExampleInMicrocks.ImportedWith(new LastTest(TestOutcome.Failed, new DateTimeOffset(2027, 1, 7, 14, 3, 0, TimeSpan.Zero)))),
-            new ReadExample(Subject("2.3.0", "remboursement-en-double"), ExampleInMicrocks.ImportedWith(null)),
-            new ReadExample(Subject("2.3.0", "remboursement-partiel"), ExampleInMicrocks.NotImported),
-            new ReadExample(Subject("2.2.0", "remboursement-ancien"), ExampleInMicrocks.NotYetIn(new ApiVersion("2.4.0"))),
+            new ExampleReading(Subject("2.3.0", "remboursement-en-double"), ExampleInMicrocks.ImportedWith(null)),
+            new ExampleReading(Subject("2.3.0", "remboursement-partiel"), ExampleInMicrocks.NotImported),
+            new ExampleReading(Subject("2.2.0", "remboursement-ancien"), ExampleInMicrocks.NotYetIn(new ApiVersion("2.4.0"))),
         ]);
         var store = Store();
 
@@ -44,7 +44,7 @@ public sealed class FileMicrocksReadingsTests : IDisposable
     public void The_next_reading_replaces_the_former_whole()
     {
         var store = Store();
-        store.Write(Payments, new MicrocksReading(ReadAt, [new ReadExample(Subject("2.3.0", "remboursement-nominal"), ExampleInMicrocks.NotImported)]));
+        store.Write(Payments, new MicrocksReading(ReadAt, [new ExampleReading(Subject("2.3.0", "remboursement-nominal"), ExampleInMicrocks.NotImported)]));
 
         store.Write(Payments, new MicrocksReading(ReadAt.AddDays(1), []));
 

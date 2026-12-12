@@ -87,14 +87,14 @@ internal sealed record StoredReading(string ReadAt, List<StoredExample> Examples
 /// </summary>
 internal sealed record StoredExample(string Api, string Version, string Operation, string Example, string Import, string? LaterVersion, StoredTest? LastTest)
 {
-    internal static StoredExample Of(ReadExample read)
+    internal static StoredExample Of(ExampleReading read)
     {
         var (subject, state) = (read.Subject, read.State);
         return new(subject.Api.Name.Value, subject.Api.Version.Value, subject.Key.Operation.Value, subject.Key.ItemName.Value,
             state.Import.Kind.Text(), state.Import.LaterVersion?.Value, state.LastTest is { } test ? new StoredTest(test.Outcome.Text(), StoreFiles.InstantText(test.At)) : null);
     }
 
-    internal ReadExample Read() => new(
+    internal ExampleReading Read() => new(
         new ExampleSubject(ApiIdentity.Of(Api, Version), new ReviewItemKey(new OperationKey(Operation), new ItemName(Example))),
         new ExampleInMicrocks(new ImportState(MicrocksImports.WithText(Import), LaterVersion is null ? null : new ApiVersion(LaterVersion)),
             LastTest is null ? null : new LastTest(TestOutcomes.WithText(LastTest.Outcome), StoreFiles.Instant(LastTest.At))));

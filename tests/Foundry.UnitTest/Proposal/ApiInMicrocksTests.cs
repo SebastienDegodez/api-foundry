@@ -10,7 +10,7 @@ namespace Foundry.UnitTest.Proposal;
 /// numbers has no later one, a version Microcks does not hold reads not imported without being read, and a reading holds
 /// each example of the journal once, however many times it was delivered.
 /// </summary>
-public sealed class MicrocksApiTests
+public sealed class ApiInMicrocksTests
 {
     private static readonly ReviewItemKey Nominal = new(new OperationKey("POST /refunds"), new ItemName("remboursement-nominal"));
     private static readonly MicrocksExamples WithNominal = new([Nominal], []);
@@ -81,10 +81,10 @@ public sealed class MicrocksApiTests
 
         var reading = MicrocksReading.Read(at, [Subject("2.3.0"), Subject("2.3.0")], _ => api);
 
-        Assert.Equal([new ReadExample(Subject("2.3.0"), ExampleInMicrocks.ImportedWith(null))], reading.Examples);
+        Assert.Equal([new ExampleReading(Subject("2.3.0"), ExampleInMicrocks.ImportedWith(null))], reading.Examples);
     }
 
-    private MicrocksApi Api(params (string Version, MicrocksExamples Examples)[] versions) =>
+    private ApiInMicrocks Api(params (string Version, MicrocksExamples Examples)[] versions) =>
         new([.. versions.Select(held => new ApiVersion(held.Version))], version =>
         {
             read.Add(version.Value);
