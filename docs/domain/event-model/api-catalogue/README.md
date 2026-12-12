@@ -84,7 +84,7 @@ Context: Contract governance (published in `Foundry.Application.Shared.ContractA
 
 Rules:
 
-- The rules of the owner are read first, then the text: the same print as `AuditedPrint` answers `Unchanged` without auditing; rules that cannot be read answer `Failed` even for an unchanged contract.
+- The text is read first and its print compared: the same print as `AuditedPrint` answers `Unchanged` without reading the rules of the owner nor auditing, so that a change of the rules alone audits nothing again; the rules are read for a changed contract only, and rules that cannot be read or are invalid answer `Failed` for it alone. An API whose owner is unknown answers `Unchanged`, nothing read.
 - No finding, rule, location or ruleset name crosses the answer.
 - Failures, answered `Failed` with their code, never thrown: no contract in Microcks, a contract that cannot be read or is no OpenAPI contract (`ContractNotReadable`, `ContractNotSupported`), rules of the team that cannot be read or are invalid (`AuditRulesNotReadable`, `AuditRulesInvalid`), Microcks not answering for this contract (`MicrocksUnavailable`), no contract in Microcks any more (`ContractNoLongerFound`).
 
