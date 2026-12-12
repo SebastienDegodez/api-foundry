@@ -27,7 +27,12 @@ public sealed class InternalCatalogue
     /// <summary>The state of the audit this catalogue keeps for the API of the same name as the entry (FR-102).</summary>
     public CatalogueAudit AuditOf(CatalogueEntry entry) => Entries.AuditOf(entry);
 
-    /// <summary>The catalogue of these imported APIs, as the pass made at <paramref name="projectedAt"/> read them, with no comparison.</summary>
+    /// <summary>
+    /// The catalogue of these imported APIs, as the pass made at <paramref name="projectedAt"/> read them, with no
+    /// comparison. It expects the raw imports, every version Microcks holds of each name: it keeps the most recent of each
+    /// and tells the first versions from the number of versions of a name, so entries already reduced to one per name would
+    /// make every name a first version (<see cref="Of(CatalogueEntries, CataloguePass)"/> keeps them as they are).
+    /// </summary>
     public static InternalCatalogue Of(IEnumerable<CatalogueEntry> entries, DateTimeOffset projectedAt) =>
         new(CatalogueEntries.MostRecentOf(entries), new CataloguePass(projectedAt, VersionComparisons.None));
 
