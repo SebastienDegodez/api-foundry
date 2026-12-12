@@ -62,8 +62,8 @@ public sealed class ArchitectureTests
 
     /// <summary>
     /// The published shared code uses no feature folder. Known gaps, outside the Test design core and left to their
-    /// owners: the scenario and traffic workflows read ports kept in Design (IScenarioReaderGateway, IWorkflowContractsGateway,
-    /// IGeneratedDocumentWriterGateway).
+    /// owners: the scenario and traffic workflows, with the feature reader and the view builder taken out of them, read ports
+    /// kept in Design (IScenarioReaderGateway, IWorkflowContractsGateway, IGeneratedDocumentWriterGateway).
     /// </summary>
     [Fact]
     public void Application_shared_uses_no_feature() =>
