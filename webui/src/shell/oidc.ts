@@ -4,7 +4,7 @@ export type Random = (bytes: Uint8Array<ArrayBuffer>) => Uint8Array<ArrayBuffer>
 
 export type OidcConfig = { authority: string; clientId: string; redirectUri: string; scope?: string };
 
-export type ProviderMetadata = { authorization_endpoint: string; token_endpoint: string };
+export type ProviderMetadata = { authorization_endpoint: string; token_endpoint: string; end_session_endpoint?: string };
 
 export type Tokens = { accessToken: string; refreshToken?: string; expiresAt: number };
 
@@ -109,4 +109,14 @@ export async function refreshTokens(
     grant_type: 'refresh_token', refresh_token: refreshToken, client_id: config.clientId
   }, fetcher, now);
   return { ...tokens, refreshToken: tokens.refreshToken ?? refreshToken };
+}
+
+// The provider's end-session address (RFC: OpenID RP-Initiated Logout), which returns to `returnTo` once the provider's own session ends.
+export function logoutUrl(metadata: ProviderMetadata, config: OidcConfig, returnTo: string): string | null {
+  if (!metadata.end_session_endpoint) {
+    return null;
+  }
+  const url = new URL(metadata.end_session_endpoint);
+  url.search = new URLSearchParams({ client_id: config.clientId, post_logout_redirect_uri: returnTo }).toString();
+  return url.toString();
 }

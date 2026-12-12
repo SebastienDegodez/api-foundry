@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createLogin, oidcConfigOf } from './login';
 
-const metadata = { authorization_endpoint: 'https://sso/auth', token_endpoint: 'https://sso/token' };
+const metadata = { authorization_endpoint: 'https://sso/auth', token_endpoint: 'https://sso/token', end_session_endpoint: 'https://sso/logout' };
 const config = { authority: 'https://sso', clientId: 'microcks-foundry', redirectUri: 'https://app/' };
 
 function setup(now = 0, tokenBody: unknown = { access_token: 'new', refresh_token: 'r2', expires_in: 300 }, search = '', hash = '') {
@@ -116,5 +116,16 @@ describe('the OIDC login of the shell', () => {
     window.localStorage.setItem('foundry.oidc.pending', '{not json');
     const { login } = setup(1000);
     await expect(login.complete('?code=abc&state=x')).rejects.toThrow('state mismatch');
+  });
+
+  it('forgets the tokens on sign out, then goes to the provider\'s end of session, which returns to the page', async () => {
+    window.localStorage.setItem('foundry.oidc.tokens', JSON.stringify({ accessToken: 'a', expiresAt: 9e9 }));
+    const { login, redirects } = setup(0);
+    await login.signOut();
+    expect(window.localStorage.getItem('foundry.oidc.tokens')).toBeNull();
+    const url = new URL(redirects[0] ?? '');
+    expect(`${url.origin}${url.pathname}`).toBe('https://sso/logout');
+    expect(url.searchParams.get('client_id')).toBe('microcks-foundry');
+    expect(url.searchParams.get('post_logout_redirect_uri')).toBe('https://app/');
   });
 });

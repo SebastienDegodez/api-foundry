@@ -9,6 +9,9 @@ name: Mutation
 # - main: the same incremental run, merged and saved as the new report of main, so the next pull request starts from it
 #   (minutes, not hours).
 # - every Sunday night, or by hand: the complete run, which rebuilds the report from scratch.
+# - mutation-api.yml keeps its own report in mutation-api/ on `memory`.
+# The complete scores count as detected the survivors that the API tests of mutation-api.yml killed (rescued.json in
+# mutation-api/ on `memory`, scripts/mutation/rescue.py).
 on:
   pull_request:
     paths:
@@ -88,6 +91,13 @@ jobs:
         run: |
           mkdir -p StrykerOutput
           bash scripts/mutation/mutation.sh full StrykerOutput/full | tee StrykerOutput/summary.txt
+      - name: Count the survivors the API tests killed
+        run: |
+          bash scripts/mutation/memory.sh load StrykerOutput/api mutation-api
+          if [ -f StrykerOutput/api/rescued.json ]; then
+            python3 scripts/mutation/summary.py --threshold 0 --rescued StrykerOutput/api/rescued.json \
+              StrykerOutput/full/reports/mutation-report.json | tee StrykerOutput/summary.txt
+          fi
       - name: Save to the memory branch
         if: github.ref == 'refs/heads/main'
         run: |
@@ -176,7 +186,10 @@ jobs:
             --changed StrykerOutput/changed.txt --output StrykerOutput/merged-report.json \
             StrykerOutput/since/Foundry.Domain/reports/mutation-report.json \
             StrykerOutput/since/Foundry.Application/reports/mutation-report.json
-          python3 scripts/mutation/summary.py --threshold "$THRESHOLD" --label "Complete (main + this run)" \
+          rescued=()
+          bash scripts/mutation/memory.sh load StrykerOutput/api mutation-api
+          if [ -f StrykerOutput/api/rescued.json ]; then rescued=(--rescued StrykerOutput/api/rescued.json); fi
+          python3 scripts/mutation/summary.py --threshold "$THRESHOLD" --label "Complete (main + this run)" "${rescued[@]}" \
             StrykerOutput/merged-report.json | tee StrykerOutput/merged-summary.txt
       - name: Save as the new report of main
         if: github.event_name == 'push' && github.ref == 'refs/heads/main' && (steps.merged.outcome == 'success' || (steps.changed.outputs.mutate == 'false' && steps.changed.outputs.merge == 'true'))

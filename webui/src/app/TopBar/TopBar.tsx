@@ -6,15 +6,20 @@ export type TopBarProps = {
   standalone: boolean;
   label: Label;
   teamSpace: string | undefined;
+  onHome?: (() => void) | undefined;
   children?: ReactNode;
 };
 
 // The top bar of the page: the brand, the team space and, standalone, the search.
-export const TopBar = ({ standalone, label, teamSpace, children }: TopBarProps) => (
+export const TopBar = ({ standalone, label, teamSpace, onHome, children }: TopBarProps) => (
   <header className="top-bar">
     {standalone ? (
       // The API Foundry lockup (DESIGN.md): the marine parts follow the ink colour, the orange stays.
-      <h1 className="brand logo" dangerouslySetInnerHTML={{ __html: lockup }} />
+      // A click on it returns to the home screen.
+      <h1 className="brand logo">
+        <button type="button" className="home" aria-label="API Foundry" onClick={() => onHome?.()}
+          dangerouslySetInnerHTML={{ __html: lockup }} />
+      </h1>
     ) : (
       <h1 className="brand">API Foundry</h1>
     )}

@@ -118,7 +118,7 @@ export const App = ({ base, host, language, session }: AppProps) => {
 
   return (
     <div ref={frame} className={`foundry${standalone ? ' standalone' : ''}${navigation ? '' : ' without-navigation'}`} lang={speech.language}>
-      <TopBar standalone={standalone} label={label} teamSpace={settings?.teamSpace}>
+      <TopBar standalone={standalone} label={label} teamSpace={settings?.teamSpace} onHome={() => setScreen(HOME)}>
         {standalone && screen !== 'onboarding' && !administration ? (
           <SearchScreen api={api} labels={speech.labels} page={document} disabled={{ review: !proposalId }} onScreen={setScreen}
             onApi={found => {
