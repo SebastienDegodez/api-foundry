@@ -59,7 +59,7 @@ public sealed class ProposalPurgeHostTest
         {
             base.ConfigureWebHost(builder);
             builder.UseSetting("foundry:proposals:purge-interval", interval);
-            builder.ConfigureTestServices(services => 
+            builder.ConfigureTestServices(services =>
             {
                 services.Replace(ServiceDescriptor.Singleton<IProposalRepository>(store));
                 services.Replace(ServiceDescriptor.Singleton<IKeptProposalsGateway>(store));
