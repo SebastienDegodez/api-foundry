@@ -194,7 +194,7 @@ test.describe('the page of an operation', () => {
 
   test('S1_Karim lit les champs de refunds.create, leur type et les règles du contrat, et copie l\'adresse du mock', async ({ page }) => {
     await page.goto('/#catalogue');
-    await catalogue(page).locator('tbody tr', { has: page.locator('th', { hasText: 'acme-payments' }) }).locator('button.operations').click();
+    await catalogue(page).locator('tbody tr', { has: page.locator('th', { hasText: 'acme-payments' }) }).locator('td.operations button').click();
 
     const operations = page.locator('#operations');
     await expect(operations.locator('.sidebar h3')).toHaveText(['paiements', 'remboursements']);

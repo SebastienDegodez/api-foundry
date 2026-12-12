@@ -17,7 +17,7 @@ namespace Foundry.UnitTest.Catalogue;
 /// </summary>
 public sealed class ApiOperationsProjectionTest
 {
-    private const string Described = "openapi: 3.0.3\ninfo: {title: T, version: '1'}\npaths:\n  /refunds:\n    post: {operationId: refunds.create, tags: [remboursements]}\n";
+    private const string RefundsContract = "openapi: 3.0.3\ninfo: {title: T, version: '1'}\npaths:\n  /refunds:\n    post: {operationId: refunds.create, tags: [remboursements]}\n";
 
     private static readonly DateTimeOffset PassedAt = new(2026, 12, 9, 10, 40, 0, TimeSpan.Zero);
 
@@ -35,7 +35,7 @@ public sealed class ApiOperationsProjectionTest
         var before = new ContractDescription([new DescribedOperation("GET /payments", "payments.list", null, [])]);
         kept.Write(ApiIdentity.Of("acme-payments", "2.3.0"), before);
         microcks.Answer("acme-payments", failure);
-        microcks.Answer("ledger-export", Described);
+        microcks.Answer("ledger-export", RefundsContract);
 
         Projection(["acme-payments", "ledger-export"]).Handle(new ProjectApiOperationsCommand());
 
@@ -46,7 +46,7 @@ public sealed class ApiOperationsProjectionTest
     [Fact]
     public void Before_the_first_pass_of_the_catalogue_no_operation_is_described()
     {
-        microcks.Answer("acme-payments", Described);
+        microcks.Answer("acme-payments", RefundsContract);
 
         new ProjectApiOperationsUseCase(new KeptCatalogue(), new RetrieveImportedContractTextUseCase(microcks),
             new DescribeContractOperationsUseCase(new YamlContractDescriptions()), kept).Handle(new ProjectApiOperationsCommand());

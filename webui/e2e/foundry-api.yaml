@@ -193,6 +193,7 @@ paths:
                       "ui.catalogue.lastAudit": "Last audit",
                       "ui.catalogue.operations": "Operations",
                       "ui.catalogue.operations.of": "Operations of {0}",
+                      "ui.catalogue.operations.open": "Open",
                       "ui.catalogue.owner": "Team",
                       "ui.catalogue.owner.common": "Common API",
                       "ui.catalogue.owner.unknown": "Unknown owner",

@@ -57,6 +57,7 @@ export const CatalogueView = ({ viewModel: vm }: CatalogueViewProps) => {
                   <th scope="col">{label('ui.catalogue.version')}</th>
                   <th scope="col">{label('ui.catalogue.importedAt')}</th>
                   <th scope="col">{label('ui.catalogue.lastAudit')}</th>
+                  <th scope="col">{label('ui.catalogue.operations')}</th>
                 </tr>
               </thead>
               <tbody>
@@ -66,15 +67,17 @@ export const CatalogueView = ({ viewModel: vm }: CatalogueViewProps) => {
                       <button type="button" className="link" title={label('ui.catalogue.changes.of', row.name)} onClick={() => vm.openChanges(row.name)}>
                         {row.name}
                       </button>
-                      <button type="button" className="secondary small operations" title={label('ui.catalogue.operations.of', row.name)}
-                        onClick={() => vm.openOperations(row.name)}>
-                        {label('ui.catalogue.operations')}
-                      </button>
                     </th>
                     <td className={`owner ${row.kind}`}>{row.owner}</td>
                     <td className="version">{row.version}</td>
                     <td className="imported">{row.imported}</td>
                     <td className={row.auditFailed ? 'audit failed' : 'audit'}>{row.audit}</td>
+                    <td className="operations">
+                      <button type="button" className="secondary small" title={label('ui.catalogue.operations.of', row.name)}
+                        onClick={() => vm.openOperations(row.name)}>
+                        {label('ui.catalogue.operations.open')}
+                      </button>
+                    </td>
                   </tr>
                 ))}
               </tbody>

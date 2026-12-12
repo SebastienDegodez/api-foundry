@@ -37,8 +37,8 @@ describe('CatalogueWithChanges', () => {
       apiPage
     });
     const { container } = render(<CatalogueWithChanges api={api} labels={labels} onRefusal={() => {}} />);
-    await waitFor(() => expect(container.querySelector('#catalogue tbody th button.operations')).not.toBeNull());
-    fireEvent.click(container.querySelector('#catalogue tbody th button.operations')!);
+    await waitFor(() => expect(container.querySelector('#catalogue tbody td.operations button')).not.toBeNull());
+    fireEvent.click(container.querySelector('#catalogue tbody td.operations button')!);
     expect(container.querySelector('#catalogue')).toBeNull();
     await waitFor(() => expect(container.querySelector('#operations .sidebar li button')?.textContent).toBe('refunds.create'));
     expect(apiPage).toHaveBeenCalledWith('acme-payments');
