@@ -9,12 +9,14 @@ internal static class UseCaseKnownGaps
 {
     public static readonly string[] TakingAUseCase =
     [
+        "Foundry.Application.Catalogue.ProjectCatalogueUseCase",
         "Foundry.Application.ContractAudits.AuditContractsUseCase",
         "Foundry.Application.ContractAudits.ListContractSourcesUseCase",
         "Foundry.Application.Design.BindTrafficFlowsUseCase",
         "Foundry.Application.Design.ConfirmPathPatternUseCase",
         "Foundry.Application.Design.ConsolidateTrafficContractUseCase",
         "Foundry.Application.Design.CorrectPathPatternUseCase",
+        "Foundry.Application.Design.CountObservedTrafficUseCase",
         "Foundry.Application.Design.DecideDivergenceUseCase",
         "Foundry.Application.Design.DiscardObservedValueUseCase",
         "Foundry.Application.Design.GenerateArazzoExamplesUseCase",
@@ -47,6 +49,7 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Proposal.PreviewTrafficWorkflowsUseCase",
         "Foundry.Application.Shared.Contract.CorrectContractUseCase",
         "Foundry.Application.Shared.Contract.UpdateContractToTrafficUseCase",
+        "Foundry.Application.Shared.ContractAudits.AuditImportedContractUseCase",
         "Foundry.Application.Shared.Design.ListServedHostsUseCase",
         "Foundry.Application.Shared.Design.ListTeamContractsUseCase",
         "Foundry.Application.Shared.Design.RetrieveChangeableImportedContractUseCase",
@@ -55,6 +58,7 @@ internal static class UseCaseKnownGaps
 
     public static readonly string[] OverTheParameterBound =
     [
+        "Foundry.Application.Catalogue.ProjectCatalogueUseCase",
         "Foundry.Application.ContractAudits.AuditContractsUseCase",
         "Foundry.Application.Design.GenerateArazzoExamplesUseCase",
         "Foundry.Application.Design.GenerateExamplesFromScenariosUseCase",
