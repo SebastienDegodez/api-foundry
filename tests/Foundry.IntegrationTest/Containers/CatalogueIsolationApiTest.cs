@@ -74,7 +74,7 @@ public sealed class CatalogueIsolationApiTest(SharedInfrastructure infrastructur
         var token = TestContext.Current.CancellationToken;
         HoldThePrivateRecordsOfPaymentsTeam();
         Assert.All(Private, text => Assert.Contains(PrivateTexts(), held => held.Contains(text, StringComparison.Ordinal)));
-        infrastructure.Microcks.ImportAsMainArtifact(Contract("acme-payments-2.3.0-audited.yaml"));
+        infrastructure.ImportAsMainArtifact(Contract("acme-payments-2.3.0-audited.yaml"), "acme-payments-2.3.0.yaml");
         infrastructure.Microcks.ImportAsMainArtifact(Contract("checkout-carts-1.0.0.yaml"));
         infrastructure.Microcks.ImportAsMainArtifact(Contract("geo-referential-1.3.0.yaml"));
         var importers = new MicrocksImporters(infrastructure.Microcks.GetHttpEndpoint());

@@ -29,7 +29,7 @@ public sealed class CatalogueAuditSummaryApiTest(SharedInfrastructure infrastruc
     public async Task S1_Walking_skeleton_Karim_sees_on_the_card_of_an_API_of_another_team_the_dated_summary_of_its_last_audit()
     {
         var token = TestContext.Current.CancellationToken;
-        infrastructure.Microcks.ImportAsMainArtifact(SharedInfrastructure.Simulation("reference/api-catalogue/acme-payments-2.3.0-audited.yaml"));
+        infrastructure.ImportAsMainArtifact(SharedInfrastructure.Simulation("reference/api-catalogue/acme-payments-2.3.0-audited.yaml"), "acme-payments-2.3.0.yaml");
         await new MicrocksImporters(infrastructure.Microcks.GetHttpEndpoint())
             .DeclareAsync(GitHub + "/repos/acme/payments-contracts/contents/acme-payments-2.3.0.yaml", "acme-payments", "2.3.0", cancellation: token);
         using var host = new CatalogueHost(infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/'));

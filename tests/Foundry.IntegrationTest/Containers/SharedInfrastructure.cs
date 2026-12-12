@@ -106,6 +106,27 @@ public sealed class SharedInfrastructure : IAsyncLifetime
     /// <summary>The path of a simulation artefact the tests import (linked from tests/Resources).</summary>
     public static string Simulation(string relativePath) => Path.Combine(Simulations, relativePath);
 
+    /// <summary>
+    /// Imports the simulation artefact at <paramref name="path"/> into the shared Microcks as the main artifact named
+    /// <paramref name="artifact"/>. Microcks keeps one main artifact of an API per artifact name: imported under the name of the
+    /// contract the other tests import for the same API, the artefact replaces it, where under a name of its own it would stand
+    /// beside it, and every later reader of the API would take whichever of the two Microcks lists first.
+    /// </summary>
+    public void ImportAsMainArtifact(string path, string artifact)
+    {
+        var named = Directory.CreateTempSubdirectory("microcks-artifact-");
+        try
+        {
+            var copy = Path.Combine(named.FullName, artifact);
+            File.Copy(path, copy);
+            Microcks.ImportAsMainArtifact(copy);
+        }
+        finally
+        {
+            named.Delete(recursive: true);
+        }
+    }
+
     /// <summary>Nothing starts with the run: <see cref="StartAsync"/> does, on first use.</summary>
     public ValueTask InitializeAsync() => ValueTask.CompletedTask;
 
