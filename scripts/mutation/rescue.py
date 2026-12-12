@@ -4,7 +4,7 @@ The unit run (mutation.yml: unit tests + Gherkin) owns the score of Domain + App
 mutates Api + Infrastructure, and also tests again only the survivors of the unit run: a survivor that an API test
 kills is "rescued", and `summary.py --rescued` counts it as detected in the score of the unit run.
 
-    python3 scripts/mutation/rescue.py mutate --report <unit report> --changed <file> [--root <repository>]
+    python3 scripts/mutation/rescue.py mutate --report <unit report> --changed <file> [--project <name>] [--root <repository>]
         the --mutate options of the survivors, one per line: each a span of characters around one mutant
         (`**/src/.../File.cs{start..end}`), so Stryker builds only those mutants (and any other inside the same span).
     python3 scripts/mutation/rescue.py rescued --report <unit report> --changed <file> --output <json> <API report> ...
@@ -52,9 +52,11 @@ def line_starts(text):
     return starts
 
 
-def mutate(report, changed, root):
+def mutate(report, changed, root, project=None):
     patterns = []
     for path, mutants in sorted(survivors(report, changed).items()):
+        if project and not path.startswith(f"src/{project}/"):
+            continue
         source = os.path.join(root, path)
         if not os.path.isfile(source):
             continue
@@ -95,6 +97,7 @@ def main(argv=None):
         command.add_argument("--report", required=True, help="JSON report of the unit run (memory branch, mutation/)")
         command.add_argument("--changed", required=True, help="paths changed since that report, one per line")
     commands.choices["mutate"].add_argument("--root", default=".", help="the repository, to read the sources")
+    commands.choices["mutate"].add_argument("--project", help="only the survivors of this project (Foundry.Domain…)")
     commands.choices["rescued"].add_argument("--output", required=True)
     commands.choices["rescued"].add_argument("reports", nargs="+", help="JSON reports of the API run on the survivors")
     arguments = parser.parse_args(argv)
@@ -103,7 +106,7 @@ def main(argv=None):
     with open(arguments.changed, encoding="utf-8") as source:
         changed = {line.strip() for line in source if line.strip()}
     if arguments.command == "mutate":
-        print("\n".join(mutate(report, changed, arguments.root)))
+        print("\n".join(mutate(report, changed, arguments.root, arguments.project)))
         return 0
     api_reports = []
     for path in arguments.reports:

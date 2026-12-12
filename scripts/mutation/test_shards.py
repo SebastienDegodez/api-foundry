@@ -46,6 +46,10 @@ class ShardsTest(unittest.TestCase):
     def test_the_mutate_options_exclude_what_another_shard_owns(self):
         self.assertEqual(["**/src/Foundry.Api/**/*.cs", "!**/src/Foundry.Api/Traffic/**/*.cs"], shards.mutate("api-other"))
 
+    def test_each_shard_mutates_one_project(self):
+        self.assertEqual("Foundry.Api", shards.project("api-traffic"))
+        self.assertEqual("Foundry.Infrastructure", shards.project("infrastructure-other"))
+
     def test_the_folders_of_infrastructure_are_split_without_overlap(self):
         included = [folder for name, (folders, _) in shards.SHARDS.items() if name != "infrastructure-other"
                     for folder in folders if folder.startswith(shards.INFRA)]

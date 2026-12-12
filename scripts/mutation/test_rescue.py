@@ -33,6 +33,8 @@ class RescueTest(unittest.TestCase):
 
             patterns = rescue.mutate(report, set(), root)
 
+            self.assertEqual([], rescue.mutate(report, set(), root, "Foundry.Application"))
+
         start = len("namespace A;\n") + 27 - rescue.MARGIN
         self.assertEqual([f"**/src/Foundry.Domain/B.cs{{{start}..{start + 5 + 2 * rescue.MARGIN}}}"], patterns)
         self.assertEqual("x > 1", SOURCE[start + rescue.MARGIN:start + rescue.MARGIN + 5])

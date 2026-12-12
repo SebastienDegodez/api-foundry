@@ -6,6 +6,7 @@ each file of the combined report comes from the shard that owns it, the other sh
 
     python3 scripts/mutation/shards.py names                        the shard names, as a JSON list (the job matrix)
     python3 scripts/mutation/shards.py mutate <name>                the --mutate options of a shard, one per line
+    python3 scripts/mutation/shards.py project <name>               the one project a shard mutates (Stryker's --project)
     python3 scripts/mutation/shards.py combine --output <json> <name>=<report> ...
 """
 import argparse
@@ -53,6 +54,12 @@ def mutate(name):
     return globs + [f"!**/{folder}**/*.cs" for folder in excluded]
 
 
+def project(name):
+    """Each shard stays inside one project: Stryker captures the coverage of every test once per project it mutates."""
+    included, _ = SHARDS[name]
+    return "Foundry.Api" if all(folder.startswith(API) for folder in included) else "Foundry.Infrastructure"
+
+
 def combine(reports):
     """reports: shard name -> JSON report. Every file from its owner; test files united."""
     files, test_files, first = {}, {}, None
@@ -72,8 +79,8 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("names")
-    shard = commands.add_parser("mutate")
-    shard.add_argument("name", choices=SHARDS)
+    for command in ("mutate", "project"):
+        commands.add_parser(command).add_argument("name", choices=SHARDS)
     joined = commands.add_parser("combine")
     joined.add_argument("--output", required=True)
     joined.add_argument("reports", nargs="+", help="<shard name>=<JSON report of that shard>")
@@ -82,6 +89,8 @@ def main(argv=None):
         print(json.dumps(list(SHARDS)))
     elif arguments.command == "mutate":
         print("\n".join(mutate(arguments.name)))
+    elif arguments.command == "project":
+        print(project(arguments.name))
     else:
         paths = dict(pair.partition("=")[::2] for pair in arguments.reports)
         unknown, missing = set(paths) - set(SHARDS), set(SHARDS) - set(paths)

@@ -1,14 +1,9 @@
 {
   "stryker-config": {
-    "solution": "Foundry.Mutation.Api.slnx",
     "test-runner": "mtp",
     "configuration": "Release",
-    "test-case-filter": "FullyQualifiedName!~Foundry.IntegrationTest.Api.OidcTest&FullyQualifiedName!~Foundry.IntegrationTest.Architecture.",
+    "test-case-filter": "(FullyQualifiedName~Foundry.IntegrationTest.Api.|FullyQualifiedName~WalkingSkeleton)&FullyQualifiedName!~Foundry.IntegrationTest.Api.OidcTest",
     "additional-timeout": 120000,
-    "mutate": [
-      "**/src/Foundry.Api/**/*.cs",
-      "**/src/Foundry.Infrastructure/**/*.cs"
-    ],
     "reporters": [
       "cleartext",
       "json",
