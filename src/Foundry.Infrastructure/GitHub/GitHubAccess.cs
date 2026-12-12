@@ -12,12 +12,13 @@ namespace Foundry.Infrastructure.GitHub;
 /// </summary>
 public sealed class GitHubAccess
 {
-    private GitHubAccess(IRepositoryContractsGateway contracts, IRepositoryContractFilesGateway files, IPullRequestForgeGateway pullRequests, IPullRequestMergesGateway merges)
+    private GitHubAccess(IRepositoryContractsGateway contracts, IRepositoryContractFilesGateway files, IPullRequestForgeGateway pullRequests, IPullRequestMergesGateway merges, IRepositoryPullRequestsGateway pullRequestReads)
     {
         Contracts = contracts;
         Files = files;
         PullRequests = pullRequests;
         Merges = merges;
+        PullRequestReads = pullRequestReads;
     }
 
     public IRepositoryContractsGateway Contracts { get; }
@@ -30,11 +31,14 @@ public sealed class GitHubAccess
     /// <summary>The gateway that reads and merges a pull request Foundry opened (E4.3).</summary>
     public IPullRequestMergesGateway Merges { get; }
 
+    /// <summary>The gateway that reads the pull requests open on a bound repository and their contract files (FR-301).</summary>
+    public IRepositoryPullRequestsGateway PullRequestReads { get; }
+
     /// <summary>No GitHub App: every read and every pull request is unavailable.</summary>
     public static GitHubAccess None()
     {
         var none = new NoGitHub();
-        return new GitHubAccess(none, none, none, none);
+        return new GitHubAccess(none, none, none, none, none);
     }
 
     /// <summary>The GitHub App of this key, at this API URL (<c>https://api.github.com</c>), every exchange bounded by the timeout.</summary>
@@ -45,6 +49,6 @@ public sealed class GitHubAccess
     {
         var app = new GitHubApp(new GitHubApi(api, timeout), key, TimeProvider.System);
         var contracts = new GitHubContracts(app);
-        return new GitHubAccess(contracts, contracts, new GitHubPullRequests(app), new GitHubPullRequestMerges(app, log));
+        return new GitHubAccess(contracts, contracts, new GitHubPullRequests(app), new GitHubPullRequestMerges(app, log), new GitHubOpenPullRequests(app));
     }
 }

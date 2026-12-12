@@ -11,7 +11,8 @@ namespace Foundry.Api.Catalogue;
 /// signed in, no team space asked. <c>scope</c> is « Toutes » (<c>all</c>, the default), « Mes API » (<c>mine</c>: every
 /// team of the caller's identity, never the administrators' group) or « Communes » (<c>common</c>); any other value is a
 /// bare 400. <c>protocol</c> keeps the APIs served with it; none, every protocol. It reads what the last pass of the
-/// projection kept, never Microcks.
+/// projection kept, never Microcks. <c>GET /api/portal/apis/{name}/changes</c>, signed in, no team space asked: the
+/// « Changements » page of an API, its versions proposed before their merge compared with the version in force (FR-301).
 /// </summary>
 internal static class CatalogueEndpoints
 {
@@ -19,6 +20,9 @@ internal static class CatalogueEndpoints
     {
         api.MapGet("/portal/catalogue", (string? scope, string? protocol, HttpContext context, CallerTeamSpace caller, ReadCatalogueUseCase read) =>
             CatalogueView.Of(read.Handle(new ReadCatalogueQuery(new CatalogueFilter(ScopeOf(scope, () => caller.TeamsOf(context.User)), ProtocolOf(protocol))))));
+        // EP-003-S02: the « Changements » page of an API, as the last pass kept it (FR-301, NFR-03).
+        api.MapGet("/portal/apis/{name}/changes", (string name, ReadApiChangesUseCase read) =>
+            ApiChangesView.Of(read.Handle(new ReadApiChangesQuery(new ApiName(name)))));
         return api;
     }
 

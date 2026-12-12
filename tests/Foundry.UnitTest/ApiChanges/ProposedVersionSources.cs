@@ -1,0 +1,129 @@
+using Foundry.Application.Catalogue;
+using Foundry.Application.Shared.Design;
+using Foundry.Application.Shared.TeamContext;
+using Foundry.Domain.Catalogue;
+using Foundry.Domain.Design;
+using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
+
+namespace Foundry.UnitTest.ApiChanges;
+
+/// <summary>
+/// In-memory doubles of what the comparison of a proposed version reads and keeps (EP-003-S02): Microcks' imported APIs
+/// with the repository of their importer, their import date and their contract text; the administrator's bindings; the
+/// audit rules of the teams, none chosen, as the pass audits each contract it sees change (EP-001-S03); the forge of the
+/// bound repositories, with its pull requests (open, merged on a date, or closed) and the contract file each
+/// changes at its head; and the store of the catalogue. The texts are the reference contracts of
+/// <c>tests/Resources/reference/api-changes/</c>. The use cases are tested on in-memory implementations of their
+/// interfaces, the convention of Foundry.UnitTest (CONTRIBUTING.md, Domain changes; AGENTS.md, Test placement rules), as
+/// <c>CatalogueSources</c> does; the mocking strategy of the repository stays Microcks (skraft-config.json): the real
+/// Microcks and the GitHub simulation are read in containers by the walking skeleton (§11 Tests).
+/// </summary>
+internal sealed class ProposedVersionSources : IMicrocksContractsGateway, IInstanceBindings, ITeamAuditRulesGateway, IRepositoryPullRequestsGateway, ICatalogueStoreGateway
+{
+    private readonly List<ImportedApi> imported = [];
+    private readonly Dictionary<ApiIdentity, string> contracts = [];
+    private readonly List<TeamBinding> bindings = [];
+    private readonly List<ForgePullRequest> pullRequests = [];
+    private readonly HashSet<RepositoryName> unreachable = [];
+    private InternalCatalogue? kept;
+
+    /// <summary>How many times the contract files of a pull request were read at its head.</summary>
+    public int ContractReads { get; private set; }
+
+    public void Bind(TeamBinding binding) => bindings.Add(binding);
+
+    public void Import(ImportedApi api, string contract)
+    {
+        imported.Add(api);
+        contracts[api.Api] = contract;
+    }
+
+    /// <summary>Microcks holds this API without a contract it can give.</summary>
+    public void ImportWithoutContract(ImportedApi api) => imported.Add(api);
+
+    /// <summary>Microcks no longer holds this API.</summary>
+    public void Delete(ApiIdentity api)
+    {
+        imported.RemoveAll(held => held.Api == api);
+        contracts.Remove(api);
+    }
+
+    public void Open(RepositoryName repository, int number, string head, string path, string contract) =>
+        pullRequests.Add(new ForgePullRequest(repository, number, head, [new PullRequestContract(path, contract)], new PullRequestOutcome(PullRequestState.Open, null)));
+
+    /// <summary>The open pull request also changes this contract file, at the same head.</summary>
+    public void AlsoChange(int number, string path, string contract)
+    {
+        var pullRequest = Numbered(number);
+        pullRequests[pullRequests.IndexOf(pullRequest)] = pullRequest with { Files = [.. pullRequest.Files, new PullRequestContract(path, contract)] };
+    }
+
+    public void Push(int number, string head, string contract)
+    {
+        var pullRequest = Numbered(number);
+        pullRequests[pullRequests.IndexOf(pullRequest)] = pullRequest with
+        {
+            Head = head,
+            Files = [.. pullRequest.Files.Select(file => file with { Content = contract })],
+        };
+    }
+
+    /// <summary>The forge of this repository no longer answers.</summary>
+    public void Unreachable(RepositoryName repository) => unreachable.Add(repository);
+
+    public void End(int number, PullRequestOutcome outcome)
+    {
+        var pullRequest = Numbered(number);
+        pullRequests[pullRequests.IndexOf(pullRequest)] = pullRequest with { Outcome = outcome };
+    }
+
+    /// <summary>No pull request is open on this repository: the forge holds none.</summary>
+    public void NoneOpenOn(RepositoryName repository) =>
+        pullRequests.RemoveAll(pullRequest => pullRequest.Repository == repository && pullRequest.Outcome.State == PullRequestState.Open);
+
+    public IReadOnlyList<ImportedApi> ImportedApis() => [.. imported];
+
+    public ContractDocument? ContractOf(ApiIdentity api) =>
+        contracts.TryGetValue(api, out var contract) ? new ContractDocument(api.Name.Value + ".yaml", contract) : null;
+
+    public RepositoryOwners Owners() => new(bindings);
+
+    public AuditRuleChoices? Read(TeamSpaceId teamSpaceId) => null;
+
+    public IReadOnlyList<OpenPullRequest> OpenOn(RepositoryName repository) =>
+        unreachable.Contains(repository) ? throw new RepositoryUnavailableException(repository.Forge) : [.. pullRequests
+            .Where(pullRequest => pullRequest.Repository == repository && pullRequest.Outcome.State == PullRequestState.Open)
+            .Select(pullRequest => pullRequest.Listed())];
+
+    public IReadOnlyList<PullRequestContract> ContractsOf(RepositoryName repository, OpenPullRequest pullRequest)
+    {
+        ContractReads++;
+        return [.. pullRequests
+            .Where(open => open.Repository == repository && open.Number == pullRequest.Number && open.Head == pullRequest.Head)
+            .SelectMany(open => open.Files)];
+    }
+
+    public PullRequestOutcome? OutcomeOf(RepositoryName repository, int number) =>
+        pullRequests.FirstOrDefault(pullRequest => pullRequest.Repository == repository && pullRequest.Number == number)?.Outcome;
+
+    public void Write(InternalCatalogue catalogue) => kept = catalogue;
+
+    public InternalCatalogue? Read() => kept;
+
+    private ForgePullRequest Numbered(int number) => pullRequests.Single(pullRequest => pullRequest.Number == number);
+
+    /// <summary>A pull request of the forge: its repository, number and head, the contract files it changes, and its outcome.</summary>
+    private sealed record ForgePullRequest(RepositoryName Repository, int Number, string Head, IReadOnlyList<PullRequestContract> Files, PullRequestOutcome Outcome)
+    {
+        public OpenPullRequest Listed() => new(Number, new Uri($"https://github.com/{Repository.Value}/pull/{Number}"), Head);
+    }
+}
+
+/// <summary>The clock of the instance in the scenarios of the proposed versions: set to the moment of each pass.</summary>
+internal sealed class PassTime : TimeProvider
+{
+    public DateTimeOffset Now { get; set; } = new(2026, 12, 9, 9, 50, 0, TimeSpan.Zero);
+
+    public override DateTimeOffset GetUtcNow() => Now;
+}

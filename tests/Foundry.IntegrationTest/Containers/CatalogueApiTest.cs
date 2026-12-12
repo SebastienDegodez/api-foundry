@@ -1,12 +1,17 @@
 using System.Net;
 using System.Text.Json;
 using Foundry.Application.Catalogue;
+using Foundry.Application.Proposal;
+using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ContractAudits;
+using Foundry.Infrastructure.ContractCompatibility;
+using Foundry.Infrastructure.Forges;
 using Foundry.Infrastructure.Microcks;
 using Foundry.Infrastructure.TeamContext;
 using Foundry.IntegrationTest.Api;
@@ -67,16 +72,20 @@ public sealed class CatalogueApiTest(SharedInfrastructure infrastructure) : ICla
         Assert.Contains(("orders-events", "1.2.0", "EVENT"), await ServicesAsync(microcks, token));
         var folder = Directory.CreateTempSubdirectory("foundry-catalogue-");
         var store = new FileCatalogueStore(folder.FullName);
-        var contracts = new MicrocksRestContracts(microcks, TimeSpan.FromSeconds(10), MicrocksServiceAccount.Anonymous());
-        var ownership = new ApiOwnership(contracts, new IdentifyRepositoryOwnerUseCase(ConfiguredTeamBindings.Of(null, null)));
+        var microcksContracts = new MicrocksRestContracts(microcks, TimeSpan.FromSeconds(10), MicrocksServiceAccount.Anonymous());
+        var ownership = new ApiOwnership(microcksContracts, new IdentifyRepositoryOwnerUseCase(ConfiguredTeamBindings.Of(null, null)));
         var audits = new AuditImportedContractUseCase(
-            new RetrieveImportedContractTextUseCase(contracts),
+            new RetrieveImportedContractTextUseCase(microcksContracts),
             new YamlContractOutlines(),
             new TeamRulesets(new RetrieveAuditRuleChoicesUseCase(new FileSystemTeamAuditRules(SharedInfrastructure.Simulation("team-spaces")))));
+        var shapes = new YamlContractShapes();
+        var noForge = new ForgeRoutes(new Dictionary<Forge, IRepositoryContractsGateway>(), new Dictionary<Forge, IPullRequestForgeGateway>());
         List<string> names;
         try
         {
-            new ProjectCatalogueUseCase(ownership, audits, store, TimeProvider.System).Handle(new ProjectCatalogueCommand());
+            new ProjectCatalogueUseCase(ownership, audits, new PullRequestContracts(noForge), new IdentifyContractVersionUseCase(shapes),
+                new RetrieveImportedContractUseCase(microcksContracts), new ClassifyCompatibilityUseCase(shapes), store, TimeProvider.System)
+                .Handle(new ProjectCatalogueCommand());
 
             names = [.. new ReadCatalogueUseCase(store, new StalenessThreshold(TimeSpan.FromDays(7)), TimeProvider.System).Handle(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null))).Apis.Select(api => api.Api.Name.Value)];
         }

@@ -55,6 +55,9 @@
     <!-- EP-001-S01: three REST APIs and an Events service of the catalogue of the portal. -->
     <None Include="../Resources/reference/api-catalogue/*.yaml"
           Link="Simulations/reference/api-catalogue/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- EP-003-S02: acme-payments v2.4.1, the version in force its pull request's v3.0.0 is compared with. -->
+    <None Include="../Resources/reference/api-changes/*.yaml"
+          Link="Simulations/reference/api-changes/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- EP-001-S09: acme-payments 2.3.0 and the label that binds the flow refunds-svc to it, for the traffic counts. -->
     <None Include="../Resources/reference/traffic-counts/*.yaml"
           Link="Simulations/reference/traffic-counts/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

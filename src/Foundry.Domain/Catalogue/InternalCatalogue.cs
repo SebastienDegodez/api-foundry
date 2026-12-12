@@ -1,20 +1,25 @@
 namespace Foundry.Domain.Catalogue;
 
 /// <summary>
-/// The internal view of the catalogue (FR-101, FR-102): its entries (<see cref="CatalogueEntries"/>, one per API name)
-/// and the date of the pass of the projection that read them.
+/// The internal view of the catalogue (FR-101, FR-102, FR-301): its entries (<see cref="CatalogueEntries"/>, one per API
+/// name) and the pass of the projection that read them, with the comparisons of the versions proposed it kept.
 /// </summary>
 public sealed class InternalCatalogue
 {
-    private InternalCatalogue(CatalogueEntries entries, DateTimeOffset projectedAt)
+    private readonly CataloguePass pass;
+
+    private InternalCatalogue(CatalogueEntries entries, CataloguePass pass)
     {
         Entries = entries;
-        ProjectedAt = projectedAt;
+        this.pass = pass;
     }
 
     public CatalogueEntries Entries { get; }
 
-    public DateTimeOffset ProjectedAt { get; }
+    public DateTimeOffset ProjectedAt => pass.At;
+
+    /// <summary>The comparisons of the versions proposed before their merge, the most recent first.</summary>
+    public VersionComparisons Comparisons => pass.Comparisons;
 
     /// <summary>The verification of this catalogue, its pass, as seen at <paramref name="now"/>.</summary>
     public CatalogueVerification VerificationAt(DateTimeOffset now) => CatalogueVerification.Of(ProjectedAt, now);
@@ -22,7 +27,15 @@ public sealed class InternalCatalogue
     /// <summary>The state of the audit this catalogue keeps for the API of the same name as the entry (FR-102).</summary>
     public CatalogueAudit AuditOf(CatalogueEntry entry) => Entries.AuditOf(entry);
 
-    /// <summary>The catalogue of these imported APIs, as the pass made at <paramref name="projectedAt"/> read them.</summary>
+    /// <summary>
+    /// The catalogue of these imported APIs, as the pass made at <paramref name="projectedAt"/> read them, with no
+    /// comparison. It expects the raw imports, every version Microcks holds of each name: it keeps the most recent of each
+    /// and tells the first versions from the number of versions of a name, so entries already reduced to one per name would
+    /// make every name a first version (<see cref="Of(CatalogueEntries, CataloguePass)"/> keeps them as they are).
+    /// </summary>
     public static InternalCatalogue Of(IEnumerable<CatalogueEntry> entries, DateTimeOffset projectedAt) =>
-        new(CatalogueEntries.MostRecentOf(entries), projectedAt);
+        new(CatalogueEntries.MostRecentOf(entries), new CataloguePass(projectedAt, VersionComparisons.None));
+
+    /// <summary>The catalogue of these entries, as this pass read them.</summary>
+    public static InternalCatalogue Of(CatalogueEntries entries, CataloguePass pass) => new(entries, pass);
 }

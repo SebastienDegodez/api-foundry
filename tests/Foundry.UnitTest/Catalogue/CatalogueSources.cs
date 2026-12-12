@@ -14,9 +14,10 @@ namespace Foundry.UnitTest.Catalogue;
 /// administrator's bindings, the audit rules each team chose (none until a scenario gives them), and the store of the
 /// catalogue. Microcks offers only its REST services (the port's contract, <see cref="IMicrocksContractsGateway"/>): an
 /// Events service a scenario imports is kept here and never offered. The real Microcks, with its Events service, is read
-/// in a container by the integration tests (§11 Tests); the suite of the scenarios runs no container (AGENTS.md).
+/// in a container by the integration tests (§11 Tests); the suite of the scenarios runs no container (AGENTS.md). No pull
+/// request is open on any repository: no version is proposed.
 /// </summary>
-internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBindings, ITeamAuditRulesGateway, ICatalogueStoreGateway
+internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBindings, ITeamAuditRulesGateway, ICatalogueStoreGateway, IRepositoryPullRequestsGateway
 {
     private readonly List<ImportedApi> imported = [];
     private readonly Dictionary<ApiIdentity, DateTimeOffset> events = [];
@@ -45,6 +46,12 @@ internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBin
     public RepositoryOwners Owners() => new(bindings);
 
     public AuditRuleChoices? Read(TeamSpaceId teamSpaceId) => rules.GetValueOrDefault(teamSpaceId);
+
+    public IReadOnlyList<OpenPullRequest> OpenOn(RepositoryName repository) => [];
+
+    public IReadOnlyList<PullRequestContract> ContractsOf(RepositoryName repository, OpenPullRequest pullRequest) => [];
+
+    public PullRequestOutcome? OutcomeOf(RepositoryName repository, int number) => null;
 
     public void Write(InternalCatalogue catalogue) => kept = catalogue;
 

@@ -1,7 +1,9 @@
 using Foundry.Application.Catalogue;
+using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Catalogue;
+using Foundry.Infrastructure.Forges;
 using Foundry.Infrastructure.Settings;
 using Foundry.Infrastructure.Stores;
 using Microsoft.Extensions.Configuration;
@@ -32,10 +34,18 @@ public static class CatalogueServices
         services.TryAddSingleton<ICatalogueStoreGateway>(_ => new FileCatalogueStore(StoreServices.DecisionsDirectoryOf(configuration)));
         services.TryAddSingleton(_ => new CatalogueProjectionLock(StoreServices.DecisionsDirectoryOf(configuration)));
         services.TryAddSingleton(_ => StalenessThresholdOf(configuration));
+        // EP-001-S03: the dated summary of the audit of each contract that changed.
         services.TryAddSingleton<RetrieveImportedContractTextUseCase>();
         services.TryAddSingleton<AuditImportedContractUseCase>();
+        // EP-003-S02: the versions the pull requests of the bound repositories propose, compared with the version in force.
+        services.AddFoundryForges(configuration);
+        services.TryAddSingleton<PullRequestContracts>();
+        services.TryAddSingleton<IdentifyContractVersionUseCase>();
+        services.TryAddSingleton<RetrieveImportedContractUseCase>();
+        services.TryAddSingleton<ClassifyCompatibilityUseCase>();
         services.TryAddSingleton<ProjectCatalogueUseCase>();
         services.TryAddSingleton<ReadCatalogueUseCase>();
+        services.TryAddSingleton<ReadApiChangesUseCase>();
         return services;
     }
 

@@ -10,6 +10,7 @@ namespace Foundry.Domain.Contract;
 public sealed record FactPlace
 {
     private const string RequestSegment = "request";
+    private const char Between = '\u0000';
 
     public FactPlace(IEnumerable<string> segments) => Segments = [.. segments];
 
@@ -26,6 +27,9 @@ public sealed record FactPlace
 
     /// <summary>The segments under the part: the parameter or the body's properties.</summary>
     public IReadOnlyList<string> Location => [.. Segments.Skip(2)];
+
+    /// <summary>Its segments, each apart (FR-301): the place in the canonical text of a shape.</summary>
+    public string Canonical() => string.Join(Between, Segments);
 
     /// <summary>The place of an operation.</summary>
     public static FactPlace Of(OperationKey operation) => new([operation.Value]);

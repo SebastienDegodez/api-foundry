@@ -1,0 +1,59 @@
+using Foundry.Domain.SharedKernel;
+
+namespace Foundry.Domain.Catalogue;
+
+/// <summary>
+/// The version a pull request proposes, compared with the version in force by <c>diff.classifier v1</c> (FR-301, NFR-03):
+/// which API and which pull request, what was compared and what was found, dated by the pass that compared it.
+/// </summary>
+public sealed record VersionComparison(ComparisonSubject Subject, ComparisonOutcome Outcome)
+{
+    /// <summary>The most recent first, then by API, repository and number of pull request.</summary>
+    internal static IComparer<VersionComparison> MostRecentFirst { get; } = Comparer<VersionComparison>.Create((one, other) => one.CompareWith(other));
+
+    public ApiName Api() => Subject.Api;
+
+    public DateTimeOffset ComparedAt() => State().ComparedAt;
+
+    public bool IsMerged() => State().IsMerged();
+
+    /// <summary>Whether its pull request is one of this repository.</summary>
+    public bool IsOn(RepositoryName repository) => Subject.IsOn(repository);
+
+    /// <summary>Whether this pull request proposes it.</summary>
+    public bool IsProposedBy(PullRequestKey pullRequest) => Subject.Key() == pullRequest;
+
+    /// <summary>Whether it compared the shapes of these prints: then nothing is computed again.</summary>
+    public bool HasCompared(ComparisonPrint print) => Outcome.Print() == print;
+
+    /// <summary>Whether the shape in force is the one it compared.</summary>
+    public bool HasComparedInForce(OperationsPrint print) => Outcome.HasComparedInForce(print);
+
+    /// <summary>Whether its pull request is still at this head and the shape in force of its API is the one it compared.</summary>
+    internal bool IsUnchanged(CommitId head, Func<ApiName, OperationsPrint?> inForce) =>
+        Subject.IsAt(head) && inForce(Api()) is { } print && HasComparedInForce(print);
+
+    /// <summary>What the end of its pull request makes of it (Q2); kept as it is once already merged, its end not asked.</summary>
+    internal VersionComparison? EndedBy(Func<PullRequestKey, PullRequestEnd> endOf) => IsMerged() ? this : endOf(PullRequest()).Of(this);
+
+    /// <summary>The same comparison, with its date, its pull request read at this head.</summary>
+    public VersionComparison MovedTo(PullRequestHead head) => this with { Subject = Subject.MovedTo(head) };
+
+    /// <summary>The same comparison, kept once its pull request merged on this date (Q2).</summary>
+    public VersionComparison MergedOn(DateTimeOffset mergedAt) =>
+        this with { Outcome = Outcome.MergedOn(mergedAt) };
+
+    /// <summary>Whether a comparison of the same API was made after this one: the next version.</summary>
+    internal bool IsFollowedBy(VersionComparison other) => other.Api() == Api() && other.ComparedAt() > ComparedAt();
+
+    /// <summary>The pull request that proposes it.</summary>
+    public PullRequestKey PullRequest() => Subject.Key();
+
+    private ComparisonState State() => Outcome.State();
+
+    private int CompareWith(VersionComparison other)
+    {
+        var recency = other.ComparedAt().CompareTo(ComparedAt());
+        return recency != 0 ? recency : Subject.CompareWith(other.Subject);
+    }
+}

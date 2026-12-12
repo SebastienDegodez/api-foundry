@@ -5,6 +5,7 @@ import {
   type AiUsage,
   type ArazzoCompletion,
   type Algorithms,
+  type ApiChanges,
   type AuditOverview,
   type AuditRules,
   type AutomaticMerge,
@@ -215,6 +216,7 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
     aiEngines: () => ask<AiEngines>('/api/ai-engines'),
     catalogue: filter => ask<Catalogue>(`/api/portal/catalogue?scope=${filter.scope}`
       + (filter.protocol ? `&protocol=${encodeURIComponent(filter.protocol)}` : '')),
+    apiChanges: name => ask<ApiChanges>(`/api/portal/apis/${encodeURIComponent(name)}/changes`),
     aiProviders: () => ask<AiProviders>('/api/admin/ai-providers'),
     aiUsage: () => ask<AiUsage>('/api/admin/ai-usage'),
     teamMemory: () => ask<TeamMemory>('/api/team-memory'),

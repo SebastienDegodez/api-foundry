@@ -20,4 +20,10 @@ public sealed record OwnedApi
 
     /// <summary>When Microcks last imported the API's main artifact; none when Microcks gives no date.</summary>
     public DateTimeOffset? ImportedAt { get; init; }
+
+    /// <summary>
+    /// Its bound repositories (FR-301): the repositories of its Microcks importers that an administrator bound to a team
+    /// space, each once; none for a common API or one of an unknown owner (access to repositories denied by default).
+    /// </summary>
+    public IReadOnlyList<RepositoryName> BoundRepositories { get; init; } = [];
 }

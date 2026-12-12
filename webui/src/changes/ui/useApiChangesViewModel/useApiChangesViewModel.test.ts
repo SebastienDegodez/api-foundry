@@ -1,0 +1,119 @@
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { FoundryRefusal, type ApiChanges } from '../../../shared/kernel/foundry';
+import { aVersionComparison, fakeFoundryApi } from '../../../testing/fakeFoundryApi';
+import { useApiChangesViewModel, type ApiChangesViewModelInput } from './useApiChangesViewModel';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const labels = {
+  'ui.catalogue.imported': 'importée le {0} à {1}',
+  'ui.changes.versions': '{0} → {1}',
+  'ui.changes.proposedBy': 'proposée par la pull request n°{0} de {1}',
+  'ui.changes.compared': 'comparée le {0} à {1}',
+  'ui.changes.firstVersion': 'première version, rien à comparer · {0}',
+  'ui.changes.none': 'Aucune version proposée de cette API n\'est en cours de comparaison.',
+  'ui.changes.verdict.breaking': 'cassant',
+  'ui.changes.verdict.compatible': 'compatible',
+  'ui.changes.verdict.risky': 'risqué pour les clients',
+  'ui.changes.change.property.request.added.compatible': 'champ facultatif {0} ajouté à la requête',
+  'ui.changes.change.property.response.removed': 'champ {0} retiré de la réponse',
+  'ui.changes.change.enum-value.response.added': '{1} ajoutée à l\'énumération {0} de la réponse'
+};
+
+const local = (year: number, month: number, day: number, hours: number, minutes: number) =>
+  new Date(year, month - 1, day, hours, minutes).toISOString();
+
+const page: ApiChanges = { comparisons: [aVersionComparison({ comparedAt: local(2026, 12, 9, 9, 50) })], firstVersion: false, importedAt: null };
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (reason: unknown) => void;
+  const promise = new Promise<T>((done, fail) => { resolve = done; reject = fail; });
+  return { promise, resolve, reject };
+}
+
+function setup(overrides: Parameters<typeof fakeFoundryApi>[0] = {}) {
+  const onRefusal = vi.fn();
+  const onBack = vi.fn();
+  const api = fakeFoundryApi({ apiChanges: async () => page, ...overrides });
+  const hook = renderHook((props: Partial<ApiChangesViewModelInput>) =>
+    useApiChangesViewModel({ api, name: 'acme-payments', labels, onRefusal, onBack, ...props }), { initialProps: {} });
+  return { ...hook, api, onRefusal, onBack };
+}
+
+describe('useApiChangesViewModel', () => {
+  it('shows no comparison until Foundry answers', () => {
+    const hook = setup({ apiChanges: () => new Promise(() => {}) });
+    expect([hook.result.current.comparisons, hook.result.current.empty]).toEqual([null, null]);
+    expect(hook.result.current.name).toBe('acme-payments');
+    hook.unmount();
+  });
+
+  it('reads the page of the API opened and writes each change under its operation with the verdict Foundry kept', async () => {
+    const apiChanges = vi.fn(async () => page);
+    const hook = setup({ apiChanges });
+    await waitFor(() => expect(hook.result.current.comparisons).not.toBeNull());
+    expect(apiChanges).toHaveBeenCalledWith('acme-payments');
+    const [comparison] = hook.result.current.comparisons ?? [];
+    expect([comparison?.versions, comparison?.compared]).toEqual(['v2.4.1 → v3.0.0', 'comparée le 2026-12-09 à 09:50']);
+    expect(comparison?.operations[0]?.rows.map(row => `${row.text} : ${row.label}`)).toEqual([
+      'champ reason retiré de la réponse : cassant',
+      'champ facultatif metadata ajouté à la requête : compatible']);
+    expect(comparison?.operations[1]?.rows.map(row => `${row.text} : ${row.label}`)).toEqual([
+      'PARTIALLY_REFUNDED ajoutée à l\'énumération status de la réponse : risqué pour les clients']);
+    expect(hook.result.current.empty).toBeNull();
+    hook.unmount();
+  });
+
+  it('says « première version, rien à comparer », dated by its import', async () => {
+    const hook = setup({ apiChanges: async () => ({ comparisons: [], firstVersion: true, importedAt: local(2026, 12, 1, 8, 0) }) });
+    await waitFor(() => expect(hook.result.current.empty).toBe('première version, rien à comparer · importée le 2026-12-01 à 08:00'));
+    expect(hook.result.current.comparisons).toEqual([]);
+    hook.unmount();
+  });
+
+  it('goes back to the catalogue', () => {
+    const hook = setup();
+    hook.result.current.back();
+    expect(hook.onBack).toHaveBeenCalled();
+    hook.unmount();
+  });
+
+  it('reports the refusal of the reading to the shell', async () => {
+    const refusal = new FoundryRefusal('Sign in', 'NotSignedIn');
+    const hook = setup({ apiChanges: async () => { throw refusal; } });
+    await waitFor(() => expect(hook.onRefusal).toHaveBeenCalledWith(expect.objectContaining({ message: 'Sign in', reason: 'NotSignedIn' })));
+    expect(hook.result.current.comparisons).toBeNull();
+    hook.unmount();
+  });
+
+  it('ignores an answer that comes after the screen was left', async () => {
+    const late = deferred<ApiChanges>();
+    const refused = deferred<ApiChanges>();
+    const hook = setup({ apiChanges: () => late.promise });
+    const other = setup({ apiChanges: () => refused.promise });
+    hook.unmount();
+    other.unmount();
+    late.resolve(page);
+    refused.reject(new Error('late'));
+    await Promise.resolve();
+    expect(hook.result.current.comparisons).toBeNull();
+    expect(other.onRefusal).not.toHaveBeenCalled();
+  });
+
+  it('starts again for another API and drops the answer of the first', async () => {
+    const first = deferred<ApiChanges>();
+    const apiChanges = vi.fn((name: string) => (name === 'acme-payments' ? first.promise : Promise.resolve({ comparisons: [], firstVersion: false, importedAt: null })));
+    const hook = setup({ apiChanges });
+    hook.rerender({ name: 'acme-orders' });
+    await waitFor(() => expect(hook.result.current.comparisons).toEqual([]));
+    expect(apiChanges).toHaveBeenLastCalledWith('acme-orders');
+    await act(async () => {
+      first.resolve(page);
+    });
+    expect(hook.result.current.comparisons).toEqual([]);
+    expect(hook.result.current.name).toBe('acme-orders');
+    hook.unmount();
+  });
+});

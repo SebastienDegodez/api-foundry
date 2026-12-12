@@ -19,6 +19,18 @@
     color: var(--warning);
     font-weight: 600;
   }
+  /* The APIs, then the « Changements récents » panel on their right; under them on a narrow screen. */
+  .columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(16em, 22em);
+    gap: 1.5em;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .columns {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
   .filters {
     display: flex;
     flex-wrap: wrap;
@@ -73,6 +85,16 @@
   }
   tbody th {
     font-weight: 600;
+  }
+  tbody th .link {
+    font: inherit;
+    text-align: left;
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--primary);
+    text-decoration: underline;
+    cursor: pointer;
   }
   .owner.common,
   .owner.unknown {

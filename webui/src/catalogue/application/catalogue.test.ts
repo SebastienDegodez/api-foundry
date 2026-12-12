@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ageText, auditText, catalogueRows, importText, ownerText, verificationText, verifiedOnText, versionText } from './catalogue';
+import { ageText, auditText, catalogueRows, importText, ownerText, verificationText, recentChangeLines, verifiedOnText } from './catalogue';
 
 const label = (key: string, ...parameters: unknown[]) => [key, ...parameters].join('|');
 // Instants written in the time of the machine that runs the tests, as the person's browser reads them.
@@ -14,14 +14,6 @@ describe('catalogue', () => {
     [{ kind: 'unknown' as const, teams: [] }, 'ui.catalogue.owner.unknown']
   ])('writes the owner %j as %s, never common when unknown', (owner, text) => {
     expect(ownerText(label, owner)).toBe(text);
-  });
-
-  it.each([
-    ['2.3.0', 'v2.3.0'],
-    ['v1.3.0', 'v1.3.0'],
-    ['latest', 'latest']
-  ])('writes the version %s as %s', (version, text) => {
-    expect(versionText(version)).toBe(text);
   });
 
   it.each([
@@ -106,5 +98,18 @@ describe('catalogue', () => {
   ])('dates the last verification %j, marked stale only when Foundry finds it so', (catalogue, text) => {
     const labelWithAgeUnits = (key: string, ...parameters: unknown[]) => (key.startsWith('ui.catalogue.age.') ? units(key, ...parameters) : label(key, ...parameters));
     expect(verificationText(labelWithAgeUnits, catalogue)).toBe(text);
+  });
+
+  it('writes each recent change as « API vX → vY · N cassant · day », in the order Foundry gave, 0 breaking included', () => {
+    const french = (key: string, ...parameters: unknown[]) =>
+      key === 'ui.catalogue.recent.line' ? `${parameters[0]} ${parameters[1]} → ${parameters[2]} · ${parameters[3]} cassant · ${parameters[4]}` : key;
+    const lines = recentChangeLines(french, [
+      { api: 'acme-payments', currentVersion: '3.0.0', proposedVersion: '3.1.0', breaking: 0, comparedAt: local(2026, 12, 11, 8, 0) },
+      { api: 'acme-payments', currentVersion: '2.4.1', proposedVersion: '3.0.0', breaking: 1, comparedAt: local(2026, 12, 9, 9, 50) }
+    ]);
+    expect(lines.map(line => [line.api, line.text, line.breaking])).toEqual([
+      ['acme-payments', 'acme-payments v3.0.0 → v3.1.0 · 0 cassant · 2026-12-11', false],
+      ['acme-payments', 'acme-payments v2.4.1 → v3.0.0 · 1 cassant · 2026-12-09', true]]);
+    expect(new Set(lines.map(line => line.key)).size).toBe(2);
   });
 });

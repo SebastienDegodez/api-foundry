@@ -14,6 +14,7 @@ public sealed class AzureDevOpsSimulationTests(SharedInfrastructure infrastructu
 {
     private const string Repository = "3f2a7c1e-5b4d-4e6f-8a9b-0c1d2e3f4a5b";
     private const string Git = "/contoso/Payments/_apis/git/repositories/" + Repository;
+    private const string Contracts = "/contoso/Payments/_apis/git/repositories/payments-contracts";
     private const string Base = "5a9c0e3f1b2d4c6e8f0a1b2c3d4e5f6a7b8c9d0e";
     private const string Pushed = "8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b";
     private const string Zero = "0000000000000000000000000000000000000000";
@@ -69,6 +70,13 @@ public sealed class AzureDevOpsSimulationTests(SharedInfrastructure infrastructu
     // the branch whose push is refused deleted from the base commit, then from the pushed one
     [InlineData("delete unpushed", "POST", Git + "/refs", "REF blocked " + Base + " " + Zero, 200)]
     [InlineData("delete unpushed broken", "POST", Git + "/refs", "REF blocked " + Pushed + " " + Zero, 400)]
+    // the active pull requests of a bound repository, then all of them; the changes of its last iteration, then of another
+    [InlineData("active pull requests", "GET", Contracts + "/pullrequests?searchCriteria.status=active&$top=100", null, 200)]
+    [InlineData("active pull requests broken", "GET", Contracts + "/pullrequests?searchCriteria.status=all&$top=100", null, 400)]
+    [InlineData("iterations", "GET", Contracts + "/pullrequests/42/iterations", null, 200)]
+    [InlineData("iterations broken", "GET", Contracts + "/pullrequests/43/iterations", null, 400)]
+    [InlineData("changes", "GET", Contracts + "/pullrequests/42/iterations/2/changes?$top=100", null, 200)]
+    [InlineData("changes broken", "GET", Contracts + "/pullrequests/42/iterations/1/changes?$top=100", null, 400)]
     public async Task Each_dispatcher_accepts_the_request_Foundry_sends_and_refuses_it_broken(string name, string method, string path, string? body, int status) =>
         Assert.True(status == await SendAsync(method, path, body, Token(AzureDevOpsSimulation.WriteToken), suppressed: true), name);
 

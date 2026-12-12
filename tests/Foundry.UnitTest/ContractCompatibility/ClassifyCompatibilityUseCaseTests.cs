@@ -13,10 +13,14 @@ public sealed class ClassifyCompatibilityUseCaseTests
     private sealed class FailingShapes(Exception failure) : IContractShapes
     {
         public ContractShape Shape(string content) => throw failure;
+
+        public ContractNames Names(string content) => throw failure;
     }
 
     private sealed class FixedShapes(ContractShape shape) : IContractShapes
     {
         public ContractShape Shape(string content) => shape;
+
+        public ContractNames Names(string content) => new(string.Empty, []);
     }
 }

@@ -3,6 +3,7 @@ import type {
   AiProviders,
   AiUsage,
   Algorithms,
+  ApiChanges,
   ArazzoCompletion,
   AuditOverview,
   AuditRules,
@@ -150,6 +151,8 @@ export interface FoundryApi {
   aiEngines(): Promise<AiEngines>;
   // The catalogue of the portal, as the last pass of its projection kept it, under the filters chosen (FR-101, FR-102).
   catalogue(filter: CatalogueFilter): Promise<Catalogue>;
+  // The « Changements » page of an API, by its name, as the last pass of the projection kept it (FR-301, NFR-03).
+  apiChanges(name: string): Promise<ApiChanges>;
   // Only an administrator reads them.
   aiProviders(): Promise<AiProviders>;
   aiUsage(): Promise<AiUsage>;

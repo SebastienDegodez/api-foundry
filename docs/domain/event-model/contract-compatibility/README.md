@@ -2,18 +2,20 @@
 
 A contract owner never breaks a consumer without deciding it knowingly: every contract Foundry proposes is compared with the contract as it is now, each difference is classified by the versioned algorithm `diff.classifier v1` as breaking, compatible or risky for clients, and a breaking change is always shown with the major version it calls for (E1.14, E1.12).
 
-Contexts: [Contract governance](../contract.md) (the classification), [Proposal and decision](../proposal.md) (the preview that shows it, the pull request text that repeats it). Tactical design: [contract.md](../../../architecture/contract.md) § Compatibility, [proposal.md](../../../architecture/proposal.md) § Contract corrections. PRD: E1.14, E1.12, §8 (`diff.classifier`), §19 (Prévisualisation avant PR, zones 2 and 3; Détail d'un écart, zones 1 and 2).
+Contexts: [Contract governance](../contract.md) (the classification, and the identification of a contract text), [Proposal and decision](../proposal.md) (the preview that shows it, the pull request text that repeats it), [Catalogue](../catalogue.md) (the comparison of a version proposed before its merge, [API catalogue](../api-catalogue/README.md)). Tactical design: [contract.md](../../../architecture/contract.md) § Compatibility, [proposal.md](../../../architecture/proposal.md) § Contract corrections. PRD: E1.14, E1.12, FR-301, §8 (`diff.classifier`), §19 (Prévisualisation avant PR, zones 2 and 3; Détail d'un écart, zones 1 and 2).
 
 ```mermaid
 timeline
   title Contract compatibility
   section Command
     ClassifyCompatibility : Query of the open host service of Contract governance, raises no event
+    IdentifyContractVersion : Query of the open host service of Contract governance, what a contract text is, raises no event
     PreviewContractCorrection : Query, now carries the compatibility of the proposed contract
   section Event
     none : a classification is read, never recorded
   section Read Model
     ContractCompatibility : the overall verdict, the current and the suggested version, each classified change
+    IdentifiedContract : the name and version of a contract text, the print of its shape, its operations
 ```
 
 ## Classify a proposed contract
@@ -63,6 +65,24 @@ Unavailable: when one of the texts is not an OpenAPI 3.x document or is too larg
 
 Observed: `ContractCompatibility.Compatibility`, `.SuggestedVersion`, `.Changes[].Verdict`.
 
+## Identify a contract version
+
+Context: Contract governance. Trigger: Catalogue, through the open host service `Foundry.Application.Shared.Contract`, for each contract text a pull request open on a bound repository changes at its head ([project the catalogue](../api-catalogue/README.md#project-the-catalogue)).
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `IdentifyContractVersion` (new) | `Content: text` (a contract text) |
+| Reads | Gateway | `IContractShapes` | the text read into a `ContractShape`, as for `ClassifyCompatibility` |
+| Outcome | Read Model | `IdentifiedContract` (new) | `Name: text` (`info.title`), `Version: text` (`info.version`), `Print: text` (`ShapePrint`), `Operations: list of IdentifiedOperation` (`Key: text`, `VERB /path`; `Id: text?`, its `operationId`, none when the contract gives none); none when the text is not an OpenAPI 3.x document or is beyond the bounds of the shape |
+
+Rules:
+
+- **Print.** `ShapePrint` (Domain Contract, new): the SHA-256 of the facts of the `ContractShape` read by `diff.classifier v1` and of its `info.version`, in a canonical order. Two texts that differ only by a description, an example or a comment have the same print; a change of a fact a consumer relies on, or of the version, changes it. `CompatibilityClassifier` is unchanged.
+- **Bounds.** The bounds of the shape above hold: a text beyond them gives no answer, never a partial print.
+- The same text gives the same answer: nothing random, nothing recorded.
+
+Observed: `IContractShapes.Names` (new) reads the title and the operations (`VERB /path` and `operationId`) of the text under the same bounds as its shape; `ShapePrint` is the lower-case hexadecimal SHA-256 of the version text and the facts of the shape, sorted by ordinal. A Swagger 2.0 text or a text beyond the bounds gives no answer.
+
 ## Show the compatibility in the preview
 
 Context: Proposal and decision. Trigger: a person opens the preview of a contract Foundry proposes ([preview the correction](../contract-correction/README.md#preview-the-correction)).
@@ -88,3 +108,4 @@ Observed: `ContractCorrectionPreview.Compatibility`; the line of the pull reques
 | --- | --- |
 | Classify a proposed contract | #27 AC-01, AC-02, AC-03 (E1.14, E1.12) |
 | Show the compatibility in the preview | #27 AC-01, AC-02, AC-03 (zones 2 and 3 of the pull request preview) |
+| Identify a contract version | #554 AC-04 (a new head with an unchanged print is not compared again), AC-01 (the API named by `info.title`, its operations named by their `operationId`) |

@@ -34,7 +34,11 @@
 # #18 (a blocking build running), #19 (conflicts), #20 (the policies refuse the completion), #21 (its source moved,
 # 409), #22 (at head c3d4e5f, a commit pushed after Foundry's), #23 (abandoned), #24 (completed into 9f8e7d6) and #25
 # (its completion taken, still active: Azure DevOps completes it later), and #26 (succeeded at head 8d2f3b6,
-# retargeted on release/1.x). Anything else is refused.
+# retargeted on release/1.x). The repository payments-contracts (FR-301) is read with any known token but the expired
+# one: its active pull requests are #42 (head a1b2c3d, iterations 1 and 2; at iteration 2 it edits acme-payments.yaml,
+# the acme-payments 3.0.0 reference contract at that head, and README.md, and deletes legacy-payments.yaml) and #43, a
+# draft at head b2c3d4e; #40 was completed on 2026-12-10 at 14:05 UTC, #41 abandoned, #44 has the status notSet and #45
+# is completed without a closedDate. Anything else is refused.
 apiVersion: mocks.microcks.io/v1alpha1
 kind: APIExamples
 metadata:
@@ -82,6 +86,83 @@ operations:
             \    properties:\n        id:\n          type: string\n          example: O-2001\n        customerId:\n      \
             \    type: string\n          example: C-1042\n        quantity:\n          type: integer\n          example: 2\n\
             \        status:\n          type: string\n          example: PLACED\n"
+    proposed-contract:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: payments-contracts
+          path: /acme-payments.yaml
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          objectId: 4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c
+          gitObjectType: blob
+          commitId: a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0
+          path: /acme-payments.yaml
+          content: |
+            openapi: 3.0.3
+            info:
+              title: acme-payments
+              version: "3.0.0"
+              description: "The version of acme-payments a pull request proposes (EP-003-S02): reason leaves the response of refunds.create, metadata, optional, enters its request, PARTIALLY_REFUNDED enters the status of refunds.get."
+            paths:
+              /refunds:
+                post:
+                  operationId: refunds.create
+                  requestBody:
+                    required: true
+                    content:
+                      application/json:
+                        schema:
+                          type: object
+                          required: [paymentId, amount]
+                          properties:
+                            paymentId:
+                              type: string
+                            amount:
+                              type: integer
+                            metadata:
+                              type: object
+                              additionalProperties:
+                                type: string
+                  responses:
+                    '201':
+                      description: The refund created.
+                      content:
+                        application/json:
+                          schema:
+                            type: object
+                            required: [id, status]
+                            properties:
+                              id:
+                                type: string
+                              status:
+                                type: string
+              /refunds/{refundId}:
+                get:
+                  operationId: refunds.get
+                  parameters:
+                    - name: refundId
+                      in: path
+                      required: true
+                      schema:
+                        type: string
+                  responses:
+                    '200':
+                      description: The refund.
+                      content:
+                        application/json:
+                          schema:
+                            type: object
+                            required: [id, status]
+                            properties:
+                              id:
+                                type: string
+                              status:
+                                type: string
+                                enum: [PENDING, REFUNDED, PARTIALLY_REFUNDED, FAILED]
     contract-at-base:
       request:
         parameters:
@@ -295,6 +376,23 @@ operations:
             name: Payments
           defaultBranch: refs/heads/main
           webUrl: https://dev.azure.com/contoso/Payments/_git/order-api-read-only
+    payments-contracts:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: payments-contracts
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: 6d7e8f9a-0b1c-4d2e-8f3a-4b5c6d7e8f9a
+          name: payments-contracts
+          project:
+            id: 9e8d7c6b-5a4f-4e3d-8c2b-1a0f9e8d7c6b
+            name: Payments
+          defaultBranch: refs/heads/main
+          webUrl: https://dev.azure.com/contoso/Payments/_git/payments-contracts
     unknown-repository:
       request:
         parameters:
@@ -713,6 +811,55 @@ operations:
         status: '203'
         mediaType: text/html
         body: <!DOCTYPE html><html><head><title>Azure DevOps Services | Sign In</title></head><body>Sign in</body></html>
+  GET /{organization}/{project}/_apis/git/repositories/{repositoryId}/pullrequests:
+    payments-contracts-active:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: payments-contracts
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          count: 2
+          value:
+          - pullRequestId: 42
+            status: active
+            isDraft: false
+            sourceRefName: refs/heads/acme-payments-3.0.0
+            targetRefName: refs/heads/main
+            lastMergeSourceCommit:
+              commitId: a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0
+          - pullRequestId: 43
+            status: active
+            isDraft: true
+            sourceRefName: refs/heads/acme-payments-3.1.0
+            targetRefName: refs/heads/release/3.x
+            lastMergeSourceCommit:
+              commitId: b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1
+    unexpected-pull-requests:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: payments-contracts
+      response:
+        status: '400'
+        mediaType: application/json
+        body:
+          message: unexpected pull-requests request
+    unauthorized-reads:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: payments-contracts
+      response:
+        status: '401'
+        mediaType: application/json
+        body:
+          message: Unauthorized
   POST /{organization}/{project}/_apis/git/repositories/{repositoryId}/pullrequests:
     order-api-pull-request:
       request:
@@ -990,6 +1137,98 @@ operations:
           targetRefName: refs/heads/release/1.x
           lastMergeSourceCommit:
             commitId: 8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b
+    proposal-42:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: payments-contracts
+          pullRequestId: 42
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          pullRequestId: 42
+          status: active
+          isDraft: false
+          sourceRefName: refs/heads/acme-payments-3.0.0
+          targetRefName: refs/heads/main
+          lastMergeSourceCommit:
+            commitId: a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0
+    proposal-40:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: payments-contracts
+          pullRequestId: 40
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          pullRequestId: 40
+          status: completed
+          isDraft: false
+          sourceRefName: refs/heads/acme-payments-3.0.0
+          targetRefName: refs/heads/main
+          lastMergeSourceCommit:
+            commitId: a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0
+          closedDate: '2026-12-10T14:05:00Z'
+    proposal-41:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: payments-contracts
+          pullRequestId: 41
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          pullRequestId: 41
+          status: abandoned
+          isDraft: false
+          sourceRefName: refs/heads/acme-payments-3.0.0
+          targetRefName: refs/heads/main
+          lastMergeSourceCommit:
+            commitId: a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0
+          closedDate: '2026-12-10T16:30:00Z'
+    proposal-44:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: payments-contracts
+          pullRequestId: 44
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          pullRequestId: 44
+          status: notSet
+          isDraft: false
+          sourceRefName: refs/heads/acme-payments-3.0.0
+          targetRefName: refs/heads/main
+          lastMergeSourceCommit:
+            commitId: a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0
+    proposal-45:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: payments-contracts
+          pullRequestId: 45
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          pullRequestId: 45
+          status: completed
+          isDraft: false
+          sourceRefName: refs/heads/acme-payments-3.0.0
+          targetRefName: refs/heads/main
+          lastMergeSourceCommit:
+            commitId: a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0
     unexpected-read:
       request:
         parameters:
@@ -1014,6 +1253,102 @@ operations:
         mediaType: application/json
         body:
           message: 'TF400813: The user is not authorized to access this resource.'
+  GET /{organization}/{project}/_apis/git/repositories/{repositoryId}/pullrequests/{pullRequestId}/iterations:
+    proposal-42-iterations:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: payments-contracts
+          pullRequestId: 42
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          count: 2
+          value:
+          - id: 1
+            sourceRefCommit:
+              commitId: f0e1d2c3b4a5968778695a4b3c2d1e0f9a8b7c6d
+          - id: 2
+            sourceRefCommit:
+              commitId: a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0
+    unexpected-iterations:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: payments-contracts
+      response:
+        status: '400'
+        mediaType: application/json
+        body:
+          message: unexpected iterations request
+    unauthorized-reads:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: payments-contracts
+      response:
+        status: '401'
+        mediaType: application/json
+        body:
+          message: Unauthorized
+  GET /{organization}/{project}/_apis/git/repositories/{repositoryId}/pullrequests/{pullRequestId}/iterations/{iterationId}/changes:
+    proposal-42-changes:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: payments-contracts
+          pullRequestId: 42
+          iterationId: 2
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          changeEntries:
+          - changeTrackingId: 1
+            changeId: 1
+            item:
+              objectId: 4b5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c
+              path: /acme-payments.yaml
+            changeType: edit
+          - changeTrackingId: 2
+            changeId: 2
+            item:
+              objectId: 5c6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d
+              path: /README.md
+            changeType: edit
+          - changeTrackingId: 3
+            changeId: 3
+            item:
+              objectId: 6d7e8f9a0b1c2d3e4f5a6b7c8d9e0f1a2b3c4d5e
+              path: /legacy-payments.yaml
+            changeType: delete
+    unexpected-changes:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: payments-contracts
+      response:
+        status: '400'
+        mediaType: application/json
+        body:
+          message: unexpected changes request
+    unauthorized-reads:
+      request:
+        parameters:
+          organization: contoso
+          project: Payments
+          repositoryId: payments-contracts
+      response:
+        status: '401'
+        mediaType: application/json
+        body:
+          message: Unauthorized
   GET /{organization}/{project}/_apis/policy/evaluations:
     approved:
       request:

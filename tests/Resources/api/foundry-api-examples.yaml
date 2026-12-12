@@ -467,6 +467,48 @@ operations:
           ageMinutes: 8
           stale: false
           protocols: [REST]
+          recentChanges:
+            - api: acme-payments
+              currentVersion: 2.4.1
+              proposedVersion: 3.0.0
+              breaking: 1
+              comparedAt: "2026-12-09T09:50:00Z"
+  # EP-003-S02: the « Changements » page of an API the parity host's catalogue holds (the HTTP API contract itself).
+  GET /api/portal/apis/{name}/changes:
+    compared:
+      request:
+        parameters:
+          name: Foundry HTTP API
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          comparisons:
+            - currentVersion: 2.4.1
+              proposedVersion: 3.0.0
+              state: proposed
+              mergedAt: null
+              pullRequest:
+                repository: acme/payments-contracts
+                number: 42
+                url: https://github.com/acme/payments-contracts/pull/42
+                head: a1b2c3d
+              comparedAt: "2026-12-09T09:50:00Z"
+              unavailable: false
+              operations:
+                - operation: refunds.create
+                  key: POST /refunds
+                  changes:
+                    - part: "201"
+                      location: [body, reason]
+                      kind: property
+                      value: ""
+                      sign: removed
+                      verdict: breaking
+          firstVersion: false
+          importedAt: "2026-12-01T08:00:00Z"
   GET /api/algorithms:
     catalogue:
       request:

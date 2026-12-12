@@ -124,25 +124,30 @@ internal sealed record DocumentFingerprint(DateTime LastWriteUtc, long Length)
 /// <summary>The catalogue read, with the fingerprint of the file it was read from and when it was read (a timestamp of the clock).</summary>
 internal sealed record KeptDocument(DocumentFingerprint Fingerprint, InternalCatalogue Catalogue, long ReadAt);
 
-/// <summary>The internal view of the catalogue as a file. Additions only.</summary>
-internal sealed record StoredCatalogue(string ProjectedAt, List<StoredCatalogueApi> Apis)
+/// <summary>The internal view of the catalogue as a file. Additions only: a document without comparisons has none.</summary>
+internal sealed record StoredCatalogue(string ProjectedAt, List<StoredCatalogueApi> Apis, List<StoredComparison>? Comparisons = null)
 {
     internal static StoredCatalogue Of(InternalCatalogue catalogue) =>
-        new(StoreFiles.InstantText(catalogue.ProjectedAt), [.. catalogue.Entries.Select(StoredCatalogueApi.Of)]);
+        new(StoreFiles.InstantText(catalogue.ProjectedAt), [.. catalogue.Entries.Select(entry => StoredCatalogueApi.Of(entry, catalogue.Entries))],
+            [.. catalogue.Comparisons.Select(StoredComparison.Of)]);
 
-    internal InternalCatalogue Catalogue() => InternalCatalogue.Of(Apis.Select(api => api.Entry()), StoreFiles.Instant(ProjectedAt));
+    internal InternalCatalogue Catalogue() => InternalCatalogue.Of(
+        CatalogueEntries.Of(Apis.Select(api => api.Entry()), Apis.Where(api => api.FirstVersion).Select(api => new ApiName(api.Name))),
+        new CataloguePass(StoreFiles.Instant(ProjectedAt), VersionComparisons.Of((Comparisons ?? []).Select(comparison => comparison.Comparison()))));
 }
 
 /// <summary>
 /// One API of the catalogue: its owner's knowledge as a constant name (<c>KNOWN</c>, <c>UNKNOWN</c>), a known owner of no
-/// team being common; its import date in ISO-8601, UTC, absent when Microcks gave none; the state of its audit, absent while
-/// it was never audited and in a document written before the audit at the pass (EP-001-S03).
+/// team being common; its import date in ISO-8601, UTC, absent when Microcks gave none; whether it is the first version of
+/// its name, false when absent; the state of its audit, absent while it was never audited and in a document written before
+/// the audit at the pass (EP-001-S03).
 /// </summary>
-internal sealed record StoredCatalogueApi(string Name, string Version, string Protocol, StoredOwner Owner, string? ImportedAt = null, StoredAudit? Audit = null)
+internal sealed record StoredCatalogueApi(string Name, string Version, string Protocol, StoredOwner Owner, string? ImportedAt = null, bool FirstVersion = false, StoredAudit? Audit = null)
 {
-    internal static StoredCatalogueApi Of(CatalogueEntry entry) => new(
+    internal static StoredCatalogueApi Of(CatalogueEntry entry, CatalogueEntries entries) => new(
         entry.Api.Identity.Name.Value, entry.Api.Identity.Version.Value, entry.Api.Protocol.Name, StoredOwner.Of(entry.Import.Owner),
-        entry.Import.Date.At is { } importedAt ? StoreFiles.InstantText(importedAt) : null, StoredAudit.Of(entry.Audit));
+        entry.Import.Date.At is { } importedAt ? StoreFiles.InstantText(importedAt) : null, entries.IsFirstVersion(entry.Api.Identity.Name),
+        StoredAudit.Of(entry.Audit));
 
     internal CatalogueEntry Entry() => new(
         new ServedApi(ApiIdentity.Of(Name, Version), new ApiProtocol(Protocol)),
@@ -187,6 +192,74 @@ internal sealed record StoredOwner(string Knowledge, List<string> Teams)
     private static OwnerKnowledge KnowledgeOf(string name) =>
         Enum.GetValues<OwnerKnowledge>().Where(knowledge => StoreFiles.ConstantName(knowledge.ToString()) == name).Select(knowledge => (OwnerKnowledge?)knowledge).FirstOrDefault()
         ?? throw new FormatException("Unknown owner knowledge: " + name);
+}
+
+/// <summary>
+/// A comparison of a version proposed before its merge (FR-301): the API, the pull request that proposes it (its
+/// repository with its forge, number, address and head commit), the two versions and the prints of their shapes, the date
+/// of the comparison and of the merge (absent while proposed), whether the classification was unavailable, and the changes
+/// by operation as <c>diff.classifier v1</c> gave them.
+/// </summary>
+internal sealed record StoredComparison(
+    string Api,
+    string Forge,
+    string Repository,
+    int Number,
+    string Address,
+    string Head,
+    string CurrentVersion,
+    string ProposedVersion,
+    string CurrentPrint,
+    string ProposedPrint,
+    string ComparedAt,
+    bool Unavailable,
+    List<StoredOperationChanges> Operations,
+    string? MergedAt = null)
+{
+    internal static StoredComparison Of(VersionComparison comparison)
+    {
+        var (subject, outcome) = comparison;
+        var (key, head) = subject.PullRequest;
+        var state = outcome.Findings.State;
+        return new(
+            subject.Api.Value, key.Repository.Forge.Identifier, key.Repository.Value, key.Number.Value, head.Address.AbsoluteUri, head.Commit.Text,
+            outcome.Basis.Versions.Current.Value, outcome.Basis.Versions.Proposed.Value, outcome.Basis.Print.Current.Digest, outcome.Basis.Print.Proposed.Digest,
+            StoreFiles.InstantText(state.ComparedAt), outcome.Findings.Operations.Unavailable,
+            [.. outcome.Findings.Operations.Select(StoredOperationChanges.Of)],
+            state.MergedAt is { } mergedAt ? StoreFiles.InstantText(mergedAt) : null);
+    }
+
+    internal VersionComparison Comparison() => new(
+        new ComparisonSubject(new ApiName(Api), new ProposingPullRequest(
+            new PullRequestKey(new RepositoryName(Foundry.Domain.SharedKernel.Forge.Named(Forge), Repository), new PullRequestNumber(Number)),
+            new PullRequestHead(new Uri(Address), new CommitId(Head)))),
+        new ComparisonOutcome(
+            new ComparisonBasis(new ComparedVersions(new ApiVersion(CurrentVersion), new ApiVersion(ProposedVersion)), new ComparisonPrint(new OperationsPrint(CurrentPrint), new OperationsPrint(ProposedPrint))),
+            new ComparisonFindings(
+                new ComparisonState(StoreFiles.Instant(ComparedAt), MergedAt is { } mergedAt ? StoreFiles.Instant(mergedAt) : null),
+                Unavailable ? ChangedOperations.Unclassified : ChangedOperations.Of(Operations.Select(operation => operation.Operation())))));
+}
+
+/// <summary>The changes of one operation: its verb and path, its <c>operationId</c> when a contract gives one, and each change.</summary>
+internal sealed record StoredOperationChanges(string Key, List<StoredChange> Changes, string? Identifier = null)
+{
+    internal static StoredOperationChanges Of(ChangedOperation operation) =>
+        new(operation.Name.Key.Value, [.. operation.Changes.Select(StoredChange.Of)], operation.Name.Identifier?.Text);
+
+    internal ChangedOperation Operation() =>
+        new(new OperationName(new OperationKey(Key), Identifier is null ? null : new OperationId(Identifier)), new OperationChanges(Changes.Select(change => change.Change())));
+}
+
+/// <summary>One change as <c>diff.classifier v1</c> gave it.</summary>
+internal sealed record StoredChange(string Part, List<string> Location, string Kind, string Value, string Sign, string Verdict)
+{
+    internal static StoredChange Of(OperationChange change) => new(
+        change.Site.Place.Part.Text, [.. change.Site.Place.Location], change.Site.Facet.Kind.Text, change.Site.Facet.Value.Text,
+        change.Judgement.Sign.Text, change.Judgement.Verdict.Text);
+
+    internal OperationChange Change() =>
+        new(new ChangeSite(new ChangePlace(new MessagePart(Part), [.. Location]), new ChangeFacet(new ChangeKind(Kind), new ChangeValue(Value))),
+            new ChangeJudgement(new ChangeSign(Sign), new ChangeVerdict(Verdict)));
 }
 
 /// <summary>The JSON of the catalogue document, generated at build time (Native AOT, no reflection): camel-case names, every field but the import date and the audit required.</summary>

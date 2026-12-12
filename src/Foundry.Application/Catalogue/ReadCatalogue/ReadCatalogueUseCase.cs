@@ -5,8 +5,10 @@ namespace Foundry.Application.Catalogue;
 /// <summary>
 /// Handles <see cref="ReadCatalogueQuery"/>: the internal view of the catalogue the last pass wrote, the entries its
 /// filter keeps, dated by that pass as seen at the clock of the instance and stale beyond the staleness threshold of the
-/// instance; empty, undated and never stale before the first one. No team space is asked: the portal reads every API, each with the dated summary of
-/// its audit, the only part of the audit the internal view keeps (EP-001-S03). Reading never reads Microcks.
+/// instance; empty, undated and never stale before the first one; and the « Changements récents » panel, every comparison
+/// kept, the most recent first, whatever the filter (FR-301). No team space is asked: the portal reads every API, each
+/// with the dated summary of its audit, the only part of the audit the internal view keeps (EP-001-S03). Reading never
+/// reads Microcks.
 /// </summary>
 public sealed class ReadCatalogueUseCase
 {
@@ -32,6 +34,7 @@ public sealed class ReadCatalogueUseCase
             Age = verification.Age,
             Stale = verification.IsStaleUnder(threshold),
             Protocols = ApiProtocols.Known,
+            RecentChanges = [.. (catalogue?.Comparisons ?? VersionComparisons.None).Select(RecentChangeViewModel.Of)],
         };
     }
 }
