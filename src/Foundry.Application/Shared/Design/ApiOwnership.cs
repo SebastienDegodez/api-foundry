@@ -21,13 +21,11 @@ public sealed class ApiOwnership(IMicrocksContractsGateway microcks, IRepository
     private OwnedApi Owned(ImportedApi imported)
     {
         var owner = ApiOwner.OfImporter(TeamsOf(imported.Repositories), TeamsOf(imported.UnlinkedRepositories));
-        return owner.IsUnknown()
-            ? new OwnedApi(imported.Api, owner, imported.Labels) { ImportedAt = imported.ImportedAt }
-            : new OwnedApi(imported.Api, owner, imported.Labels)
-            {
-                ImportedAt = imported.ImportedAt,
-                BoundRepositories = [.. imported.Repositories.Where(repository => OfRepository(repository).Teams.Count > 0)],
-            };
+        return new OwnedApi(imported.Api, owner, imported.Labels)
+        {
+            ImportedAt = imported.ImportedAt,
+            BoundRepositories = [.. imported.Repositories.Where(repository => OfRepository(repository).Teams.Count > 0)],
+        };
     }
 
     private List<TeamSpaceId> TeamsOf(IEnumerable<RepositoryName> repositories) =>
