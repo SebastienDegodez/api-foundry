@@ -14,9 +14,8 @@ namespace Foundry.UnitTest.ScenarioWorkflows;
 public sealed class ReportTransitionCoverageTests
 {
     private static readonly ReportTransitionCoverageQuery Query = new(new TeamSpaceId("orders-team"), new ContractDocument("order-api.proto", "syntax = \"proto3\";"));
-    private static readonly RetrieveTeamTransitionsUseCase Declared = new(new DeclaredPendingToCancelled());
-    private static readonly RetrieveTeamLinksUseCase NoLink = new(new NoLinkFiles());
-    private static readonly RetrieveDisabledAlgorithmsUseCase OffNothing = new(new InMemoryTeamFolder());
+    private static readonly Foundry.Infrastructure.Design.TeamWorkflowInputs Team =
+        TeamInputs.Of(new TeamSpaceId("orders-team"), new NoLinkFiles(), new InMemoryTeamFolder(), new PaymentsTraffic(), transitions: new DeclaredPendingToCancelled());
 
     private sealed class NotOpenApi : IWorkflowContractsGateway
     {

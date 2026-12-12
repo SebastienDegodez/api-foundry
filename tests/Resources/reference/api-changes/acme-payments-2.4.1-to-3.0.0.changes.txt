@@ -1,0 +1,5 @@
+# What diff.classifier v1 gives, unchanged, for acme-payments v2.4.1 (in force) compared with v3.0.0 (proposed):
+# one change per line, operation | part | location | kind | value | sign | verdict, in the order of the algorithm.
+POST /refunds | 201 | body.reason | property |  | removed | breaking
+GET /refunds/{refundId} | 200 | body.status | enum-value | PARTIALLY_REFUNDED | added | risky
+POST /refunds | request | body.metadata | property |  | added | compatible

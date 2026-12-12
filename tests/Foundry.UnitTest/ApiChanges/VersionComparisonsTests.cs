@@ -1,0 +1,114 @@
+using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
+
+namespace Foundry.UnitTest.ApiChanges;
+
+/// <summary>
+/// The rules of the comparisons a pass keeps that no scenario reaches (FR-301, NFR-03): a shape in force that changes
+/// makes a new comparison dated by the pass; a pull request whose outcome the forge cannot tell leaves its comparisons as
+/// they are (a repository whose forge does not answer: <see cref="ProposedVersionPassTests"/>); a classification
+/// <c>diff.classifier v1</c> could not make is marked unavailable, without any change; a pull request whose head did not
+/// move keeps its comparisons unread only while none of the shapes in force they compared changed; a merged comparison is
+/// kept without asking its end again; the breaking changes of every operation add up; the comparisons are listed the most
+/// recent first, then by API, repository and number of pull request.
+/// </summary>
+public sealed class VersionComparisonsTests
+{
+    private static readonly ApiName AcmePayments = new("acme-payments");
+    private static readonly RepositoryName PaymentsContracts = new(Forge.GitHub, "acme/payments-contracts");
+    private static readonly PullRequestHead Head = new(new Uri("https://github.com/acme/payments-contracts/pull/42"), new CommitId("a1b2c3d"));
+    private static readonly ProposingPullRequest Proposing = new(new PullRequestKey(PaymentsContracts, new PullRequestNumber(42)), Head);
+    private static readonly OperationsPrint Proposed = new("proposed");
+    private static readonly DateTimeOffset FirstPass = new(2026, 12, 9, 9, 50, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset NextPass = new(2026, 12, 9, 10, 0, 0, TimeSpan.Zero);
+    private static readonly ComparisonPrint Print = new(new OperationsPrint("in-force"), Proposed);
+    private static readonly VersionComparison Compared = Comparison(new ComparisonPrint(new OperationsPrint("in-force"), Proposed), FirstPass);
+    private static readonly VersionComparisons Previous = VersionComparisons.Of([Compared]);
+    private static readonly ChangedOperation RefundsCreate = new(new OperationName(new OperationKey("POST /refunds"), null), new OperationChanges([]));
+
+    [Fact]
+    public void A_shape_in_force_that_changed_makes_a_new_comparison_dated_by_the_pass()
+    {
+        var print = new ComparisonPrint(new OperationsPrint("in-force-reimported"), Proposed);
+        var recompared = Comparison(print, NextPass);
+
+        Assert.Null(Previous.UnchangedFor(Proposing.Key, Head.Commit, _ => new OperationsPrint("in-force-reimported")));
+        Assert.Equal(recompared, Previous.ProposedBy(Proposing.Key).KeptOrComparedAgain(AcmePayments, print, Head, () => recompared));
+    }
+
+    [Fact]
+    public void A_pull_request_whose_outcome_the_forge_cannot_tell_keeps_its_comparisons()
+    {
+        Assert.Equal([Compared], Previous.NoLongerOpenOn(PaymentsContracts, [], _ => PullRequestEnd.Unknown));
+    }
+
+    [Theory]
+    [InlineData("unavailable", true, 0)]
+    [InlineData("breaking", false, 1)]
+    public void Only_a_classification_the_algorithm_made_keeps_its_changes(string compatibility, bool unavailable, int operations)
+    {
+        var changes = ChangedOperations.ClassifiedBy(new Classification(compatibility), () => [RefundsCreate]);
+
+        Assert.Equal(unavailable, changes.Unavailable);
+        Assert.Equal(operations, changes.Count());
+    }
+
+    [Fact]
+    public void A_pull_request_at_the_same_head_keeps_its_comparisons_unread_only_while_no_shape_in_force_they_compared_changed()
+    {
+        var geo = new ApiName("geo-referential");
+        var previous = VersionComparisons.Of([Compared, Comparison(geo, Proposing, new ComparisonPrint(new OperationsPrint("geo-in-force"), Proposed), FirstPass)]);
+        Func<ApiName, OperationsPrint?> asCompared = api => new OperationsPrint(api == geo ? "geo-in-force" : "in-force");
+        Func<ApiName, OperationsPrint?> geoReimported = api => new OperationsPrint(api == geo ? "geo-reimported" : "in-force");
+
+        Assert.Equal(previous, previous.UnchangedFor(Proposing.Key, Head.Commit, asCompared));
+        Assert.Null(previous.UnchangedFor(Proposing.Key, Head.Commit, geoReimported));
+    }
+
+    [Fact]
+    public void A_merged_comparison_is_kept_as_it_is_without_asking_its_end_again()
+    {
+        var merged = Compared.MergedOn(NextPass);
+
+        Assert.Equal([merged], VersionComparisons.Of([merged]).NoLongerOpenOn(PaymentsContracts, [], _ => PullRequestEnd.Closed));
+    }
+
+    [Fact]
+    public void The_breaking_changes_of_every_operation_add_up()
+    {
+        var refundsGet = new ChangedOperation(new OperationName(new OperationKey("GET /refunds/{refundId}"), null), new OperationChanges([Breaking()]));
+        var refundsCreate = RefundsCreate with { Changes = new OperationChanges([Breaking()]) };
+
+        Assert.Equal(2, ChangedOperations.Of([refundsCreate, refundsGet]).Breaking());
+    }
+
+    [Fact]
+    public void The_comparisons_are_listed_the_most_recent_first_then_by_API_repository_and_number_of_pull_request()
+    {
+        var billing = new ApiName("acme-billing");
+        var aContracts = new RepositoryName(Forge.GitHub, "acme/a-contracts");
+        var latest = Comparison(AcmePayments, Pull(PaymentsContracts, 57), Print, NextPass);
+        var ofBilling = Comparison(billing, Pull(PaymentsContracts, 42), Print, FirstPass);
+        var onAContracts = Comparison(AcmePayments, Pull(aContracts, 99), Print, FirstPass);
+        var number42 = Comparison(AcmePayments, Pull(PaymentsContracts, 42), Print, FirstPass);
+        var number57 = Comparison(AcmePayments, Pull(PaymentsContracts, 57), Print, FirstPass);
+
+        Assert.Equal(
+            [latest, ofBilling, onAContracts, number42, number57],
+            VersionComparisons.Of([number57, number42, onAContracts, ofBilling, latest]));
+    }
+
+    private static ProposingPullRequest Pull(RepositoryName repository, int number) => new(new PullRequestKey(repository, new PullRequestNumber(number)), Head);
+
+    private static OperationChange Breaking() => new(
+        new ChangeSite(new ChangePlace(new MessagePart("request"), ["body", "currency"]), new ChangeFacet(new ChangeKind("property"), new ChangeValue(string.Empty))),
+        new ChangeJudgement(new ChangeSign("added"), new ChangeVerdict("breaking")));
+
+    private static VersionComparison Comparison(ComparisonPrint print, DateTimeOffset comparedAt) => Comparison(AcmePayments, Proposing, print, comparedAt);
+
+    private static VersionComparison Comparison(ApiName api, ProposingPullRequest pullRequest, ComparisonPrint print, DateTimeOffset comparedAt) => new(
+        new ComparisonSubject(api, pullRequest),
+        new ComparisonOutcome(
+            new ComparisonBasis(new ComparedVersions(new ApiVersion("2.4.1"), new ApiVersion("3.0.0")), print),
+            new ComparisonFindings(ComparisonState.ProposedAt(comparedAt), ChangedOperations.Of([]))));
+}

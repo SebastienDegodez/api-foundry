@@ -123,6 +123,14 @@ public sealed class CounterExampleTests
             Rules.SharedUsesNoFeature(new Layer(Here, Fixtures + ".Features"), Fixtures + ".Features."));
 
     [Fact]
+    public void Use_case_rule_fails_on_a_use_case_that_takes_another_use_case() =>
+        Assert.Equal([Fixtures + ".Application.ChainingUseCase"], Rules.UseCasesTakingAUseCase(Application));
+
+    [Fact]
+    public void Parameter_bound_rule_fails_on_a_use_case_with_six_parameters() =>
+        Assert.Equal([Fixtures + ".Application.CrowdedUseCase"], Rules.UseCasesOverTheParameterBound(Application, 5));
+
+    [Fact]
     public void Guarded_entry_rule_fails_on_a_type_that_runs_the_guarded_use_case_around_its_guard()
     {
         var violations = Rules.UsedOnlyBy([Application], Fixtures + ".Application.GuardedUseCase", Rules.GenerationEntries);
@@ -130,6 +138,12 @@ public sealed class CounterExampleTests
         // The Propose* and the pipeline use cases pass; a class that merely bears the pipeline's old name fails too.
         Assert.Equal([Fixtures + ".Application.GenerationPipeline", Fixtures + ".Application.UnguardedCaller"], violations);
     }
+
+    [Fact]
+    public void Reach_rule_fails_on_a_feature_that_reaches_a_port_itself_or_through_another_type() =>
+        Assert.Equal(
+            [Fixtures + ".Reaching.Feature.UsingAReader", Fixtures + ".Reaching.Feature.UsingThePort"],
+            Rules.FeatureReachesNone(new Layer(Here, Fixtures + ".Reaching"), Fixtures + ".Reaching.Feature", Fixtures + ".Reaching.IPrivateRecordsGateway"));
 
     // ----- Draws and text -----
 

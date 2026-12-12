@@ -1,0 +1,16 @@
+openapi: 3.0.3
+info:
+  title: acme-payments
+  version: "2.3.0"
+  description: >-
+    acme-payments once a change made it unreadable to the audit (EP-001-S03): the operation of /payments writes its
+    summary twice, a key the audit refuses to read.
+paths:
+  /payments:
+    get:
+      operationId: payments.list
+      summary: The payments
+      summary: The payments of the caller
+      responses:
+        '200':
+          description: The payments

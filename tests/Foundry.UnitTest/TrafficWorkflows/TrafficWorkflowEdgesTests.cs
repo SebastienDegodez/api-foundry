@@ -43,8 +43,7 @@ public sealed class TrafficWorkflowEdgesTests
             new ApiChangeRights(new ApiOwnership(sources, new IdentifyRepositoryOwnerUseCase(sources)), reader),
             new PreparedWorkflowContracts(orderApi.Contract),
             new FlatWorkflowDocuments(),
-            new RetrieveTeamLinksUseCase(new ClaireLinks(Team)),
-            new ListObservedExchangesUseCase(traffic, traffic, traffic));
+            TeamInputs.Of(Team, new ClaireLinks(Team), new Foundry.UnitTest.TeamSpace.InMemoryTeamFolder(), traffic));
     }
 
     [Fact]

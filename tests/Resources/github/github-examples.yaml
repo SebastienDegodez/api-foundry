@@ -39,8 +39,14 @@
 # delivery of the examples of acme-payments 2.3.0: a token only for acme-payments with contents:write and
 # pull_requests:write, the tree only on the head tree of main with the one file examples/acme-payments-2.3.0.examples.yaml,
 # the commit only of that tree on the head of main, the branch only foundry/acme-payments-2.3.0-<proposal> on that commit,
-# and the pull request onto main from such a branch, whatever its title and body: it opens as #482. Anything else on these
-# operations is refused. The
+# and the pull request onto main from such a branch, whatever its title and body: it opens as #482. The repository
+# acme/payments-contracts (installation 1004, contents and pull requests readable), the importer's repository of
+# acme-payments, holds a pull request open, #42, at head a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0, that changes the
+# contract file acme-payments.yaml to propose acme-payments 3.0.0 (EP-003-S02): a token only for payments-contracts with
+# contents:read and pull_requests:read (or contents:read alone), the open pull requests listed, the files of #42, and
+# acme-payments.yaml read at that head (the text of reference/api-changes/acme-payments-3.0.0.yaml, base64); read one
+# by one, #42 is open, #40 merged on 2026-12-10 at 14:05 UTC, #41 closed without a merge, #44 merged without a date and
+# #45 in a state GitHub does not give. Anything else on these operations is refused. The
 # other operations of the official description answer with GitHub's own examples, which no test relies on.
 apiVersion: mocks.microcks.io/v1alpha1
 kind: APIExamples
@@ -110,6 +116,23 @@ operations:
         mediaType: application/json
         body:
           message: Not Found
+    payments-contracts:
+      request:
+        parameters:
+          owner: acme
+          repo: payments-contracts
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          id: 1004
+          app_id: 123456
+          account:
+            login: acme
+          permissions:
+            contents: read
+            pull_requests: read
+            metadata: read
   POST /app/installations/{installation_id}/access_tokens:
     order-api-read:
       request:
@@ -182,6 +205,26 @@ operations:
         mediaType: application/json
         body:
           message: The permissions requested are not granted to this installation.
+    payments-contracts-read:
+      request:
+        parameters:
+          installation_id: 1004
+        body:
+          repositories:
+          - payments-contracts
+          permissions:
+            contents: read
+            pull_requests: read
+      response:
+        status: '201'
+        mediaType: application/json
+        body:
+          token: installation-token-payments-contracts-read
+          expires_at: '2030-01-01T00:00:00Z'
+          permissions:
+            contents: read
+            pull_requests: read
+          repository_selection: selected
   GET /repos/{owner}/{repo}/contents/{path}:
     order-api-contract:
       request:
@@ -349,6 +392,63 @@ operations:
         mediaType: application/json
         body:
           message: Not Found
+    payments-contracts-proposed:
+      request:
+        parameters:
+          owner: acme
+          repo: payments-contracts
+          path: acme-payments.yaml
+          ref: a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          type: file
+          encoding: base64
+          name: acme-payments.yaml
+          path: acme-payments.yaml
+          sha: 3e0f5a7c9b1d2e4f6a8b0c2d4e6f8a0b2c4d6e8f
+          content: |
+            b3BlbmFwaTogMy4wLjMKaW5mbzoKICB0aXRsZTogYWNtZS1wYXltZW50cwog
+            IHZlcnNpb246ICIzLjAuMCIKICBkZXNjcmlwdGlvbjogIlRoZSB2ZXJzaW9u
+            IG9mIGFjbWUtcGF5bWVudHMgYSBwdWxsIHJlcXVlc3QgcHJvcG9zZXMgKEVQ
+            LTAwMy1TMDIpOiByZWFzb24gbGVhdmVzIHRoZSByZXNwb25zZSBvZiByZWZ1
+            bmRzLmNyZWF0ZSwgbWV0YWRhdGEsIG9wdGlvbmFsLCBlbnRlcnMgaXRzIHJl
+            cXVlc3QsIFBBUlRJQUxMWV9SRUZVTkRFRCBlbnRlcnMgdGhlIHN0YXR1cyBv
+            ZiByZWZ1bmRzLmdldC4iCnBhdGhzOgogIC9yZWZ1bmRzOgogICAgcG9zdDoK
+            ICAgICAgb3BlcmF0aW9uSWQ6IHJlZnVuZHMuY3JlYXRlCiAgICAgIHJlcXVl
+            c3RCb2R5OgogICAgICAgIHJlcXVpcmVkOiB0cnVlCiAgICAgICAgY29udGVu
+            dDoKICAgICAgICAgIGFwcGxpY2F0aW9uL2pzb246CiAgICAgICAgICAgIHNj
+            aGVtYToKICAgICAgICAgICAgICB0eXBlOiBvYmplY3QKICAgICAgICAgICAg
+            ICByZXF1aXJlZDogW3BheW1lbnRJZCwgYW1vdW50XQogICAgICAgICAgICAg
+            IHByb3BlcnRpZXM6CiAgICAgICAgICAgICAgICBwYXltZW50SWQ6CiAgICAg
+            ICAgICAgICAgICAgIHR5cGU6IHN0cmluZwogICAgICAgICAgICAgICAgYW1v
+            dW50OgogICAgICAgICAgICAgICAgICB0eXBlOiBpbnRlZ2VyCiAgICAgICAg
+            ICAgICAgICBtZXRhZGF0YToKICAgICAgICAgICAgICAgICAgdHlwZTogb2Jq
+            ZWN0CiAgICAgICAgICAgICAgICAgIGFkZGl0aW9uYWxQcm9wZXJ0aWVzOgog
+            ICAgICAgICAgICAgICAgICAgIHR5cGU6IHN0cmluZwogICAgICByZXNwb25z
+            ZXM6CiAgICAgICAgJzIwMSc6CiAgICAgICAgICBkZXNjcmlwdGlvbjogVGhl
+            IHJlZnVuZCBjcmVhdGVkLgogICAgICAgICAgY29udGVudDoKICAgICAgICAg
+            ICAgYXBwbGljYXRpb24vanNvbjoKICAgICAgICAgICAgICBzY2hlbWE6CiAg
+            ICAgICAgICAgICAgICB0eXBlOiBvYmplY3QKICAgICAgICAgICAgICAgIHJl
+            cXVpcmVkOiBbaWQsIHN0YXR1c10KICAgICAgICAgICAgICAgIHByb3BlcnRp
+            ZXM6CiAgICAgICAgICAgICAgICAgIGlkOgogICAgICAgICAgICAgICAgICAg
+            IHR5cGU6IHN0cmluZwogICAgICAgICAgICAgICAgICBzdGF0dXM6CiAgICAg
+            ICAgICAgICAgICAgICAgdHlwZTogc3RyaW5nCiAgL3JlZnVuZHMve3JlZnVu
+            ZElkfToKICAgIGdldDoKICAgICAgb3BlcmF0aW9uSWQ6IHJlZnVuZHMuZ2V0
+            CiAgICAgIHBhcmFtZXRlcnM6CiAgICAgICAgLSBuYW1lOiByZWZ1bmRJZAog
+            ICAgICAgICAgaW46IHBhdGgKICAgICAgICAgIHJlcXVpcmVkOiB0cnVlCiAg
+            ICAgICAgICBzY2hlbWE6CiAgICAgICAgICAgIHR5cGU6IHN0cmluZwogICAg
+            ICByZXNwb25zZXM6CiAgICAgICAgJzIwMCc6CiAgICAgICAgICBkZXNjcmlw
+            dGlvbjogVGhlIHJlZnVuZC4KICAgICAgICAgIGNvbnRlbnQ6CiAgICAgICAg
+            ICAgIGFwcGxpY2F0aW9uL2pzb246CiAgICAgICAgICAgICAgc2NoZW1hOgog
+            ICAgICAgICAgICAgICAgdHlwZTogb2JqZWN0CiAgICAgICAgICAgICAgICBy
+            ZXF1aXJlZDogW2lkLCBzdGF0dXNdCiAgICAgICAgICAgICAgICBwcm9wZXJ0
+            aWVzOgogICAgICAgICAgICAgICAgICBpZDoKICAgICAgICAgICAgICAgICAg
+            ICB0eXBlOiBzdHJpbmcKICAgICAgICAgICAgICAgICAgc3RhdHVzOgogICAg
+            ICAgICAgICAgICAgICAgIHR5cGU6IHN0cmluZwogICAgICAgICAgICAgICAg
+            ICAgIGVudW06IFtQRU5ESU5HLCBSRUZVTkRFRCwgUEFSVElBTExZX1JFRlVO
+            REVELCBGQUlMRURdCg==
   PUT /repos/{owner}/{repo}/contents/{path}:
     reviewed-contract:
       request:
@@ -1449,6 +1549,106 @@ operations:
             sha: 8d2f3b6c4e5a7f9b1c3d4e5f6a7b8c9d0e1f2a3b
           base:
             ref: release/1.x
+    payments-contracts-pull-42:
+      request:
+        parameters:
+          owner: acme
+          repo: payments-contracts
+          pull_number: 42
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          number: 42
+          state: open
+          draft: false
+          html_url: https://github.com/acme/payments-contracts/pull/42
+          head:
+            ref: acme-payments-3.0.0
+            sha: a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0
+          base:
+            ref: main
+    payments-contracts-pull-40:
+      request:
+        parameters:
+          owner: acme
+          repo: payments-contracts
+          pull_number: 40
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          number: 40
+          state: closed
+          draft: false
+          merged: true
+          merged_at: '2026-12-10T14:05:00Z'
+          html_url: https://github.com/acme/payments-contracts/pull/40
+          head:
+            ref: acme-payments-3.0.0
+            sha: a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0
+          base:
+            ref: main
+    payments-contracts-pull-41:
+      request:
+        parameters:
+          owner: acme
+          repo: payments-contracts
+          pull_number: 41
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          number: 41
+          state: closed
+          draft: false
+          merged: false
+          html_url: https://github.com/acme/payments-contracts/pull/41
+          head:
+            ref: acme-payments-3.0.0
+            sha: a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0
+          base:
+            ref: main
+    payments-contracts-pull-44:
+      request:
+        parameters:
+          owner: acme
+          repo: payments-contracts
+          pull_number: 44
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          number: 44
+          state: closed
+          draft: false
+          merged: true
+          html_url: https://github.com/acme/payments-contracts/pull/44
+          head:
+            ref: acme-payments-3.0.0
+            sha: a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0
+          base:
+            ref: main
+    payments-contracts-pull-45:
+      request:
+        parameters:
+          owner: acme
+          repo: payments-contracts
+          pull_number: 45
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+          number: 45
+          state: locked
+          draft: false
+          merged: false
+          html_url: https://github.com/acme/payments-contracts/pull/45
+          head:
+            ref: acme-payments-3.0.0
+            sha: a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0
+          base:
+            ref: main
     unexpected-pull-request-read:
       request:
         parameters:
@@ -1507,3 +1707,62 @@ operations:
         mediaType: application/json
         body:
           message: Validation Failed
+  GET /repos/{owner}/{repo}/pulls:
+    payments-contracts-open:
+      request:
+        parameters:
+          owner: acme
+          repo: payments-contracts
+          state: open
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+        - number: 42
+          state: open
+          draft: false
+          html_url: https://github.com/acme/payments-contracts/pull/42
+          head:
+            ref: propose-acme-payments-3.0.0
+            sha: a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0
+          base:
+            ref: main
+    unexpected-pull-request-list:
+      request:
+        parameters:
+          owner: acme
+          repo: unknown
+      response:
+        status: '404'
+        mediaType: application/json
+        body:
+          message: Not Found
+  GET /repos/{owner}/{repo}/pulls/{pull_number}/files:
+    payments-contracts-pull-42-files:
+      request:
+        parameters:
+          owner: acme
+          repo: payments-contracts
+          pull_number: 42
+      response:
+        status: '200'
+        mediaType: application/json
+        body:
+        - sha: 3e0f5a7c9b1d2e4f6a8b0c2d4e6f8a0b2c4d6e8f
+          filename: acme-payments.yaml
+          status: modified
+          additions: 5
+          deletions: 3
+          changes: 8
+          contents_url: https://api.github.com/repos/acme/payments-contracts/contents/acme-payments.yaml?ref=a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0
+    unexpected-pull-request-files:
+      request:
+        parameters:
+          owner: acme
+          repo: unknown
+          pull_number: 0
+      response:
+        status: '404'
+        mediaType: application/json
+        body:
+          message: Not Found

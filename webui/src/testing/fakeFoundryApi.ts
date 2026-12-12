@@ -1,4 +1,4 @@
-import type { AuditOverview, ContractAudit, CorrectionPreview, DeliveryPreview, DivergenceFollowUps, FieldDivergence, FieldDivergenceList, ProposedContract, ReviewItem, ReviewedProposal, TeamFolderChange, TrafficListener } from '../shared/kernel/foundry';
+import type { AuditOverview, ContractAudit, CorrectionPreview, DeliveryPreview, DivergenceFollowUps, FieldDivergence, FieldDivergenceList, ProposedContract, ReviewItem, ReviewedProposal, TeamFolderChange, TrafficListener, VersionComparison } from '../shared/kernel/foundry';
 import type { FoundryApi } from '../shared/infrastructure/FoundryApi';
 
 // A proposal of Acme Payments as Foundry shows it, each part replaceable by a test.
@@ -7,6 +7,24 @@ export function aProposal(overrides: Partial<ReviewedProposal> = {}): ReviewedPr
     proposalId: 'prop-1', apiName: 'Acme Payments API', apiVersion: '1.0.0', files: [], items: [], uncovered: [],
     pendingCount: 0, approved: false, notices: [], notes: [], threshold: '0.80', thresholdInvalid: false,
     weights: 'confidence.origins v1', automaticAcceptance: false, ...overrides
+  };
+}
+
+// acme-payments v3.0.0 proposed by the pull request 42, as diff.classifier v1 classified it against v2.4.1, compared on
+// 2026-12-09 at 09:50 UTC.
+export function aVersionComparison(overrides: Partial<VersionComparison> = {}): VersionComparison {
+  return {
+    currentVersion: '2.4.1', proposedVersion: '3.0.0', state: 'proposed', mergedAt: null,
+    pullRequest: { repository: 'acme/payments-contracts', number: 42, url: 'https://github.com/acme/payments-contracts/pull/42', head: 'a1b2c3d' },
+    comparedAt: '2026-12-09T09:50:00Z', unavailable: false,
+    operations: [
+      { operation: 'refunds.create', key: 'POST /refunds', changes: [
+        { part: '201', location: ['body', 'reason'], kind: 'property', value: '', sign: 'removed', verdict: 'breaking' },
+        { part: 'request', location: ['body', 'metadata'], kind: 'property', value: '', sign: 'added', verdict: 'compatible' }] },
+      { operation: 'refunds.get', key: 'GET /refunds/{id}', changes: [
+        { part: '200', location: ['body', 'status'], kind: 'enum-value', value: 'PARTIALLY_REFUNDED', sign: 'added', verdict: 'risky' }] }
+    ],
+    ...overrides
   };
 }
 
@@ -217,7 +235,8 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     contractCorrection: async key => aCorrection({ contract: key }),
     openContractCorrection: async () => ({ address: 'https://github.com/acme/payments/pull/21', branch: 'foundry/fix-order-api' }),
     aiEngines: async () => ({ engines: [], chosen: null }),
-    catalogue: async () => ({ apis: [], verifiedAt: null, ageMinutes: null, stale: false, protocols: ['REST'] }),
+    catalogue: async () => ({ apis: [], verifiedAt: null, ageMinutes: null, stale: false, protocols: ['REST'], recentChanges: [] }),
+    apiChanges: async () => ({ comparisons: [], firstVersion: false, importedAt: null }),
     aiProviders: async () => ({ providers: [] }),
     aiUsage: async () => ({ days: 30, providers: [], latest: [], unreadable: [], listed: true }),
     teamMemory: async () => ({ proposed: [], promoted: [], threshold: 3 }),

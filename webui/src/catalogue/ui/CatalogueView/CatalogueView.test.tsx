@@ -6,8 +6,10 @@ import type { CatalogueViewModel } from '../useCatalogueViewModel/useCatalogueVi
 const viewModel = (overrides: Partial<CatalogueViewModel> = {}): CatalogueViewModel => ({
   label: key => `[${key}]`,
   rows: [
-    { key: 'acme-payments 2.3.0', name: 'acme-payments', owner: 'payments-team', kind: 'team', version: 'v2.3.0', imported: 'importée le 2026-12-09 à 10:12' },
-    { key: 'legacy-invoices 1.0.0', name: 'legacy-invoices', owner: 'propriétaire inconnu', kind: 'unknown', version: 'v1.0.0', imported: 'importée le 2026-12-01 à 08:00' }],
+    { key: 'acme-payments 2.3.0', name: 'acme-payments', owner: 'payments-team', kind: 'team', version: 'v2.3.0', imported: 'importée le 2026-12-09 à 10:12',
+      audit: 'audit : 2 erreurs, 5 avertissements · audité le 2026-12-09 à 10:20', auditFailed: false },
+    { key: 'legacy-invoices 1.0.0', name: 'legacy-invoices', owner: 'propriétaire inconnu', kind: 'unknown', version: 'v1.0.0', imported: 'importée le 2026-12-01 à 08:00',
+      audit: 'audit en échec le 2026-12-09 à 10:20', auditFailed: true }],
   empty: null,
   verification: 'vérifié il y a 8 min',
   verifiedAt: '2026-12-10T09:00:00Z',
@@ -21,22 +23,27 @@ const viewModel = (overrides: Partial<CatalogueViewModel> = {}): CatalogueViewMo
   protocol: '',
   protocols: ['REST'],
   chooseProtocol: vi.fn(),
+  recentChanges: [{ key: '0 acme-payments 3.0.0', api: 'acme-payments', text: 'acme-payments v2.4.1 → v3.0.0 · 1 cassant · 2026-12-09', breaking: true }],
+  recentEmpty: null,
+  openChanges: vi.fn(),
   ...overrides
 });
 
 afterEach(cleanup);
 
 describe('CatalogueView', () => {
-  it('writes the header and one row per API: its name, owner, version and import date', () => {
+  it('writes the header and one row per API: its name, owner, version, import date and the dated summary of its audit', () => {
     const { container } = render(<CatalogueView viewModel={viewModel()} />);
     expect(container.querySelector('section#catalogue')?.getAttribute('aria-labelledby')).toBe('catalogue-title');
     expect(container.querySelector('h2#catalogue-title')?.textContent).toBe('[ui.catalogue.title]');
     expect([...container.querySelectorAll('thead th')].map(cell => cell.textContent))
-      .toEqual(['[ui.catalogue.api]', '[ui.catalogue.owner]', '[ui.catalogue.version]', '[ui.catalogue.importedAt]']);
+      .toEqual(['[ui.catalogue.api]', '[ui.catalogue.owner]', '[ui.catalogue.version]', '[ui.catalogue.importedAt]', '[ui.catalogue.lastAudit]']);
     expect([...container.querySelectorAll('tbody tr')].map(row => [...row.children].map(cell => cell.textContent))).toEqual([
-      ['acme-payments', 'payments-team', 'v2.3.0', 'importée le 2026-12-09 à 10:12'],
-      ['legacy-invoices', 'propriétaire inconnu', 'v1.0.0', 'importée le 2026-12-01 à 08:00']]);
+      ['acme-payments', 'payments-team', 'v2.3.0', 'importée le 2026-12-09 à 10:12', 'audit : 2 erreurs, 5 avertissements · audité le 2026-12-09 à 10:20'],
+      ['legacy-invoices', 'propriétaire inconnu', 'v1.0.0', 'importée le 2026-12-01 à 08:00', 'audit en échec le 2026-12-09 à 10:20']]);
     expect(container.querySelector('tbody tr:last-child td.owner.unknown')).not.toBeNull();
+    expect([...container.querySelectorAll('tbody td.audit')].map(cell => cell.classList.contains('failed'))).toEqual([false, true]);
+    expect(container.querySelector('tbody a')).toBeNull();
     expect(container.querySelector('.empty')).toBeNull();
   });
 
@@ -88,5 +95,16 @@ describe('CatalogueView', () => {
     fireEvent.change(select, { target: { value: 'REST' } });
     expect(vm.chooseScope).toHaveBeenCalledWith('common');
     expect(vm.chooseProtocol).toHaveBeenCalledWith('REST');
+  });
+
+  it('opens the « Changements » page of an API from its name and from the « Changements récents » panel beside the table', () => {
+    const openChanges = vi.fn();
+    const { container } = render(<CatalogueView viewModel={viewModel({ openChanges })} />);
+    fireEvent.click(container.querySelector('tbody tr:last-child th button')!);
+    expect(openChanges).toHaveBeenLastCalledWith('legacy-invoices');
+    expect(container.querySelector('tbody tr:first-child th button')?.getAttribute('title')).toBe('[ui.catalogue.changes.of]');
+    expect(container.querySelector('#recent-changes h3')?.textContent).toBe('[ui.catalogue.recent.title]');
+    fireEvent.click(container.querySelector('#recent-changes li button')!);
+    expect(openChanges).toHaveBeenLastCalledWith('acme-payments');
   });
 });

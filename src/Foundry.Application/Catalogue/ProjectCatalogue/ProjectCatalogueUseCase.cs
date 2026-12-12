@@ -1,5 +1,8 @@
+using Foundry.Application.Shared.Contract;
+using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Catalogue;
 
@@ -7,14 +10,55 @@ namespace Foundry.Application.Catalogue;
 /// Handles <see cref="ProjectCatalogueCommand"/>: reads every REST API Microcks imported with its owner (API ownership
 /// rule) and its import date, and writes the internal view of the catalogue, one entry per API name, dated by the clock
 /// of the pass. Microcks offers its REST services only (<see cref="IMicrocksContractsGateway"/>); when it does not
-/// answer, the pass fails and writes nothing, so the last catalogue stays.
+/// answer, the pass fails and writes nothing, so the last catalogue stays. Each entry kept is audited by
+/// <see cref="AuditImportedContractUseCase"/> when its contract changed (EP-001-S03), dated by the pass: the internal view
+/// keeps its dated summary, or the date of its failure beside its last successful summary, and nothing else of it. Each
+/// version a pull request open on a repository bound to the API's team proposes (<see cref="PullRequestContracts"/>,
+/// <see cref="IdentifyContractVersionUseCase"/>) is compared with the version in force
+/// (<see cref="RetrieveImportedContractUseCase"/>) by <c>diff.classifier v1</c> (<see cref="ClassifyCompatibilityUseCase"/>),
+/// dated by the pass (FR-301, NFR-03), starting from the comparisons the previous pass kept
+/// (<see cref="ProposedVersionComparer"/>).
 /// </summary>
-public sealed class ProjectCatalogueUseCase(ApiOwnership ownership, ICatalogueStoreGateway store, TimeProvider clock)
+public sealed class ProjectCatalogueUseCase(
+    ApiOwnership ownership,
+    AuditImportedContractUseCase audits,
+    PullRequestContracts pullRequests,
+    IdentifyContractVersionUseCase versions,
+    RetrieveImportedContractUseCase imported,
+    ClassifyCompatibilityUseCase compatibility,
+    ICatalogueStoreGateway store,
+    TimeProvider clock)
 {
     public void Handle(ProjectCatalogueCommand command)
     {
-        var entries = ownership.Imported().Select(owned =>
-            new CatalogueEntry(new ServedApi(owned.Api, ApiProtocol.Rest), new ApiImport(owned.Owner, new ImportDate(owned.ImportedAt))));
-        store.Write(InternalCatalogue.Of(entries, clock.GetUtcNow()));
+        var last = store.Read();
+        var owned = ownership.Imported();
+        var entries = CatalogueEntries.MostRecentOf(owned.Select(api =>
+            new CatalogueEntry(new ServedApi(api.Api, ApiProtocol.Rest), new ApiImport(api.Owner, new ImportDate(api.ImportedAt)))));
+        var now = clock.GetUtcNow();
+        var audited = CatalogueEntries.Of(entries.Select(entry => Audited(entry, last?.AuditOf(entry) ?? CatalogueAudit.None, now)), FirstVersionsOf(entries));
+        var comparer = new ProposedVersionComparer(pullRequests, versions, imported, compatibility, last?.Comparisons ?? VersionComparisons.None, now);
+        var comparisons = comparer.Compare(entries.Select(entry => new BoundApi(entry.Api.Identity, BoundRepositoriesOf(owned, entry.Api.Identity.Name))).ToList());
+        store.Write(InternalCatalogue.Of(audited, new CataloguePass(now, comparisons)));
     }
+
+    /// <summary>The entry with the state of its audit after the audit of its contract at this pass.</summary>
+    private CatalogueEntry Audited(CatalogueEntry entry, CatalogueAudit audit, DateTimeOffset now)
+    {
+        var answer = audits.Handle(new AuditImportedContractQuery(entry.Api.Identity, entry.Import.Owner, audit.PrintToCompare()?.Digest));
+        return entry.AuditedAs(answer switch
+        {
+            { Outcome: ImportedContractAuditOutcome.Audited, Print: { } print } => CatalogueAudit.Succeeded(new AuditedPrint(print), new FindingCounts(answer.Errors, answer.Warnings), now),
+            { Outcome: ImportedContractAuditOutcome.Failed } => audit.Failed(now),
+            _ => audit,
+        });
+    }
+
+    /// <summary>The names of these entries Microcks holds in one version alone.</summary>
+    private static IEnumerable<ApiName> FirstVersionsOf(CatalogueEntries entries) =>
+        entries.Select(entry => entry.Api.Identity.Name).Where(entries.IsFirstVersion);
+
+    /// <summary>The bound repositories of every version of this name.</summary>
+    private static IReadOnlyList<RepositoryName> BoundRepositoriesOf(IEnumerable<OwnedApi> owned, ApiName name) =>
+        [.. owned.Where(api => api.Api.Name == name).SelectMany(api => api.BoundRepositories).Distinct()];
 }

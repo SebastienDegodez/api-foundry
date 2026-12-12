@@ -62,15 +62,30 @@ public sealed class ArchitectureTests
 
     /// <summary>
     /// The published shared code uses no feature folder. Known gaps, outside the Test design core and left to their
-    /// owners: the scenario and traffic workflows read ports kept in Design (IScenarioReaderGateway, IWorkflowContractsGateway,
-    /// IGeneratedDocumentWriterGateway).
+    /// owners: the scenario and traffic workflows, with the feature reader and the view builder taken out of them, read ports
+    /// kept in Design (IScenarioReaderGateway, IWorkflowContractsGateway, IGeneratedDocumentWriterGateway).
     /// </summary>
     [Fact]
     public void Application_shared_uses_no_feature() =>
         Assert.Empty(Rules.SharedUsesNoFeature(Layer.Application, "Foundry.Application.", "Shared",
             "Foundry.Application.Shared.Design.ComposeScenarioWorkflowsUseCase",
             "Foundry.Application.Shared.Design.ComposeTrafficWorkflowsUseCase",
-            "Foundry.Application.Shared.Design.ReportTransitionCoverageUseCase"));
+            "Foundry.Application.Shared.Design.ReportTransitionCoverageUseCase",
+            "Foundry.Application.Shared.Design.ScenarioFeatureReader",
+            "Foundry.Application.Shared.Design.WorkflowViewBuilder"));
+
+    /// <summary>
+    /// A use case never takes another use case: it reaches another context through a port of its own feature, an adapter of
+    /// Infrastructure asks the published use case. Known gaps, to move to a port feature by feature.
+    /// </summary>
+    [Fact]
+    public void Application_use_cases_take_no_other_use_case() =>
+        Assert.Empty(Rules.UseCasesTakingAUseCase(Layer.Application, UseCaseKnownGaps.TakingAUseCase));
+
+    /// <summary>A use case takes at most five parameters; more means it does several things. Known gaps, to split feature by feature.</summary>
+    [Fact]
+    public void Application_use_cases_take_at_most_five_parameters() =>
+        Assert.Empty(Rules.UseCasesOverTheParameterBound(Layer.Application, 5, UseCaseKnownGaps.OverTheParameterBound));
 
     /// <summary>
     /// A bounded context of the domain uses only itself and the shared kernel . Known gap, outside the Test design
@@ -95,6 +110,23 @@ public sealed class ArchitectureTests
     public void Only_the_Propose_use_cases_run_the_example_generation() =>
         Assert.Empty(Rules.UsedOnlyBy([Layer.Application, Layer.Infrastructure, Layer.Api, Layer.Cli],
             "Foundry.Application.Design.GenerateExamplesUseCase", Rules.GenerationEntries + @"|^Foundry\.Infrastructure\.Proposals\.ProposalServices$"));
+
+    /// <summary>
+    /// The catalogue answers every team (§11 Isolation, NFR-02; EP-001-S03 AC-04): no type of its use cases reaches, itself
+    /// or through a type of the application it is built on, a port of the private records of a team space: its
+    /// dictionaries and its memory files (the team folder), its memory journal, its journals of decisions (the rejection
+    /// reasons of its proposals, its divergence and path decisions). The audit at the pass reads the audit rules of the
+    /// owner team only (<c>ITeamAuditRulesGateway</c>).
+    /// </summary>
+    [Fact]
+    public void The_catalogue_reaches_no_dictionary_memory_or_decision_journal_of_a_team() =>
+        Assert.Empty(Rules.FeatureReachesNone(Layer.Application, "Foundry.Application.Catalogue",
+            "Foundry.Application.Shared.TeamContext.ITeamFolderGateway",
+            "Foundry.Application.Shared.TeamContext.ITeamFolderFilesGateway",
+            "Foundry.Application.Shared.TeamContext.IMemoryJournalGateway",
+            "Foundry.Application.Proposal.IDecisionJournalGateway",
+            "Foundry.Application.Design.IDivergenceDecisionJournalGateway",
+            "Foundry.Application.Design.IPathDecisionJournalGateway"));
 
     // ----- The core draws and formats nothing itself -----
 

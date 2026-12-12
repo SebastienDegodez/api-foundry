@@ -15,31 +15,23 @@ namespace Foundry.Application.Shared.Design;
 public sealed class ReportTransitionCoverageUseCase
 {
     private readonly IWorkflowContractsGateway contracts;
-    private readonly TeamDeclaredLinks links;
-    private readonly RetrieveTeamTransitionsUseCase transitions;
-    private readonly RetrieveDisabledAlgorithmsUseCase disabled;
+    private readonly IWorkflowTeamInputsGateway team;
 
-    public ReportTransitionCoverageUseCase(
-        IWorkflowContractsGateway contracts,
-        RetrieveTeamLinksUseCase links,
-        RetrieveTeamTransitionsUseCase transitions,
-        RetrieveDisabledAlgorithmsUseCase disabled)
+    public ReportTransitionCoverageUseCase(IWorkflowContractsGateway contracts, IWorkflowTeamInputsGateway team)
     {
-        this.disabled = disabled;
         this.contracts = contracts;
-        this.links = new TeamDeclaredLinks(links);
-        this.transitions = transitions;
+        this.team = team;
     }
 
     public TransitionCoverage Report(ReportTransitionCoverageQuery query)
     {
-        if (disabled.Handle(new RetrieveDisabledAlgorithmsQuery(query.TeamSpaceId)).Disables(StateTransitionsV1.Algorithm))
+        if (team.DisabledAlgorithms(query.TeamSpaceId).Disables(StateTransitionsV1.Algorithm))
         {
             return TransitionCoverage.None();
         }
 
         return Read(query) is { } contract
-            ? View(StateTransitionsV1.Lifecycles(new LinkedContract(contract, links.Of(query.TeamSpaceId, contract))).Coverage(Declared(query)))
+            ? View(StateTransitionsV1.Lifecycles(new LinkedContract(contract, TeamDeclaredLinks.Of(team.DeclaredLinks(query.TeamSpaceId), contract))).Coverage(Declared(query)))
             : TransitionCoverage.None();
     }
 
@@ -57,7 +49,7 @@ public sealed class ReportTransitionCoverageUseCase
     }
 
     private DeclaredTransitions Declared(ReportTransitionCoverageQuery query) =>
-        new(transitions.Retrieve(new RetrieveTeamTransitionsQuery(query.TeamSpaceId)).Transitions
+        new(team.DeclaredTransitions(query.TeamSpaceId).Transitions
             .Select(declared => new DeclaredTransition(declared.Field, new StateTransition(declared.From, declared.To)))
             .ToValueList());
 

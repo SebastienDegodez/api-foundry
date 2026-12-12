@@ -470,7 +470,10 @@ export type AiUsage = {
 // GET /api/portal/catalogue (FR-101, FR-102): each REST API of Microcks once per name, its most recent version, its owner
 // (its teams, common or unknown, never common when unknown) and when Microcks imported it (null when Microcks gave no date).
 export type CatalogueOwner = { kind: 'team' | 'common' | 'unknown'; teams: string[] };
-export type CatalogueApi = { name: string; version: string; protocol: string; owner: CatalogueOwner; importedAt?: string | null };
+// The dated summary of its last audit (EP-001-S03, FR-102, NFR-03): its errors and warnings and their date, the date of
+// its last failed audit; all null while never audited. Never its detail.
+export type CatalogueAudit = { errors: number | null; warnings: number | null; auditedAt: string | null; failedAt: string | null };
+export type CatalogueApi = { name: string; version: string; protocol: string; owner: CatalogueOwner; importedAt?: string | null; audit?: CatalogueAudit | null };
 // With the date of the last pass of the projection, how many whole minutes ago it ran and whether that is stale (NFR-03;
 // null and false before the first pass), and the protocols the protocol filter offers.
 export type Catalogue = {
@@ -479,7 +482,30 @@ export type Catalogue = {
   ageMinutes: number | null;
   stale: boolean;
   protocols: string[];
+  recentChanges: RecentChange[];
 };
+// The « Changements récents » panel (FR-301, NFR-03): each comparison the last pass kept, the most recent first, whatever
+// the filters; how many of its changes diff.classifier v1 finds breaking, and when it was compared.
+export type RecentChange = { api: string; currentVersion: string; proposedVersion: string; breaking: number; comparedAt: string };
+
+// GET /api/portal/apis/{name}/changes (FR-301, NFR-03): the comparisons of an API, the most recent first, each version
+// proposed by an open pull request (or merged, kept until the next comparison) against the version in force, its changes
+// by operation with the verdict of diff.classifier v1, unchanged; whether it is the first version of its name, with
+// nothing to compare, and when Microcks imported it.
+export type ApiChange = { part: string; location: string[]; kind: string; value: string; sign: string; verdict: string };
+export type OperationChanges = { operation: string; key: string; changes: ApiChange[] };
+export type ProposingPullRequest = { repository: string; number: number; url: string; head: string };
+export type VersionComparison = {
+  currentVersion: string;
+  proposedVersion: string;
+  state: 'proposed' | 'merged';
+  mergedAt: string | null;
+  pullRequest: ProposingPullRequest;
+  comparedAt: string;
+  unavailable: boolean;
+  operations: OperationChanges[];
+};
+export type ApiChanges = { comparisons: VersionComparison[]; firstVersion: boolean; importedAt: string | null };
 // The filters a person chooses (FR-101): « Toutes », « Mes API » (the teams of their identity) or « Communes », and a
 // protocol, none for every protocol; they add up.
 export type CatalogueScope = 'all' | 'mine' | 'common';

@@ -1,3 +1,4 @@
+using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Domain.Contract;
 using Foundry.Domain.SharedKernel;
@@ -35,6 +36,12 @@ internal sealed class ShapeWalk(YamlNode root, long budget, ShapeNodes nodes)
 
         return facts;
     }
+
+    /// <summary>Each operation of the paths, written <c>VERB /path</c> as the facts place it, with its <c>operationId</c>.</summary>
+    public static IReadOnlyList<IdentifiedOperation> Operations(YamlNode root, ShapeNodes nodes) =>
+        [.. nodes.Entries(nodes.Child(root, "paths")).Where(entry => !entry.Key.StartsWith("x-", StringComparison.Ordinal))
+            .SelectMany(entry => Methods.Where(method => nodes.Child(entry.Value, method) is not null).Select(method =>
+                new IdentifiedOperation(method.ToUpperInvariant() + " " + entry.Key, nodes.Text(nodes.Child(entry.Value, method), "operationId"))))];
 
     private void PathItem(string path, YamlNode item)
     {

@@ -16,6 +16,9 @@ internal sealed class GitHubApp(GitHubApi api, GitHubAppKey key, TimeProvider cl
     /// <summary>What reading a contract needs: <c>contents: read</c>.</summary>
     public static readonly IReadOnlyList<KeyValuePair<string, string>> ReadContents = [new("contents", "read")];
 
+    /// <summary>What reading the pull requests of a repository and their files needs: <c>contents: read</c>, <c>pull_requests: read</c>.</summary>
+    public static readonly IReadOnlyList<KeyValuePair<string, string>> ReadPullRequests = [new("contents", "read"), new("pull_requests", "read")];
+
     /// <summary>What opening a pull request needs: <c>contents: write</c>, <c>pull_requests: write</c>.</summary>
     public static readonly IReadOnlyList<KeyValuePair<string, string>> WritePullRequest = [new("contents", "write"), new("pull_requests", "write")];
 

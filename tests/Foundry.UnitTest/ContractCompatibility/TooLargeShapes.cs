@@ -13,4 +13,7 @@ internal sealed class TooLargeShapes(IContractShapes real) : IContractShapes
 
     public ContractShape Shape(string content) =>
         tooLarge.Contains(content) ? throw new ContractNotReadableException(ContractNotReadableReason.TooLarge) : real.Shape(content);
+
+    public ContractNames Names(string content) =>
+        tooLarge.Contains(content) ? throw new ContractNotReadableException(ContractNotReadableReason.TooLarge) : real.Names(content);
 }

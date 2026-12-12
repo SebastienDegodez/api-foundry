@@ -1,0 +1,108 @@
+openapi: 3.0.3
+info:
+  title: acme-payments
+  version: "2.3.0"
+  description: >-
+    acme-payments as its last audit read it (EP-001-S03): audited with the ruleset of payments-team, two public operations
+    declare no client error response (refunds.create, payments.capture), two secured readings declare no 403.
+servers:
+  - url: https://payments.acme.example/v2
+    description: production
+security:
+  - bearer: []
+paths:
+  /payments:
+    get:
+      operationId: payments.list
+      responses:
+        '200':
+          description: The payments
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payments'
+              example:
+                - id: pay-1
+        '400':
+          description: A filter that cannot be read
+        '401':
+          description: No valid token
+        '403':
+          description: Not one of the payments of the caller
+        '429':
+          description: Too many requests
+  /refunds:
+    get:
+      operationId: refunds.list
+      responses:
+        '200':
+          description: The refunds
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Refund'
+              example:
+                id: ref-1
+        '401':
+          description: No valid token
+    post:
+      operationId: refunds.create
+      security: []
+      responses:
+        '201':
+          description: The refund
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Refund'
+              example:
+                id: ref-1
+  /captures:
+    get:
+      operationId: captures.list
+      responses:
+        '200':
+          description: The captures
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+              example:
+                id: pay-1
+        '401':
+          description: No valid token
+    post:
+      operationId: payments.capture
+      security: []
+      responses:
+        '200':
+          description: The captured payment
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Payment'
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+  schemas:
+    Payment:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          maxLength: 64
+    Payments:
+      type: array
+      maxItems: 100
+      items:
+        $ref: '#/components/schemas/Payment'
+    Refund:
+      type: object
+      additionalProperties: false
+      properties:
+        id:
+          type: string
+          maxLength: 64

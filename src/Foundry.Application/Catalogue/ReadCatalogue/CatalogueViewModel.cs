@@ -4,7 +4,8 @@ namespace Foundry.Application.Catalogue;
 
 /// <summary>
 /// Read model: the APIs of the catalogue the filter keeps, one per name; when the catalogue was last verified, how long
-/// ago, whether that verification is stale, and the protocols the protocol filter offers.
+/// ago, whether that verification is stale, the protocols the protocol filter offers, and the « Changements récents »
+/// panel.
 /// </summary>
 public sealed record CatalogueViewModel
 {
@@ -26,4 +27,7 @@ public sealed record CatalogueViewModel
 
     /// <summary>The protocols the protocol filter offers.</summary>
     public required ApiProtocols Protocols { get; init; }
+
+    /// <summary>The « Changements récents » panel: one line per comparison kept, the most recent first.</summary>
+    public IReadOnlyList<RecentChangeViewModel> RecentChanges { get; init; } = [];
 }

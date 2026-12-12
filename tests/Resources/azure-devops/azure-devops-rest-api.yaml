@@ -305,6 +305,52 @@ paths:
               schema:
                 type: string
   /{organization}/{project}/_apis/git/repositories/{repositoryId}/pullrequests:
+    get:
+      operationId: listPullRequests
+      summary: Pull Requests - Get Pull Requests, the active ones of a repository
+      parameters:
+      - name: organization
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: project
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: repositoryId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: searchCriteria.status
+        in: query
+        schema:
+          type: string
+      - name: $top
+        in: query
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: The pull requests of the repository
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
+        '400':
+          description: A read this simulation does not expect
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
+        '401':
+          description: A token that may not read code
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
     post:
       operationId: createPullRequest
       summary: Pull Requests - Create
@@ -443,6 +489,107 @@ paths:
                 $ref: '#/components/schemas/Object'
         '400':
           description: A completion the policies refuse, or this simulation does not take
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
+  /{organization}/{project}/_apis/git/repositories/{repositoryId}/pullrequests/{pullRequestId}/iterations:
+    get:
+      operationId: listPullRequestIterations
+      summary: Pull Request Iterations - List, each push of a pull request
+      parameters:
+      - name: organization
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: project
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: repositoryId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: pullRequestId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        '200':
+          description: The iterations of the pull request
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
+        '400':
+          description: A read this simulation does not expect
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
+        '401':
+          description: A token that may not read code
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
+  /{organization}/{project}/_apis/git/repositories/{repositoryId}/pullrequests/{pullRequestId}/iterations/{iterationId}/changes:
+    get:
+      operationId: getPullRequestIterationChanges
+      summary: Pull Request Iteration Changes - Get, the files an iteration changes against the target branch
+      parameters:
+      - name: organization
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: project
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: repositoryId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: pullRequestId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: iterationId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: $top
+        in: query
+        schema:
+          type: integer
+      - name: $compareTo
+        in: query
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: The files the pull request changes at this iteration
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
+        '400':
+          description: A read this simulation does not expect
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Object'
+        '401':
+          description: A token that may not read code
           content:
             application/json:
               schema:
