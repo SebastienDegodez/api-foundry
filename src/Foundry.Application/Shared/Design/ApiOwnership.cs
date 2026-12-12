@@ -20,10 +20,10 @@ public sealed class ApiOwnership(IMicrocksContractsGateway microcks, IdentifyRep
 
     private OwnedApi Owned(ImportedApi imported)
     {
-        var teams = TeamsOf(imported.Repositories);
-        return teams.Count == 0 && TeamsOf(imported.UnlinkedRepositories).Count > 0
-            ? new OwnedApi(imported.Api, ApiOwner.Unknown(), imported.Labels) { ImportedAt = imported.ImportedAt }
-            : new OwnedApi(imported.Api, ApiOwner.Of(teams), imported.Labels)
+        var owner = ApiOwner.OfImporter(TeamsOf(imported.Repositories), TeamsOf(imported.UnlinkedRepositories));
+        return owner.IsUnknown()
+            ? new OwnedApi(imported.Api, owner, imported.Labels) { ImportedAt = imported.ImportedAt }
+            : new OwnedApi(imported.Api, owner, imported.Labels)
             {
                 ImportedAt = imported.ImportedAt,
                 BoundRepositories = [.. imported.Repositories.Where(repository => OfRepository(repository).Teams.Count > 0)],
