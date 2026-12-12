@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Design;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
@@ -19,7 +20,7 @@ public sealed class LeftOutContractsTests
     [Fact]
     public void EachContractLeftOutIsLoggedWithItsKeyAndWhyAndTheOthersAreAudited()
     {
-        var ownership = new ApiOwnership(sources, new IdentifyRepositoryOwnerUseCase(sources));
+        var ownership = new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources)));
         var declared = new RetrieveDeclaredContractFilesUseCase(sources);
         var owned = new OwnedAudits(sources, ownership, declared, new RetrievePrimarySourceUseCase(new ByDefault()));
         var auditContracts = new AuditContractsUseCase(

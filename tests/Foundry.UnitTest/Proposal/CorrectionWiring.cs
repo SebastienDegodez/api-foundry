@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Design;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Contract;
@@ -28,7 +29,7 @@ internal sealed class CorrectionWiring
     public CorrectionWiring(CorrectionSources sources)
     {
         this.sources = sources;
-        var ownership = new ApiOwnership(sources, new IdentifyRepositoryOwnerUseCase(sources));
+        var ownership = new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources)));
         var declaredFiles = new RetrieveDeclaredContractFilesUseCase(sources);
         var declaration = new RepositoryDeclaration(sources);
         var owned = new OwnedAudits(sources, ownership, declaredFiles, new RetrievePrimarySourceUseCase(new GitIsPrimary()));

@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Design;
 // Bindings of api-changes.feature: the comparison of a proposed version at the use-case level (EP-003-S02, FR-301,
 // NFR-03). A pass of the projection (ProjectCatalogueUseCase) reads the APIs of Microcks with their owner through the real
 // API ownership rule, the pull requests open on the bound repositories through Test design's PullRequestContracts, what
@@ -65,7 +66,7 @@ public sealed class ApiChangesSteps
     {
         var shapes = new YamlContractShapes();
         project = new ProjectCatalogueUseCase(
-            new ApiOwnership(sources, new IdentifyRepositoryOwnerUseCase(sources)),
+            new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
             new AuditImportedContractUseCase(
                 new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new RetrieveAuditRuleChoicesUseCase(sources))),
             new PullRequestContracts(sources),

@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Design;
 namespace Foundry.UnitTest.Design;
 
 using Foundry.Application.Shared.Design;
@@ -25,7 +26,7 @@ public sealed class RetrieveChangeableImportedContractTests
     }
 
     private RetrieveChangeableImportedContractUseCase UseCase() =>
-        new(new ApiOwnership(microcks, new IdentifyRepositoryOwnerUseCase(new ShopBindings())), new RetrieveImportedContractUseCase(microcks));
+        new(new ApiOwnership(microcks, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(new ShopBindings()))), new RetrieveImportedContractUseCase(microcks));
 
     private sealed class ShopBindings : IInstanceBindings
     {

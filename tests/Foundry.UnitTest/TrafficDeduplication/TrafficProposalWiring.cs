@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Design;
 using Foundry.Application.Design;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
@@ -19,7 +20,7 @@ internal static class TrafficProposalWiring
     public static TrafficCandidates Candidates<TTraffic>(InMemoryContracts contracts, InMemoryContractReader contractReader, TTraffic traffic)
         where TTraffic : TimeProvider, IExchangeLog, ITeamTrafficSettingsGateway
     {
-        var ownership = new ApiOwnership(contracts, new IdentifyRepositoryOwnerUseCase(contracts));
+        var ownership = new ApiOwnership(contracts, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(contracts)));
         var teamContracts = new ListTeamContractsUseCase(
             ownership, contracts, new RetrieveDeclaredContractFilesUseCase(contracts), new RepositoryDeclaration(contracts), contracts, contracts);
         var flows = new TrafficFlows(teamContracts, contractReader, contracts, new RetrieveTrafficMappingsUseCase(new NoTrafficMappings()));

@@ -7,7 +7,7 @@ namespace Foundry.Application.Shared.Design;
 /// The API ownership rule (§11 Isolation): an imported API belongs to the teams its importer's repository is bound to;
 /// an API of no bound repository is common; an owner that cannot be told admits no team.
 /// </summary>
-public sealed class ApiOwnership(IMicrocksContractsGateway microcks, IdentifyRepositoryOwnerUseCase owners)
+public sealed class ApiOwnership(IMicrocksContractsGateway microcks, IRepositoryOwners owners)
 {
     /// <summary>Every API imported into Microcks, with its owner, its import date and its bound repositories.</summary>
     public IReadOnlyList<OwnedApi> Imported() => [.. microcks.ImportedApis().Select(Owned)];
@@ -16,7 +16,7 @@ public sealed class ApiOwnership(IMicrocksContractsGateway microcks, IdentifyRep
     public ApiOwner OfImported(ApiIdentity api) =>
         Imported().FirstOrDefault(owned => owned.Api == api)?.Owner ?? throw new ImportedApiNotFoundException(api);
 
-    public ApiOwner OfRepository(RepositoryName repository) => owners.Identify(repository);
+    public ApiOwner OfRepository(RepositoryName repository) => owners.OwnerOf(repository);
 
     private OwnedApi Owned(ImportedApi imported)
     {

@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Design;
 using Foundry.Application.Design;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
@@ -39,7 +40,7 @@ internal sealed class CountingFoundry
     public CountingFoundry()
     {
         var teamContracts = new ListTeamContractsUseCase(
-            new ApiOwnership(sources, new IdentifyRepositoryOwnerUseCase(sources)),
+            new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
             sources,
             new RetrieveDeclaredContractFilesUseCase(sources),
             new RepositoryDeclaration(sources),

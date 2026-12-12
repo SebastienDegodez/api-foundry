@@ -111,6 +111,7 @@ public static class ProposalServices
         services.TryAddSingleton<IdentifyRepositoryOwnerUseCase>();
         services.TryAddSingleton<RepositoryAccess>();
         services.TryAddSingleton<ApiOwnership>();
+        services.TryAddSingleton<IRepositoryOwners, TeamRepositoryOwners>();
         services.TryAddSingleton<ListImportedApisUseCase>();
         services.TryAddSingleton<ApiChangeRights>();
         services.TryAddSingleton<RetrieveGenerationSettingsUseCase>();

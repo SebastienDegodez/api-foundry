@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Design;
 // Bindings of github-repositories.feature: the scenarios enter through the use cases of Test design
 // (RetrieveRepositoryContract, InspectContract, GenerateExamples, ProposeRepositoryContractExamples) and of Proposal and
 // decision (OpenPullRequest), with an in-memory repository, an in-memory delivery port and the scripted double of the gateway
@@ -84,8 +85,9 @@ public sealed class GitHubRepositoriesSteps
         editDescription = new EditPullRequestDescriptionUseCase(proposals, proposals);
         IdentifyRepositoryOwnerUseCase owners = new(new ListedBindings(bindings));
         openPullRequest = new OpenPullRequestUseCase(proposals, proposals, gate, forge, access, owners);
-        proposeRepositoryExamples = new ProposeRepositoryContractExamplesUseCase(owners, retrieveRepositoryContract,
-            new ProposeContractExamplesUseCase(new ApiChangeRights(new ApiOwnership(new UnavailableMicrocks(), owners), contractReader), generateExamples));
+        var repositoryOwners = new TeamRepositoryOwners(owners);
+        proposeRepositoryExamples = new ProposeRepositoryContractExamplesUseCase(repositoryOwners, retrieveRepositoryContract,
+            new ProposeContractExamplesUseCase(new ApiChangeRights(new ApiOwnership(new UnavailableMicrocks(), repositoryOwners), contractReader), generateExamples));
         teamFolder.Configure(Payments, "4211");
     }
 

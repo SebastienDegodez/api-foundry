@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Design;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
@@ -87,7 +88,7 @@ public sealed class AuditViewsTests
     }
 
     private ListTeamContractsUseCase Listing(IMicrocksContractsGateway microcks, IRepositoryContractFilesGateway files) =>
-        new(new ApiOwnership(microcks, new IdentifyRepositoryOwnerUseCase(sources)), microcks, new RetrieveDeclaredContractFilesUseCase(sources), new RepositoryDeclaration(sources), files, sources);
+        new(new ApiOwnership(microcks, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))), microcks, new RetrieveDeclaredContractFilesUseCase(sources), new RepositoryDeclaration(sources), files, sources);
 
     private sealed class Outlined(ContractOutline outline) : IContractOutlines
     {
