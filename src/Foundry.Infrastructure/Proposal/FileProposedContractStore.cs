@@ -4,6 +4,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Foundry.Application.Proposal;
+using Foundry.Application.Shared.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Stores;
@@ -27,7 +28,7 @@ namespace Foundry.Infrastructure.Proposal;
 /// and is reported to <c>skipped</c>. A team space reads only its own contracts (P-I4, §11 Isolation).
 /// </para>
 /// </summary>
-public sealed class FileProposedContractStore : IProposedContractRepository
+public sealed class FileProposedContractStore : IProposedContractRepository, IProposedContractSpacesGateway
 {
     /// <summary>The largest document read, in bytes: a larger file is not a contract this store wrote.</summary>
     public const int MaximumDocumentBytes = 16 * 1024 * 1024;
@@ -117,6 +118,8 @@ public sealed class FileProposedContractStore : IProposedContractRepository
     /// Whether the contract may be written over what the document holds now: a contract never found only where no document
     /// is (an equal one kept meanwhile stays as it is); a found one only over the very document it was found from.
     /// </summary>
+    public IReadOnlyList<TeamSpaceId> TeamSpaces() => [];
+
     private static bool Replaces(ProposedContract contract, byte[]? current)
     {
         if (!LoadedFrom.TryGetValue(contract, out var loaded))

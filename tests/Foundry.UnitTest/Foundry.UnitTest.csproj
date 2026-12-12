@@ -56,6 +56,11 @@
     <None Include="../Resources/reference/api-catalogue/*.yaml"
           Link="Catalogue/reference/api-catalogue/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <!-- EP-001-S15: the proposed contracts of three APIs without contract, as the store of the decisions keeps them. -->
+  <ItemGroup>
+    <None Include="../Resources/reference/catalogue-without-contract/**/*.json"
+          Link="Catalogue/reference/catalogue-without-contract/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
   <!-- The proposal adapters (delivery checks) read the reference files of tests/Resources. -->
   <ItemGroup>
     <None Include="../Resources/reference/delivery-checks/**/*.yaml"

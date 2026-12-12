@@ -1,0 +1,31 @@
+{
+  "id": "e3733a9a8aa9b18d46bd8850aa43d3178c496c75f0ac7c21c10400b07b6dc913",
+  "teamSpace": "labelling-team",
+  "flow": "label-printer",
+  "file": "label-printer.openapi.yaml",
+  "proposedAt": "2026-12-02T10:00:00Z",
+  "operations": [
+    {
+      "method": "POST",
+      "path": "/labels",
+      "calls": 9,
+      "fields": [
+        {
+          "place": "request",
+          "path": "parcelId",
+          "required": true,
+          "types": [
+            "string"
+          ]
+        }
+      ]
+    }
+  ],
+  "document": "openapi: 3.1.0\ninfo:\n  title: label-printer\n  version: 0.1.0\n  description: Consolidated by Foundry from observed traffic (schema.inference v1, path.naming v2).\npaths:\n  /labels:\n    post:\n      requestBody:\n        required: true\n        content:\n          application/json:\n            schema:\n              type: object\n              properties:\n                parcelId:\n                  type: string\n              required:\n              - parcelId\n      responses:\n        '201':\n          description: Observed response\n",
+  "ruling": {
+    "decision": "REJECTED",
+    "reason": "nom de dépôt interne visible dans les exemples",
+    "reviewer": "lea",
+    "decidedAt": "2026-12-06T16:45:00Z"
+  }
+}

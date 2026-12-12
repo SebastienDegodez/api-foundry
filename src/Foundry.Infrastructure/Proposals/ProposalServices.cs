@@ -65,6 +65,10 @@ public static class ProposalServices
         // The contracts proposed from traffic (FR-107): one JSON document each in the same folder, never purged.
         services.TryAddSingleton<IProposedContractRepository>(_ => new FileProposedContractStore(DecisionsDirectoryOf(configuration),
             reason => Console.Error.WriteLine("proposed contract skipped: " + reason)));
+        // EP-001-S15: every team space keeping proposed contracts, for the published query the catalogue asks.
+        services.TryAddSingleton<IProposedContractSpacesGateway>(provider => provider.GetRequiredService<IProposedContractRepository>() as IProposedContractSpacesGateway
+            ?? throw new InvalidOperationException("The registered proposed contract store does not list its team spaces (IProposedContractSpacesGateway)"));
+        services.TryAddSingleton<ListProposedApisUseCase>();
         // One decisions.jsonl per team space in the same folder, appended.
         services.TryAddSingleton<IDecisionJournalGateway>(_ => new FileDecisionJournal(DecisionsDirectoryOf(configuration),
             reason => Console.Error.WriteLine("decision skipped: " + reason)));

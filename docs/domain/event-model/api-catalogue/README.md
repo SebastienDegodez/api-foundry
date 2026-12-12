@@ -71,7 +71,7 @@ Context: Catalogue. Trigger: a signed-in person opens the catalogue page of the 
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `ReadCatalogue` | `Filter: CatalogueFilter` (`Scope: CatalogueScope`, « Toutes », « Mes API » with the person's teams, a set of `TeamSpaceId`, or « Communes »; `Protocol: ApiProtocol?`; `State: ContractState?` (new), « sans contrat » or « contrat proposé », none for every state) |
+| Trigger | Query | `ReadCatalogue` | `Filter: CatalogueFilter` (`Scope: CatalogueScope`, « Toutes », « Mes API » with the person's teams, a set of `TeamSpaceId`, or « Communes »; `Protocol: ApiProtocol?`); `State: ContractState?` (new), « sans contrat » or « contrat proposé », none for every state |
 | Reads | Gateway | `ICatalogueStoreGateway.Read` | the `InternalCatalogue` of the last pass; none before the first one |
 | Reads | Setting | `StalenessThreshold` | the staleness threshold of the instance, `foundry.catalogue.stale-after` (`P7D` by default), strictly positive |
 | Reads | Clock | `TimeProvider` | the moment of the reading |

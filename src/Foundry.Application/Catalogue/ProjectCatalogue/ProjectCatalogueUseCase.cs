@@ -1,3 +1,4 @@
+#pragma warning disable CS9113 // DISTILL skeleton: DELIVER lists the APIs without contract.
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
@@ -27,7 +28,8 @@ public sealed class ProjectCatalogueUseCase(
     RetrieveImportedContractUseCase imported,
     ClassifyCompatibilityUseCase compatibility,
     ICatalogueStoreGateway store,
-    TimeProvider clock)
+    TimeProvider clock,
+    IProposedApisGateway proposedApis)
 {
     public void Handle(ProjectCatalogueCommand command)
     {
