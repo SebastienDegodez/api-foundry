@@ -1,0 +1,233 @@
+using Foundry.Application.Catalogue;
+using Foundry.Application.Shared.Contract;
+using Foundry.Application.Shared.Design;
+using Foundry.Application.Shared.TeamContext;
+using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
+using Foundry.Infrastructure.ContractCompatibility;
+
+namespace Foundry.UnitTest.ApiChanges;
+
+/// <summary>
+/// The rules of a pass of the projection for the proposed versions that no scenario reaches (FR-301, NFR-03, Q1, Q3),
+/// through the same use cases and doubles as <c>api-changes.feature</c>: a head that did not move reads no file; a pass
+/// goes on when Microcks no longer holds an API, holds no contract of it, or a forge does not answer; the first file by
+/// path order of an API is its proposed version; a version with the shape and the version in force proposes nothing; a
+/// version in force that cannot be read is compared unavailable; an operation is named by its <c>operationId</c>, in the
+/// contract in force for a removed one, else by its verb and path; the page of a proposed version is never « première
+/// version », and the page of an API the catalogue does not hold is empty.
+/// </summary>
+public sealed class ProposedVersionPassTests
+{
+    private const string PaymentsApi = "acme-payments";
+    private const string GeoApi = "geo-referential";
+    private static readonly RepositoryName PaymentsContracts = new(Forge.GitHub, "acme/payments-contracts");
+    private static readonly DateTimeOffset FirstPass = new(2026, 12, 9, 9, 50, 0, TimeSpan.Zero);
+    private static readonly DateTimeOffset NextPass = new(2026, 12, 9, 10, 0, 0, TimeSpan.Zero);
+
+    private readonly ProposedVersionSources sources = new();
+    private readonly PassTime clock = new();
+    private readonly ProjectCatalogueUseCase project;
+    private readonly ReadApiChangesUseCase readChanges;
+
+    public ProposedVersionPassTests()
+    {
+        var shapes = new YamlContractShapes();
+        project = new ProjectCatalogueUseCase(
+            new ApiOwnership(sources, new IdentifyRepositoryOwnerUseCase(sources)),
+            new PullRequestContracts(sources),
+            new IdentifyContractVersionUseCase(shapes),
+            new RetrieveImportedContractUseCase(sources),
+            new ClassifyCompatibilityUseCase(shapes),
+            sources,
+            clock);
+        readChanges = new ReadApiChangesUseCase(sources);
+        sources.Bind(new TeamBinding(new TeamSpaceId("payments-team"), new RepositoryScope(Forge.GitHub, PaymentsContracts.Value)));
+    }
+
+    [Fact]
+    public void A_pass_at_a_head_that_did_not_move_reads_no_contract_file_and_keeps_the_comparison_with_its_date()
+    {
+        Import(PaymentsApi, "2.4.1", Reference(PaymentsApi, "2.4.1"));
+        sources.Open(PaymentsContracts, 42, "a1b2c3d", "acme-payments.yaml", Reference(PaymentsApi, "3.0.0"));
+        Pass(FirstPass);
+
+        Pass(NextPass);
+
+        Assert.Equal(1, sources.ContractReads);
+        Assert.Equal(FirstPass, Assert.Single(PageOf(PaymentsApi).Comparisons).ComparedAt);
+    }
+
+    [Fact]
+    public void An_API_Microcks_no_longer_holds_loses_its_comparison_and_the_pass_goes_on()
+    {
+        Import(PaymentsApi, "2.4.1", Reference(PaymentsApi, "2.4.1"));
+        Import(GeoApi, "1.3.0", Reference(GeoApi, "1.3.0"));
+        sources.Open(PaymentsContracts, 42, "a1b2c3d", "acme-payments.yaml", Reference(PaymentsApi, "3.0.0"));
+        sources.AlsoChange(42, "geo-referential.yaml", Reference(GeoApi, "1.4.0"));
+        Pass(FirstPass);
+        sources.Delete(ApiIdentity.Of(PaymentsApi, "2.4.1"));
+
+        Pass(NextPass);
+
+        Assert.Empty(PageOf(PaymentsApi).Comparisons);
+        Assert.Equal(["1.3.0 → 1.4.0"], Compared(GeoApi));
+    }
+
+    [Fact]
+    public void A_repository_whose_forge_does_not_answer_keeps_its_comparisons_as_they_are()
+    {
+        Import(PaymentsApi, "2.4.1", Reference(PaymentsApi, "2.4.1"));
+        sources.Open(PaymentsContracts, 42, "a1b2c3d", "acme-payments.yaml", Reference(PaymentsApi, "3.0.0"));
+        Pass(FirstPass);
+        sources.Unreachable(PaymentsContracts);
+
+        Pass(NextPass);
+
+        Assert.Equal(FirstPass, Assert.Single(PageOf(PaymentsApi).Comparisons).ComparedAt);
+    }
+
+    [Fact]
+    public void An_API_whose_version_in_force_Microcks_holds_no_contract_of_has_no_comparison_and_the_pass_goes_on()
+    {
+        sources.ImportWithoutContract(new ImportedApi(ApiIdentity.Of(PaymentsApi, "2.4.1"), [PaymentsContracts], []) { ImportedAt = FirstPass });
+        Import(GeoApi, "1.3.0", Reference(GeoApi, "1.3.0"));
+        sources.Open(PaymentsContracts, 42, "a1b2c3d", "acme-payments.yaml", Reference(PaymentsApi, "3.0.0"));
+        sources.AlsoChange(42, "geo-referential.yaml", Reference(GeoApi, "1.4.0"));
+
+        Pass(FirstPass);
+
+        Assert.Empty(PageOf(PaymentsApi).Comparisons);
+        Assert.Equal(["1.3.0 → 1.4.0"], Compared(GeoApi));
+    }
+
+    [Fact]
+    public void Of_two_files_of_the_same_API_a_pull_request_changes_the_first_by_path_is_its_proposed_version()
+    {
+        Import(PaymentsApi, "2.4.1", Reference(PaymentsApi, "2.4.1"));
+        sources.Open(PaymentsContracts, 42, "a1b2c3d", "z/acme-payments.yaml", Reference(PaymentsApi, "3.0.0"));
+        sources.AlsoChange(42, "a/acme-payments.yaml", Reference(PaymentsApi, "3.1.0"));
+
+        Pass(FirstPass);
+
+        Assert.Equal(["2.4.1 → 3.1.0"], Compared(PaymentsApi));
+    }
+
+    [Fact]
+    public void A_version_with_the_shape_and_the_version_in_force_proposes_nothing()
+    {
+        Import(PaymentsApi, "2.4.1", Reference(PaymentsApi, "2.4.1"));
+        sources.Open(PaymentsContracts, 42, "a1b2c3d", "acme-payments.yaml", Reference(PaymentsApi, "2.4.1").Replace("The version of acme-payments in force", "Reworded"));
+
+        Pass(FirstPass);
+
+        Assert.Empty(PageOf(PaymentsApi).Comparisons);
+    }
+
+    [Fact]
+    public void A_version_in_force_whose_shape_cannot_be_read_is_compared_unavailable_without_any_change()
+    {
+        Import(PaymentsApi, "2.4.1", "swagger: '2.0'\ninfo:\n  title: acme-payments\n  version: '2.4.1'\npaths: {}\n");
+        sources.Open(PaymentsContracts, 42, "a1b2c3d", "acme-payments.yaml", Reference(PaymentsApi, "3.0.0"));
+
+        Pass(FirstPass);
+
+        var comparison = Assert.Single(PageOf(PaymentsApi).Comparisons);
+        Assert.True(comparison.Unavailable);
+        Assert.Empty(comparison.Operations);
+    }
+
+    [Fact]
+    public void A_removed_operation_is_named_by_its_operationId_in_force_and_one_without_operationId_by_its_verb_and_path()
+    {
+        Import(PaymentsApi, "2.4.1", Refunds("2.4.1", RefundsGet + CancelWith("[id, reason]")));
+        sources.Open(PaymentsContracts, 42, "a1b2c3d", "acme-payments.yaml", Refunds("3.0.0", CancelWith("[id]")));
+
+        Pass(FirstPass);
+
+        Assert.Equal(
+            ["DELETE /refunds/{refundId}/cancel", "refunds.get"],
+            Assert.Single(PageOf(PaymentsApi).Comparisons).Operations.Select(operation => operation.Operation).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void The_page_of_the_only_version_of_an_API_with_a_proposed_version_shows_it_proposed_and_not_as_a_first_version()
+    {
+        Import(PaymentsApi, "2.4.1", Reference(PaymentsApi, "2.4.1"));
+        sources.Open(PaymentsContracts, 42, "a1b2c3d", "acme-payments.yaml", Reference(PaymentsApi, "3.0.0"));
+
+        Pass(FirstPass);
+
+        var page = PageOf(PaymentsApi);
+        Assert.False(page.FirstVersion);
+        Assert.Equal(VersionComparisonViewModel.Proposed, Assert.Single(page.Comparisons).State);
+    }
+
+    [Fact]
+    public void The_page_of_an_API_the_catalogue_does_not_hold_is_empty()
+    {
+        Import(PaymentsApi, "2.4.1", Reference(PaymentsApi, "2.4.1"));
+        Pass(FirstPass);
+
+        var page = PageOf("unknown-api");
+
+        Assert.Empty(page.Comparisons);
+        Assert.False(page.FirstVersion);
+        Assert.Null(page.ImportedAt);
+    }
+
+    private const string RefundsGet = """
+          /refunds/{refundId}:
+            get:
+              operationId: refunds.get
+              responses:
+                '200':
+                  description: The refund.
+        """;
+
+    private static string CancelWith(string properties) => $$"""
+
+          /refunds/{refundId}/cancel:
+            delete:
+              responses:
+                '200':
+                  description: The refund cancelled.
+                  content:
+                    application/json:
+                      schema:
+                        type: object
+                        required: {{properties}}
+                        properties:
+                          id:
+                            type: string
+                          reason:
+                            type: string
+        """;
+
+    private static string Refunds(string version, string paths) => $"""
+        openapi: 3.0.3
+        info:
+          title: acme-payments
+          version: "{version}"
+        paths:
+        {paths}
+        """;
+
+    private void Import(string name, string version, string contract) =>
+        sources.Import(new ImportedApi(ApiIdentity.Of(name, version), [PaymentsContracts], []) { ImportedAt = FirstPass }, contract);
+
+    private void Pass(DateTimeOffset at)
+    {
+        clock.Now = at;
+        project.Handle(new ProjectCatalogueCommand());
+    }
+
+    private ApiChangesViewModel PageOf(string name) => readChanges.Handle(new ReadApiChangesQuery(new ApiName(name)));
+
+    private List<string> Compared(string name) =>
+        [.. PageOf(name).Comparisons.Select(comparison => $"{comparison.CurrentVersion} → {comparison.ProposedVersion}")];
+
+    private static string Reference(string name, string version) =>
+        File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "ApiChanges", "reference", $"{name}-{version}.yaml"));
+}

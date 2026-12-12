@@ -24,7 +24,11 @@ internal sealed class ProposedVersionSources : IMicrocksContractsGateway, IInsta
     private readonly Dictionary<ApiIdentity, string> contracts = [];
     private readonly List<TeamBinding> bindings = [];
     private readonly List<ForgePullRequest> pullRequests = [];
+    private readonly HashSet<RepositoryName> unreachable = [];
     private InternalCatalogue? kept;
+
+    /// <summary>How many times the contract files of a pull request were read at its head.</summary>
+    public int ContractReads { get; private set; }
 
     public void Bind(TeamBinding binding) => bindings.Add(binding);
 
@@ -34,14 +38,38 @@ internal sealed class ProposedVersionSources : IMicrocksContractsGateway, IInsta
         contracts[api.Api] = contract;
     }
 
+    /// <summary>Microcks holds this API without a contract it can give.</summary>
+    public void ImportWithoutContract(ImportedApi api) => imported.Add(api);
+
+    /// <summary>Microcks no longer holds this API.</summary>
+    public void Delete(ApiIdentity api)
+    {
+        imported.RemoveAll(held => held.Api == api);
+        contracts.Remove(api);
+    }
+
     public void Open(RepositoryName repository, int number, string head, string path, string contract) =>
-        pullRequests.Add(new ForgePullRequest(repository, number, head, path, contract, new PullRequestOutcome(PullRequestState.Open, null)));
+        pullRequests.Add(new ForgePullRequest(repository, number, head, [new PullRequestContract(path, contract)], new PullRequestOutcome(PullRequestState.Open, null)));
+
+    /// <summary>The open pull request also changes this contract file, at the same head.</summary>
+    public void AlsoChange(int number, string path, string contract)
+    {
+        var pullRequest = Numbered(number);
+        pullRequests[pullRequests.IndexOf(pullRequest)] = pullRequest with { Files = [.. pullRequest.Files, new PullRequestContract(path, contract)] };
+    }
 
     public void Push(int number, string head, string contract)
     {
         var pullRequest = Numbered(number);
-        pullRequests[pullRequests.IndexOf(pullRequest)] = pullRequest with { Head = head, Contract = contract };
+        pullRequests[pullRequests.IndexOf(pullRequest)] = pullRequest with
+        {
+            Head = head,
+            Files = [.. pullRequest.Files.Select(file => file with { Content = contract })],
+        };
     }
+
+    /// <summary>The forge of this repository no longer answers.</summary>
+    public void Unreachable(RepositoryName repository) => unreachable.Add(repository);
 
     public void End(int number, PullRequestOutcome outcome)
     {
@@ -61,14 +89,17 @@ internal sealed class ProposedVersionSources : IMicrocksContractsGateway, IInsta
     public RepositoryOwners Owners() => new(bindings);
 
     public IReadOnlyList<OpenPullRequest> OpenOn(RepositoryName repository) =>
-        [.. pullRequests
+        unreachable.Contains(repository) ? throw new RepositoryUnavailableException(repository.Forge) : [.. pullRequests
             .Where(pullRequest => pullRequest.Repository == repository && pullRequest.Outcome.State == PullRequestState.Open)
             .Select(pullRequest => pullRequest.Listed())];
 
-    public IReadOnlyList<PullRequestContract> ContractsOf(RepositoryName repository, OpenPullRequest pullRequest) =>
-        [.. pullRequests
+    public IReadOnlyList<PullRequestContract> ContractsOf(RepositoryName repository, OpenPullRequest pullRequest)
+    {
+        ContractReads++;
+        return [.. pullRequests
             .Where(open => open.Repository == repository && open.Number == pullRequest.Number && open.Head == pullRequest.Head)
-            .Select(open => new PullRequestContract(open.Path, open.Contract))];
+            .SelectMany(open => open.Files)];
+    }
 
     public PullRequestOutcome? OutcomeOf(RepositoryName repository, int number) =>
         pullRequests.FirstOrDefault(pullRequest => pullRequest.Repository == repository && pullRequest.Number == number)?.Outcome;
@@ -79,8 +110,8 @@ internal sealed class ProposedVersionSources : IMicrocksContractsGateway, IInsta
 
     private ForgePullRequest Numbered(int number) => pullRequests.Single(pullRequest => pullRequest.Number == number);
 
-    /// <summary>A pull request of the forge: its repository, number and head, the contract file it changes, and its outcome.</summary>
-    private sealed record ForgePullRequest(RepositoryName Repository, int Number, string Head, string Path, string Contract, PullRequestOutcome Outcome)
+    /// <summary>A pull request of the forge: its repository, number and head, the contract files it changes, and its outcome.</summary>
+    private sealed record ForgePullRequest(RepositoryName Repository, int Number, string Head, IReadOnlyList<PullRequestContract> Files, PullRequestOutcome Outcome)
     {
         public OpenPullRequest Listed() => new(Number, new Uri($"https://github.com/{Repository.Value}/pull/{Number}"), Head);
     }

@@ -110,3 +110,11 @@ Feature: Karim voit, avant sa fusion, ce qu'une version proposée d'une API chan
     When une passe du catalogue est faite le 2026-12-09 à 09:50
     Then la page « Changements » d'acme-payments montre la comparaison « v2.4.1 → v3.0.0 »
     And la page « Changements » de geo-referential ne montre aucune comparaison
+
+  @AC-01 @edge-case
+  Scenario: S10_Karim ne voit aucune comparaison pour l'API d'un même dépôt lié que la PR ne propose pas
+    Given geo-referential v1.3.0 importée dans Microcks le 2026-12-09 à 09:40 par l'importeur du dépôt « acme/payments-contracts »
+    And la PR n°42 ouverte sur le dépôt « acme/payments-contracts », de tête « a1b2c3d », modifie le fichier de contrat « acme-payments.yaml » pour proposer acme-payments v3.0.0
+    When une passe du catalogue est faite le 2026-12-09 à 09:50
+    Then la page « Changements » d'acme-payments montre la comparaison « v2.4.1 → v3.0.0 »
+    And la page « Changements » de geo-referential ne montre aucune comparaison
