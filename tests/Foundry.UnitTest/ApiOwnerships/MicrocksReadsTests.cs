@@ -232,14 +232,36 @@ public sealed class MicrocksReadsTests
         public Answers(Func<string, Seen, Answer> answer)
         {
             this.answer = answer;
+            Url = Listen(listener);
+            _ = Task.Run(Serve);
+        }
+
+        // A free port can be taken by a parallel test between the probe and the start: another one then.
+        private static string Listen(HttpListener listener)
+        {
+            for (var attempt = 1; ; attempt++)
+            {
+                var url = $"http://127.0.0.1:{FreePort()}/";
+                listener.Prefixes.Add(url);
+                try
+                {
+                    listener.Start();
+                    return url;
+                }
+                catch (HttpListenerException) when (attempt < 5)
+                {
+                    listener.Prefixes.Remove(url);
+                }
+            }
+        }
+
+        private static int FreePort()
+        {
             using var probe = new TcpListener(IPAddress.Loopback, 0);
             probe.Start();
             var port = ((IPEndPoint)probe.LocalEndpoint).Port;
             probe.Stop();
-            Url = $"http://127.0.0.1:{port}/";
-            listener.Prefixes.Add(Url);
-            listener.Start();
-            _ = Task.Run(Serve);
+            return port;
         }
 
         public string Url { get; }
