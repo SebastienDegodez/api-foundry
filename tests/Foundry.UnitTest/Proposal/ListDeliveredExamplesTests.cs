@@ -9,7 +9,8 @@ namespace Foundry.UnitTest.Proposal;
 /// <summary>
 /// What delivered-examples.feature and delivered-examples-in-microcks.feature do not reach (FR-104, NFR-03): the team
 /// space reads its journal the most recent opening first, whatever the order the openings were kept in; before any reading
-/// of Microcks, nothing is told of Microcks and nothing is stale; a reading is stale only beyond the threshold, strictly.
+/// of Microcks, nothing is told of Microcks and nothing is stale; an entry opened after the last reading tells nothing of
+/// Microcks until the next one; a reading is stale only beyond the threshold, strictly.
 /// </summary>
 public sealed class ListDeliveredExamplesTests
 {
@@ -43,6 +44,15 @@ public sealed class ListDeliveredExamplesTests
         Assert.Null(read.MicrocksReadAt);
         Assert.False(read.Stale);
         Assert.Null(Assert.Single(read.Entries).Microcks);
+    }
+
+    [Fact]
+    public void AnEntryTheLastReadingDoesNotHoldYetTellsNothingOfMicrocks()
+    {
+        readings.Write(Payments, new MicrocksReading(ReadAt, []));
+        Open("497", "2027-01-07T09:00:00Z");
+
+        Assert.Null(Assert.Single(ListAt(ReadAt.AddHours(2)).Entries).Microcks);
     }
 
     [Fact]
