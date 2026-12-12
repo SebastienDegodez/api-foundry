@@ -47,30 +47,35 @@ public sealed class SharedInfrastructure : IAsyncLifetime
 
     private static readonly string Simulations = Path.Combine(AppContext.BaseDirectory, "Simulations");
 
-    private MicrocksContainer? microcks;
+    /// <summary>
+    /// Set by the mutation run from the integration tests (mutation-api.yml). Stryker runs the tests of each mutant in a new
+    /// test session of the same process, and each session would start and remove the containers again (about 30 s a mutant).
+    /// With it, the containers live as long as the process (Ryuk removes them when it ends) and every session shares them.
+    /// </summary>
+    private static readonly bool KeptForTheProcess = Environment.GetEnvironmentVariable("FOUNDRY_KEEP_TEST_CONTAINERS") == "true";
 
-    private readonly SemaphoreSlim protectedStart = new(1, 1);
+    private static readonly Containers Kept = new();
 
-    private MicrocksContainer? protectedMicrocks;
+    private readonly Containers containers = KeptForTheProcess ? Kept : new();
 
-    private KeycloakContainer? keycloak;
+    public SharedInfrastructure()
+    {
+        lock (containers)
+        {
+            containers.Start ??= new(StartContainersAsync);
+        }
+    }
 
-    private INetwork? network;
-
-    private readonly Lazy<Task> start;
-
-    public SharedInfrastructure() => start = new(StartContainersAsync);
-
-    public MicrocksContainer Microcks => microcks ?? throw new InvalidOperationException("Microcks is not started");
+    public MicrocksContainer Microcks => containers.Microcks ?? throw new InvalidOperationException("Microcks is not started");
 
     /// <summary>
     /// A port of this machine the shared Microcks reaches at <c>host.testcontainers.internal</c>, chosen and exposed before
     /// Microcks is created (Testcontainers adds the host to a container it creates afterwards only): the contract test
     /// serves the .NET host on it.
     /// </summary>
-    public int HostPort { get; private set; }
+    public int HostPort => containers.HostPort;
 
-    public KeycloakContainer Keycloak => keycloak ?? throw new InvalidOperationException("Keycloak is not started");
+    public KeycloakContainer Keycloak => containers.Keycloak ?? throw new InvalidOperationException("Keycloak is not started");
 
     /// <summary>
     /// The Microcks protected by realm <c>microcks</c> of Keycloak (Keycloak enabled, same JVM image), started once per run on
@@ -78,14 +83,14 @@ public sealed class SharedInfrastructure : IAsyncLifetime
     /// </summary>
     public async Task<MicrocksContainer> ProtectedMicrocksAsync(CancellationToken cancellation = default)
     {
-        await protectedStart.WaitAsync(cancellation);
+        await containers.ProtectedStart.WaitAsync(cancellation);
         try
         {
-            if (protectedMicrocks is null)
+            if (containers.ProtectedMicrocks is null)
             {
                 var url = $"http://{KeycloakAlias}:{KeycloakPort}";
                 var started = new MicrocksBuilder(MicrocksImage)
-                    .WithNetwork(network ?? throw new InvalidOperationException("The network is not created"))
+                    .WithNetwork(containers.Network ?? throw new InvalidOperationException("The network is not created"))
                     .WithEnvironment("JDK_JAVA_OPTIONS", "-Xms64m -Xmx512m -XX:+ExitOnOutOfMemoryError -XX:+UseG1GC")
                     .WithEnvironment("SERVICES_UPDATE_INTERVAL", NoScheduledImport)
                     .WithEnvironment("KEYCLOAK_ENABLED", "true")
@@ -93,13 +98,13 @@ public sealed class SharedInfrastructure : IAsyncLifetime
                     .WithEnvironment("KEYCLOAK_PUBLIC_URL", url)
                     .Build();
                 await started.StartAsync(cancellation);
-                protectedMicrocks = started;
+                containers.ProtectedMicrocks = started;
             }
-            return protectedMicrocks;
+            return containers.ProtectedMicrocks;
         }
         finally
         {
-            protectedStart.Release();
+            containers.ProtectedStart.Release();
         }
     }
 
@@ -110,33 +115,33 @@ public sealed class SharedInfrastructure : IAsyncLifetime
     public ValueTask InitializeAsync() => ValueTask.CompletedTask;
 
     /// <summary>Starts Microcks and Keycloak the first time it is called; every later call waits for that same start.</summary>
-    public Task StartAsync() => start.Value;
+    public Task StartAsync() => containers.Start!.Value;
 
     private async Task StartContainersAsync()
     {
-        HostPort = FreePort();
-        await TestcontainersSettings.ExposeHostPortsAsync((ushort)HostPort);
-        microcks = new MicrocksBuilder(MicrocksImage)
+        containers.HostPort = FreePort();
+        await TestcontainersSettings.ExposeHostPortsAsync((ushort)containers.HostPort);
+        containers.Microcks = new MicrocksBuilder(MicrocksImage)
             .WithEnvironment("JDK_JAVA_OPTIONS", "-Xms64m -Xmx512m -XX:+ExitOnOutOfMemoryError -XX:+UseG1GC")
             .WithEnvironment("SERVICES_UPDATE_INTERVAL", NoScheduledImport)
             .WithEnvironment("SPRING_SERVLET_MULTIPART_MAX_FILE_SIZE", UploadLimit)
             .WithEnvironment("SPRING_SERVLET_MULTIPART_MAX_REQUEST_SIZE", UploadLimit)
             .Build();
-        network = new NetworkBuilder().Build();
+        containers.Network = new NetworkBuilder().Build();
         var realmDirectory = Directory.CreateTempSubdirectory("keycloak-realm-");
         try
         {
-            keycloak = new KeycloakBuilder(KeycloakImage)
-                .WithNetwork(network)
+            containers.Keycloak = new KeycloakBuilder(KeycloakImage)
+                .WithNetwork(containers.Network)
                 .WithNetworkAliases(KeycloakAlias)
                 .WithRealm(MicrocksRealm(realmDirectory))
                 .WithResourceMapping(new FileInfo(Simulation("keycloak/foundry-realm.json")), KeycloakImportDirectory)
                 .Build();
-            await Task.WhenAll(microcks.StartAsync(), keycloak.StartAsync());
+            await Task.WhenAll(containers.Microcks.StartAsync(), containers.Keycloak.StartAsync());
         }
         catch
         {
-            await DisposeAsync();
+            await RemoveContainersAsync();
             throw;
         }
         finally
@@ -152,14 +157,23 @@ public sealed class SharedInfrastructure : IAsyncLifetime
         return ((IPEndPoint)listener.LocalEndpoint).Port;
     }
 
-    /// <summary>Removes every container and the network, even when one of them refuses to go: the first failure is thrown at the end.</summary>
+    /// <summary>Removes the containers at the end of the run, unless they are kept for the process (see KeptForTheProcess).</summary>
     public async ValueTask DisposeAsync()
     {
+        if (!KeptForTheProcess)
+        {
+            await RemoveContainersAsync();
+        }
+    }
+
+    /// <summary>Removes every container and the network, even when one of them refuses to go: the first failure is thrown at the end.</summary>
+    private async Task RemoveContainersAsync()
+    {
         List<Exception> failures = [];
-        await Dispose(microcks is null ? static () => ValueTask.CompletedTask : microcks.DisposeAsync, failures);
-        await Dispose(protectedMicrocks is null ? static () => ValueTask.CompletedTask : protectedMicrocks.DisposeAsync, failures);
-        await Dispose(keycloak is null ? static () => ValueTask.CompletedTask : keycloak.DisposeAsync, failures);
-        await Dispose(network is null ? static () => ValueTask.CompletedTask : network.DisposeAsync, failures);
+        await Dispose(containers.Microcks is null ? static () => ValueTask.CompletedTask : containers.Microcks.DisposeAsync, failures);
+        await Dispose(containers.ProtectedMicrocks is null ? static () => ValueTask.CompletedTask : containers.ProtectedMicrocks.DisposeAsync, failures);
+        await Dispose(containers.Keycloak is null ? static () => ValueTask.CompletedTask : containers.Keycloak.DisposeAsync, failures);
+        await Dispose(containers.Network is null ? static () => ValueTask.CompletedTask : containers.Network.DisposeAsync, failures);
         if (failures.Count > 0)
         {
             throw new AggregateException("Test infrastructure not fully removed", failures);
@@ -181,7 +195,7 @@ public sealed class SharedInfrastructure : IAsyncLifetime
     /// <summary>
     /// The realm of the protected Microcks, written in <paramref name="directory"/> under the name Keycloak imports it
     /// by; its front-end URL placeholder takes the address the other containers reach Keycloak at (its alias on the
-    /// shared network, on its own port).
+    /// shared containers.Network, on its own port).
     /// </summary>
     private static string MicrocksRealm(DirectoryInfo directory)
     {
@@ -191,5 +205,23 @@ public sealed class SharedInfrastructure : IAsyncLifetime
         var path = Path.Combine(directory.FullName, "microcks-realm.json");
         File.WriteAllText(path, realm, Encoding.UTF8);
         return path;
+    }
+
+    /// <summary>The containers of a run: one per run, or one per process when they are kept (see KeptForTheProcess).</summary>
+    private sealed class Containers
+    {
+        public SemaphoreSlim ProtectedStart { get; } = new(1, 1);
+
+        public Lazy<Task>? Start { get; set; }
+
+        public MicrocksContainer? Microcks { get; set; }
+
+        public MicrocksContainer? ProtectedMicrocks { get; set; }
+
+        public KeycloakContainer? Keycloak { get; set; }
+
+        public INetwork? Network { get; set; }
+
+        public int HostPort { get; set; }
     }
 }

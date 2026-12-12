@@ -17,6 +17,8 @@ name: Mutation from the API
 # - push on main: only the mutants of the Api and Infrastructure files changed since the report of `memory`, merged
 #   into it (scripts/mutation/merge.py); rescued.json is kept as it is. A change of a test, of Domain or Application, or
 #   a new unit report shows at the next complete run.
+# FOUNDRY_KEEP_TEST_CONTAINERS keeps the shared Microcks and Keycloak for the whole Stryker process: without it, each
+# mutant's test session started and removed them again (about 30 s a mutant).
 # Two settings keep the results true:
 # - additional-timeout (stryker-config.api.json) is high: Stryker gives the coverage capture of one test
 #   max(30 s, 1.5 x its first run + additional-timeout). A test that starts the containers or imports GitHub's
@@ -153,6 +155,7 @@ jobs:
         env:
           THRESHOLD: 0 # the gate is its own step, on the merged report
           DOTNET_hostBuilder__reloadConfigOnChange: "false"
+          FOUNDRY_KEEP_TEST_CONTAINERS: "true" # one Microcks and Keycloak per process, not per mutant (SharedInfrastructure)
         run: |
           for project in Foundry.Api Foundry.Infrastructure; do # one Stryker run per project: one coverage capture each
             if [ -s "StrykerOutput/mutate-$project.txt" ]; then
@@ -218,6 +221,7 @@ jobs:
           SHARD: ${{ matrix.shard }}
           THRESHOLD: 0 # the gate is on the combined report
           DOTNET_hostBuilder__reloadConfigOnChange: "false"
+          FOUNDRY_KEEP_TEST_CONTAINERS: "true" # one Microcks and Keycloak per process, not per mutant (SharedInfrastructure)
         run: |
           MUTATE="$(python3 scripts/mutation/shards.py mutate "$SHARD")" \
             bash scripts/mutation/mutation.sh api "$(python3 scripts/mutation/shards.py project "$SHARD")" StrykerOutput/api
@@ -274,6 +278,7 @@ jobs:
           THRESHOLD: 0 # no gate: this run only rescues survivors of the unit run
           LABEL: Survivors of the unit run in ${{ matrix.project }}, from the API tests
           DOTNET_hostBuilder__reloadConfigOnChange: "false"
+          FOUNDRY_KEEP_TEST_CONTAINERS: "true" # one Microcks and Keycloak per process, not per mutant (SharedInfrastructure)
         run: |
           MUTATE="$(cat StrykerOutput/unit/mutate.txt)" bash scripts/mutation/mutation.sh api "$PROJECT" StrykerOutput/rescue
       - name: Upload the report of the survivors run
