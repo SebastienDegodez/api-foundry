@@ -5,6 +5,7 @@ using Foundry.Application.Shared.Design;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ContractCompatibility;
 
 namespace Foundry.UnitTest.Catalogue;
@@ -48,8 +49,8 @@ public sealed class ApiOperationsProjectionTest
     {
         microcks.Answer("acme-payments", RefundsContract);
 
-        new ProjectApiOperationsUseCase(new KeptCatalogue(), new RetrieveImportedContractTextUseCase(microcks),
-            new DescribeContractOperationsUseCase(new YamlContractDescriptions()), kept).Handle(new ProjectApiOperationsCommand());
+        new ProjectApiOperationsUseCase(new KeptCatalogue(), new PublishedContractTexts(new RetrieveImportedContractTextUseCase(microcks),
+            new DescribeContractOperationsUseCase(new YamlContractDescriptions())), kept).Handle(new ProjectApiOperationsCommand());
 
         Assert.Null(kept.Read(ApiIdentity.Of("acme-payments", "2.3.0")));
     }
@@ -88,7 +89,7 @@ public sealed class ApiOperationsProjectionTest
     }
 
     private ProjectApiOperationsUseCase Projection(string[] names) =>
-        new(Catalogue(names), new RetrieveImportedContractTextUseCase(microcks), new DescribeContractOperationsUseCase(new YamlContractDescriptions()), kept);
+        new(Catalogue(names), new PublishedContractTexts(new RetrieveImportedContractTextUseCase(microcks), new DescribeContractOperationsUseCase(new YamlContractDescriptions())), kept);
 
     private ReadApiOperationUseCase Page(string[] names, Uri? mocks) =>
         new(Catalogue(names), kept, new StalenessThreshold(TimeSpan.FromDays(7)), mocks, new PassClock());

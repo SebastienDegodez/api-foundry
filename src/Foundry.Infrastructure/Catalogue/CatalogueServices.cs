@@ -53,6 +53,7 @@ public static class CatalogueServices
         services.TryAddSingleton<IApiOperationsStoreGateway>(_ => new FileApiOperationsStore(StoreServices.DecisionsDirectoryOf(configuration)));
         services.TryAddSingleton<IContractDescriptions, YamlContractDescriptions>();
         services.TryAddSingleton<DescribeContractOperationsUseCase>();
+        services.TryAddSingleton<IApiContractTextsGateway, PublishedContractTexts>();
         services.TryAddSingleton<ProjectApiOperationsUseCase>();
         services.TryAddSingleton(provider => new ReadApiOperationUseCase(
             provider.GetRequiredService<ICatalogueStoreGateway>(), provider.GetRequiredService<IApiOperationsStoreGateway>(),

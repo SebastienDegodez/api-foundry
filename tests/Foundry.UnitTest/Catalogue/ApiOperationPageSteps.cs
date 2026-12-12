@@ -20,6 +20,7 @@ using Foundry.Domain.Catalogue;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
+using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.Messages;
@@ -91,7 +92,7 @@ public sealed class ApiOperationPageSteps
             sources,
             passClock);
         projectOperations = new ProjectApiOperationsUseCase(
-            sources, new RetrieveImportedContractTextUseCase(sources), new DescribeContractOperationsUseCase(new YamlContractDescriptions()), sources);
+            sources, new PublishedContractTexts(new RetrieveImportedContractTextUseCase(sources), new DescribeContractOperationsUseCase(new YamlContractDescriptions())), sources);
     }
 
     [Given(@"^le contrat d'(\S+) (\S+), de (\S+), dont \S+ porte .+$")]
