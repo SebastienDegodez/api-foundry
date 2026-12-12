@@ -1,4 +1,4 @@
-namespace Foundry.Domain.Catalogue;
+namespace Foundry.Domain.SharedKernel;
 
 /// <summary>The numbers of a dotted version (<c>2.3.0</c>), in order: compared one by one, a missing one read as 0.</summary>
 internal sealed class VersionSegments

@@ -12,7 +12,7 @@
 set -euo pipefail
 
 declare -A patterns=(
-  [dotnet]='^(src/|tests/|spikes/|Foundry[^/]*\.slnx$|Directory\.(Build|Packages)\.props$|global\.json$|\.editorconfig$|\.config/|stryker-config(\.api)?\.json$|scripts/[^/]*\.sh$|scripts/mutation/)'
+  [dotnet]='^(src/|tests/|spikes/|Foundry[^/]*\.slnx$|Directory\.(Build|Packages)\.props$|global\.json$|\.editorconfig$|\.config/|stryker-config(\.[a-z]+)?\.json$|scripts/[^/]*\.sh$|scripts/mutation/)'
   [webui]='^(webui/|scripts/[^/]*\.mjs$|src/.*/(Resources/[^/]*\.resx|i18n/[^/]+\.(properties|json))$)'
   [deploy]='^(src/|deploy/|Directory\.(Build|Packages)\.props$|\.editorconfig$|global\.json$|samples/kind/|samples/docker-compose/(smoke\.sh$|keycloak/|contracts/|microcks/|team-spaces/|traffic/))'
   [actions]='^\.github/'

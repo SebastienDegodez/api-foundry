@@ -38,21 +38,36 @@ test.describe('standalone Overview', () => {
     const entries = journal.locator('#delivered-examples li');
     await expect(entries).toHaveCount(4);
     await expect(entries.nth(0)).toHaveText(
-      'acme-payments · 2.3.0 · POST /refunds · remboursement-partiel-25-eur · boundary values · provenance: test traffic · reviewed by Inès · 2026-12-15 · PR 497 · PR open'
+      'acme-payments · 2.3.0 · POST /refunds · remboursement-partiel-25-eur · boundary values · provenance: test traffic · reviewed by Inès · 2026-12-15 · PR 497 · PR open · not yet imported into Microcks'
     );
     await expect(entries.nth(1)).toHaveText(
-      'acme-payments · 2.3.0 · POST /refunds · refus-devise-inconnue · declared errors · provenance: contract · not reviewed · 2026-12-12 · PR 490 · PR open'
+      'acme-payments · 2.3.0 · POST /refunds · refus-devise-inconnue · declared errors · provenance: contract · not reviewed · 2026-12-12 · PR 490 · PR open · imported into Microcks, never tested'
     );
     await expect(entries.nth(2)).toHaveText(
-      'acme-payments · 2.3.0 · POST /refunds · remboursement-total-devise-jpy · boundary values · provenance: test traffic · reviewed by Inès · 2026-12-11 · PR 488 · closed without merge'
+      'acme-payments · 2.3.0 · POST /refunds · remboursement-total-devise-jpy · boundary values · provenance: test traffic · reviewed by Inès · 2026-12-11 · PR 488 · closed without merge · delivered for v2.3.0, not yet imported in v2.4.0'
     );
     await expect(entries.nth(3)).toHaveText(
-      'acme-payments · 2.3.0 · POST /refunds · remboursement-partiel-25-eur · boundary values · provenance: test traffic · reviewed by Claire · 2026-12-10 · PR 482 · merged delivered'
+      'acme-payments · 2.3.0 · POST /refunds · remboursement-partiel-25-eur · boundary values · provenance: test traffic · reviewed by Claire · 2026-12-10 · PR 482 · merged · imported into Microcks · last test passed on 2026-12-12 at 09:12 delivered'
     );
     // AC-04: a new pull request of an example adds an entry; the former keeps its own.
     await expect(entries.filter({ hasText: 'remboursement-partiel-25-eur' })).toHaveCount(2);
     await expect(journal.locator('.delivered')).toHaveCount(1);
     await expect(entries.nth(3).getByRole('link', { name: 'PR 482' })).toHaveAttribute('href', 'https://github.com/paiements/acme-payments/pull/482');
+  });
+
+  // EP-001-S12 (FR-104, NFR-03): what the last reading of Microcks held of each delivered example, dated, and « stale »
+  // beyond the threshold; the server's scenarios prove the reading itself.
+  test('shows what Microcks holds of each delivered example and the day it was read, stale beyond the threshold', async ({ page }) => {
+    await page.goto('/');
+    const journal = page.getByRole('region', { name: 'Delivered examples', exact: true });
+    await expect(journal.locator('.microcks')).toHaveText([
+      'not yet imported into Microcks',
+      'imported into Microcks, never tested',
+      'delivered for v2.3.0, not yet imported in v2.4.0',
+      'imported into Microcks · last test passed on 2026-12-12 at 09:12'
+    ]);
+    await expect(journal.locator('.reading')).toHaveText('read in Microcks on 2026-12-13 stale');
+    await expect(journal.locator('.stale')).toHaveText('stale');
   });
 
   test('shows the contract against its traffic (zone 6)', async ({ page }) => {

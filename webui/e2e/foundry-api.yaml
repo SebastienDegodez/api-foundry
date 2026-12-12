@@ -557,6 +557,14 @@ paths:
                       "ui.decision.withdrawn.by": "Withdrawn by {0} · {1}",
                       "ui.deliveredExamples.delivered": "delivered",
                       "ui.deliveredExamples.empty": "No example delivered yet.",
+                      "ui.deliveredExamples.microcks.failed": "last test failed on {0} at {1}",
+                      "ui.deliveredExamples.microcks.imported": "imported into Microcks",
+                      "ui.deliveredExamples.microcks.laterVersion": "delivered for v{0}, not yet imported in v{1}",
+                      "ui.deliveredExamples.microcks.neverTested": "imported into Microcks, never tested",
+                      "ui.deliveredExamples.microcks.notImported": "not yet imported into Microcks",
+                      "ui.deliveredExamples.microcks.passed": "last test passed on {0} at {1}",
+                      "ui.deliveredExamples.microcks.readAt": "read in Microcks on {0}",
+                      "ui.deliveredExamples.microcks.stale": "stale",
                       "ui.deliveredExamples.notReviewed": "not reviewed",
                       "ui.deliveredExamples.origin.ai": "AI",
                       "ui.deliveredExamples.origin.ai-skill": "AI with a skill",
@@ -1607,6 +1615,7 @@ paths:
                         pullRequest: {address: 'https://github.com/paiements/acme-payments/pull/497', number: '497'}
                         state: opened
                         delivered: false
+                        microcks: {import: not-imported, lastTest: null, laterVersion: null}
                       - api: acme-payments
                         version: 2.3.0
                         operation: POST /refunds
@@ -1618,6 +1627,7 @@ paths:
                         pullRequest: {address: 'https://github.com/paiements/acme-payments/pull/490', number: '490'}
                         state: opened
                         delivered: false
+                        microcks: {import: imported, lastTest: null, laterVersion: null}
                       - api: acme-payments
                         version: 2.3.0
                         operation: POST /refunds
@@ -1629,6 +1639,7 @@ paths:
                         pullRequest: {address: 'https://github.com/paiements/acme-payments/pull/488', number: '488'}
                         state: closed
                         delivered: false
+                        microcks: {import: not-yet-in-later-version, lastTest: null, laterVersion: 2.4.0}
                       - api: acme-payments
                         version: 2.3.0
                         operation: POST /refunds
@@ -1640,6 +1651,9 @@ paths:
                         pullRequest: {address: 'https://github.com/paiements/acme-payments/pull/482', number: '482'}
                         state: merged
                         delivered: true
+                        microcks: {import: imported, lastTest: {outcome: passed, at: '2026-12-12T09:12:00Z'}, laterVersion: null}
+                    microcksReadAt: '2026-12-13T08:00:00Z'
+                    stale: true
   /api/proposed-contracts:
     get:
       operationId: proposedContracts
@@ -6038,14 +6052,16 @@ components:
           items: {$ref: '#/components/schemas/ContractChange'}
     DeliveredExamples:
       type: object
-      required: [entries]
+      required: [entries, microcksReadAt, stale]
       properties:
         entries:
           type: array
           items: {$ref: '#/components/schemas/DeliveredExample'}
+        microcksReadAt: {type: [string, 'null'], format: date-time}
+        stale: {type: boolean}
     DeliveredExample:
       type: object
-      required: [api, version, operation, example, technique, origins, reviewedBy, openedAt, pullRequest, state, delivered]
+      required: [api, version, operation, example, technique, origins, reviewedBy, openedAt, pullRequest, state, delivered, microcks]
       properties:
         api: {type: string}
         version: {type: string}
@@ -6065,6 +6081,22 @@ components:
             number: {type: string}
         state: {type: string, enum: [opened, merged, closed]}
         delivered: {type: boolean}
+        microcks:
+          oneOf:
+            - type: 'null'
+            - type: object
+              required: [import, lastTest, laterVersion]
+              properties:
+                import: {type: string, enum: [not-imported, imported, not-yet-in-later-version]}
+                lastTest:
+                  oneOf:
+                    - type: 'null'
+                    - type: object
+                      required: [outcome, at]
+                      properties:
+                        outcome: {type: string, enum: [passed, failed]}
+                        at: {type: string, format: date-time}
+                laterVersion: {type: [string, 'null']}
     ProposedContracts:
       type: object
       required: [contracts]

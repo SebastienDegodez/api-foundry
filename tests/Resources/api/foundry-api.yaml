@@ -587,13 +587,18 @@ paths:
             application/json:
               schema:
                 type: "object"
-                required: ["entries"]
+                required: ["entries", "microcksReadAt", "stale"]
                 properties:
+                  microcksReadAt:
+                    type: "string"
+                    nullable: true
+                  stale:
+                    type: "boolean"
                   entries:
                     type: "array"
                     items:
                       type: "object"
-                      required: ["api", "version", "operation", "example", "technique", "origins", "reviewedBy", "openedAt", "pullRequest", "state", "delivered"]
+                      required: ["api", "version", "operation", "example", "technique", "origins", "reviewedBy", "openedAt", "pullRequest", "state", "delivered", "microcks"]
                       properties:
                         api:
                           type: "string"
@@ -627,6 +632,27 @@ paths:
                           enum: ["opened", "merged", "closed"]
                         delivered:
                           type: "boolean"
+                        microcks:
+                          type: "object"
+                          nullable: true
+                          required: ["import", "lastTest", "laterVersion"]
+                          properties:
+                            import:
+                              type: "string"
+                              enum: ["not-imported", "imported", "not-yet-in-later-version"]
+                            lastTest:
+                              type: "object"
+                              nullable: true
+                              required: ["outcome", "at"]
+                              properties:
+                                outcome:
+                                  type: "string"
+                                  enum: ["passed", "failed"]
+                                at:
+                                  type: "string"
+                            laterVersion:
+                              type: "string"
+                              nullable: true
         default:
           description: "Error answered by the host"
       tags:

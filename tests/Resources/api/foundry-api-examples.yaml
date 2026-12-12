@@ -681,6 +681,8 @@ operations:
         mediaType: application/json
         body:
           entries: []
+          microcksReadAt: null
+          stale: false
   GET /api/proposed-contracts:
     none:
       request:

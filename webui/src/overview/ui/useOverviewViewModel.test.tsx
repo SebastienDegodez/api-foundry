@@ -110,7 +110,12 @@ describe('useOverviewViewModel', () => {
       'ui.deliveredExamples.state.opened': 'PR ouverte',
       'ui.deliveredExamples.state.merged': 'fusionnée',
       'ui.deliveredExamples.delivered': 'livré',
-      'ui.deliveredExamples.empty': 'Aucun exemple livré.'
+      'ui.deliveredExamples.empty': 'Aucun exemple livré.',
+      'ui.deliveredExamples.microcks.imported': 'importé dans Microcks',
+      'ui.deliveredExamples.microcks.notImported': 'pas encore importé dans Microcks',
+      'ui.deliveredExamples.microcks.failed': 'dernier test échoué le {0} à {1}',
+      'ui.deliveredExamples.microcks.readAt': 'lu dans Microcks le {0}',
+      'ui.deliveredExamples.microcks.stale': 'ancienne'
     };
     const refund = {
       api: 'acme-payments', version: '2.3.0', operation: 'POST /refunds', example: 'remboursement-partiel-25-eur',
@@ -122,23 +127,26 @@ describe('useOverviewViewModel', () => {
       const api = fakeFoundryApi({
         deliveredExamples: async () => ({ entries: [
           { ...refund, example: 'refus-devise-inconnue', reviewedBy: null, origins: [], technique: 'mystery', state: 'opened' as const,
-            delivered: false, pullRequest: { address: 'https://github.com/paiements/acme-payments/pull/490', number: '490' } },
-          refund
-        ] })
+            delivered: false, pullRequest: { address: 'https://github.com/paiements/acme-payments/pull/490', number: '490' },
+            microcks: { import: 'not-imported' as const, lastTest: null, laterVersion: null } },
+          { ...refund, microcks: { import: 'imported' as const, lastTest: { outcome: 'failed' as const, at: '2027-01-07T14:03:00Z' }, laterVersion: null } }
+        ], microcksReadAt: '2027-01-07T14:30:00Z', stale: true })
       });
-      const { result } = renderHook(() => useOverviewViewModel({ api, labels: journalLabels, language: 'fr' }));
+      const { result, unmount } = renderHook(() => useOverviewViewModel({ api, labels: journalLabels, language: 'fr' }));
       await waitFor(() => expect(result.current.deliveredExamples.rows).toHaveLength(2));
       expect(result.current.deliveredExamples.empty).toBeNull();
       expect(result.current.deliveredExamples.rows).toEqual([
         { key: 'https://github.com/paiements/acme-payments/pull/490 POST /refunds refus-devise-inconnue',
           entry: 'acme-payments · 2.3.0 · POST /refunds · refus-devise-inconnue · mystery · provenance : — · non relu · 2026-12-10',
           pullRequest: { text: 'PR 490', href: 'https://github.com/paiements/acme-payments/pull/490' },
-          state: 'PR ouverte', delivered: null },
+          state: 'PR ouverte', delivered: null, microcks: 'pas encore importé dans Microcks' },
         { key: 'https://github.com/paiements/acme-payments/pull/482 POST /refunds remboursement-partiel-25-eur',
           entry: 'acme-payments · 2.3.0 · POST /refunds · remboursement-partiel-25-eur · valeurs limites · provenance : trafic de recette, IA · relu par Claire · 2026-12-10',
           pullRequest: { text: 'PR 482', href: 'https://github.com/paiements/acme-payments/pull/482' },
-          state: 'fusionnée', delivered: 'livré' }
+          state: 'fusionnée', delivered: 'livré', microcks: 'importé dans Microcks · dernier test échoué le 2027-01-07 à 14:03' }
       ]);
+      expect([result.current.deliveredExamples.reading, result.current.deliveredExamples.stale]).toEqual(['lu dans Microcks le 2027-01-07', 'ancienne']);
+      unmount();
     });
 
     it('links no pull request outside https, and says so when nothing was delivered', async () => {
@@ -153,7 +161,7 @@ describe('useOverviewViewModel', () => {
       // The journal answers no entry from the start: the mode tells the resources were read.
       await waitFor(() => expect(empty.result.current.mode).not.toBeNull());
       expect(linked.result.current.deliveredExamples.rows[0]?.pullRequest.href).toBeNull();
-      expect(empty.result.current.deliveredExamples).toEqual({ rows: [], empty: 'Aucun exemple livré.' });
+      expect(empty.result.current.deliveredExamples).toEqual({ rows: [], empty: 'Aucun exemple livré.', reading: null, stale: null });
       linked.unmount();
       empty.unmount();
     });

@@ -232,6 +232,14 @@ describe('App', () => {
     }
   });
 
+  it('returns to the Overview when the logo is clicked, standalone', async () => {
+    const { container } = await mount();
+    fireEvent.click(tab('Context'));
+    expect(tab('Context').getAttribute('aria-current')).toBe('page');
+    fireEvent.click(container.querySelector('.brand .home') as HTMLElement);
+    expect(tab('Overview').getAttribute('aria-current')).toBe('page');
+  });
+
   it('opens on the screen the link names standalone', async () => {
     window.history.replaceState(null, '', '/#generate');
     const { container } = await mount();

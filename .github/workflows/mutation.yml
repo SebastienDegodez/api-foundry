@@ -4,6 +4,8 @@ name: Mutation
 # - main: the complete run, one report, kept on the `memory` branch in mutation/ (scripts/mutation/memory.sh); mutation-api.yml keeps its own in mutation-api/.
 # - pull request: only the mutants of the files changed since the base (--since), gate 90 % on them; merged with the
 #   report of main read from `memory` (scripts/mutation/merge.py), it also gives the complete score.
+# The complete scores count as detected the survivors that the API tests of mutation-api.yml killed (rescued.json in
+# mutation-api/ on `memory`, scripts/mutation/rescue.py).
 on:
   pull_request:
     paths:
@@ -81,6 +83,13 @@ jobs:
         run: |
           mkdir -p StrykerOutput
           bash scripts/mutation/mutation.sh full StrykerOutput/full | tee StrykerOutput/summary.txt
+      - name: Count the survivors the API tests killed
+        run: |
+          bash scripts/mutation/memory.sh load StrykerOutput/api mutation-api
+          if [ -f StrykerOutput/api/rescued.json ]; then
+            python3 scripts/mutation/summary.py --threshold 0 --rescued StrykerOutput/api/rescued.json \
+              StrykerOutput/full/reports/mutation-report.json | tee StrykerOutput/summary.txt
+          fi
       - name: Save to the memory branch
         if: github.ref == 'refs/heads/main'
         run: |
@@ -160,7 +169,10 @@ jobs:
             --changed StrykerOutput/changed.txt --output StrykerOutput/merged-report.json \
             StrykerOutput/since/Foundry.Domain/reports/mutation-report.json \
             StrykerOutput/since/Foundry.Application/reports/mutation-report.json
-          python3 scripts/mutation/summary.py --threshold 0 --label "Complete (main + this pull request)" \
+          rescued=()
+          bash scripts/mutation/memory.sh load StrykerOutput/api mutation-api
+          if [ -f StrykerOutput/api/rescued.json ]; then rescued=(--rescued StrykerOutput/api/rescued.json); fi
+          python3 scripts/mutation/summary.py --threshold 0 --label "Complete (main + this pull request)" "${rescued[@]}" \
             StrykerOutput/merged-report.json | tee StrykerOutput/merged-summary.txt
       - name: Summary
         if: always()
