@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Proposals;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Proposal;
@@ -117,7 +118,7 @@ public sealed class TeamFolderSecretTests
 
     private OpenTeamFolderPullRequestUseCase Open(RecordingPullRequestForge forge) =>
         new(AdminBindings.DeclaredAndBound(AdminBindings.Settings(_ => new AllowedRepositories([OrderApi]))),
-            new IdentifyRepositoryOwnerUseCase(new NoOwners()), new ReviseTeamFolder(folder), new French(), new Wording("Modifier"), forge);
+            new ProposalRepositoryOwners(new IdentifyRepositoryOwnerUseCase(new NoOwners())), new ReviseTeamFolder(folder), new French(), new Wording("Modifier"), forge);
 
     private sealed class NoOwners : IInstanceBindings
     {

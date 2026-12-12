@@ -24,13 +24,13 @@ public sealed class OpenPullRequestUseCase
     private readonly DeliveryGate gate;
     private readonly IPullRequestForgeGateway forge;
     private readonly RepositoryAccess access;
-    private readonly IdentifyRepositoryOwnerUseCase owners;
+    private readonly IRepositoryOwners owners;
     private readonly Action<ScheduleAutomaticMergeCommand> automaticMerge;
     private readonly PullRequestTrace trace;
     private readonly IPullRequestLog log;
 
     public OpenPullRequestUseCase(IProposalRepository proposals, IUnitOfWork unitOfWork, DeliveryGate gate,
-        IPullRequestForgeGateway forge, RepositoryAccess access, IdentifyRepositoryOwnerUseCase owners)
+        IPullRequestForgeGateway forge, RepositoryAccess access, IRepositoryOwners owners)
         : this(proposals, unitOfWork, gate, forge, access, owners, _ => { }, PullRequestTrace.Untraced())
     {
     }
@@ -40,7 +40,7 @@ public sealed class OpenPullRequestUseCase
     /// rule of automatic merge (E4.3); whatever the journal or that rule cannot do is logged, the opening stands.
     /// </summary>
     public OpenPullRequestUseCase(IProposalRepository proposals, IUnitOfWork unitOfWork, DeliveryGate gate,
-        IPullRequestForgeGateway forge, RepositoryAccess access, IdentifyRepositoryOwnerUseCase owners,
+        IPullRequestForgeGateway forge, RepositoryAccess access, IRepositoryOwners owners,
         Action<ScheduleAutomaticMergeCommand> automaticMerge, PullRequestTrace trace)
         : this(proposals, unitOfWork, gate, forge, access, owners, automaticMerge, trace, new NoPullRequestLog())
     {
@@ -48,7 +48,7 @@ public sealed class OpenPullRequestUseCase
 
     /// <summary>The same use case, whose rule of automatic merge tells <paramref name="log"/> what it could not take.</summary>
     public OpenPullRequestUseCase(IProposalRepository proposals, IUnitOfWork unitOfWork, DeliveryGate gate,
-        IPullRequestForgeGateway forge, RepositoryAccess access, IdentifyRepositoryOwnerUseCase owners,
+        IPullRequestForgeGateway forge, RepositoryAccess access, IRepositoryOwners owners,
         Action<ScheduleAutomaticMergeCommand> automaticMerge, PullRequestTrace trace, IPullRequestLog log)
     {
         this.proposals = proposals;
@@ -72,7 +72,7 @@ public sealed class OpenPullRequestUseCase
         }
 
         var repository = command.Base.Repository;
-        owners.Identify(repository).RequireChangeBy(command.TeamSpaceId, repository);
+        owners.OwnerOf(repository).RequireChangeBy(command.TeamSpaceId, repository);
         ApprovedSnapshot snapshot = gate.ApprovedForDelivery(proposal, command.TeamSpaceId);
         unitOfWork.Commit(proposal);
         PullRequestDelivery delivery = PullRequestDelivery.Of(command.Base, command.ProposalId, snapshot);

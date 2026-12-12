@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Proposals;
 // Bindings of delivered-examples.feature: each pull request enters through the use cases the Review screen calls
 // (SubmitProposal, AcceptItem, OpenPullRequest), the team's rule of automatic acceptance wired as the composition root wires
 // it; the proposals' retention through ForgetExpiredProposals; the follow-up of the pull requests through
@@ -206,7 +207,7 @@ public sealed class DeliveredExamplesSteps
     {
         forge.Next(address);
         new OpenPullRequestUseCase(proposals, proposals, Gate(), forge, AdminBindings.DeclaredAndBound(new Declared(@base!.Repository)),
-                new IdentifyRepositoryOwnerUseCase(new NoBindings()), _ => { },
+                new ProposalRepositoryOwners(new IdentifyRepositoryOwnerUseCase(new NoBindings())), _ => { },
                 new PullRequestTrace(decisions, deliveries, clock, new SilentLog()))
             .Handle(new OpenPullRequestCommand(ProposalOf(Number(address.OriginalString)), team, @base, new Reviewer(Opener)));
     }

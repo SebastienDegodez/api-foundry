@@ -16,7 +16,7 @@ public sealed class MergeEligibility(
     ITeamAcceptanceRules rules,
     DeliveryGate gate,
     RepositoryAccess access,
-    IdentifyRepositoryOwnerUseCase owners)
+    IRepositoryOwners owners)
 {
     /// <summary>The first thing that keeps it from a merge; nothing when it qualifies.</summary>
     public MergeStopCause? HoldOf(DomainProposal proposal, TeamSpaceId teamSpace, RepositoryName repository)
@@ -35,7 +35,7 @@ public sealed class MergeEligibility(
     /// </summary>
     private MergeStopCause? RepositoryHold(TeamSpaceId teamSpace, RepositoryName repository)
     {
-        ApiOwner owner = owners.Identify(repository);
+        ApiOwner owner = owners.OwnerOf(repository);
         if (!access.Allows(teamSpace, repository) || !owner.Admits(teamSpace))
         {
             return MergeStopCause.NotTeamRepository;
