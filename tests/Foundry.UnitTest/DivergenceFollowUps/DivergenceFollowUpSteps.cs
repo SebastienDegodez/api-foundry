@@ -109,7 +109,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
             observedExchanges,
             new PathPatterns(teamContracts, contractReader, observedExchanges, new RetrieveTeamDictionariesUseCase(new NoDictionaries()), doubles),
             doubles,
-            new RetrieveObservationWindowUseCase(traffic, traffic, traffic),
+            new TrafficObservationWindows(new RetrieveObservationWindowUseCase(traffic, traffic, traffic)),
             new CoverageServers());
         var update = new UpdateContractToTrafficUseCase(
             new RetrieveContractDeparturesUseCase(divergences, doubles, journal, coverage, bound),

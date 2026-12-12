@@ -139,7 +139,7 @@ public sealed class MeasureContractCoverageTest
             observedExchanges,
             new PathPatterns(teamContracts, contractReader, observedExchanges, new RetrieveTeamDictionariesUseCase(teamFolder), decisions),
             decisions,
-            new RetrieveObservationWindowUseCase(traffic, traffic, traffic),
+            new TrafficObservationWindows(new RetrieveObservationWindowUseCase(traffic, traffic, traffic)),
             new CoverageServers());
     }
 
