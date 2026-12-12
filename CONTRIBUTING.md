@@ -56,10 +56,11 @@ complete score of Domain + Application must stay at 80 % or more. On `main`, the
 report as the new one. The complete run, which rebuilds it from scratch, runs every Sunday night or by hand.
 
 Code coverage: the `.NET` job of `.github/workflows/ci.yml` collects it (`tests/coverage.config`, production assemblies
-only) and fails under 80 % of the lines. SonarQube Cloud reads it, with the lcov of the web UI (`npm run test:coverage`),
-and its quality gate asks 80 % of coverage on the new code: one project per zone (`sebastiendegodez_api-foundry-dotnet`,
-`sebastiendegodez_api-foundry-webui`), analysed by the CI once the `SONAR_TOKEN` secret exists. A failed quality gate
-fails the job, so `CI ok`.
+only) and fails under 80 % of the lines. The `sonar` job sends it to SonarQube Cloud (project `api-foundry`), with the
+lcov of the web UI (`npm run test:coverage`), in one analysis of the repository; its quality gate asks 80 % of coverage
+on the new code and fails `CI ok`. On `main`, a zone that did not change reuses its last report (`memory` branch,
+`coverage-dotnet/` and `coverage-webui/`). The job runs once the `SONAR_TOKEN` secret exists (organisation: variable
+`SONAR_ORGANIZATION`, `sebastiendegodez` by default).
 
 Keep the Gherkin runner and the mutation configuration: an empty mutation run must fail.
 
