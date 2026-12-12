@@ -1,0 +1,92 @@
+# Operation page
+
+From the catalogue, a person opens the page of an API, then the page of one of its operations: the fields of its request, their types written in French (« chaîne », « entier », « nombre », « booléen », « tableau de … », « objet », with the format and the unit the contract declares, « chaîne, date », « entier en centimes »), the rules the contract gives them (required or optional, values, bounds, lengths, pattern, number of items), the card of the API (its team and its version) and the address of its mock in Microcks, to copy. Like every page of the portal, it shows when it was last verified, « ancienne » strictly beyond the staleness threshold of the instance. The page shows what the last pass of the catalogue kept: it never reads Microcks, so a Microcks stopped leaves the last operations verified on the page; no value of the traffic is shown. An operation the version in force does not hold has no page: « Opération introuvable dans la version en vigueur », with a link to the page of its API; nothing is invented.
+
+Contexts: Catalogue (read only), which asks Contract governance's published `DescribeContractOperations` (new) for the operations of the text Test design's published `RetrieveImportedContractText` reads, unchanged. PRD: FR-103 (without the traffic counts), FR-105 (the address of the mock), NFR-03.
+
+```mermaid
+timeline
+  title Operation page
+  section Command
+    ProjectApiOperations : the operations of each API of the catalogue, after ProjectCatalogue in the same pass
+  section Query
+    RetrieveImportedContractText : Test design, the text of the contract Microcks holds for an API
+    DescribeContractOperations : Contract governance, the operations a contract text describes
+    ReadApiOperation : the page of an API, and of one of its operations, as the last pass kept them
+  section Read Model
+    ContractDescription : per API and version, its operations and the fields of their request
+    ApiOperationViewModel : the card, the mock, the last verification, the operations, the operation asked
+```
+
+## Describe the operations of the APIs
+
+Context: Catalogue. Trigger: each pass of the projection of the catalogue, under its lock, once `ProjectCatalogue` has kept the internal view; a pass whose catalogue failed (Microcks out of reach) describes nothing.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Command | `ProjectApiOperations` | — |
+| Reads | Gateway | `ICatalogueStoreGateway.Read` | the `InternalCatalogue` the pass kept: the `ApiIdentity` of each entry, its most recent version |
+| Reads | Query | `RetrieveImportedContractText` (Test design, published, unchanged) | per entry: `ImportedContractText?` (`Artifact`, `Content`); none when Microcks holds no contract; `MicrocksUnavailable` when Microcks does not answer |
+| Reads | Query | `DescribeContractOperations` (Contract governance, published, new) | per text: `ContractDescription?` (below); none for a text that is not an OpenAPI 3.x document |
+| Writes | Gateway | `IApiOperationsStoreGateway.Write` (new) | per entry: its `ApiIdentity` and its `ContractDescription`, one document per API in `<foundry.decisions.directory>/.catalogue/operations/`, replaced whole; nothing is written to Microcks |
+
+Rules:
+
+- **Every API of the catalogue**, whatever its owner: an API of no known team has its operations too.
+- **One document per API**, beside the internal view: reading the catalogue never reads the operations, and a page reads only those of its API.
+- **The version described.** A document holds the version it describes; the page of an API reads the document of the version in force only.
+- **A failure keeps the last description.** No contract in Microcks, a text that cannot be read or is no OpenAPI 3.x document, Microcks not answering for this contract: the document kept stays as it is, and the other APIs are described; nothing is thrown.
+
+## Describe the operations of a contract
+
+Context: Contract governance (published in `Foundry.Application.Shared.Contract`). Trigger: `ProjectApiOperations`, once per API. Writes nothing.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `DescribeContractOperations` | `Content: text` |
+| Reads | Port | `IContractDescriptions` (new) | the text alone, no reference fetched |
+| Outcome | Read Model | `ContractDescription` | `Operations: list of DescribedOperation` (`Key: text` — `VERB /path` —, `Id: text?` — `operationId` —, `Group: text?` — its first tag —, `Fields: list of DescribedField` (`Name: text`, `Place: path \| query \| header \| body`, `Type: DescribedType` (`Kind: text?`, `Items: text?`, `Format: text?`, `Unit: text?`), `Required: bool`, `Rules: DescribedRules` (`Values: list of text`, `Minimum: DescribedBound?`, `Maximum: DescribedBound?` (`Value: text`, as the contract writes it, `Exclusive: bool`), `MinLength: int?`, `MaxLength: int?`, `Pattern: text?`, `MinItems: int?`, `MaxItems: int?`))) |
+
+Rules:
+
+- **The fields of the request.** The parameters of the path, the query and the headers (those of the path item, then those of the operation, the operation's replacing the path item's of the same place and name), then the properties of the body of its first media type, a property of a property written `parent.child`, one of the items of an array `parent[].child`.
+- **The type as the contract declares it.** `type` (the first one that is not `null` when it lists several), the type of the items of an array, `format`, and the unit of the extension `x-unit`: OpenAPI has no keyword for a unit. A schema without `type` that has properties is an object.
+- **The rules as the contract writes them.** `required` (of the parameter, or of the object holding the property), `enum`, `minimum` and `maximum` with `exclusiveMinimum` and `exclusiveMaximum` (a boolean in OpenAPI 3.0, a number in 3.1), `minLength`, `maxLength`, `pattern`, `minItems`, `maxItems`; a bound is kept as the text of the contract, never rounded.
+- **References.** A local reference (`#/components/…`) is followed, through `allOf` too; a reference already being followed (a recursive schema) or to another file is left as it is, its field without type. No example and no default value of the contract crosses the answer.
+
+## Read the page of an API and of an operation
+
+Context: Catalogue. Trigger: a signed-in person opens the page of an API from the catalogue (`GET /api/portal/apis/{name}/operations`), or the page of one of its operations (`GET /api/portal/apis/{name}/operations/{operation}`, by its `operationId`, else by `VERB /path`); no team space is asked, as for the catalogue.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Trigger | Query | `ReadApiOperation` (new) | `Api: ApiName`, `Operation: text?` |
+| Reads | Gateway | `ICatalogueStoreGateway.Read` | the `InternalCatalogue` of the last pass: the entry of the API, its version and its owner, and the date of the pass |
+| Reads | Gateway | `IApiOperationsStoreGateway.Read` (new) | the `ContractDescription` of the version in force |
+| Reads | Setting | `StalenessThreshold` | `foundry.catalogue.stale-after` (`P7D` by default), the threshold of the catalogue |
+| Reads | Setting | the address of Microcks as the browser reaches it | `foundry.microcks.console-url`, else `foundry.microcks.url` |
+| Reads | Clock | `TimeProvider` | the moment of the reading |
+| Outcome | Read Model | `ApiOperationViewModel` (new) | `Api: ApiIdentity`, `Owner: ApiOwner`, `MockAddress: text?` (`MockAddress`, new), `VerifiedAt: date?`, `Stale: bool`, `Operations: list of OperationSummaryViewModel` (`Operation: text`, `Key: text`, `Group: text?`), `Operation: OperationPageViewModel?` (`Operation`, `Key`, `Group`, `Fields: list of DescribedField`), none on the page of the API |
+
+Rules:
+
+- Reading the page never reads Microcks: Microcks stopped, the page keeps the operations of the last pass that described them.
+- **Mock address.** The address of Microcks as the browser reaches it, then `/rest/`, the name of the API and its version, as Microcks serves its mocks (« https://microcks.acme.internal/rest/acme-payments/2.3.0 »); a space is written `+`, any other character outside the unreserved ones escaped; none when Foundry knows no address of Microcks.
+- **Last verification.** The date of the last pass of the catalogue; stale when the reading comes strictly more than the threshold after it (`CatalogueVerification`, `StalenessThreshold`, unchanged): at seven days exactly it is not.
+- **Owner.** As the catalogue tells it: its teams, « API commune », or « propriétaire inconnu ».
+- **The name of an operation.** Its `operationId`, else `VERB /path`; the page lists the operations of the version in force in the order of the contract.
+
+Refusals:
+
+- `ApiNotInCatalogue` (404): the catalogue of the last pass holds no API of that name.
+- `OperationNotFound` (404, « Opération introuvable dans la version en vigueur »): the version in force holds no operation of that name, or no description of it was kept; the page links to the page of the API and shows no field, type nor rule.
+
+Observed: `name`, `version`, `owner` (`kind`, `teams`), `mockUrl`, `verifiedAt`, `stale`, `operations` (`operation`, `key`, `group`) and `operation` (`operation`, `key`, `group`, `fields` with `name`, `place`, `type` (`kind`, `items`, `format`, `unit`), `required`, `rules` (`values`, `minimum`, `maximum` (`value`, `exclusive`), `minLength`, `maxLength`, `pattern`, `minItems`, `maxItems`)) (`GET /api/portal/apis/{name}/operations[/{operation}]`). The page, opened from the « Opérations » of an API in the catalogue, shows « Catalogue › acme-payments › remboursements », the operations of the API grouped by their group, then for refunds.create its key « POST /refunds » and a table Champ, Type, Règle: « paymentId · chaîne · requis », « amount · entier en centimes · requis · de 1 à 99 999 999 », « currency · chaîne · requis · parmi EUR, USD, GBP », « reason · chaîne · facultatif · 140 caractères au plus »; beside it the card « payments-team · version 2.3.0 », « vérifié le 2026-12-09 10:40 » (« · ancienne » once stale), and the address of the mock with its « Copier » button, which puts it in the clipboard exactly as shown. An operation absent of the version in force reads « Opération introuvable dans la version en vigueur » with a link to the page of its API.
+
+## Traceability
+
+| Slice | Issue and acceptance criteria |
+| --- | --- |
+| Describe the operations of the APIs | #534 AC-01, AC-03, AC-07 |
+| Describe the operations of a contract | #534 AC-01 (fields, types, required, values, bounds, lengths), AC-07 (number, boolean, array, object, format, unit) |
+| Read the page of an API and of an operation | #534 AC-01 (no value of the traffic), AC-02 (card and mock address, copied as shown), AC-03 (« propriétaire inconnu »), AC-04 (« vérifié le »), AC-05 (Microcks stopped, « ancienne » strictly beyond seven days), AC-06 (« Opération introuvable dans la version en vigueur », link to the page of the API), AC-07; #533 AC-04 (no private data of a team on the page of an operation) |
