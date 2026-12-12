@@ -191,6 +191,8 @@ paths:
                       "ui.catalogue.importedUnknown": "import date unknown",
                       "ui.catalogue.intro": "Every REST API imported in Microcks, with its team and its version, dated by their import.",
                       "ui.catalogue.lastAudit": "Last audit",
+                      "ui.catalogue.operations": "Operations",
+                      "ui.catalogue.operations.of": "Operations of {0}",
                       "ui.catalogue.owner": "Team",
                       "ui.catalogue.owner.common": "Common API",
                       "ui.catalogue.owner.unknown": "Unknown owner",
@@ -866,6 +868,61 @@ paths:
                       "ui.note.RequiredValueToComplete": "required, and neither the contract nor a dictionary gives a value: to complete",
                       "ui.notice": "{0}: {1}",
                       "ui.notices": "Notices",
+                      "ui.operations.backToApi": "Back to the page of {0}",
+                      "ui.operations.card.line": "{0} · version {1}",
+                      "ui.operations.catalogue": "Catalogue",
+                      "ui.operations.choose": "Choose an operation to read the fields of its request.",
+                      "ui.operations.copied": "Copied",
+                      "ui.operations.copy": "Copy",
+                      "ui.operations.field": "Field",
+                      "ui.operations.mock": "Mock address",
+                      "ui.operations.noField": "This operation expects no parameter and no request body.",
+                      "ui.operations.noGroup": "No group",
+                      "ui.operations.noMock": "Foundry does not know the address of Microcks: no mock address to copy.",
+                      "ui.operations.none": "No operation described for this version yet: it will be at the next reading of Microcks.",
+                      "ui.operations.number.decimal": ".",
+                      "ui.operations.number.group": ",",
+                      "ui.operations.of": "Operations of {0}",
+                      "ui.operations.optional": "optional",
+                      "ui.operations.place.cookie": "cookie",
+                      "ui.operations.place.header": "header",
+                      "ui.operations.place.path": "path",
+                      "ui.operations.place.query": "query",
+                      "ui.operations.required": "required",
+                      "ui.operations.rule": "Rule",
+                      "ui.operations.rule.above": "more than {0}",
+                      "ui.operations.rule.atLeast": "at least {0}",
+                      "ui.operations.rule.atMost": "at most {0}",
+                      "ui.operations.rule.below": "less than {0}",
+                      "ui.operations.rule.between": "from {0} to {1}",
+                      "ui.operations.rule.items.atLeast": "at least {0} items",
+                      "ui.operations.rule.items.atMost": "at most {0} items",
+                      "ui.operations.rule.items.between": "{0} to {1} items",
+                      "ui.operations.rule.length.atLeast": "at least {0} characters",
+                      "ui.operations.rule.length.atMost": "at most {0} characters",
+                      "ui.operations.rule.length.between": "{0} to {1} characters",
+                      "ui.operations.rule.pattern": "matching {0}",
+                      "ui.operations.rule.values": "one of {0}",
+                      "ui.operations.separator": " · ",
+                      "ui.operations.stale": "{0} · stale",
+                      "ui.operations.title": "Operations",
+                      "ui.operations.type": "Type",
+                      "ui.operations.type.array": "array",
+                      "ui.operations.type.array.array": "array of arrays",
+                      "ui.operations.type.array.boolean": "array of booleans",
+                      "ui.operations.type.array.integer": "array of integers",
+                      "ui.operations.type.array.number": "array of numbers",
+                      "ui.operations.type.array.object": "array of objects",
+                      "ui.operations.type.array.string": "array of strings",
+                      "ui.operations.type.boolean": "boolean",
+                      "ui.operations.type.format": "{0}, {1}",
+                      "ui.operations.type.integer": "integer",
+                      "ui.operations.type.number": "number",
+                      "ui.operations.type.object": "object",
+                      "ui.operations.type.string": "string",
+                      "ui.operations.type.unit": "{0} in {1}",
+                      "ui.operations.type.unknown": "type not given",
+                      "ui.operations.verified": "verified on {0}",
                       "ui.origin.kind.ai": "AI",
                       "ui.origin.kind.ai-skill": "AI with a skill",
                       "ui.origin.kind.arazzo": "Arazzo workflow",
@@ -1018,6 +1075,8 @@ paths:
                       "ui.proposalNote.ScenarioWithoutExample": "scenario {0}: linked, but gives no example",
                       "ui.proposalNote.UncoveredScenario": "scenario {0}: linked to no operation of the contract",
                       "ui.proposalNote.UnusedDictionary": "dictionary {0} unused: no field {1} in the contract",
+                      "ui.refusal.ApiNotInCatalogue": "No API {0} in the catalogue",
+                      "ui.refusal.OperationNotFound": "Operation not found in the version in force",
                       "ui.refusal.RepositoryOwnedByAnotherTeam": "The repository {0} belongs to the team {1}: only its team proposes examples of its contracts and opens pull requests onto it",
                       "ui.reject": "Reject",
                       "ui.reject.confirm": "Reject with this reason",
@@ -4723,6 +4782,84 @@ paths:
                       ],
                       "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST"], "recentChanges": []
                     }
+  /api/portal/apis/{name}/operations:
+    get:
+      operationId: apiPage
+      summary: 'The page of an API as the last pass kept it: its card, the address of its mock, the date of the pass and its operations by group (FR-103, FR-105, NFR-03). One example, dispatched on its name.'
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            payments:
+              value: acme-payments
+      responses:
+        '200':
+          description: The page of the API
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiPage'
+              examples:
+                payments:
+                  value:
+                    {
+                      "name": "acme-payments", "version": "2.3.0", "owner": {"kind": "team", "teams": ["payments-team"]},
+                      "mockUrl": "https://microcks.acme.internal/rest/acme-payments/2.3.0", "verifiedAt": "2026-12-09T10:40:00Z", "stale": false,
+                      "operations": [
+                        {"operation": "payments.capture", "key": "POST /payments/{paymentId}/capture", "group": "paiements"},
+                        {"operation": "refunds.create", "key": "POST /refunds", "group": "remboursements"}
+                      ],
+                      "operation": null
+                    }
+  /api/portal/apis/{name}/operations/{operation}:
+    get:
+      operationId: operationPage
+      summary: 'The page of an operation of an API: the fields of its request, their type facts and the rules of the contract, never an example (FR-103). One example, dispatched on the API and the operation.'
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            refunds:
+              value: acme-payments
+        - name: operation
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            refunds:
+              value: refunds.create
+      responses:
+        '200':
+          description: The page of the operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiPage'
+              examples:
+                refunds:
+                  value:
+                    {
+                      "name": "acme-payments", "version": "2.3.0", "owner": {"kind": "team", "teams": ["payments-team"]},
+                      "mockUrl": "https://microcks.acme.internal/rest/acme-payments/2.3.0", "verifiedAt": "2026-12-09T10:40:00Z", "stale": false,
+                      "operations": [
+                        {"operation": "payments.capture", "key": "POST /payments/{paymentId}/capture", "group": "paiements"},
+                        {"operation": "refunds.create", "key": "POST /refunds", "group": "remboursements"}
+                      ],
+                      "operation": {"operation": "refunds.create", "key": "POST /refunds", "group": "remboursements", "fields": [
+                          {"name": "paymentId", "place": "body", "type": {"kind": "string", "items": null, "format": null, "unit": null}, "required": true,
+                           "rules": {"values": [], "minimum": null, "maximum": null, "minLength": null, "maxLength": null, "pattern": null, "minItems": null, "maxItems": null}},
+                          {"name": "amount", "place": "body", "type": {"kind": "integer", "items": null, "format": null, "unit": "centimes"}, "required": true,
+                           "rules": {"values": [], "minimum": {"value": "1", "exclusive": false}, "maximum": {"value": "99999999", "exclusive": false}, "minLength": null, "maxLength": null, "pattern": null, "minItems": null, "maxItems": null}},
+                          {"name": "currency", "place": "body", "type": {"kind": "string", "items": null, "format": null, "unit": null}, "required": true,
+                           "rules": {"values": ["EUR", "USD", "GBP"], "minimum": null, "maximum": null, "minLength": null, "maxLength": null, "pattern": null, "minItems": null, "maxItems": null}},
+                          {"name": "reason", "place": "body", "type": {"kind": "string", "items": null, "format": null, "unit": null}, "required": false,
+                           "rules": {"values": [], "minimum": null, "maximum": null, "minLength": null, "maxLength": 140, "pattern": null, "minItems": null, "maxItems": null}}
+                        ]}
+                    }
   /api/team-memory:
     get:
       operationId: teamMemory
@@ -7055,6 +7192,18 @@ components:
               credential: {type: string, description: 'Where the secret comes from (an environment variable or a key file), never the secret'}
               everySpace: {type: boolean}
               spaces: {type: array, items: {type: string}}
+    ApiPage:
+      type: object
+      required: [name, version, owner, mockUrl, verifiedAt, stale, operations, operation]
+      properties:
+        name: {type: string}
+        version: {type: string}
+        owner: {type: object}
+        mockUrl: {type: [string, 'null']}
+        verifiedAt: {type: [string, 'null'], format: date-time}
+        stale: {type: boolean}
+        operations: {type: array, items: {type: object}}
+        operation: {type: [object, 'null']}
     CatalogueView:
       type: object
       required: [apis, verifiedAt, ageMinutes, stale, protocols, recentChanges]

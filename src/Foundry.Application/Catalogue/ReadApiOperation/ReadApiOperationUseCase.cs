@@ -1,15 +1,16 @@
-// Skeleton of the red acceptance tests (EP-001-S04): DELIVER gives it its behaviour and removes this pragma.
-#pragma warning disable CS9113, CA1822
+using Foundry.Application.Shared.Contract;
 using Foundry.Domain.Catalogue;
-using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Catalogue;
 
 /// <summary>
 /// Handles <see cref="ReadApiOperationQuery"/> (FR-103, FR-105, NFR-03): the page of an API and of one of its operations,
 /// read in what the last pass of the projection kept (<see cref="ICatalogueStoreGateway"/>,
-/// <see cref="IApiOperationsStoreGateway"/>), never in Microcks; the address of its mock formed from the address of Microcks
-/// as the browser reaches it, dated by the last pass and stale beyond the threshold of the instance.
+/// <see cref="IApiOperationsStoreGateway"/>), never in Microcks: its card, the address of its mock (<see cref="MockAddress"/>)
+/// in the Microcks at <c>mocks</c>, the address the browser reaches (none when Foundry knows none), dated by the last pass
+/// and stale strictly beyond the threshold of the instance, as the catalogue. Refused with
+/// <see cref="ApiNotInCatalogueException"/> for an API the catalogue does not hold, and with
+/// <see cref="OperationNotFoundException"/> for an operation the version in force does not hold.
 /// </summary>
 public sealed class ReadApiOperationUseCase(
     ICatalogueStoreGateway catalogue,
@@ -18,6 +19,25 @@ public sealed class ReadApiOperationUseCase(
     Uri? mocks,
     TimeProvider clock)
 {
-    public ApiOperationViewModel Handle(ReadApiOperationQuery query) =>
-        new(ApiIdentity.Of(string.Empty, string.Empty), ApiOwner.Unknown(), null, null, false, [], null);
+    public ApiOperationViewModel Handle(ReadApiOperationQuery query)
+    {
+        var last = catalogue.Read();
+        var entry = last?.Entries.Named(query.Api) ?? throw new ApiNotInCatalogueException(query.Api);
+        var described = operations.Read(entry.Api.Identity)?.Operations ?? [];
+        var asked = query.Operation is { } name ? Asked(described, query, name) : null;
+        var verification = last.VerificationAt(clock.GetUtcNow());
+        return new ApiOperationViewModel(
+            entry.Api.Identity,
+            entry.Import.Owner,
+            mocks is null ? null : MockAddress.Of(mocks, entry.Api.Identity).Value,
+            verification.At,
+            verification.IsStaleUnder(threshold),
+            [.. described.Select(operation => new OperationSummaryViewModel(operation.Name, operation.Key, operation.Group))],
+            asked);
+    }
+
+    private static OperationPageViewModel Asked(IReadOnlyList<DescribedOperation> described, ReadApiOperationQuery query, string name) =>
+        described.FirstOrDefault(operation => operation.Name == name) is { } operation
+            ? new OperationPageViewModel(operation.Name, operation.Key, operation.Group, operation.Fields)
+            : throw new OperationNotFoundException(query.Api, name);
 }

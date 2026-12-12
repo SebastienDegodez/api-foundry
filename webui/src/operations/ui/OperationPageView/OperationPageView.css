@@ -1,0 +1,122 @@
+@scope (#operations) {
+  .crumbs {
+    font-size: 0.9em;
+    color: var(--muted);
+    margin-bottom: 0.75em;
+  }
+  .link {
+    font: inherit;
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--primary);
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  /* The operations by group on the left, the page of the API and of the operation chosen on their right; under them on a
+     narrow screen. */
+  .columns {
+    display: grid;
+    grid-template-columns: minmax(12em, 18em) minmax(0, 1fr);
+    gap: 1.5em;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .columns {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  .sidebar h3 {
+    margin: 0 0 0.3em;
+    font-size: 0.85em;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--muted);
+  }
+  .sidebar ul {
+    list-style: none;
+    margin: 0 0 1em;
+    padding: 0;
+  }
+  .sidebar li {
+    margin: 0.2em 0;
+  }
+  .sidebar .link[aria-current='page'] {
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .card,
+  .operation {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    padding: 0.9em 1.2em;
+    margin-bottom: 1.25em;
+  }
+  .card h2 {
+    margin: 0;
+    font-size: 1.3em;
+  }
+  .card p {
+    margin: 0.3em 0 0;
+  }
+  .line,
+  .verified,
+  .empty,
+  .mock.none {
+    color: var(--muted);
+  }
+  /* « ancienne »: the warning colour of the theme, AA on the page in Paper and Deep Ink. */
+  .verified.stale {
+    color: var(--warning);
+    font-weight: 600;
+  }
+  .mock {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4em 0.8em;
+  }
+  .mock code {
+    overflow-wrap: anywhere;
+  }
+  .copied {
+    color: var(--muted);
+    font-size: 0.9em;
+  }
+  .not-found {
+    color: var(--rejected);
+    font-weight: 600;
+  }
+  .operation h3 {
+    margin: 0;
+    font-size: 1.1em;
+  }
+  .operation .key {
+    display: block;
+    margin: 0.2em 0 0.8em;
+    color: var(--muted);
+  }
+  .operation table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  .operation th,
+  .operation td {
+    text-align: left;
+    vertical-align: top;
+    padding: 0.45em 0.6em;
+    border-top: 1px solid var(--line);
+  }
+  .operation thead th {
+    border-top: none;
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .operation .place {
+    margin-left: 0.5em;
+    color: var(--muted);
+    font-size: 0.85em;
+    font-weight: normal;
+  }
+}

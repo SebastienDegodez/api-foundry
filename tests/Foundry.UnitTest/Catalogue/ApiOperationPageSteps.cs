@@ -202,7 +202,7 @@ public sealed class ApiOperationPageSteps
 
     [Then(@"^la fiche de l'API montre « (\S+) » et « version (\S+) »$")]
     public void TheCardShowsTheTeamAndVersion(string team, string version) =>
-        Assert.Equal(([team], version), (Page().Owner.Teams.Select(owner => owner.Value).ToArray(), Page().Api.Version.Value));
+        Assert.Equal((team, version), (string.Join(", ", Page().Owner.Teams.Select(owner => owner.Value)), Page().Api.Version.Value));
 
     [Then(@"^la fiche montre « propriétaire inconnu » et « version (\S+) »$")]
     public void TheCardShowsAnUnknownOwner(string version) =>

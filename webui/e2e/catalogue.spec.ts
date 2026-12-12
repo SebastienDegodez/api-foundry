@@ -179,3 +179,41 @@ test.describe('the dated summary of the last audit on each card of the catalogue
     await page.screenshot({ path: 'e2e-captures/catalogue-audit-dark.png', fullPage: true });
   });
 });
+
+// The page of an operation (EP-001-S04, FR-103, FR-105, NFR-03), AC-01 to AC-03 on the page, against the mock of
+// e2e/foundry-api.yaml: acme-payments, last verified on 2026-12-09 at 10:40, refunds.create and its four fields. The
+// scenarios are tests/Foundry.UnitTest/Catalogue/api-operation-page.feature; the page lets Foundry read the contract, so
+// this journey checks that the fields, their types and rules reach the page as Foundry gives them, and that the address
+// of the mock is copied whole. The mock serves English labels only (see above): the French types and rules are checked by
+// src/operations/application/operations.test.ts.
+test.describe('the page of an operation', () => {
+  test.use({ timezoneId: 'UTC', permissions: ['clipboard-read', 'clipboard-write'] });
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+  });
+
+  test('S1_Karim lit les champs de refunds.create, leur type et les règles du contrat, et copie l\'adresse du mock', async ({ page }) => {
+    await page.goto('/#catalogue');
+    await catalogue(page).locator('tbody tr', { has: page.locator('th', { hasText: 'acme-payments' }) }).locator('button.operations').click();
+
+    const operations = page.locator('#operations');
+    await expect(operations.locator('.sidebar h3')).toHaveText(['paiements', 'remboursements']);
+    await expect(operations.locator('.card .line')).toHaveText('payments-team · version 2.3.0');
+    await expect(operations.locator('.card .verified')).toHaveText('verified on 2026-12-09 10:40');
+    await operations.locator('.sidebar').getByRole('button', { name: 'refunds.create' }).click();
+
+    await expect(operations.locator('nav.crumbs')).toHaveText('Catalogue › acme-payments › remboursements');
+    await expect(operations.locator('.operation tbody tr')).toHaveText([
+      /paymentId\s*string\s*required/,
+      /amount\s*integer in centimes\s*required · from 1 to 99,999,999/,
+      /currency\s*string\s*required · one of EUR, USD, GBP/,
+      /reason\s*string\s*optional · at most 140 characters/
+    ]);
+    await expect(operations.locator('.operation')).not.toContainText('pay_31Fz9c');
+
+    await operations.locator('.mock').getByRole('button', { name: 'Copy' }).click();
+    await expect(operations.locator('.mock .copied')).toHaveText('Copied');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('https://microcks.acme.internal/rest/acme-payments/2.3.0');
+    await page.screenshot({ path: 'e2e-captures/operation-page-light.png', fullPage: true });
+  });
+});

@@ -26,8 +26,10 @@ internal static class CatalogueEndpoints
         // EP-001-S04: the page of an API and of one of its operations, as the last pass kept them (FR-103, FR-105, NFR-03).
         api.MapGet("/portal/apis/{name}/operations", (string name, ReadApiOperationUseCase read) =>
             ApiOperationView.Of(read.Handle(new ReadApiOperationQuery(new ApiName(name), null))));
+        // An operation without operationId is named by its verb and path (« GET /health »): the server leaves the « %2F » of
+        // its path escaped in the segment, and it is read back here.
         api.MapGet("/portal/apis/{name}/operations/{operation}", (string name, string operation, ReadApiOperationUseCase read) =>
-            ApiOperationView.Of(read.Handle(new ReadApiOperationQuery(new ApiName(name), operation))));
+            ApiOperationView.Of(read.Handle(new ReadApiOperationQuery(new ApiName(name), operation.Replace("%2F", "/", StringComparison.OrdinalIgnoreCase)))));
         return api;
     }
 

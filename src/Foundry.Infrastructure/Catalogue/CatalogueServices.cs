@@ -29,6 +29,8 @@ public static class CatalogueServices
 
     private static readonly TimeSpan StandardStaleAfter = TimeSpan.FromDays(7);
 
+    private static readonly string[] MockSettings = ["foundry.microcks.console-url", "foundry.microcks.url"];
+
     public static IServiceCollection AddFoundryCatalogue(this IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton(TimeProvider.System);
@@ -54,9 +56,18 @@ public static class CatalogueServices
         services.TryAddSingleton<ProjectApiOperationsUseCase>();
         services.TryAddSingleton(provider => new ReadApiOperationUseCase(
             provider.GetRequiredService<ICatalogueStoreGateway>(), provider.GetRequiredService<IApiOperationsStoreGateway>(),
-            provider.GetRequiredService<StalenessThreshold>(), null, provider.GetRequiredService<TimeProvider>()));
+            provider.GetRequiredService<StalenessThreshold>(), MocksOf(configuration), provider.GetRequiredService<TimeProvider>()));
         return services;
     }
+
+    /// <summary>
+    /// The Microcks whose mocks the browser reaches: <c>foundry.microcks.console-url</c>, else <c>foundry.microcks.url</c>;
+    /// none when neither is an absolute address, and the page of an operation then shows no address of mock.
+    /// </summary>
+    private static Uri? MocksOf(IConfiguration configuration) =>
+        MockSettings.Select(name => FoundrySettings.Text(configuration, name)?.Trim())
+            .Select(written => Uri.TryCreate(written, UriKind.Absolute, out var address) ? address : null)
+            .FirstOrDefault(address => address is not null);
 
     private static StalenessThreshold StalenessThresholdOf(IConfiguration configuration)
     {

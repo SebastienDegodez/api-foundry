@@ -1,4 +1,5 @@
 using System.Text;
+using Foundry.Application.Catalogue;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Design;
@@ -57,6 +58,10 @@ public sealed class ParityContractTest(SharedInfrastructure infrastructure) : IC
         // and correction preview answer 200 on the key the examples name.
         var audited = host.Services.GetRequiredService<AuditContractsUseCase>().Audit(new TeamSpaceId(Proposals.TeamSpace));
         Assert.Contains(AuditedContract, audited.Contracts.Select(contract => contract.Key));
+        // EP-001-S04: a pass of the catalogue once the HTTP API contract is imported, so that the page of that API and of
+        // its operations answer 200 on the names the examples give.
+        host.Services.GetRequiredService<ProjectCatalogueUseCase>().Handle(new ProjectCatalogueCommand());
+        host.Services.GetRequiredService<ProjectApiOperationsUseCase>().Handle(new ProjectApiOperationsCommand());
 
         var result = await infrastructure.Microcks.TestEndpointAsync(new TestRequest
         {

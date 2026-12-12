@@ -1,5 +1,14 @@
-import type { AuditOverview, ContractAudit, CorrectionPreview, DeliveryPreview, DivergenceFollowUps, FieldDivergence, FieldDivergenceList, ProposedContract, ReviewItem, ReviewedProposal, TeamFolderChange, TrafficListener, VersionComparison } from '../shared/kernel/foundry';
+import type { ApiPage, AuditOverview, ContractAudit, CorrectionPreview, DeliveryPreview, DivergenceFollowUps, FieldDivergence, FieldDivergenceList, ProposedContract, ReviewItem, ReviewedProposal, TeamFolderChange, TrafficListener, VersionComparison } from '../shared/kernel/foundry';
 import type { FoundryApi } from '../shared/infrastructure/FoundryApi';
+
+// The page of an API as Foundry shows it, before any operation is asked, each part replaceable by a test.
+export function anApiPage(overrides: Partial<ApiPage> = {}): ApiPage {
+  return {
+    name: 'acme-payments', version: '2.3.0', owner: { kind: 'team', teams: ['payments-team'] },
+    mockUrl: 'https://microcks.acme.internal/rest/acme-payments/2.3.0', verifiedAt: null, stale: false, operations: [], operation: null,
+    ...overrides
+  };
+}
 
 // A proposal of Acme Payments as Foundry shows it, each part replaceable by a test.
 export function aProposal(overrides: Partial<ReviewedProposal> = {}): ReviewedProposal {
@@ -237,6 +246,8 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     aiEngines: async () => ({ engines: [], chosen: null }),
     catalogue: async () => ({ apis: [], verifiedAt: null, ageMinutes: null, stale: false, protocols: ['REST'], recentChanges: [] }),
     apiChanges: async () => ({ comparisons: [], firstVersion: false, importedAt: null }),
+    apiPage: async name => anApiPage({ name }),
+    operationPage: async name => anApiPage({ name }),
     aiProviders: async () => ({ providers: [] }),
     aiUsage: async () => ({ days: 30, providers: [], latest: [], unreadable: [], listed: true }),
     teamMemory: async () => ({ proposed: [], promoted: [], threshold: 3 }),

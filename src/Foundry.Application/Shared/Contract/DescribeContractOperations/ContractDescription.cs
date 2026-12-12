@@ -10,7 +10,11 @@ public sealed record ContractDescription(IReadOnlyList<DescribedOperation> Opera
 /// An operation of a contract: its verb and path (<c>POST /refunds</c>), its <c>operationId</c> and its group, its first
 /// tag, none when the contract gives none; and the fields of its request.
 /// </summary>
-public sealed record DescribedOperation(string Key, string? Id, string? Group, IReadOnlyList<DescribedField> Fields);
+public sealed record DescribedOperation(string Key, string? Id, string? Group, IReadOnlyList<DescribedField> Fields)
+{
+    /// <summary>How a page names the operation: its <c>operationId</c>, else its verb and path.</summary>
+    public string Name => Id ?? Key;
+}
 
 /// <summary>
 /// A field of the request of an operation: its name (<c>billing.city</c> for a property of a property, <c>lines[].sku</c>

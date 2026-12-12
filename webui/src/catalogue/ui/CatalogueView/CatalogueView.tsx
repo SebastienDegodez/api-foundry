@@ -1,7 +1,8 @@
 // The catalogue page of the portal (FR-101, FR-102, NFR-01, NFR-03): its header with the date of the last verification
 // (« ancienne » once stale), the filters (« Toutes », « Mes API », « Communes », and the protocol), then each REST API
 // with its team (or « API commune », or « propriétaire inconnu »), its version, when Microcks imported it and the dated
-// summary of its last audit, never a link to its detail (EP-001-S03), its name opening its « Changements » page; beside
+// summary of its last audit, never a link to its detail (EP-001-S03), its name opening its « Changements » page and
+// « Opérations » the page of its operations (FR-103); beside
 // them, the « Changements récents » panel (FR-301, NFR-03). Read only; every expression is a row of the ViewModel.
 import { useId } from 'react';
 import { RecentChangesPanel } from '../RecentChangesPanel/RecentChangesPanel';
@@ -64,6 +65,10 @@ export const CatalogueView = ({ viewModel: vm }: CatalogueViewProps) => {
                     <th scope="row">
                       <button type="button" className="link" title={label('ui.catalogue.changes.of', row.name)} onClick={() => vm.openChanges(row.name)}>
                         {row.name}
+                      </button>
+                      <button type="button" className="secondary small operations" title={label('ui.catalogue.operations.of', row.name)}
+                        onClick={() => vm.openOperations(row.name)}>
+                        {label('ui.catalogue.operations')}
                       </button>
                     </th>
                     <td className={`owner ${row.kind}`}>{row.owner}</td>

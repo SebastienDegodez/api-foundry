@@ -35,7 +35,7 @@ Rules:
 - **Every API of the catalogue**, whatever its owner: an API of no known team has its operations too.
 - **One document per API**, beside the internal view: reading the catalogue never reads the operations, and a page reads only those of its API.
 - **The version described.** A document holds the version it describes; the page of an API reads the document of the version in force only.
-- **A failure keeps the last description.** No contract in Microcks, a text that cannot be read or is no OpenAPI 3.x document, Microcks not answering for this contract: the document kept stays as it is, and the other APIs are described; nothing is thrown.
+- **A failure keeps the last description.** No contract in Microcks, a text that cannot be read, is no OpenAPI 3.x document or is too large to describe, Microcks not answering for this contract: the document kept stays as it is, and the other APIs are described; nothing is thrown.
 
 ## Describe the operations of a contract
 
@@ -45,18 +45,19 @@ Context: Contract governance (published in `Foundry.Application.Shared.Contract`
 | --- | --- | --- | --- |
 | Trigger | Query | `DescribeContractOperations` | `Content: text` |
 | Reads | Port | `IContractDescriptions` (new) | the text alone, no reference fetched |
-| Outcome | Read Model | `ContractDescription` | `Operations: list of DescribedOperation` (`Key: text` — `VERB /path` —, `Id: text?` — `operationId` —, `Group: text?` — its first tag —, `Fields: list of DescribedField` (`Name: text`, `Place: path \| query \| header \| body`, `Type: DescribedType` (`Kind: text?`, `Items: text?`, `Format: text?`, `Unit: text?`), `Required: bool`, `Rules: DescribedRules` (`Values: list of text`, `Minimum: DescribedBound?`, `Maximum: DescribedBound?` (`Value: text`, as the contract writes it, `Exclusive: bool`), `MinLength: int?`, `MaxLength: int?`, `Pattern: text?`, `MinItems: int?`, `MaxItems: int?`))) |
+| Outcome | Read Model | `ContractDescription` | `Operations: list of DescribedOperation` (`Key: text` — `VERB /path` —, `Id: text?` — `operationId` —, `Group: text?` — its first tag —, `Fields: list of DescribedField` (`Name: text`, `Place: path \| query \| header \| cookie \| body`, `Type: DescribedType` (`Kind: text?`, `Items: text?`, `Format: text?`, `Unit: text?`), `Required: bool`, `Rules: DescribedRules` (`Values: list of text`, `Minimum: DescribedBound?`, `Maximum: DescribedBound?` (`Value: text`, as the contract writes it, `Exclusive: bool`), `MinLength: int?`, `MaxLength: int?`, `Pattern: text?`, `MinItems: int?`, `MaxItems: int?`))) |
 
 Rules:
 
 - **The fields of the request.** The parameters of the path, the query and the headers (those of the path item, then those of the operation, the operation's replacing the path item's of the same place and name), then the properties of the body of its first media type, a property of a property written `parent.child`, one of the items of an array `parent[].child`.
 - **The type as the contract declares it.** `type` (the first one that is not `null` when it lists several), the type of the items of an array, `format`, and the unit of the extension `x-unit`: OpenAPI has no keyword for a unit. A schema without `type` that has properties is an object.
 - **The rules as the contract writes them.** `required` (of the parameter, or of the object holding the property), `enum`, `minimum` and `maximum` with `exclusiveMinimum` and `exclusiveMaximum` (a boolean in OpenAPI 3.0, a number in 3.1), `minLength`, `maxLength`, `pattern`, `minItems`, `maxItems`; a bound is kept as the text of the contract, never rounded.
-- **References.** A local reference (`#/components/…`) is followed, through `allOf` too; a reference already being followed (a recursive schema) or to another file is left as it is, its field without type. No example and no default value of the contract crosses the answer.
+- **References.** A local reference (`#/components/…`) is followed, through `allOf` too; a reference to another file, or one that names nothing, leaves its field without type; a recursive schema is read once, the field that refers to it again keeping its type without nested fields. No example and no default value of the contract crosses the answer.
+- **Bounded.** A text larger than the bound of the shape of a contract, a body whose fields would exceed a budget proportional to the length of the text, or nested deeper than 64 levels through its references, is refused as too large: the description kept stays.
 
 ## Read the page of an API and of an operation
 
-Context: Catalogue. Trigger: a signed-in person opens the page of an API from the catalogue (`GET /api/portal/apis/{name}/operations`), or the page of one of its operations (`GET /api/portal/apis/{name}/operations/{operation}`, by its `operationId`, else by `VERB /path`); no team space is asked, as for the catalogue.
+Context: Catalogue. Trigger: a signed-in person opens the page of an API from the catalogue (`GET /api/portal/apis/{name}/operations`), or the page of one of its operations (`GET /api/portal/apis/{name}/operations/{operation}`, by its `operationId`, else by `VERB /path`, its slash escaped in the address); no team space is asked, as for the catalogue.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
