@@ -65,7 +65,7 @@ public sealed class ContractAuditSteps
         var declaredFiles = new RetrieveDeclaredContractFilesUseCase(sources);
         var rulesets = new TeamRulesets(new RetrieveAuditRuleChoicesUseCase(sources));
         var owned = new OwnedAudits(sources, ownership, declaredFiles, new RetrievePrimarySourceUseCase(new GitIsPrimary()));
-        var teamContracts = new ListTeamContractsUseCase(ownership, sources, declaredFiles, new RepositoryDeclaration(sources), sources, sources);
+        var teamContracts = new ListTeamContractsUseCase(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), new RepositoryDeclaration(sources), sources, sources);
         auditContracts = new AuditContractsUseCase(teamContracts, sources, rulesets, new StoppedClock(), sources, owned, sources);
         listContractAudits = new ListContractAuditsUseCase(owned);
         listAuditRules = new ListAuditRulesUseCase(rulesets);

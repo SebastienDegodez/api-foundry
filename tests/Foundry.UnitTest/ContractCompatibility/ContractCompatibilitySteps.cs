@@ -54,7 +54,7 @@ public sealed class ContractCompatibilitySteps
         var declaration = new RepositoryDeclaration(sources);
         var owned = new OwnedAudits(sources, ownership, declaredFiles, new RetrievePrimarySourceUseCase(new GitIsPrimary()));
         auditContracts = new AuditContractsUseCase(
-            new ListTeamContractsUseCase(ownership, sources, declaredFiles, declaration, sources, sources),
+            new ListTeamContractsUseCase(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), declaration, sources, sources),
             sources,
             new TeamRulesets(new RetrieveAuditRuleChoicesUseCase(new NoAuditRuleChoices())),
             new StoppedClock(),
@@ -63,7 +63,7 @@ public sealed class ContractCompatibilitySteps
             sources);
         var correctContract = new CorrectContractUseCase(
             new RetrieveContractAuditUseCase(owned),
-            new RetrieveTeamContractUseCase(ownership, sources, declaredFiles, declaration, sources),
+            new RetrieveTeamContractUseCase(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), declaration, sources),
             sources,
             sources);
         preview = new PreviewContractCorrectionUseCase(

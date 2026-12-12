@@ -114,7 +114,7 @@ public sealed class OwnedAuditsTests
         var declared = new RetrieveDeclaredContractFilesUseCase(sources);
         var owned = new OwnedAudits(sources, ownership, declared, new RetrievePrimarySourceUseCase(new Designated(primary)));
         var audit = new AuditContractsUseCase(
-            new ListTeamContractsUseCase(ownership, sources, declared, new RepositoryDeclaration(sources), sources, sources),
+            new ListTeamContractsUseCase(ownership, sources, new TeamDeclaredContractFiles(declared), new RepositoryDeclaration(sources), sources, sources),
             sources,
             new TeamRulesets(new RetrieveAuditRuleChoicesUseCase(sources)),
             new StoppedClock(),

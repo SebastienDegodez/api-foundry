@@ -34,7 +34,7 @@ internal sealed class CorrectionWiring
         var declaration = new RepositoryDeclaration(sources);
         var owned = new OwnedAudits(sources, ownership, declaredFiles, new RetrievePrimarySourceUseCase(new GitIsPrimary()));
         new AuditContractsUseCase(
-            new ListTeamContractsUseCase(ownership, sources, declaredFiles, declaration, sources, sources),
+            new ListTeamContractsUseCase(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), declaration, sources, sources),
             sources,
             new TeamRulesets(new RetrieveAuditRuleChoicesUseCase(new NoAuditRuleChoices())),
             new StoppedClock(),
@@ -43,7 +43,7 @@ internal sealed class CorrectionWiring
             sources).Audit(PaymentsTeam);
         correct = new CorrectContractUseCase(
             new RetrieveContractAuditUseCase(owned),
-            new RetrieveTeamContractUseCase(ownership, sources, declaredFiles, declaration, sources),
+            new RetrieveTeamContractUseCase(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), declaration, sources),
             sources,
             sources);
     }

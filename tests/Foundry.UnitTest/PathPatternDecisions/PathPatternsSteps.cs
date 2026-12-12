@@ -45,7 +45,7 @@ public sealed partial class PathPatternsSteps
         var teamContracts = new ListTeamContractsUseCase(
             new ApiOwnership(contracts, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(contracts))),
             contracts,
-            new RetrieveDeclaredContractFilesUseCase(contracts),
+            new TeamDeclaredContractFiles(new RetrieveDeclaredContractFilesUseCase(contracts)),
             new RepositoryDeclaration(contracts),
             contracts,
             contracts);

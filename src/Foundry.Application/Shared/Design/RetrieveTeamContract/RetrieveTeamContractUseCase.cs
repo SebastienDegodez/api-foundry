@@ -16,7 +16,7 @@ namespace Foundry.Application.Shared.Design;
 public sealed class RetrieveTeamContractUseCase(
     ApiOwnership ownership,
     IMicrocksContractsGateway microcks,
-    RetrieveDeclaredContractFilesUseCase declaredFiles,
+    IDeclaredContractFiles declaredFiles,
     RepositoryDeclaration declaration,
     IRepositoryContractsGateway repositories)
 {
@@ -44,7 +44,7 @@ public sealed class RetrieveTeamContractUseCase(
     }
 
     private LocatedTeamContract? InRepository(RetrieveTeamContractQuery query) =>
-        declaredFiles.Retrieve(query.TeamSpaceId) is { } declared
+        declaredFiles.Of(query.TeamSpaceId) is { } declared
         && declaration.MayRead(query.TeamSpaceId, declared.Repository)
         && declared.Files.Matches(query.Artifact)
             ? Read(declared, query.Artifact)

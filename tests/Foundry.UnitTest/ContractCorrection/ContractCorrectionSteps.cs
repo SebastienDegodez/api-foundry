@@ -81,7 +81,7 @@ public sealed class ContractCorrectionSteps
         var owned = new OwnedAudits(sources, ownership, declaredFiles, new RetrievePrimarySourceUseCase(new GitIsPrimary()));
         var rulesets = new TeamRulesets(new RetrieveAuditRuleChoicesUseCase(new NoAuditRuleChoices()));
         auditContracts = new AuditContractsUseCase(
-            new ListTeamContractsUseCase(ownership, sources, declaredFiles, declaration, sources, sources),
+            new ListTeamContractsUseCase(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), declaration, sources, sources),
             sources,
             rulesets,
             new StoppedClock(),
@@ -90,7 +90,7 @@ public sealed class ContractCorrectionSteps
             sources);
         var correctContract = new CorrectContractUseCase(
             new RetrieveContractAuditUseCase(owned),
-            new RetrieveTeamContractUseCase(ownership, sources, declaredFiles, declaration, sources),
+            new RetrieveTeamContractUseCase(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), declaration, sources),
             sources,
             sources);
         preview = new PreviewContractCorrectionUseCase(

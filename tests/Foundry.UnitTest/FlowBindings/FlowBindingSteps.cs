@@ -67,7 +67,7 @@ public sealed class FlowBindingSteps
     {
         var ownership = new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources)));
         var declaredFiles = new RetrieveDeclaredContractFilesUseCase(sources);
-        var teamContracts = new ListTeamContractsUseCase(ownership, sources, declaredFiles, new RepositoryDeclaration(sources), sources, sources);
+        var teamContracts = new ListTeamContractsUseCase(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), new RepositoryDeclaration(sources), sources, sources);
         var primarySource = new RetrievePrimarySourceUseCase(new Designations(designations));
         var flows = new TrafficFlows(
             teamContracts, contractReader, sources, new RetrieveTrafficMappingsUseCase(new TeamTrafficMappings(mappings)));
@@ -86,7 +86,7 @@ public sealed class FlowBindingSteps
         listAudits = new ListContractAuditsUseCase(ownedAudits);
         correctContract = new CorrectContractUseCase(
             new RetrieveContractAuditUseCase(ownedAudits),
-            new RetrieveTeamContractUseCase(ownership, sources, declaredFiles, new RepositoryDeclaration(sources), sources),
+            new RetrieveTeamContractUseCase(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), new RepositoryDeclaration(sources), sources),
             sources,
             sources);
         listSources = new ListContractSourcesUseCase(teamContracts, sources, primarySource, new ClassifyCompatibilityUseCase(sources));
