@@ -15,7 +15,7 @@ namespace Foundry.Application.Design;
 /// (principle 7).
 /// </summary>
 public sealed class ListFieldDivergencesUseCase(
-    TrafficFlows flows, ListObservedExchangesUseCase observedExchanges, IPathDecisionJournalGateway pathDecisions)
+    TrafficFlows flows, IObservedExchanges observedExchanges, IPathDecisionJournalGateway pathDecisions)
 {
     private static readonly ValueList<RuleView> Catalogue = DivergenceRule.Values
         .Select(rule => new RuleView(rule.Identifier(), rule.Impact.Identifier(), rule.Level.Identifier()))

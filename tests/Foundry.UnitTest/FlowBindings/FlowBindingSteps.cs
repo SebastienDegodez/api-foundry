@@ -72,7 +72,7 @@ public sealed class FlowBindingSteps
         var primarySource = new RetrievePrimarySourceUseCase(new Designations(designations));
         var flows = new TrafficFlows(
             teamContracts, contractReader, sources, new RetrieveTrafficMappingsUseCase(new TeamTrafficMappings(mappings)));
-        var observedExchanges = new ListObservedExchangesUseCase(traffic, traffic, traffic);
+        var observedExchanges = new ObservedTrafficExchanges(new ListObservedExchangesUseCase(traffic, traffic, traffic));
         bindTrafficFlows = new BindTrafficFlowsUseCase(flows, observedExchanges);
         trafficCandidates = new TrafficCandidates(flows, observedExchanges, new NoPathDecisions());
         var ownedAudits = new OwnedAudits(sources, ownership, new TeamDeclaredRepositories(declaredFiles), primarySource);

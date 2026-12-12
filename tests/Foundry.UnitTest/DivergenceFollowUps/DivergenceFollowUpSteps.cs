@@ -99,7 +99,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
         var declaredFiles = new RetrieveDeclaredContractFilesUseCase(sources);
         var teamContracts = new ListTeamContractsUseCase(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), new RepositoryDeclaration(sources), sources, sources);
         var flows = new TrafficFlows(teamContracts, contractReader, sources, new RetrieveTrafficMappingsUseCase(new OrdersMapping()));
-        var observedExchanges = new ListObservedExchangesUseCase(traffic, traffic, traffic);
+        var observedExchanges = new ObservedTrafficExchanges(new ListObservedExchangesUseCase(traffic, traffic, traffic));
         var divergences = new ListFieldDivergencesUseCase(flows, observedExchanges, doubles);
         decide = new DecideDivergenceUseCase(divergences, doubles, journal, doubles, bound);
         followUps = new ListDivergenceFollowUpsUseCase(divergences, doubles, journal, bound);

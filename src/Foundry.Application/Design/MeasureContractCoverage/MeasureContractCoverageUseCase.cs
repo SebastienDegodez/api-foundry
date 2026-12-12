@@ -28,7 +28,7 @@ public sealed class MeasureContractCoverageUseCase
 
     public MeasureContractCoverageUseCase(
         TrafficFlows flows,
-        ListObservedExchangesUseCase observedExchanges,
+        IObservedExchanges observedExchanges,
         PathPatterns patterns,
         IPathDecisionJournalGateway pathDecisions,
         RetrieveObservationWindowUseCase window,

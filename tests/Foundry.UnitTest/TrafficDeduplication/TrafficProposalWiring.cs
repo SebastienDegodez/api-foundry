@@ -24,7 +24,7 @@ internal static class TrafficProposalWiring
         var teamContracts = new ListTeamContractsUseCase(
             ownership, contracts, new TeamDeclaredContractFiles(new RetrieveDeclaredContractFilesUseCase(contracts)), new RepositoryDeclaration(contracts), contracts, contracts);
         var flows = new TrafficFlows(teamContracts, contractReader, contracts, new RetrieveTrafficMappingsUseCase(new NoTrafficMappings()));
-        return new TrafficCandidates(flows, new ListObservedExchangesUseCase(traffic, traffic, traffic), new NoPathDecisions());
+        return new TrafficCandidates(flows, new ObservedTrafficExchanges(new ListObservedExchangesUseCase(traffic, traffic, traffic)), new NoPathDecisions());
     }
 
     private sealed class NoTrafficMappings : ITeamTrafficMappingsGateway

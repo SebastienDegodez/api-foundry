@@ -106,6 +106,9 @@ public static class TrafficDesignServices
         services.TryAddSingleton<ListServedHostsUseCase>();
         services.TryAddSingleton<RetrieveObservationWindowUseCase>();
 
+        // The exchanges Traffic observation kept, read by Test design (E2.3).
+        services.TryAddSingleton<IObservedExchanges, ObservedTrafficExchanges>();
+
         // Each flow bound to its contract (E2.4), its candidates (E2.3) and the path patterns (E2.8, E2.12).
         services.TryAddSingleton<TrafficFlows>();
         services.TryAddSingleton<TrafficCandidates>();

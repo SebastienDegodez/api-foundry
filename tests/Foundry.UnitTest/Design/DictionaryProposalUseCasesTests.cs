@@ -4,6 +4,7 @@ using Foundry.Application.Shared.Traffic;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
+using Foundry.Infrastructure.Design;
 using Foundry.UnitTest.ScenarioWorkflows;
 using Foundry.UnitTest.TeamSpace;
 
@@ -31,7 +32,7 @@ public sealed class DictionaryProposalUseCasesTests
         folder.OpenSpace(Claims);
         traffic.Answered(Values, "GET /orders/1", 200, 3, new Dictionary<string, string>(), """{"order":{"status":"SHIPPED"}}""");
         traffic.Answered(Values, "GET /orders/2", 200, 2, new Dictionary<string, string>(), """{"order":{"status":"DELAYED"}}""");
-        proposals = new ListDictionaryProposalsUseCase(new ListObservedExchangesUseCase(traffic, traffic, traffic),
+        proposals = new ListDictionaryProposalsUseCase(new ObservedTrafficExchanges(new ListObservedExchangesUseCase(traffic, traffic, traffic)),
             new RetrieveTeamDictionariesUseCase(folder), new RetrieveDiscardedValuesUseCase(journal));
         discard = new DiscardObservedValueUseCase(proposals, new DiscardTeamValueUseCase(journal));
     }
