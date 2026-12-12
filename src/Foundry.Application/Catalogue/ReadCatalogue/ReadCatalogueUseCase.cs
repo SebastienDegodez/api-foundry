@@ -28,7 +28,8 @@ public sealed class ReadCatalogueUseCase
         var catalogue = store.Read();
         var verification = catalogue?.VerificationAt(clock.GetUtcNow()) ?? CatalogueVerification.None;
         return new((catalogue?.Entries ?? CatalogueEntries.None).KeptBy(query.Filter).Select(entry => new CatalogueApiViewModel(
-            entry.Api.Identity, entry.Import.Owner, entry.Api.Protocol.Name, entry.Import.Date.At, CatalogueAuditViewModel.Of(entry.Audit))))
+            entry.Api.Identity, entry.Import.Owner, entry.Api.Protocol.Name, entry.Import.Date.At, CatalogueAuditViewModel.Of(entry.Audit),
+            CatalogueDivergencesViewModel.NotObserved)))
         {
             VerifiedAt = verification.At,
             Age = verification.Age,

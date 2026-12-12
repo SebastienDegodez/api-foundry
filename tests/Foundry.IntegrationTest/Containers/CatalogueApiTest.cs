@@ -84,7 +84,7 @@ public sealed class CatalogueApiTest(SharedInfrastructure infrastructure) : ICla
         try
         {
             new ProjectCatalogueUseCase(ownership, audits, new PullRequestContracts(noForge), new IdentifyContractVersionUseCase(shapes),
-                new RetrieveImportedContractUseCase(microcksContracts), new ClassifyCompatibilityUseCase(shapes), store, TimeProvider.System)
+                new RetrieveImportedContractUseCase(microcksContracts), new ClassifyCompatibilityUseCase(shapes), new NoTrafficCounted(), store, TimeProvider.System)
                 .Handle(new ProjectCatalogueCommand());
 
             names = [.. new ReadCatalogueUseCase(store, new StalenessThreshold(TimeSpan.FromDays(7)), TimeProvider.System).Handle(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null))).Apis.Select(api => api.Api.Name.Value)];
@@ -157,5 +157,11 @@ public sealed class CatalogueApiTest(SharedInfrastructure infrastructure) : ICla
     private sealed class FixedTime(DateTimeOffset now) : TimeProvider
     {
         public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    /// <summary>No traffic counted: this test reads the APIs of the catalogue, not their divergences.</summary>
+    private sealed class NoTrafficCounted : ITrafficDivergencesGateway
+    {
+        public IReadOnlyList<CountedApiDivergences> CountedUntil(DateTimeOffset pass) => [];
     }
 }

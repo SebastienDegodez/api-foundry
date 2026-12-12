@@ -46,6 +46,7 @@ public sealed class ProposedVersionPassTests
             new RetrieveImportedContractUseCase(sources),
             new ClassifyCompatibilityUseCase(shapes),
             sources,
+            sources,
             clock);
         readChanges = new ReadApiChangesUseCase(sources);
         sources.Bind(new TeamBinding(new TeamSpaceId("payments-team"), new RepositoryScope(Forge.GitHub, PaymentsContracts.Value)));

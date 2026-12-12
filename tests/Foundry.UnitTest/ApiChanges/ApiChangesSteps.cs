@@ -73,6 +73,7 @@ public sealed class ApiChangesSteps
             new RetrieveImportedContractUseCase(sources),
             new ClassifyCompatibilityUseCase(shapes),
             sources,
+            sources,
             clock);
         readChanges = new ReadApiChangesUseCase(sources);
         readCatalogue = new ReadCatalogueUseCase(sources, new StalenessThreshold(TimeSpan.FromDays(7)), clock);

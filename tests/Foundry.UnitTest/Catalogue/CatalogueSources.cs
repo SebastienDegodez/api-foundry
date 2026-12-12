@@ -17,7 +17,7 @@ namespace Foundry.UnitTest.Catalogue;
 /// in a container by the integration tests (§11 Tests); the suite of the scenarios runs no container (AGENTS.md). No pull
 /// request is open on any repository: no version is proposed.
 /// </summary>
-internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBindings, ITeamAuditRulesGateway, ICatalogueStoreGateway, IRepositoryPullRequestsGateway
+internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBindings, ITeamAuditRulesGateway, ICatalogueStoreGateway, IRepositoryPullRequestsGateway, ITrafficDivergencesGateway
 {
     private readonly List<ImportedApi> imported = [];
     private readonly Dictionary<ApiIdentity, DateTimeOffset> events = [];
@@ -56,6 +56,9 @@ internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBin
     public void Write(InternalCatalogue catalogue) => kept = catalogue;
 
     public InternalCatalogue? Read() => kept;
+
+    /// <summary>No traffic counted for any API: the catalogue of these scenarios shows no divergence.</summary>
+    public IReadOnlyList<CountedApiDivergences> CountedUntil(DateTimeOffset pass) => [];
 }
 
 /// <summary>The clock of the pass of the catalogue: 2026-12-09 at 10:20 UTC, after every import of the scenarios.</summary>

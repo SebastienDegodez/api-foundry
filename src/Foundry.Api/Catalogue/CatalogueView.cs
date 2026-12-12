@@ -11,7 +11,10 @@ namespace Foundry.Api.Catalogue;
 /// the protocols the protocol filter offers; and the « Changements récents » panel (FR-301): each comparison kept, the most
 /// recent first, its API, the version in force and the version proposed, how many changes break a consumer, and when it
 /// was compared. Each API carries the dated summary of its audit (EP-001-S03): <c>audit</c>, its <c>errors</c>,
-/// <c>warnings</c>, <c>auditedAt</c> and <c>failedAt</c>, each <c>null</c> when there is none; never its detail.
+/// <c>warnings</c>, <c>auditedAt</c> and <c>failedAt</c>, each <c>null</c> when there is none; never its detail. Each API
+/// carries its contract / traffic divergences too (EP-001-S10): <c>divergences</c>, its <c>breaking</c>,
+/// <c>nonBreaking</c> and <c>accepted</c> divergences, when they were checked (<c>checkedAt</c>) and how many whole
+/// minutes ago (<c>ageMinutes</c>), each <c>null</c> when no traffic was observed; never a value of the traffic.
 /// </summary>
 internal sealed record CatalogueView(
     IReadOnlyList<CatalogueApiView> Apis,
@@ -23,7 +26,8 @@ internal sealed record CatalogueView(
 {
     public static CatalogueView Of(CatalogueViewModel catalogue) =>
         new([.. catalogue.Apis.Select(api => new CatalogueApiView(
-            api.Api.Name.Value, api.Api.Version.Value, api.Protocol, CatalogueOwnerView.Of(api.Owner), api.ImportedAt, api.Audit))],
+            api.Api.Name.Value, api.Api.Version.Value, api.Protocol, CatalogueOwnerView.Of(api.Owner), api.ImportedAt, api.Audit,
+            CatalogueDivergencesView.Of(api.Divergences)))],
             catalogue.VerifiedAt, catalogue.Age is { } age ? (long)age.TotalMinutes : null, catalogue.Stale,
             [.. catalogue.Protocols.Select(protocol => protocol.Name)],
             [.. catalogue.RecentChanges.Select(change => new RecentChangeView(
@@ -34,7 +38,15 @@ internal sealed record CatalogueView(
 internal sealed record RecentChangeView(string Api, string CurrentVersion, string ProposedVersion, int Breaking, DateTimeOffset ComparedAt);
 
 /// <summary>An API of the catalogue as JSON.</summary>
-internal sealed record CatalogueApiView(string Name, string Version, string Protocol, CatalogueOwnerView Owner, DateTimeOffset? ImportedAt, CatalogueAuditViewModel Audit);
+internal sealed record CatalogueApiView(
+    string Name, string Version, string Protocol, CatalogueOwnerView Owner, DateTimeOffset? ImportedAt, CatalogueAuditViewModel Audit, CatalogueDivergencesView Divergences);
+
+/// <summary>The contract / traffic divergences of an API of the catalogue as JSON, their age in whole minutes.</summary>
+internal sealed record CatalogueDivergencesView(int? Breaking, int? NonBreaking, int? Accepted, DateTimeOffset? CheckedAt, long? AgeMinutes)
+{
+    public static CatalogueDivergencesView Of(CatalogueDivergencesViewModel divergences) =>
+        new(divergences.Breaking, divergences.NonBreaking, divergences.Accepted, divergences.CheckedAt, divergences.Age is { } age ? (long)age.TotalMinutes : null);
+}
 
 /// <summary>The owner of an API of the catalogue as JSON: its kind and its teams.</summary>
 internal sealed record CatalogueOwnerView(string Kind, IReadOnlyList<string> Teams)

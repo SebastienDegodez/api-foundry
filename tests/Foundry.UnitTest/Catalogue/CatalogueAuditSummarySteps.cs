@@ -84,6 +84,7 @@ public sealed class CatalogueAuditSummarySteps
             new RetrieveImportedContractUseCase(sources),
             new ClassifyCompatibilityUseCase(shapes),
             sources,
+            sources,
             passClock);
         read = new ReadCatalogueUseCase(sources, new StalenessThreshold(TimeSpan.FromDays(7)), readClock);
     }

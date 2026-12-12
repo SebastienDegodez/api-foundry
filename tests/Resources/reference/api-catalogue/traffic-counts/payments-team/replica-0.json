@@ -1,0 +1,16 @@
+{
+  "replica": "replica-0",
+  "since": "2026-12-09T07:50:00Z",
+  "last": "2026-12-09T08:50:00Z",
+  "hours": [
+    {
+      "api": "acme-payments",
+      "version": "2.3.0",
+      "hour": "2026-12-09T08:00:00Z",
+      "counts": [
+        { "kind": "OPERATION", "operation": "POST /refunds", "calls": 1240 },
+        { "kind": "FIELD", "operation": "POST /refunds", "calls": 1180, "part": "request", "path": ["reason"] }
+      ]
+    }
+  ]
+}

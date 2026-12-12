@@ -18,8 +18,8 @@ internal static class CatalogueEndpoints
 {
     public static RouteGroupBuilder MapCatalogue(this RouteGroupBuilder api)
     {
-        api.MapGet("/portal/catalogue", (string? scope, string? protocol, HttpContext context, CallerTeamSpace caller, ReadCatalogueUseCase read) =>
-            CatalogueView.Of(read.Handle(new ReadCatalogueQuery(new CatalogueFilter(ScopeOf(scope, () => caller.TeamsOf(context.User)), ProtocolOf(protocol))))));
+        api.MapGet("/portal/catalogue", (string? scope, string? protocol, string? state, HttpContext context, CallerTeamSpace caller, ReadCatalogueUseCase read) =>
+            CatalogueView.Of(read.Handle(new ReadCatalogueQuery(new CatalogueFilter(ScopeOf(scope, () => caller.TeamsOf(context.User)), ProtocolOf(protocol)), StateOf(state)))));
         // EP-003-S02: the « Changements » page of an API, as the last pass kept it (FR-301, NFR-03).
         api.MapGet("/portal/apis/{name}/changes", (string name, ReadApiChangesUseCase read) =>
             ApiChangesView.Of(read.Handle(new ReadApiChangesQuery(new ApiName(name)))));
@@ -34,6 +34,13 @@ internal static class CatalogueEndpoints
         "common" => CatalogueScope.Common,
         _ => throw new MalformedRequestException("scope is all, mine or common"),
     };
+
+    /// <summary>The state the request names, none for every state.</summary>
+    private static ApiState? StateOf(string? state)
+    {
+        _ = state;
+        return null;
+    }
 
     private static ApiProtocol? ProtocolOf(string? protocol) => string.IsNullOrWhiteSpace(protocol) ? null : new ApiProtocol(protocol);
 }

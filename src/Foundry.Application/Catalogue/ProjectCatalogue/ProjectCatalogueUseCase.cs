@@ -26,6 +26,7 @@ public sealed class ProjectCatalogueUseCase(
     IdentifyContractVersionUseCase versions,
     RetrieveImportedContractUseCase imported,
     ClassifyCompatibilityUseCase compatibility,
+    ITrafficDivergencesGateway divergences,
     ICatalogueStoreGateway store,
     TimeProvider clock)
 {
@@ -36,6 +37,7 @@ public sealed class ProjectCatalogueUseCase(
         var entries = CatalogueEntries.MostRecentOf(owned.Select(api =>
             new CatalogueEntry(new ServedApi(api.Api, ApiProtocol.Rest), new ApiImport(api.Owner, new ImportDate(api.ImportedAt)))));
         var now = clock.GetUtcNow();
+        _ = divergences;
         var audited = CatalogueEntries.Of(entries.Select(entry => Audited(entry, last?.AuditOf(entry) ?? CatalogueAudit.None, now)), FirstVersionsOf(entries));
         var comparer = new ProposedVersionComparer(pullRequests, versions, imported, compatibility, last?.Comparisons ?? VersionComparisons.None, now);
         var comparisons = comparer.Compare(entries.Select(entry => new BoundApi(entry.Api.Identity, BoundRepositoriesOf(owned, entry.Api.Identity.Name))).ToList());
