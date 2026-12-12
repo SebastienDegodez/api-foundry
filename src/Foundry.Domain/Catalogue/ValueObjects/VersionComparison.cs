@@ -27,10 +27,10 @@ public sealed record VersionComparison(ComparisonSubject Subject, ComparisonOutc
     public bool HasCompared(ComparisonPrint print) => Outcome.Print() == print;
 
     /// <summary>Whether the shape in force is the one it compared.</summary>
-    public bool HasComparedInForce(ContractPrint print) => Outcome.HasComparedInForce(print);
+    public bool HasComparedInForce(OperationsPrint print) => Outcome.HasComparedInForce(print);
 
     /// <summary>Whether its pull request is still at this head and the shape in force of its API is the one it compared.</summary>
-    internal bool IsUnchanged(CommitId head, Func<ApiName, ContractPrint?> inForce) =>
+    internal bool IsUnchanged(CommitId head, Func<ApiName, OperationsPrint?> inForce) =>
         Subject.IsAt(head) && inForce(Api()) is { } print && HasComparedInForce(print);
 
     /// <summary>What the end of its pull request makes of it (Q2); kept as it is once already merged, its end not asked.</summary>

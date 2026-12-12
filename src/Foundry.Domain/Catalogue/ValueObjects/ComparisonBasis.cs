@@ -4,5 +4,5 @@ namespace Foundry.Domain.Catalogue;
 public sealed record ComparisonBasis(ComparedVersions Versions, ComparisonPrint Print)
 {
     /// <summary>Whether the shape in force it compared has this print.</summary>
-    internal bool HasCurrent(ContractPrint print) => Print.HasCurrent(print);
+    internal bool HasCurrent(OperationsPrint print) => Print.HasCurrent(print);
 }

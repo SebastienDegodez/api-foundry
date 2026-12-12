@@ -223,7 +223,7 @@ internal sealed record StoredComparison(
         var state = outcome.Findings.State;
         return new(
             subject.Api.Value, key.Repository.Forge.Identifier, key.Repository.Value, key.Number.Value, head.Address.AbsoluteUri, head.Commit.Text,
-            outcome.Basis.Versions.Current.Value, outcome.Basis.Versions.Proposed.Value, outcome.Basis.Print.Current.Text, outcome.Basis.Print.Proposed.Text,
+            outcome.Basis.Versions.Current.Value, outcome.Basis.Versions.Proposed.Value, outcome.Basis.Print.Current.Digest, outcome.Basis.Print.Proposed.Digest,
             StoreFiles.InstantText(state.ComparedAt), outcome.Findings.Operations.Unavailable,
             [.. outcome.Findings.Operations.Select(StoredOperationChanges.Of)],
             state.MergedAt is { } mergedAt ? StoreFiles.InstantText(mergedAt) : null);
@@ -234,7 +234,7 @@ internal sealed record StoredComparison(
             new PullRequestKey(new RepositoryName(Foundry.Domain.SharedKernel.Forge.Named(Forge), Repository), new PullRequestNumber(Number)),
             new PullRequestHead(new Uri(Address), new CommitId(Head)))),
         new ComparisonOutcome(
-            new ComparisonBasis(new ComparedVersions(new ApiVersion(CurrentVersion), new ApiVersion(ProposedVersion)), new ComparisonPrint(new ContractPrint(CurrentPrint), new ContractPrint(ProposedPrint))),
+            new ComparisonBasis(new ComparedVersions(new ApiVersion(CurrentVersion), new ApiVersion(ProposedVersion)), new ComparisonPrint(new OperationsPrint(CurrentPrint), new OperationsPrint(ProposedPrint))),
             new ComparisonFindings(
                 new ComparisonState(StoreFiles.Instant(ComparedAt), MergedAt is { } mergedAt ? StoreFiles.Instant(mergedAt) : null),
                 Unavailable ? ChangedOperations.Unclassified : ChangedOperations.Of(Operations.Select(operation => operation.Operation())))));

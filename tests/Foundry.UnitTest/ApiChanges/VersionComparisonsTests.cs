@@ -18,21 +18,21 @@ public sealed class VersionComparisonsTests
     private static readonly RepositoryName PaymentsContracts = new(Forge.GitHub, "acme/payments-contracts");
     private static readonly PullRequestHead Head = new(new Uri("https://github.com/acme/payments-contracts/pull/42"), new CommitId("a1b2c3d"));
     private static readonly ProposingPullRequest Proposing = new(new PullRequestKey(PaymentsContracts, new PullRequestNumber(42)), Head);
-    private static readonly ContractPrint Proposed = new("proposed");
+    private static readonly OperationsPrint Proposed = new("proposed");
     private static readonly DateTimeOffset FirstPass = new(2026, 12, 9, 9, 50, 0, TimeSpan.Zero);
     private static readonly DateTimeOffset NextPass = new(2026, 12, 9, 10, 0, 0, TimeSpan.Zero);
-    private static readonly ComparisonPrint Print = new(new ContractPrint("in-force"), Proposed);
-    private static readonly VersionComparison Compared = Comparison(new ComparisonPrint(new ContractPrint("in-force"), Proposed), FirstPass);
+    private static readonly ComparisonPrint Print = new(new OperationsPrint("in-force"), Proposed);
+    private static readonly VersionComparison Compared = Comparison(new ComparisonPrint(new OperationsPrint("in-force"), Proposed), FirstPass);
     private static readonly VersionComparisons Previous = VersionComparisons.Of([Compared]);
     private static readonly ChangedOperation RefundsCreate = new(new OperationName(new OperationKey("POST /refunds"), null), new OperationChanges([]));
 
     [Fact]
     public void A_shape_in_force_that_changed_makes_a_new_comparison_dated_by_the_pass()
     {
-        var print = new ComparisonPrint(new ContractPrint("in-force-reimported"), Proposed);
+        var print = new ComparisonPrint(new OperationsPrint("in-force-reimported"), Proposed);
         var recompared = Comparison(print, NextPass);
 
-        Assert.Null(Previous.UnchangedFor(Proposing.Key, Head.Commit, _ => new ContractPrint("in-force-reimported")));
+        Assert.Null(Previous.UnchangedFor(Proposing.Key, Head.Commit, _ => new OperationsPrint("in-force-reimported")));
         Assert.Equal(recompared, Previous.ProposedBy(Proposing.Key).KeptOrComparedAgain(AcmePayments, print, Head, () => recompared));
     }
 
@@ -57,9 +57,9 @@ public sealed class VersionComparisonsTests
     public void A_pull_request_at_the_same_head_keeps_its_comparisons_unread_only_while_no_shape_in_force_they_compared_changed()
     {
         var geo = new ApiName("geo-referential");
-        var previous = VersionComparisons.Of([Compared, Comparison(geo, Proposing, new ComparisonPrint(new ContractPrint("geo-in-force"), Proposed), FirstPass)]);
-        Func<ApiName, ContractPrint?> asCompared = api => new ContractPrint(api == geo ? "geo-in-force" : "in-force");
-        Func<ApiName, ContractPrint?> geoReimported = api => new ContractPrint(api == geo ? "geo-reimported" : "in-force");
+        var previous = VersionComparisons.Of([Compared, Comparison(geo, Proposing, new ComparisonPrint(new OperationsPrint("geo-in-force"), Proposed), FirstPass)]);
+        Func<ApiName, OperationsPrint?> asCompared = api => new OperationsPrint(api == geo ? "geo-in-force" : "in-force");
+        Func<ApiName, OperationsPrint?> geoReimported = api => new OperationsPrint(api == geo ? "geo-reimported" : "in-force");
 
         Assert.Equal(previous, previous.UnchangedFor(Proposing.Key, Head.Commit, asCompared));
         Assert.Null(previous.UnchangedFor(Proposing.Key, Head.Commit, geoReimported));

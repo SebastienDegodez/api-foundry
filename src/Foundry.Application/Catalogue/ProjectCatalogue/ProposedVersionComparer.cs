@@ -67,7 +67,7 @@ internal sealed class ProposedVersionComparer(
     }
 
     /// <summary>The print of the shape in force of this API; none when it is not bound here or Microcks holds no contract of it.</summary>
-    private ContractPrint? PrintInForce(ApiName name, IReadOnlyList<BoundApi> apis) =>
+    private OperationsPrint? PrintInForce(ApiName name, IReadOnlyList<BoundApi> apis) =>
         apis.FirstOrDefault(api => api.InForce.Name == name) is { } api ? InForce(api.InForce)?.Print() : null;
 
     /// <summary>What became of a pull request no longer listed open, as its forge tells it.</summary>
@@ -97,7 +97,7 @@ internal sealed class ProposedVersionComparer(
             return null;
         }
 
-        var print = new ComparisonPrint(current.Print(), new ContractPrint(proposal.Identified.Print));
+        var print = new ComparisonPrint(current.Print(), new OperationsPrint(proposal.Identified.Print));
         return previousOfPullRequest.KeptOrComparedAgain(api.InForce.Name, print, pullRequest.Head, () => new VersionComparison(
             new ComparisonSubject(api.InForce.Name, pullRequest),
             new ComparisonOutcome(
@@ -157,6 +157,6 @@ internal sealed class ProposedVersionComparer(
     private sealed record ContractInForce(string Text, IdentifiedContract? Identified)
     {
         // Stryker disable once String : a text in force that cannot be read has no print; any text stands for it, since the print of a proposed version is a digest, never equal to it, and is only compared with prints this same pass or code computes
-        public ContractPrint Print() => new(Identified?.Print ?? string.Empty);
+        public OperationsPrint Print() => new(Identified?.Print ?? string.Empty);
     }
 }
