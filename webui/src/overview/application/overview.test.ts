@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { DecisionEntry, DeliveredExample } from '../../shared/kernel/foundry';
-import { automaticallyAccepted, automaticallyMerged, builtBy, byTeamRule, clockTime, deliveredExampleRows, deliveries, divergencesToJudge, forgeOf, latestEntries, loadOverview, pullRequests } from './overview';
+import { automaticallyAccepted, automaticallyMerged, builtBy, byTeamRule, clockTime, deliveredExampleRows, deliveries, divergencesToJudge, forgeOf, latestEntries, loadOverview, microcksParts, microcksReading, pullRequests } from './overview';
 
 describe('the overview (PRD §19, Vue d\'ensemble)', () => {
   it('zone 5 gives every value of the open proposals to algorithms when no AI set one', () => {
@@ -129,11 +129,11 @@ describe('the delivered examples journal (FR-104)', () => {
       { key: 'https://github.com/paiements/acme-payments/pull/488 POST /refunds remboursement-total-devise-jpy', api: 'acme-payments',
         version: '2.3.0', operation: 'POST /refunds', example: 'remboursement-total-devise-jpy', technique: 'boundary-values', origins: [],
         reviewedBy: null, openedOn: '2026-12-12', pullRequest: { address: 'https://github.com/paiements/acme-payments/pull/488', number: '488' },
-        linked: true, state: 'closed', delivered: false },
+        linked: true, state: 'closed', delivered: false, microcks: [] },
       { key: 'https://github.com/paiements/acme-payments/pull/482 POST /refunds remboursement-partiel-25-eur', api: 'acme-payments',
         version: '2.3.0', operation: 'POST /refunds', example: 'remboursement-partiel-25-eur', technique: 'boundary-values', origins: ['traffic'],
         reviewedBy: 'Claire', openedOn: '2026-12-10', pullRequest: { address: 'https://github.com/paiements/acme-payments/pull/482', number: '482' },
-        linked: true, state: 'merged', delivered: true }
+        linked: true, state: 'merged', delivered: true, microcks: [] }
     ]);
   });
 
@@ -144,6 +144,35 @@ describe('the delivered examples journal (FR-104)', () => {
 
   it('lists nothing without an entry', () => {
     expect(deliveredExampleRows([])).toEqual([]);
+  });
+});
+
+describe('what Microcks holds of a delivered example (FR-104, NFR-03)', () => {
+  it('reads imported with the last test, dated in UTC to the minute', () => {
+    expect(microcksParts('2.3.0', { import: 'imported', lastTest: { outcome: 'passed', at: '2027-01-06T09:12:41Z' }, laterVersion: null }))
+      .toEqual([{ label: 'imported', args: [] }, { label: 'passed', args: ['2027-01-06', '09:12'] }]);
+    expect(microcksParts('2.3.0', { import: 'imported', lastTest: { outcome: 'failed', at: '2027-01-07T15:03:00+01:00' }, laterVersion: null }))
+      .toEqual([{ label: 'imported', args: [] }, { label: 'failed', args: ['2027-01-07', '14:03'] }]);
+  });
+
+  it('reads never tested, not imported, and not yet in the later version', () => {
+    expect(microcksParts('2.3.0', { import: 'imported', lastTest: null, laterVersion: null })).toEqual([{ label: 'neverTested', args: [] }]);
+    expect(microcksParts('2.3.0', { import: 'not-imported', lastTest: null, laterVersion: null })).toEqual([{ label: 'notImported', args: [] }]);
+    expect(microcksParts('2.3.0', { import: 'not-yet-in-later-version', lastTest: null, laterVersion: '2.4.0' }))
+      .toEqual([{ label: 'laterVersion', args: ['2.3.0', '2.4.0'] }]);
+  });
+
+  it('reads nothing before the first reading, nor a state it does not know', () => {
+    expect(microcksParts('2.3.0', null)).toEqual([]);
+    expect(microcksParts('2.3.0', undefined)).toEqual([]);
+    expect(microcksParts('2.3.0', { import: 'archived' as 'imported', lastTest: null, laterVersion: null })).toEqual([]);
+  });
+
+  it('dates the last reading and tells whether it is stale', () => {
+    expect(microcksReading({ microcksReadAt: '2027-01-07T08:00:00Z', stale: true })).toEqual({ readOn: '2027-01-07', stale: true });
+    expect(microcksReading({ microcksReadAt: '2027-01-07T08:00:00Z' })).toEqual({ readOn: '2027-01-07', stale: false });
+    expect(microcksReading({ microcksReadAt: null, stale: false })).toBeNull();
+    expect(microcksReading(null)).toBeNull();
   });
 });
 
@@ -159,7 +188,7 @@ describe('loadOverview', () => {
     messages: async () => ({ messages: {}, language: 'en' }),
     decisions: async () => ({ entries: [{ decision: 'accepted', decidedAt: 'x' }], automaticAcceptance: true, automaticMerge: false }),
     contractChanges: async () => ({ changes: [] }),
-    deliveredExamples: async () => ({ entries: [refund] }),
+    deliveredExamples: async () => ({ entries: [refund], microcksReadAt: '2027-01-07T08:00:00Z', stale: true }),
     proposedContracts: async () => ({ contracts: [proposed] }),
     proposedContract: async () => { throw new Error('not asked'); },
     acceptProposedContract: async () => { throw new Error('not asked'); },
@@ -174,7 +203,7 @@ describe('loadOverview', () => {
   it('reads the eight resources of the overview', async () => {
     expect(await loadOverview(answering)).toEqual({
       entries: [{ decision: 'accepted', decidedAt: 'x' }], teamRule: true, mergeRule: false, changes: [], delivered: [refund],
-      proposed: [proposed], contracts: 3, open: { pendingItems: 4 }, traffic, followUps
+      reading: { readOn: '2027-01-07', stale: true }, proposed: [proposed], contracts: 3, open: { pendingItems: 4 }, traffic, followUps
     });
   });
 
@@ -184,7 +213,7 @@ describe('loadOverview', () => {
     };
     expect(await loadOverview({ ...answering, decisions: refusing, microcksApis: refusing, openProposals: refusing,
       contractChanges: refusing, deliveredExamples: refusing, proposedContracts: refusing, trafficCoverage: refusing, divergenceFollowUps: refusing })).toEqual({
-      entries: [], teamRule: false, mergeRule: false, changes: [], delivered: [], proposed: null, contracts: null, open: null, traffic: null, followUps: null
+      entries: [], teamRule: false, mergeRule: false, changes: [], delivered: [], reading: null, proposed: null, contracts: null, open: null, traffic: null, followUps: null
     });
   });
 });
