@@ -14,13 +14,13 @@ public sealed class ContractState
     }
 
     /// <summary>Every state: an API with a contract or without, whatever its proposed contract.</summary>
-    public static ContractState Any { get; } = new(_ => true);
+    public static ContractState Any => new(_ => true);
 
     /// <summary>« sans contrat »: every API without contract, whatever the review of its proposed contract.</summary>
-    public static ContractState WithoutContract { get; } = new(proposal => proposal is not null);
+    public static ContractState WithoutContract => new(proposal => proposal is not null);
 
     /// <summary>« contrat proposé »: the APIs whose proposed contract is in review or accepted, never rejected.</summary>
-    public static ContractState Proposed { get; } = new(proposal => proposal?.IsUnderWay() == true);
+    public static ContractState Proposed => new(proposal => proposal?.IsUnderWay() == true);
 
     /// <summary>Whether the entry is in this state.</summary>
     internal bool Keeps(CatalogueEntry entry) => keeps(entry.Proposal);
