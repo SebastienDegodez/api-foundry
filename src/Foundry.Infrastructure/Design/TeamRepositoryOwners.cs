@@ -10,5 +10,5 @@ namespace Foundry.Infrastructure.Design;
 /// </summary>
 public sealed class TeamRepositoryOwners(IdentifyRepositoryOwnerUseCase owners) : IRepositoryOwners
 {
-    public ApiOwner OwnerOf(RepositoryName? repository) => owners.Identify(repository);
+    public ApiOwner OwnerOf(RepositoryName repository) => owners.Identify(repository);
 }
