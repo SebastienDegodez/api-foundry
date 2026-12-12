@@ -14,7 +14,8 @@ timeline
   section Event
     ExamplePullRequestOpened : an example, its provenance, its reviewer, its pull request
     PullRequestSettled : merged or closed without a merge, once per pull request
-    MicrocksReading : what Microcks held of each example of the journal, dated
+  section State
+    MicrocksReading : what Microcks held of each example of the journal, dated, the last one kept per team space
   section Read Model
     DeliveredExamplesViewModel : the entries of the team space, the most recent opening first, with what Microcks held of each
 ```
