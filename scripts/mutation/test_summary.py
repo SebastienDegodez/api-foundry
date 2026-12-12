@@ -26,7 +26,7 @@ class MutationSummaryTest(unittest.TestCase):
             [{"status": "Killed", "killedBy": ["2"]}, {"status": "Timeout"}, {"status": "Killed", "killedBy": ["generated"]}],
             [("2", "UseCaseTest.Works")],
         )
-        self.assertEqual((4, 1, 2), mutation_summary.summarise([domain, application]))
+        self.assertEqual((4, 1, 2, 0), mutation_summary.summarise([domain, application]))
 
     def test_lists_the_undetected_mutants_by_file_and_line(self):
         def mutant(status, line, mutator, replacement):
@@ -56,6 +56,23 @@ class MutationSummaryTest(unittest.TestCase):
             self.assertEqual(1, mutation_summary.main([str(path)]))
             path.write_text(json.dumps(report([{"status": "Killed", "killedBy": ["1"]}], unit)))
             self.assertEqual(0, mutation_summary.main([str(path)]))
+
+    def test_a_survivor_the_api_tests_killed_counts_as_detected(self):
+        survivor = {"status": "Survived", "mutatorName": "Equality mutation", "replacement": "<",
+                    "location": {"start": {"line": 4, "column": 9}, "end": {"line": 4, "column": 11}}}
+        other = dict(survivor, replacement=">")
+        domain = {"files": {"/runner/src/Foundry.Domain/B.cs": {"mutants": [survivor, other]}},
+                  "testFiles": {"T.cs": {"tests": [{"id": "1", "name": "UseCaseTest.Works"}]}}}
+        rescued = frozenset({("src/Foundry.Domain/B.cs", "Equality mutation", "<", 4, 9, 4, 11)})
+
+        self.assertEqual((1, 1, 0, 1), mutation_summary.summarise([domain], rescued))
+        self.assertEqual(["src/Foundry.Domain/B.cs:4:9 Survived Equality mutation: >"],
+                         mutation_summary.undetected_mutants([domain], rescued))
+        with tempfile.TemporaryDirectory() as folder:
+            report_path, rescued_path = Path(folder) / "r.json", Path(folder) / "rescued.json"
+            report_path.write_text(json.dumps(domain))
+            rescued_path.write_text(json.dumps([list(item) for item in rescued]))
+            self.assertEqual(0, mutation_summary.main(["--threshold", "50", "--rescued", str(rescued_path), str(report_path)]))
 
     def test_refuses_a_run_where_stryker_mapped_no_test(self):
         with tempfile.TemporaryDirectory() as folder:
