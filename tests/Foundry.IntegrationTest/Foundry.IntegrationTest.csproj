@@ -58,6 +58,9 @@
     <!-- EP-003-S02: acme-payments v2.4.1, the version in force its pull request's v3.0.0 is compared with. -->
     <None Include="../Resources/reference/api-changes/*.yaml"
           Link="Simulations/reference/api-changes/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- EP-001-S09: acme-payments 2.3.0 and the label that binds the flow refunds-svc to it, for the traffic counts. -->
+    <None Include="../Resources/reference/traffic-counts/*.yaml"
+          Link="Simulations/reference/traffic-counts/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- EP-001-S02: the projected document of a catalogue of 500 APIs a last pass kept, read under load (CatalogueResponseTimeTest). -->
     <None Include="../Resources/reference/api-catalogue-500/internal.json"
           Link="Simulations/reference/api-catalogue-500/internal.json" CopyToOutputDirectory="PreserveNewest" />

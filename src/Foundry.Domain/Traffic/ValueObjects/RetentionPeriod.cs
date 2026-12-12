@@ -27,10 +27,11 @@ public sealed record RetentionPeriod(TimeSpan Duration)
     /// within the log's bounds; nothing when nothing is kept.
     /// </summary>
     public TimeSpan Window(DateTimeOffset now, DateTimeOffset? completeSince) =>
-        completeSince is { } since && since <= now ? Covered(since, now) : TimeSpan.Zero;
+        completeSince is { } since ? Covered(now - since) : TimeSpan.Zero;
 
     /// <summary>The oldest reception still kept at that moment.</summary>
     public DateTimeOffset OldestKept(DateTimeOffset now) => now - Duration;
 
-    private TimeSpan Covered(DateTimeOffset since, DateTimeOffset now) => since > OldestKept(now) ? now - since : Duration;
+    /// <summary>The time elapsed since what is kept is complete, within the retention: nothing when that is not yet.</summary>
+    private TimeSpan Covered(TimeSpan elapsed) => TimeSpan.FromTicks(Math.Clamp(elapsed.Ticks, 0, Duration.Ticks));
 }

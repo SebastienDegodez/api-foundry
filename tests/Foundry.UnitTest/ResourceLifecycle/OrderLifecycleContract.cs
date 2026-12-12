@@ -42,7 +42,7 @@ internal sealed partial class OrderLifecycleContract
             key,
             new OperationSpecification(
                 new RequestSpecification(new ParameterSpecifications(parameters), null),
-                new ResponseSpecifications([new ResponseSpecification(status, new DeclaredContent(new MediaType("application/json"), new BodySpecification(Order(), DeclaredExamples.None())))])));
+                new ResponseSpecifications([ContentResponse.Of(status, new DeclaredContent(new MediaType("application/json"), new BodySpecification(Order(), DeclaredExamples.None())))])));
     }
 
     private SchemaSpecification Order()

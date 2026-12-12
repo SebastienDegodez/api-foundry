@@ -105,7 +105,7 @@ public sealed class ExampleCoherenceTests
             new OperationSpecification(
                 new RequestSpecification(new ParameterSpecifications(parameters),
                     Schemas.Object("quantity", Schemas.Bounded("integer", Schemas.Inclusive("1"), Schemas.Inclusive("2")))),
-                new ResponseSpecifications([new ResponseSpecification("200", (DeclaredContent?)null)])));
+                new ResponseSpecifications([ContentResponse.Of("200", null)])));
         var designer = WithBoundaries();
 
         var ids = designer.Design(Contract(read), Resolution([])).Examples.Stream()
@@ -123,7 +123,7 @@ public sealed class ExampleCoherenceTests
             new OperationSpecification(
                 new RequestSpecification(new ParameterSpecifications(parameters),
                     Schemas.Object("quantity", Schemas.Bounded("integer", Schemas.Inclusive("1"), Schemas.Inclusive("2")))),
-                new ResponseSpecifications([new ResponseSpecification("200", (DeclaredContent?)null)])));
+                new ResponseSpecifications([ContentResponse.Of("200", null)])));
         var designer = WithBoundaries();
 
         var values = designer.Design(Contract(put), Resolution([])).Examples.Stream()
@@ -156,7 +156,7 @@ public sealed class ExampleCoherenceTests
         var response = Schemas.Object("id", Schemas.WithExample("integer", null, "7"));
         var read = new ContractOperation(item, new OperationSpecification(
             new RequestSpecification(new ParameterSpecifications(parameters), null),
-            new ResponseSpecifications([new ResponseSpecification("200",
+            new ResponseSpecifications([ContentResponse.Of("200",
                 new DeclaredContent(Json, new BodySpecification(response, DeclaredExamples.None())))])));
 
         var nominal = OnlyExample(new NominalExampleDesigner(), read, Resolution([]));
@@ -189,7 +189,7 @@ public sealed class ExampleCoherenceTests
             new OperationSpecification(
                 new RequestSpecification(new ParameterSpecifications(parameters),
                     Schemas.Object("quantity", Schemas.Bounded("integer", Schemas.Inclusive("1"), Schemas.Inclusive("2")))),
-                new ResponseSpecifications([new ResponseSpecification("200", (DeclaredContent?)null)])));
+                new ResponseSpecifications([ContentResponse.Of("200", null)])));
         return [.. DesignWithBoundaries(change).Examples.Stream().Select(example => Parameter(example, "key"))];
     }
 
@@ -210,7 +210,7 @@ public sealed class ExampleCoherenceTests
             new RequestSpecification(new ParameterSpecifications(parameters),
                 Schemas.Object("quantity", Schemas.Bounded("integer", Schemas.Inclusive("5"), Schemas.Inclusive("6")))),
             new ResponseSpecifications(
-                [new ResponseSpecification("200", (DeclaredContent?)null), new ResponseSpecification("400", (DeclaredContent?)null)])));
+                [ContentResponse.Of("200", null), ContentResponse.Of("400", null)])));
         return [.. DesignWithBoundaries(change).Examples.Stream().Select(example => Parameter(example, "id"))];
     }
 
@@ -231,7 +231,7 @@ public sealed class ExampleCoherenceTests
     {
         var response = Schemas.Object("name", Schemas.Scalar("string"), "price", Schemas.WithExample("number", null, "4.4"));
         return new ContractOperation(key, new OperationSpecification(request, new ResponseSpecifications(
-            [new ResponseSpecification("200", new DeclaredContent(Json, new BodySpecification(response, DeclaredExamples.None())))])));
+            [ContentResponse.Of("200", new DeclaredContent(Json, new BodySpecification(response, DeclaredExamples.None())))])));
     }
 
     private static RestContract Contract(params ContractOperation[] operations) =>

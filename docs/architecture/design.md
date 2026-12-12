@@ -2,7 +2,7 @@
 
 Context: Test design (`Design`, Core). Context map: [context-map.md](context-map.md). Event model: [docs/domain/event-model/design.md](../domain/event-model/design.md), an index of the features (one folder each).
 
-Test design is a pure, deterministic domain: the same contract gives the same examples and the same file bytes (E1.7, CONTRIBUTING.md § Domain changes). No identity changes state here, so the context holds **no aggregate and no repository**.
+Test design is a pure, deterministic domain: the same contract gives the same examples and the same file bytes (E1.7, CONTRIBUTING.md § Domain changes). It holds one aggregate and its repository, the traffic counts of a replica (§ Traffic counts); everything else is a value object or a domain service.
 
 ## Use cases
 
@@ -38,6 +38,9 @@ Test design is a pure, deterministic domain: the same contract gives the same ex
 | `ConfirmPathPattern`, `CorrectPathPattern` | Command, Domain Event `PathPatternDecided` (appended to the `IPathDecisionJournalGateway`), Read Model `PathPatternList` | `Foundry.Application.Design` | `ListPathPatterns`, `IPathDecisionJournalGateway`, `PathDecisionClock` | E2.12 |
 | `ConsolidateTrafficContract` | Query of the open host service (consumed by Proposal and decision), Read Model `ConsolidatedContract` | `Foundry.Application.Design` | `ListObservedExchanges` (Traffic observation), `TrafficFlows` (the binding of the flow), `PathPatterns` (`path.naming v2`, the `IPathDecisionJournalGateway`, `RetrieveTeamDictionaries` of Team context), `IGeneratedDocumentWriterGateway` | E2.4, §8, E2.12, §11 Isolation and Données |
 | `MeasureContractCoverage` | Query, Read Model `ContractCoverage` | `Foundry.Application.Design` | `ListObservedExchanges` and `RetrieveObservationWindow` (Traffic observation), `TrafficFlows` (the team's own and common contracts, the binding of each flow), `PathPatterns` (the pattern of each path), `IPathDecisionJournalGateway` (the paths kept fixed), `CredentialParameters` (Traffic observation) | E2.18, E2.10, E2.4, E2.12, §11 Isolation and Données |
+| `CountObservedTraffic` | Command, on every replica, every ten minutes and at a clean stop | `Foundry.Application.Design` | `ListObservedExchanges` (Traffic observation, from the last reception counted), `TrafficFlows`, `IPathDecisionJournalGateway`, `IReplicaTrafficCountsRepository` | FR-102, FR-103, NFR-02 |
+| `SumTrafficCounts` | Command, run by the catalogue projection after its pass, Read Model `SummedTrafficCounts` | `Foundry.Application.Design` | `IReplicaTrafficCountsRepository`, `ITeamTrafficSettingsGateway` (the retention), `ISummedTrafficCountsGateway`, `TimeProvider` | FR-102, FR-103 |
+| `ReadTrafficCounts` | Query, Read Model `TrafficCountsViewModel` | `Foundry.Application.Design` | `ISummedTrafficCountsGateway`, `TrafficFlows` | FR-102, FR-103, NFR-02, E2.10 |
 
 `GenerateExamples` first asks Team context for the generation settings of the caller's team space (`RetrieveGenerationSettings`, [teamcontext.md](teamcontext.md) § Published contract): the `Seed`, the `ExamplesMode` and the language of the space. Without a seed in `.foundry/config.yaml` the generation is refused with `SeedMissing` before the contract is read, and nothing is submitted (E1.7, story #32 AC-03). Test design translates the settings into a `ValueResolution` (§ Domain service): rank 1 the contract, rank 3 the team's dictionaries (`TeamDictionaries`, story #55), rank 4 the promoted memory (`PromotedMemory`: the files of `.foundry/memory/`, each a field and its values, targeting a field whose path ends with that field, origin `memory <file>`, [team memory](../domain/event-model/team-memory/README.md), E4.2), rank 5 `generators.format` v1; ranks 3 and 5 draw, keyed by the seed, from the `IDrawSource` port (story #16, § Gateways). The same contract, dictionaries, seed and mode give the same values and the same bytes (E1.7, §11 Reproductibilité, story #16 AC-04). The settings are read again on every generation, so a dictionary changed in the team's repository is used by the next one (story #55 AC-02).
 
@@ -154,6 +157,21 @@ Each contract the team space owns or shares is measured against its traffic in b
 | `QueryNames`, `QueryPairs` | Value object, scanner | The distinct names of a query, scanned once pair by pair without any expression by `QueryPairs`, the one reading of a query (`ObservedInput.QueryParameters` reads it too), at most 64, the others counted; a raw name over 384 characters kept undecoded (then withheld as too long); values are never decoded. |
 | `ParameterTally`, `UndocumentedTally`, `CoverageOmissions` | Mutable accumulators of one measure, never published | At most 100 rows each per API, the first to appear; a name the operation declares (`ParameterSpecs.Schema`), blank, hidden or that `ObservedName` does not list (not plain, over 64 characters, shaped like a secret, reading as a value) is never a row (`withheld-parameter` counts the last two); a pattern with a segment that reads as a value or is longer than 128 characters, or a method OpenAPI does not name (`TrafficOperation.Described`), is never a row (`withheld-operation` counts its calls). |
 | `CoverageReport`, `CoverageTotals`, `CoverageFindings`, `OperationFindings`, `UndocumentedOperation`, `ObservedStatuses`, `DecidedOperation`, `UndocumentedParameter`, `ParameterKey`, `CoverageOmission` | Value objects | The operations not observed in contract order, at most 100 (`unobserved` counts the others); the undocumented operations with their calls, the response statuses they got (at most 16 distinct, only `100` to `599`; the most frequent is proposed) and the status of their pattern; the undocumented parameters with their `Presence` (calls that carried the name, calls of the operation); each omission and its count. |
+
+### Traffic counts
+
+Event model: [Traffic counts](../domain/event-model/traffic-counts/README.md).
+
+The counts of the traffic survive a restart and add up across replicas (FR-102, FR-103), names and numbers only, never a value (NFR-02). Each replica counts, at each pass, the exchanges it received after the last one it counted, compared with their contract as the field divergences compare them (`ComparedCalls`), and keeps them in a document of its own for each start; the projector sums the documents of a team space within its retention.
+
+| Element | Kind | Rule |
+| --- | --- | --- |
+| `ReplicaTrafficCounts` | Aggregate root, identified by its `TeamSpaceId` and its `ReplicaId` | Begins with every reception the replica keeps, then counts only the receptions after the last one it counted (`IUncountedReceptions`, which the use case implements over Traffic observation's open host service); an hour wholly past the retention leaves it; it is expired when neither an hour of its counts nor its last reception is kept. It tells its state through `IReplicaTrafficCountsRecording`, never exposes it. |
+| `IReplicaTrafficCountsRepository` | Repository | One document per replica and per start, per team space, on the shared directory. |
+| `CountedReceptions`, `CountedPeriod`, `CountingSince` | Value objects | Since when the replica counts (its start), the last reception it counted, its counts by hour. |
+| `HourlyCounts`, `ApiHour`, `CountedHour` | First-class collection, value objects | The counts of each API in each hour of reception, in UTC. |
+| `ApiTrafficCounts`, `CountedOperation`, `CountedField`, `CountedDivergence`, `BodyFieldPlace` | First-class collection, value objects | The calls of each operation, of each declared body field that appears in them and of each divergence (place and rule of `diff.classifier v1`); each tells itself to an `ITrafficCountsRecording`. |
+| `TrafficSum`, `CountsByApi` | Value object, first-class collection | The counts of every replica of a team space added up by API, since the start of the oldest; told through `ITrafficSumRecording`. |
 
 ### Dictionary values from traffic
 

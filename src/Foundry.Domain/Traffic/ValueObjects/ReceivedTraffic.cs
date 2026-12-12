@@ -5,4 +5,8 @@ public sealed record ReceivedTraffic(DateTimeOffset ReceivedAt, Reception Recept
 {
     /// <summary>Whether it is still kept when the oldest kept reception is that one.</summary>
     internal bool KeptSince(DateTimeOffset oldest) => ReceivedAt >= oldest;
+
+    /// <summary>Its exchanges, in arrival order, each told with when it was received (FR-102).</summary>
+    internal IEnumerable<T> ExchangesTold<T>(Func<DateTimeOffset, Exchange, T> told) =>
+        Reception.ExchangesTold(exchange => told(ReceivedAt, exchange));
 }

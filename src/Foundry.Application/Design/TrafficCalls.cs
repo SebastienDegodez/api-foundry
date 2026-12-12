@@ -19,13 +19,16 @@ internal sealed class TrafficCalls(
     private const string ContentType = "content-type";
 
     /// <summary>What the team space observed, read once.</summary>
-    internal Observed Of(TeamSpaceId teamSpaceId)
+    internal Observed Of(TeamSpaceId teamSpaceId) => Of(teamSpaceId, observedExchanges.List(teamSpaceId));
+
+    /// <summary>What the team space observed of these exchanges: those a count has not counted yet (FR-102).</summary>
+    internal Observed Of(TeamSpaceId teamSpaceId, IReadOnlyList<ObservedExchange> observed)
     {
         var read = flows.Contracts(teamSpaceId);
         var table = flows.Table(teamSpaceId, read);
         var bindings = new Dictionary<string, ApiIdentity?>(StringComparer.Ordinal);
         IReadOnlyList<FlowExchange> exchanges =
-            [.. observedExchanges.List(teamSpaceId).Select(exchange => new FlowExchange(BoundApi(bindings, table, exchange.Service), exchange))];
+            [.. observed.Select(exchange => new FlowExchange(BoundApi(bindings, table, exchange.Service), exchange))];
         var decisions = new PathDecisions(pathDecisions.Decisions(teamSpaceId).Select(decided => decided.Decision));
         return new Observed(read, exchanges, decisions);
     }
@@ -52,6 +55,16 @@ internal sealed class TrafficCalls(
                 new ObservedInput(exchange.Query ?? string.Empty, Body(exchange.RequestBody, exchange.RequestHeaders))),
             new ObservedResponse(
                 exchange.Status.ToString(CultureInfo.InvariantCulture), Body(exchange.ResponseBody, exchange.ResponseHeaders)));
+
+    /// <summary>
+    /// One exchange as the comparison with a contract reads it: its call and its trail, the names of its response headers
+    /// in ordinal order, so that of more than <c>CallComparison.MostNames</c> names the first in that order are judged,
+    /// whatever order the span lists them in (§11 Données).
+    /// </summary>
+    internal static ComparedCall Compared(ObservedExchange exchange) =>
+        new(Call(exchange), new CallTrail(
+            exchange.TraceId,
+            exchange.ResponseHeaders.Keys.Select(name => name.ToLowerInvariant()).Distinct().Order(StringComparer.Ordinal).ToValueList()));
 
     private static ObservedBody? Body(string? content, IReadOnlyDictionary<string, string> headers)
     {

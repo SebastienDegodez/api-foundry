@@ -1,0 +1,153 @@
+using Foundry.Application.Design;
+using Foundry.Application.Shared.Design;
+using Foundry.Application.Shared.TeamContext;
+using Foundry.Application.Shared.Traffic;
+using Foundry.Application.Traffic;
+using Foundry.Domain.Contract;
+using Foundry.Domain.Design;
+using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
+using Foundry.UnitTest.ContractCorrection;
+using Foundry.UnitTest.NominalExamples;
+using Foundry.UnitTest.TrafficReception;
+using ContractReferences = Foundry.Domain.Contract.ContractReferences;
+
+namespace Foundry.UnitTest.TrafficCounts;
+
+/// <summary>
+/// Foundry as the composition root wires the traffic counts, on the clock of the scenarios: one replica started at a time,
+/// which keeps the traffic it receives in memory and, every <see cref="Pass"/> since its start, counts it
+/// (<see cref="CountObservedTrafficUseCase"/>) then forgets what expired (<see cref="ForgetExpiredTrafficUseCase"/>); the
+/// projector, which sums the counts at the start of the replica and at each pass (<see cref="SumTrafficCountsUseCase"/>);
+/// and the team space, which reads them (<see cref="ReadTrafficCountsUseCase"/>). A clean stop counts one last time; the
+/// replica that starts after it has a memory of its own, empty, and a name of its own; only the shared volume outlives it.
+/// Microcks and the bindings are the in-memory <see cref="CorrectionSources"/>, the contracts those the in-memory contract
+/// reader holds; no person decided any path pattern.
+/// </summary>
+internal sealed class CountingFoundry
+{
+    /// <summary>The step of the counting passes and of the projector.</summary>
+    public static readonly TimeSpan Pass = TimeSpan.FromMinutes(10);
+
+    private readonly CorrectionSources sources = new();
+    private readonly InMemoryContractReader contractReader = new();
+    private readonly TrafficFlows flows;
+    private Replica? replica;
+    private int starts;
+    private DateTimeOffset nextPass;
+
+    public CountingFoundry()
+    {
+        var teamContracts = new ListTeamContractsUseCase(
+            new ApiOwnership(sources, new IdentifyRepositoryOwnerUseCase(sources)),
+            sources,
+            new RetrieveDeclaredContractFilesUseCase(sources),
+            new RepositoryDeclaration(sources),
+            sources,
+            sources);
+        flows = new TrafficFlows(teamContracts, contractReader, sources, new RetrieveTrafficMappingsUseCase(new NoTrafficMappings()));
+    }
+
+    public CountingClock Clock { get; } = new(DateTimeOffset.UnixEpoch);
+
+    public TeamTrafficSettings Settings { get; } = new();
+
+    public SharedCountsVolume Volume { get; } = new();
+
+    private Replica Started => replica ?? throw new InvalidOperationException("Foundry was not started");
+
+    /// <summary>Imports that API in Microcks from that repository, which the scope bound to its team holds, its contract read as given.</summary>
+    public void ImportApi(ApiIdentity api, RestContract contract, TeamSpaceId team, RepositoryName repository, RepositoryScope scope)
+    {
+        var artifact = api.Name.Value + "-" + api.Version.Value + ".yaml";
+        sources.ImportApi(api, artifact, "contrat " + api.DisplayName(), new ContractOutline(
+            api, new OutlineBody(new OperationOutlines([]), new ContractTerms(new ContractReferences([], []), new PropertyNames([])))));
+        contractReader.Prepare(artifact, contract);
+        sources.ImportFrom(api, repository);
+        sources.Bind(team, scope);
+    }
+
+    /// <summary>Binds the flow of that service to that API by the label of its Microcks metadata.</summary>
+    public void BindFlow(ApiIdentity api, string service) => sources.Label(api, "foundry-service-name=" + service);
+
+    /// <summary>Starts a replica at that moment; the projector sums the counts at its start.</summary>
+    public void Start(DateTimeOffset at)
+    {
+        Clock.Now = at;
+        starts++;
+        replica = new Replica(this, "replica-" + starts);
+        nextPass = at + Pass;
+        Project();
+    }
+
+    /// <summary>The replica receives that export of a Collector at that moment, after the passes due before it.</summary>
+    public void Receive(DateTimeOffset at, TeamSpaceId teamSpaceId, string service, IEnumerable<ReplicaTraffic.ServerCall> calls)
+    {
+        AdvanceTo(at);
+        Started.Traffic.Export(teamSpaceId, service, calls);
+    }
+
+    /// <summary>Lets the time pass until that moment, each pass due running at its time.</summary>
+    public void AdvanceTo(DateTimeOffset at)
+    {
+        while (nextPass <= at)
+        {
+            Clock.Now = nextPass;
+            Started.CountThenForget();
+            Project();
+            nextPass += Pass;
+        }
+        Clock.Now = at;
+    }
+
+    /// <summary>Stops the replica cleanly at that moment, which counts one last time, then starts a new one (same version).</summary>
+    public void Restart(DateTimeOffset at)
+    {
+        AdvanceTo(at);
+        Started.Count();
+        Start(at);
+    }
+
+    /// <summary>The team space opens its traffic counts.</summary>
+    public TrafficCountsViewModel Read(TeamSpaceId teamSpaceId) =>
+        new ReadTrafficCountsUseCase(Volume, flows).Handle(new ReadTrafficCountsQuery(teamSpaceId));
+
+    private void Project() => new SumTrafficCountsUseCase(Volume, Settings, Volume, Clock).Handle(new SumTrafficCountsCommand());
+
+    /// <summary>One start of a replica: its memory and its passes.</summary>
+    private sealed class Replica
+    {
+        private readonly string name;
+        private readonly CountObservedTrafficUseCase count;
+        private readonly ForgetExpiredTrafficUseCase forget;
+
+        public Replica(CountingFoundry foundry, string name)
+        {
+            this.name = name;
+            Traffic = new ReplicaTraffic(foundry.Clock);
+            count = new CountObservedTrafficUseCase(
+                foundry.flows,
+                new ListObservedExchangesUseCase(Traffic, foundry.Settings, foundry.Clock),
+                new NoPathDecisions(),
+                foundry.Volume,
+                foundry.Clock);
+            forget = new ForgetExpiredTrafficUseCase(foundry.Settings, Traffic, foundry.Clock);
+        }
+
+        public ReplicaTraffic Traffic { get; }
+
+        public void Count() => count.Handle(new CountObservedTrafficCommand(name));
+
+        public void CountThenForget()
+        {
+            Count();
+            forget.Forget();
+        }
+    }
+
+    /// <summary>A team without <c>.foundry/mappings.yaml</c>.</summary>
+    private sealed class NoTrafficMappings : ITeamTrafficMappingsGateway
+    {
+        public TrafficMappings Traffic(TeamSpaceId teamSpaceId) => new([]);
+    }
+}

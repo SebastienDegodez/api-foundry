@@ -650,7 +650,7 @@ public sealed class ArazzoExampleDesignerTests
                 new OperationKey(GetOrder),
                 new OperationSpecification(
                     new RequestSpecification(ParameterSpecifications.None(), null),
-                    new ResponseSpecifications([new ResponseSpecification("404", (DeclaredContent?)null)]))));
+                    new ResponseSpecifications([ContentResponse.Of("404", null)]))));
 
         var completed = Complete(Orders(), rest, Workflow("w", new WrittenStep("read", InputRead(Paid))));
 
@@ -759,7 +759,7 @@ public sealed class ArazzoExampleDesignerTests
             new OperationSpecification(
                 new RequestSpecification(parameters, null),
                 new ResponseSpecifications(
-                    [new ResponseSpecification("200", new DeclaredContent(Json, new BodySpecification(body, DeclaredExamples.None())))])));
+                    [ContentResponse.Of("200", new DeclaredContent(Json, new BodySpecification(body, DeclaredExamples.None())))])));
 
     private static WrittenWorkflow CreateThenRead(string criterion) =>
         Workflow("place", Step("create", "createOrder"), new WrittenStep("read", Read(criterion)));

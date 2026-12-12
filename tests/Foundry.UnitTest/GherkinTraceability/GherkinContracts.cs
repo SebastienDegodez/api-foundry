@@ -54,7 +54,7 @@ internal static class GherkinContracts
     }
 
     private static ResponseSpecifications Response(string status, SchemaSpecification body) =>
-        new([new ResponseSpecification(status, new DeclaredContent(Json, new BodySpecification(body, DeclaredExamples.None())))]);
+        new([ContentResponse.Of(status, new DeclaredContent(Json, new BodySpecification(body, DeclaredExamples.None())))]);
 
     private static SchemaSpecification Text(SchemaConstraints constraints) =>
         new(DeclaredValues.None(), new SchemaStructure(SchemaType.Of("string"), SchemaMembers.None()), constraints);

@@ -69,6 +69,8 @@ GET /api/traffic/divergences
 GET /api/traffic/divergences/follow-ups
 GET /api/traffic/path-patterns
 GET /api/traffic/coverage
+# EP-001-S09, the traffic counts of the team space (no counts summed on the parity host).
+GET /api/traffic/counts
 # EP-014-S03, the AI engines, the scenario file check, the workflows from scenarios and the Arazzo examples: payments-team
 # (no AI engine on the parity host), the administrator named by the Test-Groups header. Left out: the workflow and contract
 # downloads (application/yaml where the generated contract says JSON, and a digest the example cannot know beforehand).

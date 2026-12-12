@@ -201,7 +201,7 @@ public sealed class ConstraintExampleDesignerTests
         technique.Design(contract, resolution);
 
     private static OperationSpecification Specification(RequestSpecification request, params string[] statuses) =>
-        new(request, new ResponseSpecifications([.. statuses.Select(status => new ResponseSpecification(status, (DeclaredContent?)null))]));
+        new(request, new ResponseSpecifications([.. statuses.Select(status => ContentResponse.Of(status, null))]));
 
     private static RestContract Contract(params ContractOperation[] operations) =>
         new(ApiIdentity.Of("Shop API", "1.0"), new ContractPaths(new ContractOperations(operations), new UnresolvedReferences([])));

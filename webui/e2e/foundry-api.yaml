@@ -438,6 +438,27 @@ paths:
                       "ui.correction.source": "Source",
                       "ui.correction.target": "Target",
                       "ui.correction.title": "Fix it",
+                      "ui.counts.breaking.many": "{0} breaking",
+                      "ui.counts.breaking.one": "1 breaking",
+                      "ui.counts.calls.many": "{0} calls",
+                      "ui.counts.calls.one": "1 call",
+                      "ui.counts.column.api": "API",
+                      "ui.counts.column.calls": "Calls",
+                      "ui.counts.column.divergences": "Divergences",
+                      "ui.counts.column.fields": "Fields",
+                      "ui.counts.column.operation": "Operation",
+                      "ui.counts.column.totals": "Totals",
+                      "ui.counts.divergence.many": "{0}, {1}: {2} calls",
+                      "ui.counts.divergence.one": "{0}, {1}: 1 call",
+                      "ui.counts.field.many": "{0}: in {1} calls",
+                      "ui.counts.field.one": "{0}: in 1 call",
+                      "ui.counts.intro": "What every replica counted over the observed traffic ({0}), summed on {1}. Names and numbers only: no value of the traffic is kept.",
+                      "ui.counts.nonBreaking.many": "{0} non-breaking",
+                      "ui.counts.nonBreaking.one": "1 non-breaking",
+                      "ui.counts.none": "No contract to count yet.",
+                      "ui.counts.noTraffic": "No traffic observed",
+                      "ui.counts.notSummed": "No count summed yet: the replicas write theirs every 10 minutes.",
+                      "ui.counts.title": "Traffic counts",
                       "ui.coverage.artefacts": "Coverage of the artefacts Foundry produces, never of the tests of an implementation.",
                       "ui.coverage.byOperation": "Coverage by operation",
                       "ui.coverage.byTechnique": "Coverage by technique",
@@ -2580,6 +2601,46 @@ paths:
                         undocumented: []
                         parameters: []
                         omitted: []
+  /api/traffic/counts:
+    get:
+      operationId: trafficCounts
+      summary: The counts of the traffic every replica kept, summed for the team space (Contract vs traffic screen, FR-102, FR-103).
+      responses:
+        '200':
+          description: The counts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrafficCounts'
+              examples:
+                counts:
+                  value:
+                    countedAt: '2026-12-09T10:28:41Z'
+                    windowDays: 7
+                    windowHours: 168
+                    apis:
+                      - apiName: Acme Payments API
+                        apiVersion: 1.0.0
+                        operations:
+                          - operation: POST /payments
+                            traffic: observed
+                            impact: breaking
+                            calls: 1240
+                            fields:
+                              - {part: request, field: amount, calls: 1240}
+                              - {part: response, field: status, calls: 1237}
+                            divergences:
+                              - {part: response, location: body, field: status, rule: required-field-absent, impact: breaking, calls: 3}
+                            breaking: 3
+                            nonBreaking: 0
+                          - operation: 'DELETE /payments/{paymentId}'
+                            traffic: no-traffic-observed
+                            impact: not-reported
+                            calls: null
+                            fields: []
+                            divergences: []
+                            breaking: null
+                            nonBreaking: null
   /api/proposals/{id}/coverage:
     get:
       operationId: proposalCoverage
@@ -6492,6 +6553,54 @@ components:
         pendingItems: {type: integer}
         values: {type: integer}
         aiValues: {type: integer}
+    TrafficCounts:
+      type: object
+      required: [countedAt, windowDays, windowHours, apis]
+      properties:
+        countedAt: {type: [string, 'null'], format: date-time}
+        windowDays: {type: integer}
+        windowHours: {type: integer}
+        apis:
+          type: array
+          items:
+            type: object
+            required: [apiName, apiVersion, operations]
+            properties:
+              apiName: {type: string}
+              apiVersion: {type: string}
+              operations:
+                type: array
+                items:
+                  type: object
+                  required: [operation, traffic, impact, calls, fields, divergences, breaking, nonBreaking]
+                  properties:
+                    operation: {type: string}
+                    traffic: {type: string}
+                    impact: {type: string}
+                    calls: {type: [integer, 'null']}
+                    fields:
+                      type: array
+                      items:
+                        type: object
+                        required: [part, field, calls]
+                        properties:
+                          part: {type: string}
+                          field: {type: string}
+                          calls: {type: integer}
+                    divergences:
+                      type: array
+                      items:
+                        type: object
+                        required: [part, location, field, rule, impact, calls]
+                        properties:
+                          part: {type: string}
+                          location: {type: string}
+                          field: {type: string}
+                          rule: {type: string}
+                          impact: {type: string}
+                          calls: {type: integer}
+                    breaking: {type: [integer, 'null']}
+                    nonBreaking: {type: [integer, 'null']}
     ContractCoverage:
       type: object
       required: [windowDays, windowHours, apis, apisLeftOut, unreached]

@@ -177,6 +177,7 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     microcksApis: async () => [],
     openProposals: async () => ({}),
     trafficCoverage: async () => ({ windowDays: 0, windowHours: 0, apis: [], unreached: [] }),
+    trafficCounts: async () => ({ countedAt: null, windowDays: 0, windowHours: 0, apis: [] }),
     proposalCoverage: async () => ({
       operationCount: 0, withNominal: 0, withError: 0, techniques: [], operations: [], scenarios: { traced: 0, total: 0 }
     }),
