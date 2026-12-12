@@ -131,6 +131,12 @@ public sealed class CounterExampleTests
         Assert.Equal([Fixtures + ".Application.GenerationPipeline", Fixtures + ".Application.UnguardedCaller"], violations);
     }
 
+    [Fact]
+    public void Reach_rule_fails_on_a_feature_that_reaches_a_port_itself_or_through_another_type() =>
+        Assert.Equal(
+            [Fixtures + ".Reaching.Feature.UsingAReader", Fixtures + ".Reaching.Feature.UsingThePort"],
+            Rules.FeatureReachesNone(new Layer(Here, Fixtures + ".Reaching"), Fixtures + ".Reaching.Feature", Fixtures + ".Reaching.IPrivateRecordsGateway"));
+
     // ----- Draws and text -----
 
     [Theory]

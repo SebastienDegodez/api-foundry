@@ -254,3 +254,45 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Features.Shared
         public object Use() => new Alpha.UsesBeta();
     }
 }
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Reaching
+{
+    /// <summary>A port to the private records of a team.</summary>
+    public interface IPrivateRecordsGateway
+    {
+        string Read();
+    }
+
+    /// <summary>A use case that reads the private records.</summary>
+    internal sealed class ReadPrivateRecords(IPrivateRecordsGateway records)
+    {
+        public string Read() => records.Read();
+    }
+
+    /// <summary>A use case that reads nothing private.</summary>
+    internal sealed class ReadPublicRecords
+    {
+        public string Read() => "a";
+    }
+}
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Reaching.Feature
+{
+    /// <summary>Counter-example: a type of the feature that reads the port itself.</summary>
+    internal sealed class UsingThePort(IPrivateRecordsGateway records)
+    {
+        public string Use() => records.Read();
+    }
+
+    /// <summary>Counter-example: a type of the feature that reaches the port through another use case.</summary>
+    internal sealed class UsingAReader(ReadPrivateRecords reader)
+    {
+        public string Use() => reader.Read();
+    }
+
+    /// <summary>A type of the feature that reaches nothing private.</summary>
+    internal sealed class UsingAPublicReader(ReadPublicRecords reader)
+    {
+        public string Use() => reader.Read();
+    }
+}

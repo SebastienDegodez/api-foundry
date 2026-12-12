@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ageText, catalogueRows, importText, ownerText, verificationText, verifiedOnText, versionText } from './catalogue';
+import { ageText, auditText, catalogueRows, importText, ownerText, verificationText, verifiedOnText, versionText } from './catalogue';
 
 const label = (key: string, ...parameters: unknown[]) => [key, ...parameters].join('|');
 // Instants written in the time of the machine that runs the tests, as the person's browser reads them.
@@ -42,14 +42,47 @@ describe('catalogue', () => {
     expect(verifiedOnText(verifiedAt)).toBe(text);
   });
 
-  it('writes one row per API, in the order Foundry listed them', () => {
+  it('writes one row per API, in the order Foundry listed them, with the dated summary of its audit', () => {
     expect(catalogueRows(label, [
-      { name: 'acme-payments', version: '2.3.0', protocol: 'REST', owner: { kind: 'team', teams: ['payments-team'] }, importedAt: local(2026, 12, 9, 10, 12) },
-      { name: 'legacy-invoices', version: '1.0.0', protocol: 'REST', owner: { kind: 'unknown', teams: [] }, importedAt: null }
+      { name: 'acme-payments', version: '2.3.0', protocol: 'REST', owner: { kind: 'team', teams: ['payments-team'] }, importedAt: local(2026, 12, 9, 10, 12),
+        audit: { errors: 2, warnings: 5, auditedAt: local(2026, 12, 9, 10, 20), failedAt: null } },
+      { name: 'legacy-invoices', version: '1.0.0', protocol: 'REST', owner: { kind: 'unknown', teams: [] }, importedAt: null,
+        audit: { errors: null, warnings: null, auditedAt: null, failedAt: local(2026, 12, 9, 10, 20) } }
     ])).toEqual([
-      { key: 'acme-payments 2.3.0', name: 'acme-payments', owner: 'payments-team', kind: 'team', version: 'v2.3.0', imported: 'ui.catalogue.imported|2026-12-09|10:12' },
-      { key: 'legacy-invoices 1.0.0', name: 'legacy-invoices', owner: 'ui.catalogue.owner.unknown', kind: 'unknown', version: 'v1.0.0', imported: 'ui.catalogue.importedUnknown' }
+      { key: 'acme-payments 2.3.0', name: 'acme-payments', owner: 'payments-team', kind: 'team', version: 'v2.3.0', imported: 'ui.catalogue.imported|2026-12-09|10:12',
+        audit: 'ui.catalogue.audit.summary|ui.catalogue.audit.errors.many|2|ui.catalogue.audit.warnings.many|5|2026-12-09|10:20', auditFailed: false },
+      { key: 'legacy-invoices 1.0.0', name: 'legacy-invoices', owner: 'ui.catalogue.owner.unknown', kind: 'unknown', version: 'v1.0.0', imported: 'ui.catalogue.importedUnknown',
+        audit: 'ui.catalogue.audit.failed|2026-12-09|10:20', auditFailed: true }
     ]);
+  });
+
+  // EP-001-S03 (FR-102, NFR-03): the two numbers and the date, « pas encore audité », the failure dated beside the last
+  // summary, or alone; never a detail of the audit. « 0 erreur » and « 1 erreur » in French, « 0 errors » in English: the
+  // message files decide, by the keys zero, one and many.
+  const audits = (key: string, ...parameters: unknown[]) => ({
+    'ui.catalogue.audit.summary': `audit : ${parameters[0]}, ${parameters[1]} · audité le ${parameters[2]} à ${parameters[3]}`,
+    'ui.catalogue.audit.errors.zero': `${parameters[0]} erreur`,
+    'ui.catalogue.audit.errors.one': `${parameters[0]} erreur`,
+    'ui.catalogue.audit.errors.many': `${parameters[0]} erreurs`,
+    'ui.catalogue.audit.warnings.zero': `${parameters[0]} avertissement`,
+    'ui.catalogue.audit.warnings.one': `${parameters[0]} avertissement`,
+    'ui.catalogue.audit.warnings.many': `${parameters[0]} avertissements`,
+    'ui.catalogue.audit.notYet': 'pas encore audité',
+    'ui.catalogue.audit.lastFailed': `${parameters[0]} · dernier audit en échec le ${parameters[1]} à ${parameters[2]}`,
+    'ui.catalogue.audit.failed': `audit en échec le ${parameters[0]} à ${parameters[1]}`
+  })[key] ?? key;
+
+  it.each([
+    [{ errors: 2, warnings: 5, auditedAt: local(2026, 12, 9, 10, 20), failedAt: null }, 'audit : 2 erreurs, 5 avertissements · audité le 2026-12-09 à 10:20'],
+    [{ errors: 0, warnings: 3, auditedAt: local(2026, 12, 9, 11, 10), failedAt: null }, 'audit : 0 erreur, 3 avertissements · audité le 2026-12-09 à 11:10'],
+    [{ errors: 2, warnings: 1, auditedAt: local(2026, 12, 9, 10, 20), failedAt: null }, 'audit : 2 erreurs, 1 avertissement · audité le 2026-12-09 à 10:20'],
+    [{ errors: 2, warnings: 5, auditedAt: local(2026, 12, 9, 10, 20), failedAt: local(2026, 12, 9, 11, 10) },
+      'audit : 2 erreurs, 5 avertissements · audité le 2026-12-09 à 10:20 · dernier audit en échec le 2026-12-09 à 11:10'],
+    [{ errors: null, warnings: null, auditedAt: null, failedAt: local(2026, 12, 9, 10, 20) }, 'audit en échec le 2026-12-09 à 10:20'],
+    [{ errors: null, warnings: null, auditedAt: null, failedAt: null }, 'pas encore audité'],
+    [undefined, 'pas encore audité']
+  ])('writes the audit %j as « %s »', (audit, text) => {
+    expect(auditText(audits, audit)).toBe(text);
   });
 
   const units = (key: string, ...parameters: unknown[]) =>

@@ -470,7 +470,10 @@ export type AiUsage = {
 // GET /api/portal/catalogue (FR-101, FR-102): each REST API of Microcks once per name, its most recent version, its owner
 // (its teams, common or unknown, never common when unknown) and when Microcks imported it (null when Microcks gave no date).
 export type CatalogueOwner = { kind: 'team' | 'common' | 'unknown'; teams: string[] };
-export type CatalogueApi = { name: string; version: string; protocol: string; owner: CatalogueOwner; importedAt?: string | null };
+// The dated summary of its last audit (EP-001-S03, FR-102, NFR-03): its errors and warnings and their date, the date of
+// its last failed audit; all null while never audited. Never its detail.
+export type CatalogueAudit = { errors: number | null; warnings: number | null; auditedAt: string | null; failedAt: string | null };
+export type CatalogueApi = { name: string; version: string; protocol: string; owner: CatalogueOwner; importedAt?: string | null; audit?: CatalogueAudit | null };
 // With the date of the last pass of the projection, how many whole minutes ago it ran and whether that is stale (NFR-03;
 // null and false before the first pass), and the protocols the protocol filter offers.
 export type Catalogue = {

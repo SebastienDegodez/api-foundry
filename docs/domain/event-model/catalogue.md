@@ -1,11 +1,11 @@
 # Event model — Catalogue
 
-Context: Catalogue (`catalogue`, Supporting), downstream of Test design ([context map](../../architecture/context-map.md)).
-Catalogue holds no aggregate: a pass of its projection reads the APIs Microcks imported with their owner, through Test design's published `ApiOwnership`, and keeps the internal view of the catalogue in the directory the replicas share; the portal reads what the last pass kept and never reads Microcks. It changes nothing upstream.
+Context: Catalogue (`catalogue`, Supporting), downstream of Test design and Contract governance ([context map](../../architecture/context-map.md)).
+Catalogue holds no aggregate: a pass of its projection reads the APIs Microcks imported with their owner, through Test design's published `ApiOwnership`, asks Contract governance's published `AuditImportedContract` for the audit of each contract that changed, and keeps the internal view of the catalogue in the directory the replicas share; the portal reads what the last pass kept and never reads Microcks. It changes nothing upstream.
 
 The detailed behaviour lives in one folder per feature:
 
 | Feature | Commands and queries of this context | Read Models | PRD |
 | --- | --- | --- | --- |
-| [API catalogue](api-catalogue/README.md) | `ProjectCatalogue` (Command, a pass of the projection, through the port `ICatalogueStoreGateway`), `ReadCatalogue` (Query, under a filter of scope and protocol, dated by the last pass and stale beyond the threshold of the instance) | `InternalCatalogue`, `CatalogueViewModel` | FR-101, FR-102, NFR-01, NFR-03 |
+| [API catalogue](api-catalogue/README.md) | `ProjectCatalogue` (Command, a pass of the projection, through the port `ICatalogueStoreGateway`; audits each changed contract through `AuditImportedContract` and keeps its dated summary only), `ReadCatalogue` (Query, under a filter of scope and protocol, dated by the last pass and stale beyond the threshold of the instance; each card with the dated summary of its audit) | `InternalCatalogue` (`CatalogueAudit`), `CatalogueViewModel` (`CatalogueAuditViewModel`) | FR-101, FR-102, NFR-01, NFR-02, NFR-03 |
 | [Traffic counts](traffic-counts/README.md) | each pass of the projection, under its lock, then runs Test design's `SumTrafficCounts`; a failure of the catalogue never stops it | none of its own | FR-102, FR-103 |

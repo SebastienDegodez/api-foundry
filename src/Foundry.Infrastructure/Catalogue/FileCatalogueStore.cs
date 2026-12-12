@@ -135,17 +135,44 @@ internal sealed record StoredCatalogue(string ProjectedAt, List<StoredCatalogueA
 
 /// <summary>
 /// One API of the catalogue: its owner's knowledge as a constant name (<c>KNOWN</c>, <c>UNKNOWN</c>), a known owner of no
-/// team being common; its import date in ISO-8601, UTC, absent when Microcks gave none.
+/// team being common; its import date in ISO-8601, UTC, absent when Microcks gave none; the state of its audit, absent while
+/// it was never audited and in a document written before the audit at the pass (EP-001-S03).
 /// </summary>
-internal sealed record StoredCatalogueApi(string Name, string Version, string Protocol, StoredOwner Owner, string? ImportedAt = null)
+internal sealed record StoredCatalogueApi(string Name, string Version, string Protocol, StoredOwner Owner, string? ImportedAt = null, StoredAudit? Audit = null)
 {
     internal static StoredCatalogueApi Of(CatalogueEntry entry) => new(
         entry.Api.Identity.Name.Value, entry.Api.Identity.Version.Value, entry.Api.Protocol.Name, StoredOwner.Of(entry.Import.Owner),
-        entry.Import.Date.At is { } importedAt ? StoreFiles.InstantText(importedAt) : null);
+        entry.Import.Date.At is { } importedAt ? StoreFiles.InstantText(importedAt) : null, StoredAudit.Of(entry.Audit));
 
     internal CatalogueEntry Entry() => new(
         new ServedApi(ApiIdentity.Of(Name, Version), new ApiProtocol(Protocol)),
-        new ApiImport(Owner.Owner(), new ImportDate(ImportedAt is { } importedAt ? StoreFiles.Instant(importedAt) : null)));
+        new ApiFacts(
+            new ApiImport(Owner.Owner(), new ImportDate(ImportedAt is { } importedAt ? StoreFiles.Instant(importedAt) : null)),
+            Audit?.Audit() ?? CatalogueAudit.None));
+}
+
+/// <summary>
+/// The state of the audit of an API: its last successful audit, the summary only, and the date of its last failed audit
+/// in ISO-8601, UTC, each absent until there is one; none while never audited.
+/// </summary>
+internal sealed record StoredAudit(StoredSummary? Summary = null, string? FailedAt = null)
+{
+    internal static StoredAudit? Of(CatalogueAudit audit) => audit == CatalogueAudit.None
+        ? null
+        : new(audit.Success is { } success ? StoredSummary.Of(success) : null, audit.FailedAt() is { } failedAt ? StoreFiles.InstantText(failedAt) : null);
+
+    internal CatalogueAudit Audit() =>
+        new(Summary?.Audit(), FailedAt is { } failedAt ? new AuditFailure(StoreFiles.Instant(failedAt)) : null);
+}
+
+/// <summary>The last successful audit of an API: the print of the contract it read, its errors and warnings, its date in ISO-8601, UTC.</summary>
+internal sealed record StoredSummary(string Print, int Errors, int Warnings, string AuditedAt)
+{
+    internal static StoredSummary Of(SuccessfulAudit audit) => new(
+        audit.Print.Digest, audit.Summary.Counts.Errors, audit.Summary.Counts.Warnings, StoreFiles.InstantText(audit.Summary.AuditedAt));
+
+    internal SuccessfulAudit Audit() =>
+        new(new AuditedPrint(Print), new AuditSummary(new FindingCounts(Errors, Warnings), StoreFiles.Instant(AuditedAt)));
 }
 
 /// <summary>The owner of an API of the catalogue: whether Foundry knows it, and its teams.</summary>
@@ -162,7 +189,7 @@ internal sealed record StoredOwner(string Knowledge, List<string> Teams)
         ?? throw new FormatException("Unknown owner knowledge: " + name);
 }
 
-/// <summary>The JSON of the catalogue document, generated at build time (Native AOT, no reflection): camel-case names, every field but the import date required.</summary>
+/// <summary>The JSON of the catalogue document, generated at build time (Native AOT, no reflection): camel-case names, every field but the import date and the audit required.</summary>
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     RespectNullableAnnotations = true, RespectRequiredConstructorParameters = true)]
 [JsonSerializable(typeof(StoredCatalogue))]

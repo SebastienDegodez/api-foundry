@@ -20,16 +20,24 @@ const labels = {
   'ui.catalogue.stale': 'ancienne · {0}',
   'ui.catalogue.age.days': '{0} j',
   'ui.catalogue.age.hours': '{0} h',
-  'ui.catalogue.age.minutes': '{0} min'
+  'ui.catalogue.age.minutes': '{0} min',
+  'ui.catalogue.audit.summary': 'audit : {0}, {1} · audité le {2} à {3}',
+  'ui.catalogue.audit.errors.many': '{0} erreurs',
+  'ui.catalogue.audit.warnings.many': '{0} avertissements',
+  'ui.catalogue.audit.notYet': 'pas encore audité',
+  'ui.catalogue.audit.failed': 'audit en échec le {0} à {1}'
 };
 
 const local = (year: number, month: number, day: number, hours: number, minutes: number) =>
   new Date(year, month - 1, day, hours, minutes).toISOString();
 
 const catalogue: Catalogue = { apis: [
-  { name: 'acme-payments', version: '2.3.0', protocol: 'REST', owner: { kind: 'team', teams: ['payments-team'] }, importedAt: local(2026, 12, 9, 10, 12) },
-  { name: 'geo-referential', version: '1.3.0', protocol: 'REST', owner: { kind: 'common', teams: [] }, importedAt: local(2026, 12, 9, 9, 40) },
-  { name: 'legacy-invoices', version: '1.0.0', protocol: 'REST', owner: { kind: 'unknown', teams: [] }, importedAt: local(2026, 12, 1, 8, 0) }
+  { name: 'acme-payments', version: '2.3.0', protocol: 'REST', owner: { kind: 'team', teams: ['payments-team'] }, importedAt: local(2026, 12, 9, 10, 12),
+    audit: { errors: 2, warnings: 5, auditedAt: local(2026, 12, 9, 10, 20), failedAt: null } },
+  { name: 'geo-referential', version: '1.3.0', protocol: 'REST', owner: { kind: 'common', teams: [] }, importedAt: local(2026, 12, 9, 9, 40),
+    audit: { errors: null, warnings: null, auditedAt: null, failedAt: local(2026, 12, 9, 10, 20) } },
+  { name: 'legacy-invoices', version: '1.0.0', protocol: 'REST', owner: { kind: 'unknown', teams: [] }, importedAt: local(2026, 12, 1, 8, 0),
+    audit: { errors: null, warnings: null, auditedAt: null, failedAt: null } }
 ], verifiedAt: local(2026, 12, 10, 9, 0), ageMinutes: 8, stale: false, protocols: ['REST'] };
 
 const none = (overrides: Partial<Catalogue> = {}): Catalogue => ({ apis: [], verifiedAt: null, ageMinutes: null, stale: false, protocols: ['REST'], ...overrides });
@@ -56,13 +64,13 @@ describe('useCatalogueViewModel', () => {
     hook.unmount();
   });
 
-  it('writes each API with its owner, its version and its import date, « API commune » never for an unknown owner', async () => {
+  it('writes each API with its owner, its version, its import date and the dated summary of its audit, « API commune » never for an unknown owner', async () => {
     const hook = setup();
     await waitFor(() => expect(hook.result.current.rows).not.toBeNull());
-    expect(hook.result.current.rows?.map(row => [row.name, row.owner, row.version, row.imported])).toEqual([
-      ['acme-payments', 'payments-team', 'v2.3.0', 'importée le 2026-12-09 à 10:12'],
-      ['geo-referential', 'API commune', 'v1.3.0', 'importée le 2026-12-09 à 09:40'],
-      ['legacy-invoices', 'propriétaire inconnu', 'v1.0.0', 'importée le 2026-12-01 à 08:00']]);
+    expect(hook.result.current.rows?.map(row => [row.name, row.owner, row.version, row.imported, row.audit])).toEqual([
+      ['acme-payments', 'payments-team', 'v2.3.0', 'importée le 2026-12-09 à 10:12', 'audit : 2 erreurs, 5 avertissements · audité le 2026-12-09 à 10:20'],
+      ['geo-referential', 'API commune', 'v1.3.0', 'importée le 2026-12-09 à 09:40', 'audit en échec le 2026-12-09 à 10:20'],
+      ['legacy-invoices', 'propriétaire inconnu', 'v1.0.0', 'importée le 2026-12-01 à 08:00', 'pas encore audité']]);
     expect(hook.result.current.empty).toBeNull();
     hook.unmount();
   });

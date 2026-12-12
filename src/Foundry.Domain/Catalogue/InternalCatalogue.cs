@@ -19,6 +19,9 @@ public sealed class InternalCatalogue
     /// <summary>The verification of this catalogue, its pass, as seen at <paramref name="now"/>.</summary>
     public CatalogueVerification VerificationAt(DateTimeOffset now) => CatalogueVerification.Of(ProjectedAt, now);
 
+    /// <summary>The state of the audit this catalogue keeps for the API of the same name as the entry (FR-102).</summary>
+    public CatalogueAudit AuditOf(CatalogueEntry entry) => Entries.AuditOf(entry);
+
     /// <summary>The catalogue of these imported APIs, as the pass made at <paramref name="projectedAt"/> read them.</summary>
     public static InternalCatalogue Of(IEnumerable<CatalogueEntry> entries, DateTimeOffset projectedAt) =>
         new(CatalogueEntries.MostRecentOf(entries), projectedAt);
