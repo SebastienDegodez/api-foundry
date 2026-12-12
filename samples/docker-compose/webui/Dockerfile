@@ -1,7 +1,7 @@
 # The web page of Foundry (webui/) built by Vite, served by nginx. Build context: the repository root.
 FROM node:22-alpine AS build
 WORKDIR /webui
-COPY webui/package.json webui/package-lock.json ./
+COPY webui/package.json webui/package-lock.json webui/.npmrc ./
 RUN npm ci --no-audit --no-fund
 COPY webui/ ./
 RUN npm run build
