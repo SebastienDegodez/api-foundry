@@ -12,8 +12,8 @@ name: Mutation from the API
 # so each run mutates one project, from tests/Foundry.IntegrationTest: Foundry.Infrastructure against all the integration
 # tests, Foundry.Api (and the survivors of Domain and Application) against the API tests only (scripts/mutation/mutation.sh).
 # Each test starts a host, so one mutant costs seconds and the complete run takes hours:
-# - complete (weekly, by hand, or a pull request that changes the run itself): eight shards side by side
-#   (scripts/mutation/shards.py), their reports combined, and the survivors of the unit run in two more jobs;
+# - complete (weekly, by hand, or a pull request that changes the run itself): sixteen shards side by side, two for Api
+#   and fourteen for Infrastructure (scripts/mutation/shards.py), their reports combined, and the survivors of the unit run in two more jobs;
 # - push on main: only the mutants of the Api and Infrastructure files changed since the report of `memory`, merged
 #   into it (scripts/mutation/merge.py); rescued.json is kept as it is. A change of a test, of Domain or Application, or
 #   a new unit report shows at the next complete run.

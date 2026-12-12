@@ -34,10 +34,9 @@ def report(statuses_by_file):
 class ShardsTest(unittest.TestCase):
     def test_every_source_of_api_and_infrastructure_has_one_shard(self):
         self.assertEqual(
-            ["api-traffic", "api-other", "api-other", "infrastructure-team-context-and-traffic",
-             "infrastructure-design-and-proposal", "infrastructure-ai-checks-and-audits",
-             "infrastructure-openapi-microcks-and-correction", "infrastructure-forges-and-imports",
-             "infrastructure-other", "infrastructure-other"],
+            ["api-traffic", "api-other", "api-other", "infrastructure-team-context", "infrastructure-proposal",
+             "infrastructure-checks", "infrastructure-microcks", "infrastructure-forges",
+             "infrastructure-contracts-and-stores", "infrastructure-other"],
             [shards.owner(path) for path in SOURCES])
 
     def test_a_file_outside_api_and_infrastructure_has_no_shard(self):

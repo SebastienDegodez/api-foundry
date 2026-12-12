@@ -1,7 +1,7 @@
-"""Splits the complete run of mutation-api.yml into eight shards that run side by side, then combines their reports.
+"""Splits the complete run of mutation-api.yml into shards that run side by side, then combines their reports.
 
 The API tests start a host for each test, so one mutant costs seconds: the complete run does not fit in the 2 h of one
-job. Each shard mutates one part of Foundry.Api + Foundry.Infrastructure (the parts do not overlap and cover all of it);
+job, nor in 5 h. Each shard mutates one part of Foundry.Api + Foundry.Infrastructure (the parts do not overlap and cover all of it);
 each file of the combined report comes from the shard that owns it, the other shards only list it as ignored.
 
     python3 scripts/mutation/shards.py names                        the shard names, as a JSON list (the job matrix)
@@ -23,19 +23,32 @@ def infra(*folders):
     return [INFRA + folder + "/" for folder in folders]
 
 
-# name -> (folders it mutates, folders inside them left to another shard). Sized on the lines of C# of each part (about
-# 3 000 each); the other folders of Infrastructure and its root files go to infrastructure-other.
+# Infrastructure folders by shard. Each Infrastructure shard first pays the coverage capture of all the integration
+# tests (about 1 h 40), then about 15 s a mutant: about 1 700 lines of C# (450 mutants) each keeps a shard under 4 h.
+INFRASTRUCTURE = {
+    "team-context": ["TeamContext"],
+    "traffic": ["Traffic"],
+    "design": ["Design"],
+    "proposal": ["Proposal", "Proposals"],
+    "ai": ["Ai"],
+    "checks": ["Checks"],
+    "contract-audits": ["ContractAudits"],
+    "openapi": ["OpenApi"],
+    "microcks": ["Microcks"],
+    "contract-correction": ["ContractCorrection"],
+    "forges": ["AzureDevOps", "GitHub"],
+    "imports": ["HarImport", "Messages", "Forges", "JsonTrees"],
+    "contracts-and-stores": ["ContractCompatibility", "FoundryInstances", "Stores", "Yaml"],
+}
+OWNED = [folder for folders in INFRASTRUCTURE.values() for folder in folders]
+
+# name -> (folders it mutates, folders inside them left to another shard); infrastructure-other takes the other folders
+# of Infrastructure and its root files.
 SHARDS = {
     "api-traffic": ([API + "Traffic/"], []),
     "api-other": ([API], [API + "Traffic/"]),
-    "infrastructure-team-context-and-traffic": (infra("TeamContext", "Traffic"), []),
-    "infrastructure-design-and-proposal": (infra("Design", "Proposal", "Proposals"), []),
-    "infrastructure-ai-checks-and-audits": (infra("Ai", "Checks", "ContractAudits"), []),
-    "infrastructure-openapi-microcks-and-correction": (infra("OpenApi", "Microcks", "ContractCorrection"), []),
-    "infrastructure-forges-and-imports": (infra("AzureDevOps", "GitHub", "Forges", "HarImport", "Messages"), []),
-    "infrastructure-other": ([INFRA], infra("TeamContext", "Traffic", "Design", "Proposal", "Proposals", "Ai", "Checks",
-                                            "ContractAudits", "OpenApi", "Microcks", "ContractCorrection", "AzureDevOps",
-                                            "GitHub", "Forges", "HarImport", "Messages")),
+    **{f"infrastructure-{name}": (infra(*folders), []) for name, folders in INFRASTRUCTURE.items()},
+    "infrastructure-other": ([INFRA], infra(*OWNED)),
 }
 
 
