@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
 // Bindings of flow-binding.feature: the Collector's exports are kept in the in-memory FlowTraffic as the OTLP reception
 // keeps them; the scenarios enter through Test design's BindTrafficFlowsUseCase and TrafficCandidates, Contract
@@ -74,7 +75,7 @@ public sealed class FlowBindingSteps
         var observedExchanges = new ListObservedExchangesUseCase(traffic, traffic, traffic);
         bindTrafficFlows = new BindTrafficFlowsUseCase(flows, observedExchanges);
         trafficCandidates = new TrafficCandidates(flows, observedExchanges, new NoPathDecisions());
-        var ownedAudits = new OwnedAudits(sources, ownership, declaredFiles, primarySource);
+        var ownedAudits = new OwnedAudits(sources, ownership, new TeamDeclaredRepositories(declaredFiles), primarySource);
         auditContracts = new AuditContractsUseCase(
             teamContracts,
             sources,
