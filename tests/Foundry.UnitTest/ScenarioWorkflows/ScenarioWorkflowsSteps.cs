@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Design;
 // Bindings of scenario-workflows.feature and workflow-links.feature: the scenarios enter through Test design's
 // ComposeScenarioWorkflowsUseCase and Proposal and decision's PreviewScenarioWorkflowsUseCase and
 // DownloadScenarioWorkflowUseCase, wired as the composition root wires them. Claire's feature files, her team's mappings and
@@ -59,13 +60,10 @@ public sealed class ScenarioWorkflowsSteps
     {
         compose = new ComposeScenarioWorkflowsUseCase(
             new ApiChangeRights(new ApiOwnership(sources, new IdentifyRepositoryOwnerUseCase(sources)), contractReader),
-            features,
-            new RetrieveGherkinMappingsUseCase(mappings),
             new PreparedWorkflowContracts(orderApi.Contract),
-            new FlatWorkflowDocuments(),
-            new RetrieveTeamLinksUseCase(links),
-            new ListObservedExchangesUseCase(traffic, traffic, traffic),
-            new RetrieveDisabledAlgorithmsUseCase(new InMemoryTeamFolder()));
+            new ScenarioFeatureReader(features),
+            TeamInputs.Of(PaymentsTeam, links, new InMemoryTeamFolder(), traffic, mappings),
+            new WorkflowViewBuilder(new FlatWorkflowDocuments()));
         preview = new PreviewScenarioWorkflowsUseCase(compose, checks, new ProposeContractLinksUseCase(sources));
         download = new DownloadScenarioWorkflowUseCase(compose, checks);
         contractDownload = new DownloadContractLinksUseCase(preview);

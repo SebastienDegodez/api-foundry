@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Design;
 // Bindings of resource-lifecycle.feature: the generation enters through GenerateExamplesUseCase with the catalogue Foundry
 // loads at start-up, the workflows through Test design's ComposeScenarioWorkflowsUseCase and the coverage through
 // ReportTransitionCoverageUseCase, wired as the composition root wires them. Order API 2.0 is in-memory, in the shapes the
@@ -157,13 +158,10 @@ public sealed partial class ResourceLifecycleSteps
     public void ClaireBuildsTheWorkflows() =>
         composed = new ComposeScenarioWorkflowsUseCase(
             new ApiChangeRights(new ApiOwnership(sources, new IdentifyRepositoryOwnerUseCase(sources)), contractReader),
-            new ClaireFeatures(),
-            new RetrieveGherkinMappingsUseCase(new ClaireMappings(PaymentsTeam)),
             new PreparedWorkflowContracts(orderApi.Contract),
-            new FlatWorkflowDocuments(),
-            new RetrieveTeamLinksUseCase(links),
-            new ListObservedExchangesUseCase(traffic, traffic, traffic),
-            new RetrieveDisabledAlgorithmsUseCase(teamFolder))
+            new ScenarioFeatureReader(new ClaireFeatures()),
+            TeamInputs.Of(PaymentsTeam, links, teamFolder, traffic),
+            new WorkflowViewBuilder(new FlatWorkflowDocuments()))
             .Compose(new ComposeScenarioWorkflowsQuery(PaymentsTeam, Contract, new ValueList<FeatureDocument>([])));
 
     [Then(@"^un workflow décrit le chemin « ([^»]+) » :$")]
@@ -190,9 +188,7 @@ public sealed partial class ResourceLifecycleSteps
     public void ClaireReadsTheCoverage() =>
         coverage = new ReportTransitionCoverageUseCase(
             new PreparedWorkflowContracts(orderApi.Contract),
-            new RetrieveTeamLinksUseCase(links),
-            new RetrieveTeamTransitionsUseCase(transitions),
-            new RetrieveDisabledAlgorithmsUseCase(teamFolder))
+            TeamInputs.Of(PaymentsTeam, links, teamFolder, traffic, transitions: transitions))
             .Report(new ReportTransitionCoverageQuery(PaymentsTeam, Contract));
 
     [Then(@"^la couverture des transitions affiche (\d+) sur (\d+)$")]

@@ -171,6 +171,7 @@ public static class TrafficDesignServices
         services.TryAddSingleton<ITrafficContractConsolidation>(provider => provider.GetRequiredService<ConsolidateTrafficContractUseCase>());
         services.TryAddSingleton<PreviewTrafficContractUseCase>();
         services.TryAddSingleton<DownloadTrafficContractUseCase>();
+        services.TryAddSingleton<IWorkflowTeamInputsGateway, Foundry.Infrastructure.Design.TeamWorkflowInputs>();
         services.TryAddSingleton<ComposeTrafficWorkflowsUseCase>();
         services.TryAddSingleton<PreviewTrafficWorkflowsUseCase>();
         services.TryAddSingleton<DownloadTrafficWorkflowUseCase>();

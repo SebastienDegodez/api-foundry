@@ -48,8 +48,7 @@ public sealed partial class TrafficWorkflowsSteps
             new ApiChangeRights(new ApiOwnership(sources, new IdentifyRepositoryOwnerUseCase(sources)), contractReader),
             new PreparedWorkflowContracts(orderApi.Contract),
             new FlatWorkflowDocuments(),
-            new RetrieveTeamLinksUseCase(new ClaireLinks(PaymentsTeam)),
-            new ListObservedExchangesUseCase(traffic, traffic, traffic));
+            TeamInputs.Of(PaymentsTeam, new ClaireLinks(PaymentsTeam), new Foundry.UnitTest.TeamSpace.InMemoryTeamFolder(), traffic));
         var checks = new ScriptedDeliveryChecks();
         preview = new PreviewTrafficWorkflowsUseCase(compose, checks);
         download = new DownloadTrafficWorkflowUseCase(compose, checks);

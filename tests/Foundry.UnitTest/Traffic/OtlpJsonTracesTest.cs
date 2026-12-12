@@ -52,8 +52,15 @@ public sealed class OtlpJsonTracesTest
         Assert.Equal(
             new SpanAttributes(new Dictionary<string, string>
             {
-                ["text"] = "Eclair", ["flag"] = "true", ["status"] = "200", ["size"] = "42", ["price"] = "3.2", ["ratio"] = "NaN",
-                ["header"] = "a, 1", [""] = "no key", [SpanAttributes.Trace] = "4bf92f3577b34da6a3ce929d0e0e4700",
+                ["text"] = "Eclair",
+                ["flag"] = "true",
+                ["status"] = "200",
+                ["size"] = "42",
+                ["price"] = "3.2",
+                ["ratio"] = "NaN",
+                ["header"] = "a, 1",
+                [""] = "no key",
+                [SpanAttributes.Trace] = "4bf92f3577b34da6a3ce929d0e0e4700",
             }),
             span.Attributes);
     }
