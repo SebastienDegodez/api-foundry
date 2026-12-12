@@ -1,0 +1,18 @@
+{
+  "stryker-config": {
+    "test-runner": "mtp",
+    "configuration": "Release",
+    "test-case-filter": "FullyQualifiedName!~Foundry.IntegrationTest.Api.OidcTest&FullyQualifiedName!~Foundry.IntegrationTest.Architecture.",
+    "additional-timeout": 120000,
+    "reporters": [
+      "cleartext",
+      "json",
+      "html"
+    ],
+    "thresholds": {
+      "high": 90,
+      "low": 80,
+      "break": 0
+    }
+  }
+}

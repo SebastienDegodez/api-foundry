@@ -1,18 +1,43 @@
 name: Mutation from the API
 
-# Complementary Stryker.NET run: the mutants of Foundry.Domain + Foundry.Application, killed only by the API tests of
-# Foundry.IntegrationTest (the walking skeletons, through Foundry.Api, with Testcontainers). It tells how much of the
-# core the API journeys prove on their own. The gate (GATE below) starts at the score of the first run and goes up step
-# by step towards 80 %, as walking skeletons are added: never lower it. The report is kept on the `memory` branch, in mutation-api/,
-# beside the report of the unit run (mutation/).
+# Complementary Stryker.NET run, beside the unit run (mutation.yml: unit tests + Gherkin on Domain + Application):
+# - it mutates Foundry.Api + Foundry.Infrastructure, killed by the API and integration tests of Foundry.IntegrationTest
+#   (walking skeletons, adapters, with Testcontainers). The gate (GATE below) starts at the score of the first complete
+#   run and goes up step by step towards 80 %: never lower it.
+# - in a complete run it also tests again the survivors of the unit run (scripts/mutation/rescue.py): those the API
+#   tests kill are saved as rescued.json, and the unit run counts them as detected (summary.py --rescued).
+# The reports are kept on the `memory` branch, in mutation-api/, beside the report of the unit run (mutation/).
+#
+# Stryker captures the coverage of every test once per project it mutates (about 80 min for all the integration tests),
+# so each run mutates one project, from tests/Foundry.IntegrationTest: Foundry.Infrastructure against all the integration
+# tests, Foundry.Api (and the survivors of Domain and Application) against the API tests only (scripts/mutation/mutation.sh).
+# Each test starts a host, so one mutant costs seconds and the complete run takes hours:
+# - complete (weekly, by hand, or a pull request that changes the run itself): eight shards side by side
+#   (scripts/mutation/shards.py), their reports combined, and the survivors of the unit run in two more jobs;
+# - push on main: only the mutants of the Api and Infrastructure files changed since the report of `memory`, merged
+#   into it (scripts/mutation/merge.py); rescued.json is kept as it is. A change of a test, of Domain or Application, or
+#   a new unit report shows at the next complete run.
+# Two settings keep the results true:
+# - additional-timeout (stryker-config.api.json) is high: Stryker gives the coverage capture of one test
+#   max(30 s, 1.5 x its first run + additional-timeout). A test that starts the containers or imports GitHub's
+#   description into Microcks needs more; past it the test is "dubious", the test host restarts with its containers,
+#   the next tests time out too, and every mutant then runs every test.
+# - DOTNET_hostBuilder__reloadConfigOnChange is false: Stryker keeps one test process, each host would watch its
+#   configuration files, and once the runner's 128 inotify instances are used every later host fails to start (the
+#   mutants it covers then count as killed).
 on:
-  # A pull request that changes the run itself measures it once (no save: only main writes to memory).
   pull_request:
     paths:
-      - Foundry.Mutation.Api.slnx
       - stryker-config.api.json
+      - stryker-config.integration.json
       - tests/Foundry.IntegrationTest/Containers/**
       - scripts/mutation/mutation.sh
+      - scripts/mutation/merge.py
+      - scripts/mutation/shards.py
+      - scripts/mutation/rescue.py
+      - scripts/mutation/summary.py
+      - .github/scripts/mutation-api-save.sh
+      - .github/scripts/mutation-unit-changes.sh
       - .github/workflows/mutation-api.yml
   push:
     branches:
@@ -21,8 +46,8 @@ on:
       - src/**
       - tests/Foundry.IntegrationTest/**
       - tests/Resources/**
-      - Foundry.Mutation.Api.slnx
       - stryker-config.api.json
+      - stryker-config.integration.json
       - Directory.Build.props
       - Directory.Packages.props
       - global.json
@@ -30,31 +55,151 @@ on:
       - scripts/mutation/mutation.sh
       - scripts/mutation/memory.sh
       - scripts/mutation/summary.py
+      - scripts/mutation/merge.py
+      - scripts/mutation/shards.py
+      - scripts/mutation/rescue.py
+      - .github/scripts/mutation-api-save.sh
+      - .github/scripts/mutation-unit-changes.sh
       - .github/workflows/mutation-api.yml
-  workflow_dispatch:
+  schedule:
+    - cron: "0 2 * * 0" # Sunday, 02:00 UTC: the complete run
+  workflow_dispatch: # a complete run
 
 permissions:
   contents: read
 
 env:
-  GATE: 48 # 48.5 % on 8 Dec 2026; target 80 %
+  GATE: 0 # set to the score of the first complete run of Api + Infrastructure; target 80 %
+  LABEL: Api + Infrastructure, from the integration tests
 
 defaults:
   run:
     shell: bash # -eo pipefail: a failure piped into tee still fails the step
 
-# On main the runs queue, so that each complete run ends and saves; a new push cancels the run of a pull request.
+# On main the runs queue, so that each run ends and saves; a new push cancels the run of a pull request.
 concurrency:
   group: mutation-api-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  complete:
-    name: Stryker.NET from the API tests
+  plan:
+    name: Complete or changed mutants
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 10
+    outputs:
+      mode: ${{ steps.plan.outputs.mode }}
+      shards: ${{ steps.plan.outputs.shards }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Plan
+        id: plan
+        run: |
+          bash scripts/mutation/memory.sh load StrykerOutput/main mutation-api
+          base="$(cat StrykerOutput/main/sha.txt 2>/dev/null || true)"
+          if [ "$GITHUB_EVENT_NAME" != push ]; then
+            mode=complete
+          elif [ ! -f StrykerOutput/main/mutation-report.json.gz ] || ! git merge-base --is-ancestor "$base" HEAD 2>/dev/null \
+            || [ "$(cat StrykerOutput/main/target.txt 2>/dev/null)" != api-infrastructure ]; then
+            echo "No report of Api + Infrastructure from an earlier commit of main on memory: complete run."
+            mode=complete
+          else
+            mode=changed
+          fi
+          echo "Mode: $mode (report of memory: ${base:-none})"
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "shards=$(python3 scripts/mutation/shards.py names)" >> "$GITHUB_OUTPUT"
+
+  changed:
+    name: Stryker.NET from the API tests (changed mutants)
+    needs: plan
+    if: needs.plan.outputs.mode == 'changed'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300 # the coverage capture of all the integration tests alone takes about 80 min
     permissions:
       contents: write # pushes the report to the memory branch
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Cache NuGet packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '.config/dotnet-tools.json', 'global.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+      - name: Load the report of main (memory branch)
+        id: changed
+        run: |
+          bash scripts/mutation/memory.sh load StrykerOutput/main mutation-api
+          gunzip -f StrykerOutput/main/mutation-report.json.gz
+          base="$(cat StrykerOutput/main/sha.txt)"
+          git diff --name-only --no-renames "$base" HEAD > StrykerOutput/changed.txt # a rename = deleted + added
+          for project in Foundry.Api Foundry.Infrastructure; do
+            grep -E "^src/$project/.*\.cs$" StrykerOutput/changed.txt \
+              | while read -r file; do [ ! -f "$file" ] || echo "**/$file"; done > "StrykerOutput/mutate-$project.txt" || true
+            echo "$project files to mutate again since $base: $(wc -l < "StrykerOutput/mutate-$project.txt")"
+          done
+          echo "any=$(cat StrykerOutput/mutate-*.txt | grep -q . && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - name: Changed mutants
+        if: steps.changed.outputs.any == 'true'
+        env:
+          THRESHOLD: 0 # the gate is its own step, on the merged report
+          DOTNET_hostBuilder__reloadConfigOnChange: "false"
+        run: |
+          for project in Foundry.Api Foundry.Infrastructure; do # one Stryker run per project: one coverage capture each
+            if [ -s "StrykerOutput/mutate-$project.txt" ]; then
+              MUTATE="$(cat "StrykerOutput/mutate-$project.txt")" bash scripts/mutation/mutation.sh api "$project" \
+                "StrykerOutput/api/$project" | tee -a StrykerOutput/changed-summary.txt
+            fi
+          done
+      - name: Merge into the report of main
+        run: |
+          reports=()
+          for report in StrykerOutput/api/*/reports/mutation-report.json; do [ ! -f "$report" ] || reports+=("$report"); done
+          if [ ${#reports[@]} -eq 0 ]; then
+            cp StrykerOutput/main/mutation-report.json StrykerOutput/report.json # no Api or Infrastructure file changed
+          else
+            python3 scripts/mutation/merge.py --main StrykerOutput/main/mutation-report.json \
+              --changed StrykerOutput/changed.txt --output StrykerOutput/report.json "${reports[@]}"
+          fi
+      - name: Save to the memory branch
+        if: github.ref == 'refs/heads/main'
+        run: bash .github/scripts/mutation-api-save.sh StrykerOutput/report.json StrykerOutput/main/rescued.json
+      - name: Gate
+        run: python3 scripts/mutation/summary.py --threshold "$GATE" --label "$LABEL" StrykerOutput/report.json
+      - name: Summary
+        if: always()
+        run: |
+          { echo "## Mutation from the integration tests (changed mutants merged into main), gate $GATE %"; echo '```'
+            tail -n 2 StrykerOutput/memory/summary.txt 2>/dev/null || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-api
+          path: |
+            StrykerOutput/api/*/reports/
+            StrykerOutput/report.json
+          if-no-files-found: ignore
+
+  shard:
+    name: Stryker.NET from the API tests (${{ matrix.shard }})
+    needs: plan
+    if: needs.plan.outputs.mode == 'complete'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300 # measured: from 2.6 s a mutant (contracts) to 13 s (proposal journeys)
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJSON(needs.plan.outputs.shards) }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -68,33 +213,134 @@ jobs:
           path: ~/.nuget/packages
           key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '.config/dotnet-tools.json', 'global.json') }}
           restore-keys: nuget-${{ runner.os }}-
-      - name: Complete run
+      - name: Shard run
         env:
-          THRESHOLD: 0 # the gate is its own step, after the save
+          SHARD: ${{ matrix.shard }}
+          THRESHOLD: 0 # the gate is on the combined report
+          DOTNET_hostBuilder__reloadConfigOnChange: "false"
         run: |
-          mkdir -p StrykerOutput
-          bash scripts/mutation/mutation.sh api StrykerOutput/api | tee StrykerOutput/summary.txt
+          MUTATE="$(python3 scripts/mutation/shards.py mutate "$SHARD")" \
+            bash scripts/mutation/mutation.sh api "$(python3 scripts/mutation/shards.py project "$SHARD")" StrykerOutput/api
+      - name: Upload the report of the shard
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-api-${{ matrix.shard }}
+          path: StrykerOutput/api/reports/mutation-report.json
+          if-no-files-found: error
+
+  rescue:
+    name: Stryker.NET from the API tests (survivors of ${{ matrix.project }})
+    needs: plan
+    if: needs.plan.outputs.mode == 'complete'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        project: [Foundry.Domain, Foundry.Application]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Set up .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Cache NuGet packages
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '.config/dotnet-tools.json', 'global.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+      - name: Survivors of the unit run (memory branch)
+        id: survivors
+        env:
+          PROJECT: ${{ matrix.project }}
+        run: |
+          bash scripts/mutation/memory.sh load StrykerOutput/unit mutation
+          if ! bash .github/scripts/mutation-unit-changes.sh StrykerOutput/unit; then
+            echo "any=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          python3 scripts/mutation/rescue.py mutate --report StrykerOutput/unit/mutation-report.json \
+            --changed StrykerOutput/unit/changed.txt --project "$PROJECT" > StrykerOutput/unit/mutate.txt
+          echo "Spans to test again: $(grep -c . StrykerOutput/unit/mutate.txt || true)"
+          echo "any=$(grep -q . StrykerOutput/unit/mutate.txt && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - name: Survivors run
+        if: steps.survivors.outputs.any == 'true'
+        env:
+          PROJECT: ${{ matrix.project }}
+          THRESHOLD: 0 # no gate: this run only rescues survivors of the unit run
+          LABEL: Survivors of the unit run in ${{ matrix.project }}, from the API tests
+          DOTNET_hostBuilder__reloadConfigOnChange: "false"
+        run: |
+          MUTATE="$(cat StrykerOutput/unit/mutate.txt)" bash scripts/mutation/mutation.sh api "$PROJECT" StrykerOutput/rescue
+      - name: Upload the report of the survivors run
+        if: steps.survivors.outputs.any == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: mutation-rescue-${{ matrix.project }}
+          path: StrykerOutput/rescue/reports/mutation-report.json
+          if-no-files-found: error
+
+  complete:
+    name: Stryker.NET from the API tests (complete)
+    needs: [plan, shard, rescue]
+    if: needs.plan.outputs.mode == 'complete'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # pushes the report to the memory branch
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - name: Download the reports of the shards
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: mutation-*
+          path: StrykerOutput/shards
+      - name: Combine
+        env:
+          SHARDS: ${{ needs.plan.outputs.shards }}
+        run: |
+          pairs=()
+          for shard in $(echo "$SHARDS" | python3 -c 'import json, sys; print(" ".join(json.load(sys.stdin)))'); do
+            pairs+=("$shard=StrykerOutput/shards/mutation-api-$shard/mutation-report.json")
+          done
+          python3 scripts/mutation/shards.py combine --output StrykerOutput/report.json "${pairs[@]}"
+      - name: Survivors of the unit run that the API tests killed
+        run: |
+          mkdir -p StrykerOutput/rescued && echo '[]' > StrykerOutput/rescued/rescued.json
+          bash scripts/mutation/memory.sh load StrykerOutput/unit mutation
+          reports=()
+          for report in StrykerOutput/shards/mutation-rescue-*/mutation-report.json; do [ ! -f "$report" ] || reports+=("$report"); done
+          if [ ${#reports[@]} -gt 0 ] && bash .github/scripts/mutation-unit-changes.sh StrykerOutput/unit; then
+            python3 scripts/mutation/rescue.py rescued --report StrykerOutput/unit/mutation-report.json \
+              --changed StrykerOutput/unit/changed.txt --output StrykerOutput/rescued/rescued.json "${reports[@]}"
+            python3 scripts/mutation/summary.py --threshold 0 --label "Unit run (Domain + Application) with the rescued" \
+              --rescued StrykerOutput/rescued/rescued.json StrykerOutput/unit/mutation-report.json | tail -n 2 \
+              | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
       - name: Save to the memory branch
         if: github.ref == 'refs/heads/main'
         run: |
-          mkdir -p StrykerOutput/memory
-          gzip -c StrykerOutput/api/reports/mutation-report.json > StrykerOutput/memory/mutation-report.json.gz
-          python3 scripts/mutation/summary.py --threshold "$GATE" --label "Domain + Application, from the API tests" \
-            StrykerOutput/api/reports/mutation-report.json > StrykerOutput/memory/summary.txt || true
-          echo "$GITHUB_SHA" > StrykerOutput/memory/sha.txt
-          bash scripts/mutation/memory.sh save StrykerOutput/memory "$GITHUB_SHA" mutation-api
+          bash .github/scripts/mutation-api-save.sh StrykerOutput/report.json \
+            StrykerOutput/rescued/rescued.json
       - name: Gate
-        run: |
-          python3 scripts/mutation/summary.py --threshold "$GATE" --label "Domain + Application, from the API tests" \
-            StrykerOutput/api/reports/mutation-report.json
+        run: python3 scripts/mutation/summary.py --threshold "$GATE" --label "$LABEL" StrykerOutput/report.json
       - name: Summary
         if: always()
         run: |
-          { echo "## Mutation from the API tests (Domain + Application), gate $GATE %"; echo '```'; tail -n 2 StrykerOutput/memory/summary.txt 2>/dev/null || tail -n 2 StrykerOutput/summary.txt || true; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-      - name: Upload the reports
+          { echo "## Mutation from the integration tests (complete), gate $GATE %"; echo '```'
+            python3 scripts/mutation/summary.py --threshold 0 --label "$LABEL" StrykerOutput/report.json 2>/dev/null | tail -n 2 || true
+            echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: mutation-api
-          path: StrykerOutput/api/reports/
+          path: StrykerOutput/report.json
           if-no-files-found: ignore

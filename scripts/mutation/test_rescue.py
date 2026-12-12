@@ -1,0 +1,68 @@
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import rescue  # noqa: E402
+
+SOURCE = "namespace A;\nclass B { bool C(int x) => x > 1; }\n"
+
+
+def mutant(status, replacement="<", line=2, column=28, end_column=33):
+    return {"status": status, "mutatorName": "Equality mutation", "replacement": replacement,
+            "location": {"start": {"line": line, "column": column}, "end": {"line": line, "column": end_column}}}
+
+
+def unit_report(files):
+    return {"files": {"/home/runner/work/api-foundry/api-foundry/" + path: {"mutants": mutants}
+                      for path, mutants in files.items()}}
+
+
+class RescueTest(unittest.TestCase):
+    def test_spans_the_characters_of_each_survivor_of_domain_and_application(self):
+        report = unit_report({
+            "src/Foundry.Domain/B.cs": [mutant("Survived"), mutant("Killed", ">")],
+            "src/Foundry.Api/P.cs": [mutant("Survived")],
+        })
+        with tempfile.TemporaryDirectory() as root:
+            (Path(root) / "src/Foundry.Domain").mkdir(parents=True)
+            (Path(root) / "src/Foundry.Domain/B.cs").write_text(SOURCE)
+
+            patterns = rescue.mutate(report, set(), root)
+
+            self.assertEqual([], rescue.mutate(report, set(), root, "Foundry.Application"))
+
+        start = len("namespace A;\n") + 27 - rescue.MARGIN
+        self.assertEqual([f"**/src/Foundry.Domain/B.cs{{{start}..{start + 5 + 2 * rescue.MARGIN}}}"], patterns)
+        self.assertEqual("x > 1", SOURCE[start + rescue.MARGIN:start + rescue.MARGIN + 5])
+
+    def test_a_file_changed_since_the_unit_report_is_left_out(self):
+        report = unit_report({"src/Foundry.Application/U.cs": [mutant("NoCoverage")]})
+        self.assertEqual({}, rescue.survivors(report, {"src/Foundry.Application/U.cs"}))
+
+    def test_rescued_lists_the_survivors_the_api_run_detected(self):
+        report = unit_report({"src/Foundry.Domain/B.cs": [mutant("Survived"), mutant("Survived", ">")]})
+        api = unit_report({"src/Foundry.Domain/B.cs": [mutant("Killed"), mutant("Survived", ">"), mutant("Killed", "==")]})
+
+        self.assertEqual([["src/Foundry.Domain/B.cs", "Equality mutation", "<", 2, 28, 2, 33]],
+                         rescue.rescued(report, set(), [api]))
+
+    def test_the_command_writes_the_rescued_list(self):
+        report = unit_report({"src/Foundry.Domain/B.cs": [mutant("Survived")]})
+        api = unit_report({"src/Foundry.Domain/B.cs": [mutant("Timeout")]})
+        with tempfile.TemporaryDirectory() as folder:
+            paths = {name: Path(folder) / name for name in ("unit.json", "api.json", "changed.txt", "out.json")}
+            paths["unit.json"].write_text(json.dumps(report))
+            paths["api.json"].write_text(json.dumps(api))
+            paths["changed.txt"].write_text("")
+            self.assertEqual(0, rescue.main(["rescued", "--report", str(paths["unit.json"]), "--changed",
+                                             str(paths["changed.txt"]), "--output", str(paths["out.json"]),
+                                             str(paths["api.json"])]))
+            self.assertEqual(1, len(json.loads(paths["out.json"].read_text())))
+
+
+if __name__ == "__main__":
+    unittest.main()
