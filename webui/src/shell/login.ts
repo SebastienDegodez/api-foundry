@@ -1,6 +1,6 @@
 import type { Session } from '../shared/infrastructure/session';
 import {
-  authorizeUrl, challengeOf, discover, exchangeCode, randomString, refreshTokens,
+  authorizeUrl, challengeOf, discover, exchangeCode, logoutUrl, randomString, refreshTokens,
   type OidcConfig, type ProviderMetadata, type Tokens
 } from './oidc';
 
@@ -121,6 +121,14 @@ export function createLogin(config: OidcConfig, deps: LoginDeps) {
     return true;
   }
 
+  // Forgets the tokens, then ends the provider's session and comes back to the page; without an end-session address, signs in again.
+  async function signOut(): Promise<void> {
+    deps.storage.removeItem(TOKENS);
+    deps.storage.removeItem(PENDING);
+    const address = logoutUrl(await provider(), config, config.redirectUri);
+    deps.redirect(address ?? config.redirectUri);
+  }
+
   const session: Session = async () => {
     let tokens = stored();
     if (!tokens) {
@@ -142,5 +150,5 @@ export function createLogin(config: OidcConfig, deps: LoginDeps) {
     return tokens.accessToken;
   };
 
-  return { signIn, complete, session, returnedSearch: () => returnedSearch, returnedHash: () => returnedHash, signedIn: () => stored() !== null };
+  return { signIn, signOut, complete, session, returnedSearch: () => returnedSearch, returnedHash: () => returnedHash, signedIn: () => stored() !== null };
 }
