@@ -7,7 +7,8 @@ namespace Foundry.UnitTest.Proposal;
 /// Where a delivered example stands in what Microcks holds of its API, beyond delivered-examples-in-microcks.feature
 /// (branches the acceptance criteria do not reach): a later version that holds the example leaves it as its own version
 /// holds it, an earlier version never counts, the most recent later version decides, a version not written as dotted
-/// numbers has no later one, and a version Microcks does not hold reads not imported without being read.
+/// numbers has no later one, a version Microcks does not hold reads not imported without being read, and a reading holds
+/// each example of the journal once, however many times it was delivered.
 /// </summary>
 public sealed class MicrocksApiTests
 {
@@ -70,6 +71,17 @@ public sealed class MicrocksApiTests
         ]);
 
         Assert.Equal(new LastTest(TestOutcome.Failed, newer), examples.LastTestOf(Nominal));
+    }
+
+    [Fact]
+    public void A_reading_holds_each_example_of_the_journal_once()
+    {
+        var api = Api(("2.3.0", WithNominal));
+        var at = new DateTimeOffset(2027, 1, 6, 9, 20, 0, TimeSpan.Zero);
+
+        var reading = MicrocksReading.Read(at, [Subject("2.3.0"), Subject("2.3.0")], _ => api);
+
+        Assert.Equal([new ReadExample(Subject("2.3.0"), ExampleInMicrocks.ImportedWith(null))], reading.Examples);
     }
 
     private MicrocksApi Api(params (string Version, MicrocksExamples Examples)[] versions) =>

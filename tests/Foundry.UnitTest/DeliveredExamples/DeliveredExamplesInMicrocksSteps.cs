@@ -65,7 +65,7 @@ public sealed class DeliveredExamplesInMicrocksSteps
 
     [Given(@"^Microcks a rejoué « ([^»]+) » (avec succès|en échec) le (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2})$")]
     public void MicrocksReplayed(string example, string outcome, string date, string hour) =>
-        microcks.Replay(ApiIdentity.Of("acme-payments", "2.3.0"), keys[example], outcome == "avec succès" ? TestOutcome.Passed : TestOutcome.Failed, At(date, hour));
+        microcks.Replay(ApiIdentity.Of("acme-payments", "2.3.0"), keys[example], TestOutcomes.Of(outcome == "avec succès"), At(date, hour));
 
     [Given(@"^Microcks est arrêté depuis le (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2})$")]
     public void MicrocksIsStopped(string date, string hour)

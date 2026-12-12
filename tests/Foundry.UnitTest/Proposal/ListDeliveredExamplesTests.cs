@@ -7,14 +7,19 @@ using Foundry.UnitTest.DeliveredExamples;
 namespace Foundry.UnitTest.Proposal;
 
 /// <summary>
-/// What delivered-examples.feature does not reach (FR-104): the team space reads its journal the most recent opening
-/// first, whatever the order the openings were kept in.
+/// What delivered-examples.feature and delivered-examples-in-microcks.feature do not reach (FR-104, NFR-03): the team
+/// space reads its journal the most recent opening first, whatever the order the openings were kept in; before any reading
+/// of Microcks, nothing is told of Microcks and nothing is stale; a reading is stale only beyond the threshold, strictly.
 /// </summary>
 public sealed class ListDeliveredExamplesTests
 {
     private static readonly TeamSpaceId Payments = new("payments-team");
 
+    private static readonly DateTimeOffset ReadAt = new(2027, 1, 7, 8, 0, 0, TimeSpan.Zero);
+    private static readonly TimeSpan Threshold = TimeSpan.FromDays(7);
+
     private readonly InMemoryDeliveredExamplesJournal journal = new();
+    private readonly InMemoryMicrocksReadings readings = new();
 
     [Fact]
     public void TheMostRecentOpeningComesFirst()
@@ -26,6 +31,45 @@ public sealed class ListDeliveredExamplesTests
         var read = new ListDeliveredExamplesUseCase(journal, new InMemoryMicrocksReadings(), TimeSpan.FromDays(7), TimeProvider.System).Handle(new ListDeliveredExamplesQuery(Payments));
 
         Assert.Equal(["497", "488", "482"], read.Entries.Select(entry => entry.PullRequest.Number));
+    }
+
+    [Fact]
+    public void BeforeAnyReadingOfMicrocksNothingIsToldOfMicrocksAndNothingIsStale()
+    {
+        Open("482", "2026-12-10T09:00:00Z");
+
+        var read = ListAt(ReadAt.AddDays(30));
+
+        Assert.Null(read.MicrocksReadAt);
+        Assert.False(read.Stale);
+        Assert.Null(Assert.Single(read.Entries).Microcks);
+    }
+
+    [Fact]
+    public void AReadingAsOldAsTheThresholdIsNotStale()
+    {
+        readings.Write(Payments, new MicrocksReading(ReadAt, []));
+
+        var read = ListAt(ReadAt + Threshold);
+
+        Assert.Equal(ReadAt, read.MicrocksReadAt);
+        Assert.False(read.Stale);
+    }
+
+    [Fact]
+    public void AReadingOlderThanTheThresholdIsStale()
+    {
+        readings.Write(Payments, new MicrocksReading(ReadAt, []));
+
+        Assert.True(ListAt(ReadAt + Threshold + TimeSpan.FromTicks(1)).Stale);
+    }
+
+    private DeliveredExamplesViewModel ListAt(DateTimeOffset now) =>
+        new ListDeliveredExamplesUseCase(journal, readings, Threshold, new FixedTime(now)).Handle(new ListDeliveredExamplesQuery(Payments));
+
+    private sealed class FixedTime(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
     }
 
     private void Open(string number, string at) => journal.Record(Payments, new ExamplePullRequestOpened(
