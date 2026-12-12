@@ -44,6 +44,7 @@ public sealed class ProjectApiOperationsUseCase(
             return texts.Handle(new RetrieveImportedContractTextQuery(api));
         }
         catch (Exception unreadable) when (unreadable is MicrocksUnavailableException or ContractNotReadableException or ContractNotSupportedException)
+        // Stryker disable once Block : Stryker ends the mutated method with return default, the null this block returns
         {
             return null;
         }
