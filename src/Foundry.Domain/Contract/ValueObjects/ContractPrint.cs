@@ -13,6 +13,6 @@ public sealed record ContractPrint(string Digest)
     /// <summary>The print of this text.</summary>
     public static ContractPrint Of(string text) => new(Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text))));
 
-    /// <summary>Whether this print is the one written, none never being one.</summary>
-    public bool IsWritten(string? digest) => Digest == digest;
+    /// <summary>Whether this print is the print of the contract last audited with success, none never being it.</summary>
+    public bool IsTheAuditedOne(ContractPrint? audited) => this == audited;
 }

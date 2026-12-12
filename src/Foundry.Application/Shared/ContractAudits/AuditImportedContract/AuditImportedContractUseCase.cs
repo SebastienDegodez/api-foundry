@@ -46,7 +46,10 @@ public sealed class AuditImportedContractUseCase
             : ImportedContractAudit.Failed(ContractNoLongerFoundException.Reason);
 
     private ImportedContractAudit Compared(ContractPrint print, ImportedContractText text, AuditImportedContractQuery query) =>
-        print.IsWritten(query.AuditedPrint) ? ImportedContractAudit.Unchanged : Audited(print, text, rulesets.Of(query.Owner));
+        print.IsTheAuditedOne(AuditedPrintOf(query)) ? ImportedContractAudit.Unchanged : Audited(print, text, rulesets.Of(query.Owner));
+
+    private static ContractPrint? AuditedPrintOf(AuditImportedContractQuery query) =>
+        query.AuditedPrint is { } digest ? new ContractPrint(digest) : null;
 
     private ImportedContractAudit Audited(ContractPrint print, ImportedContractText text, Ruleset ruleset)
     {
