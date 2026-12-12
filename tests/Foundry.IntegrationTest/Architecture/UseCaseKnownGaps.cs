@@ -73,4 +73,12 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Proposal.PreviewContractUpdateUseCase",
         "Foundry.Application.Shared.Design.ListTeamContractsUseCase",
     ];
+
+    /// <summary>The published shared code that still uses a feature folder (a prefix: the type and its nested types).</summary>
+    public static readonly string[] SharedUsingAFeature =
+    [
+        "Foundry.Application.Shared.Design.ComposeScenarioWorkflowsUseCase",
+        "Foundry.Application.Shared.Design.ComposeTrafficWorkflowsUseCase",
+        "Foundry.Application.Shared.Design.ReportTransitionCoverageUseCase",
+    ];
 }

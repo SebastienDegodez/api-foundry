@@ -67,10 +67,7 @@ public sealed class ArchitectureTests
     /// </summary>
     [Fact]
     public void Application_shared_uses_no_feature() =>
-        Assert.Empty(Rules.SharedUsesNoFeature(Layer.Application, "Foundry.Application.", "Shared",
-            "Foundry.Application.Shared.Design.ComposeScenarioWorkflowsUseCase",
-            "Foundry.Application.Shared.Design.ComposeTrafficWorkflowsUseCase",
-            "Foundry.Application.Shared.Design.ReportTransitionCoverageUseCase"));
+        Assert.Empty(SharedUsingAFeature(UseCaseKnownGaps.SharedUsingAFeature));
 
     /// <summary>
     /// A use case never takes another use case: it reaches another context through a port of its own feature, an adapter of
@@ -84,6 +81,18 @@ public sealed class ArchitectureTests
     [Fact]
     public void Application_use_cases_take_at_most_five_parameters() =>
         Assert.Empty(Rules.UseCasesOverTheParameterBound(Layer.Application, 5, UseCaseKnownGaps.OverTheParameterBound));
+
+    /// <summary>A known gap that no longer breaks its rule leaves its list, so that it cannot break the rule again unseen.</summary>
+    [Fact]
+    public void Known_gaps_all_still_break_their_rule() =>
+        Assert.Empty((string[])[
+            .. Rules.StaleGaps(gaps => Rules.UseCasesTakingAUseCase(Layer.Application, gaps), UseCaseKnownGaps.TakingAUseCase),
+            .. Rules.StaleGaps(gaps => Rules.UseCasesOverTheParameterBound(Layer.Application, 5, gaps), UseCaseKnownGaps.OverTheParameterBound),
+            .. Rules.StaleGaps(SharedUsingAFeature, UseCaseKnownGaps.SharedUsingAFeature),
+        ]);
+
+    private static string[] SharedUsingAFeature(string[] knownGaps) =>
+        Rules.SharedUsesNoFeature(Layer.Application, "Foundry.Application.", "Shared", knownGaps);
 
     /// <summary>
     /// A bounded context of the domain uses only itself and the shared kernel . Known gap, outside the Test design

@@ -124,7 +124,14 @@ public sealed class CounterExampleTests
 
     [Fact]
     public void Use_case_rule_fails_on_a_use_case_that_takes_another_use_case() =>
-        Assert.Equal([Fixtures + ".Application.ChainingUseCase"], Rules.UseCasesTakingAUseCase(Application));
+        Assert.Equal([Fixtures + ".Application.ChainingUseCase", Fixtures + ".Application.HidingUseCase"],
+            Rules.UseCasesTakingAUseCase(Application).Order(StringComparer.Ordinal));
+
+    [Fact]
+    public void Stale_gap_rule_names_a_known_gap_that_no_longer_breaks_the_rule() =>
+        Assert.Equal([Fixtures + ".Application.ChainedUseCase"],
+            Rules.StaleGaps(gaps => Rules.UseCasesTakingAUseCase(Application, gaps),
+                [Fixtures + ".Application.ChainingUseCase", Fixtures + ".Application.ChainedUseCase"]));
 
     [Fact]
     public void Parameter_bound_rule_fails_on_a_use_case_with_six_parameters() =>

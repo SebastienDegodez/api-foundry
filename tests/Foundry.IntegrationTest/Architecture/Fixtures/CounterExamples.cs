@@ -157,6 +157,18 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Application
         public object Use() => other;
     }
 
+    /// <summary>A use case renamed into a service, still taking a use case.</summary>
+    internal sealed class ChainedService(ChainedUseCase other)
+    {
+        public object Use() => other;
+    }
+
+    /// <summary>Counter-example: a use case that takes a use case through a service of its layer.</summary>
+    internal sealed class HidingUseCase(ChainedService service)
+    {
+        public object Use() => service;
+    }
+
     /// <summary>Counter-example: a use case that takes six parameters.</summary>
     internal sealed class CrowdedUseCase(object a, object b, object c, object d, object e, object f)
     {
