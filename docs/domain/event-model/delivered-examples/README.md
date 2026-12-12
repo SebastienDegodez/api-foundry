@@ -1,8 +1,8 @@
 # Delivered examples journal
 
-Each example a pull request delivers is written, when Foundry opens that pull request, to a journal of the team space: its API and version, its operation and name, its technique, the kinds of origin of its values, the person who accepted it (or « not reviewed »), the day and the address of the pull request, and its state « PR open ». An example counts as delivered only once its pull request is merged; a pull request closed without a merge leaves its examples in the journal, never delivered. The journal only adds lines, holds no value of an example, and outlives the proposals it comes from: the team space still shows an example after the retention forgot its proposal (FR-104, NFR-02).
+Each example a pull request delivers is written, when Foundry opens that pull request, to a journal of the team space: its API and version, its operation and name, its technique, the kinds of origin of its values, the person who accepted it (or « not reviewed »), the day and the address of the pull request, and its state « PR open ». An example counts as delivered only once its pull request is merged; a pull request closed without a merge leaves its examples in the journal, never delivered. The journal only adds lines, holds no value of an example, and outlives the proposals it comes from: the team space still shows an example after the retention forgot its proposal (FR-104, NFR-02). Each entry also shows what Microcks holds of its example: whether it is imported and its last test, dated, read by the projector with Foundry's read-only service account; Foundry never launches a test nor writes in Microcks (FR-104, NFR-03, PRD §12).
 
-Contexts: [Proposal and decision](../proposal.md). Tactical design: [proposal.md](../../../architecture/proposal.md) § Delivered examples journal. PRD: FR-104, NFR-02, §11 Audit, §11 Isolation, §19 Vue d'ensemble.
+Contexts: [Proposal and decision](../proposal.md). Tactical design: [proposal.md](../../../architecture/proposal.md) § Delivered examples journal. PRD: FR-104, NFR-02, NFR-03, §11 Audit, §11 Isolation, §12, §19 Vue d'ensemble.
 
 ```mermaid
 timeline
@@ -10,11 +10,13 @@ timeline
   section Command
     OpenPullRequest : writes one entry per example of the pull request
     FollowOpenedPullRequests : every ten minutes, the state of each pull request still open
+    ReadMicrocksExamples : at each pass of the projector, the examples Microcks imported and their last test
   section Event
     ExamplePullRequestOpened : an example, its provenance, its reviewer, its pull request
     PullRequestSettled : merged or closed without a merge, once per pull request
+    MicrocksReading : what Microcks held of each example of the journal, dated
   section Read Model
-    DeliveredExamplesViewModel : the entries of the team space, the most recent opening first
+    DeliveredExamplesViewModel : the entries of the team space, the most recent opening first, with what Microcks held of each
 ```
 
 ## Write the examples of an opened pull request
@@ -57,9 +59,30 @@ Rules:
 - **A forge that fails** is logged with the team space and the pull request; the other pull requests are still followed and the next round asks again.
 - **Once settled, never asked again**, whatever the replica: every replica runs the follow-up, and the journal keeps one settlement per address.
 
+## Read the delivered examples in Microcks
+
+Trigger: each pass of the projector of the catalogue (`CatalogueProjection`, at start then every `foundry.catalogue.projection-interval`, one replica at a time), after the catalogue and the traffic counts, even when they failed.
+
+| Step | Kind | Name | Fields |
+| --- | --- | --- | --- |
+| Prior state | Read Model | `ExampleDeliveries.Entries` | every entry of each team space's journal, its pull request open, merged or closed |
+| Trigger | Command | `ReadMicrocksExamples` | none |
+| Reads | Gateway | `IMicrocksExamplesGateway.VersionsOf`, `.ExamplesOf` | the versions Microcks holds of each API of the journal; for a version, the examples it imported (operation and name) and its finished tests (`MicrocksTestRun`: launched at, each `ExampleReplay` passed or failed) |
+| State change | Value | `MicrocksReading` | read at; per example of the journal (`ExampleSubject`), `ExampleInMicrocks`: `ImportState` (`NotImported`, `Imported`, `NotYetInLaterVersion` with the later version) and the `LastTest` (outcome, launched at) |
+| Writes | Gateway | `IMicrocksReadingStoreGateway.Write` | the team space's last reading, replaced whole |
+
+Rules:
+
+- **Joined by API, version, operation and example name.** An example of the journal reads the version it was delivered for.
+- **A later version without the example.** When Microcks holds a later version of the API (dotted numbers, as the catalogue ranks them) that does not hold the example, the example reads « delivered for v2.3.0, not yet imported in v2.4.0 », with no test, whatever its own version holds.
+- **The last test only**, the most recent finished test that replayed the example, passed or failed, whoever launched it: Microcks does not tell the team's CI from a person. A test still running is not read.
+- **Read only.** The service account only reads; the projector launches no test and writes nothing in Microcks. A page never reads Microcks.
+- **Microcks out of reach** stops the reading: the last one stays, with its date; the next pass reads again.
+- **Names and dates only**, never a value of an example (NFR-02). An example Microcks imported that the journal does not hold is never shown.
+
 ## Read the journal
 
-`ListDeliveredExamples` (Query) reads the caller's team space through `IDeliveredExamplesJournalGateway.Journal` and answers `DeliveredExamplesViewModel`: each entry with its API, version, operation, example, technique, origins, reviewer or none, opening instant, pull request (address and number), state and whether it is delivered; the most recent opening first, the entries of one pull request in the order of its proposal. `GET /api/delivered-examples` serves it. The Overview, the team space's page, closes its main column with the zone « Delivered examples »: « API · version · operation · example · technique · provenance: … · reviewed by X (or not reviewed) · day of opening (UTC) · PR n · state », and the badge « delivered » once merged.
+`ListDeliveredExamples` (Query) reads the caller's team space through `IDeliveredExamplesJournalGateway.Journal` and its last reading of Microcks through `IMicrocksReadingStoreGateway.Read`, and answers `DeliveredExamplesViewModel`: each entry with its API, version, operation, example, technique, origins, reviewer or none, opening instant, pull request (address and number), state, whether it is delivered, and what Microcks held of it (none before the first reading); the date of the last reading and whether it is stale, older than the staleness threshold of the instance (`foundry.catalogue.stale-after`, seven days by default, the catalogue's), strictly. The most recent opening first, the entries of one pull request in the order of its proposal. `GET /api/delivered-examples` serves it. The Overview, the team space's page, closes its main column with the zone « Delivered examples »: « API · version · operation · example · technique · provenance: … · reviewed by X (or not reviewed) · day of opening (UTC) · PR n · state », the badge « delivered » once merged, then what Microcks holds of it: « imported into Microcks · last test passed on 2027-01-06 at 09:12 », « imported into Microcks, never tested », « not yet imported into Microcks » or « delivered for v2.3.0, not yet imported in v2.4.0 »; under the zone, « read in Microcks on 2027-01-07 » and, beyond the threshold, « stale ».
 
 ## Rules of the journal
 
@@ -74,4 +97,5 @@ Rules:
 | --- | --- |
 | Write the examples of an opened pull request | #536 AC-01 (« PR open », not delivered), AC-03 (not reviewed), AC-05 (provenance without a value) |
 | Follow the state of the pull requests | #536 AC-01 (merged then delivered, closed never delivered), AC-04 (a new pull request adds an entry) |
-| Read the journal | #536 AC-01, AC-02 (outlives the proposal), AC-03 |
+| Read the journal | #536 AC-01, AC-02 (outlives the proposal), AC-03; #542 AC-01 to AC-07 (what Microcks holds of each entry, dated, stale beyond the threshold) |
+| Read the delivered examples in Microcks | #542 AC-01 (imported, last test passed), AC-02 (the last test only), AC-03 (not imported), AC-04 (never tested), AC-05 (Microcks out of reach), AC-06 (later version), AC-07 (outside the journal) |

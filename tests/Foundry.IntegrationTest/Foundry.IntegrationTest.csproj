@@ -61,6 +61,8 @@
     <!-- EP-001-S09: acme-payments 2.3.0 and the label that binds the flow refunds-svc to it, for the traffic counts. -->
     <None Include="../Resources/reference/traffic-counts/*.yaml"
           Link="Simulations/reference/traffic-counts/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Resources/reference/delivered-examples-in-microcks/*.yaml"
+          Link="Simulations/reference/delivered-examples-in-microcks/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- EP-001-S02: the projected document of a catalogue of 500 APIs a last pass kept, read under load (CatalogueResponseTimeTest). -->
     <None Include="../Resources/reference/api-catalogue-500/internal.json"
           Link="Simulations/reference/api-catalogue-500/internal.json" CopyToOutputDirectory="PreserveNewest" />
