@@ -46,6 +46,30 @@ public sealed record TeamContracts(IReadOnlyList<TeamContract> Contracts, IReadO
         return new TeamContracts(contracts, unreached, declared?.Repository);
     }
 
+    /// <summary>
+    /// The contract of the team's declared repository at that path, read on <see cref="Main"/> (E1.9, E2.4): one read, and
+    /// only when the declaration may read the repository and the team's contract pattern matches the path (§11 Isolation,
+    /// deny by default). None when the path is not declared, or when the repository does not answer. Holds no port.
+    /// </summary>
+    public static RepositoryContract? At(TeamSpaceId teamSpaceId, TeamContractReads reads, RepositoryDeclaration declaration, string path)
+    {
+        if (reads.Declared(teamSpaceId) is not { } declared || !declaration.MayRead(teamSpaceId, declared.Repository) || !declared.Files.Matches(path))
+        {
+            return null;
+        }
+        var branch = new RepositoryBranch(declared.Repository, new BranchName(Main));
+        try
+        {
+            return reads.ContractAt(new ContractLocation(branch, new ContractPath(path))) is { } document
+                ? new RepositoryContract(document.Content, declared.Repository)
+                : null;
+        }
+        catch (RepositoryUnavailableException)
+        {
+            return null;
+        }
+    }
+
     private static List<TeamContract> InMicrocks(TeamContractReads reads) =>
         [.. reads.Imported().SelectMany(api => ImportedContract(reads, api))];
 

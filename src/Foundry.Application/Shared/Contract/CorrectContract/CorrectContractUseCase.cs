@@ -1,4 +1,3 @@
-using Foundry.Application.ContractAudits;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Contract;
@@ -26,7 +25,11 @@ public sealed class CorrectContractUseCase(
     {
         var audit = audits.Primary(query.TeamSpaceId, query.Contract).Audit;
         var audited = audit.Contract;
-        var located = Located(query.TeamSpaceId, audited.Origin.Source.Identifier, audited.Origin.Artifact, audited.Api)
+        var located = LocatedContract.Of(
+            audited.Origin.Source.Identifier,
+            audited.Origin.Artifact,
+            () => imported.TextOf(audited.Api),
+            () => teams.At(query.TeamSpaceId, audited.Origin.Artifact))
             ?? throw new ContractNoLongerFoundException(query.Contract);
         var current = located.Content;
         var planned = new ContractCorrector(outlines.Outline(current)).Plan(audit.Report.Findings);
@@ -42,13 +45,6 @@ public sealed class CorrectContractUseCase(
             edited.Revised,
             [.. applied.Values.Select(View)]);
     }
-
-    private LocatedContract? Located(TeamSpaceId teamSpaceId, string source, string artifact, ApiIdentity api) => source switch
-    {
-        TeamContract.Microcks => LocatedContract.Imported(() => imported.TextOf(api), artifact),
-        TeamContract.Git => LocatedContract.InRepository(teams.Of(teamSpaceId), artifact),
-        _ => null,
-    };
 
     private static FindingCorrectionViewModel View(FindingCorrection correction)
     {

@@ -25,8 +25,8 @@ Context: Test design. Trigger: Contract governance, before it corrects a contrac
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `RetrieveTeamContract` | `TeamSpaceId: TeamSpaceId`, `Source: microcks or git`, `Artifact: text`, `Api: ApiIdentity` |
-| Outcome | Read Model | `LocatedTeamContract` (optional) | `Contract: TeamContract` (`Source`, `Artifact`, `Content`), `Branch: RepositoryBranch?` (git only: the repository and its branch `main`) |
+| Trigger | Query | `LocatedContract.Of` (pure static of Contract governance: a git contract through `ITeamContracts.At`, a Microcks one through `IImportedContractTexts.TextOf`) | `TeamSpaceId: TeamSpaceId`, `Source: microcks or git`, `Artifact: text`, `Api: ApiIdentity` |
+| Outcome | Read Model | `LocatedContract` (optional) | `Content: text`, `Branch: RepositoryBranch?` (git only: the repository and its branch `main`) |
 
 Rules:
 

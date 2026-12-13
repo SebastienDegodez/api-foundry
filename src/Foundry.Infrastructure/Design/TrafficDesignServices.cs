@@ -1,4 +1,3 @@
-using Foundry.Application.ContractAudits;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.Shared.Proposal;
@@ -107,7 +106,6 @@ public static class TrafficDesignServices
         services.TryAddSingleton<IDeclaredContractFiles, TeamDeclaredContractFiles>();
         services.TryAddSingleton<IOwnedApis, OwnedApis>();
         services.TryAddSingleton<ITeamContractSources, TeamContractSourcesReader>();
-        services.TryAddSingleton<RetrieveTeamContractUseCase>();
         services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
         services.TryAddSingleton<ITeamDictionaries, TeamDictionaryFiles>();
         services.TryAddSingleton<ITeamSpaceMappings, TeamSpaceMappings>();

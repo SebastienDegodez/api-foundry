@@ -1,4 +1,3 @@
-using Foundry.Application.ContractAudits;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Contract;
@@ -32,7 +31,11 @@ public sealed class UpdateContractToTrafficUseCase(
         var teamSpaceId = query.TeamSpaceId;
         var api = query.Api;
         var departed = departures.Retrieve(new RetrieveContractDeparturesQuery(teamSpaceId, api));
-        var located = Located(teamSpaceId, departed.Source, departed.Artifact, api)
+        var located = LocatedContract.Of(
+            departed.Source,
+            departed.Artifact,
+            () => imported.TextOf(api),
+            () => teams.At(teamSpaceId, departed.Artifact))
             ?? throw new ContractNoLongerFoundException(api.DisplayName());
         var current = located.Content;
         var planned = TrafficCorrector.Plan(
@@ -48,13 +51,6 @@ public sealed class UpdateContractToTrafficUseCase(
             edited.Revised,
             [.. planned.Refusing(edited.Refused).Values.Select(View).Concat(departed.Added.AwaitingPattern.Select(Awaiting))]);
     }
-
-    private LocatedContract? Located(TeamSpaceId teamSpaceId, string source, string artifact, ApiIdentity api) => source switch
-    {
-        TeamContract.Microcks => LocatedContract.Imported(() => imported.TextOf(api), artifact),
-        TeamContract.Git => LocatedContract.InRepository(teams.Of(teamSpaceId), artifact),
-        _ => null,
-    };
 
     /// <summary>An operation the update leaves out until a person confirms or corrects its path pattern (E2.12).</summary>
     private static FindingCorrectionViewModel Awaiting(AdditionView addition)
