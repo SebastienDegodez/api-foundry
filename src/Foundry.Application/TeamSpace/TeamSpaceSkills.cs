@@ -7,19 +7,19 @@ namespace Foundry.Application.TeamSpace;
 
 /// <summary>
 /// The implementation of <see cref="ITeamSpaceSkills"/>: the skill files of the company and of the team space, read again on
-/// every call and loaded as <see cref="TeamSkills"/> here, in Team context; a malformed file is refused naming it, never
+/// every call once and loaded as <see cref="TeamSkills"/> here, in Team context; a malformed file is refused naming it, never
 /// failing the query (E4.1). Projects what it loaded to the published records. No entry point: the downstream adapter of
 /// Test design calls it through the interface.
 /// </summary>
 public sealed class TeamSpaceSkills(ITeamSkillFilesGateway files) : ITeamSpaceSkills
 {
-    public IReadOnlyList<PublishedSkill> SkillsOf(TeamSpaceId teamSpaceId) =>
-        [.. Loaded(teamSpaceId).Skills.Select(Published)];
-
-    public IReadOnlyList<PublishedSkillRefusal> RefusalsOf(TeamSpaceId teamSpaceId) =>
-        [.. Loaded(teamSpaceId).Refusals.Select(refusal => new PublishedSkillRefusal(refusal.Place.File, refusal.Defect.Reason))];
-
-    private TeamSkills Loaded(TeamSpaceId teamSpaceId) => TeamSkills.Loaded(files.SkillsOf(teamSpaceId));
+    public PublishedSkills SkillsOf(TeamSpaceId teamSpaceId)
+    {
+        var loaded = TeamSkills.Loaded(files.SkillsOf(teamSpaceId));
+        return new PublishedSkills(
+            [.. loaded.Skills.Select(Published)],
+            [.. loaded.Refusals.Select(refusal => new PublishedSkillRefusal(refusal.Place.File, refusal.Defect.Reason))]);
+    }
 
     private static PublishedSkill Published(TeamSkill skill) =>
         new(skill.Name.Value, skill.Description, skill.Instructions, skill.Citation());
