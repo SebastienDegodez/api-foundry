@@ -53,7 +53,7 @@ public sealed partial class StateStorageSteps
         }
     }
 
-    [Given(Prefix + "l'exemple ([a-z0-9-]+) de « ([^»]+) » d'([a-z-]+) ([0-9.]+) relu par (\\S+), livré par la PR ([0-9]+) ouverte le " + Date + " à " + Time
+    [Given(Prefix + "l'exemple ([a-z0-9-]+) de l'opération (\\S+) d'([a-z-]+) ([0-9.]+) relu par (\\S+), livré par la PR ([0-9]+) ouverte le " + Date + " à " + Time
         + " et fusionnée le " + Date + " à " + Time + ", importé dans Microcks à la lecture du " + Date + " à " + Time + "$")]
     public void TheSameDeliveredExample(string teamSpace, string fileMode, string sqliteMode, string example, string operation, string api, string version,
         string reviewer, string number, string openedDate, string openedTime, string mergedDate, string mergedTime, string readDate, string readTime)

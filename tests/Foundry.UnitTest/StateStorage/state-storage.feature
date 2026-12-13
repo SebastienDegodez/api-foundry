@@ -19,8 +19,9 @@ Feature: Choisir le stockage de l'état : fichiers ou SQLite
   Les autres états se lisent par leurs listes : changements de contrat, exemples livrés avec la lecture de Microcks,
   chemins et audits. Leurs PR vivent dans le dépôt GitHub paiements/acme-payments (branche main) ; l'exemple livré a été
   produit depuis le trafic, sa PR part de la branche foundry/examples et épingle le commit 4f2a9c1, et la lecture de
-  Microcks le dit importé, son dernier test réussi à la même heure ; le fichier acme-payments.yaml décrit « POST
-  /payments » sans réponse d'erreur. Aucun résultat ne lit ces valeurs autrement que pour comparer les deux modes.
+  Microcks le dit importé, son dernier test réussi à la même heure, et n'est périmée qu'après une heure ; le fichier
+  acme-payments.yaml décrit « POST /payments » sans réponse d'erreur. Aucun résultat ne lit ces valeurs autrement que
+  pour comparer les deux modes.
 
   @AC-01 @walking-skeleton @happy-path
   Scenario: S1_Inès retrouve après un redémarrage en mode sqlite le contrat proposé qu'elle a accepté
@@ -44,12 +45,12 @@ Feature: Choisir le stockage de l'état : fichiers ou SQLite
     Then les deux lectures sont identiques
 
     Examples:
-      | lectures                                                 | jeu de données                                                                                                                                                                                                                                  |
-      | les propositions, les contrats proposés et les décisions | une proposition soumise le 2027-01-05 à 09:00, une autre le 2027-01-05 à 09:30, le contrat proposé de payment-webhooks accepté par Inès le 2027-01-06 à 10:00 et le rejet par Inès le 2027-01-06 à 10:05 d'un contrat proposé de legacy-batch   |
-      | les changements de contrat                               | la correction du contrat apis/acme-payments.yaml livrée par Inès dans la PR 482 le 2027-01-06 à 10:00 et sa mise à jour livrée par Malik dans la PR 497 le 2027-01-07 à 09:00                                                                   |
-      | les exemples livrés                                      | l'exemple remboursement-partiel-25-eur de « POST /refunds » d'acme-payments 2.3.0 relu par Inès, livré par la PR 482 ouverte le 2027-01-06 à 10:00 et fusionnée le 2027-01-07 à 09:00, importé dans Microcks à la lecture du 2027-01-07 à 09:30 |
-      | les décisions de chemins                                 | le chemin /payments/{paymentId} confirmé par Inès le 2027-01-06 à 10:00 et /refunds/{id} corrigé en /refunds/{refundId} par Malik le 2027-01-06 à 10:05                                                                                         |
-      | les audits                                               | l'audit du 2027-01-06 à 10:00 du fichier acme-payments.yaml d'acme-payments 2.3.0, avec les constats des règles de Foundry                                                                                                                      |
+      | lectures                                                 | jeu de données                                                                                                                                                                                                                                           |
+      | les propositions, les contrats proposés et les décisions | une proposition soumise le 2027-01-05 à 09:00, une autre le 2027-01-05 à 09:30, le contrat proposé de payment-webhooks accepté par Inès le 2027-01-06 à 10:00 et le rejet par Inès le 2027-01-06 à 10:05 d'un contrat proposé de legacy-batch            |
+      | les changements de contrat                               | la correction du contrat apis/acme-payments.yaml livrée par Inès dans la PR 482 le 2027-01-06 à 10:00 et sa mise à jour livrée par Malik dans la PR 497 le 2027-01-07 à 09:00                                                                            |
+      | les exemples livrés                                      | l'exemple remboursement-partiel-25-eur de l'opération refunds.create d'acme-payments 2.3.0 relu par Inès, livré par la PR 482 ouverte le 2027-01-06 à 10:00 et fusionnée le 2027-01-07 à 09:00, importé dans Microcks à la lecture du 2027-01-07 à 09:30 |
+      | les décisions de chemins                                 | le chemin /payments/{paymentId} confirmé par Inès le 2027-01-06 à 10:00 et /refunds/{id} corrigé en /refunds/{refundId} par Malik le 2027-01-06 à 10:05                                                                                                  |
+      | les audits                                               | l'audit du 2027-01-06 à 10:00 du fichier acme-payments.yaml d'acme-payments 2.3.0, avec les constats des règles de Foundry                                                                                                                               |
 
   @AC-05 @happy-path
   Scenario: S4_La base d'une instance en mode sqlite ne range que l'état que Foundry produit
