@@ -6,7 +6,8 @@
 # The values are documented in values.schema.json and docs/architecture/deployment.md: oidc, decisions, adminGroup, traffic.tokens, otlp.endpoint, microcks.consoleUrl, catalogue.staleAfter
 # and ai.openai; samples/kind/install.sh installs it on kind.
 
-# Proposals, the decision journal and the contract audits live on `decisions.volume`,
+# Proposals, the decision journal and the contract audits live on `decisions.volume`
+# (or, for the first two, in SQLite: `storage.mode`),
 # which every replica must share: with more than one replica the chart refuses to
 # render without it. Received traffic stays in each pod's memory (see
 # `service.sessionAffinity`).
@@ -161,6 +162,34 @@ decisions:
   # Required when replicaCount > 1. Empty with one replica: an empty directory,
   # so the journal lasts only as long as the pod.
   volume: {}
+
+# Where Foundry keeps the state it produces (PRD of the portal §12): proposals,
+# proposed contracts and the decision journal so far. What a person writes and
+# Microcks reads (contracts, examples, generation rules, pages, team settings)
+# stays in git either way.
+storage:
+  # file: the files of decisions.volume (the default, the mode of the instances
+  # already installed). sqlite: a SQLite database on storage.sqlite.volume, written
+  # by one replica only (replicaCount: 1); its schema is applied by the schema Job
+  # below before Foundry starts, never by Foundry, which refuses to start on another
+  # version. Switching an instance from file to sqlite imports nothing: the files
+  # stay on decisions.volume, the database starts empty. The states not yet kept in
+  # the database stay on decisions.volume in both modes.
+  mode: file
+  sqlite:
+    # Volume source of the database, required in sqlite mode: a ReadWriteOnce
+    # persistentVolumeClaim of its own, never a shared network volume (SQLite's
+    # locks and write-ahead log need a local file system), for instance
+    #   persistentVolumeClaim: {claimName: foundry-state}
+    volume: {}
+  # The schema Job (sqlite mode): Atlas applies the chart's declarative schema
+  # (schema/sqlite/schema.sql) to the database at each install and upgrade, before
+  # Foundry starts (Helm pre-install and pre-upgrade hook).
+  schemaJob:
+    image:
+      repository: arigaio/atlas
+      tag: 1.4.4-community
+      pullPolicy: IfNotPresent
 
 microcks:
   # Microcks base URL, for instance http://microcks.microcks:8080. The wellness

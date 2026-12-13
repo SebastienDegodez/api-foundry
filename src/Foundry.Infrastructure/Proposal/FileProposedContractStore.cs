@@ -216,7 +216,7 @@ public sealed class FileProposedContractStore : IProposedContractRepository, IPr
     }
 
     /// <summary>A SHA-256 in lower-case hexadecimal: the only names this store gives a document, never a path.</summary>
-    private static bool IsDigest(string id) =>
+    internal static bool IsDigest(string id) =>
         id.Length == DigestLength && id.All(character => char.IsAsciiDigit(character) || character is >= 'a' and <= 'f');
 
     private static string Digest(byte[] content) => Convert.ToHexStringLower(SHA256.HashData(content));

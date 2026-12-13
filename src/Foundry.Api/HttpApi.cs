@@ -12,6 +12,7 @@ using Foundry.Application.ContractAudits;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Domain.Catalogue;
+using Foundry.Domain.Proposal;
 using Foundry.Infrastructure.Ai;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
@@ -65,6 +66,9 @@ internal static class HttpApi
         // A staleness threshold of the catalogue that cannot be used stops the start, naming its setting, rather than the
         // first reading of the catalogue.
         _ = app.Services.GetRequiredService<StalenessThreshold>();
+        // The storage of the state (foundry.storage.mode): a SQLite database missing, or at another version of the schema
+        // than this Foundry reads, stops the start, naming both versions, rather than the first request.
+        _ = app.Services.GetRequiredService<IProposalRepository>();
         app.UseExceptionHandler();
         app.UseFoundrySecurity();
         var api = app.MapGroup("/api").RequireAuthorization()

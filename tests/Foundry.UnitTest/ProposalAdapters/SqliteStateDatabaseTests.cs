@@ -1,0 +1,82 @@
+using Foundry.Infrastructure.Proposal;
+using Foundry.Infrastructure.Stores;
+using Foundry.Domain.SharedKernel;
+using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Foundry.UnitTest.ProposalAdapters;
+
+/// <summary>
+/// The SQLite database of the state beyond the suite both modes share (#617): a missing database stops the start and is
+/// never created, the storage mode is read strictly, and a row no version of Foundry wrote reads as absent and is told.
+/// </summary>
+public sealed class SqliteStateDatabaseTests : IDisposable
+{
+    private static readonly TeamSpaceId Payments = new("payments-team");
+
+    private readonly string folder = Directory.CreateTempSubdirectory("foundry-sqlite-state-").FullName;
+    private readonly List<string> skipped = [];
+
+    [Fact]
+    public void A_missing_database_stops_the_start_and_is_never_created()
+    {
+        var missing = Path.Combine(folder, "missing.db");
+
+        var refused = Assert.Throws<InvalidOperationException>(() => new SqliteStateDatabase(missing));
+
+        Assert.Contains("schema version none, Foundry expects version 1", refused.Message, StringComparison.Ordinal);
+        Assert.False(File.Exists(missing));
+    }
+
+    [Theory]
+    [InlineData("postgresql")]
+    [InlineData("SQLite")]
+    public void A_storage_mode_Foundry_does_not_know_stops_the_start_naming_its_setting(string mode)
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["foundry:storage:mode"] = mode }).Build();
+
+        var refused = Assert.Throws<InvalidOperationException>(() => new ServiceCollection().AddFoundryStateStorage(configuration));
+
+        Assert.Contains("foundry.storage.mode", refused.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_sqlite_mode_without_the_path_of_its_database_stops_the_start_naming_the_setting()
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?> { ["foundry:storage:mode"] = "sqlite" }).Build();
+
+        var refused = Assert.Throws<InvalidOperationException>(() => new ServiceCollection().AddFoundryStateStorage(configuration));
+
+        Assert.Contains("foundry.storage.sqlite.path", refused.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Unreadable_rows_read_as_absent_and_are_told()
+    {
+        var database = new SqliteStateDatabase(SqliteSchema.AppliedIn(folder) is var path ? Garbled(path) : path);
+        var contract = new string('a', 64);
+
+        Assert.Null(new SqliteProposedContractStore(database, skipped.Add).Find(new Domain.Proposal.ProposedContractId(contract), Payments));
+        Assert.Empty(new SqliteProposalStore(database, skipped: skipped.Add).AllIn(Payments));
+        Assert.Empty(new SqliteDecisionJournal(database, skipped.Add).Decisions(Payments));
+        Assert.Equal(3, skipped.Count);
+    }
+
+    public void Dispose()
+    {
+        SqliteConnection.ClearAllPools();
+        Directory.Delete(folder, recursive: true);
+    }
+
+    /// <summary>A row of each state that no version of Foundry wrote.</summary>
+    private static string Garbled(string database)
+    {
+        SqliteSchema.Execute(database,
+            "INSERT INTO proposed_contracts (team_space, id, document) VALUES ('payments-team', '" + new string('a', 64) + "', 'not json');"
+            + "INSERT INTO proposals (team_space, id, submitted_at, document) VALUES ('payments-team', 'p-1', 0, '{\"id\":\"p-1\"}');"
+            + "INSERT INTO decisions (team_space, proposal_id, operation, item_name, decision, reason, reviewer, decided_at) "
+            + "VALUES ('payments-team', 'p-1', 'GET /pastry', 'nominal', 'A_LATER_DECISION', '', 'Inès', '2027-01-06T10:00:00Z');");
+        return database;
+    }
+}

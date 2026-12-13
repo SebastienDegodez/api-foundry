@@ -36,8 +36,8 @@ namespace Foundry.Infrastructure.Proposals;
 /// Composition of Proposal and decision and of the generations that submit proposals (EP-014-S04), what the proposal routes need: the use cases
 /// wired to their adapters, built once (singletons, constructor activation or explicit factories, no reflection). The forges
 /// (<c>foundry.github-app.*</c>, <c>foundry.azure-devops.*</c>), Microcks (<c>foundry.microcks.*</c>) and the team bindings
-/// (<c>foundry.*.team-bindings</c>) are read here, a bad setting stopping the start. Proposals, the decision journal and the automatic merges are
-/// kept in the replica's memory; the contract changes journal, the path decisions journal and the audits are files (<see cref="StoreServices"/>).
+/// (<c>foundry.*.team-bindings</c>) are read here, a bad setting stopping the start. The proposals, the decision journal and the proposed contracts are kept where
+/// <see cref="StateStorage"/> says, the automatic merges in the replica's memory; the contract changes journal, the path decisions journal and the audits are files (<see cref="StoreServices"/>).
 /// Every adapter not built yet is a <c>Pending…</c> one of <see cref="Pending"/>, which fails closed; each is swapped here when its story lands
 /// (the Gherkin reader and the workflow contracts among them).
 /// </summary>
@@ -57,22 +57,10 @@ public static class ProposalServices
 
     private static void AddAdapters(IServiceCollection services, IConfiguration configuration)
     {
-        // One JSON document per proposal under foundry.decisions.directory, shared by the replicas.
-        services.TryAddSingleton(provider => new FileProposalStore(DecisionsDirectoryOf(configuration),
-            provider.GetRequiredService<TimeProvider>(), reason => Console.Error.WriteLine("proposal skipped: " + reason)));
-        services.TryAddSingleton<IProposalRepository>(provider => provider.GetRequiredService<FileProposalStore>());
-        services.TryAddSingleton<IKeptProposalsGateway>(provider => provider.GetRequiredService<FileProposalStore>());
+        // The proposals, the contracts proposed from traffic and the decision journal, in files or in SQLite (foundry.storage.mode).
+        services.AddFoundryStateStorage(configuration);
         services.TryAddSingleton<IUnitOfWork, RepositoryUnitOfWork>();
-        // The contracts proposed from traffic (FR-107): one JSON document each in the same folder, never purged.
-        services.TryAddSingleton<IProposedContractRepository>(_ => new FileProposedContractStore(DecisionsDirectoryOf(configuration),
-            reason => Console.Error.WriteLine("proposed contract skipped: " + reason)));
-        // EP-001-S15: every team space keeping proposed contracts, for the published query the catalogue asks.
-        services.TryAddSingleton<IProposedContractSpacesGateway>(provider => provider.GetRequiredService<IProposedContractRepository>() as IProposedContractSpacesGateway
-            ?? throw new InvalidOperationException("The registered proposed contract store does not list its team spaces (IProposedContractSpacesGateway)"));
         services.TryAddSingleton<ListProposedApisUseCase>();
-        // One decisions.jsonl per team space in the same folder, appended.
-        services.TryAddSingleton<IDecisionJournalGateway>(_ => new FileDecisionJournal(DecisionsDirectoryOf(configuration),
-            reason => Console.Error.WriteLine("decision skipped: " + reason)));
         services.TryAddSingleton<IDecisionClock, SystemDecisionClock>();
         services.TryAddSingleton<IArchiveWriterGateway, ZipArchiveWriter>();
         services.TryAddSingleton<IAutomaticMerges, InMemoryAutomaticMerges>();

@@ -52,3 +52,26 @@ helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version }}
 {{- define "foundry.decisionsDir" -}}
 /var/lib/foundry/decisions
 {{- end -}}
+
+{{/* Directory where the volume of the SQLite database of the state is mounted (storage.mode sqlite). */}}
+{{- define "foundry.stateDir" -}}
+/var/lib/foundry/state
+{{- end -}}
+
+{{/* The SQLite database of the state, on storage.sqlite.volume. */}}
+{{- define "foundry.sqliteDatabase" -}}
+{{ include "foundry.stateDir" . }}/foundry.db
+{{- end -}}
+
+{{/* Whether the instance keeps its state in SQLite; refuses what the SQLite mode cannot run with. */}}
+{{- define "foundry.sqlite" -}}
+{{- if eq .Values.storage.mode "sqlite" -}}
+{{- if gt (int .Values.replicaCount) 1 -}}
+{{- fail "storage.mode sqlite : une seule réplique (replicaCount: 1) ; choisir postgresql pour plusieurs répliques" -}}
+{{- end -}}
+{{- if not (dig "persistentVolumeClaim" "claimName" "" .Values.storage.sqlite.volume) -}}
+{{- fail "storage.sqlite.volume is required when storage.mode is sqlite: the schema Job and Foundry share the database, so name a ReadWriteOnce persistentVolumeClaim of its own (persistentVolumeClaim.claimName), never an emptyDir the Job would fill for nobody" -}}
+{{- end -}}
+true
+{{- end -}}
+{{- end -}}

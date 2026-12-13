@@ -2,7 +2,8 @@
 # The .NET Foundry on a kind cluster, as Kubernetes runs it: builds the Native AOT image (deploy/Dockerfile),
 # creates the cluster, loads the image, installs Keycloak and Microcks beside it (each in its own namespace), installs
 # the chart deploy/helm/foundry with two replicas, then runs the compose sample's smoke test
-# (samples/docker-compose/smoke.sh) through port-forwards. The CI job "Install on kind" runs it.
+# (samples/docker-compose/smoke.sh) through port-forwards, then upgrades it to storage.mode sqlite (one replica, the
+# chart's Atlas schema Job before the start) and restarts it. The CI job "Install on kind" runs it.
 #   bash samples/kind/install.sh            from anywhere; needs docker, kind, kubectl, helm, curl and jq
 # Settings: KIND_CLUSTER (foundry), FOUNDRY_IMAGE (foundry:kind), FOUNDRY_SKIP_BUILD=1 to use an image already built,
 # HELM to run Helm another way (HELM="docker run --rm --network host -v $HOME/.kube:/root/.kube -v $PWD:$PWD -w $PWD
@@ -231,4 +232,34 @@ for p in $(kubectl -n "$namespace" get pods -l app.kubernetes.io/name=foundry -o
   [[ "$restarts" == "0" ]] || fail "$p restarted $restarts times"
 done
 ((status == 0)) || fail "the smoke test found KO routes"
-echo "kind install and smoke test passed. Remove the cluster with: kind delete cluster --name ${cluster}"
+
+echo "== helm upgrade foundry to storage.mode sqlite (one replica, the schema Job of Atlas before the start)"
+# The SQLite database on a ReadWriteOnce claim of its own. Switching from file imports nothing (Q1 of #617).
+kubectl -n "$namespace" apply -f - <<'YAML'
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: foundry-state
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 64Mi
+YAML
+jq '. + {replicaCount: 1, storage: {mode: "sqlite", sqlite: {volume: {persistentVolumeClaim: {claimName: "foundry-state"}}}}}' \
+  "$work/values.json" >"$work/values-sqlite.json"
+"${helm[@]}" upgrade foundry "$chart" --namespace "$namespace" --values "$work/values-sqlite.json" --wait --timeout 5m
+# Foundry refuses to start on a database without the schema: a ready pod is one the schema Job prepared.
+sqlite_ready() {
+  kubectl -n "$namespace" rollout status deployment/foundry --timeout=180s
+  ready=$(kubectl -n "$namespace" get deployment foundry -o jsonpath='{.status.readyReplicas}')
+  [[ "$ready" == "1" ]] || fail "expected 1 ready replica in sqlite mode, found ${ready:-0}"
+  pod=$(kubectl -n "$namespace" get pods -l app.kubernetes.io/name=foundry --field-selector=status.phase=Running -o jsonpath='{.items[0].metadata.name}')
+  [[ "$(kubectl -n "$namespace" get pod "$pod" -o jsonpath='{.status.containerStatuses[0].restartCount}')" == "0" ]] ||
+    fail "$pod restarted in sqlite mode"
+}
+sqlite_ready
+echo "== restart foundry in sqlite mode: it starts again on the same database"
+kubectl -n "$namespace" rollout restart deployment/foundry
+sqlite_ready
+echo "kind install, smoke test and sqlite mode passed. Remove the cluster with: kind delete cluster --name ${cluster}"

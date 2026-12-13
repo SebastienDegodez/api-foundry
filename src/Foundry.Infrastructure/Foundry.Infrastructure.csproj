@@ -2,6 +2,8 @@
   <PropertyGroup>
     <!-- The code [LibraryImport] generates for libc open(2) (PatientFile: no symbolic link followed, no blocking read). -->
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Dapper.AOT writes the SQLite commands and row mappings at build time, through interceptors (no reflection). -->
+    <InterceptorsNamespaces>$(InterceptorsNamespaces);Dapper.AOT</InterceptorsNamespaces>
   </PropertyGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="Foundry.UnitTest" />
@@ -19,6 +21,10 @@
     <PackageReference Include="JsonSchema.Net" />
     <!-- Cucumber's Gherkin parser, the scenarios of a feature document (EP-014-S03): Native AOT safe, see docs/architecture/aot-dependencies.md. -->
     <PackageReference Include="Gherkin" />
+    <!-- The state of an instance in SQLite (foundry.storage.mode sqlite): bundled native SQLite and Dapper.AOT, Native AOT safe, see docs/architecture/aot-dependencies.md. -->
+    <PackageReference Include="Microsoft.Data.Sqlite" />
+    <PackageReference Include="Dapper" />
+    <PackageReference Include="Dapper.AOT" />
     <!-- The composition of the adapters (AddFoundry… extensions) the entry points call: Program.cs stays minimal. -->
     <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" />
     <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" />

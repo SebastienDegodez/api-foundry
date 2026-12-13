@@ -14,8 +14,8 @@ It prints `OK <name>` or `FAIL <name>: reason` per dependency and exits non-zero
 | Grpc.AspNetCore + Google.Protobuf + Grpc.Tools + Grpc.Net.Client (OTLP traces) | ✅ | none | The repository's OTLP protos compiled by Grpc.Tools; Kestrel on a random port; one `ExportTraceServiceRequest` through gRPC (HTTP/2) and one OTLP/HTTP protobuf body (`POST /v1/traces`) over HTTP/2 and over HTTP/1.1, as real exporters send it, received and decoded. |
 | Microsoft.AspNetCore.Authentication.JwtBearer | ✅ | none | Keys found by OIDC metadata discovery over HTTP/1.1 (`/.well-known/openid-configuration` then `jwks_uri`, as with Keycloak); token signed in process with `JsonWebTokenHandler`, validated by the JwtBearer handler (401 without token, 200 with it). Set `MapInboundClaims = false` to keep the `sub` claim name. |
 | System.CommandLine | ✅ | none | Parses a command with an option (`RootCommand`, `Command`, `Option<T>`, `GetValue`). |
-| Microsoft.Data.Sqlite (bundled native SQLite) | ✅ | none | Local SQLite file: a transaction, write-ahead logging, full-text search (FTS5). The native library ships beside the binary. |
-| Dapper + Dapper.AOT | ✅ | none | Queries and commands mapped at build time (interceptors, `[module: DapperAot]`): filtered query, update, scalar. A list of parameter objects is not expanded into several executions: one call per row. |
+| Microsoft.Data.Sqlite (bundled native SQLite) | ✅ | none | Local SQLite file: a transaction, write-ahead logging, full-text search (FTS5). The native library ships beside the binary. Chosen for the state of an instance in `sqlite` mode; the spike also runs Foundry's SQLite adapters natively. |
+| Dapper + Dapper.AOT | ✅ | none | Queries and commands mapped at build time (interceptors, `[module: DapperAot]`): filtered query, update, scalar. A list of parameter objects is not expanded into several executions: one call per row. Chosen with Microsoft.Data.Sqlite for the state in SQLite. An `Execute` given a transaction is not intercepted, so Dapper's reflection reaches the binary and ILC fails (IL2104, IL3053): such writes go through a `SqliteCommand`. |
 
 ## Rejected
 
