@@ -146,8 +146,9 @@ public sealed partial class StateStorageSteps
         var contracts = new InMemoryContracts();
         var traffic = new InMemoryObservedTraffic();
         var teamContracts = new ListTeamContractsUseCase(new ApiOwnership(contracts, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(contracts))), contracts,
-            new RetrieveDeclaredContractFilesUseCase(contracts), new RepositoryDeclaration(contracts), contracts, contracts);
-        return new ListPathPatternsUseCase(new PathPatterns(teamContracts, new InMemoryContractReader(), new ListObservedExchangesUseCase(traffic, traffic, traffic),
+            new TeamDeclaredContractFiles(new RetrieveDeclaredContractFilesUseCase(contracts)), new RepositoryDeclaration(contracts), contracts, contracts);
+        var observedExchanges = new ObservedTrafficExchanges(new ListObservedExchangesUseCase(traffic, traffic, traffic));
+        return new ListPathPatternsUseCase(new PathPatterns(teamContracts, new InMemoryContractReader(), observedExchanges,
             new RetrieveTeamDictionariesUseCase(new NoDictionaries()), journal));
     }
 
@@ -165,7 +166,7 @@ public sealed partial class StateStorageSteps
     {
         var sources = new InMemorySources();
         var owned = new OwnedAudits(audits, new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
-            new RetrieveDeclaredContractFilesUseCase(sources), new RetrievePrimarySourceUseCase(new GitIsPrimary()));
+            new TeamDeclaredRepositories(new RetrieveDeclaredContractFilesUseCase(sources)), new RetrievePrimarySourceUseCase(new GitIsPrimary()));
         var listed = new ListContractAuditsUseCase(owned).List(teamSpace);
         var retrieve = new RetrieveContractAuditUseCase(owned);
         return Json(listed) + '\n' + string.Join('\n', listed.Contracts.Select(contract => Json(retrieve.Retrieve(teamSpace, contract.Key))));
