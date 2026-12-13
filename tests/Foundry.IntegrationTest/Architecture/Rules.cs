@@ -228,6 +228,37 @@ internal static class Rules
         .GetProperties(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public)
         .Any(property => property.PropertyType == typeof(Guid) || property.PropertyType.Name.EndsWith("Id", StringComparison.Ordinal));
 
+    /// <summary>
+    /// The classes of the layer (<paramref name="root"/>) that hold a port in a field or a constructor parameter, except the
+    /// use cases, the handlers of domain events (<c>*Handler</c>) and the implementations of a <c>Published</c> interface. A
+    /// port is an interface of the layer, or a domain repository (<paramref name="domainRoot"/>, <see cref="PortNames"/>).
+    /// A class that is neither an entry point nor a published implementation holds no port: its decision belongs to the domain.
+    /// </summary>
+    public static string[] ClassesHoldingAPort(Layer layer, string root, string domainRoot, params string[] knownGaps)
+    {
+        var types = CecilTypes(layer);
+        return [
+            .. types.Values
+                .Where(type => type.DeclaringType is null && !type.IsInterface && type.IsClass && !type.Name.StartsWith('<')
+                    && type.FullName.StartsWith(root, StringComparison.Ordinal)
+                    && !type.Name.EndsWith(UseCase, StringComparison.Ordinal) && !type.Name.EndsWith("Handler", StringComparison.Ordinal)
+                    && !type.Interfaces.Any(implemented => implemented.InterfaceType.FullName.Contains(".Published.", StringComparison.Ordinal)))
+                .Where(type => Members(type).SelectMany(HeldTypes).SelectMany(NamesOf).Any(name => IsPort(name, types, root, domainRoot)))
+                .Select(type => type.FullName)
+                .Where(name => !knownGaps.Contains(name))
+                .Order(StringComparer.Ordinal),
+        ];
+    }
+
+    private static bool IsPort(string name, IReadOnlyDictionary<string, TypeDefinition> types, string root, string domainRoot) =>
+        (name.StartsWith(root, StringComparison.Ordinal) && types.TryGetValue(name, out var definition) && definition.IsInterface)
+        || (name.StartsWith(domainRoot, StringComparison.Ordinal) && System.Text.RegularExpressions.Regex.IsMatch(name, @"\.I\w*Repository$"));
+
+    /// <summary>The types a class holds: its fields and the parameters of its constructors.</summary>
+    private static IEnumerable<TypeReference> HeldTypes(TypeDefinition type) =>
+        type.Fields.Select(field => field.FieldType)
+            .Concat(type.Methods.Where(method => method.IsConstructor).SelectMany(method => method.Parameters.Select(parameter => parameter.ParameterType)));
+
     /// <summary>The known gaps of <paramref name="rule"/> that no longer break it: each must leave its list.</summary>
     public static string[] StaleGaps(Func<string[], string[]> rule, IEnumerable<string> knownGaps)
     {

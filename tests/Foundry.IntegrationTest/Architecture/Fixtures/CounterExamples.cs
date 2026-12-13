@@ -339,6 +339,27 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Domain.Ordering.Services
     }
 }
 
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.Ordering
+{
+    /// <summary>A port of the ordering feature: the gateway of the orders.</summary>
+    internal interface IOrderGateway
+    {
+        object? Find();
+    }
+
+    /// <summary>Counter-example: a service of the application that holds a port and is neither a use case nor a handler.</summary>
+    internal sealed class PriceCalculator(IOrderGateway orders)
+    {
+        public object? Price() => orders.Find();
+    }
+
+    /// <summary>A use case may hold its ports: allowed.</summary>
+    internal sealed class PlaceOrderUseCase(IOrderGateway orders)
+    {
+        public object? Use() => orders.Find();
+    }
+}
+
 namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.Ordering.Published
 {
     /// <summary>A published record that holds a value object of the domain: allowed.</summary>

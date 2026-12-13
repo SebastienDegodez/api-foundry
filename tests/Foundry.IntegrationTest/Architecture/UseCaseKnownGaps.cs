@@ -137,4 +137,40 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Proposal.ReadMicrocksExamplesUseCase",
         "Foundry.Application.Proposal.RejectProposedContractUseCase",
     ];
+
+    /// <summary>The application classes that hold a port without being a use case, a handler or a published implementation (a type name), measured.</summary>
+    public static readonly string[] ClassesHoldingAPort =
+    [
+        "Foundry.Application.Design.AiGapFilling",
+        "Foundry.Application.Design.ContractCoverage",
+        "Foundry.Application.Design.FollowedDivergences",
+        "Foundry.Application.Design.PathDecisionRecorder",
+        "Foundry.Application.Design.PathPatterns",
+        "Foundry.Application.Design.ScenarioLinks",
+        "Foundry.Application.Design.TeamRestContracts",
+        "Foundry.Application.Design.TrafficCalls",
+        "Foundry.Application.Design.TrafficCandidates",
+        "Foundry.Application.Design.TrafficFlows",
+        "Foundry.Application.Proposal.ContractChangeTrace",
+        "Foundry.Application.Proposal.ContractCorrections",
+        "Foundry.Application.Proposal.CorrectionPullRequests",
+        "Foundry.Application.Proposal.ItemDecisions",
+        "Foundry.Application.Proposal.MergeEligibility",
+        "Foundry.Application.Proposal.ProposedContractDecisions",
+        "Foundry.Application.Proposal.PullRequestDescriptions",
+        "Foundry.Application.Proposal.PullRequestMarkdown",
+        "Foundry.Application.Proposal.PullRequestTrace",
+        "Foundry.Application.Proposal.TeamFolderChanges",
+        "Foundry.Application.Shared.ContractAudits.OwnedAudits",
+        "Foundry.Application.Shared.ContractAudits.TeamRulesets",
+        "Foundry.Application.Shared.Design.ApiChangeRights",
+        "Foundry.Application.Shared.Design.ApiOwnership",
+        "Foundry.Application.Shared.Design.PullRequestContracts",
+        "Foundry.Application.Shared.Design.ScenarioFeatureReader",
+        "Foundry.Application.Shared.Design.TeamContractSources",
+        "Foundry.Application.Shared.Design.WorkflowViewBuilder",
+        "Foundry.Application.Shared.TeamContext.RepositoryAccess",
+        "Foundry.Application.Shared.TeamContext.RepositoryDeclaration",
+        "Foundry.Application.Shared.TeamContext.ReviseTeamFolder",
+    ];
 }

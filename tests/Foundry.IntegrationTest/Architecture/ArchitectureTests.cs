@@ -122,6 +122,15 @@ public sealed class ArchitectureTests
     public void Command_handlers_take_an_identified_command_and_return_nothing() =>
         Assert.Empty(Rules.CommandHandlersBreakingCqs(Layer.Application, UseCaseKnownGaps.CommandHandlersBreakingCqs));
 
+    /// <summary>
+    /// An application class that is neither a use case, a domain event handler nor a published implementation holds no port
+    /// (a gateway or a repository): the decision it makes belongs to the domain, the port is held by the use case that
+    /// reaches the outside. Known gaps, to move the decision into the domain feature by feature.
+    /// </summary>
+    [Fact]
+    public void Application_services_hold_no_port() =>
+        Assert.Empty(Rules.ClassesHoldingAPort(Layer.Application, "Foundry.Application.", "Foundry.Domain.", UseCaseKnownGaps.ClassesHoldingAPort));
+
     /// <summary>A use case takes at most five parameters; more means it does several things. Known gaps, to split feature by feature.</summary>
     [Fact]
     public void Application_use_cases_take_at_most_five_parameters() =>
@@ -135,6 +144,8 @@ public sealed class ArchitectureTests
             .. Rules.StaleGaps(gaps => Rules.UseCasesOverTheParameterBound(Layer.Application, 5, gaps), UseCaseKnownGaps.OverTheParameterBound),
             .. Rules.StaleGaps(SharedUsingAFeature, UseCaseKnownGaps.SharedUsingAFeature),
             .. Rules.StaleGaps(gaps => Rules.CommandHandlersBreakingCqs(Layer.Application, gaps), UseCaseKnownGaps.CommandHandlersBreakingCqs),
+            .. Rules.StaleGaps(gaps => Rules.ClassesHoldingAPort(Layer.Application, "Foundry.Application.", "Foundry.Domain.", gaps),
+                UseCaseKnownGaps.ClassesHoldingAPort),
             .. Rules.StaleGaps(gaps => Rules.DomainServicesReferencingAPort(Layer.Domain, Rules.PortNames, gaps),
                 UseCaseKnownGaps.DomainServicesReferencingAPort),
             .. Rules.StaleGaps(gaps => Rules.PublishedNamespaceBreaks(Layer.Application, "Foundry.Application.", "Foundry.Domain.", gaps),
