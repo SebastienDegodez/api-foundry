@@ -173,6 +173,14 @@ public sealed class CounterExampleTests
         Assert.DoesNotContain(Fixtures + ".Domain.Pricing.IPriceRepository", Rules.TypesDependingOnAsync(Domain));
 
     [Fact]
+    public void Token_rule_fails_on_a_defaulted_token_but_spares_a_passed_one()
+    {
+        Assert.True(Rules.DefaultsACancellationToken("await Save(CancellationToken.None);"));
+        Assert.True(Rules.DefaultsACancellationToken("Task Run(CancellationToken cancellationToken = default);"));
+        Assert.False(Rules.DefaultsACancellationToken("Task Run(CancellationToken cancellationToken);"));
+    }
+
+    [Fact]
     public void Shared_rule_fails_on_a_shared_type_that_uses_a_feature() =>
         Assert.Contains(Fixtures + ".Features.Shared.SharedUsingAlpha",
             Rules.SharedUsesNoFeature(new Layer(Here, Fixtures + ".Features"), Fixtures + ".Features."));

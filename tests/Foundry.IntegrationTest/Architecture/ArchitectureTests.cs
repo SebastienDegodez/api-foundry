@@ -155,6 +155,7 @@ public sealed class ArchitectureTests
             .. Rules.StaleGaps(gaps => Rules.TypesDependingOnAUseCase(Layer.Infrastructure, Layer.Application.Namespace, Rules.CompositionRoots, gaps),
                 UseCaseKnownGaps.InfrastructureUsingAUseCase),
             .. Rules.StaleGaps(gaps => SourceLayers.SelectMany(layer => Rules.TypesBlockingOnATask(layer, gaps)).ToArray(), UseCaseKnownGaps.BlockingOnATask),
+            .. Rules.StaleGaps(gaps => Rules.SourceFilesDefaultingACancellationToken(SourceRoot(), gaps), UseCaseKnownGaps.DefaultingACancellationToken),
         ]);
 
     private static readonly Layer[] SourceLayers = [Layer.Domain, Layer.Application, Layer.Infrastructure, Layer.Api, Layer.Cli];
@@ -247,6 +248,14 @@ public sealed class ArchitectureTests
     public void Domain_types_depend_on_no_task_but_the_repositories() =>
         Assert.Empty(Rules.TypesDependingOnAsync(Layer.Domain));
 
+    /// <summary>
+    /// No source file defaults a cancellation token (<c>CancellationToken.None</c>, a parameter defaulted to <c>default</c>):
+    /// a token that nobody passes cannot cancel the I/O. Known gaps, to pass the token of the entry point instead.
+    /// </summary>
+    [Fact]
+    public void Source_defaults_no_cancellation_token() =>
+        Assert.Empty(Rules.SourceFilesDefaultingACancellationToken(SourceRoot(), UseCaseKnownGaps.DefaultingACancellationToken));
+
     // ----- Domain style -----
 
     [Fact]
@@ -287,6 +296,8 @@ public sealed class ArchitectureTests
         { "Api", Layer.Api },
         { "Cli", Layer.Cli },
     };
+
+    private static string SourceRoot() => Path.GetDirectoryName(SourceDirectory("Foundry.Domain"))!;
 
     private static string SourceDirectory(string project) => Path.GetDirectoryName(ProjectFile(project))!;
 

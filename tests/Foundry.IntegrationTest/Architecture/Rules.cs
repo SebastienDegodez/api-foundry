@@ -597,6 +597,27 @@ internal static class Rules
     private static bool IsAsyncDependency(string name) =>
         name.StartsWith("System.Threading.Tasks.", StringComparison.Ordinal) || name == "System.Threading.CancellationToken";
 
+    /// <summary>A cancellation token the source defaults: <c>CancellationToken.None</c>, <c>default(CancellationToken)</c>, <c>new CancellationToken()</c> or a parameter defaulted to <c>default</c>.</summary>
+    public const string DefaultedCancellationToken = @"CancellationToken\.None\b|default\(\s*CancellationToken\s*\)|new\s+CancellationToken\s*\(\s*\)|CancellationToken\s+\w+\s*=\s*default\b";
+
+    /// <summary>Whether a source text defaults a cancellation token (see <see cref="DefaultedCancellationToken"/>).</summary>
+    public static bool DefaultsACancellationToken(string source) =>
+        System.Text.RegularExpressions.Regex.IsMatch(source, DefaultedCancellationToken);
+
+    /// <summary>
+    /// The source files under <paramref name="sourceRoot"/> that default a cancellation token, as paths relative to it (<c>/</c>
+    /// separated, <c>obj</c> and <c>bin</c> left out). A default token cannot be cancelled: the entry point passes its token down.
+    /// </summary>
+    public static string[] SourceFilesDefaultingACancellationToken(string sourceRoot, params string[] knownGaps) =>
+    [
+        .. Directory.EnumerateFiles(sourceRoot, "*.cs", SearchOption.AllDirectories)
+            .Select(file => Path.GetRelativePath(sourceRoot, file).Replace('\\', '/'))
+            .Where(file => !file.Split('/').Any(segment => segment is "obj" or "bin"))
+            .Where(file => DefaultsACancellationToken(File.ReadAllText(Path.Combine(sourceRoot, file))))
+            .Where(file => !knownGaps.Contains(file))
+            .Order(StringComparer.Ordinal),
+    ];
+
     public static string Violations(string rule, string[] names) => $"{rule}. Violations: {string.Join(", ", names)}";
 
     private static string[] Names(NetArchTest.Rules.TestResult result) => [.. result.FailingTypeNames ?? []];
