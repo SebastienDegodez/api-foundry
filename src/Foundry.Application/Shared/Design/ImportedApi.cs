@@ -32,6 +32,9 @@ public sealed record ImportedApi
     /// <summary>When Microcks last imported the API's main artifact; none when Microcks gives no date.</summary>
     public DateTimeOffset? ImportedAt { get; init; }
 
+    /// <summary>How Microcks serves it: REST unless the catalogue's reading tells otherwise (FR-101).</summary>
+    public ImportedApiProtocol Protocol { get; init; } = ImportedApiProtocol.Rest;
+
     /// <summary>An API imported without a repository (an uploaded file), without label.</summary>
     public static ImportedApi Of(ApiIdentity api) => new(api, [], []);
 }

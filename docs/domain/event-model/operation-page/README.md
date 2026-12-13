@@ -32,7 +32,7 @@ Context: Catalogue. Trigger: each pass of the projection of the catalogue, under
 
 Rules:
 
-- **Every API of the catalogue**, whatever its owner: an API of no known team has its operations too.
+- **Every REST API of the catalogue**, whatever its owner: an API of no known team has its operations too. An Events or GraphQL API ([API catalogue](../api-catalogue/README.md), #552) has no OpenAPI contract in Microcks: it is never described, and its card offers no « Opérations ».
 - **One document per API**, beside the internal view: reading the catalogue never reads the operations, and a page reads only those of its API.
 - **The version described.** A document holds the version it describes; the page of an API reads the document of the version in force only.
 - **A failure keeps the last description.** No contract in Microcks, a text that cannot be read, is no OpenAPI 3.x document or is too large to describe, Microcks not answering for this contract: the document kept stays as it is, and the other APIs are described; nothing is thrown.

@@ -169,6 +169,36 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Application
         public object Use() => service;
     }
 
+    /// <summary>Counter-example: a use case that news another use case in a method body, where no constructor shows it.</summary>
+    internal sealed class NewingInAMethodUseCase
+    {
+        public object Use() => new ChainedUseCase();
+    }
+
+    /// <summary>A command that carries the identifier of the order it changes.</summary>
+    internal sealed record AdjustCommand(Guid OrderId);
+
+    /// <summary>A command that carries no identifier.</summary>
+    internal sealed record NamelessCommand(string Label);
+
+    /// <summary>A command handler that returns nothing and carries an identifier: allowed.</summary>
+    internal sealed class AdjustingUseCase
+    {
+        public void Handle(AdjustCommand command) { }
+    }
+
+    /// <summary>Counter-example: a command handler that returns a value.</summary>
+    internal sealed class ReturningUseCase
+    {
+        public object Handle(AdjustCommand command) => command;
+    }
+
+    /// <summary>Counter-example: a command handler whose command carries no identifier.</summary>
+    internal sealed class NamelessUseCase
+    {
+        public void Handle(NamelessCommand command) { }
+    }
+
     /// <summary>Counter-example: a use case that takes six parameters.</summary>
     internal sealed class CrowdedUseCase(object a, object b, object c, object d, object e, object f)
     {
@@ -196,6 +226,18 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Infrastructure
     internal sealed class InfrastructureReachingEntryPoint
     {
         public object Use() => new EntryPoint.AnEntryPointType();
+    }
+
+    /// <summary>Counter-example: an adapter that calls a use case through its constructor.</summary>
+    internal sealed class AdapterCallingUseCase(Application.ChainedUseCase useCase)
+    {
+        public object Use() => useCase;
+    }
+
+    /// <summary>A composition root that builds a use case for its adapters: allowed, it runs none.</summary>
+    internal sealed class CompositionRootServices
+    {
+        public object Build() => new Application.ChainedUseCase();
     }
 }
 
@@ -263,6 +305,79 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.EntryPoint
     internal sealed class AnEntryPointType;
 }
 
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Domain.Ordering.ValueObjects
+{
+    internal sealed class Amount;
+}
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Domain.Ordering.Entities
+{
+    internal sealed class Order;
+}
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Domain.Ordering
+{
+    /// <summary>An outbound port of the domain: a repository of orders.</summary>
+    internal interface IOrderRepository
+    {
+        object? Find();
+    }
+}
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Domain.Ordering.Services
+{
+    /// <summary>Counter-example: a domain service that reads through a repository port.</summary>
+    internal sealed class PricingService(IOrderRepository orders)
+    {
+        public object? Use() => orders.Find();
+    }
+
+    /// <summary>A domain service that decides with its value objects only: allowed.</summary>
+    internal sealed class DiscountService
+    {
+        public object Use() => new ValueObjects.Amount();
+    }
+}
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.Ordering
+{
+    /// <summary>A port of the ordering feature: the gateway of the orders.</summary>
+    internal interface IOrderGateway
+    {
+        object? Find();
+    }
+
+    /// <summary>Counter-example: a service of the application that holds a port and is neither a use case nor a handler.</summary>
+    internal sealed class PriceCalculator(IOrderGateway orders)
+    {
+        public object? Price() => orders.Find();
+    }
+
+    /// <summary>A use case may hold its ports: allowed.</summary>
+    internal sealed class PlaceOrderUseCase(IOrderGateway orders)
+    {
+        public object? Use() => orders.Find();
+    }
+}
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.Ordering.Published
+{
+    /// <summary>A published record that holds a value object of the domain: allowed.</summary>
+    internal sealed class OrderView
+    {
+        public object Use() => new Domain.Ordering.ValueObjects.Amount();
+    }
+
+    /// <summary>Counter-example: a published type that holds a domain entity.</summary>
+    internal sealed class EntityHolder
+    {
+        public object Use() => new Domain.Ordering.Entities.Order();
+    }
+
+    /// <summary>Counter-example: a use case in a published namespace.</summary>
+    internal sealed class ListOrdersUseCase;
+}
+
 namespace Foundry.IntegrationTest.Architecture.Fixtures.Features.Alpha
 {
     /// <summary>Counter-example: a feature that uses another feature.</summary>
@@ -270,11 +385,22 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Features.Alpha
     {
         public object Use() => new Beta.BetaType();
     }
+
+    /// <summary>A feature that reads another through its published namespace: allowed.</summary>
+    internal sealed class UsesBetaThroughPublished
+    {
+        public object Use() => new Beta.Published.BetaRecord();
+    }
 }
 
 namespace Foundry.IntegrationTest.Architecture.Fixtures.Features.Beta
 {
     internal sealed class BetaType;
+}
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Features.Beta.Published
+{
+    internal sealed class BetaRecord;
 }
 
 namespace Foundry.IntegrationTest.Architecture.Fixtures.Features.Shared
@@ -327,5 +453,80 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Reaching.Feature
     internal sealed class UsingAPublicReader(ReadPublicRecords reader)
     {
         public string Use() => reader.Read();
+    }
+}
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.Waiting
+{
+    /// <summary>Counter-example: an application class that waits for a task with GetAwaiter().GetResult().</summary>
+    internal sealed class BlockingReader
+    {
+        public object? Read() => System.Threading.Tasks.Task.FromResult<object?>(null).GetAwaiter().GetResult();
+    }
+
+    /// <summary>An await is no wait: allowed.</summary>
+    internal sealed class AwaitingReader
+    {
+        public async System.Threading.Tasks.Task<object?> ReadAsync() => await System.Threading.Tasks.Task.FromResult<object?>(null);
+    }
+
+    /// <summary>Counter-example: an async method that waits for a task with GetAwaiter().GetResult() before it awaits another one.</summary>
+    internal sealed class BlockingInsideAnAsyncMethod
+    {
+        public async System.Threading.Tasks.Task ReadAsync()
+        {
+            SomethingAsync().GetAwaiter().GetResult();
+            await SomethingAsync();
+        }
+
+        private static System.Threading.Tasks.Task SomethingAsync() => System.Threading.Tasks.Task.CompletedTask;
+    }
+
+    /// <summary>Counter-example: a class that waits for a task with the Result of a Task&lt;T&gt;.</summary>
+    internal sealed class ResultReader
+    {
+        public int Read() => System.Threading.Tasks.Task.FromResult(1).Result;
+    }
+
+    /// <summary>Counter-example: a class that waits for a task with Task.Wait().</summary>
+    internal sealed class WaitingReader
+    {
+        public void Read() => System.Threading.Tasks.Task.CompletedTask.Wait();
+    }
+}
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.Reading
+{
+    /// <summary>Counter-example: an asynchronous port that takes no cancellation token, so that its caller cannot cancel it.</summary>
+    internal interface IReader
+    {
+        System.Threading.Tasks.Task<string> ReadAsync(string key);
+    }
+
+    /// <summary>An asynchronous port that takes its cancellation token last: allowed.</summary>
+    internal interface ITokenReader
+    {
+        System.Threading.Tasks.Task<string> ReadAsync(string key, System.Threading.CancellationToken cancellationToken);
+    }
+}
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Domain.Pricing
+{
+    /// <summary>Counter-example: a domain value object that returns a task: the domain stays synchronous.</summary>
+    internal sealed class AsyncPrice
+    {
+        public System.Threading.Tasks.Task<decimal> Amount() => System.Threading.Tasks.Task.FromResult(1m);
+    }
+
+    /// <summary>Counter-example: a domain value object that streams its prices: an async enumerable is asynchronous too.</summary>
+    internal sealed class StreamingPrice
+    {
+        public System.Collections.Generic.IAsyncEnumerable<int> Amounts() => throw new System.NotSupportedException();
+    }
+
+    /// <summary>A domain repository persists an aggregate asynchronously: allowed.</summary>
+    internal interface IPriceRepository
+    {
+        System.Threading.Tasks.Task<AsyncPrice?> FindAsync(System.Threading.CancellationToken cancellationToken);
     }
 }

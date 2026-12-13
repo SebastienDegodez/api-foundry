@@ -24,6 +24,11 @@ helm.sh/chart: {{ printf "%s-%s" .Chart.Name .Chart.Version }}
 /var/run/secrets/foundry/github-app
 {{- end -}}
 
+{{/* Directory where the TLS certificate and key of the existing Secret are mounted. */}}
+{{- define "foundry.tlsDir" -}}
+/var/run/secrets/foundry/tls
+{{- end -}}
+
 {{/* Directory where the Azure DevOps token of the existing Secret is mounted. */}}
 {{- define "foundry.azureDevOpsTokenDir" -}}
 /var/run/secrets/foundry/azure-devops

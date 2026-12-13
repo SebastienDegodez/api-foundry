@@ -54,7 +54,7 @@ public sealed partial class UnstableAndMaskedFieldsSteps
         proposeTrafficExamples = new ProposeTrafficExamplesUseCase(
             TrafficProposalWiring.Candidates(contracts, contractReader, traffic),
             written,
-            new SubmitProposalUseCase(proposals),
+            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(teamFolder)),
             new SeededDrawSource());
         retrieveProposal = new RetrieveProposalUseCase(proposals);

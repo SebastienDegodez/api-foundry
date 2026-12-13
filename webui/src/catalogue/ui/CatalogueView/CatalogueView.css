@@ -1,17 +1,21 @@
-@scope (#catalogue) {
+/* The catalogue page as the mock-up draws it: a large title, its intro and the date of the last verification, then the
+   filters and the cards of the APIs, three a row on a wide screen, with the « Changements récents » panel on their right;
+   under them on a narrow screen. */
+@scope (#catalogue) to (.api-card, .filters, #recent-changes) {
   .zone-header {
-    margin-bottom: 1em;
+    margin-bottom: 1.2em;
   }
   .zone-header h2 {
     margin: 0;
-    font-size: 1.3em;
+    font-size: 1.7em;
+    letter-spacing: -0.01em;
   }
   .zone-header p {
-    margin: 0.2em 0 0;
+    margin: 0.3em 0 0;
     color: var(--muted);
   }
   .zone-header p.verified {
-    margin-top: 0.4em;
+    margin-top: 0.2em;
     font-size: 0.9em;
   }
   /* « ancienne »: the warning colour of the theme, AA on the page in Paper (5.8:1) and Deep Ink (6.8:1). */
@@ -19,7 +23,6 @@
     color: var(--warning);
     font-weight: 600;
   }
-  /* The APIs, then the « Changements récents » panel on their right; under them on a narrow screen. */
   .columns {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(16em, 22em);
@@ -31,96 +34,25 @@
       grid-template-columns: minmax(0, 1fr);
     }
   }
-  .filters {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.6em 2em;
-    margin-bottom: 1em;
+  .apis {
+    min-width: 0;
   }
-  .filters fieldset {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.4em 1em;
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(16em, 1fr));
+    gap: 1em;
     margin: 0;
     padding: 0;
-    border: none;
+    list-style: none;
   }
-  .filters legend {
-    float: left;
-    margin-right: 0.4em;
-    color: var(--muted);
-    font-weight: 600;
+  .cards > li {
+    display: flex;
+    min-width: 0;
   }
-  .filters label {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4em;
+  .cards > li > * {
+    flex: 1;
   }
-  .filters label.protocol,
-  .filters label.state {
-    color: var(--muted);
-    font-weight: 600;
-  }
-  .card {
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: 8px;
-    width: 100%;
-    border-collapse: collapse;
-  }
-  th,
-  td {
-    padding: 0.6em 1em;
-    text-align: left;
-    border-bottom: 1px solid var(--line);
-  }
-  tbody tr:last-child > * {
-    border-bottom: none;
-  }
-  thead th {
-    color: var(--muted);
-    font-weight: 600;
-    font-size: 0.9em;
-  }
-  tbody th {
-    font-weight: 600;
-  }
-  tbody th .link,
-  td .link.proposal {
-    font: inherit;
-    text-align: left;
-    background: none;
-    border: none;
-    padding: 0;
-    color: var(--primary);
-    text-decoration: underline;
-    cursor: pointer;
-  }
-  .owner.common,
-  .owner.unknown {
-    font-style: italic;
-  }
-  .version {
-    font-family: var(--mono);
-  }
-  .imported,
   .empty {
     color: var(--muted);
-  }
-  /* An API seen only in the traffic: « sans contrat » in the text colour, then the dated review of its proposed contract,
-     which opens it, on its own line. */
-  .imported.without-contract > span {
-    display: block;
-    color: var(--ink);
-    font-weight: 600;
-  }
-  td .link.proposal {
-    font-size: 0.9em;
-  }
-  /* A failed audit: the warning colour of the theme, AA on the card in Paper (6.2:1) and Deep Ink (5.8:1). */
-  .audit.failed {
-    color: var(--warning);
   }
 }

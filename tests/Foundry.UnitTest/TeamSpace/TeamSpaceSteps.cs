@@ -48,7 +48,7 @@ public sealed class TeamSpaceSteps
             new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(teamFolder)),
             contractReader,
             new ExamplesEchoWriter(),
-            new SubmitProposalUseCase(proposals),
+            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             AlgorithmCatalog.Of([]),
             new SeededDrawSource());
         retrieveProposal = new RetrieveProposalUseCase(proposals);

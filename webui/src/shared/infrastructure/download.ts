@@ -31,7 +31,7 @@ export async function saveWithSession(
 
 export function fileName(disposition: string | null | undefined, url: string): string {
   const named = /filename="?([^";]+)"?/.exec(disposition ?? '');
-  return named?.[1] ?? new URL(url, 'http://host.invalid').pathname.split('/').filter(Boolean).pop() ?? '';
+  return named?.[1] ?? new URL(url, 'https://host.invalid').pathname.split('/').filter(Boolean).pop() ?? '';
 }
 
 // A text the page holds (the corrected contract of a preview) saved under the name given, without leaving the page.

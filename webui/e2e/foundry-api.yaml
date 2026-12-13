@@ -207,7 +207,7 @@ paths:
                       "ui.catalogue.imported": "imported on {0} at {1}",
                       "ui.catalogue.importedAt": "Import",
                       "ui.catalogue.importedUnknown": "import date unknown",
-                      "ui.catalogue.intro": "Every REST API imported in Microcks, with its team and its version, dated by their import.",
+                      "ui.catalogue.intro": "Every REST, Events and GraphQL API imported in Microcks, with its protocol, its team and its version, dated by their import.",
                       "ui.catalogue.lastAudit": "Last audit",
                       "ui.catalogue.operations": "Operations",
                       "ui.catalogue.operations.of": "Operations of {0}",
@@ -221,6 +221,11 @@ paths:
                       "ui.catalogue.proposal.rejected": "proposed contract: rejected on {0}",
                       "ui.catalogue.protocol": "Protocol",
                       "ui.catalogue.protocol.any": "Every protocol",
+                      "ui.catalogue.protocol.EVENT": "Events",
+                      "ui.catalogue.protocol.GRAPHQL": "GraphQL",
+                      "ui.catalogue.protocol.REST": "REST",
+                      "ui.catalogue.recent.breaking": "breaking",
+                      "ui.catalogue.recent.compatible": "compatible",
                       "ui.catalogue.recent.empty": "No proposed version being compared yet.",
                       "ui.catalogue.recent.line": "{0} {1} → {2} · {3} breaking · {4}",
                       "ui.catalogue.recent.title": "Recent changes",
@@ -4762,7 +4767,7 @@ paths:
   /api/portal/catalogue:
     get:
       operationId: catalogue
-      summary: 'The catalogue of the portal: each REST API of Microcks once per name, its owner, its version, its import date and the dated summary of its last audit (EP-001-S03) and its dated contract / traffic divergences (EP-001-S10), under the filters chosen, dated by its last verification 8 minutes ago (FR-101, FR-102, NFR-03); the APIs seen only in the traffic, without contract, with the dated review of their proposed contract (EP-001-S15, FR-107). One example per filter, dispatched on scope, protocol and state: Lucas of checkout-team and payments-team reads « Mes API »; under « avec écarts » only acme-orders has a divergence its team did not accept.'
+      summary: 'The catalogue of the portal: each REST, Events and GraphQL API of Microcks once per name, its protocol, its owner, its version, its import date and, for a REST API, the dated summary of its last audit (EP-001-S03) and its dated contract / traffic divergences (EP-001-S10, EP-001-S16), under the filters chosen, dated by its last verification 8 minutes ago (FR-101, FR-102, NFR-03); the APIs seen only in the traffic, without contract, with the dated review of their proposed contract (EP-001-S15, FR-107); the protocol filter always offers REST, Events and GraphQL. One example per filter, dispatched on scope, protocol and state: Lucas of checkout-team and payments-team reads « Mes API »; under « avec écarts » only acme-orders has a divergence its team did not accept.'
       parameters:
         - name: scope
           in: query
@@ -4778,6 +4783,7 @@ paths:
             commonDivergences: {value: common}
             withoutContract: {value: all}
             proposed: {value: all}
+            allGraphQl: {value: all}
         - name: protocol
           in: query
           required: false
@@ -4785,6 +4791,7 @@ paths:
           examples:
             allRest: {value: REST}
             commonRest: {value: REST}
+            allGraphQl: {value: GRAPHQL}
         - name: state
           in: query
           required: false
@@ -4822,9 +4829,21 @@ paths:
                          "owner": {"kind": "team", "teams": ["payments-team"]}, "importedAt": "2026-12-09T10:12:00Z",
                          "audit": {"errors": 2, "warnings": 5, "auditedAt": "2026-12-09T10:20:00Z", "failedAt": null},
                          "divergences": {"breaking": 0, "nonBreaking": 0, "accepted": 0, "checkedAt": "2026-12-10T07:00:00Z", "ageMinutes": 120},
-                         "examples": {"reviewed": 12, "deliveredAt": "2026-12-08T16:30:00Z"}}
+                         "examples": {"reviewed": 12, "deliveredAt": "2026-12-08T16:30:00Z"}},
+                        {"name": "catalog-graph", "version": "3.0.0", "protocol": "GRAPHQL",
+                         "owner": {"kind": "common", "teams": []}, "importedAt": "2026-12-09T08:30:00Z",
+                         "audit": {"errors": null, "warnings": null, "auditedAt": null, "failedAt": null},
+                         "divergences": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}, "examples": {"reviewed": 0, "deliveredAt": null}},
+                        {"name": "orders-events", "version": "1.2.0", "protocol": "EVENT",
+                         "owner": {"kind": "team", "teams": ["logistics-team"]}, "importedAt": "2026-12-09T09:00:00Z",
+                         "audit": {"errors": null, "warnings": null, "auditedAt": null, "failedAt": null},
+                         "divergences": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}, "examples": {"reviewed": 0, "deliveredAt": null}},
+                        {"name": "stock-events", "version": "0.9.0", "protocol": "EVENT",
+                         "owner": {"kind": "unknown", "teams": []}, "importedAt": "2026-12-05T14:00:00Z",
+                         "audit": {"errors": null, "warnings": null, "auditedAt": null, "failedAt": null},
+                         "divergences": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}, "examples": {"reviewed": 0, "deliveredAt": null}}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST"],
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"],
                       "recentChanges": [
                         {"api": "acme-payments", "currentVersion": "2.4.1", "proposedVersion": "3.0.0", "breaking": 1, "comparedAt": "2026-12-09T09:50:00Z"}
                       ]
@@ -4838,7 +4857,7 @@ paths:
                          "audit": {"errors": 2, "warnings": 5, "auditedAt": "2026-12-09T10:20:00Z", "failedAt": null},
                          "divergences": {"breaking": 0, "nonBreaking": 0, "accepted": 0, "checkedAt": "2026-12-10T07:00:00Z", "ageMinutes": 120}}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST"], "recentChanges": []
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": []
                     }
                 common:
                   value:
@@ -4847,9 +4866,13 @@ paths:
                         {"name": "acme-geo", "version": "1.3.0", "protocol": "REST",
                          "owner": {"kind": "common", "teams": []}, "importedAt": "2026-12-09T09:40:00Z",
                          "audit": {"errors": 0, "warnings": 1, "auditedAt": "2026-12-08T16:00:00Z", "failedAt": null},
-                         "divergences": {"breaking": 0, "nonBreaking": 2, "accepted": 2, "checkedAt": "2026-12-10T08:00:00Z", "ageMinutes": 60}}
+                         "divergences": {"breaking": 0, "nonBreaking": 2, "accepted": 2, "checkedAt": "2026-12-10T08:00:00Z", "ageMinutes": 60}},
+                        {"name": "catalog-graph", "version": "3.0.0", "protocol": "GRAPHQL",
+                         "owner": {"kind": "common", "teams": []}, "importedAt": "2026-12-09T08:30:00Z",
+                         "audit": {"errors": null, "warnings": null, "auditedAt": null, "failedAt": null},
+                         "divergences": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST"], "recentChanges": []
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": []
                     }
                 allRest:
                   value:
@@ -4872,7 +4895,7 @@ paths:
                          "audit": {"errors": 2, "warnings": 5, "auditedAt": "2026-12-09T10:20:00Z", "failedAt": null},
                          "divergences": {"breaking": 0, "nonBreaking": 0, "accepted": 0, "checkedAt": "2026-12-10T07:00:00Z", "ageMinutes": 120}}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST"], "recentChanges": []
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": []
                     }
                 commonRest:
                   value:
@@ -4883,7 +4906,7 @@ paths:
                          "audit": {"errors": 0, "warnings": 1, "auditedAt": "2026-12-08T16:00:00Z", "failedAt": null},
                          "divergences": {"breaking": 0, "nonBreaking": 2, "accepted": 2, "checkedAt": "2026-12-10T08:00:00Z", "ageMinutes": 60}}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST"], "recentChanges": []
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": []
                     }
                 allDivergences:
                   value:
@@ -4894,11 +4917,11 @@ paths:
                          "audit": {"errors": 1, "warnings": 0, "auditedAt": "2026-12-08T17:00:00Z", "failedAt": "2026-12-10T08:50:00Z"},
                          "divergences": {"breaking": 1, "nonBreaking": 3, "accepted": 1, "checkedAt": "2026-12-10T08:00:00Z", "ageMinutes": 40}}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST"], "recentChanges": []
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": []
                     }
                 commonDivergences:
                   value:
-                    {"apis": [], "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST"], "recentChanges": []}
+                    {"apis": [], "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": []}
                 withoutContract:
                   value:
                     {
@@ -4919,7 +4942,7 @@ paths:
                          "proposedContract": {"state": "accepted", "at": "2026-12-05T11:00:00Z"},
                          "divergences": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST"], "recentChanges": []
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": []
                     }
                 proposed:
                   value:
@@ -4936,7 +4959,18 @@ paths:
                          "proposedContract": {"state": "accepted", "at": "2026-12-05T11:00:00Z"},
                          "divergences": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}}
                       ],
-                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST"], "recentChanges": []
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": []
+                    }
+                allGraphQl:
+                  value:
+                    {
+                      "apis": [
+                        {"name": "catalog-graph", "version": "3.0.0", "protocol": "GRAPHQL",
+                         "owner": {"kind": "common", "teams": []}, "importedAt": "2026-12-09T08:30:00Z",
+                         "audit": {"errors": null, "warnings": null, "auditedAt": null, "failedAt": null},
+                         "divergences": {"breaking": null, "nonBreaking": null, "accepted": null, "checkedAt": null, "ageMinutes": null}}
+                      ],
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST", "EVENT", "GRAPHQL"], "recentChanges": []
                     }
   /api/portal/apis/{name}/proposed-contract:
     get:

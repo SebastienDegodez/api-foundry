@@ -46,6 +46,9 @@ internal sealed class InMemoryContracts :
     /// <summary>The API's main artifact is imported into Microcks from this repository.</summary>
     public void ImportFrom(ApiIdentity api, RepositoryName repository) => importers[api] = repository;
 
+    /// <summary>Its REST APIs: the double serves no Events nor GraphQL API.</summary>
+    public IReadOnlyList<ImportedApi> ServedApis() => ImportedApis();
+
     public IReadOnlyList<ImportedApi> ImportedApis() => microcksDown
         ? throw new MicrocksUnavailableException()
         : [.. imported.Keys.Select(api => new ImportedApi(api, importers.TryGetValue(api, out var importer) ? [importer] : [], []))];

@@ -12,7 +12,7 @@ public sealed class CorrectPathPatternUseCase
 {
     private readonly PathDecisionRecorder recorder;
 
-    public CorrectPathPatternUseCase(ListPathPatternsUseCase patterns, IPathDecisionJournalGateway journal, TimeProvider clock)
+    public CorrectPathPatternUseCase(PathPatterns patterns, IPathDecisionJournalGateway journal, TimeProvider clock)
     {
         recorder = new PathDecisionRecorder(patterns, journal, clock);
     }
@@ -21,8 +21,8 @@ public sealed class CorrectPathPatternUseCase
     {
         var now = recorder.Now(command.TeamSpaceId);
         var proposed = PathDecisionRecorder.Listed(now, command.Proposed).Pattern;
-        var correction = new PathCorrection(proposed, PathPattern.Parse(command.Corrected, NamingOrigin.Person()));
-        return correction.Corrected.Text() == proposed.Text()
+        var correction = PathDecisions.Correction(proposed, PathPattern.Parse(command.Corrected, NamingOrigin.Person()));
+        return correction is null
             ? now
             : recorder.Record(command.TeamSpaceId, now, correction, command.Decider);
     }

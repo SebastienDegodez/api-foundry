@@ -48,6 +48,7 @@ Feature: Compléter les exemples d'un Arazzo existant
       | getOrder    | getOrder    | orderId=$steps.createOrder.outputs.orderId |                            |          |
     When Claire génère les exemples du workflow
     Then l'étape « cancelOrder » est signalée NoOperation, sur « cancelOrder »
+    And l'étape « cancelOrder » ne montre ni opération, ni exemple, ni origine
     And l'étape « getOrder » reçoit tout de même un exemple qui relit ORD-104233
 
   @AC-03 @happy-path
@@ -83,3 +84,10 @@ Feature: Compléter les exemples d'un Arazzo existant
     When Claire génère les exemples du workflow
     Then l'étape « findPayment » est signalée NoCoherentExample, sur « GET /payments »
     And aucun exemple nouveau n'est proposé pour « GET /payments »
+
+  @rules @error-path
+  Scenario: S7_Une équipe qui ne possède pas le contrat n'en génère pas les exemples Arazzo, et rien n'est proposé
+    Given Order API 1.3 est importée dans Microcks depuis le dépôt de l'équipe des commandes, qui la possède
+    When Claire génère les exemples du workflow
+    Then la génération est refusée : Order API 1.3 appartient à l'équipe des commandes
+    And aucune proposition n'est soumise

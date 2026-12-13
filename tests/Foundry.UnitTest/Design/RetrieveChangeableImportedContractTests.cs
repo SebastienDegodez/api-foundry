@@ -38,6 +38,9 @@ public sealed class RetrieveChangeableImportedContractTests
     {
         public List<ApiIdentity> Read { get; } = [];
 
+        /// <summary>Its REST APIs: the double serves no Events nor GraphQL API.</summary>
+        public IReadOnlyList<ImportedApi> ServedApis() => ImportedApis();
+
         public IReadOnlyList<ImportedApi> ImportedApis() => [new ImportedApi(Shop, [ShopRepository], [])];
 
         public ContractDocument? ContractOf(ApiIdentity api)

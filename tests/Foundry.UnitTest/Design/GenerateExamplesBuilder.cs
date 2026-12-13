@@ -63,7 +63,7 @@ internal sealed class GenerateExamplesBuilder(ITeamFolderGateway teamFolder, ICo
             new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(teamFolder)),
             contractReader,
             writer,
-            new SubmitProposalUseCase(proposals),
+            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             AlgorithmCatalog.Of([]),
             new SeededDrawSource(),
             aiChoices ?? throw new InvalidOperationException("a generation with AI needs the AI choices of the team spaces"),

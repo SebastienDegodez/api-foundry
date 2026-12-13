@@ -81,9 +81,6 @@ public sealed partial class CatalogueFilterSteps
     public void TheCatalogueLists(string listed) =>
         Assert.Equal(Expected(listed), Opened().Apis.Select(api => api.Api.Name.Value));
 
-    [Then(@"^le filtre protocole ne propose que REST$")]
-    public void TheProtocolFilterOffersOnlyRest() => Assert.Equal(["REST"], Opened().Protocols.Select(protocol => protocol.Name));
-
     [Then(@"^la page affiche « ([^»]+) »$")]
     public void ThePageShows(string mention)
     {

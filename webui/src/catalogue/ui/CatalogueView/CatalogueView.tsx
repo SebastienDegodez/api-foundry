@@ -1,13 +1,10 @@
-// The catalogue page of the portal (FR-101, FR-102, NFR-01, NFR-03): its header with the date of the last verification
-// (« ancienne » once stale), the filters (« Toutes », « Mes API », « Communes », and the protocol), then each REST API
-// with its team (or « API commune », or « propriétaire inconnu »), its version, when Microcks imported it, the dated
-// summary of its last audit, never a link to its detail (EP-001-S03), and its dated contract / traffic divergences, never
-// a verdict (EP-001-S10), its name opening its « Changements » page and « Opérations » the page of its operations
-// (FR-103); beside them, the « Changements récents » panel (FR-301, NFR-03). The state filter (« Sans contrat »,
-// « Contrat proposé », « Avec écarts ») and, for an API seen only in the traffic, « sans contrat » and the dated review of
-// its proposed contract, which opens it, in place of its operations (EP-001-S15, FR-107). Read only; every expression is
-// a row of the ViewModel.
-import { useId } from 'react';
+// The catalogue page of the portal (FR-101, FR-102, NFR-01, NFR-03), as the mock-up draws it
+// (docs/portal/maquettes/portal-catalogue.png): its header with the date of the last verification (« ancienne » once
+// stale), the filters as chips (« Toutes », « Mes API », « Communes », the protocols, the states), then a card per REST,
+// Events and GraphQL API (ApiCard); beside them, the « Changements récents » panel (FR-301, NFR-03). Read only; every
+// expression is a row of the ViewModel.
+import { ApiCard } from '../ApiCard/ApiCard';
+import { CatalogueFilters } from '../CatalogueFilters/CatalogueFilters';
 import { RecentChangesPanel } from '../RecentChangesPanel/RecentChangesPanel';
 import type { CatalogueViewModel } from '../useCatalogueViewModel/useCatalogueViewModel';
 
@@ -15,8 +12,6 @@ export type CatalogueViewProps = { viewModel: CatalogueViewModel };
 
 export const CatalogueView = ({ viewModel: vm }: CatalogueViewProps) => {
   const { label } = vm;
-  // The scope radios of this catalogue form one group of their own, whatever else the page holds.
-  const scopeGroup = useId();
   return (
     <section id="catalogue" className="catalogue" aria-labelledby="catalogue-title">
       <header className="zone-header">
@@ -30,85 +25,16 @@ export const CatalogueView = ({ viewModel: vm }: CatalogueViewProps) => {
       </header>
       <div className="columns">
         <div className="apis">
-          <div className="filters" role="group" aria-label={label('ui.catalogue.filters')}>
-            <fieldset className="scope">
-              <legend>{label('ui.catalogue.scope')}</legend>
-              {vm.scopes.map(scope => (
-                <label key={scope.value}>
-                  <input type="radio" name={scopeGroup} value={scope.value} checked={scope.chosen} onChange={() => vm.chooseScope(scope.value)} />
-                  {scope.label}
-                </label>
-              ))}
-            </fieldset>
-            <label className="protocol">
-              {label('ui.catalogue.protocol')}
-              <select className="foundry-select" value={vm.protocol} onChange={event => vm.chooseProtocol(event.target.value)}>
-                <option value="">{label('ui.catalogue.protocol.any')}</option>
-                {vm.protocols.map(protocol => (
-                  <option key={protocol} value={protocol}>{protocol}</option>
-                ))}
-              </select>
-            </label>
-            <label className="state">
-              {label('ui.catalogue.state')}
-              <select className="foundry-select" value={vm.state} onChange={event => vm.chooseState(event.target.value as CatalogueViewModel['state'])}>
-                <option value="">{label('ui.catalogue.state.any')}</option>
-                {vm.states.map(state => (
-                  <option key={state.value} value={state.value}>{state.label}</option>
-                ))}
-              </select>
-            </label>
-          </div>
+          <CatalogueFilters viewModel={vm} />
           {vm.empty ? <p className="empty">{vm.empty}</p> : null}
           {vm.rows && vm.rows.length > 0 ? (
-            <table className="card">
-              <thead>
-                <tr>
-                  <th scope="col">{label('ui.catalogue.api')}</th>
-                  <th scope="col">{label('ui.catalogue.owner')}</th>
-                  <th scope="col">{label('ui.catalogue.version')}</th>
-                  <th scope="col">{label('ui.catalogue.importedAt')}</th>
-                  <th scope="col">{label('ui.catalogue.lastAudit')}</th>
-                  <th scope="col">{label('ui.catalogue.divergences')}</th>
-                  <th scope="col">{label('ui.catalogue.examples')}</th>
-                  <th scope="col">{label('ui.catalogue.operations')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {vm.rows.map(row => (
-                  <tr key={row.key}>
-                    <th scope="row">
-                      <button type="button" className="link" title={label('ui.catalogue.changes.of', row.name)} onClick={() => vm.openChanges(row.name)}>
-                        {row.name}
-                      </button>
-                    </th>
-                    <td className={`owner ${row.kind}`}>{row.owner}</td>
-                    <td className="version">{row.version}</td>
-                    {row.proposal ? (
-                      <td className="imported without-contract">
-                        <span>{row.imported}</span>
-                        <button type="button" className="link proposal" title={label('ui.catalogue.proposal.of', row.name)} onClick={() => vm.openProposed(row.name)}>
-                          {row.proposal}
-                        </button>
-                      </td>
-                    ) : (
-                      <td className="imported">{row.imported}</td>
-                    )}
-                    <td className={row.auditFailed ? 'audit failed' : 'audit'}>{row.audit}</td>
-                    <td className="divergences">{row.divergences}</td>
-                    <td className="examples">{row.examples}</td>
-                    <td className="operations">
-                      {row.proposal ? null : (
-                        <button type="button" className="secondary small" title={label('ui.catalogue.operations.of', row.name)}
-                          onClick={() => vm.openOperations(row.name)}>
-                          {label('ui.catalogue.operations.open')}
-                        </button>
-                      )}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <ul className="cards">
+              {vm.rows.map(row => (
+                <li key={row.key}>
+                  <ApiCard row={row} label={label} onChanges={vm.openChanges} onOperations={vm.openOperations} onProposed={vm.openProposed} />
+                </li>
+              ))}
+            </ul>
           ) : null}
         </div>
         <RecentChangesPanel title={label('ui.catalogue.recent.title')} lines={vm.recentChanges} empty={vm.recentEmpty} onOpen={vm.openChanges} />

@@ -43,14 +43,34 @@ describe('catalogue', () => {
       { name: 'legacy-invoices', version: '1.0.0', protocol: 'REST', owner: { kind: 'unknown', teams: [] }, importedAt: null,
         audit: { errors: null, warnings: null, auditedAt: null, failedAt: local(2026, 12, 9, 10, 20) } }
     ])).toEqual([
-      { key: 'acme-payments 2.3.0', name: 'acme-payments', owner: 'payments-team', kind: 'team', version: 'v2.3.0', imported: 'ui.catalogue.imported|2026-12-09|10:12',
+      { key: 'acme-payments 2.3.0', name: 'acme-payments', protocol: 'ui.catalogue.protocol.REST', owner: 'payments-team', kind: 'team', version: 'v2.3.0', imported: 'ui.catalogue.imported|2026-12-09|10:12',
         audit: 'ui.catalogue.audit.summary|ui.catalogue.audit.errors.many|2|ui.catalogue.audit.warnings.many|5|2026-12-09|10:20', auditFailed: false, proposal: null,
-        divergences: 'ui.catalogue.divergences.checked|ui.catalogue.divergences.none|ui.catalogue.verified|ui.catalogue.age.hours|2',
-        examples: 'ui.catalogue.examples.dated|ui.catalogue.examples.many|12|2026-12-08' },
-      { key: 'legacy-invoices 1.0.0', name: 'legacy-invoices', owner: 'ui.catalogue.owner.unknown', kind: 'unknown', version: 'v1.0.0', imported: 'ui.catalogue.importedUnknown',
+        divergences: 'ui.catalogue.divergences.checked|ui.catalogue.divergences.none|ui.catalogue.verified|ui.catalogue.age.hours|2', operations: true,
+        examples: 'ui.catalogue.examples.dated|ui.catalogue.examples.many|12|2026-12-08', protocolKey: 'rest', divergencesTone: 'ok', auditTone: 'warn', examplesTone: 'ok' },
+      { key: 'legacy-invoices 1.0.0', name: 'legacy-invoices', protocol: 'ui.catalogue.protocol.REST', owner: 'ui.catalogue.owner.unknown', kind: 'unknown', version: 'v1.0.0', imported: 'ui.catalogue.importedUnknown',
         audit: 'ui.catalogue.audit.failed|2026-12-09|10:20', auditFailed: true, proposal: null, divergences: 'ui.catalogue.divergences.notObserved',
-        examples: 'ui.catalogue.examples.zero|0' }
+        operations: true, examples: 'ui.catalogue.examples.zero|0', protocolKey: 'rest', divergencesTone: 'none', auditTone: 'warn', examplesTone: 'none' }
     ]);
+  });
+
+  // EP-001-S16 (FR-101, Q1): an Events or GraphQL API is labelled with its protocol and shows no audit line, no divergence
+  // line and no page of operations, its contract being no OpenAPI one.
+  it.each([
+    ['EVENT', 'ui.catalogue.protocol.EVENT'],
+    ['GRAPHQL', 'ui.catalogue.protocol.GRAPHQL']
+  ])('labels an API served as %s with its protocol, without any audit, divergence or operations', (protocol, text) => {
+    const [row] = catalogueRows(label, [{ name: 'orders-events', version: '1.2.0', protocol, owner: { kind: 'team', teams: ['logistics-team'] },
+      importedAt: null, audit: { errors: null, warnings: null, auditedAt: null, failedAt: null } }]);
+    expect([row?.protocol, row?.audit, row?.auditFailed, row?.divergences, row?.operations]).toEqual([text, null, false, null, false]);
+    expect([row?.protocolKey, row?.auditTone, row?.divergencesTone]).toEqual([protocol.toLowerCase(), null, null]);
+  });
+
+  // Q1: the audit reads OpenAPI contracts only, so an Events or GraphQL API is never marked as a failed audit, even when a
+  // failure date reaches the page.
+  it.each(['EVENT', 'GRAPHQL'])('never marks an API served as %s as a failed audit', protocol => {
+    const [row] = catalogueRows(label, [{ name: 'orders-events', version: '1.2.0', protocol, owner: { kind: 'common', teams: [] },
+      importedAt: null, audit: { errors: null, warnings: null, auditedAt: null, failedAt: '2026-12-09T10:20:00Z' } }]);
+    expect(row?.auditFailed).toBe(false);
   });
 
   // EP-001-S15 (FR-107, NFR-02, NFR-03): an API seen only in the traffic is « sans contrat », with the dated review of its
@@ -60,9 +80,10 @@ describe('catalogue', () => {
       { name: 'loyalty-points', version: '0.1.0', protocol: 'REST', owner: { kind: 'team', teams: ['loyalty-team'] }, importedAt: null,
         audit: { errors: null, warnings: null, auditedAt: null, failedAt: null }, proposedContract: { state: 'inReview', at: local(2026, 12, 4, 9, 30) } }
     ])).toEqual([
-      { key: 'loyalty-points 0.1.0', name: 'loyalty-points', owner: 'loyalty-team', kind: 'team', version: 'v0.1.0', imported: 'ui.catalogue.withoutContract',
+      { key: 'loyalty-points 0.1.0', name: 'loyalty-points', protocol: 'ui.catalogue.protocol.REST', owner: 'loyalty-team', kind: 'team', version: 'v0.1.0', imported: 'ui.catalogue.withoutContract',
         audit: 'ui.catalogue.audit.notYet', auditFailed: false, proposal: 'ui.catalogue.proposal.inReview|2026-12-04',
-        divergences: 'ui.catalogue.divergences.notObserved', examples: 'ui.catalogue.examples.zero|0' }
+        divergences: 'ui.catalogue.divergences.notObserved', operations: false, examples: 'ui.catalogue.examples.zero|0',
+        protocolKey: 'rest', divergencesTone: 'none', auditTone: 'none', examplesTone: 'none' }
     ]);
   });
 
@@ -198,9 +219,46 @@ describe('catalogue', () => {
       { api: 'acme-payments', currentVersion: '3.0.0', proposedVersion: '3.1.0', breaking: 0, comparedAt: local(2026, 12, 11, 8, 0) },
       { api: 'acme-payments', currentVersion: '2.4.1', proposedVersion: '3.0.0', breaking: 1, comparedAt: local(2026, 12, 9, 9, 50) }
     ]);
-    expect(lines.map(line => [line.api, line.text, line.breaking])).toEqual([
-      ['acme-payments', 'acme-payments v3.0.0 → v3.1.0 · 0 cassant · 2026-12-11', false],
-      ['acme-payments', 'acme-payments v2.4.1 → v3.0.0 · 1 cassant · 2026-12-09', true]]);
+    expect(lines.map(line => [line.api, line.text, line.breaking, line.verdict])).toEqual([
+      ['acme-payments', 'acme-payments v3.0.0 → v3.1.0 · 0 cassant · 2026-12-11', false, 'ui.catalogue.recent.compatible'],
+      ['acme-payments', 'acme-payments v2.4.1 → v3.0.0 · 1 cassant · 2026-12-09', true, 'ui.catalogue.recent.breaking']]);
     expect(new Set(lines.map(line => line.key)).size).toBe(2);
+  });
+  // The tone of each fact of a card (the dot before it, as the mock-up shows): green when nothing is to look at, amber
+  // when something is, none when there is nothing to say yet. Foundry's counts, never counted again.
+  it.each([
+    [{ breaking: 0, nonBreaking: 0, accepted: 0, checkedAt: null, ageMinutes: 5 }, 'ok'],
+    [{ breaking: 1, nonBreaking: 0, accepted: 0, checkedAt: null, ageMinutes: 5 }, 'warn'],
+    [{ breaking: 0, nonBreaking: 2, accepted: 0, checkedAt: null, ageMinutes: 5 }, 'warn'],
+    [{ breaking: 0, nonBreaking: 2, accepted: 1, checkedAt: null, ageMinutes: 5 }, 'warn'],
+    [{ breaking: 1, nonBreaking: 1, accepted: 2, checkedAt: null, ageMinutes: 5 }, 'ok'],
+    [{ breaking: 0, nonBreaking: 1, accepted: null, checkedAt: null, ageMinutes: 5 }, 'warn'],
+    [{ breaking: null, nonBreaking: null, accepted: null, checkedAt: null, ageMinutes: null }, 'none'],
+    [null, 'none']
+  ])('tones the divergences %j %s, the accepted ones left out', (divergences, tone) => {
+    const [row] = catalogueRows(label, [{ name: 'a', version: '1', protocol: 'REST', owner: { kind: 'common', teams: [] }, divergences }]);
+    expect(row?.divergencesTone).toBe(tone);
+  });
+
+  it.each([
+    [{ errors: 0, warnings: 3, auditedAt: '2026-12-09T10:20:00Z', failedAt: null }, 'ok'],
+    [{ errors: 1, warnings: 0, auditedAt: '2026-12-09T10:20:00Z', failedAt: null }, 'warn'],
+    [{ errors: 0, warnings: 0, auditedAt: '2026-12-09T10:20:00Z', failedAt: '2026-12-10T10:20:00Z' }, 'warn'],
+    [{ errors: null, warnings: null, auditedAt: null, failedAt: '2026-12-10T10:20:00Z' }, 'warn'],
+    [{ errors: null, warnings: null, auditedAt: null, failedAt: null }, 'none'],
+    [{ errors: 0, warnings: 0, auditedAt: 'not a date', failedAt: null }, 'none'],
+    [null, 'none']
+  ])('tones the audit %j %s', (audit, tone) => {
+    const [row] = catalogueRows(label, [{ name: 'a', version: '1', protocol: 'REST', owner: { kind: 'common', teams: [] }, audit }]);
+    expect(row?.auditTone).toBe(tone);
+  });
+
+  it.each([
+    [{ reviewed: 3, deliveredAt: null }, 'ok'],
+    [{ reviewed: 0, deliveredAt: null }, 'none'],
+    [null, 'none']
+  ])('tones the examples %j %s', (examples, tone) => {
+    const [row] = catalogueRows(label, [{ name: 'a', version: '1', protocol: 'EVENT', owner: { kind: 'common', teams: [] }, examples }]);
+    expect(row?.examplesTone).toBe(tone);
   });
 });

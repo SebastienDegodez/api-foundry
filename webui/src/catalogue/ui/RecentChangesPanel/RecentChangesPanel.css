@@ -1,13 +1,15 @@
+/* The « Changements récents » panel, as the mock-up draws it: a card, its title in small capitals, each change after the
+   chip of its verdict, breaking in the rejected colour of the theme, compatible in the accepted one, each on its tint. */
 @scope (#recent-changes) {
   :scope {
     background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 1em 1.2em;
+    border-radius: 10px;
+    padding: 1.1em 1.2em;
   }
   h3 {
-    margin: 0 0 0.6em;
-    font-size: 0.8em;
+    margin: 0 0 0.5em;
+    font-size: 0.85em;
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--muted);
@@ -18,26 +20,43 @@
     list-style: none;
   }
   li {
-    padding: 0.5em 0;
-    border-bottom: 1px solid var(--line);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.35em;
+    padding: 0.7em 0;
+    border-bottom: 1px solid var(--soft);
   }
   li:last-child {
     border-bottom: none;
+    padding-bottom: 0;
   }
-  /* A version that breaks its consumers: the rejected colour of the theme in front of its line. */
-  li.breaking {
-    border-left: 3px solid var(--rejected);
-    padding-left: 0.6em;
+  .verdict {
+    padding: 0.1em 0.65em;
+    border-radius: 999px;
+    font-size: 0.85em;
+    font-weight: 500;
+    color: color-mix(in srgb, var(--accepted) 70%, var(--ink));
+    background: color-mix(in srgb, var(--accepted) 8%, var(--surface));
+  }
+  li.breaking .verdict {
+    color: color-mix(in srgb, var(--rejected) 70%, var(--ink));
+    background: color-mix(in srgb, var(--rejected) 8%, var(--surface));
   }
   .link {
     font: inherit;
+    font-weight: 600;
     text-align: left;
     background: none;
     border: none;
     padding: 0;
+    color: var(--ink);
+    cursor: pointer;
+  }
+  .link:hover,
+  .link:focus-visible {
     color: var(--primary);
     text-decoration: underline;
-    cursor: pointer;
   }
   .none {
     margin: 0;

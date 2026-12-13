@@ -24,4 +24,15 @@ public sealed class PathDecisions
 
     /// <summary>Whether a person kept this path fixed: it then matches only an operation of that exact path (E2.12).</summary>
     public bool KeepsFixed(ObservedPath path) => decisions.Any(decision => decision.KeepsFixed(path));
+
+    /// <summary>The confirmation of a proposed pattern; none when the pattern is already decided (E2.12).</summary>
+    public static PathConfirmation? Confirmation(PathPattern pattern, PatternStatus status) =>
+        status == PatternStatus.Proposed ? new PathConfirmation(pattern) : null;
+
+    /// <summary>The correction of a proposed pattern; none when it corrects the pattern into itself (E2.12).</summary>
+    public static PathCorrection? Correction(PathPattern proposed, PathPattern corrected)
+    {
+        var correction = new PathCorrection(proposed, corrected);
+        return correction.Corrected.Text() == proposed.Text() ? null : correction;
+    }
 }

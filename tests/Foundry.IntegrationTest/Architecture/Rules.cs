@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Xml.Linq;
 using Mono.Cecil;
 using NetArchTest.Rules;
@@ -70,6 +71,71 @@ internal static class Rules
                 .GetResult()))];
     }
 
+    /// <summary>
+    /// The types of a feature of the layer that reference a type of another feature (the feature named by the first segment
+    /// under <paramref name="root"/>) outside that feature's <c>Published</c> namespace: a feature reads another only through
+    /// its published API. The shared feature is out of the scan and may be used by all. References are read from the IL,
+    /// nested types included, as the use case rule reads them.
+    /// </summary>
+    public static string[] FeaturesReachOthersOnlyThroughPublished(Layer layer, string root, string shared = "Shared", params string[] knownGaps)
+    {
+        var features = Features(layer, root).Where(feature => feature != shared).ToHashSet(StringComparer.Ordinal);
+        var types = CecilTypes(layer);
+        return [
+            .. types.Values
+                .Where(type => type.DeclaringType is null && !type.Name.StartsWith('<') && ReachesAnotherFeatureUnpublished(type, root, features))
+                .Select(type => type.FullName)
+                .Where(name => !knownGaps.Contains(name))
+                .Order(StringComparer.Ordinal),
+        ];
+    }
+
+    private static bool ReachesAnotherFeatureUnpublished(TypeDefinition type, string root, ISet<string> features)
+    {
+        var own = FeatureOf(type.FullName, root);
+        return own is not null && features.Contains(own) && Members(type).SelectMany(ReferencedTypes).SelectMany(NamesOf)
+            .Select(name => (Name: name, Feature: FeatureOf(name, root)))
+            .Any(reference => reference.Feature is { } other && other != own && features.Contains(other)
+                && !reference.Name.StartsWith(root + other + ".Published.", StringComparison.Ordinal));
+    }
+
+    /// <summary>
+    /// The types of a <c>Published</c> namespace (<c>&lt;root&gt;&lt;Feature&gt;.Published</c>) that break the published
+    /// contract: they hold a use case, or reference a type that is not the language core (<c>System</c>), a value object or
+    /// the shared kernel of the domain (<paramref name="domainRoot"/>), or a type of their own published namespace. An entity,
+    /// a service or another feature's type is not published.
+    /// </summary>
+    public static string[] PublishedNamespaceBreaks(Layer layer, string root, string domainRoot, params string[] knownGaps) =>
+    [
+        .. CecilTypes(layer).Values
+            .Where(type => type.DeclaringType is null && !type.Name.StartsWith('<') && PublishedFeature(type.FullName, root) is not null)
+            .Where(type => Breaks(type, root, domainRoot, PublishedFeature(type.FullName, root)!))
+            .Select(type => type.FullName)
+            .Where(name => !knownGaps.Contains(name))
+            .Order(StringComparer.Ordinal),
+    ];
+
+    private static bool Breaks(TypeDefinition type, string root, string domainRoot, string feature) =>
+        Members(type).Any(member => IsUseCase(member.FullName))
+        || Members(type).SelectMany(ReferencedTypes).SelectMany(NamesOf)
+            .Any(name => !IsPublishable(name, root, domainRoot, feature));
+
+    private static bool IsPublishable(string name, string root, string domainRoot, string feature) =>
+        name.StartsWith("System.", StringComparison.Ordinal)
+        || name.StartsWith(root + feature + ".Published.", StringComparison.Ordinal)
+        || (name.StartsWith(domainRoot, StringComparison.Ordinal)
+            && (name.StartsWith(domainRoot + "SharedKernel.", StringComparison.Ordinal) || name.Contains(".ValueObjects.", StringComparison.Ordinal)));
+
+    /// <summary>The feature whose <c>Published</c> namespace a full name lies in (<c>&lt;root&gt;&lt;Feature&gt;.Published.…</c>), or null.</summary>
+    private static string? PublishedFeature(string fullName, string root) =>
+        fullName.StartsWith(root, StringComparison.Ordinal) && fullName[root.Length..].Split('.') is [var feature, "Published", _, ..]
+            ? feature
+            : null;
+
+    /// <summary>The feature a full name belongs to: the first segment under the root, or null outside the root.</summary>
+    private static string? FeatureOf(string fullName, string root) =>
+        fullName.StartsWith(root, StringComparison.Ordinal) ? fullName[root.Length..].Split('.')[0] : null;
+
     /// <summary>The shared feature of the layer (<paramref name="root"/> + <paramref name="shared"/>) uses no other feature.</summary>
     public static string[] SharedUsesNoFeature(Layer layer, string root, string shared = "Shared", params string[] knownGaps) =>
     [
@@ -80,17 +146,127 @@ internal static class Rules
     ];
 
     /// <summary>
-    /// The use cases of the layer that take another use case: as a parameter of their constructor, or through a class of
-    /// their own layer they take, however deep (renaming a use case into a service does not hide it). A use case reaches
-    /// another context through a port, an interface the adapter of Infrastructure implements.
+    /// The use cases of the layer that reference another use case in their IL: a constructor parameter, a field, a method
+    /// body that news or calls it (<c>new XUseCase(…)</c> counts), however deep through the concrete types of the layer they
+    /// reference (renaming a use case into a service does not hide it). A use case reaches another context through a port,
+    /// an interface the adapter of Infrastructure implements. Nested types of a use case count as the use case.
     /// </summary>
-    public static string[] UseCasesTakingAUseCase(Layer layer, params string[] knownGaps) =>
+    public static string[] UseCasesTakingAUseCase(Layer layer, params string[] knownGaps)
+    {
+        var types = CecilTypes(layer);
+        return [
+            .. UseCases(layer)
+                .Where(useCase => ReferencesAUseCase(useCase.FullName!, layer, types))
+                .Select(useCase => useCase.FullName!)
+                .Where(name => !knownGaps.Contains(name)),
+        ];
+    }
+
+    /// <summary>The composition roots of an adapter layer: a class named <c>*Services</c> builds the use cases for its adapters and runs none.</summary>
+    public const string CompositionRoots = @"\.\w+Services$";
+
+    /// <summary>
+    /// The top-level types of the layer that reference a use case of <paramref name="useCaseNamespace"/> in their IL (a
+    /// constructor, a field, a method body that news or calls it, nested types included), except the composition roots
+    /// matching <paramref name="compositionRoots"/>. An adapter calls the upstream through its published API, never a use
+    /// case: a use case is an entry point, another context reaches it through a port.
+    /// </summary>
+    public static string[] TypesDependingOnAUseCase(Layer layer, string useCaseNamespace, string compositionRoots, params string[] knownGaps) =>
+    [
+        .. CecilTypes(layer).Values
+            .Where(type => type.DeclaringType is null
+                && !type.Name.StartsWith('<')
+                && type.FullName.StartsWith(layer.Namespace + ".", StringComparison.Ordinal)
+                && !System.Text.RegularExpressions.Regex.IsMatch(type.FullName, compositionRoots))
+            .Where(type => Members(type).SelectMany(ReferencedTypes).SelectMany(NamesOf)
+                .Any(name => name.StartsWith(useCaseNamespace + ".", StringComparison.Ordinal) && IsUseCase(name)))
+            .Select(type => type.FullName)
+            .Where(name => !knownGaps.Contains(name))
+            .Order(StringComparer.Ordinal),
+    ];
+
+    /// <summary>The outbound ports of the domain: a repository, a recording, a writer or a check the domain calls to reach the outside.</summary>
+    public const string PortNames = @"\.I\w*(Repository|Recording|Writer|Checks)$";
+
+    /// <summary>
+    /// The top-level types of a domain <c>Services</c> namespace (a domain service decides a business rule that belongs to no
+    /// single entity) that reference a port matching <paramref name="ports"/>, directly or nested: a domain service
+    /// reaches the outside through no port, its caller (an application use case) does.
+    /// </summary>
+    public static string[] DomainServicesReferencingAPort(Layer layer, string ports, IReadOnlySet<string> services, params string[] knownGaps) =>
+    [
+        .. CecilTypes(layer).Values
+            .Where(type => type.DeclaringType is null && !type.Name.StartsWith('<')
+                && (services.Contains(type.Name) || System.Text.RegularExpressions.Regex.IsMatch(type.FullName, @"\.Services\.")))
+            .Where(type => Members(type).SelectMany(ReferencedTypes).SelectMany(NamesOf)
+                .Any(name => System.Text.RegularExpressions.Regex.IsMatch(name, ports)))
+            .Select(type => type.FullName)
+            .Where(name => !knownGaps.Contains(name))
+            .Order(StringComparer.Ordinal),
+    ];
+
+    /// <summary>
+    /// The names of the types declared in a <c>Services</c> folder of a context of the domain (<c>&lt;Context&gt;/Services/X.cs</c>):
+    /// the domain namespaces are flat, so the folder tells a domain service apart.
+    /// </summary>
+    public static IReadOnlySet<string> DomainServiceNames(string domainRoot) =>
+        SourceFiles(domainRoot, "*.cs").Where(file => file.Split('/') is [_, "Services", _])
+            .Select(Path.GetFileNameWithoutExtension).OfType<string>().ToHashSet(StringComparer.Ordinal);
+
+    /// <summary>
+    /// The use cases of the layer that handle a command (a public method that takes a type named <c>*Command</c>) and
+    /// break CQS: the command carries no identifier of what it changes (a property typed <c>*Id</c> other than the team space
+    /// that scopes it, or <c>Guid</c>), or the handler returns a value. A command returns nothing; a query changes nothing.
+    /// </summary>
+    public static string[] CommandHandlersBreakingCqs(Layer layer, params string[] knownGaps) =>
     [
         .. UseCases(layer)
-            .Where(useCase => TakesAUseCase(useCase, layer, [useCase]))
+            .Where(useCase => HandlesAnInvalidCommand(useCase))
             .Select(useCase => useCase.FullName!)
-            .Where(name => !knownGaps.Contains(name)),
+            .Where(name => !knownGaps.Contains(name))
+            .Order(StringComparer.Ordinal),
     ];
+
+    private static bool HandlesAnInvalidCommand(Type useCase) => useCase
+        .GetMethods(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public)
+        .Where(method => method.DeclaringType == useCase && method.GetParameters() is [{ ParameterType: var command }] && command.Name.EndsWith("Command", StringComparison.Ordinal))
+        .Any(method => method.ReturnType != typeof(void) || !CarriesAnIdentifier(method.GetParameters()[0].ParameterType));
+
+    private static bool CarriesAnIdentifier(Type command) => command
+        .GetProperties(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public)
+        .Select(property => Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType)
+        .Any(type => type == typeof(Guid) || (type.Name.EndsWith("Id", StringComparison.Ordinal) && type.Name != "TeamSpaceId"));
+
+    /// <summary>
+    /// The classes of the layer (<paramref name="root"/>) that hold a port in a field or a constructor parameter, except the
+    /// use cases, the handlers of domain events (<c>*Handler</c>) and the implementations of a <c>Published</c> interface. A
+    /// port is an interface of the layer, or a domain repository (<paramref name="domainRoot"/>, <see cref="PortNames"/>).
+    /// A class that is neither an entry point nor a published implementation holds no port: its decision belongs to the domain.
+    /// </summary>
+    public static string[] ClassesHoldingAPort(Layer layer, string root, string domainRoot, params string[] knownGaps)
+    {
+        var types = CecilTypes(layer);
+        return [
+            .. types.Values
+                .Where(type => type.DeclaringType is null && !type.IsInterface && type.IsClass && !type.Name.StartsWith('<')
+                    && type.FullName.StartsWith(root, StringComparison.Ordinal)
+                    && !type.Name.EndsWith(UseCase, StringComparison.Ordinal) && !type.Name.EndsWith("Handler", StringComparison.Ordinal)
+                    && !type.Interfaces.Any(implemented => implemented.InterfaceType.FullName.Contains(".Published.", StringComparison.Ordinal)))
+                .Where(type => Members(type).SelectMany(HeldTypes).SelectMany(NamesOf).Any(name => IsPort(name, types, root, domainRoot)))
+                .Select(type => type.FullName)
+                .Where(name => !knownGaps.Contains(name))
+                .Order(StringComparer.Ordinal),
+        ];
+    }
+
+    private static bool IsPort(string name, IReadOnlyDictionary<string, TypeDefinition> types, string root, string domainRoot) =>
+        (name.StartsWith(root, StringComparison.Ordinal) && types.TryGetValue(name, out var definition) && definition.IsInterface)
+        || (name.StartsWith(domainRoot, StringComparison.Ordinal) && System.Text.RegularExpressions.Regex.IsMatch(name, PortNames));
+
+    /// <summary>The types a class holds: its fields and the parameters of its constructors.</summary>
+    private static IEnumerable<TypeReference> HeldTypes(TypeDefinition type) =>
+        type.Fields.Select(field => field.FieldType)
+            .Concat(type.Methods.Where(method => method.IsConstructor).SelectMany(method => method.Parameters.Select(parameter => parameter.ParameterType)));
 
     /// <summary>The known gaps of <paramref name="rule"/> that no longer break it: each must leave its list.</summary>
     public static string[] StaleGaps(Func<string[], string[]> rule, IEnumerable<string> knownGaps)
@@ -99,17 +275,117 @@ internal static class Rules
         return [.. knownGaps.Where(gap => !breaking.Any(name => name.StartsWith(gap, StringComparison.Ordinal)))];
     }
 
-    private static bool TakesAUseCase(Type type, Layer layer, HashSet<Type> seen) =>
-        Constructors(type).SelectMany(parameters => parameters).Select(parameter => parameter.ParameterType)
-            .SelectMany(Unwrapped)
-            .Where(seen.Add)
-            .Any(taken => IsUseCase(taken)
-                || (taken.Assembly == layer.Assembly && taken is { IsInterface: false } && TakesAUseCase(taken, layer, seen)));
+    /// <summary>
+    /// Whether the type (a Cecil full name, nested types with <c>/</c>) references a use case of the layer, directly or
+    /// through the concrete classes of the layer it references. The types it references are read from the IL: a
+    /// constructor, a field, a method body (<c>new</c>, a call), a base type.
+    /// </summary>
+    private static bool ReferencesAUseCase(string start, Layer layer, IReadOnlyDictionary<string, TypeDefinition> types)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal) { start };
+        var pending = new Stack<string>();
+        pending.Push(start);
+        while (pending.Count > 0)
+        {
+            var current = pending.Pop();
+            if (!types.TryGetValue(current, out var definition))
+            {
+                continue;
+            }
 
-    private static IEnumerable<Type> Unwrapped(Type type) =>
-        type.IsGenericType ? [type, .. type.GetGenericArguments().SelectMany(Unwrapped)] : [type];
+            foreach (var taken in Members(definition).SelectMany(ReferencedTypes).SelectMany(NamesOf))
+            {
+                if (taken == start || taken.StartsWith(start + "/", StringComparison.Ordinal) || !taken.StartsWith(layer.Namespace + ".", StringComparison.Ordinal))
+                {
+                    continue;
+                }
 
-    private static bool IsUseCase(Type type) => type.Name.EndsWith(UseCase, StringComparison.Ordinal);
+                if (IsUseCase(taken))
+                {
+                    return true;
+                }
+
+                if (types.TryGetValue(taken, out var concrete) && !concrete.IsInterface && seen.Add(taken))
+                {
+                    pending.Push(taken);
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>The Cecil types of the layer, nested types included, by full name: read once per assembly.</summary>
+    private static IReadOnlyDictionary<string, TypeDefinition> CecilTypes(Layer layer) =>
+        CecilCache.GetOrAdd(layer.Assembly, assembly =>
+        {
+            // The stream stays open: Cecil reads the method bodies lazily, from it.
+            var module = AssemblyDefinition.ReadAssembly(new MemoryStream(File.ReadAllBytes(assembly.Location))).MainModule;
+            return module.Types.SelectMany(Members).ToDictionary(type => type.FullName, StringComparer.Ordinal);
+        });
+
+    private static readonly ConcurrentDictionary<System.Reflection.Assembly, IReadOnlyDictionary<string, TypeDefinition>> CecilCache = new();
+
+    private static IEnumerable<TypeDefinition> Members(TypeDefinition type) =>
+        [type, .. type.NestedTypes.SelectMany(Members)];
+
+    /// <summary>The types a type refers to: its base, its fields, its method signatures and the operands of its IL.</summary>
+    private static IEnumerable<TypeReference> ReferencedTypes(TypeDefinition type)
+    {
+        if (type.BaseType is { } baseType)
+        {
+            yield return baseType;
+        }
+
+        foreach (var field in type.Fields)
+        {
+            yield return field.FieldType;
+        }
+
+        foreach (var method in type.Methods)
+        {
+            yield return method.ReturnType;
+            foreach (var parameter in method.Parameters)
+            {
+                yield return parameter.ParameterType;
+            }
+
+            if (!method.HasBody)
+            {
+                continue;
+            }
+
+            foreach (var instruction in method.Body.Instructions)
+            {
+                if (instruction.Operand is MemberReference { DeclaringType: { } declaring })
+                {
+                    yield return declaring;
+                }
+                else if (instruction.Operand is TypeReference operand)
+                {
+                    yield return operand;
+                }
+            }
+        }
+    }
+
+    /// <summary>The full names of a referenced type: its element type for an array, a reference or a generic instance, and its arguments.</summary>
+    private static IEnumerable<string> NamesOf(TypeReference type)
+    {
+        if (type is GenericInstanceType generic)
+        {
+            return [.. NamesOf(generic.ElementType), .. generic.GenericArguments.SelectMany(NamesOf)];
+        }
+
+        if (type is TypeSpecification specification)
+        {
+            return NamesOf(specification.ElementType);
+        }
+
+        return type is GenericParameter ? [] : [type.FullName];
+    }
+
+    private static bool IsUseCase(string fullName) => fullName[(Math.Max(fullName.LastIndexOf('.'), fullName.LastIndexOf('/')) + 1)..].EndsWith(UseCase, StringComparison.Ordinal);
 
     /// <summary>The use cases of the layer whose constructor takes more than <paramref name="most"/> parameters: one that needs more does several things.</summary>
     public static string[] UseCasesOverTheParameterBound(Layer layer, int most, params string[] knownGaps) =>
@@ -241,6 +517,144 @@ internal static class Rules
             .Select(file => Path.GetRelativePath(root, file).Replace('\\', '/'))
             .Where(file => !file.StartsWith("obj/", StringComparison.Ordinal) && !file.StartsWith("bin/", StringComparison.Ordinal))
             .Order(StringComparer.Ordinal);
+
+    /// <summary>
+    /// The top-level types of the layer (<paramref name="layer"/>) that wait for a task in their IL: <c>Task.Wait</c>,
+    /// <c>Task.WaitAll</c>, <c>Task.WaitAny</c>, the <c>Result</c> of a task, or a <c>GetResult</c> of an awaiter that no
+    /// <c>await</c> pays for (see <see cref="WaitsForATask"/>). Read from the IL, a property named <c>Result</c> is no false
+    /// positive. Not scanned: the top-level statements of a <c>Program</c> (global namespace, outside the layer) and the
+    /// compiler-generated types, whose names start with <c>&lt;</c>.
+    /// </summary>
+    public static string[] TypesBlockingOnATask(Layer layer, params string[] knownGaps) =>
+    [
+        .. CecilTypes(layer).Values
+            .Where(type => type.DeclaringType is null && !type.Name.StartsWith('<')
+                && type.FullName.StartsWith(layer.Namespace + ".", StringComparison.Ordinal))
+            .Where(type => Members(type).Any(member => WaitsForATask(member)))
+            .Select(type => type.FullName)
+            .Where(name => !knownGaps.Contains(name))
+            .Order(StringComparer.Ordinal),
+    ];
+
+    /// <summary>
+    /// Whether a type (its own methods only, not those of its nested types) calls a blocking wait. In an async state machine
+    /// each <c>await</c> is one <c>get_IsCompleted</c> and one <c>GetResult</c> of the same awaiter type, so a <c>GetResult</c>
+    /// beyond the checks of its awaiter type is a wait: <c>SomethingAsync().GetAwaiter().GetResult()</c> in an async method.
+    /// </summary>
+    private static bool WaitsForATask(TypeDefinition type)
+    {
+        var calls = type.Methods.Where(method => method.HasBody)
+            .SelectMany(method => method.Body.Instructions)
+            .Select(instruction => instruction.Operand)
+            .OfType<MethodReference>()
+            .ToList();
+        if (calls.Any(call => call.Name != "GetResult" && IsBlockingWait(call)))
+        {
+            return true;
+        }
+
+        if (!type.Interfaces.Any(implemented => implemented.InterfaceType.FullName == "System.Runtime.CompilerServices.IAsyncStateMachine"))
+        {
+            return calls.Any(IsBlockingWait);
+        }
+
+        var checks = calls.Where(call => call.Name == "get_IsCompleted")
+            .GroupBy(AwaiterOf)
+            .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
+        return calls.Where(call => call.Name == "GetResult" && IsBlockingWait(call))
+            .GroupBy(AwaiterOf)
+            .Any(group => group.Count() > checks.GetValueOrDefault(group.Key));
+    }
+
+    /// <summary>The awaiter type a call is made on, without the arity of its generic definition.</summary>
+    private static string AwaiterOf(MethodReference call) => Unarity(call.DeclaringType.GetElementType().FullName);
+
+    private static bool IsBlockingWait(MethodReference call)
+    {
+        var declaring = Unarity(call.DeclaringType.GetElementType().FullName);
+        return call.Name switch
+        {
+            "Wait" or "WaitAll" or "WaitAny" => declaring == "System.Threading.Tasks.Task",
+            "get_Result" => declaring is "System.Threading.Tasks.Task" or "System.Threading.Tasks.ValueTask",
+            "GetResult" => declaring.StartsWith("System.Runtime.CompilerServices.", StringComparison.Ordinal)
+                && declaring.EndsWith("Awaiter", StringComparison.Ordinal),
+            _ => false,
+        };
+    }
+
+    /// <summary>A full name without the arity of its generic definition: <c>System.Threading.Tasks.Task`1</c> gives <c>System.Threading.Tasks.Task</c>.</summary>
+    private static string Unarity(string fullName) => System.Text.RegularExpressions.Regex.Replace(fullName, "`\\d+", "");
+
+    /// <summary>
+    /// The methods of the interfaces of the layer (<paramref name="layer"/>) that return a task (<c>Task</c>, <c>ValueTask</c>,
+    /// their generic forms or <c>IAsyncEnumerable</c>) without taking a <c>CancellationToken</c> as their last parameter,
+    /// named <c>Type.Method</c>: a port born asynchronous is cancelled only when its caller's token reaches it.
+    /// </summary>
+    public static string[] AsyncMethodsWithoutTrailingToken(Layer layer) =>
+    [
+        .. CecilTypes(layer).Values
+            .Where(type => type.IsInterface && type.FullName.StartsWith(layer.Namespace + ".", StringComparison.Ordinal))
+            .SelectMany(type => type.Methods
+                .Where(method => ReturnsAnAsyncResult(method) && !TakesTrailingToken(method))
+                .Select(method => type.FullName + "." + method.Name))
+            .Order(StringComparer.Ordinal),
+    ];
+
+    private static bool ReturnsAnAsyncResult(MethodDefinition method) =>
+        Unarity(method.ReturnType.GetElementType().FullName) is "System.Threading.Tasks.Task" or "System.Threading.Tasks.ValueTask"
+            or "System.Collections.Generic.IAsyncEnumerable";
+
+    private static bool TakesTrailingToken(MethodDefinition method) =>
+        method.Parameters.Count > 0 && method.Parameters[^1].ParameterType.FullName == "System.Threading.CancellationToken";
+
+    /// <summary>The domain interfaces that persist an aggregate: the one domain type that may depend on a task.</summary>
+    public const string DomainRepositories = @"\.I\w*Repository$";
+
+    /// <summary>
+    /// The top-level types of the domain (<paramref name="layer"/>) that depend on a task or a cancellation token, in a member,
+    /// a base, a field or a parameter, except the <see cref="DomainRepositories"/> interfaces. Entities, value objects and
+    /// domain services stay synchronous and pure; the persistence of an aggregate is the one asynchronous domain port.
+    /// </summary>
+    public static string[] TypesDependingOnAsync(Layer layer) =>
+    [
+        .. CecilTypes(layer).Values
+            .Where(type => type.DeclaringType is null && !type.Name.StartsWith('<')
+                && type.FullName.StartsWith(layer.Namespace + ".", StringComparison.Ordinal)
+                && !(type.IsInterface && System.Text.RegularExpressions.Regex.IsMatch(type.FullName, DomainRepositories)))
+            .Where(type => Members(type).SelectMany(ReferencedTypes).SelectMany(NamesOf).Any(IsAsyncDependency))
+            .Select(type => type.FullName)
+            .Order(StringComparer.Ordinal),
+    ];
+
+    private static bool IsAsyncDependency(string name) =>
+        name.StartsWith("System.Threading.Tasks.", StringComparison.Ordinal) || name == "System.Threading.CancellationToken"
+        || Unarity(name) is "System.Collections.Generic.IAsyncEnumerable" or "System.Collections.Generic.IAsyncEnumerator";
+
+    /// <summary>
+    /// A cancellation token the source defaults: <c>CancellationToken.None</c>, <c>default(CancellationToken)</c>, <c>new CancellationToken(...)</c>,
+    /// a parameter or a local defaulted to <c>default</c> or <c>new()</c>, or a named argument <c>cancellationToken: default</c>.
+    /// A positional <c>default</c> passed as an argument (<c>Run(input, default)</c>) cannot be told from any other value by a
+    /// regular expression: the rule does not see it, and a reviewer must.
+    /// </summary>
+    public const string DefaultedCancellationToken = @"CancellationToken\.None\b|default\(\s*CancellationToken\s*\)|new\s+CancellationToken\s*\(|CancellationToken\s+\w+\s*=\s*(?:default\b|new\s*\(\s*\))|\w*[Tt]oken\s*:\s*default\b";
+
+    /// <summary>Whether a source text defaults a cancellation token (see <see cref="DefaultedCancellationToken"/>).</summary>
+    public static bool DefaultsACancellationToken(string source) =>
+        System.Text.RegularExpressions.Regex.IsMatch(source, DefaultedCancellationToken);
+
+    /// <summary>
+    /// The source files under <paramref name="sourceRoot"/> that default a cancellation token, as paths relative to it (<c>/</c>
+    /// separated, <c>obj</c> and <c>bin</c> left out). A default token cannot be cancelled: the entry point passes its token down.
+    /// </summary>
+    public static string[] SourceFilesDefaultingACancellationToken(string sourceRoot, params string[] knownGaps) =>
+    [
+        .. Directory.EnumerateFiles(sourceRoot, "*.cs", SearchOption.AllDirectories)
+            .Select(file => Path.GetRelativePath(sourceRoot, file).Replace('\\', '/'))
+            .Where(file => !file.Split('/').Any(segment => segment is "obj" or "bin"))
+            .Where(file => DefaultsACancellationToken(File.ReadAllText(Path.Combine(sourceRoot, file))))
+            .Where(file => !knownGaps.Contains(file))
+            .Order(StringComparer.Ordinal),
+    ];
 
     public static string Violations(string rule, string[] names) => $"{rule}. Violations: {string.Join(", ", names)}";
 

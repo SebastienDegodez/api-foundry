@@ -28,7 +28,7 @@ public sealed class GenerateArazzoExamplesUseCase
         IWorkflowContractsGateway workflowContracts,
         IContractReaderGateway contractReader,
         IApiExamplesWriterGateway apiExamplesWriter,
-        SubmitProposalUseCase submitProposal,
+        IProposalSubmissions submitProposal,
         IDrawSource draws)
     {
         this.rights = rights;
@@ -82,6 +82,7 @@ public sealed class GenerateArazzoExamplesUseCase
                 string.Empty),
             FlaggedStep flagged => new ArazzoExamplesViewModel.ArazzoStepView(
                 position, stepId, string.Empty, string.Empty, string.Empty, [], flagged.Flag.Code(), flagged.Detail),
+            // Stryker disable once String : the text of an exception no step outcome can reach, never read by a person
             _ => throw new InvalidOperationException("Unknown step outcome: " + step.Outcome),
         };
     }
@@ -91,13 +92,13 @@ public sealed class GenerateArazzoExamplesUseCase
         IArazzoReaderGateway ArazzoReader, IWorkflowContractsGateway WorkflowContracts, IContractReaderGateway ContractReader, IDrawSource Draws);
 
     /// <summary>Writes and submits the designed examples as a proposal.</summary>
-    private sealed record ArazzoProposal(IApiExamplesWriterGateway Writer, SubmitProposalUseCase SubmitProposal)
+    private sealed record ArazzoProposal(IApiExamplesWriterGateway Writer, IProposalSubmissions SubmitProposal)
     {
         internal void Submit(GenerateArazzoExamplesCommand command, ApiIdentity api, ExampleSet designed)
         {
             var slug = ApiSlug.Of(api);
             var file = new SubmittedFile(new ExamplesFileName(slug).Path(), Writer.Write(api, designed.Valid()));
-            SubmitProposal.Handle(new SubmitProposalCommand(
+            SubmitProposal.Submit(new SubmitProposalCommand(
                 command.ProposalId,
                 command.TeamSpaceId,
                 api.Name.Value,
