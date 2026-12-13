@@ -62,6 +62,10 @@ public static class CatalogueServices
         services.TryAddSingleton<IContractDescriptions, YamlContractDescriptions>();
         services.TryAddSingleton<DescribeContractOperationsUseCase>();
         services.TryAddSingleton<IApiContractTextsGateway, PublishedContractTexts>();
+        // EP-001-S11: the calls of each operation and of each field of its request, counted by Test design from the counts
+        // of every replica, as AddFoundryTrafficDesign keeps them.
+        services.TryAddSingleton<CountOperationTrafficUseCase>();
+        services.TryAddSingleton<IOperationTrafficGateway, TestDesignOperationTraffic>();
         services.TryAddSingleton<ProjectApiOperationsUseCase>();
         services.TryAddSingleton(provider => new ReadApiOperationUseCase(
             provider.GetRequiredService<ICatalogueStoreGateway>(), provider.GetRequiredService<IApiOperationsStoreGateway>(),

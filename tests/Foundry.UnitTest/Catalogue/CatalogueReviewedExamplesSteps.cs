@@ -99,7 +99,7 @@ public sealed class CatalogueReviewedExamplesSteps : IDisposable
         projectExamples = new ProjectApiExamplesUseCase(
             sources, new ProposalMergedExamples(new ListMergedExamplesUseCase(new FileDeliveredExamplesJournal(shared.FullName))));
         projectOperations = new ProjectApiOperationsUseCase(
-            sources, new PublishedContractTexts(new RetrieveImportedContractTextUseCase(sources), new DescribeContractOperationsUseCase(new YamlContractDescriptions())), sources);
+            sources, new PublishedContractTexts(new RetrieveImportedContractTextUseCase(sources), new DescribeContractOperationsUseCase(new YamlContractDescriptions())), sources, sources);
         readCatalogue = new ReadCatalogueUseCase(sources, threshold, clock);
         readOperation = new ReadApiOperationUseCase(sources, sources, threshold, new Uri("https://microcks.acme.internal"), clock);
     }

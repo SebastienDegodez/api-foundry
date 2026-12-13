@@ -16,21 +16,28 @@ namespace Foundry.Application.Catalogue;
 public sealed class ProjectApiOperationsUseCase(
     ICatalogueStoreGateway catalogue,
     IApiContractTextsGateway contracts,
-    IApiOperationsStoreGateway operations)
+    IApiOperationsStoreGateway operations,
+    IOperationTrafficGateway traffic)
 {
     public void Handle(ProjectApiOperationsCommand command)
     {
-        foreach (var entry in catalogue.Read()?.Entries ?? CatalogueEntries.None)
+        if (catalogue.Read() is not { } kept)
         {
-            Describe(entry.Api.Identity);
+            return;
+        }
+
+        _ = traffic.CountedUntil(kept.ProjectedAt);
+        foreach (var entry in kept.Entries)
+        {
+            Describe(entry.Api.Identity, kept.ProjectedAt);
         }
     }
 
-    private void Describe(ApiIdentity api)
+    private void Describe(ApiIdentity api, DateTimeOffset pass)
     {
         if (TextOf(api) is { } text && contracts.Operations(text.Content) is { } described)
         {
-            operations.Write(api, described);
+            operations.Write(api, described, new OperationsTraffic(pass, []));
         }
     }
 

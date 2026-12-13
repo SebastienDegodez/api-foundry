@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 using System.Text.Json;
+using Foundry.Application.Catalogue;
 using Foundry.Application.Shared.Contract;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
@@ -86,7 +87,7 @@ public sealed class CatalogueSearchEntryTest
             [
                 new DescribedOperation("GET /refunds/{refundId}", "refunds.get", null, [Field("refundId")]),
                 new DescribedOperation("POST /refunds/{refundId}/cancel", "refunds.cancel", null, [Field("refundId"), Field("reason")]),
-            ]));
+            ]), new OperationsTraffic(LastPass, []));
         }
 
         protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>

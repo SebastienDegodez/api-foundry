@@ -27,7 +27,7 @@ public sealed class SearchCatalogueIndexTest
         Assert.Equal([CatalogueSearchResultKind.Api], search.Handle(new SearchCatalogueQuery("acme")).Results.Select(result => result.Kind));
         Assert.Empty(search.Handle(new SearchCatalogueQuery("split")).Results);
 
-        operations.Write(Payments, Described("refunds.split", "refundId"));
+        operations.Write(Payments, Described("refunds.split", "refundId"), new OperationsTraffic(Pass, []));
 
         Assert.Equal(
             [(CatalogueSearchResultKind.Operation, "refunds.split", (string?)null)],
@@ -39,7 +39,7 @@ public sealed class SearchCatalogueIndexTest
     {
         var search = new SearchCatalogueUseCase(catalogue, operations);
         catalogue.Write(InternalCatalogue.Of([Entry(Payments)], Pass));
-        operations.Write(Payments, Described("refunds.split", "refundId"));
+        operations.Write(Payments, Described("refunds.split", "refundId"), new OperationsTraffic(Pass, []));
 
         search.Handle(new SearchCatalogueQuery("refunds"));
         search.Handle(new SearchCatalogueQuery("refundId"));
@@ -94,12 +94,14 @@ public sealed class SearchCatalogueIndexTest
 
         public int Reads { get; private set; }
 
-        public void Write(ApiIdentity api, ContractDescription operations) => kept[api] = operations;
+        public void Write(ApiIdentity api, ContractDescription operations, OperationsTraffic traffic) => kept[api] = operations;
 
         public ContractDescription? Read(ApiIdentity api)
         {
             Reads++;
             return kept.GetValueOrDefault(api);
         }
+
+        public OperationsTraffic? TrafficOf(ApiIdentity api) => null;
     }
 }

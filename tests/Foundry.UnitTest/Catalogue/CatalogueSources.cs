@@ -17,9 +17,10 @@ namespace Foundry.UnitTest.Catalogue;
 /// Events service a scenario imports is kept here and never offered. The real Microcks, with its Events service, is read
 /// in a container by the integration tests (§11 Tests); the suite of the scenarios runs no container (AGENTS.md). No pull
 /// request is open on any repository: no version is proposed. It keeps the operations each pass describes, per version of
-/// each API (EP-001-S04); once Microcks is stopped, it answers no reading of Microcks, as a Microcks out of reach.
+/// each API (EP-001-S04) with the traffic counted of them (EP-001-S11), no call counted of any; once Microcks is stopped, it answers no reading of Microcks, as a Microcks out of reach.
 /// </summary>
-internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBindings, ITeamAuditRulesGateway, ICatalogueStoreGateway, IRepositoryPullRequestsGateway, ITrafficDivergencesGateway, IApiOperationsStoreGateway
+internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBindings, ITeamAuditRulesGateway, ICatalogueStoreGateway, IRepositoryPullRequestsGateway, ITrafficDivergencesGateway, IApiOperationsStoreGateway,
+    IOperationTrafficGateway
 {
     private readonly List<ImportedApi> imported = [];
     private readonly Dictionary<ApiIdentity, DateTimeOffset> events = [];
@@ -27,6 +28,7 @@ internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBin
     private readonly List<TeamBinding> bindings = [];
     private readonly Dictionary<TeamSpaceId, AuditRuleChoices> rules = [];
     private readonly Dictionary<ApiIdentity, ContractDescription> operations = [];
+    private readonly Dictionary<ApiIdentity, OperationsTraffic> traffic = [];
     private InternalCatalogue? kept;
     private bool microcksStopped;
 
@@ -64,12 +66,21 @@ internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBin
 
     public InternalCatalogue? Read() => kept;
 
-    public void Write(ApiIdentity api, ContractDescription described) => operations[api] = described;
+    public void Write(ApiIdentity api, ContractDescription described, OperationsTraffic counted)
+    {
+        operations[api] = described;
+        traffic[api] = counted;
+    }
 
     public ContractDescription? Read(ApiIdentity api) => operations.GetValueOrDefault(api);
 
+    public OperationsTraffic? TrafficOf(ApiIdentity api) => traffic.GetValueOrDefault(api);
+
     /// <summary>No traffic counted for any API: the catalogue of these scenarios shows no divergence.</summary>
     public IReadOnlyList<CountedApiDivergences> CountedUntil(DateTimeOffset pass) => [];
+
+    /// <summary>No call counted of any operation: the pages of these scenarios show every operation not observed.</summary>
+    IReadOnlyList<ObservedApiTraffic> IOperationTrafficGateway.CountedUntil(DateTimeOffset pass) => [];
 }
 
 /// <summary>The clock of the pass of the catalogue: 2026-12-09 at 10:20 UTC, after every import of the scenarios.</summary>

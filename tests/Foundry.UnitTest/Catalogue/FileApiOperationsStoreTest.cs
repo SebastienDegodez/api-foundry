@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using Foundry.Application.Catalogue;
 using Foundry.Application.Shared.Contract;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
@@ -27,6 +28,9 @@ public sealed class FileApiOperationsStoreTest : IDisposable
         new DescribedOperation("GET /refunds", null, null, []),
     ]);
 
+    /// <summary>The traffic counted of a pass that counted no call.</summary>
+    private static readonly OperationsTraffic NoCount = new(new DateTimeOffset(2026, 12, 9, 8, 30, 0, TimeSpan.Zero), []);
+
     private readonly string directory = Directory.CreateTempSubdirectory("foundry-operations-").FullName;
     private readonly List<string> skipped = [];
 
@@ -35,8 +39,8 @@ public sealed class FileApiOperationsStoreTest : IDisposable
     [Fact]
     public void The_operations_written_by_a_pass_are_read_back_whole_in_a_document_of_their_own()
     {
-        Store().Write(Payments, Described);
-        Store().Write(ApiIdentity.Of("../ledger export", "1.0.0"), new ContractDescription([]));
+        Store().Write(Payments, Described, NoCount);
+        Store().Write(ApiIdentity.Of("../ledger export", "1.0.0"), new ContractDescription([]), NoCount);
 
         var read = Store().Read(Payments);
 
@@ -49,8 +53,8 @@ public sealed class FileApiOperationsStoreTest : IDisposable
     [Fact]
     public void A_pass_replaces_the_operations_of_the_API()
     {
-        Store().Write(Payments, Described);
-        Store().Write(ApiIdentity.Of("acme-payments", "2.4.0"), new ContractDescription([]));
+        Store().Write(Payments, Described, NoCount);
+        Store().Write(ApiIdentity.Of("acme-payments", "2.4.0"), new ContractDescription([]), NoCount);
 
         Assert.Empty(Assert.IsType<ContractDescription>(Store().Read(ApiIdentity.Of("acme-payments", "2.4.0"))).Operations);
         Assert.Null(Store().Read(Payments));
@@ -62,7 +66,7 @@ public sealed class FileApiOperationsStoreTest : IDisposable
     [Fact]
     public void A_document_of_another_name_counts_as_none()
     {
-        Store().Write(Payments, Described);
+        Store().Write(Payments, Described, NoCount);
         File.Move(Path.Combine(directory, ".catalogue", "operations", FileName("acme-payments")),
             Path.Combine(directory, ".catalogue", "operations", FileName("acme-billing")));
 

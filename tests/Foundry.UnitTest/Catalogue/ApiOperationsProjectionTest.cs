@@ -34,7 +34,7 @@ public sealed class ApiOperationsProjectionTest
     public void An_API_whose_contract_cannot_be_described_keeps_its_operations_and_the_others_are_described(string failure)
     {
         var before = new ContractDescription([new DescribedOperation("GET /payments", "payments.list", null, [])]);
-        kept.Write(ApiIdentity.Of("acme-payments", "2.3.0"), before);
+        kept.Write(ApiIdentity.Of("acme-payments", "2.3.0"), before, new OperationsTraffic(PassClock.Now, []));
         microcks.Answer("acme-payments", failure);
         microcks.Answer("ledger-export", RefundsContract);
 
@@ -50,7 +50,7 @@ public sealed class ApiOperationsProjectionTest
         microcks.Answer("acme-payments", RefundsContract);
 
         new ProjectApiOperationsUseCase(new KeptCatalogue(), new PublishedContractTexts(new RetrieveImportedContractTextUseCase(microcks),
-            new DescribeContractOperationsUseCase(new YamlContractDescriptions())), kept).Handle(new ProjectApiOperationsCommand());
+            new DescribeContractOperationsUseCase(new YamlContractDescriptions())), kept, kept).Handle(new ProjectApiOperationsCommand());
 
         Assert.Null(kept.Read(ApiIdentity.Of("acme-payments", "2.3.0")));
     }
@@ -70,7 +70,7 @@ public sealed class ApiOperationsProjectionTest
         [
             new DescribedOperation("POST /refunds", "refunds.create", "remboursements", []),
             new DescribedOperation("GET /health", null, null, []),
-        ]));
+        ]), new OperationsTraffic(PassClock.Now, []));
 
         var page = Page(["acme-payments"], null).Handle(new ReadApiOperationQuery(new ApiName("acme-payments"), null));
 
@@ -89,7 +89,7 @@ public sealed class ApiOperationsProjectionTest
     }
 
     private ProjectApiOperationsUseCase Projection(string[] names) =>
-        new(Catalogue(names), new PublishedContractTexts(new RetrieveImportedContractTextUseCase(microcks), new DescribeContractOperationsUseCase(new YamlContractDescriptions())), kept);
+        new(Catalogue(names), new PublishedContractTexts(new RetrieveImportedContractTextUseCase(microcks), new DescribeContractOperationsUseCase(new YamlContractDescriptions())), kept, kept);
 
     private ReadApiOperationUseCase Page(string[] names, Uri? mocks) =>
         new(Catalogue(names), kept, new StalenessThreshold(TimeSpan.FromDays(7)), mocks, new PassClock());
@@ -123,12 +123,17 @@ public sealed class ApiOperationsProjectionTest
         };
     }
 
-    private sealed class KeptOperations : IApiOperationsStoreGateway
+    /// <summary>The operations kept per API; no call counted of any of them.</summary>
+    private sealed class KeptOperations : IApiOperationsStoreGateway, IOperationTrafficGateway
     {
         private readonly Dictionary<ApiIdentity, ContractDescription> operations = [];
 
-        public void Write(ApiIdentity api, ContractDescription described) => operations[api] = described;
+        public void Write(ApiIdentity api, ContractDescription described, OperationsTraffic traffic) => operations[api] = described;
 
         public ContractDescription? Read(ApiIdentity api) => operations.GetValueOrDefault(api);
+
+        public OperationsTraffic? TrafficOf(ApiIdentity api) => null;
+
+        public IReadOnlyList<ObservedApiTraffic> CountedUntil(DateTimeOffset pass) => [];
     }
 }

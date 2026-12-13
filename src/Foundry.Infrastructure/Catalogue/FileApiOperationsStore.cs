@@ -34,7 +34,7 @@ public sealed class FileApiOperationsStore : IApiOperationsStoreGateway
         this.skipped = skipped ?? StoreFiles.Warn;
     }
 
-    public void Write(ApiIdentity api, ContractDescription operations)
+    public void Write(ApiIdentity api, ContractDescription operations, OperationsTraffic traffic)
     {
         ArgumentNullException.ThrowIfNull(api);
         ArgumentNullException.ThrowIfNull(operations);
@@ -57,6 +57,8 @@ public sealed class FileApiOperationsStore : IApiOperationsStoreGateway
             ? stored.Operations
             : null;
     }
+
+    public OperationsTraffic? TrafficOf(ApiIdentity api) => null;
 
     private string FileOf(ApiName name) =>
         Path.Combine(folder, Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(name.Value))) + ".json");
