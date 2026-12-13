@@ -5,9 +5,7 @@ namespace Foundry.Application.Design;
 /// each contract the team space owns or shares compared field by field with the calls of its flows. Computed when read,
 /// from the traffic kept: no score, no verdict (principle 7). Reads only.
 /// </summary>
-public sealed class ListFieldDivergencesUseCase(
-    TrafficFlows flows, IObservedExchanges observedExchanges, IPathDecisionJournalGateway pathDecisions)
+public sealed class ListFieldDivergencesUseCase(IFieldDivergenceSources sources)
 {
-    public FieldDivergenceListViewModel Handle(ListFieldDivergencesQuery query) =>
-        FieldDivergenceLists.Listed(flows, observedExchanges, pathDecisions, query.TeamSpaceId);
+    public FieldDivergenceListViewModel Handle(ListFieldDivergencesQuery query) => FieldDivergenceLists.Listed(sources, query.TeamSpaceId);
 }

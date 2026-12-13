@@ -19,18 +19,30 @@ internal sealed class TrafficCalls(
 {
     private const string ContentType = "content-type";
 
-    /// <summary>What the team space observed, read once.</summary>
-    internal Observed Of(TeamSpaceId teamSpaceId) => Of(teamSpaceId, observedExchanges.List(teamSpaceId));
+    /// <summary>What the team space observed, read once: its contracts, its table, its exchanges, then its path decisions.</summary>
+    internal Observed Of(TeamSpaceId teamSpaceId)
+    {
+        var read = flows.Contracts(teamSpaceId);
+        var table = flows.Table(teamSpaceId, read);
+        return Assemble(read, table, observedExchanges.List(teamSpaceId), pathDecisions.Decisions(teamSpaceId));
+    }
 
     /// <summary>What the team space observed of these exchanges: those a count has not counted yet (FR-102).</summary>
     internal Observed Of(TeamSpaceId teamSpaceId, IReadOnlyList<ObservedExchange> observed)
     {
         var read = flows.Contracts(teamSpaceId);
         var table = flows.Table(teamSpaceId, read);
+        return Assemble(read, table, observed, pathDecisions.Decisions(teamSpaceId));
+    }
+
+    /// <summary>What the team space observed, from the reads already made: each exchange bound to the API its flow is bound to.</summary>
+    internal static Observed Assemble(
+        TeamRestContracts.Read read, CorrespondenceTable table, IReadOnlyList<ObservedExchange> observed, IReadOnlyList<PathPatternDecided> decided)
+    {
         var bindings = new Dictionary<string, ApiIdentity?>(StringComparer.Ordinal);
         IReadOnlyList<FlowExchange> exchanges =
             [.. observed.Select(exchange => new FlowExchange(BoundApi(bindings, table, exchange.Service), exchange))];
-        var decisions = new PathDecisions(pathDecisions.Decisions(teamSpaceId).Select(decided => decided.Decision));
+        var decisions = new PathDecisions(decided.Select(item => item.Decision));
         return new Observed(read, exchanges, decisions);
     }
 

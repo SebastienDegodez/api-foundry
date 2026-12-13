@@ -1,4 +1,3 @@
-using Foundry.Application.Shared.Traffic;
 using Foundry.Application.Traffic.Published;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -11,19 +10,20 @@ namespace Foundry.Application.Design;
 /// needs them reads them: the calls <see cref="TrafficCalls"/> gives the team space, the contracts it owns or shares, then
 /// <see cref="FieldDivergences"/> built from plain values and the view of each API it lists. A call whose reading fails is
 /// counted unread and a contract whose comparison fails otherwise is left out, never failing the list (§11 Données).
-/// Reads only; holds no port.
+/// Reads only; holds no port: the reads come through <see cref="IFieldDivergenceSources"/>.
 /// </summary>
-public static class FieldDivergenceLists
+internal static class FieldDivergenceLists
 {
     private static readonly ValueList<RuleView> Catalogue = DivergenceRule.Values
         .Select(rule => new RuleView(rule.Identifier(), rule.Impact.Identifier(), rule.Level.Identifier()))
         .ToValueList();
 
-    /// <summary>The divergences the team space lists: its contracts read, then its traffic, the path decisions last.</summary>
-    public static FieldDivergenceListViewModel Listed(
-        TrafficFlows flows, IObservedExchanges observedExchanges, IPathDecisionJournalGateway pathDecisions, TeamSpaceId teamSpaceId)
+    /// <summary>The divergences the team space lists: its contracts read, its table, then its exchanges, the path decisions last.</summary>
+    internal static FieldDivergenceListViewModel Listed(IFieldDivergenceSources sources, TeamSpaceId teamSpaceId)
     {
-        var observed = new TrafficCalls(flows, observedExchanges, pathDecisions).Of(teamSpaceId);
+        var read = TeamRestContracts.Of(sources.Contracts(teamSpaceId), sources.Read);
+        var table = TrafficFlows.TableOf(teamSpaceId, read, TrafficFlows.LabelsOf(sources.ImportedApis), sources.Mappings(teamSpaceId).Flows);
+        var observed = TrafficCalls.Assemble(read, table, sources.Exchanges(teamSpaceId), sources.Decisions(teamSpaceId));
         var divergences = new FieldDivergences(
             teamSpaceId,
             [.. observed.Read.Contracts.Select(Contract)],

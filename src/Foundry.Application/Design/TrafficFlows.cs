@@ -43,17 +43,18 @@ public sealed class TrafficFlows
     /// The table its flows are bound by: the APIs of these contracts its team owns or shares, in their order, each with its
     /// correspondences.
     /// </summary>
-    internal CorrespondenceTable Table(TeamSpaceId teamSpaceId, TeamRestContracts.Read read)
-    {
-        var labels = Labels();
-        var mapped = mappings.Of(teamSpaceId).Flows;
-        return new CorrespondenceTable(read.Contracts
+    internal CorrespondenceTable Table(TeamSpaceId teamSpaceId, TeamRestContracts.Read read) =>
+        TableOf(teamSpaceId, read, LabelsOf(microcks.ImportedApis), mappings.Of(teamSpaceId).Flows);
+
+    /// <summary>The table of these contracts, bound by the Microcks labels and the mapping lines read; pure.</summary>
+    internal static CorrespondenceTable TableOf(
+        TeamSpaceId teamSpaceId, TeamRestContracts.Read read, IReadOnlyDictionary<ApiIdentity, IReadOnlyList<string>> labels, IReadOnlyList<MappedFlows.MappedFlow> mapped) =>
+        new(read.Contracts
             .Where(contract => contract.Owner.Admits(teamSpaceId))
             .Select(contract => contract.Contract.Api)
             .Distinct()
             .Select(api => new ApiCorrespondences(api, Correspondences(api, labels, mapped)))
             .ToList());
-    }
 
     /// <summary>The API one of the team's own or common contracts a rule binds that flow to, none when it is unmatched (E2.4).</summary>
     public ApiIdentity? BindingOf(TeamSpaceId teamSpaceId, FlowName flow) =>
@@ -102,13 +103,13 @@ public sealed class TrafficFlows
     /// <summary>Whether that value names a flow: not blank, at most <see cref="Longest"/> characters.</summary>
     private static bool Names(string value) => !string.IsNullOrWhiteSpace(value) && value.Length <= Longest;
 
-    /// <summary>The Microcks labels of each API; none while Microcks does not answer.</summary>
-    private Dictionary<ApiIdentity, IReadOnlyList<string>> Labels()
+    /// <summary>The Microcks labels of each API, from the APIs Microcks imported; none while Microcks does not answer.</summary>
+    internal static Dictionary<ApiIdentity, IReadOnlyList<string>> LabelsOf(Func<IReadOnlyList<ImportedApi>> importedApis)
     {
         try
         {
             var labels = new Dictionary<ApiIdentity, IReadOnlyList<string>>();
-            foreach (var imported in microcks.ImportedApis())
+            foreach (var imported in importedApis())
             {
                 labels.TryAdd(imported.Api, imported.Labels);
             }

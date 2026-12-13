@@ -65,10 +65,13 @@ public sealed class FieldDivergencesSteps
             sources,
             sources,
             sources);
-        listDivergences = new ListFieldDivergencesUseCase(
-            new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings()))),
+        listDivergences = new ListFieldDivergencesUseCase(new FieldDivergenceSourceReader(
+            teamContracts,
+            contractReader,
+            sources,
+            new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings())),
             new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic)),
-            new NoPathDecisions());
+            new NoPathDecisions()));
     }
 
     private FieldDivergenceListViewModel Listed => listed ?? throw new InvalidOperationException("the divergences were not opened");

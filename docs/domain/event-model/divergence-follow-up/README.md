@@ -60,7 +60,7 @@ Context: Test design. Trigger: a person picks « The contract is outdated » or 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Command | `DecideDivergence` (`Foundry.Application.Design`) | `TeamSpaceId`, `Divergence: DivergenceSubject` (`Api: ApiIdentity`, `Operation: OperationKey`, `Key: DivergenceKey` — part, location, field, rule), `Choice: contract-outdated \| implementation-suspect \| rule-ignored`, `Decider` |
-| Reads | Query | `FieldDivergenceLists` (through `IFieldDivergenceLists`) | the divergence must be one the team space sees now |
+| Reads | Query | `FieldDivergenceLists` (through `IFieldDivergenceSources`, with the settings and the journal) | the divergence must be one the team space sees now |
 | State change | Domain Event | `DivergenceDecided` | `Verdict: DivergenceVerdict` (`Subject`, `Choice`), `Stamp: DivergenceStamp` (`Decider`, `DecidedAt`) |
 | Outcome | Read Model | `FollowUpView` | the follow-up of that divergence once decided (below) |
 
@@ -84,13 +84,13 @@ Context: Test design. Trigger: the person opens the Contract vs traffic screen (
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `ListDivergenceFollowUps` | `TeamSpaceId` |
-| Reads | Query, Gateway | `ListFieldDivergences`, `ITeamDivergenceSettingsGateway`, `IDivergenceDecisionJournalGateway` | |
+| Reads | Query, Gateway | `IFieldDivergenceSources` (the reads `FieldDivergenceLists` lists from), `ITeamDivergenceSettingsGateway`, `IDivergenceDecisionJournalGateway` | |
 | Outcome | Read Model | `DivergenceFollowUps` | `Mode`, `Update`, `Rules: list of (Rule, Treatment)`, `Apis: list of (ApiName, ApiVersion, Mode)` (the overrides), `FollowUps: list of FollowUpView`, `Alerts: count` |
 | | | `FollowUpView` | `ApiName`, `ApiVersion`, `Operation`, `Part`, `Location`, `Field`, `Rule`, `Treatment: ignore \| signal \| require-decision`, `Alert: yes/no`, `PullRequest: none \| on-demand \| with-alert \| only`, `AwaitsDecision: yes/no`, `Choice: none \| contract-outdated \| implementation-suspect \| rule-ignored`, `Decider?`, `DecidedAt?` |
 
 Rules (E2.6, E2.10):
 
-- One follow-up per divergence `ListFieldDivergences` lists, in its order: only the team's own and common APIs (§11 Isolation).
+- One follow-up per divergence `FieldDivergenceLists` lists from `IFieldDivergenceSources`, in its order: only the team's own and common APIs (§11 Isolation).
 - Treatment: `ignore` when the rule is set so, or ignored for that API by a decision; the rule's treatment otherwise.
 - An ignored divergence raises no alert and no pull request. Otherwise its API's mode decides: `alert-pr-on-demand` — an alert, the pull request on demand, once a person judged the contract outdated; `alert-and-pr` — an alert, the pull request proposed with it; `pr-only` — no alert, the pull request proposed.
 - `AwaitsDecision`: the treatment requires a decision and no person judged the divergence yet.
@@ -106,7 +106,7 @@ Context: Test design. Trigger: the person judged the implementation suspect (Div
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `ProposeMicrocksTest` | `TeamSpaceId`, `Api: ApiIdentity`, `Operation: OperationKey` |
-| Reads | Query | `FieldDivergenceLists` (the traffic and the contracts, read through the same ports as `ListFieldDivergences`) | the operation must diverge in an API the team space sees |
+| Reads | Query | `FieldDivergenceLists` (the traffic and the contracts, read through `IFieldDivergenceSources`, the reads of the listing) | the operation must diverge in an API the team space sees |
 | Reads | Gateway | `IMicrocksServicesGateway` | the identifier Microcks gives the service of that API (`GET /api/services`, read only) |
 | Outcome | Read Model | `MicrocksTestProposal` | `ApiName`, `ApiVersion`, `Operation`, `Service: text`, `Address: text` (Microcks' test launcher for that service), `ContractChanged: no` |
 
@@ -125,7 +125,7 @@ Context: Test design. Trigger: Contract governance, through `RetrieveContractDep
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `RetrieveContractDepartures` | `TeamSpaceId`, `Api: ApiIdentity` |
-| Reads | Query | `ListFieldDivergences`, `ListDivergenceFollowUps` | the divergences of that API and their follow-up |
+| Reads | Query | `IFieldDivergenceSources` (through `FieldDivergenceLists`), `ListDivergenceFollowUps` | the divergences of that API and their follow-up |
 | Reads | Query | `MeasureContractCoverage` | only in the `add-new` mode, and only with at least one divergence that departs: the operations of that API's bound flows the contract does not document, on a path pattern a person confirmed or corrected (never one only proposed) |
 | Outcome | Read Model | `IContractDepartures` | `Source`, `Artifact`, `Update`, `Departures: list of (Operation, Part, Location, Field, Rule, Values: list of JSON text)`, `Additions: list of (Method, Pattern, Parameters, Response)` |
 

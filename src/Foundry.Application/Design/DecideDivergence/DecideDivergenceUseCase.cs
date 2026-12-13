@@ -14,13 +14,13 @@ namespace Foundry.Application.Design;
 /// divergence is answered as it now stands.
 /// </summary>
 public sealed class DecideDivergenceUseCase(
-    IFieldDivergenceLists divergences,
+    IFieldDivergenceSources sources,
     ITeamDivergenceSettingsGateway settings,
     IDivergenceDecisionJournalGateway journal,
     TimeProvider clock,
     DivergenceDecisionsBound bound)
 {
-    private readonly FollowedDivergences followed = new(divergences, settings, journal, bound);
+    private readonly FollowedDivergences followed = new(sources, settings, journal, bound);
 
     public FollowUpViewModel Handle(DecideDivergenceCommand command)
     {
