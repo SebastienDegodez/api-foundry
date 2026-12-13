@@ -7,6 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import summary as mutation_summary  # noqa: E402
+from paths import REPOSITORY  # noqa: E402
 
 
 def report(mutants, tests):
@@ -47,7 +48,7 @@ class MutationSummaryTest(unittest.TestCase):
         )
 
     def test_fails_under_the_threshold_and_on_an_empty_run(self):
-        with tempfile.TemporaryDirectory() as folder:
+        with tempfile.TemporaryDirectory(dir=REPOSITORY) as folder:
             path = Path(folder) / "r.json"
             unit = [("1", "UseCaseTest.Works")]
             path.write_text(json.dumps(report([{"status": "Survived"}], unit)))
@@ -68,14 +69,14 @@ class MutationSummaryTest(unittest.TestCase):
         self.assertEqual((1, 1, 0, 1), mutation_summary.summarise([domain], rescued))
         self.assertEqual(["src/Foundry.Domain/B.cs:4:9 Survived Equality mutation: >"],
                          mutation_summary.undetected_mutants([domain], rescued))
-        with tempfile.TemporaryDirectory() as folder:
+        with tempfile.TemporaryDirectory(dir=REPOSITORY) as folder:
             report_path, rescued_path = Path(folder) / "r.json", Path(folder) / "rescued.json"
             report_path.write_text(json.dumps(domain))
             rescued_path.write_text(json.dumps([list(item) for item in rescued]))
             self.assertEqual(0, mutation_summary.main(["--threshold", "50", "--rescued", str(rescued_path), str(report_path)]))
 
     def test_refuses_a_run_where_stryker_mapped_no_test(self):
-        with tempfile.TemporaryDirectory() as folder:
+        with tempfile.TemporaryDirectory(dir=REPOSITORY) as folder:
             path = Path(folder) / "r.json"
             path.write_text(json.dumps(report([{"status": "Killed", "killedBy": ["1"]}], [])))
             self.assertEqual(1, mutation_summary.main([str(path)]))

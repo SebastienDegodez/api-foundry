@@ -15,6 +15,7 @@ import json
 import sys
 
 from merge import identity, relative
+from paths import repository_path
 
 DETECTED = {"Killed", "Timeout"}
 UNDETECTED = {"Survived", "NoCoverage"}
@@ -75,10 +76,13 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--threshold", type=float, default=90.0)
     parser.add_argument("--label", default="Domain + Application", help="what the reports mutate, printed with the score")
-    parser.add_argument("--rescued", help="JSON list of the undetected mutants the API tests killed (rescue.py)")
-    parser.add_argument("reports", nargs="*")
+    parser.add_argument("--rescued", type=repository_path, help="JSON list of the undetected mutants the API tests killed (rescue.py)")
+    parser.add_argument("reports", nargs="*", type=repository_path)
     arguments = parser.parse_args(argv)
-    reports = [json.load(open(path, encoding="utf-8")) for path in arguments.reports]
+    reports = []
+    for path in arguments.reports:
+        with open(path, encoding="utf-8") as source:
+            reports.append(json.load(source))
     rescued = frozenset()
     if arguments.rescued:
         with open(arguments.rescued, encoding="utf-8") as source:

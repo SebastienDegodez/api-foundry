@@ -145,11 +145,23 @@ function report(baseRef, rows) {
   ].join('\n') + '\n');
 }
 
+// git and tar come from the system folders only: a folder of the user's PATH never stands in for them.
+const SYSTEM = { ...process.env, PATH: '/usr/bin:/bin' };
+
+// The commit a ref names (origin/main, a branch, a sha); anything else, an option such as --output=… included, is refused.
+function commitOf(ref) {
+  if (!/^[A-Za-z0-9_][A-Za-z0-9_./~^@{}-]*$/.test(ref)) throw new Error(`Not a git ref: ${ref}`);
+  const commit = execFileSync('git', ['rev-parse', '--verify', '--end-of-options', `${ref}^{commit}`],
+    { cwd: path.dirname(WEBUI), env: SYSTEM, encoding: 'utf8' }).trim();
+  if (!/^[0-9a-f]{40,64}$/.test(commit)) throw new Error(`Not a commit: ${ref}`);
+  return commit;
+}
+
 // The webui/ of a ref, with this tree's node_modules (a refactoring changes no dependency).
 function extract(ref, into) {
   mkdirSync(into, { recursive: true });
-  const archive = execFileSync('git', ['archive', ref, 'webui'], { cwd: path.dirname(WEBUI), maxBuffer: 1 << 30 });
-  execFileSync('tar', ['-x', '-C', into], { input: archive });
+  const archive = execFileSync('git', ['archive', commitOf(ref), 'webui'], { cwd: path.dirname(WEBUI), env: SYSTEM, maxBuffer: 1 << 30 });
+  execFileSync('tar', ['-x', '-C', into], { input: archive, env: SYSTEM });
   const webui = path.join(into, 'webui');
   if (!existsSync(path.join(webui, 'node_modules'))) symlinkSync(path.join(WEBUI, 'node_modules'), path.join(webui, 'node_modules'));
   return webui;

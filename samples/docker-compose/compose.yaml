@@ -107,13 +107,13 @@ services:
       FOUNDRY_OIDC_AUTHORITY: http://localhost:8180/realms/foundry
       FOUNDRY_OIDC_CLIENT_ID: microcks-foundry
     ports:
-      - "127.0.0.1:8084:80"
+      - "127.0.0.1:8084:8080"
     depends_on:
       foundry-api:
         condition: service_started
     healthcheck:
       # Through nginx's /q/ route: healthy once nginx serves and Foundry answers ready (up --wait waits for both).
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/q/health/ready"]
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/q/health/ready"]
       interval: 5s
       timeout: 3s
       retries: 20
