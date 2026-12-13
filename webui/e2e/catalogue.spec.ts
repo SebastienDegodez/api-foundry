@@ -216,6 +216,23 @@ test.describe('the page of an operation', () => {
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('https://microcks.acme.internal/rest/acme-payments/2.3.0');
     await page.screenshot({ path: 'e2e-captures/operation-page-light.png', fullPage: true });
   });
+
+  // EP-002-S01 (FR-206, AC-01): « Copy the context for an agent » puts in the clipboard the Markdown Foundry writes for the
+  // operation, as its address answers it (here the mock of e2e/foundry-api.yaml), then says so.
+  test('S6_Karim copie d\'un clic le contexte de refunds.create pour son agent', async ({ page }) => {
+    await page.goto('/#catalogue');
+    await catalogue(page).locator('tbody tr', { has: page.locator('th', { hasText: 'acme-payments' }) }).locator('td.operations button').click();
+    const operations = page.locator('#operations');
+    await operations.locator('.sidebar').getByRole('button', { name: 'refunds.create' }).click();
+
+    await operations.locator('.operation .context').getByRole('button', { name: 'Copy the context for an agent' }).click();
+
+    await expect(operations.locator('.operation .context .copied')).toHaveText('Context copied');
+    const answered = await (await page.request.get(`${process.env.FOUNDRY_MOCK_ENDPOINT}/api/portal/apis/acme-payments/operations/refunds.create/context.md`)).text();
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    expect(copied).toBe(answered);
+    expect(copied).toContain('Type: integer in centimes');
+  });
 });
 
 // The examples reviewed and delivered of an operation and their count by API (EP-001-S07, FR-102, FR-104, NFR-02), AC-01,

@@ -18,6 +18,8 @@ namespace Foundry.Api.Catalogue;
 /// « avec écarts », EP-001-S10); none, every state; any other value is a bare 400 (EP-001-S15). <c>GET /api/portal/apis/{name}/proposed-contract</c>:
 /// the proposed contract of an API without contract, its shape only (FR-107). <c>GET /api/portal/search?q=</c>, signed in, no
 /// team space asked: the APIs, operations and fields of the catalogue whose name each word typed starts (FR-106).
+/// <c>GET /api/portal/apis/{name}/operations/{operation}/context.md</c>: the context of an operation for an agent, its page
+/// written in Markdown (<c>text/markdown</c>) in the language of the request (FR-201, NFR-05).
 /// </summary>
 internal static class CatalogueEndpoints
 {

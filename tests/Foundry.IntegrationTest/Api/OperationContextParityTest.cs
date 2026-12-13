@@ -1,0 +1,71 @@
+using System.Text.Json;
+using System.Text.Json.Nodes;
+using Foundry.Api.Catalogue;
+using Foundry.Api.Shared;
+using Foundry.Application.Catalogue;
+using Foundry.Application.Shared.Contract;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Messages;
+
+namespace Foundry.IntegrationTest.Api;
+
+/// <summary>
+/// NFR-05, the .NET half of the test of coherence between the page of an operation and its context for an agent
+/// (EP-002-S01, AC-05): one document of the page of refunds.create, as the entry point answers it in JSON
+/// (<c>refunds-create.json</c>) and as Foundry writes it in Markdown in French (<c>refunds-create.fr.md</c>), both in
+/// <c>tests/Resources/reference/operation-context/</c>. The web UI renders its page from the same JSON and compares it with the
+/// same Markdown (<c>webui/src/operations/ui/OperationPageView/OperationContextParity.test.tsx</c>): a change of either writing
+/// that the other does not follow fails one of the two.
+/// </summary>
+public sealed class OperationContextParityTest
+{
+    private static readonly string Reference = Path.Combine(AppContext.BaseDirectory, "Simulations", "reference", "operation-context");
+
+    private static readonly DescribedRules NoRule = new([], null, null, null, null, null, null, null);
+
+    /// <summary>The page of refunds.create, as the last pass of 2026-12-09 at 10:40 kept it, with its examples.</summary>
+    private static readonly ApiOperationViewModel Page = new(
+        ApiIdentity.Of("acme-payments", "2.3.0"),
+        ApiOwner.Of([new TeamSpaceId("payments-team")]),
+        "https://microcks.acme.internal/rest/acme-payments/2.3.0",
+        new DateTimeOffset(2026, 12, 9, 10, 40, 0, TimeSpan.Zero),
+        false,
+        [new("payments.capture", "POST /payments/{paymentId}/capture", "paiements"), new("refunds.create", "POST /refunds", "remboursements")],
+        new OperationPageViewModel("refunds.create", "POST /refunds", "remboursements",
+        [
+            new("paymentId", "body", new("string", null, null, null), true, NoRule),
+            new("amount", "body", new("integer", null, null, "centimes"), true,
+                NoRule with { Minimum = new DescribedBound("1", false), Maximum = new DescribedBound("99999999", false) }),
+            new("currency", "body", new("string", null, null, null), true, NoRule with { Values = ["EUR", "USD", "GBP"] }),
+            new("reason", "body", new("string", null, null, null), false, NoRule with { MaxLength = 140 }),
+        ])
+        {
+            Examples = new OperationExamplesViewModel(
+                [
+                    new("remboursement-total", "nominal", "201", "nominal", ["dictionary"], "Inès Garnier",
+                        new DateTimeOffset(2026, 12, 8, 9, 12, 0, TimeSpan.Zero), new DateTimeOffset(2026, 12, 8, 16, 30, 0, TimeSpan.Zero)),
+                    new("montant-superieur-au-paiement", "error", "422", "declared-error", ["technique"], "Inès Garnier",
+                        new DateTimeOffset(2026, 12, 8, 9, 14, 0, TimeSpan.Zero), new DateTimeOffset(2026, 12, 8, 16, 30, 0, TimeSpan.Zero)),
+                ],
+                [
+                    new("remboursement-partiel", "nominal", "201", "nominal", ["dictionary"], null, null,
+                        new DateTimeOffset(2026, 12, 10, 9, 0, 0, TimeSpan.Zero)),
+                ]),
+        });
+
+    [Fact]
+    public void The_page_of_refunds_create_is_answered_as_the_JSON_of_reference()
+    {
+        var answered = JsonNode.Parse(JsonSerializer.Serialize(ApiOperationView.Of(Page), FoundryJsonContext.Default.ApiOperationView));
+
+        Assert.True(JsonNode.DeepEquals(JsonNode.Parse(File.ReadAllText(Path.Combine(Reference, "refunds-create.json"))), answered), answered?.ToJsonString());
+    }
+
+    [Fact]
+    public void The_same_page_is_written_as_the_Markdown_of_reference()
+    {
+        var context = new WriteOperationContextUseCase(new MessagesOperationContextWording()).Handle(new WriteOperationContextQuery(Page, Language.French));
+
+        Assert.Equal(File.ReadAllText(Path.Combine(Reference, "refunds-create.fr.md")).ReplaceLineEndings("\n"), context);
+    }
+}

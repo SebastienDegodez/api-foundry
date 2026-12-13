@@ -158,6 +158,44 @@ describe('useOperationPageViewModel', () => {
     none.unmount();
   });
 
+  // EP-002-S01 (FR-206, AC-01): the button copies the Markdown Foundry writes for the operation chosen, at its address.
+  it('copies the context of the operation chosen for an agent, as Foundry writes it, and says so', async () => {
+    const operationContext = vi.fn(async () => '# Contexte d\'une opération pour un agent\n');
+    const hook = setup({ operationContext }, { operation: 'refunds.create' });
+    await waitFor(() => expect(hook.result.current.operation).not.toBeNull());
+    expect(hook.result.current.contextCopied).toBe(false);
+    act(() => hook.result.current.copyContext());
+    await waitFor(() => expect(hook.result.current.contextCopied).toBe(true));
+    expect(operationContext).toHaveBeenCalledWith('acme-payments', 'refunds.create');
+    expect(hook.copyText).toHaveBeenCalledWith('# Contexte d\'une opération pour un agent\n');
+    act(() => hook.result.current.choose('GET /health'));
+    expect(hook.result.current.contextCopied).toBe(false);
+    hook.unmount();
+  });
+
+  it('copies no context before an operation is chosen, and hands a refusal of Foundry or of the browser to the shell', async () => {
+    const operationContext = vi.fn(async () => 'context');
+    const none = setup({ operationContext });
+    await waitFor(() => expect(none.result.current.card).not.toBeNull());
+    act(() => none.result.current.copyContext());
+    expect([operationContext.mock.calls.length, none.copyText.mock.calls.length]).toEqual([0, 0]);
+    none.unmount();
+
+    const refused = setup({ operationContext: async () => { throw new FoundryRefusal('introuvable', 'OperationNotFound', []); } }, { operation: 'refunds.create' });
+    await waitFor(() => expect(refused.result.current.operation).not.toBeNull());
+    act(() => refused.result.current.copyContext());
+    await waitFor(() => expect(refused.onRefusal).toHaveBeenCalledWith({ message: 'introuvable', reason: 'OperationNotFound', parameters: [] }));
+    expect([refused.copyText.mock.calls.length, refused.result.current.contextCopied]).toEqual([0, false]);
+    refused.unmount();
+
+    const denied = setup({}, { operation: 'refunds.create', copyText: async () => { throw new Error('denied'); } });
+    await waitFor(() => expect(denied.result.current.operation).not.toBeNull());
+    act(() => denied.result.current.copyContext());
+    await waitFor(() => expect(denied.onRefusal).toHaveBeenCalledWith({ message: 'denied' }));
+    expect(denied.result.current.contextCopied).toBe(false);
+    denied.unmount();
+  });
+
   it('hands a copy the browser refuses to the shell', async () => {
     const hook = setup({}, { copyText: async () => { throw new Error('denied'); } });
     await waitFor(() => expect(hook.result.current.card).not.toBeNull());

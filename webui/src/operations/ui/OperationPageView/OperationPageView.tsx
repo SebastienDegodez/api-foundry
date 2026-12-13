@@ -3,7 +3,8 @@
 // « Copier »; beside it, its operations by group; then the operation chosen with one table of the fields of its request:
 // « Champ », « Type », « Règle ». An operation the version in force no longer holds is said here, with the way back to the
 // page of the API. Under the fields, its examples reviewed and delivered, each « relu et livré », then apart those the
-// team's rule accepted, « accepté par la règle automatique, non relu » (EP-001-S07); never « vérifié ». Read only; every
+// team's rule accepted, « accepté par la règle automatique, non relu » (EP-001-S07); never « vérifié ». Beside the name
+// of the operation, « Copier le contexte pour un agent » copies the same page in Markdown (EP-002-S01). Read only; every
 // expression is a row of the ViewModel.
 import type { ExampleLine } from '../../application/operations';
 import type { OperationPageViewModel } from '../useOperationPageViewModel/useOperationPageViewModel';
@@ -79,6 +80,10 @@ export const OperationPageView = ({ viewModel: vm }: OperationPageViewProps) => 
             <article className="operation">
               <h3>{vm.operation.name}</h3>
               {vm.operation.name === vm.operation.key ? null : <code className="key">{vm.operation.key}</code>}
+              <p className="context">
+                <button type="button" className="secondary small" onClick={vm.copyContext}>{label('ui.operations.context.copy')}</button>
+                {vm.contextCopied ? <span className="copied" role="status">{label('ui.operations.context.copied')}</span> : null}
+              </p>
               {vm.operation.rows.length === 0 ? <p className="empty">{label('ui.operations.noField')}</p> : (
                 <table>
                   <thead>

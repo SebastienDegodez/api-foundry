@@ -118,6 +118,16 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
     return { name: fileName(response.headers.get('Content-Disposition'), path), text: await response.text() };
   }
 
+  // A GET whose answer is a text (the Markdown of the context of an operation), as Foundry writes it.
+  async function askText(path: string): Promise<string> {
+    const headers: Record<string, string> = { Accept: 'text/markdown', 'Accept-Language': language(), ...authorization(await token()) };
+    const response = await (fetcher ?? fetch)(`${base}${path}`, { headers });
+    if (!response.ok) {
+      throw refusalOf(response.statusText, (await response.json().catch(() => ({}))) as Record<string, unknown>);
+    }
+    return response.text();
+  }
+
   // The item a decision is about, with what the decision adds.
   const decide = (proposalId: string, kind: string, item: ItemKey, details: Record<string, string> = {}) =>
     ask<ReviewedProposal>(`${proposalPath(proposalId)}/items/${kind}`, {
@@ -224,6 +234,8 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
     apiPage: name => ask<ApiPage>(`/api/portal/apis/${encodeURIComponent(name)}/operations`),
     operationPage: (name, operation) =>
       ask<ApiPage>(`/api/portal/apis/${encodeURIComponent(name)}/operations/${encodeURIComponent(operation)}`),
+    operationContext: (name, operation) =>
+      askText(`/api/portal/apis/${encodeURIComponent(name)}/operations/${encodeURIComponent(operation)}/context.md`),
     proposedApiContract: name => ask<ProposedApiContract>(`/api/portal/apis/${encodeURIComponent(name)}/proposed-contract`),
     searchCatalogue: text => ask<CatalogueSearch>(`/api/portal/search?q=${encodeURIComponent(text)}`),
     aiProviders: () => ask<AiProviders>('/api/admin/ai-providers'),

@@ -13,6 +13,7 @@ const viewModel = (overrides: Partial<OperationPageViewModel> = {}): OperationPa
   stale: false,
   mockUrl: 'https://microcks.acme.internal/rest/acme-payments/2.3.0',
   copied: false,
+  contextCopied: false,
   groups: [
     { name: 'remboursements', operations: [{ operation: 'refunds.create', key: 'POST /refunds', group: 'remboursements' }] },
     { name: 'Sans groupe', operations: [{ operation: 'GET /health', key: 'GET /health', group: null }] }
@@ -23,6 +24,7 @@ const viewModel = (overrides: Partial<OperationPageViewModel> = {}): OperationPa
   choose: vi.fn(),
   backToApi: vi.fn(),
   copy: vi.fn(),
+  copyContext: vi.fn(),
   back: vi.fn(),
   ...overrides
 });
@@ -57,6 +59,20 @@ describe('OperationPageView', () => {
     expect(copy).toHaveBeenCalled();
     expect(container.querySelector('.copied')).toBeNull();
     expect(container.querySelector('.empty')?.textContent).toBe('[ui.operations.choose]');
+  });
+
+  // EP-002-S01 (FR-206, AC-01): the button of the operation chosen copies its context for an agent, then says so.
+  it('offers to copy the context of the operation chosen for an agent, and says once it is copied', () => {
+    const copyContext = vi.fn();
+    const { container, rerender } = render(<OperationPageView viewModel={viewModel({ chosen: 'refunds.create', operation: refunds, copyContext })} />);
+    fireEvent.click(container.querySelector('.operation .context button') as HTMLButtonElement);
+    expect(copyContext).toHaveBeenCalled();
+    expect(container.querySelector('.operation .context button')?.textContent).toBe('[ui.operations.context.copy]');
+    expect(container.querySelector('.operation .context .copied')).toBeNull();
+    rerender(<OperationPageView viewModel={viewModel({ chosen: 'refunds.create', operation: refunds, contextCopied: true })} />);
+    expect(container.querySelector('.operation .context .copied')?.textContent).toBe('[ui.operations.context.copied]');
+    rerender(<OperationPageView viewModel={viewModel()} />);
+    expect(container.querySelector('.context')).toBeNull();
   });
 
   it('says the copy is done, the page « ancienne », and that Foundry knows no mock address', () => {

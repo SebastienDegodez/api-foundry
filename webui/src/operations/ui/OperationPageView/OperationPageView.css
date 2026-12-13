@@ -97,6 +97,14 @@
     margin: 0.2em 0 0.8em;
     color: var(--muted);
   }
+  /* EP-002-S01: « Copier le contexte pour un agent », under the name and the key of the operation. */
+  .operation .context {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4em 0.8em;
+    margin: 0 0 0.8em;
+  }
   .operation table {
     width: 100%;
     border-collapse: collapse;

@@ -593,6 +593,19 @@ describe('the paths and forms of the Workflows screen', () => {
         ['traceFallback', 'false'], ['workflow', 'traffic-createorder'], ['previewed', 'abc']]);
     });
 
+    it('reads the context of an operation as Markdown, its names escaped in the path, in the person\'s language', async () => {
+      const sent: Sent[] = [];
+      const context = await files(sent).operationContext('acme payments', 'GET /health');
+      expect(context).toBe('arazzo: 1.0.1');
+      expect([sent[0]?.method, sent[0]?.url]).toEqual([undefined, 'http://foundry/api/portal/apis/acme%20payments/operations/GET%20%2Fhealth/context.md']);
+      expect(sent[0]?.headers).toEqual({ Accept: 'text/markdown', 'Accept-Language': 'fr', Authorization: 'Bearer abc' });
+    });
+
+    it('throws the refusal of an operation the version in force no longer holds, instead of its context', async () => {
+      const refusal = await files([], 404).operationContext('acme-payments', 'refunds.cancel').catch((error: unknown) => error);
+      expect(refusal).toBeInstanceOf(FoundryRefusal);
+    });
+
     it('throws the refusal of a document that changed since it was previewed', async () => {
       const refusal = await files([], 409).scenarioWorkflowFile(gherkin, 'payer', 'abc').catch((error: unknown) => error);
       expect(refusal).toBeInstanceOf(FoundryRefusal);
