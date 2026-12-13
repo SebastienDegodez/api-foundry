@@ -78,7 +78,7 @@ graph TD
   U5 --> U5a
   U5b["[ ] {U5b} Port Application/Design/ITeamSkills: Of(TeamSpaceId); adapter Infrastructure/Design asks RetrieveTeamSkillsUseCase; AiGapFilling, GenerateExamplesUseCase take it. test: harness<br/>discovered: 560b3c5<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:77: AiGapFilling, GenerateExamplesUseCase take RetrieveTeamSkillsUseCase"]
   U5 --> U5b
-  U5c["[ ] {U5c} Port Application/Design/IDisabledAlgorithms: Of(TeamSpaceId); adapter Infrastructure/Design asks RetrieveDisabledAlgorithmsUseCase; ListAlgorithmsUseCase take it. test: harness<br/>discovered: 560b3c5<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:77: ListAlgorithmsUseCase take RetrieveDisabledAlgorithmsUseCase"]
+  U5c["[x] {U5c} Port Application/Design/IDisabledAlgorithms: Of(TeamSpaceId); adapter Infrastructure/Design asks RetrieveDisabledAlgorithmsUseCase; ListAlgorithmsUseCase take it. test: harness<br/>discovered: 560b3c5<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:77: ListAlgorithmsUseCase take RetrieveDisabledAlgorithmsUseCase"]
   U5 --> U5c
   U5d["[ ] {U5d} Port Application/Design/IGenerationSettings: GenerationSettings Of(TeamSpaceId); adapter Infrastructure/Design asks RetrieveGenerationSettingsUseCase; GenerateExamples, GenerateExamplesFromScenarios, GenerateArazzoExamples, ProposeTrafficExamples take it. test: harness<br/>discovered: 560b3c5<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:77: GenerateExamples, GenerateExamplesFromScenarios, GenerateArazzoExamples, ProposeTrafficExamples take RetrieveGenerationSettingsUseCase"]
   U5 --> U5d

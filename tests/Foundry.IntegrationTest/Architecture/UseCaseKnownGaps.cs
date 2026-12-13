@@ -23,7 +23,6 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Design.GenerateArazzoExamplesUseCase",
         "Foundry.Application.Design.GenerateExamplesFromScenariosUseCase",
         "Foundry.Application.Design.GenerateExamplesUseCase",
-        "Foundry.Application.Design.ListAlgorithmsUseCase",
         "Foundry.Application.Design.ListDictionaryProposalsUseCase",
         "Foundry.Application.Design.ListDivergenceFollowUpsUseCase",
         "Foundry.Application.Design.ListPathPatternsUseCase",
