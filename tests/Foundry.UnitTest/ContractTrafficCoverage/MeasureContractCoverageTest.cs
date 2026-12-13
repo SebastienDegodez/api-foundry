@@ -134,13 +134,13 @@ public sealed class MeasureContractCoverageTest
             sources,
             sources);
         var decisions = new NoPathDecisions();
-        return new MeasureContractCoverageUseCase(
+        return new MeasureContractCoverageUseCase(new ContractCoverage(
             new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new NoTrafficMappings()))),
             observedExchanges,
             new PathPatterns(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new RetrieveTeamDictionariesUseCase(teamFolder)), decisions),
             decisions,
             new TrafficObservationWindows(new RetrieveObservationWindowUseCase(traffic, traffic, traffic)),
-            new CoverageServers());
+            new CoverageServers()));
     }
 
     private void Import(ApiIdentity api, string operation)

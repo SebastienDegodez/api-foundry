@@ -102,6 +102,14 @@ public sealed class CounterExampleTests
             Rules.DependsOnNone(new Layer(Here, Fixtures + ".Cli"), Rules.DatabaseAccess));
 
     [Fact]
+    public void Adapter_rule_fails_on_an_adapter_that_depends_on_a_use_case_but_spares_the_composition_root()
+    {
+        var violations = Rules.TypesDependingOnAUseCase(Infrastructure, Fixtures + ".Application", Rules.CompositionRoots);
+
+        Assert.Equal([Fixtures + ".Infrastructure.AdapterCallingUseCase"], violations);
+    }
+
+    [Fact]
     public void Cli_rule_fails_on_a_command_line_that_uses_another_entry_point() =>
         Assert.Contains(Fixtures + ".Cli.CommandLineReachingAnotherEntryPoint",
             Rules.DependsOnNone(new Layer(Here, Fixtures + ".Cli"), Fixtures + ".EntryPoint"));
@@ -123,13 +131,50 @@ public sealed class CounterExampleTests
     }
 
     [Fact]
+    public void Published_rule_fails_on_a_feature_that_reads_another_outside_its_published_namespace() =>
+        Assert.Equal([Fixtures + ".Features.Alpha.UsesBeta"],
+            Rules.FeaturesReachOthersOnlyThroughPublished(new Layer(Here, Fixtures + ".Features"), Fixtures + ".Features."));
+
+    [Fact]
+    public void Published_contract_rule_fails_on_an_entity_or_a_use_case_in_a_published_namespace() =>
+        Assert.Equal(
+            [Fixtures + ".Application.Ordering.Published.EntityHolder", Fixtures + ".Application.Ordering.Published.ListOrdersUseCase"],
+            Rules.PublishedNamespaceBreaks(Application, Fixtures + ".Application.", Fixtures + ".Domain."));
+
+    [Fact]
+    public void Domain_service_rule_fails_on_a_service_that_reads_through_a_port() =>
+        Assert.Equal([Fixtures + ".Domain.Ordering.Services.PricingService"],
+            Rules.DomainServicesReferencingAPort(Domain, Rules.PortNames, new HashSet<string>(StringComparer.Ordinal)));
+
+    [Fact]
+    public void Command_rule_fails_on_a_handler_that_returns_a_value_or_takes_a_command_without_identifier() =>
+        Assert.Equal([Fixtures + ".Application.NamelessUseCase", Fixtures + ".Application.ReturningUseCase"],
+            Rules.CommandHandlersBreakingCqs(Application));
+
+    [Fact]
+    public void Port_holding_rule_fails_on_a_service_that_holds_a_port_but_spares_a_use_case() =>
+        Assert.Equal([Fixtures + ".Application.Ordering.PriceCalculator"],
+            Rules.ClassesHoldingAPort(Application, Fixtures + ".Application.", Fixtures + ".Domain."));
+
+    [Fact]
     public void Shared_rule_fails_on_a_shared_type_that_uses_a_feature() =>
         Assert.Contains(Fixtures + ".Features.Shared.SharedUsingAlpha",
             Rules.SharedUsesNoFeature(new Layer(Here, Fixtures + ".Features"), Fixtures + ".Features."));
 
+    /// <summary>
+    /// The use cases that take or run another use case: a constructor parameter, a service it is built on, and a use case
+    /// that news another one in a method body. The guarded and pipeline fixtures run <c>GuardedUseCase</c> too.
+    /// </summary>
     [Fact]
-    public void Use_case_rule_fails_on_a_use_case_that_takes_another_use_case() =>
-        Assert.Equal([Fixtures + ".Application.ChainingUseCase", Fixtures + ".Application.HidingUseCase"],
+    public void Use_case_rule_fails_on_a_use_case_that_takes_or_news_another_use_case() =>
+        Assert.Equal(
+            [
+                Fixtures + ".Application.ChainingUseCase",
+                Fixtures + ".Application.HidingUseCase",
+                Fixtures + ".Application.NewingInAMethodUseCase",
+                Fixtures + ".Application.ProposeGuardedUseCase",
+                Fixtures + ".Application.RunPipelineGenerationUseCase",
+            ],
             Rules.UseCasesTakingAUseCase(Application).Order(StringComparer.Ordinal));
 
     [Fact]

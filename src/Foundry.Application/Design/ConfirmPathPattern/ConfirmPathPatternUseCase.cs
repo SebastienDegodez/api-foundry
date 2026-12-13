@@ -11,7 +11,7 @@ public sealed class ConfirmPathPatternUseCase
 {
     private readonly PathDecisionRecorder recorder;
 
-    public ConfirmPathPatternUseCase(ListPathPatternsUseCase patterns, IPathDecisionJournalGateway journal, TimeProvider clock)
+    public ConfirmPathPatternUseCase(PathPatterns patterns, IPathDecisionJournalGateway journal, TimeProvider clock)
     {
         recorder = new PathDecisionRecorder(patterns, journal, clock);
     }
@@ -20,8 +20,9 @@ public sealed class ConfirmPathPatternUseCase
     {
         var now = recorder.Now(command.TeamSpaceId);
         var listed = PathDecisionRecorder.Listed(now, command.Pattern);
-        return listed.Status != PatternStatus.Proposed
+        var confirmation = PathDecisions.Confirmation(listed.Pattern, listed.Status);
+        return confirmation is null
             ? now
-            : recorder.Record(command.TeamSpaceId, now, new PathConfirmation(listed.Pattern), command.Decider);
+            : recorder.Record(command.TeamSpaceId, now, confirmation, command.Decider);
     }
 }

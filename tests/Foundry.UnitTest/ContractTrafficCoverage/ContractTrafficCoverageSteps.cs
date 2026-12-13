@@ -49,13 +49,13 @@ public sealed class ContractTrafficCoverageSteps
             sources,
             sources);
         var decisions = new NoPathDecisions();
-        coverage = new MeasureContractCoverageUseCase(
+        coverage = new MeasureContractCoverageUseCase(new ContractCoverage(
             new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new NoTrafficMappings()))),
             observedExchanges,
             new PathPatterns(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new RetrieveTeamDictionariesUseCase(new NoDictionaries())), decisions),
             decisions,
             new TrafficObservationWindows(new RetrieveObservationWindowUseCase(traffic, traffic, traffic)),
-            servers);
+            servers));
     }
 
     [Given(@"^Order API 1\.3, commune, importée dans Microcks avec « GET /orders » qui déclare le paramètre « status », « GET /orders/\{orderId\} » et « DELETE /orders/\{orderId\} »$")]

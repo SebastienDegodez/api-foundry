@@ -39,7 +39,7 @@ internal sealed class TrafficDesign
             sources);
         var pathPatterns = new PathPatterns(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new RetrieveTeamDictionariesUseCase(patterns)), patterns);
         var flows = new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new NoTrafficMappings())));
-        Confirm = new ConfirmPathPatternUseCase(new ListPathPatternsUseCase(pathPatterns), patterns, patterns);
+        Confirm = new ConfirmPathPatternUseCase(pathPatterns, patterns, patterns);
         Consolidate = new ConsolidateTrafficContractUseCase(flows, observedExchanges, pathPatterns, new YamlGeneratedDocuments());
         BindFlows = new BindTrafficFlowsUseCase(flows, observedExchanges);
     }
