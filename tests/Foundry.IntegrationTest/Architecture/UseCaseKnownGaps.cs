@@ -75,10 +75,8 @@ internal static class UseCaseKnownGaps
         "Foundry.Infrastructure.Catalogue.PublishedContractTexts",
         "Foundry.Infrastructure.Catalogue.TestDesignImportedContracts",
         "Foundry.Infrastructure.Catalogue.TestDesignTrafficDivergences",
-        "Foundry.Infrastructure.ContractAudits.DesignTeamContracts",
         "Foundry.Infrastructure.Design.ProposalSubmissions",
         "Foundry.Infrastructure.Design.TeamValueDiscards",
-        "Foundry.Infrastructure.Traffic.ContractServedHosts",
     ];
 
     /// <summary>The types of a feature that reach another feature outside its <c>Published</c> namespace (a type name: its nested types included).</summary>

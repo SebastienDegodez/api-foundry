@@ -1,3 +1,4 @@
+using Foundry.Application.Design;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.ContractAudits;
@@ -38,7 +39,7 @@ internal sealed class CorrectionWiring
         var declaration = new RepositoryDeclaration(sources);
         var owned = new OwnedAudits(sources, ownership, new TeamDeclaredRepositories(declaredFiles), new TeamPrimarySources(new TeamSpacePrimarySources(new GitIsPrimary())));
         new AuditContractsUseCase(
-            new DesignTeamContracts(new ListTeamContractsUseCase(new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), declaration, sources, sources))),
+            new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), declaration, sources, sources))),
             sources,
             new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(new NoAuditRuleChoices()))),
             new StoppedClock(),

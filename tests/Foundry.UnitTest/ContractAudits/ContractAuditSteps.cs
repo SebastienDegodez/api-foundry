@@ -1,3 +1,4 @@
+using Foundry.Application.Design;
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
@@ -69,7 +70,7 @@ public sealed class ContractAuditSteps
         var rulesets = new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources)));
         var owned = new OwnedAudits(sources, ownership, new TeamDeclaredRepositories(declaredFiles), new TeamPrimarySources(new TeamSpacePrimarySources(new GitIsPrimary())));
         var teamContracts = new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), new RepositoryDeclaration(sources), sources, sources);
-        auditContracts = new AuditContractsUseCase(new DesignTeamContracts(new ListTeamContractsUseCase(teamContracts)), sources, rulesets, new StoppedClock(), sources, owned, sources);
+        auditContracts = new AuditContractsUseCase(new DesignTeamContracts(new TeamContractsOfDesign(teamContracts)), sources, rulesets, new StoppedClock(), sources, owned, sources);
         listContractAudits = new ListContractAuditsUseCase(owned);
         listAuditRules = new ListAuditRulesUseCase(rulesets);
         retrieveContractAudit = new RetrieveContractAuditUseCase(owned);

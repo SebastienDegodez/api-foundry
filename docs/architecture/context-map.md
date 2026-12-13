@@ -59,13 +59,13 @@ graph LR
   GH -->|"Anti-Corruption Layer: IPullRequestForgeGateway"| PR
   ADO["Azure DevOps repository<br/>(external, through a token of Foundry's identity)"] -->|"Anti-Corruption Layer: IRepositoryContractsGateway"| TD
   ADO -->|"Anti-Corruption Layer: IPullRequestForgeGateway"| PR
-  TD -->|"Open Host Service / Published Language: ListTeamContracts, RetrieveTeamContract"| CG["Contract governance<br/>Supporting"]
+  TD -->|"Open Host Service / Published Language: IDesignTeamContracts, RetrieveTeamContract"| CG["Contract governance<br/>Supporting"]
   CG -->|"Open Host Service / Published Language: CorrectContract"| PR
   TC -->|"Open Host Service / Published Language: ITeamSpaceAuditRules"| CG
   OTLP["OTLP exports<br/>(external, a team's OpenTelemetry Collector)"] -->|"Conformist to the HTTP semantic conventions, Anti-Corruption Layer: ITraceReaderGateway"| TO["Traffic observation<br/>Supporting"]
   FOLDER -->|"Anti-Corruption Layer: ITeamTrafficSettingsGateway"| TO
   HAR["HAR files<br/>(external, a browser's recording)"] -->|"Anti-Corruption Layer: IRecordingReaderGateway"| TO
-  TD -->|"Open Host Service / Published Language: ListServedHosts, through the port ApiHosts"| TO
+  TD -->|"Open Host Service / Published Language: IDesignServedHosts, through the port ApiHosts"| TO
   TO -->|"Open Host Service / Published Language: ListObservedExchanges"| TD
   TD -->|"Open Host Service / Published Language: PullRequestContracts, RetrieveImportedContract; Application port: IOwnedApis.Imported"| CAT["Catalogue<br/>Supporting"]
   TD -->|"Open Host Service / Published Language: RetrieveImportedContractText"| CG

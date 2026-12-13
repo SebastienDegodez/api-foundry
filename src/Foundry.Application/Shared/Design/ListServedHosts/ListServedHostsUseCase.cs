@@ -1,5 +1,3 @@
-using System.Collections.ObjectModel;
-using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Shared.Design;
@@ -12,25 +10,6 @@ namespace Foundry.Application.Shared.Design;
 /// </summary>
 public sealed class ListServedHostsUseCase(ITeamContractSources teamContracts, IContractServers servers)
 {
-    public ServedHostNames List(TeamSpaceId teamSpaceId)
-    {
-        var contracts = teamContracts.Of(teamSpaceId);
-        List<ContractDocument> documents = [.. contracts.Contracts.Select(contract => new ContractDocument(contract.Artifact, contract.Content))];
-        return new ServedHostNames(Sorted(documents.SelectMany(servers.HostsOf)), [.. contracts.Unreached], QueryKeysByHost(documents));
-    }
-
-    private ReadOnlyDictionary<string, IReadOnlyList<string>> QueryKeysByHost(List<ContractDocument> documents)
-    {
-        var keys = new SortedDictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
-        documents.ForEach(document =>
-        {
-            var declared = servers.QueryKeysOf(document);
-            Sorted(servers.HostsOf(document)).ToList().ForEach(host =>
-                keys[host] = keys.TryGetValue(host, out var known) ? Sorted(known.Concat(declared)) : Sorted(declared));
-        });
-        return new ReadOnlyDictionary<string, IReadOnlyList<string>>(keys);
-    }
-
-    private static IReadOnlyList<string> Sorted(IEnumerable<string> names) =>
-        [.. new SortedSet<string>(names.Select(name => name.Trim().ToLowerInvariant()).Where(name => name.Length > 0), StringComparer.Ordinal)];
+    public ServedHostNames List(TeamSpaceId teamSpaceId) =>
+        ServedHostNames.Of(teamContracts.Of(teamSpaceId), servers.HostsOf, servers.QueryKeysOf);
 }

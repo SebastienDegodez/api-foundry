@@ -2,6 +2,7 @@ using Foundry.Application.TeamSpace;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Design;
+using Foundry.Application.Design.Published;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
@@ -137,6 +138,7 @@ public static class TrafficDesignServices
         services.TryAddSingleton<MeasureContractCoverageUseCase>();
 
         // The HAR import (E2.17), scoped to the hosts the team's contracts are served at.
+        services.TryAddSingleton<IDesignServedHosts, ServedHostsOfDesign>();
         services.TryAddSingleton<IApiHosts, ContractServedHosts>();
         services.TryAddSingleton<ImportHarFileUseCase>();
     }
