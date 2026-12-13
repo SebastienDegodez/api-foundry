@@ -1,6 +1,6 @@
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.ContractAudits;
+namespace Foundry.Application.Shared.ContractAudits;
 
 /// <summary>
 /// Port: the contracts a team space may audit, from its repository and from Microcks (§11 Isolation). Contract audits

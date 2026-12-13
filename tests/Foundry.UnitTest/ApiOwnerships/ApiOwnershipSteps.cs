@@ -96,8 +96,9 @@ public sealed partial class ApiOwnershipSteps
             new IgnoredLog());
         retrieveAudit = new RetrieveContractAuditUseCase(owned);
         correctContract = new CorrectContractUseCase(
-            retrieveAudit,
-            new RetrieveTeamContractUseCase(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), new RepositoryDeclaration(sources), sources),
+            owned,
+            new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)),
+            new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), new RepositoryDeclaration(sources), sources, sources))),
             new OutlinesOfSteps(outlined),
             new UnchangedEditor());
     }

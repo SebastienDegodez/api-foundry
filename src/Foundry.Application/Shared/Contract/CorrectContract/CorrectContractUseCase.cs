@@ -1,6 +1,8 @@
+using Foundry.Application.ContractAudits;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Contract;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Shared.Contract;
 
@@ -14,8 +16,9 @@ namespace Foundry.Application.Shared.Contract;
 /// from the team space when its API moves to another team. Writes nothing, records nothing.
 /// </summary>
 public sealed class CorrectContractUseCase(
-    RetrieveContractAuditUseCase audits,
-    RetrieveTeamContractUseCase contracts,
+    OwnedAudits audits,
+    IImportedContractTexts imported,
+    ITeamContracts teams,
     IContractOutlines outlines,
     IContractEditor editor)
 {
@@ -23,9 +26,9 @@ public sealed class CorrectContractUseCase(
     {
         var audit = audits.Primary(query.TeamSpaceId, query.Contract).Audit;
         var audited = audit.Contract;
-        var located = contracts.Retrieve(new RetrieveTeamContractQuery(query.TeamSpaceId, audited.Origin.Source.Identifier, audited.Origin.Artifact, audited.Api))
+        var located = Located(query.TeamSpaceId, audited.Origin.Source.Identifier, audited.Origin.Artifact, audited.Api)
             ?? throw new ContractNoLongerFoundException(query.Contract);
-        var current = located.Contract.Content;
+        var current = located.Content;
         var planned = new ContractCorrector(outlines.Outline(current)).Plan(audit.Report.Findings);
         var edited = editor.Edit(current, planned.Edits());
         var applied = planned.Refusing(edited.Refused);
@@ -39,6 +42,13 @@ public sealed class CorrectContractUseCase(
             edited.Revised,
             [.. applied.Values.Select(View)]);
     }
+
+    private LocatedContract? Located(TeamSpaceId teamSpaceId, string source, string artifact, ApiIdentity api) => source switch
+    {
+        TeamContract.Microcks => LocatedContract.Imported(() => imported.TextOf(api), artifact),
+        TeamContract.Git => LocatedContract.InRepository(teams.Of(teamSpaceId), artifact),
+        _ => null,
+    };
 
     private static FindingCorrectionViewModel View(FindingCorrection correction)
     {
