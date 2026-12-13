@@ -15,7 +15,6 @@ using Foundry.Infrastructure.Traffic;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Foundry.Infrastructure.Design;
 
 namespace Foundry.Infrastructure.TeamContext;
 
