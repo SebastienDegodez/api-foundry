@@ -48,10 +48,19 @@ class ShardsTest(unittest.TestCase):
 
     def test_combine_refuses_a_missing_shard(self):
         script = Path(__file__).resolve().parent / "shards.py"
-        result = subprocess.run([sys.executable, str(script), "combine", "--output", "/dev/null", "application=/dev/null"],
-                                capture_output=True, text=True, check=False)
+        never_written = "StrykerOutput/never-written.json"
+        result = subprocess.run([sys.executable, str(script), "combine", "--output", never_written, "application=" + never_written],
+                                capture_output=True, text=True, check=False, cwd=script.parents[2])
         self.assertNotEqual(0, result.returncode)
         self.assertIn("missing shards", result.stderr)
+
+    def test_combine_refuses_a_report_outside_the_repository(self):
+        script = Path(__file__).resolve().parent / "shards.py"
+        pairs = [f"{name}=/etc/passwd" for name in shards.SHARDS]
+        result = subprocess.run([sys.executable, str(script), "combine", "--output", "StrykerOutput/never-written.json", *pairs],
+                                capture_output=True, text=True, check=False, cwd=script.parents[2])
+        self.assertNotEqual(0, result.returncode)
+        self.assertIn("is outside", result.stderr)
 
     def test_the_names_are_the_job_matrix(self):
         script = Path(__file__).resolve().parent / "shards.py"

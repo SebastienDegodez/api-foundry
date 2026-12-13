@@ -113,7 +113,7 @@ jobs:
           cache: npm
           cache-dependency-path: webui/package-lock.json
       - name: Install
-        run: npm ci
+        run: npm ci --ignore-scripts
       - name: Type-check, lint, unit tests and build
         run: npm run typecheck && npm run lint && npm run test:coverage && npm run build
       - name: Keep the coverage report for SonarQube Cloud
@@ -131,7 +131,7 @@ jobs:
         working-directory: .
         run: node --test "scripts/*.test.mjs"
       - name: Install the browser of the end-to-end tests
-        run: npx playwright install --with-deps chromium
+        run: npm run e2e:browser
       - name: End-to-end tests on a Microcks-mocked API
         run: npm run e2e
 
