@@ -23,7 +23,7 @@ internal sealed class OwnedApis(IMicrocksContractsGateway microcks, IRepositoryO
     public void RequireChangeOf(TeamSpaceId teamSpaceId, ContractDocument contract)
     {
         var api = reader.Read(contract).Api;
-        OwnedApi.KnownOwner(OfImported, api)?.RequireChangeBy(teamSpaceId, api);
+        OwnedApi.RequireChangeOf(teamSpaceId, api, OfImported);
     }
 
     private OwnedApi Owned(ImportedApi imported) => OwnedApi.Of(imported, owners.OwnerOf);

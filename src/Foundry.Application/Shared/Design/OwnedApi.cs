@@ -63,6 +63,13 @@ public sealed record OwnedApi
         }
     }
 
+    /// <summary>
+    /// Refuses a change of an imported API by a team it does not admit, when Microcks can tell its owner (API ownership
+    /// rule, §11 Isolation). A Microcks that does not answer admits the change: the pull request is checked anyway.
+    /// </summary>
+    public static void RequireChangeOf(TeamSpaceId teamSpaceId, ApiIdentity api, Func<ApiIdentity, ApiOwner> ownerOfImported) =>
+        KnownOwner(ownerOfImported, api)?.RequireChangeBy(teamSpaceId, api);
+
     private static List<TeamSpaceId> TeamsOf(IEnumerable<RepositoryName> repositories, Func<RepositoryName, ApiOwner> ownerOf) =>
         [.. repositories.Distinct().SelectMany(repository => ownerOf(repository).Teams)];
 }
