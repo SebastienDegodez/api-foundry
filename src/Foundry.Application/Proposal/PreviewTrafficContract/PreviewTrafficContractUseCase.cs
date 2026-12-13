@@ -22,7 +22,7 @@ public sealed class PreviewTrafficContractUseCase(
     {
         var contract = consolidation.Consolidate(new ConsolidateTrafficContractQuery(query.TeamSpaceId, query.Flow));
         var delivery = TrafficContractDelivery.Of(contract);
-        string digest = ContractCorrections.Digest(contract.Document);
+        string digest = ContentDigest.Of(contract.Document).Value;
         var verdict = DeliveryVerdict.Of(checks.Check(delivery.Candidate()).ReadingItsContract());
         bool proposable = !contract.Empty && verdict.Deliverable;
         if (proposable)

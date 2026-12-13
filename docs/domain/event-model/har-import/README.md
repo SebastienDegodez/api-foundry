@@ -10,7 +10,7 @@ timeline
   section Command
     ImportHarFile : « Import », a HAR file, the caller's team space
   section Query
-    ListServedHosts : Test design, the hosts the contracts of the team space are served at
+    IDesignServedHosts : Test design, the hosts the contracts of the team space are served at
   section Event
     TrafficReceived : the exchanges of the HAR within those hosts, kept per team space
   section Read Model
@@ -24,7 +24,7 @@ Trigger: the person chooses a `.har` file (JSON, or gzip-compressed) in zone 3 o
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Command | `ImportHarFile` (`Foundry.Application.Traffic`) | `TeamSpaceId` (the caller's), `File: stream` (bounded, inflated as it is read when gzip) |
-| Reads | Port | `IRecordingReaderGateway` (`HarRecordings`), `IApiHosts` (through `ListServedHosts`, Test design), `ITeamTrafficSettingsGateway`, `TimeProvider` | the calls of the HAR; the hosts of the contracts; the retention |
+| Reads | Port | `IRecordingReaderGateway` (`HarRecordings`), `IApiHosts` (through `IDesignServedHosts`, Test design), `ITeamTrafficSettingsGateway`, `TimeProvider` | the calls of the HAR; the hosts of the contracts; the retention |
 | State change | Domain Event | `TrafficReceived` (a `ReceivedTraffic` appended to the `IExchangeLog`) | `ReceivedAt: time`, `Reception` (`Exchanges`, no ignored span) |
 | Outcome | Read Model | `HarImportReport` | `Exchanges: count`, `Ignored: count`, `Incomplete: count` |
 
@@ -32,7 +32,7 @@ Rules:
 
 - A HAR entry is a call when its request carries a method and an absolute `http` or `https` URL and its response a status from 100 to 599; any other entry (a request the browser cancelled, status 0) is ignored and counted (E2.17).
 - A call becomes an exchange of the same model as an OTLP span gives (E2.2): its method, the path and query of its URL as recorded (its credential query parameters dropped, see below), its status, its request and response headers (names lower-cased, a header repeated joined by `, `, HTTP/2 pseudo-headers such as `:authority` left out), its request body (`postData.text`) and response body (`content.text`, decoded first when its `encoding` is `base64`). A body that is not UTF-8 text once decoded, or longer than `foundry.har.max-body-characters` (256 Ki characters), is left out: its exchange is incomplete when it is the response's. The `cookies` and `queryString` arrays of the HAR are never read: the URL and the headers carry what an exchange needs.
-- Scope: only the calls to a host the contracts of the team space are served at are kept (`ServedHosts`): the hosts of the `servers` of every contract `ListTeamContracts` gives the team space, at the document's root, its paths and its operations, a server variable taking its default; compared without case and without port. Every other call is ignored and counted (E2.17). A contract that declares no server, or a relative one, gives no host; A source of contracts that does not answer (Microcks, the team's repository) refuses the import with `ContractSourcesUnreachable` (503, `Retry-After: 30`) rather than ignore every call: nothing of the file is kept, and the person imports it again in a moment.
+- Scope: only the calls to a host the contracts of the team space are served at are kept (`ServedHosts`): the hosts of the `servers` of every contract `ITeamContractSources` gives the team space, at the document's root, its paths and its operations, a server variable taking its default; compared without case and without port. Every other call is ignored and counted (E2.17). A contract that declares no server, or a relative one, gives no host; A source of contracts that does not answer (Microcks, the team's repository) refuses the import with `ContractSourcesUnreachable` (503, `Retry-After: 30`) rather than ignore every call: nothing of the file is kept, and the person imports it again in a moment.
 - Credentials (§11 Données): the headers `authorization`, `proxy-authorization`, `cookie`, `set-cookie`, `x-api-key`, `api-key`, `x-auth-token`, `x-foundry-token`, `x-csrf-token`, `x-amz-security-token`, `ocp-apim-subscription-key` and `x-goog-api-key`, and the query parameters `access_token`, `api_key`, `apikey`, `X-Amz-Signature`, `X-Amz-Credential` and `X-Amz-Security-Token`, with those the team space's contracts declare as an `apiKey` security scheme `in: query` (names compared without case, once percent-decoded), carry credentials. A name as common as `code`, `key`, `token`, `sig` or `signature` is not one unless a contract declares it: browsers never mask a query, so `?code=FR` must not refuse a file its author cannot sanitize. One of them, in any entry, request or response, whose value is not masked refuses the whole file with `HarCarriesCredentials`, naming each such header and query parameter: nothing of it is kept, and the page asks the person to mask it before exporting again. A value is masked when it is empty, a scheme word alone (`Bearer`), or, after an optional scheme word (`Bearer `, letters, digits and `-`), made only of `*`, `•`, `x`, `X`, `#` or `.`, or one of the words `redacted`, `masked`, `hidden`, `removed`, `filtered` (any case, in brackets or not); a header repeated in the entry is masked only when each of its values is. A masked credential header or query parameter is dropped before the exchange is kept: Foundry keeps none of these in the log, a candidate or a log line. The lists are a floor, not a proof: a credential under another name (a custom header, a token in a body) is not recognised, which is why the page asks the person to export a sanitized HAR.
 - The import appends one reception to the team space's log, its exchanges only, read at the time of the import, and then forgets what the retention no longer keeps, as an OTLP export does (H3); a HAR whose calls all fall outside the scope appends nothing. The reception switch of `.foundry/config.yaml` (`traffic.enabled`) does not apply: it keeps a Collector's exports off a team space (E2.5), and an import is a person's own act.
 
@@ -64,9 +64,9 @@ Trigger: `ImportHarFile`, through its port `IApiHosts`, which the composition ro
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `ListServedHosts` (`Foundry.Application.Shared.Design`) | `TeamSpaceId` |
-| Reads | Query, Port | `ListTeamContracts`; `IContractServers` (`OpenApiServerHosts`) | the contracts of the team space; the hosts their servers name |
-| Outcome | Read Model | `ServedHostNames` | `Hosts: list of text`, lower-case, sorted, without duplicates; `Unreached: list of text`, the sources that did not answer (`microcks`, `git`); `QueryKeys: list of text`, the `name` of each `apiKey` security scheme `in: query` the contracts declare, lower-case, sorted |
+| Trigger | Query | `IDesignServedHosts` (`Foundry.Application.Design.Published`, implemented by `ServedHostsOfDesign`) | `TeamSpaceId` |
+| Reads | Query, Port | `TeamContractSources` (`ITeamContractSources`, Test design); `IContractServers` (`OpenApiServerHosts`) | the contracts of the team space; the hosts their servers name |
+| Outcome | Read Model | `PublishedServedHosts` | `Hosts: list of text`, lower-case, sorted, without duplicates; `Unreached: list of text`, the sources that did not answer (`microcks`, `git`); `QueryKeys: list of text`, the `name` of each `apiKey` security scheme `in: query` the contracts declare, lower-case, sorted |
 
 Rules: every contract the team space sees, whichever team owns its API: the scope only decides what traffic is kept; who may propose its candidates stays the [API ownership](../api-ownership/README.md) rule of the candidates, so a HAR of another team's API gives candidates shown with their owner, and their proposal is refused (`ApiOwnedByAnotherTeam`, 403). The query names the sources it could not read rather than refuse; the composition root turns them into `ContractSourcesUnreachable` for the import.
 

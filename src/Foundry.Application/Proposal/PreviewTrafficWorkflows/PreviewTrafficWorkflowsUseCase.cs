@@ -11,16 +11,16 @@ namespace Foundry.Application.Proposal;
 /// checks of E1.10 on it, as for a scenario's workflow, checked together so that the contract is read once. Nothing is
 /// kept: the download composes again and compares the digest.
 /// </summary>
-public sealed class PreviewTrafficWorkflowsUseCase(ComposeTrafficWorkflowsUseCase compose, IDeliveryChecks checks)
+public sealed class PreviewTrafficWorkflowsUseCase(ITrafficWorkflowComposition composition, IDeliveryChecks checks)
 {
     public TrafficWorkflowsPreview Preview(PreviewTrafficWorkflowsQuery query)
     {
-        var workflows = compose.Compose(new ComposeTrafficWorkflowsQuery(query.TeamSpaceId, query.Contract, query.Correlation));
+        var workflows = composition.Traffic(query.TeamSpaceId, query.Contract, query.Correlation);
         var built = workflows.Workflows.Select(view => view.Workflow).Where(workflow => workflow.Built).ToList();
         var reports = checks.CheckEach([.. built.Select(workflow => new WorkflowDelivery(workflow, query.Contract).Candidate())]);
         return new TrafficWorkflowsPreview(workflows, built.Zip(reports, Delivery).ToValueList());
     }
 
     private static ScenarioWorkflowsPreview.WorkflowDeliveryView Delivery(ScenarioWorkflows.ScenarioWorkflowView workflow, CheckReport report) =>
-        new(workflow.Scenario, workflow.WorkflowId, workflow.File, ContractCorrections.Digest(workflow.Document), DeliveryVerdict.Of(report));
+        new(workflow.Scenario, workflow.WorkflowId, workflow.File, ContentDigest.Of(workflow.Document).Value, DeliveryVerdict.Of(report));
 }

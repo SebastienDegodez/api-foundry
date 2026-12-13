@@ -1,6 +1,7 @@
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Contract;
+using Foundry.Domain.SharedKernel;
 using static Foundry.Application.Shared.Design.ContractDeparturesViewModel;
 
 namespace Foundry.Application.Shared.Contract;
@@ -16,7 +17,7 @@ namespace Foundry.Application.Shared.Contract;
 /// are never shown. Writes nothing, records nothing.
 /// </summary>
 public sealed class UpdateContractToTrafficUseCase(
-    IContractDepartures departures, RetrieveTeamContractUseCase contracts, IContractEditor editor)
+    IContractDepartures departures, IImportedContractTexts imported, ITeamContracts teams, IContractEditor editor)
 {
     private const string Separator = " · ";
     private const string Status = "status";
@@ -30,9 +31,13 @@ public sealed class UpdateContractToTrafficUseCase(
         var teamSpaceId = query.TeamSpaceId;
         var api = query.Api;
         var departed = departures.Retrieve(new RetrieveContractDeparturesQuery(teamSpaceId, api));
-        var located = contracts.Retrieve(new RetrieveTeamContractQuery(teamSpaceId, departed.Source, departed.Artifact, api))
+        var located = LocatedContract.Of(
+            departed.Source,
+            departed.Artifact,
+            () => imported.TextOf(api),
+            () => teams.At(teamSpaceId, departed.Artifact))
             ?? throw new ContractNoLongerFoundException(api.DisplayName());
-        var current = located.Contract.Content;
+        var current = located.Content;
         var planned = TrafficCorrector.Plan(
             departed.Departures.Select(Departure).Concat(departed.Added.Added.Select(Addition)));
         var edited = planned.Edits().Count == 0 ? new EditedContract(current, []) : editor.Edit(current, planned.Edits());

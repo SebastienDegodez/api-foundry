@@ -41,7 +41,7 @@ internal sealed class CountingFoundry
 
     public CountingFoundry()
     {
-        var teamContracts = new TeamContractSources(
+        var teamContracts = new TeamContractSourcesReader(
             new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
             sources,
             new TeamDeclaredContractFiles(new TeamSpaceContracts(sources)),

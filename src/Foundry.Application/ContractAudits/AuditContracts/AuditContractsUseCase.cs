@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Text;
 using Foundry.Application.Shared.ContractAudits;
-using Foundry.Application.Shared.Design;
 using Foundry.Domain.Contract;
 using Foundry.Domain.SharedKernel;
 
@@ -41,7 +40,7 @@ public sealed class AuditContractsUseCase(
     }
 
     /// <summary>The sources that answered: their audits replace the previous ones; a source that did not answer keeps its last audits.</summary>
-    private static IEnumerable<SourceKind> Answered(TeamContracts contracts) =>
+    private static IEnumerable<SourceKind> Answered(AuditableContracts contracts) =>
         new[] { SourceKind.Microcks, SourceKind.Git }.Where(source => !contracts.Unreached.Contains(source.Identifier));
 
     /// <summary>
@@ -49,7 +48,7 @@ public sealed class AuditContractsUseCase(
     /// of the others, and it never vanishes silently. The log names its key and why, never what the parser quoted of its
     /// content.
     /// </summary>
-    private IEnumerable<ContractAudited> Audited(TeamContract contract, Ruleset ruleset, DateTimeOffset now, List<string> unreadable)
+    private IEnumerable<ContractAudited> Audited(AuditableContract contract, Ruleset ruleset, DateTimeOffset now, List<string> unreadable)
     {
         var key = contract.Source + ":" + contract.Artifact;
         try

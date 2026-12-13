@@ -1,3 +1,4 @@
+using Foundry.Application.Design;
 using System.Net;
 using System.Text.Json;
 using Foundry.Application.Catalogue;
@@ -111,7 +112,7 @@ public sealed class CatalogueProtocolsApiTest(SharedInfrastructure infrastructur
                 microcks, TimeSpan.FromSeconds(10), MicrocksServiceAccount.Anonymous(), new ImporterRepositories(new Uri(GitHub), new Uri("https://dev.azure.com")), new ConsoleImporterLog());
             var ownership = new OwnedApis(contracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(ConfiguredTeamBindings.Of("logistics-team=acme/logistics-contracts,warehouse-team=acme/stock-legacy", null))), new OpenApiContractReader());
             var audits = new AuditImportedContractUseCase(
-                new RetrieveImportedContractTextUseCase(contracts),
+                new DesignImportedContractTexts(new ImportedContractTextsOfDesign(contracts)),
                 new YamlContractOutlines(),
                 new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(new FileSystemTeamAuditRules(SharedInfrastructure.Simulation("team-spaces"))))));
             var shapes = new YamlContractShapes();
