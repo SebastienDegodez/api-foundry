@@ -12,17 +12,14 @@ namespace Foundry.Domain.Catalogue;
 /// </summary>
 public sealed class CatalogueIndex
 {
-    private readonly ValueList<SearchHit> hits;
+    private readonly ValueList<IndexedName> names;
     private readonly WordPostings postings;
 
-    private CatalogueIndex(ValueList<SearchHit> hits)
+    private CatalogueIndex(ValueList<IndexedName> names)
     {
-        this.hits = hits;
-        postings = WordPostings.Of(hits.Select(hit => SearchWords.Of(hit.Name())));
+        this.names = names;
+        postings = WordPostings.Of(names.Select(name => name.Words));
     }
-
-    /// <summary>The index of a catalogue with no API.</summary>
-    public static CatalogueIndex None { get; } = new([]);
 
     /// <summary>The index of these APIs, their operations and their fields.</summary>
     public static CatalogueIndex Of(IEnumerable<SearchableApi> apis) =>
@@ -31,7 +28,8 @@ public sealed class CatalogueIndex
             .ThenBy(hit => hit.Name(), StringComparer.OrdinalIgnoreCase)
             .ThenBy(hit => hit.Name(), StringComparer.Ordinal)
             .ThenBy(hit => hit.OperationName(), StringComparer.Ordinal)
-            .ThenBy(hit => hit.ApiName(), StringComparer.Ordinal)]);
+            .ThenBy(hit => hit.ApiName(), StringComparer.Ordinal)
+            .Select(IndexedName.Of)]);
 
     /// <summary>The names each word typed starts a word of, in the order of the results; none when nothing was typed.</summary>
     public SearchAnswer Find(SearchWords typed) => typed.IsBlank() ? SearchAnswer.None : Answer(typed);
@@ -41,10 +39,10 @@ public sealed class CatalogueIndex
         var found = typed.Words
             .Select(postings.Starting)
             .Aggregate((kept, next) => kept.Intersect(next))
-            .Select(position => hits[position])
-            .OrderBy(hit => hit.Rank())
-            .ThenBy(hit => !SearchWords.Of(hit.Name()).IsExactly(typed))
+            .Select(position => names[position])
+            .OrderBy(name => name.Hit.Rank())
+            .ThenBy(name => !name.Words.IsExactly(typed))
             .ToList();
-        return new SearchAnswer([.. found.Take(SearchAnswer.MostShown)], found.Count);
+        return new SearchAnswer([.. found.Take(SearchAnswer.MostShown).Select(name => name.Hit)], found.Count);
     }
 }

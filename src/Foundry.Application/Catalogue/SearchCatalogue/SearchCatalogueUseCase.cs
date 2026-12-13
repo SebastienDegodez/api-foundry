@@ -11,11 +11,11 @@ namespace Foundry.Application.Catalogue;
 /// kept in memory with the pass it was built from, and built again, without a restart, at the first search after a new
 /// pass of the projector, which reads every import into Microcks (Q3); or once an API whose operations the pass had not
 /// described yet when the index was built has them (a search between the write of the catalogue and that of its
-/// operations). An API without contract is found by its name alone: no operation is described for it.
+/// operations). An API without contract is found by its name alone: no operation is described for it. Two searches at the
+/// very moment a pass changes may both build the index of that pass: they build the same, and the last one is kept.
 /// </summary>
 public sealed class SearchCatalogueUseCase(ICatalogueStoreGateway catalogue, IApiOperationsStoreGateway operations)
 {
-    private readonly Lock building = new();
     private KeptIndex? kept;
 
     public CatalogueSearchViewModel Handle(SearchCatalogueQuery query)
@@ -40,12 +40,9 @@ public sealed class SearchCatalogueUseCase(ICatalogueStoreGateway catalogue, IAp
             return known.Index;
         }
 
-        lock (building)
-        {
-            var built = Built(last);
-            Volatile.Write(ref kept, built);
-            return built.Index;
-        }
+        var built = Built(last);
+        Volatile.Write(ref kept, built);
+        return built.Index;
     }
 
     private KeptIndex Built(InternalCatalogue last)
