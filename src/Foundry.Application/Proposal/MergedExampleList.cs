@@ -12,15 +12,15 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed class MergedExampleList(IDeliveredExamplesJournalGateway journal) : IMergedExamples
 {
-    public IReadOnlyList<MergedExampleViewModel> Merged() =>
+    public IReadOnlyList<Foundry.Application.Proposal.Published.DeliveredExample> Merged() =>
     [
         .. MergedExample.LastOfEach(journal.TeamSpaces().SelectMany(team => journal.Journal(team).Merged())).Select(ViewOf),
     ];
 
-    private static MergedExampleViewModel ViewOf(MergedExample merged)
+    private static Foundry.Application.Proposal.Published.DeliveredExample ViewOf(MergedExample merged)
     {
         var (subject, review) = (merged.Opened.Example.Subject, merged.Opened.Example.Review);
-        return new MergedExampleViewModel(
+        return new Foundry.Application.Proposal.Published.DeliveredExample(
             subject.Api, subject.Key.Operation.Value, subject.Key.ItemName.Value, review.Production.Technique, review.Production.Status,
             review.Production.Origins.Kinds.Select(kind => kind.Text()).ToValueList(),
             review.ByAPerson() ? review.Reviewer.Name : null, review.Acceptance.At, merged.MergedAt);

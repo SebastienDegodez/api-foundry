@@ -8,5 +8,5 @@ namespace Foundry.Application.Proposal.Published;
 public interface IProposedApis
 {
     /// <summary>Every contract proposed from traffic, team space by team space in a stable order.</summary>
-    IReadOnlyList<ProposedApiViewModel> Proposed();
+    IReadOnlyList<ProposedApi> Proposed();
 }

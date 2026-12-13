@@ -1,9 +1,10 @@
 using Foundry.Application.TeamSpace;
 // Bindings of catalogue-without-contract.feature: the APIs without contract at the use-case level (EP-001-S15, FR-107,
-// FR-101, NFR-02). The contracts proposed from traffic are the documents of tests/Resources/reference/catalogue-without-
-// contract, one folder per team space as the store of the decisions keeps them; each scenario copies those it names into
-// a folder of its own, read by the real store (FileProposedContractStore) through the published query of Proposal and
-// decision (ProposedApiList, the published query IProposedApis) and the adapter of the catalogue (ProposedApisOfTeamSpaces). A pass of the projection
+// FR-101, NFR-02). The contracts proposed from traffic are the documents of
+// tests/Resources/reference/catalogue-without- contract, one folder per team space as the store of the decisions keeps
+// them; each scenario copies those it names into a folder of its own, read by the real store
+// (FileProposedContractStore) through the published query of Proposal and decision (ProposedApiList, the published
+// query IProposedApis) and the adapter of the catalogue (ProposedApisOfTeamSpaces). A pass of the projection
 // (ProjectCatalogueUseCase) reads them beside the APIs of the in-memory Microcks of CatalogueSources and keeps the
 // catalogue; Karim reads it (ReadCatalogueUseCase, ReadProposedContractUseCase). The dates are read in UTC.
 using System.Diagnostics.CodeAnalysis;

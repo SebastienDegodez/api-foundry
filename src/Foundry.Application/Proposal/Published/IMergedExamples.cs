@@ -8,5 +8,5 @@ namespace Foundry.Application.Proposal.Published;
 public interface IMergedExamples
 {
     /// <summary>The examples whose pull request merged, each by its last merged delivery; never one of a pull request still open or closed without a merge.</summary>
-    IReadOnlyList<MergedExampleViewModel> Merged();
+    IReadOnlyList<DeliveredExample> Merged();
 }

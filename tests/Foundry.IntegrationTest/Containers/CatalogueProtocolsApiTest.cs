@@ -2,7 +2,6 @@ using System.Net;
 using System.Text.Json;
 using Foundry.Application.Catalogue;
 using Foundry.Application.Proposal;
-using Foundry.Application.Proposal.Published;
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
@@ -203,6 +202,6 @@ public sealed class CatalogueProtocolsApiTest(SharedInfrastructure infrastructur
     /// <summary>No contract proposed from traffic: the catalogue lists the APIs of Microcks only.</summary>
     private sealed class NoProposedApis : IProposedApisGateway
     {
-        public IReadOnlyList<ProposedApiViewModel> Proposed() => [];
+        public IReadOnlyList<ProposedApiRecord> Proposed() => [];
     }
 }

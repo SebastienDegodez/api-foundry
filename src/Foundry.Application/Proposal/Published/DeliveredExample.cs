@@ -8,7 +8,7 @@ namespace Foundry.Application.Proposal.Published;
 /// not know it), the kinds of origin of its values (never a value: NFR-02), the person who reviewed it and when (none when
 /// the team's rule accepted it; the date none for a line written before it was kept), and when its pull request merged.
 /// </summary>
-public sealed record MergedExampleViewModel(
+public sealed record DeliveredExample(
     ApiIdentity Api,
     string Operation,
     string Example,

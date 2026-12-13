@@ -18,7 +18,7 @@ internal sealed class ProposedApiReading : IProposedContractRecording
     private ProposedContractContent? content;
     private ReviewTimeline? timeline;
 
-    internal static ProposedApiViewModel Of(ProposedContract contract)
+    internal static ProposedApi Of(ProposedContract contract)
     {
         var reading = new ProposedApiReading();
         contract.RecordTo(reading);
@@ -31,10 +31,10 @@ internal sealed class ProposedApiReading : IProposedContractRecording
 
     public void Timeline(ReviewTimeline timeline) => this.timeline = timeline;
 
-    private ProposedApiViewModel ViewModel()
+    private ProposedApi ViewModel()
     {
         var ruling = timeline!.Ruling;
-        return new ProposedApiViewModel(
+        return new ProposedApi(
             content!.Flow.Name.Value,
             teamSpace!,
             Version,

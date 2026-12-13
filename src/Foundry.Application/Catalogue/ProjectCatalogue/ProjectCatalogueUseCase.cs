@@ -1,5 +1,4 @@
 using Foundry.Application.Shared.Design;
-using Foundry.Application.Proposal.Published;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 
@@ -50,21 +49,14 @@ public sealed class ProjectCatalogueUseCase(
     };
 
     /// <summary>The API without contract a contract proposed from traffic stands for, owned by the team that received it.</summary>
-    private static CatalogueEntry WithoutContract(ProposedApiViewModel proposed) => CatalogueEntry.WithoutContract(
+    private static CatalogueEntry WithoutContract(ProposedApiRecord proposed) => CatalogueEntry.WithoutContract(
         new ServedApi(ApiIdentity.Of(proposed.Api, proposed.Version), ApiProtocol.Rest),
         ApiOwner.Of([proposed.TeamSpace]),
         new ContractProposal(
-            new ProposalReview(StateOf(proposed.State), new ReviewDates(proposed.ProposedAt, proposed.DecidedAt)),
+            new ProposalReview(proposed.State, new ReviewDates(proposed.ProposedAt, proposed.DecidedAt)),
             new ProposedShape([.. proposed.Operations.Select(operation => new ShapeOperation(
                 new ShapeRoute(operation.Method, operation.Path),
-                [.. operation.Fields.Select(field => new ShapeField(new FieldSpot(field.Place, field.Path), new FieldKind(field.Required, field.Types)))]))])));
-
-    private static ProposalReviewState StateOf(ProposedApiState state) => state switch
-    {
-        ProposedApiState.Accepted => ProposalReviewState.Accepted,
-        ProposedApiState.Rejected => ProposalReviewState.Rejected,
-        _ => ProposalReviewState.InReview,
-    };
+                [.. operation.Fields.Select(field => new ShapeField(new FieldSpot(field.Place, field.Path), new FieldKind(field.Required, [.. field.Types])))]))])));
 
     /// <summary>The names of these entries Microcks holds in one version alone.</summary>
     private static IEnumerable<ApiName> FirstVersionsOf(CatalogueEntries entries) =>

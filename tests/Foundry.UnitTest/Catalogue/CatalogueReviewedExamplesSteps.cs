@@ -1,16 +1,17 @@
 using Foundry.Application.TeamSpace;
-// Bindings of catalogue-reviewed-examples.feature: the examples reviewed and delivered of an operation and their count by
-// API, at the use-case level (EP-001-S07, FR-102, FR-104, NFR-02). A pass of the projection (ProjectCatalogueUseCase, then
-// ProjectApiExamplesUseCase and ProjectApiOperationsUseCase) lists each API, keeps on its entry the examples Proposal and
-// decision delivered by a merged pull request (MergedExampleList, the published query IMergedExamples, through the port of the catalogue and its
-// adapter ProposalMergedExamples) and the operations its contract describes; Claire reads the catalogue
-// (ReadCatalogueUseCase) and the page of an operation (ReadApiOperationUseCase). By the test placement rules of the
-// repository (AGENTS.md: Foundry.UnitTest runs no container), Microcks, the bindings of the instance and the stores of the
-// catalogue are the in-memory doubles of CatalogueSources; the delivered examples journal is the file journal of
-// payments-team, a copy of the reference journal of tests/Resources/reference/reviewed-examples, which the Given steps
-// read back to check it holds what they state. The page writes each count and each reviewer in French from the facts
-// Foundry gives, with the messages it serves (ui.catalogue.examples.*, ui.operations.examples.*): the steps compose the
-// same texts from the same messages. The clocks are fixed; the days are read in UTC.
+// Bindings of catalogue-reviewed-examples.feature: the examples reviewed and delivered of an operation and their count
+// by API, at the use-case level (EP-001-S07, FR-102, FR-104, NFR-02). A pass of the projection
+// (ProjectCatalogueUseCase, then ProjectApiExamplesUseCase and ProjectApiOperationsUseCase) lists each API, keeps on
+// its entry the examples Proposal and decision delivered by a merged pull request (MergedExampleList, the published
+// query IMergedExamples, through the port of the catalogue and its adapter ProposalMergedExamples) and the operations
+// its contract describes; Claire reads the catalogue (ReadCatalogueUseCase) and the page of an operation
+// (ReadApiOperationUseCase). By the test placement rules of the repository (AGENTS.md: Foundry.UnitTest runs no
+// container), Microcks, the bindings of the instance and the stores of the catalogue are the in-memory doubles of
+// CatalogueSources; the delivered examples journal is the file journal of payments-team, a copy of the reference
+// journal of tests/Resources/reference/reviewed-examples, which the Given steps read back to check it holds what they
+// state. The page writes each count and each reviewer in French from the facts Foundry gives, with the messages it
+// serves (ui.catalogue.examples.*, ui.operations.examples.*): the steps compose the same texts from the same messages.
+// The clocks are fixed; the days are read in UTC.
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.Json;
