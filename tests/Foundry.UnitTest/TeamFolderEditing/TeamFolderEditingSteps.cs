@@ -47,7 +47,7 @@ public sealed class TeamFolderEditingSteps
             AdminBindings.Bindings(teamSpace => new BoundRepositories(bindings
                 .Where(binding => binding.TeamSpace.Equals(teamSpace)).Select(binding => binding.Scope))));
         IRepositoryOwners owners = new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new InstanceOwners(bindings)));
-        ReviseTeamFolder revise = new(folder);
+        ITeamFolderRevisionSources revise = TeamFolderReads.Of(folder);
         retrieveTeamFolder = new RetrieveTeamFolderUseCase(folder, folder, new TeamRepositoryReads(
             AdminBindings.Settings(_ => AllowedRepositories.None()), AdminBindings.Bindings(_ => new BoundRepositories([]))));
         previewChange = new PreviewTeamFolderChangeUseCase(revise, new French(), new Wording());

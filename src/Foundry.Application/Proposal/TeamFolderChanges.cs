@@ -12,12 +12,13 @@ namespace Foundry.Application.Proposal;
 /// instead (the edit chooses its check): the change carries the flags and its body warns the reviewers. A value observed in
 /// traffic or learned is never relaxed. Nothing is written.
 /// </summary>
-public sealed class TeamFolderChanges(ReviseTeamFolder revise, IPullRequestLanguagesGateway languages, ITeamFolderWording wording)
+public sealed class TeamFolderChanges(
+    ITeamFolderRevisionSources sources, IPullRequestLanguagesGateway languages, ITeamFolderWording wording)
 {
     /// <summary>The revised file of this edit, its differences and its pull request text.</summary>
     public PreparedChange Prepare(TeamSpaceId teamSpaceId, TeamFolderEdit edit, Reviewer author)
     {
-        var revision = edit.RevisedBy(revise, teamSpaceId);
+        var revision = edit.RevisedBy(sources, teamSpaceId);
         var file = new RevisedFile(new DocumentPath(revision.Path), new FileRevision(revision.Current, revision.Revised));
         var differences = file.Revision.Differences();
         var language = languages.Of(teamSpaceId);

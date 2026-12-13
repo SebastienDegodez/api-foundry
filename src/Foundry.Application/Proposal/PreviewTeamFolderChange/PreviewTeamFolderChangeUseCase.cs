@@ -9,9 +9,10 @@ namespace Foundry.Application.Proposal;
 /// title and body, and the flags of its no-secret check. An edit a generation could not read is refused, so no pull request
 /// is prepared; nothing is written.
 /// </summary>
-public sealed class PreviewTeamFolderChangeUseCase(ReviseTeamFolder revise, IPullRequestLanguagesGateway languages, ITeamFolderWording wording)
+public sealed class PreviewTeamFolderChangeUseCase(
+    ITeamFolderRevisionSources sources, IPullRequestLanguagesGateway languages, ITeamFolderWording wording)
 {
-    private readonly TeamFolderChanges changes = new(revise, languages, wording);
+    private readonly TeamFolderChanges changes = new(sources, languages, wording);
 
     public TeamFolderChangePreviewViewModel Handle(PreviewTeamFolderChangeQuery query)
     {

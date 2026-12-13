@@ -2,14 +2,14 @@
 
 A member of a team space reads, on the Settings screen, how its examples leave Foundry (outputs), the language of its pull requests and reports, how long it keeps the traffic it receives and the Microcks Foundry reads; they change the language and the retention there and Foundry proposes the change as a pull request on `.foundry/config.yaml`, exactly as a [team folder edit](../team-folder-editing/README.md). Nothing is written without a person opening that pull request (E5.3, principle 1). The interface language is not a setting of the space: each person picks it in the shell (§11 Languages).
 
-Contexts: [Team context](../teamcontext.md), [Proposal and decision](../proposal.md). Tactical design: [teamcontext.md](../../../architecture/teamcontext.md) § Published contract (`ReviseTeamFolder`), [proposal.md](../../../architecture/proposal.md) § Team folder changes. PRD: §19 Settings zones 3 to 6, §10, §11 Languages, §11 Données, §14 H3, E1.5, E5.3, NFR-003.
+Contexts: [Team context](../teamcontext.md), [Proposal and decision](../proposal.md). Tactical design: [teamcontext.md](../../../architecture/teamcontext.md) § Published contract (`TeamFolderRevisions`), [proposal.md](../../../architecture/proposal.md) § Team folder changes. PRD: §19 Settings zones 3 to 6, §10, §11 Languages, §11 Données, §14 H3, E1.5, E5.3, NFR-003.
 
 ```mermaid
 timeline
   title Space settings
   section Command
     RetrieveSpaceSettings : Query, raises no event
-    ReviseTeamFolder : Query from Proposal and decision, raises no event
+    TeamFolderRevisions : Query from Proposal and decision, raises no event
     PreviewTeamFolderChange : Query, raises no event
     OpenTeamFolderPullRequest : opens the pull request of the change
   section Event
@@ -47,7 +47,7 @@ Context: Team context. Trigger: Proposal and decision, through the open host ser
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `ReviseTeamFolder` (settings) | `TeamSpaceId: TeamSpaceId`, `Language: text?`, `RetentionDays: text?` |
+| Trigger | Query | `TeamFolderRevisions` (settings) | `TeamSpaceId: TeamSpaceId`, `Language: text?`, `RetentionDays: text?` |
 | Outcome | Read Model | `TeamFolderRevision` | `Path: text` (`.foundry/config.yaml`), `Current: text`, `Revised: text` |
 
 Rules:
@@ -69,7 +69,7 @@ Context: Proposal and decision. Trigger: the member presses « Save » on the Se
 | --- | --- | --- | --- |
 | Trigger | Query | `PreviewTeamFolderChange` | `TeamSpaceId: TeamSpaceId`, `Edit: SpaceSettingsEdit (Language: text?, RetentionDays: text?)`, `Author: Reviewer` |
 | Trigger | Command | `OpenTeamFolderPullRequest` | `TeamSpaceId: TeamSpaceId`, `Edit: SpaceSettingsEdit`, `Author: Reviewer`, `Base: RepositoryBranch` |
-| Then | Query | `ReviseTeamFolder` (settings) | to Team context |
+| Then | Query | `TeamFolderRevisions` (settings) | to Team context |
 | Outcome | Read Model | `TeamFolderChangePreview`, then `OpenedPullRequest` | as in [Team folder editing](../team-folder-editing/README.md) |
 
 Rules:
@@ -78,7 +78,7 @@ Rules:
 - One « Save » is one pull request holding every changed setting.
 - Nothing is written in the team folder; the pull request is the record of the change.
 
-Refusals: those of `ReviseTeamFolder` (settings: `PrLanguageNotSupported`, `RetentionDaysInvalid`, `SettingNotEditable`, `ConfigurationNotEditable`, `ConfigurationNotFound`), plus those of the team folder edit. None prepares a pull request.
+Refusals: those of `TeamFolderRevisions` (settings: `PrLanguageNotSupported`, `RetentionDaysInvalid`, `SettingNotEditable`, `ConfigurationNotEditable`, `ConfigurationNotFound`), plus those of the team folder edit. None prepares a pull request.
 
 Observed: `TeamFolderChangePreview.Diff` (`- retentionDays: 30`, `+ retentionDays: 14`), `.Title`; on the forge the one file `.foundry/config.yaml`; on a refused value, no call to the forge.
 

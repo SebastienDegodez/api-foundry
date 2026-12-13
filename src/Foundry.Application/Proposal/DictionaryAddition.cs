@@ -9,6 +9,6 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed record DictionaryAddition(string? Dictionary, string? Value) : TeamFolderEdit
 {
-    public override TeamFolderRevision RevisedBy(ReviseTeamFolder revise, TeamSpaceId teamSpaceId) =>
-        revise.DictionaryValue(teamSpaceId, Dictionary, Value);
+    public override TeamFolderRevision RevisedBy(ITeamFolderRevisionSources sources, TeamSpaceId teamSpaceId) =>
+        TeamFolderRevisions.DictionaryValue(sources, teamSpaceId, Dictionary, Value);
 }

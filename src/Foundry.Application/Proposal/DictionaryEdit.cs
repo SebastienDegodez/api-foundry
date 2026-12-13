@@ -10,8 +10,8 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed record DictionaryEdit(string Dictionary, string Text) : TeamFolderEdit
 {
-    public override TeamFolderRevision RevisedBy(ReviseTeamFolder revise, TeamSpaceId teamSpaceId) =>
-        revise.Dictionary(teamSpaceId, Dictionary, Text);
+    public override TeamFolderRevision RevisedBy(ITeamFolderRevisionSources sources, TeamSpaceId teamSpaceId) =>
+        TeamFolderRevisions.Dictionary(sources, teamSpaceId, Dictionary, Text);
 
     public override CheckResult SecretCheck(RevisedFile file, PullRequestText description) =>
         file.SecretCheckOfTestData(description);

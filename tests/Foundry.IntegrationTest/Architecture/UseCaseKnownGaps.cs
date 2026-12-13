@@ -147,7 +147,6 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Shared.Design.PullRequestContracts",
         "Foundry.Application.Shared.Design.ScenarioFeatureReader",
         "Foundry.Application.Shared.Design.WorkflowViewBuilder",
-        "Foundry.Application.Shared.TeamContext.ReviseTeamFolder",
     ];
 
     /// <summary>The types of the source that wait for a task (<c>Task.Wait</c>, <c>Result</c>, a <c>GetResult</c> outside an await), measured.</summary>

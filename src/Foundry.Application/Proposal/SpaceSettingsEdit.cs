@@ -9,6 +9,6 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed record SpaceSettingsEdit(string? Language, string? RetentionDays) : TeamFolderEdit
 {
-    public override TeamFolderRevision RevisedBy(ReviseTeamFolder revise, TeamSpaceId teamSpaceId) =>
-        revise.SpaceSettings(teamSpaceId, Language, RetentionDays);
+    public override TeamFolderRevision RevisedBy(ITeamFolderRevisionSources sources, TeamSpaceId teamSpaceId) =>
+        TeamFolderRevisions.SpaceSettings(sources, teamSpaceId, Language, RetentionDays);
 }

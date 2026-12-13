@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.TeamContext;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
@@ -11,11 +12,11 @@ public sealed class ReviseTeamFolderTests
     private static readonly TeamSpaceId Team = new("payments-team");
 
     private readonly InMemoryTeamFolderTexts folder = new();
-    private readonly ReviseTeamFolder revise;
+    private readonly ITeamFolderRevisionSources revise;
 
     public ReviseTeamFolderTests()
     {
-        revise = new ReviseTeamFolder(folder);
+        revise = TeamFolderReads.Of(folder);
     }
 
     // The web page sends \n endings: a CRLF dictionary keeps its own
@@ -24,7 +25,7 @@ public sealed class ReviseTeamFolderTests
     {
         folder.Dictionary(Team, "pastry-names.csv", "name\r\nEclair\r\n");
 
-        var revision = revise.Dictionary(Team, "pastry-names.csv", "name\nEclair\nParis-Brest\n");
+        var revision = TeamFolderRevisions.Dictionary(revise, Team, "pastry-names.csv", "name\nEclair\nParis-Brest\n");
 
         Assert.Equal("name\r\nEclair\r\nParis-Brest\r\n", revision.Revised);
         Assert.Equal("name\r\nEclair\r\n", revision.Current);
@@ -33,7 +34,7 @@ public sealed class ReviseTeamFolderTests
     [Fact]
     public void ABlankDictionaryNameIsADictionaryNotFound()
     {
-        var refused = Assert.Throws<DictionaryNotFoundException>(() => revise.Dictionary(Team, " ", "name\nEclair\n"));
+        var refused = Assert.Throws<DictionaryNotFoundException>(() => TeamFolderRevisions.Dictionary(revise, Team, " ", "name\nEclair\n"));
 
         Assert.Equal(" ", refused.Name);
     }
@@ -46,7 +47,7 @@ public sealed class ReviseTeamFolderTests
         files.Dictionaries["pastry-names.csv"] = "name\nEclair\n";
 
         Assert.Throws<DictionaryNotReadableException>(
-            () => new ReviseTeamFolder(files).Dictionary(Team, "pastry-names.csv", "name\nEclair\nParis-Brest\n"));
+            () => TeamFolderRevisions.Dictionary(TeamFolderReads.Of(files), Team, "pastry-names.csv", "name\nEclair\nParis-Brest\n"));
     }
 
     [Fact]
@@ -56,14 +57,16 @@ public sealed class ReviseTeamFolderTests
         files.Dictionaries["pastry-names.csv"] = "name\nEclair\n";
 
         Assert.Throws<DictionaryNotReadableException>(
-            () => new ReviseTeamFolder(files).DictionaryValue(Team, "pastry-names.csv", "Paris-Brest"));
+            () => TeamFolderRevisions.DictionaryValue(TeamFolderReads.Of(files), Team, "pastry-names.csv", "Paris-Brest"));
     }
 
     [Fact]
     public void AValueIsAddedToNoDictionaryNamedBlankOrNone()
     {
-        Assert.Equal("null", Assert.Throws<DictionaryNotFoundException>(() => revise.DictionaryValue(Team, null, "Eclair")).Name);
-        Assert.Equal(" ", Assert.Throws<DictionaryNotFoundException>(() => revise.DictionaryValue(Team, " ", "Eclair")).Name);
+        Assert.Equal("null", Assert.Throws<DictionaryNotFoundException>(
+            () => TeamFolderRevisions.DictionaryValue(revise, Team, null, "Eclair")).Name);
+        Assert.Equal(" ", Assert.Throws<DictionaryNotFoundException>(
+            () => TeamFolderRevisions.DictionaryValue(revise, Team, " ", "Eclair")).Name);
     }
 
     [Fact]
@@ -71,10 +74,11 @@ public sealed class ReviseTeamFolderTests
     {
         ReadBack files = new(text => throw new InvalidOperationException("no configuration is read"));
         LearnedValue customer = LearnedValue.Named("customer.id", "CUS-20931")!;
-        ReviseTeamFolder memory = new(files, folder, new Remembered(new TeamMemory(
+        ITeamFolderRevisionSources memory = new TeamFolderRevisionSources(files, folder, new Remembered(new TeamMemory(
             [MemoryEntry.Confirmed(customer, "p1"), MemoryEntry.Confirmed(customer, "p2"), MemoryEntry.Confirmed(customer, "p3")])));
 
-        var refused = Assert.Throws<MemoryFileNotReadableException>(() => memory.Memory(Team, "customer.id", "CUS-20931"));
+        var refused = Assert.Throws<MemoryFileNotReadableException>(
+            () => TeamFolderRevisions.Memory(memory, Team, "customer.id", "CUS-20931"));
 
         Assert.Equal(new MemoryFiles([]).NewFileFor(customer.Field), refused.Name);
     }
@@ -86,7 +90,7 @@ public sealed class ReviseTeamFolderTests
         InMemorySpaceFolder space = new();
         space.Configure(Team, "prLanguage: fr\ntraffic:\n  retentionDays: 14\n");
 
-        var revision = new ReviseTeamFolder(space).SpaceSettings(Team, "en", null);
+        var revision = TeamFolderRevisions.SpaceSettings(TeamFolderReads.Of(space), Team, "en", null);
 
         Assert.Equal("prLanguage: en\ntraffic:\n  retentionDays: 14\n", revision.Revised);
     }
@@ -108,7 +112,7 @@ public sealed class ReviseTeamFolderTests
         const string Current = "prLanguage: fr\ntraffic:\n  retentionDays: 14\n";
         ReadBack files = new(text => text == Current ? before : after);
         files.Configuration = Current;
-        return new ReviseTeamFolder(files).SpaceSettings(Team, "en", null);
+        return TeamFolderRevisions.SpaceSettings(TeamFolderReads.Of(files), Team, "en", null);
     }
 
     /// <summary>A team folder whose reader refuses every dictionary and reads a configuration as it is told.</summary>
@@ -118,13 +122,15 @@ public sealed class ReviseTeamFolderTests
 
         public string? Configuration { get; set; }
 
-        public string? DictionaryText(TeamSpaceId teamSpaceId, DictionaryName dictionary) => Dictionaries.GetValueOrDefault(dictionary.Value);
+        public string? DictionaryText(TeamSpaceId teamSpaceId, DictionaryName dictionary)
+            => Dictionaries.GetValueOrDefault(dictionary.Value);
 
         public string? ConfigurationTextOf(TeamSpaceId teamSpaceId) => Configuration;
 
         public bool ConfigurationUnreadable(TeamSpaceId teamSpaceId) => false;
 
-        public TeamDictionary ReadDictionary(DictionaryName dictionary, string text) => throw new DictionaryNotReadableException(dictionary);
+        public TeamDictionary ReadDictionary(DictionaryName dictionary, string text)
+            => throw new DictionaryNotReadableException(dictionary);
 
         public string? MemoryText(TeamSpaceId teamSpaceId, DictionaryName file) => null;
 
