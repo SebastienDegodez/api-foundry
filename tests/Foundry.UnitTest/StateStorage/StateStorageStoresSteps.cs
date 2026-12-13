@@ -148,7 +148,7 @@ public sealed partial class StateStorageSteps
         var traffic = new InMemoryObservedTraffic();
         var ownership = new OwnedApis(contracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(contracts)), new InMemoryContractReader());
         var teamContracts = new TeamContractSourcesReader(ownership, contracts,
-            new TeamDeclaredContractFiles(new TeamSpaceContracts(contracts)), new RepositoryDeclaration(contracts), contracts, contracts);
+            new TeamDeclaredContractFiles(new TeamSpaceContracts(contracts)), contracts, contracts, contracts);
         var observedExchanges = new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic));
         return new ListPathPatternsUseCase(new PathPatterns(teamContracts, new InMemoryContractReader(), observedExchanges,
             new TeamDictionaryFiles(new TeamSpaceSettings(new NoDictionaries(), ITeamAiChoicesGateway.None())), journal));
