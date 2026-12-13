@@ -175,9 +175,9 @@ Rules:
 
 Observed: through the catalogue only, the divergences and their date on the card of the API.
 
-## Decisions of the Events and GraphQL APIs
+## Decisions: protocols
 
-Open questions of #552, decided for this story:
+The questions the Events and GraphQL APIs opened, as decided:
 
 - **Q1 — indicators.** The divergences, the verified examples and the audit summary (FR-102) are shown for REST APIs only: the audit and the traffic analysis of Foundry read OpenAPI contracts only. An Events or GraphQL card shows its protocol, owner, version and date, and no audit nor divergence line; showing them for other protocols waits for an audit of AsyncAPI and GraphQL contracts.
 - **Q2 — other protocols.** gRPC and SOAP services, and any other type Microcks serves, stay out of the catalogue.
