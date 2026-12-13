@@ -1,0 +1,54 @@
+// The card of one API in the catalogue of the portal, as the mock-up draws it (docs/portal/maquettes/portal-catalogue.png):
+// its name, which opens its « Changements » page, and its protocol; its owner and version, or « sans contrat » with the
+// dated review of its proposed contract, which opens it (EP-001-S15); its dated facts, each after a dot of its tone: its
+// contract / traffic divergences and the summary of its audit for a REST API (EP-001-S03, EP-001-S10), its examples reviewed
+// and delivered (EP-001-S07), when Microcks imported it; and for a REST API with a contract, its « Opérations » (FR-103).
+import { useId } from 'react';
+import type { CatalogueRow } from '../../application/catalogue';
+
+export type ApiCardProps = {
+  row: CatalogueRow;
+  label: (key: string, ...parameters: unknown[]) => string;
+  onChanges: (api: string) => void;
+  onOperations: (api: string) => void;
+  onProposed: (api: string) => void;
+};
+
+export const ApiCard = ({ row, label, onChanges, onOperations, onProposed }: ApiCardProps) => {
+  const title = useId();
+  return (
+    <article className="api-card" aria-labelledby={title}>
+      <header>
+        <h3 id={title}>
+          <button type="button" title={label('ui.catalogue.changes.of', row.name)} onClick={() => onChanges(row.name)}>{row.name}</button>
+        </h3>
+        <span className={`protocol ${row.protocolKey}`}>{row.protocol}</span>
+      </header>
+      <p className="meta">
+        <span className={`owner ${row.kind}`}>{row.owner}</span>
+        <span className="version">{row.version}</span>
+        {row.proposal ? (
+          <>
+            <span className="without-contract">{row.imported}</span>
+            <button type="button" className="proposal" title={label('ui.catalogue.proposal.of', row.name)} onClick={() => onProposed(row.name)}>
+              {row.proposal}
+            </button>
+          </>
+        ) : null}
+      </p>
+      <ul className="facts">
+        {row.divergences === null ? null : <li className={`divergences ${row.divergencesTone}`}>{row.divergences}</li>}
+        <li className={`examples ${row.examplesTone}`}>{row.examples}</li>
+        {row.audit === null ? null : <li className={`audit ${row.auditTone}${row.auditFailed ? ' failed' : ''}`}>{row.audit}</li>}
+        {row.proposal ? null : <li className="imported">{row.imported}</li>}
+      </ul>
+      {row.operations ? (
+        <footer>
+          <button type="button" className="secondary small operations" title={label('ui.catalogue.operations.of', row.name)} onClick={() => onOperations(row.name)}>
+            {label('ui.catalogue.operations')}
+          </button>
+        </footer>
+      ) : null}
+    </article>
+  );
+};
