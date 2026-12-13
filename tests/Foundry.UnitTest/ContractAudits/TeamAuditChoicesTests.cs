@@ -24,13 +24,35 @@ public sealed class TeamAuditChoicesTests
     }
 
     [Fact]
+    public void AWrittenUnknownEntryIsRefusedOnlyWhenTheRulesetIsAsked()
+    {
+        var choices = TeamAuditChoices.Written(3, ["no-such-set"], new Dictionary<string, string>());
+
+        Assert.Throws<AuditRulesInvalidException>(() => choices.RulesetOf(Payments));
+    }
+
+    [Fact]
+    public void AWrittenVersionBelowOneIsRefusedOnlyWhenTheRulesetIsAsked()
+    {
+        var choices = TeamAuditChoices.Written(0, [], new Dictionary<string, string>());
+
+        Assert.Throws<ArgumentOutOfRangeException>(() => choices.RulesetOf(Payments));
+    }
+
+    [Fact]
     public void AnAPIOfOneTeamIsAuditedWithThatTeamsChoices()
     {
         var owner = ApiOwner.Of([Payments]);
+        var read = new List<TeamSpaceId>();
 
-        var ruleset = TeamAuditChoices.RulesetOfOwner(owner, team => TeamAuditChoices.Written(3, [], new Dictionary<string, string>()));
+        var ruleset = TeamAuditChoices.RulesetOfOwner(owner, team =>
+        {
+            read.Add(team);
+            return TeamAuditChoices.Written(3, [], new Dictionary<string, string>());
+        });
 
         Assert.Equal("payments-team v3", ruleset.Identity.Text());
+        Assert.Equal([Payments], read);
     }
 
     [Fact]
