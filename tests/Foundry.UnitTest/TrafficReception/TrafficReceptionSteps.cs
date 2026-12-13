@@ -4,6 +4,7 @@ using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.Shared.Traffic;
+using Foundry.Application.Traffic.Published;
 using Foundry.Application.Traffic;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
@@ -67,7 +68,7 @@ public sealed class TrafficReceptionSteps
         forgetExpiredTraffic = new ForgetExpiredTrafficUseCase(traffic, traffic, traffic);
         ingestTraces = new IngestTracesUseCase(traffic, traffic, traffic, queue);
         keepQueuedTraces = new KeepQueuedTracesUseCase(queue, traffic, traffic, traffic);
-        listObservedExchanges = new ListObservedExchangesUseCase(traffic, traffic, traffic);
+        listObservedExchanges = new ListObservedExchangesUseCase(new TrafficObservations(traffic, traffic, traffic));
         summarizeReception = new SummarizeTrafficReceptionUseCase(traffic, traffic, traffic, traffic);
         var trafficCandidates = TrafficProposalWiring.Candidates(contracts, contractReader, traffic);
         listTrafficCandidates = new ListTrafficCandidatesUseCase(trafficCandidates);

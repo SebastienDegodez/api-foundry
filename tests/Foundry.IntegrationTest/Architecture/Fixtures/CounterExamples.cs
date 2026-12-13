@@ -362,16 +362,22 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.Ordering
 
 namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.Ordering.Published
 {
-    /// <summary>A published record that holds a value object of the domain: allowed.</summary>
+    /// <summary>A published record that carries primitives: allowed.</summary>
     internal sealed class OrderView
     {
-        public object Use() => new Domain.Ordering.ValueObjects.Amount();
+        public string Use() => "EUR";
     }
 
-    /// <summary>Counter-example: a published type that holds a domain entity.</summary>
+    /// <summary>Counter-example: a published type that exposes a domain entity.</summary>
     internal sealed class EntityHolder
     {
-        public object Use() => new Domain.Ordering.Entities.Order();
+        public Domain.Ordering.Entities.Order? Use() => null;
+    }
+
+    /// <summary>Counter-example: a published type that exposes a domain value object (published records carry primitives).</summary>
+    internal sealed class ValueObjectHolder
+    {
+        public Domain.Ordering.ValueObjects.Amount? Use() => null;
     }
 
     /// <summary>Counter-example: a use case in a published namespace.</summary>
@@ -406,6 +412,12 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Features.Beta.Published
 namespace Foundry.IntegrationTest.Architecture.Fixtures.Features.Shared
 {
     internal sealed class SharedType;
+
+    /// <summary>A shared type that uses another feature through its Published namespace: allowed.</summary>
+    internal sealed class SharedUsingBetaPublished
+    {
+        public object Use() => new Beta.Published.BetaRecord();
+    }
 
     /// <summary>Counter-example: the shared feature that uses a feature.</summary>
     internal sealed class SharedUsingAlpha

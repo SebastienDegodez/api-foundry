@@ -1,5 +1,6 @@
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.Shared.Traffic;
+using Foundry.Application.Traffic;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Design;
 
@@ -21,5 +22,5 @@ internal static class TeamInputs
             new RetrieveTeamLinksUseCase(links),
             new RetrieveTeamTransitionsUseCase(transitions ?? new ClaireTransitions(team)),
             new RetrieveDisabledAlgorithmsUseCase(folder),
-            new ListObservedExchangesUseCase(traffic, traffic, traffic));
+            new ListObservedExchangesUseCase(new TrafficObservations(traffic, traffic, traffic)));
 }

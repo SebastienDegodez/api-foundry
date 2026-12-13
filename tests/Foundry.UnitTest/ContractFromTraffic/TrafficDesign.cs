@@ -1,3 +1,4 @@
+using Foundry.Application.Traffic;
 using Foundry.Infrastructure.Design;
 using Foundry.Application.Design;
 using Foundry.Application.Shared.Design;
@@ -29,7 +30,7 @@ internal sealed class TrafficDesign
 
     public TrafficDesign(OrdersTraffic traffic, CorrectionSources sources, InMemoryContractReader contractReader, InMemoryPathDecisions patterns)
     {
-        var observedExchanges = new ObservedTrafficExchanges(new ListObservedExchangesUseCase(traffic, traffic, traffic));
+        var observedExchanges = new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic));
         var teamContracts = new TeamContractSources(
             new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
             sources,

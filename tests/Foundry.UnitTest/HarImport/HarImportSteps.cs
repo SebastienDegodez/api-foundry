@@ -1,3 +1,4 @@
+using Foundry.Application.Traffic.Published;
 using Foundry.Infrastructure.Design;
 // Bindings of har-import.feature.
 using Foundry.Application.Design;
@@ -57,7 +58,7 @@ public sealed class HarImportSteps
             new TeamDeclaredContractFiles(new RetrieveDeclaredContractFilesUseCase(contracts)), new RepositoryDeclaration(contracts), contracts, contracts);
         var listServedHosts = new ListServedHostsUseCase(teamContracts, servers);
         importHarFile = new ImportHarFileUseCase(recordings, new ServedHostsOfTestDesign(listServedHosts), traffic, traffic, traffic);
-        listObservedExchanges = new ListObservedExchangesUseCase(traffic, traffic, traffic);
+        listObservedExchanges = new ListObservedExchangesUseCase(new TrafficObservations(traffic, traffic, traffic));
         trafficCandidates = TrafficProposalWiring.Candidates(contracts, contractReader, traffic);
         proposeTrafficExamples = new ProposeTrafficExamplesUseCase(
             trafficCandidates, new WrittenExamples(), new ProposalSubmissions(new SubmitProposalUseCase(new InMemoryProposalRepository())),

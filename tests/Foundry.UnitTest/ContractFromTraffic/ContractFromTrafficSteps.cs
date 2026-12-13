@@ -1,3 +1,4 @@
+using Foundry.Application.Traffic;
 using Foundry.Infrastructure.Design;
 // Bindings of contract-from-traffic.feature: the Collector's exports are kept in the in-memory OrdersTraffic as the OTLP
 // reception keeps them; the scenarios enter through Test design's ConsolidateTrafficContractUseCase and
@@ -58,7 +59,7 @@ public sealed class ContractFromTrafficSteps
 
     public ContractFromTrafficSteps()
     {
-        var observedExchanges = new ObservedTrafficExchanges(new ListObservedExchangesUseCase(traffic, traffic, traffic));
+        var observedExchanges = new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic));
         var teamContracts = new TeamContractSources(
             new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
             sources,

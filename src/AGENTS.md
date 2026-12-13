@@ -89,7 +89,7 @@ Rules to maintain:
 - `Domain` depends only on itself; `Application` only on `Domain`; `Application` uses no adapter and no entry point;
 - domain services (the files of a `Services` folder of `Foundry.Domain`) reference no infrastructure port;
 - a domain context uses only itself and the shared kernel;
-- an Application feature uses another feature only through its `Published` namespace, or `Shared`;
+- an Application feature uses another feature only through its `Published` namespace, or `Shared`; `Shared` may use a `Published` namespace;
 - no Infrastructure adapter depends on a `*UseCase`, except composition roots (e.g. `ProposalServices`);
 - `Published` depends only on the domain and itself, and contains no `*UseCase` and no domain entity;
 - a command handler (any public method of a use case taking one `*Command`) returns nothing (`void` or `Task`), and its command carries an identifier (`Guid` or a `*Id`, the team space alone does not count);

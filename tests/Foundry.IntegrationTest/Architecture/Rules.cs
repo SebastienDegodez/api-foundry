@@ -101,9 +101,9 @@ internal static class Rules
 
     /// <summary>
     /// The types of a <c>Published</c> namespace (<c>&lt;root&gt;&lt;Feature&gt;.Published</c>) that break the published
-    /// contract: they hold a use case, or reference a type that is not the language core (<c>System</c>), a value object or
-    /// the shared kernel of the domain (<paramref name="domainRoot"/>), or a type of their own published namespace. An entity,
-    /// a service or another feature's type is not published.
+    /// contract: they hold a use case, or reference a type that is neither the language core (<c>System</c>), nor the shared
+    /// kernel of the domain (<paramref name="domainRoot"/>), nor a type of their own published namespace. A domain entity,
+    /// value object or service is therefore never published: a published record carries primitives or shared kernel types.
     /// </summary>
     public static string[] PublishedNamespaceBreaks(Layer layer, string root, string domainRoot, params string[] knownGaps) =>
     [
@@ -123,8 +123,7 @@ internal static class Rules
     private static bool IsPublishable(string name, string root, string domainRoot, string feature) =>
         name.StartsWith("System.", StringComparison.Ordinal)
         || name.StartsWith(root + feature + ".Published.", StringComparison.Ordinal)
-        || (name.StartsWith(domainRoot, StringComparison.Ordinal)
-            && (name.StartsWith(domainRoot + "SharedKernel.", StringComparison.Ordinal) || name.Contains(".ValueObjects.", StringComparison.Ordinal)));
+        || name.StartsWith(domainRoot + "SharedKernel.", StringComparison.Ordinal);
 
     /// <summary>The feature whose <c>Published</c> namespace a full name lies in (<c>&lt;root&gt;&lt;Feature&gt;.Published.…</c>), or null.</summary>
     private static string? PublishedFeature(string fullName, string root) =>
@@ -136,14 +135,26 @@ internal static class Rules
     private static string? FeatureOf(string fullName, string root) =>
         fullName.StartsWith(root, StringComparison.Ordinal) ? fullName[root.Length..].Split('.')[0] : null;
 
-    /// <summary>The shared feature of the layer (<paramref name="root"/> + <paramref name="shared"/>) uses no other feature.</summary>
-    public static string[] SharedUsesNoFeature(Layer layer, string root, string shared = "Shared", params string[] knownGaps) =>
-    [
-        .. Names(InFeature(layer, root, shared)
-            .Should().NotHaveDependencyOnAny([.. Features(layer, root).Where(feature => feature != shared).Select(feature => root + feature)])
-            .GetResult())
-            .Where(name => !knownGaps.Any(gap => name.StartsWith(gap, StringComparison.Ordinal))),
-    ];
+    /// <summary>
+    /// The shared feature of the layer (<paramref name="root"/> + <paramref name="shared"/>) uses no other feature, except
+    /// through that feature's <c>Published</c> namespace: a context's published language (its queries, records and events)
+    /// may be used by Shared, the older published language that the Published namespaces replace over time. References are
+    /// read from the IL, nested types included, as the feature rule reads them.
+    /// </summary>
+    public static string[] SharedUsesNoFeature(Layer layer, string root, string shared = "Shared", params string[] knownGaps)
+    {
+        var features = Features(layer, root).Where(feature => feature != shared).ToHashSet(StringComparer.Ordinal);
+        return [
+            .. CecilTypes(layer).Values
+                .Where(type => type.DeclaringType is null && !type.Name.StartsWith('<') && FeatureOf(type.FullName, root) == shared)
+                .Where(type => Members(type).SelectMany(ReferencedTypes).SelectMany(NamesOf)
+                    .Any(name => FeatureOf(name, root) is { } other && features.Contains(other)
+                        && !name.StartsWith(root + other + ".Published.", StringComparison.Ordinal)))
+                .Select(type => type.FullName)
+                .Where(name => !knownGaps.Any(gap => name.StartsWith(gap, StringComparison.Ordinal)))
+                .Order(StringComparer.Ordinal),
+        ];
+    }
 
     /// <summary>
     /// The use cases of the layer that reference another use case in their IL: a constructor parameter, a field, a method

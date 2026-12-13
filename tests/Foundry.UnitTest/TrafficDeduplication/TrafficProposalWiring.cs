@@ -1,3 +1,4 @@
+using Foundry.Application.Traffic;
 using Foundry.Infrastructure.Design;
 using Foundry.Application.Design;
 using Foundry.Application.Shared.Design;
@@ -24,7 +25,7 @@ internal static class TrafficProposalWiring
         var teamContracts = new TeamContractSources(
             ownership, contracts, new TeamDeclaredContractFiles(new RetrieveDeclaredContractFilesUseCase(contracts)), new RepositoryDeclaration(contracts), contracts, contracts);
         var flows = new TrafficFlows(teamContracts, contractReader, contracts, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new NoTrafficMappings())));
-        return new TrafficCandidates(flows, new ObservedTrafficExchanges(new ListObservedExchangesUseCase(traffic, traffic, traffic)), new NoPathDecisions());
+        return new TrafficCandidates(flows, new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic)), new NoPathDecisions());
     }
 
     private sealed class NoTrafficMappings : ITeamTrafficMappingsGateway

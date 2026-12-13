@@ -70,7 +70,7 @@ public sealed class ArchitectureTests
             UseCaseKnownGaps.FeaturesReachingAnotherFeature));
 
     /// <summary>
-    /// The published shared code uses no feature folder. Known gaps, outside the Test design core and left to their
+    /// The published shared code uses no feature folder, except a feature's Published namespace. Known gaps, outside the Test design core and left to their
     /// owners: the scenario and traffic workflows, with the feature reader and the view builder taken out of them, read ports
     /// kept in Design (IScenarioReaderGateway, IWorkflowContractsGateway, IGeneratedDocumentWriterGateway).
     /// </summary>
@@ -98,8 +98,8 @@ public sealed class ArchitectureTests
 
     /// <summary>
     /// A <c>Published</c> namespace is the published API of a feature: its queries, records and published events. It holds
-    /// no use case, depends on the language core, its value objects and the shared kernel of the domain, and its own
-    /// namespace only: no entity, no service, no other feature.
+    /// no use case, depends on the language core and the shared kernel of the domain, and its own
+    /// namespace only: no entity, no value object, no service, no other feature.
     /// </summary>
     [Fact]
     public void Published_namespaces_hold_no_use_case_and_depend_on_no_entity_or_other_feature() =>

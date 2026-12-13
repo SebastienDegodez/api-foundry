@@ -1,3 +1,4 @@
+using Foundry.Application.Traffic;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Proposals;
 // Bindings of traffic-dictionary-values.feature: the traffic of Claire's team kept by an in-memory exchange log and read
@@ -55,7 +56,7 @@ public sealed class TrafficDictionaryValuesSteps
                 : AllowedRepositories.None()));
         var discards = new TeamValueDiscards(new RetrieveDiscardedValuesUseCase(journal), new DiscardTeamValueUseCase(journal));
         listProposals = new ListDictionaryProposalsUseCase(
-            new ObservedTrafficExchanges(new ListObservedExchangesUseCase(traffic, traffic, traffic)),
+            new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic)),
             new TeamDictionaryFiles(new RetrieveTeamDictionariesUseCase(folder)),
             discards);
         discard = new DiscardObservedValueUseCase(listProposals, discards);
