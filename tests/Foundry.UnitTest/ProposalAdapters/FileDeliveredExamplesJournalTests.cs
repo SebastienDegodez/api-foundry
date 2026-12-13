@@ -76,6 +76,37 @@ public sealed class FileDeliveredExamplesJournalTests : IDisposable
     }
 
     [Fact]
+    public void KeepsTheInstantOfTheReviewAndTheStatusOfTheResponseAcrossARestart()
+    {
+        var reviewedAt = DateTimeOffset.Parse("2026-12-08T09:12:00.250Z", CultureInfo.InvariantCulture);
+        var plain = Opened("482", "Claire", []);
+        var opened = plain with
+        {
+            Example = plain.Example with
+            {
+                Review = new ExampleReview(new ExampleProduction(new ExampleDesign("declared-error", "422"), new ValueOrigins([])),
+                    new ExampleAcceptance(new Reviewer("Claire"), reviewedAt)),
+            },
+        };
+
+        Journal().Record(Payments, opened);
+
+        Assert.Equal(opened, Journal().Journal(Payments).Entries().Single().Opened);
+        Assert.Contains("\"reviewedAt\":\"2026-12-08T09:12:00.25Z\"", File.ReadAllText(FileOf(Payments)), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ALineWrittenBeforeTheInstantOfTheReviewAndTheStatusWereKeptReadsWithNeither()
+    {
+        Journal().Record(Payments, Opened("482", "Claire", []));
+        Assert.DoesNotContain("reviewedAt", File.ReadAllText(FileOf(Payments)), StringComparison.Ordinal);
+
+        var review = Journal().Journal(Payments).Entries().Single().Opened.Example.Review;
+
+        Assert.Equal((null, null), (review.Acceptance.At, review.Production.Status));
+    }
+
+    [Fact]
     // No value can reach a line: an opening holds none by construction. NFR-02 on the file is proven end to end by
     // DeliveredExamplesApiTest and scenario S2.
     public void ALineKeepsTheKindsOfOriginAsCodes()

@@ -1,3 +1,6 @@
+using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
+
 namespace Foundry.Application.Catalogue;
 
 /// <summary>
@@ -8,6 +11,11 @@ public sealed record OperationExamplesViewModel(IReadOnlyList<OperationExampleVi
 {
     /// <summary>No example delivered for the operation.</summary>
     public static OperationExamplesViewModel None { get; } = new([], []);
+
+    /// <summary>The examples of this operation among those of its API.</summary>
+    public static OperationExamplesViewModel Of(ApiExamples examples, OperationKey operation) => new(
+        [.. examples.ReviewedOf(operation).Select(OperationExampleViewModel.Of)],
+        [.. examples.AutomaticOf(operation).Select(OperationExampleViewModel.Of)]);
 }
 
 /// <summary>
@@ -23,4 +31,14 @@ public sealed record OperationExampleViewModel(
     IReadOnlyList<string> Origins,
     string? ReviewedBy,
     DateTimeOffset? ReviewedAt,
-    DateTimeOffset DeliveredAt);
+    DateTimeOffset DeliveredAt)
+{
+    /// <summary>This example as the page shows it.</summary>
+    public static OperationExampleViewModel Of(DeliveredApiExample delivered)
+    {
+        var (making, endorsement) = (delivered.Trace.Making, delivered.Trace.Endorsement);
+        return new(
+            delivered.Example.Name, making.Answer.Kind().ToString().ToLowerInvariant(), making.Answer.Status, making.Answer.Technique,
+            making.Origins, endorsement.Reviewer?.Name, endorsement.Reviewer?.At, endorsement.DeliveredAt);
+    }
+}

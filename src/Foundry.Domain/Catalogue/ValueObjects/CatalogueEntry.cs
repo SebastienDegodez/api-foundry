@@ -20,6 +20,9 @@ public sealed record CatalogueEntry(ServedApi Api, ApiFacts Facts)
 
     public TrafficDivergences Divergences => Facts.Divergences;
 
+    /// <summary>The examples a merged pull request delivered for its version in force (EP-001-S07).</summary>
+    public ApiExamples Examples => Facts.Examples;
+
     /// <summary>The proposed contract of an API without contract (EP-001-S15); none for an API with a contract.</summary>
     public ContractProposal? Proposal => Facts.Proposal;
 
@@ -35,6 +38,9 @@ public sealed record CatalogueEntry(ServedApi Api, ApiFacts Facts)
 
     /// <summary>The same API with these contract / traffic divergences.</summary>
     public CatalogueEntry ObservedAs(TrafficDivergences divergences) => this with { Facts = Facts.ObservedAs(divergences) };
+
+    /// <summary>The same API with these delivered examples.</summary>
+    public CatalogueEntry ExaminedAs(ApiExamples examples) => this with { Facts = Facts.ExaminedAs(examples) };
 
     internal ApiName Name() => Api.Name();
 

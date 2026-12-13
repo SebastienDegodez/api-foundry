@@ -31,6 +31,17 @@ public sealed class ExampleDeliveries
             .Select(opened => opened.PullRequest()).DistinctBy(location => location.Address())];
     }
 
+    /// <summary>
+    /// Each delivery of an example a merged pull request made, with the instant of its merge (FR-102, FR-104): never an
+    /// example of a pull request still open or closed without a merge.
+    /// </summary>
+    public IReadOnlyList<MergedExample> Merged()
+    {
+        return [.. openings.Select(opened => (opened, settled: settlements.FirstOrDefault(settled => settled.Settles(opened.Address()))))
+            .Where(delivery => delivery.settled?.State() == PullRequestState.Merged)
+            .Select(delivery => new MergedExample(delivery.opened, delivery.settled!.Settlement.SettledAt))];
+    }
+
     private PullRequestState StateOf(PullRequestAddress address)
     {
         return settlements.FirstOrDefault(settled => settled.Settles(address))?.State() ?? PullRequestState.Opened;

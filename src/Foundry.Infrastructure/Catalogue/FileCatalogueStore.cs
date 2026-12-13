@@ -142,7 +142,8 @@ internal sealed record StoredCatalogue(string ProjectedAt, List<StoredCatalogueA
 /// its name, false when absent; the state of its audit, absent while it was never audited and in a document written before
 /// the audit at the pass (EP-001-S03); for an API without contract, its proposed contract, absent for an API with a
 /// contract and in a document written before the APIs without contract (EP-001-S15); its contract / traffic divergences,
-/// absent when no traffic was observed and in a document written before they were counted at the pass (EP-001-S10).
+/// absent when no traffic was observed and in a document written before they were counted at the pass (EP-001-S10); its
+/// delivered examples, absent when there is none and in a document written before they were kept (EP-001-S07).
 /// </summary>
 internal sealed record StoredCatalogueApi(
     string Name,
@@ -153,12 +154,14 @@ internal sealed record StoredCatalogueApi(
     bool FirstVersion = false,
     StoredAudit? Audit = null,
     StoredProposal? Proposal = null,
-    StoredDivergences? Divergences = null)
+    StoredDivergences? Divergences = null,
+    List<StoredExample>? Examples = null)
 {
     internal static StoredCatalogueApi Of(CatalogueEntry entry, CatalogueEntries entries) => new(
         entry.Api.Identity.Name.Value, entry.Api.Identity.Version.Value, entry.Api.Protocol.Name, StoredOwner.Of(entry.Import.Owner),
         entry.Import.Date.At is { } importedAt ? StoreFiles.InstantText(importedAt) : null, entries.IsFirstVersion(entry.Api.Identity.Name),
-        StoredAudit.Of(entry.Audit), entry.Proposal is { } proposal ? StoredProposal.Of(proposal) : null, StoredDivergences.Of(entry.Divergences));
+        StoredAudit.Of(entry.Audit), entry.Proposal is { } proposal ? StoredProposal.Of(proposal) : null, StoredDivergences.Of(entry.Divergences),
+        entry.Examples.All.Count == 0 ? null : [.. entry.Examples.All.Select(StoredExample.Of)]);
 
     internal CatalogueEntry Entry() => new(
         new ServedApi(ApiIdentity.Of(Name, Version), new ApiProtocol(Protocol)),
@@ -166,7 +169,41 @@ internal sealed record StoredCatalogueApi(
             new ApiImport(Owner.Owner(), new ImportDate(ImportedAt is { } importedAt ? StoreFiles.Instant(importedAt) : null)),
             new ApiFindings(
                 new ContractStanding(Audit?.Audit() ?? CatalogueAudit.None, Proposal?.Proposal()),
-                Divergences?.Divergences() ?? TrafficDivergences.NotObserved)));
+                new ApiEvidence(Divergences?.Divergences() ?? TrafficDivergences.NotObserved, Domain.Catalogue.ApiExamples.Of((Examples ?? []).Select(example => example.Delivered()))))));
+}
+
+/// <summary>
+/// An example a merged pull request delivered for an API (EP-001-S07): its operation and name, its technique, the kinds of
+/// origin of its values, when its pull request merged in ISO-8601, UTC, the status of its response, absent when not known,
+/// and the person who reviewed it and when, both absent when the team's rule accepted it (the date absent too for a line of
+/// the journal written before it was kept). Names, codes and dates only (NFR-02).
+/// </summary>
+internal sealed record StoredExample(
+    string Operation,
+    string Example,
+    string Technique,
+    List<string> Origins,
+    string DeliveredAt,
+    string? Status = null,
+    string? ReviewedBy = null,
+    string? ReviewedAt = null)
+{
+    internal static StoredExample Of(DeliveredApiExample delivered)
+    {
+        var (making, endorsement) = (delivered.Trace.Making, delivered.Trace.Endorsement);
+        return new(
+            delivered.Example.Operation.Value, delivered.Example.Name, making.Answer.Technique, [.. making.Origins],
+            StoreFiles.InstantText(endorsement.DeliveredAt), making.Answer.Status, endorsement.Reviewer?.Name,
+            endorsement.Reviewer?.At is { } reviewedAt ? StoreFiles.InstantText(reviewedAt) : null);
+    }
+
+    internal DeliveredApiExample Delivered() => new(
+        new ExampleOfOperation(new OperationKey(Operation), Example),
+        new ExampleTrace(
+            new ExampleMaking(new ExampleAnswer(Technique, Status), [.. Origins]),
+            new ExampleEndorsement(
+                ReviewedBy is { } name ? new ExampleReviewer(name, ReviewedAt is { } reviewedAt ? StoreFiles.Instant(reviewedAt) : null) : null,
+                StoreFiles.Instant(DeliveredAt))));
 }
 
 /// <summary>
@@ -328,7 +365,7 @@ internal sealed record StoredChange(string Part, List<string> Location, string K
             new ChangeJudgement(new ChangeSign(Sign), new ChangeVerdict(Verdict)));
 }
 
-/// <summary>The JSON of the catalogue document, generated at build time (Native AOT, no reflection): camel-case names, every field but the import date, the audit, the proposed contract and the divergences required.</summary>
+/// <summary>The JSON of the catalogue document, generated at build time (Native AOT, no reflection): camel-case names, every field but the import date, the audit, the proposed contract, the divergences and the examples required.</summary>
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     RespectNullableAnnotations = true, RespectRequiredConstructorParameters = true)]
 [JsonSerializable(typeof(StoredCatalogue))]

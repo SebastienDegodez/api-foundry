@@ -1,3 +1,5 @@
+using Foundry.Domain.Catalogue;
+
 namespace Foundry.Application.Catalogue;
 
 /// <summary>
@@ -9,4 +11,7 @@ public sealed record CatalogueExamplesViewModel(int Reviewed, DateTimeOffset? De
 {
     /// <summary>No example reviewed and delivered.</summary>
     public static CatalogueExamplesViewModel None { get; } = new(0, null);
+
+    /// <summary>The count and the date of these examples.</summary>
+    public static CatalogueExamplesViewModel Of(ApiExamples examples) => new(examples.ReviewedCount(), examples.LastReviewedDeliveryAt());
 }

@@ -17,7 +17,16 @@ const labels = {
   'ui.operations.separator': ' · ',
   'ui.operations.rule.between': 'de {0} à {1}',
   'ui.operations.number.group': ' ',
-  'ui.refusal.OperationNotFound': 'Opération introuvable dans la version en vigueur'
+  'ui.refusal.OperationNotFound': 'Opération introuvable dans la version en vigueur',
+  'ui.operations.examples.nominal': 'nominal',
+  'ui.operations.examples.technique': 'technique : {0}',
+  'ui.operations.examples.provenance': 'provenance : {0}',
+  'ui.operations.examples.reviewed': 'relu et livré',
+  'ui.operations.examples.reviewedByUndated': 'relu par {0}',
+  'ui.operations.examples.automatic': 'accepté par la règle automatique, non relu',
+  'ui.operations.examples.delivered': 'livré le {0}',
+  'ui.origin.kind.dictionary': 'dictionnaire',
+  'ui.technique.nominal': 'Nominal'
 };
 
 const local = (year: number, month: number, day: number, hours: number, minutes: number) =>
@@ -34,7 +43,11 @@ const operations = [
 ];
 
 const apiPage = anApiPage({ verifiedAt: local(2026, 12, 9, 10, 40), operations });
-const refundsPage: ApiPage = { ...apiPage, operation: { operation: 'refunds.create', key: 'POST /refunds', group: 'remboursements', fields: [amount] } };
+// EP-001-S07: an example a person reviewed, whose review is not dated (an older line of the journal), and one of the team's rule.
+const delivered = { kind: 'nominal' as const, status: '201', technique: 'nominal', origins: ['dictionary'], reviewedAt: null, deliveredAt: 'not a date' };
+const refundsPage: ApiPage = { ...apiPage, operation: { operation: 'refunds.create', key: 'POST /refunds', group: 'remboursements', fields: [amount],
+  examples: { reviewed: [{ ...delivered, example: 'remboursement-total', reviewedBy: 'Inès Garnier' }],
+    automatic: [{ ...delivered, example: 'remboursement-partiel', reviewedBy: null }] } } };
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -89,7 +102,12 @@ describe('useOperationPageViewModel', () => {
     expect(operationPage).toHaveBeenCalledWith('acme-payments', 'refunds.create');
     expect(hook.result.current.chosen).toBe('refunds.create');
     expect(hook.result.current.operation).toEqual({ name: 'refunds.create', key: 'POST /refunds', group: 'remboursements', rows: [
-      { key: 'body amount', name: 'amount', place: null, type: 'entier en centimes', rule: 'requis · de 1 à 99 999 999' }] });
+      { key: 'body amount', name: 'amount', place: null, type: 'entier en centimes', rule: 'requis · de 1 à 99 999 999' }],
+      examples: {
+        reviewed: [{ key: 'remboursement-total', name: 'remboursement-total', kind: 'nominal', technique: 'technique : Nominal',
+          provenance: 'provenance : dictionnaire', standing: 'relu et livré', by: 'relu par Inès Garnier' }],
+        automatic: [{ key: 'remboursement-partiel', name: 'remboursement-partiel', kind: 'nominal', technique: 'technique : Nominal',
+          provenance: 'provenance : dictionnaire', standing: 'accepté par la règle automatique, non relu', by: 'livré le ' }] } });
     act(() => hook.result.current.backToApi());
     await waitFor(() => expect(hook.result.current.chosen).toBeNull());
     expect(hook.result.current.operation).toBeNull();

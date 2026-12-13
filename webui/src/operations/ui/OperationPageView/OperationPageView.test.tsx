@@ -31,7 +31,19 @@ const refunds = {
   name: 'refunds.create', key: 'POST /refunds', group: 'remboursements', rows: [
     { key: 'path paymentId', name: 'paymentId', place: 'chemin', type: 'chaîne', rule: 'requis' },
     { key: 'body amount', name: 'amount', place: null, type: 'entier en centimes', rule: 'requis · de 1 à 99 999 999' }
-  ]
+  ],
+  examples: { reviewed: [], automatic: [] }
+};
+
+const reviewedExamples = {
+  reviewed: [
+    { key: 'remboursement-total', name: 'remboursement-total', kind: 'nominal', technique: 'technique : Nominal', provenance: 'provenance : dictionnaire',
+      standing: 'relu et livré', by: 'relu par Inès Garnier le 2026-12-08' },
+    { key: 'montant-superieur-au-paiement', name: 'montant-superieur-au-paiement', kind: 'erreur 422', technique: 'technique : Erreurs déclarées',
+      provenance: 'provenance : technique', standing: 'relu et livré', by: 'relu par Inès Garnier le 2026-12-08' }],
+  automatic: [
+    { key: 'remboursement-partiel', name: 'remboursement-partiel', kind: 'nominal', technique: 'technique : Nominal', provenance: 'provenance : dictionnaire',
+      standing: 'accepté par la règle automatique, non relu', by: 'livré le 2026-12-10' }]
 };
 
 describe('OperationPageView', () => {
@@ -79,8 +91,31 @@ describe('OperationPageView', () => {
     expect(backToApi).toHaveBeenCalled();
   });
 
+  // EP-001-S07 (AC-03, AC-04): the examples reviewed and delivered, nominal and error with their technique, provenance and
+  // reviewer, each « relu et livré »; apart, those the team's rule accepted, « non relu », without a reviewer; never « vérifié ».
+  it('shows the examples reviewed and delivered of the operation, then apart those of the automatic rule, never « vérifié »', () => {
+    const { container } = render(<OperationPageView viewModel={viewModel({ chosen: 'refunds.create', operation: { ...refunds, examples: reviewedExamples } })} />);
+    const section = container.querySelector('.operation section.examples');
+    expect(section?.querySelector('h4')?.textContent).toBe('[ui.operations.examples]');
+    expect([...section!.querySelectorAll('ul.reviewed li')].map(item => [...item.children].map(part => part.textContent))).toEqual([
+      ['remboursement-total', 'nominal', 'technique : Nominal', 'provenance : dictionnaire', 'relu et livré', 'relu par Inès Garnier le 2026-12-08'],
+      ['montant-superieur-au-paiement', 'erreur 422', 'technique : Erreurs déclarées', 'provenance : technique', 'relu et livré', 'relu par Inès Garnier le 2026-12-08']]);
+    expect(section?.querySelector('h5')?.textContent).toBe('[ui.operations.examples.automaticTitle]');
+    expect([...section!.querySelectorAll('ul.automatic li')].map(item => [...item.children].map(part => part.textContent))).toEqual([
+      ['remboursement-partiel', 'nominal', 'technique : Nominal', 'provenance : dictionnaire', 'accepté par la règle automatique, non relu', 'livré le 2026-12-10']]);
+    expect(section?.querySelector('.no-example')).toBeNull();
+    expect(section?.textContent).not.toMatch(/vérifié/);
+  });
+
+  it('says an operation has no example reviewed and delivered, and shows no part of the automatic rule without one', () => {
+    const { container } = render(<OperationPageView viewModel={viewModel({ chosen: 'refunds.create', operation: refunds })} />);
+    expect(container.querySelector('.operation .no-example')?.textContent).toBe('[ui.operations.examples.none]');
+    expect(container.querySelector('.operation section.examples ul')).toBeNull();
+    expect(container.querySelector('.operation section.examples h5')).toBeNull();
+  });
+
   it('says an operation has no field, and names an operation without id by its verb and path alone', () => {
-    const { container } = render(<OperationPageView viewModel={viewModel({ chosen: 'GET /health', operation: { name: 'GET /health', key: 'GET /health', group: null, rows: [] } })} />);
+    const { container } = render(<OperationPageView viewModel={viewModel({ chosen: 'GET /health', operation: { name: 'GET /health', key: 'GET /health', group: null, rows: [], examples: { reviewed: [], automatic: [] } } })} />);
     expect(container.querySelector('.operation .empty')?.textContent).toBe('[ui.operations.noField]');
     expect(container.querySelector('.operation .key')).toBeNull();
     expect(container.querySelector('nav.crumbs')?.textContent).toBe('[ui.operations.catalogue] › acme-payments');

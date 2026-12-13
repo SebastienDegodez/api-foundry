@@ -40,6 +40,7 @@ Rules:
 - **The provenance is the kinds of origin of the item's values** (`traffic`, `dictionary`, `ai`…), never an origin's text nor a value (NFR-02). An item without a traced value has an empty provenance, shown « — ».
 - **Only a pinned pull request is written**: the follow-up asks the forge by its number. GitHub and Azure DevOps always pin; a pull request without a pin is logged, not written.
 - **The opening stands** when the journal cannot be written: the failure is logged, as for the decision journal.
+- **The instant of the review and the status of the response** are written too when known ([Reviewed and delivered examples](../reviewed-examples/README.md)); a line written before has neither.
 
 ## Follow the state of the pull requests
 

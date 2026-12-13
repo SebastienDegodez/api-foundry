@@ -10,9 +10,10 @@ namespace Foundry.Infrastructure.Catalogue;
 /// </summary>
 public sealed class ProposalMergedExamples(ListMergedExamplesUseCase merged) : IMergedExamplesGateway
 {
-    public IReadOnlyList<MergedApiExample> Merged()
-    {
-        GC.KeepAlive(merged);
-        return [];
-    }
+    public IReadOnlyList<MergedApiExample> Merged() =>
+    [
+        .. merged.Handle(new ListMergedExamplesQuery()).Select(example => new MergedApiExample(
+            example.Api, example.Operation, example.Example, example.Technique, example.Status, example.Origins,
+            example.ReviewedBy, example.ReviewedAt, example.MergedAt)),
+    ];
 }

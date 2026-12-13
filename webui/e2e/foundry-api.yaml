@@ -198,6 +198,11 @@ paths:
                       "ui.catalogue.divergences.notObserved": "no traffic observed",
                       "ui.catalogue.empty": "No API in the catalogue yet: it fills at the next reading of Microcks.",
                       "ui.catalogue.emptyFiltered": "No API matches these filters.",
+                      "ui.catalogue.examples": "Reviewed and delivered examples",
+                      "ui.catalogue.examples.dated": "{0} as of {1}",
+                      "ui.catalogue.examples.many": "{0} examples reviewed and delivered",
+                      "ui.catalogue.examples.one": "{0} example reviewed and delivered",
+                      "ui.catalogue.examples.zero": "no example reviewed and delivered",
                       "ui.catalogue.filters": "Catalogue filters",
                       "ui.catalogue.imported": "imported on {0} at {1}",
                       "ui.catalogue.importedAt": "Import",
@@ -906,6 +911,20 @@ paths:
                       "ui.operations.choose": "Choose an operation to read the fields of its request.",
                       "ui.operations.copied": "Copied",
                       "ui.operations.copy": "Copy",
+                      "ui.operations.examples": "Reviewed and delivered examples",
+                      "ui.operations.examples.automatic": "accepted by the automatic rule, not reviewed",
+                      "ui.operations.examples.automaticTitle": "Accepted by the automatic rule",
+                      "ui.operations.examples.delivered": "delivered on {0}",
+                      "ui.operations.examples.error": "error {0}",
+                      "ui.operations.examples.errorUnknown": "error",
+                      "ui.operations.examples.nominal": "nominal",
+                      "ui.operations.examples.none": "No example reviewed and delivered for this operation.",
+                      "ui.operations.examples.noProvenance": "provenance: —",
+                      "ui.operations.examples.provenance": "provenance: {0}",
+                      "ui.operations.examples.reviewed": "reviewed and delivered",
+                      "ui.operations.examples.reviewedBy": "reviewed by {0} on {1}",
+                      "ui.operations.examples.reviewedByUndated": "reviewed by {0}",
+                      "ui.operations.examples.technique": "technique: {0}",
                       "ui.operations.field": "Field",
                       "ui.operations.mock": "Mock address",
                       "ui.operations.noField": "This operation expects no parameter and no request body.",
@@ -4795,7 +4814,8 @@ paths:
                         {"name": "acme-payments", "version": "2.3.0", "protocol": "REST",
                          "owner": {"kind": "team", "teams": ["payments-team"]}, "importedAt": "2026-12-09T10:12:00Z",
                          "audit": {"errors": 2, "warnings": 5, "auditedAt": "2026-12-09T10:20:00Z", "failedAt": null},
-                         "divergences": {"breaking": 0, "nonBreaking": 0, "accepted": 0, "checkedAt": "2026-12-10T07:00:00Z", "ageMinutes": 120}}
+                         "divergences": {"breaking": 0, "nonBreaking": 0, "accepted": 0, "checkedAt": "2026-12-10T07:00:00Z", "ageMinutes": 120},
+                         "examples": {"reviewed": 12, "deliveredAt": "2026-12-08T16:30:00Z"}}
                       ],
                       "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST"],
                       "recentChanges": [
@@ -4976,7 +4996,7 @@ paths:
   /api/portal/apis/{name}/operations/{operation}:
     get:
       operationId: operationPage
-      summary: 'The page of an operation of an API: the fields of its request, their type facts and the rules of the contract, never an example (FR-103). One example, dispatched on the API and the operation.'
+      summary: 'The page of an operation of an API: the fields of its request, their type facts and the rules of the contract, never a value of an example (FR-103); its examples reviewed and delivered, and apart those the team rule accepted (FR-104). One example, dispatched on the API and the operation.'
       parameters:
         - name: name
           in: path
@@ -5018,7 +5038,19 @@ paths:
                            "rules": {"values": ["EUR", "USD", "GBP"], "minimum": null, "maximum": null, "minLength": null, "maxLength": null, "pattern": null, "minItems": null, "maxItems": null}},
                           {"name": "reason", "place": "body", "type": {"kind": "string", "items": null, "format": null, "unit": null}, "required": false,
                            "rules": {"values": [], "minimum": null, "maximum": null, "minLength": null, "maxLength": 140, "pattern": null, "minItems": null, "maxItems": null}}
-                        ]}
+                        ],
+                        "examples": {
+                          "reviewed": [
+                            {"example": "remboursement-total", "kind": "nominal", "status": "201", "technique": "nominal", "origins": ["dictionary"],
+                             "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-08T09:12:00Z", "deliveredAt": "2026-12-08T16:30:00Z"},
+                            {"example": "montant-superieur-au-paiement", "kind": "error", "status": "422", "technique": "declared-error", "origins": ["technique"],
+                             "reviewedBy": "Inès Garnier", "reviewedAt": "2026-12-08T09:14:00Z", "deliveredAt": "2026-12-08T16:30:00Z"}
+                          ],
+                          "automatic": [
+                            {"example": "remboursement-partiel", "kind": "nominal", "status": "201", "technique": "nominal", "origins": ["dictionary"],
+                             "reviewedBy": null, "reviewedAt": null, "deliveredAt": "2026-12-10T09:00:00Z"}
+                          ]
+                        }}
                     }
   /api/team-memory:
     get:

@@ -2,10 +2,27 @@
 // group »), the card of the API with the date of the last pass (« ancienne » once stale) and the address of its mock with
 // « Copier »; beside it, its operations by group; then the operation chosen with one table of the fields of its request:
 // « Champ », « Type », « Règle ». An operation the version in force no longer holds is said here, with the way back to the
-// page of the API. Read only; every expression is a row of the ViewModel.
+// page of the API. Under the fields, its examples reviewed and delivered, each « relu et livré », then apart those the
+// team's rule accepted, « accepté par la règle automatique, non relu » (EP-001-S07); never « vérifié ». Read only; every
+// expression is a row of the ViewModel.
+import type { ExampleLine } from '../../application/operations';
 import type { OperationPageViewModel } from '../useOperationPageViewModel/useOperationPageViewModel';
 
 export type OperationPageViewProps = { viewModel: OperationPageViewModel };
+
+// The items of a list of examples, each with its kind, technique, provenance, standing and reviewer.
+function exampleItems(lines: ExampleLine[]) {
+  return lines.map(line => (
+    <li key={line.key}>
+      <code className="name">{line.name}</code>
+      <span className="kind">{line.kind}</span>
+      <span className="technique">{line.technique}</span>
+      <span className="provenance">{line.provenance}</span>
+      <span className="standing">{line.standing}</span>
+      <span className="by">{line.by}</span>
+    </li>
+  ));
+}
 
 export const OperationPageView = ({ viewModel: vm }: OperationPageViewProps) => {
   const { label } = vm;
@@ -85,6 +102,22 @@ export const OperationPageView = ({ viewModel: vm }: OperationPageViewProps) => 
                   </tbody>
                 </table>
               )}
+              <section className="examples" aria-labelledby="examples-title">
+                <h4 id="examples-title">{label('ui.operations.examples')}</h4>
+                {vm.operation.examples.reviewed.length === 0 ? <p className="no-example">{label('ui.operations.examples.none')}</p> : (
+                  <ul className="reviewed">
+                    {exampleItems(vm.operation.examples.reviewed)}
+                  </ul>
+                )}
+                {vm.operation.examples.automatic.length === 0 ? null : (
+                  <>
+                    <h5>{label('ui.operations.examples.automaticTitle')}</h5>
+                    <ul className="automatic">
+                      {exampleItems(vm.operation.examples.automatic)}
+                    </ul>
+                  </>
+                )}
+              </section>
             </article>
           ) : null}
         </div>

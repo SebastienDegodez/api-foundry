@@ -498,6 +498,9 @@ export type CatalogueDivergences = {
   checkedAt: string | null;
   ageMinutes: number | null;
 };
+// The examples of an API a person reviewed and a merged pull request delivered (EP-001-S07, FR-102, FR-104): how many,
+// and when the last of them merged (null when none); never those the team's rule accepted.
+export type CatalogueExamples = { reviewed: number; deliveredAt: string | null };
 export type CatalogueApi = {
   name: string;
   version: string;
@@ -507,6 +510,7 @@ export type CatalogueApi = {
   audit?: CatalogueAudit | null;
   proposedContract?: CatalogueProposal | null;
   divergences?: CatalogueDivergences | null;
+  examples?: CatalogueExamples | null;
 };
 // With the date of the last pass of the projection, how many whole minutes ago it ran and whether that is stale (NFR-03;
 // null and false before the first pass), and the protocols the protocol filter offers.
@@ -559,7 +563,22 @@ export type FieldRules = {
 };
 export type FieldType = { kind: string | null; items: string | null; format: string | null; unit: string | null };
 export type OperationField = { name: string; place: string; type: FieldType; required: boolean; rules: FieldRules };
-export type OperationPage = { operation: string; key: string; group: string | null; fields: OperationField[] };
+// An example of an operation a merged pull request delivered (EP-001-S07, FR-104, NFR-02): its name, nominal or error with
+// the status of its response when known, its technique and the kinds of origin of its values (never a value), who
+// reviewed it and when (null for the team's rule, the date null for an older line of the journal), and when it merged.
+export type OperationExample = {
+  example: string;
+  kind: 'nominal' | 'error';
+  status: string | null;
+  technique: string;
+  origins: string[];
+  reviewedBy: string | null;
+  reviewedAt: string | null;
+  deliveredAt: string;
+};
+// Those a person reviewed, then apart those the team's rule accepted; never one whose pull request did not merge.
+export type OperationExamples = { reviewed: OperationExample[]; automatic: OperationExample[] };
+export type OperationPage = { operation: string; key: string; group: string | null; fields: OperationField[]; examples?: OperationExamples | null };
 export type ApiPage = {
   name: string;
   version: string;
