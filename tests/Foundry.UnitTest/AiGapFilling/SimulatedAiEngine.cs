@@ -15,6 +15,7 @@ internal sealed class SimulatedAiEngine : IAiEngineGateway
     private readonly Dictionary<string, string> citations = [];
     private readonly List<AiQuestion> asked = [];
     private readonly List<AiProvider> silent = [];
+    private string? answering;
 
     /// <summary>The instance enables this provider and model for every team space.</summary>
     public void Enable(AiProvider provider, string model) => Enable(provider, model, EnabledSpaces.Every());
@@ -39,6 +40,9 @@ internal sealed class SimulatedAiEngine : IAiEngineGateway
     /// <summary>The engine of this provider answers nothing, as a failure or a timeout.</summary>
     public void Silences(AiProvider provider) => silent.Add(provider);
 
+    /// <summary>The engine answers with this model, not the one the instance enabled, as a provider routing to another.</summary>
+    public void AnswersWith(string model) => answering = model;
+
     /// <summary>Every question the engine was asked, in order.</summary>
     public IReadOnlyList<AiQuestion> Questions() => [.. asked];
 
@@ -51,7 +55,7 @@ internal sealed class SimulatedAiEngine : IAiEngineGateway
         return engine is null
             ? null
             : new AiAnswer(
-                engine.Model,
+                answering ?? engine.Model,
                 [.. question.Fields.Select(field => new AiReply(proposals.GetValueOrDefault(field.Name), citations.GetValueOrDefault(field.Name)))]);
     }
 }
