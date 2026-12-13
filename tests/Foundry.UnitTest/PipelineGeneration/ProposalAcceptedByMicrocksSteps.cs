@@ -11,6 +11,7 @@ using System.Text.Json.Nodes;
 using Foundry.Application.Design;
 using Foundry.Application.PipelineGeneration;
 using Foundry.Application.Proposal;
+using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -282,7 +283,7 @@ public sealed class ProposalAcceptedByMicrocksSteps
         var checks = new ParsedDeliveryChecks();
         var run = new RunPipelineGenerationUseCase(
             new OpenApiContractReader(), new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(teamFolder)), new Writer(writtenInstead), new NoAlgorithms(), new DigestDrawSource(),
-            proposals, proposals, DeliveryGates.Gate(DeliveryGates.KeepFiles, checks), new FixedArchiveWriter(), new YamlContractOutlines());
+            proposals, new ProposalSubmissions(new SubmitProposalUseCase(proposals)), DeliveryGates.Gate(DeliveryGates.KeepFiles, checks), new FixedArchiveWriter(), new YamlContractOutlines());
         return run.Run(new RunPipelineGenerationCommand("proposal-" + runs.Count, TeamSpace, Contract(), []));
     }
 

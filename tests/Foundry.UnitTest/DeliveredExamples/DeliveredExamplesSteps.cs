@@ -22,6 +22,7 @@ using Foundry.UnitTest.DecisionJournal;
 using Foundry.UnitTest.DeliveryPreview;
 using Foundry.UnitTest.TeamContext;
 using Reqnroll;
+using Foundry.Infrastructure.Design;
 
 namespace Foundry.UnitTest.DeliveredExamples;
 

@@ -183,6 +183,7 @@ public static class ProposalServices
         services.TryAddSingleton(provider => new AcceptAutomaticallyUseCase(
             provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IUnitOfWork>(), provider.GetRequiredService<IDecisionJournalGateway>(),
             provider.GetRequiredService<IDecisionClock>(), provider.GetRequiredService<DeliveryGate>(), provider.GetRequiredService<ITeamAcceptanceRules>()));
+        services.TryAddSingleton<IProposalSubmissions>(provider => new ProposalSubmissions(provider.GetRequiredService<SubmitProposalUseCase>()));
         services.TryAddSingleton(provider => new SubmitProposalUseCase(
             provider.GetRequiredService<IUnitOfWork>(), provider.GetRequiredService<AcceptAutomaticallyUseCase>().Handle, ISubmissionLog.Silent));
         services.TryAddSingleton(_ => AlgorithmCatalog.Of([]));
@@ -192,7 +193,7 @@ public static class ProposalServices
         services.TryAddSingleton<ITeamSkills, TeamSkillFiles>();
         services.TryAddSingleton(provider => new GenerateExamplesUseCase(
             provider.GetRequiredService<IGenerationSettings>(), provider.GetRequiredService<IContractReaderGateway>(),
-            provider.GetRequiredService<IApiExamplesWriterGateway>(), provider.GetRequiredService<SubmitProposalUseCase>(),
+            provider.GetRequiredService<IApiExamplesWriterGateway>(), provider.GetRequiredService<IProposalSubmissions>(),
             provider.GetRequiredService<AlgorithmCatalog>(), provider.GetRequiredService<IDrawSource>(),
             provider.GetRequiredService<IAiChoices>(), provider.GetRequiredService<IAiEngineGateway>(),
             provider.GetRequiredService<IAiUsageJournalGateway>(), provider.GetRequiredService<ITeamSkills>(),

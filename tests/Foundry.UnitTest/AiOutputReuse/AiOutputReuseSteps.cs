@@ -1,7 +1,7 @@
 // Bindings of ai-output-reuse.feature: Lina's team space with an in-memory team folder, AI choice, journal and AI outputs
 // (InMemoryAiOutputs), generating through GenerateExamplesUseCase with the AI simulated at its port (SimulatedAiEngine), and
 // reading each example's values and origins in the proposal review (RetrieveProposalUseCase). Each generation is a proposal
-// of its own. Scenario names start with their number (S1_…S5_).
+// of its own. Scenario names start with their number (S1_…S7_).
 using System.Globalization;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
@@ -75,6 +75,12 @@ public sealed class AiOutputReuseSteps : ITeamSkillFilesGateway
         engine.Proposes("motif", motive);
     }
 
+    [Given(@"^l'IA « ([^»]+) » ne répond plus$")]
+    public void TheAiNoLongerAnswers(string provider) => engine.Silences(new AiProvider(provider));
+
+    [Given(@"^Copilot CLI répond désormais avec le modèle « ([^»]+) »$")]
+    public void CopilotCliNowAnswersWithTheModel(string model) => engine.AnswersWith(model);
+
     [Given(@"^l'équipe de Lina versionne le skill « ([^»]+) » au commit « ([0-9a-f]{40}) » avec « ([^»]+) »$")]
     public void LinasTeamVersionsTheSkill(string name, string commit, string instructions) =>
         skills =
@@ -118,6 +124,10 @@ public sealed class AiOutputReuseSteps : ITeamSkillFilesGateway
         Assert.Equal([AiCallReason.UnwrittenGaps, AiCallReason.RequestedRegeneration], calls.Select(entry => entry.Call.Reason));
         Assert.Equal(2, engine.Questions().Count);
     }
+
+    [Then(@"^le journal de ([a-z-]+) trace le dernier appel au modèle « ([^»]+) »$")]
+    public void TheJournalTracesTheLastCallWithTheModel(string space, string model) =>
+        Assert.Equal(model, journal.Calls(new TeamSpaceId(space))[^1].Call.Model);
 
     [Then(@"^l'IA n'a été redemandée que pour « ([^»]+) » de « ([^»]+) »$")]
     public void TheAiWasAskedAgainOnlyFor(string field, string operation)

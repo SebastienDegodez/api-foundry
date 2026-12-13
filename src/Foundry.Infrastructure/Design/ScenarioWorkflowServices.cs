@@ -1,3 +1,4 @@
+using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.ContractAudits;
@@ -31,6 +32,7 @@ public static class ScenarioWorkflowServices
         services.TryAddSingleton<DownloadContractLinksUseCase>();
         services.TryAddSingleton<RetrieveGenerationSettingsUseCase>();
         services.TryAddSingleton<IGenerationSettings, TeamGenerationSettings>();
+        services.TryAddSingleton<IProposalSubmissions>(provider => new ProposalSubmissions(provider.GetRequiredService<SubmitProposalUseCase>()));
         services.TryAddSingleton<GenerateArazzoExamplesUseCase>();
         return services;
     }

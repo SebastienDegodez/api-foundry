@@ -48,7 +48,7 @@ public sealed class NominalExamplesSteps
             new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(SeededTeamFolder())),
             contractReader,
             new FixedApiExamplesWriter(),
-            new SubmitProposalUseCase(proposals),
+            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             AlgorithmCatalog.Of([]),
             new SeededDrawSource());
         inspectContract = new InspectContractUseCase(contractReader);
