@@ -1,6 +1,6 @@
 using Foundry.Application.PipelineGeneration;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.Proposal;
+using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Design;
 using Foundry.Infrastructure.ApiExamples;
 using Foundry.Infrastructure.Archive;

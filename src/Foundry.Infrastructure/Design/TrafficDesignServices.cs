@@ -121,6 +121,8 @@ public static class TrafficDesignServices
         services.TryAddSingleton<PathPatterns>();
         services.TryAddSingleton<BindTrafficFlowsUseCase>();
         services.TryAddSingleton<ListTrafficCandidatesUseCase>();
+        services.TryAddSingleton<RetrieveGenerationSettingsUseCase>();
+        services.TryAddSingleton<IGenerationSettings, TeamGenerationSettings>();
         services.TryAddSingleton<ProposeTrafficExamplesUseCase>();
         services.TryAddSingleton<ListPathPatternsUseCase>();
         services.TryAddSingleton<ConfirmPathPatternUseCase>();

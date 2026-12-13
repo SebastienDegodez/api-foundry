@@ -31,8 +31,9 @@ public sealed class RunPipelineGenerationUseCase
     private readonly ListUndeclaredErrorsUseCase undeclaredErrors;
 
     /// <summary>
-    /// Takes the gateways and builds the use cases of the page from them, so that no entry point composes the example
-    /// generation itself: the proposal store is both the repository and the unit of work, and the gate decides what leaves.
+    /// Takes the gateways and the generation settings port, and builds the use cases of the page from them, so that no entry
+    /// point composes the example generation itself: the proposal store is both the repository and the unit of work, and
+    /// the gate decides what leaves.
     /// </summary>
     public RunPipelineGenerationUseCase(
         IContractReaderGateway contractReader,

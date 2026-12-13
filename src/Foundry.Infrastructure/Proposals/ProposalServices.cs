@@ -186,7 +186,9 @@ public static class ProposalServices
         services.TryAddSingleton(provider => new SubmitProposalUseCase(
             provider.GetRequiredService<IUnitOfWork>(), provider.GetRequiredService<AcceptAutomaticallyUseCase>().Handle, ISubmissionLog.Silent));
         services.TryAddSingleton(_ => AlgorithmCatalog.Of([]));
+        services.TryAddSingleton<RetrieveAiChoiceUseCase>();
         services.TryAddSingleton<IAiChoices, TeamAiChoices>();
+        services.TryAddSingleton<RetrieveTeamSkillsUseCase>();
         services.TryAddSingleton<ITeamSkills, TeamSkillFiles>();
         services.TryAddSingleton(provider => new GenerateExamplesUseCase(
             provider.GetRequiredService<IGenerationSettings>(), provider.GetRequiredService<IContractReaderGateway>(),
