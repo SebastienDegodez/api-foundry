@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Text;
+using System.Text.Json;
 using DotNet.Testcontainers.Builders;
 using Foundry.Api.Traffic;
 using Foundry.Application.Proposal;
@@ -31,6 +32,7 @@ public sealed class SqliteStateStorageApiTest(SharedInfrastructure infrastructur
     private const string TeamSpace = "payments-team";
     private const string Flow = "payment-webhooks";
     private const string DecidedAt = "2027-01-06T10:00:00Z";
+    private const string Catalogue = "/api/portal/catalogue";
 
     private static readonly string[] Paths = ["/webhooks/settlements", "/webhooks/chargebacks", "/webhooks/health"];
 
@@ -60,6 +62,29 @@ public sealed class SqliteStateStorageApiTest(SharedInfrastructure infrastructur
             contract.GetProperty("decidedBy").GetString(), contract.GetProperty("decidedAt").GetString()));
     }
 
+    // Walking skeleton of S8_Karim retrouve après un redémarrage en mode sqlite le catalogue que la dernière passe a vérifié
+    [Fact]
+    public async Task The_catalogue_a_pass_read_from_Microcks_is_listed_after_a_restart_on_the_same_SQLite_database_without_a_pass()
+    {
+        var database = await AppliedByAtlasAsync();
+        JsonElement projected;
+        await using (var host = Host(database))
+        {
+            projected = await OnceProjectedAsync(host);
+        }
+
+        await using var restarted = Host(database, projection: "PT0S");
+        using var listed = await SendAsAsync(restarted, HttpMethod.Get, Catalogue, "Karim");
+
+        Assert.Equal(HttpStatusCode.OK, listed.StatusCode);
+        var catalogue = await listed.JsonAsync();
+        Assert.NotEmpty(Names(projected));
+        Assert.Equal(Names(projected), Names(catalogue));
+        Assert.NotNull(projected.GetProperty("verifiedAt").GetString());
+        Assert.Equal(projected.GetProperty("verifiedAt").GetString(), catalogue.GetProperty("verifiedAt").GetString());
+        Assert.False(Directory.Exists(Path.Combine(folder, "decisions", ".catalogue")), "the catalogue and its lock are kept in the database");
+    }
+
     [Fact]
     public void Foundry_does_not_start_on_a_SQLite_database_without_the_schema_and_creates_no_table()
     {
@@ -75,7 +100,7 @@ public sealed class SqliteStateStorageApiTest(SharedInfrastructure infrastructur
         using var host = Host(database);
 
         var refused = Assert.Throws<InvalidOperationException>(() => host.CreateClient());
-        Assert.Contains("schema version none, Foundry expects version 1", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("schema version none, Foundry expects version 2", refused.Message, StringComparison.Ordinal);
         using var check = new SqliteConnection("Data Source=" + database + ";Pooling=False;Mode=ReadOnly");
         check.Open();
         using var tables = check.CreateCommand();
@@ -107,8 +132,28 @@ public sealed class SqliteStateStorageApiTest(SharedInfrastructure infrastructur
         return database;
     }
 
-    private SqliteHost Host(string database) =>
-        new(infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/'), Path.Combine(folder, "decisions"), database);
+    private SqliteHost Host(string database, string projection = "PT10M") =>
+        new(infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/'), Path.Combine(folder, "decisions"), database, projection);
+
+    /// <summary>The catalogue once the pass at the start of the host verified it, or the last one read when the patience runs out.</summary>
+    private static async Task<JsonElement> OnceProjectedAsync(SqliteHost host)
+    {
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
+        while (true)
+        {
+            using var response = await SendAsAsync(host, HttpMethod.Get, Catalogue, "Karim");
+            var catalogue = await response.JsonAsync();
+            if ((catalogue.TryGetProperty("verifiedAt", out var verifiedAt) && verifiedAt.ValueKind == JsonValueKind.String) || DateTimeOffset.UtcNow > deadline)
+            {
+                return catalogue;
+            }
+
+            await Task.Delay(200, TestContext.Current.CancellationToken);
+        }
+    }
+
+    private static List<string?> Names(JsonElement catalogue) =>
+        [.. catalogue.GetProperty("apis").EnumerateArray().Select(api => api.GetProperty("name").GetString())];
 
     /// <summary>Receives the recorded session, confirms the path patterns and previews the flow: the id of the contract it proposed.</summary>
     private static async Task<string> ProposeAsync(SqliteHost host)
@@ -161,7 +206,7 @@ public sealed class SqliteStateStorageApiTest(SharedInfrastructure infrastructur
     /// The host as it runs in <c>sqlite</c> mode on that database, reading the shared Microcks as its contract sources; its
     /// decisions taken at <see cref="DecidedAt"/>.
     /// </summary>
-    private sealed class SqliteHost(string microcks, string decisions, string database) : FoundryHost
+    private sealed class SqliteHost(string microcks, string decisions, string database, string projection) : FoundryHost
     {
         protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
         {
@@ -170,6 +215,7 @@ public sealed class SqliteStateStorageApiTest(SharedInfrastructure infrastructur
             ["foundry.decisions.directory"] = decisions,
             ["foundry.storage.mode"] = "sqlite",
             ["foundry.storage.sqlite.path"] = database,
+            ["foundry.catalogue.projection-interval"] = projection,
         };
 
         protected override void ConfigureWebHost(IWebHostBuilder builder)

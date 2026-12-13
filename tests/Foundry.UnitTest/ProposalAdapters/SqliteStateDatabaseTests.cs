@@ -25,7 +25,7 @@ public sealed class SqliteStateDatabaseTests : IDisposable
 
         var refused = Assert.Throws<InvalidOperationException>(() => new SqliteStateDatabase(missing));
 
-        Assert.Contains("schema version none, Foundry expects version 1", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("schema version none, Foundry expects version 2", refused.Message, StringComparison.Ordinal);
         Assert.False(File.Exists(missing));
     }
 

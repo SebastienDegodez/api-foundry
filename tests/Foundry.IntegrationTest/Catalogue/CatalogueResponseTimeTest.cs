@@ -4,13 +4,14 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text.Json;
 using Foundry.IntegrationTest.Api;
+using Microsoft.Data.Sqlite;
 
 namespace Foundry.IntegrationTest.Catalogue;
 
 /// <summary>
 /// The response time of the catalogue of the portal (EP-001-S02, AC-05; FR-101, NFR-03), the acceptance test of S5: through
 /// the .NET host and its production composition root, <c>GET /api/portal/catalogue</c> reads the projected document of 500
-/// APIs a last pass kept (<c>tests/Resources/reference/api-catalogue-500</c>) through the real file store, while nothing
+/// APIs a last pass kept (<c>tests/Resources/reference/api-catalogue-500</c>) through the real store of each storage mode of the state (files, SQLite), while nothing
 /// answers at the address of Microcks. A load measured on the wall clock, trait <c>Category=Timing</c>, as the other
 /// response-time tests of the host: the scenarios of the catalogue read no clock they do not set. It runs alone, in a
 /// collection that no other test of the assembly runs beside, so that it measures Foundry rather than the tests next to
@@ -29,9 +30,12 @@ public sealed class CatalogueResponseTimeTest
     // When 20 clients simultanés envoient 1 000 requêtes de catalogue sous « Toutes », sans autre filtre
     // Then le 95e centile du temps de réponse est sous 300 ms
     // And chaque réponse liste les 500 API vérifiées avant l'arrêt du mock
-    [Fact]
+    // In both storage modes of the state (#617): the document kept in the shared directory, or in the SQLite database.
+    [Theory]
+    [InlineData("file")]
+    [InlineData("sqlite")]
     [Trait("Category", "Timing")]
-    public async Task S5_Twenty_clients_read_a_catalogue_of_500_APIs_under_300_ms_at_the_95th_percentile_Microcks_stopped()
+    public async Task S5_Twenty_clients_read_a_catalogue_of_500_APIs_under_300_ms_at_the_95th_percentile_Microcks_stopped(string mode)
     {
         const int Apis = 500;
         const int Clients = 20;
@@ -42,9 +46,10 @@ public sealed class CatalogueResponseTimeTest
         var decisions = Directory.CreateTempSubdirectory("foundry-catalogue-500-");
         try
         {
-            var verified = VerifiedBeforeTheStop(decisions.FullName);
+            var database = mode == "sqlite" ? Path.Combine(decisions.FullName, "foundry.db") : null;
+            var verified = VerifiedBeforeTheStop(decisions.FullName, database);
             Assert.Equal(Apis, verified.Count);
-            using var host = new StoppedMicrocksHost(decisions.FullName, NothingListening());
+            using var host = new StoppedMicrocksHost(decisions.FullName, NothingListening(), database);
             using var client = host.CreateClient();
             // Warm-up, not measured: one request per client pays for the JIT and the first connection.
             await Task.WhenAll(Enumerable.Range(0, Clients).Select(_ => SendAsync(client, token)));
@@ -72,20 +77,37 @@ public sealed class CatalogueResponseTimeTest
         }
         finally
         {
+            SqliteConnection.ClearAllPools();
             decisions.Delete(recursive: true);
         }
     }
 
     /// <summary>
-    /// The document a last pass of the projection kept in the shared directory, before Microcks stopped; the names of its
-    /// APIs, in the order of the catalogue.
+    /// The document a last pass of the projection kept in the shared directory, or in the SQLite database of the state whose
+    /// schema the chart's schema project gives, before Microcks stopped; the names of its APIs, in the order of the catalogue.
     /// </summary>
-    private static List<string> VerifiedBeforeTheStop(string decisions)
+    private static List<string> VerifiedBeforeTheStop(string decisions, string? database)
     {
-        var folder = Directory.CreateDirectory(Path.Combine(decisions, ".catalogue"));
-        var document = Path.Combine(folder.FullName, "internal.json");
-        File.Copy(Path.Combine(AppContext.BaseDirectory, "Simulations", "reference", "api-catalogue-500", "internal.json"), document);
-        using var stored = JsonDocument.Parse(File.ReadAllBytes(document));
+        var document = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Simulations", "reference", "api-catalogue-500", "internal.json"));
+        if (database is null)
+        {
+            var folder = Directory.CreateDirectory(Path.Combine(decisions, ".catalogue"));
+            File.WriteAllBytes(Path.Combine(folder.FullName, "internal.json"), document);
+        }
+        else
+        {
+            using var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = database, Pooling = false }.ToString());
+            connection.Open();
+            using var schema = connection.CreateCommand();
+            schema.CommandText = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "StateStorage", "schema", "sqlite", "schema.sql"));
+            schema.ExecuteNonQuery();
+            using var kept = connection.CreateCommand();
+            kept.CommandText = "INSERT INTO catalogue (id, generation, document) VALUES (1, 1, @document)";
+            kept.Parameters.AddWithValue("@document", System.Text.Encoding.UTF8.GetString(document));
+            kept.ExecuteNonQuery();
+        }
+
+        using var stored = JsonDocument.Parse(document);
         return [.. stored.RootElement.GetProperty("apis").EnumerateArray().Select(api => api.GetProperty("name").GetString() ?? string.Empty)];
     }
 
@@ -119,10 +141,21 @@ public sealed class CatalogueResponseTimeTest
 
     private static string Milliseconds(TimeSpan time) => time.TotalMilliseconds.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
 
-    /// <summary>The host reading its catalogue in this shared directory, Microcks at an address where nothing answers.</summary>
-    private sealed class StoppedMicrocksHost(string decisions, string microcks) : FoundryHost
+    /// <summary>
+    /// The host reading its catalogue in this shared directory, or in that SQLite database when one is given, Microcks at an
+    /// address where nothing answers.
+    /// </summary>
+    private sealed class StoppedMicrocksHost(string decisions, string microcks, string? database) : FoundryHost
     {
-        protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
+        protected override IReadOnlyDictionary<string, string> Settings => database is null
+            ? Common()
+            : new Dictionary<string, string>(Common())
+            {
+                ["foundry.storage.mode"] = "sqlite",
+                ["foundry.storage.sqlite.path"] = database,
+            };
+
+        private Dictionary<string, string> Common() => new()
         {
             ["foundry.decisions.directory"] = decisions,
             ["foundry.microcks.url"] = microcks,

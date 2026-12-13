@@ -41,6 +41,11 @@ public sealed class StateStorageSteps : IDisposable
         ["les propositions"] = "proposals",
         ["les contrats proposés"] = "proposed_contracts",
         ["les décisions"] = "decisions",
+        ["le catalogue"] = "catalogue",
+        ["les opérations des API"] = "api_operations",
+        ["les comptes de trafic des répliques"] = "replica_traffic_counts",
+        ["les comptes de trafic additionnés"] = "summed_traffic_counts",
+        ["les décisions d'écarts"] = "divergence_decisions",
     };
 
     private static readonly MessageBundle French = MessageBundle.For(Language.French);
@@ -248,7 +253,7 @@ public sealed class StateStorageSteps : IDisposable
     public void AnInstanceWhoseDatabaseIs(string mode, string state)
     {
         var path = NewDatabase(applied: false);
-        Execute(path, state == "sans schéma" ? "PRAGMA user_version = 0" : File.ReadAllText(Schema).Replace("DEFAULT 1", "DEFAULT 0", StringComparison.Ordinal));
+        Execute(path, state == "sans schéma" ? "PRAGMA user_version = 0" : File.ReadAllText(Schema).Replace("DEFAULT 2", "DEFAULT 0", StringComparison.Ordinal));
         settings = SettingsOf(mode, path);
         tablesBefore = string.Join('\n', TablesOf(path).Select(table => table.Name + ": " + table.Sql));
     }

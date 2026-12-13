@@ -7,7 +7,7 @@
 -- The version of this schema: the default of its only column, so that the schema alone carries it, no row needed.
 -- Raise it with every change of this file, together with the version Foundry expects.
 CREATE TABLE foundry_schema (
-  version INTEGER NOT NULL DEFAULT 1
+  version INTEGER NOT NULL DEFAULT 2
 );
 
 -- One proposal of examples per row (EP-008-S06): the JSON document the file mode writes, first submission time in UTC
@@ -45,3 +45,53 @@ CREATE TABLE decisions (
 );
 
 CREATE INDEX decisions_journal ON decisions (team_space, position);
+
+-- The internal view of the catalogue (FR-101): one row, the JSON document the file mode writes, replaced by each pass of
+-- the projection; its generation rises with each pass, so that a reading keeps the document it read until it changes.
+CREATE TABLE catalogue (
+  id INTEGER NOT NULL PRIMARY KEY CHECK (id = 1),
+  generation INTEGER NOT NULL,
+  document TEXT NOT NULL
+);
+
+-- The operations of each API of the catalogue (FR-103): one row per API name, the version described and the JSON
+-- document the file mode writes, replaced by each pass.
+CREATE TABLE api_operations (
+  api TEXT NOT NULL PRIMARY KEY,
+  version TEXT NOT NULL,
+  document TEXT NOT NULL
+);
+
+-- The traffic counts of each replica and start, per team space (FR-102, FR-103): names and numbers only, never a value
+-- of the traffic (NFR-02), the JSON document the file mode writes; deleted once nothing of them is kept.
+CREATE TABLE replica_traffic_counts (
+  team_space TEXT NOT NULL,
+  replica TEXT NOT NULL,
+  document TEXT NOT NULL,
+  PRIMARY KEY (team_space, replica)
+);
+
+-- The sum of the counts of every replica, one row per team space (FR-102, FR-103), replaced by each pass.
+CREATE TABLE summed_traffic_counts (
+  team_space TEXT NOT NULL PRIMARY KEY,
+  document TEXT NOT NULL
+);
+
+-- The divergence decisions journal (E2.10): one decision per row, appended in position order, never rewritten; the
+-- path of the field as a JSON array of names.
+CREATE TABLE divergence_decisions (
+  position INTEGER NOT NULL PRIMARY KEY,
+  team_space TEXT NOT NULL,
+  api TEXT NOT NULL,
+  version TEXT NOT NULL,
+  operation TEXT NOT NULL,
+  part TEXT NOT NULL,
+  location TEXT NOT NULL,
+  field TEXT NOT NULL,
+  rule TEXT NOT NULL,
+  choice TEXT NOT NULL,
+  decider TEXT NOT NULL,
+  decided_at TEXT NOT NULL
+);
+
+CREATE INDEX divergence_decisions_journal ON divergence_decisions (team_space, position);
