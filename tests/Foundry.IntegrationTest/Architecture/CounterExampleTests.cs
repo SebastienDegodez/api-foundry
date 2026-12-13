@@ -136,6 +136,12 @@ public sealed class CounterExampleTests
             Rules.FeaturesReachOthersOnlyThroughPublished(new Layer(Here, Fixtures + ".Features"), Fixtures + ".Features."));
 
     [Fact]
+    public void Published_contract_rule_fails_on_an_entity_or_a_use_case_in_a_published_namespace() =>
+        Assert.Equal(
+            [Fixtures + ".Application.Ordering.Published.EntityHolder", Fixtures + ".Application.Ordering.Published.ListOrdersUseCase"],
+            Rules.PublishedNamespaceBreaks(Application, Fixtures + ".Application.", Fixtures + ".Domain."));
+
+    [Fact]
     public void Shared_rule_fails_on_a_shared_type_that_uses_a_feature() =>
         Assert.Contains(Fixtures + ".Features.Shared.SharedUsingAlpha",
             Rules.SharedUsesNoFeature(new Layer(Here, Fixtures + ".Features"), Fixtures + ".Features."));

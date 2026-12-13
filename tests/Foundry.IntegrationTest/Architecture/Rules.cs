@@ -99,6 +99,39 @@ internal static class Rules
                 && !reference.Name.StartsWith(root + other + ".Published.", StringComparison.Ordinal));
     }
 
+    /// <summary>
+    /// The types of a <c>Published</c> namespace (<c>&lt;root&gt;&lt;Feature&gt;.Published</c>) that break the published
+    /// contract: they hold a use case, or reference a type that is not the language core (<c>System</c>), a value object or
+    /// the shared kernel of the domain (<paramref name="domainRoot"/>), or a type of their own published namespace. An entity,
+    /// a service or another feature's type is not published.
+    /// </summary>
+    public static string[] PublishedNamespaceBreaks(Layer layer, string root, string domainRoot, params string[] knownGaps) =>
+    [
+        .. CecilTypes(layer).Values
+            .Where(type => type.DeclaringType is null && !type.Name.StartsWith('<') && PublishedFeature(type.FullName, root) is not null)
+            .Where(type => Breaks(type, root, domainRoot, PublishedFeature(type.FullName, root)!))
+            .Select(type => type.FullName)
+            .Where(name => !knownGaps.Contains(name))
+            .Order(StringComparer.Ordinal),
+    ];
+
+    private static bool Breaks(TypeDefinition type, string root, string domainRoot, string feature) =>
+        Members(type).Any(member => IsUseCase(member.FullName))
+        || Members(type).SelectMany(ReferencedTypes).SelectMany(NamesOf)
+            .Any(name => !IsPublishable(name, root, domainRoot, feature));
+
+    private static bool IsPublishable(string name, string root, string domainRoot, string feature) =>
+        name.StartsWith("System.", StringComparison.Ordinal)
+        || name.StartsWith(root + feature + ".Published.", StringComparison.Ordinal)
+        || (name.StartsWith(domainRoot, StringComparison.Ordinal)
+            && (name.StartsWith(domainRoot + "SharedKernel.", StringComparison.Ordinal) || name.Contains(".ValueObjects.", StringComparison.Ordinal)));
+
+    /// <summary>The feature whose <c>Published</c> namespace a full name lies in (<c>&lt;root&gt;&lt;Feature&gt;.Published.…</c>), or null.</summary>
+    private static string? PublishedFeature(string fullName, string root) =>
+        fullName.StartsWith(root, StringComparison.Ordinal) && fullName[root.Length..].Split('.') is [var feature, "Published", _, ..]
+            ? feature
+            : null;
+
     /// <summary>The feature a full name belongs to: the first segment under the root, or null outside the root.</summary>
     private static string? FeatureOf(string fullName, string root) =>
         fullName.StartsWith(root, StringComparison.Ordinal) ? fullName[root.Length..].Split('.')[0] : null;

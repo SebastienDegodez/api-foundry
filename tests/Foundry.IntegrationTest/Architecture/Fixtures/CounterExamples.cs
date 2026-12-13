@@ -281,6 +281,34 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.EntryPoint
     internal sealed class AnEntryPointType;
 }
 
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Domain.Ordering.ValueObjects
+{
+    internal sealed class Amount;
+}
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Domain.Ordering.Entities
+{
+    internal sealed class Order;
+}
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.Ordering.Published
+{
+    /// <summary>A published record that holds a value object of the domain: allowed.</summary>
+    internal sealed class OrderView
+    {
+        public object Use() => new Domain.Ordering.ValueObjects.Amount();
+    }
+
+    /// <summary>Counter-example: a published type that holds a domain entity.</summary>
+    internal sealed class EntityHolder
+    {
+        public object Use() => new Domain.Ordering.Entities.Order();
+    }
+
+    /// <summary>Counter-example: a use case in a published namespace.</summary>
+    internal sealed class ListOrdersUseCase;
+}
+
 namespace Foundry.IntegrationTest.Architecture.Fixtures.Features.Alpha
 {
     /// <summary>Counter-example: a feature that uses another feature.</summary>

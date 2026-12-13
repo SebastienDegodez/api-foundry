@@ -96,6 +96,16 @@ public sealed class ArchitectureTests
         Assert.Empty(Rules.TypesDependingOnAUseCase(Layer.Infrastructure, Layer.Application.Namespace, Rules.CompositionRoots,
             UseCaseKnownGaps.InfrastructureUsingAUseCase));
 
+    /// <summary>
+    /// A <c>Published</c> namespace is the published API of a feature: its queries, records and published events. It holds
+    /// no use case, depends on the language core, its value objects and the shared kernel of the domain, and its own
+    /// namespace only: no entity, no service, no other feature.
+    /// </summary>
+    [Fact]
+    public void Published_namespaces_hold_no_use_case_and_depend_on_no_entity_or_other_feature() =>
+        Assert.Empty(Rules.PublishedNamespaceBreaks(Layer.Application, "Foundry.Application.", "Foundry.Domain.",
+            UseCaseKnownGaps.PublishedBreakingTheirContract));
+
     /// <summary>A use case takes at most five parameters; more means it does several things. Known gaps, to split feature by feature.</summary>
     [Fact]
     public void Application_use_cases_take_at_most_five_parameters() =>
@@ -108,6 +118,8 @@ public sealed class ArchitectureTests
             .. Rules.StaleGaps(gaps => Rules.UseCasesTakingAUseCase(Layer.Application, gaps), UseCaseKnownGaps.TakingAUseCase),
             .. Rules.StaleGaps(gaps => Rules.UseCasesOverTheParameterBound(Layer.Application, 5, gaps), UseCaseKnownGaps.OverTheParameterBound),
             .. Rules.StaleGaps(SharedUsingAFeature, UseCaseKnownGaps.SharedUsingAFeature),
+            .. Rules.StaleGaps(gaps => Rules.PublishedNamespaceBreaks(Layer.Application, "Foundry.Application.", "Foundry.Domain.", gaps),
+                UseCaseKnownGaps.PublishedBreakingTheirContract),
             .. Rules.StaleGaps(gaps => Rules.FeaturesReachOthersOnlyThroughPublished(Layer.Application, "Foundry.Application.", "Shared", gaps),
                 UseCaseKnownGaps.FeaturesReachingAnotherFeature),
             .. Rules.StaleGaps(gaps => Rules.TypesDependingOnAUseCase(Layer.Infrastructure, Layer.Application.Namespace, Rules.CompositionRoots, gaps),

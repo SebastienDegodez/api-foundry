@@ -104,4 +104,9 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.PipelineGeneration.PipelineGenerationViewModel",
         "Foundry.Application.PipelineGeneration.RunPipelineGenerationUseCase",
     ];
+
+    /// <summary>The types of a <c>Published</c> namespace that break its contract today: none, no published namespace exists yet.</summary>
+    public static readonly string[] PublishedBreakingTheirContract =
+    [
+    ];
 }
