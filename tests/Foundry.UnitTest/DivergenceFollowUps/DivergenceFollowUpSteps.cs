@@ -104,7 +104,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
         decide = new DecideDivergenceUseCase(divergences, doubles, journal, doubles, bound);
         followUps = new ListDivergenceFollowUpsUseCase(divergences, doubles, journal, bound);
         proposeTest = new ProposeMicrocksTestUseCase(divergences, doubles);
-        var coverage = new MeasureContractCoverageUseCase(
+        var coverage = new ContractCoverage(
             flows,
             observedExchanges,
             new PathPatterns(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new RetrieveTeamDictionariesUseCase(new NoDictionaries())), doubles),

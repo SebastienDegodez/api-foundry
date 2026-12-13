@@ -123,7 +123,7 @@ graph TD
   U9 --> U9b
   U9c["[ ] {U9c} Case B: component Design FieldDivergences from ListFieldDivergencesUseCase, and FollowedDivergences on domain types without reparsing the view model; DecideDivergence, ListDivergenceFollowUps, ProposeMicrocksTest, RetrieveContractDepartures take them. test: harness + divergence features<br/>discovered: 560b3c5<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:77: ProposeMicrocksTestUseCase.cs:11, FollowedDivergences, ListDivergenceFollowUpsUseCase, RetrieveContractDeparturesUseCase take ListFieldDivergencesUseCase"]
   U9 --> U9c
-  U9d["[ ] {U9d} Case B: component Design ContractCoverage from MeasureContractCoverageUseCase; RetrieveContractDeparturesUseCase takes it. test: harness<br/>discovered: 560b3c5<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:77: RetrieveContractDeparturesUseCase takes MeasureContractCoverageUseCase"]
+  U9d["[x] {U9d} Case B: component Design ContractCoverage from MeasureContractCoverageUseCase; RetrieveContractDeparturesUseCase takes it. test: harness<br/>discovered: 560b3c5<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:77: RetrieveContractDeparturesUseCase takes MeasureContractCoverageUseCase"]
   U9 --> U9d
   U9e["[ ] {U9e} Case C: component Design TeamDictionaryProposals from ListDictionaryProposalsUseCase; DiscardObservedValueUseCase takes it and ITeamValueDiscards. test: harness<br/>discovered: 560b3c5<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:77: DiscardObservedValueUseCase.cs:11 takes ListDictionaryProposalsUseCase"]
   U9 --> U9e
