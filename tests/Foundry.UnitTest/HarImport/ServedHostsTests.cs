@@ -23,7 +23,7 @@ public sealed class ServedHostsTests
         servers.ServeAt(Contract.Name, " ", "Api-Pastry.Preprod.Local");
         var teamContracts = new ListTeamContractsUseCase(
             new ApiOwnership(contracts, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(contracts))), contracts,
-            new RetrieveDeclaredContractFilesUseCase(contracts), new RepositoryDeclaration(contracts), contracts, contracts);
+            new TeamDeclaredContractFiles(new RetrieveDeclaredContractFilesUseCase(contracts)), new RepositoryDeclaration(contracts), contracts, contracts);
 
         var hosts = new ListServedHostsUseCase(teamContracts, servers).List(Bakery);
 

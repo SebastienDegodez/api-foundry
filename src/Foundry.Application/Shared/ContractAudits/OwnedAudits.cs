@@ -12,7 +12,7 @@ namespace Foundry.Application.Shared.ContractAudits;
 public sealed class OwnedAudits(
     IContractAuditsGateway audits,
     ApiOwnership ownership,
-    RetrieveDeclaredContractFilesUseCase declared,
+    IDeclaredRepositories declared,
     RetrievePrimarySourceUseCase primarySource)
 {
     public AuditOverviewViewModel Overview(TeamSpaceId teamSpaceId, IReadOnlyList<string> unreached, IReadOnlyList<string> unreadable)
@@ -54,7 +54,7 @@ public sealed class OwnedAudits(
     }
 
     private bool RepositoryAdmits(TeamSpaceId teamSpaceId, AuditsKept kept) =>
-        kept.ReadFrom is { } read && declared.Retrieve(teamSpaceId)?.Repository == read && ownership.OfRepository(read).Admits(teamSpaceId);
+        kept.ReadFrom is { } read && declared.DeclaredBy(teamSpaceId) == read && ownership.OfRepository(read).Admits(teamSpaceId);
 
     private bool IsOwned(ContractAudited audited, TeamSpaceId teamSpaceId) =>
         audited.Source() != SourceKind.Microcks || OwnerOf(audited).Admits(teamSpaceId);

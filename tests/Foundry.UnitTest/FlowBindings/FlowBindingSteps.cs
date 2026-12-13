@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
 // Bindings of flow-binding.feature: the Collector's exports are kept in the in-memory FlowTraffic as the OTLP reception
 // keeps them; the scenarios enter through Test design's BindTrafficFlowsUseCase and TrafficCandidates, Contract
@@ -67,14 +68,14 @@ public sealed class FlowBindingSteps
     {
         var ownership = new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources)));
         var declaredFiles = new RetrieveDeclaredContractFilesUseCase(sources);
-        var teamContracts = new ListTeamContractsUseCase(ownership, sources, declaredFiles, new RepositoryDeclaration(sources), sources, sources);
+        var teamContracts = new ListTeamContractsUseCase(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), new RepositoryDeclaration(sources), sources, sources);
         var primarySource = new RetrievePrimarySourceUseCase(new Designations(designations));
         var flows = new TrafficFlows(
             teamContracts, contractReader, sources, new RetrieveTrafficMappingsUseCase(new TeamTrafficMappings(mappings)));
         var observedExchanges = new ListObservedExchangesUseCase(traffic, traffic, traffic);
         bindTrafficFlows = new BindTrafficFlowsUseCase(flows, observedExchanges);
         trafficCandidates = new TrafficCandidates(flows, observedExchanges, new NoPathDecisions());
-        var ownedAudits = new OwnedAudits(sources, ownership, declaredFiles, primarySource);
+        var ownedAudits = new OwnedAudits(sources, ownership, new TeamDeclaredRepositories(declaredFiles), primarySource);
         auditContracts = new AuditContractsUseCase(
             teamContracts,
             sources,
@@ -86,7 +87,7 @@ public sealed class FlowBindingSteps
         listAudits = new ListContractAuditsUseCase(ownedAudits);
         correctContract = new CorrectContractUseCase(
             new RetrieveContractAuditUseCase(ownedAudits),
-            new RetrieveTeamContractUseCase(ownership, sources, declaredFiles, new RepositoryDeclaration(sources), sources),
+            new RetrieveTeamContractUseCase(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), new RepositoryDeclaration(sources), sources),
             sources,
             sources);
         listSources = new ListContractSourcesUseCase(teamContracts, sources, primarySource, new ClassifyCompatibilityUseCase(sources));

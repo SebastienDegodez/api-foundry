@@ -33,7 +33,7 @@ internal sealed class TrafficDesign
         var teamContracts = new ListTeamContractsUseCase(
             new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
             sources,
-            new RetrieveDeclaredContractFilesUseCase(sources),
+            new TeamDeclaredContractFiles(new RetrieveDeclaredContractFilesUseCase(sources)),
             new RepositoryDeclaration(sources),
             sources,
             sources);

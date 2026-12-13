@@ -57,9 +57,7 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Shared.ContractAudits.AuditImportedContractUseCase",
         "Foundry.Application.Shared.ContractAudits.RetrieveContractAuditUseCase",
         "Foundry.Application.Shared.Design.ListServedHostsUseCase",
-        "Foundry.Application.Shared.Design.ListTeamContractsUseCase",
         "Foundry.Application.Shared.Design.RetrieveChangeableImportedContractUseCase",
-        "Foundry.Application.Shared.Design.RetrieveTeamContractUseCase",
     ];
 
     public static readonly string[] OverTheParameterBound =
