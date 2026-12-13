@@ -46,4 +46,39 @@ describe('CatalogueWithChanges', () => {
     expect(container.querySelector('#operations')).toBeNull();
     await waitFor(() => expect(container.querySelector('#catalogue')).not.toBeNull());
   });
+
+  it('opens the proposed contract of an API without contract from its card and comes back to the catalogue', async () => {
+    const proposedApiContract = vi.fn(async () => ({ name: 'loyalty-points', version: '0.1.0', owner: { kind: 'team' as const, teams: ['loyalty-team'] },
+      proposedContract: { state: 'inReview' as const, at: '2026-12-04T09:30:00Z' }, operations: [{ method: 'POST', path: '/points', fields: [] }] }));
+    const api = fakeFoundryApi({
+      catalogue: async () => ({ apis: [{ name: 'loyalty-points', version: '0.1.0', protocol: 'REST', owner: { kind: 'team', teams: ['loyalty-team'] }, importedAt: null,
+        audit: { errors: null, warnings: null, auditedAt: null, failedAt: null }, proposedContract: { state: 'inReview', at: '2026-12-04T09:30:00Z' } }],
+      verifiedAt: null, ageMinutes: null, stale: false, protocols: ['REST'], recentChanges: [] }),
+      proposedApiContract
+    });
+    const { container } = render(<CatalogueWithChanges api={api} labels={labels} onRefusal={() => {}} />);
+    await waitFor(() => expect(container.querySelector('#catalogue td button.proposal')).not.toBeNull());
+    fireEvent.click(container.querySelector('#catalogue td button.proposal')!);
+    expect(container.querySelector('#catalogue')).toBeNull();
+    await waitFor(() => expect(container.querySelector('#proposed-contract article h3')?.textContent).toBe('POST /points'));
+    expect(proposedApiContract).toHaveBeenCalledWith('loyalty-points');
+    fireEvent.click(container.querySelector('#proposed-contract nav.crumbs button')!);
+    expect(container.querySelector('#proposed-contract')).toBeNull();
+    await waitFor(() => expect(container.querySelector('#catalogue td button.proposal')).not.toBeNull());
+  });
+
+  it('opens the « Changements » page of an API from its name', async () => {
+    const apiChanges = vi.fn(async () => ({ comparisons: [], firstVersion: true, importedAt: null }));
+    const api = fakeFoundryApi({
+      catalogue: async () => ({ apis: [{ name: 'acme-payments', version: '2.3.0', protocol: 'REST', owner: { kind: 'team', teams: ['payments-team'] } }],
+        verifiedAt: null, ageMinutes: null, stale: false, protocols: ['REST'], recentChanges: [] }),
+      apiChanges
+    });
+    const { container } = render(<CatalogueWithChanges api={api} labels={labels} onRefusal={() => {}} />);
+    await waitFor(() => expect(container.querySelector('#catalogue tbody th button')).not.toBeNull());
+    fireEvent.click(container.querySelector('#catalogue tbody th button')!);
+    await waitFor(() => expect(apiChanges).toHaveBeenCalledWith('acme-payments'));
+    expect(container.querySelector('#changes')).not.toBeNull();
+    expect(container.querySelector('#proposed-contract')).toBeNull();
+  });
 });

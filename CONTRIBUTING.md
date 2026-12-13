@@ -49,9 +49,18 @@ bash scripts/mutation/mutation.sh since origin/main
 bash scripts/mutation/mutation.sh full
 ```
 
-In CI (`.github/workflows/mutation.yml`), the complete run of `main` is kept on the `memory` branch
-(`scripts/mutation/memory.sh`, one commit, written by that job only); a pull request reads it and merges it with its
-`--since` run (`scripts/mutation/merge.py`) to show the complete score beside the 90 % gate on its changes.
+In CI (`.github/workflows/mutation.yml`), the report of `main` is kept on the `memory` branch with the commit it was
+made on (`scripts/mutation/memory.sh`). Each run is incremental from that commit: a pull request mutates the files
+changed since it (`--since`, gate 90 %) and merges the result with the report (`scripts/mutation/merge.py`): the
+complete score of Domain + Application must stay at 80 % or more. On `main`, the same incremental run saves the merged
+report as the new one. The complete run, which rebuilds it from scratch, runs every Sunday night or by hand.
+
+Code coverage: the `.NET` job of `.github/workflows/ci.yml` collects it (`tests/coverage.config`, production assemblies
+only) and fails under 80 % of the lines. The `sonar` job sends it to SonarQube Cloud (project `api-foundry`), with the
+lcov of the web UI (`npm run test:coverage`), in one analysis of the repository; its quality gate asks 80 % of coverage
+on the new code and fails `CI ok`. On `main`, a zone that did not change reuses its last report (`memory` branch,
+`coverage-dotnet/` and `coverage-webui/`). Token: GitHub OIDC (`sonarqube-auth-action`), else the `SONAR_TOKEN` secret (organisation: variable
+`SONAR_ORGANIZATION`, `sebastiendegodez` by default).
 
 Keep the Gherkin runner and the mutation configuration: an empty mutation run must fail.
 

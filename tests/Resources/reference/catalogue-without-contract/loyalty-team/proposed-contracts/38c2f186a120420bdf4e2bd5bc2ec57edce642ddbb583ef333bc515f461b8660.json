@@ -1,0 +1,41 @@
+{
+  "id": "38c2f186a120420bdf4e2bd5bc2ec57edce642ddbb583ef333bc515f461b8660",
+  "teamSpace": "loyalty-team",
+  "flow": "loyalty-points",
+  "file": "loyalty-points.openapi.yaml",
+  "proposedAt": "2026-12-04T09:30:00Z",
+  "operations": [
+    {
+      "method": "POST",
+      "path": "/points",
+      "calls": 42,
+      "fields": [
+        {
+          "place": "request",
+          "path": "customerId",
+          "required": true,
+          "types": [
+            "string"
+          ]
+        },
+        {
+          "place": "request",
+          "path": "points",
+          "required": true,
+          "types": [
+            "integer"
+          ]
+        },
+        {
+          "place": "response 201",
+          "path": "balance",
+          "required": true,
+          "types": [
+            "integer"
+          ]
+        }
+      ]
+    }
+  ],
+  "document": "openapi: 3.1.0\ninfo:\n  title: loyalty-points\n  version: 0.1.0\n  description: Consolidated by Foundry from observed traffic (schema.inference v1, path.naming v2).\npaths:\n  /points:\n    post:\n      requestBody:\n        required: true\n        content:\n          application/json:\n            schema:\n              type: object\n              properties:\n                customerId:\n                  type: string\n                points:\n                  type: integer\n              required:\n              - customerId\n              - points\n      responses:\n        '201':\n          description: Observed response\n          content:\n            application/json:\n              schema:\n                type: object\n                properties:\n                  balance:\n                    type: integer\n                required:\n                - balance\n"
+}

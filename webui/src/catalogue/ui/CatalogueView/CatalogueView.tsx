@@ -2,8 +2,10 @@
 // (« ancienne » once stale), the filters (« Toutes », « Mes API », « Communes », and the protocol), then each REST API
 // with its team (or « API commune », or « propriétaire inconnu »), its version, when Microcks imported it and the dated
 // summary of its last audit, never a link to its detail (EP-001-S03), its name opening its « Changements » page and
-// « Opérations » the page of its operations (FR-103); beside
-// them, the « Changements récents » panel (FR-301, NFR-03). Read only; every expression is a row of the ViewModel.
+// « Opérations » the page of its operations (FR-103); beside them, the « Changements récents » panel (FR-301, NFR-03). The
+// state filter (« Sans contrat », « Contrat proposé ») and, for an API seen only in the traffic, « sans contrat » and the
+// dated review of its proposed contract, which opens it, in place of its operations (EP-001-S15, FR-107). Read only;
+// every expression is a row of the ViewModel.
 import { useId } from 'react';
 import { RecentChangesPanel } from '../RecentChangesPanel/RecentChangesPanel';
 import type { CatalogueViewModel } from '../useCatalogueViewModel/useCatalogueViewModel';
@@ -46,6 +48,15 @@ export const CatalogueView = ({ viewModel: vm }: CatalogueViewProps) => {
                 ))}
               </select>
             </label>
+            <label className="state">
+              {label('ui.catalogue.state')}
+              <select className="foundry-select" value={vm.state} onChange={event => vm.chooseState(event.target.value as CatalogueViewModel['state'])}>
+                <option value="">{label('ui.catalogue.state.any')}</option>
+                {vm.states.map(state => (
+                  <option key={state.value} value={state.value}>{state.label}</option>
+                ))}
+              </select>
+            </label>
           </div>
           {vm.empty ? <p className="empty">{vm.empty}</p> : null}
           {vm.rows && vm.rows.length > 0 ? (
@@ -70,13 +81,24 @@ export const CatalogueView = ({ viewModel: vm }: CatalogueViewProps) => {
                     </th>
                     <td className={`owner ${row.kind}`}>{row.owner}</td>
                     <td className="version">{row.version}</td>
-                    <td className="imported">{row.imported}</td>
+                    {row.proposal ? (
+                      <td className="imported without-contract">
+                        <span>{row.imported}</span>
+                        <button type="button" className="link proposal" title={label('ui.catalogue.proposal.of', row.name)} onClick={() => vm.openProposed(row.name)}>
+                          {row.proposal}
+                        </button>
+                      </td>
+                    ) : (
+                      <td className="imported">{row.imported}</td>
+                    )}
                     <td className={row.auditFailed ? 'audit failed' : 'audit'}>{row.audit}</td>
                     <td className="operations">
-                      <button type="button" className="secondary small" title={label('ui.catalogue.operations.of', row.name)}
-                        onClick={() => vm.openOperations(row.name)}>
-                        {label('ui.catalogue.operations.open')}
-                      </button>
+                      {row.proposal ? null : (
+                        <button type="button" className="secondary small" title={label('ui.catalogue.operations.of', row.name)}
+                          onClick={() => vm.openOperations(row.name)}>
+                          {label('ui.catalogue.operations.open')}
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}

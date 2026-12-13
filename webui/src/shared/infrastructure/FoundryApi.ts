@@ -5,6 +5,7 @@ import type {
   Algorithms,
   ApiChanges,
   ApiPage,
+  ProposedApiContract,
   ArazzoCompletion,
   AuditOverview,
   AuditRules,
@@ -157,6 +158,8 @@ export interface FoundryApi {
   // The page of an API, and of one of its operations, as the last pass of the projection kept them (FR-103, FR-105, NFR-03).
   apiPage(name: string): Promise<ApiPage>;
   operationPage(name: string, operation: string): Promise<ApiPage>;
+  // The proposed contract of an API without contract, by its name, as the last pass of the projection kept it (FR-107).
+  proposedApiContract(name: string): Promise<ProposedApiContract>;
   // Only an administrator reads them.
   aiProviders(): Promise<AiProviders>;
   aiUsage(): Promise<AiUsage>;

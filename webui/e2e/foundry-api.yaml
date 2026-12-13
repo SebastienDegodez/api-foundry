@@ -197,6 +197,10 @@ paths:
                       "ui.catalogue.owner": "Team",
                       "ui.catalogue.owner.common": "Common API",
                       "ui.catalogue.owner.unknown": "Unknown owner",
+                      "ui.catalogue.proposal.accepted": "proposed contract: accepted on {0}",
+                      "ui.catalogue.proposal.inReview": "proposed contract: in review since {0}",
+                      "ui.catalogue.proposal.of": "Proposed contract of {0}",
+                      "ui.catalogue.proposal.rejected": "proposed contract: rejected on {0}",
                       "ui.catalogue.protocol": "Protocol",
                       "ui.catalogue.protocol.any": "Every protocol",
                       "ui.catalogue.recent.empty": "No proposed version being compared yet.",
@@ -207,9 +211,14 @@ paths:
                       "ui.catalogue.scope.common": "Common",
                       "ui.catalogue.scope.mine": "My APIs",
                       "ui.catalogue.stale": "stale · {0}",
+                      "ui.catalogue.state": "State",
+                      "ui.catalogue.state.any": "All states",
+                      "ui.catalogue.state.proposed": "Proposed contract",
+                      "ui.catalogue.state.without-contract": "Without contract",
                       "ui.catalogue.title": "API catalogue",
                       "ui.catalogue.verified": "verified {0} ago",
                       "ui.catalogue.version": "Version",
+                      "ui.catalogue.withoutContract": "without contract",
                       "ui.changes.catalogue": "Catalogue",
                       "ui.changes.change": "Change",
                       "ui.changes.change.enum-value.request.added": "{1} added to the enumeration {0} of the request",
@@ -1084,6 +1093,20 @@ paths:
                       "ui.proposalNote.ScenarioWithoutExample": "scenario {0}: linked, but gives no example",
                       "ui.proposalNote.UncoveredScenario": "scenario {0}: linked to no operation of the contract",
                       "ui.proposalNote.UnusedDictionary": "dictionary {0} unused: no field {1} in the contract",
+                      "ui.proposedContract.catalogue": "Catalogue",
+                      "ui.proposedContract.field": "Field",
+                      "ui.proposedContract.none": "The catalogue holds no proposed contract for this API.",
+                      "ui.proposedContract.note": "Its shape only, inferred from the traffic: Foundry keeps no example value of it.",
+                      "ui.proposedContract.owner": "Team",
+                      "ui.proposedContract.place": "Place",
+                      "ui.proposedContract.required": "Required",
+                      "ui.proposedContract.required.no": "no",
+                      "ui.proposedContract.required.yes": "yes",
+                      "ui.proposedContract.review": "Review",
+                      "ui.proposedContract.title": "Proposed contract",
+                      "ui.proposedContract.types": "Types",
+                      "ui.proposedContract.unverified": "proposed · not verified",
+                      "ui.proposedContract.version": "Version",
                       "ui.refusal.ApiNotInCatalogue": "No API {0} in the catalogue",
                       "ui.refusal.OperationNotFound": "Operation not found in the version in force",
                       "ui.refusal.RepositoryOwnedByAnotherTeam": "The repository {0} belongs to the team {1}: only its team proposes examples of its contracts and opens pull requests onto it",
@@ -4699,7 +4722,7 @@ paths:
   /api/portal/catalogue:
     get:
       operationId: catalogue
-      summary: 'The catalogue of the portal: each REST API of Microcks once per name, its owner, its version, its import date and the dated summary of its last audit (EP-001-S03), under the filters chosen, dated by its last verification 8 minutes ago (FR-101, FR-102, NFR-03). One example per filter, dispatched on scope and protocol: Lucas of checkout-team and payments-team reads « Mes API ».'
+      summary: 'The catalogue of the portal: each REST API of Microcks once per name, its owner, its version, its import date and the dated summary of its last audit (EP-001-S03), under the filters chosen, dated by its last verification 8 minutes ago (FR-101, FR-102, NFR-03); the APIs seen only in the traffic, without contract, with the dated review of their proposed contract (EP-001-S15, FR-107). One example per filter, dispatched on scope, protocol and state: Lucas of checkout-team and payments-team reads « Mes API ».'
       parameters:
         - name: scope
           in: query
@@ -4711,6 +4734,8 @@ paths:
             common: {value: common}
             allRest: {value: all}
             commonRest: {value: common}
+            withoutContract: {value: all}
+            proposed: {value: all}
         - name: protocol
           in: query
           required: false
@@ -4718,6 +4743,13 @@ paths:
           examples:
             allRest: {value: REST}
             commonRest: {value: REST}
+        - name: state
+          in: query
+          required: false
+          schema: {type: string, enum: [without-contract, proposed]}
+          examples:
+            withoutContract: {value: without-contract}
+            proposed: {value: proposed}
       responses:
         '200':
           description: The answer
@@ -4796,6 +4828,71 @@ paths:
                          "audit": {"errors": 0, "warnings": 1, "auditedAt": "2026-12-08T16:00:00Z", "failedAt": null}}
                       ],
                       "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST"], "recentChanges": []
+                    }
+                withoutContract:
+                  value:
+                    {
+                      "apis": [
+                        {"name": "label-printer", "version": "0.1.0", "protocol": "REST",
+                         "owner": {"kind": "team", "teams": ["labelling-team"]}, "importedAt": null,
+                         "audit": {"errors": null, "warnings": null, "auditedAt": null, "failedAt": null},
+                         "proposedContract": {"state": "rejected", "at": "2026-12-06T16:45:00Z"}},
+                        {"name": "loyalty-points", "version": "0.1.0", "protocol": "REST",
+                         "owner": {"kind": "team", "teams": ["loyalty-team"]}, "importedAt": null,
+                         "audit": {"errors": null, "warnings": null, "auditedAt": null, "failedAt": null},
+                         "proposedContract": {"state": "inReview", "at": "2026-12-04T09:30:00Z"}},
+                        {"name": "stock-sync", "version": "0.1.0", "protocol": "REST",
+                         "owner": {"kind": "team", "teams": ["logistics-team"]}, "importedAt": null,
+                         "audit": {"errors": null, "warnings": null, "auditedAt": null, "failedAt": null},
+                         "proposedContract": {"state": "accepted", "at": "2026-12-05T11:00:00Z"}}
+                      ],
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST"], "recentChanges": []
+                    }
+                proposed:
+                  value:
+                    {
+                      "apis": [
+                        {"name": "loyalty-points", "version": "0.1.0", "protocol": "REST",
+                         "owner": {"kind": "team", "teams": ["loyalty-team"]}, "importedAt": null,
+                         "audit": {"errors": null, "warnings": null, "auditedAt": null, "failedAt": null},
+                         "proposedContract": {"state": "inReview", "at": "2026-12-04T09:30:00Z"}},
+                        {"name": "stock-sync", "version": "0.1.0", "protocol": "REST",
+                         "owner": {"kind": "team", "teams": ["logistics-team"]}, "importedAt": null,
+                         "audit": {"errors": null, "warnings": null, "auditedAt": null, "failedAt": null},
+                         "proposedContract": {"state": "accepted", "at": "2026-12-05T11:00:00Z"}}
+                      ],
+                      "verifiedAt": "2026-12-10T09:00:00Z", "ageMinutes": 8, "stale": false, "protocols": ["REST"], "recentChanges": []
+                    }
+  /api/portal/apis/{name}/proposed-contract:
+    get:
+      operationId: proposedContract
+      summary: 'The proposed contract of an API without contract (EP-001-S15, FR-107, NFR-02), proposed and not verified: its version, its team, the dated review and its shape, never a value of the traffic, the reason of a decision nor who decided. One example: loyalty-points, in review since 2026-12-04.'
+      parameters:
+        - name: name
+          in: path
+          required: true
+          schema: {type: string}
+          examples:
+            loyaltyPoints: {value: loyalty-points}
+      responses:
+        '200':
+          description: The answer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ProposedContractPage'
+              examples:
+                loyaltyPoints:
+                  value:
+                    {
+                      "name": "loyalty-points", "version": "0.1.0", "owner": {"kind": "team", "teams": ["loyalty-team"]},
+                      "proposedContract": {"state": "inReview", "at": "2026-12-04T09:30:00Z"},
+                      "operations": [
+                        {"method": "POST", "path": "/points", "fields": [
+                          {"place": "request", "path": "customerId", "required": true, "types": ["string"]},
+                          {"place": "request", "path": "points", "required": true, "types": ["integer"]},
+                          {"place": "response 201", "path": "balance", "required": true, "types": ["integer"]}]}
+                      ]
                     }
   /api/portal/apis/{name}/operations:
     get:
@@ -7237,6 +7334,44 @@ components:
         stale: {type: boolean}
         operations: {type: array, items: {type: object}}
         operation: {type: [object, 'null']}
+    CatalogueProposal:
+      type: [object, 'null']
+      required: [state, at]
+      properties:
+        state: {type: string, enum: [inReview, accepted, rejected]}
+        at: {type: string, format: date-time}
+    ProposedContractPage:
+      type: object
+      required: [name, version, owner, proposedContract, operations]
+      properties:
+        name: {type: [string, 'null']}
+        version: {type: [string, 'null']}
+        owner:
+          type: [object, 'null']
+          required: [kind, teams]
+          properties:
+            kind: {type: string, enum: [team, common, unknown]}
+            teams: {type: array, items: {type: string}}
+        proposedContract:
+          $ref: '#/components/schemas/CatalogueProposal'
+        operations:
+          type: array
+          items:
+            type: object
+            required: [method, path, fields]
+            properties:
+              method: {type: string}
+              path: {type: string}
+              fields:
+                type: array
+                items:
+                  type: object
+                  required: [place, path, required, types]
+                  properties:
+                    place: {type: string}
+                    path: {type: string}
+                    required: {type: boolean}
+                    types: {type: array, items: {type: string}}
     CatalogueView:
       type: object
       required: [apis, verifiedAt, ageMinutes, stale, protocols, recentChanges]
@@ -7269,6 +7404,8 @@ components:
                   warnings: {type: [integer, 'null']}
                   auditedAt: {type: [string, 'null'], format: date-time}
                   failedAt: {type: [string, 'null'], format: date-time}
+              proposedContract:
+                $ref: '#/components/schemas/CatalogueProposal'
         recentChanges:
           type: array
           items:

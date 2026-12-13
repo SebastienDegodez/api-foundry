@@ -24,6 +24,8 @@ GET /api/portal/apis/{name}/changes
 # one of its operations.
 GET /api/portal/apis/{name}/operations
 GET /api/portal/apis/{name}/operations/{operation}
+# EP-001-S15 (FR-107): the page of the proposed contract of an API; empty for a name the parity host holds with a contract.
+GET /api/portal/apis/{name}/proposed-contract
 GET /api/proposals/{id}
 POST /api/proposals/{id}/items/accept
 POST /api/proposals/{id}/items/reject

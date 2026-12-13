@@ -12,6 +12,7 @@ namespace Foundry.UnitTest.ContractCompatibility;
 /// <c>reference/order-api-1.3-compatibility/</c>, read by the real shape reader and classified by <c>diff.classifier
 /// v1</c>: the same verdicts as contract-compatibility.feature.
 /// </summary>
+[Collection(TimingGroup.Name)] // A_contract_padded_with_text_is_still_refused_fast_as_too_large holds a time budget
 public sealed class ContractCompatibilityReferenceTests
 {
     private readonly YamlContractShapes shapes = new();

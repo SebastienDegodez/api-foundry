@@ -90,7 +90,8 @@ public sealed class ApiOperationPageSteps
             new RetrieveImportedContractUseCase(sources),
             new ClassifyCompatibilityUseCase(shapes),
             sources,
-            passClock);
+            passClock,
+            NoProposedApis.Instance);
         projectOperations = new ProjectApiOperationsUseCase(
             sources, new PublishedContractTexts(new RetrieveImportedContractTextUseCase(sources), new DescribeContractOperationsUseCase(new YamlContractDescriptions())), sources);
     }

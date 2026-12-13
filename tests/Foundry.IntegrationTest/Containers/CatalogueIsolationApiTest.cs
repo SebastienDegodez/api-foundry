@@ -26,7 +26,9 @@ namespace Foundry.IntegrationTest.Containers;
 /// in its <c>audits.json</c> and a rejection reason in its decision journal; the test first finds each string there. None
 /// of them is in the whole answer the catalogue makes to checkout-team, under each scope, without and with the protocol
 /// REST: each answer lists its APIs with the summary of their audit, so that the absence proves something. The answers are
-/// a table that the page of an API, its operations and the search join (#534, #535).
+/// a table that the page of an API, its operations and the search join (#534, #535). The space of labelling-team keeps the
+/// proposed contract of label-printer, rejected with a reason (EP-001-S15 AC-04): neither the reason nor who rejected it is
+/// in any answer of the catalogue, under each state, nor in the page of that proposed contract.
 /// </summary>
 [Collection(SharedInfrastructure.MicrocksCollection)]
 public sealed class CatalogueIsolationApiTest(SharedInfrastructure infrastructure) : IClassFixture<StartedContainers>, IDisposable
@@ -59,6 +61,17 @@ public sealed class CatalogueIsolationApiTest(SharedInfrastructure infrastructur
         ("?scope=common&protocol=REST", ["geo-referential"]),
     ];
 
+    /// <summary>
+    /// EP-001-S15 AC-04: the reason labelling-team gave when it rejected the proposed contract of label-printer, and who
+    /// rejected it; and the answers that list label-printer, an API without contract.
+    /// </summary>
+    private static readonly string[] Rejection = ["nom de dépôt interne visible dans les exemples", "lea"];
+
+    private static readonly string[] WithoutContract =
+    [
+        "?state=without-contract", "?state=without-contract&protocol=REST", "?scope=all&state=without-contract", "?state=proposed",
+    ];
+
     private readonly string teamSpaces = Directory.CreateTempSubdirectory("foundry-team-spaces-").FullName;
     private readonly string decisions = Directory.CreateTempSubdirectory("foundry-decisions-").FullName;
 
@@ -73,6 +86,8 @@ public sealed class CatalogueIsolationApiTest(SharedInfrastructure infrastructur
     {
         var token = TestContext.Current.CancellationToken;
         HoldThePrivateRecordsOfPaymentsTeam();
+        Copy(Simulation("reference/catalogue-without-contract/labelling-team"), Path.Combine(decisions, "labelling-team"));
+        Assert.All(Rejection, text => Assert.Contains(text, File.ReadAllText(Directory.GetFiles(Path.Combine(decisions, "labelling-team", "proposed-contracts")).Single()), StringComparison.Ordinal));
         Assert.All(Private, text => Assert.Contains(PrivateTexts(), held => held.Contains(text, StringComparison.Ordinal)));
         infrastructure.ImportAsMainArtifact(Contract("acme-payments-2.3.0-audited.yaml"), "acme-payments-2.3.0.yaml");
         infrastructure.Microcks.ImportAsMainArtifact(Contract("checkout-carts-1.0.0.yaml"));
@@ -82,7 +97,7 @@ public sealed class CatalogueIsolationApiTest(SharedInfrastructure infrastructur
         await importers.DeclareAsync(GitHub + "/repos/acme/checkout-contracts/contents/checkout-carts-1.0.0.yaml", "checkout-carts", "1.0.0", cancellation: token);
         using var host = new CatalogueHost(infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/'), teamSpaces, decisions);
         using var client = host.CreateClient();
-        await OnceProjected(client, ["acme-payments", "checkout-carts", "geo-referential"], token);
+        await OnceProjected(client, ["acme-payments", "checkout-carts", "geo-referential", "label-printer"], token);
 
         foreach (var (answer, lists) in Answers)
         {
@@ -95,7 +110,19 @@ public sealed class CatalogueIsolationApiTest(SharedInfrastructure infrastructur
             Assert.All(lists, name => Assert.Equal(Pass, AuditedAt(apis, name)));
             var texts = Texts(JsonNode.Parse(body));
             Assert.All(Private, text => Assert.DoesNotContain(texts, found => found.Contains(text, StringComparison.Ordinal)));
+            AssertNoRejection(texts);
         }
+
+        foreach (var answer in WithoutContract)
+        {
+            var texts = await TextsOf(client, Catalogue + answer, token);
+            Assert.Equal(answer != "?state=proposed", texts.Contains("label-printer"));
+            AssertNoRejection(texts);
+        }
+
+        var proposed = await TextsOf(client, "/api/portal/apis/label-printer/proposed-contract", token);
+        Assert.Contains("rejected", proposed);
+        AssertNoRejection(proposed);
 
         // EP-001-S04: the pages of acme-payments and of refunds.create show its contract, which every team reads (the key
         // and the id of refunds.create among them), and no other record of payments-team.
@@ -104,6 +131,7 @@ public sealed class CatalogueIsolationApiTest(SharedInfrastructure infrastructur
         {
             var texts = Texts(JsonNode.Parse(await OnceDescribed(client, page, token)));
             Assert.All(records, text => Assert.DoesNotContain(texts, found => found.Contains(text, StringComparison.Ordinal)));
+            AssertNoRejection(texts);
         }
     }
 
@@ -125,6 +153,21 @@ public sealed class CatalogueIsolationApiTest(SharedInfrastructure infrastructur
         }
         Assert.Fail("the page " + page + " was not described in time: " + body);
         return body;
+    }
+
+    /// <summary>Neither the reason of the rejection of label-printer nor who rejected it: a text equal to the name, or holding the reason.</summary>
+    private static void AssertNoRejection(List<string> texts)
+    {
+        Assert.DoesNotContain(texts, found => found.Contains(Rejection[0], StringComparison.Ordinal));
+        Assert.DoesNotContain(Rejection[1], texts);
+    }
+
+    private static async Task<List<string>> TextsOf(HttpClient client, string address, CancellationToken token)
+    {
+        using var request = ContractApiTest.Request(HttpMethod.Get, address, CheckoutTeam);
+        using var response = await client.SendAsync(request, token);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return Texts(JsonNode.Parse(await response.Content.ReadAsStringAsync(token)));
     }
 
     /// <summary>
@@ -169,7 +212,9 @@ public sealed class CatalogueIsolationApiTest(SharedInfrastructure infrastructur
         _ => [],
     };
 
-    private static string Contract(string file) => SharedInfrastructure.Simulation("reference/api-catalogue/" + file);
+    private static string Contract(string file) => Simulation("reference/api-catalogue/" + file);
+
+    private static string Simulation(string path) => SharedInfrastructure.Simulation(path);
 
     private static void Copy(string from, string to)
     {
