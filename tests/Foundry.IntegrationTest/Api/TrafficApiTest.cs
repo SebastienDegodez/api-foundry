@@ -129,6 +129,19 @@ public sealed class TrafficApiTest(TrafficHost host, TrafficSourcesHost sources)
     }
 
     [Fact]
+    public async Task A_har_file_that_carries_credentials_is_refused_naming_them_never_their_values()
+    {
+        using var response = await SendBytesAsync(sources, "claims-team", Encoding.UTF8.GetBytes(HarWithCredentials()));
+
+        var refusal = await response.AssertRefusedAsync(HttpStatusCode.UnprocessableEntity, "HarCarriesCredentials");
+        var named = Assert.Single(refusal.GetProperty("parameters").Strings());
+        Assert.Contains("authorization", named, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("api_key", named, StringComparison.Ordinal);
+        Assert.Contains(named, refusal.GetProperty("detail").GetString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("s3cr3t", await response.TextAsync(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task A_har_file_keeps_only_the_calls_to_the_hosts_of_the_teams_contracts()
     {
         using var response = await SendBytesAsync(sources, "claims-team", Encoding.UTF8.GetBytes(Har()));
@@ -246,6 +259,12 @@ public sealed class TrafficApiTest(TrafficHost host, TrafficSourcesHost sources)
 
     private static string Har() => """
         {"log":{"version":"1.2","entries":[{"request":{"method":"GET","url":"https://elsewhere.example.com/orders/42","headers":[],"queryString":[]},
+        "response":{"status":200,"headers":[],"content":{"mimeType":"application/json","text":"{\"id\":\"42\"}"}}}]}}
+        """;
+
+    private static string HarWithCredentials() => """
+        {"log":{"version":"1.2","entries":[{"request":{"method":"GET","url":"https://elsewhere.example.com/orders/42?api_key=s3cr3t",
+        "headers":[{"name":"Authorization","value":"Bearer s3cr3t"}],"queryString":[{"name":"api_key","value":"s3cr3t"}]},
         "response":{"status":200,"headers":[],"content":{"mimeType":"application/json","text":"{\"id\":\"42\"}"}}}]}}
         """;
 

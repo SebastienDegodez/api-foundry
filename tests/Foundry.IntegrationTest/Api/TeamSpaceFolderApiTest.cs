@@ -72,7 +72,7 @@ public sealed class TeamSpaceFolderApiTest(TeamSpaceHost host, TeamSpaceDoublesH
         using var blank = await Preview("dictionaries/%20", new { text = PastryNames });
 
         var refusal = await other.AssertRefusedAsync(HttpStatusCode.NotFound, "DictionaryNotFound");
-        Assert.Equal("dictionnaire vat-numbers.yaml introuvable dans .foundry/dictionaries", refusal.GetProperty("message").GetString());
+        Assert.Equal("dictionnaire vat-numbers.yaml introuvable dans .foundry/dictionaries", refusal.GetProperty("detail").GetString());
         await climbing.AssertRefusedAsync(HttpStatusCode.NotFound, "DictionaryNotFound");
         await blank.AssertRefusedAsync(HttpStatusCode.NotFound, "DictionaryNotFound");
     }
@@ -97,7 +97,7 @@ public sealed class TeamSpaceFolderApiTest(TeamSpaceHost host, TeamSpaceDoublesH
         using var emptyLine = await Preview("dictionaries/postal-codes-fr.csv", new { text = "address.zip\n75001\n\n75002\n" });
 
         var refusal = await outOfRange.AssertRefusedAsync(HttpStatusCode.UnprocessableEntity, "ConfidenceThresholdInvalid");
-        Assert.Equal("seuil de confiance 1.5 invalide : un nombre décimal de 0 à 1, avec au plus deux décimales", refusal.GetProperty("message").GetString());
+        Assert.Equal("seuil de confiance 1.5 invalide : un nombre décimal de 0 à 1, avec au plus deux décimales", refusal.GetProperty("detail").GetString());
         await unchanged.AssertRefusedAsync(HttpStatusCode.UnprocessableEntity, "TeamFolderUnchanged");
         await emptyLine.AssertRefusedAsync(HttpStatusCode.UnprocessableEntity, "DictionaryLineEmpty");
     }
@@ -171,7 +171,7 @@ public sealed class TeamSpaceFolderApiTest(TeamSpaceHost host, TeamSpaceDoublesH
 
         var refusal = await preview.AssertRefusedAsync(HttpStatusCode.NotFound, "ObservedValueNotFound");
         Assert.Equal(["", ""], refusal.GetProperty("parameters").Strings());
-        Assert.DoesNotContain("null", refusal.GetProperty("message").GetString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("null", refusal.GetProperty("detail").GetString(), StringComparison.Ordinal);
     }
 
     private Task<HttpResponseMessage> Preview(string change, object body, string language = "fr") =>

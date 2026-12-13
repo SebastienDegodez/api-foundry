@@ -5,8 +5,8 @@ using Microsoft.Extensions.Options;
 namespace Foundry.Api.Shared;
 
 /// <summary>
-/// Answers a refusal of the core or of the entry point with its status and its <see cref="Refusal"/> JSON, in the
-/// request's language (<see cref="Refusals"/>), a request the entry point cannot read with a bare 400, a request the host
+/// Answers a refusal of the core or of the entry point with its status and its <see cref="Refusal"/> problem
+/// (<c>application/problem+json</c>), in the request's language (<see cref="Refusals"/>), a request the entry point cannot read with a bare 400, a request the host
 /// cannot read (<see cref="BadHttpRequestException"/>, such as a body past its limit) with its own status and no body; any
 /// other exception is left to the host.
 /// </summary>
@@ -37,7 +37,7 @@ internal sealed class RefusalHandler(IOptions<JsonOptions> json) : IExceptionHan
             httpContext.Response.Headers.RetryAfter = seconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
 
-        await httpContext.Response.WriteAsJsonAsync(answer.Refusal, json.Value.SerializerOptions.GetTypeInfo(typeof(Refusal)), "application/json", cancellationToken);
+        await httpContext.Response.WriteAsJsonAsync(answer.Refusal, json.Value.SerializerOptions.GetTypeInfo(typeof(Refusal)), Refusal.MediaType, cancellationToken);
         return true;
     }
 }
