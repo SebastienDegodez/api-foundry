@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Design;
 // Bindings of har-import.feature.
 using Foundry.Application.Design;
 using Foundry.Application.Shared.Design;
@@ -52,7 +53,7 @@ public sealed class HarImportSteps
     public HarImportSteps()
     {
         var teamContracts = new ListTeamContractsUseCase(
-            new ApiOwnership(contracts, new IdentifyRepositoryOwnerUseCase(contracts)), contracts,
+            new ApiOwnership(contracts, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(contracts))), contracts,
             new RetrieveDeclaredContractFilesUseCase(contracts), new RepositoryDeclaration(contracts), contracts, contracts);
         var listServedHosts = new ListServedHostsUseCase(teamContracts, servers);
         importHarFile = new ImportHarFileUseCase(recordings, new ServedHostsOfTestDesign(listServedHosts), traffic, traffic, traffic);

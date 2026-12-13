@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Proposals;
 // Bindings of pull-request-from-review.feature: the scenarios enter through the use cases the Review and Preview screens
 // call (AcceptItem, EditPullRequestDescription, OpenPullRequest), with an in-memory proposal store and decision journal, a
 // fixed clock, the scripted double of the gateway IDeliveryChecks and an in-memory forge. Scenario names start with their
@@ -47,7 +48,7 @@ public sealed class PullRequestFromReviewSteps
             DeliveryGates.Gate(DeliveryGates.KeepFiles, checks), forge,
             AdminBindings.DeclaredAndBound(new DeclaredRepositories(
                 new RepositoryName(Forge.GitHub, "claims/claims-api"), new RepositoryName(Forge.GitHub, "payments/order-api"))),
-            new IdentifyRepositoryOwnerUseCase(new Bindings(bindings)), _ => { }, new PullRequestTrace(journal, clock));
+            new ProposalRepositoryOwners(new IdentifyRepositoryOwnerUseCase(new Bindings(bindings))), _ => { }, new PullRequestTrace(journal, clock));
     }
 
     [Given(@"^the proposal of Claims API 0.9 holds 6 examples Lina accepted$")]

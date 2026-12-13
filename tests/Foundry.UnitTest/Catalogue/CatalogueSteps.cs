@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Design;
 // Bindings of api-catalogue.feature: the catalogue of the portal at the use-case level (EP-001-S01, FR-101, FR-102). A
 // pass of the projection (ProjectCatalogueUseCase) reads the APIs of Microcks with their owner, through the real API
 // ownership rule (ApiOwnership, IdentifyRepositoryOwnerUseCase), and keeps the catalogue; Karim reads it
@@ -38,7 +39,7 @@ public sealed class CatalogueSteps
         var audits = new AuditImportedContractUseCase(
             new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new RetrieveAuditRuleChoicesUseCase(sources)));
         project = new ProjectCatalogueUseCase(
-            new ApiOwnership(sources, new IdentifyRepositoryOwnerUseCase(sources)),
+            new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
             audits,
             new PullRequestContracts(sources),
             new IdentifyContractVersionUseCase(shapes),

@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Proposals;
 // Bindings of automatic-merge.feature: a proposal enters through SubmitProposalUseCase followed by the team's rule of
 // automatic acceptance, as the composition root wires it; Karim opens its pull request through OpenPullRequestUseCase,
 // which hands it to the rule of automatic merge (MergeAutomaticallyUseCase.Schedule); the retries go through
@@ -41,7 +42,7 @@ public sealed class AutomaticMergeSteps
     private readonly Merges merges = new();
     private readonly ITeamAcceptanceRules rules;
     private readonly RepositoryAccess access;
-    private readonly IdentifyRepositoryOwnerUseCase owners;
+    private readonly IRepositoryOwners owners;
     private readonly ProposalLocks locks = new();
     private readonly FlakyJournal mergeJournal;
     private readonly MergeAutomaticallyUseCase mergeAutomatically;
@@ -64,7 +65,7 @@ public sealed class AutomaticMergeSteps
             new TeamRepositories(teamSpace => new AllowedRepositories(Repositories(configurations.GetValueOrDefault(teamSpace, "")))),
             new TeamBindings(teamSpace => new BoundRepositories(bindings.Where(binding => binding.TeamSpace == teamSpace)
                 .Select(binding => binding.Scope))));
-        owners = new IdentifyRepositoryOwnerUseCase(new InstanceBindings(() => new RepositoryOwners(bindings)));
+        owners = new ProposalRepositoryOwners(new IdentifyRepositoryOwnerUseCase(new InstanceBindings(() => new RepositoryOwners(bindings))));
         mergeJournal = new FlakyJournal(journal);
         mergeAutomatically = new MergeAutomaticallyUseCase(proposals, merges, new MergeEligibility(rules, gate, access, owners),
             forge, mergeJournal, clock, locks, retryLog);

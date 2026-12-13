@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Design;
 // Bindings of microcks-contracts.feature: Microcks is an in-memory gateway holding the APIs a scenario imported; the scenarios
 // enter through the use cases of Test design (ListImportedApisUseCase, RetrieveImportedContractUseCase,
 // InspectContractUseCase) and GenerateExamplesUseCase. Scenario names start with their number (S1_, S2_).
@@ -51,7 +52,7 @@ public sealed class MicrocksContractsSteps
     /// <summary>Karim's team space has its seed, so that a generation can run; the seed decides no outcome of these scenarios.</summary>
     public MicrocksContractsSteps()
     {
-        listImportedApis = new ListImportedApisUseCase(new ApiOwnership(microcks, new IdentifyRepositoryOwnerUseCase(new NoBindings())));
+        listImportedApis = new ListImportedApisUseCase(new ApiOwnership(microcks, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(new NoBindings()))));
         retrieveImportedContract = new RetrieveImportedContractUseCase(microcks);
         inspectContract = new InspectContractUseCase(contractReader);
         generateExamples = new GenerateExamplesUseCase(

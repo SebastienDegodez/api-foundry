@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Design;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
@@ -109,7 +110,7 @@ public sealed class OwnedAuditsTests
 
     private (AuditContractsUseCase Audit, OwnedAudits Owned) Wired(PrimarySource primary, List<(SourceKind, RepositoryName?)> calls)
     {
-        var ownership = new ApiOwnership(sources, new IdentifyRepositoryOwnerUseCase(sources));
+        var ownership = new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources)));
         var declared = new RetrieveDeclaredContractFilesUseCase(sources);
         var owned = new OwnedAudits(sources, ownership, declared, new RetrievePrimarySourceUseCase(new Designated(primary)));
         var audit = new AuditContractsUseCase(

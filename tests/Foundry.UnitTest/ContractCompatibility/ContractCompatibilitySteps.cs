@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Design;
 // Bindings of contract-compatibility.feature: the scenarios audit the contracts of payments-team with
 // AuditContractsUseCase, then enter through PreviewContractCorrectionUseCase of Proposal and decision, wired to Contract
 // governance's CorrectContractUseCase and ClassifyCompatibilityUseCase as a composition root wires them; every gateway is
@@ -48,7 +49,7 @@ public sealed class ContractCompatibilitySteps
 
     public ContractCompatibilitySteps()
     {
-        var ownership = new ApiOwnership(sources, new IdentifyRepositoryOwnerUseCase(sources));
+        var ownership = new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources)));
         var declaredFiles = new RetrieveDeclaredContractFilesUseCase(sources);
         var declaration = new RepositoryDeclaration(sources);
         var owned = new OwnedAudits(sources, ownership, declaredFiles, new RetrievePrimarySourceUseCase(new GitIsPrimary()));

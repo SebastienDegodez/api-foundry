@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Design;
 // Bindings of arazzo-examples.feature: the generation enters through GenerateArazzoExamplesUseCase, wired as the composition
 // root wires it, with the team space's seed; Order API 1.3 is in-memory, in the shapes the workflow contracts gateway
 // (OrderApiWorkflowContract) and the contract reader of a generation (OrderApiRestContract) answer; the existing Arazzo is
@@ -112,7 +113,7 @@ public sealed class ArazzoExamplesSteps
         folder.Configure(PaymentsTeam, "4211");
         var sources = new InMemorySources();
         completed = new GenerateArazzoExamplesUseCase(
-            new ApiChangeRights(new ApiOwnership(sources, new IdentifyRepositoryOwnerUseCase(sources)), contractReader),
+            new ApiChangeRights(new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))), contractReader),
             new RetrieveGenerationSettingsUseCase(folder),
             arazzo,
             new PreparedWorkflowContracts(orderApi.Contract),
