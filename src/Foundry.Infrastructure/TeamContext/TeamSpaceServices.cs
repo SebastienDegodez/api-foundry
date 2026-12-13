@@ -4,6 +4,7 @@ using Foundry.Application.Proposal;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.Proposal;
+using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Forges;
 using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Proposal;
@@ -26,7 +27,8 @@ namespace Foundry.Infrastructure.TeamContext;
 /// the forges by <see cref="ForgeServices"/>; the team bindings by <see cref="ConfiguredTeamBindings"/>; the team memory and
 /// first-launch journals by <see cref="FileMemoryJournal"/> and <see cref="FileSetupJournal"/> beside the decisions. Each port
 /// is registered with <c>TryAdd</c> so that an adapter composed first (a test double) takes its place. Needs Traffic
-/// observation (<c>AddFoundryTrafficObservation</c>) for the exchanges the dictionary proposals read.
+/// observation (<c>AddFoundryTrafficObservation</c>) for the exchanges the dictionary proposals read through
+/// <see cref="ObservedTrafficExchanges"/>.
 /// </summary>
 public static class TeamSpaceServices
 {
@@ -85,6 +87,7 @@ public static class TeamSpaceServices
         services.TryAddSingleton<RetrieveTeamMemoryUseCase>();
         services.TryAddSingleton<DiscardLearnedValueUseCase>();
         services.TryAddSingleton<ListTeamSkillsUseCase>();
+        services.TryAddSingleton<IObservedExchanges, ObservedTrafficExchanges>();
         services.TryAddSingleton<ListDictionaryProposalsUseCase>();
         services.TryAddSingleton<DiscardObservedValueUseCase>();
 

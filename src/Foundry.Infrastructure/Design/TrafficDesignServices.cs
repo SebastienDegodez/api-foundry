@@ -98,12 +98,20 @@ public static class TrafficDesignServices
     {
         // The contracts each team space reads: Microcks' and those of the repository its first launch declared.
         services.TryAddSingleton<RetrieveDeclaredContractFilesUseCase>();
+        services.TryAddSingleton<IDeclaredContractFiles, TeamDeclaredContractFiles>();
         services.TryAddSingleton<ListTeamContractsUseCase>();
         services.TryAddSingleton<RetrieveTeamContractUseCase>();
         services.TryAddSingleton<RetrieveTeamDictionariesUseCase>();
         services.TryAddSingleton<RetrieveTrafficMappingsUseCase>();
+        services.TryAddSingleton<ITrafficMappings, TeamTrafficMappings>();
         services.TryAddSingleton<ListServedHostsUseCase>();
         services.TryAddSingleton<RetrieveObservationWindowUseCase>();
+
+        // The exchanges Traffic observation kept, read by Test design (E2.3).
+        services.TryAddSingleton<IObservedExchanges, ObservedTrafficExchanges>();
+
+        // The window the traffic covers, read by Test design's contract coverage (E2.18).
+        services.TryAddSingleton<IObservationWindows, TrafficObservationWindows>();
 
         // Each flow bound to its contract (E2.4), its candidates (E2.3) and the path patterns (E2.8, E2.12).
         services.TryAddSingleton<TrafficFlows>();

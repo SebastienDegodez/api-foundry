@@ -29,16 +29,16 @@ internal sealed class TrafficDesign
 
     public TrafficDesign(OrdersTraffic traffic, CorrectionSources sources, InMemoryContractReader contractReader, InMemoryPathDecisions patterns)
     {
-        var observedExchanges = new ListObservedExchangesUseCase(traffic, traffic, traffic);
+        var observedExchanges = new ObservedTrafficExchanges(new ListObservedExchangesUseCase(traffic, traffic, traffic));
         var teamContracts = new ListTeamContractsUseCase(
             new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
             sources,
-            new RetrieveDeclaredContractFilesUseCase(sources),
+            new TeamDeclaredContractFiles(new RetrieveDeclaredContractFilesUseCase(sources)),
             new RepositoryDeclaration(sources),
             sources,
             sources);
         var pathPatterns = new PathPatterns(teamContracts, contractReader, observedExchanges, new RetrieveTeamDictionariesUseCase(patterns), patterns);
-        var flows = new TrafficFlows(teamContracts, contractReader, sources, new RetrieveTrafficMappingsUseCase(new NoTrafficMappings()));
+        var flows = new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new NoTrafficMappings())));
         Confirm = new ConfirmPathPatternUseCase(new ListPathPatternsUseCase(pathPatterns), patterns, patterns);
         Consolidate = new ConsolidateTrafficContractUseCase(flows, observedExchanges, pathPatterns, new YamlGeneratedDocuments());
         BindFlows = new BindTrafficFlowsUseCase(flows, observedExchanges);

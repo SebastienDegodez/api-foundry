@@ -1,4 +1,4 @@
-import type { Catalogue, CatalogueApi, CatalogueAudit, CatalogueDivergences, CatalogueOwner, CatalogueProposal, RecentChange } from '../../shared/kernel/foundry';
+import type { Catalogue, CatalogueApi, CatalogueAudit, CatalogueDivergences, CatalogueExamples, CatalogueOwner, CatalogueProposal, RecentChange } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
 import { dayAndTime, versionText } from '../../shared/kernel/written';
 // The catalogue of the portal (FR-101, FR-102) as pure functions: what Karim reads of each API Foundry listed. Every rule
@@ -71,6 +71,16 @@ export function divergencesText(label: Label, divergences: CatalogueDivergences 
   return label('ui.catalogue.divergences.checked', found, label('ui.catalogue.verified', ageText(label, divergences.ageMinutes)));
 }
 
+// The examples of an API a person reviewed and a merged pull request delivered, as Foundry counted them (EP-001-S07,
+// FR-102, FR-104): « 12 exemples relus et livrés au 2026-12-08 », dated by the day the last of them merged, or « aucun
+// exemple relu et livré ». Never those the team's rule accepted, never « vérifié »: none was replayed against the mock yet.
+export function examplesText(label: Label, examples: CatalogueExamples | null | undefined): string {
+  const reviewed = examples?.reviewed ?? 0;
+  const counted = countText(label, 'ui.catalogue.examples', reviewed);
+  const day = dayAndTime(examples?.deliveredAt)?.[0];
+  return reviewed > 0 && day ? label('ui.catalogue.examples.dated', counted, day) : counted;
+}
+
 export type CatalogueRow = {
   key: string;
   name: string;
@@ -84,10 +94,12 @@ export type CatalogueRow = {
   // The dated review of its proposed contract, which opens it; none for an API with a contract.
   proposal: string | null;
   divergences: string;
+  examples: string;
 };
 
 // One row per API, in the order Foundry listed them, with the dated summary of its audit; an API without contract with
-// the dated review of its proposed contract instead of an import date; and its contract / traffic divergences.
+// the dated review of its proposed contract instead of an import date; its contract / traffic divergences and its
+// examples reviewed and delivered.
 export function catalogueRows(label: Label, apis: CatalogueApi[]): CatalogueRow[] {
   return apis.map(api => ({
     key: `${api.name} ${api.version}`,
@@ -99,7 +111,8 @@ export function catalogueRows(label: Label, apis: CatalogueApi[]): CatalogueRow[
     audit: auditText(label, api.audit),
     auditFailed: Boolean(dayAndTime(api.audit?.failedAt)),
     proposal: proposalText(label, api.proposedContract),
-    divergences: divergencesText(label, api.divergences)
+    divergences: divergencesText(label, api.divergences),
+    examples: examplesText(label, api.examples)
   }));
 }
 

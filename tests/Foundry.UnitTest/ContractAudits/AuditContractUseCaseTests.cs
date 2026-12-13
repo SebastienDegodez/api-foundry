@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Shared.ContractAudits;
@@ -52,7 +53,7 @@ public sealed class AuditContractUseCaseTests
         var retrieve = new RetrieveContractAuditUseCase(new OwnedAudits(
             new KeptAudits([new ContractAudited(audit, DateTimeOffset.UnixEpoch)], null),
             new ApiOwnership(microcks, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(new Bindings()))),
-            new RetrieveDeclaredContractFilesUseCase(new Setups(null)),
+            new TeamDeclaredRepositories(new RetrieveDeclaredContractFilesUseCase(new Setups(null))),
             new RetrievePrimarySourceUseCase(new GitSource())));
 
         Assert.Equal(audit, retrieve.Retrieve(Payments, "microcks:Payment API-2.1.yaml").Audit);
@@ -104,7 +105,7 @@ public sealed class AuditContractUseCaseTests
         return new OwnedAudits(
             audits,
             new ApiOwnership(new MicrocksWith(), new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(new Bindings(bindings)))),
-            new RetrieveDeclaredContractFilesUseCase(new Setups(declared)),
+            new TeamDeclaredRepositories(new RetrieveDeclaredContractFilesUseCase(new Setups(declared))),
             new RetrievePrimarySourceUseCase(new GitSource()));
     }
 

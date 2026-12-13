@@ -42,11 +42,11 @@ internal sealed class CountingFoundry
         var teamContracts = new ListTeamContractsUseCase(
             new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
             sources,
-            new RetrieveDeclaredContractFilesUseCase(sources),
+            new TeamDeclaredContractFiles(new RetrieveDeclaredContractFilesUseCase(sources)),
             new RepositoryDeclaration(sources),
             sources,
             sources);
-        flows = new TrafficFlows(teamContracts, contractReader, sources, new RetrieveTrafficMappingsUseCase(new NoTrafficMappings()));
+        flows = new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new NoTrafficMappings())));
     }
 
     public CountingClock Clock { get; } = new(DateTimeOffset.UnixEpoch);
@@ -128,7 +128,7 @@ internal sealed class CountingFoundry
             Traffic = new ReplicaTraffic(foundry.Clock);
             count = new CountObservedTrafficUseCase(
                 foundry.flows,
-                new ListObservedExchangesUseCase(Traffic, foundry.Settings, foundry.Clock),
+                new ObservedTrafficExchanges(new ListObservedExchangesUseCase(Traffic, foundry.Settings, foundry.Clock)),
                 new NoPathDecisions(),
                 foundry.Volume,
                 foundry.Clock);

@@ -170,16 +170,20 @@ jobs:
         with:
           project-key: api-foundry
           export-env: false
-      - name: Coverage reports of this run
+      # One step per report: download-artifact extracts a lone match of a pattern straight into its path, without the
+      # folder named after the artifact, so a pull request that changes only one zone lost its coverage report.
+      - name: Coverage report of the .NET solution in this run
+        if: needs.dotnet.result == 'success'
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          pattern: coverage-*
-          path: sonar
-      - name: One folder per coverage report
-        # download-artifact extracts a lone matching artifact straight into its path, without the artifact's folder.
-        run: |
-          if [ -f sonar/coverage.xml ]; then mkdir -p sonar/coverage-dotnet && mv sonar/coverage.xml sonar/coverage-dotnet/; fi
-          if [ -f sonar/lcov.info ]; then mkdir -p sonar/coverage-webui && mv sonar/lcov.info sonar/coverage-webui/; fi
+          name: coverage-dotnet
+          path: sonar/coverage-dotnet
+      - name: Coverage report of the web UI in this run
+        if: needs.webui.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: coverage-webui
+          path: sonar/coverage-webui
       - name: Coverage reports of main for the zones this push did not change
         if: github.event_name == 'push'
         run: |

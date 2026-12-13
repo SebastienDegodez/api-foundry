@@ -125,21 +125,21 @@ public sealed class MeasureContractCoverageTest
 
     private MeasureContractCoverageUseCase Coverage(ITeamFolderGateway teamFolder)
     {
-        var observedExchanges = new ListObservedExchangesUseCase(traffic, traffic, traffic);
+        var observedExchanges = new ObservedTrafficExchanges(new ListObservedExchangesUseCase(traffic, traffic, traffic));
         var teamContracts = new ListTeamContractsUseCase(
             new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
             sources,
-            new RetrieveDeclaredContractFilesUseCase(sources),
+            new TeamDeclaredContractFiles(new RetrieveDeclaredContractFilesUseCase(sources)),
             new RepositoryDeclaration(sources),
             sources,
             sources);
         var decisions = new NoPathDecisions();
         return new MeasureContractCoverageUseCase(
-            new TrafficFlows(teamContracts, contractReader, sources, new RetrieveTrafficMappingsUseCase(new NoTrafficMappings())),
+            new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new NoTrafficMappings()))),
             observedExchanges,
             new PathPatterns(teamContracts, contractReader, observedExchanges, new RetrieveTeamDictionariesUseCase(teamFolder), decisions),
             decisions,
-            new RetrieveObservationWindowUseCase(traffic, traffic, traffic),
+            new TrafficObservationWindows(new RetrieveObservationWindowUseCase(traffic, traffic, traffic)),
             new CoverageServers());
     }
 

@@ -20,13 +20,13 @@ public sealed class TrafficFlows
 
     private readonly TeamRestContracts contracts;
     private readonly IMicrocksContractsGateway microcks;
-    private readonly RetrieveTrafficMappingsUseCase mappings;
+    private readonly ITrafficMappings mappings;
 
     public TrafficFlows(
         ListTeamContractsUseCase teamContracts,
         IContractReaderGateway contractReader,
         IMicrocksContractsGateway microcks,
-        RetrieveTrafficMappingsUseCase mappings)
+        ITrafficMappings mappings)
     {
         contracts = new TeamRestContracts(teamContracts, contractReader);
         this.microcks = microcks;
@@ -43,7 +43,7 @@ public sealed class TrafficFlows
     internal CorrespondenceTable Table(TeamSpaceId teamSpaceId, TeamRestContracts.Read read)
     {
         var labels = Labels();
-        var mapped = mappings.Retrieve(teamSpaceId).Flows;
+        var mapped = mappings.Of(teamSpaceId).Flows;
         return new CorrespondenceTable(read.Contracts
             .Where(contract => contract.Owner.Admits(teamSpaceId))
             .Select(contract => contract.Contract.Api)
@@ -65,7 +65,7 @@ public sealed class TrafficFlows
     {
         var known = table.Stream().Select(api => api.Api.Name.Value + " " + api.Api.Version.Value).ToHashSet(StringComparer.Ordinal);
         var unknown = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var flow in mappings.Retrieve(teamSpaceId).Flows
+        foreach (var flow in mappings.Of(teamSpaceId).Flows
             .Where(flow => Names(flow.Service))
             .Where(flow => !known.Contains(Written(flow))))
         {

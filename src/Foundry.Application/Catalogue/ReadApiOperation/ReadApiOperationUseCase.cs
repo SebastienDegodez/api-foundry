@@ -1,5 +1,6 @@
 using Foundry.Application.Shared.Contract;
 using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Catalogue;
 
@@ -8,7 +9,8 @@ namespace Foundry.Application.Catalogue;
 /// read in what the last pass of the projection kept (<see cref="ICatalogueStoreGateway"/>,
 /// <see cref="IApiOperationsStoreGateway"/>), never in Microcks: its card, the address of its mock (<see cref="MockAddress"/>)
 /// in the Microcks at <c>mocks</c>, the address the browser reaches (none when Foundry knows none), dated by the last pass
-/// and stale strictly beyond the threshold of the instance, as the catalogue. Refused with
+/// and stale strictly beyond the threshold of the instance, as the catalogue; the page of an operation shows the examples a merged pull request delivered for it, those a
+/// person reviewed, then apart those the team's rule accepted (EP-001-S07). Refused with
 /// <see cref="ApiNotInCatalogueException"/> for an API the catalogue does not hold, and with
 /// <see cref="OperationNotFoundException"/> for an operation the version in force does not hold.
 /// </summary>
@@ -24,7 +26,7 @@ public sealed class ReadApiOperationUseCase(
         var last = catalogue.Read();
         var entry = last?.Entries.Named(query.Api) ?? throw new ApiNotInCatalogueException(query.Api);
         var described = operations.Read(entry.Api.Identity)?.Operations ?? [];
-        var asked = query.Operation is { } name ? Asked(described, query, name) : null;
+        var asked = query.Operation is { } name ? Asked(described, query, name, entry.Examples) : null;
         var verification = last.VerificationAt(clock.GetUtcNow());
         return new ApiOperationViewModel(
             entry.Api.Identity,
@@ -36,8 +38,11 @@ public sealed class ReadApiOperationUseCase(
             asked);
     }
 
-    private static OperationPageViewModel Asked(IReadOnlyList<DescribedOperation> described, ReadApiOperationQuery query, string name) =>
+    private static OperationPageViewModel Asked(IReadOnlyList<DescribedOperation> described, ReadApiOperationQuery query, string name, ApiExamples examples) =>
         described.FirstOrDefault(operation => operation.Name == name) is { } operation
             ? new OperationPageViewModel(operation.Name, operation.Key, operation.Group, operation.Fields)
+            {
+                Examples = OperationExamplesViewModel.Of(examples, new OperationKey(operation.Key)),
+            }
             : throw new OperationNotFoundException(query.Api, name);
 }

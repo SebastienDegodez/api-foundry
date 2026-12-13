@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Shared.ContractAudits;
@@ -22,9 +23,9 @@ public sealed class LeftOutContractsTests
     {
         var ownership = new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources)));
         var declared = new RetrieveDeclaredContractFilesUseCase(sources);
-        var owned = new OwnedAudits(sources, ownership, declared, new RetrievePrimarySourceUseCase(new ByDefault()));
+        var owned = new OwnedAudits(sources, ownership, new TeamDeclaredRepositories(declared), new RetrievePrimarySourceUseCase(new ByDefault()));
         var auditContracts = new AuditContractsUseCase(
-            new ListTeamContractsUseCase(ownership, sources, declared, new RepositoryDeclaration(sources), sources, sources),
+            new ListTeamContractsUseCase(ownership, sources, new TeamDeclaredContractFiles(declared), new RepositoryDeclaration(sources), sources, sources),
             sources,
             new TeamRulesets(new RetrieveAuditRuleChoicesUseCase(sources)),
             new StoppedClock(),

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { FieldRules, FieldType, OperationField } from '../../shared/kernel/foundry';
-import { cardLine, fieldRows, fieldTypeText, numberText, operationGroups, ruleText, verifiedText } from './operations';
+import type { FieldRules, FieldType, OperationExample, OperationField } from '../../shared/kernel/foundry';
+import { cardLine, exampleLines, fieldRows, fieldTypeText, numberText, operationGroups, ruleText, verifiedText } from './operations';
 
 const label = (key: string, ...parameters: unknown[]) => [key, ...parameters].join('|');
 const french = (key: string, ...parameters: unknown[]) => {
@@ -137,5 +137,62 @@ describe('operations', () => {
     [{ verifiedAt: null, stale: false }, null]
   ])('dates the page by its last verification %j, « ancienne » once Foundry finds it stale', (page, text) => {
     expect(verifiedText(french, page)).toBe(text);
+  });
+
+  // EP-001-S07 (FR-104, NFR-02): each example as the page writes it, from the facts Foundry gives; never a value, never
+  // « vérifié » (AC-04).
+  const examples = (key: string, ...parameters: unknown[]) => {
+    const patterns: Record<string, string> = {
+      'ui.operations.examples.nominal': 'nominal',
+      'ui.operations.examples.error': 'erreur {0}',
+      'ui.operations.examples.errorUnknown': 'erreur',
+      'ui.operations.examples.technique': 'technique : {0}',
+      'ui.operations.examples.provenance': 'provenance : {0}',
+      'ui.operations.examples.noProvenance': 'provenance : —',
+      'ui.operations.examples.reviewed': 'relu et livré',
+      'ui.operations.examples.reviewedBy': 'relu par {0} le {1}',
+      'ui.operations.examples.reviewedByUndated': 'relu par {0}',
+      'ui.operations.examples.automatic': 'accepté par la règle automatique, non relu',
+      'ui.operations.examples.delivered': 'livré le {0}',
+      'ui.origin.kind.dictionary': 'dictionnaire',
+      'ui.origin.kind.technique': 'technique'
+    };
+    return (patterns[key] ?? key).replace(/\{(\d+)\}/g, (_placeholder, index: string) => String(parameters[Number(index)]));
+  };
+  const technique = (code: string) => ({ nominal: 'Nominal', 'declared-error': 'Erreurs déclarées' })[code] ?? code;
+  const example = (overrides: Partial<OperationExample>): OperationExample => ({
+    example: 'remboursement-total', kind: 'nominal', status: '201', technique: 'nominal', origins: ['dictionary'],
+    reviewedBy: 'Inès Garnier', reviewedAt: '2026-12-08T09:12:00Z', deliveredAt: '2026-12-08T16:30:00Z', ...overrides
+  });
+
+  it('writes each example reviewed and delivered with its kind, technique, provenance and reviewer, then apart those of the automatic rule', () => {
+    const local = (day: number, hours: number) => new Date(2026, 11, day, hours, 0).toISOString();
+    expect(exampleLines(examples, technique, {
+      reviewed: [
+        example({ reviewedAt: local(8, 9) }),
+        example({ example: 'montant-superieur-au-paiement', kind: 'error', status: '422', technique: 'declared-error', origins: ['technique'], reviewedAt: local(8, 9) }),
+        example({ example: 'remboursement-sans-statut', kind: 'error', status: null, technique: 'constraint-negative', origins: [], reviewedAt: null })],
+      automatic: [example({ example: 'remboursement-partiel', reviewedBy: null, reviewedAt: null, deliveredAt: local(10, 9) })]
+    })).toEqual({
+      reviewed: [
+        { key: 'remboursement-total', name: 'remboursement-total', kind: 'nominal', technique: 'technique : Nominal', provenance: 'provenance : dictionnaire',
+          standing: 'relu et livré', by: 'relu par Inès Garnier le 2026-12-08' },
+        { key: 'montant-superieur-au-paiement', name: 'montant-superieur-au-paiement', kind: 'erreur 422', technique: 'technique : Erreurs déclarées',
+          provenance: 'provenance : technique', standing: 'relu et livré', by: 'relu par Inès Garnier le 2026-12-08' },
+        { key: 'remboursement-sans-statut', name: 'remboursement-sans-statut', kind: 'erreur', technique: 'technique : constraint-negative',
+          provenance: 'provenance : —', standing: 'relu et livré', by: 'relu par Inès Garnier' }],
+      automatic: [
+        { key: 'remboursement-partiel', name: 'remboursement-partiel', kind: 'nominal', technique: 'technique : Nominal', provenance: 'provenance : dictionnaire',
+          standing: 'accepté par la règle automatique, non relu', by: 'livré le 2026-12-10' }]
+    });
+  });
+
+  it.each([null, undefined])('writes no example before Foundry answered them (%s)', answered => {
+    expect(exampleLines(examples, technique, answered)).toEqual({ reviewed: [], automatic: [] });
+  });
+
+  it('never writes « vérifié » for an example', () => {
+    const lines = exampleLines(examples, technique, { reviewed: [example({})], automatic: [example({ reviewedBy: null, reviewedAt: null })] });
+    expect(JSON.stringify(lines)).not.toMatch(/vérifié/);
   });
 });

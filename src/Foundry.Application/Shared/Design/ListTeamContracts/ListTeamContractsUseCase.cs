@@ -12,7 +12,7 @@ namespace Foundry.Application.Shared.Design;
 public sealed class ListTeamContractsUseCase(
     ApiOwnership ownership,
     IMicrocksContractsGateway microcks,
-    RetrieveDeclaredContractFilesUseCase declaredFiles,
+    IDeclaredContractFiles declaredFiles,
     RepositoryDeclaration declaration,
     IRepositoryContractFilesGateway files,
     IRepositoryContractsGateway repositories)
@@ -63,7 +63,7 @@ public sealed class ListTeamContractsUseCase(
     }
 
     private DeclaredContractFiles? Readable(TeamSpaceId teamSpaceId) =>
-        declaredFiles.Retrieve(teamSpaceId) is { } declared && declaration.MayRead(teamSpaceId, declared.Repository) ? declared : null;
+        declaredFiles.Of(teamSpaceId) is { } declared && declaration.MayRead(teamSpaceId, declared.Repository) ? declared : null;
 
     private List<TeamContract> ContractFiles(DeclaredContractFiles declared)
     {

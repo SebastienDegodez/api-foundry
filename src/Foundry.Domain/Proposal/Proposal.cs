@@ -115,10 +115,11 @@ public sealed class Proposal
     /// The examples a pull request of this proposal delivers, one per item it does not reject, each with the person who
     /// accepted it, or the team's rule when no person did (FR-104): the lines of the delivered examples journal.
     /// </summary>
+    /// <remarks>Each example carries the status of its response the APIExamples files of the delivery give.</remarks>
     [MethodImpl(MethodImplOptions.Synchronized)]
-    public IReadOnlyList<ExamplePullRequestOpened> ExamplesOpened(PullRequestOpening opening, ItemReviewers reviewers)
+    public IReadOnlyList<ExamplePullRequestOpened> ExamplesOpened(PullRequestOpening opening, ItemReviewers reviewers, ExampleStatuses statuses)
     {
-        return [.. reviewed.DeliveredExamples(reviewers).Select(example => new ExamplePullRequestOpened(example, opening))];
+        return [.. reviewed.DeliveredExamples(reviewers).Select(example => new ExamplePullRequestOpened(statuses.Answered(example), opening))];
     }
 
     [MethodImpl(MethodImplOptions.Synchronized)]

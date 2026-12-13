@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Proposals;
 // Bindings of traffic-dictionary-values.feature: the traffic of Claire's team kept by an in-memory exchange log and read
 // through Traffic observation's ListObservedExchanges, her team's dictionaries in an in-memory team folder, the proposals
@@ -53,7 +54,7 @@ public sealed class TrafficDictionaryValuesSteps
                 ? new AllowedRepositories([new RepositoryName(Forge.GitHub, repository)])
                 : AllowedRepositories.None()));
         listProposals = new ListDictionaryProposalsUseCase(
-            new ListObservedExchangesUseCase(traffic, traffic, traffic),
+            new ObservedTrafficExchanges(new ListObservedExchangesUseCase(traffic, traffic, traffic)),
             new RetrieveTeamDictionariesUseCase(folder),
             new RetrieveDiscardedValuesUseCase(journal));
         discard = new DiscardObservedValueUseCase(listProposals, new DiscardTeamValueUseCase(journal));

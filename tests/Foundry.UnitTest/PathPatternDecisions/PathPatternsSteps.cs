@@ -41,11 +41,11 @@ public sealed partial class PathPatternsSteps
 
     public PathPatternsSteps()
     {
-        var observedExchanges = new ListObservedExchangesUseCase(traffic, traffic, traffic);
+        var observedExchanges = new ObservedTrafficExchanges(new ListObservedExchangesUseCase(traffic, traffic, traffic));
         var teamContracts = new ListTeamContractsUseCase(
             new ApiOwnership(contracts, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(contracts))),
             contracts,
-            new RetrieveDeclaredContractFilesUseCase(contracts),
+            new TeamDeclaredContractFiles(new RetrieveDeclaredContractFilesUseCase(contracts)),
             new RepositoryDeclaration(contracts),
             contracts,
             contracts);
@@ -54,7 +54,7 @@ public sealed partial class PathPatternsSteps
         confirmPathPattern = new ConfirmPathPatternUseCase(listPathPatterns, decisions, decisions);
         correctPathPattern = new CorrectPathPatternUseCase(listPathPatterns, decisions, decisions);
         trafficCandidates = new TrafficCandidates(
-            new TrafficFlows(teamContracts, contractReader, contracts, new RetrieveTrafficMappingsUseCase(new NoTrafficMappings())),
+            new TrafficFlows(teamContracts, contractReader, contracts, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new NoTrafficMappings()))),
             observedExchanges,
             decisions);
     }
