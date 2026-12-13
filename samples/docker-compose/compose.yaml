@@ -146,7 +146,7 @@ services:
       OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
       OTEL_BSP_SCHEDULE_DELAY: "1000"
     ports:
-      - "127.0.0.1:8090:8080"
+      - "127.0.0.1:${GREENHOUSE_PORT:-8090}:8080"
     depends_on:
       - otel-collector
 
@@ -172,6 +172,38 @@ services:
       - ./greenhouse/traffic.sh:/traffic.sh:ro
     depends_on:
       greenhouse:
+        condition: service_started
+
+  # Walkthrough 4 (profile "insurance"): the underwriting service of an insurer, its traces sent straight to Foundry for
+  # claims-team (karim), and the navigation of its advisors, which Foundry turns into Arazzo workflows.
+  #   docker compose -p foundry-sample -f samples/docker-compose/compose.yaml --profile insurance up -d --build --wait
+  underwriting:
+    profiles: ["insurance"]
+    build:
+      context: underwriting
+    environment:
+      # underwriting-cases binds the flow to the contract "Underwriting cases" (contracts/underwriting-cases-1.0.0.yaml).
+      OTEL_SERVICE_NAME: underwriting-cases
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://foundry-api:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      # claims-team's token in traffic/tokens.properties: change both together, or Foundry refuses the exports (401).
+      OTEL_EXPORTER_OTLP_HEADERS: x-foundry-token=fdy_7c31a9e4f05b62d8c1
+      OTEL_BSP_SCHEDULE_DELAY: "1000"
+    ports:
+      - "127.0.0.1:${UNDERWRITING_PORT:-8091}:8080"
+    depends_on:
+      webui:
+        condition: service_healthy
+
+  # Plays the advisors' navigation once, then exits: docker compose ... --profile insurance run --rm advisor-navigation plays it again.
+  advisor-navigation:
+    profiles: ["insurance"]
+    image: curlimages/curl:8.17.0
+    entrypoint: ["/bin/sh", "/advisor.sh"]
+    volumes:
+      - ./underwriting/advisor.sh:/advisor.sh:ro
+    depends_on:
+      underwriting:
         condition: service_started
 
 volumes:

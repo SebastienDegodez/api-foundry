@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using System.Net.Http.Json;
 using System.Text;
 using DotNet.Testcontainers.Builders;
 using Foundry.Api.Traffic;
@@ -60,6 +61,30 @@ public sealed class SqliteStateStorageApiTest(SharedInfrastructure infrastructur
             contract.GetProperty("decidedBy").GetString(), contract.GetProperty("decidedAt").GetString()));
     }
 
+    // Walking skeleton of the stores of StoreServices in sqlite mode (S3, AC-04): whatever the order in which the composition
+    // registers them, the path decisions go to the database and are read back from it after a restart.
+    [Fact]
+    public async Task Path_decisions_confirmed_before_a_restart_are_listed_after_it_from_the_SQLite_database()
+    {
+        var database = await AppliedByAtlasAsync();
+        await using (var host = Host(database))
+        {
+            await ReceiveAsync(host, await File.ReadAllTextAsync(Path.Combine(AppContext.BaseDirectory, "Simulations", "reference", "payment-webhooks.otlp.json"),
+                TestContext.Current.CancellationToken));
+            using var confirmed = await SendAsAsync(host, HttpMethod.Post, "/api/traffic/path-patterns/confirmation", "Inès", new { pattern = Paths[0] });
+            Assert.Equal(HttpStatusCode.OK, confirmed.StatusCode);
+        }
+
+        await using var restarted = Host(database);
+        using var listed = await SendAsAsync(restarted, HttpMethod.Get, "/api/traffic/path-patterns", "Inès");
+
+        Assert.Equal(HttpStatusCode.OK, listed.StatusCode);
+        var decision = Assert.Single((await listed.JsonAsync()).GetProperty("decisions").EnumerateArray());
+        Assert.Equal(("confirmed", Paths[0], "Inès"), (decision.GetProperty("decision").GetString(), decision.GetProperty("pattern").GetString(),
+            decision.GetProperty("decider").GetString()));
+        Assert.False(File.Exists(Path.Combine(folder, "decisions", TeamSpace, "path-decisions.jsonl")));
+    }
+
     [Fact]
     public void Foundry_does_not_start_on_a_SQLite_database_without_the_schema_and_creates_no_table()
     {
@@ -75,7 +100,7 @@ public sealed class SqliteStateStorageApiTest(SharedInfrastructure infrastructur
         using var host = Host(database);
 
         var refused = Assert.Throws<InvalidOperationException>(() => host.CreateClient());
-        Assert.Contains("schema version none, Foundry expects version 1", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("schema version none, Foundry expects version 2", refused.Message, StringComparison.Ordinal);
         using var check = new SqliteConnection("Data Source=" + database + ";Pooling=False;Mode=ReadOnly");
         check.Open();
         using var tables = check.CreateCommand();
@@ -147,11 +172,16 @@ public sealed class SqliteStateStorageApiTest(SharedInfrastructure infrastructur
         }
     }
 
-    /// <summary>A request of payments-team by that person.</summary>
-    private static async Task<HttpResponseMessage> SendAsAsync(SqliteHost host, HttpMethod method, string path, string subject)
+    /// <summary>A request of payments-team by that person, with that JSON body when one is given.</summary>
+    private static async Task<HttpResponseMessage> SendAsAsync(SqliteHost host, HttpMethod method, string path, string subject, object? body = null)
     {
         using var client = host.CreateClient();
         using var request = new HttpRequestMessage(method, path);
+        if (body is not null)
+        {
+            request.Content = JsonContent.Create(body);
+        }
+
         request.Headers.Add(TestIdentity.Header, TeamSpace);
         request.Headers.Add(TestIdentity.SubjectHeader, subject);
         return await client.SendAsync(request, TestContext.Current.CancellationToken);
