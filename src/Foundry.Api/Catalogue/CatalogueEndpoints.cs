@@ -35,7 +35,13 @@ internal static class CatalogueEndpoints
         // An operation without operationId is named by its verb and path (« GET /health »): the server leaves the « %2F » of
         // its path escaped in the segment, and it is read back here.
         api.MapGet("/portal/apis/{name}/operations/{operation}", (string name, string operation, ReadApiOperationUseCase read) =>
-            ApiOperationView.Of(read.Handle(new ReadApiOperationQuery(new ApiName(name), operation.Replace("%2F", "/", StringComparison.OrdinalIgnoreCase)))));
+            ApiOperationView.Of(read.Handle(new ReadApiOperationQuery(new ApiName(name), OperationOf(operation)))));
+        // EP-002-S01: the context of an operation for an agent, the page of the operation as the last pass kept it, written
+        // in Markdown in the language of the request (FR-201, NFR-05): the same document as the page, read once.
+        api.MapGet("/portal/apis/{name}/operations/{operation}/context.md", (string name, string operation, HttpRequest request, ReadApiOperationUseCase read, WriteOperationContextUseCase write) =>
+            Results.Text(
+                write.Handle(new WriteOperationContextQuery(read.Handle(new ReadApiOperationQuery(new ApiName(name), OperationOf(operation))), RequestLanguage.Of(request))),
+                "text/markdown; charset=utf-8"));
         // EP-001-S05: the APIs, operations and fields whose name a word typed starts, as the last pass kept them (FR-106, NFR-02).
         api.MapGet("/portal/search", (string? q, SearchCatalogueUseCase search) =>
             CatalogueSearchView.Of(search.Handle(new SearchCatalogueQuery(q ?? string.Empty))));
@@ -63,6 +69,9 @@ internal static class CatalogueEndpoints
         "divergences" => ContractState.WithDivergences,
         _ => throw new MalformedRequestException("state is without-contract, proposed or divergences"),
     };
+
+    /// <summary>The operation the address names, the « %2F » of the path of one without operationId read back.</summary>
+    private static string OperationOf(string operation) => operation.Replace("%2F", "/", StringComparison.OrdinalIgnoreCase);
 
     private static ApiProtocol? ProtocolOf(string? protocol) => string.IsNullOrWhiteSpace(protocol) ? null : new ApiProtocol(protocol);
 }

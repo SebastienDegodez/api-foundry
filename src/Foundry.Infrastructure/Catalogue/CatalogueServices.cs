@@ -7,6 +7,7 @@ using Foundry.Application.Shared.Design;
 using Foundry.Domain.Catalogue;
 using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.Forges;
+using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Settings;
 using Foundry.Infrastructure.Stores;
 using Microsoft.Extensions.Configuration;
@@ -66,6 +67,9 @@ public static class CatalogueServices
         services.TryAddSingleton(provider => new ReadApiOperationUseCase(
             provider.GetRequiredService<ICatalogueStoreGateway>(), provider.GetRequiredService<IApiOperationsStoreGateway>(),
             provider.GetRequiredService<StalenessThreshold>(), MocksOf(configuration), provider.GetRequiredService<TimeProvider>()));
+        // EP-002-S01: the context of an operation for an agent, the page of the operation written in Markdown.
+        services.TryAddSingleton<IOperationContextWording, MessagesOperationContextWording>();
+        services.TryAddSingleton<WriteOperationContextUseCase>();
         services.TryAddSingleton<ReadProposedContractUseCase>();
         // EP-001-S07: the examples reviewed and delivered of each API, through the delivered examples journal of every team space.
         services.TryAddSingleton<ListMergedExamplesUseCase>();
