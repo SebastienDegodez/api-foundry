@@ -1,4 +1,4 @@
-namespace Foundry.Domain.TeamContext;
+namespace Foundry.Domain.SharedKernel;
 
 /// <summary>
 /// A skill or an agent a team space applies through its AI (E4.1): well formed, as <see cref="TeamSkills"/> accepted it,

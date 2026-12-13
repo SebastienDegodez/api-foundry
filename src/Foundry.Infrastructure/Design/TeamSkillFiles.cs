@@ -1,15 +1,14 @@
 using Foundry.Application.Design;
-using Foundry.Application.Shared.TeamContext;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.SharedKernel;
-using Foundry.Domain.TeamContext;
 
 namespace Foundry.Infrastructure.Design;
 
 /// <summary>
-/// Test design's port <see cref="ITeamSkills"/> answered by Team context's open host service
-/// <see cref="RetrieveTeamSkillsUseCase"/> (E4.1): the read is delegated to it.
+/// Test design's port <see cref="ITeamSkills"/> answered by Team context's published query <see cref="ITeamSpaceSkills"/>
+/// (E4.1): the read is delegated to it.
 /// </summary>
-public sealed class TeamSkillFiles(RetrieveTeamSkillsUseCase skills) : ITeamSkills
+public sealed class TeamSkillFiles(ITeamSpaceSkills skills) : ITeamSkills
 {
-    public TeamSkills Of(TeamSpaceId teamSpaceId) => skills.Retrieve(teamSpaceId);
+    public TeamSkills Of(TeamSpaceId teamSpaceId) => skills.SkillsOf(teamSpaceId);
 }

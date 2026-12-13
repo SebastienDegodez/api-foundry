@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace Foundry.Domain.TeamContext;
+namespace Foundry.Domain.SharedKernel;
 
 /// <summary>
 /// The name of a skill or an agent of the company or of a team (E4.1): <c>payments-iban-rules</c>. Lower-case letters

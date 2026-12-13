@@ -2,13 +2,13 @@
 
 The company and each team version their skills and agents next to their configuration; the AI a team space allows applies them when it fills a gap, and each value it produced names the skill and the commit it was read at. A skill that is not well formed is refused, naming its file, and the generation goes on without it. A skill acts only through the AI: without AI, it is never read for a generation (E4.1, answer of 2026-11-15; PRD §10, §11 Isolation, §11 Audit, §14 « Skills et agents »).
 
-Contexts: [Team context](../teamcontext.md) (reads the skills, refuses the malformed ones), [Test design](../design.md) (asks the AI with them, cites them in the origin of a value, journals them). Tactical design: [teamcontext.md](../../../architecture/teamcontext.md) § Published contract (`RetrieveTeamSkills`) and § Gateway (`ITeamSkillFilesGateway`), [design.md](../../../architecture/design.md) § Gateways (`IAiEngineGateway`: `AiQuestion` with its skills). Builds on [AI gap filling](../ai-gap-filling/README.md) and [AI provider administration](../ai-provider-administration/README.md). PRD: E4.1, §10, §11 Isolation, §11 Audit, §19 (Contexte, zone 5).
+Contexts: [Team context](../teamcontext.md) (reads the skills, refuses the malformed ones), [Test design](../design.md) (asks the AI with them, cites them in the origin of a value, journals them). Tactical design: [teamcontext.md](../../../architecture/teamcontext.md) § Published contract (`ITeamSpaceSkills.SkillsOf`) and § Gateway (`ITeamSkillFilesGateway`), [design.md](../../../architecture/design.md) § Gateways (`IAiEngineGateway`: `AiQuestion` with its skills). Builds on [AI gap filling](../ai-gap-filling/README.md) and [AI provider administration](../ai-provider-administration/README.md). PRD: E4.1, §10, §11 Isolation, §11 Audit, §19 (Contexte, zone 5).
 
 ```mermaid
 timeline
   title Team skills and agents
   section Command
-    RetrieveTeamSkills : Query from Test design, raises no event
+    SkillsOf : Query from Test design, raises no event
     GenerateExamples : asks the AI with the skills, cites the skill and its commit in each value it produced
     ListTeamSkills : Query, raises no event
   section Event
@@ -32,7 +32,7 @@ Context: Team context. Trigger: Test design, through the open host service `Foun
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `RetrieveTeamSkills` | `TeamSpaceId: TeamSpaceId` |
+| Trigger | Query | `ITeamSpaceSkills.SkillsOf` | `TeamSpaceId: TeamSpaceId` |
 | Outcome | Read Model | `TeamSkills` | `Skills: list of TeamSkill (Name: SkillName, Scope: company or team, Kind: skill or agent, File: text, Description: text, Instructions: text, Commit: SkillVersion?)`, `Refused: list of SkillRefusal (Scope, File: text, Defect: SkillDefect)` |
 
 Rules:
@@ -75,7 +75,7 @@ Context: Team context, for the Context screen (zone 5, « Skills and agents »).
 | Trigger | Query | `ListTeamSkills` | `TeamSpaceId: TeamSpaceId` |
 | Outcome | Read Model | `TeamSkillList` | `Skills: list of (Name, From: company or team, Kind: skill or agent, File, Description, Commit?)`, `Refused: list of (From, File, Reason)` |
 
-Rules: the same reading as `RetrieveTeamSkills`; the instructions are not shown. The screen lists each skill with where it comes from (« Company », « Team · .foundry/skills/ ») and its effect (its description), then each refused file with where it comes from and its reason in the person's language; it says that skills act only through the AI, and that they are not used when the team space uses no AI. Read only: a skill changes by pull request in the repository.
+Rules: the same reading as `ITeamSpaceSkills.SkillsOf`; the instructions are not shown. The screen lists each skill with where it comes from (« Company », « Team · .foundry/skills/ ») and its effect (its description), then each refused file with where it comes from and its reason in the person's language; it says that skills act only through the AI, and that they are not used when the team space uses no AI. Read only: a skill changes by pull request in the repository.
 
 Observed: `TeamSkillList.Skills`, `TeamSkillList.Refused`.
 

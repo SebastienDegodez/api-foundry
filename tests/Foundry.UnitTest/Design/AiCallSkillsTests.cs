@@ -1,4 +1,5 @@
 using Foundry.Application.Design;
+using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 
 namespace Foundry.UnitTest.Design;

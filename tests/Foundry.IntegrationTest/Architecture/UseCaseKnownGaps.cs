@@ -79,7 +79,6 @@ internal static class UseCaseKnownGaps
         "Foundry.Infrastructure.Catalogue.TestDesignTrafficDivergences",
         "Foundry.Infrastructure.ContractAudits.DesignTeamContracts",
         "Foundry.Infrastructure.Design.ProposalSubmissions",
-        "Foundry.Infrastructure.Design.TeamSkillFiles",
         "Foundry.Infrastructure.Design.TeamValueDiscards",
         "Foundry.Infrastructure.Traffic.ContractServedHosts",
     ];

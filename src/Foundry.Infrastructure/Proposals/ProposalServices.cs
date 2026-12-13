@@ -190,7 +190,7 @@ public static class ProposalServices
         services.TryAddSingleton(_ => AlgorithmCatalog.Of([]));
         services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
         services.TryAddSingleton<IAiChoices, TeamAiChoices>();
-        services.TryAddSingleton<RetrieveTeamSkillsUseCase>();
+        services.TryAddSingleton<ITeamSpaceSkills, TeamSpaceSkills>();
         services.TryAddSingleton<ITeamSkills, TeamSkillFiles>();
         services.TryAddSingleton(provider => new GenerateExamplesUseCase(
             provider.GetRequiredService<IGenerationSettings>(), provider.GetRequiredService<IContractReaderGateway>(),

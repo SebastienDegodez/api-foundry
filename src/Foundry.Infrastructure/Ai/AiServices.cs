@@ -1,7 +1,6 @@
 using Foundry.Application.TeamSpace;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.Design;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Settings;
 using Foundry.Infrastructure.Stores;
@@ -48,7 +47,7 @@ public static class AiServices
     {
         services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
         services.TryAddSingleton<IAiChoices, TeamAiChoices>();
-        services.TryAddSingleton<RetrieveTeamSkillsUseCase>();
+        services.TryAddSingleton<ITeamSpaceSkills, TeamSpaceSkills>();
         services.TryAddSingleton<ITeamSkills, TeamSkillFiles>();
         services.TryAddSingleton<ListAiEnginesUseCase>();
         services.TryAddSingleton<ListAiProvidersUseCase>();

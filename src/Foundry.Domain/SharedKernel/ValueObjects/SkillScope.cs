@@ -1,4 +1,4 @@
-namespace Foundry.Domain.TeamContext;
+namespace Foundry.Domain.SharedKernel;
 
 /// <summary>
 /// Where a skill or an agent comes from (E4.1, PRD §3 « Entreprise »): the company's folder, read by every team space,

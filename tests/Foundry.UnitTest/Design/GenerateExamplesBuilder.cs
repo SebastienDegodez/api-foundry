@@ -4,6 +4,7 @@ using Foundry.Application.Design;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Design;
 using Foundry.Infrastructure.Design;
 
@@ -20,7 +21,7 @@ internal sealed class GenerateExamplesBuilder(ITeamFolderGateway teamFolder, ICo
     private IAiChoices? aiChoices;
     private IAiEngineGateway engine = new NoAiEngine();
     private IAiUsageJournalGateway journal = new NoAiUsage();
-    private ITeamSkills teamSkills = new TeamSkillFiles(new RetrieveTeamSkillsUseCase(ITeamSkillFilesGateway.None()));
+    private ITeamSkills teamSkills = new TeamSkillFiles(new TeamSpaceSkills(ITeamSkillFilesGateway.None()));
     private IAiOutputsGateway outputs = IAiOutputsGateway.None();
     private IGapFillingLog log = new NoGapFillingLog();
 
@@ -44,7 +45,7 @@ internal sealed class GenerateExamplesBuilder(ITeamFolderGateway teamFolder, ICo
 
     internal GenerateExamplesBuilder WithSkills(ITeamSkillFilesGateway skills)
     {
-        teamSkills = new TeamSkillFiles(new RetrieveTeamSkillsUseCase(skills));
+        teamSkills = new TeamSkillFiles(new TeamSpaceSkills(skills));
         return this;
     }
 
