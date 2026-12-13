@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ageText, auditText, catalogueRows, importText, ownerText, verificationText, recentChangeLines, verifiedOnText } from './catalogue';
+import { ageText, auditText, catalogueRows, divergencesText, importText, ownerText, verificationText, recentChangeLines, verifiedOnText } from './catalogue';
 
 const label = (key: string, ...parameters: unknown[]) => [key, ...parameters].join('|');
 // Instants written in the time of the machine that runs the tests, as the person's browser reads them.
@@ -37,15 +37,52 @@ describe('catalogue', () => {
   it('writes one row per API, in the order Foundry listed them, with the dated summary of its audit', () => {
     expect(catalogueRows(label, [
       { name: 'acme-payments', version: '2.3.0', protocol: 'REST', owner: { kind: 'team', teams: ['payments-team'] }, importedAt: local(2026, 12, 9, 10, 12),
-        audit: { errors: 2, warnings: 5, auditedAt: local(2026, 12, 9, 10, 20), failedAt: null } },
+        audit: { errors: 2, warnings: 5, auditedAt: local(2026, 12, 9, 10, 20), failedAt: null },
+        divergences: { breaking: 0, nonBreaking: 0, accepted: 0, checkedAt: local(2026, 12, 9, 8, 0), ageMinutes: 120 } },
       { name: 'legacy-invoices', version: '1.0.0', protocol: 'REST', owner: { kind: 'unknown', teams: [] }, importedAt: null,
         audit: { errors: null, warnings: null, auditedAt: null, failedAt: local(2026, 12, 9, 10, 20) } }
     ])).toEqual([
       { key: 'acme-payments 2.3.0', name: 'acme-payments', owner: 'payments-team', kind: 'team', version: 'v2.3.0', imported: 'ui.catalogue.imported|2026-12-09|10:12',
-        audit: 'ui.catalogue.audit.summary|ui.catalogue.audit.errors.many|2|ui.catalogue.audit.warnings.many|5|2026-12-09|10:20', auditFailed: false },
+        audit: 'ui.catalogue.audit.summary|ui.catalogue.audit.errors.many|2|ui.catalogue.audit.warnings.many|5|2026-12-09|10:20', auditFailed: false,
+        divergences: 'ui.catalogue.divergences.checked|ui.catalogue.divergences.none|ui.catalogue.verified|ui.catalogue.age.hours|2' },
       { key: 'legacy-invoices 1.0.0', name: 'legacy-invoices', owner: 'ui.catalogue.owner.unknown', kind: 'unknown', version: 'v1.0.0', imported: 'ui.catalogue.importedUnknown',
-        audit: 'ui.catalogue.audit.failed|2026-12-09|10:20', auditFailed: true }
+        audit: 'ui.catalogue.audit.failed|2026-12-09|10:20', auditFailed: true, divergences: 'ui.catalogue.divergences.notObserved' }
     ]);
+  });
+
+  // EP-001-S10 (FR-102, NFR-02, NFR-03): the divergences Foundry counted and how long ago they were checked, the accepted
+  // ones only once there is one; « pas de trafic observé », never « 0 écart », when no traffic was observed.
+  const divergences = (key: string, ...parameters: unknown[]) => ({
+    'ui.catalogue.divergences.none': '0 écart contrat / trafic',
+    'ui.catalogue.divergences.breaking.zero': `${parameters[0]} écart cassant`,
+    'ui.catalogue.divergences.breaking.one': `${parameters[0]} écart cassant`,
+    'ui.catalogue.divergences.breaking.many': `${parameters[0]} écarts cassants`,
+    'ui.catalogue.divergences.nonBreaking.zero': `${parameters[0]} non cassant`,
+    'ui.catalogue.divergences.nonBreaking.one': `${parameters[0]} non cassant`,
+    'ui.catalogue.divergences.nonBreaking.many': `${parameters[0]} non cassants`,
+    'ui.catalogue.divergences.counts': `${parameters[0]} · ${parameters[1]}`,
+    'ui.catalogue.divergences.accepted.one': `${parameters[0]}, dont ${parameters[1]} accepté`,
+    'ui.catalogue.divergences.accepted.many': `${parameters[0]}, dont ${parameters[1]} acceptés`,
+    'ui.catalogue.divergences.checked': `${parameters[0]} · ${parameters[1]}`,
+    'ui.catalogue.divergences.notObserved': 'pas de trafic observé',
+    'ui.catalogue.verified': `vérifié il y a ${parameters[0]}`,
+    'ui.catalogue.age.hours': `${parameters[0]} h`,
+    'ui.catalogue.age.minutes': `${parameters[0]} min`
+  })[key] ?? key;
+
+  it.each([
+    [{ breaking: 0, nonBreaking: 0, accepted: 0, checkedAt: local(2026, 12, 9, 8, 0), ageMinutes: 120 }, '0 écart contrat / trafic · vérifié il y a 2 h'],
+    [{ breaking: 1, nonBreaking: 3, accepted: 0, checkedAt: local(2026, 12, 9, 8, 0), ageMinutes: 40 }, '1 écart cassant · 3 non cassants · vérifié il y a 40 min'],
+    [{ breaking: 1, nonBreaking: 3, accepted: 1, checkedAt: local(2026, 12, 9, 8, 0), ageMinutes: 40 },
+      '1 écart cassant · 3 non cassants, dont 1 accepté · vérifié il y a 40 min'],
+    [{ breaking: 0, nonBreaking: 2, accepted: 2, checkedAt: local(2026, 12, 9, 8, 0), ageMinutes: 40 },
+      '0 écart cassant · 2 non cassants, dont 2 acceptés · vérifié il y a 40 min'],
+    [{ breaking: 2, nonBreaking: 1, accepted: null, checkedAt: local(2026, 12, 9, 8, 0), ageMinutes: 65 }, '2 écarts cassants · 1 non cassant · vérifié il y a 1 h 5 min'],
+    [{ breaking: null, nonBreaking: null, accepted: null, checkedAt: null, ageMinutes: null }, 'pas de trafic observé'],
+    [null, 'pas de trafic observé'],
+    [undefined, 'pas de trafic observé']
+  ])('writes the divergences %j as « %s », a dated fact, never a verdict', (counted, text) => {
+    expect(divergencesText(divergences, counted)).toBe(text);
   });
 
   // EP-001-S03 (FR-102, NFR-03): the two numbers and the date, « pas encore audité », the failure dated beside the last

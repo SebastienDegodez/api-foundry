@@ -7,10 +7,12 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Api.Catalogue;
 
 /// <summary>
-/// The catalogue of the portal (FR-101, FR-102, NFR-03): <c>GET /api/portal/catalogue?scope=all|mine|common&amp;protocol=</c>,
+/// The catalogue of the portal (FR-101, FR-102, NFR-03): <c>GET /api/portal/catalogue?scope=all|mine|common&amp;protocol=&amp;state=divergences</c>,
 /// signed in, no team space asked. <c>scope</c> is « Toutes » (<c>all</c>, the default), « Mes API » (<c>mine</c>: every
 /// team of the caller's identity, never the administrators' group) or « Communes » (<c>common</c>); any other value is a
-/// bare 400. <c>protocol</c> keeps the APIs served with it; none, every protocol. It reads what the last pass of the
+/// bare 400. <c>protocol</c> keeps the APIs served with it; none, every protocol. <c>state</c> keeps the APIs in that
+/// state: <c>divergences</c>, « avec écarts », the APIs with at least one contract / traffic divergence not accepted
+/// (EP-001-S10); none, every state; any other value is a bare 400. It reads what the last pass of the
 /// projection kept, never Microcks. <c>GET /api/portal/apis/{name}/changes</c>, signed in, no team space asked: the
 /// « Changements » page of an API, its versions proposed before their merge compared with the version in force (FR-301).
 /// </summary>
@@ -35,12 +37,13 @@ internal static class CatalogueEndpoints
         _ => throw new MalformedRequestException("scope is all, mine or common"),
     };
 
-    /// <summary>The state the request names, none for every state.</summary>
-    private static ApiState? StateOf(string? state)
+    /// <summary>The state the request names, none for every state when it names none.</summary>
+    private static ApiState? StateOf(string? state) => state switch
     {
-        _ = state;
-        return null;
-    }
+        null or "" => null,
+        "divergences" => ApiState.WithDivergences,
+        _ => throw new MalformedRequestException("state is divergences"),
+    };
 
     private static ApiProtocol? ProtocolOf(string? protocol) => string.IsNullOrWhiteSpace(protocol) ? null : new ApiProtocol(protocol);
 }

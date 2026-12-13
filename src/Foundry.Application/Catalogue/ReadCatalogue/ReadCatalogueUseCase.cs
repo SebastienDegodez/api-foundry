@@ -7,8 +7,9 @@ namespace Foundry.Application.Catalogue;
 /// filter keeps, dated by that pass as seen at the clock of the instance and stale beyond the staleness threshold of the
 /// instance; empty, undated and never stale before the first one; and the « Changements récents » panel, every comparison
 /// kept, the most recent first, whatever the filter (FR-301). No team space is asked: the portal reads every API, each
-/// with the dated summary of its audit, the only part of the audit the internal view keeps (EP-001-S03). Reading never
-/// reads Microcks.
+/// with the dated summary of its audit, the only part of the audit the internal view keeps (EP-001-S03), and its contract /
+/// traffic divergences as the pass counted them, aged at the clock of the instance; the state chosen, when there is one,
+/// keeps only the entries in that state, on top of the filter (EP-001-S10). Reading never reads Microcks nor the traffic.
 /// </summary>
 public sealed class ReadCatalogueUseCase
 {
@@ -26,10 +27,12 @@ public sealed class ReadCatalogueUseCase
     public CatalogueViewModel Handle(ReadCatalogueQuery query)
     {
         var catalogue = store.Read();
-        var verification = catalogue?.VerificationAt(clock.GetUtcNow()) ?? CatalogueVerification.None;
-        return new((catalogue?.Entries ?? CatalogueEntries.None).KeptBy(query.Filter).Select(entry => new CatalogueApiViewModel(
+        var now = clock.GetUtcNow();
+        var verification = catalogue?.VerificationAt(now) ?? CatalogueVerification.None;
+        var filtered = (catalogue?.Entries ?? CatalogueEntries.None).KeptBy(query.Filter);
+        return new((query.State is { } state ? filtered.KeptIn(state) : filtered).Select(entry => new CatalogueApiViewModel(
             entry.Api.Identity, entry.Import.Owner, entry.Api.Protocol.Name, entry.Import.Date.At, CatalogueAuditViewModel.Of(entry.Audit),
-            CatalogueDivergencesViewModel.NotObserved)))
+            CatalogueDivergencesViewModel.Of(entry.Divergences, now))))
         {
             VerifiedAt = verification.At,
             Age = verification.Age,

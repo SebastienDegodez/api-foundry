@@ -11,9 +11,9 @@ namespace Foundry.Infrastructure.Catalogue;
 /// </summary>
 public sealed class TestDesignTrafficDivergences(CountApiDivergencesUseCase count, StalenessThreshold threshold) : ITrafficDivergencesGateway
 {
-    public IReadOnlyList<CountedApiDivergences> CountedUntil(DateTimeOffset pass)
-    {
-        _ = (count, threshold, pass);
-        return [];
-    }
+    public IReadOnlyList<CountedApiDivergences> CountedUntil(DateTimeOffset pass) =>
+    [
+        .. count.Handle(new CountApiDivergencesQuery(threshold.StartOfWindowEndingAt(pass)))
+            .Select(counted => new CountedApiDivergences(counted.Api, counted.Breaking, counted.NonBreaking, counted.Accepted, counted.LastHour)),
+    ];
 }

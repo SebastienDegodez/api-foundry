@@ -1,3 +1,5 @@
+using Foundry.Domain.Catalogue;
+
 namespace Foundry.Application.Catalogue;
 
 /// <summary>
@@ -10,4 +12,9 @@ public sealed record CatalogueDivergencesViewModel(int? Breaking, int? NonBreaki
 {
     /// <summary>No traffic observed: neither counts nor date.</summary>
     public static CatalogueDivergencesViewModel NotObserved { get; } = new(null, null, null, null, null);
+
+    /// <summary>These divergences as seen at <paramref name="now"/>.</summary>
+    public static CatalogueDivergencesViewModel Of(TrafficDivergences divergences, DateTimeOffset now) => divergences.Check is { } check
+        ? new(check.Counts.Breaking, check.Counts.NonBreaking, check.Counts.Accepted, check.CheckedAt, CatalogueVerification.Of(check.CheckedAt, now).Age)
+        : NotObserved;
 }

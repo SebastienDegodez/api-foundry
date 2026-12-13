@@ -84,6 +84,36 @@ public sealed class FileCatalogueStoreTest : IDisposable
         Assert.Equal([CatalogueAudit.None], Store().Read()?.Entries.Select(entry => entry.Audit));
     }
 
+    /// <summary>EP-001-S10: each API keeps its contract / traffic divergences and when they were checked, or no traffic observed.</summary>
+    [Fact]
+    public void The_divergences_of_each_API_are_read_back_whole()
+    {
+        var catalogue = InternalCatalogue.Of(
+        [
+            Entry("acme-orders", "1.2.0", ApiOwner.Of([new TeamSpaceId("orders-team")]), null)
+                .ObservedAs(TrafficDivergences.Of(new DivergenceCounts(1, 3, 1), PassedAt.AddMinutes(-40))),
+            Entry("acme-payments", "2.3.0", ApiOwner.Of([new TeamSpaceId("payments-team")]), null)
+                .ObservedAs(TrafficDivergences.Of(new DivergenceCounts(0, 0, 0), PassedAt.AddHours(-2))),
+            Entry("geo-referential", "1.3.0", ApiOwner.Common(), null),
+        ], PassedAt);
+
+        Store().Write(catalogue);
+
+        Assert.Equal(catalogue.Entries.Select(entry => entry.Divergences), Store().Read()?.Entries.Select(entry => entry.Divergences));
+    }
+
+    /// <summary>EP-001-S10: the document is additions only; one written before the divergences at the pass reads as no traffic observed.</summary>
+    [Fact]
+    public void A_document_written_before_the_divergences_at_the_pass_reads_every_API_as_no_traffic_observed()
+    {
+        Directory.CreateDirectory(Path.Combine(directory, ".catalogue"));
+        File.WriteAllText(
+            Path.Combine(directory, ".catalogue", "internal.json"),
+            "{\"projectedAt\":\"2026-12-09T10:20:00Z\",\"apis\":[{\"name\":\"acme-payments\",\"version\":\"2.3.0\",\"protocol\":\"REST\",\"owner\":{\"knowledge\":\"KNOWN\",\"teams\":[]}}]}");
+
+        Assert.Equal([TrafficDivergences.NotObserved], Store().Read()?.Entries.Select(entry => entry.Divergences));
+    }
+
     [Fact]
     public void Before_the_first_pass_there_is_no_catalogue() => Assert.Null(Store().Read());
 

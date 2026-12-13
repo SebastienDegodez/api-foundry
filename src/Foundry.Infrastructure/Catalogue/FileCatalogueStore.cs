@@ -140,20 +140,37 @@ internal sealed record StoredCatalogue(string ProjectedAt, List<StoredCatalogueA
 /// One API of the catalogue: its owner's knowledge as a constant name (<c>KNOWN</c>, <c>UNKNOWN</c>), a known owner of no
 /// team being common; its import date in ISO-8601, UTC, absent when Microcks gave none; whether it is the first version of
 /// its name, false when absent; the state of its audit, absent while it was never audited and in a document written before
-/// the audit at the pass (EP-001-S03).
+/// the audit at the pass (EP-001-S03); its contract / traffic divergences, absent when no traffic was observed and in a
+/// document written before they were counted at the pass (EP-001-S10).
 /// </summary>
-internal sealed record StoredCatalogueApi(string Name, string Version, string Protocol, StoredOwner Owner, string? ImportedAt = null, bool FirstVersion = false, StoredAudit? Audit = null)
+internal sealed record StoredCatalogueApi(
+    string Name, string Version, string Protocol, StoredOwner Owner, string? ImportedAt = null, bool FirstVersion = false, StoredAudit? Audit = null,
+    StoredDivergences? Divergences = null)
 {
     internal static StoredCatalogueApi Of(CatalogueEntry entry, CatalogueEntries entries) => new(
         entry.Api.Identity.Name.Value, entry.Api.Identity.Version.Value, entry.Api.Protocol.Name, StoredOwner.Of(entry.Import.Owner),
         entry.Import.Date.At is { } importedAt ? StoreFiles.InstantText(importedAt) : null, entries.IsFirstVersion(entry.Api.Identity.Name),
-        StoredAudit.Of(entry.Audit));
+        StoredAudit.Of(entry.Audit), StoredDivergences.Of(entry.Divergences));
 
     internal CatalogueEntry Entry() => new(
         new ServedApi(ApiIdentity.Of(Name, Version), new ApiProtocol(Protocol)),
         new ApiFacts(
             new ApiImport(Owner.Owner(), new ImportDate(ImportedAt is { } importedAt ? StoreFiles.Instant(importedAt) : null)),
-            Audit?.Audit() ?? CatalogueAudit.None));
+            new ApiFindings(Audit?.Audit() ?? CatalogueAudit.None, Divergences?.Divergences() ?? TrafficDivergences.NotObserved)));
+}
+
+/// <summary>
+/// The contract / traffic divergences of an API: breaking, non-breaking, how many of them its team accepted, and when they
+/// were checked in ISO-8601, UTC; none when no traffic was observed.
+/// </summary>
+internal sealed record StoredDivergences(int Breaking, int NonBreaking, int Accepted, string CheckedAt)
+{
+    internal static StoredDivergences? Of(TrafficDivergences divergences) => divergences.Check is { } check
+        ? new(check.Counts.Breaking, check.Counts.NonBreaking, check.Counts.Accepted, StoreFiles.InstantText(check.CheckedAt))
+        : null;
+
+    internal TrafficDivergences Divergences() =>
+        TrafficDivergences.Of(new DivergenceCounts(Breaking, NonBreaking, Accepted), StoreFiles.Instant(CheckedAt));
 }
 
 /// <summary>
@@ -262,7 +279,7 @@ internal sealed record StoredChange(string Part, List<string> Location, string K
             new ChangeJudgement(new ChangeSign(Sign), new ChangeVerdict(Verdict)));
 }
 
-/// <summary>The JSON of the catalogue document, generated at build time (Native AOT, no reflection): camel-case names, every field but the import date and the audit required.</summary>
+/// <summary>The JSON of the catalogue document, generated at build time (Native AOT, no reflection): camel-case names, every field but the import date, the audit and the divergences required.</summary>
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     RespectNullableAnnotations = true, RespectRequiredConstructorParameters = true)]
 [JsonSerializable(typeof(StoredCatalogue))]

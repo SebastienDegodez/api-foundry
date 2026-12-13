@@ -19,7 +19,8 @@ namespace Foundry.IntegrationTest.Api;
 /// <c>GET /api/portal/catalogue</c> with bearer tokens of the <c>foundry</c> realm of the shared Keycloak, the caller's
 /// teams read from the <c>groups</c> claim. Lucas belongs to checkout-team and payments-team, the administrator only to
 /// the administrators' group (<c>foundry-admins</c>), Karim to claims-team. The catalogue is the document a last pass kept
-/// in the host's shared directory (acme-payments of payments-team, acme-orders of orders-team, acme-admin of a team named
+/// in the host's shared directory (acme-payments of payments-team with no divergence, acme-orders of orders-team with
+/// divergences none of which is accepted, acme-admin of a team named
 /// as the administrators' group, acme-geo common, acme-legacy of an unknown owner): the administrator's group is never one
 /// of their teams, so acme-admin is listed under « Toutes » and never under their « Mes API »; Microcks is stopped (nothing listens at its address), so every pass of the host fails
 /// and writes nothing; the clock of the host is the test's.
@@ -40,7 +41,11 @@ public sealed class CatalogueFiltersEntryTest(SharedInfrastructure infrastructur
     [InlineData("karim", "?scope=common", new[] { "acme-geo" })]
     [InlineData("karim", "?scope=all&protocol=REST", new[] { "acme-admin", "acme-geo", "acme-legacy", "acme-orders", "acme-payments" })]
     [InlineData("karim", "?scope=common&protocol=REST", new[] { "acme-geo" })]
-    public async Task Each_person_reads_the_APIs_of_the_scope_and_protocol_they_chose_and_the_protocol_filter_offers_REST_alone(
+    [InlineData("karim", "?state=divergences", new[] { "acme-orders" })]
+    [InlineData("karim", "?scope=all&state=", new[] { "acme-admin", "acme-geo", "acme-legacy", "acme-orders", "acme-payments" })]
+    [InlineData("karim", "?scope=common&state=divergences", new string[0])]
+    [InlineData("lucas", "?scope=mine&state=divergences", new string[0])]
+    public async Task Each_person_reads_the_APIs_of_the_scope_protocol_and_state_they_chose_and_the_protocol_filter_offers_REST_alone(
         string person, string filters, string[] listed)
     {
         using var host = new CatalogueHost(Realm(), LastPass);
@@ -74,6 +79,17 @@ public sealed class CatalogueFiltersEntryTest(SharedInfrastructure infrastructur
         using var client = await SignedIn(host, "karim");
 
         using var response = await client.GetAsync(Catalogue + "?scope=team", TestContext.Current.CancellationToken);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task A_state_the_catalogue_does_not_offer_is_refused_400()
+    {
+        using var host = new CatalogueHost(Realm(), LastPass);
+        using var client = await SignedIn(host, "karim");
+
+        using var response = await client.GetAsync(Catalogue + "?state=conform", TestContext.Current.CancellationToken);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
@@ -138,8 +154,8 @@ public sealed class CatalogueFiltersEntryTest(SharedInfrastructure infrastructur
         {
             new FileCatalogueStore(decisions.FullName).Write(InternalCatalogue.Of(
             [
-                Entry("acme-payments", "2.3.0", ApiOwner.Of([new TeamSpaceId("payments-team")])),
-                Entry("acme-orders", "1.2.0", ApiOwner.Of([new TeamSpaceId("orders-team")])),
+                Entry("acme-payments", "2.3.0", ApiOwner.Of([new TeamSpaceId("payments-team")])).ObservedAs(Divergences(0, 0)),
+                Entry("acme-orders", "1.2.0", ApiOwner.Of([new TeamSpaceId("orders-team")])).ObservedAs(Divergences(1, 3)),
                 Entry("acme-admin", "1.0.0", ApiOwner.Of([new TeamSpaceId(AdministratorsGroup)])),
                 Entry("acme-geo", "1.3.0", ApiOwner.Common()),
                 Entry("acme-legacy", "1.0.0", ApiOwner.Unknown()),
@@ -167,6 +183,10 @@ public sealed class CatalogueFiltersEntryTest(SharedInfrastructure infrastructur
 
         private static CatalogueEntry Entry(string name, string version, ApiOwner owner) =>
             new(new ServedApi(ApiIdentity.Of(name, version), ApiProtocol.Rest), new ApiImport(owner, new ImportDate(null)));
+
+        /// <summary>These divergences, none accepted, checked 40 minutes before the last pass (EP-001-S10).</summary>
+        private static TrafficDivergences Divergences(int breaking, int nonBreaking) =>
+            TrafficDivergences.Of(new DivergenceCounts(breaking, nonBreaking, 0), LastPass - TimeSpan.FromMinutes(40));
 
         /// <summary>The address of a Microcks that is stopped: a local port nothing listens on.</summary>
         private static string NothingListening()

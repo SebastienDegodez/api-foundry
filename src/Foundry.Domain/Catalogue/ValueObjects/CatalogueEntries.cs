@@ -41,6 +41,9 @@ public sealed class CatalogueEntries : IEnumerable<CatalogueEntry>
     /// <summary>The entries the filter keeps, in the same order.</summary>
     public CatalogueEntries KeptBy(CatalogueFilter filter) => new(entries.Where(filter.Keeps), firstVersions);
 
+    /// <summary>The entries in this state, in the same order.</summary>
+    public CatalogueEntries KeptIn(ApiState state) => new(entries.Where(state.Keeps), firstVersions);
+
     /// <summary>The entry of this name; none when the catalogue does not hold it.</summary>
     public CatalogueEntry? Named(ApiName name) => entries.FirstOrDefault(entry => entry.Name() == name);
 

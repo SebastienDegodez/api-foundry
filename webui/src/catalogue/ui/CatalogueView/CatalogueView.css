@@ -58,7 +58,8 @@
     align-items: center;
     gap: 0.4em;
   }
-  .filters label.protocol {
+  .filters label.protocol,
+  .filters label.state {
     color: var(--muted);
     font-weight: 600;
   }

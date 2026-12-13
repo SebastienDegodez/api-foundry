@@ -1,13 +1,14 @@
 // The ViewModel of the catalogue page of the portal (FR-101, FR-102, NFR-01, NFR-03), standalone only: each REST API
 // Foundry listed under the filters chosen (« Toutes », « Mes API », « Communes », and a protocol, which add up), with its
-// owner (its team, « API commune » or « propriétaire inconnu »), its version and when Microcks imported it, and when the
-// catalogue was last verified, « ancienne » once Foundry finds it stale. Read only: the page reads what the last pass of
+// owner (its team, « API commune » or « propriétaire inconnu »), its version, when Microcks imported it and its dated
+// contract / traffic divergences, never a verdict, with a state filter « avec écarts » that adds up to the others
+// (EP-001-S10); and when the catalogue was last verified, « ancienne » once Foundry finds it stale. Read only: the page reads what the last pass of
 // the projection kept, never Microcks; Foundry filters and dates it. Beside them, the « Changements récents » panel (FR-301,
 // NFR-03): each comparison Foundry kept, whatever the filters, and from it or from an API, its « Changements » page. A
 // refusal is shown by the shell; an answer is dropped when it is no longer the one asked for (a new API, other filters, or
 // the end of the screen).
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
-import type { Catalogue, CatalogueScope } from '../../../shared/kernel/foundry';
+import type { Catalogue, CatalogueScope, CatalogueState } from '../../../shared/kernel/foundry';
 import type { CatalogueGateway } from '../../application/CatalogueGateway';
 import { catalogueRows, recentChangeLines, verificationText, verifiedOnText, type CatalogueRow, type RecentChangeLine } from '../../application/catalogue';
 import { labelOf, refusalOf, type Labels, type Refusal } from '../../../shared/kernel/labels';
@@ -21,6 +22,9 @@ export type CatalogueViewModelInput = {
 };
 
 export type ScopeChoice = { value: CatalogueScope; label: string; chosen: boolean };
+
+// A state the state filter offers: '' for every state, then « avec écarts ».
+export type StateChoice = { value: CatalogueState | ''; label: string };
 
 export type CatalogueViewModel = {
   label: (key: string, ...parameters: unknown[]) => string;
@@ -40,6 +44,10 @@ export type CatalogueViewModel = {
   protocol: string;
   protocols: string[];
   chooseProtocol: (protocol: string) => void;
+  // The state chosen, '' for every state, and those the state filter offers.
+  state: CatalogueState | '';
+  states: StateChoice[];
+  chooseState: (state: CatalogueState | '') => void;
   // The « Changements récents » panel once the catalogue is read, and what it says when Foundry kept no comparison.
   recentChanges: RecentChangeLine[] | null;
   recentEmpty: string | null;
@@ -47,6 +55,7 @@ export type CatalogueViewModel = {
 };
 
 const SCOPES: CatalogueScope[] = ['all', 'mine', 'common'];
+const STATES: StateChoice['value'][] = ['', 'divergences'];
 
 export function useCatalogueViewModel({ api, labels, onRefusal, onChanges }: CatalogueViewModelInput): CatalogueViewModel {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
@@ -54,6 +63,7 @@ export function useCatalogueViewModel({ api, labels, onRefusal, onChanges }: Cat
   const [catalogue, setCatalogue] = useState<Catalogue | null>(null);
   const [scope, setScope] = useState<CatalogueScope>('all');
   const [protocol, setProtocol] = useState('');
+  const [state, setState] = useState<CatalogueState | ''>('');
   // The protocols offered stay while other filters are read.
   const [protocols, setProtocols] = useState<string[]>([]);
   // The reading of one API under one set of filters: a new API, other filters, or the end of the screen, closes it.
@@ -62,7 +72,7 @@ export function useCatalogueViewModel({ api, labels, onRefusal, onChanges }: Cat
   useEffect(() => {
     const thisReading = ++reading.current;
     setCatalogue(null);
-    api.catalogue({ scope, protocol: protocol || null }).then(read => {
+    api.catalogue({ scope, protocol: protocol || null, state: state || null }).then(read => {
       if (thisReading === reading.current) {
         setCatalogue(read);
         setProtocols(read.protocols);
@@ -71,9 +81,9 @@ export function useCatalogueViewModel({ api, labels, onRefusal, onChanges }: Cat
     return () => {
       reading.current++;
     };
-  }, [api, scope, protocol]);
+  }, [api, scope, protocol, state]);
 
-  const filtered = scope !== 'all' || protocol !== '';
+  const filtered = scope !== 'all' || protocol !== '' || state !== '';
   return {
     label,
     rows: catalogue && catalogueRows(label, catalogue.apis),
@@ -87,6 +97,9 @@ export function useCatalogueViewModel({ api, labels, onRefusal, onChanges }: Cat
     protocol,
     protocols,
     chooseProtocol: setProtocol,
+    state,
+    states: STATES.map(value => ({ value, label: label(value ? `ui.catalogue.state.${value}` : 'ui.catalogue.state.any') })),
+    chooseState: setState,
     recentChanges: catalogue && recentChangeLines(label, catalogue.recentChanges),
     recentEmpty: catalogue && catalogue.recentChanges.length === 0 ? label('ui.catalogue.recent.empty') : null,
     openChanges: onChanges

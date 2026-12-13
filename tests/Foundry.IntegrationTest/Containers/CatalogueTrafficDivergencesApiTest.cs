@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Foundry.IntegrationTest.Api;
+using Foundry.IntegrationTest.Traffic;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -12,7 +13,9 @@ namespace Foundry.IntegrationTest.Containers;
 /// The dated contract / traffic divergences on each card of the catalogue (EP-001-S10, FR-102, NFR-03) against the shared
 /// Microcks of the run: the walking skeleton, through the .NET host and its projection at start, which reads the traffic
 /// counts a replica of payments-team kept in the shared directory (tests/Resources, the hour of 08:00 UTC, no divergence),
-/// and <c>GET /api/portal/catalogue</c> read by checkout-team at 10:00 UTC.
+/// and <c>GET /api/portal/catalogue</c> read by checkout-team at 10:00 UTC; then AC-02 end to end, a replica that counts in
+/// OTLP the call of refunds.create that carried orderId ord_7Kp2 and amount 2500, its projection that sums them and
+/// counts their divergences into the catalogue, which shows them without a value of the traffic.
 /// </summary>
 [Collection(SharedInfrastructure.MicrocksCollection)]
 public sealed class CatalogueTrafficDivergencesApiTest(SharedInfrastructure infrastructure) : IClassFixture<StartedContainers>, IDisposable
@@ -49,6 +52,58 @@ public sealed class CatalogueTrafficDivergencesApiTest(SharedInfrastructure infr
             divergences.EnumerateObject().Select(field => field.Name).Order(StringComparer.Ordinal));
         Assert.Equal(((int?)0, (int?)0), (Number(divergences, "breaking"), Number(divergences, "nonBreaking")));
     }
+
+    // AC-02: a value the traffic carried never reaches the catalogue, which shows the divergence it made counted.
+    [Fact]
+    public async Task S2_The_catalogue_shows_the_divergences_counted_from_the_traffic_and_never_a_value_it_carried()
+    {
+        var token = TestContext.Current.CancellationToken;
+        infrastructure.Microcks.ImportAsMainArtifact(SharedInfrastructure.Simulation("reference/traffic-counts/acme-payments-2.3.0.yaml"));
+        infrastructure.Microcks.ImportAsSecondaryArtifact(SharedInfrastructure.Simulation("reference/traffic-counts/acme-payments-2.3.0-metadata.yaml"));
+        using var replica = new CountsReplica(
+            infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/'), shared.FullName, new ManualClock(new DateTimeOffset(2026, 12, 9, 10, 0, 0, TimeSpan.Zero)));
+        await replica.ReceiveAsync(1, "{\"paymentId\":\"pay_31Fz9c\",\"amount\":2500,\"orderId\":\"ord_7Kp2\"}", string.Empty, token);
+        Assert.Equal(1, CountsReplica.CallsOf(await replica.OperationOnceCountedAsync("POST /refunds", 1, token)));
+
+        var text = await OnceObserved(replica, "acme-payments", token);
+
+        var acme = Assert.Single(JsonDocument.Parse(text).RootElement.GetProperty("apis").EnumerateArray(), api => api.GetProperty("name").GetString() == "acme-payments");
+        var divergences = acme.GetProperty("divergences");
+        Assert.Equal(((int?)0, (int?)1, (int?)0), (Number(divergences, "breaking"), Number(divergences, "nonBreaking"), Number(divergences, "accepted")));
+        Assert.DoesNotContain("ord_7Kp2", text, StringComparison.Ordinal);
+        Assert.DoesNotContain(Leaves(JsonDocument.Parse(text).RootElement), leaf => leaf == "2500");
+    }
+
+    /// <summary>
+    /// The catalogue as the replica answers it once the card of this API dates its divergences, moving the clock of the
+    /// replica ten minutes at a time (a pass of the projection each), or as it is after the patience.
+    /// </summary>
+    private static async Task<string> OnceObserved(CountsReplica replica, string name, CancellationToken token)
+    {
+        var deadline = DateTimeOffset.UtcNow + Patience;
+        while (true)
+        {
+            var text = await replica.TextAsync(Catalogue, token);
+            var observed = JsonDocument.Parse(text).RootElement.GetProperty("apis").EnumerateArray()
+                .Any(api => api.GetProperty("name").GetString() == name && api.GetProperty("divergences").GetProperty("checkedAt").ValueKind == JsonValueKind.String);
+            if (observed || DateTimeOffset.UtcNow > deadline)
+            {
+                return text;
+            }
+            replica.Clock.MoveTo(replica.Clock.GetUtcNow() + TimeSpan.FromMinutes(10));
+            await Task.Delay(TimeSpan.FromMilliseconds(300), token);
+        }
+    }
+
+    /// <summary>Every text and number a JSON document holds.</summary>
+    private static IEnumerable<string> Leaves(JsonElement element) => element.ValueKind switch
+    {
+        JsonValueKind.Object => element.EnumerateObject().SelectMany(property => Leaves(property.Value)),
+        JsonValueKind.Array => element.EnumerateArray().SelectMany(Leaves),
+        JsonValueKind.String => [element.GetString() ?? string.Empty],
+        JsonValueKind.Number => [element.GetRawText()],
+        _ => [],
+    };
 
     private static int? Number(JsonElement divergences, string field) =>
         divergences.GetProperty(field).ValueKind == JsonValueKind.Number ? divergences.GetProperty(field).GetInt32() : null;

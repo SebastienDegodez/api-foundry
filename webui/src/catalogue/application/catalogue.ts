@@ -1,4 +1,4 @@
-import type { Catalogue, CatalogueApi, CatalogueAudit, CatalogueOwner, RecentChange } from '../../shared/kernel/foundry';
+import type { Catalogue, CatalogueApi, CatalogueAudit, CatalogueDivergences, CatalogueOwner, RecentChange } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
 import { dayAndTime, versionText } from '../../shared/kernel/written';
 // The catalogue of the portal (FR-101, FR-102) as pure functions: what Karim reads of each API Foundry listed. Every rule
@@ -26,8 +26,8 @@ export function verifiedOnText(verifiedAt: string | null): string | null {
 // A count of the audit as the message files write it: zero, one or many (« 0 erreur » in French, « 0 errors » in English).
 const COUNT_FORMS: Record<number, string> = { 0: 'zero', 1: 'one' };
 
-function countText(label: Label, key: string, count: number): string {
-  return label(`${key}.${COUNT_FORMS[count] ?? 'many'}`, count);
+function countText(label: Label, key: string, count: number, ...before: unknown[]): string {
+  return label(`${key}.${COUNT_FORMS[count] ?? 'many'}`, ...before, count);
 }
 
 // The dated summary of the last audit of an API as Foundry kept it (EP-001-S03, FR-102, NFR-03): « audit : 2 erreurs,
@@ -46,6 +46,24 @@ export function auditText(label: Label, audit: CatalogueAudit | null | undefined
   return failed ? label('ui.catalogue.audit.failed', ...failed) : label('ui.catalogue.audit.notYet');
 }
 
+// The contract / traffic divergences of an API as Foundry counted them (EP-001-S10, FR-102, NFR-02, NFR-03): « 0 écart
+// contrat / trafic · vérifié il y a 2 h », « 1 écart cassant · 3 non cassants, dont 1 accepté · vérifié il y a 40 min »
+// (the accepted ones only once there is one), or « pas de trafic observé », never « 0 écart », when no traffic was
+// observed. A dated fact, never a verdict nor a value of the traffic; the page counts nothing again.
+export function divergencesText(label: Label, divergences: CatalogueDivergences | null | undefined): string {
+  if (!divergences || divergences.ageMinutes === null || divergences.breaking === null || divergences.nonBreaking === null) {
+    return label('ui.catalogue.divergences.notObserved');
+  }
+  const { breaking, nonBreaking } = divergences;
+  const accepted = divergences.accepted ?? 0;
+  const counts = breaking + nonBreaking === 0
+    ? label('ui.catalogue.divergences.none')
+    : label('ui.catalogue.divergences.counts', countText(label, 'ui.catalogue.divergences.breaking', breaking),
+      countText(label, 'ui.catalogue.divergences.nonBreaking', nonBreaking));
+  const found = accepted > 0 ? countText(label, 'ui.catalogue.divergences.accepted', accepted, counts) : counts;
+  return label('ui.catalogue.divergences.checked', found, label('ui.catalogue.verified', ageText(label, divergences.ageMinutes)));
+}
+
 export type CatalogueRow = {
   key: string;
   name: string;
@@ -55,9 +73,10 @@ export type CatalogueRow = {
   imported: string;
   audit: string;
   auditFailed: boolean;
+  divergences: string;
 };
 
-// One row per API, in the order Foundry listed them, with the dated summary of its audit.
+// One row per API, in the order Foundry listed them, with the dated summary of its audit and its divergences.
 export function catalogueRows(label: Label, apis: CatalogueApi[]): CatalogueRow[] {
   return apis.map(api => ({
     key: `${api.name} ${api.version}`,
@@ -67,7 +86,8 @@ export function catalogueRows(label: Label, apis: CatalogueApi[]): CatalogueRow[
     version: versionText(api.version),
     imported: importText(label, api.importedAt),
     audit: auditText(label, api.audit),
-    auditFailed: Boolean(dayAndTime(api.audit?.failedAt))
+    auditFailed: Boolean(dayAndTime(api.audit?.failedAt)),
+    divergences: divergencesText(label, api.divergences)
   }));
 }
 

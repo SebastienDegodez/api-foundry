@@ -7,9 +7,10 @@ const viewModel = (overrides: Partial<CatalogueViewModel> = {}): CatalogueViewMo
   label: key => `[${key}]`,
   rows: [
     { key: 'acme-payments 2.3.0', name: 'acme-payments', owner: 'payments-team', kind: 'team', version: 'v2.3.0', imported: 'importée le 2026-12-09 à 10:12',
-      audit: 'audit : 2 erreurs, 5 avertissements · audité le 2026-12-09 à 10:20', auditFailed: false },
+      audit: 'audit : 2 erreurs, 5 avertissements · audité le 2026-12-09 à 10:20', auditFailed: false,
+      divergences: '1 écart cassant · 3 non cassants, dont 1 accepté · vérifié il y a 40 min' },
     { key: 'legacy-invoices 1.0.0', name: 'legacy-invoices', owner: 'propriétaire inconnu', kind: 'unknown', version: 'v1.0.0', imported: 'importée le 2026-12-01 à 08:00',
-      audit: 'audit en échec le 2026-12-09 à 10:20', auditFailed: true }],
+      audit: 'audit en échec le 2026-12-09 à 10:20', auditFailed: true, divergences: 'pas de trafic observé' }],
   empty: null,
   verification: 'vérifié il y a 8 min',
   verifiedAt: '2026-12-10T09:00:00Z',
@@ -23,6 +24,9 @@ const viewModel = (overrides: Partial<CatalogueViewModel> = {}): CatalogueViewMo
   protocol: '',
   protocols: ['REST'],
   chooseProtocol: vi.fn(),
+  state: '',
+  states: [{ value: '', label: 'Tous les états' }, { value: 'divergences', label: 'avec écarts' }],
+  chooseState: vi.fn(),
   recentChanges: [{ key: '0 acme-payments 3.0.0', api: 'acme-payments', text: 'acme-payments v2.4.1 → v3.0.0 · 1 cassant · 2026-12-09', breaking: true }],
   recentEmpty: null,
   openChanges: vi.fn(),
@@ -32,15 +36,18 @@ const viewModel = (overrides: Partial<CatalogueViewModel> = {}): CatalogueViewMo
 afterEach(cleanup);
 
 describe('CatalogueView', () => {
-  it('writes the header and one row per API: its name, owner, version, import date and the dated summary of its audit', () => {
+  it('writes the header and one row per API: its name, owner, version, import date, the dated summary of its audit and its divergences', () => {
     const { container } = render(<CatalogueView viewModel={viewModel()} />);
     expect(container.querySelector('section#catalogue')?.getAttribute('aria-labelledby')).toBe('catalogue-title');
     expect(container.querySelector('h2#catalogue-title')?.textContent).toBe('[ui.catalogue.title]');
     expect([...container.querySelectorAll('thead th')].map(cell => cell.textContent))
-      .toEqual(['[ui.catalogue.api]', '[ui.catalogue.owner]', '[ui.catalogue.version]', '[ui.catalogue.importedAt]', '[ui.catalogue.lastAudit]']);
+      .toEqual(['[ui.catalogue.api]', '[ui.catalogue.owner]', '[ui.catalogue.version]', '[ui.catalogue.importedAt]', '[ui.catalogue.lastAudit]',
+        '[ui.catalogue.divergences]']);
     expect([...container.querySelectorAll('tbody tr')].map(row => [...row.children].map(cell => cell.textContent))).toEqual([
-      ['acme-payments', 'payments-team', 'v2.3.0', 'importée le 2026-12-09 à 10:12', 'audit : 2 erreurs, 5 avertissements · audité le 2026-12-09 à 10:20'],
-      ['legacy-invoices', 'propriétaire inconnu', 'v1.0.0', 'importée le 2026-12-01 à 08:00', 'audit en échec le 2026-12-09 à 10:20']]);
+      ['acme-payments', 'payments-team', 'v2.3.0', 'importée le 2026-12-09 à 10:12', 'audit : 2 erreurs, 5 avertissements · audité le 2026-12-09 à 10:20',
+        '1 écart cassant · 3 non cassants, dont 1 accepté · vérifié il y a 40 min'],
+      ['legacy-invoices', 'propriétaire inconnu', 'v1.0.0', 'importée le 2026-12-01 à 08:00', 'audit en échec le 2026-12-09 à 10:20', 'pas de trafic observé']]);
+    expect([...container.querySelectorAll('tbody td.divergences')]).toHaveLength(2);
     expect(container.querySelector('tbody tr:last-child td.owner.unknown')).not.toBeNull();
     expect([...container.querySelectorAll('tbody td.audit')].map(cell => cell.classList.contains('failed'))).toEqual([false, true]);
     expect(container.querySelector('tbody a')).toBeNull();
@@ -95,6 +102,19 @@ describe('CatalogueView', () => {
     fireEvent.change(select, { target: { value: 'REST' } });
     expect(vm.chooseScope).toHaveBeenCalledWith('common');
     expect(vm.chooseProtocol).toHaveBeenCalledWith('REST');
+  });
+
+  it('offers every state and « avec écarts », and hands each choice to the ViewModel', () => {
+    const vm = viewModel();
+    const { container } = render(<CatalogueView viewModel={vm} />);
+    const state = container.querySelector<HTMLSelectElement>('.filters label.state select')!;
+    expect(container.querySelector('.filters label.state')?.firstChild?.textContent).toBe('[ui.catalogue.state]');
+    expect([...state.options].map(option => [option.value, option.textContent])).toEqual([['', 'Tous les états'], ['divergences', 'avec écarts']]);
+    expect(state.value).toBe('');
+    fireEvent.change(state, { target: { value: 'divergences' } });
+    expect(vm.chooseState).toHaveBeenLastCalledWith('divergences');
+    fireEvent.change(state, { target: { value: '' } });
+    expect(vm.chooseState).toHaveBeenLastCalledWith('');
   });
 
   it('opens the « Changements » page of an API from its name and from the « Changements récents » panel beside the table', () => {

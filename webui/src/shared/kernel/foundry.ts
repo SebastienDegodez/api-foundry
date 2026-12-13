@@ -485,7 +485,25 @@ export type CatalogueOwner = { kind: 'team' | 'common' | 'unknown'; teams: strin
 // The dated summary of its last audit (EP-001-S03, FR-102, NFR-03): its errors and warnings and their date, the date of
 // its last failed audit; all null while never audited. Never its detail.
 export type CatalogueAudit = { errors: number | null; warnings: number | null; auditedAt: string | null; failedAt: string | null };
-export type CatalogueApi = { name: string; version: string; protocol: string; owner: CatalogueOwner; importedAt?: string | null; audit?: CatalogueAudit | null };
+// Its contract / traffic divergences (EP-001-S10, FR-102, NFR-02, NFR-03): breaking, non-breaking and how many of them
+// its team accepted, when they were checked (the start of the last hour of counts read) and how many whole minutes ago;
+// all null when no traffic was observed. A dated fact, never a verdict nor a value of the traffic.
+export type CatalogueDivergences = {
+  breaking: number | null;
+  nonBreaking: number | null;
+  accepted: number | null;
+  checkedAt: string | null;
+  ageMinutes: number | null;
+};
+export type CatalogueApi = {
+  name: string;
+  version: string;
+  protocol: string;
+  owner: CatalogueOwner;
+  importedAt?: string | null;
+  audit?: CatalogueAudit | null;
+  divergences?: CatalogueDivergences | null;
+};
 // With the date of the last pass of the projection, how many whole minutes ago it ran and whether that is stale (NFR-03;
 // null and false before the first pass), and the protocols the protocol filter offers.
 export type Catalogue = {
@@ -518,10 +536,11 @@ export type VersionComparison = {
   operations: OperationChanges[];
 };
 export type ApiChanges = { comparisons: VersionComparison[]; firstVersion: boolean; importedAt: string | null };
-// The filters a person chooses (FR-101): « Toutes », « Mes API » (the teams of their identity) or « Communes », and a
-// protocol, none for every protocol; they add up.
+// The filters a person chooses (FR-101): « Toutes », « Mes API » (the teams of their identity) or « Communes », a
+// protocol, none for every protocol, and a state, « avec écarts » (EP-001-S10), none for every state; they add up.
 export type CatalogueScope = 'all' | 'mine' | 'common';
-export type CatalogueFilter = { scope: CatalogueScope; protocol: string | null };
+export type CatalogueState = 'divergences';
+export type CatalogueFilter = { scope: CatalogueScope; protocol: string | null; state?: CatalogueState | null };
 
 // GET /api/team-memory and POST /api/team-memory/discard (E4.2): the values the team confirmed, to promote or discard.
 export type LearnedValue = { field: string; value: string; confirmations: number };

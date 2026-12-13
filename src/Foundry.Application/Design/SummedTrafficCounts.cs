@@ -51,6 +51,11 @@ public sealed record SummedTrafficCounts(DateTimeOffset CountedAt, TimeSpan Wind
 
         public void Since(CountingSince since) => this.since = since.Start;
 
+        /// <summary>The sum of a team space keeps no hour of an API: its window starts when the counts start (<c>Since</c>).</summary>
+        public void LastHour(ApiIdentity api, CountedHour hour)
+        {
+        }
+
         public ITrafficCountsRecording Api(ApiIdentity api)
         {
             if (!apis.TryGetValue(api, out var counted))

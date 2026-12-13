@@ -818,6 +818,13 @@ paths:
           required: false
           schema:
             type: "string"
+        - name: "state"
+          in: "query"
+          required: false
+          description: "EP-001-S10 (FR-101, FR-102): « avec écarts », the APIs with at least one contract / traffic divergence their team did not accept; none, every state."
+          schema:
+            type: "string"
+            enum: ["divergences"]
       responses:
         "200":
           description: "OK"
@@ -845,7 +852,7 @@ paths:
                     type: "array"
                     items:
                       type: "object"
-                      required: ["name", "version", "protocol", "owner", "importedAt", "audit"]
+                      required: ["name", "version", "protocol", "owner", "importedAt", "audit", "divergences"]
                       properties:
                         name:
                           type: "string"
@@ -887,6 +894,31 @@ paths:
                             failedAt:
                               type: "string"
                               format: "date-time"
+                              nullable: true
+                        divergences:
+                          description: "EP-001-S10 (FR-102, NFR-02, NFR-03): the contract / traffic divergences counted in the traffic of the window the last pass read, breaking, non-breaking and accepted by a decision of the team, checked at the start of the last hour of counts read, and how long ago; all null when no traffic was observed. Never a value of the traffic."
+                          type: "object"
+                          required: ["breaking", "nonBreaking", "accepted", "checkedAt", "ageMinutes"]
+                          properties:
+                            breaking:
+                              type: "integer"
+                              format: "int32"
+                              nullable: true
+                            nonBreaking:
+                              type: "integer"
+                              format: "int32"
+                              nullable: true
+                            accepted:
+                              type: "integer"
+                              format: "int32"
+                              nullable: true
+                            checkedAt:
+                              type: "string"
+                              format: "date-time"
+                              nullable: true
+                            ageMinutes:
+                              type: "integer"
+                              format: "int64"
                               nullable: true
                   recentChanges:
                     description: "EP-003-S02 (FR-301, NFR-03): the « Changements récents » panel, every comparison the last pass kept, the most recent first, whatever the scope and the protocol."

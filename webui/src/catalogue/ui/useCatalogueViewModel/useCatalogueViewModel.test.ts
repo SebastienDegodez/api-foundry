@@ -27,7 +27,9 @@ const labels = {
   'ui.catalogue.audit.errors.many': '{0} erreurs',
   'ui.catalogue.audit.warnings.many': '{0} avertissements',
   'ui.catalogue.audit.notYet': 'pas encore audité',
-  'ui.catalogue.audit.failed': 'audit en échec le {0} à {1}'
+  'ui.catalogue.audit.failed': 'audit en échec le {0} à {1}',
+  'ui.catalogue.state.any': 'Tous les états',
+  'ui.catalogue.state.divergences': 'avec écarts'
 };
 
 const local = (year: number, month: number, day: number, hours: number, minutes: number) =>
@@ -123,7 +125,7 @@ describe('useCatalogueViewModel', () => {
     const catalogueOf = vi.fn(async () => catalogue);
     const hook = setup({ catalogue: catalogueOf });
     await waitFor(() => expect(hook.result.current.verification).toBe('vérifié il y a 8 min'));
-    expect(catalogueOf).toHaveBeenCalledWith({ scope: 'all', protocol: null });
+    expect(catalogueOf).toHaveBeenCalledWith({ scope: 'all', protocol: null, state: null });
     expect([hook.result.current.verifiedAt, hook.result.current.verifiedOn]).toEqual([local(2026, 12, 10, 9, 0), '2026-12-10 09:00']);
     expect(hook.result.current.stale).toBe(false);
     expect(hook.result.current.scopes).toEqual([
@@ -131,6 +133,7 @@ describe('useCatalogueViewModel', () => {
       { value: 'mine', label: 'Mes API', chosen: false },
       { value: 'common', label: 'Communes', chosen: false }]);
     expect([hook.result.current.protocol, hook.result.current.protocols]).toEqual(['', ['REST']]);
+    expect([hook.result.current.state, hook.result.current.states]).toEqual(['', [{ value: '', label: 'Tous les états' }, { value: 'divergences', label: 'avec écarts' }]]);
     hook.unmount();
   });
 
@@ -145,17 +148,30 @@ describe('useCatalogueViewModel', () => {
     hook.unmount();
   });
 
-  it('reads the catalogue again under each scope and protocol chosen, the two adding up', async () => {
+  it('reads the catalogue again under each scope, protocol and state chosen, the three adding up', async () => {
     const catalogueOf = vi.fn(async () => catalogue);
     const hook = setup({ catalogue: catalogueOf });
     await waitFor(() => expect(hook.result.current.rows).not.toBeNull());
     act(() => hook.result.current.chooseScope('common'));
-    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'common', protocol: null }));
+    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'common', protocol: null, state: null }));
     act(() => hook.result.current.chooseProtocol('REST'));
-    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'common', protocol: 'REST' }));
+    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'common', protocol: 'REST', state: null }));
+    act(() => hook.result.current.chooseState('divergences'));
+    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'common', protocol: 'REST', state: 'divergences' }));
+    expect(hook.result.current.state).toBe('divergences');
     act(() => hook.result.current.chooseProtocol(''));
-    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'common', protocol: null }));
+    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'common', protocol: null, state: 'divergences' }));
+    act(() => hook.result.current.chooseState(''));
+    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'common', protocol: null, state: null }));
     expect(hook.result.current.scopes.find(scope => scope.chosen)?.value).toBe('common');
+    hook.unmount();
+  });
+
+  it('says that no API matches under « avec écarts » alone, not that the catalogue is empty', async () => {
+    const hook = setup({ catalogue: async filter => (filter.state === 'divergences' ? none({ ageMinutes: 8 }) : catalogue) });
+    await waitFor(() => expect(hook.result.current.rows).not.toBeNull());
+    act(() => hook.result.current.chooseState('divergences'));
+    await waitFor(() => expect(hook.result.current.empty).toBe('Aucune API ne correspond à ces filtres.'));
     hook.unmount();
   });
 

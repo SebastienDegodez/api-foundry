@@ -17,7 +17,9 @@ namespace Foundry.Application.Catalogue;
 /// <see cref="IdentifyContractVersionUseCase"/>) is compared with the version in force
 /// (<see cref="RetrieveImportedContractUseCase"/>) by <c>diff.classifier v1</c> (<see cref="ClassifyCompatibilityUseCase"/>),
 /// dated by the pass (FR-301, NFR-03), starting from the comparisons the previous pass kept
-/// (<see cref="ProposedVersionComparer"/>).
+/// (<see cref="ProposedVersionComparer"/>). Each entry keeps the contract / traffic divergences its port counts in the
+/// traffic of the window that ends at the pass (<see cref="ITrafficDivergencesGateway"/>, EP-001-S10): an API none of whose
+/// traffic was counted there has no traffic observed.
 /// </summary>
 public sealed class ProjectCatalogueUseCase(
     ApiOwnership ownership,
@@ -37,8 +39,11 @@ public sealed class ProjectCatalogueUseCase(
         var entries = CatalogueEntries.MostRecentOf(owned.Select(api =>
             new CatalogueEntry(new ServedApi(api.Api, ApiProtocol.Rest), new ApiImport(api.Owner, new ImportDate(api.ImportedAt)))));
         var now = clock.GetUtcNow();
-        _ = divergences;
-        var audited = CatalogueEntries.Of(entries.Select(entry => Audited(entry, last?.AuditOf(entry) ?? CatalogueAudit.None, now)), FirstVersionsOf(entries));
+        var observed = ObservedUntil(now);
+        var audited = CatalogueEntries.Of(
+            entries.Select(entry => Audited(entry, last?.AuditOf(entry) ?? CatalogueAudit.None, now)
+                .ObservedAs(observed.GetValueOrDefault(entry.Api.Identity, TrafficDivergences.NotObserved))),
+            FirstVersionsOf(entries));
         var comparer = new ProposedVersionComparer(pullRequests, versions, imported, compatibility, last?.Comparisons ?? VersionComparisons.None, now);
         var comparisons = comparer.Compare(entries.Select(entry => new BoundApi(entry.Api.Identity, BoundRepositoriesOf(owned, entry.Api.Identity.Name))).ToList());
         store.Write(InternalCatalogue.Of(audited, new CataloguePass(now, comparisons)));
@@ -55,6 +60,12 @@ public sealed class ProjectCatalogueUseCase(
             _ => audit,
         });
     }
+
+    /// <summary>The divergences of each API whose traffic was counted in the window that ends at the pass.</summary>
+    private Dictionary<ApiIdentity, TrafficDivergences> ObservedUntil(DateTimeOffset now) =>
+        divergences.CountedUntil(now).ToDictionary(
+            counted => counted.Api,
+            counted => TrafficDivergences.Of(new DivergenceCounts(counted.Breaking, counted.NonBreaking, counted.Accepted), counted.CheckedAt));
 
     /// <summary>The names of these entries Microcks holds in one version alone.</summary>
     private static IEnumerable<ApiName> FirstVersionsOf(CatalogueEntries entries) =>

@@ -6,10 +6,16 @@ namespace Foundry.Domain.Catalogue;
 /// </summary>
 public sealed class ApiState
 {
-    private ApiState()
+    private readonly Func<CatalogueEntry, bool> keeps;
+
+    private ApiState(Func<CatalogueEntry, bool> keeps)
     {
+        this.keeps = keeps;
     }
 
     /// <summary>« avec écarts »: at least one divergence counted and not accepted.</summary>
-    public static ApiState WithDivergences { get; } = new();
+    public static ApiState WithDivergences { get; } = new(entry => entry.HasUnacceptedDivergences());
+
+    /// <summary>Whether the entry is in this state.</summary>
+    internal bool Keeps(CatalogueEntry entry) => keeps(entry);
 }
