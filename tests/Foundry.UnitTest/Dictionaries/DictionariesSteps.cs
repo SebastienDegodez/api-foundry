@@ -15,6 +15,7 @@ using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.TeamSpace;
 using Foundry.UnitTest.SharedKernel;
 using Reqnroll;
+using Foundry.Infrastructure.Design;
 
 namespace Foundry.UnitTest.Dictionaries;
 
@@ -39,7 +40,7 @@ public sealed class DictionariesSteps
     public DictionariesSteps()
     {
         generateExamples = new GenerateExamplesUseCase(
-            new RetrieveGenerationSettingsUseCase(teamFolder),
+            new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(teamFolder)),
             contractReader,
             new DisplayNameApiExamplesWriter(),
             new SubmitProposalUseCase(proposals),

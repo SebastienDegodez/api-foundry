@@ -17,7 +17,7 @@ namespace Foundry.Application.Design;
 /// without AI.
 /// <para>
 /// Once a design has a gap, the skills and agents of the company and of the team space are read
-/// (<see cref="RetrieveTeamSkillsUseCase"/>, E4.1) and sent with the gaps; a malformed one is left out, logged with its
+/// (<see cref="ITeamSkills"/>, E4.1) and sent with the gaps; a malformed one is left out, logged with its
 /// file and reason. An answer naming one of the skills sent gives its value the origin
 /// <c>ai &lt;provider&gt; &lt;model&gt; skill &lt;name&gt;@&lt;commit&gt;</c>; a name it was not sent is ignored. The
 /// journal names the skills sent (<see cref="AiCallSkills"/>).
@@ -34,17 +34,17 @@ namespace Foundry.Application.Design;
 /// </para>
 /// </summary>
 internal sealed partial class AiGapFilling(
-    RetrieveAiChoiceUseCase retrieveChoice,
+    IAiChoices choices,
     IAiEngineGateway engine,
     IAiUsageJournalGateway journal,
-    RetrieveTeamSkillsUseCase retrieveSkills,
+    ITeamSkills teamSkills,
     IAiOutputsGateway outputs,
     IGapFillingLog log)
 {
     internal ExampleDesign Design(
         TeamSpaceId teamSpaceId, ExampleDesigner designer, RestContract contract, ValueResolution resolution, AiRegeneration regeneration)
     {
-        var enabled = retrieveChoice.Retrieve(teamSpaceId).Provider is { } provider
+        var enabled = choices.Of(teamSpaceId).Provider is { } provider
             ? engine.Enabled().FirstOrDefault(candidate => candidate.Serves(provider, teamSpaceId))
             : null;
         return enabled is null
@@ -154,7 +154,7 @@ internal sealed partial class AiGapFilling(
     /// </summary>
     private TeamSkills SkillsOf(TeamSpaceId teamSpaceId)
     {
-        var skills = retrieveSkills.Retrieve(teamSpaceId);
+        var skills = teamSkills.Of(teamSpaceId);
         foreach (var refusal in skills.Refusals)
         {
             log.SkillLeftOut(teamSpaceId, Printable(refusal.Place.File), refusal.Defect.Reason);

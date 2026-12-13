@@ -52,7 +52,7 @@ public sealed class ContractTrafficCoverageSteps
         coverage = new MeasureContractCoverageUseCase(
             new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new NoTrafficMappings()))),
             observedExchanges,
-            new PathPatterns(teamContracts, contractReader, observedExchanges, new RetrieveTeamDictionariesUseCase(new NoDictionaries()), decisions),
+            new PathPatterns(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new RetrieveTeamDictionariesUseCase(new NoDictionaries())), decisions),
             decisions,
             new TrafficObservationWindows(new RetrieveObservationWindowUseCase(traffic, traffic, traffic)),
             servers);
@@ -124,6 +124,18 @@ public sealed class ContractTrafficCoverageSteps
     [When(@"^le Collector de payments-team exporte (\d+) appels? « (\w+) ([^»]+) » avec la requête « ([^»]+) » du service « ([^»]+) »$")]
     public void AnExportWithAQuery(int count, string method, string path, string query, string service) =>
         Export(service, count, method, path, query, TimeSpan.Zero);
+
+    [When(@"^payments-team importe un fichier HAR de (\d+) appels « (\w+) ([^»]+) » et (\d+) appels « (\w+) ([^»]+) »$")]
+    public void AHarImport(int first, string firstMethod, string firstPath, int second, string secondMethod, string secondPath) =>
+        traffic.ImportHar(
+            PaymentsTeam,
+            [
+                .. Enumerable.Repeat(new CoverageTraffic.Call(firstMethod, firstPath.Trim(), null), first),
+                .. Enumerable.Repeat(new CoverageTraffic.Call(secondMethod, secondPath.Trim(), null), second),
+            ]);
+
+    [Then(@"^la couverture de Order API 1\.3 compte (\d+) appels, ceux dont le chemin correspond à une opération$")]
+    public void OnlyTheMatchedHarCallsCount(int calls) => Assert.Equal(calls, OrderApiCoverage().Calls);
 
     [When(@"^le Collector de payments-team exporte (\d+) appels? « (\w+) ([^»]+) » sans service\.name$")]
     public void AnUnnamedExport(int count, string method, string path) =>

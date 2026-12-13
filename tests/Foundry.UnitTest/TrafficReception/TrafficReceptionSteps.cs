@@ -15,6 +15,7 @@ using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.TeamSpace;
 using Foundry.UnitTest.TrafficDeduplication;
 using Reqnroll;
+using Foundry.Infrastructure.Design;
 
 namespace Foundry.UnitTest.TrafficReception;
 
@@ -71,7 +72,7 @@ public sealed class TrafficReceptionSteps
         var trafficCandidates = TrafficProposalWiring.Candidates(contracts, contractReader, traffic);
         listTrafficCandidates = new ListTrafficCandidatesUseCase(trafficCandidates);
         proposeTrafficExamples = new ProposeTrafficExamplesUseCase(
-            trafficCandidates, written, new SubmitProposalUseCase(proposals), new RetrieveGenerationSettingsUseCase(new InMemoryTeamFolder()), new SeededDrawSource());
+            trafficCandidates, written, new SubmitProposalUseCase(proposals), new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(new InMemoryTeamFolder())), new SeededDrawSource());
         retrieveProposal = new RetrieveProposalUseCase(proposals);
     }
 

@@ -9,25 +9,15 @@ internal static class UseCaseKnownGaps
 {
     public static readonly string[] TakingAUseCase =
     [
-        "Foundry.Application.ContractAudits.AuditContractsUseCase",
-        "Foundry.Application.ContractAudits.ListAuditRulesUseCase",
-        "Foundry.Application.ContractAudits.ListContractAuditsUseCase",
         "Foundry.Application.ContractAudits.ListContractSourcesUseCase",
-        "Foundry.Application.Design.CheckScenarioFileUseCase",
         "Foundry.Application.Design.ConfirmPathPatternUseCase",
-        "Foundry.Application.Design.ConsolidateTrafficContractUseCase",
         "Foundry.Application.Design.CorrectPathPatternUseCase",
         "Foundry.Application.Design.DecideDivergenceUseCase",
         "Foundry.Application.Design.DiscardObservedValueUseCase",
         "Foundry.Application.Design.GenerateArazzoExamplesUseCase",
         "Foundry.Application.Design.GenerateExamplesFromScenariosUseCase",
         "Foundry.Application.Design.GenerateExamplesUseCase",
-        "Foundry.Application.Design.ListAiEnginesUseCase",
-        "Foundry.Application.Design.ListAlgorithmsUseCase",
-        "Foundry.Application.Design.ListDictionaryProposalsUseCase",
         "Foundry.Application.Design.ListDivergenceFollowUpsUseCase",
-        "Foundry.Application.Design.ListPathPatternsUseCase",
-        "Foundry.Application.Design.MeasureContractCoverageUseCase",
         "Foundry.Application.Design.ProposeContractExamplesUseCase",
         "Foundry.Application.Design.ProposeImportedApiExamplesUseCase",
         "Foundry.Application.Design.ProposeMicrocksTestUseCase",
@@ -35,7 +25,6 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Design.ProposeScenarioExamplesUseCase",
         "Foundry.Application.Design.ProposeTrafficExamplesUseCase",
         "Foundry.Application.Design.RetrieveContractDeparturesUseCase",
-        "Foundry.Application.Design.TraceScenariosUseCase",
         "Foundry.Application.Proposal.CorrectItemUseCase",
         "Foundry.Application.Proposal.DownloadContractLinksUseCase",
         "Foundry.Application.Proposal.DownloadScenarioWorkflowUseCase",
@@ -49,7 +38,6 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Shared.Contract.CorrectContractUseCase",
         "Foundry.Application.Shared.Contract.UpdateContractToTrafficUseCase",
         "Foundry.Application.Shared.ContractAudits.AuditImportedContractUseCase",
-        "Foundry.Application.Shared.ContractAudits.RetrieveContractAuditUseCase",
         "Foundry.Application.Shared.Design.RetrieveChangeableImportedContractUseCase",
     ];
 

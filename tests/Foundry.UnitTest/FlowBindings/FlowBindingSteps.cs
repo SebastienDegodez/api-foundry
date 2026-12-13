@@ -69,7 +69,7 @@ public sealed class FlowBindingSteps
         var ownership = new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources)));
         var declaredFiles = new RetrieveDeclaredContractFilesUseCase(sources);
         var teamContracts = new TeamContractSources(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), new RepositoryDeclaration(sources), sources, sources);
-        var primarySource = new RetrievePrimarySourceUseCase(new Designations(designations));
+        var primarySource = new TeamPrimarySources(new RetrievePrimarySourceUseCase(new Designations(designations)));
         var flows = new TrafficFlows(
             teamContracts, contractReader, sources, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new InMemoryTrafficMappings(mappings))));
         var observedExchanges = new ObservedTrafficExchanges(new ListObservedExchangesUseCase(traffic, traffic, traffic));
@@ -79,7 +79,7 @@ public sealed class FlowBindingSteps
         auditContracts = new AuditContractsUseCase(
             new DesignTeamContracts(new ListTeamContractsUseCase(teamContracts)),
             sources,
-            new TeamRulesets(new RetrieveAuditRuleChoicesUseCase(new NoAuditRuleChoices())),
+            new TeamRulesets(new TeamAuditRuleChoices(new RetrieveAuditRuleChoicesUseCase(new NoAuditRuleChoices()))),
             new StoppedClock(),
             sources,
             ownedAudits,

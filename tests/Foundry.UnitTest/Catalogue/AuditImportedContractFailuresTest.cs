@@ -46,7 +46,7 @@ public sealed class AuditImportedContractFailuresTest
     {
         var sources = new FailingSources(failure);
         return new AuditImportedContractUseCase(
-            new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new RetrieveAuditRuleChoicesUseCase(sources)));
+            new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new TeamAuditRuleChoices(new RetrieveAuditRuleChoicesUseCase(sources))));
     }
 
     /// <summary>What goes wrong when the pass audits the contract of acme-payments.</summary>

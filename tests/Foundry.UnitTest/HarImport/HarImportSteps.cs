@@ -61,7 +61,7 @@ public sealed class HarImportSteps
         trafficCandidates = TrafficProposalWiring.Candidates(contracts, contractReader, traffic);
         proposeTrafficExamples = new ProposeTrafficExamplesUseCase(
             trafficCandidates, new WrittenExamples(), new SubmitProposalUseCase(new InMemoryProposalRepository()),
-            new RetrieveGenerationSettingsUseCase(new InMemoryTeamFolder()), new SeededDrawSource());
+            new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(new InMemoryTeamFolder())), new SeededDrawSource());
     }
 
     [Given(@"^API Pastry 2\.0, avec « GET /pastry/\{name\} », servie sur « (\S+) » et importée dans Microcks$")]
