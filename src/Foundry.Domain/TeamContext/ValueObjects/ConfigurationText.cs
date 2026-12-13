@@ -54,7 +54,7 @@ public sealed partial record ConfigurationText(string Value)
         }
         catch (ConfidenceThresholdInvalidException)
         {
-            return ConfidenceThresholdReading.Unreadable();
+            return ConfidenceThresholdReading.NotValid();
         }
     }
 

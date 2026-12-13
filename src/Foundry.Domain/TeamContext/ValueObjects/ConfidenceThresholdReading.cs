@@ -7,6 +7,6 @@ namespace Foundry.Domain.TeamContext;
 /// </summary>
 public sealed record ConfidenceThresholdReading(ConfidenceThreshold Threshold, bool Valid)
 {
-    /// <summary>The reading of a configuration that cannot be read: the default threshold, not valid.</summary>
-    public static ConfidenceThresholdReading Unreadable() => new(ConfidenceThreshold.Unset(), false);
+    /// <summary>The reading of a configuration that cannot be read, or names a value that is not a valid threshold: the default threshold, not valid.</summary>
+    public static ConfidenceThresholdReading NotValid() => new(ConfidenceThreshold.Unset(), false);
 }

@@ -23,7 +23,7 @@ public sealed class RetrieveConfidenceThresholdUseCase(ITeamFolderFilesGateway f
         }
         catch (TeamFolderUnreadableException)
         {
-            return ConfidenceThresholdSetting.Of(ConfidenceThresholdReading.Unreadable());
+            return ConfidenceThresholdSetting.Of(ConfidenceThresholdReading.NotValid());
         }
     }
 

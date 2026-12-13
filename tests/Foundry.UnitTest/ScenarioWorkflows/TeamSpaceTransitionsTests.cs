@@ -9,7 +9,7 @@ namespace Foundry.UnitTest.ScenarioWorkflows;
 /// The transitions a team declares in <c>.foundry/dictionaries/transitions.yaml</c> (E3.5, §14), within the bounds of a
 /// hostile file: 200 entries, 100 characters a text; an entry over them, missing a part or going nowhere is skipped alone.
 /// </summary>
-public sealed class RetrieveTeamTransitionsTests
+public sealed class TeamSpaceTransitionsTests
 {
     private static readonly TeamSpaceId Team = new("orders-team");
 

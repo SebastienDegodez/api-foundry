@@ -9,7 +9,7 @@ namespace Foundry.UnitTest.ScenarioWorkflows;
 /// The links a team declares in <c>.foundry/dictionaries/links.yaml</c> (E3.4), within the bounds of a hostile file: 200
 /// entries, 20 parameters an entry, 300 characters a text; an entry over them or missing a part is skipped alone.
 /// </summary>
-public sealed class RetrieveTeamLinksTests
+public sealed class TeamSpaceLinksTests
 {
     private static readonly TeamSpaceId Team = new("payments-team");
 

@@ -6,7 +6,7 @@ using Foundry.Domain.TeamContext;
 namespace Foundry.UnitTest.TeamContext;
 
 /// <summary>Who owns a repository: no repository at all is common, and no administrator binding is read for it.</summary>
-public sealed class IdentifyRepositoryOwnerTests
+public sealed class TeamSpaceRepositoryOwnersTests
 {
     [Fact]
     public void NoRepositoryIsCommonWithoutReadingTheBindings() =>

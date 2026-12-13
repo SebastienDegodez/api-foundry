@@ -23,7 +23,7 @@ public sealed class RetrieveAutomaticAcceptanceUseCase(ITeamFolderFilesGateway f
         {
             if (files.ConfigurationUnreadable(teamSpaceId))
             {
-                return ConfidenceThresholdSetting.Of(ConfidenceThresholdReading.Unreadable());
+                return ConfidenceThresholdSetting.Of(ConfidenceThresholdReading.NotValid());
             }
 
             // Stryker disable once String : a text without a confidenceThreshold line reads Unset, as the empty text does
@@ -32,7 +32,7 @@ public sealed class RetrieveAutomaticAcceptanceUseCase(ITeamFolderFilesGateway f
         }
         catch (TeamFolderUnreadableException)
         {
-            return ConfidenceThresholdSetting.Of(ConfidenceThresholdReading.Unreadable());
+            return ConfidenceThresholdSetting.Of(ConfidenceThresholdReading.NotValid());
         }
     }
 
