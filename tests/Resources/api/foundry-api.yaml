@@ -852,7 +852,7 @@ paths:
                     type: "array"
                     items:
                       type: "object"
-                      required: ["name", "version", "protocol", "owner", "importedAt", "audit", "proposedContract", "divergences"]
+                      required: ["name", "version", "protocol", "owner", "importedAt", "audit", "proposedContract", "divergences", "examples"]
                       properties:
                         name:
                           type: "string"
@@ -931,6 +931,18 @@ paths:
                             ageMinutes:
                               type: "integer"
                               format: "int64"
+                              nullable: true
+                        examples:
+                          description: "EP-001-S07 (FR-102, FR-104): how many examples a person reviewed and a merged pull request delivered for the version in force, and when the last of them merged (null when none). Never the examples the team rule accepted, never « verified »."
+                          type: "object"
+                          required: ["reviewed", "deliveredAt"]
+                          properties:
+                            reviewed:
+                              type: "integer"
+                              format: "int32"
+                            deliveredAt:
+                              type: "string"
+                              format: "date-time"
                               nullable: true
                   recentChanges:
                     description: "EP-003-S02 (FR-301, NFR-03): the « Changements récents » panel, every comparison the last pass kept, the most recent first, whatever the scope and the protocol."
@@ -1310,7 +1322,7 @@ paths:
                           nullable: true
                   operation:
                     type: "object"
-                    required: ["operation", "key", "group", "fields"]
+                    required: ["operation", "key", "group", "fields", "examples"]
                     properties:
                       operation:
                         type: "string"
@@ -1319,6 +1331,71 @@ paths:
                       group:
                         type: "string"
                         nullable: true
+                      examples:
+                        description: "EP-001-S07 (FR-104, NFR-02): the examples of the operation a merged pull request delivered, those a person reviewed, then apart those the team rule accepted (reviewedBy and reviewedAt null); never one whose pull request did not merge, never a value, never « verified »."
+                        type: "object"
+                        required: ["reviewed", "automatic"]
+                        properties:
+                          reviewed:
+                            type: "array"
+                            items:
+                              type: "object"
+                              required: ["example", "kind", "status", "technique", "origins", "reviewedBy", "reviewedAt", "deliveredAt"]
+                              properties:
+                                example:
+                                  type: "string"
+                                kind:
+                                  type: "string"
+                                  enum: ["nominal", "error"]
+                                status:
+                                  type: "string"
+                                  nullable: true
+                                technique:
+                                  type: "string"
+                                origins:
+                                  type: "array"
+                                  items:
+                                    type: "string"
+                                reviewedBy:
+                                  type: "string"
+                                  nullable: true
+                                reviewedAt:
+                                  type: "string"
+                                  format: "date-time"
+                                  nullable: true
+                                deliveredAt:
+                                  type: "string"
+                                  format: "date-time"
+                          automatic:
+                            type: "array"
+                            items:
+                              type: "object"
+                              required: ["example", "kind", "status", "technique", "origins", "reviewedBy", "reviewedAt", "deliveredAt"]
+                              properties:
+                                example:
+                                  type: "string"
+                                kind:
+                                  type: "string"
+                                  enum: ["nominal", "error"]
+                                status:
+                                  type: "string"
+                                  nullable: true
+                                technique:
+                                  type: "string"
+                                origins:
+                                  type: "array"
+                                  items:
+                                    type: "string"
+                                reviewedBy:
+                                  type: "string"
+                                  nullable: true
+                                reviewedAt:
+                                  type: "string"
+                                  format: "date-time"
+                                  nullable: true
+                                deliveredAt:
+                                  type: "string"
+                                  format: "date-time"
                       fields:
                         type: "array"
                         items:

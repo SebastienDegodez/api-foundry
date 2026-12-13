@@ -33,6 +33,7 @@ internal static class CatalogueComposition
                 ? PassOf(
                     provider.GetRequiredService<CatalogueProjectionLock>(),
                     provider.GetRequiredService<ProjectCatalogueUseCase>(),
+                    provider.GetRequiredService<ProjectApiExamplesUseCase>(),
                     provider.GetRequiredService<ProjectApiOperationsUseCase>(),
                     provider.GetRequiredService<SumTrafficCountsUseCase>(),
                     provider.GetRequiredService<ReadMicrocksExamplesUseCase>())
@@ -42,8 +43,8 @@ internal static class CatalogueComposition
         return services;
     }
 
-    private static Action PassOf(CatalogueProjectionLock projection, ProjectCatalogueUseCase project, ProjectApiOperationsUseCase operations,
-        SumTrafficCountsUseCase sum, ReadMicrocksExamplesUseCase examples)
+    private static Action PassOf(CatalogueProjectionLock projection, ProjectCatalogueUseCase project, ProjectApiExamplesUseCase delivered,
+        ProjectApiOperationsUseCase operations, SumTrafficCountsUseCase sum, ReadMicrocksExamplesUseCase examples)
     {
         // A failure of the catalogue (Microcks out of reach) does not keep the counts from being summed, nor the examples read;
         // the operations are kept only after a catalogue pass that succeeded.
@@ -51,6 +52,7 @@ internal static class CatalogueComposition
             () =>
             {
                 project.Handle(new ProjectCatalogueCommand());
+                delivered.Handle(new ProjectApiExamplesCommand());
                 operations.Handle(new ProjectApiOperationsCommand());
             },
             () => sum.Handle(new SumTrafficCountsCommand()),

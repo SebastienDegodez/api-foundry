@@ -70,6 +70,7 @@ export const CatalogueView = ({ viewModel: vm }: CatalogueViewProps) => {
                   <th scope="col">{label('ui.catalogue.importedAt')}</th>
                   <th scope="col">{label('ui.catalogue.lastAudit')}</th>
                   <th scope="col">{label('ui.catalogue.divergences')}</th>
+                  <th scope="col">{label('ui.catalogue.examples')}</th>
                   <th scope="col">{label('ui.catalogue.operations')}</th>
                 </tr>
               </thead>
@@ -95,6 +96,7 @@ export const CatalogueView = ({ viewModel: vm }: CatalogueViewProps) => {
                     )}
                     <td className={row.auditFailed ? 'audit failed' : 'audit'}>{row.audit}</td>
                     <td className="divergences">{row.divergences}</td>
+                    <td className="examples">{row.examples}</td>
                     <td className="operations">
                       {row.proposal ? null : (
                         <button type="button" className="secondary small" title={label('ui.catalogue.operations.of', row.name)}

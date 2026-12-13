@@ -11,6 +11,7 @@ public sealed class PullRequestTrace
     private readonly IDeliveredExamplesJournalGateway deliveries;
     private readonly IDecisionClock clock;
     private readonly IPullRequestLog log;
+    private readonly IExampleStatuses statuses;
 
     public PullRequestTrace(IDecisionJournalGateway journal, IDecisionClock clock)
         : this(journal, clock, new NoPullRequestLog())
@@ -29,11 +30,22 @@ public sealed class PullRequestTrace
     /// </summary>
     public PullRequestTrace(IDecisionJournalGateway journal, IDeliveredExamplesJournalGateway deliveries, IDecisionClock clock,
         IPullRequestLog log)
+        : this(journal, deliveries, clock, log, new NoExampleStatuses())
+    {
+    }
+
+    /// <summary>
+    /// The same trace, each example kept with the status of its response the APIExamples files of the delivery give, read
+    /// by <paramref name="statuses"/> (FR-104).
+    /// </summary>
+    public PullRequestTrace(IDecisionJournalGateway journal, IDeliveredExamplesJournalGateway deliveries, IDecisionClock clock,
+        IPullRequestLog log, IExampleStatuses statuses)
     {
         this.journal = journal;
         this.deliveries = deliveries;
         this.clock = clock;
         this.log = log;
+        this.statuses = statuses;
     }
 
     /// <summary>A trace that keeps nothing, for a use case whose tests are about another rule.</summary>
@@ -46,7 +58,7 @@ public sealed class PullRequestTrace
     /// did not pin cannot be followed: its examples are not kept, and that is logged.
     /// </summary>
     internal void Trace(DomainProposal proposal, OpenPullRequestCommand command, OpenedPullRequest opened,
-        PullRequestBranches branches)
+        PullRequestBranches branches, ProposedFiles files)
     {
         DateTimeOffset now = clock.Now();
         Ruling ruling = new(Verdict.PullRequestOpened(new DecisionReason(opened.Address.OriginalString)),
@@ -68,15 +80,15 @@ public sealed class PullRequestTrace
             return;
         }
 
-        KeepDeliveredExamples(proposal, command, new PullRequestOpening(new PullRequestLocation(branches, opened.Address, pin), now));
+        KeepDeliveredExamples(proposal, command, new PullRequestOpening(new PullRequestLocation(branches, opened.Address, pin), now), files);
     }
 
-    private void KeepDeliveredExamples(DomainProposal proposal, OpenPullRequestCommand command, PullRequestOpening opening)
+    private void KeepDeliveredExamples(DomainProposal proposal, OpenPullRequestCommand command, PullRequestOpening opening, ProposedFiles files)
     {
         try
         {
             ItemReviewers reviewers = ItemReviewers.Of(command.ProposalId, journal.Decisions(command.TeamSpaceId));
-            foreach (ExamplePullRequestOpened opened in proposal.ExamplesOpened(opening, reviewers))
+            foreach (ExamplePullRequestOpened opened in proposal.ExamplesOpened(opening, reviewers, statuses.Of(files)))
             {
                 deliveries.Record(command.TeamSpaceId, opened);
             }
@@ -87,6 +99,12 @@ public sealed class PullRequestTrace
         {
             log.DeliveredExamplesNotKept(command.ProposalId.Value, failed.Message);
         }
+    }
+
+    /// <summary>No status read: each example is kept without the status of its response.</summary>
+    private sealed class NoExampleStatuses : IExampleStatuses
+    {
+        public ExampleStatuses Of(ProposedFiles files) => ExampleStatuses.None;
     }
 
     private sealed class NowhereJournal : IDecisionJournalGateway

@@ -36,6 +36,9 @@ public sealed class InternalCatalogue
     public static InternalCatalogue Of(IEnumerable<CatalogueEntry> entries, DateTimeOffset projectedAt) =>
         new(CatalogueEntries.MostRecentOf(entries), new CataloguePass(projectedAt, VersionComparisons.None));
 
+    /// <summary>The same catalogue, of the same pass, each entry as <paramref name="changed"/> makes it (EP-001-S07).</summary>
+    public InternalCatalogue WithEach(Func<CatalogueEntry, CatalogueEntry> changed) => new(Entries.Each(changed), pass);
+
     /// <summary>The catalogue of these entries, as this pass read them.</summary>
     public static InternalCatalogue Of(CatalogueEntries entries, CataloguePass pass) => new(entries, pass);
 }

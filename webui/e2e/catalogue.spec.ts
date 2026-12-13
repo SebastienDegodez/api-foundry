@@ -218,6 +218,40 @@ test.describe('the page of an operation', () => {
   });
 });
 
+// The examples reviewed and delivered of an operation and their count by API (EP-001-S07, FR-102, FR-104, NFR-02), AC-01,
+// AC-03 and AC-04 on the page. The scenarios are tests/Foundry.UnitTest/Catalogue/catalogue-reviewed-examples.feature;
+// Foundry counts and sorts the examples, so this journey checks that its answer reaches the card and the page: the mock
+// answers acme-payments with 12 examples, the last delivered on 2026-12-08, and refunds.create with two reviewed examples
+// and one the team's rule accepted, with its English labels only: the French wording is checked by
+// src/catalogue/application/catalogue.test.ts and src/operations/application/operations.test.ts.
+test.describe('the reviewed and delivered examples of an operation and their count by API', () => {
+  test.use({ timezoneId: 'UTC' });
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+  });
+
+  test('S1_S3_S4_Claire voit le compte daté sur la carte et les exemples relus de refunds.create, à part celui de la règle automatique, jamais « vérifié »', async ({ page }) => {
+    await page.goto('/#catalogue');
+    const acmePayments = catalogue(page).locator('tbody tr', { has: page.locator('th', { hasText: 'acme-payments' }) });
+    await expect(acmePayments.locator('td.examples')).toHaveText('12 examples reviewed and delivered as of 2026-12-08');
+    await acmePayments.locator('td.operations button').click();
+
+    const operations = page.locator('#operations');
+    await operations.locator('.sidebar').getByRole('button', { name: 'refunds.create' }).click();
+
+    const examples = operations.locator('section.examples');
+    await expect(examples.locator('ul.reviewed li .name')).toHaveText(['remboursement-total', 'montant-superieur-au-paiement']);
+    await expect(examples.locator('ul.reviewed li .kind')).toHaveText(['nominal', 'error 422']);
+    await expect(examples.locator('ul.reviewed li .provenance')).toHaveText(['provenance: dictionary', 'provenance: technique']);
+    await expect(examples.locator('ul.reviewed li .standing')).toHaveText(['reviewed and delivered', 'reviewed and delivered']);
+    await expect(examples.locator('ul.reviewed li .by')).toHaveText(['reviewed by Inès Garnier on 2026-12-08', 'reviewed by Inès Garnier on 2026-12-08']);
+    await expect(examples.locator('ul.automatic li .name')).toHaveText(['remboursement-partiel']);
+    await expect(examples.locator('ul.automatic li .standing')).toHaveText(['accepted by the automatic rule, not reviewed']);
+    await expect(examples.locator('ul.automatic li')).not.toContainText('reviewed by');
+    await expect(examples).not.toContainText(/verified/i);
+  });
+});
+
 // The APIs without contract of the catalogue and their proposed contract (EP-001-S15, FR-101, FR-107, NFR-02), AC-01 to
 // AC-04 on the page. The scenarios are tests/Foundry.UnitTest/Catalogue/catalogue-without-contract.feature; the state
 // filter is Foundry's, so these journeys check that the state chosen reaches it and that its answer is shown. The mock
