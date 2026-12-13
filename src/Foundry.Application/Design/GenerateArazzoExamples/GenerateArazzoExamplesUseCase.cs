@@ -17,13 +17,13 @@ namespace Foundry.Application.Design;
 public sealed class GenerateArazzoExamplesUseCase
 {
     private readonly ApiChangeRights rights;
-    private readonly RetrieveGenerationSettingsUseCase retrieveSettings;
+    private readonly IGenerationSettings generationSettings;
     private readonly ArazzoInputs inputs;
     private readonly ArazzoProposal proposal;
 
     public GenerateArazzoExamplesUseCase(
         ApiChangeRights rights,
-        RetrieveGenerationSettingsUseCase retrieveSettings,
+        IGenerationSettings generationSettings,
         IArazzoReaderGateway arazzoReader,
         IWorkflowContractsGateway workflowContracts,
         IContractReaderGateway contractReader,
@@ -32,7 +32,7 @@ public sealed class GenerateArazzoExamplesUseCase
         IDrawSource draws)
     {
         this.rights = rights;
-        this.retrieveSettings = retrieveSettings;
+        this.generationSettings = generationSettings;
         inputs = new ArazzoInputs(arazzoReader, workflowContracts, contractReader, draws);
         proposal = new ArazzoProposal(apiExamplesWriter, submitProposal);
     }
@@ -40,7 +40,7 @@ public sealed class GenerateArazzoExamplesUseCase
     public ArazzoExamplesViewModel Generate(GenerateArazzoExamplesCommand command)
     {
         rights.RequireChangeOf(command.TeamSpaceId, command.Contract);
-        var settings = retrieveSettings.Retrieve(command.TeamSpaceId);
+        var settings = generationSettings.Of(command.TeamSpaceId);
         var written = inputs.ArazzoReader.Read(command.Arazzo);
         var rest = inputs.ContractReader.Read(command.Contract);
         var completed = ArazzoExampleDesigner.Complete(

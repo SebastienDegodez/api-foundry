@@ -79,8 +79,8 @@ public sealed class ContractCorrectionSteps
         var ownership = new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources)));
         var declaredFiles = new RetrieveDeclaredContractFilesUseCase(sources);
         var declaration = new RepositoryDeclaration(sources);
-        var owned = new OwnedAudits(sources, ownership, new TeamDeclaredRepositories(declaredFiles), new RetrievePrimarySourceUseCase(new GitIsPrimary()));
-        var rulesets = new TeamRulesets(new RetrieveAuditRuleChoicesUseCase(new NoAuditRuleChoices()));
+        var owned = new OwnedAudits(sources, ownership, new TeamDeclaredRepositories(declaredFiles), new TeamPrimarySources(new RetrievePrimarySourceUseCase(new GitIsPrimary())));
+        var rulesets = new TeamRulesets(new TeamAuditRuleChoices(new RetrieveAuditRuleChoicesUseCase(new NoAuditRuleChoices())));
         auditContracts = new AuditContractsUseCase(
             new DesignTeamContracts(new ListTeamContractsUseCase(new TeamContractSources(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), declaration, sources, sources))),
             sources,

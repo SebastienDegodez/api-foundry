@@ -103,6 +103,7 @@ public static class TrafficDesignServices
         services.TryAddSingleton<ListTeamContractsUseCase>();
         services.TryAddSingleton<RetrieveTeamContractUseCase>();
         services.TryAddSingleton<RetrieveTeamDictionariesUseCase>();
+        services.TryAddSingleton<ITeamDictionaries, TeamDictionaryFiles>();
         services.TryAddSingleton<RetrieveTrafficMappingsUseCase>();
         services.TryAddSingleton<ITrafficMappings, TeamTrafficMappings>();
         services.TryAddSingleton<ListServedHostsUseCase>();
@@ -120,6 +121,8 @@ public static class TrafficDesignServices
         services.TryAddSingleton<PathPatterns>();
         services.TryAddSingleton<BindTrafficFlowsUseCase>();
         services.TryAddSingleton<ListTrafficCandidatesUseCase>();
+        services.TryAddSingleton<RetrieveGenerationSettingsUseCase>();
+        services.TryAddSingleton<IGenerationSettings, TeamGenerationSettings>();
         services.TryAddSingleton<ProposeTrafficExamplesUseCase>();
         services.TryAddSingleton<ListPathPatternsUseCase>();
         services.TryAddSingleton<ConfirmPathPatternUseCase>();

@@ -13,7 +13,7 @@ public sealed class OwnedAudits(
     IContractAuditsGateway audits,
     ApiOwnership ownership,
     IDeclaredRepositories declared,
-    RetrievePrimarySourceUseCase primarySource)
+    IPrimarySources primarySource)
 {
     public AuditOverviewViewModel Overview(TeamSpaceId teamSpaceId, IReadOnlyList<string> unreached, IReadOnlyList<string> unreadable)
     {
@@ -23,7 +23,7 @@ public sealed class OwnedAudits(
             unreached,
             unreadable,
             owners is null ? new HashSet<ApiIdentity>() : Common(owners),
-            primarySource.Retrieve(teamSpaceId));
+            primarySource.Of(teamSpaceId));
     }
 
     /// <summary>The audit of this contract; refused as not found when the team space may not see it.</summary>
@@ -40,7 +40,7 @@ public sealed class OwnedAudits(
     {
         var audited = One(teamSpaceId, contract);
         var shown = Shown(teamSpaceId, Owners());
-        return SourceRoles.Of(shown, primarySource.Retrieve(teamSpaceId)).Of(audited) == SourceRoles.Secondary
+        return SourceRoles.Of(shown, primarySource.Of(teamSpaceId)).Of(audited) == SourceRoles.Secondary
             ? throw new ContractIsSecondarySourceException(contract, SourceRoles.PrimaryKeyOf(audited, shown))
             : audited;
     }

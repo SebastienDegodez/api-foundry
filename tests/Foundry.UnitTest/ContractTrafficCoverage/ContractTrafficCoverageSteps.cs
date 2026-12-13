@@ -52,7 +52,7 @@ public sealed class ContractTrafficCoverageSteps
         coverage = new MeasureContractCoverageUseCase(
             new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new NoTrafficMappings()))),
             observedExchanges,
-            new PathPatterns(teamContracts, contractReader, observedExchanges, new RetrieveTeamDictionariesUseCase(new NoDictionaries()), decisions),
+            new PathPatterns(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new RetrieveTeamDictionariesUseCase(new NoDictionaries())), decisions),
             decisions,
             new TrafficObservationWindows(new RetrieveObservationWindowUseCase(traffic, traffic, traffic)),
             servers);

@@ -120,7 +120,7 @@ public sealed partial class ResourceLifecycleSteps
         Assert.True(Techniques.TryGetValue(technique, out var selected), "technique connue des scénarios : " + technique);
         teamFolder.Configure(PaymentsTeam, "4211");
         new GenerateExamplesUseCase(
-            new RetrieveGenerationSettingsUseCase(teamFolder),
+            new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(teamFolder)),
             new LifecycleContractReader(lifecycle),
             new RecordingWriter(this),
             new SubmitProposalUseCase(proposals),

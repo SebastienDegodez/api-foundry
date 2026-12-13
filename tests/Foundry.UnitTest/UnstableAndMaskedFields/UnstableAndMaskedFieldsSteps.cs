@@ -23,6 +23,7 @@ using Foundry.UnitTest.TeamSpace;
 using Foundry.UnitTest.TrafficDeduplication;
 using Foundry.UnitTest.TrafficReception;
 using Reqnroll;
+using Foundry.Infrastructure.Design;
 
 namespace Foundry.UnitTest.UnstableAndMaskedFields;
 
@@ -54,7 +55,7 @@ public sealed partial class UnstableAndMaskedFieldsSteps
             TrafficProposalWiring.Candidates(contracts, contractReader, traffic),
             written,
             new SubmitProposalUseCase(proposals),
-            new RetrieveGenerationSettingsUseCase(teamFolder),
+            new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(teamFolder)),
             new SeededDrawSource());
         retrieveProposal = new RetrieveProposalUseCase(proposals);
     }

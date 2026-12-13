@@ -35,6 +35,7 @@ public static class TestDesignServices
         services.TryAddSingleton<IAlgorithmDeclarationsGateway>(provider => new RegisteredAlgorithmDeclarations(provider.GetServices<IDesignAlgorithm>()));
         services.TryAddSingleton(provider => new LoadAlgorithmCatalogUseCase(provider.GetRequiredService<IAlgorithmDeclarationsGateway>()).Handle(new LoadAlgorithmCatalogQuery()));
         services.TryAddSingleton<RetrieveDisabledAlgorithmsUseCase>();
+        services.TryAddSingleton<IDisabledAlgorithms, TeamDisabledAlgorithms>();
         services.TryAddSingleton<ListAlgorithmsUseCase>();
         return services;
     }
