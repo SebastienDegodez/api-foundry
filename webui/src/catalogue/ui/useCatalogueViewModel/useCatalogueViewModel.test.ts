@@ -55,7 +55,7 @@ const catalogue: Catalogue = { apis: [
 const none = (overrides: Partial<Catalogue> = {}): Catalogue => ({ apis: [], verifiedAt: null, ageMinutes: null, stale: false, protocols: ['REST', 'EVENT', 'GRAPHQL'], recentChanges: [], ...overrides });
 
 // The protocols Foundry offers, each under its label on the page (FR-101).
-const offered = [{ value: 'REST', label: 'REST' }, { value: 'EVENT', label: 'Événements' }, { value: 'GRAPHQL', label: 'GraphQL' }];
+const offered = [{ value: 'REST', label: 'REST', chosen: false }, { value: 'EVENT', label: 'Événements', chosen: false }, { value: 'GRAPHQL', label: 'GraphQL', chosen: false }];
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -149,9 +149,9 @@ describe('useCatalogueViewModel', () => {
     expect([hook.result.current.protocol, hook.result.current.protocols]).toEqual(['', offered]);
     expect(hook.result.current.state).toBe('');
     expect(hook.result.current.states).toEqual([
-      { value: 'without-contract', label: 'Sans contrat' },
-      { value: 'proposed', label: 'Contrat proposé' },
-      { value: 'divergences', label: 'Avec écarts' }]);
+      { value: 'without-contract', label: 'Sans contrat', chosen: false },
+      { value: 'proposed', label: 'Contrat proposé', chosen: false },
+      { value: 'divergences', label: 'Avec écarts', chosen: false }]);
     hook.unmount();
   });
 
@@ -200,6 +200,25 @@ describe('useCatalogueViewModel', () => {
     await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'all', protocol: 'REST', state: 'without-contract' }));
     act(() => hook.result.current.chooseState(''));
     await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'all', protocol: 'REST', state: null }));
+    hook.unmount();
+  });
+
+  // The protocol and state chips of the mock-up: choosing the chip already chosen puts it down, every protocol or state again.
+  it('marks the protocol and the state chosen, and puts each down when chosen again', async () => {
+    const catalogueOf = vi.fn(async () => catalogue);
+    const hook = setup({ catalogue: catalogueOf });
+    await waitFor(() => expect(hook.result.current.rows).not.toBeNull());
+    act(() => hook.result.current.chooseProtocol('EVENT'));
+    act(() => hook.result.current.chooseState('divergences'));
+    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'all', protocol: 'EVENT', state: 'divergences' }));
+    expect(hook.result.current.protocols.filter(protocol => protocol.chosen).map(protocol => protocol.value)).toEqual(['EVENT']);
+    expect(hook.result.current.states.filter(state => state.chosen).map(state => state.value)).toEqual(['divergences']);
+    act(() => hook.result.current.chooseProtocol('EVENT'));
+    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'all', protocol: null, state: 'divergences' }));
+    act(() => hook.result.current.chooseState('divergences'));
+    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'all', protocol: null, state: null }));
+    expect([hook.result.current.protocol, hook.result.current.state]).toEqual(['', '']);
+    expect(hook.result.current.protocols.some(protocol => protocol.chosen) || hook.result.current.states.some(state => state.chosen)).toBe(false);
     hook.unmount();
   });
 
