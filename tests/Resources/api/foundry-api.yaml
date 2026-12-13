@@ -1129,6 +1129,219 @@ paths:
           description: "Error answered by the host"
       tags:
         - "catalogue"
+  /api/portal/apis/{name}/operations:
+    get:
+      operationId: "CatalogueResource_operations"
+      description: "EP-001-S04 (FR-103, FR-105, NFR-03): the page of an API, as the last pass of the projection kept it: its card (name, version in force, owner), the address of its mock in Microcks (null when Foundry knows none), the date of the last pass and whether it is stale, and the operations of the version in force, each with its name (its operationId, else its verb and path), its key and its group (its first tag). No operation is asked: operation is null. 404 ApiNotInCatalogue for an API the catalogue does not hold."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["name", "version", "owner", "mockUrl", "verifiedAt", "stale", "operations", "operation"]
+                properties:
+                  name:
+                    type: "string"
+                  version:
+                    type: "string"
+                  owner:
+                    type: "object"
+                    required: ["kind", "teams"]
+                    properties:
+                      kind:
+                        type: "string"
+                        enum: ["team", "common", "unknown"]
+                      teams:
+                        type: "array"
+                        items:
+                          type: "string"
+                  mockUrl:
+                    type: "string"
+                    nullable: true
+                  verifiedAt:
+                    type: "string"
+                    format: "date-time"
+                    nullable: true
+                  stale:
+                    type: "boolean"
+                  operations:
+                    type: "array"
+                    items:
+                      type: "object"
+                      required: ["operation", "key", "group"]
+                      properties:
+                        operation:
+                          type: "string"
+                        key:
+                          type: "string"
+                        group:
+                          type: "string"
+                          nullable: true
+                  operation:
+                    description: "Always null on the page of an API: no operation is asked. Declared without a type: Microcks refuses a null where a type is declared at this level, nullable or not."
+                    nullable: true
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
+  /api/portal/apis/{name}/operations/{operation}:
+    get:
+      operationId: "CatalogueResource_operation"
+      description: "EP-001-S04 (FR-103, FR-105, NFR-03): the page of an operation of an API, as the page of the API, with the operation asked: the fields of its request (its parameters, then the properties of its body, nested ones named parent.child and parent[].child), each with its place, the facts of its type (kind, items, format, unit of x-unit) and the rules of the contract (values, bounds, lengths, pattern, number of items); never an example nor a value of the traffic. 404 OperationNotFound for an operation the version in force does not hold."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "operation"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["name", "version", "owner", "mockUrl", "verifiedAt", "stale", "operations", "operation"]
+                properties:
+                  name:
+                    type: "string"
+                  version:
+                    type: "string"
+                  owner:
+                    type: "object"
+                    required: ["kind", "teams"]
+                    properties:
+                      kind:
+                        type: "string"
+                        enum: ["team", "common", "unknown"]
+                      teams:
+                        type: "array"
+                        items:
+                          type: "string"
+                  mockUrl:
+                    type: "string"
+                    nullable: true
+                  verifiedAt:
+                    type: "string"
+                    format: "date-time"
+                    nullable: true
+                  stale:
+                    type: "boolean"
+                  operations:
+                    type: "array"
+                    items:
+                      type: "object"
+                      required: ["operation", "key", "group"]
+                      properties:
+                        operation:
+                          type: "string"
+                        key:
+                          type: "string"
+                        group:
+                          type: "string"
+                          nullable: true
+                  operation:
+                    type: "object"
+                    required: ["operation", "key", "group", "fields"]
+                    properties:
+                      operation:
+                        type: "string"
+                      key:
+                        type: "string"
+                      group:
+                        type: "string"
+                        nullable: true
+                      fields:
+                        type: "array"
+                        items:
+                          type: "object"
+                          required: ["name", "place", "type", "required", "rules"]
+                          properties:
+                            name:
+                              type: "string"
+                            place:
+                              type: "string"
+                              enum: ["path", "query", "header", "cookie", "body"]
+                            type:
+                              type: "object"
+                              required: ["kind", "items", "format", "unit"]
+                              properties:
+                                kind:
+                                  type: "string"
+                                  nullable: true
+                                items:
+                                  type: "string"
+                                  nullable: true
+                                format:
+                                  type: "string"
+                                  nullable: true
+                                unit:
+                                  type: "string"
+                                  nullable: true
+                            required:
+                              type: "boolean"
+                            rules:
+                              type: "object"
+                              required: ["values", "minimum", "maximum", "minLength", "maxLength", "pattern", "minItems", "maxItems"]
+                              properties:
+                                values:
+                                  type: "array"
+                                  items:
+                                    type: "string"
+                                minimum:
+                                  type: "object"
+                                  nullable: true
+                                  required: ["value", "exclusive"]
+                                  properties:
+                                    value:
+                                      type: "string"
+                                    exclusive:
+                                      type: "boolean"
+                                maximum:
+                                  type: "object"
+                                  nullable: true
+                                  required: ["value", "exclusive"]
+                                  properties:
+                                    value:
+                                      type: "string"
+                                    exclusive:
+                                      type: "boolean"
+                                minLength:
+                                  type: "integer"
+                                  format: "int32"
+                                  nullable: true
+                                maxLength:
+                                  type: "integer"
+                                  format: "int32"
+                                  nullable: true
+                                pattern:
+                                  type: "string"
+                                  nullable: true
+                                minItems:
+                                  type: "integer"
+                                  format: "int32"
+                                  nullable: true
+                                maxItems:
+                                  type: "integer"
+                                  format: "int32"
+                                  nullable: true
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
   /api/proposals:
     post:
       operationId: "ProposalResource_generate"

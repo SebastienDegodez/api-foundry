@@ -1,0 +1,169 @@
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { FoundryRefusal, type ApiPage, type OperationField } from '../../../shared/kernel/foundry';
+import { anApiPage, fakeFoundryApi } from '../../../testing/fakeFoundryApi';
+import { useOperationPageViewModel, type OperationPageViewModelInput } from './useOperationPageViewModel';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const labels = {
+  'ui.operations.card.line': '{0} · version {1}',
+  'ui.operations.verified': 'vérifié le {0}',
+  'ui.operations.stale': '{0} · ancienne',
+  'ui.operations.noGroup': 'Sans groupe',
+  'ui.operations.type.integer': 'entier',
+  'ui.operations.type.unit': '{0} en {1}',
+  'ui.operations.required': 'requis',
+  'ui.operations.separator': ' · ',
+  'ui.operations.rule.between': 'de {0} à {1}',
+  'ui.operations.number.group': ' ',
+  'ui.refusal.OperationNotFound': 'Opération introuvable dans la version en vigueur'
+};
+
+const local = (year: number, month: number, day: number, hours: number, minutes: number) =>
+  new Date(year, month - 1, day, hours, minutes).toISOString();
+
+const amount: OperationField = {
+  name: 'amount', place: 'body', type: { kind: 'integer', items: null, format: null, unit: 'centimes' }, required: true,
+  rules: { values: [], minimum: { value: '1', exclusive: false }, maximum: { value: '99999999', exclusive: false }, minLength: null, maxLength: null, pattern: null, minItems: null, maxItems: null }
+};
+
+const operations = [
+  { operation: 'refunds.create', key: 'POST /refunds', group: 'remboursements' },
+  { operation: 'GET /health', key: 'GET /health', group: null }
+];
+
+const apiPage = anApiPage({ verifiedAt: local(2026, 12, 9, 10, 40), operations });
+const refundsPage: ApiPage = { ...apiPage, operation: { operation: 'refunds.create', key: 'POST /refunds', group: 'remboursements', fields: [amount] } };
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  let reject!: (reason: unknown) => void;
+  const promise = new Promise<T>((done, fail) => { resolve = done; reject = fail; });
+  return { promise, resolve, reject };
+}
+
+function setup(overrides: Parameters<typeof fakeFoundryApi>[0] = {}, input: Partial<OperationPageViewModelInput> = {}) {
+  const onRefusal = vi.fn();
+  const onBack = vi.fn();
+  const copyText = vi.fn(async () => {});
+  const api = fakeFoundryApi({ apiPage: async () => apiPage, operationPage: async () => refundsPage, ...overrides });
+  const hook = renderHook((props: Partial<OperationPageViewModelInput>) =>
+    useOperationPageViewModel({ api, name: 'acme-payments', labels, onRefusal, onBack, copyText, ...input, ...props }), { initialProps: {} });
+  return { ...hook, api, onRefusal, onBack, copyText };
+}
+
+describe('useOperationPageViewModel', () => {
+  it('shows nothing of the API until Foundry answers', () => {
+    const hook = setup({ apiPage: () => new Promise(() => {}) });
+    expect([hook.result.current.card, hook.result.current.verified, hook.result.current.mockUrl, hook.result.current.operation]).toEqual([null, null, null, null]);
+    expect([hook.result.current.name, hook.result.current.groups, hook.result.current.chosen]).toEqual(['acme-payments', [], null]);
+    hook.unmount();
+  });
+
+  it('reads the page of the API: its card, the date of the last pass, the address of its mock and its operations by group', async () => {
+    const read = vi.fn(async () => apiPage);
+    const hook = setup({ apiPage: read });
+    await waitFor(() => expect(hook.result.current.card).not.toBeNull());
+    expect(read).toHaveBeenCalledWith('acme-payments');
+    expect([hook.result.current.card, hook.result.current.verified, hook.result.current.stale, hook.result.current.mockUrl])
+      .toEqual(['payments-team · version 2.3.0', 'vérifié le 2026-12-09 10:40', false, 'https://microcks.acme.internal/rest/acme-payments/2.3.0']);
+    expect(hook.result.current.groups.map(group => `${group.name}: ${group.operations.map(operation => operation.operation).join(', ')}`))
+      .toEqual(['remboursements: refunds.create', 'Sans groupe: GET /health']);
+    hook.unmount();
+  });
+
+  it('dates a stale page « ancienne »', async () => {
+    const hook = setup({ apiPage: async () => ({ ...apiPage, stale: true }) });
+    await waitFor(() => expect(hook.result.current.verified).toBe('vérifié le 2026-12-09 10:40 · ancienne'));
+    expect(hook.result.current.stale).toBe(true);
+    hook.unmount();
+  });
+
+  it('reads the operation chosen and writes each field of its request with its type and its rules', async () => {
+    const operationPage = vi.fn(async () => refundsPage);
+    const hook = setup({ operationPage });
+    await waitFor(() => expect(hook.result.current.card).not.toBeNull());
+    act(() => hook.result.current.choose('refunds.create'));
+    await waitFor(() => expect(hook.result.current.operation).not.toBeNull());
+    expect(operationPage).toHaveBeenCalledWith('acme-payments', 'refunds.create');
+    expect(hook.result.current.chosen).toBe('refunds.create');
+    expect(hook.result.current.operation).toEqual({ name: 'refunds.create', key: 'POST /refunds', group: 'remboursements', rows: [
+      { key: 'body amount', name: 'amount', place: null, type: 'entier en centimes', rule: 'requis · de 1 à 99 999 999' }] });
+    act(() => hook.result.current.backToApi());
+    await waitFor(() => expect(hook.result.current.chosen).toBeNull());
+    expect(hook.result.current.operation).toBeNull();
+    hook.unmount();
+  });
+
+  it('says on the page that the version in force no longer holds the operation chosen, never to the shell', async () => {
+    const hook = setup({ operationPage: async () => { throw new FoundryRefusal('Opération introuvable dans la version en vigueur', 'OperationNotFound', ['acme-payments', 'refunds.cancel']); } });
+    await waitFor(() => expect(hook.result.current.card).not.toBeNull());
+    act(() => hook.result.current.choose('refunds.cancel'));
+    await waitFor(() => expect(hook.result.current.notFound).toBe('Opération introuvable dans la version en vigueur'));
+    expect([hook.result.current.operation, hook.onRefusal.mock.calls.length]).toEqual([null, 0]);
+    act(() => hook.result.current.backToApi());
+    await waitFor(() => expect(hook.result.current.notFound).toBeNull());
+    hook.unmount();
+  });
+
+  it('hands any other refusal to the shell', async () => {
+    const hook = setup({ apiPage: async () => { throw new FoundryRefusal('aucune API legacy dans le catalogue', 'ApiNotInCatalogue', ['legacy']); } });
+    await waitFor(() => expect(hook.onRefusal).toHaveBeenCalledWith({ message: 'aucune API legacy dans le catalogue', reason: 'ApiNotInCatalogue', parameters: ['legacy'] }));
+    expect(hook.result.current.notFound).toBeNull();
+    hook.unmount();
+  });
+
+  it('copies the address of the mock and says so; nothing to copy without one', async () => {
+    const hook = setup();
+    await waitFor(() => expect(hook.result.current.card).not.toBeNull());
+    act(() => hook.result.current.copy());
+    await waitFor(() => expect(hook.result.current.copied).toBe(true));
+    expect(hook.copyText).toHaveBeenCalledWith('https://microcks.acme.internal/rest/acme-payments/2.3.0');
+    hook.unmount();
+
+    const none = setup({ apiPage: async () => ({ ...apiPage, mockUrl: null }) });
+    await waitFor(() => expect(none.result.current.card).not.toBeNull());
+    act(() => none.result.current.copy());
+    expect([none.result.current.mockUrl, none.copyText.mock.calls.length]).toEqual([null, 0]);
+    none.unmount();
+  });
+
+  it('hands a copy the browser refuses to the shell', async () => {
+    const hook = setup({}, { copyText: async () => { throw new Error('denied'); } });
+    await waitFor(() => expect(hook.result.current.card).not.toBeNull());
+    act(() => hook.result.current.copy());
+    await waitFor(() => expect(hook.onRefusal).toHaveBeenCalledWith({ message: 'denied' }));
+    expect(hook.result.current.copied).toBe(false);
+    hook.unmount();
+  });
+
+  it('drops the answer of an operation once another is chosen', async () => {
+    const first = deferred<ApiPage>();
+    const operationPage = vi.fn((_name: string, operation: string) => operation === 'refunds.create' ? first.promise : Promise.resolve({ ...apiPage,
+      operation: { operation: 'GET /health', key: 'GET /health', group: null, fields: [] } }));
+    const hook = setup({ operationPage });
+    await waitFor(() => expect(hook.result.current.card).not.toBeNull());
+    act(() => hook.result.current.choose('refunds.create'));
+    act(() => hook.result.current.choose('GET /health'));
+    await waitFor(() => expect(hook.result.current.operation?.name).toBe('GET /health'));
+    await act(async () => first.resolve(refundsPage));
+    expect(hook.result.current.operation?.name).toBe('GET /health');
+    hook.unmount();
+  });
+
+  it('drops a refusal that arrives after the screen is closed', async () => {
+    const answer = deferred<ApiPage>();
+    const hook = setup({ apiPage: () => answer.promise });
+    hook.unmount();
+    await act(async () => answer.reject(new FoundryRefusal('Microcks indisponible', 'MicrocksUnavailable')));
+    expect(hook.onRefusal).not.toHaveBeenCalled();
+  });
+
+  it('goes back to the catalogue', () => {
+    const hook = setup();
+    hook.result.current.back();
+    expect(hook.onBack).toHaveBeenCalled();
+    hook.unmount();
+  });
+});

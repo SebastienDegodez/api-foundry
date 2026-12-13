@@ -1,4 +1,5 @@
 using Foundry.Application.Catalogue;
+using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Catalogue;
@@ -15,16 +16,19 @@ namespace Foundry.UnitTest.Catalogue;
 /// catalogue. Microcks offers only its REST services (the port's contract, <see cref="IMicrocksContractsGateway"/>): an
 /// Events service a scenario imports is kept here and never offered. The real Microcks, with its Events service, is read
 /// in a container by the integration tests (§11 Tests); the suite of the scenarios runs no container (AGENTS.md). No pull
-/// request is open on any repository: no version is proposed.
+/// request is open on any repository: no version is proposed. It keeps the operations each pass describes, per version of
+/// each API (EP-001-S04); once Microcks is stopped, it answers no reading of Microcks, as a Microcks out of reach.
 /// </summary>
-internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBindings, ITeamAuditRulesGateway, ICatalogueStoreGateway, IRepositoryPullRequestsGateway, ITrafficDivergencesGateway
+internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBindings, ITeamAuditRulesGateway, ICatalogueStoreGateway, IRepositoryPullRequestsGateway, ITrafficDivergencesGateway, IApiOperationsStoreGateway
 {
     private readonly List<ImportedApi> imported = [];
     private readonly Dictionary<ApiIdentity, DateTimeOffset> events = [];
     private readonly Dictionary<ApiIdentity, ContractDocument> contracts = [];
     private readonly List<TeamBinding> bindings = [];
     private readonly Dictionary<TeamSpaceId, AuditRuleChoices> rules = [];
+    private readonly Dictionary<ApiIdentity, ContractDescription> operations = [];
     private InternalCatalogue? kept;
+    private bool microcksStopped;
 
     public void ImportApi(ImportedApi api) => imported.Add(api);
 
@@ -39,9 +43,12 @@ internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBin
     /// <summary>The audit rules this team chose (its <c>.foundry/rules/audit.yaml</c>).</summary>
     public void Rules(TeamSpaceId team, AuditRuleChoices choices) => rules[team] = choices;
 
-    public IReadOnlyList<ImportedApi> ImportedApis() => [.. imported];
+    /// <summary>Microcks no longer answers: every reading of it fails as a Microcks out of reach.</summary>
+    public void StopMicrocks() => microcksStopped = true;
 
-    public ContractDocument? ContractOf(ApiIdentity api) => contracts.GetValueOrDefault(api);
+    public IReadOnlyList<ImportedApi> ImportedApis() => microcksStopped ? throw new MicrocksUnavailableException() : [.. imported];
+
+    public ContractDocument? ContractOf(ApiIdentity api) => microcksStopped ? throw new MicrocksUnavailableException() : contracts.GetValueOrDefault(api);
 
     public RepositoryOwners Owners() => new(bindings);
 
@@ -56,6 +63,10 @@ internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBin
     public void Write(InternalCatalogue catalogue) => kept = catalogue;
 
     public InternalCatalogue? Read() => kept;
+
+    public void Write(ApiIdentity api, ContractDescription described) => operations[api] = described;
+
+    public ContractDescription? Read(ApiIdentity api) => operations.GetValueOrDefault(api);
 
     /// <summary>No traffic counted for any API: the catalogue of these scenarios shows no divergence.</summary>
     public IReadOnlyList<CountedApiDivergences> CountedUntil(DateTimeOffset pass) => [];

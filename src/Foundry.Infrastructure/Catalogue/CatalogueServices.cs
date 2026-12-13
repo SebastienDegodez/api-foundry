@@ -4,6 +4,7 @@ using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Catalogue;
+using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.Forges;
 using Foundry.Infrastructure.Settings;
 using Foundry.Infrastructure.Stores;
@@ -29,6 +30,8 @@ public static class CatalogueServices
 
     private static readonly TimeSpan StandardStaleAfter = TimeSpan.FromDays(7);
 
+    private static readonly string[] MockSettings = ["foundry.microcks.console-url", "foundry.microcks.url"];
+
     public static IServiceCollection AddFoundryCatalogue(this IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton(TimeProvider.System);
@@ -53,9 +56,27 @@ public static class CatalogueServices
         services.TryAddSingleton<ProjectCatalogueUseCase>();
         services.TryAddSingleton<ReadCatalogueUseCase>();
         services.TryAddSingleton<ReadApiChangesUseCase>();
+        // EP-001-S04: the page of an operation, its fields, types and rules, and the address of the mock of its API.
+        services.TryAddSingleton<IApiOperationsStoreGateway>(_ => new FileApiOperationsStore(StoreServices.DecisionsDirectoryOf(configuration)));
+        services.TryAddSingleton<IContractDescriptions, YamlContractDescriptions>();
+        services.TryAddSingleton<DescribeContractOperationsUseCase>();
+        services.TryAddSingleton<IApiContractTextsGateway, PublishedContractTexts>();
+        services.TryAddSingleton<ProjectApiOperationsUseCase>();
+        services.TryAddSingleton(provider => new ReadApiOperationUseCase(
+            provider.GetRequiredService<ICatalogueStoreGateway>(), provider.GetRequiredService<IApiOperationsStoreGateway>(),
+            provider.GetRequiredService<StalenessThreshold>(), MocksOf(configuration), provider.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton<ReadProposedContractUseCase>();
         return services;
     }
+
+    /// <summary>
+    /// The Microcks whose mocks the browser reaches: <c>foundry.microcks.console-url</c>, else <c>foundry.microcks.url</c>;
+    /// none when neither is an absolute address, and the page of an operation then shows no address of mock.
+    /// </summary>
+    private static Uri? MocksOf(IConfiguration configuration) =>
+        MockSettings.Select(name => FoundrySettings.Text(configuration, name)?.Trim())
+            .Select(written => Uri.TryCreate(written, UriKind.Absolute, out var address) ? address : null)
+            .FirstOrDefault(address => address is not null);
 
     private static StalenessThreshold StalenessThresholdOf(IConfiguration configuration)
     {

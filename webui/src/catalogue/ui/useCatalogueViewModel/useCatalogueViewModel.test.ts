@@ -61,10 +61,12 @@ function deferred<T>() {
 function setup(overrides: Parameters<typeof fakeFoundryApi>[0] = {}) {
   const onRefusal = vi.fn();
   const onChanges = vi.fn();
+  const onOperations = vi.fn();
   const onProposed = vi.fn();
   const api = fakeFoundryApi({ catalogue: async () => catalogue, ...overrides });
-  const hook = renderHook((props: Partial<CatalogueViewModelInput>) => useCatalogueViewModel({ api, labels, onRefusal, onChanges, onProposed, ...props }), { initialProps: {} });
-  return { ...hook, api, onRefusal, onChanges, onProposed };
+  const hook = renderHook((props: Partial<CatalogueViewModelInput>) =>
+    useCatalogueViewModel({ api, labels, onRefusal, onChanges, onOperations, onProposed, ...props }), { initialProps: {} });
+  return { ...hook, api, onRefusal, onChanges, onOperations, onProposed };
 }
 
 describe('useCatalogueViewModel', () => {
@@ -257,6 +259,8 @@ describe('useCatalogueViewModel', () => {
     expect(hook.result.current.recentEmpty).toBeNull();
     hook.result.current.openChanges('acme-payments');
     expect(hook.onChanges).toHaveBeenCalledWith('acme-payments');
+    hook.result.current.openOperations('ledger-export');
+    expect(hook.onOperations).toHaveBeenCalledWith('ledger-export');
     hook.unmount();
   });
 

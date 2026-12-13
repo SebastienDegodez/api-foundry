@@ -1,0 +1,93 @@
+using System.Security.Cryptography;
+using System.Text;
+using Foundry.Application.Shared.Contract;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Catalogue;
+
+namespace Foundry.UnitTest.Catalogue;
+
+/// <summary>
+/// The operations of each API kept in the directory the replicas share (EP-001-S04, FR-103): one document per API, read
+/// back whole for the version it describes; nothing for another version, before the first pass, or for a document it
+/// cannot read, the last told.
+/// </summary>
+public sealed class FileApiOperationsStoreTest : IDisposable
+{
+    private static readonly ApiIdentity Payments = ApiIdentity.Of("acme-payments", "2.3.0");
+
+    private static readonly ContractDescription Described = new(
+    [
+        new DescribedOperation("POST /refunds", "refunds.create", "remboursements",
+        [
+            new DescribedField("amount", "body", new DescribedType("integer", null, null, "centimes"), true,
+                new DescribedRules([], new DescribedBound("1", false), new DescribedBound("99999999", false), null, null, null, null, null)),
+            new DescribedField("currency", "body", new DescribedType("string", null, null, null), true,
+                new DescribedRules(["EUR", "USD", "GBP"], null, null, null, null, null, null, null)),
+        ]),
+        new DescribedOperation("GET /refunds", null, null, []),
+    ]);
+
+    private readonly string directory = Directory.CreateTempSubdirectory("foundry-operations-").FullName;
+    private readonly List<string> skipped = [];
+
+    public void Dispose() => Directory.Delete(directory, recursive: true);
+
+    [Fact]
+    public void The_operations_written_by_a_pass_are_read_back_whole_in_a_document_of_their_own()
+    {
+        Store().Write(Payments, Described);
+        Store().Write(ApiIdentity.Of("../ledger export", "1.0.0"), new ContractDescription([]));
+
+        var read = Store().Read(Payments);
+
+        Assert.Equal(Text(Described), Text(read));
+        Assert.Equal(new[] { FileName("../ledger export"), FileName("acme-payments") }.Order(StringComparer.Ordinal),
+            Directory.EnumerateFiles(Path.Combine(directory, ".catalogue", "operations")).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+        Assert.Empty(skipped);
+    }
+
+    [Fact]
+    public void A_pass_replaces_the_operations_of_the_API()
+    {
+        Store().Write(Payments, Described);
+        Store().Write(ApiIdentity.Of("acme-payments", "2.4.0"), new ContractDescription([]));
+
+        Assert.Empty(Assert.IsType<ContractDescription>(Store().Read(ApiIdentity.Of("acme-payments", "2.4.0"))).Operations);
+        Assert.Null(Store().Read(Payments));
+    }
+
+    [Fact]
+    public void Before_the_first_pass_an_API_has_no_operations() => Assert.Null(Store().Read(Payments));
+
+    [Fact]
+    public void A_document_of_another_name_counts_as_none()
+    {
+        Store().Write(Payments, Described);
+        File.Move(Path.Combine(directory, ".catalogue", "operations", FileName("acme-payments")),
+            Path.Combine(directory, ".catalogue", "operations", FileName("acme-billing")));
+
+        Assert.Null(Store().Read(ApiIdentity.Of("acme-billing", "2.3.0")));
+        Assert.Empty(skipped);
+    }
+
+    [Theory]
+    [InlineData("{ not json")]
+    [InlineData("{\"name\":\"acme-payments\",\"version\":\"2.3.0\"}")]
+    public void A_document_that_cannot_be_read_counts_as_none_and_is_told(string content)
+    {
+        Directory.CreateDirectory(Path.Combine(directory, ".catalogue", "operations"));
+        File.WriteAllText(Path.Combine(directory, ".catalogue", "operations", FileName("acme-payments")), content);
+
+        Assert.Null(Store().Read(Payments));
+        Assert.Single(skipped);
+    }
+
+    private static string FileName(string name) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(name))) + ".json";
+
+    /// <summary>The description as text, its lists compared by their content.</summary>
+    private static string Text(ContractDescription? description) => description is null ? "none" : string.Join(" | ", description.Operations.Select(operation =>
+        $"{operation.Key} {operation.Id} {operation.Group}: " + string.Join(", ", operation.Fields.Select(field =>
+            $"{field.Name} {field.Place} {field.Type} {field.Required} [{string.Join(" ", field.Rules.Values)}] {field.Rules with { Values = [] }}"))));
+
+    private FileApiOperationsStore Store() => new(directory, skipped.Add);
+}

@@ -120,9 +120,39 @@ public sealed class CatalogueIsolationApiTest(SharedInfrastructure infrastructur
             AssertNoRejection(texts);
         }
 
-        var page = await TextsOf(client, "/api/portal/apis/label-printer/proposed-contract", token);
-        Assert.Contains("rejected", page);
-        AssertNoRejection(page);
+        var proposed = await TextsOf(client, "/api/portal/apis/label-printer/proposed-contract", token);
+        Assert.Contains("rejected", proposed);
+        AssertNoRejection(proposed);
+
+        // EP-001-S04: the pages of acme-payments and of refunds.create show its contract, which every team reads (the key
+        // and the id of refunds.create among them), and no other record of payments-team.
+        string[] records = [.. Private.Except(["POST /refunds", "refunds.create"])];
+        foreach (var page in (string[])["/api/portal/apis/acme-payments/operations", "/api/portal/apis/acme-payments/operations/refunds.create"])
+        {
+            var texts = Texts(JsonNode.Parse(await OnceDescribed(client, page, token)));
+            Assert.All(records, text => Assert.DoesNotContain(texts, found => found.Contains(text, StringComparison.Ordinal)));
+            AssertNoRejection(texts);
+        }
+    }
+
+    /// <summary>The page once the pass described the operations of the API, or as it last answered when the patience of the test runs out.</summary>
+    private static async Task<string> OnceDescribed(HttpClient client, string page, CancellationToken token)
+    {
+        var deadline = DateTimeOffset.UtcNow + Patience;
+        var body = string.Empty;
+        while (DateTimeOffset.UtcNow <= deadline)
+        {
+            using var request = ContractApiTest.Request(HttpMethod.Get, page, CheckoutTeam);
+            using var response = await client.SendAsync(request, token);
+            body = await response.Content.ReadAsStringAsync(token);
+            if (response.StatusCode == HttpStatusCode.OK && JsonNode.Parse(body)?["operations"]?.AsArray().Count > 0)
+            {
+                return body;
+            }
+            await Task.Delay(TimeSpan.FromMilliseconds(500), token);
+        }
+        Assert.Fail("the page " + page + " was not described in time: " + body);
+        return body;
     }
 
     /// <summary>Neither the reason of the rejection of label-printer nor who rejected it: a text equal to the name, or holding the reason.</summary>

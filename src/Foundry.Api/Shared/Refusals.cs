@@ -3,6 +3,7 @@ using Foundry.Api.Proposals;
 using Foundry.Api.Security;
 using Foundry.Api.Traffic;
 using Foundry.Api.Workflows;
+using Foundry.Application.Catalogue;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.ContractAudits;
@@ -99,6 +100,10 @@ internal static class Refusals
         ContractFileMissingException => (400, ContractFileMissingException.Reason, []),
         PullRequestTextMissingException => (400, PullRequestTextMissingException.Reason, []),
         PreviewDigestMissingException => (400, PreviewDigestMissingException.Reason, []),
+
+        // The catalogue: the page of an API and of one of its operations (FR-103).
+        ApiNotInCatalogueException refusal => (404, ApiNotInCatalogueException.Reason, [refusal.Api.Value]),
+        OperationNotFoundException refusal => (404, OperationNotFoundException.Reason, [refusal.Api.Value, refusal.Operation]),
 
         // Contracts.
         ContractNoLongerFoundException refusal => (404, ContractNoLongerFoundException.Reason, [refusal.Contract]),

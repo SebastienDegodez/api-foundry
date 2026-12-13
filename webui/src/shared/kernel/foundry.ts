@@ -540,6 +540,36 @@ export type VersionComparison = {
   operations: OperationChanges[];
 };
 export type ApiChanges = { comparisons: VersionComparison[]; firstVersion: boolean; importedAt: string | null };
+// GET /api/portal/apis/{name}/operations[/{operation}] (FR-103, FR-105, NFR-03): the page of an API and of one of its
+// operations, as the last pass kept them: the card of the API (its owner and its version), the address of its mock in
+// Microcks (null when Foundry knows none), the date of the last pass and whether it is stale, the operations of the version
+// in force, and the operation asked (null on the page of the API) with the fields of its request, their type facts and the
+// rules of the contract. Never a value of the traffic.
+export type OperationEntry = { operation: string; key: string; group: string | null };
+export type FieldBound = { value: string; exclusive: boolean };
+export type FieldRules = {
+  values: string[];
+  minimum: FieldBound | null;
+  maximum: FieldBound | null;
+  minLength: number | null;
+  maxLength: number | null;
+  pattern: string | null;
+  minItems: number | null;
+  maxItems: number | null;
+};
+export type FieldType = { kind: string | null; items: string | null; format: string | null; unit: string | null };
+export type OperationField = { name: string; place: string; type: FieldType; required: boolean; rules: FieldRules };
+export type OperationPage = { operation: string; key: string; group: string | null; fields: OperationField[] };
+export type ApiPage = {
+  name: string;
+  version: string;
+  owner: CatalogueOwner;
+  mockUrl: string | null;
+  verifiedAt: string | null;
+  stale: boolean;
+  operations: OperationEntry[];
+  operation: OperationPage | null;
+};
 // The filters a person chooses (FR-101): « Toutes », « Mes API » (the teams of their identity) or « Communes », and a
 // protocol, none for every protocol; they add up.
 // The state filter (FR-101, EP-001-S15, EP-001-S10): the APIs without contract, those whose proposed contract is in review

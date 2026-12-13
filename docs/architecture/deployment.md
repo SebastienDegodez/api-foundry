@@ -21,6 +21,7 @@ The settings an operator sets first, by system. Each Helm value becomes the envi
 | | `microcks.tokenUrl` | `FOUNDRY_MICROCKS_TOKEN_URL` | Token endpoint of Microcks' realm; empty: Microcks without OIDC, read anonymously |
 | | `microcks.clientId` | `FOUNDRY_MICROCKS_CLIENT_ID` | Read-only client (`foundry-reader`) |
 | | `microcks.existingSecret` | `FOUNDRY_MICROCKS_CLIENT_SECRET_PATH` | Its client secret |
+| | `microcks.consoleUrl` | `FOUNDRY_MICROCKS_CONSOLE_URL` | Microcks as the browser reaches it: the links to its test launcher and the address of the mock of an API on the page of an operation; empty: `microcks.url` gives the address of the mock |
 | GitHub App | `githubApp.appId` | `FOUNDRY_GITHUB_APP_ID` | App ID; empty: no GitHub repository |
 | | `githubApp.existingSecret` | `FOUNDRY_GITHUB_APP_PRIVATE_KEY_PATH` | The App's PEM private key |
 | | `githubApp.apiUrl` | `FOUNDRY_GITHUB_URL` | github.com or a GitHub Enterprise Server API |
