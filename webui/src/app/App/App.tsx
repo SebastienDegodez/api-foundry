@@ -13,12 +13,15 @@ import { PreviewScreen } from '../../preview/ui/PreviewScreen';
 import { ReviewScreen } from '../../review/ui/ReviewScreen';
 import { SearchScreen } from '../../search/ui/SearchScreen';
 import { SettingsScreen } from '../../settings/ui/SettingsScreen';
+import { TutorialLauncherScreen } from '../../tutorial/ui/TutorialLauncherScreen/TutorialLauncherScreen';
+import { TutorialScreen } from '../../tutorial/ui/TutorialScreen/TutorialScreen';
 import { SourcesScreen } from '../../sources/ui/SourcesScreen';
 import { WorkflowsScreen } from '../../workflows/ui/WorkflowsScreen';
 import { useOnChange } from '../../shared/useOnChange/useOnChange';
 import type { Regeneration } from '../../shared/application/aiRegeneration';
 import { labelOf, refusalText, type Refusal } from '../../shared/kernel/labels';
 import { HOME, openingScreen } from '../../shared/application/navigation';
+import { clamped, reachable, tourOf } from '../../tutorial/application/tutorial';
 import { showsWithoutMicrocks } from '../../onboarding/application/setup';
 import { AuditWithCorrection } from '../AuditWithCorrection/AuditWithCorrection';
 import { CatalogueWithChanges } from '../CatalogueWithChanges/CatalogueWithChanges';
@@ -121,12 +124,32 @@ export const App = ({ base, host, language, session }: AppProps) => {
   const { settings, reread } = useTeamSpace(api, administration, setRefusal);
   const frame = useDownloadLinks<HTMLDivElement>(host, session, setRefusal);
 
+  // The tutorial, on demand: the tour the person chose (the tour of a page or a main journey) and its step, null while it
+  // is closed. Each step shows its screen, unless that screen waits for a proposal.
+  const [tour, setTour] = useState<{ id: string; index: number } | null>(null);
+  const touring = tour ? tourOf(tour.id, standalone) : null;
+  const goToStep = (id: string, index: number) => {
+    const chosen = tourOf(id, standalone);
+    if (!chosen) {
+      return;
+    }
+    const at = clamped(index, chosen.steps.length);
+    const step = chosen.steps[at];
+    setTour({ id, index: at });
+    if (step && reachable(step, Boolean(proposalId))) {
+      setScreen(step.screen);
+    }
+  };
+
   // The Administration and the first launch show no navigation: their screen spans the page.
   const navigation = !administration && screen !== 'onboarding';
 
   return (
     <div ref={frame} className={`foundry${standalone ? ' standalone' : ''}${navigation ? '' : ' without-navigation'}`} lang={speech.language}>
       <TopBar standalone={standalone} label={label} teamSpace={settings?.teamSpace} onHome={() => setScreen(HOME)}>
+        {navigation ? (
+          <TutorialLauncherScreen labels={speech.labels} screen={screen} standalone={standalone} onStart={id => goToStep(id, 0)} />
+        ) : null}
         {standalone && screen !== 'onboarding' && !administration ? (
           <SearchScreen api={api} labels={speech.labels} page={document} disabled={{ review: !proposalId }} onScreen={setScreen}
             onApi={chosen => {
@@ -297,6 +320,10 @@ export const App = ({ base, host, language, session }: AppProps) => {
         ) : null}
         <p id="refusal" className="refusal" role="alert">{refusalText(speech.labels, refusal ?? unreadable ?? speech.refusal)}</p>
       </main>
+      {tour && touring && navigation ? (
+        <TutorialScreen labels={speech.labels} tour={touring} index={tour.index} screen={screen} hasProposal={Boolean(proposalId)}
+          onStep={index => goToStep(tour.id, index)} onClose={() => setTour(null)} />
+      ) : null}
     </div>
   );
 };

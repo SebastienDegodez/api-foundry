@@ -47,7 +47,7 @@ public sealed partial class TrafficWorkflowsSteps
     public TrafficWorkflowsSteps()
     {
         var compose = new ComposeTrafficWorkflowsUseCase(
-            new ApiChangeRights(new ApiOwnership(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources))), contractReader),
+            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), contractReader),
             new PreparedWorkflowContracts(orderApi.Contract),
             new FlatWorkflowDocuments(),
             TeamInputs.Of(PaymentsTeam, new ClaireLinks(PaymentsTeam), new Foundry.UnitTest.TeamSpace.InMemoryTeamFolder(), traffic));

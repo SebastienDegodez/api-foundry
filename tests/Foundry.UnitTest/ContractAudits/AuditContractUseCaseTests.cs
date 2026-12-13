@@ -10,6 +10,7 @@ using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using static Foundry.UnitTest.ContractAudits.ContractFixtures;
+using Foundry.UnitTest.NominalExamples;
 
 namespace Foundry.UnitTest.ContractAudits;
 
@@ -53,7 +54,7 @@ public sealed class AuditContractUseCaseTests
         var microcks = new MicrocksWith(ImportedApi.Of(PaymentApi.Api));
         var retrieve = new RetrieveContractAuditUseCase(new OwnedAudits(
             new KeptAudits([new ContractAudited(audit, DateTimeOffset.UnixEpoch)], null),
-            new ApiOwnership(microcks, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(new Bindings()))),
+            new OwnedApis(microcks, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(new Bindings())), new InMemoryContractReader()),
             new TeamDeclaredRepositories(new TeamSpaceContracts(new Setups(null))),
             new TeamPrimarySources(new TeamSpacePrimarySources(new GitSource()))));
 
@@ -105,7 +106,7 @@ public sealed class AuditContractUseCaseTests
         var declared = new TeamSetup(new ContractSource(PaymentRepository, new ContractFilePattern("**/*.yaml")), new DeliveryPlan(DeliveryChannel.Zip, null));
         return new OwnedAudits(
             audits,
-            new ApiOwnership(new MicrocksWith(), new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(new Bindings(bindings)))),
+            new OwnedApis(new MicrocksWith(), new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(new Bindings(bindings))), new InMemoryContractReader()),
             new TeamDeclaredRepositories(new TeamSpaceContracts(new Setups(declared))),
             new TeamPrimarySources(new TeamSpacePrimarySources(new GitSource())));
     }

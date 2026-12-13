@@ -10,6 +10,7 @@ using Foundry.Infrastructure.Design;
 // page (ReadApiChangesUseCase) and the catalogue (ReadCatalogueUseCase). Microcks, the bindings, the forge and the store
 // are the in-memory doubles of ProposedVersionSources; the clock of each pass is fixed by its step. The dates are read in
 // UTC.
+using Foundry.UnitTest.NominalExamples;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Foundry.Application.Catalogue;
@@ -69,7 +70,7 @@ public sealed class ApiChangesSteps
     {
         var shapes = new YamlContractShapes();
         project = new ProjectCatalogueUseCase(
-            new ApiOwnership(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources))),
+            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
             new RestApiIndicators(
                 new ContractGovernanceAudits(new AuditImportedContractUseCase(
                     new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources))))),

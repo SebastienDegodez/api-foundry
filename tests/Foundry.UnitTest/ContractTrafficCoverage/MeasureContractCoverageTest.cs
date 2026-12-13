@@ -130,7 +130,7 @@ public sealed class MeasureContractCoverageTest
     {
         var observedExchanges = new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic));
         var teamContracts = new TeamContractSources(
-            new ApiOwnership(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources))),
+            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
             sources,
             new TeamDeclaredContractFiles(new TeamSpaceContracts(sources)),
             new RepositoryDeclaration(sources),

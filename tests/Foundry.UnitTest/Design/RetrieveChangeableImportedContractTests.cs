@@ -7,6 +7,7 @@ using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
+using Foundry.UnitTest.NominalExamples;
 
 /// <summary>
 /// The API ownership rule on an imported API a generation from scenarios names (§11 Isolation): its owner decides before
@@ -27,7 +28,7 @@ public sealed class RetrieveChangeableImportedContractTests
     }
 
     private RetrieveChangeableImportedContractUseCase UseCase() =>
-        new(new ApiOwnership(microcks, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(new ShopBindings()))), new RetrieveImportedContractUseCase(microcks));
+        new(new OwnedApis(microcks, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(new ShopBindings())), new InMemoryContractReader()), new RetrieveImportedContractUseCase(microcks));
 
     private sealed class ShopBindings : IInstanceBindings
     {

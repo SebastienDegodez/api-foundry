@@ -20,13 +20,13 @@ public sealed class ComposeTrafficWorkflowsUseCase
 {
     private const string Traffic = "traffic";
 
-    private readonly ApiChangeRights rights;
+    private readonly IOwnedApis rights;
     private readonly IWorkflowContractsGateway contracts;
     private readonly IGeneratedDocumentWriterGateway writer;
     private readonly IWorkflowTeamInputsGateway team;
 
     public ComposeTrafficWorkflowsUseCase(
-        ApiChangeRights rights,
+        IOwnedApis rights,
         IWorkflowContractsGateway contracts,
         IGeneratedDocumentWriterGateway writer,
         IWorkflowTeamInputsGateway team)

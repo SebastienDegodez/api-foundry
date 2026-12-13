@@ -9,6 +9,7 @@ using Foundry.Domain.Contract;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
+using Foundry.UnitTest.NominalExamples;
 
 namespace Foundry.UnitTest.ContractAudits;
 
@@ -112,7 +113,7 @@ public sealed class OwnedAuditsTests
 
     private (AuditContractsUseCase Audit, OwnedAudits Owned) Wired(PrimarySource primary, List<(SourceKind, RepositoryName?)> calls)
     {
-        var ownership = new ApiOwnership(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)));
+        var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
         var declared = new TeamSpaceContracts(sources);
         var owned = new OwnedAudits(sources, ownership, new TeamDeclaredRepositories(declared), new TeamPrimarySources(new TeamSpacePrimarySources(new Designated(primary))));
         var audit = new AuditContractsUseCase(

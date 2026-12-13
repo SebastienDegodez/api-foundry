@@ -2,7 +2,7 @@
 
 The page of an operation shows the examples of that operation a person of the team reviewed and a merged pull request delivered: each one nominal or an error (« erreur 422 »), with the technique that produced it, the provenance of its values (kinds of origin, never a value) and « relu par Inès Garnier le 2026-12-08 ». The examples the team's rule accepted are shown apart, « accepté par la règle automatique, non relu », without a reviewer. The card of each API in the catalogue counts its reviewed and delivered examples, dated by the merge of the last of them: « 12 exemples relus et livrés au 2026-12-08 ». An example of a pull request still open, or closed without a merge, is neither counted nor shown. No example is labelled « vérifié »: none was replayed against the mock yet (FR-102, FR-104, NFR-02).
 
-Contexts: [Catalogue](../catalogue.md), which reads, through its port `IMergedExamplesGateway` whose adapter asks it, [Proposal and decision](../proposal.md)'s published query `ListMergedExamples` (new) over the [delivered examples journal](../delivered-examples/README.md). PRD: FR-102, FR-104, NFR-02.
+Contexts: [Catalogue](../catalogue.md), which reads, through its port `IMergedExamplesGateway` whose adapter asks it, [Proposal and decision](../proposal.md)'s published query `IMergedExamples.Merged` (new) over the [delivered examples journal](../delivered-examples/README.md). PRD: FR-102, FR-104, NFR-02.
 
 ```mermaid
 timeline
@@ -11,7 +11,7 @@ timeline
     OpenPullRequest : writes, besides each example, the instant of its last acceptance and the status of its response
     ProjectApiExamples : right after ProjectCatalogue in the same pass, the examples delivered of each API
   section Query
-    ListMergedExamples : Proposal and decision, each example a merged pull request delivered, by its last merge
+    IMergedExamples.Merged : Proposal and decision, each example a merged pull request delivered, by its last merge
     ReadCatalogue : the card counts the reviewed examples, dated by the last merge
     ReadApiOperation : the page shows the reviewed examples, and apart those of the team's rule
   section Read Model
@@ -44,10 +44,10 @@ Context: Proposal and decision (published to the Catalogue). Trigger: the pass o
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `ListMergedExamples` (new) | none |
+| Trigger | Query | `IMergedExamples.Merged` (new) | none |
 | Reads | Gateway | `IDeliveredExamplesJournalGateway.TeamSpaces`, `.Journal` | the journal of every team space |
 | State change | Value | `ExampleDeliveries.Merged`, `MergedExample.LastOfEach` (new) | each opening whose pull request merged, with the instant of its merge; per example (API version, operation, name), its last merged delivery, whatever the team space |
-| Outcome | Read Model | `MergedExampleViewModel` (new) | `Api: ApiIdentity`, `Operation`, `Example`, `Technique`, `Status: text?`, `Origins: list of text`, `ReviewedBy: text?`, `ReviewedAt: date?`, `MergedAt: date` |
+| Outcome | Read Model | `MergedExampleFact` (new) | `Api: ApiIdentity`, `Operation`, `Example`, `Technique`, `Status: text?`, `Origins: list of text`, `ReviewedBy: text?`, `ReviewedAt: date?`, `MergedAt: date` |
 
 Rules:
 
@@ -62,7 +62,7 @@ Context: Catalogue. Trigger: the pass of the catalogue, right after `ProjectCata
 | --- | --- | --- | --- |
 | Trigger | Command | `ProjectApiExamples` (new) | none |
 | Reads | Gateway | `ICatalogueStoreGateway.Read` | the `InternalCatalogue` the pass just wrote; none before the first pass |
-| Reads | Gateway | `IMergedExamplesGateway.Merged` (new; its adapter asks `ListMergedExamples`) | `MergedApiExample` (new), one per example delivered |
+| Reads | Gateway | `IMergedExamplesGateway.Merged` (new; its adapter asks `IMergedExamples.Merged`) | `MergedApiExample` (new), one per example delivered |
 | State change | Read Model | `InternalCatalogue` | each entry keeps, in `ApiFindings`'s `ApiEvidence` (new, beside its traffic divergences), `ApiExamples` (new, first-class collection of `DeliveredApiExample`: `ExampleOfOperation` (operation, name), `ExampleTrace` (`ExampleMaking`: `ExampleAnswer` (technique, status), origins; `ExampleEndorsement`: `ExampleReviewer?` (name, instant), delivered at)) |
 | Writes | Gateway | `ICatalogueStoreGateway.Write` | `.catalogue/internal.json`, `examples` per API, absent when it has none |
 
