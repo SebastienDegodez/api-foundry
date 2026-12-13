@@ -3,6 +3,7 @@ using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
 
 namespace Foundry.Application.Design;
 
@@ -44,7 +45,7 @@ public sealed class GenerateExamplesUseCase
             new NoAiChoices(),
             new NoAiEngine(),
             new NoAiUsage(),
-            new RetrieveTeamSkillsUseCase(ITeamSkillFilesGateway.None()),
+            new NoTeamSkills(),
             IAiOutputsGateway.None(),
             new NoGapFillingLog())
     {
@@ -66,7 +67,7 @@ public sealed class GenerateExamplesUseCase
         IAiChoices aiChoices,
         IAiEngineGateway engine,
         IAiUsageJournalGateway journal,
-        RetrieveTeamSkillsUseCase retrieveSkills,
+        ITeamSkills teamSkills,
         IAiOutputsGateway aiOutputs,
         IGapFillingLog log)
     {
@@ -76,7 +77,7 @@ public sealed class GenerateExamplesUseCase
         this.submitProposal = submitProposal;
         this.catalog = catalog;
         this.draws = draws;
-        aiGapFilling = new AiGapFilling(aiChoices, engine, journal, retrieveSkills, aiOutputs, log);
+        aiGapFilling = new AiGapFilling(aiChoices, engine, journal, teamSkills, aiOutputs, log);
     }
 
     public void Generate(GenerateExamplesCommand command)
@@ -133,5 +134,11 @@ public sealed class GenerateExamplesUseCase
     private sealed class NoAiChoices : IAiChoices
     {
         public AiChoice Of(TeamSpaceId teamSpaceId) => new(null);
+    }
+
+    /// <summary>The skills of an instance that offers none: no team space has a skill file.</summary>
+    private sealed class NoTeamSkills : ITeamSkills
+    {
+        public TeamSkills Of(TeamSpaceId teamSpaceId) => TeamSkills.None();
     }
 }

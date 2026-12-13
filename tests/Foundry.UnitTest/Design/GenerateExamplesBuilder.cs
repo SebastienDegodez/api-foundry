@@ -18,7 +18,7 @@ internal sealed class GenerateExamplesBuilder(ITeamFolderGateway teamFolder, ICo
     private IAiChoices? aiChoices;
     private IAiEngineGateway engine = new NoAiEngine();
     private IAiUsageJournalGateway journal = new NoAiUsage();
-    private RetrieveTeamSkillsUseCase retrieveSkills = new(ITeamSkillFilesGateway.None());
+    private ITeamSkills teamSkills = new TeamSkillFiles(new RetrieveTeamSkillsUseCase(ITeamSkillFilesGateway.None()));
     private IAiOutputsGateway outputs = IAiOutputsGateway.None();
     private IGapFillingLog log = new NoGapFillingLog();
 
@@ -42,7 +42,7 @@ internal sealed class GenerateExamplesBuilder(ITeamFolderGateway teamFolder, ICo
 
     internal GenerateExamplesBuilder WithSkills(ITeamSkillFilesGateway skills)
     {
-        retrieveSkills = new RetrieveTeamSkillsUseCase(skills);
+        teamSkills = new TeamSkillFiles(new RetrieveTeamSkillsUseCase(skills));
         return this;
     }
 
@@ -69,7 +69,7 @@ internal sealed class GenerateExamplesBuilder(ITeamFolderGateway teamFolder, ICo
             aiChoices ?? throw new InvalidOperationException("a generation with AI needs the AI choices of the team spaces"),
             engine,
             journal,
-            retrieveSkills,
+            teamSkills,
             outputs,
             log);
 }

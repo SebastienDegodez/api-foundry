@@ -46,6 +46,8 @@ public static class AiServices
     {
         services.TryAddSingleton<RetrieveAiChoiceUseCase>();
         services.TryAddSingleton<IAiChoices, TeamAiChoices>();
+        services.TryAddSingleton<RetrieveTeamSkillsUseCase>();
+        services.TryAddSingleton<ITeamSkills, TeamSkillFiles>();
         services.TryAddSingleton<ListAiEnginesUseCase>();
         services.TryAddSingleton<ListAiProvidersUseCase>();
         services.TryAddSingleton<ListAiUsageUseCase>();
