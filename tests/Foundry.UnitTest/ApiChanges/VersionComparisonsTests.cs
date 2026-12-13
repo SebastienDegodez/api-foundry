@@ -47,7 +47,10 @@ public sealed class VersionComparisonsTests
     [InlineData("breaking", false, 1)]
     public void Only_a_classification_the_algorithm_made_keeps_its_changes(string compatibility, bool unavailable, int operations)
     {
-        var changes = ChangedOperations.ClassifiedBy(new Classification(compatibility), () => [RefundsCreate]);
+        var changes = ChangedOperations.ClassifiedBy(
+            new Classification(compatibility),
+            () => [new ComparedChange("POST /refunds", Breaking())],
+            []);
 
         Assert.Equal(unavailable, changes.Unavailable);
         Assert.Equal(operations, changes.Count());

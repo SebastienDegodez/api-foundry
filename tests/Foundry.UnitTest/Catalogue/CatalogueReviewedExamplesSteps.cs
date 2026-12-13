@@ -94,7 +94,7 @@ public sealed class CatalogueReviewedExamplesSteps : IDisposable
                 new ContractGovernanceAudits(new AuditImportedContractUseCase(
                     new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)), new YamlContractOutlines(),
                         new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources)))),
-                new ProposedVersionComparer(
+                new ProposedVersionSourcesReader(
                     new PullRequestContracts(sources),
                     new ContractGovernanceVersions(new IdentifyContractVersionUseCase(shapes)),
                     new TestDesignImportedContracts(new RetrieveImportedContractUseCase(sources)),

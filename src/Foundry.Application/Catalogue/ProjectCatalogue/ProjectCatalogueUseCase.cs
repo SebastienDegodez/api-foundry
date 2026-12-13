@@ -14,7 +14,7 @@ namespace Foundry.Application.Catalogue;
 /// Events or GraphQL entry is never audited, never compared and keeps no divergence, since Microcks holds no OpenAPI
 /// contract of it (EP-001-S16, Q1). Each
 /// version a pull request open on a repository bound to the API's team proposes is compared with the version in force by
-/// <c>diff.classifier v1</c> (<see cref="ProposedVersionComparer"/>), dated by the pass (FR-301, NFR-03), starting from the
+/// <c>diff.classifier v1</c> (<see cref="ProposedVersionReads"/>), dated by the pass (FR-301, NFR-03), starting from the
 /// comparisons the previous pass kept. Each entry keeps the contract / traffic divergences its port counts in the
 /// traffic of the window that ends at the pass (<see cref="ITrafficDivergencesGateway"/>, EP-001-S10): a REST API none of whose
 /// traffic was counted there has no traffic observed. Then each contract Proposal and decision proposed from traffic
