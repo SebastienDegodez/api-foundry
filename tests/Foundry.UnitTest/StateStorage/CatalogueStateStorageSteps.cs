@@ -27,6 +27,7 @@ using Foundry.Domain.Traffic;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.ContractCompatibility;
+using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Stores;
 using Foundry.UnitTest.Catalogue;
 using Foundry.UnitTest.ProposalAdapters;
@@ -215,7 +216,7 @@ public sealed class CatalogueStateStorageSteps : IDisposable
             var shapes = new YamlContractShapes();
             divergences = new CountApiDivergencesUseCase(stores.Counts, stores.Divergences, DivergenceDecisionsBound.Default);
             project = new ProjectCatalogueUseCase(
-                new ApiOwnership(sources, new IdentifyRepositoryOwnerUseCase(sources)),
+                new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
                 new AuditImportedContractUseCase(
                     new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new RetrieveAuditRuleChoicesUseCase(sources))),
                 new PullRequestContracts(sources),
