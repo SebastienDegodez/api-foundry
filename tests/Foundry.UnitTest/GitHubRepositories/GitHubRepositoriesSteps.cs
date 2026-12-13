@@ -304,6 +304,9 @@ public sealed class GitHubRepositoriesSteps
     /// <summary>Microcks, never reached by these scenarios: a contract read in a repository has its owner from its repository.</summary>
     private sealed class UnavailableMicrocks : IMicrocksContractsGateway
     {
+        /// <summary>Its REST APIs: the double serves no Events nor GraphQL API.</summary>
+        public IReadOnlyList<ImportedApi> ServedApis() => ImportedApis();
+
         public IReadOnlyList<ImportedApi> ImportedApis() => throw new MicrocksUnavailableException();
 
         public ContractDocument? ContractOf(ApiIdentity api) => throw new MicrocksUnavailableException();

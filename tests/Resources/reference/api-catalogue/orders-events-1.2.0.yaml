@@ -2,7 +2,7 @@ asyncapi: 2.6.0
 info:
   title: orders-events
   version: 1.2.0
-  description: An Events service Microcks holds beside the REST APIs; the catalogue of P1 never lists it (EP-001-S01 AC-03).
+  description: An Events service Microcks holds beside the REST APIs; the catalogue lists it as an Events API (EP-001-S16 AC-01).
 channels:
   orders/created:
     subscribe:

@@ -57,6 +57,21 @@
         }
       }
     },
+    "tls": {
+      "description": "HTTPS up to the pod: names an existing kubernetes.io/tls Secret; never a certificate or key.",
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "existingSecret": {
+          "type": "string"
+        },
+        "httpsPort": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 65535
+        }
+      }
+    },
     "githubApp": {
       "description": "Names an existing Secret and its key; never a secret value.",
       "type": "object",

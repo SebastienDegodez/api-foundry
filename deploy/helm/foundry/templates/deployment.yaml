@@ -58,6 +58,11 @@ spec:
             - name: http
               containerPort: 8080
               protocol: TCP
+            {{- if .Values.tls.existingSecret }}
+            - name: https
+              containerPort: 8443
+              protocol: TCP
+            {{- end }}
             - name: otlp-grpc
               containerPort: 4317
               protocol: TCP
@@ -65,6 +70,13 @@ spec:
               containerPort: 4318
               protocol: TCP
           env:
+            {{- if .Values.tls.existingSecret }}
+            # HTTPS on 8443 with the certificate of the Secret (Foundry.Api/Ports.cs); HTTP 8080 stays for the probes.
+            - name: Kestrel__Certificates__Default__Path
+              value: {{ printf "%s/tls.crt" (include "foundry.tlsDir" .) | quote }}
+            - name: Kestrel__Certificates__Default__KeyPath
+              value: {{ printf "%s/tls.key" (include "foundry.tlsDir" .) | quote }}
+            {{- end }}
             # Stand-alone authentication (PRD H12): Foundry is a client of this OIDC provider.
             - name: FOUNDRY_OIDC_AUTH_SERVER_URL
               value: {{ required "oidc.authServerUrl: Foundry needs the issuer URL of its OIDC provider" .Values.oidc.authServerUrl | quote }}
@@ -260,6 +272,11 @@ spec:
               mountPath: {{ include "foundry.microcksSecretDir" . }}
               readOnly: true
             {{- end }}
+            {{- if .Values.tls.existingSecret }}
+            - name: tls
+              mountPath: {{ include "foundry.tlsDir" . }}
+              readOnly: true
+            {{- end }}
             {{- if .Values.githubApp.existingSecret }}
             - name: github-app
               mountPath: {{ include "foundry.githubAppKeyDir" . }}
@@ -315,6 +332,17 @@ spec:
             items:
               - key: {{ .Values.microcks.clientSecretKey }}
                 path: client-secret
+        {{- end }}
+        {{- if .Values.tls.existingSecret }}
+        - name: tls
+          secret:
+            secretName: {{ .Values.tls.existingSecret }}
+            defaultMode: 0440
+            items:
+              - key: tls.crt
+                path: tls.crt
+              - key: tls.key
+                path: tls.key
         {{- end }}
         {{- if .Values.githubApp.existingSecret }}
         - name: github-app

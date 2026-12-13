@@ -7,11 +7,12 @@ namespace Foundry.Application.Catalogue;
 
 /// <summary>
 /// Handles <see cref="ProjectApiOperationsCommand"/> (FR-103), after <see cref="ProjectCatalogueUseCase"/> in the same pass:
-/// for each API of the catalogue the pass kept, whatever its owner, the text of its contract read from Microcks and its
+/// for each REST API of the catalogue the pass kept, whatever its owner, the text of its contract read from Microcks and its
 /// operations described, both through <see cref="IApiContractTextsGateway"/>, kept for its version by
 /// <see cref="IApiOperationsStoreGateway"/>. An API whose contract cannot be described (none in Microcks, a text that
 /// cannot be read or is no OpenAPI 3.x document, Microcks not answering for it) keeps the operations kept before, and the
-/// others are described.
+/// others are described. An Events or GraphQL API, of which Microcks holds no OpenAPI contract, is never described
+/// (EP-001-S16).
 /// </summary>
 public sealed class ProjectApiOperationsUseCase(
     ICatalogueStoreGateway catalogue,
@@ -20,7 +21,7 @@ public sealed class ProjectApiOperationsUseCase(
 {
     public void Handle(ProjectApiOperationsCommand command)
     {
-        foreach (var entry in catalogue.Read()?.Entries ?? CatalogueEntries.None)
+        foreach (var entry in (catalogue.Read()?.Entries ?? CatalogueEntries.None).Where(entry => entry.Api.HasOpenApiContract()))
         {
             Describe(entry.Api.Identity);
         }

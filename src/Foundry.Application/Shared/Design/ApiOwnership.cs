@@ -12,6 +12,9 @@ public sealed class ApiOwnership(IMicrocksContractsGateway microcks, IRepository
     /// <summary>Every API imported into Microcks, with its owner, its import date and its bound repositories.</summary>
     public IReadOnlyList<OwnedApi> Imported() => [.. microcks.ImportedApis().Select(Owned)];
 
+    /// <summary>Every API the catalogue lists (REST, Events and GraphQL), owned by the same rule, each with its protocol (FR-101).</summary>
+    public IReadOnlyList<OwnedApi> Served() => [.. microcks.ServedApis().Select(Owned)];
+
     /// <summary>The owner of this imported API; refused when Microcks no longer holds it.</summary>
     public ApiOwner OfImported(ApiIdentity api) =>
         Imported().FirstOrDefault(owned => owned.Api == api)?.Owner ?? throw new ImportedApiNotFoundException(api);
@@ -24,6 +27,7 @@ public sealed class ApiOwnership(IMicrocksContractsGateway microcks, IRepository
         return new OwnedApi(imported.Api, owner, imported.Labels)
         {
             ImportedAt = imported.ImportedAt,
+            Protocol = imported.Protocol,
             BoundRepositories = [.. imported.Repositories.Where(repository => OfRepository(repository).Teams.Count > 0)],
         };
     }

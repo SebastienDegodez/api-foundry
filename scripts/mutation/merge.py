@@ -12,6 +12,8 @@ import argparse
 import json
 import sys
 
+from paths import repository_path
+
 TESTED = {"Killed", "Timeout", "Survived", "NoCoverage"}
 
 
@@ -64,10 +66,10 @@ def merge(main, pull_requests, changed):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--main", required=True, help="last complete JSON report of main")
-    parser.add_argument("--changed", required=True, help="file listing the paths the pull request changed, one per line")
-    parser.add_argument("--output", required=True)
-    parser.add_argument("reports", nargs="+", help="JSON reports of the --since run")
+    parser.add_argument("--main", required=True, type=repository_path, help="last complete JSON report of main")
+    parser.add_argument("--changed", required=True, type=repository_path, help="file listing the paths the pull request changed, one per line")
+    parser.add_argument("--output", required=True, type=repository_path)
+    parser.add_argument("reports", nargs="+", type=repository_path, help="JSON reports of the --since run")
     arguments = parser.parse_args(argv)
     with open(arguments.main, encoding="utf-8") as source:
         base = json.load(source)
