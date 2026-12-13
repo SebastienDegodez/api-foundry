@@ -288,11 +288,22 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Features.Alpha
     {
         public object Use() => new Beta.BetaType();
     }
+
+    /// <summary>A feature that reads another through its published namespace: allowed.</summary>
+    internal sealed class UsesBetaThroughPublished
+    {
+        public object Use() => new Beta.Published.BetaRecord();
+    }
 }
 
 namespace Foundry.IntegrationTest.Architecture.Fixtures.Features.Beta
 {
     internal sealed class BetaType;
+}
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Features.Beta.Published
+{
+    internal sealed class BetaRecord;
 }
 
 namespace Foundry.IntegrationTest.Architecture.Fixtures.Features.Shared

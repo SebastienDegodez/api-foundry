@@ -131,6 +131,11 @@ public sealed class CounterExampleTests
     }
 
     [Fact]
+    public void Published_rule_fails_on_a_feature_that_reads_another_outside_its_published_namespace() =>
+        Assert.Equal([Fixtures + ".Features.Alpha.UsesBeta"],
+            Rules.FeaturesReachOthersOnlyThroughPublished(new Layer(Here, Fixtures + ".Features"), Fixtures + ".Features."));
+
+    [Fact]
     public void Shared_rule_fails_on_a_shared_type_that_uses_a_feature() =>
         Assert.Contains(Fixtures + ".Features.Shared.SharedUsingAlpha",
             Rules.SharedUsesNoFeature(new Layer(Here, Fixtures + ".Features"), Fixtures + ".Features."));

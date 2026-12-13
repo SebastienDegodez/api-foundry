@@ -97,4 +97,11 @@ internal static class UseCaseKnownGaps
         "Foundry.Infrastructure.Proposals.ProposalRepositoryOwners",
         "Foundry.Infrastructure.Traffic.ContractServedHosts",
     ];
+
+    /// <summary>The types of a feature that reach another feature outside its <c>Published</c> namespace (a type name: its nested types included).</summary>
+    public static readonly string[] FeaturesReachingAnotherFeature =
+    [
+        "Foundry.Application.PipelineGeneration.PipelineGenerationViewModel",
+        "Foundry.Application.PipelineGeneration.RunPipelineGenerationUseCase",
+    ];
 }

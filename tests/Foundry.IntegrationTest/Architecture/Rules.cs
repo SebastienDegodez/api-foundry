@@ -71,6 +71,38 @@ internal static class Rules
                 .GetResult()))];
     }
 
+    /// <summary>
+    /// The types of a feature of the layer that reference a type of another feature (the feature named by the first segment
+    /// under <paramref name="root"/>) outside that feature's <c>Published</c> namespace: a feature reads another only through
+    /// its published API. The shared feature is out of the scan and may be used by all. References are read from the IL,
+    /// nested types included, as the use case rule reads them.
+    /// </summary>
+    public static string[] FeaturesReachOthersOnlyThroughPublished(Layer layer, string root, string shared = "Shared", params string[] knownGaps)
+    {
+        var features = Features(layer, root).Where(feature => feature != shared).ToHashSet(StringComparer.Ordinal);
+        var types = CecilTypes(layer);
+        return [
+            .. types.Values
+                .Where(type => type.DeclaringType is null && !type.Name.StartsWith('<') && ReachesAnotherFeatureUnpublished(type, root, features))
+                .Select(type => type.FullName)
+                .Where(name => !knownGaps.Contains(name))
+                .Order(StringComparer.Ordinal),
+        ];
+    }
+
+    private static bool ReachesAnotherFeatureUnpublished(TypeDefinition type, string root, ISet<string> features)
+    {
+        var own = FeatureOf(type.FullName, root);
+        return own is not null && features.Contains(own) && Members(type).SelectMany(ReferencedTypes).SelectMany(NamesOf)
+            .Select(name => (Name: name, Feature: FeatureOf(name, root)))
+            .Any(reference => reference.Feature is { } other && other != own && features.Contains(other)
+                && !reference.Name.StartsWith(root + other + ".Published.", StringComparison.Ordinal));
+    }
+
+    /// <summary>The feature a full name belongs to: the first segment under the root, or null outside the root.</summary>
+    private static string? FeatureOf(string fullName, string root) =>
+        fullName.StartsWith(root, StringComparison.Ordinal) ? fullName[root.Length..].Split('.')[0] : null;
+
     /// <summary>The shared feature of the layer (<paramref name="root"/> + <paramref name="shared"/>) uses no other feature.</summary>
     public static string[] SharedUsesNoFeature(Layer layer, string root, string shared = "Shared", params string[] knownGaps) =>
     [

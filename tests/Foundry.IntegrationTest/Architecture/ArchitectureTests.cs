@@ -60,13 +60,14 @@ public sealed class ArchitectureTests
         Assert.Empty(Rules.DependsOnNone(Layer.Cli, Layer.Api.Namespace));
 
     /// <summary>
-    /// The pipeline generation chains the use cases of Test design and of Proposal and decision in the order the page calls
-    /// them: it is the one feature allowed to use the two.
+    /// A feature reads another feature only through its <c>Published</c> namespace (its queries, records and published
+    /// events), or the shared code: no feature is the exception, the pipeline generation included. Known gaps, to route
+    /// feature by feature through the published API.
     /// </summary>
     [Fact]
-    public void Application_features_use_no_other_feature_but_shared() =>
-        Assert.Empty(Rules.FeaturesAreIndependent(Layer.Application, "Foundry.Application.", "Shared",
-            ("PipelineGeneration", "Design"), ("PipelineGeneration", "Proposal")));
+    public void Application_features_reach_another_feature_only_through_its_published_namespace() =>
+        Assert.Empty(Rules.FeaturesReachOthersOnlyThroughPublished(Layer.Application, "Foundry.Application.", "Shared",
+            UseCaseKnownGaps.FeaturesReachingAnotherFeature));
 
     /// <summary>
     /// The published shared code uses no feature folder. Known gaps, outside the Test design core and left to their
@@ -107,6 +108,8 @@ public sealed class ArchitectureTests
             .. Rules.StaleGaps(gaps => Rules.UseCasesTakingAUseCase(Layer.Application, gaps), UseCaseKnownGaps.TakingAUseCase),
             .. Rules.StaleGaps(gaps => Rules.UseCasesOverTheParameterBound(Layer.Application, 5, gaps), UseCaseKnownGaps.OverTheParameterBound),
             .. Rules.StaleGaps(SharedUsingAFeature, UseCaseKnownGaps.SharedUsingAFeature),
+            .. Rules.StaleGaps(gaps => Rules.FeaturesReachOthersOnlyThroughPublished(Layer.Application, "Foundry.Application.", "Shared", gaps),
+                UseCaseKnownGaps.FeaturesReachingAnotherFeature),
             .. Rules.StaleGaps(gaps => Rules.TypesDependingOnAUseCase(Layer.Infrastructure, Layer.Application.Namespace, Rules.CompositionRoots, gaps),
                 UseCaseKnownGaps.InfrastructureUsingAUseCase),
         ]);
