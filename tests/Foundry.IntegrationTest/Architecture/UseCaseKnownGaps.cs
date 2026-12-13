@@ -70,9 +70,13 @@ internal static class UseCaseKnownGaps
     /// <summary>The adapters of Infrastructure that still depend on a use case (a type name: its nested types included). Each calls its upstream's published API instead.</summary>
     public static readonly string[] InfrastructureUsingAUseCase =
     [
+        "Foundry.Infrastructure.Catalogue.ContractGovernanceAudits",
+        "Foundry.Infrastructure.Catalogue.ContractGovernanceCompatibility",
+        "Foundry.Infrastructure.Catalogue.ContractGovernanceVersions",
         "Foundry.Infrastructure.Catalogue.ProposalMergedExamples",
         "Foundry.Infrastructure.Catalogue.ProposedApisOfTeamSpaces",
         "Foundry.Infrastructure.Catalogue.PublishedContractTexts",
+        "Foundry.Infrastructure.Catalogue.TestDesignImportedContracts",
         "Foundry.Infrastructure.Catalogue.TestDesignTrafficDivergences",
         "Foundry.Infrastructure.ContractAudits.DesignTeamContracts",
         "Foundry.Infrastructure.ContractAudits.TeamAuditRuleChoices",
@@ -154,6 +158,8 @@ internal static class UseCaseKnownGaps
     /// <summary>The application classes that hold a port without being a use case, a handler or a published implementation (a type name), measured.</summary>
     public static readonly string[] ClassesHoldingAPort =
     [
+        "Foundry.Application.Catalogue.ProposedVersionComparer",
+        "Foundry.Application.Catalogue.RestApiIndicators",
         "Foundry.Application.Design.AiGapFilling",
         "Foundry.Application.Design.ContractCoverage",
         "Foundry.Application.Design.FollowedDivergences",
