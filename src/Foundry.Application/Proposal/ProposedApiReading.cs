@@ -1,7 +1,8 @@
+using Foundry.Application.Proposal.Published;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.Proposal;
+namespace Foundry.Application.Proposal;
 
 /// <summary>
 /// A proposed contract as the catalogue may show it, told by the contract itself (EP-001-S15, FR-107): its flow, its team

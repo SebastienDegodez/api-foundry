@@ -1,4 +1,4 @@
-using Foundry.Application.Shared.Proposal;
+using Foundry.Application.Proposal.Published;
 
 namespace Foundry.Application.Catalogue;
 

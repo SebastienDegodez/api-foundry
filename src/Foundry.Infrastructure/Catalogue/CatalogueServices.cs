@@ -1,6 +1,7 @@
 using Foundry.Application.Catalogue;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
+using Foundry.Application.Proposal.Published;
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
@@ -74,7 +75,8 @@ public static class CatalogueServices
             provider.GetRequiredService<StalenessThreshold>(), MocksOf(configuration), provider.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton<ReadProposedContractUseCase>();
         // EP-001-S07: the examples reviewed and delivered of each API, through the delivered examples journal of every team space.
-        services.TryAddSingleton<ListMergedExamplesUseCase>();
+        services.TryAddSingleton<IProposedApis, ProposedApiList>();
+        services.TryAddSingleton<IMergedExamples, MergedExampleList>();
         services.TryAddSingleton<IMergedExamplesGateway, ProposalMergedExamples>();
         services.TryAddSingleton<ProjectApiExamplesUseCase>();
         // EP-001-S05: the search of the catalogue, on the index of the internal view kept in memory.

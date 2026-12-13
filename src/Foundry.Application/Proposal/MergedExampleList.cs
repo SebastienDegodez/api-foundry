@@ -1,17 +1,18 @@
+using Foundry.Application.Proposal.Published;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Proposal;
 
 /// <summary>
-/// Handles <see cref="ListMergedExamplesQuery"/> (FR-102, FR-104), published to the catalogue: reads the delivered examples
-/// journal of every team space and answers each example whose pull request merged, by its last merged delivery, whatever
-/// the team space; never one of a pull request still open or closed without a merge. Names, codes and dates only: no value
-/// of an example (NFR-02).
+/// The implementation of <see cref="IMergedExamples"/> (FR-102, FR-104, NFR-02): reads the delivered examples journal of every
+/// team space and answers each example whose pull request merged, by its last merged delivery, whatever the team space; never
+/// one of a pull request still open or closed without a merge. Names, codes and dates only: no value of an example. Public, not
+/// a use case: it has no entry point, and the catalogue's adapters call it through the interface.
 /// </summary>
-public sealed class ListMergedExamplesUseCase(IDeliveredExamplesJournalGateway journal)
+public sealed class MergedExampleList(IDeliveredExamplesJournalGateway journal) : IMergedExamples
 {
-    public IReadOnlyList<MergedExampleViewModel> Handle(ListMergedExamplesQuery query) =>
+    public IReadOnlyList<MergedExampleViewModel> Merged() =>
     [
         .. MergedExample.LastOfEach(journal.TeamSpaces().SelectMany(team => journal.Journal(team).Merged())).Select(ViewOf),
     ];

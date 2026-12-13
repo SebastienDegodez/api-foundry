@@ -2,7 +2,7 @@ using Foundry.Application.TeamSpace;
 // Bindings of catalogue-reviewed-examples.feature: the examples reviewed and delivered of an operation and their count by
 // API, at the use-case level (EP-001-S07, FR-102, FR-104, NFR-02). A pass of the projection (ProjectCatalogueUseCase, then
 // ProjectApiExamplesUseCase and ProjectApiOperationsUseCase) lists each API, keeps on its entry the examples Proposal and
-// decision delivered by a merged pull request (ListMergedExamplesUseCase, through the port of the catalogue and its
+// decision delivered by a merged pull request (MergedExampleList, the published query IMergedExamples, through the port of the catalogue and its
 // adapter ProposalMergedExamples) and the operations its contract describes; Claire reads the catalogue
 // (ReadCatalogueUseCase) and the page of an operation (ReadApiOperationUseCase). By the test placement rules of the
 // repository (AGENTS.md: Foundry.UnitTest runs no container), Microcks, the bindings of the instance and the stores of the
@@ -100,7 +100,7 @@ public sealed class CatalogueReviewedExamplesSteps : IDisposable
             clock,
             NoProposedApis.Instance);
         projectExamples = new ProjectApiExamplesUseCase(
-            sources, new ProposalMergedExamples(new ListMergedExamplesUseCase(new FileDeliveredExamplesJournal(shared.FullName))));
+            sources, new ProposalMergedExamples(new MergedExampleList(new FileDeliveredExamplesJournal(shared.FullName))));
         projectOperations = new ProjectApiOperationsUseCase(
             sources, new PublishedContractTexts(new RetrieveImportedContractTextUseCase(sources), new DescribeContractOperationsUseCase(new YamlContractDescriptions())), sources);
         readCatalogue = new ReadCatalogueUseCase(sources, threshold, clock);

@@ -1,5 +1,5 @@
 using Foundry.Application.Shared.Design;
-using Foundry.Application.Shared.Proposal;
+using Foundry.Application.Proposal.Published;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 

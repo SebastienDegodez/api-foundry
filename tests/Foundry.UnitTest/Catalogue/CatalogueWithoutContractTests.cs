@@ -3,7 +3,7 @@ using Foundry.Application.Catalogue;
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
-using Foundry.Application.Shared.Proposal;
+using Foundry.Application.Proposal.Published;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;

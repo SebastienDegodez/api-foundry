@@ -72,8 +72,6 @@ internal static class UseCaseKnownGaps
         "Foundry.Infrastructure.Catalogue.ContractGovernanceAudits",
         "Foundry.Infrastructure.Catalogue.ContractGovernanceCompatibility",
         "Foundry.Infrastructure.Catalogue.ContractGovernanceVersions",
-        "Foundry.Infrastructure.Catalogue.ProposalMergedExamples",
-        "Foundry.Infrastructure.Catalogue.ProposedApisOfTeamSpaces",
         "Foundry.Infrastructure.Catalogue.PublishedContractTexts",
         "Foundry.Infrastructure.Catalogue.TestDesignImportedContracts",
         "Foundry.Infrastructure.Catalogue.TestDesignTrafficDivergences",

@@ -1,6 +1,6 @@
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Proposal;
+namespace Foundry.Application.Proposal.Published;
 
 /// <summary>
 /// Read model, published to the catalogue (FR-102, FR-104): one example a merged pull request delivered, by its last merged

@@ -1,6 +1,6 @@
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.Proposal;
+namespace Foundry.Application.Proposal.Published;
 
 /// <summary>
 /// Published language: a contract proposed from the traffic of a flow without a contract, as any internal team may read it

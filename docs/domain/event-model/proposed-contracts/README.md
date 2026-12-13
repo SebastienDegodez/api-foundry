@@ -50,7 +50,7 @@ The Overview of the team space shows the zone « Proposed contracts » after the
 
 ## List the proposed APIs for the catalogue
 
-`ListProposedApis` (Query, published in `Foundry.Application.Shared.Proposal`, no team space) reads the team spaces that keep proposed contracts (`IProposedContractSpacesGateway.TeamSpaces`, new) and the proposed contracts of each (`IProposedContractRepository.AllIn`, unchanged), and answers per proposed contract a `ProposedApiViewModel`: its flow, its team space, the version of its document (`0.1.0`), `ProposedAt`, its state (`Pending`, `Accepted`, `Rejected`), the date of its decision, and its operations with their fields (place, path, required) and types. It never carries the `DecisionReason` nor the `Reviewer`, nor the calls counted: the catalogue of every team holds only public facts (NFR-02). The pass of the catalogue reads it ([API catalogue](../api-catalogue/README.md)).
+`IProposedApis.Proposed` (Query, published in `Foundry.Application.Proposal.Published`, no team space) reads the team spaces that keep proposed contracts (`IProposedContractSpacesGateway.TeamSpaces`, new) and the proposed contracts of each (`IProposedContractRepository.AllIn`, unchanged), and answers per proposed contract a `ProposedApiViewModel`: its flow, its team space, the version of its document (`0.1.0`), `ProposedAt`, its state (`Pending`, `Accepted`, `Rejected`), the date of its decision, and its operations with their fields (place, path, required) and types. It never carries the `DecisionReason` nor the `Reviewer`, nor the calls counted: the catalogue of every team holds only public facts (NFR-02). The pass of the catalogue reads it ([API catalogue](../api-catalogue/README.md)).
 
 ## Decide a proposed contract
 

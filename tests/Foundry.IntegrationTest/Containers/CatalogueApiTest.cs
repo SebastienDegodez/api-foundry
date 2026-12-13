@@ -5,7 +5,6 @@ using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
-using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.Catalogue;
@@ -95,7 +94,7 @@ public sealed class CatalogueApiTest(SharedInfrastructure infrastructure) : ICla
                         new ContractGovernanceCompatibility(new ClassifyCompatibilityUseCase(shapes))),
                     new NoTrafficCounted()),
                 store, TimeProvider.System,
-                new ProposedApisOfTeamSpaces(new ListProposedApisUseCase(new FileProposedContractStore(folder.FullName), new FileProposedContractStore(folder.FullName))))
+                new ProposedApisOfTeamSpaces(new ProposedApiList(new FileProposedContractStore(folder.FullName), new FileProposedContractStore(folder.FullName))))
                 .Handle(new ProjectCatalogueCommand());
 
             names = [.. new ReadCatalogueUseCase(store, new StalenessThreshold(TimeSpan.FromDays(7)), TimeProvider.System).Handle(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null))).Apis.Select(api => api.Api.Name.Value)];

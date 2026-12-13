@@ -3,7 +3,7 @@ using Foundry.Application.TeamSpace;
 // FR-101, NFR-02). The contracts proposed from traffic are the documents of tests/Resources/reference/catalogue-without-
 // contract, one folder per team space as the store of the decisions keeps them; each scenario copies those it names into
 // a folder of its own, read by the real store (FileProposedContractStore) through the published query of Proposal and
-// decision (ListProposedApisUseCase) and the adapter of the catalogue (ProposedApisOfTeamSpaces). A pass of the projection
+// decision (ProposedApiList, the published query IProposedApis) and the adapter of the catalogue (ProposedApisOfTeamSpaces). A pass of the projection
 // (ProjectCatalogueUseCase) reads them beside the APIs of the in-memory Microcks of CatalogueSources and keeps the
 // catalogue; Karim reads it (ReadCatalogueUseCase, ReadProposedContractUseCase). The dates are read in UTC.
 using System.Diagnostics.CodeAnalysis;
@@ -13,7 +13,7 @@ using Foundry.Application.Catalogue;
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
-using Foundry.Application.Shared.Proposal;
+using Foundry.Application.Proposal;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
@@ -71,7 +71,7 @@ public sealed class CatalogueWithoutContractSteps : IDisposable
                 sources),
             sources,
             new PassClock(),
-            new ProposedApisOfTeamSpaces(new ListProposedApisUseCase(store, store)));
+            new ProposedApisOfTeamSpaces(new ProposedApiList(store, store)));
         read = new ReadCatalogueUseCase(sources, new StalenessThreshold(TimeSpan.FromDays(7)), new PassClock());
         readProposed = new ReadProposedContractUseCase(sources);
     }

@@ -1,5 +1,5 @@
 using Foundry.Application.Catalogue;
-using Foundry.Application.Shared.Proposal;
+using Foundry.Application.Proposal.Published;
 
 namespace Foundry.UnitTest.Catalogue;
 

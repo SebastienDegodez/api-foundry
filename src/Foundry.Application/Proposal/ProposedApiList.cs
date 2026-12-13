@@ -1,0 +1,17 @@
+using Foundry.Application.Proposal.Published;
+using Foundry.Application.Shared.Proposal;
+using Foundry.Domain.Proposal;
+
+namespace Foundry.Application.Proposal;
+
+/// <summary>
+/// The implementation of <see cref="IProposedApis"/> (EP-001-S15, FR-107, NFR-02): the contracts proposed from traffic in every
+/// team space that keeps some, team space by team space in the order of <see cref="IProposedContractSpacesGateway"/>, each as
+/// <see cref="ProposedApiViewModel"/>, public facts only. Public, not a use case: it has no entry point, and the downstream
+/// adapters of the catalogue call it through the interface.
+/// </summary>
+public sealed class ProposedApiList(IProposedContractSpacesGateway spaces, IProposedContractRepository contracts) : IProposedApis
+{
+    public IReadOnlyList<ProposedApiViewModel> Proposed() =>
+        [.. spaces.TeamSpaces().SelectMany(contracts.AllIn).Select(ProposedApiReading.Of)];
+}
