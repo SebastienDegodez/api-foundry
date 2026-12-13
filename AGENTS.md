@@ -98,7 +98,7 @@ The reference text is `.github/instructions/architecture.instructions.md`; these
 ## CQS rules
 
 - A query has no side effect. A command changes only its own context and one aggregate per transaction; it references other aggregates by identity.
-- A command returns at most an identifier; the client or the API service provides its `Guid`, and the API service calls the command use case, then the query use case to answer.
+- A command receives its identifier and returns nothing; the client or the API service provides its `Guid`, and the API service calls the command use case, then the query use case to answer.
 - Another context reacts to a command only through a domain event and its own handler, eventually consistent; never through a direct call.
 - An effect that may fail without refusing the command is a domain event: the aggregate returns it, the use case publishes it after the save through the in-process dispatcher of `Foundry.SharedKernel.Events`; a failing handler is logged and the command is not undone.
 - Never add MediatR, a command bus or a query bus. Register every domain event handler explicitly, without reflection.

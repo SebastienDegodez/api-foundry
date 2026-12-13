@@ -36,7 +36,7 @@ Vocabulaire : Context Map (Evans, Vernon IDDD ch. 3).
 - **Lecture** : query synchrone via `Contracts`. Sans effet de bord.
 - **Écriture** : une command ne modifie que **son** contexte, et un seul agrégat par transaction (Vernon ch. 10). Les autres agrégats sont référencés par identité.
 - Réaction d'un autre contexte : **domain event** (Vernon ch. 8, 13). Le contexte cible réagit avec son propre handler, en cohérence à terme. Aucun appel direct.
-- Une command renvoie au plus un identifiant. Une query ne modifie rien.
+- Une command reçoit son identifiant (on le connaît déjà) et ne renvoie rien. Une query ne modifie rien.
 
 ## 5. Visibilité (monolithe modulaire, même solution)
 
