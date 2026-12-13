@@ -94,6 +94,18 @@ public sealed class FieldDivergencesSteps
         contractReader.DeclareNonRest(api.Name.Value + "-" + api.Version.Value + ".yaml");
     }
 
+    [Given(@"^Legacy API 1\.0, importée dans Microcks, dont l'opération « ([^»]+) » n'a ni méthode ni chemin, rattachée au flux « ([^»]+) »$")]
+    public void LegacyApiWhoseComparisonFails(string operation, string flow)
+    {
+        var api = ApiIdentity.Of("Legacy API", "1.0");
+        ImportApi(api, OrderContracts.Unmatchable(api, operation));
+        sources.Label(api, "foundry-service-name=" + flow);
+    }
+
+    [When(@"^le Collector de payments-team exporte 2 appels « GET /legacy » du flux « ([^»]+) »$")]
+    public void TwoLegacyCalls(string flow) =>
+        traffic.Export(PaymentsTeam, flow, Enumerable.Range(1, 2).Select(_ => new ServerCall("GET", "/legacy", "", 200, "", "", NoHeader)));
+
     [When(@"^le Collector de payments-team exporte 40 créations de commande de « orders-svc », dont 37 sans « customer\.email », chacune dans sa trace$")]
     public void FortyCreationsWithoutEmail()
     {
@@ -238,6 +250,9 @@ public sealed class FieldDivergencesSteps
 
     [Then(@"^aucun écart d'Order API 1\.3 n'apparaît$")]
     public void NoOrderApi() => Assert.Null(Api(OrderContracts.OrderApiIdentity));
+
+    [Then(@"^aucun écart de Legacy API 1\.0 n'apparaît$")]
+    public void NoLegacyApi() => Assert.Null(Api(ApiIdentity.Of("Legacy API", "1.0")));
 
     [Then(@"^aucun écart de Shop API 1\.0 n'apparaît$")]
     public void NoShopApi()

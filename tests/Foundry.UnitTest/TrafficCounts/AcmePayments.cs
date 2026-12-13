@@ -52,6 +52,16 @@ internal static class AcmePayments
         return new RestContract(api, new ContractPaths(new ContractOperations([create, capture]), new UnresolvedReferences([])));
     }
 
+    /// <summary>A contract whose only operation is keyed without method nor path, so that comparing any call with it fails.</summary>
+    public static RestContract Unmatchable(ApiIdentity api, string key) =>
+        new(api, new ContractPaths(
+            new ContractOperations([new ContractOperation(
+                new OperationKey(key),
+                new OperationSpecification(
+                    new RequestSpecification(ParameterSpecifications.None(), (SchemaSpecification?)null),
+                    new ResponseSpecifications([ContentResponse.Of("200", null)])))]),
+            new UnresolvedReferences([])));
+
     private static SchemaSpecification Text() =>
         new(DeclaredValues.None(), new SchemaStructure(SchemaType.Of("string"), SchemaMembers.None()));
 }
