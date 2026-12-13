@@ -108,7 +108,7 @@ internal static class TeamFolderRevisions
         var revised = newRetention is null ? languaged : languaged.WithRetention(newRetention);
         var before = sources.ReadConfiguration(current.Value);
         var after = sources.ReadConfiguration(revised.Value);
-        var intended = new IntendedSettings(newLanguage?.Code ?? before.Language, newRetention?.Text() ?? before.RetentionWritten)
+        var intended = IntendedSettings.Of(newLanguage, newRetention, before.Language, before.RetentionWritten)
             .ReadBackAs(after.SingleDocument, after.Language, after.RetentionWritten);
         return intended
             ? new TeamFolderRevision(Configuration, current.Value, revised.Value)

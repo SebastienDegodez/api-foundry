@@ -7,6 +7,13 @@ namespace Foundry.Domain.TeamContext;
 /// </summary>
 public sealed record IntendedSettings(string? Language, string? RetentionWritten)
 {
+    /// <summary>
+    /// The settings an edit intends: each one it sets, otherwise the one the configuration read before the edit holds.
+    /// </summary>
+    public static IntendedSettings Of(
+        PullRequestLanguage? language, RetentionDays? retention, string? languageBefore, string? retentionBefore) =>
+        new(language?.Code ?? languageBefore, retention?.Text() ?? retentionBefore);
+
     /// <summary>Whether a configuration read back with these settings holds the intended ones.</summary>
     public bool ReadBackAs(bool singleDocument, string? language, string? retentionWritten) =>
         singleDocument && language == Language && retentionWritten == RetentionWritten;

@@ -31,6 +31,24 @@ public sealed class IntendedSettingsTests
     }
 
     [Fact]
+    public void ALanguageLeftOutKeepsTheOneRead()
+    {
+        var intended = IntendedSettings.Of(null, null, "fr", "14");
+
+        Assert.True(intended.ReadBackAs(true, "fr", "14"));
+        Assert.False(intended.ReadBackAs(true, "en", "14"));
+    }
+
+    [Fact]
+    public void ARetentionLeftOutKeepsTheOneRead()
+    {
+        var intended = IntendedSettings.Of(new PullRequestLanguage("en"), null, "fr", "14");
+
+        Assert.True(intended.ReadBackAs(true, "en", "14"));
+        Assert.False(intended.ReadBackAs(true, "en", "7"));
+    }
+
+    [Fact]
     public void ASettingLeftAsItWasHoldsWhenNothingIsSet()
     {
         var intended = new IntendedSettings(null, null);

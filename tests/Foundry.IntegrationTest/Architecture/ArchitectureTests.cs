@@ -200,6 +200,7 @@ public sealed class ArchitectureTests
             "Foundry.Application.Shared.TeamContext.ITeamFolderGateway",
             "Foundry.Application.Shared.TeamContext.ITeamFolderFilesGateway",
             "Foundry.Application.Shared.TeamContext.IMemoryJournalGateway",
+            "Foundry.Application.Shared.TeamContext.ITeamFolderRevisionSources",
             "Foundry.Application.Proposal.IDecisionJournalGateway",
             "Foundry.Application.Design.IDivergenceDecisionJournalGateway",
             "Foundry.Application.Design.IPathDecisionJournalGateway"));
