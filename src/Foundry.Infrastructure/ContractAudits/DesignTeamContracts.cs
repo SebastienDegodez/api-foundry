@@ -1,15 +1,23 @@
 using Foundry.Application.ContractAudits;
-using Foundry.Application.Shared.Design;
+using Foundry.Application.Design.Published;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Infrastructure.ContractAudits;
 
 /// <summary>
-/// Contract audits' port <see cref="ITeamContracts"/> answered by Test design's <see cref="ListTeamContractsUseCase"/>
-/// (§11 Isolation): the contracts a team space may audit, from its repository and from Microcks, a source that does not
-/// answer named as unreached.
+/// Contract audits' port <see cref="ITeamContracts"/> answered by Test design's published query
+/// <see cref="IDesignTeamContracts"/> (§11 Isolation): the contracts a team space may audit, translated from its plain records
+/// (<see cref="PublishedTeamContracts"/>) into Contract governance's own <see cref="AuditableContracts"/>. A source that does
+/// not answer is named as unreached.
 /// </summary>
-public sealed class DesignTeamContracts(ListTeamContractsUseCase teamContracts) : ITeamContracts
+internal sealed class DesignTeamContracts(IDesignTeamContracts teamContracts) : ITeamContracts
 {
-    public TeamContracts Of(TeamSpaceId teamSpaceId) => teamContracts.List(teamSpaceId);
+    public AuditableContracts Of(TeamSpaceId teamSpaceId)
+    {
+        var published = teamContracts.TeamContractsOf(teamSpaceId);
+        return new AuditableContracts(
+            [.. published.Contracts.Select(contract => new AuditableContract(contract.Source, contract.Artifact, contract.Content, contract.Owner))],
+            published.Unreached,
+            published.Repository);
+    }
 }

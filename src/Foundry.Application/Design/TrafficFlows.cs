@@ -18,23 +18,26 @@ public sealed class TrafficFlows
     internal const int Longest = 255;
     private const string LabelPrefix = Label + "=";
 
-    private readonly TeamRestContracts contracts;
+    private readonly ITeamContractSources teamContracts;
+    private readonly IContractReaderGateway contractReader;
     private readonly IMicrocksContractsGateway microcks;
     private readonly ITrafficMappings mappings;
 
     public TrafficFlows(
-        TeamContractSources teamContracts,
+        ITeamContractSources teamContracts,
         IContractReaderGateway contractReader,
         IMicrocksContractsGateway microcks,
         ITrafficMappings mappings)
     {
-        contracts = new TeamRestContracts(teamContracts, contractReader);
+        this.teamContracts = teamContracts;
+        this.contractReader = contractReader;
         this.microcks = microcks;
         this.mappings = mappings;
     }
 
     /// <summary>The contracts of the team space, read, git first.</summary>
-    internal TeamRestContracts.Read Contracts(TeamSpaceId teamSpaceId) => contracts.Of(teamSpaceId);
+    internal TeamRestContracts.Read Contracts(TeamSpaceId teamSpaceId) =>
+        TeamRestContracts.Of(teamContracts.Of(teamSpaceId), contractReader.Read);
 
     /// <summary>
     /// The table its flows are bound by: the APIs of these contracts its team owns or shares, in their order, each with its
