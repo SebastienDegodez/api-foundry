@@ -82,11 +82,14 @@ test.describe('standalone catalogue', () => {
 const MINUTES_A_DAY = 24 * 60;
 const EVERY_API = ['acme-geo', 'acme-legacy', 'acme-orders', 'acme-payments', 'catalog-graph', 'orders-events', 'stock-events'];
 const EVERY_REST_API = ['acme-geo', 'acme-legacy', 'acme-orders', 'acme-payments'];
-const EVERY_PROTOCOL = ['Every protocol', 'REST', 'Events', 'GraphQL'];
+const EVERY_PROTOCOL = ['REST', 'Events', 'GraphQL'];
 
-const listed = (page: Page) => catalogue(page).locator('tbody th');
+const listed = (page: Page) => catalogue(page).locator('.api-card h3');
+// The card of an API, by its name.
+const row = (page: Page, name: string) => catalogue(page).locator('.api-card', { has: page.locator('h3', { hasText: new RegExp(`^${name}$`) }) });
 const scope = (page: Page, name: string) => catalogue(page).getByRole('radio', { name, exact: true });
-const protocol = (page: Page) => catalogue(page).getByRole('combobox', { name: 'Protocol' });
+const protocols = (page: Page) => catalogue(page).getByRole('group', { name: 'Protocol', exact: true }).getByRole('button');
+const protocol = (page: Page, name: string) => protocols(page).filter({ hasText: new RegExp(`^${name}$`) });
 const verification = (page: Page) => catalogue(page).locator('.zone-header .verified');
 
 // Foundry's answer later after the last verification, Microcks stopped: the same APIs, older.
@@ -116,16 +119,16 @@ test.describe('the filters of the catalogue and its last verification', () => {
   test('S2_Karim cumule « Communes » et le filtre protocole, qui propose REST, Événements et GraphQL (AC-02)', async ({ page }) => {
     await page.goto('/#catalogue');
     await expect(listed(page)).toHaveText(EVERY_API);
-    await expect(protocol(page).locator('option')).toHaveText(EVERY_PROTOCOL);
+    await expect(protocols(page)).toHaveText(EVERY_PROTOCOL);
 
     await scope(page, 'Common').check();
     await expect(listed(page)).toHaveText(['acme-geo', 'catalog-graph']);
-    await protocol(page).selectOption('REST');
+    await protocol(page, 'REST').click();
     await expect(listed(page)).toHaveText(['acme-geo']);
     await scope(page, 'All').check();
     await expect(listed(page)).toHaveText(EVERY_REST_API);
-    await expect(protocol(page)).toHaveValue('REST');
-    await expect(protocol(page).locator('option')).toHaveText(EVERY_PROTOCOL);
+    await expect(protocol(page, 'REST')).toHaveAttribute('aria-pressed', 'true');
+    await expect(protocols(page)).toHaveText(EVERY_PROTOCOL);
     await page.screenshot({ path: 'e2e-captures/catalogue-filters-light.png', fullPage: true });
   });
 
@@ -172,12 +175,12 @@ test.describe('the dated summary of the last audit on each card of the catalogue
     await chooseFrenchAndDark(page);
     await page.goto('/#catalogue');
 
-    const audit = (name: string) => catalogue(page).locator('tbody tr', { has: page.locator('th', { hasText: name }) }).locator('td.audit');
+    const audit = (name: string) => row(page, name).locator('li.audit');
     await expect(audit('acme-payments')).toHaveText('audit: 2 errors, 5 warnings · audited on 2026-12-09 at 10:20');
     await expect(audit('acme-orders')).toHaveText('audit: 1 error, 0 warnings · audited on 2026-12-08 at 17:00 · last audit failed on 2026-12-10 at 08:50');
     await expect(audit('acme-orders')).toHaveClass(/failed/);
     await expect(audit('acme-legacy')).toHaveText('not audited yet');
-    await expect(catalogue(page).locator('tbody a')).toHaveCount(0);
+    await expect(catalogue(page).locator('.api-card a')).toHaveCount(0);
     await page.screenshot({ path: 'e2e-captures/catalogue-audit-dark.png', fullPage: true });
   });
 });
@@ -196,7 +199,7 @@ test.describe('the page of an operation', () => {
 
   test('S1_Karim lit les champs de refunds.create, leur type et les règles du contrat, et copie l\'adresse du mock', async ({ page }) => {
     await page.goto('/#catalogue');
-    await catalogue(page).locator('tbody tr', { has: page.locator('th', { hasText: 'acme-payments' }) }).locator('td.operations button').click();
+    await row(page, 'acme-payments').locator('button.operations').click();
 
     const operations = page.locator('#operations');
     await expect(operations.locator('.sidebar h3')).toHaveText(['paiements', 'remboursements']);
@@ -251,9 +254,9 @@ test.describe('the reviewed and delivered examples of an operation and their cou
 
   test('S1_S3_S4_Claire voit le compte daté sur la carte et les exemples relus de refunds.create, à part celui de la règle automatique, jamais « vérifié »', async ({ page }) => {
     await page.goto('/#catalogue');
-    const acmePayments = catalogue(page).locator('tbody tr', { has: page.locator('th', { hasText: 'acme-payments' }) });
-    await expect(acmePayments.locator('td.examples')).toHaveText('12 examples reviewed and delivered as of 2026-12-08');
-    await acmePayments.locator('td.operations button').click();
+    const acmePayments = row(page, 'acme-payments');
+    await expect(acmePayments.locator('li.examples')).toHaveText('12 examples reviewed and delivered as of 2026-12-08');
+    await acmePayments.locator('button.operations').click();
 
     const operations = page.locator('#operations');
     await operations.locator('.sidebar').getByRole('button', { name: 'refunds.create' }).click();
@@ -277,9 +280,9 @@ test.describe('the reviewed and delivered examples of an operation and their cou
 // answers « Sans contrat » with label-printer (rejected), loyalty-points (in review) and stock-sync (accepted), « Contrat
 // proposé » with the last two, and the proposed contract of loyalty-points, with its English labels only: the French
 // wording is checked by src/catalogue/application/catalogue.test.ts and useCatalogueViewModel.test.ts.
-const stateFilter = (page: Page) => catalogue(page).getByRole('combobox', { name: 'State' });
-const row = (page: Page, name: string) => catalogue(page).locator('tbody tr', { has: page.locator('th', { hasText: name }) });
-const proposal = (page: Page, name: string) => row(page, name).locator('td.imported button.proposal');
+const states = (page: Page) => catalogue(page).getByRole('group', { name: 'State', exact: true }).getByRole('button');
+const stateFilter = (page: Page, name: string) => states(page).filter({ hasText: new RegExp(`^${name}$`) });
+const proposal = (page: Page, name: string) => row(page, name).locator('button.proposal');
 const proposedContract = (page: Page) => page.locator('#proposed-contract');
 
 test.describe('the APIs without contract and their proposed contract', () => {
@@ -291,13 +294,13 @@ test.describe('the APIs without contract and their proposed contract', () => {
   test('Karim retrouve sous « Contrat proposé » les API en revue ou acceptées, et ouvre le contrat proposé non vérifié de loyalty-points (AC-01, AC-03)', async ({ page }) => {
     await page.goto('/#catalogue');
     await expect(listed(page)).toHaveText(EVERY_API);
-    await expect(stateFilter(page).locator('option')).toHaveText(['All states', 'Without contract', 'Proposed contract', 'With divergences']);
+    await expect(states(page)).toHaveText(['Without contract', 'Proposed contract', 'With divergences']);
 
-    await stateFilter(page).selectOption('proposed');
+    await stateFilter(page, 'Proposed contract').click();
 
     await expect(listed(page)).toHaveText(['loyalty-points', 'stock-sync']);
-    await expect(row(page, 'loyalty-points').locator('td.owner')).toHaveText('loyalty-team');
-    await expect(row(page, 'loyalty-points').locator('td.imported span')).toHaveText('without contract');
+    await expect(row(page, 'loyalty-points').locator('.owner')).toHaveText('loyalty-team');
+    await expect(row(page, 'loyalty-points').locator('.without-contract')).toHaveText('without contract');
     await expect(proposal(page, 'loyalty-points')).toHaveText('proposed contract: in review since 2026-12-04');
     await expect(proposal(page, 'stock-sync')).toHaveText('proposed contract: accepted on 2026-12-05');
     await page.screenshot({ path: 'e2e-captures/catalogue-proposed-light.png', fullPage: true });
@@ -324,12 +327,12 @@ test.describe('the APIs without contract and their proposed contract', () => {
     await page.goto('/#catalogue');
     await expect(listed(page)).toHaveText(EVERY_API);
 
-    await stateFilter(page).selectOption('without-contract');
+    await stateFilter(page, 'Without contract').click();
 
     await expect(listed(page)).toHaveText(['label-printer', 'loyalty-points', 'stock-sync']);
     await expect(proposal(page, 'label-printer')).toHaveText('proposed contract: rejected on 2026-12-06');
     await expect(row(page, 'label-printer')).not.toContainText('dépôt interne');
-    await stateFilter(page).selectOption('');
+    await stateFilter(page, 'Without contract').click();
     await expect(listed(page)).toHaveText(EVERY_API);
   });
 });
@@ -348,7 +351,7 @@ test.describe('the dated contract / traffic divergences on each card of the cata
   });
 
   const divergences = (page: Page, name: string) =>
-    catalogue(page).locator('tbody tr', { has: page.locator('th', { hasText: name }) }).locator('td.divergences');
+    row(page, name).locator('li.divergences');
 
   test('S1_S2_S3_S5_Karim voit sur chaque carte un fait daté, jamais un verdict ni une valeur observée', async ({ page }) => {
     await page.goto('/#catalogue');
@@ -362,16 +365,16 @@ test.describe('the dated contract / traffic divergences on each card of the cata
   test('S6_S7_S8_Karim ne garde sous « avec écarts » que les API qui ont un écart non accepté, et cumule les filtres', async ({ page }) => {
     await page.goto('/#catalogue');
     await expect(listed(page)).toHaveText(EVERY_API);
-    await expect(stateFilter(page).locator('option')).toHaveText(['All states', 'Without contract', 'Proposed contract', 'With divergences']);
+    await expect(states(page)).toHaveText(['Without contract', 'Proposed contract', 'With divergences']);
 
-    await stateFilter(page).selectOption('divergences');
+    await stateFilter(page, 'With divergences').click();
 
     await expect(listed(page)).toHaveText(['acme-orders']);
     await scope(page, 'Common').check();
     await expect(catalogue(page).locator('.empty')).toHaveText('No API matches these filters.');
     await scope(page, 'All').check();
     await expect(listed(page)).toHaveText(['acme-orders']);
-    await stateFilter(page).selectOption('');
+    await stateFilter(page, 'With divergences').click();
     await expect(listed(page)).toHaveText(EVERY_API);
   });
 });
@@ -410,7 +413,7 @@ test.describe('the search of the catalogue', () => {
 // the REST APIs, with its English labels only (see above): « Événements » is checked by
 // src/catalogue/application/catalogue.test.ts and useCatalogueViewModel.test.ts.
 const cardText = (page: Page, name: string) =>
-  row(page, name).locator('th, td.protocol, td.owner, td.version').allInnerTexts().then(cells => cells.join(' · '));
+  row(page, name).locator('h3, .protocol, .owner, .version').allInnerTexts().then(cells => cells.join(' · '));
 
 test.describe('the Events and GraphQL APIs of the catalogue', () => {
   test.beforeEach(async ({ page }) => {
@@ -426,12 +429,12 @@ test.describe('the Events and GraphQL APIs of the catalogue', () => {
     await expect.poll(() => cardText(page, 'stock-events')).toBe('stock-events · Events · Unknown owner · v0.9.0');
     await expect.poll(() => cardText(page, 'acme-payments')).toBe('acme-payments · REST · payments-team · v2.3.0');
     for (const name of ['orders-events', 'catalog-graph', 'stock-events']) {
-      await expect(row(page, name).locator('td.audit')).toHaveText('');
-      await expect(row(page, name).locator('td.divergences')).toHaveText('');
-      await expect(row(page, name).locator('td.operations button')).toHaveCount(0);
+      await expect(row(page, name).locator('li.audit')).toHaveCount(0);
+      await expect(row(page, name).locator('li.divergences')).toHaveCount(0);
+      await expect(row(page, name).locator('button.operations')).toHaveCount(0);
     }
-    await expect(row(page, 'acme-legacy').locator('td.audit')).toHaveText('not audited yet');
-    await expect(row(page, 'acme-legacy').locator('td.divergences')).toHaveText('no traffic observed');
+    await expect(row(page, 'acme-legacy').locator('li.audit')).toHaveText('not audited yet');
+    await expect(row(page, 'acme-legacy').locator('li.divergences')).toHaveText('no traffic observed');
     await page.screenshot({ path: 'e2e-captures/catalogue-protocols-light.png', fullPage: true });
     await page.locator('#theme').click();
     await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
@@ -440,12 +443,12 @@ test.describe('the Events and GraphQL APIs of the catalogue', () => {
 
   test('S3_Karim filtre le catalogue sur GraphQL, le filtre protocole proposant Événements et GraphQL à côté de REST (AC-03)', async ({ page }) => {
     await page.goto('/#catalogue');
-    await expect(protocol(page).locator('option')).toHaveText(EVERY_PROTOCOL);
+    await expect(protocols(page)).toHaveText(EVERY_PROTOCOL);
 
-    await protocol(page).selectOption({ label: 'GraphQL' });
+    await protocol(page, 'GraphQL').click();
 
     await expect(listed(page)).toHaveText(['catalog-graph']);
-    await expect(protocol(page)).toHaveValue('GRAPHQL');
-    await expect(protocol(page).locator('option')).toHaveText(EVERY_PROTOCOL);
+    await expect(protocol(page, 'GraphQL')).toHaveAttribute('aria-pressed', 'true');
+    await expect(protocols(page)).toHaveText(EVERY_PROTOCOL);
   });
 });

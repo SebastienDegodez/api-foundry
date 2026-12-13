@@ -156,6 +156,48 @@ public sealed class CounterExampleTests
         Assert.Equal([Fixtures + ".Application.Ordering.PriceCalculator"],
             Rules.ClassesHoldingAPort(Application, Fixtures + ".Application.", Fixtures + ".Domain."));
 
+    [Theory]
+    [InlineData("BlockingReader")]
+    [InlineData("BlockingInsideAnAsyncMethod")]
+    [InlineData("ResultReader")]
+    [InlineData("WaitingReader")]
+    public void Blocking_rule_fails_on_a_class_that_waits_for_a_task(string type) =>
+        Assert.Contains(Fixtures + ".Application.Waiting." + type, Rules.TypesBlockingOnATask(Application));
+
+    [Fact]
+    public void Blocking_rule_spares_an_await() =>
+        Assert.DoesNotContain(Fixtures + ".Application.Waiting.AwaitingReader", Rules.TypesBlockingOnATask(Application));
+
+    [Fact]
+    public void Async_port_rule_fails_on_a_port_without_a_trailing_token_but_spares_one_with_it() =>
+        Assert.Equal([Fixtures + ".Application.Reading.IReader.ReadAsync"], Rules.AsyncMethodsWithoutTrailingToken(Application));
+
+    [Fact]
+    public void Domain_task_rule_fails_on_a_value_object_that_returns_a_task() =>
+        Assert.Contains(Fixtures + ".Domain.Pricing.AsyncPrice", Rules.TypesDependingOnAsync(Domain));
+
+    [Fact]
+    public void Domain_task_rule_spares_a_repository_that_returns_a_task() =>
+        Assert.DoesNotContain(Fixtures + ".Domain.Pricing.IPriceRepository", Rules.TypesDependingOnAsync(Domain));
+
+    [Fact]
+    public void Domain_task_rule_fails_on_a_value_object_that_streams_an_async_enumerable() =>
+        Assert.Contains(Fixtures + ".Domain.Pricing.StreamingPrice", Rules.TypesDependingOnAsync(Domain));
+
+    [Theory]
+    [InlineData("await Save(CancellationToken.None);")]
+    [InlineData("Task Run(CancellationToken cancellationToken = default);")]
+    [InlineData("await Save(cancellationToken: default);")]
+    [InlineData("var token = new CancellationToken(false);")]
+    [InlineData("CancellationToken token = new();")]
+    [InlineData("CancellationToken token = new CancellationToken();")]
+    public void Token_rule_fails_on_a_defaulted_token(string source) =>
+        Assert.True(Rules.DefaultsACancellationToken(source));
+
+    [Fact]
+    public void Token_rule_spares_a_passed_token() =>
+        Assert.False(Rules.DefaultsACancellationToken("Task Run(CancellationToken cancellationToken);"));
+
     [Fact]
     public void Shared_rule_fails_on_a_shared_type_that_uses_a_feature() =>
         Assert.Contains(Fixtures + ".Features.Shared.SharedUsingAlpha",

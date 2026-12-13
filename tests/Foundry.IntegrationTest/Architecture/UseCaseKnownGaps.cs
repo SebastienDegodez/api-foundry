@@ -194,4 +194,20 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Shared.TeamContext.RepositoryDeclaration",
         "Foundry.Application.Shared.TeamContext.ReviseTeamFolder",
     ];
+
+    /// <summary>The types of the source that wait for a task (<c>Task.Wait</c>, <c>Result</c>, a <c>GetResult</c> outside an await), measured.</summary>
+    public static readonly string[] BlockingOnATask =
+    [
+        "Foundry.Infrastructure.Ai.CopilotCliEngine",
+        "Foundry.Infrastructure.Ai.OpenAiCompatibleEngine",
+        "Foundry.Infrastructure.Proposal.FileProposalStore",
+        "Foundry.Infrastructure.TeamContext.DeclarationFiles",
+    ];
+
+    /// <summary>The source files that default a cancellation token (<c>CancellationToken.None</c>, a parameter <c>= default</c>), measured.</summary>
+    public static readonly string[] DefaultingACancellationToken =
+    [
+        "Foundry.Api/Traffic/OtlpReceiver.cs",
+        "Foundry.Infrastructure/Ai/OpenAiCompatibleEngine.cs",
+    ];
 }

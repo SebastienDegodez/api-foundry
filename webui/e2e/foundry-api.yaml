@@ -224,6 +224,8 @@ paths:
                       "ui.catalogue.protocol.EVENT": "Events",
                       "ui.catalogue.protocol.GRAPHQL": "GraphQL",
                       "ui.catalogue.protocol.REST": "REST",
+                      "ui.catalogue.recent.breaking": "breaking",
+                      "ui.catalogue.recent.compatible": "compatible",
                       "ui.catalogue.recent.empty": "No proposed version being compared yet.",
                       "ui.catalogue.recent.line": "{0} {1} → {2} · {3} breaking · {4}",
                       "ui.catalogue.recent.title": "Recent changes",

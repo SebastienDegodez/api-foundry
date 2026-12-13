@@ -28,9 +28,9 @@ export type CatalogueViewModelInput = {
 };
 
 export type ScopeChoice = { value: CatalogueScope; label: string; chosen: boolean };
-export type StateChoice = { value: CatalogueState; label: string };
+export type StateChoice = { value: CatalogueState; label: string; chosen: boolean };
 // A protocol the filter offers, by its name in Foundry's answer, under its label on the page.
-export type ProtocolChoice = { value: string; label: string };
+export type ProtocolChoice = { value: string; label: string; chosen: boolean };
 
 export type CatalogueViewModel = {
   label: (key: string, ...parameters: unknown[]) => string;
@@ -47,10 +47,11 @@ export type CatalogueViewModel = {
   scopes: ScopeChoice[];
   chooseScope: (scope: CatalogueScope) => void;
   // The protocol chosen, '' for every protocol, and those the protocol filter offers (Foundry's), each under its label.
+  // Choosing the protocol already chosen puts it down: every protocol again.
   protocol: string;
   protocols: ProtocolChoice[];
   chooseProtocol: (protocol: string) => void;
-  // The state chosen, '' for every state, and the states the filter offers.
+  // The state chosen, '' for every state, and the states the filter offers; the one already chosen is put down the same way.
   state: CatalogueState | '';
   states: StateChoice[];
   chooseState: (state: CatalogueState | '') => void;
@@ -103,11 +104,11 @@ export function useCatalogueViewModel({ api, labels, onRefusal, onChanges, onOpe
     scopes: SCOPES.map(value => ({ value, label: label(`ui.catalogue.scope.${value}`), chosen: value === scope })),
     chooseScope: setScope,
     protocol,
-    protocols: protocols.map(value => ({ value, label: protocolText(label, value) })),
-    chooseProtocol: setProtocol,
+    protocols: protocols.map(value => ({ value, label: protocolText(label, value), chosen: value === protocol })),
+    chooseProtocol: chosen => setProtocol(current => (current === chosen ? '' : chosen)),
     state,
-    states: STATES.map(value => ({ value, label: label(`ui.catalogue.state.${value}`) })),
-    chooseState: setState,
+    states: STATES.map(value => ({ value, label: label(`ui.catalogue.state.${value}`), chosen: value === state })),
+    chooseState: chosen => setState(current => (current === chosen ? '' : chosen)),
     recentChanges: catalogue && recentChangeLines(label, catalogue.recentChanges),
     recentEmpty: catalogue && catalogue.recentChanges.length === 0 ? label('ui.catalogue.recent.empty') : null,
     openChanges: onChanges,
