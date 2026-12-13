@@ -67,13 +67,15 @@ public sealed partial class OperationContextSteps
         var shapes = new YamlContractShapes();
         project = new ProjectCatalogueUseCase(
             new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
-            new AuditImportedContractUseCase(
-                new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new TeamAuditRuleChoices(new RetrieveAuditRuleChoicesUseCase(sources)))),
-            new PullRequestContracts(sources),
-            new IdentifyContractVersionUseCase(shapes),
-            new RetrieveImportedContractUseCase(sources),
-            new ClassifyCompatibilityUseCase(shapes),
-            sources,
+            new RestApiIndicators(
+                new ContractGovernanceAudits(new AuditImportedContractUseCase(
+                    new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new TeamAuditRuleChoices(new RetrieveAuditRuleChoicesUseCase(sources))))),
+                new ProposedVersionComparer(
+                    new PullRequestContracts(sources),
+                    new ContractGovernanceVersions(new IdentifyContractVersionUseCase(shapes)),
+                    new TestDesignImportedContracts(new RetrieveImportedContractUseCase(sources)),
+                    new ContractGovernanceCompatibility(new ClassifyCompatibilityUseCase(shapes))),
+                sources),
             sources,
             passClock,
             NoProposedApis.Instance);
