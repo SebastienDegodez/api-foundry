@@ -44,7 +44,7 @@ public sealed class SpaceSettingsSteps
     public SpaceSettingsSteps()
     {
         List<TeamBinding> bindings = [new(KarimTeam, new RepositoryScope(Forge.GitHub, "payments/order-api"))];
-        ITeamRepositoryReads access = new TeamRepositoryReads(
+        ITeamRepositoryReads reads = new TeamRepositoryReads(
             AdminBindings.Settings(teamSpace => KarimTeam.Equals(teamSpace)
                 ? new AllowedRepositories([new RepositoryName(Forge.GitHub, "payments/order-api")])
                 : AllowedRepositories.None()),
@@ -53,7 +53,7 @@ public sealed class SpaceSettingsSteps
         ReviseTeamFolder revise = new(folder);
         retrieveSettings = new RetrieveSpaceSettingsUseCase(folder);
         previewChange = new PreviewTeamFolderChangeUseCase(revise, new FrenchPullRequests(), new FrenchTeamFolderWording());
-        openPullRequest = new OpenTeamFolderPullRequestUseCase(access,
+        openPullRequest = new OpenTeamFolderPullRequestUseCase(reads,
             new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new FixedOwners(new RepositoryOwners(bindings)))), revise,
             new FrenchPullRequests(), new FrenchTeamFolderWording(), forge);
     }

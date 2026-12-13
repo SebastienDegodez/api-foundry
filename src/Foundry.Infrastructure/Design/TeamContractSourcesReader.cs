@@ -18,7 +18,8 @@ internal sealed class TeamContractSourcesReader(
 {
     public TeamContracts Of(TeamSpaceId teamSpaceId) => TeamContracts.Of(teamSpaceId, Reads(), bindings.RepositoriesOf);
 
-    public RepositoryContract? At(TeamSpaceId teamSpaceId, string path) => TeamContracts.At(teamSpaceId, Reads(), bindings.RepositoriesOf, path);
+    public RepositoryContract? At(TeamSpaceId teamSpaceId, string path) =>
+        TeamContracts.At(teamSpaceId, Reads(), bindings.RepositoriesOf, path);
 
     private TeamContractReads Reads() =>
         new(ownership.Imported, microcks.ContractOf, declaredFiles.Of, files.FilesOn, ownership.OfRepository, repositories.ContractAt);

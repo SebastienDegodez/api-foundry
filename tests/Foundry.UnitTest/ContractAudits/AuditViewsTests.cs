@@ -91,7 +91,9 @@ public sealed class AuditViewsTests
     }
 
     private TeamContractsOfDesign Listing(IMicrocksContractsGateway microcks, IRepositoryContractFilesGateway files) =>
-        new(new TeamContractSourcesReader(new OwnedApis(microcks, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()), microcks, new TeamDeclaredContractFiles(new TeamSpaceContracts(sources)), sources, files, sources));
+        new(new TeamContractSourcesReader(
+            new OwnedApis(microcks, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
+            microcks, new TeamDeclaredContractFiles(new TeamSpaceContracts(sources)), sources, files, sources));
 
     private sealed class Outlined(ContractOutline outline) : IContractOutlines
     {

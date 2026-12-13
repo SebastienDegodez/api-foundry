@@ -101,7 +101,8 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     {
         var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
         var declaredFiles = new TeamSpaceContracts(sources);
-        var teamContracts = new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), sources, sources, sources);
+        var teamContracts = new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), sources,
+                sources, sources);
         var flows = new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new OrdersMapping())));
         var observedExchanges = new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic));
         var divergences = new ListFieldDivergencesUseCase(flows, observedExchanges, doubles);
@@ -118,7 +119,8 @@ public sealed class DivergenceFollowUpSteps : IDisposable
         var update = new UpdateContractToTrafficUseCase(
             new RetrieveContractDeparturesUseCase(divergences, doubles, journal, coverage, bound),
             new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)),
-            new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), sources, sources, sources))),
+            new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources,
+                    new TeamDeclaredContractFiles(declaredFiles), sources, sources, sources))),
             sources);
         preview = new PreviewContractUpdateUseCase(
             update, new ClassifyCompatibilityUseCase(sources), AdminBindings.DeclaredAndBound(sources), new EnglishLanguages(), new PlainWording(), new ScriptedDeliveryChecks());

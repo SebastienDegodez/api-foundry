@@ -24,7 +24,7 @@ public sealed class OpenTeamFolderPullRequestUseCase(
 
     public OpenedPullRequest Handle(OpenTeamFolderPullRequestCommand command)
     {
-        if (!RepositoryReach.Allows(reads.SettingsOf(command.TeamSpaceId), () => reads.BoundTo(command.TeamSpaceId), command.Base.Repository))
+        if (!reads.SettingsOf(command.TeamSpaceId).Reaches(command.Base.Repository, () => reads.BoundTo(command.TeamSpaceId)))
         {
             throw new ForgeRepositoryNotFoundException(command.Base);
         }

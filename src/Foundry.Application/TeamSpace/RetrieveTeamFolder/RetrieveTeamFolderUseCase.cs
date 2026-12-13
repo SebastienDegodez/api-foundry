@@ -15,15 +15,15 @@ namespace Foundry.Application.TeamSpace;
 public sealed class RetrieveTeamFolderUseCase(
     ITeamFolderGateway teamFolder,
     ITeamFolderFilesGateway files,
-    ITeamRepositoriesGateway repositories,
     ITeamRepositoryReads reads)
 {
     public TeamFolderOverviewViewModel Handle(RetrieveTeamFolderQuery query)
     {
         var teamSpaceId = query.TeamSpaceId;
         var dictionaries = teamFolder.Dictionaries(teamSpaceId).Select(name => Editable(teamSpaceId, name)).ToValueList();
-        var allowed = repositories.Repositories(teamSpaceId).Names()
-            .Where(name => RepositoryReach.Allows(reads.SettingsOf(teamSpaceId), () => reads.BoundTo(teamSpaceId), name))
+        var settings = reads.SettingsOf(teamSpaceId);
+        var allowed = settings.Names()
+            .Where(name => settings.Reaches(name, () => reads.BoundTo(teamSpaceId)))
             .Select(name => new AllowedRepository(name.Forge.Identifier, name.Value)).ToValueList();
         // Stryker disable once String : a text without a confidenceThreshold line reads Unset, as the empty text does
         var configuration = new ConfigurationText(files.ConfigurationTextOf(teamSpaceId) ?? "");

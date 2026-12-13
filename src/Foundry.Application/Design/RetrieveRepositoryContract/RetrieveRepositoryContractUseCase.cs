@@ -15,7 +15,7 @@ public sealed class RetrieveRepositoryContractUseCase(IRepositoryContractsGatewa
 {
     public ContractDocument Handle(RetrieveRepositoryContractQuery query)
     {
-        if (!RepositoryReach.Allows(reads.SettingsOf(query.TeamSpaceId), () => reads.BoundTo(query.TeamSpaceId), query.Location.Branch.Repository))
+        if (!reads.SettingsOf(query.TeamSpaceId).Reaches(query.Location.Branch.Repository, () => reads.BoundTo(query.TeamSpaceId)))
         {
             throw new RepositoryContractNotFoundException(query.Location);
         }

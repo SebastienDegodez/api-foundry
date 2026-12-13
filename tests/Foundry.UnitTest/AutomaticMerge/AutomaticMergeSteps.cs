@@ -44,7 +44,7 @@ public sealed class AutomaticMergeSteps
     private readonly ScriptedForge forge = new();
     private readonly Merges merges = new();
     private readonly ITeamAcceptanceRules rules;
-    private readonly ITeamRepositoryReads access;
+    private readonly ITeamRepositoryReads reads;
     private readonly IRepositoryOwners owners;
     private readonly ProposalLocks locks = new();
     private readonly FlakyJournal mergeJournal;
@@ -64,13 +64,13 @@ public sealed class AutomaticMergeSteps
         gate = DeliveryGates.Gate(filter, checks);
         var retrieveAcceptance = new RetrieveAutomaticAcceptanceUseCase(new ConfigurationTexts(configurations));
         rules = new Rules(teamSpace => Setting(retrieveAcceptance.Handle(new RetrieveAutomaticAcceptanceQuery(teamSpace))));
-        access = new TeamRepositoryReads(
+        reads = new TeamRepositoryReads(
             new TeamRepositories(teamSpace => new AllowedRepositories(Repositories(configurations.GetValueOrDefault(teamSpace, "")))),
             new TeamBindings(teamSpace => new BoundRepositories(bindings.Where(binding => binding.TeamSpace == teamSpace)
                 .Select(binding => binding.Scope))));
         owners = new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new InstanceBindings(() => new RepositoryOwners(bindings))));
         mergeJournal = new FlakyJournal(journal);
-        mergeAutomatically = new MergeAutomaticallyUseCase(proposals, merges, new MergeEligibility(rules, gate, access, owners),
+        mergeAutomatically = new MergeAutomaticallyUseCase(proposals, merges, new MergeEligibility(rules, gate, reads, owners),
             forge, mergeJournal, clock, locks, retryLog);
         cancel = new CancelAutomaticAcceptanceUseCase(proposals, proposals, journal, clock, filter, locks);
         submitProposal = new SubmitProposalUseCase(proposals,
@@ -214,7 +214,7 @@ public sealed class AutomaticMergeSteps
             Submit();
         }
 
-        new OpenPullRequestUseCase(proposals, proposals, gate, forge, access, owners, mergeAutomatically.Schedule,
+        new OpenPullRequestUseCase(proposals, proposals, gate, forge, reads, owners, mergeAutomatically.Schedule,
                 new PullRequestTrace(journal, clock))
             .Handle(new OpenPullRequestCommand(Proposal, team!, RepositoryBranch.Of(Forge.GitHub, repository, "main"),
                 new Reviewer("Karim")));

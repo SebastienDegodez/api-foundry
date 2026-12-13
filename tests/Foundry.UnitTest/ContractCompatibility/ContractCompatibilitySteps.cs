@@ -56,10 +56,10 @@ public sealed class ContractCompatibilitySteps
     {
         var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
         var declaredFiles = new TeamSpaceContracts(sources);
-        var declaration = sources;
         var owned = new OwnedAudits(sources, ownership, new TeamDeclaredRepositories(declaredFiles), new TeamPrimarySources(new TeamSpacePrimarySources(new GitIsPrimary())));
         auditContracts = new AuditContractsUseCase(
-            new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), declaration, sources, sources))),
+            new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources,
+                    new TeamDeclaredContractFiles(declaredFiles), sources, sources, sources))),
             sources,
             new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(new NoAuditRuleChoices()))),
             new StoppedClock(),
@@ -69,7 +69,8 @@ public sealed class ContractCompatibilitySteps
         var correctContract = new CorrectContractUseCase(
             owned,
             new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)),
-            new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), declaration, sources, sources))),
+            new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources,
+                    new TeamDeclaredContractFiles(declaredFiles), sources, sources, sources))),
             sources,
             sources);
         preview = new PreviewContractCorrectionUseCase(

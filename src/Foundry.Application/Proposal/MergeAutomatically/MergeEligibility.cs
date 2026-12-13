@@ -1,8 +1,8 @@
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
-using DomainProposal = Foundry.Domain.Proposal.Proposal;
 using Foundry.Domain.TeamContext;
+using DomainProposal = Foundry.Domain.Proposal.Proposal;
 
 namespace Foundry.Application.Proposal;
 
@@ -37,7 +37,7 @@ public sealed class MergeEligibility(
     private MergeStopCause? RepositoryHold(TeamSpaceId teamSpace, RepositoryName repository)
     {
         ApiOwner owner = owners.OwnerOf(repository);
-        if (!RepositoryReach.Allows(reads.SettingsOf(teamSpace), () => reads.BoundTo(teamSpace), repository) || !owner.Admits(teamSpace))
+        if (!reads.SettingsOf(teamSpace).Reaches(repository, () => reads.BoundTo(teamSpace)) || !owner.Admits(teamSpace))
         {
             return MergeStopCause.NotTeamRepository;
         }

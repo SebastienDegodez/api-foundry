@@ -37,7 +37,8 @@ public sealed class TeamContractAtTests
     {
         var reads = new List<string>();
 
-        var found = TeamContracts.At(Payments, Reads(location => { reads.Add(location.Path.Value); return null; }), Bound(), "docs/readme.md");
+        var found = TeamContracts.At(Payments, Reads(location => { reads.Add(location.Path.Value); return null; }), Bound(),
+                "docs/readme.md");
 
         Assert.Null(found);
         Assert.Empty(reads);

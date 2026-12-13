@@ -67,7 +67,7 @@ public sealed class OpenPullRequestUseCase
     {
         var proposal = proposals.Find(command.ProposalId, command.TeamSpaceId)
             ?? throw new ProposalNotFoundException(command.ProposalId);
-        if (!RepositoryReach.Allows(reads.SettingsOf(command.TeamSpaceId), () => reads.BoundTo(command.TeamSpaceId), command.Base.Repository))
+        if (!reads.SettingsOf(command.TeamSpaceId).Reaches(command.Base.Repository, () => reads.BoundTo(command.TeamSpaceId)))
         {
             throw new ForgeRepositoryNotFoundException(command.Base);
         }

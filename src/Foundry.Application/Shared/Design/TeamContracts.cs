@@ -52,9 +52,12 @@ public sealed record TeamContracts(IReadOnlyList<TeamContract> Contracts, IReadO
     /// only when the bindings cover the repository and the team's contract pattern matches the path (§11 Isolation,
     /// deny by default). None when the path is not declared, or when the repository does not answer. Holds no port.
     /// </summary>
-    public static RepositoryContract? At(TeamSpaceId teamSpaceId, TeamContractReads reads, Func<TeamSpaceId, BoundRepositories> bound, string path)
+    public static RepositoryContract? At(
+        TeamSpaceId teamSpaceId, TeamContractReads reads, Func<TeamSpaceId, BoundRepositories> bound, string path)
     {
-        if (reads.Declared(teamSpaceId) is not { } declared || !bound(teamSpaceId).Covers(declared.Repository) || !declared.Files.Matches(path))
+        if (reads.Declared(teamSpaceId) is not { } declared
+            || !bound(teamSpaceId).Covers(declared.Repository)
+            || !declared.Files.Matches(path))
         {
             return null;
         }
@@ -88,7 +91,8 @@ public sealed record TeamContracts(IReadOnlyList<TeamContract> Contracts, IReadO
         }
     }
 
-    private static DeclaredContractFiles? Readable(TeamSpaceId teamSpaceId, TeamContractReads reads, Func<TeamSpaceId, BoundRepositories> bound) =>
+    private static DeclaredContractFiles? Readable(
+        TeamSpaceId teamSpaceId, TeamContractReads reads, Func<TeamSpaceId, BoundRepositories> bound) =>
         reads.Declared(teamSpaceId) is { } declared && bound(teamSpaceId).Covers(declared.Repository) ? declared : null;
 
     private static List<TeamContract> ContractFiles(DeclaredContractFiles declared, TeamContractReads reads)

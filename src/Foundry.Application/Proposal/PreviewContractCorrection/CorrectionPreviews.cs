@@ -2,10 +2,10 @@ using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
 using static Foundry.Application.Proposal.ContractCorrections;
 using static Foundry.Application.Proposal.ContractCorrectionPreviewViewModel;
 using static Foundry.Application.Proposal.DeliveryPreviewViewModel;
-using Foundry.Domain.TeamContext;
 
 namespace Foundry.Application.Proposal;
 
@@ -49,7 +49,8 @@ internal sealed class CorrectionPreviews(ITeamRepositoryReads reads, IDeliveryCh
     }
 
     private bool Deliverable(TeamSpaceId teamSpaceId, ContractCorrectionViewModel correction) =>
-        correction.Corrected() > 0 && correction.Branch is { } @base && RepositoryReach.Allows(reads.SettingsOf(teamSpaceId), () => reads.BoundTo(teamSpaceId), @base.Repository);
+        correction.Corrected() > 0 && correction.Branch is { } @base
+            && reads.SettingsOf(teamSpaceId).Reaches(@base.Repository, () => reads.BoundTo(teamSpaceId));
 
     private static string Branch(PreparedCorrection prepared) =>
         prepared.Correction.Corrected() == 0 ? string.Empty : new RevisedFile(prepared.Path, prepared.Revision).Branch().Value;

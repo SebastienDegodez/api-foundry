@@ -59,7 +59,7 @@ public sealed class RetrieveTeamFolderTests
     }
 
     private TeamFolderOverviewViewModel Retrieve() =>
-        new RetrieveTeamFolderUseCase(folder, folder, AdminBindings.Settings(_ => AllowedRepositories.None()),
+        new RetrieveTeamFolderUseCase(folder, folder,
                 new TeamRepositoryReads(AdminBindings.Settings(_ => AllowedRepositories.None()),
                     AdminBindings.Bindings(_ => new BoundRepositories([]))))
             .Handle(new RetrieveTeamFolderQuery(Team));
