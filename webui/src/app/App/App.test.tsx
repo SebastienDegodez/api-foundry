@@ -26,6 +26,10 @@ const labels = {
   'ui.tab.admin': 'AI providers', 'ui.nav.administration': 'Administration', 'ui.admin.title': 'Administration of the AI providers', 'ui.admin.crumbs': 'Administration',
   'ui.admin.back': 'Back to {0}', 'ui.admin.usage.calls': 'Calls over {0} days', 'ui.context.ai.administration': 'Administration',
   'ui.connections.repository': '{0} · {1}', 'ui.teamSpace.settings': 'Team space: {0} · seed {1} · {2} examples', 'ui.ownership.mine': 'My APIs', 'ui.ownership.common': 'Common APIs', 'ui.ownership.all': 'All APIs',
+  'ui.tutorial.start': 'Tutorial', 'ui.tutorial.position': 'Step {0} of {1}', 'ui.tutorial.next': 'Next', 'ui.tutorial.previous': 'Previous',
+  'ui.tutorial.close': 'Close', 'ui.tutorial.finish': 'Finish', 'ui.tutorial.skip': 'Skip', 'ui.tutorial.step.overview.about.title': 'The Overview',
+  'ui.tutorial.step.generate.about.title': 'Generate step', 'ui.tutorial.page.overview': 'Tour of the Overview', 'ui.tutorial.journey.discover.title': 'Discover Foundry',
+  'ui.tutorial.journey.deliver.title': 'Deliver examples', 'ui.tutorial.needsProposal': 'Generate first',
   'ui.search.result.operation': '{0} · {1}', 'ui.search.kind.operation': 'Operation'
 };
 const order = { name: 'Order API', version: '1.3', owners: ['payments-team'], common: false, mine: true, changeable: true, labels: [] };
@@ -260,6 +264,33 @@ describe('App', () => {
     expect(tab('Context').getAttribute('aria-current')).toBe('page');
     fireEvent.click(container.querySelector('.brand .home') as HTMLElement);
     expect(tab('Overview').getAttribute('aria-current')).toBe('page');
+  });
+
+  it('offers the tour of the page or a main journey, and walks the journey across its screens', async () => {
+    await mount();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Tutorial' }));
+    expect(screen.getByRole('button', { name: /Tour of the Overview/ })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Discover Foundry/ }));
+    expect(screen.getByRole('dialog', { name: 'The Overview' })).toBeTruthy();
+    expect(screen.getByText(/^Step 1 of 10$/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    expect(screen.getByRole('dialog', { name: 'Generate step' })).toBeTruthy();
+    expect(tab('Generate').getAttribute('aria-current')).toBe('page');
+    fireEvent.click(screen.getByRole('button', { name: 'Previous' }));
+    expect(screen.getByText(/^Step 2 of 10$/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('waits on the Generate screen for a proposal before a step of the Review', async () => {
+    await mount();
+    fireEvent.click(screen.getByRole('button', { name: 'Tutorial' }));
+    fireEvent.click(screen.getByRole('button', { name: /Deliver examples/ }));
+    for (let step = 0; step < 7; step += 1) fireEvent.click(screen.getByRole('button', { name: /^(Next|Skip)$/ }));
+    expect(screen.getByText('Generate first')).toBeTruthy();
+    expect(tab('Generate').getAttribute('aria-current')).toBe('page');
   });
 
   it('opens on the screen the link names standalone', async () => {
