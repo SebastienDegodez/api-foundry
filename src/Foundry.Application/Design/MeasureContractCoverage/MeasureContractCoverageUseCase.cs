@@ -28,10 +28,10 @@ public sealed class MeasureContractCoverageUseCase
 
     public MeasureContractCoverageUseCase(
         TrafficFlows flows,
-        ListObservedExchangesUseCase observedExchanges,
+        IObservedExchanges observedExchanges,
         PathPatterns patterns,
         IPathDecisionJournalGateway pathDecisions,
-        RetrieveObservationWindowUseCase window,
+        IObservationWindows window,
         IContractServers servers)
     {
         traffic = new TrafficCalls(flows, observedExchanges, pathDecisions);
@@ -51,7 +51,7 @@ public sealed class MeasureContractCoverageUseCase
             .Where(contract => measured.Add(contract.Contract.Api))
             .ToList();
         ValueList<ApiCoverage> apis = [.. admitted.Take(MostApis).Select(contract => Coverage(contract, observed, paths))];
-        var kept = readers.Window.Retrieve(teamSpaceId);
+        var kept = readers.Window.Of(teamSpaceId);
         return new ContractCoverageViewModel(kept.Days, kept.Hours, apis, admitted.Count - apis.Count, observed.Read.Unreached);
     }
 
@@ -103,5 +103,5 @@ public sealed class MeasureContractCoverageUseCase
     }
 
     /// <summary>What the measure reads besides the traffic: the path patterns, the observation window and the contracts' servers.</summary>
-    private sealed record Readers(PathPatterns Patterns, RetrieveObservationWindowUseCase Window, IContractServers Servers);
+    private sealed record Readers(PathPatterns Patterns, IObservationWindows Window, IContractServers Servers);
 }

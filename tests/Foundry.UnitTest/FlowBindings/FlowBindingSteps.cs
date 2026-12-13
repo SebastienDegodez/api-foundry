@@ -71,8 +71,8 @@ public sealed class FlowBindingSteps
         var teamContracts = new ListTeamContractsUseCase(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), new RepositoryDeclaration(sources), sources, sources);
         var primarySource = new RetrievePrimarySourceUseCase(new Designations(designations));
         var flows = new TrafficFlows(
-            teamContracts, contractReader, sources, new RetrieveTrafficMappingsUseCase(new TeamTrafficMappings(mappings)));
-        var observedExchanges = new ListObservedExchangesUseCase(traffic, traffic, traffic);
+            teamContracts, contractReader, sources, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new InMemoryTrafficMappings(mappings))));
+        var observedExchanges = new ObservedTrafficExchanges(new ListObservedExchangesUseCase(traffic, traffic, traffic));
         bindTrafficFlows = new BindTrafficFlowsUseCase(flows, observedExchanges);
         trafficCandidates = new TrafficCandidates(flows, observedExchanges, new NoPathDecisions());
         var ownedAudits = new OwnedAudits(sources, ownership, new TeamDeclaredRepositories(declaredFiles), primarySource);
@@ -481,7 +481,7 @@ public sealed class FlowBindingSteps
     }
 
     /// <summary>The section <c>traffic</c> of each team's <c>.foundry/mappings.yaml</c>.</summary>
-    private sealed class TeamTrafficMappings(Dictionary<TeamSpaceId, List<TrafficMapping>> mappings) : ITeamTrafficMappingsGateway
+    private sealed class InMemoryTrafficMappings(Dictionary<TeamSpaceId, List<TrafficMapping>> mappings) : ITeamTrafficMappingsGateway
     {
         public TrafficMappings Traffic(TeamSpaceId teamSpaceId) => new([.. mappings.GetValueOrDefault(teamSpaceId) ?? []]);
     }

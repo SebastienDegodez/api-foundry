@@ -63,8 +63,8 @@ public sealed class FieldDivergencesSteps
             sources,
             sources);
         listDivergences = new ListFieldDivergencesUseCase(
-            new TrafficFlows(teamContracts, contractReader, sources, new RetrieveTrafficMappingsUseCase(new NoTrafficMappings())),
-            new ListObservedExchangesUseCase(traffic, traffic, traffic),
+            new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new NoTrafficMappings()))),
+            new ObservedTrafficExchanges(new ListObservedExchangesUseCase(traffic, traffic, traffic)),
             new NoPathDecisions());
     }
 

@@ -13,7 +13,7 @@ namespace Foundry.Application.Design;
 /// when a dictionary cannot be read.
 /// </summary>
 public sealed class ListDictionaryProposalsUseCase(
-    ListObservedExchangesUseCase exchanges,
+    IObservedExchanges exchanges,
     RetrieveTeamDictionariesUseCase dictionaries,
     RetrieveDiscardedValuesUseCase discarded)
 {

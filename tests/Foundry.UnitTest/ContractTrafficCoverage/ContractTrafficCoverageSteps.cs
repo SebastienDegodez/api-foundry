@@ -40,7 +40,7 @@ public sealed class ContractTrafficCoverageSteps
 
     public ContractTrafficCoverageSteps()
     {
-        var observedExchanges = new ListObservedExchangesUseCase(traffic, traffic, traffic);
+        var observedExchanges = new ObservedTrafficExchanges(new ListObservedExchangesUseCase(traffic, traffic, traffic));
         var teamContracts = new ListTeamContractsUseCase(
             new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
             sources,
@@ -50,11 +50,11 @@ public sealed class ContractTrafficCoverageSteps
             sources);
         var decisions = new NoPathDecisions();
         coverage = new MeasureContractCoverageUseCase(
-            new TrafficFlows(teamContracts, contractReader, sources, new RetrieveTrafficMappingsUseCase(new NoTrafficMappings())),
+            new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new NoTrafficMappings()))),
             observedExchanges,
             new PathPatterns(teamContracts, contractReader, observedExchanges, new RetrieveTeamDictionariesUseCase(new NoDictionaries()), decisions),
             decisions,
-            new RetrieveObservationWindowUseCase(traffic, traffic, traffic),
+            new TrafficObservationWindows(new RetrieveObservationWindowUseCase(traffic, traffic, traffic)),
             servers);
     }
 

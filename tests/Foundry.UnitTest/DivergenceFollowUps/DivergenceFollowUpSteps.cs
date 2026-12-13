@@ -98,8 +98,8 @@ public sealed class DivergenceFollowUpSteps : IDisposable
         var ownership = new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources)));
         var declaredFiles = new RetrieveDeclaredContractFilesUseCase(sources);
         var teamContracts = new ListTeamContractsUseCase(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), new RepositoryDeclaration(sources), sources, sources);
-        var flows = new TrafficFlows(teamContracts, contractReader, sources, new RetrieveTrafficMappingsUseCase(new OrdersMapping()));
-        var observedExchanges = new ListObservedExchangesUseCase(traffic, traffic, traffic);
+        var flows = new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new OrdersMapping())));
+        var observedExchanges = new ObservedTrafficExchanges(new ListObservedExchangesUseCase(traffic, traffic, traffic));
         var divergences = new ListFieldDivergencesUseCase(flows, observedExchanges, doubles);
         decide = new DecideDivergenceUseCase(divergences, doubles, journal, doubles, bound);
         followUps = new ListDivergenceFollowUpsUseCase(divergences, doubles, journal, bound);
@@ -109,7 +109,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
             observedExchanges,
             new PathPatterns(teamContracts, contractReader, observedExchanges, new RetrieveTeamDictionariesUseCase(new NoDictionaries()), doubles),
             doubles,
-            new RetrieveObservationWindowUseCase(traffic, traffic, traffic),
+            new TrafficObservationWindows(new RetrieveObservationWindowUseCase(traffic, traffic, traffic)),
             new CoverageServers());
         var update = new UpdateContractToTrafficUseCase(
             new RetrieveContractDeparturesUseCase(divergences, doubles, journal, coverage, bound),
