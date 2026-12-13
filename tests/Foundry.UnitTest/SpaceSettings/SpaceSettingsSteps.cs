@@ -1,4 +1,5 @@
 using Foundry.Infrastructure.Proposals;
+using Foundry.Infrastructure.TeamContext;
 // Bindings of space-settings.feature: Karim's team folder held as texts in memory, the settings read through Team context
 // (RetrieveSpaceSettings) and changed through the team folder circuit of Proposal and decision (PreviewTeamFolderChange,
 // OpenTeamFolderPullRequest) with an in-memory forge recording each pull request. Scenario names start with their number
@@ -43,7 +44,7 @@ public sealed class SpaceSettingsSteps
     public SpaceSettingsSteps()
     {
         List<TeamBinding> bindings = [new(KarimTeam, new RepositoryScope(Forge.GitHub, "payments/order-api"))];
-        RepositoryAccess access = new(
+        ITeamRepositoryReads reads = new TeamRepositoryReads(
             AdminBindings.Settings(teamSpace => KarimTeam.Equals(teamSpace)
                 ? new AllowedRepositories([new RepositoryName(Forge.GitHub, "payments/order-api")])
                 : AllowedRepositories.None()),
@@ -52,7 +53,7 @@ public sealed class SpaceSettingsSteps
         ReviseTeamFolder revise = new(folder);
         retrieveSettings = new RetrieveSpaceSettingsUseCase(folder);
         previewChange = new PreviewTeamFolderChangeUseCase(revise, new FrenchPullRequests(), new FrenchTeamFolderWording());
-        openPullRequest = new OpenTeamFolderPullRequestUseCase(access,
+        openPullRequest = new OpenTeamFolderPullRequestUseCase(reads,
             new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new FixedOwners(new RepositoryOwners(bindings)))), revise,
             new FrenchPullRequests(), new FrenchTeamFolderWording(), forge);
     }

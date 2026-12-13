@@ -106,7 +106,7 @@ public static class ProposalServices
     private static void AddTeamContext(IServiceCollection services)
     {
         services.TryAddSingleton<ITeamSpaceRepositoryOwners, TeamSpaceRepositoryOwners>();
-        services.TryAddSingleton<RepositoryAccess>();
+        services.TryAddSingleton<ITeamRepositoryReads, TeamRepositoryReads>();
         services.TryAddSingleton<IOwnedApis, OwnedApis>();
         services.TryAddSingleton<Foundry.Application.Shared.Design.IRepositoryOwners, TeamRepositoryOwners>();
         services.TryAddSingleton<Foundry.Application.Proposal.IRepositoryOwners, ProposalRepositoryOwners>();
@@ -135,8 +135,10 @@ public static class ProposalServices
             provider.GetRequiredService<IPullRequestMergesGateway>(), provider.GetRequiredService<IDecisionJournalGateway>(), provider.GetRequiredService<IDecisionClock>(),
             provider.GetRequiredService<ProposalLocks>()));
         services.TryAddSingleton(provider => new OpenPullRequestUseCase(
-            provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IUnitOfWork>(), provider.GetRequiredService<DeliveryGate>(),
-            provider.GetRequiredService<IPullRequestForgeGateway>(), provider.GetRequiredService<RepositoryAccess>(), provider.GetRequiredService<Foundry.Application.Proposal.IRepositoryOwners>(),
+            provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IUnitOfWork>(),
+            provider.GetRequiredService<DeliveryGate>(), provider.GetRequiredService<IPullRequestForgeGateway>(),
+            provider.GetRequiredService<ITeamRepositoryReads>(),
+            provider.GetRequiredService<Foundry.Application.Proposal.IRepositoryOwners>(),
             provider.GetRequiredService<MergeAutomaticallyUseCase>().Schedule,
             new PullRequestTrace(provider.GetRequiredService<IDecisionJournalGateway>(), provider.GetRequiredService<IDeliveredExamplesJournalGateway>(),
                 provider.GetRequiredService<IDecisionClock>(), new StandardErrorPullRequestLog(), new ApiExamplesStatuses())));

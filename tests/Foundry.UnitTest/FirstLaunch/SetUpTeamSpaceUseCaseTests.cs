@@ -74,7 +74,7 @@ public sealed class SetUpTeamSpaceUseCaseTests
     public void ARepositoryOutsideTheBindingIsRefusedAsUnknownEvenAtTheFirstLaunch()
     {
         var files = new AskedFiles(new RepositoryFiles(["openapi.yaml"], false));
-        var finder = new FindRepositoryContractsUseCase(files, new RepositoryDeclaration(PaymentsBinding));
+        var finder = new FindRepositoryContractsUseCase(files, PaymentsBinding);
 
         var refusal = Assert.Throws<RepositoryNotReachedException>(() => finder.Find(Find(ClaimsApi)));
 
