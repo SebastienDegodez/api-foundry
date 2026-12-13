@@ -137,7 +137,7 @@ public sealed class MeasureContractCoverageTest
         return new MeasureContractCoverageUseCase(
             new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new NoTrafficMappings()))),
             observedExchanges,
-            new PathPatterns(teamContracts, contractReader, observedExchanges, new RetrieveTeamDictionariesUseCase(teamFolder), decisions),
+            new PathPatterns(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new RetrieveTeamDictionariesUseCase(teamFolder)), decisions),
             decisions,
             new TrafficObservationWindows(new RetrieveObservationWindowUseCase(traffic, traffic, traffic)),
             new CoverageServers());

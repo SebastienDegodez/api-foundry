@@ -50,7 +50,7 @@ public sealed partial class PathPatternsSteps
             contracts,
             contracts);
         listPathPatterns = new ListPathPatternsUseCase(new PathPatterns(
-            teamContracts, contractReader, observedExchanges, new RetrieveTeamDictionariesUseCase(decisions), decisions));
+            teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new RetrieveTeamDictionariesUseCase(decisions)), decisions));
         confirmPathPattern = new ConfirmPathPatternUseCase(listPathPatterns, decisions, decisions);
         correctPathPattern = new CorrectPathPatternUseCase(listPathPatterns, decisions, decisions);
         trafficCandidates = new TrafficCandidates(

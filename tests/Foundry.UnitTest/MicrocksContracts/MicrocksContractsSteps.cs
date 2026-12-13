@@ -56,7 +56,7 @@ public sealed class MicrocksContractsSteps
         retrieveImportedContract = new RetrieveImportedContractUseCase(microcks);
         inspectContract = new InspectContractUseCase(contractReader);
         generateExamples = new GenerateExamplesUseCase(
-            new RetrieveGenerationSettingsUseCase(teamFolder),
+            new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(teamFolder)),
             contractReader,
             new DisplayNameApiExamplesWriter(),
             new SubmitProposalUseCase(proposals),

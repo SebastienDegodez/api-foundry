@@ -37,7 +37,7 @@ public sealed class CatalogueSteps
     {
         var shapes = new YamlContractShapes();
         var audits = new AuditImportedContractUseCase(
-            new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new RetrieveAuditRuleChoicesUseCase(sources)));
+            new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new TeamAuditRuleChoices(new RetrieveAuditRuleChoicesUseCase(sources))));
         project = new ProjectCatalogueUseCase(
             new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
             audits,

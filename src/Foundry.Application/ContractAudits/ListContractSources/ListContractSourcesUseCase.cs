@@ -18,13 +18,13 @@ namespace Foundry.Application.ContractAudits;
 public sealed class ListContractSourcesUseCase(
     ITeamContracts contracts,
     IContractOutlines outlines,
-    RetrievePrimarySourceUseCase primary,
+    IPrimarySources primary,
     ClassifyCompatibilityUseCase classify)
 {
     public ContractSourceListViewModel List(TeamSpaceId teamSpaceId)
     {
         var listed = contracts.Of(teamSpaceId);
-        var designated = primary.Retrieve(teamSpaceId).Identifier;
+        var designated = primary.Of(teamSpaceId).Identifier;
         var byApi = new OrderedDictionary<ApiIdentity, List<Copy>>();
         foreach (var copy in listed.Contracts.Where(contract => contract.Owner.Admits(teamSpaceId)).Select(Outlined).OfType<Copy>())
         {

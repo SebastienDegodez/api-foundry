@@ -17,7 +17,7 @@ namespace Foundry.Application.Design;
 /// for each linked one that gives no example (E5.2) as a proposal.
 /// </summary>
 public sealed class GenerateExamplesFromScenariosUseCase(
-    RetrieveGenerationSettingsUseCase retrieveSettings,
+    IGenerationSettings generationSettings,
     IContractReaderGateway contractReader,
     ScenarioLinks scenarioLinks,
     IApiExamplesWriterGateway apiExamplesWriter,
@@ -26,7 +26,7 @@ public sealed class GenerateExamplesFromScenariosUseCase(
 {
     public void Generate(GenerateExamplesFromScenariosCommand command)
     {
-        var settings = retrieveSettings.Retrieve(command.TeamSpaceId);
+        var settings = generationSettings.Of(command.TeamSpaceId);
         var contract = contractReader.Read(command.Contract);
         var api = contract.Api;
         var dictionaries = TeamDictionaryDrafts.Dictionaries(settings, draws);

@@ -2,6 +2,7 @@ using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
+using Foundry.Application.Shared.TeamContext;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 
@@ -28,6 +29,8 @@ public static class ScenarioWorkflowServices
         services.TryAddSingleton<PreviewScenarioWorkflowsUseCase>();
         services.TryAddSingleton<DownloadScenarioWorkflowUseCase>();
         services.TryAddSingleton<DownloadContractLinksUseCase>();
+        services.TryAddSingleton<RetrieveGenerationSettingsUseCase>();
+        services.TryAddSingleton<IGenerationSettings, TeamGenerationSettings>();
         services.TryAddSingleton<GenerateArazzoExamplesUseCase>();
         return services;
     }

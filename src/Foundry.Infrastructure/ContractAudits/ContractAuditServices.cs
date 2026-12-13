@@ -41,7 +41,9 @@ public static class ContractAuditServices
         services.TryAddSingleton<RetrieveDeclaredContractFilesUseCase>();
         services.TryAddSingleton<IDeclaredContractFiles, TeamDeclaredContractFiles>();
         services.TryAddSingleton<RetrievePrimarySourceUseCase>();
+        services.TryAddSingleton<IPrimarySources, TeamPrimarySources>();
         services.TryAddSingleton<RetrieveAuditRuleChoicesUseCase>();
+        services.TryAddSingleton<IAuditRuleChoices, TeamAuditRuleChoices>();
         services.TryAddSingleton<RepositoryDeclaration>();
         services.TryAddSingleton<TeamRulesets>();
         services.TryAddSingleton<IDeclaredRepositories, TeamDeclaredRepositories>();

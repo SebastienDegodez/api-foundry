@@ -107,7 +107,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
         var coverage = new MeasureContractCoverageUseCase(
             flows,
             observedExchanges,
-            new PathPatterns(teamContracts, contractReader, observedExchanges, new RetrieveTeamDictionariesUseCase(new NoDictionaries()), doubles),
+            new PathPatterns(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new RetrieveTeamDictionariesUseCase(new NoDictionaries())), doubles),
             doubles,
             new TrafficObservationWindows(new RetrieveObservationWindowUseCase(traffic, traffic, traffic)),
             new CoverageServers());

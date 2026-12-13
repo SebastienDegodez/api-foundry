@@ -8,6 +8,7 @@ using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
+using Foundry.Infrastructure.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
@@ -46,9 +47,9 @@ public sealed class AiProviderAdministrationSteps
     {
         var retrieveAiChoice = new RetrieveAiChoiceUseCase(aiChoices);
         generateExamples = new GenerateExamplesBuilder(teamFolder, contractReader, proposals)
-            .WithAi(retrieveAiChoice, engine, journal)
+            .WithAi(new TeamAiChoices(retrieveAiChoice), engine, journal)
             .Build();
-        listAiEngines = new ListAiEnginesUseCase(engine, retrieveAiChoice);
+        listAiEngines = new ListAiEnginesUseCase(engine, new TeamAiChoices(retrieveAiChoice));
     }
 
     [Given(@"^l'instance active Copilot CLI avec le modèle « ([^»]+) » pour tous les espaces$")]

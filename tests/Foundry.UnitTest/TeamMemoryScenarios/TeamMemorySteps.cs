@@ -18,6 +18,7 @@ using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.TeamContext;
 using Reqnroll;
 using static Foundry.Application.Proposal.DeliveryPreviewViewModel;
+using Foundry.Infrastructure.Design;
 
 namespace Foundry.UnitTest.TeamMemoryScenarios;
 
@@ -60,7 +61,7 @@ public sealed class TeamMemorySteps
         openPullRequest = new OpenTeamFolderPullRequestUseCase(access, new ProposalRepositoryOwners(new IdentifyRepositoryOwnerUseCase(new NoOwners())), revise,
             new FrenchPullRequests(), new FrenchTeamFolderWording(), forge);
         generateExamples = new GenerateExamplesUseCase(
-            new RetrieveGenerationSettingsUseCase(folder),
+            new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(folder)),
             contractReader,
             new NameWriter(),
             new SubmitProposalUseCase(proposals),

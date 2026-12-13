@@ -11,10 +11,10 @@ namespace Foundry.Application.Shared.ContractAudits;
 /// no team owns it or several do, so that the private choice of none of them wins (EP-001-S03, FR-102); the audit of an
 /// API whose owner is unknown, which is never taken for a common API, asks for none.
 /// </summary>
-public sealed class TeamRulesets(RetrieveAuditRuleChoicesUseCase choices)
+public sealed class TeamRulesets(IAuditRuleChoices choices)
 {
     public Ruleset Of(TeamSpaceId teamSpaceId) =>
-        choices.Retrieve(teamSpaceId) is { } chosen
+        choices.Of(teamSpaceId) is { } chosen
             ? Ruleset.Of(new RuleIdentity(teamSpaceId.Value, chosen.Version), RuleChoices.Of(chosen.Sets, chosen.Levels))
             : Ruleset.Foundry();
 

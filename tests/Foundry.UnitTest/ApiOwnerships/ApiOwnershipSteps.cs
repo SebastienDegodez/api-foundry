@@ -61,11 +61,11 @@ public sealed partial class ApiOwnershipSteps
     {
         var ownership = new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources)));
         var declaredFiles = new RetrieveDeclaredContractFilesUseCase(sources);
-        var primary = new RetrievePrimarySourceUseCase(new GitIsPrimary());
+        var primary = new TeamPrimarySources(new RetrievePrimarySourceUseCase(new GitIsPrimary()));
         var owned = new OwnedAudits(sources, ownership, new TeamDeclaredRepositories(declaredFiles), primary);
         listImportedApis = new ListImportedApisUseCase(ownership);
         generateExamples = new GenerateExamplesUseCase(
-            new RetrieveGenerationSettingsUseCase(teamFolder),
+            new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(teamFolder)),
             contractReader,
             new ExamplesNamedAfterTheApi(),
             new SubmitProposalUseCase(proposals),
@@ -77,9 +77,9 @@ public sealed partial class ApiOwnershipSteps
         proposeScenarioExamples = new ProposeScenarioExamplesUseCase(
             rights,
             new GenerateExamplesFromScenariosUseCase(
-                new RetrieveGenerationSettingsUseCase(teamFolder),
+                new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(teamFolder)),
                 contractReader,
-                new ScenarioLinks(new RetrieveGherkinMappingsUseCase(new NoMappings()), new NoScenarioRead()),
+                new ScenarioLinks(new TeamGherkinMappings(new RetrieveGherkinMappingsUseCase(new NoMappings())), new NoScenarioRead()),
                 new ExamplesNamedAfterTheApi(),
                 new SubmitProposalUseCase(proposals),
                 new SeededDrawSource()));
@@ -87,7 +87,7 @@ public sealed partial class ApiOwnershipSteps
         auditContracts = new AuditContractsUseCase(
             new DesignTeamContracts(new ListTeamContractsUseCase(new TeamContractSources(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), new RepositoryDeclaration(sources), sources, sources))),
             new OutlinesOfSteps(outlined),
-            new TeamRulesets(new RetrieveAuditRuleChoicesUseCase(new NoAuditRuleChoices())),
+            new TeamRulesets(new TeamAuditRuleChoices(new RetrieveAuditRuleChoicesUseCase(new NoAuditRuleChoices()))),
             new StoppedClock(),
             sources,
             owned,
