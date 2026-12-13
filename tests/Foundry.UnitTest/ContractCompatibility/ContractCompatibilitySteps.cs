@@ -58,7 +58,7 @@ public sealed class ContractCompatibilitySteps
         var declaration = new RepositoryDeclaration(sources);
         var owned = new OwnedAudits(sources, ownership, new TeamDeclaredRepositories(declaredFiles), new TeamPrimarySources(new TeamSpacePrimarySources(new GitIsPrimary())));
         auditContracts = new AuditContractsUseCase(
-            new DesignTeamContracts(new ListTeamContractsUseCase(new TeamContractSources(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), declaration, sources, sources))),
+            new DesignTeamContracts(new ListTeamContractsUseCase(new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), declaration, sources, sources))),
             sources,
             new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(new NoAuditRuleChoices()))),
             new StoppedClock(),

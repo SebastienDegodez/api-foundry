@@ -54,7 +54,7 @@ public sealed class HarImportSteps
 
     public HarImportSteps()
     {
-        var teamContracts = new TeamContractSources(
+        var teamContracts = new TeamContractSourcesReader(
             new OwnedApis(contracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(contracts)), new InMemoryContractReader()), contracts,
             new TeamDeclaredContractFiles(new TeamSpaceContracts(contracts)), new RepositoryDeclaration(contracts), contracts, contracts);
         var listServedHosts = new ListServedHostsUseCase(teamContracts, servers);

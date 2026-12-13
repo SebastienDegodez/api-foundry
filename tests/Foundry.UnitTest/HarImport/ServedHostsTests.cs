@@ -23,7 +23,7 @@ public sealed class ServedHostsTests
         contracts.ImportApi(Pastry, Contract);
         var servers = new InMemoryContractServers();
         servers.ServeAt(Contract.Name, " ", "Api-Pastry.Preprod.Local");
-        var teamContracts = new TeamContractSources(
+        var teamContracts = new TeamContractSourcesReader(
             new OwnedApis(contracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(contracts)), new InMemoryContractReader()), contracts,
             new TeamDeclaredContractFiles(new TeamSpaceContracts(contracts)), new RepositoryDeclaration(contracts), contracts, contracts);
 

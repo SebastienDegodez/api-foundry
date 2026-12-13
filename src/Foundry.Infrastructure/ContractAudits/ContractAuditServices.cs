@@ -52,7 +52,7 @@ public static class ContractAuditServices
         services.TryAddSingleton<ITeamContracts, DesignTeamContracts>();
         services.TryAddSingleton<IOwnedApis, OwnedApis>();
         services.TryAddSingleton<OwnedAudits>();
-        services.TryAddSingleton<TeamContractSources>();
+        services.TryAddSingleton<ITeamContractSources, TeamContractSourcesReader>();
         services.TryAddSingleton<ListTeamContractsUseCase>();
         services.TryAddSingleton<RetrieveTeamContractUseCase>();
         services.TryAddSingleton<AuditContractsUseCase>();

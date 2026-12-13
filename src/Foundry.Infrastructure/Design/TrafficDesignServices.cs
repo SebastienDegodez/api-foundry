@@ -103,7 +103,7 @@ public static class TrafficDesignServices
         services.TryAddSingleton<ITeamSpaceContracts, TeamSpaceContracts>();
         services.TryAddSingleton<IDeclaredContractFiles, TeamDeclaredContractFiles>();
         services.TryAddSingleton<IOwnedApis, OwnedApis>();
-        services.TryAddSingleton<TeamContractSources>();
+        services.TryAddSingleton<ITeamContractSources, TeamContractSourcesReader>();
         services.TryAddSingleton<ListTeamContractsUseCase>();
         services.TryAddSingleton<RetrieveTeamContractUseCase>();
         services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
