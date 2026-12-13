@@ -38,14 +38,14 @@ public sealed class ChangedOperations : IEnumerable<ChangedOperation>
             ? Of(changes().GroupBy(change => change.Operation).Select(operation => GroupOf(operation, named)))
             : Unclassified;
 
-    private static ChangedOperation GroupOf(IGrouping<string, ComparedChange> operation, IReadOnlyList<NamedOperation> named) => new(
-        new OperationName(new OperationKey(operation.Key), IdOf(operation.Key, named)),
+    private static ChangedOperation GroupOf(IGrouping<OperationKey, ComparedChange> operation, IReadOnlyList<NamedOperation> named) => new(
+        new OperationName(operation.Key, IdOf(operation.Key, named)),
         new OperationChanges(operation.Select(change => change.Change)));
 
     /// <summary>The <c>operationId</c> of this operation, the first the contracts give; none when they give none.</summary>
-    private static OperationId? IdOf(string operation, IReadOnlyList<NamedOperation> named) =>
+    private static OperationId? IdOf(OperationKey operation, IReadOnlyList<NamedOperation> named) =>
         named.FirstOrDefault(identified => identified.Key == operation && identified.Id is not null) is { Id: { } id }
-            ? new OperationId(id)
+            ? id
             : null;
 
     /// <summary>How many changes break a consumer.</summary>

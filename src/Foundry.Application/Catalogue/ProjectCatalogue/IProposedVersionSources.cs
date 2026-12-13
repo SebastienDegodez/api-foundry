@@ -11,7 +11,7 @@ namespace Foundry.Application.Catalogue;
 /// one no longer open, the identity of a contract text (<see cref="IContractVersions"/>), the contract Microcks holds of
 /// the version in force (<see cref="IImportedContracts"/>) and its classification by <c>diff.classifier v1</c>
 /// (<see cref="IContractCompatibility"/>). Synchronous while its callers are: an adapter never blocks on a task. The
-/// adapter only reads and forwards; the decisions are <see cref="ProposedVersionReads"/>'s. Owned by the catalogue.
+/// adapter only reads and forwards; the decisions are <see cref="ProposedVersionPass"/>'s. Owned by the catalogue.
 /// </summary>
 public interface IProposedVersionSources
 {

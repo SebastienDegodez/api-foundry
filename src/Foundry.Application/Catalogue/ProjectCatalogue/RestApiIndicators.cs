@@ -10,7 +10,7 @@ namespace Foundry.Application.Catalogue;
 /// of each contract that changed (<see cref="ICatalogueAudits"/>, EP-001-S03), dated by the pass, the contract / traffic
 /// divergences counted in the window of traffic that ends at the pass (<see cref="ITrafficDivergencesGateway"/>,
 /// EP-001-S10), and the comparison of the versions the pull requests of their bound repositories propose
-/// (<see cref="ProposedVersionReads"/>, FR-301). An Events or GraphQL API, of which Microcks holds no OpenAPI contract,
+/// (<see cref="ProposedVersionPass"/>, FR-301). An Events or GraphQL API, of which Microcks holds no OpenAPI contract,
 /// is never audited, never compared and keeps no divergence (EP-001-S16, Q1).
 /// </summary>
 public sealed class RestApiIndicators(ICatalogueAudits audits, IProposedVersionSources sources, ITrafficDivergencesGateway divergences)
@@ -30,14 +30,8 @@ public sealed class RestApiIndicators(ICatalogueAudits audits, IProposedVersionS
     /// kept, each API with the bound repositories of every version of its name.
     /// </summary>
     public VersionComparisons Compared(CatalogueEntries entries, IReadOnlyList<OwnedApi> owned, InternalCatalogue? last, DateTimeOffset now) =>
-        ProposedVersionReads.Compare(
-            new ProposedVersionReads(
-                sources.OpenOn,
-                sources.ContractsOf,
-                sources.OutcomeOf,
-                sources.Identify,
-                sources.InForce,
-                sources.Classify),
+        ProposedVersionPass.Compare(
+            sources,
             [.. entries
                 .Where(entry => entry.Api.HasOpenApiContract())
                 .Select(entry => new BoundApi(entry.Api.Identity, BoundRepositoriesOf(owned, entry.Api.Identity.Name)))],

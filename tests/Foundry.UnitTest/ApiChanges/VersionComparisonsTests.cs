@@ -49,7 +49,7 @@ public sealed class VersionComparisonsTests
     {
         var changes = ChangedOperations.ClassifiedBy(
             new Classification(compatibility),
-            () => [new ComparedChange("POST /refunds", Breaking())],
+            () => [new ComparedChange(new OperationKey("POST /refunds"), Breaking())],
             []);
 
         Assert.Equal(unavailable, changes.Unavailable);

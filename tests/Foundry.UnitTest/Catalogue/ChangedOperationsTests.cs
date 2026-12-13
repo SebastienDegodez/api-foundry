@@ -1,4 +1,5 @@
 using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.UnitTest.Catalogue;
 
@@ -7,10 +8,10 @@ namespace Foundry.UnitTest.Catalogue;
 /// named by the <c>operationId</c> the proposed contract gives, else the one of the contract in force, else by its verb and
 /// path; nothing is grouped when <c>diff.classifier v1</c> could not compare the two texts.
 /// </summary>
-public sealed class ChangedOperationsTest
+public sealed class ChangedOperationsTests
 {
-    private const string Refunds = "POST /refunds";
-    private const string Payments = "GET /payments";
+    private static readonly OperationKey Refunds = new("POST /refunds");
+    private static readonly OperationKey Payments = new("GET /payments");
 
     [Fact]
     public void Changes_are_grouped_by_operation_in_the_order_of_their_first_change()
@@ -23,7 +24,7 @@ public sealed class ChangedOperationsTest
             ],
             []);
 
-        Assert.Equal([Refunds, Payments], changes.Select(operation => operation.Name.Key.Value));
+        Assert.Equal([Refunds, Payments], changes.Select(operation => operation.Name.Key));
         Assert.Equal([2, 1], changes.Select(operation => operation.Changes.Count()));
     }
 
@@ -31,7 +32,7 @@ public sealed class ChangedOperationsTest
     public void An_operation_is_named_by_the_operationId_of_the_proposed_contract_first()
     {
         var changes = ChangedOperations.ClassifiedBy(new Classification("risky"), () => [new ComparedChange(Refunds, Change("reason"))],
-            [new NamedOperation(Refunds, "refunds.legacy"), new NamedOperation(Refunds, "refunds.create")]);
+            [new NamedOperation(Refunds, new OperationId("refunds.legacy")), new NamedOperation(Refunds, new OperationId("refunds.create"))]);
 
         Assert.Equal("refunds.legacy", Assert.Single(changes).Name.Shown());
     }
@@ -42,7 +43,7 @@ public sealed class ChangedOperationsTest
         var changes = ChangedOperations.ClassifiedBy(new Classification("risky"), () => [new ComparedChange(Payments, Change("id"))],
             [new NamedOperation(Payments, null)]);
 
-        Assert.Equal(Payments, Assert.Single(changes).Name.Shown());
+        Assert.Equal(Payments.Value, Assert.Single(changes).Name.Shown());
     }
 
     [Fact]

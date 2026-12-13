@@ -7,16 +7,10 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Application.Catalogue;
 
 /// <summary>
-/// The reads of a pass of the comparison of the proposed versions, each one a read of <see cref="IProposedVersionSources"/>
-/// passed as a delegate, so that each read happens where, and only when, the comparison asks for it.
+/// The pass of the comparison of the proposed versions (FR-301, NFR-03): each read of <see cref="IProposedVersionSources"/> is
+/// asked where, and only when, the comparison needs it, the reads being passed as delegates. Holds no port.
 /// </summary>
-public sealed record ProposedVersionReads(
-    Func<RepositoryName, IReadOnlyList<OpenPullRequest>> OpenOn,
-    Func<RepositoryName, OpenPullRequest, IReadOnlyList<PullRequestContract>> ContractsOf,
-    Func<RepositoryName, int, PullRequestOutcome?> OutcomeOf,
-    Func<string, IdentifiedContract?> Identify,
-    Func<ApiIdentity, ContractDocument> InForce,
-    Func<string, string, ContractCompatibilityViewModel> Classify)
+internal static class ProposedVersionPass
 {
     /// <summary>
     /// The comparisons of this pass, dated <paramref name="now"/>, starting from those <paramref name="previous"/> kept: for
@@ -27,28 +21,36 @@ public sealed record ProposedVersionReads(
     /// <see cref="VersionComparisons"/>.
     /// </summary>
     public static VersionComparisons Compare(
-        ProposedVersionReads reads,
+        IProposedVersionSources sources,
         IReadOnlyList<BoundApi> apis,
         VersionComparisons previous,
         DateTimeOffset now) =>
-        new Pass(reads, previous, now).Compare(apis);
+        new Pass(sources.OpenOn, sources.ContractsOf, sources.OutcomeOf, sources.Identify, sources.InForce, sources.Classify)
+            .Compare(apis, previous, now);
 
     /// <summary>One pass of the comparisons, which reads the text of each version in force once.</summary>
-    private sealed class Pass(ProposedVersionReads reads, VersionComparisons previous, DateTimeOffset now)
+    private sealed class Pass(
+        Func<RepositoryName, IReadOnlyList<OpenPullRequest>> openOn,
+        Func<RepositoryName, OpenPullRequest, IReadOnlyList<PullRequestContract>> contractsOf,
+        Func<RepositoryName, int, PullRequestOutcome?> outcomeOf,
+        Func<string, IdentifiedContract?> identify,
+        Func<ApiIdentity, ContractDocument> inForceOf,
+        Func<string, string, ContractCompatibilityViewModel> classify)
     {
         private readonly Dictionary<ApiIdentity, ContractInForce?> inForce = [];
 
-        public VersionComparisons Compare(IReadOnlyList<BoundApi> apis) =>
+        public VersionComparisons Compare(IReadOnlyList<BoundApi> apis, VersionComparisons previous, DateTimeOffset now) =>
             VersionComparisons.KeptOf(apis.SelectMany(api => api.Repositories).Distinct()
-                .SelectMany(repository => ComparisonsOn(repository, [.. apis.Where(api => api.Repositories.Contains(repository))])));
+                .SelectMany(repository => ComparisonsOn(repository, [.. apis.Where(api => api.Repositories.Contains(repository))], previous, now)));
 
-        private IReadOnlyList<VersionComparison> ComparisonsOn(RepositoryName repository, IReadOnlyList<BoundApi> apis)
+        private IReadOnlyList<VersionComparison> ComparisonsOn(
+            RepositoryName repository, IReadOnlyList<BoundApi> apis, VersionComparisons previous, DateTimeOffset now)
         {
             try
             {
-                var open = reads.OpenOn(repository);
+                var open = openOn(repository);
                 return [
-                    .. open.SelectMany(pullRequest => ProposedBy(repository, pullRequest, apis)),
+                    .. open.SelectMany(pullRequest => ProposedBy(repository, pullRequest, apis, previous, now)),
                     .. previous.NoLongerOpenOn(repository, [.. open.Select(pullRequest => new PullRequestKey(repository, new PullRequestNumber(pullRequest.Number)))], EndOf)];
             }
             catch (RepositoryUnavailableException)
@@ -61,7 +63,8 @@ public sealed record ProposedVersionReads(
         /// The comparisons of an open pull request: those of the previous pass as they are while nothing they compared moved,
         /// so that no file is read; otherwise the comparisons of the files read at its head.
         /// </summary>
-        private IEnumerable<VersionComparison> ProposedBy(RepositoryName repository, OpenPullRequest open, IReadOnlyList<BoundApi> apis)
+        private IEnumerable<VersionComparison> ProposedBy(
+            RepositoryName repository, OpenPullRequest open, IReadOnlyList<BoundApi> apis, VersionComparisons previous, DateTimeOffset now)
         {
             var key = new PullRequestKey(repository, new PullRequestNumber(open.Number));
             var head = new PullRequestHead(open.Address, new CommitId(open.Head));
@@ -74,7 +77,9 @@ public sealed record ProposedVersionReads(
             var pullRequest = new ProposingPullRequest(key, head);
             var previousOfPullRequest = previous.ProposedBy(key);
             return apis
-                .Select(api => proposals.FirstOrDefault(proposal => proposal.Names(api.InForce.Name)) is { } proposal ? ComparisonOf(api, pullRequest, proposal, previousOfPullRequest) : null)
+                .Select(api => proposals.FirstOrDefault(proposal => proposal.Names(api.InForce.Name)) is { } proposal
+                    ? ComparisonOf(api, pullRequest, proposal, previousOfPullRequest, now)
+                    : null)
                 .OfType<VersionComparison>();
         }
 
@@ -86,7 +91,7 @@ public sealed record ProposedVersionReads(
         private PullRequestEnd EndOf(PullRequestKey pullRequest)
         {
             var (repository, number) = pullRequest;
-            return reads.OutcomeOf(repository, number.Value) switch
+            return outcomeOf(repository, number.Value) switch
             {
                 { State: PullRequestState.Closed } => PullRequestEnd.Closed,
                 { State: PullRequestState.Merged, MergedAt: { } mergedAt } => PullRequestEnd.MergedOn(mergedAt),
@@ -96,13 +101,14 @@ public sealed record ProposedVersionReads(
 
         /// <summary>The contract files the pull request changes, read at its head, by path order, that are an OpenAPI 3.x document within the bounds.</summary>
         private List<ProposedContract> Proposals(RepositoryName repository, OpenPullRequest open) =>
-            [.. reads.ContractsOf(repository, open)
+            [.. contractsOf(repository, open)
                 .OrderBy(file => file.Path, StringComparer.Ordinal)
-                .Select(file => reads.Identify(file.Content) is { } identified ? new ProposedContract(file.Content, identified) : null)
+                .Select(file => identify(file.Content) is { } identified ? new ProposedContract(file.Content, identified) : null)
                 .OfType<ProposedContract>()];
 
         /// <summary>The comparison of a proposed version, as <see cref="VersionComparisons.KeptOrComparedAgain"/> decides it among those of the previous pass.</summary>
-        private VersionComparison? ComparisonOf(BoundApi api, ProposingPullRequest pullRequest, ProposedContract proposal, VersionComparisons previousOfPullRequest)
+        private VersionComparison? ComparisonOf(
+            BoundApi api, ProposingPullRequest pullRequest, ProposedContract proposal, VersionComparisons previousOfPullRequest, DateTimeOffset now)
         {
             if (InForce(api.InForce) is not { } current)
             {
@@ -120,7 +126,7 @@ public sealed record ProposedVersionReads(
         /// <summary>The changes <c>diff.classifier v1</c> gives, grouped by operation, each operation named by its <c>operationId</c> in the proposed contract, else in the contract in force.</summary>
         private ChangedOperations Changes(ContractInForce current, ProposedContract proposal)
         {
-            var classified = reads.Classify(current.Text, proposal.Text);
+            var classified = classify(current.Text, proposal.Text);
             IReadOnlyList<NamedOperation> named = [
                 .. proposal.Identified.Operations.Select(NamedOf),
                 .. current.Identified?.Operations.Select(NamedOf) ?? []];
@@ -130,9 +136,10 @@ public sealed record ProposedVersionReads(
                 named);
         }
 
-        private static NamedOperation NamedOf(IdentifiedOperation operation) => new(operation.Key, operation.Id);
+        private static NamedOperation NamedOf(IdentifiedOperation operation) =>
+            new(new OperationKey(operation.Key), operation.Id is { } id ? new OperationId(id) : null);
 
-        private static ComparedChange ComparedOf(CompatibilityChangeViewModel change) => new(change.Operation, new OperationChange(
+        private static ComparedChange ComparedOf(CompatibilityChangeViewModel change) => new(new OperationKey(change.Operation), new OperationChange(
             new ChangeSite(
                 new ChangePlace(new MessagePart(change.Part), [.. change.Location]),
                 new ChangeFacet(new ChangeKind(change.Kind), new ChangeValue(change.Value))),
@@ -154,8 +161,8 @@ public sealed record ProposedVersionReads(
         {
             try
             {
-                var text = reads.InForce(api).Content;
-                return new ContractInForce(text, reads.Identify(text));
+                var text = inForceOf(api).Content;
+                return new ContractInForce(text, identify(text));
             }
             catch (Exception unavailable) when (unavailable is ImportedApiNotFoundException or ContractNotSupportedException)
             // Stryker disable once Block : Stryker ends the mutated method with return default, the null this block returns
