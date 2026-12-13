@@ -226,7 +226,7 @@ test.describe('the page of an operation', () => {
   // operation, as its address answers it (here the mock of e2e/foundry-api.yaml), then says so.
   test('S6_Karim copie d\'un clic le contexte de refunds.create pour son agent', async ({ page }) => {
     await page.goto('/#catalogue');
-    await catalogue(page).locator('tbody tr', { has: page.locator('th', { hasText: 'acme-payments' }) }).locator('td.operations button').click();
+    await row(page, 'acme-payments').locator('button.operations').click();
     const operations = page.locator('#operations');
     await operations.locator('.sidebar').getByRole('button', { name: 'refunds.create' }).click();
 
