@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
 // Bindings of contract-correction.feature: the scenarios audit the contracts of payments-team with AuditContractsUseCase,
 // then enter through PreviewContractCorrectionUseCase of Proposal and decision, wired to Contract governance's
@@ -78,10 +79,10 @@ public sealed class ContractCorrectionSteps
         var ownership = new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources)));
         var declaredFiles = new RetrieveDeclaredContractFilesUseCase(sources);
         var declaration = new RepositoryDeclaration(sources);
-        var owned = new OwnedAudits(sources, ownership, declaredFiles, new RetrievePrimarySourceUseCase(new GitIsPrimary()));
+        var owned = new OwnedAudits(sources, ownership, new TeamDeclaredRepositories(declaredFiles), new RetrievePrimarySourceUseCase(new GitIsPrimary()));
         var rulesets = new TeamRulesets(new RetrieveAuditRuleChoicesUseCase(new NoAuditRuleChoices()));
         auditContracts = new AuditContractsUseCase(
-            new ListTeamContractsUseCase(ownership, sources, declaredFiles, declaration, sources, sources),
+            new DesignTeamContracts(new ListTeamContractsUseCase(new TeamContractSources(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), declaration, sources, sources))),
             sources,
             rulesets,
             new StoppedClock(),
@@ -90,7 +91,7 @@ public sealed class ContractCorrectionSteps
             sources);
         var correctContract = new CorrectContractUseCase(
             new RetrieveContractAuditUseCase(owned),
-            new RetrieveTeamContractUseCase(ownership, sources, declaredFiles, declaration, sources),
+            new RetrieveTeamContractUseCase(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), declaration, sources),
             sources,
             sources);
         preview = new PreviewContractCorrectionUseCase(

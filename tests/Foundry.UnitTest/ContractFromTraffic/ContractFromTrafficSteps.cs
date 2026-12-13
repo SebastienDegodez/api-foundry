@@ -58,18 +58,18 @@ public sealed class ContractFromTrafficSteps
 
     public ContractFromTrafficSteps()
     {
-        var observedExchanges = new ListObservedExchangesUseCase(traffic, traffic, traffic);
-        var teamContracts = new ListTeamContractsUseCase(
+        var observedExchanges = new ObservedTrafficExchanges(new ListObservedExchangesUseCase(traffic, traffic, traffic));
+        var teamContracts = new TeamContractSources(
             new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
             sources,
-            new RetrieveDeclaredContractFilesUseCase(sources),
+            new TeamDeclaredContractFiles(new RetrieveDeclaredContractFilesUseCase(sources)),
             new RepositoryDeclaration(sources),
             sources,
             sources);
         var patterns = new PathPatterns(teamContracts, contractReader, observedExchanges, new RetrieveTeamDictionariesUseCase(decisions), decisions);
         confirm = new ConfirmPathPatternUseCase(new ListPathPatternsUseCase(patterns), decisions, decisions);
         consolidate = new ConsolidateTrafficContractUseCase(
-            new TrafficFlows(teamContracts, contractReader, sources, new RetrieveTrafficMappingsUseCase(new NoTrafficMappings())),
+            new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new NoTrafficMappings()))),
             observedExchanges,
             patterns,
             new YamlGeneratedDocuments());

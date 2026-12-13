@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
 // Bindings of flow-binding.feature: the Collector's exports are kept in the in-memory FlowTraffic as the OTLP reception
 // keeps them; the scenarios enter through Test design's BindTrafficFlowsUseCase and TrafficCandidates, Contract
@@ -67,16 +68,16 @@ public sealed class FlowBindingSteps
     {
         var ownership = new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources)));
         var declaredFiles = new RetrieveDeclaredContractFilesUseCase(sources);
-        var teamContracts = new ListTeamContractsUseCase(ownership, sources, declaredFiles, new RepositoryDeclaration(sources), sources, sources);
+        var teamContracts = new TeamContractSources(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), new RepositoryDeclaration(sources), sources, sources);
         var primarySource = new RetrievePrimarySourceUseCase(new Designations(designations));
         var flows = new TrafficFlows(
-            teamContracts, contractReader, sources, new RetrieveTrafficMappingsUseCase(new TeamTrafficMappings(mappings)));
-        var observedExchanges = new ListObservedExchangesUseCase(traffic, traffic, traffic);
+            teamContracts, contractReader, sources, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new InMemoryTrafficMappings(mappings))));
+        var observedExchanges = new ObservedTrafficExchanges(new ListObservedExchangesUseCase(traffic, traffic, traffic));
         bindTrafficFlows = new BindTrafficFlowsUseCase(flows, observedExchanges);
         trafficCandidates = new TrafficCandidates(flows, observedExchanges, new NoPathDecisions());
-        var ownedAudits = new OwnedAudits(sources, ownership, declaredFiles, primarySource);
+        var ownedAudits = new OwnedAudits(sources, ownership, new TeamDeclaredRepositories(declaredFiles), primarySource);
         auditContracts = new AuditContractsUseCase(
-            teamContracts,
+            new DesignTeamContracts(new ListTeamContractsUseCase(teamContracts)),
             sources,
             new TeamRulesets(new RetrieveAuditRuleChoicesUseCase(new NoAuditRuleChoices())),
             new StoppedClock(),
@@ -86,10 +87,10 @@ public sealed class FlowBindingSteps
         listAudits = new ListContractAuditsUseCase(ownedAudits);
         correctContract = new CorrectContractUseCase(
             new RetrieveContractAuditUseCase(ownedAudits),
-            new RetrieveTeamContractUseCase(ownership, sources, declaredFiles, new RepositoryDeclaration(sources), sources),
+            new RetrieveTeamContractUseCase(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), new RepositoryDeclaration(sources), sources),
             sources,
             sources);
-        listSources = new ListContractSourcesUseCase(teamContracts, sources, primarySource, new ClassifyCompatibilityUseCase(sources));
+        listSources = new ListContractSourcesUseCase(new DesignTeamContracts(new ListTeamContractsUseCase(teamContracts)), sources, primarySource, new ClassifyCompatibilityUseCase(sources));
     }
 
     [Given(@"^API Pastry 2\.0, avec « GET /pastry/\{name\} », et Order API 1\.3, avec « GET /orders/\{id\} », importées dans Microcks sans dépôt, donc communes$")]
@@ -480,7 +481,7 @@ public sealed class FlowBindingSteps
     }
 
     /// <summary>The section <c>traffic</c> of each team's <c>.foundry/mappings.yaml</c>.</summary>
-    private sealed class TeamTrafficMappings(Dictionary<TeamSpaceId, List<TrafficMapping>> mappings) : ITeamTrafficMappingsGateway
+    private sealed class InMemoryTrafficMappings(Dictionary<TeamSpaceId, List<TrafficMapping>> mappings) : ITeamTrafficMappingsGateway
     {
         public TrafficMappings Traffic(TeamSpaceId teamSpaceId) => new([.. mappings.GetValueOrDefault(teamSpaceId) ?? []]);
     }

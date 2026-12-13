@@ -7,7 +7,7 @@ namespace Foundry.Application.Shared.Design;
 /// <summary>
 /// Retrieves one contract of a team space as its source holds it now: the contract Microcks holds for that API when
 /// Microcks still names it with that artifact; or the file at that path on the branch
-/// <see cref="ListTeamContractsUseCase.Main"/> of the team's repository, when an administrator bound that repository to
+/// <see cref="TeamContractSources.Main"/> of the team's repository, when an administrator bound that repository to
 /// the team space and the team's contract pattern matches the path (§11 Isolation, deny by default); with the team
 /// spaces its API belongs to (<see cref="ApiOwnership"/>). None when the source no longer holds it, or when the repository
 /// does not answer; refused with <see cref="MicrocksUnavailableException"/> when Microcks does not answer, so that the
@@ -16,7 +16,7 @@ namespace Foundry.Application.Shared.Design;
 public sealed class RetrieveTeamContractUseCase(
     ApiOwnership ownership,
     IMicrocksContractsGateway microcks,
-    RetrieveDeclaredContractFilesUseCase declaredFiles,
+    IDeclaredContractFiles declaredFiles,
     RepositoryDeclaration declaration,
     IRepositoryContractsGateway repositories)
 {
@@ -44,7 +44,7 @@ public sealed class RetrieveTeamContractUseCase(
     }
 
     private LocatedTeamContract? InRepository(RetrieveTeamContractQuery query) =>
-        declaredFiles.Retrieve(query.TeamSpaceId) is { } declared
+        declaredFiles.Of(query.TeamSpaceId) is { } declared
         && declaration.MayRead(query.TeamSpaceId, declared.Repository)
         && declared.Files.Matches(query.Artifact)
             ? Read(declared, query.Artifact)
@@ -52,7 +52,7 @@ public sealed class RetrieveTeamContractUseCase(
 
     private LocatedTeamContract? Read(DeclaredContractFiles declared, string path)
     {
-        var branch = new RepositoryBranch(declared.Repository, new BranchName(ListTeamContractsUseCase.Main));
+        var branch = new RepositoryBranch(declared.Repository, new BranchName(TeamContractSources.Main));
         try
         {
             return repositories.ContractAt(new ContractLocation(branch, new ContractPath(path))) is { } document

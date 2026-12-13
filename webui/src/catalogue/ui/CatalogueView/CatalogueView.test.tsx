@@ -8,11 +8,14 @@ const viewModel = (overrides: Partial<CatalogueViewModel> = {}): CatalogueViewMo
   rows: [
     { key: 'acme-payments 2.3.0', name: 'acme-payments', protocol: 'REST', owner: 'payments-team', kind: 'team', version: 'v2.3.0', imported: 'importée le 2026-12-09 à 10:12',
       audit: 'audit : 2 erreurs, 5 avertissements · audité le 2026-12-09 à 10:20', auditFailed: false, proposal: null,
-      divergences: '1 écart cassant · 3 non cassants, dont 1 accepté · vérifié il y a 40 min', operations: true },
+      divergences: '1 écart cassant · 3 non cassants, dont 1 accepté · vérifié il y a 40 min', operations: true,
+      examples: '12 exemples relus et livrés au 2026-12-08' },
     { key: 'orders-events 1.2.0', name: 'orders-events', protocol: 'Événements', owner: 'logistics-team', kind: 'team', version: 'v1.2.0', imported: 'importée le 2026-12-09 à 10:12',
-      audit: null, auditFailed: false, proposal: null, divergences: null, operations: false },
+      audit: null, auditFailed: false, proposal: null, divergences: null, operations: false,
+      examples: 'aucun exemple relu et livré' },
     { key: 'legacy-invoices 1.0.0', name: 'legacy-invoices', protocol: 'REST', owner: 'propriétaire inconnu', kind: 'unknown', version: 'v1.0.0', imported: 'importée le 2026-12-01 à 08:00',
-      audit: 'audit en échec le 2026-12-09 à 10:20', auditFailed: true, proposal: null, divergences: 'pas de trafic observé', operations: true }],
+      audit: 'audit en échec le 2026-12-09 à 10:20', auditFailed: true, proposal: null, divergences: 'pas de trafic observé', operations: true,
+      examples: 'aucun exemple relu et livré' }],
   empty: null,
   verification: 'vérifié il y a 8 min',
   verifiedAt: '2026-12-10T09:00:00Z',
@@ -47,15 +50,18 @@ describe('CatalogueView', () => {
     expect(container.querySelector('h2#catalogue-title')?.textContent).toBe('[ui.catalogue.title]');
     expect([...container.querySelectorAll('thead th')].map(cell => cell.textContent))
       .toEqual(['[ui.catalogue.api]', '[ui.catalogue.protocol]', '[ui.catalogue.owner]', '[ui.catalogue.version]', '[ui.catalogue.importedAt]', '[ui.catalogue.lastAudit]',
-        '[ui.catalogue.divergences]', '[ui.catalogue.operations]']);
+        '[ui.catalogue.divergences]', '[ui.catalogue.examples]', '[ui.catalogue.operations]']);
     expect([...container.querySelectorAll('tbody tr')].map(row => [...row.children].map(cell => cell.textContent))).toEqual([
       ['acme-payments', 'REST', 'payments-team', 'v2.3.0', 'importée le 2026-12-09 à 10:12', 'audit : 2 erreurs, 5 avertissements · audité le 2026-12-09 à 10:20',
-        '1 écart cassant · 3 non cassants, dont 1 accepté · vérifié il y a 40 min', '[ui.catalogue.operations.open]'],
-      ['orders-events', 'Événements', 'logistics-team', 'v1.2.0', 'importée le 2026-12-09 à 10:12', '', '', ''],
+        '1 écart cassant · 3 non cassants, dont 1 accepté · vérifié il y a 40 min', '12 exemples relus et livrés au 2026-12-08',
+        '[ui.catalogue.operations.open]'],
+      ['orders-events', 'Événements', 'logistics-team', 'v1.2.0', 'importée le 2026-12-09 à 10:12', '', '', 'aucun exemple relu et livré', ''],
       ['legacy-invoices', 'REST', 'propriétaire inconnu', 'v1.0.0', 'importée le 2026-12-01 à 08:00', 'audit en échec le 2026-12-09 à 10:20', 'pas de trafic observé',
-        '[ui.catalogue.operations.open]']]);
+        'aucun exemple relu et livré', '[ui.catalogue.operations.open]']]);
     expect([...container.querySelectorAll('tbody td.divergences')]).toHaveLength(3);
     expect(container.querySelector('tbody tr:nth-child(2) td.operations button')).toBeNull();
+    // AC-04 of EP-001-S07: the examples of a card are « relus et livrés », never « vérifiés ».
+    expect([...container.querySelectorAll('tbody td.examples')].map(cell => cell.textContent)).not.toContainEqual(expect.stringMatching(/vérifié/));
     expect(container.querySelector('tbody tr:last-child td.owner.unknown')).not.toBeNull();
     expect([...container.querySelectorAll('tbody td.audit')].map(cell => cell.classList.contains('failed'))).toEqual([false, false, true]);
     expect(container.querySelector('tbody a')).toBeNull();
@@ -166,7 +172,7 @@ describe('CatalogueView', () => {
     const { container } = render(<CatalogueView viewModel={viewModel({ openProposed, openChanges, rows: [
       { key: 'loyalty-points 0.1.0', name: 'loyalty-points', protocol: 'REST', owner: 'loyalty-team', kind: 'team', version: 'v0.1.0', imported: 'sans contrat',
         audit: 'pas encore audité', auditFailed: false, proposal: 'contrat proposé : en revue depuis le 2026-12-04', divergences: 'pas de trafic observé',
-        operations: false }] })} />);
+        operations: false, examples: 'aucun exemple relu et livré' }] })} />);
     const cell = container.querySelector('tbody td.imported.without-contract');
     expect(cell?.querySelector('span')?.textContent).toBe('sans contrat');
     const proposal = cell?.querySelector<HTMLButtonElement>('button.proposal');

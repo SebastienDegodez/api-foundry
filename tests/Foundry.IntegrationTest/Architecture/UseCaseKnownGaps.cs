@@ -13,12 +13,10 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.ContractAudits.ListAuditRulesUseCase",
         "Foundry.Application.ContractAudits.ListContractAuditsUseCase",
         "Foundry.Application.ContractAudits.ListContractSourcesUseCase",
-        "Foundry.Application.Design.BindTrafficFlowsUseCase",
         "Foundry.Application.Design.CheckScenarioFileUseCase",
         "Foundry.Application.Design.ConfirmPathPatternUseCase",
         "Foundry.Application.Design.ConsolidateTrafficContractUseCase",
         "Foundry.Application.Design.CorrectPathPatternUseCase",
-        "Foundry.Application.Design.CountObservedTrafficUseCase",
         "Foundry.Application.Design.DecideDivergenceUseCase",
         "Foundry.Application.Design.DiscardObservedValueUseCase",
         "Foundry.Application.Design.GenerateArazzoExamplesUseCase",
@@ -28,9 +26,7 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Design.ListAlgorithmsUseCase",
         "Foundry.Application.Design.ListDictionaryProposalsUseCase",
         "Foundry.Application.Design.ListDivergenceFollowUpsUseCase",
-        "Foundry.Application.Design.ListFieldDivergencesUseCase",
         "Foundry.Application.Design.ListPathPatternsUseCase",
-        "Foundry.Application.Design.ListTrafficCandidatesUseCase",
         "Foundry.Application.Design.MeasureContractCoverageUseCase",
         "Foundry.Application.Design.ProposeContractExamplesUseCase",
         "Foundry.Application.Design.ProposeImportedApiExamplesUseCase",
@@ -38,7 +34,6 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Design.ProposeRepositoryContractExamplesUseCase",
         "Foundry.Application.Design.ProposeScenarioExamplesUseCase",
         "Foundry.Application.Design.ProposeTrafficExamplesUseCase",
-        "Foundry.Application.Design.ReadTrafficCountsUseCase",
         "Foundry.Application.Design.RetrieveContractDeparturesUseCase",
         "Foundry.Application.Design.TraceScenariosUseCase",
         "Foundry.Application.Proposal.CorrectItemUseCase",
@@ -55,10 +50,7 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Shared.Contract.UpdateContractToTrafficUseCase",
         "Foundry.Application.Shared.ContractAudits.AuditImportedContractUseCase",
         "Foundry.Application.Shared.ContractAudits.RetrieveContractAuditUseCase",
-        "Foundry.Application.Shared.Design.ListServedHostsUseCase",
-        "Foundry.Application.Shared.Design.ListTeamContractsUseCase",
         "Foundry.Application.Shared.Design.RetrieveChangeableImportedContractUseCase",
-        "Foundry.Application.Shared.Design.RetrieveTeamContractUseCase",
     ];
 
     public static readonly string[] OverTheParameterBound =
@@ -79,7 +71,6 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Proposal.OpenTeamFolderPullRequestUseCase",
         "Foundry.Application.Proposal.PreviewContractCorrectionUseCase",
         "Foundry.Application.Proposal.PreviewContractUpdateUseCase",
-        "Foundry.Application.Shared.Design.ListTeamContractsUseCase",
     ];
 
     /// <summary>The published shared code that still uses a feature folder (a prefix: the type and its nested types).</summary>

@@ -1,15 +1,16 @@
 // The ViewModel of the page of an API and of its operations (FR-103, FR-105, NFR-03), standalone only: the card of the
 // API (its owner, its version), the address of its mock to copy, the date of the last pass (« ancienne » once stale), its
-// operations by group, and, once one is chosen, the fields of its request with their type and the rules of the contract.
+// operations by group, and, once one is chosen, the fields of its request with their type and the rules of the contract,
+// and its examples reviewed and delivered, then apart those the team's rule accepted (EP-001-S07).
 // Read only: the page reads what the last pass of the projection kept, never Microcks. An operation the version in force
 // no longer holds is said on the page, with the way back to the page of the API; any other refusal is shown by the
 // shell. An answer is dropped when it is no longer the one asked for (another API or operation, a new gateway, or the end
 // of the screen).
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { ApiPage } from '../../../shared/kernel/foundry';
-import { labelOf, refusalOf, refusalText, type Labels, type Refusal } from '../../../shared/kernel/labels';
+import { labelOf, refusalOf, refusalText, techniqueLabel, type Labels, type Refusal } from '../../../shared/kernel/labels';
 import type { OperationsGateway } from '../../application/OperationsGateway';
-import { cardLine, fieldRows, operationGroups, verifiedText, type FieldRow, type OperationGroup } from '../../application/operations';
+import { cardLine, exampleLines, fieldRows, operationGroups, verifiedText, type ExampleLines, type FieldRow, type OperationGroup } from '../../application/operations';
 
 export type OperationPageViewModelInput = {
   api: OperationsGateway;
@@ -25,7 +26,8 @@ export type OperationPageViewModelInput = {
   copyText?: (text: string) => Promise<void>;
 };
 
-export type OperationView = { name: string; key: string; group: string | null; rows: FieldRow[] };
+// The operation chosen: its fields, and its examples reviewed and delivered, then apart those of the team's rule (EP-001-S07).
+export type OperationView = { name: string; key: string; group: string | null; rows: FieldRow[]; examples: ExampleLines };
 
 export type OperationPageViewModel = {
   label: (key: string, ...parameters: unknown[]) => string;
@@ -100,7 +102,10 @@ export function useOperationPageViewModel({ api, name, operation: opening = null
     copied,
     groups: shown ? operationGroups(label, shown.operations) : [],
     chosen,
-    operation: operation && { name: operation.operation, key: operation.key, group: operation.group, rows: fieldRows(label, operation.fields) },
+    operation: operation && {
+      name: operation.operation, key: operation.key, group: operation.group, rows: fieldRows(label, operation.fields),
+      examples: exampleLines(label, technique => techniqueLabel(labels, technique), operation.examples)
+    },
     notFound: notFound && refusalText(labels, notFound),
     choose: setChosen,
     backToApi: () => setChosen(null),

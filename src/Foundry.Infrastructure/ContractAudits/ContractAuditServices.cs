@@ -6,6 +6,7 @@ using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.ContractCorrection;
+using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Settings;
 using Foundry.Infrastructure.Stores;
@@ -38,11 +39,15 @@ public static class ContractAuditServices
         services.TryAddSingleton<IContractCorrectionWording, MessagesContractCorrectionWording>();
 
         services.TryAddSingleton<RetrieveDeclaredContractFilesUseCase>();
+        services.TryAddSingleton<IDeclaredContractFiles, TeamDeclaredContractFiles>();
         services.TryAddSingleton<RetrievePrimarySourceUseCase>();
         services.TryAddSingleton<RetrieveAuditRuleChoicesUseCase>();
         services.TryAddSingleton<RepositoryDeclaration>();
         services.TryAddSingleton<TeamRulesets>();
+        services.TryAddSingleton<IDeclaredRepositories, TeamDeclaredRepositories>();
+        services.TryAddSingleton<ITeamContracts, DesignTeamContracts>();
         services.TryAddSingleton<OwnedAudits>();
+        services.TryAddSingleton<TeamContractSources>();
         services.TryAddSingleton<ListTeamContractsUseCase>();
         services.TryAddSingleton<RetrieveTeamContractUseCase>();
         services.TryAddSingleton<AuditContractsUseCase>();

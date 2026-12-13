@@ -52,9 +52,9 @@ public sealed class HarImportSteps
 
     public HarImportSteps()
     {
-        var teamContracts = new ListTeamContractsUseCase(
+        var teamContracts = new TeamContractSources(
             new ApiOwnership(contracts, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(contracts))), contracts,
-            new RetrieveDeclaredContractFilesUseCase(contracts), new RepositoryDeclaration(contracts), contracts, contracts);
+            new TeamDeclaredContractFiles(new RetrieveDeclaredContractFilesUseCase(contracts)), new RepositoryDeclaration(contracts), contracts, contracts);
         var listServedHosts = new ListServedHostsUseCase(teamContracts, servers);
         importHarFile = new ImportHarFileUseCase(recordings, new ServedHostsOfTestDesign(listServedHosts), traffic, traffic, traffic);
         listObservedExchanges = new ListObservedExchangesUseCase(traffic, traffic, traffic);

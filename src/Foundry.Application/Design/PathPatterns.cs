@@ -23,9 +23,9 @@ public sealed class PathPatterns
     private readonly Sources sources;
 
     public PathPatterns(
-        ListTeamContractsUseCase teamContracts,
+        TeamContractSources teamContracts,
         IContractReaderGateway contractReader,
-        ListObservedExchangesUseCase observedExchanges,
+        IObservedExchanges observedExchanges,
         RetrieveTeamDictionariesUseCase dictionaries,
         IPathDecisionJournalGateway journal)
     {
@@ -78,5 +78,5 @@ public sealed class PathPatterns
 
     /// <summary>What the patterns read besides the contracts: the exchanges, the dictionaries and the journal.</summary>
     private sealed record Sources(
-        ListObservedExchangesUseCase ObservedExchanges, RetrieveTeamDictionariesUseCase Dictionaries, IPathDecisionJournalGateway Journal);
+        IObservedExchanges ObservedExchanges, RetrieveTeamDictionariesUseCase Dictionaries, IPathDecisionJournalGateway Journal);
 }

@@ -1,7 +1,7 @@
 using Foundry.Infrastructure.Design;
 // Bindings of path-patterns.feature: the scenarios enter through Test design's ListPathPatternsUseCase,
 // ConfirmPathPatternUseCase and CorrectPathPatternUseCase, and read the candidates through TrafficCandidates, wired
-// to Traffic observation's ListObservedExchangesUseCase, ListTeamContractsUseCase and Team context's
+// to Traffic observation's ListObservedExchangesUseCase, TeamContractSources and Team context's
 // RetrieveTeamDictionariesUseCase as the composition root wires them; every gateway is an in-memory double.
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
@@ -41,11 +41,11 @@ public sealed partial class PathPatternsSteps
 
     public PathPatternsSteps()
     {
-        var observedExchanges = new ListObservedExchangesUseCase(traffic, traffic, traffic);
-        var teamContracts = new ListTeamContractsUseCase(
+        var observedExchanges = new ObservedTrafficExchanges(new ListObservedExchangesUseCase(traffic, traffic, traffic));
+        var teamContracts = new TeamContractSources(
             new ApiOwnership(contracts, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(contracts))),
             contracts,
-            new RetrieveDeclaredContractFilesUseCase(contracts),
+            new TeamDeclaredContractFiles(new RetrieveDeclaredContractFilesUseCase(contracts)),
             new RepositoryDeclaration(contracts),
             contracts,
             contracts);
@@ -54,7 +54,7 @@ public sealed partial class PathPatternsSteps
         confirmPathPattern = new ConfirmPathPatternUseCase(listPathPatterns, decisions, decisions);
         correctPathPattern = new CorrectPathPatternUseCase(listPathPatterns, decisions, decisions);
         trafficCandidates = new TrafficCandidates(
-            new TrafficFlows(teamContracts, contractReader, contracts, new RetrieveTrafficMappingsUseCase(new NoTrafficMappings())),
+            new TrafficFlows(teamContracts, contractReader, contracts, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new NoTrafficMappings()))),
             observedExchanges,
             decisions);
     }

@@ -14,7 +14,7 @@ namespace Foundry.Application.Design;
 /// the others counted. An exchange without a service belongs to no flow. Observed names are compared as text, never run as
 /// a pattern. The exchanges a Collector exported without a service are counted apart: no rule binds them. Reads only.
 /// </summary>
-public sealed class BindTrafficFlowsUseCase(TrafficFlows flows, ListObservedExchangesUseCase observedExchanges)
+public sealed class BindTrafficFlowsUseCase(TrafficFlows flows, IObservedExchanges observedExchanges)
 {
     public TrafficFlowBindingsViewModel Bind(TeamSpaceId teamSpaceId)
     {

@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
 // Bindings of api-ownership.feature and api-owner-unknown.feature: the API ownership rule at the use-case level (§11
 // Isolation, E1.1, E1.5, E1.9). An API belongs to the team space an administrator bound the repository of its Microcks
@@ -61,7 +62,7 @@ public sealed partial class ApiOwnershipSteps
         var ownership = new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources)));
         var declaredFiles = new RetrieveDeclaredContractFilesUseCase(sources);
         var primary = new RetrievePrimarySourceUseCase(new GitIsPrimary());
-        var owned = new OwnedAudits(sources, ownership, declaredFiles, primary);
+        var owned = new OwnedAudits(sources, ownership, new TeamDeclaredRepositories(declaredFiles), primary);
         listImportedApis = new ListImportedApisUseCase(ownership);
         generateExamples = new GenerateExamplesUseCase(
             new RetrieveGenerationSettingsUseCase(teamFolder),
@@ -84,7 +85,7 @@ public sealed partial class ApiOwnershipSteps
                 new SeededDrawSource()));
         listAudits = new ListContractAuditsUseCase(owned);
         auditContracts = new AuditContractsUseCase(
-            new ListTeamContractsUseCase(ownership, sources, declaredFiles, new RepositoryDeclaration(sources), sources, sources),
+            new DesignTeamContracts(new ListTeamContractsUseCase(new TeamContractSources(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), new RepositoryDeclaration(sources), sources, sources))),
             new OutlinesOfSteps(outlined),
             new TeamRulesets(new RetrieveAuditRuleChoicesUseCase(new NoAuditRuleChoices())),
             new StoppedClock(),
@@ -94,7 +95,7 @@ public sealed partial class ApiOwnershipSteps
         retrieveAudit = new RetrieveContractAuditUseCase(owned);
         correctContract = new CorrectContractUseCase(
             retrieveAudit,
-            new RetrieveTeamContractUseCase(ownership, sources, declaredFiles, new RepositoryDeclaration(sources), sources),
+            new RetrieveTeamContractUseCase(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), new RepositoryDeclaration(sources), sources),
             new OutlinesOfSteps(outlined),
             new UnchangedEditor());
     }
