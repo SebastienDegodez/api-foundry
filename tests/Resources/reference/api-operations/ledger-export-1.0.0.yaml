@@ -1,0 +1,19 @@
+openapi: 3.0.3
+info:
+  title: ledger-export
+  version: "1.0.0"
+  description: An API of no known team (EP-001-S04), whose page still gives the address of its mock.
+paths:
+  /entries:
+    get:
+      operationId: entries.list
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 500
+      responses:
+        '200':
+          description: The entries

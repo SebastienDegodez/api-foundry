@@ -2,11 +2,12 @@
 // Foundry listed under the filters chosen (« Toutes », « Mes API », « Communes », and a protocol, which add up), with its
 // owner (its team, « API commune » or « propriétaire inconnu »), its version and when Microcks imported it, and when the
 // catalogue was last verified, « ancienne » once Foundry finds it stale. Read only: the page reads what the last pass of
-// the projection kept, never Microcks; Foundry filters and dates it. Beside them, the « Changements récents » panel (FR-301,
-// NFR-03): each comparison Foundry kept, whatever the filters, and from it or from an API, its « Changements » page. The
-// state filter (« Sans contrat », « Contrat proposé ») finds the APIs seen only in the traffic (EP-001-S15, FR-107), each
-// « sans contrat » with the dated review of its proposed contract, which opens it. A refusal is shown by the shell; an answer is dropped when it is no longer the one asked for (a new API, other filters, or
-// the end of the screen).
+// the projection kept, never Microcks; Foundry filters and dates it. From an API, the page of its operations (FR-103).
+// Beside them, the « Changements récents » panel (FR-301, NFR-03): each comparison Foundry kept, whatever the filters,
+// and from it or from an API, its « Changements » page. The state filter (« Sans contrat », « Contrat proposé ») finds
+// the APIs seen only in the traffic (EP-001-S15, FR-107), each « sans contrat » with the dated review of its proposed
+// contract, which opens it. A refusal is shown by the shell; an answer is dropped when it is no longer the one asked for
+// (a new API, other filters, or the end of the screen).
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { Catalogue, CatalogueScope, CatalogueState } from '../../../shared/kernel/foundry';
 import type { CatalogueGateway } from '../../application/CatalogueGateway';
@@ -19,6 +20,8 @@ export type CatalogueViewModelInput = {
   onRefusal: (refusal: Refusal | null) => void;
   // Opens the « Changements » page of an API, by its name.
   onChanges: (api: string) => void;
+  // Opens the page of the operations of an API, by its name (FR-103).
+  onOperations: (api: string) => void;
   // Opens the proposed contract of an API without contract, by its name.
   onProposed: (api: string) => void;
 };
@@ -52,13 +55,14 @@ export type CatalogueViewModel = {
   recentChanges: RecentChangeLine[] | null;
   recentEmpty: string | null;
   openChanges: (api: string) => void;
+  openOperations: (api: string) => void;
   openProposed: (api: string) => void;
 };
 
 const SCOPES: CatalogueScope[] = ['all', 'mine', 'common'];
 const STATES: CatalogueState[] = ['without-contract', 'proposed'];
 
-export function useCatalogueViewModel({ api, labels, onRefusal, onChanges, onProposed }: CatalogueViewModelInput): CatalogueViewModel {
+export function useCatalogueViewModel({ api, labels, onRefusal, onChanges, onOperations, onProposed }: CatalogueViewModelInput): CatalogueViewModel {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const reportRefusal = useEffectEvent((refusal: Refusal | null) => onRefusal(refusal));
   const [catalogue, setCatalogue] = useState<Catalogue | null>(null);
@@ -104,6 +108,7 @@ export function useCatalogueViewModel({ api, labels, onRefusal, onChanges, onPro
     recentChanges: catalogue && recentChangeLines(label, catalogue.recentChanges),
     recentEmpty: catalogue && catalogue.recentChanges.length === 0 ? label('ui.catalogue.recent.empty') : null,
     openChanges: onChanges,
+    openOperations: onOperations,
     openProposed: onProposed
   };
 }

@@ -474,6 +474,78 @@ operations:
               proposedVersion: 3.0.0
               breaking: 1
               comparedAt: "2026-12-09T09:50:00Z"
+  # EP-001-S04: the page of an API the parity host's catalogue holds (the HTTP API contract itself), and of one of its
+  # operations, described by the pass the test runs once the contract is imported.
+  GET /api/portal/apis/{name}/operations:
+    page:
+      request:
+        parameters:
+          name: Foundry HTTP API
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          name: Foundry HTTP API
+          version: reference
+          owner:
+            kind: unknown
+            teams: []
+          mockUrl: http://microcks:8080/rest/Foundry+HTTP+API/reference
+          verifiedAt: "2026-12-10T09:00:00Z"
+          stale: false
+          operations:
+            - operation: CatalogueResource_operations
+              key: GET /api/portal/apis/{name}/operations
+              group: catalogue
+          operation: null
+  GET /api/portal/apis/{name}/operations/{operation}:
+    operation:
+      request:
+        parameters:
+          name: Foundry HTTP API
+          operation: CatalogueResource_catalogue
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          name: Foundry HTTP API
+          version: reference
+          owner:
+            kind: unknown
+            teams: []
+          mockUrl: http://microcks:8080/rest/Foundry+HTTP+API/reference
+          verifiedAt: "2026-12-10T09:00:00Z"
+          stale: false
+          operations:
+            - operation: CatalogueResource_catalogue
+              key: GET /api/portal/catalogue
+              group: catalogue
+          operation:
+            operation: CatalogueResource_catalogue
+            key: GET /api/portal/catalogue
+            group: catalogue
+            fields:
+              - name: scope
+                place: query
+                type:
+                  kind: string
+                  items: null
+                  format: null
+                  unit: null
+                required: false
+                rules:
+                  values: [all, mine, common]
+                  minimum: null
+                  maximum: null
+                  minLength: null
+                  maxLength: null
+                  pattern: null
+                  minItems: null
+                  maxItems: null
   # EP-001-S15: the page of the proposed contract of a name the parity host's catalogue holds with a contract: empty.
   GET /api/portal/apis/{name}/proposed-contract:
     withContract:

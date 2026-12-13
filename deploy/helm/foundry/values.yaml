@@ -181,8 +181,9 @@ microcks:
   existingSecret: ""
   # Key of the Secret holding the client secret.
   clientSecretKey: client-secret
-  # Microcks console URL as the browser reaches it, for the links of the page.
-  # Empty: no link.
+  # Microcks console URL as the browser reaches it, for the links of the page and
+  # the address of the mock of an API on the page of an operation.
+  # Empty: no link, and the address of the mock is formed from url.
   consoleUrl: ""
 
 otlp:

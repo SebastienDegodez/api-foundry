@@ -29,6 +29,7 @@ const viewModel = (overrides: Partial<CatalogueViewModel> = {}): CatalogueViewMo
   recentChanges: [{ key: '0 acme-payments 3.0.0', api: 'acme-payments', text: 'acme-payments v2.4.1 → v3.0.0 · 1 cassant · 2026-12-09', breaking: true }],
   recentEmpty: null,
   openChanges: vi.fn(),
+  openOperations: vi.fn(),
   openProposed: vi.fn(),
   ...overrides
 });
@@ -41,10 +42,10 @@ describe('CatalogueView', () => {
     expect(container.querySelector('section#catalogue')?.getAttribute('aria-labelledby')).toBe('catalogue-title');
     expect(container.querySelector('h2#catalogue-title')?.textContent).toBe('[ui.catalogue.title]');
     expect([...container.querySelectorAll('thead th')].map(cell => cell.textContent))
-      .toEqual(['[ui.catalogue.api]', '[ui.catalogue.owner]', '[ui.catalogue.version]', '[ui.catalogue.importedAt]', '[ui.catalogue.lastAudit]']);
+      .toEqual(['[ui.catalogue.api]', '[ui.catalogue.owner]', '[ui.catalogue.version]', '[ui.catalogue.importedAt]', '[ui.catalogue.lastAudit]', '[ui.catalogue.operations]']);
     expect([...container.querySelectorAll('tbody tr')].map(row => [...row.children].map(cell => cell.textContent))).toEqual([
-      ['acme-payments', 'payments-team', 'v2.3.0', 'importée le 2026-12-09 à 10:12', 'audit : 2 erreurs, 5 avertissements · audité le 2026-12-09 à 10:20'],
-      ['legacy-invoices', 'propriétaire inconnu', 'v1.0.0', 'importée le 2026-12-01 à 08:00', 'audit en échec le 2026-12-09 à 10:20']]);
+      ['acme-payments', 'payments-team', 'v2.3.0', 'importée le 2026-12-09 à 10:12', 'audit : 2 erreurs, 5 avertissements · audité le 2026-12-09 à 10:20', '[ui.catalogue.operations.open]'],
+      ['legacy-invoices', 'propriétaire inconnu', 'v1.0.0', 'importée le 2026-12-01 à 08:00', 'audit en échec le 2026-12-09 à 10:20', '[ui.catalogue.operations.open]']]);
     expect(container.querySelector('tbody tr:last-child td.owner.unknown')).not.toBeNull();
     expect([...container.querySelectorAll('tbody td.audit')].map(cell => cell.classList.contains('failed'))).toEqual([false, true]);
     expect(container.querySelector('tbody a')).toBeNull();
@@ -113,6 +114,15 @@ describe('CatalogueView', () => {
     expect(openChanges).toHaveBeenLastCalledWith('acme-payments');
   });
 
+  it('opens the page of the operations of an API from its « Opérations » button', () => {
+    const openOperations = vi.fn();
+    const { container } = render(<CatalogueView viewModel={viewModel({ openOperations })} />);
+    const button = container.querySelector<HTMLButtonElement>('tbody tr:first-child td.operations button')!;
+    expect([button.textContent, button.getAttribute('title')]).toEqual(['[ui.catalogue.operations.open]', '[ui.catalogue.operations.of]']);
+    fireEvent.click(button);
+    expect(openOperations).toHaveBeenLastCalledWith('acme-payments');
+  });
+
   it('offers « Tous les états », « Sans contrat » and « Contrat proposé », and hands the state chosen to the ViewModel', () => {
     const vm = viewModel({ state: 'proposed' });
     const { container } = render(<CatalogueView viewModel={vm} />);
@@ -140,5 +150,6 @@ describe('CatalogueView', () => {
     fireEvent.click(proposal!);
     expect(openProposed).toHaveBeenCalledWith('loyalty-points');
     expect(openChanges).not.toHaveBeenCalled();
+    expect(container.querySelector('tbody td.operations button')).toBeNull();
   });
 });

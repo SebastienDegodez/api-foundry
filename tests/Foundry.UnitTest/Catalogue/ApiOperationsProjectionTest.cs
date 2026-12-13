@@ -1,0 +1,134 @@
+using Foundry.Application.Catalogue;
+using Foundry.Application.Shared.Contract;
+using Foundry.Application.Shared.ContractAudits;
+using Foundry.Application.Shared.Design;
+using Foundry.Domain.Catalogue;
+using Foundry.Domain.Design;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Catalogue;
+using Foundry.Infrastructure.ContractCompatibility;
+
+namespace Foundry.UnitTest.Catalogue;
+
+/// <summary>
+/// The operations of the APIs described at each pass and read on the page of an API (EP-001-S04, FR-103, FR-105): an API
+/// whose contract cannot be described keeps the operations described before, the others are described; the page of an API
+/// the catalogue does not hold is refused, the page of an API lists its operations, with no address of mock when Foundry
+/// knows no Microcks.
+/// </summary>
+public sealed class ApiOperationsProjectionTest
+{
+    private const string RefundsContract = "openapi: 3.0.3\ninfo: {title: T, version: '1'}\npaths:\n  /refunds:\n    post: {operationId: refunds.create, tags: [remboursements]}\n";
+
+    private static readonly DateTimeOffset PassedAt = new(2026, 12, 9, 10, 40, 0, TimeSpan.Zero);
+
+    private readonly Contracts microcks = new();
+    private readonly KeptOperations kept = new();
+
+    [Theory]
+    [InlineData("not described")]
+    [InlineData("no longer in Microcks")]
+    [InlineData("not readable")]
+    [InlineData("not supported")]
+    [InlineData("Microcks unavailable")]
+    public void An_API_whose_contract_cannot_be_described_keeps_its_operations_and_the_others_are_described(string failure)
+    {
+        var before = new ContractDescription([new DescribedOperation("GET /payments", "payments.list", null, [])]);
+        kept.Write(ApiIdentity.Of("acme-payments", "2.3.0"), before);
+        microcks.Answer("acme-payments", failure);
+        microcks.Answer("ledger-export", RefundsContract);
+
+        Projection(["acme-payments", "ledger-export"]).Handle(new ProjectApiOperationsCommand());
+
+        Assert.Same(before, kept.Read(ApiIdentity.Of("acme-payments", "2.3.0")));
+        Assert.Equal(["refunds.create"], kept.Read(ApiIdentity.Of("ledger-export", "2.3.0"))?.Operations.Select(operation => operation.Name));
+    }
+
+    [Fact]
+    public void Before_the_first_pass_of_the_catalogue_no_operation_is_described()
+    {
+        microcks.Answer("acme-payments", RefundsContract);
+
+        new ProjectApiOperationsUseCase(new KeptCatalogue(), new PublishedContractTexts(new RetrieveImportedContractTextUseCase(microcks),
+            new DescribeContractOperationsUseCase(new YamlContractDescriptions())), kept).Handle(new ProjectApiOperationsCommand());
+
+        Assert.Null(kept.Read(ApiIdentity.Of("acme-payments", "2.3.0")));
+    }
+
+    [Fact]
+    public void The_page_of_an_API_the_catalogue_does_not_hold_is_refused()
+    {
+        var refusal = Assert.Throws<ApiNotInCatalogueException>(() => Page(["acme-payments"], null).Handle(new ReadApiOperationQuery(new ApiName("legacy-invoices"), null)));
+
+        Assert.Equal(("legacy-invoices", ApiNotInCatalogueException.Reason), (refusal.Api.Value, refusal.Message));
+    }
+
+    [Fact]
+    public void The_page_of_an_API_lists_its_operations_asks_none_and_has_no_mock_when_Foundry_knows_no_Microcks()
+    {
+        kept.Write(ApiIdentity.Of("acme-payments", "2.3.0"), new ContractDescription(
+        [
+            new DescribedOperation("POST /refunds", "refunds.create", "remboursements", []),
+            new DescribedOperation("GET /health", null, null, []),
+        ]));
+
+        var page = Page(["acme-payments"], null).Handle(new ReadApiOperationQuery(new ApiName("acme-payments"), null));
+
+        Assert.Equal([("refunds.create", "POST /refunds", "remboursements"), ("GET /health", "GET /health", null)],
+            page.Operations.Select(operation => (operation.Operation, operation.Key, operation.Group)));
+        Assert.Equal((null, null, PassedAt), (page.Operation, page.MockAddress, page.VerifiedAt));
+    }
+
+    [Fact]
+    public void An_operation_of_an_API_whose_operations_were_never_described_is_not_found()
+    {
+        var refusal = Assert.Throws<OperationNotFoundException>(() =>
+            Page(["acme-payments"], new Uri("https://microcks.acme.internal")).Handle(new ReadApiOperationQuery(new ApiName("acme-payments"), "refunds.create")));
+
+        Assert.Equal(("acme-payments", "refunds.create", OperationNotFoundException.Reason), (refusal.Api.Value, refusal.Operation, refusal.Message));
+    }
+
+    private ProjectApiOperationsUseCase Projection(string[] names) =>
+        new(Catalogue(names), new PublishedContractTexts(new RetrieveImportedContractTextUseCase(microcks), new DescribeContractOperationsUseCase(new YamlContractDescriptions())), kept);
+
+    private ReadApiOperationUseCase Page(string[] names, Uri? mocks) =>
+        new(Catalogue(names), kept, new StalenessThreshold(TimeSpan.FromDays(7)), mocks, new PassClock());
+
+    private static KeptCatalogue Catalogue(string[] names)
+    {
+        var catalogue = new KeptCatalogue();
+        catalogue.Write(InternalCatalogue.Of(
+            [.. names.Select(name => new CatalogueEntry(new ServedApi(ApiIdentity.Of(name, "2.3.0"), ApiProtocol.Rest), new ApiImport(ApiOwner.Common(), new ImportDate(null))))],
+            PassedAt));
+        return catalogue;
+    }
+
+    /// <summary>Microcks as each scenario makes it answer for the contract of an API: a text, none, or a failure.</summary>
+    private sealed class Contracts : IMicrocksContractsGateway
+    {
+        private readonly Dictionary<string, string> answers = [];
+
+        public void Answer(string name, string answer) => answers[name] = answer;
+
+        public IReadOnlyList<ImportedApi> ImportedApis() => [];
+
+        public ContractDocument? ContractOf(ApiIdentity api) => answers[api.Name.Value] switch
+        {
+            "not described" => new ContractDocument(api.Name.Value + ".yaml", "asyncapi: 3.0.0\n"),
+            "no longer in Microcks" => null,
+            "not readable" => throw new ContractNotReadableException(ContractNotReadableReason.NotOpenApi),
+            "not supported" => throw new ContractNotSupportedException(api.Name.Value + ".yaml"),
+            "Microcks unavailable" => throw new MicrocksUnavailableException(),
+            var text => new ContractDocument(api.Name.Value + ".yaml", text),
+        };
+    }
+
+    private sealed class KeptOperations : IApiOperationsStoreGateway
+    {
+        private readonly Dictionary<ApiIdentity, ContractDescription> operations = [];
+
+        public void Write(ApiIdentity api, ContractDescription described) => operations[api] = described;
+
+        public ContractDescription? Read(ApiIdentity api) => operations.GetValueOrDefault(api);
+    }
+}

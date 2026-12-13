@@ -31,13 +31,8 @@ public sealed class YamlContractShapes(long factLimit) : IContractShapes
 
     public ContractShape Shape(string content)
     {
-        if (content.Length > CodePointLimit && content.EnumerateRunes().Count() > CodePointLimit)
-        {
-            throw new ContractNotReadableException(ContractNotReadableReason.TooLarge);
-        }
-
         var nodes = new ShapeNodes();
-        var root = Root(content, nodes);
+        var root = Bounded(content, nodes);
         var budget = Math.Min((long)FactsPerCharacter * content.Length + FactAllowance, factLimit);
         var version = nodes.Text(nodes.Child(root, "info"), "version") ?? string.Empty;
         return new ContractShape(new ContractVersion(version), new ShapeFacts(new ShapeWalk(root, budget, nodes).Facts()));
@@ -49,14 +44,23 @@ public sealed class YamlContractShapes(long factLimit) : IContractShapes
     /// </summary>
     public ContractNames Names(string content)
     {
+        var nodes = new ShapeNodes();
+        var root = Bounded(content, nodes);
+        return new ContractNames(nodes.Text(nodes.Child(root, "info"), "title") ?? string.Empty, ShapeWalk.Operations(root, nodes));
+    }
+
+    /// <summary>
+    /// The root of an OpenAPI 3.x text no larger than the bound of its code points; refused as too large, or as no OpenAPI
+    /// 3.x document.
+    /// </summary>
+    internal static YamlMapping Bounded(string content, ShapeNodes nodes)
+    {
         if (content.Length > CodePointLimit && content.EnumerateRunes().Count() > CodePointLimit)
         {
             throw new ContractNotReadableException(ContractNotReadableReason.TooLarge);
         }
 
-        var nodes = new ShapeNodes();
-        var root = Root(content, nodes);
-        return new ContractNames(nodes.Text(nodes.Child(root, "info"), "title") ?? string.Empty, ShapeWalk.Operations(root, nodes));
+        return Root(content, nodes);
     }
 
     private static YamlMapping Root(string content, ShapeNodes nodes)

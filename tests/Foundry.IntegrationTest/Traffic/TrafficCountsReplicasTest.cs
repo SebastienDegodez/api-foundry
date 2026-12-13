@@ -108,7 +108,9 @@ public sealed class TrafficCountsReplicasTest(SharedInfrastructure infrastructur
         using var restarted = await RestartedAfterTheCallCarryingValues(token);
         Assert.Equal(1, CountsReplica.CallsOf(await restarted.OperationOnceCountedAsync(Refunds, 1, token)));
 
-        var kept = volume.EnumerateFiles("*", SearchOption.AllDirectories).ToList();
+        // Read between two passes of the projection, whose files it writes beside then moves in place; its lock holds nothing.
+        using var betweenPasses = await ProjectionLockAsync(token);
+        var kept = volume.EnumerateFiles("*", SearchOption.AllDirectories).Where(file => file.FullName != betweenPasses.Name).ToList();
 
         Assert.Contains(kept, file => file.Directory?.Name == "traffic-counts");
         Assert.All(kept, file =>
@@ -162,6 +164,25 @@ public sealed class TrafficCountsReplicasTest(SharedInfrastructure infrastructur
     }
 
     /// <summary>The values the calls carried, and their bodies: none may be shown nor kept.</summary>
+    /// <summary>The lock of the catalogue projection, taken once the pass in progress, if any, has ended.</summary>
+    private async Task<FileStream> ProjectionLockAsync(CancellationToken token)
+    {
+        var file = Path.Combine(volume.FullName, ".catalogue", "projection.lock");
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        var deadline = DateTimeOffset.UtcNow + TimeSpan.FromSeconds(30);
+        while (true)
+        {
+            try
+            {
+                return new FileStream(file, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
+            }
+            catch (IOException) when (DateTimeOffset.UtcNow < deadline)
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(100), token);
+            }
+        }
+    }
+
     private static string[] Values() => [Payment, Iban, Iban.Replace(" ", string.Empty, StringComparison.Ordinal), "requested_by_customer", RequestCarryingValues, ResponseRepeatingValues];
 
     private static int? Presence(JsonElement? operation, string field) =>

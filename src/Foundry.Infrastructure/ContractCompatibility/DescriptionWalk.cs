@@ -1,0 +1,207 @@
+using Foundry.Application.Shared.Contract;
+using Foundry.Application.Shared.ContractAudits;
+using Foundry.Infrastructure.ContractAudits;
+
+namespace Foundry.Infrastructure.ContractCompatibility;
+
+/// <summary>
+/// One reading of the operations of a contract (FR-103): each operation of its paths, in the order of the contract, with the
+/// fields of its request. The parameters come first, those of the path item then those of the operation, one of the
+/// operation replacing one of the path item of the same place and name; then the properties of the body of its first media
+/// type, a property of a property named <c>parent.child</c>, a property of the items of an array <c>parent[].child</c>. The
+/// walk follows the local references of <c>#/components/…</c> and the members of <c>allOf</c>; it leaves a reference to
+/// another file as it is, a field without type, and reads a recursive schema once: the field that refers to it again has
+/// its type but no nested field. A walk past its budget of fields, or nested deeper than <see cref="DepthLimit"/>, is
+/// refused as too large. No example nor default value of the contract is read.
+/// </summary>
+internal sealed class DescriptionWalk(YamlNode root, ShapeNodes nodes, long budget)
+{
+    private const int DepthLimit = 64;
+    private const string Body = "body";
+    private const string Array = "array";
+    private const string Null = "null";
+
+    /// <summary>The methods of a path item, in the order the shape of a contract reads them.</summary>
+    private static readonly string[] Methods = ["get", "put", "post", "delete", "options", "head", "patch", "trace"];
+
+    private readonly List<string> following = [];
+    private long fields;
+
+    public ContractDescription Description() =>
+        new([.. nodes.Entries(nodes.Child(root, "paths"))
+            .Where(path => !path.Key.StartsWith("x-", StringComparison.Ordinal))
+            .SelectMany(path => Methods.Where(method => nodes.Child(path.Value, method) is not null)
+                .Select(method => Operation(method, path.Key, path.Value, nodes.Child(path.Value, method)!)))]);
+
+    private DescribedOperation Operation(string method, string path, YamlNode item, YamlNode operation) =>
+        new(method.ToUpperInvariant() + " " + path,
+            nodes.Text(operation, "operationId"),
+            ShapeNodes.Items(nodes.Child(operation, "tags")).Select(ShapeNodes.Text).FirstOrDefault(tag => tag is not null),
+            [.. Parameters(item, operation), .. RequestBody(nodes.Child(operation, "requestBody"))]);
+
+    /// <summary>The parameters of the path item, then of the operation, one per place and name, the operation's last.</summary>
+    private List<DescribedField> Parameters(YamlNode item, YamlNode operation)
+    {
+        var declared = new OrderedDictionary<(string Place, string Name), YamlNode>();
+        foreach (var parameter in ShapeNodes.Items(nodes.Child(item, "parameters")).Concat(ShapeNodes.Items(nodes.Child(operation, "parameters"))).Select(Parameter))
+        {
+            Declare(declared, parameter);
+        }
+
+        return [.. declared.Select(parameter =>
+            Field(parameter.Key.Name, parameter.Key.Place, Resolved(nodes.Child(parameter.Value, "schema")), ShapeNodes.IsTrue(nodes.Child(parameter.Value, "required"))))];
+    }
+
+    private void Declare(OrderedDictionary<(string Place, string Name), YamlNode> declared, YamlNode parameter)
+    {
+        if (nodes.Text(parameter, "in") is { } place && nodes.Text(parameter, "name") is { } name)
+        {
+            declared[(place, name)] = parameter;
+        }
+    }
+
+    private YamlNode Parameter(YamlNode declared) => Local(declared, "parameters") ?? declared;
+
+    private List<DescribedField> RequestBody(YamlNode? declared)
+    {
+        var body = declared is null ? null : Local(declared, "requestBodies") ?? declared;
+        var schema = nodes.Child(nodes.Entries(nodes.Child(body, "content")).Select(media => media.Value).FirstOrDefault(), "schema");
+        return Properties(string.Empty, schema, 0);
+    }
+
+    /// <summary>The fields of the properties of the object a node declares, each followed by its own nested fields.</summary>
+    private List<DescribedField> Properties(string prefix, YamlNode? declared, int depth)
+    {
+        if (depth > DepthLimit)
+        {
+            throw new ContractNotReadableException(ContractNotReadableReason.TooLarge);
+        }
+
+        var reference = nodes.Text(declared, "$ref");
+        if (reference is not null && following.Contains(reference))
+        {
+            return [];
+        }
+
+        if (reference is not null)
+        {
+            following.Add(reference);
+        }
+
+        var schema = Resolved(declared);
+        var required = Required(schema, 0);
+        List<DescribedField> described = [.. PropertiesOf(schema, 0).SelectMany(property => Nested(prefix + property.Key, property.Value, required.Contains(property.Key), depth + 1))];
+        if (reference is not null)
+        {
+            following.RemoveAt(following.Count - 1);
+        }
+
+        return described;
+    }
+
+    /// <summary>A field of the body, then the fields of its properties, or of the properties of its items when it is an array.</summary>
+    private List<DescribedField> Nested(string name, YamlNode declared, bool required, int depth)
+    {
+        var schema = Resolved(declared);
+        var field = Field(name, Body, schema, required);
+        return field.Type.Kind == Array
+            ? [field, .. Properties(name + "[].", Fact(schema, "items", 0), depth)]
+            : [field, .. Properties(name + ".", declared, depth)];
+    }
+
+    private DescribedField Field(string name, string place, YamlNode? schema, bool required)
+    {
+        if (++fields > budget)
+        {
+            throw new ContractNotReadableException(ContractNotReadableReason.TooLarge);
+        }
+
+        return new DescribedField(name, place, Type(schema), required, Rules(schema));
+    }
+
+    private DescribedType Type(YamlNode? schema)
+    {
+        var kind = Kind(schema);
+        return new DescribedType(kind, kind == Array ? Kind(Resolved(Fact(schema, "items", 0))) : null, Text(schema, "format"), Text(schema, "x-unit"));
+    }
+
+    /// <summary>
+    /// The type the schema declares, the first one but <c>null</c> when it lists several; an object, or an array, when it
+    /// declares none but holds properties, or items.
+    /// </summary>
+    private string? Kind(YamlNode? schema)
+    {
+        var type = Fact(schema, "type", 0);
+        var declared = type is YamlSequence listed ? listed.Items.Select(ShapeNodes.Text).FirstOrDefault(kind => kind is not null and not Null) : ShapeNodes.Text(type);
+        return declared ?? (PropertiesOf(schema, 0).Any() ? "object" : Fact(schema, "items", 0) is not null ? Array : null);
+    }
+
+    private DescribedRules Rules(YamlNode? schema) =>
+        new([.. ShapeNodes.Items(Fact(schema, "enum", 0)).Select(ShapeNodes.Text).OfType<string>()],
+            Bound(schema, "minimum", "exclusiveMinimum"),
+            Bound(schema, "maximum", "exclusiveMaximum"),
+            Count(schema, "minLength"),
+            Count(schema, "maxLength"),
+            Text(schema, "pattern"),
+            Count(schema, "minItems"),
+            Count(schema, "maxItems"));
+
+    /// <summary>
+    /// A bound as the contract writes it: OpenAPI 3.1 writes an exclusive bound as a number of its own, 3.0 as a boolean
+    /// beside the bound.
+    /// </summary>
+    private DescribedBound? Bound(YamlNode? schema, string inclusive, string exclusive)
+    {
+        var strict = Text(schema, exclusive);
+        if (strict is not null && !bool.TryParse(strict, out _))
+        {
+            return new DescribedBound(strict, true);
+        }
+
+        return Text(schema, inclusive) is { } bound ? new DescribedBound(bound, ShapeNodes.IsTrue(Fact(schema, exclusive, 0))) : null;
+    }
+
+    private int? Count(YamlNode? schema, string key) => int.TryParse(Text(schema, key), out var count) ? count : null;
+
+    private string? Text(YamlNode? schema, string key) => ShapeNodes.Text(Fact(schema, key, 0));
+
+    /// <summary>A keyword of the schema, else of the first member of its <c>allOf</c> that declares it.</summary>
+    private YamlNode? Fact(YamlNode? schema, string key, int depth) =>
+        nodes.Child(schema, key) ?? Members(schema, depth).Select(member => Fact(member, key, depth + 1)).FirstOrDefault(fact => fact is not null);
+
+    /// <summary>The properties of the schema, then those of the members of its <c>allOf</c>, the first of a name kept.</summary>
+    private IEnumerable<KeyValuePair<string, YamlNode>> PropertiesOf(YamlNode? schema, int depth) =>
+        nodes.Entries(nodes.Child(schema, "properties")).Concat(Members(schema, depth).SelectMany(member => PropertiesOf(member, depth + 1))).DistinctBy(property => property.Key);
+
+    private HashSet<string> Required(YamlNode? schema, int depth) =>
+        [.. ShapeNodes.Items(nodes.Child(schema, "required")).Select(ShapeNodes.Text).OfType<string>(), .. Members(schema, depth).SelectMany(member => Required(member, depth + 1))];
+
+    /// <summary>The members of <c>allOf</c>, read no deeper than <see cref="DepthLimit"/>: members that hold one another end there.</summary>
+    private IEnumerable<YamlNode> Members(YamlNode? schema, int depth) =>
+        depth > DepthLimit ? [] : ShapeNodes.Items(nodes.Child(schema, "allOf")).Select(Resolved).OfType<YamlNode>();
+
+    /// <summary>
+    /// The schema a node declares: the one its local reference names, along a chain of references no longer than
+    /// <see cref="DepthLimit"/>; none for a reference to another file, one that names nothing, or a chain that loops.
+    /// </summary>
+    private YamlNode? Resolved(YamlNode? declared)
+    {
+        var schema = declared;
+        for (var hops = 0; nodes.Text(schema, "$ref") is not null; hops++)
+        {
+            schema = hops < DepthLimit ? Local(schema!, "schemas") : null;
+        }
+
+        return schema;
+    }
+
+    /// <summary>The component a local reference of this kind names (<c>#/components/schemas/Refund</c>); none otherwise.</summary>
+    private YamlNode? Local(YamlNode declared, string kind)
+    {
+        var prefix = "#/components/" + kind + "/";
+        var reference = nodes.Text(declared, "$ref");
+        return reference is not null && reference.StartsWith(prefix, StringComparison.Ordinal)
+            ? nodes.Child(nodes.Path(root, "components", kind), reference[prefix.Length..])
+            : null;
+    }
+}
