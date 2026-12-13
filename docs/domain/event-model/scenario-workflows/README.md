@@ -9,7 +9,7 @@ timeline
   title Workflows from Gherkin scenarios
   section Query
     ITeamSpaceLinks : Team context, the links of .foundry/dictionaries/links.yaml
-    ComposeScenarioWorkflows : Test design, one Arazzo workflow per scenario whose every step is grounded in the contract, its links from the contract, the dictionary or the observed Location header
+    ScenarioWorkflowsOf : Test design, one Arazzo workflow per scenario whose every step is grounded in the contract, its links from the contract, the dictionary or the observed Location header
     ProposeContractLinks : Contract governance, the minimal patch that adds the links deduced from traffic
     PreviewScenarioWorkflows : Proposal and decision, each workflow with its file, its digest and the checks of E1.10, and the links proposed to the contract
     DownloadScenarioWorkflow : Proposal and decision, the file of one workflow, only as previewed and checked
@@ -25,11 +25,11 @@ timeline
 
 ## Compose the workflows of the scenarios
 
-Context: Test design. Trigger: Proposal and decision, through the open host service `Foundry.Application.Shared.Design`, when a person builds the workflows of a contract from the team's feature files (Workflows screen, zone 1, « Build from Gherkin »). Before composing, Test design checks that the team may change the API of the contract (API ownership) and asks Team context for the Gherkin mappings ([Gherkin scenarios](../gherkin-scenarios/README.md#give-a-gherkin-generation-the-teams-mappings)).
+Context: Test design. Trigger: Proposal and decision, through its port `IScenarioWorkflowComposition`, answered by the published query of Test design (`Foundry.Application.Design.Published`), when a person builds the workflows of a contract from the team's feature files (Workflows screen, zone 1, « Build from Gherkin »). Before composing, Test design checks that the team may change the API of the contract (API ownership) and asks Team context for the Gherkin mappings ([Gherkin scenarios](../gherkin-scenarios/README.md#give-a-gherkin-generation-the-teams-mappings)).
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `ComposeScenarioWorkflows` (`Foundry.Application.Shared.Design`) | `TeamSpaceId: TeamSpaceId`, `Contract: ContractDocument`, `Features: list of FeatureDocument` |
+| Trigger | Query | `ScenarioWorkflowsOf` (`Foundry.Application.Design.Published`, `IDesignScenarioWorkflows`) | `TeamSpaceId: TeamSpaceId`, `Contract: ContractDocument`, `Features: list of FeatureDocument` |
 | Reads | Query | `ITeamSpaceMappings.GherkinOf` (Team context) | the step patterns of `.foundry/mappings.yaml`, in file order |
 | Reads | Gateway | `IScenarioReaderGateway` | the scenarios of each feature, in file order |
 | Reads | Gateway | `IWorkflowContractsGateway` | what the contract offers a workflow: per operation its `operationId`, its parameters, its first success status, the enumerated fields of its success body, its named examples and the `links` of its success response |
@@ -113,7 +113,7 @@ Context: Proposal and decision. Trigger: the person picks the contract and the f
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `PreviewScenarioWorkflows` (`Foundry.Application.Proposal`) | `TeamSpaceId`, `Contract: ContractDocument`, `Features: list of FeatureDocument` |
-| Then | Query | `ComposeScenarioWorkflows` | to Test design |
+| Then | Query | `ScenarioWorkflowsOf` | to Test design |
 | Then | Gateway | `IDeliveryChecks` | per built workflow, `Candidate: DeliveryCandidate` (its file `arazzo/<workflowId>.arazzo.yaml`, the contract it is built from, a title naming the file) |
 | Then | Query | `ProposeContractLinks` | to Contract governance, only when `ScenarioWorkflows.DeducedLinks` holds a link |
 | Outcome | Read Model | `ScenarioWorkflowsPreview` | `Workflows: ScenarioWorkflows`, `Deliveries: list of (Scenario, File, Digest: SHA-256 of the document, Checks: DeliveryVerdict)`, `Links: ContractLinksPreview?` (`File: text` — the contract's file name —, `Links: list of DeducedLinkView`, `Refused: list of DeducedLinkView`, `AddedLines: count`, `RemovedLines: count`, `Diff: list of (Kind: added \| removed \| unchanged, Text)`, `Digest: text` — the SHA-256 of the patched contract —), none when no link deduced from traffic is chained |
@@ -132,7 +132,7 @@ Context: Proposal and decision. Trigger: the person clicks « Download .arazzo.y
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `DownloadScenarioWorkflow` (`Foundry.Application.Proposal`) | `TeamSpaceId`, `Contract`, `Features`, `Scenario: ScenarioReference` (text), `Previewed: text` (the `Digest` the person read) |
-| Then | Query, Gateway | `ComposeScenarioWorkflows`, `IDeliveryChecks` | the same composition, then the checks |
+| Then | Query, Gateway | `ScenarioWorkflowsOf`, `IDeliveryChecks` | the same composition, then the checks |
 | Outcome | Read Model | `ScenarioWorkflowFile` | `Name: text` (`payer-une-commande.arazzo.yaml`), `Content: text` (YAML) |
 
 Rules:
@@ -157,7 +157,7 @@ Context: Proposal and decision. Trigger: the person clicks « Download the contr
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `DownloadContractLinks` (`Foundry.Application.Proposal`) | `TeamSpaceId`, `Contract`, `Features`, `Previewed: text` (the `Links.Digest` the person read) |
-| Then | Query | `ComposeScenarioWorkflows`, `ProposeContractLinks` | the same composition, then the same patch |
+| Then | Query | `ScenarioWorkflowsOf`, `ProposeContractLinks` | the same composition, then the same patch |
 | Outcome | Read Model | `ContractLinksFile` | `Name: text` (the contract's file name, `order-api-1.3.yaml`), `Content: text` (the patched contract) |
 
 Rules: the file is the patched contract the person previewed; when no link is proposed any more, or the patched contract's digest is not the one previewed (the traffic, the dictionary, the features or the contract changed), `ContractLinksOutdated`: the person previews again. Foundry writes the contract nowhere: the person commits the file she downloaded (the pull request of an uploaded contract is not offered).

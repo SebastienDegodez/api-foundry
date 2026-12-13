@@ -11,7 +11,7 @@ timeline
     GenerateExamples : with the technique state-transitions
   section Query
     ITeamSpaceTransitions : Team context, the transitions of .foundry/dictionaries/transitions.yaml
-    ComposeScenarioWorkflows : Test design, the workflows of the scenarios, then one per path of transitions
+    ScenarioWorkflowsOf : Test design, the workflows of the scenarios, then one per path of transitions
     ReportTransitionCoverage : Test design, transitions covered on transitions possible
   section Event
     ProposalSubmitted : raised by Proposal (Proposal and decision), unchanged
@@ -69,7 +69,7 @@ Context: Test design. Trigger: [Compose the workflows of the scenarios](../scena
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `ComposeScenarioWorkflows` (`Foundry.Application.Shared.Design`) | unchanged; `Features` may be empty |
+| Trigger | Query | `ScenarioWorkflowsOf` (`Foundry.Application.Design.Published`, `IDesignScenarioWorkflows`) | unchanged; `Features` may be empty |
 | Reads | Query | `ITeamSpaceLinks`, `ListObservedExchanges` | unchanged |
 | Then | Domain service | `StateTransitionsV1` | the lifecycles of the contract, their transitions described along the contract's and the team's links, their paths |
 | Then | Domain service | `LifecycleComposer` | one `ScenarioWorkflow` per path, each step grounded as a step of a scenario |

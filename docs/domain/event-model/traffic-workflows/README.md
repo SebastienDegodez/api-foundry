@@ -8,7 +8,7 @@ Contexts: [Test design](../design.md) (the sessions, the journeys, the compositi
 timeline
   title Workflows from correlated traffic
   section Query
-    ComposeTrafficWorkflows : Test design, the sessions of the correlated calls, one journey per first operation, its majority sequence as a workflow grounded in the contract, its variants
+    TrafficWorkflowsOf : Test design, the sessions of the correlated calls, one journey per first operation, its majority sequence as a workflow grounded in the contract, its variants
     PreviewTrafficWorkflows : Proposal and decision, each workflow with its file, its digest and the checks of E1.10
     DownloadTrafficWorkflow : Proposal and decision, the file of one workflow, only as previewed and checked
   section Event
@@ -20,11 +20,11 @@ timeline
 
 ## Compose the workflows of the correlated traffic
 
-Context: Test design. Trigger: Proposal and decision, through the open host service `Foundry.Application.Shared.Design`, when a person builds the workflows of a contract from the team's traffic (Workflows screen, zone 1, « Build from traffic », with the correlation of zone 4). Before composing, Test design checks that the team may change the API of the contract (API ownership).
+Context: Test design. Trigger: Proposal and decision, through its port `ITrafficWorkflowComposition`, answered by the published query of Test design (`Foundry.Application.Design.Published`), when a person builds the workflows of a contract from the team's traffic (Workflows screen, zone 1, « Build from traffic », with the correlation of zone 4). Before composing, Test design checks that the team may change the API of the contract (API ownership).
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `ComposeTrafficWorkflows` (`Foundry.Application.Shared.Design`) | `TeamSpaceId: TeamSpaceId`, `Contract: ContractDocument`, `Correlation: CorrelationView` (`Header: text` — `x-correlation-id`, the default when blank —, `TraceFallback: yes/no`) |
+| Trigger | Query | `TrafficWorkflowsOf` (`Foundry.Application.Design.Published`, `IDesignTrafficWorkflows`) | `TeamSpaceId: TeamSpaceId`, `Contract: ContractDocument`, `Correlation: CorrelationView` (`Header: text` — `x-correlation-id`, the default when blank —, `TraceFallback: yes/no`) |
 | Reads | Gateway | `IWorkflowContractsGateway` | what the contract offers a workflow (unchanged) |
 | Reads | Query | `ListObservedExchanges` (Traffic observation) | the exchanges the team space keeps, in the order they were kept, with their request and response headers and their trace id |
 | Reads | Query | `ITeamSpaceLinks` (Team context) | the links the team declares (unchanged) |
@@ -62,7 +62,7 @@ Context: Proposal and decision. Trigger: the person picks the contract, sets the
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `PreviewTrafficWorkflows` (`Foundry.Application.Proposal`) | `TeamSpaceId`, `Contract: ContractDocument`, `Correlation: CorrelationView` |
-| Then | Query | `ComposeTrafficWorkflows` | to Test design |
+| Then | Query | `TrafficWorkflowsOf` | to Test design |
 | Then | Gateway | `IDeliveryChecks` | per built workflow, its `DeliveryCandidate` (its file, the contract it is built from), as for a scenario's |
 | Outcome | Read Model | `TrafficWorkflowsPreview` | `Workflows: TrafficWorkflows`, `Deliveries: list of (Scenario, WorkflowId, File, Digest: SHA-256 of the document, Checks: DeliveryVerdict)` |
 
@@ -77,7 +77,7 @@ Context: Proposal and decision. Trigger: the person clicks « Download .arazzo.y
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `DownloadTrafficWorkflow` (`Foundry.Application.Proposal`) | `TeamSpaceId`, `Contract`, `Correlation`, `WorkflowId: text`, `Previewed: text` (the `Digest` the person read) |
-| Then | Query, Gateway | `ComposeTrafficWorkflows`, `IDeliveryChecks` | the same composition, then the checks |
+| Then | Query, Gateway | `TrafficWorkflowsOf`, `IDeliveryChecks` | the same composition, then the checks |
 | Outcome | Read Model | `ScenarioWorkflowFile` | `Name: text` (`traffic-createorder.arazzo.yaml`), `Content: text` (YAML) |
 
 Rules: the file is the document the person previewed; when the journey no longer gives that workflow or its document's digest is not the one previewed (new traffic, another correlation, the contract or the links changed), `ScenarioWorkflowOutdated`: the person previews again. A document a check fails on is `DeliveryBlocked`.

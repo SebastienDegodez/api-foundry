@@ -3,7 +3,7 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Application.Shared.Design;
 
 /// <summary>
-/// Published read model: the workflow of each scenario, built or not, and what was not read (E3.1 to E3.4). Evolution rule:
+/// Read model of Shared: the workflow of each scenario, built or not, and what was not read (E3.1 to E3.4). Evolution rule:
 /// additions only.
 /// </summary>
 public sealed record ScenarioWorkflows(ValueList<ScenarioWorkflows.ScenarioWorkflowView> Workflows, ValueList<ScenarioWorkflows.UnreadView> Unread, ValueList<ScenarioWorkflows.DeducedLinkView> DeducedLinks)

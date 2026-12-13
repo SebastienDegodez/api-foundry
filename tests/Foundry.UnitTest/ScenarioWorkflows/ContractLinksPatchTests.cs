@@ -3,6 +3,7 @@ using Foundry.Application.Shared.ContractAudits;
 using Workflows = Foundry.Application.Shared.Design.ScenarioWorkflows;
 using Foundry.Domain.Contract;
 using Foundry.Domain.Design;
+using Foundry.Domain.Proposal;
 
 namespace Foundry.UnitTest.ScenarioWorkflows;
 
@@ -37,7 +38,7 @@ public sealed class ContractLinksPatchTests
         Assert.Equal(
             ["order-api-1.3.yaml", "1", "0", "2"],
             [preview.File, preview.AddedLines.ToString(System.Globalization.CultureInfo.InvariantCulture), preview.RemovedLines.ToString(System.Globalization.CultureInfo.InvariantCulture), preview.Diff.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)]);
-        Assert.Equal(ContractCorrections.Digest("openapi: 3.0.3\n# 1\n"), preview.Digest);
+        Assert.Equal(ContentDigest.Of("openapi: 3.0.3\n# 1\n").Value, preview.Digest);
         Assert.Equal("openapi: 3.0.3\n# 1\n", patch.AsPreviewed(Contract.Name, preview.Digest));
         Assert.Throws<ContractLinksOutdatedException>(() => patch.AsPreviewed(Contract.Name, new string('0', 64)));
     }

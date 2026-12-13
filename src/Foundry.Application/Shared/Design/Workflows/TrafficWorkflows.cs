@@ -3,7 +3,7 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Application.Shared.Design;
 
 /// <summary>
-/// Published read model: the workflow of each journey the traffic correlates, built or not, and what was not read (E3.1,
+/// Read model of Shared: the workflow of each journey the traffic correlates, built or not, and what was not read (E3.1,
 /// §14 H9). Only operations, names, runtime expressions and counts: no value of the traffic (§11 Données). Evolution rule:
 /// additions only.
 /// </summary>
