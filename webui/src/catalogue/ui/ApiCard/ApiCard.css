@@ -1,0 +1,152 @@
+/* The card of one API, as the mock-up of the catalogue draws it: a white card, its name and its protocol in a coloured
+   chip, its owner and version in chips, then its facts, each after the dot of its tone. Every text passes AA in Paper and
+   Deep Ink: the coloured chips write their colour, drawn toward the ink, on a light tint of it. */
+@scope (.api-card) {
+  :scope {
+    display: flex;
+    flex-direction: column;
+    gap: 0.7em;
+    min-width: 0;
+    padding: 1.1em 1.15em 1em;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+  }
+  header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.6em;
+  }
+  h3 {
+    margin: 0;
+    min-width: 0;
+    font-size: 1.07em;
+    overflow-wrap: anywhere;
+  }
+  h3 button {
+    font: inherit;
+    font-weight: 600;
+    color: var(--ink);
+    text-align: left;
+    background: none;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+  }
+  h3 button:hover,
+  h3 button:focus-visible {
+    color: var(--primary);
+    text-decoration: underline;
+  }
+  .protocol,
+  .meta > * {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.15em 0.65em;
+    border-radius: 999px;
+    font-size: 0.85em;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  .protocol {
+    flex: none;
+    color: var(--muted);
+    background: var(--soft);
+  }
+  .protocol.rest {
+    color: color-mix(in srgb, var(--rest) 70%, var(--ink));
+    background: color-mix(in srgb, var(--rest) 8%, var(--surface));
+  }
+  .protocol.event {
+    color: color-mix(in srgb, var(--event) 70%, var(--ink));
+    background: color-mix(in srgb, var(--event) 8%, var(--surface));
+  }
+  .protocol.graphql {
+    color: color-mix(in srgb, var(--graphql) 70%, var(--ink));
+    background: color-mix(in srgb, var(--graphql) 8%, var(--surface));
+  }
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4em;
+    margin: 0;
+  }
+  .meta > * {
+    color: var(--muted);
+    background: var(--soft);
+    border: 1px solid transparent;
+  }
+  .meta .owner.team {
+    color: var(--ink);
+    background: var(--surface);
+    border-color: var(--line);
+  }
+  .meta .owner.unknown {
+    font-style: italic;
+  }
+  .meta .version {
+    font-family: var(--mono);
+  }
+  /* The dated review of a proposed contract: the AI colour of the theme, as the mock-up draws « contrat proposé ». */
+  .meta .proposal {
+    font: inherit;
+    font-size: 0.85em;
+    font-weight: 500;
+    white-space: normal;
+    text-align: left;
+    color: color-mix(in srgb, var(--ai) 70%, var(--ink));
+    background: color-mix(in srgb, var(--ai) 8%, var(--surface));
+    cursor: pointer;
+  }
+  .meta .proposal:hover,
+  .meta .proposal:focus-visible {
+    text-decoration: underline;
+  }
+  .facts {
+    display: grid;
+    gap: 0.4em;
+    margin: auto 0 0;
+    padding: 0.7em 0 0;
+    list-style: none;
+    border-top: 1px solid var(--soft);
+    font-size: 0.92em;
+  }
+  .facts li {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6em;
+  }
+  /* The dot of a fact: green when nothing is to look at, amber when something is, hollow when there is nothing yet. */
+  .facts li::before {
+    content: '';
+    flex: none;
+    width: 0.55em;
+    height: 0.55em;
+    border-radius: 50%;
+    border: 1.5px solid var(--muted);
+    transform: translateY(-0.05em);
+  }
+  .facts li.ok::before {
+    background: var(--accepted);
+    border-color: var(--accepted);
+  }
+  .facts li.warn::before {
+    background: var(--warning);
+    border-color: var(--warning);
+  }
+  .facts li.imported {
+    color: var(--muted);
+  }
+  .facts li.imported::before {
+    visibility: hidden;
+  }
+  /* A failed audit: the warning colour of the theme. */
+  .facts li.audit.failed {
+    color: var(--warning);
+  }
+  footer {
+    display: flex;
+    justify-content: flex-end;
+  }
+}
