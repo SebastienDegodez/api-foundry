@@ -270,6 +270,7 @@ graph TD
   R1b["[ ] {R1b} ReviseTeamFolder: the revision rule goes to Domain.TeamContext; TeamFolderChanges callers read the folder through their ports. test: harness; the class leaves the known gaps of T7<br/>discovered: ab04bc7<br/>error: src/Foundry.Application/Shared/TeamContext/ReviseTeamFolder.cs"]
   R2a["[ ] {R2a} TeamRulesets: the ruleset choice goes to Domain.Contract (value object from AuditRuleChoices); its callers read IAuditRuleChoices themselves. test: harness; the class leaves the known gaps of T7<br/>discovered: ab04bc7<br/>error: src/Foundry.Application/Shared/ContractAudits/TeamRulesets.cs:14"]
   R2b["[ ] {R2b} OwnedAudits: the ownership filter goes to Domain.Contract; each audit use case reads its ports itself. test: harness; the class leaves the known gaps of T7<br/>discovered: ab04bc7<br/>error: src/Foundry.Application/Shared/ContractAudits/OwnedAudits.cs:12"]
+  R3a0["[ ] {R3a0} git mv ImportedApi, OwnedApi and ImportedApiProtocol from Application/Shared/Design to Foundry.Domain.Design (they hold only domain types: ApiIdentity, RepositoryName, ApiOwner); namespaces and usings only, no behaviour change (decided 2026-12-13: the ownership mapping is business logic, so it goes to the domain, option a). test: harness<br/>discovered: R3a worker<br/>error: src/Foundry.Application/Shared/Design/ApiOwnership.cs:24-35: the mapping ImportedApi to OwnedApi uses Application types a Domain value object cannot reference"]
   R3a["[ ] {R3a} ApiOwnership and ApiChangeRights: ApiOwner already holds the rule (U1a); each Propose* and ProjectCatalogue reads IMicrocksContractsGateway and IRepositoryOwners and asks ApiOwner. test: harness; the class leaves the known gaps of T7<br/>discovered: ab04bc7<br/>error: src/Foundry.Application/Shared/Design/ApiOwnership.cs:10, ApiChangeRights.cs:13"]
   R3b["[ ] {R3b} TeamContractSources (U4b) and TeamRestContracts: the source choice goes to Domain.Design (value object TeamContractList); ListTeamContracts, ListServedHosts, TrafficFlows, PathPatterns read the sources themselves. test: harness; the class leaves the known gaps of T7<br/>discovered: ab04bc7<br/>error: src/Foundry.Application/Shared/Design/ListTeamContracts/TeamContractSources.cs:13, Design/TeamRestContracts.cs"]
   R3c["[ ] {R3c} PullRequestContracts, ScenarioFeatureReader, WorkflowViewBuilder, ScenarioLinks: inlined in their use cases, any rule to Domain.Design. test: harness; the class leaves the known gaps of T7<br/>discovered: ab04bc7<br/>error: src/Foundry.Application/Shared/Design/PullRequestContracts/PullRequestContracts.cs:11, ComposeScenarioWorkflows/ScenarioFeatureReader.cs:10, WorkflowViewBuilder.cs:11, Design/ScenarioLinks.cs:13"]
@@ -303,6 +304,8 @@ graph TD
   R1a -.requires.-> T7
   R2a -.requires.-> T7
   R3a -.requires.-> T7
+  R3a -.requires.-> R3a0
+  R --> R3a0
   R4a -.requires.-> T7
   R5a -.requires.-> T7
   R6 -.requires.-> T7
@@ -369,7 +372,7 @@ graph TD
   S5 -.requires.-> C4b
   S6 -.requires.-> C5
   S6 -.requires.-> E2
-  class T,T1,T2,T3,T4,T5,T6,T7,C1,C2a,C2a1,C2b,C2c,C2d,C3a,C3b,C3c,C3d,C4a,C4b,C4c,C5,R,R1a,R1b,R2a,R2b,R3a,R3b,R3c,R4a,R4b,R4c,R5a,R5b,R5c,R6,R7a,R7b,R7c,E,E2,E3,K,K1,K2,K3,M,M1,X,X1,X2 observed
+  class T,T1,T2,T3,T4,T5,T6,T7,C1,C2a,C2a1,C2b,C2c,C2d,C3a,C3b,C3c,C3d,C4a,C4b,C4c,C5,R,R1a,R1b,R2a,R2b,R3a0,R3a,R3b,R3c,R4a,R4b,R4c,R5a,R5b,R5c,R6,R7a,R7b,R7c,E,E2,E3,K,K1,K2,K3,M,M1,X,X1,X2 observed
   class A1,M2,U7a,U7b,U7c,U7d,U7e,U8a,U8b obsolete
   Y["[ ] {Y} Async: I/O is async end to end with the CancellationToken of the entry point; the Domain stays synchronous and pure; not a prerequisite of the other waves; a port created by another leaf is born async with a CancellationToken last<br/>discovered: 28e0438<br/>error: src/Foundry.Application and src/Foundry.Domain: 135 port interfaces, none returns a Task; 110 adapters, 152 use cases, 99 Api endpoints synchronous; no Ctrl+C token in src/Foundry.Cli/Program.cs:9"]
   YT1["[x] {YT1} Tests only: no blocking wait in src, read in the IL through Mono.Cecil (calls to Task.Wait, Task of T get_Result, TaskAwaiter GetResult), so a property named Result is not a false positive; known gaps the four files below; counter-example fixture that calls GetAwaiter().GetResult(). test: harness<br/>discovered: 28e0438<br/>error: src/Foundry.Infrastructure/Proposal/FileProposalStore.cs:351, TeamContext/DeclarationFiles.cs:41-42, Ai/CopilotCliEngine.cs:123, Ai/OpenAiCompatibleEngine.cs:121 and 257: GetAwaiter().GetResult()"]
