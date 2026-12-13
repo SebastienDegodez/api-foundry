@@ -14,8 +14,6 @@ namespace Foundry.Application.Catalogue;
 /// </summary>
 internal static partial class OperationContextWords
 {
-    /// <summary>The kinds of the contract the page names; any other one, or none, is « type non précisé ».</summary>
-    private static readonly string[] Kinds = ["string", "integer", "number", "boolean", "object", "array"];
 
     [GeneratedRegex(@"^(-?)(\d+)(?:\.(\d+))?$")]
     private static partial Regex Number { get; }
@@ -85,7 +83,7 @@ internal static partial class OperationContextWords
 
     private static Phrase KindText(DescribedType type)
     {
-        if (type.Kind is not { } kind || !Kinds.Contains(kind))
+        if (type.Kind is not { } kind || !IsNamed(kind))
         {
             return Label("ui.operations.type.unknown");
         }
@@ -95,7 +93,7 @@ internal static partial class OperationContextWords
             return Label("ui.operations.type." + kind);
         }
 
-        return type.Items is { } items && Kinds.Contains(items) ? Label("ui.operations.type.array." + items) : Label("ui.operations.type.array");
+        return type.Items is { } items && IsNamed(items) ? Label("ui.operations.type.array." + items) : Label("ui.operations.type.array");
     }
 
     /// <summary>Required or optional first, then its values, its bounds, its length, its pattern and its number of items.</summary>
@@ -165,6 +163,9 @@ internal static partial class OperationContextWords
     private static Phrase ReviewerText(OperationExampleViewModel example) => example.ReviewedAt is { } at
         ? Label("ui.operations.examples.reviewedBy", example.ReviewedBy ?? string.Empty, Day(at))
         : Label("ui.operations.examples.reviewedByUndated", example.ReviewedBy ?? string.Empty);
+
+    /// <summary>The kinds of the contract the page names; any other one, or none, is « type non précisé ».</summary>
+    private static bool IsNamed(string? kind) => kind is "string" or "integer" or "number" or "boolean" or "object" or "array";
 
     private static string Day(DateTimeOffset at) => at.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 

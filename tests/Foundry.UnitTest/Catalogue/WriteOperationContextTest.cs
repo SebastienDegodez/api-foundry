@@ -99,6 +99,10 @@ public sealed class WriteOperationContextTest
     public static TheoryData<string, DescribedType, string> Types => new()
     {
         { "a kind the page names", new("boolean", null, null, null), "ui.operations.type.boolean" },
+        { "a text", new("string", null, null, null), "ui.operations.type.string" },
+        { "a whole number", new("integer", null, null, null), "ui.operations.type.integer" },
+        { "a number", new("number", null, null, null), "ui.operations.type.number" },
+        { "an object", new("object", null, null, null), "ui.operations.type.object" },
         { "no kind", new(null, null, null, null), "ui.operations.type.unknown" },
         { "a kind the page does not name", new("file", null, null, null), "ui.operations.type.unknown" },
         { "an array of a kind the page names", new("array", "integer", null, null), "ui.operations.type.array.integer" },
@@ -185,6 +189,37 @@ public sealed class WriteOperationContextTest
             + "ui.operations.examples.technique(ui.technique.nominal)\nui.operations.examples.provenance(ui.origin.kind.dictionary)\n"
             + "ui.operations.examples.automatic\nui.operations.examples.delivered(2026-12-09)\n```\n", context, StringComparison.Ordinal);
         Assert.DoesNotContain("ui.operations.examples.none", context, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_reviewed_example_whose_reviewer_Foundry_does_not_know_names_none()
+    {
+        var delivered = new DateTimeOffset(2026, 12, 8, 10, 0, 0, TimeSpan.Zero);
+        var page = Bare with
+        {
+            Operation = Bare.Operation! with
+            {
+                Examples = new OperationExamplesViewModel(
+                    [
+                        new("relu-date", "nominal", "201", "nominal", [], null, delivered, delivered),
+                        new("relu-sans-date", "nominal", "201", "nominal", [], null, null, delivered),
+                    ],
+                    []),
+            },
+        };
+
+        var context = Write(page);
+
+        Assert.Contains("ui.operations.examples.reviewedBy(; 2026-12-08)\n```", context, StringComparison.Ordinal);
+        Assert.Contains("ui.operations.examples.reviewedByUndated()\n```", context, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_fence_is_longer_than_the_longest_run_of_backticks_not_the_shortest()
+    {
+        var page = Bare with { Operation = new OperationPageViewModel("notes.create", "POST /notes", "``a`````b", []) };
+
+        Assert.Contains("``````text\nnotes.create\nPOST /notes\n``a`````b\n``````\n", Write(page), StringComparison.Ordinal);
     }
 
     [Fact]
