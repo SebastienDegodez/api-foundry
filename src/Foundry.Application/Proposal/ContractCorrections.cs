@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using Foundry.Application.Shared.Contract;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
@@ -32,8 +30,7 @@ public sealed class ContractCorrections(ClassifyCompatibilityUseCase classify, I
     }
 
     /// <summary>The SHA-256 of a corrected text, in hexadecimal: what a preview shows and the pull request must still hold.</summary>
-    public static string Digest(string revised) =>
-        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(revised)));
+    public static string Digest(string revised) => ContentDigest.Sha256(revised);
 
     /// <summary>
     /// The digest of a prepared correction: of its corrected text and of the repository, branch and file path its pull

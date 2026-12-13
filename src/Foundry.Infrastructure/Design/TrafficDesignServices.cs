@@ -18,10 +18,10 @@ using Foundry.Infrastructure.GeneratedDocuments;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.HarImport;
 using Foundry.Infrastructure.Messages;
+using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.Microcks;
 using Foundry.Infrastructure.OpenApi;
 using Foundry.Infrastructure.Proposal;
-using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.Settings;
 using Foundry.Infrastructure.Stores;
 using Foundry.Infrastructure.TeamContext;
@@ -195,7 +195,8 @@ public static class TrafficDesignServices
         services.TryAddSingleton<PreviewTrafficContractUseCase>();
         services.TryAddSingleton<DownloadTrafficContractUseCase>();
         services.TryAddSingleton<IWorkflowTeamInputsGateway, Foundry.Infrastructure.Design.TeamWorkflowInputs>();
-        services.TryAddSingleton<ComposeTrafficWorkflowsUseCase>();
+        services.TryAddSingleton<IDesignTrafficWorkflows, TrafficWorkflowsOfDesign>();
+        services.TryAddSingleton<IWorkflowComposition, DesignWorkflowComposition>();
         services.TryAddSingleton<PreviewTrafficWorkflowsUseCase>();
         services.TryAddSingleton<DownloadTrafficWorkflowUseCase>();
     }

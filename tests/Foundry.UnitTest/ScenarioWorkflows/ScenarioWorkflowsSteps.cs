@@ -1,7 +1,7 @@
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Design;
 // Bindings of scenario-workflows.feature and workflow-links.feature: the scenarios enter through Test design's
-// ComposeScenarioWorkflowsUseCase and Proposal and decision's PreviewScenarioWorkflowsUseCase and
+// ScenarioWorkflowsOfDesign and Proposal and decision's PreviewScenarioWorkflowsUseCase and
 // DownloadScenarioWorkflowUseCase, wired as the composition root wires them. Claire's feature files, her team's mappings and
 // Order API 1.3 are in-memory doubles (ClaireFeatures, ClaireMappings, OrderApiWorkflowContract); Microcks, for the API
 // ownership rule, is the in-memory InMemorySources; the document is written by FlatWorkflowDocuments, one line per scalar; the
@@ -11,6 +11,7 @@ using Foundry.UnitTest.ContractCorrection;
 using Foundry.UnitTest.DeliveryPreview;
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
@@ -46,7 +47,7 @@ public sealed class ScenarioWorkflowsSteps
     private readonly OrderApiWorkflowContract orderApi = new();
     private readonly ClaireLinks links = new(PaymentsTeam);
     private readonly PaymentsTraffic traffic = new();
-    private readonly ComposeScenarioWorkflowsUseCase compose;
+    private readonly ScenarioWorkflowsOfDesign compose;
     private readonly ScriptedDeliveryChecks checks = new();
     private readonly PreviewScenarioWorkflowsUseCase preview;
     private readonly DownloadScenarioWorkflowUseCase download;
@@ -59,14 +60,15 @@ public sealed class ScenarioWorkflowsSteps
 
     public ScenarioWorkflowsSteps()
     {
-        compose = new ComposeScenarioWorkflowsUseCase(
+        compose = new ScenarioWorkflowsOfDesign(
             new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), contractReader),
             new PreparedWorkflowContracts(orderApi.Contract),
             new ScenarioFeatureReader(features),
             TeamInputs.Of(PaymentsTeam, links, new InMemoryTeamFolder(), traffic, mappings),
             new WorkflowViewBuilder(new FlatWorkflowDocuments()));
-        preview = new PreviewScenarioWorkflowsUseCase(compose, checks, new ProposeContractLinksUseCase(sources));
-        download = new DownloadScenarioWorkflowUseCase(compose, checks);
+        var composition = new WorkflowCompositionDouble(compose, null);
+        preview = new PreviewScenarioWorkflowsUseCase(composition, checks, new ProposeContractLinksUseCase(sources));
+        download = new DownloadScenarioWorkflowUseCase(composition, checks);
         contractDownload = new DownloadContractLinksUseCase(preview);
         contractReader.Prepare(
             ContractFile,
@@ -481,7 +483,7 @@ public sealed class ScenarioWorkflowsSteps
 
     /// <summary>The id of the workflow of that scenario, composed without a preview.</summary>
     private string ComposedId(string name) =>
-        compose.Compose(new ComposeScenarioWorkflowsQuery(PaymentsTeam, Contract, features.Documents().ToValueList())).Workflows
+        compose.Compose(PaymentsTeam, Contract, features.Documents().ToValueList()).Workflows
             .First(workflow => workflow.Name == name).WorkflowId;
 
     private static string Reference(string name) => ScenarioReference.Of("features/order-flow.feature", name).Text();

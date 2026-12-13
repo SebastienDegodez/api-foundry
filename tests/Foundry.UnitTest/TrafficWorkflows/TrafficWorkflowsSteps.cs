@@ -1,6 +1,6 @@
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Design;
-// Bindings of traffic-workflows.feature: the scenarios enter through Test design's ComposeTrafficWorkflowsUseCase and
+// Bindings of traffic-workflows.feature: the scenarios enter through Test design's TrafficWorkflowsOfDesign and
 // Proposal and decision's PreviewTrafficWorkflowsUseCase and DownloadTrafficWorkflowUseCase, wired as the composition root
 // wires them. The traffic is the in-memory exchange log CorrelatedTraffic, read through Traffic observation's
 // ListObservedExchangesUseCase; Order API 1.3 is the in-memory OrderApiWorkflowContract; Microcks, for the API ownership
@@ -8,6 +8,7 @@ using Foundry.Infrastructure.Design;
 // format checks pass (ScriptedDeliveryChecks). Scenario names start with their number (S1_, S2_).
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
@@ -46,14 +47,15 @@ public sealed partial class TrafficWorkflowsSteps
 
     public TrafficWorkflowsSteps()
     {
-        var compose = new ComposeTrafficWorkflowsUseCase(
+        var compose = new TrafficWorkflowsOfDesign(
             new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), contractReader),
             new PreparedWorkflowContracts(orderApi.Contract),
             new FlatWorkflowDocuments(),
             TeamInputs.Of(PaymentsTeam, new ClaireLinks(PaymentsTeam), new Foundry.UnitTest.TeamSpace.InMemoryTeamFolder(), traffic));
         var checks = new ScriptedDeliveryChecks();
-        preview = new PreviewTrafficWorkflowsUseCase(compose, checks);
-        download = new DownloadTrafficWorkflowUseCase(compose, checks);
+        var composition = new WorkflowCompositionDouble(null, compose);
+        preview = new PreviewTrafficWorkflowsUseCase(composition, checks);
+        download = new DownloadTrafficWorkflowUseCase(composition, checks);
         contractReader.Prepare(
             ContractFile,
             ContractMother.RestContract(ApiIdentity.Of("Order API", "1.3").DisplayName(), [new OperationKey("POST /orders"), new OperationKey("GET /orders/{orderId}")]));

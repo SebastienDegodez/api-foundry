@@ -16,7 +16,7 @@ namespace Foundry.Application.Proposal;
 /// Nothing is kept: the downloads compose again from the same uploads and compare the digest.
 /// </summary>
 public sealed class PreviewScenarioWorkflowsUseCase(
-    ComposeScenarioWorkflowsUseCase compose,
+    IWorkflowComposition composition,
     IDeliveryChecks checks,
     ProposeContractLinksUseCase links)
 {
@@ -32,7 +32,7 @@ public sealed class PreviewScenarioWorkflowsUseCase(
     }
 
     internal ScenarioWorkflows Workflows(TeamSpaceId teamSpaceId, ContractDocument contract, ValueList<FeatureDocument> features) =>
-        compose.Compose(new ComposeScenarioWorkflowsQuery(teamSpaceId, contract, features));
+        composition.Scenario(teamSpaceId, contract, features);
 
     /// <summary>The links added to the contract; none when no link is deduced.</summary>
     internal ContractLinksPatch Patch(ContractDocument contract, IReadOnlyList<ScenarioWorkflows.DeducedLinkView> deduced)
@@ -58,7 +58,7 @@ public sealed class PreviewScenarioWorkflowsUseCase(
                 added.Count == 0
                     ? []
                     : differences.Stream().Select(line => new DeliveryPreviewViewModel.DiffLine(Enum.Parse<DeliveryPreviewViewModel.LineKind>(line.Change.ToString()), line.Text)).ToValueList(),
-                added.Count == 0 ? string.Empty : ContractCorrections.Digest(revised)),
+                added.Count == 0 ? string.Empty : ContentDigest.Sha256(revised)),
             revised);
     }
 
@@ -72,5 +72,5 @@ public sealed class PreviewScenarioWorkflowsUseCase(
             link.Calls);
 
     private static ScenarioWorkflowsPreview.WorkflowDeliveryView Delivery(ScenarioWorkflows.ScenarioWorkflowView workflow, CheckReport report) =>
-        new(workflow.Scenario, workflow.WorkflowId, workflow.File, ContractCorrections.Digest(workflow.Document), DeliveryVerdict.Of(report));
+        new(workflow.Scenario, workflow.WorkflowId, workflow.File, ContentDigest.Sha256(workflow.Document), DeliveryVerdict.Of(report));
 }

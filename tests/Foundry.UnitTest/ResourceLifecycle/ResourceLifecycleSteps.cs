@@ -1,7 +1,7 @@
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Design;
 // Bindings of resource-lifecycle.feature: the generation enters through GenerateExamplesUseCase with the catalogue Foundry
-// loads at start-up, the workflows through Test design's ComposeScenarioWorkflowsUseCase and the coverage through
+// loads at start-up, the workflows through Test design's ScenarioWorkflowsOfDesign and the coverage through
 // ReportTransitionCoverageUseCase, wired as the composition root wires them. Order API 2.0 is in-memory, in the shapes the
 // contract reader of a generation (OrderLifecycleContract) and the workflow contracts gateway (OrderApiWorkflowContract)
 // answer; Claire's declared transitions are ClaireTransitions. The swagger-parser readers, the file-system reader of
@@ -157,13 +157,13 @@ public sealed partial class ResourceLifecycleSteps
 
     [When(@"Claire construit les workflows d'Order API 2.0")]
     public void ClaireBuildsTheWorkflows() =>
-        composed = new ComposeScenarioWorkflowsUseCase(
+        composed = new ScenarioWorkflowsOfDesign(
             new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), contractReader),
             new PreparedWorkflowContracts(orderApi.Contract),
             new ScenarioFeatureReader(new ClaireFeatures()),
             TeamInputs.Of(PaymentsTeam, links, teamFolder, traffic),
             new WorkflowViewBuilder(new FlatWorkflowDocuments()))
-            .Compose(new ComposeScenarioWorkflowsQuery(PaymentsTeam, Contract, new ValueList<FeatureDocument>([])));
+            .Compose(PaymentsTeam, Contract, new ValueList<FeatureDocument>([]));
 
     [Then(@"^un workflow décrit le chemin « ([^»]+) » :$")]
     public void AWorkflowDescribesThePath(string path, DataTable steps)

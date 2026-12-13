@@ -22,15 +22,12 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.PipelineGeneration.RunPipelineGenerationUseCase",
         "Foundry.Application.Proposal.CorrectItemUseCase",
         "Foundry.Application.Proposal.DownloadContractLinksUseCase",
-        "Foundry.Application.Proposal.DownloadScenarioWorkflowUseCase",
-        "Foundry.Application.Proposal.DownloadTrafficWorkflowUseCase",
         "Foundry.Application.Proposal.OpenContractCorrectionPullRequestUseCase",
         "Foundry.Application.Proposal.OpenContractUpdatePullRequestUseCase",
         "Foundry.Application.Proposal.PreviewContractCorrectionUseCase",
         "Foundry.Application.Proposal.PreviewContractUpdateUseCase",
         "Foundry.Application.Proposal.PreviewScenarioWorkflowsUseCase",
         "Foundry.Application.Proposal.PreviewTrafficContractUseCase",
-        "Foundry.Application.Proposal.PreviewTrafficWorkflowsUseCase",
         "Foundry.Application.Shared.Design.RetrieveChangeableImportedContractUseCase",
     ];
 
@@ -56,8 +53,6 @@ internal static class UseCaseKnownGaps
     /// <summary>The published shared code that still uses a feature folder (a prefix: the type and its nested types).</summary>
     public static readonly string[] SharedUsingAFeature =
     [
-        "Foundry.Application.Shared.Design.ComposeScenarioWorkflowsUseCase",
-        "Foundry.Application.Shared.Design.ComposeTrafficWorkflowsUseCase",
         "Foundry.Application.Shared.Design.ReportTransitionCoverageUseCase",
         "Foundry.Application.Shared.Design.ScenarioFeatureReader",
         "Foundry.Application.Shared.Design.WorkflowViewBuilder",
