@@ -40,7 +40,7 @@ describe('CatalogueWithChanges', () => {
     await waitFor(() => expect(container.querySelector('#catalogue .api-card button.operations')).not.toBeNull());
     fireEvent.click(container.querySelector('#catalogue .api-card button.operations')!);
     expect(container.querySelector('#catalogue')).toBeNull();
-    await waitFor(() => expect(container.querySelector('#operations .sidebar li button')?.textContent).toBe('refunds.create'));
+    await waitFor(() => expect(container.querySelector('#operations .sidebar li button')?.getAttribute('title')).toBe('refunds.create'));
     expect(apiPage).toHaveBeenCalledWith('acme-payments');
     fireEvent.click(container.querySelector('#operations nav.crumbs button')!);
     expect(container.querySelector('#operations')).toBeNull();
