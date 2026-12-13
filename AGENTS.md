@@ -87,7 +87,7 @@ Keep this table and the `commands` block of `skraft-config.json` identical in me
 - A decision journal is not an aggregate by default: its adapter checks the bound under the journal's lock; a short overrun under concurrency is tolerated, the next entry is refused.
 - An effect in another aggregate or context that may fail without refusing the command is a domain event: the aggregate returns it, the use case publishes it after the save through the in-process dispatcher of `Foundry.SharedKernel.Events`; a failing handler is logged and the command is not undone.
 - Never add MediatR, a command bus or a query bus. Register every domain event handler explicitly, without reflection.
-- Give a use case at most five constructor parameters (architecture test) and any other constructor or method at most seven (Sonar). Over the bound, extract a domain service or a consumer port.
+- Give every constructor at most six parameters, and a use case at most five (architecture test). Over the bound, extract a domain service or a consumer port.
 - Apply Object Calisthenics strictly in `Foundry.Domain`: at most two instance fields, no `else`, one level of indentation, first-class collections, wrapped primitives, no abbreviation.
 - Never add an entry to a known-gaps list of the architecture tests (`UseCaseKnownGaps`); fix the code. These lists only shrink, until they are empty.
 - Move a type to its folder with `git mv` only.
