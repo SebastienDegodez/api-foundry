@@ -67,7 +67,7 @@ public sealed partial class CatalogueTrafficDivergencesSteps
     private readonly Dictionary<string, (ApiIdentity Api, TeamSpaceId CountedBy)> imported = new(StringComparer.Ordinal);
     private readonly List<string> observedValues = [];
     private DateTimeOffset moment = LastHour + TimeSpan.FromHours(2);
-    private ApiState? state;
+    private ContractState? state;
     private CatalogueViewModel? opened;
 
     public CatalogueTrafficDivergencesSteps()
@@ -84,7 +84,8 @@ public sealed partial class CatalogueTrafficDivergencesSteps
             new ClassifyCompatibilityUseCase(shapes),
             new TestDesignTrafficDivergences(new CountApiDivergencesUseCase(volume, journal, DivergenceDecisionsBound.Default), threshold),
             sources,
-            clock);
+            clock,
+            NoProposedApis.Instance);
         read = new ReadCatalogueUseCase(sources, threshold, clock);
     }
 
@@ -128,7 +129,7 @@ public sealed partial class CatalogueTrafficDivergencesSteps
     public void TheCatalogueHoldsUnderTheStateFilter(string apis)
     {
         Catalogue(apis);
-        state = ApiState.WithDivergences;
+        state = ContractState.WithDivergences;
         opened = Read(CatalogueScope.All);
     }
 
@@ -139,7 +140,7 @@ public sealed partial class CatalogueTrafficDivergencesSteps
     [When(@"^Karim choisit le filtre d'état « avec écarts »(?: sous « Toutes »)?$")]
     public void KarimChoosesTheStateFilter()
     {
-        state = ApiState.WithDivergences;
+        state = ContractState.WithDivergences;
         opened = Read(CatalogueScope.All);
     }
 

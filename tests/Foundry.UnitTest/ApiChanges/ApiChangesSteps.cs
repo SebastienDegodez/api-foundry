@@ -19,6 +19,7 @@ using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.ContractCompatibility;
+using Foundry.UnitTest.Catalogue;
 using Reqnroll;
 
 namespace Foundry.UnitTest.ApiChanges;
@@ -74,7 +75,8 @@ public sealed class ApiChangesSteps
             new ClassifyCompatibilityUseCase(shapes),
             sources,
             sources,
-            clock);
+            clock,
+            NoProposedApis.Instance);
         readChanges = new ReadApiChangesUseCase(sources);
         readCatalogue = new ReadCatalogueUseCase(sources, new StalenessThreshold(TimeSpan.FromDays(7)), clock);
     }

@@ -41,8 +41,20 @@ public sealed class CatalogueEntries : IEnumerable<CatalogueEntry>
     /// <summary>The entries the filter keeps, in the same order.</summary>
     public CatalogueEntries KeptBy(CatalogueFilter filter) => new(entries.Where(filter.Keeps), firstVersions);
 
-    /// <summary>The entries in this state, in the same order.</summary>
-    public CatalogueEntries KeptIn(ApiState state) => new(entries.Where(state.Keeps), firstVersions);
+    /// <summary>The entries in this state of their contract, in the same order (EP-001-S10, EP-001-S15).</summary>
+    public CatalogueEntries KeptBy(ContractState state) => new(entries.Where(state.Keeps), firstVersions);
+
+    /// <summary>
+    /// These entries and the APIs without contract of these proposals (EP-001-S15, FR-107): for each name no entry holds,
+    /// the most recent proposal by its date of proposal; a name an entry holds keeps its entry with contract. Sorted by
+    /// name as the others.
+    /// </summary>
+    public CatalogueEntries With(IEnumerable<CatalogueEntry> withoutContract) =>
+        new(entries.Concat(withoutContract
+                .Where(proposed => !entries.Any(proposed.IsTheSameApiAs))
+                .GroupBy(proposed => proposed.Name())
+                .Select(MostRecentlyProposed))
+            .OrderBy(entry => entry.Name(), Alphabetical), firstVersions);
 
     /// <summary>The entry of this name; none when the catalogue does not hold it.</summary>
     public CatalogueEntry? Named(ApiName name) => entries.FirstOrDefault(entry => entry.Name() == name);
@@ -59,6 +71,9 @@ public sealed class CatalogueEntries : IEnumerable<CatalogueEntry>
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
     private static CatalogueEntry MostRecent(IEnumerable<CatalogueEntry> versions) => versions.Aggregate(VersionPrecedence.First);
+
+    private static CatalogueEntry MostRecentlyProposed(IEnumerable<CatalogueEntry> proposals) =>
+        proposals.MaxBy(proposal => proposal.ProposedAt())!;
 
     private static int CompareNames(ApiName? name, ApiName? other)
     {

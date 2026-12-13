@@ -10,7 +10,7 @@ public sealed record CatalogueEntry(ServedApi Api, ApiFacts Facts)
 {
     /// <summary>An API of the catalogue as Microcks imported it, never audited yet.</summary>
     public CatalogueEntry(ServedApi api, ApiImport import)
-        : this(api, new ApiFacts(import, ApiFindings.None))
+        : this(api, new ApiFacts(import, CatalogueAudit.None))
     {
     }
 
@@ -20,6 +20,16 @@ public sealed record CatalogueEntry(ServedApi Api, ApiFacts Facts)
 
     public TrafficDivergences Divergences => Facts.Divergences;
 
+    /// <summary>The proposed contract of an API without contract (EP-001-S15); none for an API with a contract.</summary>
+    public ContractProposal? Proposal => Facts.Proposal;
+
+    /// <summary>
+    /// An API without contract, deduced from traffic (FR-107): served as its proposed contract names it, owned by the team
+    /// that received the proposal, with no import date and never audited.
+    /// </summary>
+    public static CatalogueEntry WithoutContract(ServedApi api, ApiOwner owner, ContractProposal proposal) =>
+        new(api, new ApiFacts(new ApiImport(owner, new ImportDate(null)), new ContractStanding(CatalogueAudit.None, proposal)));
+
     /// <summary>The same API with this state of its audit.</summary>
     public CatalogueEntry AuditedAs(CatalogueAudit audit) => this with { Facts = Facts.AuditedAs(audit) };
 
@@ -27,6 +37,9 @@ public sealed record CatalogueEntry(ServedApi Api, ApiFacts Facts)
     public CatalogueEntry ObservedAs(TrafficDivergences divergences) => this with { Facts = Facts.ObservedAs(divergences) };
 
     internal ApiName Name() => Api.Name();
+
+    /// <summary>When the contract of this API without contract was proposed; none for an API with a contract.</summary>
+    internal DateTimeOffset? ProposedAt() => Proposal?.ProposedAt();
 
     internal ApiVersion Version() => Api.Version();
 

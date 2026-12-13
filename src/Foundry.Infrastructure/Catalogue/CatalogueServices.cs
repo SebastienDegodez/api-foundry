@@ -48,9 +48,12 @@ public static class CatalogueServices
         // replica and the divergence decisions of each team space, as AddFoundryTrafficDesign keeps them.
         services.TryAddSingleton<CountApiDivergencesUseCase>();
         services.TryAddSingleton<ITrafficDivergencesGateway, TestDesignTrafficDivergences>();
+        // EP-001-S15: the APIs without contract, through the contracts Proposal and decision proposed from traffic.
+        services.TryAddSingleton<IProposedApisGateway, ProposedApisOfTeamSpaces>();
         services.TryAddSingleton<ProjectCatalogueUseCase>();
         services.TryAddSingleton<ReadCatalogueUseCase>();
         services.TryAddSingleton<ReadApiChangesUseCase>();
+        services.TryAddSingleton<ReadProposedContractUseCase>();
         return services;
     }
 

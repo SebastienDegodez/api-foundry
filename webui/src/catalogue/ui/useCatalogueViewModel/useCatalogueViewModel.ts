@@ -1,12 +1,14 @@
 // The ViewModel of the catalogue page of the portal (FR-101, FR-102, NFR-01, NFR-03), standalone only: each REST API
 // Foundry listed under the filters chosen (« Toutes », « Mes API », « Communes », and a protocol, which add up), with its
 // owner (its team, « API commune » or « propriétaire inconnu »), its version, when Microcks imported it and its dated
-// contract / traffic divergences, never a verdict, with a state filter « avec écarts » that adds up to the others
-// (EP-001-S10); and when the catalogue was last verified, « ancienne » once Foundry finds it stale. Read only: the page reads what the last pass of
-// the projection kept, never Microcks; Foundry filters and dates it. Beside them, the « Changements récents » panel (FR-301,
-// NFR-03): each comparison Foundry kept, whatever the filters, and from it or from an API, its « Changements » page. A
-// refusal is shown by the shell; an answer is dropped when it is no longer the one asked for (a new API, other filters, or
-// the end of the screen).
+// contract / traffic divergences, never a verdict (EP-001-S10), and when the catalogue was last verified, « ancienne »
+// once Foundry finds it stale. Read only: the page reads what the last pass of the projection kept, never Microcks;
+// Foundry filters and dates it. Beside them, the « Changements récents » panel (FR-301, NFR-03): each comparison Foundry
+// kept, whatever the filters, and from it or from an API, its « Changements » page. The state filter (« Sans contrat »,
+// « Contrat proposé ») finds the APIs seen only in the traffic (EP-001-S15, FR-107), each « sans contrat » with the dated
+// review of its proposed contract, which opens it, and « Avec écarts » those with a divergence their team did not accept
+// (EP-001-S10). A refusal is shown by the shell; an answer is dropped when it is no longer the one asked for (a new API,
+// other filters, or the end of the screen).
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { Catalogue, CatalogueScope, CatalogueState } from '../../../shared/kernel/foundry';
 import type { CatalogueGateway } from '../../application/CatalogueGateway';
@@ -19,12 +21,12 @@ export type CatalogueViewModelInput = {
   onRefusal: (refusal: Refusal | null) => void;
   // Opens the « Changements » page of an API, by its name.
   onChanges: (api: string) => void;
+  // Opens the proposed contract of an API without contract, by its name.
+  onProposed: (api: string) => void;
 };
 
 export type ScopeChoice = { value: CatalogueScope; label: string; chosen: boolean };
-
-// A state the state filter offers: '' for every state, then « avec écarts ».
-export type StateChoice = { value: CatalogueState | ''; label: string };
+export type StateChoice = { value: CatalogueState; label: string };
 
 export type CatalogueViewModel = {
   label: (key: string, ...parameters: unknown[]) => string;
@@ -44,7 +46,7 @@ export type CatalogueViewModel = {
   protocol: string;
   protocols: string[];
   chooseProtocol: (protocol: string) => void;
-  // The state chosen, '' for every state, and those the state filter offers.
+  // The state chosen, '' for every state, and the states the filter offers.
   state: CatalogueState | '';
   states: StateChoice[];
   chooseState: (state: CatalogueState | '') => void;
@@ -52,12 +54,13 @@ export type CatalogueViewModel = {
   recentChanges: RecentChangeLine[] | null;
   recentEmpty: string | null;
   openChanges: (api: string) => void;
+  openProposed: (api: string) => void;
 };
 
 const SCOPES: CatalogueScope[] = ['all', 'mine', 'common'];
-const STATES: StateChoice['value'][] = ['', 'divergences'];
+const STATES: CatalogueState[] = ['without-contract', 'proposed', 'divergences'];
 
-export function useCatalogueViewModel({ api, labels, onRefusal, onChanges }: CatalogueViewModelInput): CatalogueViewModel {
+export function useCatalogueViewModel({ api, labels, onRefusal, onChanges, onProposed }: CatalogueViewModelInput): CatalogueViewModel {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const reportRefusal = useEffectEvent((refusal: Refusal | null) => onRefusal(refusal));
   const [catalogue, setCatalogue] = useState<Catalogue | null>(null);
@@ -98,10 +101,11 @@ export function useCatalogueViewModel({ api, labels, onRefusal, onChanges }: Cat
     protocols,
     chooseProtocol: setProtocol,
     state,
-    states: STATES.map(value => ({ value, label: label(value ? `ui.catalogue.state.${value}` : 'ui.catalogue.state.any') })),
+    states: STATES.map(value => ({ value, label: label(`ui.catalogue.state.${value}`) })),
     chooseState: setState,
     recentChanges: catalogue && recentChangeLines(label, catalogue.recentChanges),
     recentEmpty: catalogue && catalogue.recentChanges.length === 0 ? label('ui.catalogue.recent.empty') : null,
-    openChanges: onChanges
+    openChanges: onChanges,
+    openProposed: onProposed
   };
 }

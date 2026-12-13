@@ -463,6 +463,7 @@ operations:
                 warnings: 5
                 auditedAt: "2026-12-09T10:20:00Z"
                 failedAt: null
+              proposedContract: null
               divergences:
                 breaking: 1
                 nonBreaking: 3
@@ -479,6 +480,21 @@ operations:
               proposedVersion: 3.0.0
               breaking: 1
               comparedAt: "2026-12-09T09:50:00Z"
+  # EP-001-S15: the page of the proposed contract of a name the parity host's catalogue holds with a contract: empty.
+  GET /api/portal/apis/{name}/proposed-contract:
+    withContract:
+      request:
+        parameters:
+          name: Foundry HTTP API
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          name: null
+          version: null
+          operations: []
   # EP-003-S02: the « Changements » page of an API the parity host's catalogue holds (the HTTP API contract itself).
   GET /api/portal/apis/{name}/changes:
     compared:

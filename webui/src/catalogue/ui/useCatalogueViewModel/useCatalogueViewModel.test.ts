@@ -28,8 +28,13 @@ const labels = {
   'ui.catalogue.audit.warnings.many': '{0} avertissements',
   'ui.catalogue.audit.notYet': 'pas encore audité',
   'ui.catalogue.audit.failed': 'audit en échec le {0} à {1}',
-  'ui.catalogue.state.any': 'Tous les états',
-  'ui.catalogue.state.divergences': 'avec écarts'
+  'ui.catalogue.withoutContract': 'sans contrat',
+  'ui.catalogue.proposal.inReview': 'contrat proposé : en revue depuis le {0}',
+  'ui.catalogue.proposal.accepted': 'contrat proposé : accepté le {0}',
+  'ui.catalogue.proposal.rejected': 'contrat proposé : rejeté le {0}',
+  'ui.catalogue.state.without-contract': 'Sans contrat',
+  'ui.catalogue.state.proposed': 'Contrat proposé',
+  'ui.catalogue.state.divergences': 'Avec écarts'
 };
 
 const local = (year: number, month: number, day: number, hours: number, minutes: number) =>
@@ -56,9 +61,10 @@ function deferred<T>() {
 function setup(overrides: Parameters<typeof fakeFoundryApi>[0] = {}) {
   const onRefusal = vi.fn();
   const onChanges = vi.fn();
+  const onProposed = vi.fn();
   const api = fakeFoundryApi({ catalogue: async () => catalogue, ...overrides });
-  const hook = renderHook((props: Partial<CatalogueViewModelInput>) => useCatalogueViewModel({ api, labels, onRefusal, onChanges, ...props }), { initialProps: {} });
-  return { ...hook, api, onRefusal, onChanges };
+  const hook = renderHook((props: Partial<CatalogueViewModelInput>) => useCatalogueViewModel({ api, labels, onRefusal, onChanges, onProposed, ...props }), { initialProps: {} });
+  return { ...hook, api, onRefusal, onChanges, onProposed };
 }
 
 describe('useCatalogueViewModel', () => {
@@ -133,7 +139,11 @@ describe('useCatalogueViewModel', () => {
       { value: 'mine', label: 'Mes API', chosen: false },
       { value: 'common', label: 'Communes', chosen: false }]);
     expect([hook.result.current.protocol, hook.result.current.protocols]).toEqual(['', ['REST']]);
-    expect([hook.result.current.state, hook.result.current.states]).toEqual(['', [{ value: '', label: 'Tous les états' }, { value: 'divergences', label: 'avec écarts' }]]);
+    expect(hook.result.current.state).toBe('');
+    expect(hook.result.current.states).toEqual([
+      { value: 'without-contract', label: 'Sans contrat' },
+      { value: 'proposed', label: 'Contrat proposé' },
+      { value: 'divergences', label: 'Avec écarts' }]);
     hook.unmount();
   });
 
@@ -167,11 +177,49 @@ describe('useCatalogueViewModel', () => {
     hook.unmount();
   });
 
-  it('says that no API matches under « avec écarts » alone, not that the catalogue is empty', async () => {
-    const hook = setup({ catalogue: async filter => (filter.state === 'divergences' ? none({ ageMinutes: 8 }) : catalogue) });
+  // EP-001-S15 (FR-101, FR-107, NFR-02): the state filter is Foundry's; the page hands it the state chosen and writes the
+  // APIs it answers, each « sans contrat » with the dated review of its proposed contract, never a reason.
+  it('reads the catalogue again under the state chosen, adding up with the other filters, and every state again for none', async () => {
+    const catalogueOf = vi.fn(async () => catalogue);
+    const hook = setup({ catalogue: catalogueOf });
     await waitFor(() => expect(hook.result.current.rows).not.toBeNull());
-    act(() => hook.result.current.chooseState('divergences'));
+    act(() => hook.result.current.chooseState('proposed'));
+    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'all', protocol: null, state: 'proposed' }));
+    expect(hook.result.current.state).toBe('proposed');
+    act(() => hook.result.current.chooseProtocol('REST'));
+    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'all', protocol: 'REST', state: 'proposed' }));
+    act(() => hook.result.current.chooseState('without-contract'));
+    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'all', protocol: 'REST', state: 'without-contract' }));
+    act(() => hook.result.current.chooseState(''));
+    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'all', protocol: 'REST', state: null }));
+    hook.unmount();
+  });
+
+  it('says that no API matches the state chosen, not that the catalogue is empty', async () => {
+    const hook = setup({ catalogue: async filter => (filter.state ? none({ ageMinutes: 8 }) : catalogue) });
+    await waitFor(() => expect(hook.result.current.rows).not.toBeNull());
+    act(() => hook.result.current.chooseState('proposed'));
     await waitFor(() => expect(hook.result.current.empty).toBe('Aucune API ne correspond à ces filtres.'));
+    hook.unmount();
+  });
+
+  it('writes each API without contract « sans contrat » with the dated review of its proposed contract, and opens it', async () => {
+    const withoutContract = { protocol: 'REST', importedAt: null, audit: { errors: null, warnings: null, auditedAt: null, failedAt: null } };
+    const hook = setup({ catalogue: async () => ({ ...catalogue, apis: [
+      { ...withoutContract, name: 'loyalty-points', version: '0.1.0', owner: { kind: 'team' as const, teams: ['loyalty-team'] },
+        proposedContract: { state: 'inReview' as const, at: local(2026, 12, 4, 9, 30) } },
+      { ...withoutContract, name: 'stock-sync', version: '0.1.0', owner: { kind: 'team' as const, teams: ['logistics-team'] },
+        proposedContract: { state: 'accepted' as const, at: local(2026, 12, 5, 11, 0) } },
+      { ...withoutContract, name: 'label-printer', version: '0.1.0', owner: { kind: 'team' as const, teams: ['labelling-team'] },
+        proposedContract: { state: 'rejected' as const, at: local(2026, 12, 6, 16, 45) } }] }) });
+    await waitFor(() => expect(hook.result.current.rows).not.toBeNull());
+    expect(hook.result.current.rows?.map(row => [row.name, row.owner, row.version, row.imported, row.proposal])).toEqual([
+      ['loyalty-points', 'loyalty-team', 'v0.1.0', 'sans contrat', 'contrat proposé : en revue depuis le 2026-12-04'],
+      ['stock-sync', 'logistics-team', 'v0.1.0', 'sans contrat', 'contrat proposé : accepté le 2026-12-05'],
+      ['label-printer', 'labelling-team', 'v0.1.0', 'sans contrat', 'contrat proposé : rejeté le 2026-12-06']]);
+    hook.result.current.openProposed('loyalty-points');
+    expect(hook.onProposed).toHaveBeenCalledWith('loyalty-points');
+    expect(hook.onChanges).not.toHaveBeenCalled();
     hook.unmount();
   });
 

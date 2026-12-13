@@ -4,6 +4,7 @@ import type {
   AiUsage,
   Algorithms,
   ApiChanges,
+  ProposedApiContract,
   ArazzoCompletion,
   AuditOverview,
   AuditRules,
@@ -153,6 +154,8 @@ export interface FoundryApi {
   catalogue(filter: CatalogueFilter): Promise<Catalogue>;
   // The « Changements » page of an API, by its name, as the last pass of the projection kept it (FR-301, NFR-03).
   apiChanges(name: string): Promise<ApiChanges>;
+  // The proposed contract of an API without contract, by its name, as the last pass of the projection kept it (FR-107).
+  proposedApiContract(name: string): Promise<ProposedApiContract>;
   // Only an administrator reads them.
   aiProviders(): Promise<AiProviders>;
   aiUsage(): Promise<AiUsage>;

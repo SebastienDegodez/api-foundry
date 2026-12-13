@@ -4,16 +4,33 @@ namespace Foundry.Domain.Catalogue;
 
 /// <summary>
 /// The dated facts the catalogue keeps of an API (FR-102, NFR-03): its import, which gives its owner and its date, and
-/// what the pass found of it, the state of the audit of its contract and its contract / traffic divergences.
+/// what the pass found of it: where its contract stands, the state of its audit and, for an API without contract, its
+/// proposed contract (EP-001-S15), and its contract / traffic divergences (EP-001-S10).
 /// </summary>
 public sealed record ApiFacts(ApiImport Import, ApiFindings Findings)
 {
-    public CatalogueAudit Audit => Findings.Audit;
+    /// <summary>The facts of an API with a contract, in this state of its audit, no traffic observed.</summary>
+    public ApiFacts(ApiImport import, CatalogueAudit audit)
+        : this(import, ContractStanding.Audited(audit))
+    {
+    }
+
+    /// <summary>The facts of an API whose contract stands so, no traffic observed.</summary>
+    public ApiFacts(ApiImport import, ContractStanding contract)
+        : this(import, ApiFindings.Of(contract))
+    {
+    }
+
+    public ContractStanding Contract => Findings.Contract;
+
+    public CatalogueAudit Audit => Contract.Audit;
+
+    public ContractProposal? Proposal => Contract.Proposal;
 
     public TrafficDivergences Divergences => Findings.Divergences;
 
     /// <summary>The same facts with this state of the audit.</summary>
-    internal ApiFacts AuditedAs(CatalogueAudit audit) => this with { Findings = Findings with { Audit = audit } };
+    internal ApiFacts AuditedAs(CatalogueAudit audit) => this with { Findings = Findings.AuditedAs(audit) };
 
     /// <summary>The same facts with these divergences.</summary>
     internal ApiFacts ObservedAs(TrafficDivergences divergences) => this with { Findings = Findings with { Divergences = divergences } };

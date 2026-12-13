@@ -1,6 +1,7 @@
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
+using Foundry.Application.Shared.Proposal;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 
@@ -19,7 +20,9 @@ namespace Foundry.Application.Catalogue;
 /// dated by the pass (FR-301, NFR-03), starting from the comparisons the previous pass kept
 /// (<see cref="ProposedVersionComparer"/>). Each entry keeps the contract / traffic divergences its port counts in the
 /// traffic of the window that ends at the pass (<see cref="ITrafficDivergencesGateway"/>, EP-001-S10): an API none of whose
-/// traffic was counted there has no traffic observed.
+/// traffic was counted there has no traffic observed. Then each contract Proposal and decision proposed from traffic
+/// (<see cref="IProposedApisGateway"/>) lists an API without contract, for a name Microcks does not hold, neither audited
+/// nor compared, with the dated review and the shape of its proposed contract (EP-001-S15, FR-107).
 /// </summary>
 public sealed class ProjectCatalogueUseCase(
     ApiOwnership ownership,
@@ -30,7 +33,8 @@ public sealed class ProjectCatalogueUseCase(
     ClassifyCompatibilityUseCase compatibility,
     ITrafficDivergencesGateway divergences,
     ICatalogueStoreGateway store,
-    TimeProvider clock)
+    TimeProvider clock,
+    IProposedApisGateway proposedApis)
 {
     public void Handle(ProjectCatalogueCommand command)
     {
@@ -46,7 +50,7 @@ public sealed class ProjectCatalogueUseCase(
             FirstVersionsOf(entries));
         var comparer = new ProposedVersionComparer(pullRequests, versions, imported, compatibility, last?.Comparisons ?? VersionComparisons.None, now);
         var comparisons = comparer.Compare(entries.Select(entry => new BoundApi(entry.Api.Identity, BoundRepositoriesOf(owned, entry.Api.Identity.Name))).ToList());
-        store.Write(InternalCatalogue.Of(audited, new CataloguePass(now, comparisons)));
+        store.Write(InternalCatalogue.Of(audited.With(proposedApis.Proposed().Select(WithoutContract)), new CataloguePass(now, comparisons)));
     }
 
     /// <summary>The entry with the state of its audit after the audit of its contract at this pass.</summary>
@@ -66,6 +70,23 @@ public sealed class ProjectCatalogueUseCase(
         divergences.CountedUntil(now).ToDictionary(
             counted => counted.Api,
             counted => TrafficDivergences.Of(new DivergenceCounts(counted.Breaking, counted.NonBreaking, counted.Accepted), counted.CheckedAt));
+
+    /// <summary>The API without contract a contract proposed from traffic stands for, owned by the team that received it.</summary>
+    private static CatalogueEntry WithoutContract(ProposedApiViewModel proposed) => CatalogueEntry.WithoutContract(
+        new ServedApi(ApiIdentity.Of(proposed.Api, proposed.Version), ApiProtocol.Rest),
+        ApiOwner.Of([proposed.TeamSpace]),
+        new ContractProposal(
+            new ProposalReview(StateOf(proposed.State), new ReviewDates(proposed.ProposedAt, proposed.DecidedAt)),
+            new ProposedShape([.. proposed.Operations.Select(operation => new ShapeOperation(
+                new ShapeRoute(operation.Method, operation.Path),
+                [.. operation.Fields.Select(field => new ShapeField(new FieldSpot(field.Place, field.Path), new FieldKind(field.Required, field.Types)))]))])));
+
+    private static ProposalReviewState StateOf(ProposedApiState state) => state switch
+    {
+        ProposedApiState.Accepted => ProposalReviewState.Accepted,
+        ProposedApiState.Rejected => ProposalReviewState.Rejected,
+        _ => ProposalReviewState.InReview,
+    };
 
     /// <summary>The names of these entries Microcks holds in one version alone.</summary>
     private static IEnumerable<ApiName> FirstVersionsOf(CatalogueEntries entries) =>

@@ -1,0 +1,123 @@
+using Foundry.Application.Catalogue;
+using Foundry.Application.Shared.Contract;
+using Foundry.Application.Shared.ContractAudits;
+using Foundry.Application.Shared.Design;
+using Foundry.Application.Shared.Proposal;
+using Foundry.Application.Shared.TeamContext;
+using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.ContractAudits;
+using Foundry.Infrastructure.ContractCompatibility;
+
+namespace Foundry.UnitTest.Catalogue;
+
+/// <summary>
+/// The APIs without contract beyond the scenarios of catalogue-without-contract.feature (EP-001-S15, FR-107), through the
+/// pass of the catalogue and its readings: several proposed contracts of one name, a name Microcks holds, the order of the
+/// catalogue, and the page of a name the catalogue does not hold without contract. The proposed contracts are those the
+/// published query of Proposal and decision would answer; Microcks and the store are the doubles of CatalogueSources.
+/// </summary>
+public sealed class CatalogueWithoutContractTests
+{
+    private static readonly DateTimeOffset Monday = new(2026, 12, 7, 9, 0, 0, TimeSpan.Zero);
+
+    private readonly CatalogueSources sources = new();
+    private readonly List<ProposedApiViewModel> proposed = [];
+
+    [Fact]
+    public void The_most_recently_proposed_contract_of_a_name_gives_its_team_and_its_review()
+    {
+        proposed.Add(Proposal("loyalty-points", "loyalty-team", Monday, ProposedApiState.Rejected, Monday.AddHours(2)));
+        proposed.Add(Proposal("loyalty-points", "rewards-team", Monday.AddDays(1), ProposedApiState.Pending, null));
+        proposed.Add(Proposal("loyalty-points", "loyalty-team", Monday.AddHours(1), ProposedApiState.Accepted, Monday.AddHours(3)));
+
+        var card = Assert.Single(Read().Apis);
+
+        Assert.Equal([new TeamSpaceId("rewards-team")], card.Owner.Teams);
+        Assert.Equal(new CatalogueProposalViewModel(ProposalReviewState.InReview, Monday.AddDays(1)), card.Proposal);
+    }
+
+    [Fact]
+    public void A_name_Microcks_holds_keeps_its_card_with_contract_whatever_its_proposed_contract()
+    {
+        sources.ImportApi(new ImportedApi(ApiIdentity.Of("loyalty-points", "2.0.0"), [], []) { ImportedAt = Monday });
+        proposed.Add(Proposal("loyalty-points", "loyalty-team", Monday.AddDays(1), ProposedApiState.Pending, null));
+
+        var card = Assert.Single(Read().Apis);
+
+        Assert.Equal(ApiIdentity.Of("loyalty-points", "2.0.0"), card.Api);
+        Assert.Null(card.Proposal);
+        Assert.Empty(Read(ContractState.WithoutContract).Apis);
+        AssertEmpty(ReadProposed("loyalty-points"));
+    }
+
+    [Fact]
+    public void The_APIs_without_contract_take_their_place_by_name_among_the_others()
+    {
+        sources.ImportApi(new ImportedApi(ApiIdentity.Of("acme-orders", "1.0.0"), [], []) { ImportedAt = Monday });
+        sources.ImportApi(new ImportedApi(ApiIdentity.Of("Payments", "1.0.0"), [], []) { ImportedAt = Monday });
+        proposed.Add(Proposal("stock-sync", "logistics-team", Monday, ProposedApiState.Pending, null));
+        proposed.Add(Proposal("label-printer", "labelling-team", Monday, ProposedApiState.Pending, null));
+
+        Assert.Equal(["acme-orders", "label-printer", "Payments", "stock-sync"], Read().Apis.Select(api => api.Api.Name.Value));
+    }
+
+    [Fact]
+    public void The_page_of_a_name_the_catalogue_does_not_hold_is_empty()
+    {
+        proposed.Add(Proposal("stock-sync", "logistics-team", Monday, ProposedApiState.Pending, null));
+
+        AssertEmpty(ReadProposed("label-printer"));
+    }
+
+    [Fact]
+    public void Before_the_first_pass_the_page_of_a_proposed_contract_is_empty() =>
+        AssertEmpty(new ReadProposedContractUseCase(sources).Handle(new ReadProposedContractQuery(new ApiName("stock-sync"))));
+
+    private static void AssertEmpty(ProposedApiContractViewModel page)
+    {
+        Assert.Null(page.Api);
+        Assert.Null(page.Owner);
+        Assert.Null(page.Proposal);
+        Assert.Empty(page.Operations);
+    }
+
+    private CatalogueViewModel Read(ContractState? state = null)
+    {
+        Project();
+        return new ReadCatalogueUseCase(sources, new StalenessThreshold(TimeSpan.FromDays(7)), new PassClock())
+            .Handle(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null), state));
+    }
+
+    private ProposedApiContractViewModel ReadProposed(string name)
+    {
+        Project();
+        return new ReadProposedContractUseCase(sources).Handle(new ReadProposedContractQuery(new ApiName(name)));
+    }
+
+    private void Project()
+    {
+        var shapes = new YamlContractShapes();
+        new ProjectCatalogueUseCase(
+            new ApiOwnership(sources, new IdentifyRepositoryOwnerUseCase(sources)),
+            new AuditImportedContractUseCase(
+                new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new RetrieveAuditRuleChoicesUseCase(sources))),
+            new PullRequestContracts(sources),
+            new IdentifyContractVersionUseCase(shapes),
+            new RetrieveImportedContractUseCase(sources),
+            new ClassifyCompatibilityUseCase(shapes),
+            sources,
+            sources,
+            new PassClock(),
+            new ProposedApis(proposed)).Handle(new ProjectCatalogueCommand());
+    }
+
+    private static ProposedApiViewModel Proposal(string api, string team, DateTimeOffset proposedAt, ProposedApiState state, DateTimeOffset? decidedAt) =>
+        new(api, new TeamSpaceId(team), "0.1.0", proposedAt, state, decidedAt,
+            [new ProposedApiOperation("POST", "/" + api, [new ProposedApiField("request", "id", true, ["string"])])]);
+
+    private sealed class ProposedApis(IReadOnlyList<ProposedApiViewModel> proposed) : IProposedApisGateway
+    {
+        public IReadOnlyList<ProposedApiViewModel> Proposed() => proposed;
+    }
+}

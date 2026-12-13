@@ -1,4 +1,4 @@
-import type { Catalogue, CatalogueApi, CatalogueAudit, CatalogueDivergences, CatalogueOwner, RecentChange } from '../../shared/kernel/foundry';
+import type { Catalogue, CatalogueApi, CatalogueAudit, CatalogueDivergences, CatalogueOwner, CatalogueProposal, RecentChange } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
 import { dayAndTime, versionText } from '../../shared/kernel/written';
 // The catalogue of the portal (FR-101, FR-102) as pure functions: what Karim reads of each API Foundry listed. Every rule
@@ -46,6 +46,13 @@ export function auditText(label: Label, audit: CatalogueAudit | null | undefined
   return failed ? label('ui.catalogue.audit.failed', ...failed) : label('ui.catalogue.audit.notYet');
 }
 
+// The dated review of the proposed contract of an API without contract (EP-001-S15, FR-107, NFR-03): « contrat proposé :
+// en revue depuis le 2026-12-04 », « accepté le … », « rejeté le … », by the day of the person; never the reason of a
+// rejection nor who decided, which Foundry does not send (NFR-02). None for an API with a contract.
+export function proposalText(label: Label, proposal: CatalogueProposal | null | undefined): string | null {
+  return proposal ? label(`ui.catalogue.proposal.${proposal.state}`, dayAndTime(proposal.at)?.[0] ?? '') : null;
+}
+
 // The contract / traffic divergences of an API as Foundry counted them (EP-001-S10, FR-102, NFR-02, NFR-03): « 0 écart
 // contrat / trafic · vérifié il y a 2 h », « 1 écart cassant · 3 non cassants, dont 1 accepté · vérifié il y a 40 min »
 // (the accepted ones only once there is one), or « pas de trafic observé », never « 0 écart », when no traffic was
@@ -70,13 +77,17 @@ export type CatalogueRow = {
   owner: string;
   kind: CatalogueOwner['kind'];
   version: string;
+  // When Microcks imported it, or « sans contrat » for an API seen only in the traffic.
   imported: string;
   audit: string;
   auditFailed: boolean;
+  // The dated review of its proposed contract, which opens it; none for an API with a contract.
+  proposal: string | null;
   divergences: string;
 };
 
-// One row per API, in the order Foundry listed them, with the dated summary of its audit and its divergences.
+// One row per API, in the order Foundry listed them, with the dated summary of its audit; an API without contract with
+// the dated review of its proposed contract instead of an import date; and its contract / traffic divergences.
 export function catalogueRows(label: Label, apis: CatalogueApi[]): CatalogueRow[] {
   return apis.map(api => ({
     key: `${api.name} ${api.version}`,
@@ -84,9 +95,10 @@ export function catalogueRows(label: Label, apis: CatalogueApi[]): CatalogueRow[
     owner: ownerText(label, api.owner),
     kind: api.owner.kind,
     version: versionText(api.version),
-    imported: importText(label, api.importedAt),
+    imported: api.proposedContract ? label('ui.catalogue.withoutContract') : importText(label, api.importedAt),
     audit: auditText(label, api.audit),
     auditFailed: Boolean(dayAndTime(api.audit?.failedAt)),
+    proposal: proposalText(label, api.proposedContract),
     divergences: divergencesText(label, api.divergences)
   }));
 }

@@ -85,7 +85,8 @@ public sealed class CatalogueAuditSummarySteps
             new ClassifyCompatibilityUseCase(shapes),
             sources,
             sources,
-            passClock);
+            passClock,
+            NoProposedApis.Instance);
         read = new ReadCatalogueUseCase(sources, new StalenessThreshold(TimeSpan.FromDays(7)), readClock);
     }
 

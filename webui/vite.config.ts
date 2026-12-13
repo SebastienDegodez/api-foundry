@@ -35,7 +35,14 @@ export default defineConfig(({ mode }) => {
     test: {
       environment: 'jsdom',
       css: true,
-      include: ['src/**/*.test.{ts,tsx}']
+      include: ['src/**/*.test.{ts,tsx}'],
+      // lcov for SonarQube Cloud (npm run test:coverage, in CI).
+      coverage: {
+        provider: 'v8',
+        reporter: ['text-summary', 'lcov'],
+        include: ['src/**/*.{ts,tsx}'],
+        exclude: ['src/**/*.test.{ts,tsx}']
+      }
     }
   };
 });

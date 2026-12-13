@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ageText, auditText, catalogueRows, divergencesText, importText, ownerText, verificationText, recentChangeLines, verifiedOnText } from './catalogue';
+import { ageText, auditText, catalogueRows, divergencesText, importText, ownerText, proposalText, verificationText, recentChangeLines, verifiedOnText } from './catalogue';
 
 const label = (key: string, ...parameters: unknown[]) => [key, ...parameters].join('|');
 // Instants written in the time of the machine that runs the tests, as the person's browser reads them.
@@ -43,11 +43,41 @@ describe('catalogue', () => {
         audit: { errors: null, warnings: null, auditedAt: null, failedAt: local(2026, 12, 9, 10, 20) } }
     ])).toEqual([
       { key: 'acme-payments 2.3.0', name: 'acme-payments', owner: 'payments-team', kind: 'team', version: 'v2.3.0', imported: 'ui.catalogue.imported|2026-12-09|10:12',
-        audit: 'ui.catalogue.audit.summary|ui.catalogue.audit.errors.many|2|ui.catalogue.audit.warnings.many|5|2026-12-09|10:20', auditFailed: false,
+        audit: 'ui.catalogue.audit.summary|ui.catalogue.audit.errors.many|2|ui.catalogue.audit.warnings.many|5|2026-12-09|10:20', auditFailed: false, proposal: null,
         divergences: 'ui.catalogue.divergences.checked|ui.catalogue.divergences.none|ui.catalogue.verified|ui.catalogue.age.hours|2' },
       { key: 'legacy-invoices 1.0.0', name: 'legacy-invoices', owner: 'ui.catalogue.owner.unknown', kind: 'unknown', version: 'v1.0.0', imported: 'ui.catalogue.importedUnknown',
-        audit: 'ui.catalogue.audit.failed|2026-12-09|10:20', auditFailed: true, divergences: 'ui.catalogue.divergences.notObserved' }
+        audit: 'ui.catalogue.audit.failed|2026-12-09|10:20', auditFailed: true, proposal: null, divergences: 'ui.catalogue.divergences.notObserved' }
     ]);
+  });
+
+  // EP-001-S15 (FR-107, NFR-02, NFR-03): an API seen only in the traffic is « sans contrat », with the dated review of its
+  // proposed contract; never the reason of a rejection nor who decided, which Foundry does not send.
+  it('writes an API without contract « sans contrat », with the dated review of its proposed contract instead of an import date', () => {
+    expect(catalogueRows(label, [
+      { name: 'loyalty-points', version: '0.1.0', protocol: 'REST', owner: { kind: 'team', teams: ['loyalty-team'] }, importedAt: null,
+        audit: { errors: null, warnings: null, auditedAt: null, failedAt: null }, proposedContract: { state: 'inReview', at: local(2026, 12, 4, 9, 30) } }
+    ])).toEqual([
+      { key: 'loyalty-points 0.1.0', name: 'loyalty-points', owner: 'loyalty-team', kind: 'team', version: 'v0.1.0', imported: 'ui.catalogue.withoutContract',
+        audit: 'ui.catalogue.audit.notYet', auditFailed: false, proposal: 'ui.catalogue.proposal.inReview|2026-12-04',
+        divergences: 'ui.catalogue.divergences.notObserved' }
+    ]);
+  });
+
+  const proposals = (key: string, ...parameters: unknown[]) => ({
+    'ui.catalogue.proposal.inReview': `contrat proposé : en revue depuis le ${parameters[0]}`,
+    'ui.catalogue.proposal.accepted': `contrat proposé : accepté le ${parameters[0]}`,
+    'ui.catalogue.proposal.rejected': `contrat proposé : rejeté le ${parameters[0]}`
+  })[key] ?? key;
+
+  it.each([
+    [{ state: 'inReview' as const, at: local(2026, 12, 4, 9, 30) }, 'contrat proposé : en revue depuis le 2026-12-04'],
+    [{ state: 'accepted' as const, at: local(2026, 12, 5, 11, 0) }, 'contrat proposé : accepté le 2026-12-05'],
+    [{ state: 'rejected' as const, at: local(2026, 12, 6, 16, 45) }, 'contrat proposé : rejeté le 2026-12-06'],
+    [{ state: 'rejected' as const, at: 'not a date' }, 'contrat proposé : rejeté le '],
+    [null, null],
+    [undefined, null]
+  ])('writes the review of the proposed contract %j as « %s », by its day', (proposal, text) => {
+    expect(proposalText(proposals, proposal)).toBe(text);
   });
 
   // EP-001-S10 (FR-102, NFR-02, NFR-03): the divergences Foundry counted and how long ago they were checked, the accepted

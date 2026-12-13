@@ -1,0 +1,31 @@
+{
+  "id": "30ae45f7c443078394afd264c9ac51949ecfc7ef877609c7d101ac2814f3a0be",
+  "teamSpace": "logistics-team",
+  "flow": "stock-sync",
+  "file": "stock-sync.openapi.yaml",
+  "proposedAt": "2026-12-03T14:00:00Z",
+  "operations": [
+    {
+      "method": "PUT",
+      "path": "/stock/{sku}",
+      "calls": 17,
+      "fields": [
+        {
+          "place": "request",
+          "path": "quantity",
+          "required": true,
+          "types": [
+            "integer"
+          ]
+        }
+      ]
+    }
+  ],
+  "document": "openapi: 3.1.0\ninfo:\n  title: stock-sync\n  version: 0.1.0\n  description: Consolidated by Foundry from observed traffic (schema.inference v1, path.naming v2).\npaths:\n  /stock/{sku}:\n    put:\n      parameters:\n      - name: sku\n        in: path\n        required: true\n        schema:\n          type: string\n      requestBody:\n        required: true\n        content:\n          application/json:\n            schema:\n              type: object\n              properties:\n                quantity:\n                  type: integer\n              required:\n              - quantity\n      responses:\n        '204':\n          description: Observed response\n",
+  "ruling": {
+    "decision": "ACCEPTED",
+    "reason": "",
+    "reviewer": "marc",
+    "decidedAt": "2026-12-05T11:00:00Z"
+  }
+}

@@ -87,7 +87,8 @@
   tbody th {
     font-weight: 600;
   }
-  tbody th .link {
+  tbody th .link,
+  td .link.proposal {
     font: inherit;
     text-align: left;
     background: none;
@@ -107,6 +108,16 @@
   .imported,
   .empty {
     color: var(--muted);
+  }
+  /* An API seen only in the traffic: « sans contrat » in the text colour, then the dated review of its proposed contract,
+     which opens it, on its own line. */
+  .imported.without-contract > span {
+    display: block;
+    color: var(--ink);
+    font-weight: 600;
+  }
+  td .link.proposal {
+    font-size: 0.9em;
   }
   /* A failed audit: the warning colour of the theme, AA on the card in Paper (6.2:1) and Deep Ink (5.8:1). */
   .audit.failed {

@@ -1,5 +1,6 @@
 using System.Text;
 using Foundry.Application.Shared.Design;
+using Foundry.Application.Shared.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 
@@ -13,7 +14,7 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 internal sealed record TrafficContractDelivery(string Flow, string Document)
 {
-    internal const string Version = "0.1.0";
+    internal const string Version = ProposedApiReading.Version;
     private const string Extension = ".openapi.yaml";
 
     /// <summary>The delivery of a contract consolidated from traffic.</summary>

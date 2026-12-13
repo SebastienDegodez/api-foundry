@@ -102,6 +102,20 @@ public sealed class FileProposedContractStoreTests : IDisposable
         }
     }
 
+    /// <summary>EP-001-S15: the team spaces keeping proposed contracts, for the catalogue; a folder naming no team space or a link is none.</summary>
+    [Fact]
+    public void ListsTheTeamSpacesKeepingProposedContractsInOrdinalOrder()
+    {
+        Assert.Empty(new FileProposedContractStore(Path.Combine(directory, "absent")).TeamSpaces());
+        Store().Save(Proposed("payment-webhooks"));
+        Store().Save(ProposedContract.Propose(new ProposedContractId(Id), new TeamSpaceId("claims-team"), Content("claims-flow"), ProposedAt));
+        Directory.CreateDirectory(Path.Combine(directory, "orders-team", "audits"));
+        Directory.CreateDirectory(Path.Combine(directory, ".catalogue", "proposed-contracts"));
+        Directory.CreateSymbolicLink(Path.Combine(directory, "linked-team"), Path.Combine(directory, "payments-team"));
+
+        Assert.Equal([new TeamSpaceId("claims-team"), new TeamSpaceId("payments-team")], Store().TeamSpaces());
+    }
+
     private FileProposedContractStore Store() => new(directory, skipped.Add);
 
     private static ProposedContract Proposed(string flow) => ProposedContract.Propose(new ProposedContractId(Id), Payments, Content(flow), ProposedAt);

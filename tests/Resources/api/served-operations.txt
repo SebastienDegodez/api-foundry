@@ -20,6 +20,8 @@ GET /api/proposed-contracts
 GET /api/portal/catalogue
 # EP-003-S02 (FR-301): the « Changements » page of an API the parity host's catalogue holds.
 GET /api/portal/apis/{name}/changes
+# EP-001-S15 (FR-107): the page of the proposed contract of an API; empty for a name the parity host holds with a contract.
+GET /api/portal/apis/{name}/proposed-contract
 GET /api/proposals/{id}
 POST /api/proposals/{id}/items/accept
 POST /api/proposals/{id}/items/reject

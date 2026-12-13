@@ -8,6 +8,7 @@ using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.ContractCompatibility;
+using Foundry.UnitTest.Catalogue;
 
 namespace Foundry.UnitTest.ApiChanges;
 
@@ -47,7 +48,8 @@ public sealed class ProposedVersionPassTests
             new ClassifyCompatibilityUseCase(shapes),
             sources,
             sources,
-            clock);
+            clock,
+            NoProposedApis.Instance);
         readChanges = new ReadApiChangesUseCase(sources);
         sources.Bind(new TeamBinding(new TeamSpaceId("payments-team"), new RepositoryScope(Forge.GitHub, PaymentsContracts.Value)));
     }

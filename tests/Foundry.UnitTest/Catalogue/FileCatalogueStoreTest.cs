@@ -55,6 +55,26 @@ public sealed class FileCatalogueStoreTest : IDisposable
         Assert.Equal(catalogue.Entries.Select(entry => entry.Audit), Store().Read()?.Entries.Select(entry => entry.Audit));
     }
 
+    /// <summary>EP-001-S15: each API without contract keeps its proposed contract, its review and its shape; none for the others.</summary>
+    [Fact]
+    public void The_proposed_contract_of_each_API_without_contract_is_read_back_whole()
+    {
+        var catalogue = InternalCatalogue.Of(CatalogueEntries.Of(
+        [
+            Entry("acme-payments", "2.3.0", ApiOwner.Of([new TeamSpaceId("payments-team")]), null),
+            WithoutContract("label-printer", ProposalReviewState.Rejected, PassedAt.AddDays(-1)),
+            WithoutContract("loyalty-points", ProposalReviewState.InReview, null),
+            WithoutContract("stock-sync", ProposalReviewState.Accepted, PassedAt.AddHours(-1)),
+        ], []), new CataloguePass(PassedAt, VersionComparisons.None));
+
+        Store().Write(catalogue);
+        var read = Store().Read();
+
+        Assert.Equal(catalogue.Entries, read?.Entries);
+        Assert.Equal([null, ProposalReviewState.Rejected, ProposalReviewState.InReview, ProposalReviewState.Accepted], read?.Entries.Select(entry => entry.Proposal?.Review.State));
+        Assert.DoesNotContain("reason", File.ReadAllText(Path.Combine(directory, ".catalogue", "internal.json")), StringComparison.OrdinalIgnoreCase);
+    }
+
     /// <summary>FR-301, Q3: each API keeps whether Microcks holds its name in one version alone, its first version.</summary>
     [Fact]
     public void Whether_each_API_is_a_first_version_is_read_back_whole()
@@ -208,6 +228,14 @@ public sealed class FileCatalogueStoreTest : IDisposable
 
     private static string Versions(InternalCatalogue? catalogue) =>
         string.Join(", ", (catalogue?.Entries ?? CatalogueEntries.None).Select(entry => entry.Api.Identity.Version.Value));
+
+    private static CatalogueEntry WithoutContract(string name, ProposalReviewState state, DateTimeOffset? decidedAt) =>
+        CatalogueEntry.WithoutContract(
+            new ServedApi(ApiIdentity.Of(name, "0.1.0"), ApiProtocol.Rest),
+            ApiOwner.Of([new TeamSpaceId(name + "-team")]),
+            new ContractProposal(
+                new Foundry.Domain.Catalogue.ProposalReview(state, new ReviewDates(PassedAt.AddDays(-3), decidedAt)),
+                new ProposedShape([new ShapeOperation(new ShapeRoute("POST", "/" + name), [new ShapeField(new FieldSpot("response 201", "lines[].sku"), new FieldKind(false, ["string", "null"]))])])));
 
     private static CatalogueEntry Entry(string name, string version, ApiOwner owner, DateTimeOffset? importedAt) =>
         new(new ServedApi(ApiIdentity.Of(name, version), ApiProtocol.Rest), new ApiImport(owner, new ImportDate(importedAt)));
