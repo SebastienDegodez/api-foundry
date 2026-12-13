@@ -1,3 +1,4 @@
+using Foundry.Application.TeamSpace;
 // Bindings of api-operation-page.feature: the page of an operation of the portal, at the use-case level (EP-001-S04,
 // FR-103, FR-105, NFR-03). A pass of the projection (ProjectCatalogueUseCase, then ProjectApiOperationsUseCase) lists each
 // API and keeps the operations its contract describes (DescribeContractOperationsUseCase, Contract governance); Karim reads
@@ -83,10 +84,10 @@ public sealed class ApiOperationPageSteps
     {
         var shapes = new YamlContractShapes();
         project = new ProjectCatalogueUseCase(
-            new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
+            new ApiOwnership(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources))),
             new RestApiIndicators(
                 new ContractGovernanceAudits(new AuditImportedContractUseCase(
-                    new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new TeamAuditRuleChoices(new RetrieveAuditRuleChoicesUseCase(sources))))),
+                    new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources))))),
                 new ProposedVersionComparer(
                     new PullRequestContracts(sources),
                     new ContractGovernanceVersions(new IdentifyContractVersionUseCase(shapes)),

@@ -1,3 +1,4 @@
+using Foundry.Application.TeamSpace;
 // Bindings of catalogue-reviewed-examples.feature: the examples reviewed and delivered of an operation and their count by
 // API, at the use-case level (EP-001-S07, FR-102, FR-104, NFR-02). A pass of the projection (ProjectCatalogueUseCase, then
 // ProjectApiExamplesUseCase and ProjectApiOperationsUseCase) lists each API, keeps on its entry the examples Proposal and
@@ -85,10 +86,10 @@ public sealed class CatalogueReviewedExamplesSteps : IDisposable
     {
         var shapes = new YamlContractShapes();
         project = new ProjectCatalogueUseCase(
-            new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
+            new ApiOwnership(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources))),
             new RestApiIndicators(
                 new ContractGovernanceAudits(new AuditImportedContractUseCase(
-                    new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new TeamAuditRuleChoices(new RetrieveAuditRuleChoicesUseCase(sources))))),
+                    new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources))))),
                 new ProposedVersionComparer(
                     new PullRequestContracts(sources),
                     new ContractGovernanceVersions(new IdentifyContractVersionUseCase(shapes)),

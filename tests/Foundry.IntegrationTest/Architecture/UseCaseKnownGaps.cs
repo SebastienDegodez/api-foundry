@@ -35,7 +35,6 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Shared.Contract.UpdateContractToTrafficUseCase",
         "Foundry.Application.Shared.ContractAudits.AuditImportedContractUseCase",
         "Foundry.Application.Shared.Design.RetrieveChangeableImportedContractUseCase",
-        "Foundry.Application.Shared.TeamContext.RetrieveAutomaticAcceptanceUseCase",
     ];
 
     public static readonly string[] OverTheParameterBound =
@@ -79,19 +78,8 @@ internal static class UseCaseKnownGaps
         "Foundry.Infrastructure.Catalogue.TestDesignImportedContracts",
         "Foundry.Infrastructure.Catalogue.TestDesignTrafficDivergences",
         "Foundry.Infrastructure.ContractAudits.DesignTeamContracts",
-        "Foundry.Infrastructure.ContractAudits.TeamAuditRuleChoices",
-        "Foundry.Infrastructure.ContractAudits.TeamDeclaredRepositories",
-        "Foundry.Infrastructure.ContractAudits.TeamPrimarySources",
         "Foundry.Infrastructure.Design.ProposalSubmissions",
-        "Foundry.Infrastructure.Design.TeamDeclaredContractFiles",
-        "Foundry.Infrastructure.Design.TeamDisabledAlgorithms",
-        "Foundry.Infrastructure.Design.TeamGherkinMappings",
-        "Foundry.Infrastructure.Design.TeamRepositoryOwners",
-        "Foundry.Infrastructure.Design.TeamSkillFiles",
-        "Foundry.Infrastructure.Design.TeamTrafficMappings",
         "Foundry.Infrastructure.Design.TeamValueDiscards",
-        "Foundry.Infrastructure.Design.TeamWorkflowInputs",
-        "Foundry.Infrastructure.Proposals.ProposalRepositoryOwners",
         "Foundry.Infrastructure.Traffic.ContractServedHosts",
     ];
 

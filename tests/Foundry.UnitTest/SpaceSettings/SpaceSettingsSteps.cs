@@ -53,7 +53,7 @@ public sealed class SpaceSettingsSteps
         retrieveSettings = new RetrieveSpaceSettingsUseCase(folder);
         previewChange = new PreviewTeamFolderChangeUseCase(revise, new FrenchPullRequests(), new FrenchTeamFolderWording());
         openPullRequest = new OpenTeamFolderPullRequestUseCase(access,
-            new ProposalRepositoryOwners(new IdentifyRepositoryOwnerUseCase(new FixedOwners(new RepositoryOwners(bindings)))), revise,
+            new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new FixedOwners(new RepositoryOwners(bindings)))), revise,
             new FrenchPullRequests(), new FrenchTeamFolderWording(), forge);
     }
 

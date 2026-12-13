@@ -50,7 +50,7 @@ public sealed class TrafficDeduplicationSteps
             trafficCandidates,
             new DisplayNameApiExamplesWriter(),
             new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
-            new TeamGenerationSettings(new TeamSpaceSettings(new InMemoryTeamFolder(), ITeamAiChoicesGateway.None())),
+            new TeamGenerationSettings(new TeamSpaceSettings(new InMemoryTeamFolder(), new NoTeamAiChoices())),
             new SeededDrawSource());
         retrieveProposal = new RetrieveProposalUseCase(proposals);
     }

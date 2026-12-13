@@ -46,7 +46,7 @@ Context: Test design. Trigger: the person opens the Sources screen (zone 2) or t
 | Trigger | Query | `BindTrafficFlows` (`Foundry.Application.Design`) | `TeamSpaceId: TeamSpaceId` |
 | Reads | Query | `ListObservedExchanges` (Traffic observation) | the exchanges kept, each with its service and host |
 | Reads | Query | `ListTeamContracts` (Test design), `ApiOwnership` | the contracts of the team space, each with its owner; the Microcks labels of each API |
-| Reads | Query | `RetrieveTrafficMappings` (Team context) | `MappedFlows`: `Flows: list of MappedFlow` (`Service: text`, `ApiName: text`, `ApiVersion: text`) |
+| Reads | Query | `ITeamSpaceMappings.TrafficOf` (Team context) | `MappedFlows`: `Flows: list of MappedFlow` (`Service: text`, `ApiName: text`, `ApiVersion: text`) |
 | Outcome | Read Model | `TrafficFlowBindings` | `Apis: list of ApiCorrespondenceView` (`ApiName`, `ApiVersion`, `Correspondences: list of (Rule, Name)`, `Flows: list of BoundFlowView (Service, Rule, Exchanges: count)`), `Unmatched: list of UnmatchedFlowView` (`Service`, `Host: optional text`, `Exchanges: count`), `Unlisted: count`, `Unnamed: count`, `Unreached: list of text` |
 
 Rules (E2.4, §14), in this order, the first that names exactly one API binding the flow:
@@ -78,7 +78,7 @@ Context: Team context. Trigger: Contract governance, before it lists the sources
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `RetrievePrimarySource` (`Foundry.Application.Shared.TeamContext`) | `TeamSpaceId` |
+| Trigger | Query | `ITeamSpacePrimarySources` (`Foundry.Application.TeamSpace.Published`) | `TeamSpaceId` |
 | Reads | Gateway | `ITeamContractSourcesGateway` | the key `sources.primary` of `.foundry/config.yaml`: `microcks` or `git` whatever their case; any other value keeps the repository primary, logged once per team space and value, sanitized |
 | Outcome | Read Model | `PrimarySource` (shared kernel) | `microcks` or `git` |
 
@@ -94,7 +94,7 @@ Context: Contract governance. Trigger: the person opens the Sources screen (zone
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `ListContractSources` (`Foundry.Application.ContractAudits`) | `TeamSpaceId` |
-| Reads | Query | `ListTeamContracts` (Test design), `RetrievePrimarySource` (Team context) | as above |
+| Reads | Query | `ListTeamContracts` (Test design), `ITeamSpacePrimarySources` (Team context) | as above |
 | Reads | Gateway | `IContractOutlines` | the API of each text |
 | Reads | Query | `ClassifyCompatibility` | the primary's text as current, the secondary's as proposed |
 | Outcome | Read Model | `ContractSourceList` | `Apis: list of ContractSourcesView` (`ApiName`, `ApiVersion`, `Primary: SourceView (Source, Artifact, Key)`, `Secondary: optional SourceView`, `Comparison: in-sync \| differs \| not-compared`, `Operations: count`), `Unreached: list of text` |
@@ -114,7 +114,7 @@ Context: Contract governance. Trigger: the person asks for the corrected version
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `CorrectContract` | as before |
-| Reads | Query | `RetrieveContractAudit` and the audits of the team space, `RetrievePrimarySource` | the part the contract's source plays among the sources of its API |
+| Reads | Query | `RetrieveContractAudit` and the audits of the team space, `ITeamSpacePrimarySources` | the part the contract's source plays among the sources of its API |
 | Outcome | Read Model | `ContractCorrection` | unchanged, for a primary source |
 
 Rules:

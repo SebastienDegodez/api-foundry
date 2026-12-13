@@ -30,6 +30,8 @@ public sealed class TeamSpaceSettings(ITeamFolderGateway teamFolder, ITeamAiChoi
 
     public AiChoice AiChoiceOf(TeamSpaceId teamSpaceId) => new(choices.AiProviderOf(teamSpaceId));
 
+    public DisabledAlgorithms DisabledAlgorithmsOf(TeamSpaceId teamSpaceId) => teamFolder.DisabledAlgorithms(teamSpaceId);
+
     private GenerationSettings Settings(TeamSpaceId teamSpaceId, TeamConfiguration configuration, Seed seed) =>
         new(
             seed,

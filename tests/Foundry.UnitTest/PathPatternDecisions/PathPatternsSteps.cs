@@ -1,3 +1,4 @@
+using Foundry.UnitTest.TeamSpace;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.Traffic;
 using Foundry.Infrastructure.Design;
@@ -45,19 +46,19 @@ public sealed partial class PathPatternsSteps
     {
         var observedExchanges = new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic));
         var teamContracts = new TeamContractSources(
-            new ApiOwnership(contracts, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(contracts))),
+            new ApiOwnership(contracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(contracts))),
             contracts,
-            new TeamDeclaredContractFiles(new RetrieveDeclaredContractFilesUseCase(contracts)),
+            new TeamDeclaredContractFiles(new TeamSpaceContracts(contracts)),
             new RepositoryDeclaration(contracts),
             contracts,
             contracts);
         var pathPatterns = new PathPatterns(
-            teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(decisions, ITeamAiChoicesGateway.None())), decisions);
+            teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(decisions, new NoTeamAiChoices())), decisions);
         listPathPatterns = new ListPathPatternsUseCase(pathPatterns);
         confirmPathPattern = new ConfirmPathPatternUseCase(pathPatterns, decisions, decisions);
         correctPathPattern = new CorrectPathPatternUseCase(pathPatterns, decisions, decisions);
         trafficCandidates = new TrafficCandidates(
-            new TrafficFlows(teamContracts, contractReader, contracts, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new NoTrafficMappings()))),
+            new TrafficFlows(teamContracts, contractReader, contracts, new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings()))),
             observedExchanges,
             decisions);
     }

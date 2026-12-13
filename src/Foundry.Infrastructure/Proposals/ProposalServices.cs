@@ -103,7 +103,7 @@ public static class ProposalServices
 
     private static void AddTeamContext(IServiceCollection services)
     {
-        services.TryAddSingleton<IdentifyRepositoryOwnerUseCase>();
+        services.TryAddSingleton<ITeamSpaceRepositoryOwners, TeamSpaceRepositoryOwners>();
         services.TryAddSingleton<RepositoryAccess>();
         services.TryAddSingleton<ApiOwnership>();
         services.TryAddSingleton<Foundry.Application.Shared.Design.IRepositoryOwners, TeamRepositoryOwners>();
@@ -112,11 +112,10 @@ public static class ProposalServices
         services.TryAddSingleton<ApiChangeRights>();
         services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
         services.TryAddSingleton<IGenerationSettings, TeamGenerationSettings>();
-        services.TryAddSingleton<RetrieveGherkinMappingsUseCase>();
+        services.TryAddSingleton<ITeamSpaceMappings, TeamSpaceMappings>();
         services.TryAddSingleton<IGherkinMappings, TeamGherkinMappings>();
-        services.TryAddSingleton<RetrieveTeamLinksUseCase>();
-        services.TryAddSingleton<RetrieveTeamTransitionsUseCase>();
-        services.TryAddSingleton<RetrieveDisabledAlgorithmsUseCase>();
+        services.TryAddSingleton<ITeamSpaceLinks, TeamSpaceLinks>();
+        services.TryAddSingleton<ITeamSpaceTransitions, TeamSpaceTransitions>();
         services.TryAddSingleton<RetrieveImportedContractUseCase>();
         services.TryAddSingleton<RetrieveChangeableImportedContractUseCase>();
         services.TryAddSingleton<RetrieveRepositoryContractUseCase>();
@@ -191,7 +190,7 @@ public static class ProposalServices
         services.TryAddSingleton(_ => AlgorithmCatalog.Of([]));
         services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
         services.TryAddSingleton<IAiChoices, TeamAiChoices>();
-        services.TryAddSingleton<RetrieveTeamSkillsUseCase>();
+        services.TryAddSingleton<ITeamSpaceSkills, TeamSpaceSkills>();
         services.TryAddSingleton<ITeamSkills, TeamSkillFiles>();
         services.TryAddSingleton(provider => new GenerateExamplesUseCase(
             provider.GetRequiredService<IGenerationSettings>(), provider.GetRequiredService<IContractReaderGateway>(),

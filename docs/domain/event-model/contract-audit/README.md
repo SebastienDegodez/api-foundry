@@ -25,7 +25,7 @@ Trigger: Contract governance asks Test design for the contracts it may audit. A 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `ListTeamContracts` (`Foundry.Application.Shared.Design`) | `TeamSpaceId: TeamSpaceId` |
-| Reads | Query | `RetrieveDeclaredContractFiles` (`Foundry.Application.Shared.TeamContext`) | `TeamSpaceId` → optional `DeclaredContractFiles`: `Repository: RepositoryName`, `Files: ContractFilePattern` (the first launch's choice) |
+| Reads | Query | `ITeamSpaceContracts` (`Foundry.Application.TeamSpace.Published`) | `TeamSpaceId` → optional `DeclaredContractFiles`: `Repository: RepositoryName`, `Files: ContractFilePattern` (the first launch's choice) |
 | Outcome | Read Model | `TeamContracts` | `Contracts: list of TeamContract` (`Source: microcks or git`, `Artifact: text`, `Content: text`), `Unreached: list of text` (the sources that did not answer: `microcks`, `git`), `Repository: optional RepositoryName` (the repository its git contracts were read from; none when none was read or git did not answer) |
 
 Rules:

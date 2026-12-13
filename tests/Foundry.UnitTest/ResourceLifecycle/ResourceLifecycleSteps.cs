@@ -121,7 +121,7 @@ public sealed partial class ResourceLifecycleSteps
         Assert.True(Techniques.TryGetValue(technique, out var selected), "technique connue des scénarios : " + technique);
         teamFolder.Configure(PaymentsTeam, "4211");
         new GenerateExamplesUseCase(
-            new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, ITeamAiChoicesGateway.None())),
+            new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             new LifecycleContractReader(lifecycle),
             new RecordingWriter(this),
             new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
@@ -158,7 +158,7 @@ public sealed partial class ResourceLifecycleSteps
     [When(@"Claire construit les workflows d'Order API 2.0")]
     public void ClaireBuildsTheWorkflows() =>
         composed = new ComposeScenarioWorkflowsUseCase(
-            new ApiChangeRights(new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))), contractReader),
+            new ApiChangeRights(new ApiOwnership(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources))), contractReader),
             new PreparedWorkflowContracts(orderApi.Contract),
             new ScenarioFeatureReader(new ClaireFeatures()),
             TeamInputs.Of(PaymentsTeam, links, teamFolder, traffic),

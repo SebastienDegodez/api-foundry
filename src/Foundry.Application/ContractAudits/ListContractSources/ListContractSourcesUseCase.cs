@@ -11,7 +11,7 @@ namespace Foundry.Application.ContractAudits;
 /// Lists the primary and secondary source of each contract of a team space, the secondary compared with its primary
 /// (E2.4): the live contracts of the team space (<c>ListTeamContracts</c>) it owns or shares (§11 Isolation, API ownership
 /// rule), paired by the name and version of their API, the copy in the source the team designates primary
-/// (<c>RetrievePrimarySource</c>) being primary when both sources hold that version, every version its own row, the other
+/// (<c>ITeamSpacePrimarySources</c>) being primary when both sources hold that version, every version its own row, the other
 /// secondary and compared with it by <c>diff.classifier v1</c>. A contract Foundry cannot outline is left out. Reads only:
 /// nothing is written anywhere, the secondary is never changed.
 /// </summary>

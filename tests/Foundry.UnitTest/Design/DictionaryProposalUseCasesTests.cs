@@ -34,9 +34,9 @@ public sealed class DictionaryProposalUseCasesTests
         folder.OpenSpace(Claims);
         traffic.Answered(Values, "GET /orders/1", 200, 3, new Dictionary<string, string>(), """{"order":{"status":"SHIPPED"}}""");
         traffic.Answered(Values, "GET /orders/2", 200, 2, new Dictionary<string, string>(), """{"order":{"status":"DELAYED"}}""");
-        var discards = new TeamValueDiscards(new RetrieveDiscardedValuesUseCase(journal), new DiscardTeamValueUseCase(journal));
+        var discards = new TeamValueDiscards(new TeamSpaceDiscards(journal), new DiscardTeamValueUseCase(journal));
         proposals = new ListDictionaryProposalsUseCase(new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic)),
-            new TeamDictionaryFiles(new TeamSpaceSettings(folder, ITeamAiChoicesGateway.None())), discards);
+            new TeamDictionaryFiles(new TeamSpaceSettings(folder, new NoTeamAiChoices())), discards);
         discard = new DiscardObservedValueUseCase(proposals, discards);
     }
 
