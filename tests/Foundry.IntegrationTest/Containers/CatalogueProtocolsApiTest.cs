@@ -122,7 +122,7 @@ public sealed class CatalogueProtocolsApiTest(SharedInfrastructure infrastructur
                 ownership,
                 new RestApiIndicators(
                     new ContractGovernanceAudits(audits),
-                    new ProposedVersionComparer(
+                    new ProposedVersionSourcesReader(
                         new PullRequestContracts(noForge),
                         new ContractGovernanceVersions(new IdentifyContractVersionUseCase(shapes)),
                         new TestDesignImportedContracts(new RetrieveImportedContractUseCase(contracts)),

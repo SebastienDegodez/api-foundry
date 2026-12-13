@@ -9,7 +9,7 @@ namespace Foundry.Application.Design;
 /// <summary>
 /// Handles <see cref="ConsolidateTrafficContractQuery"/> (E2.4, PRD §8): the exchanges of one flow of the team space
 /// (<c>ListObservedExchanges</c>, the service names read as one by their key), each with the pattern its path takes in the
-/// Sources screen (<see cref="PathPatterns"/>), consolidated into an OpenAPI 3.1 document by <c>schema.inference v1</c>,
+/// Sources screen (<see cref="PathPatternCatalog"/>), consolidated into an OpenAPI 3.1 document by <c>schema.inference v1</c>,
 /// written by the <see cref="IGeneratedDocumentWriterGateway"/>. A flow a rule binds to one of the team's own or common
 /// contracts has a contract (<see cref="TrafficFlowBoundException"/>); a flow the team space never observed is
 /// <see cref="TrafficFlowNotFoundException"/>, another team's traffic never read (§11 Isolation). Reads only.
@@ -17,7 +17,8 @@ namespace Foundry.Application.Design;
 public sealed class ConsolidateTrafficContractUseCase(
     TrafficFlows flows,
     IObservedExchanges observedExchanges,
-    PathPatterns patterns,
+    IPathPatternSources patterns,
+    IPathDecisionJournalGateway journal,
     IGeneratedDocumentWriterGateway writer) : ITrafficContractConsolidation
 {
     private static readonly ValueList<string> Algorithms = new(new[] { SchemaInferenceV1.Reference.Text(), PathNamingV2.Reference.Text() });
@@ -39,7 +40,7 @@ public sealed class ConsolidateTrafficContractUseCase(
             throw new TrafficFlowBoundException(query.Flow, api);
         }
 
-        var decided = patterns.Decided(teamSpaceId);
+        var decided = PathPatternCatalogs.Decided(patterns, journal, teamSpaceId);
         var consolidated = new TrafficConsolidation(exchanges[0].Service!, new HiddenParameters(CredentialParameters.Names()))
             .Consolidate([.. exchanges.Select(exchange => new PatternedCall(decided(new ObservedPath(exchange.Path)), TrafficCandidates.Call(exchange)))]);
         var report = consolidated.Report;

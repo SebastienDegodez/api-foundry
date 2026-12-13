@@ -47,7 +47,7 @@ public sealed class CatalogueSteps
             new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
             new RestApiIndicators(
                 new ContractGovernanceAudits(audits),
-                new ProposedVersionComparer(
+                new ProposedVersionSourcesReader(
                     new PullRequestContracts(sources),
                     new ContractGovernanceVersions(new IdentifyContractVersionUseCase(shapes)),
                     new TestDesignImportedContracts(new RetrieveImportedContractUseCase(sources)),

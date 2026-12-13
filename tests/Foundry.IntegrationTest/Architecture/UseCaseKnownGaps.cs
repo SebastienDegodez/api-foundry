@@ -129,13 +129,11 @@ internal static class UseCaseKnownGaps
     /// <summary>The application classes that hold a port without being a use case, a handler or a published implementation (a type name), measured.</summary>
     public static readonly string[] ClassesHoldingAPort =
     [
-        "Foundry.Application.Catalogue.ProposedVersionComparer",
         "Foundry.Application.Catalogue.RestApiIndicators",
         "Foundry.Application.Design.AiGapFilling",
         "Foundry.Application.Design.ContractCoverage",
         "Foundry.Application.Design.FollowedDivergences",
         "Foundry.Application.Design.PathDecisionRecorder",
-        "Foundry.Application.Design.PathPatterns",
         "Foundry.Application.Design.ScenarioLinks",
         "Foundry.Application.Design.TrafficCalls",
         "Foundry.Application.Design.TrafficCandidates",
@@ -145,9 +143,7 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Proposal.CorrectionPreviews",
         "Foundry.Application.Proposal.CorrectionPullRequests",
         "Foundry.Application.Proposal.DeliveryGate",
-        "Foundry.Application.Proposal.ItemDecisions",
         "Foundry.Application.Proposal.MergeEligibility",
-        "Foundry.Application.Proposal.ProposedContractDecisions",
         "Foundry.Application.Proposal.PullRequestDescriptions",
         "Foundry.Application.Proposal.PullRequestMarkdown",
         "Foundry.Application.Proposal.PullRequestTrace",

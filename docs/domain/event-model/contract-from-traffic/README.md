@@ -27,7 +27,7 @@ Context: Test design. Trigger: Proposal and decision, through `ConsolidateTraffi
 | Trigger | Query | `ConsolidateTrafficContract` (`Foundry.Application.Design`) | `TeamSpaceId: TeamSpaceId`, `Flow: text` (the `service.name` of the flow) |
 | Reads | Query | `ListObservedExchanges` (Traffic observation) | the exchanges the team space keeps, in arrival order |
 | Reads | Query | `BindTrafficFlows`' table (`TrafficFlows`) | whether a rule binds the flow to one of the team's own or common contracts |
-| Reads | Query | `ListPathPatterns`' naming (`PathPatterns`) | the decided pattern of each path: `path.naming v2` and the team's path decisions |
+| Reads | Query | `ListPathPatterns`' naming (`PathPatternCatalog`) | the decided pattern of each path: `path.naming v2` and the team's path decisions |
 | Then | Domain service | `TrafficConsolidation` | the calls of the flow, each with its decided pattern |
 | Then | Gateway | `IGeneratedDocumentWriterGateway` | the document as YAML text |
 | Outcome | Read Model | `ConsolidatedContract` | `Flow: text`, `Algorithms: list of text` (`schema.inference v1`, `path.naming v2`), `Operations: list of ConsolidatedOperationView` (`Method`, `Path`, `Calls: count`, `Fields: list of InferredFieldView` (`Place: query \| request \| response <status>`, `Path: text` — `customer.email`, `lines[].sku` —, `Required: yes/no`, `Present: count`, `Of: count`, `Types: list of (Type, Count)`, `Conflict: yes/no`)), `ToConfirm: list of PatternToConfirmView` (`Method`, `Pattern`, `Calls`), `LeftOut: count`, `Unread: list of (Kind, Count)` (`body`, `unreadable`, `field`, `status`, `name`, `query-name`), `Document: text` |
