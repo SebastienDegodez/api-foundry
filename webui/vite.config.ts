@@ -39,7 +39,7 @@ export default defineConfig(({ mode }) => {
       // lcov for SonarQube Cloud (npm run test:coverage, in CI).
       coverage: {
         provider: 'v8',
-        reporter: ['text-summary', 'lcov'],
+        reporter: ['text-summary', 'lcov', 'cobertura'],
         include: ['src/**/*.{ts,tsx}'],
         exclude: ['src/**/*.test.{ts,tsx}']
       }

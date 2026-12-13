@@ -42,6 +42,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write # main only: keeps its coverage report on the memory branch, for the SonarQube Cloud job
+      code-quality: write # uploads the coverage the code coverage rule of the main ruleset reads
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -77,6 +78,15 @@ jobs:
           print(f"Line coverage: {rate:.1f} % (gate 80 %)")
           sys.exit(0 if rate >= 80 else 1)
           PY
+      # The code coverage rule of the main ruleset reads the Cobertura report GitHub Code Quality keeps, on the pull
+      # request and on main (the base of the allowed drop).
+      - name: Upload the coverage to GitHub Code Quality
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/upload-code-coverage@2b21a77928be8d5168c2b9581a67f2adbebacc52 # v1.4.4
+        with:
+          file: coverage/coverage.cobertura.xml
+          language: C#
+          label: code-coverage/dotnet
       - name: Keep the coverage report for SonarQube Cloud
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -103,6 +113,7 @@ jobs:
         working-directory: webui
     permissions:
       contents: write # main only: keeps its coverage report on the memory branch, for the SonarQube Cloud job
+      code-quality: write # uploads the coverage the code coverage rule of the main ruleset reads
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -116,6 +127,13 @@ jobs:
         run: npm ci
       - name: Type-check, lint, unit tests and build
         run: npm run typecheck && npm run lint && npm run test:coverage && npm run build
+      - name: Upload the coverage to GitHub Code Quality
+        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+        uses: actions/upload-code-coverage@2b21a77928be8d5168c2b9581a67f2adbebacc52 # v1.4.4
+        with:
+          file: webui/coverage/cobertura-coverage.xml
+          language: TypeScript
+          label: code-coverage/webui
       - name: Keep the coverage report for SonarQube Cloud
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
