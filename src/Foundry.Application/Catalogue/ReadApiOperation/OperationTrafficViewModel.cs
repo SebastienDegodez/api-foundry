@@ -1,3 +1,5 @@
+using Foundry.Domain.Catalogue;
+
 namespace Foundry.Application.Catalogue;
 
 /// <summary>
@@ -5,7 +7,15 @@ namespace Foundry.Application.Catalogue;
 /// version in force were observed in the window, out of how many, when the pass counted them, how long ago to the whole
 /// minute below, and whether that is strictly beyond the staleness threshold of the instance. A dated fact, never an alert.
 /// </summary>
-public sealed record ApiTrafficViewModel(int Observed, int Operations, DateTimeOffset CountedAt, TimeSpan Age, bool Stale);
+public sealed record ApiTrafficViewModel(int Observed, int Operations, DateTimeOffset CountedAt, TimeSpan Age, bool Stale)
+{
+    /// <summary>The operations of the API observed in this traffic, seen at <paramref name="now"/>.</summary>
+    public static ApiTrafficViewModel Of(OperationsTraffic traffic, DateTimeOffset now, StalenessThreshold threshold)
+    {
+        var counted = CatalogueVerification.Of(traffic.CountedAt, now);
+        return new(traffic.ObservedOperations(), traffic.Operations.Count, traffic.CountedAt, counted.Age.GetValueOrDefault(), counted.IsStaleUnder(threshold));
+    }
+}
 
 /// <summary>
 /// The traffic counted of the operation asked (FR-103, NFR-02, NFR-03, EP-001-S11): whether it was observed in the window,
@@ -18,7 +28,16 @@ public sealed record OperationTrafficViewModel(
     DateTimeOffset CountedAt,
     TimeSpan Age,
     bool Stale,
-    IReadOnlyList<FieldTrafficViewModel> Fields);
+    IReadOnlyList<FieldTrafficViewModel> Fields)
+{
+    /// <summary>The traffic of this operation, counted at <paramref name="countedAt"/>, seen at <paramref name="now"/>.</summary>
+    public static OperationTrafficViewModel Of(OperationTraffic traffic, DateTimeOffset countedAt, DateTimeOffset now, StalenessThreshold threshold)
+    {
+        var counted = CatalogueVerification.Of(countedAt, now);
+        return new(traffic.IsObserved(), traffic.Calls, countedAt, counted.Age.GetValueOrDefault(), counted.IsStaleUnder(threshold),
+            [.. traffic.Fields.Select(field => new FieldTrafficViewModel(field.Name, field.Calls))]);
+    }
+}
 
 /// <summary>A field of the request, by its name on the page, and the calls of the operation it appears in.</summary>
 public sealed record FieldTrafficViewModel(string Name, int Calls);

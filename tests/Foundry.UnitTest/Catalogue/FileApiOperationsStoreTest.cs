@@ -61,7 +61,42 @@ public sealed class FileApiOperationsStoreTest : IDisposable
     }
 
     [Fact]
-    public void Before_the_first_pass_an_API_has_no_operations() => Assert.Null(Store().Read(Payments));
+    public void Before_the_first_pass_an_API_has_no_operations()
+    {
+        Assert.Null(Store().Read(Payments));
+        Assert.Null(Store().TrafficOf(Payments));
+    }
+
+    [Fact]
+    public void The_traffic_counted_by_a_pass_is_read_back_whole_for_the_version_it_counted()
+    {
+        var counted = new OperationsTraffic(new DateTimeOffset(2026, 12, 9, 8, 30, 0, TimeSpan.Zero),
+        [
+            new OperationTraffic("POST /refunds", 1284, [new FieldTraffic("amount", 1284), new FieldTraffic("currency", 0)]),
+            new OperationTraffic("GET /refunds", 0, []),
+        ]);
+        Store().Write(Payments, Described, counted);
+
+        var read = Assert.IsType<OperationsTraffic>(Store().TrafficOf(Payments));
+
+        Assert.Equal(counted.CountedAt, read.CountedAt);
+        Assert.Equal(
+            ["POST /refunds 1284: amount 1284, currency 0", "GET /refunds 0: "],
+            read.Operations.Select(operation => $"{operation.Key} {operation.Calls}: " + string.Join(", ", operation.Fields.Select(field => $"{field.Name} {field.Calls}"))));
+        Assert.Null(Store().TrafficOf(ApiIdentity.Of("acme-payments", "2.4.0")));
+    }
+
+    [Fact]
+    public void A_document_written_before_the_counts_were_kept_reads_its_operations_and_no_traffic()
+    {
+        Directory.CreateDirectory(Path.Combine(directory, ".catalogue", "operations"));
+        File.WriteAllText(Path.Combine(directory, ".catalogue", "operations", FileName("acme-payments")),
+            "{\"name\":\"acme-payments\",\"version\":\"2.3.0\",\"operations\":{\"operations\":[]}}");
+
+        Assert.Empty(Assert.IsType<ContractDescription>(Store().Read(Payments)).Operations);
+        Assert.Null(Store().TrafficOf(Payments));
+        Assert.Empty(skipped);
+    }
 
     [Fact]
     public void A_document_of_another_name_counts_as_none()

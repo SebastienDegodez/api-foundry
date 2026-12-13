@@ -504,6 +504,12 @@ operations:
           mockUrl: http://microcks:8080/rest/Foundry+HTTP+API/reference
           verifiedAt: "2026-12-10T09:00:00Z"
           stale: false
+          traffic:
+            observed: 0
+            operations: 1
+            countedAt: "2026-12-10T09:00:00Z"
+            ageMinutes: 8
+            stale: false
           operations:
             - operation: CatalogueResource_operations
               key: GET /api/portal/apis/{name}/operations
@@ -529,6 +535,12 @@ operations:
           mockUrl: http://microcks:8080/rest/Foundry+HTTP+API/reference
           verifiedAt: "2026-12-10T09:00:00Z"
           stale: false
+          traffic:
+            observed: 0
+            operations: 1
+            countedAt: "2026-12-10T09:00:00Z"
+            ageMinutes: 8
+            stale: false
           operations:
             - operation: CatalogueResource_catalogue
               key: GET /api/portal/catalogue
@@ -540,6 +552,13 @@ operations:
             examples:
               reviewed: []
               automatic: []
+            traffic:
+              observed: false
+              calls: 0
+              countedAt: "2026-12-10T09:00:00Z"
+              ageMinutes: 8
+              stale: false
+              fields: []
             fields:
               - name: scope
                 place: query

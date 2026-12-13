@@ -218,6 +218,33 @@ test.describe('the page of an operation', () => {
   });
 });
 
+// The calls of recette traffic of each field on the page of an operation (EP-001-S11, FR-103, NFR-02, NFR-03), AC-01
+// and AC-03 on the page. The scenarios are tests/Foundry.UnitTest/Catalogue/operation-traffic.feature; Foundry counts the
+// calls and dates them, so this journey checks that its answer reaches the card and the column « Seen in traffic »: the
+// mock answers acme-payments with one of its two operations observed, and refunds.create called 1,284 times, counted on
+// 2026-12-09 at 08:30, two hours ago, with its English labels only: the French wording, the singular and « ancienne »
+// are checked by src/operations/application/operations.test.ts.
+test.describe('the calls of recette traffic of each field of an operation', () => {
+  test.use({ timezoneId: 'UTC' });
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+  });
+
+  test('S1_S3_Karim voit pour chaque champ de refunds.create le nombre d\'appels de recette où il apparaît, sur le total, daté', async ({ page }) => {
+    await page.goto('/#catalogue');
+    await catalogue(page).locator('tbody tr', { has: page.locator('th', { hasText: 'acme-payments' }) }).locator('td.operations button').click();
+
+    const operations = page.locator('#operations');
+    await expect(operations.locator('.card .traffic')).toHaveText('1 operation observed of 2 · counts of 2026-12-09 08:30 · seen 2 h ago');
+    await operations.locator('.sidebar').getByRole('button', { name: 'refunds.create' }).click();
+
+    const operation = operations.locator('.operation');
+    await expect(operation.locator('p.traffic')).toHaveText('1,284 calls observed · counts of 2026-12-09 08:30 · seen 2 h ago');
+    await expect(operation.locator('thead th').last()).toHaveText('Seen in traffic');
+    await expect(operation.locator('tbody td.seen')).toHaveText(['1,284 of 1,284 calls', '1,284 of 1,284 calls', '0 of 1,284 calls', '1,102 of 1,284 calls']);
+  });
+});
+
 // The examples reviewed and delivered of an operation and their count by API (EP-001-S07, FR-102, FR-104, NFR-02), AC-01,
 // AC-03 and AC-04 on the page. The scenarios are tests/Foundry.UnitTest/Catalogue/catalogue-reviewed-examples.feature;
 // Foundry counts and sorts the examples, so this journey checks that its answer reaches the card and the page: the mock

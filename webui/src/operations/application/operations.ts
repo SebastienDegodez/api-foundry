@@ -2,9 +2,9 @@
 // fields of a request, of their types and of the rules of the contract. Every fact (which fields, which type, which
 // bound) is Foundry's, read in the contract of the version in force: the page only writes them in the person's language,
 // never as the contract writes them (« entier », not « integer »).
-import type { ApiPage, CatalogueOwner, FieldBound, FieldType, OperationEntry, OperationExample, OperationExamples, OperationField } from '../../shared/kernel/foundry';
+import type { ApiPage, ApiTraffic, CatalogueOwner, FieldBound, FieldType, OperationEntry, OperationExample, OperationExamples, OperationField, OperationTraffic } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
-import { dayAndTime } from '../../shared/kernel/written';
+import { ageText, dayAndTime } from '../../shared/kernel/written';
 
 // The kinds of the contract the page names; any other one, or none, is written « type non précisé ».
 const KINDS = ['string', 'integer', 'number', 'boolean', 'object', 'array'];
@@ -73,18 +73,64 @@ export function ruleText(label: Label, field: OperationField): string {
   ].join(label('ui.operations.separator'));
 }
 
-export type FieldRow = { key: string; name: string; place: string | null; type: string; rule: string };
+export type FieldRow = { key: string; name: string; place: string | null; type: string; rule: string; seen: string | null };
+
+// The cell of a field in the column « Vu dans le trafic » (EP-001-S11, FR-103, NFR-02): the calls it appears in out of
+// those of the operation, « 1 102 sur 1 284 appels », « 0 sur 1 284 appels » for a field no call carried, as Foundry
+// counted them; « non compté » for a field the counts do not cover (a parameter, a field of the items of an array). None
+// when the operation was not observed, or before Foundry counted its traffic: the column is not shown.
+function seenText(label: Label, field: OperationField, traffic: OperationTraffic | null | undefined): string | null {
+  if (!traffic?.observed) {
+    return null;
+  }
+  const counted = field.place === 'body' ? traffic.fields.find(seen => seen.name === field.name) : undefined;
+  return counted
+    ? label(traffic.calls === 1 ? 'ui.operations.traffic.calls.one' : 'ui.operations.traffic.calls.many',
+      numberText(label, String(counted.calls)), numberText(label, String(traffic.calls)))
+    : label('ui.operations.traffic.notCounted');
+}
 
 // One row per field, in the order Foundry gave them (the parameters, then the body): a parameter says where it is sent
-// (« chemin », « requête », « en-tête »), a field of the body is named alone (« billing.city »).
-export function fieldRows(label: Label, fields: OperationField[]): FieldRow[] {
+// (« chemin », « requête », « en-tête »), a field of the body is named alone (« billing.city »); with, once the operation
+// was observed, the calls of the traffic it appears in.
+export function fieldRows(label: Label, fields: OperationField[], traffic?: OperationTraffic | null): FieldRow[] {
   return fields.map(field => ({
     key: `${field.place} ${field.name}`,
     name: field.name,
     place: field.place === 'body' ? null : label(`ui.operations.place.${field.place}`),
     type: fieldTypeText(label, field.type),
-    rule: ruleText(label, field)
+    rule: ruleText(label, field),
+    seen: seenText(label, field, traffic)
   }));
+}
+
+// A count of traffic dated as Foundry dated it (NFR-03): « … · comptes du 2026-12-09 08:30 · vu il y a 2 h », followed by
+// « · ancienne » strictly beyond the threshold of the instance.
+function datedText(label: Label, text: string, traffic: Pick<OperationTraffic, 'countedAt' | 'ageMinutes' | 'stale'>): string {
+  const dated = label('ui.operations.traffic.dated', text, dayAndTime(traffic.countedAt)?.join(' ') ?? '', ageText(label, traffic.ageMinutes));
+  return traffic.stale ? label('ui.operations.stale', dated) : dated;
+}
+
+// The traffic of the operation above its fields (EP-001-S11): « 1 284 appels de recette · comptes du … · vu il y a 2 h »,
+// or « opération non observée · comptes du … » when no call of it was counted, a dated fact and never an alert; none
+// before Foundry counted its traffic.
+export function operationTrafficText(label: Label, traffic: OperationTraffic | null | undefined): string | null {
+  if (!traffic) {
+    return null;
+  }
+  const calls = traffic.observed
+    ? label(traffic.calls === 1 ? 'ui.operations.traffic.observed.one' : 'ui.operations.traffic.observed.many', numberText(label, String(traffic.calls)))
+    : label('ui.operations.traffic.notObserved');
+  return datedText(label, calls, traffic);
+}
+
+// The form of a count of operations: « 0 opération », « 1 opération », « 2 opérations ».
+const PLURAL = ['zero', 'one', 'many'];
+
+// The operations of the API observed, on its card (EP-001-S11): « 12 opérations observées sur 14 · comptes du … · vu il
+// y a 2 h »; none before Foundry counted its traffic.
+export function apiTrafficText(label: Label, traffic: ApiTraffic | null | undefined): string | null {
+  return traffic ? datedText(label, label(`ui.operations.traffic.card.${PLURAL[Math.min(traffic.observed, 2)]}`, traffic.observed, traffic.operations), traffic) : null;
 }
 
 export type OperationGroup = { name: string; operations: OperationEntry[] };

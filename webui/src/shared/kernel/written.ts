@@ -1,4 +1,5 @@
-// How the portal writes a version and a date, the same on every page of the catalogue (FR-101, FR-301, NFR-03).
+// How the portal writes a version, a date and an age, the same on every page of the catalogue (FR-101, FR-301, NFR-03).
+import type { Label } from './labels';
 
 // The version as Microcks names it, written « v2.3.0 » when it starts with a digit.
 export function versionText(version: string): string {
@@ -14,4 +15,21 @@ export function dayAndTime(instant: string | null | undefined): [string, string]
     return null;
   }
   return [`${at.getFullYear()}-${twoDigits(at.getMonth() + 1)}-${twoDigits(at.getDate())}`, `${twoDigits(at.getHours())}:${twoDigits(at.getMinutes())}`];
+}
+
+const MINUTES_A_DAY = 24 * 60;
+
+// How long ago something was verified or counted, in the two largest units that follow each other, a zero one left out:
+// « 8 min », « 7 j », « 7 j 1 h », « 1 h 5 min ».
+export function ageText(label: Label, ageMinutes: number): string {
+  const units: [number, string][] = [
+    [Math.floor(ageMinutes / MINUTES_A_DAY), 'ui.catalogue.age.days'],
+    [Math.floor((ageMinutes % MINUTES_A_DAY) / 60), 'ui.catalogue.age.hours'],
+    [ageMinutes % 60, 'ui.catalogue.age.minutes']
+  ];
+  const largest = units.findIndex(([count]) => count > 0);
+  if (largest < 0) {
+    return label('ui.catalogue.age.minutes', 0);
+  }
+  return units.slice(largest, largest + 2).filter(([count]) => count > 0).map(([count, key]) => label(key, count)).join(' ');
 }

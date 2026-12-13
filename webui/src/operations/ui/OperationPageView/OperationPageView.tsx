@@ -1,10 +1,11 @@
 // The page of an API and of its operations (FR-103, FR-105, NFR-03): the way back to the catalogue (« Catalogue › api ›
 // group »), the card of the API with the date of the last pass (« ancienne » once stale) and the address of its mock with
-// « Copier »; beside it, its operations by group; then the operation chosen with one table of the fields of its request:
-// « Champ », « Type », « Règle ». An operation the version in force no longer holds is said here, with the way back to the
-// page of the API. Under the fields, its examples reviewed and delivered, each « relu et livré », then apart those the
-// team's rule accepted, « accepté par la règle automatique, non relu » (EP-001-S07); never « vérifié ». Read only; every
-// expression is a row of the ViewModel.
+// « Copier », and its operations observed in the traffic counted; beside it, its operations by group; then the operation
+// chosen, its traffic counted, dated, and one table of the fields of its request: « Champ », « Type », « Règle », and
+// « Vu dans le trafic » once the operation was observed (EP-001-S11), never an alert. An operation the version in force
+// no longer holds is said here, with the way back to the page of the API. Under the fields, its examples reviewed and
+// delivered, each « relu et livré », then apart those the team's rule accepted, « accepté par la règle automatique, non
+// relu » (EP-001-S07); never « vérifié ». Read only; every expression is a row of the ViewModel.
 import type { ExampleLine } from '../../application/operations';
 import type { OperationPageViewModel } from '../useOperationPageViewModel/useOperationPageViewModel';
 
@@ -57,6 +58,7 @@ export const OperationPageView = ({ viewModel: vm }: OperationPageViewProps) => 
             <h2 id="operations-title">{vm.name}</h2>
             {vm.card ? <p className="line">{vm.card}</p> : null}
             {vm.verified ? <p className={vm.stale ? 'verified stale' : 'verified'}>{vm.verified}</p> : null}
+            {vm.traffic ? <p className={vm.trafficStale ? 'traffic stale' : 'traffic'}>{vm.traffic}</p> : null}
             {vm.card && vm.mockUrl ? (
               <p className="mock">
                 <span>{label('ui.operations.mock')}</span>
@@ -79,6 +81,7 @@ export const OperationPageView = ({ viewModel: vm }: OperationPageViewProps) => 
             <article className="operation">
               <h3>{vm.operation.name}</h3>
               {vm.operation.name === vm.operation.key ? null : <code className="key">{vm.operation.key}</code>}
+              {vm.operation.traffic ? <p className={vm.operation.trafficStale ? 'traffic stale' : 'traffic'}>{vm.operation.traffic}</p> : null}
               {vm.operation.rows.length === 0 ? <p className="empty">{label('ui.operations.noField')}</p> : (
                 <table>
                   <thead>
@@ -86,6 +89,7 @@ export const OperationPageView = ({ viewModel: vm }: OperationPageViewProps) => 
                       <th scope="col">{label('ui.operations.field')}</th>
                       <th scope="col">{label('ui.operations.type')}</th>
                       <th scope="col">{label('ui.operations.rule')}</th>
+                      {vm.operation.seenColumn ? <th scope="col">{label('ui.operations.traffic.column')}</th> : null}
                     </tr>
                   </thead>
                   <tbody>
@@ -97,6 +101,7 @@ export const OperationPageView = ({ viewModel: vm }: OperationPageViewProps) => 
                         </th>
                         <td className="type">{row.type}</td>
                         <td className="rule">{row.rule}</td>
+                        {row.seen === null ? null : <td className="seen">{row.seen}</td>}
                       </tr>
                     ))}
                   </tbody>

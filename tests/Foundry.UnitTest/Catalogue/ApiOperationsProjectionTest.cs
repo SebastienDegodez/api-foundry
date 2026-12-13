@@ -77,6 +77,22 @@ public sealed class ApiOperationsProjectionTest
         Assert.Equal([("refunds.create", "POST /refunds", "remboursements"), ("GET /health", "GET /health", null)],
             page.Operations.Select(operation => (operation.Operation, operation.Key, operation.Group)));
         Assert.Equal((null, null, PassedAt), (page.Operation, page.MockAddress, page.VerifiedAt));
+        Assert.Null(page.Traffic);
+    }
+
+    [Fact]
+    public void The_page_of_an_operation_kept_before_the_counts_were_kept_shows_no_traffic()
+    {
+        kept.Write(ApiIdentity.Of("acme-payments", "2.3.0"), new ContractDescription(
+        [
+            new DescribedOperation("POST /refunds", "refunds.create", "remboursements", []),
+        ]), new OperationsTraffic(PassClock.Now, []));
+
+        var page = Page(["acme-payments"], null).Handle(new ReadApiOperationQuery(new ApiName("acme-payments"), "refunds.create"));
+
+        Assert.Equal("POST /refunds", page.Operation?.Key);
+        Assert.Null(page.Operation?.Traffic);
+        Assert.Null(page.Traffic);
     }
 
     [Fact]
@@ -123,7 +139,7 @@ public sealed class ApiOperationsProjectionTest
         };
     }
 
-    /// <summary>The operations kept per API; no call counted of any of them.</summary>
+    /// <summary>The operations kept per API, as in a document written before the counts were kept: no call counted of any of them.</summary>
     private sealed class KeptOperations : IApiOperationsStoreGateway, IOperationTrafficGateway
     {
         private readonly Dictionary<ApiIdentity, ContractDescription> operations = [];

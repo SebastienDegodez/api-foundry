@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using Foundry.IntegrationTest.Api;
+using Foundry.IntegrationTest.Traffic;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,7 +14,8 @@ namespace Foundry.IntegrationTest.Containers;
 /// shared Microcks of the run: the walking skeleton, through the .NET host and its projection at start, which describes
 /// acme-payments and reads the traffic counts a replica of payments-team kept in the shared directory (tests/Resources, the
 /// hour of 07:00 UTC: refunds.create called 1 284 times, reason in 1 102 of them), and
-/// <c>GET /api/portal/apis/{name}/operations/{operation}</c> read by checkout-team.
+/// <c>GET /api/portal/apis/{name}/operations/{operation}</c> read by checkout-team; then a replica of payments-team that
+/// receives a call of recette on its OTLP receiver, whose values never reach the page nor the document the pass keeps.
 /// </summary>
 [Collection(SharedInfrastructure.MicrocksCollection)]
 public sealed class OperationTrafficApiTest(SharedInfrastructure infrastructure) : IClassFixture<StartedContainers>, IDisposable
@@ -53,6 +55,53 @@ public sealed class OperationTrafficApiTest(SharedInfrastructure infrastructure)
         Assert.Equal(1284, traffic.GetProperty("calls").GetInt32());
         Assert.Equal(1102, Assert.Single(traffic.GetProperty("fields").EnumerateArray(), field => field.GetProperty("name").GetString() == "reason")
             .GetProperty("calls").GetInt32());
+    }
+
+    // AC-02: a value the recette traffic carried never reaches the page of the operation, nor the document the pass keeps.
+    [Fact]
+    public async Task S2_Karim_reads_the_calls_of_paymentId_and_never_a_value_the_recette_traffic_carried()
+    {
+        var token = TestContext.Current.CancellationToken;
+        infrastructure.ImportAsMainArtifact(SharedInfrastructure.Simulation("reference/api-operations/acme-payments-2.3.0.yaml"), "acme-payments-2.3.0.yaml");
+        using var replica = new CountsReplica(
+            infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/'), shared.FullName, new ManualClock(new DateTimeOffset(2026, 12, 9, 10, 0, 0, TimeSpan.Zero)));
+        await replica.ReceiveAsync(1, "{\"paymentId\":\"pay_8F3K2Q\",\"amount\":4990,\"reason\":\"colis jamais livré\"}", string.Empty, token);
+        Assert.Equal(1, CountsReplica.CallsOf(await replica.OperationOnceCountedAsync("POST /refunds", 1, token)));
+
+        var text = await OnceCounted(replica, RefundsCreate, token);
+
+        var traffic = JsonDocument.Parse(text).RootElement.GetProperty("operation").GetProperty("traffic");
+        Assert.Equal(1, Assert.Single(traffic.GetProperty("fields").EnumerateArray(), field => field.GetProperty("name").GetString() == "paymentId")
+            .GetProperty("calls").GetInt32());
+        foreach (var value in new[] { "pay_8F3K2Q", "4990", "colis jamais livré" })
+        {
+            Assert.DoesNotContain(value, text, StringComparison.Ordinal);
+            Assert.DoesNotContain(Directory.EnumerateFiles(Path.Combine(shared.FullName, ".catalogue", "operations")), document =>
+                File.ReadAllText(document).Contains(value, StringComparison.Ordinal));
+        }
+    }
+
+    /// <summary>
+    /// The page of the operation as the replica answers it once it shows a call counted, moving the clock of the replica ten
+    /// minutes at a time (a pass of the projection each), or as it is after the patience.
+    /// </summary>
+    private static async Task<string> OnceCounted(CountsReplica replica, string path, CancellationToken token)
+    {
+        var deadline = DateTimeOffset.UtcNow + Patience;
+        while (true)
+        {
+            var text = await replica.TextAsync(path, token);
+            var counted = JsonDocument.Parse(text).RootElement.TryGetProperty("operation", out var operation)
+                && operation.ValueKind == JsonValueKind.Object
+                && operation.TryGetProperty("traffic", out var traffic) && traffic.ValueKind == JsonValueKind.Object
+                && traffic.GetProperty("calls").GetInt32() > 0;
+            if (counted || DateTimeOffset.UtcNow > deadline)
+            {
+                return text;
+            }
+            replica.Clock.MoveTo(replica.Clock.GetUtcNow() + TimeSpan.FromMinutes(10));
+            await Task.Delay(TimeSpan.FromMilliseconds(300), token);
+        }
     }
 
     /// <summary>

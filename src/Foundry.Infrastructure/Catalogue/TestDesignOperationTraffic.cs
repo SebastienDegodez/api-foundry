@@ -11,9 +11,12 @@ namespace Foundry.Infrastructure.Catalogue;
 /// </summary>
 public sealed class TestDesignOperationTraffic(CountOperationTrafficUseCase count, StalenessThreshold threshold) : IOperationTrafficGateway
 {
-    public IReadOnlyList<ObservedApiTraffic> CountedUntil(DateTimeOffset pass)
-    {
-        _ = count.Handle(new CountOperationTrafficQuery(threshold.StartOfWindowEndingAt(pass)));
-        return [];
-    }
+    public IReadOnlyList<ObservedApiTraffic> CountedUntil(DateTimeOffset pass) =>
+    [
+        .. count.Handle(new CountOperationTrafficQuery(threshold.StartOfWindowEndingAt(pass))).Select(api => new ObservedApiTraffic(api.Api,
+        [
+            .. api.Operations.Select(operation => new ObservedOperationTraffic(
+                operation.Operation, operation.Calls, [.. operation.Fields.Select(field => new ObservedFieldTraffic(field.Field, field.Calls))])),
+        ])),
+    ];
 }
