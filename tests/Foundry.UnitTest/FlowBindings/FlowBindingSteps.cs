@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Design;
 // Bindings of flow-binding.feature: the Collector's exports are kept in the in-memory FlowTraffic as the OTLP reception
 // keeps them; the scenarios enter through Test design's BindTrafficFlowsUseCase and TrafficCandidates, Contract
 // governance's AuditContractsUseCase, ListContractAuditsUseCase, ListContractSourcesUseCase and CorrectContractUseCase,
@@ -64,7 +65,7 @@ public sealed class FlowBindingSteps
 
     public FlowBindingSteps()
     {
-        var ownership = new ApiOwnership(sources, new IdentifyRepositoryOwnerUseCase(sources));
+        var ownership = new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources)));
         var declaredFiles = new RetrieveDeclaredContractFilesUseCase(sources);
         var teamContracts = new ListTeamContractsUseCase(ownership, sources, declaredFiles, new RepositoryDeclaration(sources), sources, sources);
         var primarySource = new RetrievePrimarySourceUseCase(new Designations(designations));

@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Design;
 using Foundry.Application.Catalogue;
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
@@ -39,7 +40,7 @@ public sealed class ProposedVersionPassTests
     {
         var shapes = new YamlContractShapes();
         project = new ProjectCatalogueUseCase(
-            new ApiOwnership(sources, new IdentifyRepositoryOwnerUseCase(sources)),
+            new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
             new AuditImportedContractUseCase(
                 new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new RetrieveAuditRuleChoicesUseCase(sources))),
             new PullRequestContracts(sources),

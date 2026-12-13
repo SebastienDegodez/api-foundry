@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Proposals;
 // Bindings of azure-devops-repositories.feature: the scenarios enter through the use cases of Test design
 // (RetrieveRepositoryContract, InspectContract, GenerateExamples) and of Proposal and decision (OpenPullRequest), with an
 // in-memory Azure DevOps repository, an in-memory delivery port and the scripted double of the gateway IDeliveryChecks.
@@ -79,7 +80,7 @@ public sealed class AzureDevOpsRepositoriesSteps
             submitProposal, AlgorithmCatalog.Of([]), new SeededDrawSource());
         acceptItem = new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock());
         editDescription = new EditPullRequestDescriptionUseCase(proposals, proposals);
-        openPullRequest = new OpenPullRequestUseCase(proposals, proposals, gate, forge, access, new IdentifyRepositoryOwnerUseCase(new NoBindings()));
+        openPullRequest = new OpenPullRequestUseCase(proposals, proposals, gate, forge, access, new ProposalRepositoryOwners(new IdentifyRepositoryOwnerUseCase(new NoBindings())));
         teamFolder.Configure(Payments, "4211");
     }
 

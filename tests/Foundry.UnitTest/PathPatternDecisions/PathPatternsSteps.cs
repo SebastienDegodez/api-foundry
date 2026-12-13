@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Design;
 // Bindings of path-patterns.feature: the scenarios enter through Test design's ListPathPatternsUseCase,
 // ConfirmPathPatternUseCase and CorrectPathPatternUseCase, and read the candidates through TrafficCandidates, wired
 // to Traffic observation's ListObservedExchangesUseCase, ListTeamContractsUseCase and Team context's
@@ -42,7 +43,7 @@ public sealed partial class PathPatternsSteps
     {
         var observedExchanges = new ListObservedExchangesUseCase(traffic, traffic, traffic);
         var teamContracts = new ListTeamContractsUseCase(
-            new ApiOwnership(contracts, new IdentifyRepositoryOwnerUseCase(contracts)),
+            new ApiOwnership(contracts, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(contracts))),
             contracts,
             new RetrieveDeclaredContractFilesUseCase(contracts),
             new RepositoryDeclaration(contracts),

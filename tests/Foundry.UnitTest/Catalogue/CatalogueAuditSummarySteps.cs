@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Design;
 // Bindings of catalogue-audit-summary.feature: the dated summary of the last audit on each card of the catalogue, at the
 // use-case level (EP-001-S03, FR-102, NFR-02, NFR-03). A pass of the projection (ProjectCatalogueUseCase) audits the
 // contract of each API it sees change (AuditImportedContractUseCase, Contract governance) with the ruleset of its owner and
@@ -77,7 +78,7 @@ public sealed class CatalogueAuditSummarySteps
             new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new RetrieveAuditRuleChoicesUseCase(sources)));
         var shapes = new YamlContractShapes();
         project = new ProjectCatalogueUseCase(
-            new ApiOwnership(sources, new IdentifyRepositoryOwnerUseCase(sources)),
+            new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
             audits,
             new PullRequestContracts(sources),
             new IdentifyContractVersionUseCase(shapes),

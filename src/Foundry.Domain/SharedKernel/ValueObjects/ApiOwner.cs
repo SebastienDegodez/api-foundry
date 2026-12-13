@@ -32,6 +32,14 @@ public sealed record ApiOwner
     /// <summary>These team spaces, none of them: common.</summary>
     public static ApiOwner Of(IEnumerable<TeamSpaceId> teams) => new(teams, OwnerKnowledge.Known);
 
+    /// <summary>
+    /// The owner of an API imported by a Microcks importer (API ownership rule, §11 Isolation): the teams its bound
+    /// repositories belong to. An importer that reads no bound repository but still holds unlinked bound repositories
+    /// lost its link to the API it imports: the owner is unknown, not common.
+    /// </summary>
+    public static ApiOwner OfImporter(IReadOnlyCollection<TeamSpaceId> boundTeams, IReadOnlyCollection<TeamSpaceId> unlinkedTeams) =>
+        boundTeams.Count == 0 && unlinkedTeams.Count > 0 ? Unknown() : Of(boundTeams);
+
     /// <summary>An owner Foundry cannot tell: no team changes the API or sees its audit until it can.</summary>
     public static ApiOwner Unknown() => new([], OwnerKnowledge.Unknown);
 

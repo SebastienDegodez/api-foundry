@@ -104,6 +104,8 @@ public static class ProposalServices
         services.TryAddSingleton<IdentifyRepositoryOwnerUseCase>();
         services.TryAddSingleton<RepositoryAccess>();
         services.TryAddSingleton<ApiOwnership>();
+        services.TryAddSingleton<Foundry.Application.Shared.Design.IRepositoryOwners, TeamRepositoryOwners>();
+        services.TryAddSingleton<Foundry.Application.Proposal.IRepositoryOwners, ProposalRepositoryOwners>();
         services.TryAddSingleton<ListImportedApisUseCase>();
         services.TryAddSingleton<ApiChangeRights>();
         services.TryAddSingleton<RetrieveGenerationSettingsUseCase>();
@@ -130,7 +132,7 @@ public static class ProposalServices
             provider.GetRequiredService<ProposalLocks>()));
         services.TryAddSingleton(provider => new OpenPullRequestUseCase(
             provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IUnitOfWork>(), provider.GetRequiredService<DeliveryGate>(),
-            provider.GetRequiredService<IPullRequestForgeGateway>(), provider.GetRequiredService<RepositoryAccess>(), provider.GetRequiredService<IdentifyRepositoryOwnerUseCase>(),
+            provider.GetRequiredService<IPullRequestForgeGateway>(), provider.GetRequiredService<RepositoryAccess>(), provider.GetRequiredService<Foundry.Application.Proposal.IRepositoryOwners>(),
             provider.GetRequiredService<MergeAutomaticallyUseCase>().Schedule,
             new PullRequestTrace(provider.GetRequiredService<IDecisionJournalGateway>(), provider.GetRequiredService<IDeliveredExamplesJournalGateway>(),
                 provider.GetRequiredService<IDecisionClock>(), new StandardErrorPullRequestLog())));

@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Proposals;
 // Bindings of traffic-dictionary-values.feature: the traffic of Claire's team kept by an in-memory exchange log and read
 // through Traffic observation's ListObservedExchanges, her team's dictionaries in an in-memory team folder, the proposals
 // read and discarded through the use cases of Test design (ListDictionaryProposals, DiscardObservedValue, the discard kept
@@ -58,7 +59,7 @@ public sealed class TrafficDictionaryValuesSteps
         discard = new DiscardObservedValueUseCase(listProposals, new DiscardTeamValueUseCase(journal));
         ReviseTeamFolder revise = new(folder, folder, journal);
         previewChange = new PreviewTeamFolderChangeUseCase(revise, new FrenchPullRequests(), new FrenchTeamFolderWording());
-        openPullRequest = new OpenTeamFolderPullRequestUseCase(access, new IdentifyRepositoryOwnerUseCase(new NoOwners()), revise,
+        openPullRequest = new OpenTeamFolderPullRequestUseCase(access, new ProposalRepositoryOwners(new IdentifyRepositoryOwnerUseCase(new NoOwners())), revise,
             new FrenchPullRequests(), new FrenchTeamFolderWording(), forge);
     }
 

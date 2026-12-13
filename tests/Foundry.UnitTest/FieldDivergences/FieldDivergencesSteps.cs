@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Design;
 // Bindings of field-divergences.feature: the Collector's exports are kept in the in-memory DivergenceTraffic as the OTLP
 // reception keeps them; the scenarios enter through Test design's ListFieldDivergencesUseCase, wired to the published
 // queries of Traffic observation and Team context as the composition root wires them. Microcks and the bindings are the
@@ -55,7 +56,7 @@ public sealed class FieldDivergencesSteps
     public FieldDivergencesSteps()
     {
         var teamContracts = new ListTeamContractsUseCase(
-            new ApiOwnership(sources, new IdentifyRepositoryOwnerUseCase(sources)),
+            new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
             sources,
             new RetrieveDeclaredContractFilesUseCase(sources),
             new RepositoryDeclaration(sources),

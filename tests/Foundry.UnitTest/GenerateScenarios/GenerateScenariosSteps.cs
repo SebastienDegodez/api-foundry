@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Design;
 // Bindings of generate-scenarios.feature: Lina's team space with an in-memory team folder and no mapping (her scenarios link
 // by their tags), the scenarios of a file read by an in-memory scenario reader (a file that is not Gherkin holds none, as the
 // io.cucumber:gherkin reader answers), each attached file checked through the CheckScenarioFile query, then the generation
@@ -49,7 +50,7 @@ public sealed class GenerateScenariosSteps
         check = new CheckScenarioFileUseCase(contractReader, scenarioLinks);
         var microcks = new InMemorySources();
         propose = new ProposeScenarioExamplesUseCase(
-            new ApiChangeRights(new ApiOwnership(microcks, new IdentifyRepositoryOwnerUseCase(microcks)), contractReader),
+            new ApiChangeRights(new ApiOwnership(microcks, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(microcks))), contractReader),
             new GenerateExamplesFromScenariosUseCase(
                 new RetrieveGenerationSettingsUseCase(teamFolder),
                 contractReader,
