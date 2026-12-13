@@ -111,6 +111,7 @@ public static class ProposalServices
         services.TryAddSingleton<RetrieveGenerationSettingsUseCase>();
         services.TryAddSingleton<IGenerationSettings, TeamGenerationSettings>();
         services.TryAddSingleton<RetrieveGherkinMappingsUseCase>();
+        services.TryAddSingleton<IGherkinMappings, TeamGherkinMappings>();
         services.TryAddSingleton<RetrieveTeamLinksUseCase>();
         services.TryAddSingleton<RetrieveTeamTransitionsUseCase>();
         services.TryAddSingleton<RetrieveDisabledAlgorithmsUseCase>();

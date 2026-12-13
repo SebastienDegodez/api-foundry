@@ -79,7 +79,7 @@ public sealed partial class ApiOwnershipSteps
             new GenerateExamplesFromScenariosUseCase(
                 new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(teamFolder)),
                 contractReader,
-                new ScenarioLinks(new RetrieveGherkinMappingsUseCase(new NoMappings()), new NoScenarioRead()),
+                new ScenarioLinks(new TeamGherkinMappings(new RetrieveGherkinMappingsUseCase(new NoMappings())), new NoScenarioRead()),
                 new ExamplesNamedAfterTheApi(),
                 new SubmitProposalUseCase(proposals),
                 new SeededDrawSource()));
