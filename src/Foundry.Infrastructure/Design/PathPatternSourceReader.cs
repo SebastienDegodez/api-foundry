@@ -7,8 +7,8 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Infrastructure.Design;
 
 /// <summary>
-/// Test design's <see cref="IPathPatternSources"/>: reads the team's contracts, exchanges and dictionaries through their
-/// ports and hands the contracts to the pure static <see cref="TeamRestContracts"/>. Translates, owns no rule.
+/// Test design's <see cref="IPathPatternSources"/>: forwards each read to its port (the team's contracts, the contract
+/// reader, its exchanges and its dictionaries). Translates, owns no rule.
 /// </summary>
 internal sealed class PathPatternSourceReader(
     ITeamContractSources teamContracts,
@@ -16,8 +16,9 @@ internal sealed class PathPatternSourceReader(
     IObservedExchanges observedExchanges,
     ITeamDictionaries dictionaries) : IPathPatternSources
 {
-    public TeamRestContracts.Read Contracts(TeamSpaceId teamSpaceId) =>
-        TeamRestContracts.Of(teamContracts.Of(teamSpaceId), contractReader.Read);
+    public TeamContracts Contracts(TeamSpaceId teamSpaceId) => teamContracts.Of(teamSpaceId);
+
+    public RestContract Read(ContractDocument document) => contractReader.Read(document);
 
     public IReadOnlyList<ObservedPath> Paths(TeamSpaceId teamSpaceId) =>
         [.. observedExchanges.List(teamSpaceId).Select(exchange => new ObservedPath(exchange.Path))];

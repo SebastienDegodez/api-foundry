@@ -11,18 +11,18 @@ public sealed class PathPatternCatalog
     private readonly Judgement judgement;
 
     public PathPatternCatalog(
-        IEnumerable<RestContract> contracts,
+        ContractPathTemplates templates,
         IEnumerable<ObservedPath> observed,
         IEnumerable<NamingDictionaryFile> dictionaries,
         IEnumerable<PathPatternDecided> decided)
     {
         paths = new ObservedPaths(observed);
         judgement = new Judgement(
-            new PathNamingV2(ContractPathTemplates.Of(contracts), new NamingDictionaries(dictionaries)),
+            new PathNamingV2(templates, new NamingDictionaries(dictionaries)),
             new PathDecisions(decided.Select(one => one.Decision)));
     }
 
-    /// <summary>The paths grouped by the pattern each takes once the decisions apply, in the order the first path of each arrived.</summary>
+    /// <summary>The paths grouped by the pattern each takes once the decisions apply, in the order the first path arrived.</summary>
     public IReadOnlyList<PathPatternGroup> Grouped() => paths.Grouped(judgement.Naming, judgement.Decisions);
 
     /// <summary>The decided pattern of each path, each distinct path decided once.</summary>

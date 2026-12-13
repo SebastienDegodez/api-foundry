@@ -1,3 +1,4 @@
+using System.Globalization;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Xunit;
@@ -10,8 +11,10 @@ namespace Foundry.UnitTest.Design;
 /// </summary>
 public sealed class PathPatternCatalogTests
 {
+    private static readonly MediaType Json = new("application/json");
     private static readonly Decider Karim = new("karim");
-    private static readonly DateTimeOffset Now = DateTimeOffset.Parse("2026-12-03T15:00:00Z", System.Globalization.CultureInfo.InvariantCulture);
+    private static readonly DateTimeOffset Now = DateTimeOffset.Parse(
+        "2026-12-03T15:00:00Z", CultureInfo.InvariantCulture);
 
     [Fact]
     public void GroupsThePathsByThePatternTheyTakeInTheOrderTheyArrived()
@@ -23,6 +26,34 @@ public sealed class PathPatternCatalogTests
         Assert.Equal(["/carts/{cartId}", "/orders/history"], groups.Select(group => group.Decided.Pattern.Text()));
         Assert.Equal(2, groups[0].Calls());
         Assert.Equal(PatternStatus.Proposed, groups[0].Decided.Status);
+    }
+
+    [Fact]
+    public void AContractTemplateGroupsTheObservedPathsThatFitIt()
+    {
+        var templates = ContractPathTemplates.Of([Contract("Order API", "GET /orders/{orderId}")]);
+        var catalog = new PathPatternCatalog(templates, [new ObservedPath("/orders/1"), new ObservedPath("/orders/2")], [], []);
+
+        var group = Assert.Single(catalog.Grouped());
+
+        Assert.Equal("/orders/{orderId}", group.Decided.Pattern.Text());
+        Assert.Equal(2, group.Calls());
+    }
+
+    [Fact]
+    public void ADictionaryNamesTheSegmentWhoseValuesItHolds()
+    {
+        var dictionary = new NamingDictionaryFile("customers.csv", new DictionaryEntries("customerId", ["C-2077"]));
+        var catalog = new PathPatternCatalog(
+            ContractPathTemplates.Of([]),
+            [new ObservedPath("/clients/C-2077"), new ObservedPath("/clients/C-1042")],
+            [dictionary],
+            []);
+
+        var group = Assert.Single(catalog.Grouped());
+
+        Assert.Equal("/clients/{customerId}", group.Decided.Pattern.Text());
+        Assert.Equal(2, group.Calls());
     }
 
     [Fact]
@@ -61,9 +92,27 @@ public sealed class PathPatternCatalogTests
     }
 
     private static PathPatternCatalog Catalog(string[] paths, IEnumerable<PathPatternDecided> decided) =>
-        new([], paths.Select(path => new ObservedPath(path)), [], decided);
+        new(ContractPathTemplates.Of([]), paths.Select(path => new ObservedPath(path)), [], decided);
 
     private static PathDecisionStamp Stamp() => new(Karim, Now);
 
     private static PathPattern Pattern(string text) => PathPattern.Parse(text, NamingOrigin.Person());
+
+    private static RestContract Contract(string api, string operation)
+    {
+        var body = new SchemaSpecification(DeclaredValues.None(), new SchemaStructure(SchemaType.Of("object"), SchemaMembers.None()));
+        return new RestContract(
+            ApiIdentity.Of(api, "1.3"),
+            new ContractPaths(
+                new ContractOperations(
+                    [new ContractOperation(
+                        new OperationKey(operation),
+                        new OperationSpecification(
+                            new RequestSpecification(
+                                new ParameterSpecifications(new OrderedDictionary<string, SchemaSpecification>()), null),
+                            new ResponseSpecifications(
+                                [ContentResponse.Of(
+                                    "200", new DeclaredContent(Json, new BodySpecification(body, DeclaredExamples.None())))])))]),
+                new UnresolvedReferences([])));
+    }
 }

@@ -12,11 +12,13 @@ namespace Foundry.Application.Design;
 internal static class PathPatternCatalogs
 {
     /// <summary>The listing of the team space: its journal first, then its contracts, its paths and its dictionaries.</summary>
-    internal static PathPatternListViewModel Listed(IPathPatternSources sources, IPathDecisionJournalGateway journal, TeamSpaceId teamSpaceId)
+    internal static PathPatternListViewModel Listed(
+        IPathPatternSources sources, IPathDecisionJournalGateway journal, TeamSpaceId teamSpaceId)
     {
         var decided = journal.Decisions(teamSpaceId);
-        var read = sources.Contracts(teamSpaceId);
-        var catalog = new PathPatternCatalog(read.RestContracts(), sources.Paths(teamSpaceId), Dictionaries(sources, teamSpaceId), decided);
+        var read = TeamRestContracts.Of(sources.Contracts(teamSpaceId), sources.Read);
+        var templates = ContractPathTemplates.Of(read.RestContracts());
+        var catalog = new PathPatternCatalog(templates, sources.Paths(teamSpaceId), Dictionaries(sources, teamSpaceId), decided);
         return PathPatternListViewModel.Of(catalog, read.Unreached, decided);
     }
 
@@ -25,18 +27,19 @@ internal static class PathPatternCatalogs
         IPathPatternSources sources, IPathDecisionJournalGateway journal, TeamSpaceId teamSpaceId)
     {
         var paths = sources.Paths(teamSpaceId);
-        var read = sources.Contracts(teamSpaceId);
+        var read = TeamRestContracts.Of(sources.Contracts(teamSpaceId), sources.Read);
+        var templates = ContractPathTemplates.Of(read.RestContracts());
         var dictionaries = Dictionaries(sources, teamSpaceId);
         var decided = journal.Decisions(teamSpaceId);
-        return new PathPatternCatalog(read.RestContracts(), paths, dictionaries, decided).Decided();
+        return new PathPatternCatalog(templates, paths, dictionaries, decided).Decided();
     }
 
     private static IReadOnlyList<NamingDictionaryFile> Dictionaries(IPathPatternSources sources, TeamSpaceId teamSpaceId)
     {
         try
         {
-            return [.. sources.Dictionaries(teamSpaceId)
-                .Select(dictionary => new NamingDictionaryFile(dictionary.Name, new DictionaryEntries(dictionary.Field, dictionary.Values)))];
+            return [.. sources.Dictionaries(teamSpaceId).Select(dictionary =>
+                new NamingDictionaryFile(dictionary.Name, new DictionaryEntries(dictionary.Field, dictionary.Values)))];
         }
         catch (Foundry.Domain.TeamContext.DictionaryNotReadableException)
         {
