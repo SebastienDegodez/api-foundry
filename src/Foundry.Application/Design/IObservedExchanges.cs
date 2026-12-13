@@ -10,6 +10,7 @@ namespace Foundry.Application.Design;
 /// </summary>
 public interface IObservedExchanges
 {
+    /// <summary>The exchanges the team space keeps.</summary>
     IReadOnlyList<ObservedExchange> List(TeamSpaceId teamSpaceId);
 
     /// <summary>The exchanges the team space keeps received after the last reception a count counted, each with its reception.</summary>
