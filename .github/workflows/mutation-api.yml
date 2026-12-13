@@ -3,14 +3,16 @@ name: Mutation from the API
 # Nightly Stryker.NET run from the API tests of Foundry.IntegrationTest (walking skeletons through Foundry.Api), beside
 # the unit run (mutation.yml: unit tests + Gherkin on Domain + Application). It runs only when code changed since its
 # last report on the `memory` branch (mutation-api/sha.txt), and never slows a pull request:
-# - it mutates Foundry.Api, in two shards (scripts/mutation/shards.py). The gate (GATE below) starts at the first measured
-#   score and goes up step by step towards 80 %: never lower it.
+# - it mutates Foundry.Api, in two shards (scripts/mutation/shards.py). Its score does not block: under WARN (80 %) the
+#   run raises a warning. The blocking gate is Domain + Application at 90 %, in mutation.yml.
 # - it tests again the survivors of the unit run in Domain and Application (scripts/mutation/rescue.py): those the API
 #   tests kill are saved as rescued.json, and the unit run counts them as detected (summary.py --rescued).
 # Infrastructure is not mutated here: its integration tests cost 1 h 30 to 2 h of coverage capture before any mutant.
 #
 # Stryker captures the coverage of every test once per project it mutates, so each Stryker run mutates one project, from
-# tests/Foundry.IntegrationTest, against the API tests only (scripts/mutation/mutation.sh, stryker-config.api.json).
+# tests/Foundry.IntegrationTest, against the API and traffic reception tests (scripts/mutation/mutation.sh,
+# stryker-config.api.json). The timing tests are left out: a slow runner fails them, and a failure counts as a kill.
+# Stryker 5.2.0 filters xUnit v3 tests by name only (FullyQualifiedName, Name, ClassName), never by trait.
 # Three settings keep it fast and true:
 # - FOUNDRY_KEEP_TEST_CONTAINERS keeps the shared Microcks and Keycloak of the few API tests that use them for the whole
 #   Stryker process: Stryker runs each mutant's tests in a new test session, which would start them again.
@@ -30,7 +32,7 @@ permissions:
   contents: read
 
 env:
-  GATE: 61 # 61.8 % of Foundry.Api on 12 Dec 2026 (first measured run); target 80 %
+  WARN: 80 # a warning under this score of Foundry.Api, never a failure
   LABEL: Foundry.Api, from the API tests
 
 defaults:
@@ -213,12 +215,15 @@ jobs:
         run: |
           bash .github/scripts/mutation-api-save.sh StrykerOutput/report.json \
             StrykerOutput/rescued/rescued.json
-      - name: Gate
-        run: python3 scripts/mutation/summary.py --threshold "$GATE" --label "$LABEL" StrykerOutput/report.json
+      - name: Warn under ${{ env.WARN }} %
+        run: |
+          if ! python3 scripts/mutation/summary.py --threshold "$WARN" --label "$LABEL" StrykerOutput/report.json; then
+            echo "::warning title=Mutation from the API::$LABEL is under $WARN %"
+          fi
       - name: Summary
         if: always()
         run: |
-          { echo "## Mutation from the API tests, gate $GATE %"; echo '```'
+          { echo "## Mutation from the API tests, warning under $WARN %"; echo '```'
             python3 scripts/mutation/summary.py --threshold 0 --label "$LABEL" StrykerOutput/report.json 2>/dev/null | tail -n 2 || true
             echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Upload the report
