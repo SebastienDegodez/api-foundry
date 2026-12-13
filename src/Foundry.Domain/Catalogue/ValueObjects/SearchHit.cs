@@ -1,0 +1,15 @@
+namespace Foundry.Domain.Catalogue;
+
+/// <summary>One name a search of the catalogue can find (FR-106): an API of the catalogue, and where in it.</summary>
+public sealed record SearchHit(CatalogueEntry Api, HitSpot Spot)
+{
+    /// <summary>The name searched: the field, else the operation, else the name of the API.</summary>
+    internal string Name() => Spot.Field ?? Spot.Operation ?? Api.Name().Value;
+
+    /// <summary>The name of the API it belongs to.</summary>
+    internal string ApiName() => Api.Name().Value;
+
+    internal string OperationName() => Spot.Operation ?? string.Empty;
+
+    internal int Rank() => Spot.Rank();
+}

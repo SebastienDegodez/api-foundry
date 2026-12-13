@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { KeyboardEvent } from 'react';
 import { describe, expect, it, vi } from 'vitest';
+import type { CatalogueSearch } from '../../shared/kernel/foundry';
 import { fakeFoundryApi } from '../../testing/fakeFoundryApi';
 import { useSearchViewModel } from './useSearchViewModel';
 
@@ -10,13 +11,26 @@ const labels = { 'ui.tab.overview': 'Overview', 'ui.tab.generate': 'Generate', '
 const order = { name: 'Order API', version: '1.3', owners: [], common: true, mine: false, changeable: true, labels: [] };
 const key = (name: string) => ({ key: name, preventDefault: vi.fn() }) as unknown as KeyboardEvent<HTMLInputElement>;
 
-const search = (overrides = {}) => {
+const search = (overrides = {}, searchCatalogue: (text: string) => Promise<CatalogueSearch> = vi.fn(async () => ({ results: [], total: 0 }))) => {
   const onScreen = vi.fn();
   const onApi = vi.fn();
+  const onFound = vi.fn();
   const microcksApis = vi.fn(async () => [order]);
-  const hook = renderHook(() => useSearchViewModel({ api: fakeFoundryApi({ microcksApis }), labels, page: document,
-    disabled: { review: true }, onScreen, onApi, ...overrides }));
-  return { hook, onScreen, onApi, microcksApis };
+  // One gateway for the screen, as app/ builds it once.
+  const api = fakeFoundryApi({ microcksApis, searchCatalogue });
+  const hook = renderHook(() => useSearchViewModel({ api, labels, page: document,
+    disabled: { review: true }, onScreen, onApi, onFound, ...overrides }));
+  return { hook, onScreen, onApi, onFound, microcksApis, searchCatalogue };
+};
+
+const payments = { api: 'acme-payments', version: '2.1.0', owner: { kind: 'team' as const, teams: ['payments-team'] } };
+const refunds: CatalogueSearch = {
+  results: [
+    { kind: 'api', ...payments, api: 'refunds', operation: null, field: null },
+    { kind: 'operation', ...payments, operation: 'refunds.get', field: null },
+    { kind: 'field', ...payments, operation: 'refunds.get', field: 'refundId' }
+  ],
+  total: 60
 };
 
 describe('useSearchViewModel', () => {
@@ -55,5 +69,58 @@ describe('useSearchViewModel', () => {
     act(() => hook.result.current.choose(hook.result.current.results[0]!));
     expect(onApi).toHaveBeenCalledWith(order);
     field.remove();
+  });
+
+  it('shows what the catalogue found after the screens and before the APIs of Microcks, with what each is', async () => {
+    const searchCatalogue = vi.fn(async () => refunds);
+    const { hook } = search({}, searchCatalogue);
+    act(() => hook.result.current.type(' refund '));
+    await waitFor(() => expect(hook.result.current.results.map(result => result.text)).toEqual([
+      'ui.search.result.api', 'ui.search.result.operation', 'ui.search.result.field'
+    ]));
+    expect(searchCatalogue).toHaveBeenCalledWith('refund');
+    expect(hook.result.current.results.map(result => result.kind === 'catalogue' && result.what))
+      .toEqual(['ui.search.kind.api', 'ui.search.kind.operation', 'ui.search.kind.field']);
+    expect(hook.result.current.more).toBe('ui.search.more');
+    hook.unmount();
+  });
+
+  it('opens the page of the name of the catalogue chosen, then empties the field', async () => {
+    const { hook, onFound, onApi, onScreen } = search({}, vi.fn(async () => refunds));
+    act(() => hook.result.current.type('refund'));
+    await waitFor(() => expect(hook.result.current.results).toHaveLength(3));
+    act(() => hook.result.current.choose(hook.result.current.results[2]!));
+    expect(onFound).toHaveBeenCalledWith(refunds.results[2]);
+    expect([onApi, onScreen].map(called => called.mock.calls.length)).toEqual([0, 0]);
+    expect(hook.result.current.query).toBe('');
+    hook.unmount();
+  });
+
+  it('drops an answer of the catalogue that comes after the text changed, and asks nothing for a blank text', async () => {
+    let answerFirst: (found: CatalogueSearch) => void = () => undefined;
+    const searchCatalogue = vi.fn((text: string) => text === 'refund'
+      ? new Promise<CatalogueSearch>(resolve => { answerFirst = resolve; })
+      : Promise.resolve<CatalogueSearch>({ results: [], total: 0 }));
+    const { hook } = search({}, searchCatalogue);
+    act(() => hook.result.current.type('   '));
+    expect(searchCatalogue).not.toHaveBeenCalled();
+    act(() => hook.result.current.type('refund'));
+    act(() => hook.result.current.type('xyzzy'));
+    answerFirst(refunds);
+    await waitFor(() => expect(searchCatalogue.mock.calls.map(([text]) => text)).toEqual(['refund', 'xyzzy']));
+    await act(() => Promise.resolve());
+    expect(hook.result.current.results).toEqual([]);
+    expect(hook.result.current.more).toBeNull();
+    hook.unmount();
+  });
+
+  it('says nothing was found for the text typed, also when the catalogue does not answer', async () => {
+    const searchCatalogue = vi.fn(async () => Promise.reject(new Error('unreachable')));
+    const { hook } = search({ labels: { 'ui.search.noneFor': 'Aucun résultat pour « {0} »' } }, searchCatalogue);
+    act(() => hook.result.current.type(' xyzzy '));
+    await waitFor(() => expect(searchCatalogue).toHaveBeenCalledWith('xyzzy'));
+    expect(hook.result.current.results).toEqual([]);
+    expect(hook.result.current.none).toBe('Aucun résultat pour « xyzzy »');
+    hook.unmount();
   });
 });

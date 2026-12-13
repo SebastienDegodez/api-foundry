@@ -14,6 +14,7 @@ import {
   type BuiltFile,
   type Cancellation,
   type Catalogue,
+  type CatalogueSearch,
   type ContractChange,
   type ContractAudit,
   type ContractSources,
@@ -224,6 +225,7 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
     operationPage: (name, operation) =>
       ask<ApiPage>(`/api/portal/apis/${encodeURIComponent(name)}/operations/${encodeURIComponent(operation)}`),
     proposedApiContract: name => ask<ProposedApiContract>(`/api/portal/apis/${encodeURIComponent(name)}/proposed-contract`),
+    searchCatalogue: text => ask<CatalogueSearch>(`/api/portal/search?q=${encodeURIComponent(text)}`),
     aiProviders: () => ask<AiProviders>('/api/admin/ai-providers'),
     aiUsage: () => ask<AiUsage>('/api/admin/ai-usage'),
     teamMemory: () => ask<TeamMemory>('/api/team-memory'),

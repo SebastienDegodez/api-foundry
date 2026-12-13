@@ -249,6 +249,7 @@ export function fakeFoundryApi(overrides: Partial<FoundryApi> = {}): FoundryApi 
     apiPage: async name => anApiPage({ name }),
     operationPage: async name => anApiPage({ name }),
     proposedApiContract: async () => ({ name: null, version: null, operations: [] }),
+    searchCatalogue: async () => ({ results: [], total: 0 }),
     aiProviders: async () => ({ providers: [] }),
     aiUsage: async () => ({ days: 30, providers: [], latest: [], unreadable: [], listed: true }),
     teamMemory: async () => ({ proposed: [], promoted: [], threshold: 3 }),

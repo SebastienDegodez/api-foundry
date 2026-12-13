@@ -39,11 +39,11 @@ public sealed class CatalogueSearchApiTest(SharedInfrastructure infrastructure) 
 
         Assert.Equal(HttpStatusCode.OK, answer.Status);
         Assert.Equal(["results", "total"], answer.Body.EnumerateObject().Select(field => field.Name).Order(StringComparer.Ordinal));
-        var api = Assert.Single(answer.Body.GetProperty("results").EnumerateArray(), result => result.GetProperty("api").GetString() == "acme-payments");
+        var api = Assert.Single(answer.Body.GetProperty("results").EnumerateArray(),
+            result => result.GetProperty("kind").GetString() == "api" && result.GetProperty("api").GetString() == "acme-payments");
         Assert.Equal(
             ["api", "field", "kind", "operation", "owner", "version"],
             api.EnumerateObject().Select(field => field.Name).Order(StringComparer.Ordinal));
-        Assert.Equal("api", api.GetProperty("kind").GetString());
     }
 
     /// <summary>The search once the projection at start found the API, or as it last answered when the patience of the test runs out.</summary>

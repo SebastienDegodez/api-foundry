@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { Profiler } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { aContractAudit, aCorrection, aDivergenceFollowUps, aDivergenceList, aPreview, aProposal, anAuditOverview, anItem } from '../../testing/fakeFoundryApi';
+import { aContractAudit, aCorrection, aDivergenceFollowUps, aDivergenceList, aPreview, aProposal, anApiPage, anAuditOverview, anItem } from '../../testing/fakeFoundryApi';
 import { App } from './App';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -25,7 +25,8 @@ const labels = {
   'ui.tab.divergences': 'Contract vs traffic', 'ui.divergences.title': 'Contract vs traffic divergences',
   'ui.tab.admin': 'AI providers', 'ui.nav.administration': 'Administration', 'ui.admin.title': 'Administration of the AI providers', 'ui.admin.crumbs': 'Administration',
   'ui.admin.back': 'Back to {0}', 'ui.admin.usage.calls': 'Calls over {0} days', 'ui.context.ai.administration': 'Administration',
-  'ui.connections.repository': '{0} · {1}', 'ui.teamSpace.settings': 'Team space: {0} · seed {1} · {2} examples', 'ui.ownership.mine': 'My APIs', 'ui.ownership.common': 'Common APIs', 'ui.ownership.all': 'All APIs'
+  'ui.connections.repository': '{0} · {1}', 'ui.teamSpace.settings': 'Team space: {0} · seed {1} · {2} examples', 'ui.ownership.mine': 'My APIs', 'ui.ownership.common': 'Common APIs', 'ui.ownership.all': 'All APIs',
+  'ui.search.result.operation': '{0} · {1}', 'ui.search.kind.operation': 'Operation'
 };
 const order = { name: 'Order API', version: '1.3', owners: ['payments-team'], common: false, mine: true, changeable: true, labels: [] };
 let asked: { url: string; method: string; headers?: Record<string, string> | undefined }[] = [];
@@ -46,6 +47,15 @@ function answer(url: string, method: string): { status: number; body: unknown } 
   if (method === 'GET' && url.endsWith('/api/team-space/setup')) return setup();
   if (method === 'PUT' && url.endsWith('/api/team-space/setup')) return { status: 200, body: { teamSpace: 'acme-payments', firstLaunch: false, withoutMicrocks: false, forge: 'github', repository: 'acme/contracts' } };
   if (url.endsWith('/api/microcks/apis')) return { status: 200, body: [order] };
+  if (url.includes('/api/portal/search?q=refund')) {
+    return { status: 200, body: { results: [{ kind: 'operation', api: 'acme-payments', version: '2.1.0', owner: { kind: 'team', teams: ['payments-team'] },
+      operation: 'refunds.get', field: null }], total: 1 } };
+  }
+  if (url.includes('/api/portal/search')) return { status: 200, body: { results: [], total: 0 } };
+  if (url.endsWith('/api/portal/apis/acme-payments/operations/refunds.get')) {
+    const operation = { operation: 'refunds.get', key: 'GET /refunds/{refundId}', group: null };
+    return { status: 200, body: anApiPage({ operations: [operation], operation: { ...operation, fields: [] } }) };
+  }
   if (url.endsWith('/api/microcks/apis/Order%20API/1.3')) return { status: 200, body: { apiName: 'Order API', apiVersion: '1.3', operations: [] } };
   if (method === 'POST' && url.endsWith('/api/proposals/microcks')) return generation();
   if (method === 'POST' && url.endsWith('/api/workflows/arazzo-examples')) {
@@ -192,6 +202,18 @@ describe('App', () => {
       expect(container.querySelector('section.onboarding')).not.toBeNull();
       expect(container.querySelector('#without-microcks')).toBeNull();
     });
+  });
+
+  it('opens the catalogue on the page of the operation the search found, standalone', async () => {
+    const { container } = await mount();
+    const field = screen.getByRole('combobox');
+    fireEvent.focus(field);
+    fireEvent.change(field, { target: { value: 'refund' } });
+    const found = await screen.findByRole('option', { name: /refunds\.get/ });
+    fireEvent.click(found);
+    await waitFor(() => expect(asked.some(call => call.url.endsWith('/api/portal/apis/acme-payments/operations/refunds.get'))).toBe(true));
+    await waitFor(() => expect(container.querySelector('#operations')).not.toBeNull());
+    expect(field).toHaveProperty('value', '');
   });
 
   it('shows the Overview first, with a navigation to Generate, standalone grouped on the left', async () => {

@@ -1,9 +1,9 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
-using Foundry.Domain.Design;
+using Foundry.Domain.SharedKernel;
 
-namespace Foundry.UnitTest.Design;
+namespace Foundry.UnitTest.SharedKernel;
 
 /// <summary>
 /// <see cref="Unaccented"/> strips the accents by its own table of canonical decompositions (ScenarioReference,

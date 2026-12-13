@@ -10,11 +10,17 @@ namespace Foundry.Api.Catalogue;
 /// </summary>
 internal sealed record CatalogueSearchView(IReadOnlyList<CatalogueSearchResultView> Results, int Total)
 {
-    public static CatalogueSearchView Of(CatalogueSearchViewModel found)
+    public static CatalogueSearchView Of(CatalogueSearchViewModel found) =>
+        new([.. found.Results.Select(result => new CatalogueSearchResultView(
+            KindOf(result.Kind), result.Api.Name.Value, result.Api.Version.Value, CatalogueOwnerView.Of(result.Owner), result.Operation, result.Field))],
+            found.Total);
+
+    private static string KindOf(CatalogueSearchResultKind kind) => kind switch
     {
-        _ = found;
-        return new([], 0);
-    }
+        CatalogueSearchResultKind.Operation => "operation",
+        CatalogueSearchResultKind.Field => "field",
+        _ => "api",
+    };
 }
 
 /// <summary>A result of a search of the catalogue as JSON.</summary>

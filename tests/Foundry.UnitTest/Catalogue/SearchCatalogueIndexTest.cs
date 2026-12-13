@@ -1,0 +1,105 @@
+using Foundry.Application.Catalogue;
+using Foundry.Application.Shared.Contract;
+using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
+
+namespace Foundry.UnitTest.Catalogue;
+
+/// <summary>
+/// The index of the internal view the search keeps in memory (EP-001-S05, Q3), in the branches the scenarios cannot reach:
+/// a search between the write of the catalogue and that of the operations of its APIs, the index kept while the pass does
+/// not change, the APIs without contract, a text of no word, and no catalogue yet.
+/// </summary>
+public sealed class SearchCatalogueIndexTest
+{
+    private static readonly DateTimeOffset Pass = new(2026, 12, 13, 10, 50, 0, TimeSpan.Zero);
+    private static readonly ApiIdentity Payments = ApiIdentity.Of("acme-payments", "2.2.0");
+
+    private readonly KeptCatalogue catalogue = new();
+    private readonly CountedOperations operations = new();
+
+    [Fact]
+    public void An_API_whose_operations_were_not_kept_yet_when_the_index_was_built_is_found_once_they_are()
+    {
+        var search = new SearchCatalogueUseCase(catalogue, operations);
+        catalogue.Write(InternalCatalogue.Of([Entry(Payments)], Pass));
+
+        Assert.Equal([CatalogueSearchResultKind.Api], search.Handle(new SearchCatalogueQuery("acme")).Results.Select(result => result.Kind));
+        Assert.Empty(search.Handle(new SearchCatalogueQuery("split")).Results);
+
+        operations.Write(Payments, Described("refunds.split", "refundId"));
+
+        Assert.Equal(
+            [(CatalogueSearchResultKind.Operation, "refunds.split", (string?)null)],
+            search.Handle(new SearchCatalogueQuery("split")).Results.Select(result => (result.Kind, result.Operation, result.Field)));
+    }
+
+    [Fact]
+    public void The_index_of_a_pass_is_built_once_while_its_APIs_have_their_operations()
+    {
+        var search = new SearchCatalogueUseCase(catalogue, operations);
+        catalogue.Write(InternalCatalogue.Of([Entry(Payments)], Pass));
+        operations.Write(Payments, Described("refunds.split", "refundId"));
+
+        search.Handle(new SearchCatalogueQuery("refunds"));
+        search.Handle(new SearchCatalogueQuery("refundId"));
+
+        Assert.Equal(1, operations.Reads);
+        catalogue.Write(InternalCatalogue.Of([Entry(Payments)], Pass.AddMinutes(10)));
+        Assert.Single(search.Handle(new SearchCatalogueQuery("split")).Results);
+        Assert.Equal(2, operations.Reads);
+    }
+
+    [Fact]
+    public void An_API_without_contract_is_found_by_its_name_without_reading_operations()
+    {
+        var search = new SearchCatalogueUseCase(catalogue, operations);
+        var proposal = new ContractProposal(new Foundry.Domain.Catalogue.ProposalReview(ProposalReviewState.InReview, new ReviewDates(Pass, null)), new ProposedShape([]));
+        catalogue.Write(InternalCatalogue.Of(
+            CatalogueEntries.Of([CatalogueEntry.WithoutContract(new ServedApi(ApiIdentity.Of("label-printer", "0.1.0"), ApiProtocol.Rest), ApiOwner.Common(), proposal)], []),
+            new CataloguePass(Pass, VersionComparisons.None)));
+
+        Assert.Equal("label-printer", Assert.Single(search.Handle(new SearchCatalogueQuery("label")).Results).Api.Name.Value);
+        Assert.Single(search.Handle(new SearchCatalogueQuery("printer")).Results);
+        Assert.Equal(0, operations.Reads);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(" -/. ")]
+    public void A_text_of_no_word_finds_nothing_and_reads_nothing(string text)
+    {
+        catalogue.Write(InternalCatalogue.Of([Entry(Payments)], Pass));
+
+        Assert.Same(CatalogueSearchViewModel.None, new SearchCatalogueUseCase(catalogue, operations).Handle(new SearchCatalogueQuery(text)));
+        Assert.Equal(0, operations.Reads);
+    }
+
+    [Fact]
+    public void Before_the_first_pass_nothing_is_found() =>
+        Assert.Same(CatalogueSearchViewModel.None, new SearchCatalogueUseCase(catalogue, operations).Handle(new SearchCatalogueQuery("acme")));
+
+    private static CatalogueEntry Entry(ApiIdentity api) =>
+        new(new ServedApi(api, ApiProtocol.Rest), new ApiImport(ApiOwner.Of([new TeamSpaceId("payments-team")]), new ImportDate(Pass)));
+
+    private static ContractDescription Described(string operation, string field) =>
+        new([new DescribedOperation("POST /refunds/{refundId}/split", operation, null, [
+            new DescribedField(field, "path", new DescribedType("string", null, null, null), true, new DescribedRules([], null, null, null, null, null, null, null)),
+            new DescribedField(field, "query", new DescribedType("string", null, null, null), false, new DescribedRules([], null, null, null, null, null, null, null))])]);
+
+    /// <summary>The operations kept per API, counting the readings.</summary>
+    private sealed class CountedOperations : IApiOperationsStoreGateway
+    {
+        private readonly Dictionary<ApiIdentity, ContractDescription> kept = [];
+
+        public int Reads { get; private set; }
+
+        public void Write(ApiIdentity api, ContractDescription operations) => kept[api] = operations;
+
+        public ContractDescription? Read(ApiIdentity api)
+        {
+            Reads++;
+            return kept.GetValueOrDefault(api);
+        }
+    }
+}
