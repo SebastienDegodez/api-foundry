@@ -1,5 +1,6 @@
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Proposal;
+using Foundry.Domain.TeamContext;
 
 namespace Foundry.Application.Proposal;
 
@@ -12,7 +13,7 @@ namespace Foundry.Application.Proposal;
 /// own branch. Foundry remembers nothing: the pull request is the record of the change.
 /// </summary>
 public sealed class OpenTeamFolderPullRequestUseCase(
-    RepositoryAccess access,
+    ITeamRepositoryReads reads,
     IRepositoryOwners owners,
     ReviseTeamFolder revise,
     IPullRequestLanguagesGateway languages,
@@ -23,7 +24,7 @@ public sealed class OpenTeamFolderPullRequestUseCase(
 
     public OpenedPullRequest Handle(OpenTeamFolderPullRequestCommand command)
     {
-        if (!access.Allows(command.TeamSpaceId, command.Base.Repository))
+        if (!reads.SettingsOf(command.TeamSpaceId).Reaches(command.Base.Repository, () => reads.BoundTo(command.TeamSpaceId)))
         {
             throw new ForgeRepositoryNotFoundException(command.Base);
         }

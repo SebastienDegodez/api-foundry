@@ -1,6 +1,7 @@
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
 using static Foundry.Application.Proposal.ContractCorrections;
 
 namespace Foundry.Application.Proposal;
@@ -16,7 +17,7 @@ namespace Foundry.Application.Proposal;
 /// (E1.13).
 /// </summary>
 internal sealed class CorrectionPullRequests(
-    RepositoryAccess access,
+    ITeamRepositoryReads reads,
     IPullRequestForgeGateway forge,
     IDeliveryChecks checks,
     ContractChangeTrace trace)
@@ -25,7 +26,7 @@ internal sealed class CorrectionPullRequests(
     {
         var contract = prepared.Correction.Contract;
         var @base = prepared.Correction.Branch ?? throw new ContractNotInRepositoryException(contract);
-        if (!access.Allows(teamSpaceId, @base.Repository))
+        if (!reads.SettingsOf(teamSpaceId).Reaches(@base.Repository, () => reads.BoundTo(teamSpaceId)))
         {
             throw new ForgeRepositoryNotFoundException(@base);
         }

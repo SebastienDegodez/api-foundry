@@ -170,6 +170,7 @@ public static class TrafficDesignServices
     /// </summary>
     private static void AddContractUpdate(IServiceCollection services)
     {
+        services.TryAddSingleton<ITeamRepositoryReads, TeamRepositoryReads>();
         services.TryAddSingleton<ClassifyCompatibilityUseCase>();
         services.TryAddSingleton<ITeamContracts, DesignTeamContracts>();
         services.TryAddSingleton<IDesignTeamContracts, TeamContractsOfDesign>();
@@ -179,7 +180,7 @@ public static class TrafficDesignServices
         services.TryAddSingleton<PreviewContractUpdateUseCase>();
         services.TryAddSingleton(provider => new OpenContractUpdatePullRequestUseCase(
             provider.GetRequiredService<UpdateContractToTrafficUseCase>(), provider.GetRequiredService<ClassifyCompatibilityUseCase>(),
-            provider.GetRequiredService<RepositoryAccess>(), provider.GetRequiredService<IPullRequestLanguagesGateway>(),
+            provider.GetRequiredService<ITeamRepositoryReads>(), provider.GetRequiredService<IPullRequestLanguagesGateway>(),
             provider.GetRequiredService<IContractUpdateWording>(), provider.GetRequiredService<IPullRequestForgeGateway>(),
             provider.GetRequiredService<IDeliveryChecks>(),
             new ContractChangeTrace(

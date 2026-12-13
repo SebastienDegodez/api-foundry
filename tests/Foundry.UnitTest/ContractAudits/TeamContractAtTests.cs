@@ -1,5 +1,4 @@
 using Foundry.Application.Shared.Design;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -27,7 +26,7 @@ public sealed class TeamContractAtTests
                 : throw new InvalidOperationException($"{location.Path.Value} is not the contract looked up");
         });
 
-        var found = TeamContracts.At(Payments, sources, Declaration(), Target);
+        var found = TeamContracts.At(Payments, sources, Bound(), Target);
 
         Assert.Equal(new RepositoryContract("openapi: 3.0.3\n", new RepositoryName(Forge.GitHub, Repository)), found);
         Assert.Equal([Target], reads);
@@ -38,7 +37,8 @@ public sealed class TeamContractAtTests
     {
         var reads = new List<string>();
 
-        var found = TeamContracts.At(Payments, Reads(location => { reads.Add(location.Path.Value); return null; }), Declaration(), "docs/readme.md");
+        var found = TeamContracts.At(Payments, Reads(location => { reads.Add(location.Path.Value); return null; }), Bound(),
+                "docs/readme.md");
 
         Assert.Null(found);
         Assert.Empty(reads);
@@ -50,7 +50,7 @@ public sealed class TeamContractAtTests
         var found = TeamContracts.At(
             Payments,
             Reads(_ => throw new RepositoryUnavailableException(Forge.GitHub)),
-            Declaration(),
+            Bound(),
             Target);
 
         Assert.Null(found);
@@ -64,6 +64,6 @@ public sealed class TeamContractAtTests
         _ => throw new InvalidOperationException("the owner is not read by a git lookup"),
         contractAt);
 
-    private static RepositoryDeclaration Declaration() => new(AdminBindings.Bindings(_ =>
-        new BoundRepositories([new RepositoryScope(Forge.GitHub, Repository)])));
+    private static Func<TeamSpaceId, BoundRepositories> Bound() => AdminBindings.Bindings(_ =>
+        new BoundRepositories([new RepositoryScope(Forge.GitHub, Repository)])).RepositoriesOf;
 }

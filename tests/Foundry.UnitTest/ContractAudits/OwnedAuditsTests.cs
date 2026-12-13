@@ -118,7 +118,8 @@ public sealed class OwnedAuditsTests
         var declared = new TeamSpaceContracts(sources);
         var owned = new OwnedAudits(sources, ownership, new TeamDeclaredRepositories(declared), new TeamPrimarySources(new TeamSpacePrimarySources(new Designated(primary))));
         var audit = new AuditContractsUseCase(
-            new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declared), new RepositoryDeclaration(sources), sources, sources))),
+            new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources,
+                    new TeamDeclaredContractFiles(declared), sources, sources, sources))),
             sources,
             new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources))),
             new StoppedClock(),

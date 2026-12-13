@@ -37,7 +37,7 @@ internal sealed class TrafficDesign
             new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
             sources,
             new TeamDeclaredContractFiles(new TeamSpaceContracts(sources)),
-            new RepositoryDeclaration(sources),
+            sources,
             sources,
             sources);
         var pathPatterns = new PathPatterns(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(patterns, new NoTeamAiChoices())), patterns);

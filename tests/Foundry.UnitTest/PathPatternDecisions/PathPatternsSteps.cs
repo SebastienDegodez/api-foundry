@@ -49,7 +49,7 @@ public sealed partial class PathPatternsSteps
             new OwnedApis(contracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(contracts)), new InMemoryContractReader()),
             contracts,
             new TeamDeclaredContractFiles(new TeamSpaceContracts(contracts)),
-            new RepositoryDeclaration(contracts),
+            contracts,
             contracts,
             contracts);
         var pathPatterns = new PathPatterns(

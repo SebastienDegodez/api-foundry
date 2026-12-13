@@ -2,6 +2,7 @@ using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
 using static Foundry.Application.Proposal.ContractCorrections;
 using static Foundry.Application.Proposal.ContractCorrectionPreviewViewModel;
 using static Foundry.Application.Proposal.DeliveryPreviewViewModel;
@@ -14,7 +15,7 @@ namespace Foundry.Application.Proposal;
 /// that the team space allows, with at least one change (E2.4, §11 Isolation); its compatibility with the current contract
 /// (E1.14); and the checks of E1.10 on what the pull request would carry. Nothing is written.
 /// </summary>
-internal sealed class CorrectionPreviews(RepositoryAccess access, IDeliveryChecks checks)
+internal sealed class CorrectionPreviews(ITeamRepositoryReads reads, IDeliveryChecks checks)
 {
     private static TargetViewModel NoTarget => new(string.Empty, string.Empty, string.Empty);
 
@@ -48,7 +49,8 @@ internal sealed class CorrectionPreviews(RepositoryAccess access, IDeliveryCheck
     }
 
     private bool Deliverable(TeamSpaceId teamSpaceId, ContractCorrectionViewModel correction) =>
-        correction.Corrected() > 0 && correction.Branch is { } @base && access.Allows(teamSpaceId, @base.Repository);
+        correction.Corrected() > 0 && correction.Branch is { } @base
+            && reads.SettingsOf(teamSpaceId).Reaches(@base.Repository, () => reads.BoundTo(teamSpaceId));
 
     private static string Branch(PreparedCorrection prepared) =>
         prepared.Correction.Corrected() == 0 ? string.Empty : new RevisedFile(prepared.Path, prepared.Revision).Branch().Value;
