@@ -72,6 +72,26 @@ Keep this table and the `commands` block of `skraft-config.json` identical in me
 - Organise the event model by feature, never by story: one folder `docs/domain/event-model/<feature>/` named after what the feature does (`declared-errors/`, `team-dictionaries/`), holding its slices for every context it touches in `README.md`. A story extends the folder of its feature or adds a new one, with a row in `docs/domain/event-model/README.md` and in the index `docs/domain/event-model/<bounded-context>.md` of each context it touches. Name slices by what they do; never number them, never head a section with a story number. Keep issue numbers and acceptance criteria only in the folder's `Traceability` table. This overrides the Skraft solution-architect default of one event-model file per bounded context, organised per story.
 - Index features, not stories, in `docs/architecture/`: the feature table of `docs/architecture/context-map.md` gets a row per new feature, citing its PRD requirements.
 
+## Use case rules
+
+- A use case never takes, calls or reaches another use case, directly or through a service, a component or a port adapter written for it. No exception.
+- Put each use case in its own folder `src/Foundry.Application/<Feature>/<UseCase>/`, with its command or query and the view models only it returns; never in `Shared/`.
+- Name a class `*UseCase` only when an entry point (`Foundry.Api`, `Foundry.Cli`) calls it.
+- Share logic between use cases through an aggregate, a domain service or a domain event, never through another use case or a port.
+- Put every rule that refuses or ignores a command (bound, repetition, state) in a Domain type, never in a use case, a port or an adapter.
+- Reach another feature or bounded context only through a port its consumer declares in its own feature folder: only the methods it calls, no `Gateway` suffix; it may read two contexts. Infrastructure implements it.
+- End with `Gateway` every Application interface whose adapter reaches the outside (Microcks, a forge, `.foundry/`, AI providers, OTLP, HAR, files); never a consumer port.
+- Declare `I<Aggregate>Repository` in Domain, beside its aggregate; declare use case ports in Application. Give each one an XML remark that says why it sits there.
+- Never rebuild a domain value by reading a view model; read domain types.
+- Apply CQS strictly: a command returns nothing; the client or the API service provides its `Guid`; the API service calls the command use case, then the query use case to answer.
+- A decision journal is not an aggregate by default: its adapter checks the bound under the journal's lock; a short overrun under concurrency is tolerated, the next entry is refused.
+- An effect in another aggregate or context that may fail without refusing the command is a domain event: the aggregate returns it, the use case publishes it after the save through the in-process dispatcher of `Foundry.SharedKernel.Events`; a failing handler is logged and the command is not undone.
+- Never add MediatR, a command bus or a query bus. Register every domain event handler explicitly, without reflection.
+- Give a use case at most five constructor parameters (architecture test) and any other constructor or method at most seven (Sonar). Over the bound, extract a domain service or a consumer port.
+- Apply Object Calisthenics strictly in `Foundry.Domain`: at most two instance fields, no `else`, one level of indentation, first-class collections, wrapped primitives, no abbreviation.
+- Never add an entry to a known-gaps list of the architecture tests (`UseCaseKnownGaps`); fix the code. These lists only shrink, until they are empty.
+- Move a type to its folder with `git mv` only.
+
 ## Test placement rules
 
 - Two test projects only: `tests/Foundry.UnitTest` (fast, no container) and `tests/Foundry.IntegrationTest` (entry points, real containers, architecture). Never add a third.
