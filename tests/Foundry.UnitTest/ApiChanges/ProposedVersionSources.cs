@@ -19,7 +19,7 @@ namespace Foundry.UnitTest.ApiChanges;
 /// <c>CatalogueSources</c> does; the mocking strategy of the repository stays Microcks (skraft-config.json): the real
 /// Microcks and the GitHub simulation are read in containers by the walking skeleton (§11 Tests).
 /// </summary>
-internal sealed class ProposedVersionSources : IMicrocksContractsGateway, IInstanceBindings, ITeamAuditRulesGateway, IRepositoryPullRequestsGateway, ICatalogueStoreGateway
+internal sealed class ProposedVersionSources : IMicrocksContractsGateway, IInstanceBindings, ITeamAuditRulesGateway, IRepositoryPullRequestsGateway, ICatalogueStoreGateway, ITrafficDivergencesGateway
 {
     private readonly List<ImportedApi> imported = [];
     private readonly Dictionary<ApiIdentity, string> contracts = [];
@@ -110,6 +110,9 @@ internal sealed class ProposedVersionSources : IMicrocksContractsGateway, IInsta
     public void Write(InternalCatalogue catalogue) => kept = catalogue;
 
     public InternalCatalogue? Read() => kept;
+
+    /// <summary>No traffic counted: these scenarios compare versions, not traffic.</summary>
+    public IReadOnlyList<CountedApiDivergences> CountedUntil(DateTimeOffset pass) => [];
 
     private ForgePullRequest Numbered(int number) => pullRequests.Single(pullRequest => pullRequest.Number == number);
 

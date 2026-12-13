@@ -9,5 +9,5 @@ public sealed record ApiHour(ApiIdentity Api, CountedHour Hour)
     internal bool KeptSince(DateTimeOffset oldestKept) => Hour.KeptSince(oldestKept);
 
     /// <summary>That sum by API and the counts of this API in this hour.</summary>
-    internal CountsByApi AddTo(CountsByApi sum, ApiTrafficCounts counts) => sum.Plus(Api, counts);
+    internal CountsByApi AddTo(CountsByApi sum, ApiTrafficCounts counts) => sum.Plus(this, counts);
 }

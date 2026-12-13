@@ -3,8 +3,8 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Domain.Catalogue;
 
 /// <summary>
-/// One API of the catalogue: the API served and its dated facts, its import, which gives its owner and its date, and the
-/// state of its audit (FR-101, FR-102).
+/// One API of the catalogue: the API served and its dated facts, its import, which gives its owner and its date, the
+/// state of its audit and its contract / traffic divergences (FR-101, FR-102, EP-001-S10).
 /// </summary>
 public sealed record CatalogueEntry(ServedApi Api, ApiFacts Facts)
 {
@@ -18,6 +18,8 @@ public sealed record CatalogueEntry(ServedApi Api, ApiFacts Facts)
 
     public CatalogueAudit Audit => Facts.Audit;
 
+    public TrafficDivergences Divergences => Facts.Divergences;
+
     /// <summary>The proposed contract of an API without contract (EP-001-S15); none for an API with a contract.</summary>
     public ContractProposal? Proposal => Facts.Proposal;
 
@@ -29,7 +31,10 @@ public sealed record CatalogueEntry(ServedApi Api, ApiFacts Facts)
         new(api, new ApiFacts(new ApiImport(owner, new ImportDate(null)), new ContractStanding(CatalogueAudit.None, proposal)));
 
     /// <summary>The same API with this state of its audit.</summary>
-    public CatalogueEntry AuditedAs(CatalogueAudit audit) => this with { Facts = Facts with { Contract = Facts.Contract with { Audit = audit } } };
+    public CatalogueEntry AuditedAs(CatalogueAudit audit) => this with { Facts = Facts.AuditedAs(audit) };
+
+    /// <summary>The same API with these contract / traffic divergences.</summary>
+    public CatalogueEntry ObservedAs(TrafficDivergences divergences) => this with { Facts = Facts.ObservedAs(divergences) };
 
     internal ApiName Name() => Api.Name();
 
@@ -46,6 +51,8 @@ public sealed record CatalogueEntry(ServedApi Api, ApiFacts Facts)
     internal bool IsTheSameApiAs(CatalogueEntry other) => Name() == other.Name();
 
     internal bool IsServedWith(ApiProtocol protocol) => Api.Protocol == protocol;
+
+    internal bool HasUnacceptedDivergences() => Divergences.HasUnaccepted();
 
     /// <summary>The order of the ordinal texts of the two versions: above zero when this one comes after.</summary>
     internal int OrdinalOrder(CatalogueEntry other) => Api.OrdinalOrder(other.Api);

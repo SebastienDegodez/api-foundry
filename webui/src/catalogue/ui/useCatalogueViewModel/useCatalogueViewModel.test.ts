@@ -33,7 +33,8 @@ const labels = {
   'ui.catalogue.proposal.accepted': 'contrat proposé : accepté le {0}',
   'ui.catalogue.proposal.rejected': 'contrat proposé : rejeté le {0}',
   'ui.catalogue.state.without-contract': 'Sans contrat',
-  'ui.catalogue.state.proposed': 'Contrat proposé'
+  'ui.catalogue.state.proposed': 'Contrat proposé',
+  'ui.catalogue.state.divergences': 'Avec écarts'
 };
 
 const local = (year: number, month: number, day: number, hours: number, minutes: number) =>
@@ -143,7 +144,8 @@ describe('useCatalogueViewModel', () => {
     expect(hook.result.current.state).toBe('');
     expect(hook.result.current.states).toEqual([
       { value: 'without-contract', label: 'Sans contrat' },
-      { value: 'proposed', label: 'Contrat proposé' }]);
+      { value: 'proposed', label: 'Contrat proposé' },
+      { value: 'divergences', label: 'Avec écarts' }]);
     hook.unmount();
   });
 
@@ -158,7 +160,7 @@ describe('useCatalogueViewModel', () => {
     hook.unmount();
   });
 
-  it('reads the catalogue again under each scope and protocol chosen, the two adding up', async () => {
+  it('reads the catalogue again under each scope, protocol and state chosen, the three adding up', async () => {
     const catalogueOf = vi.fn(async () => catalogue);
     const hook = setup({ catalogue: catalogueOf });
     await waitFor(() => expect(hook.result.current.rows).not.toBeNull());
@@ -166,7 +168,12 @@ describe('useCatalogueViewModel', () => {
     await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'common', protocol: null, state: null }));
     act(() => hook.result.current.chooseProtocol('REST'));
     await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'common', protocol: 'REST', state: null }));
+    act(() => hook.result.current.chooseState('divergences'));
+    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'common', protocol: 'REST', state: 'divergences' }));
+    expect(hook.result.current.state).toBe('divergences');
     act(() => hook.result.current.chooseProtocol(''));
+    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'common', protocol: null, state: 'divergences' }));
+    act(() => hook.result.current.chooseState(''));
     await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'common', protocol: null, state: null }));
     expect(hook.result.current.scopes.find(scope => scope.chosen)?.value).toBe('common');
     hook.unmount();

@@ -47,6 +47,7 @@ public sealed class ProposedVersionPassTests
             new RetrieveImportedContractUseCase(sources),
             new ClassifyCompatibilityUseCase(shapes),
             sources,
+            sources,
             clock,
             NoProposedApis.Instance);
         readChanges = new ReadApiChangesUseCase(sources);

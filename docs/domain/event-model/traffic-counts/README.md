@@ -2,7 +2,7 @@
 
 The traffic a replica receives lives in its memory for the team's retention: a restart forgets it, and with several replicas each one sees only what reached it. The counts of that traffic, names and numbers only, are what a team needs to keep: how many calls each operation received, in how many calls each field its contract declares appears, and how many calls each divergence concerns, breaking or not (FR-102, FR-103). Every replica counts what it received and keeps its counts in the directory the replicas share; one pass sums the counts of every replica for each team space; the Contract vs traffic screen shows them, the same after a restart. No value of the traffic is ever kept (NFR-02).
 
-Contexts: [Test design](../design.md) (the counting, the sum, the reading), [Traffic observation](../traffic.md) (the exchanges received, with when each was received), [Catalogue](../catalogue.md) (its projection runs the sum). Tactical design: [design.md](../../../architecture/design.md), [traffic.md](../../../architecture/traffic.md). PRD: FR-102, FR-103, NFR-02, E2.10 (an operation nobody called), H3 (retention), §11 Données.
+Contexts: [Test design](../design.md) (the counting, the sum, the reading), [Traffic observation](../traffic.md) (the exchanges received, with when each was received), [Catalogue](../catalogue.md) (its projection runs the sum, and reads the divergences of each API through `CountApiDivergences`, see [API catalogue](../api-catalogue/README.md)). Tactical design: [design.md](../../../architecture/design.md), [traffic.md](../../../architecture/traffic.md). PRD: FR-102, FR-103, NFR-02, E2.10 (an operation nobody called), H3 (retention), §11 Données.
 
 ```mermaid
 timeline

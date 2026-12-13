@@ -9,8 +9,9 @@ namespace Foundry.Application.Catalogue;
 /// kept, the most recent first, whatever the filter (FR-301). The state of the contract chosen keeps the APIs without
 /// contract, or those whose proposed contract is in review or accepted, each with the dated review of its proposed contract
 /// (EP-001-S15). No team space is asked: the portal reads every API, each
-/// with the dated summary of its audit, the only part of the audit the internal view keeps (EP-001-S03). Reading never
-/// reads Microcks.
+/// with the dated summary of its audit, the only part of the audit the internal view keeps (EP-001-S03), and its contract /
+/// traffic divergences as the pass counted them, aged at the clock of the instance; « avec écarts » keeps those with one
+/// the team did not accept (EP-001-S10). Reading never reads Microcks nor the traffic.
 /// </summary>
 public sealed class ReadCatalogueUseCase
 {
@@ -28,11 +29,13 @@ public sealed class ReadCatalogueUseCase
     public CatalogueViewModel Handle(ReadCatalogueQuery query)
     {
         var catalogue = store.Read();
-        var verification = catalogue?.VerificationAt(clock.GetUtcNow()) ?? CatalogueVerification.None;
+        var now = clock.GetUtcNow();
+        var verification = catalogue?.VerificationAt(now) ?? CatalogueVerification.None;
         return new((catalogue?.Entries ?? CatalogueEntries.None).KeptBy(query.Filter).KeptBy(query.State ?? ContractState.Any).Select(entry => new CatalogueApiViewModel(
             entry.Api.Identity, entry.Import.Owner, entry.Api.Protocol.Name, entry.Import.Date.At, CatalogueAuditViewModel.Of(entry.Audit))
         {
             Proposal = CatalogueProposalViewModel.Of(entry.Proposal),
+            Divergences = CatalogueDivergencesViewModel.Of(entry.Divergences, now),
         }))
         {
             VerifiedAt = verification.At,

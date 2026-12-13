@@ -31,6 +31,12 @@ public sealed class DivergenceDecisionsBoundSettingTests
         Assert.Equal($"foundry.divergences.most-decisions must be a whole number of 1 or more, not \"{written}\"", refused.Message);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void ABoundBelowOneIsRefused(int most) =>
+        Assert.Equal("most", Assert.Throws<ArgumentOutOfRangeException>(() => new DivergenceDecisionsBound(most)).ParamName);
+
     private static Written Settings(Dictionary<string, string?> values) => new(values);
 
     /// <summary>Settings as written, read by key only: all the host reads of them.</summary>

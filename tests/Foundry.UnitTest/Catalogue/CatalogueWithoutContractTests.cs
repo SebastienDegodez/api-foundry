@@ -107,6 +107,7 @@ public sealed class CatalogueWithoutContractTests
             new RetrieveImportedContractUseCase(sources),
             new ClassifyCompatibilityUseCase(shapes),
             sources,
+            sources,
             new PassClock(),
             new ProposedApis(proposed)).Handle(new ProjectCatalogueCommand());
     }

@@ -7,14 +7,15 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Api.Catalogue;
 
 /// <summary>
-/// The catalogue of the portal (FR-101, FR-102, NFR-03): <c>GET /api/portal/catalogue?scope=all|mine|common&amp;protocol=</c>,
+/// The catalogue of the portal (FR-101, FR-102, NFR-03): <c>GET /api/portal/catalogue?scope=all|mine|common&amp;protocol=&amp;state=</c>,
 /// signed in, no team space asked. <c>scope</c> is « Toutes » (<c>all</c>, the default), « Mes API » (<c>mine</c>: every
 /// team of the caller's identity, never the administrators' group) or « Communes » (<c>common</c>); any other value is a
 /// bare 400. <c>protocol</c> keeps the APIs served with it; none, every protocol. It reads what the last pass of the
 /// projection kept, never Microcks. <c>GET /api/portal/apis/{name}/changes</c>, signed in, no team space asked: the
 /// « Changements » page of an API, its versions proposed before their merge compared with the version in force (FR-301).
 /// <c>state</c> keeps the APIs without contract (<c>without-contract</c>) or those whose proposed contract is in review or
-/// accepted (<c>proposed</c>); any other value is a bare 400 (EP-001-S15). <c>GET /api/portal/apis/{name}/proposed-contract</c>:
+/// accepted (<c>proposed</c>), or those with at least one contract / traffic divergence not accepted (<c>divergences</c>,
+/// « avec écarts », EP-001-S10); none, every state; any other value is a bare 400 (EP-001-S15). <c>GET /api/portal/apis/{name}/proposed-contract</c>:
 /// the proposed contract of an API without contract, its shape only (FR-107).
 /// </summary>
 internal static class CatalogueEndpoints
@@ -49,13 +50,14 @@ internal static class CatalogueEndpoints
         _ => throw new MalformedRequestException("scope is all, mine or common"),
     };
 
-    /// <summary>The state of the contract the request names: every state when it names none (EP-001-S15).</summary>
+    /// <summary>The state of the contract the request names: every state when it names none (EP-001-S15, EP-001-S10).</summary>
     private static ContractState? StateOf(string? state) => state switch
     {
         null or "" => null,
         "without-contract" => ContractState.WithoutContract,
         "proposed" => ContractState.Proposed,
-        _ => throw new MalformedRequestException("state is without-contract or proposed"),
+        "divergences" => ContractState.WithDivergences,
+        _ => throw new MalformedRequestException("state is without-contract, proposed or divergences"),
     };
 
     private static ApiProtocol? ProtocolOf(string? protocol) => string.IsNullOrWhiteSpace(protocol) ? null : new ApiProtocol(protocol);

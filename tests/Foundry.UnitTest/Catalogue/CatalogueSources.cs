@@ -19,7 +19,7 @@ namespace Foundry.UnitTest.Catalogue;
 /// request is open on any repository: no version is proposed. It keeps the operations each pass describes, per version of
 /// each API (EP-001-S04); once Microcks is stopped, it answers no reading of Microcks, as a Microcks out of reach.
 /// </summary>
-internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBindings, ITeamAuditRulesGateway, ICatalogueStoreGateway, IRepositoryPullRequestsGateway, IApiOperationsStoreGateway
+internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBindings, ITeamAuditRulesGateway, ICatalogueStoreGateway, IRepositoryPullRequestsGateway, ITrafficDivergencesGateway, IApiOperationsStoreGateway
 {
     private readonly List<ImportedApi> imported = [];
     private readonly Dictionary<ApiIdentity, DateTimeOffset> events = [];
@@ -67,6 +67,9 @@ internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBin
     public void Write(ApiIdentity api, ContractDescription described) => operations[api] = described;
 
     public ContractDescription? Read(ApiIdentity api) => operations.GetValueOrDefault(api);
+
+    /// <summary>No traffic counted for any API: the catalogue of these scenarios shows no divergence.</summary>
+    public IReadOnlyList<CountedApiDivergences> CountedUntil(DateTimeOffset pass) => [];
 }
 
 /// <summary>The clock of the pass of the catalogue: 2026-12-09 at 10:20 UTC, after every import of the scenarios.</summary>

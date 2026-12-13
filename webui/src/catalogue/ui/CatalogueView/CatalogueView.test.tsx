@@ -7,9 +7,10 @@ const viewModel = (overrides: Partial<CatalogueViewModel> = {}): CatalogueViewMo
   label: key => `[${key}]`,
   rows: [
     { key: 'acme-payments 2.3.0', name: 'acme-payments', owner: 'payments-team', kind: 'team', version: 'v2.3.0', imported: 'importée le 2026-12-09 à 10:12',
-      audit: 'audit : 2 erreurs, 5 avertissements · audité le 2026-12-09 à 10:20', auditFailed: false, proposal: null },
+      audit: 'audit : 2 erreurs, 5 avertissements · audité le 2026-12-09 à 10:20', auditFailed: false, proposal: null,
+      divergences: '1 écart cassant · 3 non cassants, dont 1 accepté · vérifié il y a 40 min' },
     { key: 'legacy-invoices 1.0.0', name: 'legacy-invoices', owner: 'propriétaire inconnu', kind: 'unknown', version: 'v1.0.0', imported: 'importée le 2026-12-01 à 08:00',
-      audit: 'audit en échec le 2026-12-09 à 10:20', auditFailed: true, proposal: null }],
+      audit: 'audit en échec le 2026-12-09 à 10:20', auditFailed: true, proposal: null, divergences: 'pas de trafic observé' }],
   empty: null,
   verification: 'vérifié il y a 8 min',
   verifiedAt: '2026-12-10T09:00:00Z',
@@ -24,7 +25,8 @@ const viewModel = (overrides: Partial<CatalogueViewModel> = {}): CatalogueViewMo
   protocols: ['REST'],
   chooseProtocol: vi.fn(),
   state: '',
-  states: [{ value: 'without-contract', label: 'Sans contrat' }, { value: 'proposed', label: 'Contrat proposé' }],
+  states: [{ value: 'without-contract', label: 'Sans contrat' }, { value: 'proposed', label: 'Contrat proposé' },
+    { value: 'divergences', label: 'Avec écarts' }],
   chooseState: vi.fn(),
   recentChanges: [{ key: '0 acme-payments 3.0.0', api: 'acme-payments', text: 'acme-payments v2.4.1 → v3.0.0 · 1 cassant · 2026-12-09', breaking: true }],
   recentEmpty: null,
@@ -37,15 +39,19 @@ const viewModel = (overrides: Partial<CatalogueViewModel> = {}): CatalogueViewMo
 afterEach(cleanup);
 
 describe('CatalogueView', () => {
-  it('writes the header and one row per API: its name, owner, version, import date and the dated summary of its audit', () => {
+  it('writes the header and one row per API: its name, owner, version, import date, the dated summary of its audit and its divergences', () => {
     const { container } = render(<CatalogueView viewModel={viewModel()} />);
     expect(container.querySelector('section#catalogue')?.getAttribute('aria-labelledby')).toBe('catalogue-title');
     expect(container.querySelector('h2#catalogue-title')?.textContent).toBe('[ui.catalogue.title]');
     expect([...container.querySelectorAll('thead th')].map(cell => cell.textContent))
-      .toEqual(['[ui.catalogue.api]', '[ui.catalogue.owner]', '[ui.catalogue.version]', '[ui.catalogue.importedAt]', '[ui.catalogue.lastAudit]', '[ui.catalogue.operations]']);
+      .toEqual(['[ui.catalogue.api]', '[ui.catalogue.owner]', '[ui.catalogue.version]', '[ui.catalogue.importedAt]', '[ui.catalogue.lastAudit]',
+        '[ui.catalogue.divergences]', '[ui.catalogue.operations]']);
     expect([...container.querySelectorAll('tbody tr')].map(row => [...row.children].map(cell => cell.textContent))).toEqual([
-      ['acme-payments', 'payments-team', 'v2.3.0', 'importée le 2026-12-09 à 10:12', 'audit : 2 erreurs, 5 avertissements · audité le 2026-12-09 à 10:20', '[ui.catalogue.operations.open]'],
-      ['legacy-invoices', 'propriétaire inconnu', 'v1.0.0', 'importée le 2026-12-01 à 08:00', 'audit en échec le 2026-12-09 à 10:20', '[ui.catalogue.operations.open]']]);
+      ['acme-payments', 'payments-team', 'v2.3.0', 'importée le 2026-12-09 à 10:12', 'audit : 2 erreurs, 5 avertissements · audité le 2026-12-09 à 10:20',
+        '1 écart cassant · 3 non cassants, dont 1 accepté · vérifié il y a 40 min', '[ui.catalogue.operations.open]'],
+      ['legacy-invoices', 'propriétaire inconnu', 'v1.0.0', 'importée le 2026-12-01 à 08:00', 'audit en échec le 2026-12-09 à 10:20', 'pas de trafic observé',
+        '[ui.catalogue.operations.open]']]);
+    expect([...container.querySelectorAll('tbody td.divergences')]).toHaveLength(2);
     expect(container.querySelector('tbody tr:last-child td.owner.unknown')).not.toBeNull();
     expect([...container.querySelectorAll('tbody td.audit')].map(cell => cell.classList.contains('failed'))).toEqual([false, true]);
     expect(container.querySelector('tbody a')).toBeNull();
@@ -103,6 +109,18 @@ describe('CatalogueView', () => {
     expect(vm.chooseProtocol).toHaveBeenCalledWith('REST');
   });
 
+  it('offers « Avec écarts » among the states, and hands that choice to the ViewModel', () => {
+    const vm = viewModel();
+    const { container } = render(<CatalogueView viewModel={vm} />);
+    const state = container.querySelector<HTMLSelectElement>('.filters label.state select')!;
+    expect([...state.options].map(option => [option.value, option.textContent])).toContainEqual(['divergences', 'Avec écarts']);
+    expect(state.value).toBe('');
+    fireEvent.change(state, { target: { value: 'divergences' } });
+    expect(vm.chooseState).toHaveBeenLastCalledWith('divergences');
+    fireEvent.change(state, { target: { value: '' } });
+    expect(vm.chooseState).toHaveBeenLastCalledWith('');
+  });
+
   it('opens the « Changements » page of an API from its name and from the « Changements récents » panel beside the table', () => {
     const openChanges = vi.fn();
     const { container } = render(<CatalogueView viewModel={viewModel({ openChanges })} />);
@@ -123,13 +141,13 @@ describe('CatalogueView', () => {
     expect(openOperations).toHaveBeenLastCalledWith('acme-payments');
   });
 
-  it('offers « Tous les états », « Sans contrat » and « Contrat proposé », and hands the state chosen to the ViewModel', () => {
+  it('offers « Tous les états », « Sans contrat », « Contrat proposé » and « Avec écarts », and hands the state chosen to the ViewModel', () => {
     const vm = viewModel({ state: 'proposed' });
     const { container } = render(<CatalogueView viewModel={vm} />);
     const select = container.querySelector<HTMLSelectElement>('.filters label.state select')!;
     expect(container.querySelector('.filters label.state')?.firstChild?.textContent).toBe('[ui.catalogue.state]');
     expect([...select.options].map(option => [option.value, option.textContent]))
-      .toEqual([['', '[ui.catalogue.state.any]'], ['without-contract', 'Sans contrat'], ['proposed', 'Contrat proposé']]);
+      .toEqual([['', '[ui.catalogue.state.any]'], ['without-contract', 'Sans contrat'], ['proposed', 'Contrat proposé'], ['divergences', 'Avec écarts']]);
     expect(select.value).toBe('proposed');
     fireEvent.change(select, { target: { value: 'without-contract' } });
     fireEvent.change(select, { target: { value: '' } });
@@ -142,7 +160,7 @@ describe('CatalogueView', () => {
     const openChanges = vi.fn();
     const { container } = render(<CatalogueView viewModel={viewModel({ openProposed, openChanges, rows: [
       { key: 'loyalty-points 0.1.0', name: 'loyalty-points', owner: 'loyalty-team', kind: 'team', version: 'v0.1.0', imported: 'sans contrat',
-        audit: 'pas encore audité', auditFailed: false, proposal: 'contrat proposé : en revue depuis le 2026-12-04' }] })} />);
+        audit: 'pas encore audité', auditFailed: false, proposal: 'contrat proposé : en revue depuis le 2026-12-04', divergences: 'pas de trafic observé' }] })} />);
     const cell = container.querySelector('tbody td.imported.without-contract');
     expect(cell?.querySelector('span')?.textContent).toBe('sans contrat');
     const proposal = cell?.querySelector<HTMLButtonElement>('button.proposal');

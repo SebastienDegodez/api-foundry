@@ -65,6 +65,7 @@ public sealed class CatalogueWithoutContractSteps : IDisposable
             new RetrieveImportedContractUseCase(sources),
             new ClassifyCompatibilityUseCase(shapes),
             sources,
+            sources,
             new PassClock(),
             new ProposedApisOfTeamSpaces(new ListProposedApisUseCase(store, store)));
         read = new ReadCatalogueUseCase(sources, new StalenessThreshold(TimeSpan.FromDays(7)), new PassClock());

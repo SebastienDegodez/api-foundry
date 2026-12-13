@@ -1,11 +1,12 @@
 // The catalogue page of the portal (FR-101, FR-102, NFR-01, NFR-03): its header with the date of the last verification
 // (« ancienne » once stale), the filters (« Toutes », « Mes API », « Communes », and the protocol), then each REST API
-// with its team (or « API commune », or « propriétaire inconnu »), its version, when Microcks imported it and the dated
-// summary of its last audit, never a link to its detail (EP-001-S03), its name opening its « Changements » page and
-// « Opérations » the page of its operations (FR-103); beside them, the « Changements récents » panel (FR-301, NFR-03). The
-// state filter (« Sans contrat », « Contrat proposé ») and, for an API seen only in the traffic, « sans contrat » and the
-// dated review of its proposed contract, which opens it, in place of its operations (EP-001-S15, FR-107). Read only;
-// every expression is a row of the ViewModel.
+// with its team (or « API commune », or « propriétaire inconnu »), its version, when Microcks imported it, the dated
+// summary of its last audit, never a link to its detail (EP-001-S03), and its dated contract / traffic divergences, never
+// a verdict (EP-001-S10), its name opening its « Changements » page and « Opérations » the page of its operations
+// (FR-103); beside them, the « Changements récents » panel (FR-301, NFR-03). The state filter (« Sans contrat »,
+// « Contrat proposé », « Avec écarts ») and, for an API seen only in the traffic, « sans contrat » and the dated review of
+// its proposed contract, which opens it, in place of its operations (EP-001-S15, FR-107). Read only; every expression is
+// a row of the ViewModel.
 import { useId } from 'react';
 import { RecentChangesPanel } from '../RecentChangesPanel/RecentChangesPanel';
 import type { CatalogueViewModel } from '../useCatalogueViewModel/useCatalogueViewModel';
@@ -68,6 +69,7 @@ export const CatalogueView = ({ viewModel: vm }: CatalogueViewProps) => {
                   <th scope="col">{label('ui.catalogue.version')}</th>
                   <th scope="col">{label('ui.catalogue.importedAt')}</th>
                   <th scope="col">{label('ui.catalogue.lastAudit')}</th>
+                  <th scope="col">{label('ui.catalogue.divergences')}</th>
                   <th scope="col">{label('ui.catalogue.operations')}</th>
                 </tr>
               </thead>
@@ -92,6 +94,7 @@ export const CatalogueView = ({ viewModel: vm }: CatalogueViewProps) => {
                       <td className="imported">{row.imported}</td>
                     )}
                     <td className={row.auditFailed ? 'audit failed' : 'audit'}>{row.audit}</td>
+                    <td className="divergences">{row.divergences}</td>
                     <td className="operations">
                       {row.proposal ? null : (
                         <button type="button" className="secondary small" title={label('ui.catalogue.operations.of', row.name)}

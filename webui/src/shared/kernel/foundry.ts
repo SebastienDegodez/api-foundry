@@ -488,6 +488,16 @@ export type CatalogueAudit = { errors: number | null; warnings: number | null; a
 // An API without contract, seen in the traffic (EP-001-S15, FR-107), carries the dated review of its proposed contract:
 // in review since its proposal, accepted or rejected on the day of the decision; never its reason nor who decided (NFR-02).
 export type CatalogueProposal = { state: 'inReview' | 'accepted' | 'rejected'; at: string };
+// Its contract / traffic divergences (EP-001-S10, FR-102, NFR-02, NFR-03): breaking, non-breaking and how many of them
+// its team accepted, when they were checked (the start of the last hour of counts read) and how many whole minutes ago;
+// all null when no traffic was observed. A dated fact, never a verdict nor a value of the traffic.
+export type CatalogueDivergences = {
+  breaking: number | null;
+  nonBreaking: number | null;
+  accepted: number | null;
+  checkedAt: string | null;
+  ageMinutes: number | null;
+};
 export type CatalogueApi = {
   name: string;
   version: string;
@@ -496,6 +506,7 @@ export type CatalogueApi = {
   importedAt?: string | null;
   audit?: CatalogueAudit | null;
   proposedContract?: CatalogueProposal | null;
+  divergences?: CatalogueDivergences | null;
 };
 // With the date of the last pass of the projection, how many whole minutes ago it ran and whether that is stale (NFR-03;
 // null and false before the first pass), and the protocols the protocol filter offers.
@@ -561,10 +572,10 @@ export type ApiPage = {
 };
 // The filters a person chooses (FR-101): « Toutes », « Mes API » (the teams of their identity) or « Communes », and a
 // protocol, none for every protocol; they add up.
-// The state filter (FR-101, EP-001-S15): the APIs without contract, or those whose proposed contract is in review or
-// accepted; none for every state.
+// The state filter (FR-101, EP-001-S15, EP-001-S10): the APIs without contract, those whose proposed contract is in review
+// or accepted, or those with a contract / traffic divergence their team did not accept; none for every state.
 export type CatalogueScope = 'all' | 'mine' | 'common';
-export type CatalogueState = 'without-contract' | 'proposed';
+export type CatalogueState = 'without-contract' | 'proposed' | 'divergences';
 export type CatalogueFilter = { scope: CatalogueScope; protocol: string | null; state?: CatalogueState | null };
 
 // GET /api/portal/apis/{name}/proposed-contract (EP-001-S15, FR-107, NFR-02): the proposed contract of an API without

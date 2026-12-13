@@ -15,6 +15,9 @@ public sealed record StalenessThreshold
 
     public TimeSpan Duration { get; }
 
+    /// <summary>The start of the window of this duration that ends at <paramref name="end"/>: the traffic a pass reads (EP-001-S10).</summary>
+    public DateTimeOffset StartOfWindowEndingAt(DateTimeOffset end) => end - Duration;
+
     /// <summary>Whether a verification that old is stale.</summary>
     internal bool IsPassedBy(TimeSpan elapsed) => elapsed > Duration;
 }

@@ -464,6 +464,12 @@ operations:
                 auditedAt: "2026-12-09T10:20:00Z"
                 failedAt: null
               proposedContract: null
+              divergences:
+                breaking: 1
+                nonBreaking: 3
+                accepted: 1
+                checkedAt: "2026-12-10T08:00:00Z"
+                ageMinutes: 68
           verifiedAt: "2026-12-10T09:00:00Z"
           ageMinutes: 8
           stale: false

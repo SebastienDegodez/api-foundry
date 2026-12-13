@@ -41,7 +41,7 @@ public sealed class CatalogueEntries : IEnumerable<CatalogueEntry>
     /// <summary>The entries the filter keeps, in the same order.</summary>
     public CatalogueEntries KeptBy(CatalogueFilter filter) => new(entries.Where(filter.Keeps), firstVersions);
 
-    /// <summary>The entries in this state of their contract, in the same order (EP-001-S15).</summary>
+    /// <summary>The entries in this state of their contract, in the same order (EP-001-S10, EP-001-S15).</summary>
     public CatalogueEntries KeptBy(ContractState state) => new(entries.Where(state.Keeps), firstVersions);
 
     /// <summary>

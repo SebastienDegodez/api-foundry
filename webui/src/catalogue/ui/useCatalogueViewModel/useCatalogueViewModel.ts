@@ -1,13 +1,14 @@
 // The ViewModel of the catalogue page of the portal (FR-101, FR-102, NFR-01, NFR-03), standalone only: each REST API
 // Foundry listed under the filters chosen (« Toutes », « Mes API », « Communes », and a protocol, which add up), with its
-// owner (its team, « API commune » or « propriétaire inconnu »), its version and when Microcks imported it, and when the
-// catalogue was last verified, « ancienne » once Foundry finds it stale. Read only: the page reads what the last pass of
-// the projection kept, never Microcks; Foundry filters and dates it. From an API, the page of its operations (FR-103).
-// Beside them, the « Changements récents » panel (FR-301, NFR-03): each comparison Foundry kept, whatever the filters,
-// and from it or from an API, its « Changements » page. The state filter (« Sans contrat », « Contrat proposé ») finds
-// the APIs seen only in the traffic (EP-001-S15, FR-107), each « sans contrat » with the dated review of its proposed
-// contract, which opens it. A refusal is shown by the shell; an answer is dropped when it is no longer the one asked for
-// (a new API, other filters, or the end of the screen).
+// owner (its team, « API commune » or « propriétaire inconnu »), its version, when Microcks imported it and its dated
+// contract / traffic divergences, never a verdict (EP-001-S10), and when the catalogue was last verified, « ancienne »
+// once Foundry finds it stale. Read only: the page reads what the last pass of the projection kept, never Microcks;
+// Foundry filters and dates it. From an API, the page of its operations (FR-103). Beside them, the « Changements
+// récents » panel (FR-301, NFR-03): each comparison Foundry kept, whatever the filters, and from it or from an API, its
+// « Changements » page. The state filter (« Sans contrat », « Contrat proposé ») finds the APIs seen only in the traffic
+// (EP-001-S15, FR-107), each « sans contrat » with the dated review of its proposed contract, which opens it, and « Avec
+// écarts » those with a divergence their team did not accept (EP-001-S10). A refusal is shown by the shell; an answer is
+// dropped when it is no longer the one asked for (a new API, other filters, or the end of the screen).
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react';
 import type { Catalogue, CatalogueScope, CatalogueState } from '../../../shared/kernel/foundry';
 import type { CatalogueGateway } from '../../application/CatalogueGateway';
@@ -60,7 +61,7 @@ export type CatalogueViewModel = {
 };
 
 const SCOPES: CatalogueScope[] = ['all', 'mine', 'common'];
-const STATES: CatalogueState[] = ['without-contract', 'proposed'];
+const STATES: CatalogueState[] = ['without-contract', 'proposed', 'divergences'];
 
 export function useCatalogueViewModel({ api, labels, onRefusal, onChanges, onOperations, onProposed }: CatalogueViewModelInput): CatalogueViewModel {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);

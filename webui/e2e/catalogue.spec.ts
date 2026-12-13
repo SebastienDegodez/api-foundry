@@ -238,7 +238,7 @@ test.describe('the APIs without contract and their proposed contract', () => {
   test('Karim retrouve sous « Contrat proposé » les API en revue ou acceptées, et ouvre le contrat proposé non vérifié de loyalty-points (AC-01, AC-03)', async ({ page }) => {
     await page.goto('/#catalogue');
     await expect(listed(page)).toHaveText(EVERY_API);
-    await expect(stateFilter(page).locator('option')).toHaveText(['All states', 'Without contract', 'Proposed contract']);
+    await expect(stateFilter(page).locator('option')).toHaveText(['All states', 'Without contract', 'Proposed contract', 'With divergences']);
 
     await stateFilter(page).selectOption('proposed');
 
@@ -276,6 +276,48 @@ test.describe('the APIs without contract and their proposed contract', () => {
     await expect(listed(page)).toHaveText(['label-printer', 'loyalty-points', 'stock-sync']);
     await expect(proposal(page, 'label-printer')).toHaveText('proposed contract: rejected on 2026-12-06');
     await expect(row(page, 'label-printer')).not.toContainText('dépôt interne');
+    await stateFilter(page).selectOption('');
+    await expect(listed(page)).toHaveText(EVERY_API);
+  });
+});
+
+// The dated contract / traffic divergences on each card of the catalogue and the state filter « avec écarts »
+// (EP-001-S10, FR-101, FR-102, NFR-02, NFR-03), AC-01 to AC-05, AC-07 and AC-08 on the page. The scenarios are
+// tests/Foundry.UnitTest/Catalogue/catalogue-traffic-divergences.feature; Foundry counts, dates and filters, the page
+// writes its answer and hands it the state chosen. The mock answers acme-payments without divergence checked 2 hours ago,
+// acme-orders with 1 breaking and 3 non-breaking, 1 of them accepted, 40 minutes ago, acme-geo with its 2 non-breaking
+// both accepted, acme-legacy without traffic observed, and under « avec écarts » acme-orders alone, with its English
+// labels only (see above): the French wording is checked by src/catalogue/application/catalogue.test.ts.
+test.describe('the dated contract / traffic divergences on each card of the catalogue', () => {
+  test.use({ timezoneId: 'UTC' });
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+  });
+
+  const divergences = (page: Page, name: string) =>
+    catalogue(page).locator('tbody tr', { has: page.locator('th', { hasText: name }) }).locator('td.divergences');
+
+  test('S1_S2_S3_S5_Karim voit sur chaque carte un fait daté, jamais un verdict ni une valeur observée', async ({ page }) => {
+    await page.goto('/#catalogue');
+
+    await expect(divergences(page, 'acme-payments')).toHaveText('0 contract / traffic divergences · verified 2 h ago');
+    await expect(divergences(page, 'acme-orders')).toHaveText('1 breaking divergence · 3 non-breaking, 1 of them accepted · verified 40 min ago');
+    await expect(divergences(page, 'acme-legacy')).toHaveText('no traffic observed');
+    await expect(catalogue(page)).not.toContainText(/conform|score/i);
+  });
+
+  test('S6_S7_S8_Karim ne garde sous « avec écarts » que les API qui ont un écart non accepté, et cumule les filtres', async ({ page }) => {
+    await page.goto('/#catalogue');
+    await expect(listed(page)).toHaveText(EVERY_API);
+    await expect(stateFilter(page).locator('option')).toHaveText(['All states', 'Without contract', 'Proposed contract', 'With divergences']);
+
+    await stateFilter(page).selectOption('divergences');
+
+    await expect(listed(page)).toHaveText(['acme-orders']);
+    await scope(page, 'Common').check();
+    await expect(catalogue(page).locator('.empty')).toHaveText('No API matches these filters.');
+    await scope(page, 'All').check();
+    await expect(listed(page)).toHaveText(['acme-orders']);
     await stateFilter(page).selectOption('');
     await expect(listed(page)).toHaveText(EVERY_API);
   });

@@ -14,7 +14,10 @@ namespace Foundry.Api.Catalogue;
 /// was compared. Each API carries the dated summary of its audit (EP-001-S03): <c>audit</c>, its <c>errors</c>,
 /// <c>warnings</c>, <c>auditedAt</c> and <c>failedAt</c>, each <c>null</c> when there is none; never its detail. An API
 /// without contract carries its <c>proposedContract</c> (EP-001-S15): the <c>state</c> of its review (<c>inReview</c>,
-/// <c>accepted</c> or <c>rejected</c>) and the date it shows (<c>at</c>); <c>null</c> for an API with a contract.
+/// <c>accepted</c> or <c>rejected</c>) and the date it shows (<c>at</c>); <c>null</c> for an API with a contract. Each API
+/// carries its contract / traffic divergences too (EP-001-S10): <c>divergences</c>, its <c>breaking</c>,
+/// <c>nonBreaking</c> and <c>accepted</c> divergences, when they were checked (<c>checkedAt</c>) and how many whole
+/// minutes ago (<c>ageMinutes</c>), each <c>null</c> when no traffic was observed; never a value of the traffic.
 /// </summary>
 internal sealed record CatalogueView(
     IReadOnlyList<CatalogueApiView> Apis,
@@ -27,7 +30,7 @@ internal sealed record CatalogueView(
     public static CatalogueView Of(CatalogueViewModel catalogue) =>
         new([.. catalogue.Apis.Select(api => new CatalogueApiView(
             api.Api.Name.Value, api.Api.Version.Value, api.Protocol, CatalogueOwnerView.Of(api.Owner), api.ImportedAt, api.Audit,
-            CatalogueProposalView.Of(api.Proposal)))],
+            CatalogueProposalView.Of(api.Proposal), CatalogueDivergencesView.Of(api.Divergences)))],
             catalogue.VerifiedAt, catalogue.Age is { } age ? (long)age.TotalMinutes : null, catalogue.Stale,
             [.. catalogue.Protocols.Select(protocol => protocol.Name)],
             [.. catalogue.RecentChanges.Select(change => new RecentChangeView(
@@ -39,7 +42,14 @@ internal sealed record RecentChangeView(string Api, string CurrentVersion, strin
 
 /// <summary>An API of the catalogue as JSON.</summary>
 internal sealed record CatalogueApiView(
-    string Name, string Version, string Protocol, CatalogueOwnerView Owner, DateTimeOffset? ImportedAt, CatalogueAuditViewModel Audit, CatalogueProposalView? ProposedContract);
+    string Name,
+    string Version,
+    string Protocol,
+    CatalogueOwnerView Owner,
+    DateTimeOffset? ImportedAt,
+    CatalogueAuditViewModel Audit,
+    CatalogueProposalView? ProposedContract,
+    CatalogueDivergencesView Divergences);
 
 /// <summary>The dated review of the proposed contract of an API without contract as JSON; never its reason nor who decided.</summary>
 internal sealed record CatalogueProposalView(string State, DateTimeOffset At)
@@ -52,6 +62,13 @@ internal sealed record CatalogueProposalView(string State, DateTimeOffset At)
         ProposalReviewState.Rejected => "rejected",
         _ => "inReview",
     };
+}
+
+/// <summary>The contract / traffic divergences of an API of the catalogue as JSON, their age in whole minutes.</summary>
+internal sealed record CatalogueDivergencesView(int? Breaking, int? NonBreaking, int? Accepted, DateTimeOffset? CheckedAt, long? AgeMinutes)
+{
+    public static CatalogueDivergencesView Of(CatalogueDivergencesViewModel divergences) =>
+        new(divergences.Breaking, divergences.NonBreaking, divergences.Accepted, divergences.CheckedAt, divergences.Age is { } age ? (long)age.TotalMinutes : null);
 }
 
 /// <summary>The owner of an API of the catalogue as JSON: its kind and its teams.</summary>

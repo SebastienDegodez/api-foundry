@@ -1,4 +1,5 @@
 using Foundry.Application.Catalogue;
+using Foundry.Application.Design;
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
@@ -46,6 +47,10 @@ public static class CatalogueServices
         services.TryAddSingleton<IdentifyContractVersionUseCase>();
         services.TryAddSingleton<RetrieveImportedContractUseCase>();
         services.TryAddSingleton<ClassifyCompatibilityUseCase>();
+        // EP-001-S10: the contract / traffic divergences of each API, counted by Test design from the counts of every
+        // replica and the divergence decisions of each team space, as AddFoundryTrafficDesign keeps them.
+        services.TryAddSingleton<CountApiDivergencesUseCase>();
+        services.TryAddSingleton<ITrafficDivergencesGateway, TestDesignTrafficDivergences>();
         // EP-001-S15: the APIs without contract, through the contracts Proposal and decision proposed from traffic.
         services.TryAddSingleton<IProposedApisGateway, ProposedApisOfTeamSpaces>();
         services.TryAddSingleton<ProjectCatalogueUseCase>();
