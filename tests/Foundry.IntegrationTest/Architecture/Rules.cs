@@ -520,9 +520,10 @@ internal static class Rules
 
     /// <summary>
     /// The top-level types of the layer (<paramref name="layer"/>) that wait for a task in their IL: <c>Task.Wait</c>,
-    /// <c>Task.WaitAll</c>, <c>Task.WaitAny</c>, the <c>Result</c> of a task, or a <c>GetResult</c> of an awaiter. Inside an
-    /// async state machine a <c>GetResult</c> is the <c>await</c> itself, so it is no wait. Read from the IL, a property named
-    /// <c>Result</c> is no false positive.
+    /// <c>Task.WaitAll</c>, <c>Task.WaitAny</c>, the <c>Result</c> of a task, or a <c>GetResult</c> of an awaiter that no
+    /// <c>await</c> pays for (see <see cref="WaitsForATask"/>). Read from the IL, a property named <c>Result</c> is no false
+    /// positive. Not scanned: the top-level statements of a <c>Program</c> (global namespace, outside the layer) and the
+    /// compiler-generated types, whose names start with <c>&lt;</c>.
     /// </summary>
     public static string[] TypesBlockingOnATask(Layer layer, params string[] knownGaps) =>
     [
@@ -535,16 +536,38 @@ internal static class Rules
             .Order(StringComparer.Ordinal),
     ];
 
-    /// <summary>Whether a type (its own methods only, not those of its nested types) calls a blocking wait.</summary>
+    /// <summary>
+    /// Whether a type (its own methods only, not those of its nested types) calls a blocking wait. In an async state machine
+    /// each <c>await</c> is one <c>get_IsCompleted</c> and one <c>GetResult</c> of the same awaiter type, so a <c>GetResult</c>
+    /// beyond the checks of its awaiter type is a wait: <c>SomethingAsync().GetAwaiter().GetResult()</c> in an async method.
+    /// </summary>
     private static bool WaitsForATask(TypeDefinition type)
     {
-        var stateMachine = type.Interfaces.Any(implemented => implemented.InterfaceType.FullName == "System.Runtime.CompilerServices.IAsyncStateMachine");
-        return type.Methods.Where(method => method.HasBody)
+        var calls = type.Methods.Where(method => method.HasBody)
             .SelectMany(method => method.Body.Instructions)
             .Select(instruction => instruction.Operand)
             .OfType<MethodReference>()
-            .Any(call => IsBlockingWait(call) && !(stateMachine && call.Name == "GetResult"));
+            .ToList();
+        if (calls.Any(call => call.Name != "GetResult" && IsBlockingWait(call)))
+        {
+            return true;
+        }
+
+        if (!type.Interfaces.Any(implemented => implemented.InterfaceType.FullName == "System.Runtime.CompilerServices.IAsyncStateMachine"))
+        {
+            return calls.Any(IsBlockingWait);
+        }
+
+        var checks = calls.Where(call => call.Name == "get_IsCompleted")
+            .GroupBy(AwaiterOf)
+            .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
+        return calls.Where(call => call.Name == "GetResult" && IsBlockingWait(call))
+            .GroupBy(AwaiterOf)
+            .Any(group => group.Count() > checks.GetValueOrDefault(group.Key));
     }
+
+    /// <summary>The awaiter type a call is made on, without the arity of its generic definition.</summary>
+    private static string AwaiterOf(MethodReference call) => Unarity(call.DeclaringType.GetElementType().FullName);
 
     private static bool IsBlockingWait(MethodReference call)
     {
@@ -604,10 +627,16 @@ internal static class Rules
     ];
 
     private static bool IsAsyncDependency(string name) =>
-        name.StartsWith("System.Threading.Tasks.", StringComparison.Ordinal) || name == "System.Threading.CancellationToken";
+        name.StartsWith("System.Threading.Tasks.", StringComparison.Ordinal) || name == "System.Threading.CancellationToken"
+        || Unarity(name) is "System.Collections.Generic.IAsyncEnumerable" or "System.Collections.Generic.IAsyncEnumerator";
 
-    /// <summary>A cancellation token the source defaults: <c>CancellationToken.None</c>, <c>default(CancellationToken)</c>, <c>new CancellationToken()</c> or a parameter defaulted to <c>default</c>.</summary>
-    public const string DefaultedCancellationToken = @"CancellationToken\.None\b|default\(\s*CancellationToken\s*\)|new\s+CancellationToken\s*\(\s*\)|CancellationToken\s+\w+\s*=\s*default\b";
+    /// <summary>
+    /// A cancellation token the source defaults: <c>CancellationToken.None</c>, <c>default(CancellationToken)</c>, <c>new CancellationToken(...)</c>,
+    /// a parameter or a local defaulted to <c>default</c> or <c>new()</c>, or a named argument <c>cancellationToken: default</c>.
+    /// A positional <c>default</c> passed as an argument (<c>Run(input, default)</c>) cannot be told from any other value by a
+    /// regular expression: the rule does not see it, and a reviewer must.
+    /// </summary>
+    public const string DefaultedCancellationToken = @"CancellationToken\.None\b|default\(\s*CancellationToken\s*\)|new\s+CancellationToken\s*\(|CancellationToken\s+\w+\s*=\s*(?:default\b|new\s*\(\s*\))|\w*[Tt]oken\s*:\s*default\b";
 
     /// <summary>Whether a source text defaults a cancellation token (see <see cref="DefaultedCancellationToken"/>).</summary>
     public static bool DefaultsACancellationToken(string source) =>

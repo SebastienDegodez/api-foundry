@@ -28,6 +28,7 @@ internal static class TeamSpaceEndpoints
             dictionaries.List(caller.Of(context)));
         space.MapGet("/setup", (HttpContext context, CallerTeamSpace caller, RetrieveTeamSetupUseCase setup) =>
             SetupPage.Of(setup.Retrieve(caller.Of(context)), installation));
+        // The answer is a read after the write: a concurrent write, or a team folder whose configuration cannot be read, shows what the read finds.
         space.MapPut("/setup", (HttpContext context, CallerTeamSpace caller, SetUpTeamSpaceUseCase setUp, RetrieveTeamSetupUseCase setup, SetupChoices? choices) =>
         {
             var teamSpace = caller.Of(context);

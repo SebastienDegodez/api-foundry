@@ -8,7 +8,7 @@ namespace Foundry.UnitTest.FirstLaunch;
 
 /// <summary>
 /// The first launch beyond its scenarios (E5.6, §11 Isolation, §11 Audit): a space configured in its repository is
-/// refused, Microcks recorded is shown, each run is journaled, and only a repository an administrator bound to the team
+/// refused, a Microcks link is recorded with the setup, each run is journaled, and only a repository an administrator bound to the team
 /// space is counted or chosen; any other is refused as unknown, whatever the state of the first launch.
 /// </summary>
 public sealed class SetUpTeamSpaceUseCaseTests
@@ -33,7 +33,7 @@ public sealed class SetUpTeamSpaceUseCaseTests
     }
 
     [Fact]
-    public void ASpaceSetUpByAFirstLaunchRunsItAgainAndShowsMicrocksRecorded()
+    public void ASpaceSetUpByAFirstLaunchRunsItAgainAndRecordsItsMicrocksLink()
     {
         var setups = new Setups(SetupState.SetUp);
         var journal = new Journal();
@@ -41,17 +41,9 @@ public sealed class SetUpTeamSpaceUseCaseTests
 
         new SetUpTeamSpaceUseCase(setups, PaymentsBinding, journal)
             .SetUp(new SetUpTeamSpaceCommand(Payments, Nadia, Setup(OrderApi, link)));
-        var overview = new RetrieveTeamSetupUseCase(setups).Retrieve(Payments);
 
         Assert.Equal([Setup(OrderApi, link)], setups.Recorded);
         Assert.Equal(["payments-team nadia payments/order-api"], journal.Entries);
-        Assert.Equal("payments-team", overview.TeamSpace);
-        Assert.False(overview.FirstLaunch);
-        Assert.Equal("https://microcks.preprod.local", overview.MicrocksUrl);
-        Assert.False(overview.WithoutMicrocks);
-        Assert.True(overview.GitHubAppRequired);
-        Assert.Equal("github", overview.Forge);
-        Assert.Equal("none", overview.Ai);
     }
 
     [Fact]

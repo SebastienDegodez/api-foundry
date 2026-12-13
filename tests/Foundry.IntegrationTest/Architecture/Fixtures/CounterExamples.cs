@@ -469,6 +469,30 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.Waiting
     {
         public async System.Threading.Tasks.Task<object?> ReadAsync() => await System.Threading.Tasks.Task.FromResult<object?>(null);
     }
+
+    /// <summary>Counter-example: an async method that waits for a task with GetAwaiter().GetResult() before it awaits another one.</summary>
+    internal sealed class BlockingInsideAnAsyncMethod
+    {
+        public async System.Threading.Tasks.Task ReadAsync()
+        {
+            SomethingAsync().GetAwaiter().GetResult();
+            await SomethingAsync();
+        }
+
+        private static System.Threading.Tasks.Task SomethingAsync() => System.Threading.Tasks.Task.CompletedTask;
+    }
+
+    /// <summary>Counter-example: a class that waits for a task with the Result of a Task&lt;T&gt;.</summary>
+    internal sealed class ResultReader
+    {
+        public int Read() => System.Threading.Tasks.Task.FromResult(1).Result;
+    }
+
+    /// <summary>Counter-example: a class that waits for a task with Task.Wait().</summary>
+    internal sealed class WaitingReader
+    {
+        public void Read() => System.Threading.Tasks.Task.CompletedTask.Wait();
+    }
 }
 
 namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.Reading
@@ -492,6 +516,12 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Domain.Pricing
     internal sealed class AsyncPrice
     {
         public System.Threading.Tasks.Task<decimal> Amount() => System.Threading.Tasks.Task.FromResult(1m);
+    }
+
+    /// <summary>Counter-example: a domain value object that streams its prices: an async enumerable is asynchronous too.</summary>
+    internal sealed class StreamingPrice
+    {
+        public System.Collections.Generic.IAsyncEnumerable<int> Amounts() => throw new System.NotSupportedException();
     }
 
     /// <summary>A domain repository persists an aggregate asynchronously: allowed.</summary>
