@@ -6,13 +6,13 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Application.Catalogue;
 
 /// <summary>
-/// The words of the page of an operation in one language, written as the page writes them (webui
-/// <c>operations.ts</c>): the type of a field in the person's words (« entier en centimes »), its rules (« requis · de 1 à
-/// 99 999 999 »), a number grouped as the language groups it, the card of the API, the date of the last verification,
-/// an example reviewed or accepted by the team's rule. Only the hours differ: the page writes the person's time, the
-/// context UTC, said so.
+/// The words of the page of an operation, chosen as the page chooses them (webui <c>operations.ts</c>) and not yet said in
+/// a language (<see cref="Phrase"/>): the type of a field in the person's words (« entier en centimes »), its rules
+/// (« requis · de 1 à 99 999 999 »), a number grouped as the language groups it, the card of the API, the date of the
+/// last verification, an example reviewed or accepted by the team's rule. Only the hours differ: the page writes the
+/// person's time, the context UTC, said so.
 /// </summary>
-internal sealed partial class OperationContextWords(IOperationContextWording wording, Language language)
+internal static partial class OperationContextWords
 {
     /// <summary>The kinds of the contract the page names; any other one, or none, is « type non précisé ».</summary>
     private static readonly string[] Kinds = ["string", "integer", "number", "boolean", "object", "array"];
@@ -20,16 +20,16 @@ internal sealed partial class OperationContextWords(IOperationContextWording wor
     [GeneratedRegex(@"^(-?)(\d+)(?:\.(\d+))?$")]
     private static partial Regex Number { get; }
 
-    [GeneratedRegex(@"\B(?=(\d{3})+(?!\d))")]
+    [GeneratedRegex(@"\B(?=(?:\d{3})+(?!\d))")]
     private static partial Regex Thousands { get; }
 
-    public string Label(string key, params string[] parameters) => wording.Label(language, key, parameters);
+    private static Phrase Label(string key, params Phrase[] parameters) => Phrase.Label(key, parameters);
 
     /// <summary>« payments-team · version 2.3.0 »: the owner as the catalogue names it, and the version in force.</summary>
-    public string Card(ApiOwner owner, string version) => Label("ui.operations.card.line", OwnerText(owner), version);
+    public static Phrase Card(ApiOwner owner, string version) => Label("ui.operations.card.line", OwnerText(owner), version);
 
     /// <summary>« vérifié le 2026-12-09 10:20 UTC », then « · ancienne » once stale.</summary>
-    public string Verified(DateTimeOffset at, bool stale)
+    public static Phrase Verified(DateTimeOffset at, bool stale)
     {
         var verified = Label("ui.operations.verified", Label("operation.context.utc", at.UtcDateTime.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)));
         return stale ? Label("ui.operations.stale", verified) : verified;
@@ -39,10 +39,10 @@ internal sealed partial class OperationContextWords(IOperationContextWording wor
     /// A field as one row of the page: its name (and where it is sent, but in the body: a place Foundry has no word for, as
     /// the contract writes it), its type, its rules.
     /// </summary>
-    public IReadOnlyList<string> Field(DescribedField field)
+    public static IReadOnlyList<Phrase> Field(DescribedField field)
     {
-        var place = wording.LabelOr(language, "ui.operations.place." + field.Place, field.Place);
-        var name = field.Place == "body" ? field.Name : field.Name + Label("ui.operations.separator") + place;
+        var place = Phrase.LabelOr("ui.operations.place." + field.Place, field.Place);
+        var name = field.Place == "body" ? field.Name : Phrase.Joined(field.Name, Label("ui.operations.separator"), place);
         return [Line("ui.operations.field", name), Line("ui.operations.type", TypeText(field.Type)), Line("ui.operations.rule", RuleText(field))];
     }
 
@@ -51,21 +51,21 @@ internal sealed partial class OperationContextWords(IOperationContextWording wor
     /// values by their kinds of origin, then « relu et livré » with who reviewed it and when, or « accepté par la règle
     /// automatique, non relu » with the day it was delivered.
     /// </summary>
-    public IReadOnlyList<string> Example(OperationExampleViewModel example, bool reviewed) =>
+    public static IReadOnlyList<Phrase> Example(OperationExampleViewModel example, bool reviewed) =>
     [
         example.Example,
         ExampleKindText(example),
-        Label("ui.operations.examples.technique", wording.LabelOr(language, "ui.technique." + example.Technique, example.Technique)),
+        Label("ui.operations.examples.technique", Phrase.LabelOr("ui.technique." + example.Technique, example.Technique)),
         example.Origins.Count > 0
-            ? Label("ui.operations.examples.provenance", string.Join(", ", example.Origins.Select(kind => Label("ui.origin.kind." + kind))))
+            ? Label("ui.operations.examples.provenance", Phrase.Separated(", ", example.Origins.Select(kind => Label("ui.origin.kind." + kind))))
             : Label("ui.operations.examples.noProvenance"),
         Label(reviewed ? "ui.operations.examples.reviewed" : "ui.operations.examples.automatic"),
         reviewed ? ReviewerText(example) : Label("ui.operations.examples.delivered", Day(example.DeliveredAt)),
     ];
 
-    private string Line(string label, string text) => Label("operation.context.line", Label(label), text);
+    private static Phrase Line(string label, Phrase text) => Label("operation.context.line", Label(label), text);
 
-    private string OwnerText(ApiOwner owner)
+    private static Phrase OwnerText(ApiOwner owner)
     {
         if (owner.IsUnknown())
         {
@@ -76,14 +76,14 @@ internal sealed partial class OperationContextWords(IOperationContextWording wor
     }
 
     /// <summary>Its kind (« tableau de chaînes » for an array of strings), then its unit (« entier en centimes »), then its format (« chaîne, date »).</summary>
-    private string TypeText(DescribedType type)
+    private static Phrase TypeText(DescribedType type)
     {
         var kind = KindText(type);
         var withUnit = type.Unit is { } unit ? Label("ui.operations.type.unit", kind, unit) : kind;
         return type.Format is { } format ? Label("ui.operations.type.format", withUnit, format) : withUnit;
     }
 
-    private string KindText(DescribedType type)
+    private static Phrase KindText(DescribedType type)
     {
         if (type.Kind is not { } kind || !Kinds.Contains(kind))
         {
@@ -99,22 +99,22 @@ internal sealed partial class OperationContextWords(IOperationContextWording wor
     }
 
     /// <summary>Required or optional first, then its values, its bounds, its length, its pattern and its number of items.</summary>
-    private string RuleText(DescribedField field)
+    private static Phrase RuleText(DescribedField field)
     {
         var rules = field.Rules;
-        string[] all =
+        Phrase[] all =
         [
             Label(field.Required ? "ui.operations.required" : "ui.operations.optional"),
-            .. rules.Values.Count > 0 ? [Label("ui.operations.rule.values", string.Join(", ", rules.Values))] : (string[])[],
+            .. rules.Values.Count > 0 ? [Label("ui.operations.rule.values", string.Join(", ", rules.Values))] : (Phrase[])[],
             .. BoundsText(rules.Minimum, rules.Maximum),
             .. CountText("ui.operations.rule.length", rules.MinLength, rules.MaxLength),
-            .. rules.Pattern is { } pattern ? [Label("ui.operations.rule.pattern", pattern)] : (string[])[],
+            .. rules.Pattern is { } pattern ? [Label("ui.operations.rule.pattern", pattern)] : (Phrase[])[],
             .. CountText("ui.operations.rule.items", rules.MinItems, rules.MaxItems),
         ];
-        return string.Join(Label("ui.operations.separator"), all);
+        return Phrase.Separated(Label("ui.operations.separator"), all);
     }
 
-    private string[] BoundsText(DescribedBound? minimum, DescribedBound? maximum)
+    private static Phrase[] BoundsText(DescribedBound? minimum, DescribedBound? maximum)
     {
         if (minimum is { Exclusive: false } least && maximum is { Exclusive: false } most)
         {
@@ -123,13 +123,13 @@ internal sealed partial class OperationContextWords(IOperationContextWording wor
 
         return
         [
-            .. minimum is { } lower ? [Label(lower.Exclusive ? "ui.operations.rule.above" : "ui.operations.rule.atLeast", NumberText(lower.Value))] : (string[])[],
-            .. maximum is { } upper ? [Label(upper.Exclusive ? "ui.operations.rule.below" : "ui.operations.rule.atMost", NumberText(upper.Value))] : (string[])[],
+            .. minimum is { } lower ? [Label(lower.Exclusive ? "ui.operations.rule.above" : "ui.operations.rule.atLeast", NumberText(lower.Value))] : (Phrase[])[],
+            .. maximum is { } upper ? [Label(upper.Exclusive ? "ui.operations.rule.below" : "ui.operations.rule.atMost", NumberText(upper.Value))] : (Phrase[])[],
         ];
     }
 
     /// <summary>A count the contract bounds (a length, a number of items): between, at least or at most.</summary>
-    private string[] CountText(string key, int? least, int? most) => (least, most) switch
+    private static Phrase[] CountText(string key, int? least, int? most) => (least, most) switch
     {
         ({ } lower, { } upper) => [Label(key + ".between", Whole(lower), Whole(upper))],
         ({ } lower, null) => [Label(key + ".atLeast", Whole(lower))],
@@ -138,7 +138,7 @@ internal sealed partial class OperationContextWords(IOperationContextWording wor
     };
 
     /// <summary>A number of the contract as the person reads it (« 99 999 999 », « 0,01 »); written otherwise (« 1e3 »), as the contract writes it.</summary>
-    private string NumberText(string written)
+    private static Phrase NumberText(string written)
     {
         var parts = Number.Match(written);
         if (!parts.Success)
@@ -146,13 +146,13 @@ internal sealed partial class OperationContextWords(IOperationContextWording wor
             return written;
         }
 
-        var grouped = Thousands.Replace(parts.Groups[2].Value, Label("ui.operations.number.group"));
+        var grouped = Phrase.Separated(Label("ui.operations.number.group"), Thousands.Split(parts.Groups[2].Value).Select(Phrase.Text));
         var decimals = parts.Groups[3].Value;
-        return parts.Groups[1].Value + grouped + (decimals.Length > 0 ? Label("ui.operations.number.decimal") + decimals : string.Empty);
+        return Phrase.Joined(parts.Groups[1].Value, grouped, decimals.Length > 0 ? Phrase.Joined(Label("ui.operations.number.decimal"), decimals) : string.Empty);
     }
 
     /// <summary>« nominal », « erreur 422 », or « erreur » when Foundry knows no status.</summary>
-    private string ExampleKindText(OperationExampleViewModel example)
+    private static Phrase ExampleKindText(OperationExampleViewModel example)
     {
         if (example.Kind == "nominal")
         {
@@ -162,7 +162,7 @@ internal sealed partial class OperationContextWords(IOperationContextWording wor
         return example.Status is { } status ? Label("ui.operations.examples.error", status) : Label("ui.operations.examples.errorUnknown");
     }
 
-    private string ReviewerText(OperationExampleViewModel example) => example.ReviewedAt is { } at
+    private static Phrase ReviewerText(OperationExampleViewModel example) => example.ReviewedAt is { } at
         ? Label("ui.operations.examples.reviewedBy", example.ReviewedBy ?? string.Empty, Day(at))
         : Label("ui.operations.examples.reviewedByUndated", example.ReviewedBy ?? string.Empty);
 

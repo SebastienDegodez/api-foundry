@@ -1,4 +1,5 @@
 using Foundry.Application.Shared.Contract;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Catalogue;
 
@@ -16,32 +17,32 @@ public sealed class WriteOperationContextUseCase(IOperationContextWording wordin
     public string Handle(WriteOperationContextQuery query)
     {
         var page = query.Page;
-        var words = new OperationContextWords(wording, query.Language);
-        var context = new OperationContextMarkdown(words.Label("operation.context.contract"));
-        context.Heading(1, words.Label("operation.context.title"));
-        context.Paragraph(words.Label("operation.context.preamble"));
-        context.Heading(2, words.Label("operation.context.api"));
-        context.Contract([page.Api.Name.Value, words.Card(page.Owner, page.Api.Version.Value)]);
+        string Say(Phrase phrase) => Said(phrase, query.Language);
+        var context = new OperationContextMarkdown(Say(Phrase.Label("operation.context.contract")));
+        context.Heading(1, Say(Phrase.Label("operation.context.title")));
+        context.Paragraph(Say(Phrase.Label("operation.context.preamble")));
+        context.Heading(2, Say(Phrase.Label("operation.context.api")));
+        context.Contract([page.Api.Name.Value, Say(OperationContextWords.Card(page.Owner, page.Api.Version.Value))]);
         if (page.VerifiedAt is { } verifiedAt)
         {
-            context.Paragraph(words.Verified(verifiedAt, page.Stale));
+            context.Paragraph(Say(OperationContextWords.Verified(verifiedAt, page.Stale)));
         }
 
-        context.Heading(2, words.Label("ui.operations.mock"));
+        context.Heading(2, Say(Phrase.Label("ui.operations.mock")));
         IReadOnlyList<IReadOnlyList<string>> mock = page.MockAddress is { } address ? [[address]] : [];
-        context.Contracts(mock, words.Label("ui.operations.noMock"));
+        context.Contracts(mock, Say(Phrase.Label("ui.operations.noMock")));
         if (page.Operation is { } operation)
         {
-            WriteOperation(context, words, operation);
+            WriteOperation(context, Say, operation);
         }
 
         return context.Text();
     }
 
     /// <summary>The operation (its name, its key when it differs, its group), its fields, then its examples.</summary>
-    private static void WriteOperation(OperationContextMarkdown context, OperationContextWords words, OperationPageViewModel operation)
+    private static void WriteOperation(OperationContextMarkdown context, Func<Phrase, string> say, OperationPageViewModel operation)
     {
-        context.Heading(2, words.Label("operation.context.operation"));
+        context.Heading(2, say(Phrase.Label("operation.context.operation")));
         List<string> named = [operation.Operation];
         if (operation.Key != operation.Operation)
         {
@@ -54,17 +55,30 @@ public sealed class WriteOperationContextUseCase(IOperationContextWording wordin
         }
 
         context.Contract(named);
-        context.Heading(2, words.Label("operation.context.fields"));
-        context.Contracts([.. operation.Fields.Select(words.Field)], words.Label("ui.operations.noField"));
-        context.Heading(2, words.Label("ui.operations.examples"));
-        context.Contracts([.. operation.Examples.Reviewed.Select(example => words.Example(example, reviewed: true))], words.Label("ui.operations.examples.none"));
+        context.Heading(2, say(Phrase.Label("operation.context.fields")));
+        context.Contracts([.. operation.Fields.Select(field => SaidLines(say, OperationContextWords.Field(field)))], say(Phrase.Label("ui.operations.noField")));
+        context.Heading(2, say(Phrase.Label("ui.operations.examples")));
+        context.Contracts(
+            [.. operation.Examples.Reviewed.Select(example => SaidLines(say, OperationContextWords.Example(example, reviewed: true)))],
+            say(Phrase.Label("ui.operations.examples.none")));
         if (operation.Examples.Automatic.Count > 0)
         {
-            context.Heading(3, words.Label("ui.operations.examples.automaticTitle"));
+            context.Heading(3, say(Phrase.Label("ui.operations.examples.automaticTitle")));
             foreach (var example in operation.Examples.Automatic)
             {
-                context.Contract(words.Example(example, reviewed: false));
+                context.Contract(SaidLines(say, OperationContextWords.Example(example, reviewed: false)));
             }
         }
     }
+
+    private static IReadOnlyList<string> SaidLines(Func<Phrase, string> say, IReadOnlyList<Phrase> lines) => [.. lines.Select(say)];
+
+    /// <summary>A phrase said in <paramref name="language"/> with the words of the page.</summary>
+    private string Said(Phrase phrase, Language language) => phrase switch
+    {
+        Written written => written.Value,
+        Labelled labelled => wording.Label(language, labelled.Key, [.. labelled.Parameters.Select(parameter => Said(parameter, language))]),
+        LabelledOr labelled => wording.LabelOr(language, labelled.Key, labelled.Fallback),
+        _ => string.Concat(((Sequence)phrase).Parts.Select(part => Said(part, language))),
+    };
 }
