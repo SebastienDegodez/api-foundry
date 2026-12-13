@@ -36,7 +36,7 @@ namespace Foundry.Infrastructure.Design;
 /// Composition of the traffic routes (EP-014-S06): the binding of the flows, the traffic candidates, the contract and the
 /// workflows built from traffic, the HAR import, the field divergences and their follow-up, the path patterns and the coverage
 /// of the contracts. The divergence settings are read from each team's <c>config.yaml</c> (<see cref="FileSystemTeamFolder"/>),
-/// the divergence decisions kept on disk beside the proposals (<see cref="FileDivergenceDecisionJournal"/>), the services
+/// the divergence decisions and the traffic counts kept where <see cref="StateStorage"/> says, the services
 /// Microcks holds read with its read-only service account;
 /// the path decisions and the contract changes are journaled by the stores (<see cref="StoreServices"/>), the traffic mappings
 /// and the first launches read from the team folder. Needs Traffic observation, the contracts, the proposals and the team space
@@ -55,7 +55,7 @@ public static class TrafficDesignServices
         services.AddFoundryStores(configuration);
         AddFlows(services);
         AddDivergences(services);
-        AddCounts(services, configuration);
+        AddCounts(services);
         AddContractUpdate(services);
         AddDeliveries(services);
         return services;
@@ -79,9 +79,8 @@ public static class TrafficDesignServices
 
     private static void AddAdapters(IServiceCollection services, IConfiguration configuration)
     {
-        var decisions = ProposalServices.DecisionsDirectoryOf(configuration);
-        services.TryAddSingleton<IDivergenceDecisionJournalGateway>(_ => new FileDivergenceDecisionJournal(decisions,
-            reason => Console.Error.WriteLine("divergence decision skipped: " + reason)));
+        // The divergence decisions and the traffic counts, in files or in SQLite (foundry.storage.mode).
+        services.AddFoundryStateStorage(configuration);
         // Read now, not at the first decision: a wrong setting stops the host at its start, naming the setting.
         services.TryAddSingleton(DivergenceDecisionsBoundOf(configuration));
         services.TryAddSingleton<IMicrocksServicesGateway>(provider => new MicrocksConsoleServices(
@@ -152,13 +151,10 @@ public static class TrafficDesignServices
 
     /// <summary>
     /// The traffic counts (FR-102, FR-103, NFR-02): counted by each replica, summed by the projector, read by the team
-    /// space; the counts of each replica and their sum kept in the directory shared by the replicas.
+    /// space; the counts of each replica and their sum kept where <see cref="StateStorage"/> says.
     /// </summary>
-    private static void AddCounts(IServiceCollection services, IConfiguration configuration)
+    private static void AddCounts(IServiceCollection services)
     {
-        var decisions = ProposalServices.DecisionsDirectoryOf(configuration);
-        services.TryAddSingleton<IReplicaTrafficCountsRepository>(_ => new FileReplicaTrafficCounts(decisions));
-        services.TryAddSingleton<ISummedTrafficCountsGateway>(_ => new FileSummedTrafficCounts(decisions));
         services.TryAddSingleton<CountObservedTrafficUseCase>();
         services.TryAddSingleton<SumTrafficCountsUseCase>();
         services.TryAddSingleton<ReadTrafficCountsUseCase>();
