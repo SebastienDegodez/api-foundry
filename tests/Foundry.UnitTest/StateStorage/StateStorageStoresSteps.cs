@@ -18,6 +18,7 @@ using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ContractAudits;
+using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Stores;
 using Foundry.UnitTest.ContractAudits;
 using Foundry.UnitTest.ContractTrafficCoverage;
@@ -144,7 +145,7 @@ public sealed partial class StateStorageSteps
     {
         var contracts = new InMemoryContracts();
         var traffic = new InMemoryObservedTraffic();
-        var teamContracts = new ListTeamContractsUseCase(new ApiOwnership(contracts, new IdentifyRepositoryOwnerUseCase(contracts)), contracts,
+        var teamContracts = new ListTeamContractsUseCase(new ApiOwnership(contracts, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(contracts))), contracts,
             new RetrieveDeclaredContractFilesUseCase(contracts), new RepositoryDeclaration(contracts), contracts, contracts);
         return new ListPathPatternsUseCase(new PathPatterns(teamContracts, new InMemoryContractReader(), new ListObservedExchangesUseCase(traffic, traffic, traffic),
             new RetrieveTeamDictionariesUseCase(new NoDictionaries()), journal));
@@ -163,7 +164,7 @@ public sealed partial class StateStorageSteps
     private static string AuditsReading(IContractAuditsGateway audits, TeamSpaceId teamSpace)
     {
         var sources = new InMemorySources();
-        var owned = new OwnedAudits(audits, new ApiOwnership(sources, new IdentifyRepositoryOwnerUseCase(sources)),
+        var owned = new OwnedAudits(audits, new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
             new RetrieveDeclaredContractFilesUseCase(sources), new RetrievePrimarySourceUseCase(new GitIsPrimary()));
         var listed = new ListContractAuditsUseCase(owned).List(teamSpace);
         var retrieve = new RetrieveContractAuditUseCase(owned);
