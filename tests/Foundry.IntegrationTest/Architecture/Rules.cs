@@ -575,6 +575,28 @@ internal static class Rules
     private static bool TakesTrailingToken(MethodDefinition method) =>
         method.Parameters.Count > 0 && method.Parameters[^1].ParameterType.FullName == "System.Threading.CancellationToken";
 
+    /// <summary>The domain interfaces that persist an aggregate: the one domain type that may depend on a task.</summary>
+    public const string DomainRepositories = @"\.I\w*Repository$";
+
+    /// <summary>
+    /// The top-level types of the domain (<paramref name="layer"/>) that depend on a task or a cancellation token, in a member,
+    /// a base, a field or a parameter, except the <see cref="DomainRepositories"/> interfaces. Entities, value objects and
+    /// domain services stay synchronous and pure; the persistence of an aggregate is the one asynchronous domain port.
+    /// </summary>
+    public static string[] TypesDependingOnAsync(Layer layer) =>
+    [
+        .. CecilTypes(layer).Values
+            .Where(type => type.DeclaringType is null && !type.Name.StartsWith('<')
+                && type.FullName.StartsWith(layer.Namespace + ".", StringComparison.Ordinal)
+                && !(type.IsInterface && System.Text.RegularExpressions.Regex.IsMatch(type.FullName, DomainRepositories)))
+            .Where(type => Members(type).SelectMany(ReferencedTypes).SelectMany(NamesOf).Any(IsAsyncDependency))
+            .Select(type => type.FullName)
+            .Order(StringComparer.Ordinal),
+    ];
+
+    private static bool IsAsyncDependency(string name) =>
+        name.StartsWith("System.Threading.Tasks.", StringComparison.Ordinal) || name == "System.Threading.CancellationToken";
+
     public static string Violations(string rule, string[] names) => $"{rule}. Violations: {string.Join(", ", names)}";
 
     private static string[] Names(NetArchTest.Rules.TestResult result) => [.. result.FailingTypeNames ?? []];

@@ -239,6 +239,14 @@ public sealed class ArchitectureTests
     public void Async_ports_take_a_cancellation_token_last() =>
         Assert.Empty(Rules.AsyncMethodsWithoutTrailingToken(Layer.Application).Concat(Rules.AsyncMethodsWithoutTrailingToken(Layer.Domain)));
 
+    /// <summary>
+    /// The domain stays synchronous: its entities, value objects and domain services depend on no task and no cancellation
+    /// token. The I*Repository interfaces are the one exception (the persistence of an aggregate is asynchronous). No known gap.
+    /// </summary>
+    [Fact]
+    public void Domain_types_depend_on_no_task_but_the_repositories() =>
+        Assert.Empty(Rules.TypesDependingOnAsync(Layer.Domain));
+
     // ----- Domain style -----
 
     [Fact]

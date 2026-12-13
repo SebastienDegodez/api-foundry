@@ -485,3 +485,18 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.Reading
         System.Threading.Tasks.Task<string> ReadAsync(string key, System.Threading.CancellationToken cancellationToken);
     }
 }
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Domain.Pricing
+{
+    /// <summary>Counter-example: a domain value object that returns a task: the domain stays synchronous.</summary>
+    internal sealed class AsyncPrice
+    {
+        public System.Threading.Tasks.Task<decimal> Amount() => System.Threading.Tasks.Task.FromResult(1m);
+    }
+
+    /// <summary>A domain repository persists an aggregate asynchronously: allowed.</summary>
+    internal interface IPriceRepository
+    {
+        System.Threading.Tasks.Task<AsyncPrice?> FindAsync(System.Threading.CancellationToken cancellationToken);
+    }
+}
