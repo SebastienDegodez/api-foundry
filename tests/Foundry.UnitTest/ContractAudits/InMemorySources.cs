@@ -119,6 +119,9 @@ internal class InMemorySources :
         written.Add(label);
     }
 
+    /// <summary>Its REST APIs: the double serves no Events nor GraphQL API.</summary>
+    public IReadOnlyList<ImportedApi> ServedApis() => ImportedApis();
+
     public IReadOnlyList<ImportedApi> ImportedApis()
     {
         AnswerIfRunning();

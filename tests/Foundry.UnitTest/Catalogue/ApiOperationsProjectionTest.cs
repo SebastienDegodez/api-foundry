@@ -44,6 +44,30 @@ public sealed class ApiOperationsProjectionTest
         Assert.Equal(["refunds.create"], kept.Read(ApiIdentity.Of("ledger-export", "2.3.0"))?.Operations.Select(operation => operation.Name));
     }
 
+    // EP-001-S16 (Q1): Microcks holds no OpenAPI contract of an Events or GraphQL API, so none is described, and the
+    // REST APIs beside them still are.
+    [Theory]
+    [InlineData("EVENT")]
+    [InlineData("GRAPHQL")]
+    public void An_Events_or_GraphQL_API_of_the_catalogue_is_never_described(string protocol)
+    {
+        microcks.Answer("orders-events", RefundsContract);
+        microcks.Answer("ledger-export", RefundsContract);
+        var catalogue = new KeptCatalogue();
+        catalogue.Write(InternalCatalogue.Of(
+            [
+                new CatalogueEntry(new ServedApi(ApiIdentity.Of("orders-events", "1.2.0"), new ApiProtocol(protocol)), new ApiImport(ApiOwner.Common(), new ImportDate(null))),
+                new CatalogueEntry(new ServedApi(ApiIdentity.Of("ledger-export", "2.3.0"), ApiProtocol.Rest), new ApiImport(ApiOwner.Common(), new ImportDate(null))),
+            ],
+            PassedAt));
+
+        new ProjectApiOperationsUseCase(catalogue, new PublishedContractTexts(new RetrieveImportedContractTextUseCase(microcks),
+            new DescribeContractOperationsUseCase(new YamlContractDescriptions())), kept).Handle(new ProjectApiOperationsCommand());
+
+        Assert.Null(kept.Read(ApiIdentity.Of("orders-events", "1.2.0")));
+        Assert.Equal(["refunds.create"], kept.Read(ApiIdentity.Of("ledger-export", "2.3.0"))?.Operations.Select(operation => operation.Name));
+    }
+
     [Fact]
     public void Before_the_first_pass_of_the_catalogue_no_operation_is_described()
     {
@@ -111,6 +135,8 @@ public sealed class ApiOperationsProjectionTest
         public void Answer(string name, string answer) => answers[name] = answer;
 
         public IReadOnlyList<ImportedApi> ImportedApis() => [];
+
+        public IReadOnlyList<ImportedApi> ServedApis() => [];
 
         public ContractDocument? ContractOf(ApiIdentity api) => answers[api.Name.Value] switch
         {

@@ -125,6 +125,9 @@ public sealed class AuditContractUseCaseTests
 
     private sealed class MicrocksWith(params ImportedApi[] apis) : IMicrocksContractsGateway
     {
+        /// <summary>Its REST APIs: the double serves no Events nor GraphQL API.</summary>
+        public IReadOnlyList<ImportedApi> ServedApis() => ImportedApis();
+
         public IReadOnlyList<ImportedApi> ImportedApis() => apis;
 
         public ContractDocument? ContractOf(ApiIdentity api) => null;

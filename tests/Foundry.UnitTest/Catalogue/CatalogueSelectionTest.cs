@@ -5,7 +5,8 @@ namespace Foundry.UnitTest.Catalogue;
 
 /// <summary>
 /// The selection of the catalogue by the filter a person chooses (FR-101), on a branch no acceptance criterion reaches: the
-/// protocol filter offers REST alone, so a protocol the catalogue does not know (asked by its name over HTTP) keeps no API.
+/// protocol filter offers REST, Events and GraphQL by their names (<c>REST</c>, <c>EVENT</c>, <c>GRAPHQL</c>), so a protocol
+/// the catalogue does not know (asked by another name over HTTP, its label included) keeps no API.
 /// </summary>
 public sealed class CatalogueSelectionTest
 {

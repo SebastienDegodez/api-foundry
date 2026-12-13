@@ -12,6 +12,9 @@ public sealed class RetrieveImportedContractUseCaseTests
 
     private sealed class Microcks(ApiIdentity held, ContractDocument? document) : IMicrocksContractsGateway
     {
+        /// <summary>Its REST APIs: the double serves no Events nor GraphQL API.</summary>
+        public IReadOnlyList<ImportedApi> ServedApis() => ImportedApis();
+
         public IReadOnlyList<ImportedApi> ImportedApis() => [];
 
         public ContractDocument? ContractOf(ApiIdentity api) => api == held ? document : null;
@@ -19,6 +22,9 @@ public sealed class RetrieveImportedContractUseCaseTests
 
     private sealed class Unavailable : IMicrocksContractsGateway
     {
+        /// <summary>Its REST APIs: the double serves no Events nor GraphQL API.</summary>
+        public IReadOnlyList<ImportedApi> ServedApis() => ImportedApis();
+
         public IReadOnlyList<ImportedApi> ImportedApis() => throw new MicrocksUnavailableException();
 
         public ContractDocument? ContractOf(ApiIdentity api) => throw new MicrocksUnavailableException();

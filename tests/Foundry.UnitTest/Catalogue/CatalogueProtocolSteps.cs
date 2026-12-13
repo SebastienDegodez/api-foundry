@@ -81,6 +81,14 @@ public sealed partial class CatalogueProtocolSteps
         sources.ImportApi(new ImportedApi(ApiIdentity.Of(name, version), [], [], [Repository(UnlinkedRepository)]) { ImportedAt = ImportedAt, Protocol = Served[protocol] });
     }
 
+    /// <summary>Breaking divergences counted in the traffic of these two APIs, checked before the pass.</summary>
+    [Given(@"^(\d+) écarts cassants ont été comptés dans le trafic de (\S+) v(\S+) et de (\S+) v(\S+)$")]
+    public void BreakingDivergencesWereCounted(int breaking, string first, string firstVersion, string second, string secondVersion)
+    {
+        sources.Count(new CountedApiDivergences(ApiIdentity.Of(first, firstVersion), breaking, 0, 0, ImportedAt));
+        sources.Count(new CountedApiDivergences(ApiIdentity.Of(second, secondVersion), breaking, 0, 0, ImportedAt));
+    }
+
     /// <summary>A pass of the projection at that moment: the date of the last verification of the catalogue.</summary>
     [Given(@"^le catalogue a été vérifié le (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2})$")]
     public void TheCatalogueWasVerifiedAt(string day, string time)
@@ -130,6 +138,11 @@ public sealed partial class CatalogueProtocolSteps
     public void TheCardsShowNoAudit(string first, string second) =>
         Assert.All([first, second], name =>
             Assert.Equal(new CatalogueAuditViewModel(null, null, null, null), Assert.Single(Opened().Apis, api => api.Api.Name.Value == name).Audit));
+
+    [Then(@"^les cartes de (\S+) et de (\S+) ne montrent aucun écart contrat / trafic$")]
+    public void TheCardsShowNoDivergence(string first, string second) =>
+        Assert.All([first, second], name =>
+            Assert.Equal(CatalogueDivergencesViewModel.NotObserved, Assert.Single(Opened().Apis, api => api.Api.Name.Value == name).Divergences));
 
     private ProjectCatalogueUseCase Project()
     {

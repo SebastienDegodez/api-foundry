@@ -21,6 +21,9 @@ public sealed record OwnedApi
     /// <summary>When Microcks last imported the API's main artifact; none when Microcks gives no date.</summary>
     public DateTimeOffset? ImportedAt { get; init; }
 
+    /// <summary>How Microcks serves it (FR-101): REST for every reader but the catalogue's.</summary>
+    public ImportedApiProtocol Protocol { get; init; } = ImportedApiProtocol.Rest;
+
     /// <summary>
     /// Its bound repositories (FR-301): the repositories of its Microcks importers that an administrator bound to a team
     /// space, each once; none for a common API or one of an unknown owner (access to repositories denied by default).

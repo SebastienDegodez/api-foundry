@@ -29,6 +29,7 @@ internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBin
     private readonly List<TeamBinding> bindings = [];
     private readonly Dictionary<TeamSpaceId, AuditRuleChoices> rules = [];
     private readonly Dictionary<ApiIdentity, ContractDescription> operations = [];
+    private readonly List<CountedApiDivergences> counted = [];
     private InternalCatalogue? kept;
     private bool microcksStopped;
 
@@ -73,8 +74,11 @@ internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBin
 
     public ContractDescription? Read(ApiIdentity api) => operations.GetValueOrDefault(api);
 
-    /// <summary>No traffic counted for any API: the catalogue of these scenarios shows no divergence.</summary>
-    public IReadOnlyList<CountedApiDivergences> CountedUntil(DateTimeOffset pass) => [];
+    /// <summary>The divergences counted in the traffic of this API, as Test design would count them; none until a scenario gives them.</summary>
+    public void Count(CountedApiDivergences divergences) => counted.Add(divergences);
+
+    /// <summary>The traffic counted for the APIs a scenario gives, none otherwise: then the catalogue shows no divergence.</summary>
+    public IReadOnlyList<CountedApiDivergences> CountedUntil(DateTimeOffset pass) => [.. counted];
 }
 
 /// <summary>The clock of the pass of the catalogue: 2026-12-09 at 10:20 UTC, after every import of the scenarios.</summary>

@@ -82,6 +82,9 @@ internal sealed class ProposedVersionSources : IMicrocksContractsGateway, IInsta
     public void NoneOpenOn(RepositoryName repository) =>
         pullRequests.RemoveAll(pullRequest => pullRequest.Repository == repository && pullRequest.Outcome.State == PullRequestState.Open);
 
+    /// <summary>Its REST APIs: the double serves no Events nor GraphQL API.</summary>
+    public IReadOnlyList<ImportedApi> ServedApis() => ImportedApis();
+
     public IReadOnlyList<ImportedApi> ImportedApis() => [.. imported];
 
     public ContractDocument? ContractOf(ApiIdentity api) =>

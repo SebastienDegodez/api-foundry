@@ -6,7 +6,8 @@ Feature: Le catalogue liste aussi les API Événements et GraphQL, et le filtre 
   dernière vérification du catalogue (FR-101, FR-102). Le propriétaire se calcule comme pour une API REST : l'équipe liée
   au dépôt de son importeur, « API commune » sans dépôt lié, « propriétaire inconnu » quand l'importeur d'un dépôt lié a
   perdu son lien à l'API, jamais affiché « API commune ». Le filtre protocole propose toujours « REST », « Événements »
-  et « GraphQL ». L'audit ne lit que des contrats OpenAPI : une API Événements ou GraphQL n'en montre aucun résumé.
+  et « GraphQL ». L'audit et le comptage du trafic ne lisent que des contrats OpenAPI : une API Événements ou GraphQL
+  ne montre ni résumé d'audit ni écart contrat / trafic.
 
   @AC-01 @walking-skeleton @happy-path
   Scenario: S1_Karim trouve une API Événements avec son équipe, sa version et la date de vérification du catalogue
@@ -44,6 +45,15 @@ Feature: Le catalogue liste aussi les API Événements et GraphQL, et le filtre 
     And le catalogue a été vérifié le 2026-12-09 à 10:20
     When Karim ouvre le catalogue
     Then les cartes de orders-events et de catalog-graph ne montrent aucun audit
+
+  @Q1 @edge-case
+  Scenario: S7_Karim ne voit aucun écart contrat / trafic sur les cartes des API Événements et GraphQL, même avec du trafic compté
+    Given orders-events v1.2.0, service Événements de logistics-team, a été importée
+    And catalog-graph v3.0.0, service GraphQL importé par un importeur commun
+    And 2 écarts cassants ont été comptés dans le trafic de orders-events v1.2.0 et de catalog-graph v3.0.0
+    And le catalogue a été vérifié le 2026-12-09 à 10:20
+    When Karim ouvre le catalogue
+    Then les cartes de orders-events et de catalog-graph ne montrent aucun écart contrat / trafic
 
   @Q3 @edge-case
   Scenario: S6_Le filtre protocole propose Événements et GraphQL même quand le catalogue ne compte qu'une API REST
