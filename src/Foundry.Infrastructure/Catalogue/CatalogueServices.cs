@@ -65,6 +65,8 @@ public static class CatalogueServices
             provider.GetRequiredService<ICatalogueStoreGateway>(), provider.GetRequiredService<IApiOperationsStoreGateway>(),
             provider.GetRequiredService<StalenessThreshold>(), MocksOf(configuration), provider.GetRequiredService<TimeProvider>()));
         services.TryAddSingleton<ReadProposedContractUseCase>();
+        // EP-001-S05: the search of the catalogue, on the index of the internal view kept in memory.
+        services.TryAddSingleton<SearchCatalogueUseCase>();
         return services;
     }
 

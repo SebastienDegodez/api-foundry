@@ -332,6 +332,11 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(operation).toMatchObject({ url: 'http://foundry/api/portal/apis/acme-payments/operations/GET%20%2Fhealth', method: undefined, body: undefined });
   });
 
+  it('searches the catalogue with the text typed, escaped in the query, with a GET sending nothing but the session', async () => {
+    const sent = await asked(api => api.searchCatalogue('refund id/é&x'));
+    expect(sent).toMatchObject({ url: 'http://foundry/api/portal/search?q=refund%20id%2F%C3%A9%26x', method: undefined, body: undefined });
+  });
+
   it('reads the proposed contract of an API by its name, escaped in the path, with a GET sending nothing but the session', async () => {
     const sent = await asked(api => api.proposedApiContract('loyalty points/v1'));
     expect(sent).toMatchObject({ url: 'http://foundry/api/portal/apis/loyalty%20points%2Fv1/proposed-contract', method: undefined, body: undefined });

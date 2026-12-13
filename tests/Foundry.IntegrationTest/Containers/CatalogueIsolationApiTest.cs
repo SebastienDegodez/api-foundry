@@ -47,7 +47,7 @@ public sealed class CatalogueIsolationApiTest(SharedInfrastructure infrastructur
     private static readonly string[] Private =
     [
         "montantTTC", "montant toutes taxes comprises", "ne jamais exposer l'IBAN", "valeur fictive non représentative",
-        "audit.error-responses", "POST /refunds", "refunds.create",
+        "audit.error-responses", "POST /refunds", "refunds.create", "codeAntiFraudeR12",
     ];
 
     /// <summary>Every answer of the catalogue to checkout-team, and the API each one lists at least.</summary>
@@ -133,6 +133,26 @@ public sealed class CatalogueIsolationApiTest(SharedInfrastructure infrastructur
             Assert.All(records, text => Assert.DoesNotContain(texts, found => found.Contains(text, StringComparison.Ordinal)));
             AssertNoRejection(texts);
         }
+
+        // EP-001-S05 AC-03: the search finds every name of the contract of acme-payments, and no other record of payments-team:
+        // each record searched answers, byte for byte, as a term that exists nowhere.
+        var refunds = Texts(JsonNode.Parse(await RawOf(client, "/api/portal/search?q=refunds", token)));
+        Assert.Contains("refunds.create", refunds);
+        Assert.All(records, text => Assert.DoesNotContain(refunds, found => found.Contains(text, StringComparison.Ordinal)));
+        var nowhere = await RawOf(client, "/api/portal/search?q=xyzzy", token);
+        Assert.Equal("""{"results":[],"total":0}""", nowhere);
+        foreach (var record in records)
+        {
+            Assert.Equal(nowhere, await RawOf(client, "/api/portal/search?q=" + Uri.EscapeDataString(record), token));
+        }
+    }
+
+    private static async Task<string> RawOf(HttpClient client, string address, CancellationToken token)
+    {
+        using var request = ContractApiTest.Request(HttpMethod.Get, address, CheckoutTeam);
+        using var response = await client.SendAsync(request, token);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return await response.Content.ReadAsStringAsync(token);
     }
 
     /// <summary>The page once the pass described the operations of the API, or as it last answered when the patience of the test runs out.</summary>
@@ -179,7 +199,7 @@ public sealed class CatalogueIsolationApiTest(SharedInfrastructure infrastructur
         Copy(SharedInfrastructure.Simulation("team-spaces"), teamSpaces);
         File.WriteAllText(
             Path.Combine(teamSpaces, PaymentsTeam.Value, ".foundry", "dictionaries", "montants.yaml"),
-            "montantTTC:\n  - montant toutes taxes comprises\n");
+            "montantTTC:\n  - montant toutes taxes comprises\ncodeAntiFraudeR12:\n  - règle antifraude R12\n");
         new FileMemoryJournal(decisions).Record(
             PaymentsTeam, MemoryEntry.Confirmed(LearnedValue.Named("note", "ne jamais exposer l'IBAN")!, "proposal-1"), "ines");
         new FileDecisionJournal(decisions).Record(PaymentsTeam, new ProposalItemDecided(
