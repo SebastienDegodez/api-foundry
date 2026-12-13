@@ -12,8 +12,8 @@ detected, and the score line says how many.
 """
 import argparse
 import json
-import os
 import sys
+from pathlib import Path
 
 from merge import identity, relative
 from paths import REPOSITORY, repository_path
@@ -82,10 +82,10 @@ def main(argv=None):
     arguments = parser.parse_args(argv)
     reports = []
     for path in arguments.reports:
-        resolved = os.path.realpath(path)
-        if not resolved.startswith(REPOSITORY + os.sep):
-            parser.error(f"{path} is outside {REPOSITORY}")
-        with open(resolved, encoding="utf-8") as source:
+        report_file = Path(path).resolve()
+        if not report_file.is_relative_to(REPOSITORY):
+            raise SystemExit(f"{path} is outside {REPOSITORY}")
+        with report_file.open(encoding="utf-8") as source:
             reports.append(json.load(source))
     rescued = frozenset()
     if arguments.rescued:
