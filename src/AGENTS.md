@@ -146,7 +146,7 @@ The orchestration plumbing duplicated between use cases is thin; that cost is ac
 - Move a type to its folder with `git mv` only.
 - Go async end to end for every I/O: an async method returns `Task` or `ValueTask` and its caller awaits it; never `.Result`, `.Wait()`, `.GetAwaiter().GetResult()` or `async void`.
 - Pass a `CancellationToken` from the entry point (`HttpContext.RequestAborted` in the Api, Ctrl+C in the Cli) through the use case down to every async port and adapter, as the last parameter; never create one in between, never drop it.
-- Keep the domain synchronous and pure: no `Task`, no `CancellationToken` in `Foundry.Domain`.
+- Keep the domain synchronous and pure: entities, value objects and domain services take no `CancellationToken` and return no `Task`; only the `I…Repository` interfaces of `Foundry.Domain` may.
 
 ## References
 
