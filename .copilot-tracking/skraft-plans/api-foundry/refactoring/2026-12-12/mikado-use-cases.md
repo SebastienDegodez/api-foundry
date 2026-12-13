@@ -33,7 +33,7 @@ graph TD
   U3["[x] {U3} Port for observed traffic in Design: TrafficFlows, PathPatterns, TrafficCandidates, ListDictionaryProposals take ListObservedExchanges, RetrieveTrafficMappings, RetrieveObservationWindow<br/>discovered: 9665ef6<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:77: UseCaseKnownGaps.TakingAUseCase, reach listed by the naive run"]
   U --> U3
   class U3 observed
-  U4["[ ] {U4} Port for team contracts in Design and ContractAudits: TrafficFlows, PathPatterns, ListServedHosts, AuditContracts, ListContractSources take ListTeamContracts<br/>discovered: 9665ef6<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:77: UseCaseKnownGaps.TakingAUseCase, reach listed by the naive run"]
+  U4["[x] {U4} Port for team contracts in Design and ContractAudits: TrafficFlows, PathPatterns, ListServedHosts, AuditContracts, ListContractSources take ListTeamContracts<br/>discovered: 9665ef6<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:77: UseCaseKnownGaps.TakingAUseCase, reach listed by the naive run"]
   U --> U4
   class U4 observed
   U5["[ ] {U5} Ports for team settings: Generate*, ListAiEngines, ListAlgorithms, ScenarioLinks, PathPatterns, ListDictionaryProposals, DiscardObservedValue, TeamRulesets, OwnedAudits, ListContractSources take Team context use cases<br/>discovered: 9665ef6<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:77: UseCaseKnownGaps.TakingAUseCase, reach listed by the naive run"]
