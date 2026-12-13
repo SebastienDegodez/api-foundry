@@ -8,12 +8,12 @@ namespace Foundry.Application.Design;
 /// A provider enabled for other team spaces only is never listed, and a choice of a provider not enabled for it is no
 /// choice.
 /// </summary>
-public sealed class ListAiEnginesUseCase(IAiEngineGateway engine, RetrieveAiChoiceUseCase retrieveChoice)
+public sealed class ListAiEnginesUseCase(IAiEngineGateway engine, IAiChoices choices)
 {
     public AiEnginesViewModel List(TeamSpaceId teamSpaceId)
     {
         var engines = engine.Enabled().Where(enabled => enabled.Spaces.Admits(teamSpaceId)).ToList();
-        var chosen = retrieveChoice.Retrieve(teamSpaceId).Provider;
+        var chosen = choices.Of(teamSpaceId).Provider;
         return new AiEnginesViewModel([.. engines], chosen is not null && engines.Any(enabled => enabled.Provider.Equals(chosen)) ? chosen : null);
     }
 }

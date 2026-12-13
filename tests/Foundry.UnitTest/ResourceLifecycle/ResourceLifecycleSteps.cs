@@ -120,10 +120,10 @@ public sealed partial class ResourceLifecycleSteps
         Assert.True(Techniques.TryGetValue(technique, out var selected), "technique connue des scénarios : " + technique);
         teamFolder.Configure(PaymentsTeam, "4211");
         new GenerateExamplesUseCase(
-            new RetrieveGenerationSettingsUseCase(teamFolder),
+            new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(teamFolder)),
             new LifecycleContractReader(lifecycle),
             new RecordingWriter(this),
-            new SubmitProposalUseCase(proposals),
+            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             AlgorithmCatalog.Of([]),
             new SeededDrawSource())
             .Generate(new GenerateExamplesCommand(Proposal.Value, PaymentsTeam, Contract, [selected!]));

@@ -1,3 +1,4 @@
+using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Contract;
@@ -99,9 +100,11 @@ public static class TrafficDesignServices
         // The contracts each team space reads: Microcks' and those of the repository its first launch declared.
         services.TryAddSingleton<RetrieveDeclaredContractFilesUseCase>();
         services.TryAddSingleton<IDeclaredContractFiles, TeamDeclaredContractFiles>();
+        services.TryAddSingleton<TeamContractSources>();
         services.TryAddSingleton<ListTeamContractsUseCase>();
         services.TryAddSingleton<RetrieveTeamContractUseCase>();
         services.TryAddSingleton<RetrieveTeamDictionariesUseCase>();
+        services.TryAddSingleton<ITeamDictionaries, TeamDictionaryFiles>();
         services.TryAddSingleton<RetrieveTrafficMappingsUseCase>();
         services.TryAddSingleton<ITrafficMappings, TeamTrafficMappings>();
         services.TryAddSingleton<ListServedHostsUseCase>();
@@ -119,6 +122,9 @@ public static class TrafficDesignServices
         services.TryAddSingleton<PathPatterns>();
         services.TryAddSingleton<BindTrafficFlowsUseCase>();
         services.TryAddSingleton<ListTrafficCandidatesUseCase>();
+        services.TryAddSingleton<RetrieveGenerationSettingsUseCase>();
+        services.TryAddSingleton<IGenerationSettings, TeamGenerationSettings>();
+        services.TryAddSingleton<IProposalSubmissions>(provider => new ProposalSubmissions(provider.GetRequiredService<SubmitProposalUseCase>()));
         services.TryAddSingleton<ProposeTrafficExamplesUseCase>();
         services.TryAddSingleton<ListPathPatternsUseCase>();
         services.TryAddSingleton<ConfirmPathPatternUseCase>();

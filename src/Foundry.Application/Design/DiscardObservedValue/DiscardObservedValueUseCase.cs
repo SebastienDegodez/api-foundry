@@ -8,12 +8,11 @@ namespace Foundry.Application.Design;
 /// proposed again; any other, another team space's included, is refused with <c>ObservedValueNotFound</c> and nothing is
 /// journaled (§11 Isolation).
 /// </summary>
-public sealed class DiscardObservedValueUseCase(ListDictionaryProposalsUseCase proposals, DiscardTeamValueUseCase discard)
+public sealed class DiscardObservedValueUseCase(ListDictionaryProposalsUseCase proposals, ITeamValueDiscards discards)
 {
     public void Handle(DiscardObservedValueCommand command)
     {
-        ArgumentNullException.ThrowIfNull(command);
         var proposed = proposals.Proposed(command.TeamSpaceId, command.Field, command.Value);
-        discard.Handle(new DiscardTeamValueCommand(command.TeamSpaceId, proposed.Field, proposed.Value, command.Author));
+        discards.Discard(new DiscardTeamValueCommand(command.TeamSpaceId, proposed.Field, proposed.Value, command.Author));
     }
 }

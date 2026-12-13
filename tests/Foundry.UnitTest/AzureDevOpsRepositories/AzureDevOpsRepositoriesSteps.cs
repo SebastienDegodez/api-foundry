@@ -18,6 +18,7 @@ using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.TeamContext;
 using Foundry.UnitTest.TeamSpace;
 using Reqnroll;
+using Foundry.Infrastructure.Design;
 
 namespace Foundry.UnitTest.AzureDevOpsRepositories;
 
@@ -76,8 +77,8 @@ public sealed class AzureDevOpsRepositoriesSteps
         var access = AdminBindings.DeclaredAndBound(AdminBindings.Settings(teamSpace => Allowed.GetValueOrDefault(teamSpace, AllowedRepositories.None())));
         retrieveRepositoryContract = new RetrieveRepositoryContractUseCase(repositories, access);
         inspectContract = new InspectContractUseCase(contractReader);
-        generateExamples = new GenerateExamplesUseCase(new RetrieveGenerationSettingsUseCase(teamFolder), contractReader, new DisplayNameWriter(),
-            submitProposal, AlgorithmCatalog.Of([]), new SeededDrawSource());
+        generateExamples = new GenerateExamplesUseCase(new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(teamFolder)), contractReader, new DisplayNameWriter(),
+            new ProposalSubmissions(submitProposal), AlgorithmCatalog.Of([]), new SeededDrawSource());
         acceptItem = new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock());
         editDescription = new EditPullRequestDescriptionUseCase(proposals, proposals);
         openPullRequest = new OpenPullRequestUseCase(proposals, proposals, gate, forge, access, new ProposalRepositoryOwners(new IdentifyRepositoryOwnerUseCase(new NoBindings())));

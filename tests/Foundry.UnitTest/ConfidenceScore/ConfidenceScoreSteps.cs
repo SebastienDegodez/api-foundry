@@ -13,6 +13,7 @@ using Foundry.Domain.TeamSpace;
 using Foundry.UnitTest.DecisionJournal;
 using Foundry.UnitTest.NominalExamples;
 using Reqnroll;
+using Foundry.Infrastructure.Design;
 
 namespace Foundry.UnitTest.ConfidenceScore;
 

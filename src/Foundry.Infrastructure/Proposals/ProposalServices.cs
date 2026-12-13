@@ -109,7 +109,9 @@ public static class ProposalServices
         services.TryAddSingleton<ListImportedApisUseCase>();
         services.TryAddSingleton<ApiChangeRights>();
         services.TryAddSingleton<RetrieveGenerationSettingsUseCase>();
+        services.TryAddSingleton<IGenerationSettings, TeamGenerationSettings>();
         services.TryAddSingleton<RetrieveGherkinMappingsUseCase>();
+        services.TryAddSingleton<IGherkinMappings, TeamGherkinMappings>();
         services.TryAddSingleton<RetrieveTeamLinksUseCase>();
         services.TryAddSingleton<RetrieveTeamTransitionsUseCase>();
         services.TryAddSingleton<RetrieveDisabledAlgorithmsUseCase>();
@@ -181,15 +183,20 @@ public static class ProposalServices
         services.TryAddSingleton(provider => new AcceptAutomaticallyUseCase(
             provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IUnitOfWork>(), provider.GetRequiredService<IDecisionJournalGateway>(),
             provider.GetRequiredService<IDecisionClock>(), provider.GetRequiredService<DeliveryGate>(), provider.GetRequiredService<ITeamAcceptanceRules>()));
+        services.TryAddSingleton<IProposalSubmissions>(provider => new ProposalSubmissions(provider.GetRequiredService<SubmitProposalUseCase>()));
         services.TryAddSingleton(provider => new SubmitProposalUseCase(
             provider.GetRequiredService<IUnitOfWork>(), provider.GetRequiredService<AcceptAutomaticallyUseCase>().Handle, ISubmissionLog.Silent));
         services.TryAddSingleton(_ => AlgorithmCatalog.Of([]));
+        services.TryAddSingleton<RetrieveAiChoiceUseCase>();
+        services.TryAddSingleton<IAiChoices, TeamAiChoices>();
+        services.TryAddSingleton<RetrieveTeamSkillsUseCase>();
+        services.TryAddSingleton<ITeamSkills, TeamSkillFiles>();
         services.TryAddSingleton(provider => new GenerateExamplesUseCase(
-            provider.GetRequiredService<RetrieveGenerationSettingsUseCase>(), provider.GetRequiredService<IContractReaderGateway>(),
-            provider.GetRequiredService<IApiExamplesWriterGateway>(), provider.GetRequiredService<SubmitProposalUseCase>(),
+            provider.GetRequiredService<IGenerationSettings>(), provider.GetRequiredService<IContractReaderGateway>(),
+            provider.GetRequiredService<IApiExamplesWriterGateway>(), provider.GetRequiredService<IProposalSubmissions>(),
             provider.GetRequiredService<AlgorithmCatalog>(), provider.GetRequiredService<IDrawSource>(),
-            provider.GetRequiredService<RetrieveAiChoiceUseCase>(), provider.GetRequiredService<IAiEngineGateway>(),
-            provider.GetRequiredService<IAiUsageJournalGateway>(), new RetrieveTeamSkillsUseCase(provider.GetRequiredService<ITeamSkillFilesGateway>()),
+            provider.GetRequiredService<IAiChoices>(), provider.GetRequiredService<IAiEngineGateway>(),
+            provider.GetRequiredService<IAiUsageJournalGateway>(), provider.GetRequiredService<ITeamSkills>(),
             provider.GetRequiredService<IAiOutputsGateway>(), provider.GetRequiredService<IGapFillingLog>()));
         services.TryAddSingleton<ScenarioLinks>();
         services.TryAddSingleton<GenerateExamplesFromScenariosUseCase>();

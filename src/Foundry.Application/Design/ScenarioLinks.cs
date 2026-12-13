@@ -10,11 +10,11 @@ namespace Foundry.Application.Design;
 /// (Anti-Corruption Layer), then lets the <see cref="ScenarioLinker"/> decide. A reference written without
 /// <c>feature#scenario</c> names no scenario and links nothing.
 /// </summary>
-public sealed class ScenarioLinks(RetrieveGherkinMappingsUseCase retrieveMappings, IScenarioReaderGateway scenarioReader)
+public sealed class ScenarioLinks(IGherkinMappings gherkinMappings, IScenarioReaderGateway scenarioReader)
 {
     public ScenarioCoverage Of(TeamSpaceId teamSpaceId, RestContract contract, IReadOnlyList<FeatureDocument> features)
     {
-        var mapped = retrieveMappings.Retrieve(new RetrieveGherkinMappingsQuery(teamSpaceId));
+        var mapped = gherkinMappings.Of(teamSpaceId);
         var mappings = new ScenarioMappings(
             [.. mapped.References
                 .Select(mapping => (Reference: ScenarioReference.Parsed(mapping.Source), mapping.Operation))

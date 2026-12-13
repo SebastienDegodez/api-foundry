@@ -3,6 +3,7 @@ using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
+using Foundry.Infrastructure.Design;
 
 namespace Foundry.UnitTest.Design;
 
@@ -21,13 +22,13 @@ public sealed class ScenarioLinksTests
     {
         var ordering = Scenario.Of(Feature, "Commander un éclair", [], [], ScenarioRows.None());
         var links = new ScenarioLinks(
-            new RetrieveGherkinMappingsUseCase(new Mappings(new GherkinMappings(
+            new TeamGherkinMappings(new RetrieveGherkinMappingsUseCase(new Mappings(new GherkinMappings(
                 [
                     new GherkinMapping("commander-un-eclair", Order),
                     new GherkinMapping(Feature + "#", Order),
                     new GherkinMapping(Feature + "#commander-un-eclair", Order),
                 ],
-                []))),
+                [])))),
             new Reader(ordering));
 
         var coverage = links.Of(Team, Contract(), [new FeatureDocument(Feature, "Feature: Pâtisseries")]);

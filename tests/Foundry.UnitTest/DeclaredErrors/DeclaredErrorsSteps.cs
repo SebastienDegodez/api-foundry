@@ -13,6 +13,7 @@ using Foundry.UnitTest.Design;
 using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.TeamSpace;
 using Reqnroll;
+using Foundry.Infrastructure.Design;
 
 namespace Foundry.UnitTest.DeclaredErrors;
 
@@ -51,10 +52,10 @@ public sealed class DeclaredErrorsSteps
     public DeclaredErrorsSteps()
     {
         generateExamples = new GenerateExamplesUseCase(
-            new RetrieveGenerationSettingsUseCase(SeededTeamFolder()),
+            new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(SeededTeamFolder())),
             contractReader,
             writer,
-            new SubmitProposalUseCase(proposals),
+            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             AlgorithmCatalog.Of([]),
             new SeededDrawSource());
         retrieveProposal = new RetrieveProposalUseCase(proposals);

@@ -97,7 +97,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     {
         var ownership = new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources)));
         var declaredFiles = new RetrieveDeclaredContractFilesUseCase(sources);
-        var teamContracts = new ListTeamContractsUseCase(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), new RepositoryDeclaration(sources), sources, sources);
+        var teamContracts = new TeamContractSources(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), new RepositoryDeclaration(sources), sources, sources);
         var flows = new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new OrdersMapping())));
         var observedExchanges = new ObservedTrafficExchanges(new ListObservedExchangesUseCase(traffic, traffic, traffic));
         var divergences = new ListFieldDivergencesUseCase(flows, observedExchanges, doubles);
@@ -107,7 +107,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
         var coverage = new MeasureContractCoverageUseCase(
             flows,
             observedExchanges,
-            new PathPatterns(teamContracts, contractReader, observedExchanges, new RetrieveTeamDictionariesUseCase(new NoDictionaries()), doubles),
+            new PathPatterns(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new RetrieveTeamDictionariesUseCase(new NoDictionaries())), doubles),
             doubles,
             new TrafficObservationWindows(new RetrieveObservationWindowUseCase(traffic, traffic, traffic)),
             new CoverageServers());

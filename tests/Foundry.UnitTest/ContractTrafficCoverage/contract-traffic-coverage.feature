@@ -157,3 +157,9 @@ Feature: Mesurer la couverture du contrat par le trafic
       | appel                            |
       | GET /users/bob@example.com       |
       | GET /keys/sk_live_abcdefghijkl   |
+
+  @AC-02 @rules
+  Scenario: S21_Un appel d'un fichier HAR importé qui ne correspond à aucune opération n'est jamais listé non documenté
+    When payments-team importe un fichier HAR de 2 appels « GET /orders » et 3 appels « GET /baskets/B-1 »
+    Then la couverture de Order API 1.3 compte 2 appels, ceux dont le chemin correspond à une opération
+    And la couverture de Order API 1.3 ne liste aucune opération non documentée

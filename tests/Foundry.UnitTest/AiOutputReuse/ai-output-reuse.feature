@@ -56,3 +56,18 @@ Feature: Une sortie de l'IA déjà écrite n'est régénérée que sur demande
     Then la valeur « amount » de « déclarer un sinistre » vaut 120.00
     And la valeur « motif » de « estimer un sinistre » vaut "Grêle"
     And l'IA n'a été appelée qu'une fois
+
+  @AC-02 @error-path
+  Scenario: S6_Une régénération à laquelle l'IA ne répond pas n'efface pas les valeurs déjà écrites
+    Given l'IA « copilot-cli » ne répond plus
+    When Lina génère à nouveau en demandant l'IA
+    And Lina génère à nouveau sans demander l'IA
+    Then la valeur « amount » de « déclarer un sinistre » vaut 120.00
+    And la valeur « motif » de « estimer un sinistre » vaut "Grêle"
+
+  @AC-02 @edge-case
+  Scenario: S7_Le journal retient le modèle qui a répondu, pas celui que l'instance a activé
+    Given l'IA proposerait désormais 450.00 pour « amount » et « "Tempête" » pour « motif »
+    And Copilot CLI répond désormais avec le modèle « gpt-4.1-mini »
+    When Lina génère à nouveau en demandant l'IA
+    Then le journal de claims-team trace le dernier appel au modèle « gpt-4.1-mini »

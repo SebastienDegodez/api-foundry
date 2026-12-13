@@ -19,8 +19,8 @@ namespace Foundry.Application.Design;
 public sealed class ProposeTrafficExamplesUseCase(
     TrafficCandidates candidates,
     IApiExamplesWriterGateway apiExamplesWriter,
-    SubmitProposalUseCase submitProposal,
-    RetrieveGenerationSettingsUseCase retrieveSettings,
+    IProposalSubmissions submitProposal,
+    IGenerationSettings generationSettings,
     IDrawSource draws)
 {
     private const string MaskedValuesWithoutSeed = "MaskedValuesWithoutSeed";
@@ -32,11 +32,12 @@ public sealed class ProposeTrafficExamplesUseCase(
         api.Owner.RequireChangeBy(command.TeamSpaceId, api.Api);
         var observed = api.Cases;
         var masked = observed.HoldsMaskedValue();
+        // Stryker disable once Conditional : equivalent, without a masked value the resolution is never read, only the settings are read for nothing
         var resolution = masked ? Resolution(command.TeamSpaceId) : null;
         var cases = observed.Unmasked(resolution);
         ValueList<ProposalNoteDraft> notes = masked && resolution is null ? [new ProposalNoteDraft(MaskedValuesWithoutSeed, [])] : [];
         var slug = ApiSlug.Of(api.Api);
-        submitProposal.Handle(new SubmitProposalCommand(
+        submitProposal.Submit(new SubmitProposalCommand(
             command.ProposalId,
             command.TeamSpaceId,
             api.Api.Name.Value,
@@ -56,7 +57,7 @@ public sealed class ProposeTrafficExamplesUseCase(
     /// masked values then kept to complete rather than the proposal refused (E2.15).
     /// </summary>
     private ValueResolution? Resolution(TeamSpaceId teamSpaceId) =>
-        retrieveSettings.RetrieveIfSeeded(teamSpaceId) is { } settings
+        generationSettings.IfSeeded(teamSpaceId) is { } settings
             ? ValueResolution.Of(settings.Seed, settings.Examples, ValueLanguage.Of(settings.Language), draws)
                 .With(TeamDictionaryDrafts.Dictionaries(settings, draws))
                 .With(TeamDictionaryDrafts.Memory(settings, draws))

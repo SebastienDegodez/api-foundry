@@ -52,7 +52,7 @@ public sealed class HarImportSteps
 
     public HarImportSteps()
     {
-        var teamContracts = new ListTeamContractsUseCase(
+        var teamContracts = new TeamContractSources(
             new ApiOwnership(contracts, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(contracts))), contracts,
             new TeamDeclaredContractFiles(new RetrieveDeclaredContractFilesUseCase(contracts)), new RepositoryDeclaration(contracts), contracts, contracts);
         var listServedHosts = new ListServedHostsUseCase(teamContracts, servers);
@@ -60,8 +60,8 @@ public sealed class HarImportSteps
         listObservedExchanges = new ListObservedExchangesUseCase(traffic, traffic, traffic);
         trafficCandidates = TrafficProposalWiring.Candidates(contracts, contractReader, traffic);
         proposeTrafficExamples = new ProposeTrafficExamplesUseCase(
-            trafficCandidates, new WrittenExamples(), new SubmitProposalUseCase(new InMemoryProposalRepository()),
-            new RetrieveGenerationSettingsUseCase(new InMemoryTeamFolder()), new SeededDrawSource());
+            trafficCandidates, new WrittenExamples(), new ProposalSubmissions(new SubmitProposalUseCase(new InMemoryProposalRepository())),
+            new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(new InMemoryTeamFolder())), new SeededDrawSource());
     }
 
     [Given(@"^API Pastry 2\.0, avec « GET /pastry/\{name\} », servie sur « (\S+) » et importée dans Microcks$")]
