@@ -469,7 +469,7 @@ operations:
                 nonBreaking: 3
                 accepted: 1
                 checkedAt: "2026-12-10T08:00:00Z"
-                ageMinutes: 60
+                ageMinutes: 68
           verifiedAt: "2026-12-10T09:00:00Z"
           ageMinutes: 8
           stale: false

@@ -61,18 +61,20 @@ internal sealed class DivergencesByApi
     /// <summary>The distinct divergences of one API, whether each is accepted, and its last hour of counts.</summary>
     private sealed class ObservedApi
     {
-        private readonly Dictionary<DivergencePoint, bool> accepted = [];
+        /// <summary>Each distinct divergence found, and whether a team space that counted it accepted it.</summary>
+        private readonly Dictionary<DivergencePoint, bool> found = [];
         private DateTimeOffset lastHour = DateTimeOffset.MinValue;
 
+        // Stryker disable once Equality : two hours of the same start give the same last hour
         public void Through(CountedHour hour) => lastHour = hour.Start > lastHour ? hour.Start : lastHour;
 
-        public void Found(DivergencePoint point, bool acceptedHere) => accepted[point] = accepted.GetValueOrDefault(point) || acceptedHere;
+        public void Found(DivergencePoint point, bool acceptedHere) => found[point] = found.GetValueOrDefault(point) || acceptedHere;
 
         public ApiDivergenceCount Count(ApiIdentity api) => new(
             api,
-            accepted.Keys.Count(point => point.Key.Rule.Impact == DivergenceImpact.Breaking),
-            accepted.Keys.Count(point => point.Key.Rule.Impact == DivergenceImpact.NonBreaking),
-            accepted.Values.Count(isAccepted => isAccepted),
+            found.Keys.Count(point => point.Key.Rule.Impact == DivergenceImpact.Breaking),
+            found.Keys.Count(point => point.Key.Rule.Impact == DivergenceImpact.NonBreaking),
+            found.Values.Count(accepted => accepted),
             lastHour);
     }
 }

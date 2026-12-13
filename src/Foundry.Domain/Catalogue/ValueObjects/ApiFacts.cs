@@ -33,7 +33,7 @@ public sealed record ApiFacts(ApiImport Import, ApiFindings Findings)
     internal ApiFacts AuditedAs(CatalogueAudit audit) => this with { Findings = Findings.AuditedAs(audit) };
 
     /// <summary>The same facts with these divergences.</summary>
-    internal ApiFacts ObservedAs(TrafficDivergences divergences) => this with { Findings = Findings with { Divergences = divergences } };
+    internal ApiFacts ObservedAs(TrafficDivergences divergences) => this with { Findings = Findings.ObservedAs(divergences) };
 
     internal ImportDate Imported() => Import.Date;
 

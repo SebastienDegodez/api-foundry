@@ -821,7 +821,7 @@ paths:
         - name: "state"
           in: "query"
           required: false
-          description: "EP-001-S15 (FR-101): « sans contrat » (without-contract) « contrat proposé » (proposed: in review or accepted), or, EP-001-S10 (FR-102), « avec écarts » (divergences: at least one contract / traffic divergence the team did not accept); none for every state."
+          description: "EP-001-S15 (FR-101): « sans contrat » (without-contract), « contrat proposé » (proposed: in review or accepted), or, EP-001-S10 (FR-102), « avec écarts » (divergences: at least one contract / traffic divergence the team did not accept); none for every state."
           schema:
             type: "string"
             enum: ["without-contract", "proposed", "divergences"]

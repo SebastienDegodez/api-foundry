@@ -11,4 +11,7 @@ public sealed record ApiFindings(ContractStanding Contract, TrafficDivergences D
 
     /// <summary>The same findings with this state of the audit.</summary>
     internal ApiFindings AuditedAs(CatalogueAudit audit) => this with { Contract = Contract with { Audit = audit } };
+
+    /// <summary>The same findings with these contract / traffic divergences.</summary>
+    internal ApiFindings ObservedAs(TrafficDivergences divergences) => this with { Divergences = divergences };
 }

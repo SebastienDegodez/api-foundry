@@ -51,6 +51,8 @@ public sealed class CatalogueTrafficDivergencesApiTest(SharedInfrastructure infr
             ["accepted", "ageMinutes", "breaking", "checkedAt", "nonBreaking"],
             divergences.EnumerateObject().Select(field => field.Name).Order(StringComparer.Ordinal));
         Assert.Equal(((int?)0, (int?)0), (Number(divergences, "breaking"), Number(divergences, "nonBreaking")));
+        Assert.Equal(new DateTimeOffset(2026, 12, 9, 8, 0, 0, TimeSpan.Zero), divergences.GetProperty("checkedAt").GetDateTimeOffset());
+        Assert.Equal(120, divergences.GetProperty("ageMinutes").GetInt64());
     }
 
     // AC-02: a value the traffic carried never reaches the catalogue, which shows the divergence it made counted.

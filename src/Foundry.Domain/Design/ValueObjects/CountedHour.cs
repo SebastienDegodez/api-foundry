@@ -27,5 +27,6 @@ public sealed record CountedHour
     internal bool KeptSince(DateTimeOffset oldestKept) => Start + Length > oldestKept;
 
     /// <summary>The later of this hour and that one.</summary>
+    // Stryker disable once Equality : two hours of the same start are the same hour
     internal CountedHour Latest(CountedHour other) => other.Start > Start ? other : this;
 }

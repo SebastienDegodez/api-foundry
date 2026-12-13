@@ -22,5 +22,5 @@ public sealed record TrafficDivergences
     public static TrafficDivergences Of(DivergenceCounts counts, DateTimeOffset checkedAt) => new(new DivergenceCheck(counts, checkedAt));
 
     /// <summary>Whether at least one divergence counted is not accepted.</summary>
-    internal bool HasUnaccepted() => Check?.Counts.AnyUnaccepted() == true;
+    internal bool HasUnaccepted() => Check?.AnyUnaccepted() == true;
 }
