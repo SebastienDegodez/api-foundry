@@ -2,7 +2,7 @@ using Foundry.Application.TeamSpace;
 // Bindings of catalogue-traffic-divergences.feature: the dated contract / traffic divergences on each card of the
 // catalogue and the state filter « avec écarts », at the use-case level (EP-001-S10, FR-101, FR-102, NFR-02, NFR-03). A
 // pass of the projection (ProjectCatalogueUseCase) reads, through the port of the catalogue and the adapter that asks Test
-// design (CountApiDivergencesUseCase), the counts every replica kept by hour and the divergence decisions of each team
+// design (IDesignApiDivergenceCounts, its implementation ApiDivergenceCountsOfDesign), the counts every replica kept by hour and the divergence decisions of each team
 // space; a person reads the catalogue (ReadCatalogueUseCase) under the filter they chose. By the test placement rules of
 // the repository (AGENTS.md: Foundry.UnitTest runs no container), Microcks, the bindings and the store of the catalogue
 // are the in-memory doubles of CatalogueSources, the counts of the replicas the in-memory shared volume of the traffic
@@ -87,7 +87,7 @@ public sealed partial class CatalogueTrafficDivergencesSteps
                     new ContractGovernanceVersions(new IdentifyContractVersionUseCase(shapes)),
                     new TestDesignImportedContracts(new RetrieveImportedContractUseCase(sources)),
                     new ContractGovernanceCompatibility(new ClassifyCompatibilityUseCase(shapes))),
-                new TestDesignTrafficDivergences(new CountApiDivergencesUseCase(volume, journal, DivergenceDecisionsBound.Default), threshold)),
+                new TestDesignTrafficDivergences(new ApiDivergenceCountsOfDesign(volume, journal, DivergenceDecisionsBound.Default), threshold)),
             sources,
             clock,
             NoProposedApis.Instance);

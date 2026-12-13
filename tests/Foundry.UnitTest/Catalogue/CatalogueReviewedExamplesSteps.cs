@@ -18,6 +18,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Foundry.Application.Catalogue;
+using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
@@ -104,7 +105,7 @@ public sealed class CatalogueReviewedExamplesSteps : IDisposable
         projectExamples = new ProjectApiExamplesUseCase(
             sources, new ProposalMergedExamples(new MergedExampleList(new FileDeliveredExamplesJournal(shared.FullName))));
         projectOperations = new ProjectApiOperationsUseCase(
-            sources, new PublishedContractTexts(new RetrieveImportedContractTextUseCase(sources), new DescribeContractOperationsUseCase(new YamlContractDescriptions())), sources);
+            sources, new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new DescribeContractOperationsUseCase(new YamlContractDescriptions())), sources);
         readCatalogue = new ReadCatalogueUseCase(sources, threshold, clock);
         readOperation = new ReadApiOperationUseCase(sources, sources, threshold, new Uri("https://microcks.acme.internal"), clock);
     }

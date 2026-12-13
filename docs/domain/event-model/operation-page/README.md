@@ -2,7 +2,7 @@
 
 From the catalogue, a person opens the page of an API, then the page of one of its operations: the fields of its request, their types written in French (« chaîne », « entier », « nombre », « booléen », « tableau de … », « objet », with the format and the unit the contract declares, « chaîne, date », « entier en centimes »), the rules the contract gives them (required or optional, values, bounds, lengths, pattern, number of items), the card of the API (its team and its version) and the address of its mock in Microcks, to copy. Like every page of the portal, it shows when it was last verified, « ancienne » strictly beyond the staleness threshold of the instance. The page shows what the last pass of the catalogue kept: it never reads Microcks, so a Microcks stopped leaves the last operations verified on the page; no value of the traffic is shown. An operation the version in force does not hold has no page: « Opération introuvable dans la version en vigueur », with a link to the page of its API; nothing is invented.
 
-Contexts: Catalogue (read only), which asks, through a port of its own whose adapter calls them, Contract governance's published `DescribeContractOperations` (new) for the operations of the text Test design's published `RetrieveImportedContractText` reads, unchanged. PRD: FR-103 (without the traffic counts), FR-105 (the address of the mock), NFR-03.
+Contexts: Catalogue (read only), which asks, through a port of its own whose adapter calls them, Contract governance's published `DescribeContractOperations` (new) for the operations of the text Test design's published `IDesignImportedContractTexts` (the text `RetrieveImportedContractText` reads, unchanged). PRD: FR-103 (without the traffic counts), FR-105 (the address of the mock), NFR-03.
 
 ```mermaid
 timeline
@@ -10,7 +10,7 @@ timeline
   section Command
     ProjectApiOperations : the operations of each API of the catalogue, after ProjectCatalogue in the same pass
   section Query
-    RetrieveImportedContractText : Test design, the text of the contract Microcks holds for an API
+    IDesignImportedContractTexts : Test design, the text of the contract Microcks holds for an API
     DescribeContractOperations : Contract governance, the operations a contract text describes
     ReadApiOperation : the page of an API, and of one of its operations, as the last pass kept them
   section Read Model
@@ -26,7 +26,7 @@ Context: Catalogue. Trigger: each pass of the projection of the catalogue, under
 | --- | --- | --- | --- |
 | Trigger | Command | `ProjectApiOperations` | — |
 | Reads | Gateway | `ICatalogueStoreGateway.Read` | the `InternalCatalogue` the pass kept: the `ApiIdentity` of each entry, its most recent version |
-| Reads | Gateway | `IApiContractTextsGateway.TextOf` (new; its adapter asks Test design's published `RetrieveImportedContractText`, unchanged) | per entry: `ImportedContractText?` (`Artifact`, `Content`); none when Microcks holds no contract; `MicrocksUnavailable` when Microcks does not answer |
+| Reads | Gateway | `IApiContractTextsGateway.TextOf` (new; its adapter asks Test design's published `IDesignImportedContractTexts`, unchanged) | per entry: `ImportedContractText?` (`Artifact`, `Content`); none when Microcks holds no contract; `MicrocksUnavailable` when Microcks does not answer |
 | Reads | Gateway | `IApiContractTextsGateway.Operations` (its adapter asks Contract governance's published `DescribeContractOperations`, new) | per text: `ContractDescription?` (below); none for a text that is not an OpenAPI 3.x document |
 | Writes | Gateway | `IApiOperationsStoreGateway.Write` (new) | per entry: its `ApiIdentity` and its `ContractDescription`, one document per API in `<foundry.decisions.directory>/.catalogue/operations/`, replaced whole; nothing is written to Microcks |
 
