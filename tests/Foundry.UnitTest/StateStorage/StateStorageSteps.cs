@@ -1,0 +1,461 @@
+// Bindings of state-storage.feature: one start of Foundry builds the repositories and gateways of the state from its
+// settings, as the composition root does (StateStorage.AddFoundryStateStorage), over a decisions directory and a SQLite
+// database of the scenario; a restart builds them again over the same ones. The use cases are built over them as the
+// composition root builds them: AcceptProposedContractUseCase, RejectProposedContractUseCase,
+// ListProposedContractsUseCase, ListDecisionsUseCase, RetrieveProposalUseCase and ForgetExpiredProposalsUseCase, a clock
+// the steps set. The SQLite database is a file whose schema the test applies from the chart's schema project, in place of
+// the chart's Atlas Job (the walking skeleton applies it with Atlas). A label of the team space is rendered with the
+// product's French labels (MessageBundle). Scenario names start with their number (S1_, S2_).
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Foundry.Application.Proposal;
+using Foundry.Application.Shared.Traffic;
+using Foundry.Domain.Proposal;
+using Foundry.Domain.SharedKernel;
+using Foundry.Domain.Traffic;
+using Foundry.Infrastructure.Messages;
+using Foundry.Infrastructure.Stores;
+using Foundry.UnitTest.DecisionJournal;
+using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Reqnroll;
+using Aggregate = Foundry.Domain.Proposal.Proposal;
+
+namespace Foundry.UnitTest.StateStorage;
+
+[Binding]
+[SuppressMessage("Performance", "CA1822", Justification = "Reqnroll binds instance methods")]
+public sealed class StateStorageSteps : IDisposable
+{
+    private const string Date = @"(\d{4}-\d{2}-\d{2})";
+    private const string Time = @"(\d{2}:\d{2})";
+
+    private static readonly MessageBundle French = MessageBundle.For(Language.French);
+    private static readonly Reviewer Ines = new("Inès");
+
+    /// <summary>The schema of the chart's schema project, copied beside the tests.</summary>
+    private static readonly string Schema = Path.Combine(AppContext.BaseDirectory, "StateStorage", "schema", "sqlite", "schema.sql");
+
+    /// <summary>When every proposed contract of these scenarios was proposed: no result reads it.</summary>
+    private static readonly DateTimeOffset ProposedAt = At("2027-01-05", "16:00");
+
+    private readonly string folder = Directory.CreateTempSubdirectory("foundry-state-storage-").FullName;
+    private readonly MovingClock clock = new(ProposedAt);
+    private readonly FixedDecisionClock decisionClock = new();
+    private readonly Retentions retentions = new();
+
+    private TeamSpaceId team = new("payments-team");
+    private Dictionary<string, string?> settings = [];
+    private Foundry? foundry;
+    private string? flow;
+    private string? database;
+    private string? keptFile;
+    private byte[]? keptBytes;
+    private string? tablesBefore;
+    private Exception? refused;
+    private IReadOnlyList<string> readings = [];
+    private IReadOnlyList<string> tables = [];
+
+    public StateStorageSteps()
+    {
+        decisionClock.Set(ProposedAt);
+    }
+
+    [Given(@"^une instance de Foundry dont le mode de stockage est « (sqlite) »$")]
+    public void AnInstanceStoringIn(string mode)
+    {
+        settings = SettingsOf(mode, NewDatabase(applied: true));
+        foundry = Start();
+    }
+
+    [Given(@"^un contrat proposé depuis le trafic de ([a-z-]+) dans l'espace ([a-z-]+), accepté par Inès le " + Date + " à " + Time + "$")]
+    public void AProposedContractAcceptedByInes(string flowName, string teamSpace, string date, string time)
+    {
+        team = new TeamSpaceId(teamSpace);
+        flow = Propose(foundry!, flowName);
+        decisionClock.Set(At(date, time));
+        foundry!.Accept.Handle(new AcceptProposedContractCommand(team, flow, Ines));
+    }
+
+    [When(@"^Foundry redémarre sur la même base$")]
+    public void FoundryRestarts() => foundry = Start();
+
+    [Then(@"^l'espace d'équipe de ([a-z-]+) montre ce contrat « ([^»]+) »$")]
+    public void TheTeamSpaceShowsTheContract(string teamSpace, string label)
+    {
+        var listed = foundry!.List.Handle(new ListProposedContractsQuery(new TeamSpaceId(teamSpace))).Contracts
+            .SingleOrDefault(contract => contract.Id == flow);
+        Assert.Equal(label, listed is null ? "(no proposed contract " + flow + " listed)" : Label(listed));
+    }
+
+    [Given(@"^un répertoire des décisions écrit en mode fichiers, avec un contrat proposé de ([a-z-]+) dans l'espace ([a-z-]+) accepté par Inès le " + Date + " à " + Time + " et sa décision au journal$")]
+    public void ADecisionsDirectoryWrittenInFiles(string flowName, string teamSpace, string date, string time)
+    {
+        settings = SettingsOf("file", database: null);
+        foundry = Start();
+        AProposedContractAcceptedByInes(flowName, teamSpace, date, time);
+    }
+
+    [When(@"^Foundry démarre sans réglage de mode de stockage$")]
+    public void FoundryStartsWithoutStorageMode()
+    {
+        settings.Remove(StateStorageSetting);
+        foundry = Start();
+    }
+
+    [Then(@"^Foundry tourne en mode « (file) »$")]
+    public void FoundryRunsIn(string mode) =>
+        Assert.Equal(mode, foundry!.ProposedContracts.GetType().Name.StartsWith("File", StringComparison.Ordinal) ? "file" : foundry.ProposedContracts.GetType().Name);
+
+    [Then(@"^le journal des décisions de ([a-z-]+) garde l'acceptation d'Inès du " + Date + " à " + Time + " sur ce contrat$")]
+    public void TheJournalKeepsTheAcceptance(string teamSpace, string date, string time)
+    {
+        var entries = foundry!.Decisions.Handle(ListDecisionsQuery.On(new TeamSpaceId(teamSpace), new ProposalId(flow!))).Entries;
+        var entry = Assert.Single(entries);
+        Assert.Equal((VerdictKind.Accepted, Ines, At(date, time)), (entry.Decision, entry.Reviewer, entry.DecidedAt));
+    }
+
+    [Given(@"^le même jeu de données de ([a-z-]+) écrit en mode « (file) » puis en mode « (sqlite) » : une proposition soumise le " + Date + " à " + Time
+        + ", une autre le " + Date + " à " + Time + ", le contrat proposé de ([a-z-]+) accepté par Inès le " + Date + " à " + Time
+        + " et le rejet par Inès le " + Date + " à " + Time + " d'un contrat proposé de ([a-z-]+)$")]
+    public void TheSameDataset(string teamSpace, string fileMode, string sqliteMode, string firstDate, string firstTime, string secondDate,
+        string secondTime, string acceptedFlow, string acceptedDate, string acceptedTime, string rejectedDate, string rejectedTime, string rejectedFlow)
+    {
+        team = new TeamSpaceId(teamSpace);
+        foreach (var mode in new[] { fileMode, sqliteMode })
+        {
+            settings = SettingsOf(mode, mode == "sqlite" ? NewDatabase(applied: true) : null);
+            foundry = Start();
+            SubmitAt("p-" + firstTime.Replace(":", "", StringComparison.Ordinal), At(firstDate, firstTime));
+            SubmitAt("p-" + secondTime.Replace(":", "", StringComparison.Ordinal), At(secondDate, secondTime));
+            var accepted = Propose(foundry, acceptedFlow);
+            decisionClock.Set(At(acceptedDate, acceptedTime));
+            foundry.Accept.Handle(new AcceptProposedContractCommand(team, accepted, Ines));
+            var rejected = Propose(foundry, rejectedFlow);
+            decisionClock.Set(At(rejectedDate, rejectedTime));
+            foundry.Reject.Handle(new RejectProposedContractCommand(team, rejected, Ines, new DecisionReason("legacy")));
+        }
+    }
+
+    [When(@"^on lit les propositions, les contrats proposés et les décisions de ([a-z-]+) en mode « (file) » puis en mode « (sqlite) »$")]
+    public void TheDatasetIsReadInBothModes(string teamSpace, string fileMode, string sqliteMode)
+    {
+        var sqlite = settings;
+        settings = SettingsOf(fileMode, database: null);
+        var fileReading = Reading(Start(), new TeamSpaceId(teamSpace));
+        settings = sqlite;
+        Assert.Equal(sqliteMode, settings[StateStorageSetting]);
+        readings = [fileReading, Reading(Start(), new TeamSpaceId(teamSpace))];
+    }
+
+    [Then(@"^les deux lectures sont identiques$")]
+    public void BothReadingsAreTheSame()
+    {
+        Assert.Equal(2, readings.Count);
+        Assert.Equal(readings[0], readings[1]);
+    }
+
+    [When(@"^on liste les tables de sa base$")]
+    public void TheTablesAreListed() => tables = TablesOf(database!).Select(table => table.Name).ToList();
+
+    [Then(@"^chacune range un état que Foundry produit ou la version du schéma : (.+)$")]
+    public void EachTableKeepsState(string listed)
+    {
+        var expected = listed.Split(['«', '»'], StringSplitOptions.TrimEntries).Where((_, index) => index % 2 == 1);
+        Assert.Equal(expected.Order(StringComparer.Ordinal), tables.Order(StringComparer.Ordinal));
+    }
+
+    [Then(@"^aucune ne range de contrat d'un dépôt, d'exemple d'un dépôt, de règle de génération ni de page Markdown$")]
+    public void NoTableKeepsWhatAPersonWrites()
+    {
+        string[] written = ["contract", "example", "rule", "generator", "page", "markdown", "dictionar", "setting"];
+        Assert.DoesNotContain(tables, table => written.Any(word => table.Contains(word, StringComparison.OrdinalIgnoreCase)
+            && table != "proposed_contracts"));
+    }
+
+    [Given(@"^une instance en mode « (file) » dont le répertoire des décisions garde un contrat proposé de ([a-z-]+) de ([a-z-]+)$")]
+    public void AFileInstanceKeepingAProposedContract(string mode, string flowName, string teamSpace)
+    {
+        team = new TeamSpaceId(teamSpace);
+        settings = SettingsOf(mode, database: null);
+        foundry = Start();
+        flow = Propose(foundry, flowName);
+        keptFile = Assert.Single(Directory.GetFiles(Path.Combine(DecisionsDirectory, teamSpace, "proposed-contracts"), "*.json"));
+        keptBytes = File.ReadAllBytes(keptFile);
+    }
+
+    [When(@"^Malik passe l'instance en mode « (sqlite) » sur une base neuve$")]
+    public void MalikSwitchesToSqlite(string mode)
+    {
+        settings = SettingsOf(mode, NewDatabase(applied: true));
+        foundry = Start();
+    }
+
+    [Then(@"^l'espace d'équipe de ([a-z-]+) ne montre aucun contrat proposé$")]
+    public void TheTeamSpaceShowsNoProposedContract(string teamSpace) =>
+        Assert.Empty(foundry!.List.Handle(new ListProposedContractsQuery(new TeamSpaceId(teamSpace))).Contracts);
+
+    [Then(@"^le fichier du contrat proposé reste sur le volume, inchangé$")]
+    public void TheFileStaysUnchanged() => Assert.Equal(keptBytes, File.ReadAllBytes(keptFile!));
+
+    [Given(@"^la rétention de ([a-z-]+) à (\d+) jours, le défaut$")]
+    public void TheRetention(string teamSpace, int days)
+    {
+        team = new TeamSpaceId(teamSpace);
+        Assert.Equal(TrafficSettings.Standard().Retention, RetentionPeriod.OfDays(days));
+    }
+
+    [Given(@"^une proposition de ([a-z-]+) soumise le " + Date + " à " + Time + " et une autre le " + Date + " à " + Time + "$")]
+    public void TwoProposals(string teamSpace, string firstDate, string firstTime, string secondDate, string secondTime)
+    {
+        team = new TeamSpaceId(teamSpace);
+        SubmitAt(ProposalNamed(firstDate, firstTime), At(firstDate, firstTime));
+        SubmitAt(ProposalNamed(secondDate, secondTime), At(secondDate, secondTime));
+    }
+
+    [When(@"^la purge passe le " + Date + " à " + Time + "$")]
+    public void ThePurgeRuns(string date, string time)
+    {
+        clock.Set(At(date, time));
+        foundry!.Forget.Handle(new ForgetExpiredProposalsCommand());
+    }
+
+    [Then(@"^la proposition du " + Date + " à " + Time + " est oubliée, sa ligne supprimée de la base$")]
+    public void TheProposalIsForgotten(string date, string time)
+    {
+        Assert.Null(foundry!.Proposals.Find(new ProposalId(ProposalNamed(date, time)), team));
+        Assert.Equal(0L, Scalar(database!, "SELECT count(*) FROM proposals WHERE id = '" + ProposalNamed(date, time) + "'"));
+    }
+
+    [Then(@"^la proposition du " + Date + " à " + Time + " reste$")]
+    public void TheProposalStays(string date, string time) =>
+        Assert.NotNull(foundry!.Proposals.Find(new ProposalId(ProposalNamed(date, time)), team));
+
+    [Given(@"^une instance de Foundry en mode « (sqlite) » dont la base est (au schéma de version 0|sans schéma)$")]
+    public void AnInstanceWhoseDatabaseIs(string mode, string state)
+    {
+        var path = NewDatabase(applied: false);
+        Execute(path, state == "sans schéma" ? "PRAGMA user_version = 0" : File.ReadAllText(Schema).Replace("DEFAULT 1", "DEFAULT 0", StringComparison.Ordinal));
+        settings = SettingsOf(mode, path);
+        tablesBefore = string.Join('\n', TablesOf(path).Select(table => table.Name + ": " + table.Sql));
+    }
+
+    [When(@"^Foundry démarre sur cette base$")]
+    public void FoundryStarts()
+    {
+        refused = Record.Exception(() => foundry = Start());
+    }
+
+    [Then(@"^il refuse de démarrer en nommant la version trouvée « ([^»]+) » et la version attendue « ([^»]+) »$")]
+    public void TheStartIsRefused(string found, string expected)
+    {
+        Assert.NotNull(refused);
+        Assert.Contains("schema version " + found, refused.Message, StringComparison.Ordinal);
+        Assert.Contains("expects version " + expected, refused.Message, StringComparison.Ordinal);
+    }
+
+    [Then(@"^il ne crée ni ne modifie aucune table de la base$")]
+    public void NoTableIsCreatedNorChanged() =>
+        Assert.Equal(tablesBefore, string.Join('\n', TablesOf(database!).Select(table => table.Name + ": " + table.Sql)));
+
+    public void Dispose()
+    {
+        SqliteConnection.ClearAllPools();
+        Directory.Delete(folder, recursive: true);
+    }
+
+    private const string StateStorageSetting = "foundry:storage:mode";
+
+    private string DecisionsDirectory => Path.Combine(folder, "decisions");
+
+    private Dictionary<string, string?> SettingsOf(string mode, string? database) => new()
+    {
+        [StateStorageSetting] = mode,
+        ["foundry:storage:sqlite:path"] = database,
+        ["foundry:decisions:directory"] = DecisionsDirectory,
+    };
+
+    /// <summary>A new SQLite database file of the scenario, its schema applied as the chart's Job applies it, or empty.</summary>
+    private string NewDatabase(bool applied)
+    {
+        database = Path.Combine(folder, "state-" + Guid.NewGuid().ToString("N") + ".db");
+        Execute(database, applied ? File.ReadAllText(Schema) : "PRAGMA user_version = 0");
+        return database;
+    }
+
+    /// <summary>One start of Foundry: the repositories and gateways of its settings, and the use cases over them.</summary>
+    private Foundry Start()
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(settings).Build();
+        var provider = new ServiceCollection().AddSingleton<TimeProvider>(clock).AddFoundryStateStorage(configuration).BuildServiceProvider();
+        var proposals = provider.GetRequiredService<IProposalRepository>();
+        var proposedContracts = provider.GetRequiredService<IProposedContractRepository>();
+        var journal = provider.GetRequiredService<IDecisionJournalGateway>();
+        return new Foundry(proposals, proposedContracts,
+            new AcceptProposedContractUseCase(proposedContracts, journal, decisionClock),
+            new RejectProposedContractUseCase(proposedContracts, journal, decisionClock),
+            new ListProposedContractsUseCase(proposedContracts),
+            new ListDecisionsUseCase(journal, proposals),
+            new ForgetExpiredProposalsUseCase(retentions, provider.GetRequiredService<IKeptProposalsGateway>(), clock),
+            RetrieveProposalUseCase.WithAcceptance(proposals, ITeamAcceptanceRules.Denied));
+    }
+
+    /// <summary>The contract proposed from the traffic of that flow, kept: its id is the digest of its document.</summary>
+    private string Propose(Foundry started, string flowName)
+    {
+        var document = "openapi: 3.0.3\ninfo: {title: " + flowName + ", version: 1.0.0}\npaths:\n  /webhooks/settlements:\n    post: {}\n";
+        var id = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(document)));
+        var content = new ProposedContractContent(
+            new ProposedFlow(new TrafficFlowName(flowName), new ItemName(flowName + ".openapi.yaml")),
+            new ContractStructure(new ProposedOperations([new ProposedOperation(
+                new OperationRoute(new RouteMethod("POST"), new RoutePath("/webhooks/settlements")),
+                new OperationEvidence(new CallsSeen(12), new ProposedFields([])))]), new DocumentText(document)));
+        started.ProposedContracts.Save(ProposedContract.Propose(new ProposedContractId(id), team, content, ProposedAt));
+        return id;
+    }
+
+    private void SubmitAt(string id, DateTimeOffset submittedAt)
+    {
+        clock.Set(submittedAt);
+        foundry!.Proposals.Save(Aggregate.Submit(
+            new ProposalId(id),
+            team,
+            new ProposedContent(
+                new ProposalSubject(ApiIdentity.Of("API Pastry", "2.0"), new FileStem("api-pastry-2.0")),
+                new ProposedFiles([new ProposedFile("examples/api-pastry-2.0.examples.yaml", "kind: APIExamples")]),
+                new CoverageReport([])),
+            [ReviewItem.Pending(new ReviewItemKey(new OperationKey("GET /pastry"), new ItemName("nominal")), new Provenance("nominal"))],
+            [],
+            []));
+    }
+
+    /// <summary>What a team space reads of its state: its proposals in order, its proposed contracts and its decisions.</summary>
+    private static string Reading(Foundry started, TeamSpaceId teamSpace)
+    {
+        var proposals = started.Proposals.AllIn(teamSpace).Select(proposal => IdOf(proposal))
+            .Select(id => JsonSerializer.Serialize(started.Retrieve.Handle(new RetrieveProposalQuery(id, teamSpace))));
+        var contracts = started.List.Handle(new ListProposedContractsQuery(teamSpace));
+        var decisions = started.Decisions.Handle(ListDecisionsQuery.Of(teamSpace));
+        return string.Join('\n', proposals) + '\n' + JsonSerializer.Serialize(contracts) + '\n' + JsonSerializer.Serialize(decisions);
+    }
+
+    private static ProposalId IdOf(Aggregate proposal)
+    {
+        var recording = new IdRecording();
+        proposal.RecordTo(recording);
+        return recording.Id!;
+    }
+
+    private static string ProposalNamed(string date, string time) => "p-" + date + "-" + time.Replace(":", "", StringComparison.Ordinal);
+
+    private static string Label(ProposedContractSummary listed) => listed.State switch
+    {
+        Decision.Accepted => French.Required("ui.overview.proposedContracts.acceptedBy", listed.DecidedBy!, Day(listed.DecidedAt!.Value), Hour(listed.DecidedAt.Value)),
+        Decision.Rejected => French.Required("ui.overview.proposedContracts.rejectedBy", listed.DecidedBy!, Day(listed.DecidedAt!.Value), Hour(listed.DecidedAt.Value)),
+        _ => French.Required("ui.overview.proposedContracts.pending"),
+    };
+
+    private static DateTimeOffset At(string date, string time) =>
+        DateTimeOffset.Parse(date + "T" + time + ":00Z", CultureInfo.InvariantCulture);
+
+    private static string Day(DateTimeOffset instant) => instant.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+    private static string Hour(DateTimeOffset instant) => instant.UtcDateTime.ToString("HH:mm", CultureInfo.InvariantCulture);
+
+    private static void Execute(string path, string sql)
+    {
+        using var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Pooling = false }.ToString());
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        command.ExecuteNonQuery();
+    }
+
+    private static long Scalar(string path, string sql)
+    {
+        using var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Pooling = false, Mode = SqliteOpenMode.ReadOnly }.ToString());
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        return (long)command.ExecuteScalar()!;
+    }
+
+    /// <summary>The tables of the database, with their SQL, the internal ones of SQLite aside.</summary>
+    private static List<(string Name, string Sql)> TablesOf(string path)
+    {
+        using var connection = new SqliteConnection(new SqliteConnectionStringBuilder { DataSource = path, Pooling = false, Mode = SqliteOpenMode.ReadOnly }.ToString());
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT name, sql FROM sqlite_schema WHERE type = 'table' AND name NOT LIKE 'sqlite_%' ORDER BY name";
+        using var reader = command.ExecuteReader();
+        var tables = new List<(string, string)>();
+        while (reader.Read())
+        {
+            tables.Add((reader.GetString(0), reader.GetString(1)));
+        }
+
+        return tables;
+    }
+
+    private sealed record Foundry(
+        IProposalRepository Proposals,
+        IProposedContractRepository ProposedContracts,
+        AcceptProposedContractUseCase Accept,
+        RejectProposedContractUseCase Reject,
+        ListProposedContractsUseCase List,
+        ListDecisionsUseCase Decisions,
+        ForgetExpiredProposalsUseCase Forget,
+        RetrieveProposalUseCase Retrieve);
+
+    private sealed class MovingClock(DateTimeOffset now) : TimeProvider
+    {
+        private DateTimeOffset current = now;
+
+        public void Set(DateTimeOffset time) => current = time;
+
+        public override DateTimeOffset GetUtcNow() => current;
+    }
+
+    /// <summary>No team space has settings: each keeps its proposals for the default retention, seven days.</summary>
+    private sealed class Retentions : ITeamTrafficSettingsGateway
+    {
+        public TrafficSettings SettingsOf(TeamSpaceId teamSpaceId) => TrafficSettings.Standard();
+
+        public ReceptionSwitch ReceptionOf(TeamSpaceId teamSpaceId) => ReceptionSwitch.On;
+    }
+
+    private sealed class IdRecording : IProposalRecording
+    {
+        public ProposalId? Id { get; private set; }
+
+        public void Identity(ProposalId id, TeamSpaceId teamSpaceId) => Id = id;
+
+        public void Delivery(ProposedDelivery proposed)
+        {
+        }
+
+        public void Edited(PullRequestText text)
+        {
+        }
+
+        public void Approved(DeliveryContent content)
+        {
+        }
+
+        public void Item(ReviewItemKey key, Provenance provenance, Severity severity, Decision decision)
+        {
+        }
+
+        public void Notes(IReadOnlyList<ProposalNote> notes)
+        {
+        }
+
+        public void Notices(IReadOnlyList<Notice> notices)
+        {
+        }
+    }
+}

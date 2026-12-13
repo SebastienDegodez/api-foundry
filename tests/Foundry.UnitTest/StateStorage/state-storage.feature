@@ -1,0 +1,73 @@
+@state-storage
+Feature: Choisir le stockage de l'état : fichiers ou SQLite
+
+  Malik, opérateur de la plateforme qui installe Foundry avec le chart Helm, choisit où Foundry range l'état qu'il
+  produit : en fichiers dans le répertoire des décisions (`file`, le défaut) ou dans une base SQLite (`sqlite`), afin
+  de profiter d'une base embarquée sans exploiter de serveur de base, tout en gardant le mode fichiers pour les
+  instances déjà installées (PRD du portail §12). Ce qu'un humain rédige et que Microcks consomme reste dans git.
+
+  Le mode se lit au démarrage dans le réglage foundry.storage.mode ; la base SQLite est un fichier dont le schéma
+  déclaratif du chart a été appliqué avant le démarrage, Foundry ne l'applique jamais (Q3). Un démarrage de Foundry
+  construit ses repositories et gateways d'état selon ses réglages ; un redémarrage les construit à nouveau sur le même
+  répertoire et la même base. Une étiquette de l'espace d'équipe se lit avec les libellés français du produit ; une
+  date et une heure s'y lisent en UTC. Le contrat proposé de payment-webhooks a une opération « POST
+  /webhooks/settlements » et a été proposé le 2027-01-05 à 16:00, ce qu'aucun résultat ne lit. Les scénarios entrent
+  par l'acceptation, la liste des contrats proposés, la liste des décisions et l'oubli des propositions expirées, avec
+  une horloge en mémoire ; l'application du schéma par Atlas et le redémarrage de l'hôte sont prouvés par le test
+  d'intégration de Foundry, le chart par son test de rendu.
+
+  @AC-01 @walking-skeleton @happy-path
+  Scenario: S1_Inès retrouve après un redémarrage en mode sqlite le contrat proposé qu'elle a accepté
+    Given une instance de Foundry dont le mode de stockage est « sqlite »
+    And un contrat proposé depuis le trafic de payment-webhooks dans l'espace payments-team, accepté par Inès le 2027-01-06 à 10:00
+    When Foundry redémarre sur la même base
+    Then l'espace d'équipe de payments-team montre ce contrat « acceptée par Inès le 2027-01-06 à 10:00 »
+
+  @AC-02 @happy-path
+  Scenario: S2_Malik met à jour une instance en fichiers sans régler le stockage et Foundry relit l'état existant
+    Given un répertoire des décisions écrit en mode fichiers, avec un contrat proposé de payment-webhooks dans l'espace payments-team accepté par Inès le 2027-01-06 à 10:00 et sa décision au journal
+    When Foundry démarre sans réglage de mode de stockage
+    Then Foundry tourne en mode « file »
+    And l'espace d'équipe de payments-team montre ce contrat « acceptée par Inès le 2027-01-06 à 10:00 »
+    And le journal des décisions de payments-team garde l'acceptation d'Inès du 2027-01-06 à 10:00 sur ce contrat
+
+  @AC-04 @happy-path
+  Scenario: S3_Le même jeu de données de payments-team se lit à l'identique en mode file et en mode sqlite
+    Given le même jeu de données de payments-team écrit en mode « file » puis en mode « sqlite » : une proposition soumise le 2027-01-05 à 09:00, une autre le 2027-01-05 à 09:30, le contrat proposé de payment-webhooks accepté par Inès le 2027-01-06 à 10:00 et le rejet par Inès le 2027-01-06 à 10:05 d'un contrat proposé de legacy-batch
+    When on lit les propositions, les contrats proposés et les décisions de payments-team en mode « file » puis en mode « sqlite »
+    Then les deux lectures sont identiques
+
+  @AC-05 @happy-path
+  Scenario: S4_La base d'une instance en mode sqlite ne range que l'état que Foundry produit
+    Given une instance de Foundry dont le mode de stockage est « sqlite »
+    When on liste les tables de sa base
+    Then chacune range un état que Foundry produit ou la version du schéma : « foundry_schema », « proposals », « proposed_contracts », « decisions »
+    And aucune ne range de contrat d'un dépôt, d'exemple d'un dépôt, de règle de génération ni de page Markdown
+
+  @AC-06 @edge-case
+  Scenario: S5_Passer une instance de file à sqlite n'importe pas le contrat proposé gardé en fichier
+    Given une instance en mode « file » dont le répertoire des décisions garde un contrat proposé de payment-webhooks de payments-team
+    When Malik passe l'instance en mode « sqlite » sur une base neuve
+    Then l'espace d'équipe de payments-team ne montre aucun contrat proposé
+    And le fichier du contrat proposé reste sur le volume, inchangé
+
+  @AC-07 @happy-path
+  Scenario: S6_En mode sqlite la purge oublie la proposition soumise avant la rétention de 7 jours
+    Given une instance de Foundry dont le mode de stockage est « sqlite »
+    And la rétention de payments-team à 7 jours, le défaut
+    And une proposition de payments-team soumise le 2027-01-01 à 09:00 et une autre le 2027-01-02 à 11:00
+    When la purge passe le 2027-01-09 à 10:00
+    Then la proposition du 2027-01-01 à 09:00 est oubliée, sa ligne supprimée de la base
+    And la proposition du 2027-01-02 à 11:00 reste
+
+  @AC-09 @error-case
+  Scenario Outline: S7_Foundry refuse de démarrer en mode sqlite sur une base d'une autre version de schéma
+    Given une instance de Foundry en mode « sqlite » dont la base est <base>
+    When Foundry démarre sur cette base
+    Then il refuse de démarrer en nommant la version trouvée « <trouvée> » et la version attendue « 1 »
+    And il ne crée ni ne modifie aucune table de la base
+
+    Examples:
+      | base                      | trouvée |
+      | au schéma de version 0    | 0       |
+      | sans schéma               | none    |

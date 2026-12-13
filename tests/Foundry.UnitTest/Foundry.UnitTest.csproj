@@ -26,6 +26,14 @@
     <!-- OTLP (EP-012-S03): the messages of the vendored OpenTelemetry protos (Traffic/Protos, v1.5.0) build the test payloads only. -->
     <PackageReference Include="Google.Protobuf" />
     <PackageReference Include="Grpc.Tools" PrivateAssets="all" />
+    <!-- The storage of the state (#617): the scenarios start Foundry's state adapters from its settings, as the composition root does. -->
+    <PackageReference Include="Microsoft.Extensions.Configuration" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" />
+  </ItemGroup>
+  <!-- The storage of the state (#617): the SQLite schema of the chart's schema project, applied in place of its Atlas Job. -->
+  <ItemGroup>
+    <None Include="../../deploy/helm/foundry/schema/sqlite/schema.sql"
+          Link="StateStorage/schema/sqlite/schema.sql" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <Protobuf Include="Traffic/Protos/opentelemetry/proto/**/*.proto" ProtoRoot="Traffic/Protos" GrpcServices="None" />

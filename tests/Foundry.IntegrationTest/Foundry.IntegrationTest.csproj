@@ -40,6 +40,11 @@
   </ItemGroup>
   <!-- The simulation artefacts the integration tests import (tests/Resources). -->
   <ItemGroup>
+    <!-- The storage of the state (#617): the chart's schema project, applied by Atlas as the chart's schema Job applies it. -->
+    <None Include="../../deploy/helm/foundry/schema/atlas.hcl"
+          Link="StateStorage/schema/atlas.hcl" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../../deploy/helm/foundry/schema/sqlite/schema.sql"
+          Link="StateStorage/schema/sqlite/schema.sql" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/keycloak/microcks-realm.json"
           Link="Simulations/keycloak/microcks-realm.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="../Resources/keycloak/foundry-realm.json"
