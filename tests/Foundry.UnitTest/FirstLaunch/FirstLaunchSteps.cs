@@ -2,7 +2,6 @@
 // RetrieveTeamSetupUseCase, FindRepositoryContractsUseCase), with in-memory team folders, administrator bindings, setup
 // journal and repository.
 using Foundry.Application.FirstLaunch;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using Reqnroll;
@@ -30,7 +29,7 @@ public sealed class FirstLaunchSteps
     {
         setUp = new SetUpTeamSpaceUseCase(setups, bindings, bindings);
         retrieve = new RetrieveTeamSetupUseCase(setups);
-        find = new FindRepositoryContractsUseCase(files, new RepositoryDeclaration(bindings));
+        find = new FindRepositoryContractsUseCase(files, bindings);
     }
 
     [Given(@"l'administrateur a ouvert à l'espace « {word} » les dépôts GitHub « {word} »")]

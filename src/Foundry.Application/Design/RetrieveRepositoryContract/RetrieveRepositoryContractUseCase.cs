@@ -1,6 +1,7 @@
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Design;
+using Foundry.Domain.TeamContext;
 
 namespace Foundry.Application.Design;
 
@@ -10,11 +11,11 @@ namespace Foundry.Application.Design;
 /// refused before the forge is asked, with the same refusal as an absent file, so the answer never tells whether another
 /// team's repository exists (§11 Isolation).
 /// </summary>
-public sealed class RetrieveRepositoryContractUseCase(IRepositoryContractsGateway repositories, RepositoryAccess access)
+public sealed class RetrieveRepositoryContractUseCase(IRepositoryContractsGateway repositories, ITeamRepositoryReads reads)
 {
     public ContractDocument Handle(RetrieveRepositoryContractQuery query)
     {
-        if (!access.Allows(query.TeamSpaceId, query.Location.Branch.Repository))
+        if (!RepositoryReach.Allows(reads.SettingsOf(query.TeamSpaceId), () => reads.BoundTo(query.TeamSpaceId), query.Location.Branch.Repository))
         {
             throw new RepositoryContractNotFoundException(query.Location);
         }

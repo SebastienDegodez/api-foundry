@@ -22,7 +22,7 @@ public sealed class PreviewContractCorrectionUseCase
     public PreviewContractCorrectionUseCase(
         CorrectContractUseCase correct,
         ClassifyCompatibilityUseCase classify,
-        RepositoryAccess access,
+        ITeamRepositoryReads reads,
         IPullRequestLanguagesGateway languages,
         IContractCorrectionWording wording,
         IDeliveryChecks checks)
@@ -30,7 +30,7 @@ public sealed class PreviewContractCorrectionUseCase
         this.correct = correct;
         this.wording = wording;
         corrections = new ContractCorrections(classify, languages);
-        previews = new CorrectionPreviews(access, checks);
+        previews = new CorrectionPreviews(reads, checks);
     }
 
     public ContractCorrectionPreviewViewModel Preview(PreviewContractCorrectionQuery query) =>

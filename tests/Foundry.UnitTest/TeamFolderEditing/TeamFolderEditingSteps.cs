@@ -1,4 +1,5 @@
 using Foundry.Infrastructure.Proposals;
+using Foundry.Infrastructure.TeamContext;
 // Bindings of team-folder-editing.feature: Claire's team folder held as texts in memory, the edits entering through the use
 // cases of Team context (RetrieveTeamFolder) and of Proposal and decision (PreviewTeamFolderChange,
 // OpenTeamFolderPullRequest), and an in-memory delivery port recording each pull request. Scenario names start with their
@@ -39,7 +40,7 @@ public sealed class TeamFolderEditingSteps
 
     public TeamFolderEditingSteps()
     {
-        RepositoryAccess access = new(
+        ITeamRepositoryReads access = new TeamRepositoryReads(
             AdminBindings.Settings(teamSpace => ClaireTeam.Equals(teamSpace)
                 ? new AllowedRepositories([new RepositoryName(Forge.GitHub, "payments/order-api")])
                 : AllowedRepositories.None()),

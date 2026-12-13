@@ -12,13 +12,13 @@ internal sealed class TeamContractSourcesReader(
     IOwnedApis ownership,
     IMicrocksContractsGateway microcks,
     IDeclaredContractFiles declaredFiles,
-    RepositoryDeclaration declaration,
+    ITeamBindings bindings,
     IRepositoryContractFilesGateway files,
     IRepositoryContractsGateway repositories) : ITeamContractSources
 {
-    public TeamContracts Of(TeamSpaceId teamSpaceId) => TeamContracts.Of(teamSpaceId, Reads(), declaration);
+    public TeamContracts Of(TeamSpaceId teamSpaceId) => TeamContracts.Of(teamSpaceId, Reads(), bindings.RepositoriesOf);
 
-    public RepositoryContract? At(TeamSpaceId teamSpaceId, string path) => TeamContracts.At(teamSpaceId, Reads(), declaration, path);
+    public RepositoryContract? At(TeamSpaceId teamSpaceId, string path) => TeamContracts.At(teamSpaceId, Reads(), bindings.RepositoriesOf, path);
 
     private TeamContractReads Reads() =>
         new(ownership.Imported, microcks.ContractOf, declaredFiles.Of, files.FilesOn, ownership.OfRepository, repositories.ContractAt);

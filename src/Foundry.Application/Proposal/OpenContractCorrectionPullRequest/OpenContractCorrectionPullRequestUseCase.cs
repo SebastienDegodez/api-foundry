@@ -25,7 +25,7 @@ public sealed class OpenContractCorrectionPullRequestUseCase
     public OpenContractCorrectionPullRequestUseCase(
         CorrectContractUseCase correct,
         ClassifyCompatibilityUseCase classify,
-        RepositoryAccess access,
+        ITeamRepositoryReads reads,
         IPullRequestLanguagesGateway languages,
         IContractCorrectionWording wording,
         IPullRequestForgeGateway forge,
@@ -35,7 +35,7 @@ public sealed class OpenContractCorrectionPullRequestUseCase
         this.correct = correct;
         this.wording = wording;
         corrections = new ContractCorrections(classify, languages);
-        pullRequests = new CorrectionPullRequests(access, forge, checks, trace);
+        pullRequests = new CorrectionPullRequests(reads, forge, checks, trace);
     }
 
     public OpenedPullRequest Handle(OpenContractCorrectionPullRequestCommand command) =>

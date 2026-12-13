@@ -2,6 +2,7 @@ using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using DomainProposal = Foundry.Domain.Proposal.Proposal;
+using Foundry.Domain.TeamContext;
 
 namespace Foundry.Application.Proposal;
 
@@ -15,7 +16,7 @@ namespace Foundry.Application.Proposal;
 public sealed class MergeEligibility(
     ITeamAcceptanceRules rules,
     DeliveryGate gate,
-    RepositoryAccess access,
+    ITeamRepositoryReads reads,
     IRepositoryOwners owners)
 {
     /// <summary>The first thing that keeps it from a merge; nothing when it qualifies.</summary>
@@ -36,7 +37,7 @@ public sealed class MergeEligibility(
     private MergeStopCause? RepositoryHold(TeamSpaceId teamSpace, RepositoryName repository)
     {
         ApiOwner owner = owners.OwnerOf(repository);
-        if (!access.Allows(teamSpace, repository) || !owner.Admits(teamSpace))
+        if (!RepositoryReach.Allows(reads.SettingsOf(teamSpace), () => reads.BoundTo(teamSpace), repository) || !owner.Admits(teamSpace))
         {
             return MergeStopCause.NotTeamRepository;
         }

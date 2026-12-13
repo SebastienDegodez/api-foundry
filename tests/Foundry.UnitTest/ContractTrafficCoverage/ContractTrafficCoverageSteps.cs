@@ -48,7 +48,7 @@ public sealed class ContractTrafficCoverageSteps
             new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
             sources,
             new TeamDeclaredContractFiles(new TeamSpaceContracts(sources)),
-            new RepositoryDeclaration(sources),
+            sources,
             sources,
             sources);
         var decisions = new NoPathDecisions();

@@ -1,6 +1,7 @@
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
+using Foundry.Infrastructure.TeamContext;
 
 namespace Foundry.UnitTest.TeamContext;
 
@@ -22,7 +23,7 @@ internal static class AdminBindings
             .Select(repository => new RepositoryScope(repository.Forge, repository.Value))));
 
     /// <summary>Repository access for a team whose settings name these repositories, each also bound by the administrator.</summary>
-    public static RepositoryAccess DeclaredAndBound(ITeamRepositoriesGateway settings) => new(settings, SameAs(settings));
+    public static ITeamRepositoryReads DeclaredAndBound(ITeamRepositoriesGateway settings) => new TeamRepositoryReads(settings, SameAs(settings));
 
     private sealed class FunctionSettings(Func<TeamSpaceId, AllowedRepositories> repositories) : ITeamRepositoriesGateway
     {

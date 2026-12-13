@@ -60,8 +60,7 @@ public static class TeamSpaceServices
 
     private static void AddUseCases(IServiceCollection services)
     {
-        services.TryAddSingleton<RepositoryAccess>();
-        services.TryAddSingleton<RepositoryDeclaration>();
+        services.TryAddSingleton<ITeamRepositoryReads, TeamRepositoryReads>();
         services.TryAddSingleton<ITeamSpaceRepositoryOwners, TeamSpaceRepositoryOwners>();
         services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
         services.TryAddSingleton<ITeamDictionaries, TeamDictionaryFiles>();

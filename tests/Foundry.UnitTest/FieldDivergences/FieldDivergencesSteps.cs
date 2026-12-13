@@ -62,7 +62,7 @@ public sealed class FieldDivergencesSteps
             new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
             sources,
             new TeamDeclaredContractFiles(new TeamSpaceContracts(sources)),
-            new RepositoryDeclaration(sources),
+            sources,
             sources,
             sources);
         listDivergences = new ListFieldDivergencesUseCase(

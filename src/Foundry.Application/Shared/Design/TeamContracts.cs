@@ -1,7 +1,7 @@
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
 
 namespace Foundry.Application.Shared.Design;
 
@@ -18,9 +18,10 @@ public sealed record TeamContracts(IReadOnlyList<TeamContract> Contracts, IReadO
 
     /// <summary>
     /// The contracts of the team space, read through <paramref name="reads"/>, the sources that did not answer named. The
-    /// declaration holds no port: it reads the bindings, and decides which declared repository may be read.
+    /// bindings are read through <paramref name="bound"/>, only once a declared repository is to be read, and the domain decides
+    /// whether that repository may be read.
     /// </summary>
-    public static TeamContracts Of(TeamSpaceId teamSpaceId, TeamContractReads reads, RepositoryDeclaration declaration)
+    public static TeamContracts Of(TeamSpaceId teamSpaceId, TeamContractReads reads, Func<TeamSpaceId, BoundRepositories> bound)
     {
         var contracts = new List<TeamContract>();
         var unreached = new List<string>();
@@ -35,7 +36,7 @@ public sealed record TeamContracts(IReadOnlyList<TeamContract> Contracts, IReadO
         DeclaredContractFiles? declared = null;
         try
         {
-            declared = Readable(teamSpaceId, reads, declaration);
+            declared = Readable(teamSpaceId, reads, bound);
             contracts.AddRange(declared is null ? [] : ContractFiles(declared, reads));
         }
         catch (RepositoryUnavailableException)
@@ -48,12 +49,12 @@ public sealed record TeamContracts(IReadOnlyList<TeamContract> Contracts, IReadO
 
     /// <summary>
     /// The contract of the team's declared repository at that path, read on <see cref="Main"/> (E1.9, E2.4): one read, and
-    /// only when the declaration may read the repository and the team's contract pattern matches the path (§11 Isolation,
+    /// only when the bindings cover the repository and the team's contract pattern matches the path (§11 Isolation,
     /// deny by default). None when the path is not declared, or when the repository does not answer. Holds no port.
     /// </summary>
-    public static RepositoryContract? At(TeamSpaceId teamSpaceId, TeamContractReads reads, RepositoryDeclaration declaration, string path)
+    public static RepositoryContract? At(TeamSpaceId teamSpaceId, TeamContractReads reads, Func<TeamSpaceId, BoundRepositories> bound, string path)
     {
-        if (reads.Declared(teamSpaceId) is not { } declared || !declaration.MayRead(teamSpaceId, declared.Repository) || !declared.Files.Matches(path))
+        if (reads.Declared(teamSpaceId) is not { } declared || !bound(teamSpaceId).Covers(declared.Repository) || !declared.Files.Matches(path))
         {
             return null;
         }
@@ -87,8 +88,8 @@ public sealed record TeamContracts(IReadOnlyList<TeamContract> Contracts, IReadO
         }
     }
 
-    private static DeclaredContractFiles? Readable(TeamSpaceId teamSpaceId, TeamContractReads reads, RepositoryDeclaration declaration) =>
-        reads.Declared(teamSpaceId) is { } declared && declaration.MayRead(teamSpaceId, declared.Repository) ? declared : null;
+    private static DeclaredContractFiles? Readable(TeamSpaceId teamSpaceId, TeamContractReads reads, Func<TeamSpaceId, BoundRepositories> bound) =>
+        reads.Declared(teamSpaceId) is { } declared && bound(teamSpaceId).Covers(declared.Repository) ? declared : null;
 
     private static List<TeamContract> ContractFiles(DeclaredContractFiles declared, TeamContractReads reads)
     {

@@ -1,5 +1,6 @@
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Proposals;
+using Foundry.Infrastructure.TeamContext;
 // Bindings of automatic-merge.feature: a proposal enters through SubmitProposalUseCase followed by the team's rule of
 // automatic acceptance, as the composition root wires it; Karim opens its pull request through OpenPullRequestUseCase,
 // which hands it to the rule of automatic merge (MergeAutomaticallyUseCase.Schedule); the retries go through
@@ -43,7 +44,7 @@ public sealed class AutomaticMergeSteps
     private readonly ScriptedForge forge = new();
     private readonly Merges merges = new();
     private readonly ITeamAcceptanceRules rules;
-    private readonly RepositoryAccess access;
+    private readonly ITeamRepositoryReads access;
     private readonly IRepositoryOwners owners;
     private readonly ProposalLocks locks = new();
     private readonly FlakyJournal mergeJournal;
@@ -63,7 +64,7 @@ public sealed class AutomaticMergeSteps
         gate = DeliveryGates.Gate(filter, checks);
         var retrieveAcceptance = new RetrieveAutomaticAcceptanceUseCase(new ConfigurationTexts(configurations));
         rules = new Rules(teamSpace => Setting(retrieveAcceptance.Handle(new RetrieveAutomaticAcceptanceQuery(teamSpace))));
-        access = new RepositoryAccess(
+        access = new TeamRepositoryReads(
             new TeamRepositories(teamSpace => new AllowedRepositories(Repositories(configurations.GetValueOrDefault(teamSpace, "")))),
             new TeamBindings(teamSpace => new BoundRepositories(bindings.Where(binding => binding.TeamSpace == teamSpace)
                 .Select(binding => binding.Scope))));
