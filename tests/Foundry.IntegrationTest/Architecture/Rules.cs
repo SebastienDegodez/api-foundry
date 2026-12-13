@@ -553,6 +553,28 @@ internal static class Rules
     /// <summary>A full name without the arity of its generic definition: <c>System.Threading.Tasks.Task`1</c> gives <c>System.Threading.Tasks.Task</c>.</summary>
     private static string Unarity(string fullName) => System.Text.RegularExpressions.Regex.Replace(fullName, "`\\d+", "");
 
+    /// <summary>
+    /// The methods of the interfaces of the layer (<paramref name="layer"/>) that return a task (<c>Task</c>, <c>ValueTask</c>,
+    /// their generic forms or <c>IAsyncEnumerable</c>) without taking a <c>CancellationToken</c> as their last parameter,
+    /// named <c>Type.Method</c>: a port born asynchronous is cancelled only when its caller's token reaches it.
+    /// </summary>
+    public static string[] AsyncMethodsWithoutTrailingToken(Layer layer) =>
+    [
+        .. CecilTypes(layer).Values
+            .Where(type => type.IsInterface && type.FullName.StartsWith(layer.Namespace + ".", StringComparison.Ordinal))
+            .SelectMany(type => type.Methods
+                .Where(method => ReturnsAnAsyncResult(method) && !TakesTrailingToken(method))
+                .Select(method => type.FullName + "." + method.Name))
+            .Order(StringComparer.Ordinal),
+    ];
+
+    private static bool ReturnsAnAsyncResult(MethodDefinition method) =>
+        Unarity(method.ReturnType.GetElementType().FullName) is "System.Threading.Tasks.Task" or "System.Threading.Tasks.ValueTask"
+            or "System.Collections.Generic.IAsyncEnumerable";
+
+    private static bool TakesTrailingToken(MethodDefinition method) =>
+        method.Parameters.Count > 0 && method.Parameters[^1].ParameterType.FullName == "System.Threading.CancellationToken";
+
     public static string Violations(string rule, string[] names) => $"{rule}. Violations: {string.Join(", ", names)}";
 
     private static string[] Names(NetArchTest.Rules.TestResult result) => [.. result.FailingTypeNames ?? []];

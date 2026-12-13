@@ -231,6 +231,14 @@ public sealed class ArchitectureTests
     public void Source_blocks_on_no_task() =>
         Assert.Empty(SourceLayers.SelectMany(layer => Rules.TypesBlockingOnATask(layer, UseCaseKnownGaps.BlockingOnATask)));
 
+    /// <summary>
+    /// A port of the application or the domain that is asynchronous takes a <c>CancellationToken</c> last: the token of the
+    /// caller reaches the I/O and cancels it. No known gap.
+    /// </summary>
+    [Fact]
+    public void Async_ports_take_a_cancellation_token_last() =>
+        Assert.Empty(Rules.AsyncMethodsWithoutTrailingToken(Layer.Application).Concat(Rules.AsyncMethodsWithoutTrailingToken(Layer.Domain)));
+
     // ----- Domain style -----
 
     [Fact]

@@ -470,3 +470,18 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.Waiting
         public async System.Threading.Tasks.Task<object?> ReadAsync() => await System.Threading.Tasks.Task.FromResult<object?>(null);
     }
 }
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.Reading
+{
+    /// <summary>Counter-example: an asynchronous port that takes no cancellation token, so that its caller cannot cancel it.</summary>
+    internal interface IReader
+    {
+        System.Threading.Tasks.Task<string> ReadAsync(string key);
+    }
+
+    /// <summary>An asynchronous port that takes its cancellation token last: allowed.</summary>
+    internal interface ITokenReader
+    {
+        System.Threading.Tasks.Task<string> ReadAsync(string key, System.Threading.CancellationToken cancellationToken);
+    }
+}

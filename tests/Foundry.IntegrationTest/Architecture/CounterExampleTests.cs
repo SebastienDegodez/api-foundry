@@ -161,6 +161,10 @@ public sealed class CounterExampleTests
         Assert.Equal([Fixtures + ".Application.Waiting.BlockingReader"], Rules.TypesBlockingOnATask(Application));
 
     [Fact]
+    public void Async_port_rule_fails_on_a_port_without_a_trailing_token_but_spares_one_with_it() =>
+        Assert.Equal([Fixtures + ".Application.Reading.IReader.ReadAsync"], Rules.AsyncMethodsWithoutTrailingToken(Application));
+
+    [Fact]
     public void Shared_rule_fails_on_a_shared_type_that_uses_a_feature() =>
         Assert.Contains(Fixtures + ".Features.Shared.SharedUsingAlpha",
             Rules.SharedUsesNoFeature(new Layer(Here, Fixtures + ".Features"), Fixtures + ".Features."));
