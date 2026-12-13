@@ -144,7 +144,7 @@ public sealed class CounterExampleTests
     [Fact]
     public void Domain_service_rule_fails_on_a_service_that_reads_through_a_port() =>
         Assert.Equal([Fixtures + ".Domain.Ordering.Services.PricingService"],
-            Rules.DomainServicesReferencingAPort(Domain, Rules.PortNames));
+            Rules.DomainServicesReferencingAPort(Domain, Rules.PortNames, new HashSet<string>(StringComparer.Ordinal)));
 
     [Fact]
     public void Command_rule_fails_on_a_handler_that_returns_a_value_or_takes_a_command_without_identifier() =>

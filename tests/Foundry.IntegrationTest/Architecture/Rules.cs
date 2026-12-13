@@ -193,11 +193,11 @@ internal static class Rules
     /// single entity) that reference a port matching <paramref name="ports"/>, directly or nested: a domain service
     /// reaches the outside through no port, its caller (an application use case) does.
     /// </summary>
-    public static string[] DomainServicesReferencingAPort(Layer layer, string ports, params string[] knownGaps) =>
+    public static string[] DomainServicesReferencingAPort(Layer layer, string ports, IReadOnlySet<string> services, params string[] knownGaps) =>
     [
         .. CecilTypes(layer).Values
             .Where(type => type.DeclaringType is null && !type.Name.StartsWith('<')
-                && System.Text.RegularExpressions.Regex.IsMatch(type.FullName, @"\.Services\."))
+                && (services.Contains(type.Name) || System.Text.RegularExpressions.Regex.IsMatch(type.FullName, @"\.Services\.")))
             .Where(type => Members(type).SelectMany(ReferencedTypes).SelectMany(NamesOf)
                 .Any(name => System.Text.RegularExpressions.Regex.IsMatch(name, ports)))
             .Select(type => type.FullName)
@@ -206,9 +206,17 @@ internal static class Rules
     ];
 
     /// <summary>
-    /// The use cases of the layer that handle a command (a <c>Handle</c> that takes a type named <c>*Command</c>) and break
-    /// CQS: the command carries no identifier of what it changes (a property typed <c>*Id</c> or <c>Guid</c>), or the handler
-    /// returns a value. A command returns nothing; a query changes nothing.
+    /// The names of the types declared in a <c>Services</c> folder of a context of the domain (<c>&lt;Context&gt;/Services/X.cs</c>):
+    /// the domain namespaces are flat, so the folder tells a domain service apart.
+    /// </summary>
+    public static IReadOnlySet<string> DomainServiceNames(string domainRoot) =>
+        SourceFiles(domainRoot, "*.cs").Where(file => file.Split('/') is [_, "Services", _])
+            .Select(Path.GetFileNameWithoutExtension).OfType<string>().ToHashSet(StringComparer.Ordinal);
+
+    /// <summary>
+    /// The use cases of the layer that handle a command (a public method that takes a type named <c>*Command</c>) and
+    /// break CQS: the command carries no identifier of what it changes (a property typed <c>*Id</c> other than the team space
+    /// that scopes it, or <c>Guid</c>), or the handler returns a value. A command returns nothing; a query changes nothing.
     /// </summary>
     public static string[] CommandHandlersBreakingCqs(Layer layer, params string[] knownGaps) =>
     [
@@ -221,12 +229,13 @@ internal static class Rules
 
     private static bool HandlesAnInvalidCommand(Type useCase) => useCase
         .GetMethods(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public)
-        .Where(method => method.Name == "Handle" && method.GetParameters() is [{ ParameterType: var command }] && command.Name.EndsWith("Command", StringComparison.Ordinal))
+        .Where(method => method.DeclaringType == useCase && method.GetParameters() is [{ ParameterType: var command }] && command.Name.EndsWith("Command", StringComparison.Ordinal))
         .Any(method => method.ReturnType != typeof(void) || !CarriesAnIdentifier(method.GetParameters()[0].ParameterType));
 
     private static bool CarriesAnIdentifier(Type command) => command
         .GetProperties(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public)
-        .Any(property => property.PropertyType == typeof(Guid) || property.PropertyType.Name.EndsWith("Id", StringComparison.Ordinal));
+        .Select(property => Nullable.GetUnderlyingType(property.PropertyType) ?? property.PropertyType)
+        .Any(type => type == typeof(Guid) || (type.Name.EndsWith("Id", StringComparison.Ordinal) && type.Name != "TeamSpaceId"));
 
     /// <summary>
     /// The classes of the layer (<paramref name="root"/>) that hold a port in a field or a constructor parameter, except the
@@ -252,7 +261,7 @@ internal static class Rules
 
     private static bool IsPort(string name, IReadOnlyDictionary<string, TypeDefinition> types, string root, string domainRoot) =>
         (name.StartsWith(root, StringComparison.Ordinal) && types.TryGetValue(name, out var definition) && definition.IsInterface)
-        || (name.StartsWith(domainRoot, StringComparison.Ordinal) && System.Text.RegularExpressions.Regex.IsMatch(name, @"\.I\w*Repository$"));
+        || (name.StartsWith(domainRoot, StringComparison.Ordinal) && System.Text.RegularExpressions.Regex.IsMatch(name, PortNames));
 
     /// <summary>The types a class holds: its fields and the parameters of its constructors.</summary>
     private static IEnumerable<TypeReference> HeldTypes(TypeDefinition type) =>
