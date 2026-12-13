@@ -6,7 +6,8 @@ namespace Foundry.UnitTest.Catalogue;
 /// <summary>
 /// The selection of the catalogue by the filter a person chooses (FR-101), on a branch no acceptance criterion reaches: the
 /// protocol filter offers REST, Events and GraphQL by their names (<c>REST</c>, <c>EVENT</c>, <c>GRAPHQL</c>), so a protocol
-/// the catalogue does not know (asked by another name over HTTP, its label included) keeps no API.
+/// the catalogue does not know (asked by another name over HTTP, its label included) keeps no API, and each of its names keeps
+/// the APIs served with it.
 /// </summary>
 public sealed class CatalogueSelectionTest
 {
@@ -25,6 +26,24 @@ public sealed class CatalogueSelectionTest
         Assert.Empty(kept);
     }
 
-    private static CatalogueEntry Entry(string name, ApiOwner owner) =>
-        new(new ServedApi(ApiIdentity.Of(name, "1.0.0"), ApiProtocol.Rest), new ApiImport(owner, new ImportDate(null)));
+    /// <summary>A protocol asked over HTTP by the name Microcks gives its services keeps the APIs served with it (FR-101).</summary>
+    [Theory]
+    [InlineData("REST", "acme-payments")]
+    [InlineData("EVENT", "orders-events")]
+    [InlineData("GRAPHQL", "catalog-graph")]
+    public void A_protocol_asked_by_its_Microcks_name_keeps_the_APIs_served_with_it(string protocol, string kept)
+    {
+        var entries = CatalogueEntries.MostRecentOf([
+            Entry("acme-payments", ApiOwner.Common()),
+            Entry("orders-events", ApiOwner.Common(), ApiProtocol.Events),
+            Entry("catalog-graph", ApiOwner.Common(), ApiProtocol.GraphQl),
+        ]);
+
+        var listed = entries.KeptBy(new CatalogueFilter(CatalogueScope.All, new ApiProtocol(protocol)));
+
+        Assert.Equal([kept], listed.Select(entry => entry.Api.Identity.Name.Value));
+    }
+
+    private static CatalogueEntry Entry(string name, ApiOwner owner, ApiProtocol? protocol = null) =>
+        new(new ServedApi(ApiIdentity.Of(name, "1.0.0"), protocol ?? ApiProtocol.Rest), new ApiImport(owner, new ImportDate(null)));
 }
