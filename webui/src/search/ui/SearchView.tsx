@@ -12,6 +12,6 @@ export const SearchView = ({ viewModel: vm }: SearchViewProps) => (
       aria-activedescendant={vm.chosen >= 0 ? `search-result-${vm.chosen}` : undefined}
       onFocus={vm.focus} onBlur={vm.blur} onChange={event => vm.type(event.target.value)} onKeyDown={vm.key} />
     {vm.query.trim() === '' ? <kbd aria-hidden="true">{vm.keys}</kbd> : null}
-    {vm.open ? <SearchResults label={vm.label} results={vm.results} chosen={vm.chosen} choose={vm.choose} /> : null}
+    {vm.open ? <SearchResults label={vm.label} results={vm.results} none={vm.none} more={vm.more} chosen={vm.chosen} choose={vm.choose} /> : null}
   </div>
 );

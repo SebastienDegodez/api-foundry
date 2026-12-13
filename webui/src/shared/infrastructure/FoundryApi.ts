@@ -14,6 +14,7 @@ import type {
   Cancellation,
   Catalogue,
   CatalogueFilter,
+  CatalogueSearch,
   Conformance,
   ContractAudit,
   ContractChange,
@@ -160,6 +161,8 @@ export interface FoundryApi {
   operationPage(name: string, operation: string): Promise<ApiPage>;
   // The proposed contract of an API without contract, by its name, as the last pass of the projection kept it (FR-107).
   proposedApiContract(name: string): Promise<ProposedApiContract>;
+  // The APIs, operations and fields of the catalogue whose name each word typed starts (FR-106).
+  searchCatalogue(text: string): Promise<CatalogueSearch>;
   // Only an administrator reads them.
   aiProviders(): Promise<AiProviders>;
   aiUsage(): Promise<AiUsage>;

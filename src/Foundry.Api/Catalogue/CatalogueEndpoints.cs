@@ -16,7 +16,8 @@ namespace Foundry.Api.Catalogue;
 /// <c>state</c> keeps the APIs without contract (<c>without-contract</c>) or those whose proposed contract is in review or
 /// accepted (<c>proposed</c>), or those with at least one contract / traffic divergence not accepted (<c>divergences</c>,
 /// « avec écarts », EP-001-S10); none, every state; any other value is a bare 400 (EP-001-S15). <c>GET /api/portal/apis/{name}/proposed-contract</c>:
-/// the proposed contract of an API without contract, its shape only (FR-107).
+/// the proposed contract of an API without contract, its shape only (FR-107). <c>GET /api/portal/search?q=</c>, signed in, no
+/// team space asked: the APIs, operations and fields of the catalogue whose name each word typed starts (FR-106).
 /// </summary>
 internal static class CatalogueEndpoints
 {
@@ -35,6 +36,9 @@ internal static class CatalogueEndpoints
         // its path escaped in the segment, and it is read back here.
         api.MapGet("/portal/apis/{name}/operations/{operation}", (string name, string operation, ReadApiOperationUseCase read) =>
             ApiOperationView.Of(read.Handle(new ReadApiOperationQuery(new ApiName(name), operation.Replace("%2F", "/", StringComparison.OrdinalIgnoreCase)))));
+        // EP-001-S05: the APIs, operations and fields whose name a word typed starts, as the last pass kept them (FR-106, NFR-02).
+        api.MapGet("/portal/search", (string? q, SearchCatalogueUseCase search) =>
+            CatalogueSearchView.Of(search.Handle(new SearchCatalogueQuery(q ?? string.Empty))));
         // EP-001-S15: the proposed contract of an API without contract, as the last pass kept it (FR-107, NFR-02).
         api.MapGet("/portal/apis/{name}/proposed-contract", (string name, ReadProposedContractUseCase read) =>
             ProposedContractPageView.Of(read.Handle(new ReadProposedContractQuery(new ApiName(name)))));

@@ -1,0 +1,60 @@
+openapi: 3.0.3
+info:
+  title: acme-payments
+  version: "2.2.0"
+  description: >-
+    acme-payments 2.2.0 as the search of the catalogue finds it after its import (EP-001-S05): refunds.split added,
+    refunds.cancel removed.
+paths:
+  /refunds:
+    post:
+      operationId: refunds.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [paymentId, amount]
+              properties:
+                paymentId:
+                  type: string
+                amount:
+                  type: integer
+                reason:
+                  type: string
+      responses:
+        '201':
+          description: The refund
+  /refunds/{refundId}:
+    parameters:
+      - name: refundId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: refunds.get
+      responses:
+        '200':
+          description: The refund
+  /refunds/{refundId}/split:
+    post:
+      operationId: refunds.split
+      parameters:
+        - name: refundId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                parts:
+                  type: integer
+      responses:
+        '200':
+          description: The refunds split

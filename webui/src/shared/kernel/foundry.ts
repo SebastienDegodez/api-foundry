@@ -570,6 +570,18 @@ export type ApiPage = {
   operations: OperationEntry[];
   operation: OperationPage | null;
 };
+// GET /api/portal/search?q= (EP-001-S05, FR-106): the APIs, operations and fields of the catalogue whose name each word
+// typed starts, the APIs first, then the operations, then the fields, 50 at most, and how many were found in all. A result
+// leads to the page of its API, or of its operation.
+export type CatalogueSearchResult = {
+  kind: 'api' | 'operation' | 'field';
+  api: string;
+  version: string;
+  owner: CatalogueOwner;
+  operation: string | null;
+  field: string | null;
+};
+export type CatalogueSearch = { results: CatalogueSearchResult[]; total: number };
 // The filters a person chooses (FR-101): « Toutes », « Mes API » (the teams of their identity) or « Communes », and a
 // protocol, none for every protocol; they add up.
 // The state filter (FR-101, EP-001-S15, EP-001-S10): the APIs without contract, those whose proposed contract is in review
