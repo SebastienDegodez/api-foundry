@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Xml.Linq;
 using Mono.Cecil;
 using NetArchTest.Rules;
@@ -80,17 +81,21 @@ internal static class Rules
     ];
 
     /// <summary>
-    /// The use cases of the layer that take another use case: as a parameter of their constructor, or through a class of
-    /// their own layer they take, however deep (renaming a use case into a service does not hide it). A use case reaches
-    /// another context through a port, an interface the adapter of Infrastructure implements.
+    /// The use cases of the layer that reference another use case in their IL: a constructor parameter, a field, a method
+    /// body that news or calls it (<c>new XUseCase(…)</c> counts), however deep through the concrete types of the layer they
+    /// reference (renaming a use case into a service does not hide it). A use case reaches another context through a port,
+    /// an interface the adapter of Infrastructure implements. Nested types of a use case count as the use case.
     /// </summary>
-    public static string[] UseCasesTakingAUseCase(Layer layer, params string[] knownGaps) =>
-    [
-        .. UseCases(layer)
-            .Where(useCase => TakesAUseCase(useCase, layer, [useCase]))
-            .Select(useCase => useCase.FullName!)
-            .Where(name => !knownGaps.Contains(name)),
-    ];
+    public static string[] UseCasesTakingAUseCase(Layer layer, params string[] knownGaps)
+    {
+        var types = CecilTypes(layer);
+        return [
+            .. UseCases(layer)
+                .Where(useCase => ReferencesAUseCase(useCase.FullName!, layer, types))
+                .Select(useCase => useCase.FullName!)
+                .Where(name => !knownGaps.Contains(name)),
+        ];
+    }
 
     /// <summary>The known gaps of <paramref name="rule"/> that no longer break it: each must leave its list.</summary>
     public static string[] StaleGaps(Func<string[], string[]> rule, IEnumerable<string> knownGaps)
@@ -99,17 +104,117 @@ internal static class Rules
         return [.. knownGaps.Where(gap => !breaking.Any(name => name.StartsWith(gap, StringComparison.Ordinal)))];
     }
 
-    private static bool TakesAUseCase(Type type, Layer layer, HashSet<Type> seen) =>
-        Constructors(type).SelectMany(parameters => parameters).Select(parameter => parameter.ParameterType)
-            .SelectMany(Unwrapped)
-            .Where(seen.Add)
-            .Any(taken => IsUseCase(taken)
-                || (taken.Assembly == layer.Assembly && taken is { IsInterface: false } && TakesAUseCase(taken, layer, seen)));
+    /// <summary>
+    /// Whether the type (a Cecil full name, nested types with <c>/</c>) references a use case of the layer, directly or
+    /// through the concrete classes of the layer it references. The types it references are read from the IL: a
+    /// constructor, a field, a method body (<c>new</c>, a call), a base type.
+    /// </summary>
+    private static bool ReferencesAUseCase(string start, Layer layer, IReadOnlyDictionary<string, TypeDefinition> types)
+    {
+        var seen = new HashSet<string>(StringComparer.Ordinal) { start };
+        var pending = new Stack<string>();
+        pending.Push(start);
+        while (pending.Count > 0)
+        {
+            var current = pending.Pop();
+            if (!types.TryGetValue(current, out var definition))
+            {
+                continue;
+            }
 
-    private static IEnumerable<Type> Unwrapped(Type type) =>
-        type.IsGenericType ? [type, .. type.GetGenericArguments().SelectMany(Unwrapped)] : [type];
+            foreach (var taken in Members(definition).SelectMany(ReferencedTypes).SelectMany(NamesOf))
+            {
+                if (taken == start || taken.StartsWith(start + "/", StringComparison.Ordinal) || !taken.StartsWith(layer.Namespace + ".", StringComparison.Ordinal))
+                {
+                    continue;
+                }
 
-    private static bool IsUseCase(Type type) => type.Name.EndsWith(UseCase, StringComparison.Ordinal);
+                if (IsUseCase(taken))
+                {
+                    return true;
+                }
+
+                if (types.TryGetValue(taken, out var concrete) && !concrete.IsInterface && seen.Add(taken))
+                {
+                    pending.Push(taken);
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>The Cecil types of the layer, nested types included, by full name: read once per assembly.</summary>
+    private static IReadOnlyDictionary<string, TypeDefinition> CecilTypes(Layer layer) =>
+        CecilCache.GetOrAdd(layer.Assembly, assembly =>
+        {
+            // The stream stays open: Cecil reads the method bodies lazily, from it.
+            var module = AssemblyDefinition.ReadAssembly(new MemoryStream(File.ReadAllBytes(assembly.Location))).MainModule;
+            return module.Types.SelectMany(Members).ToDictionary(type => type.FullName, StringComparer.Ordinal);
+        });
+
+    private static readonly ConcurrentDictionary<System.Reflection.Assembly, IReadOnlyDictionary<string, TypeDefinition>> CecilCache = new();
+
+    private static IEnumerable<TypeDefinition> Members(TypeDefinition type) =>
+        [type, .. type.NestedTypes.SelectMany(Members)];
+
+    /// <summary>The types a type refers to: its base, its fields, its method signatures and the operands of its IL.</summary>
+    private static IEnumerable<TypeReference> ReferencedTypes(TypeDefinition type)
+    {
+        if (type.BaseType is { } baseType)
+        {
+            yield return baseType;
+        }
+
+        foreach (var field in type.Fields)
+        {
+            yield return field.FieldType;
+        }
+
+        foreach (var method in type.Methods)
+        {
+            yield return method.ReturnType;
+            foreach (var parameter in method.Parameters)
+            {
+                yield return parameter.ParameterType;
+            }
+
+            if (!method.HasBody)
+            {
+                continue;
+            }
+
+            foreach (var instruction in method.Body.Instructions)
+            {
+                if (instruction.Operand is MemberReference { DeclaringType: { } declaring })
+                {
+                    yield return declaring;
+                }
+                else if (instruction.Operand is TypeReference operand)
+                {
+                    yield return operand;
+                }
+            }
+        }
+    }
+
+    /// <summary>The full names of a referenced type: its element type for an array, a reference or a generic instance, and its arguments.</summary>
+    private static IEnumerable<string> NamesOf(TypeReference type)
+    {
+        if (type is GenericInstanceType generic)
+        {
+            return [.. NamesOf(generic.ElementType), .. generic.GenericArguments.SelectMany(NamesOf)];
+        }
+
+        if (type is TypeSpecification specification)
+        {
+            return NamesOf(specification.ElementType);
+        }
+
+        return type is GenericParameter ? [] : [type.FullName];
+    }
+
+    private static bool IsUseCase(string fullName) => fullName[(Math.Max(fullName.LastIndexOf('.'), fullName.LastIndexOf('/')) + 1)..].EndsWith(UseCase, StringComparison.Ordinal);
 
     /// <summary>The use cases of the layer whose constructor takes more than <paramref name="most"/> parameters: one that needs more does several things.</summary>
     public static string[] UseCasesOverTheParameterBound(Layer layer, int most, params string[] knownGaps) =>

@@ -169,6 +169,12 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Application
         public object Use() => service;
     }
 
+    /// <summary>Counter-example: a use case that news another use case in a method body, where no constructor shows it.</summary>
+    internal sealed class NewingInAMethodUseCase
+    {
+        public object Use() => new ChainedUseCase();
+    }
+
     /// <summary>Counter-example: a use case that takes six parameters.</summary>
     internal sealed class CrowdedUseCase(object a, object b, object c, object d, object e, object f)
     {

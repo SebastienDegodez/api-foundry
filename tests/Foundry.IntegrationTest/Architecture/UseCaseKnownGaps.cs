@@ -20,6 +20,7 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Design.ProposeRepositoryContractExamplesUseCase",
         "Foundry.Application.Design.ProposeScenarioExamplesUseCase",
         "Foundry.Application.Design.RetrieveContractDeparturesUseCase",
+        "Foundry.Application.PipelineGeneration.RunPipelineGenerationUseCase",
         "Foundry.Application.Proposal.CorrectItemUseCase",
         "Foundry.Application.Proposal.DownloadContractLinksUseCase",
         "Foundry.Application.Proposal.DownloadScenarioWorkflowUseCase",
@@ -29,11 +30,13 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Proposal.PreviewContractCorrectionUseCase",
         "Foundry.Application.Proposal.PreviewContractUpdateUseCase",
         "Foundry.Application.Proposal.PreviewScenarioWorkflowsUseCase",
+        "Foundry.Application.Proposal.PreviewTrafficContractUseCase",
         "Foundry.Application.Proposal.PreviewTrafficWorkflowsUseCase",
         "Foundry.Application.Shared.Contract.CorrectContractUseCase",
         "Foundry.Application.Shared.Contract.UpdateContractToTrafficUseCase",
         "Foundry.Application.Shared.ContractAudits.AuditImportedContractUseCase",
         "Foundry.Application.Shared.Design.RetrieveChangeableImportedContractUseCase",
+        "Foundry.Application.Shared.TeamContext.RetrieveAutomaticAcceptanceUseCase",
     ];
 
     public static readonly string[] OverTheParameterBound =

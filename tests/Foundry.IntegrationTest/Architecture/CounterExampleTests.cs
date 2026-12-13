@@ -127,9 +127,20 @@ public sealed class CounterExampleTests
         Assert.Contains(Fixtures + ".Features.Shared.SharedUsingAlpha",
             Rules.SharedUsesNoFeature(new Layer(Here, Fixtures + ".Features"), Fixtures + ".Features."));
 
+    /// <summary>
+    /// The use cases that take or run another use case: a constructor parameter, a service it is built on, and a use case
+    /// that news another one in a method body. The guarded and pipeline fixtures run <c>GuardedUseCase</c> too.
+    /// </summary>
     [Fact]
-    public void Use_case_rule_fails_on_a_use_case_that_takes_another_use_case() =>
-        Assert.Equal([Fixtures + ".Application.ChainingUseCase", Fixtures + ".Application.HidingUseCase"],
+    public void Use_case_rule_fails_on_a_use_case_that_takes_or_news_another_use_case() =>
+        Assert.Equal(
+            [
+                Fixtures + ".Application.ChainingUseCase",
+                Fixtures + ".Application.HidingUseCase",
+                Fixtures + ".Application.NewingInAMethodUseCase",
+                Fixtures + ".Application.ProposeGuardedUseCase",
+                Fixtures + ".Application.RunPipelineGenerationUseCase",
+            ],
             Rules.UseCasesTakingAUseCase(Application).Order(StringComparer.Ordinal));
 
     [Fact]
