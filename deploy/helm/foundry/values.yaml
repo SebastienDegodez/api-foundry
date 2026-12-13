@@ -7,7 +7,7 @@
 # and ai.openai; samples/kind/install.sh installs it on kind.
 
 # Proposals, the decision journal and the contract audits live on `decisions.volume`
-# (or, for the first two, in SQLite: `storage.mode`),
+# (or, all three, in SQLite: `storage.mode`),
 # which every replica must share: with more than one replica the chart refuses to
 # render without it. Received traffic stays in each pod's memory (see
 # `service.sessionAffinity`).

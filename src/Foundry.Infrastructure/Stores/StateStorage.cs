@@ -14,8 +14,8 @@ namespace Foundry.Infrastructure.Stores;
 /// <c>foundry.storage.mode</c> (<c>FOUNDRY_STORAGE_MODE</c>, the chart's <c>storage.mode</c>): <c>file</c>, the default, in
 /// the folder of <c>foundry.decisions.directory</c>; <c>sqlite</c>, in the SQLite database of
 /// <c>foundry.storage.sqlite.path</c> (<c>FOUNDRY_STORAGE_SQLITE_PATH</c>), whose schema the chart's schema Job applies
-/// before the start. The same repositories and gateways either way: the proposals, the contracts proposed from the
-/// traffic and the decision journal.
+/// before the start. The same repositories and gateways either way: here the proposals, the contracts proposed from the
+/// traffic and the decision journal; the stores beside them in <see cref="StoreServices"/>.
 /// </summary>
 public static class StateStorage
 {

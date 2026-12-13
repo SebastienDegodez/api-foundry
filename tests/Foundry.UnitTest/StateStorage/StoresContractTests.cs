@@ -1,0 +1,222 @@
+using System.Globalization;
+using Foundry.Application.Design;
+using Foundry.Application.Proposal;
+using Foundry.Application.Shared.ContractAudits;
+using Foundry.Domain.Contract;
+using Foundry.Domain.Design;
+using Foundry.Domain.Proposal;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.ContractAudits;
+using Foundry.Infrastructure.Stores;
+using Foundry.UnitTest.ProposalAdapters;
+using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using ContractChange = Foundry.Domain.Proposal.ContractChange;
+using PullRequestState = Foundry.Domain.Proposal.PullRequestState;
+
+namespace Foundry.UnitTest.StateStorage;
+
+/// <summary>
+/// One suite of the stores of <c>StoreServices</c>, played against each adapter an instance may choose (#617, AC-04): the
+/// files of <c>foundry.decisions.directory</c> and the SQLite database whose schema the chart's schema project gives. Each
+/// adapter is built as a start of Foundry builds it, from <c>foundry.storage.mode</c> (<c>AddFoundryStores</c>); every
+/// reading comes from a new start, so that it survives a restart.
+/// </summary>
+public abstract class StoresContractTests : IDisposable
+{
+    private static readonly DateTimeOffset Noon = DateTimeOffset.Parse("2027-01-06T12:00:00Z", CultureInfo.InvariantCulture);
+    private static readonly TeamSpaceId Payments = new("payments-team");
+    private static readonly TeamSpaceId Claims = new("claims-team");
+    private static readonly RepositoryName Former = new(Forge.GitHub, "paiements/order-api");
+    private static readonly RepositoryName Declared = new(Forge.GitHub, "paiements/acme-payments");
+
+    protected string Folder { get; } = Directory.CreateTempSubdirectory("foundry-stores-").FullName;
+
+    /// <summary>The settings of a start in this suite's mode.</summary>
+    protected abstract Dictionary<string, string?> Settings();
+
+    [Fact]
+    public void Contract_changes_are_read_in_the_order_they_were_kept_by_their_team_space_only()
+    {
+        var stores = Start();
+        var correction = Change(ContractChange.Correction, "482", Noon);
+        var update = Change(ContractChange.Update, "497", Noon.AddMinutes(-5));
+        stores.ContractChanges.Record(Payments, correction);
+        stores.ContractChanges.Record(Claims, Change(ContractChange.Update, "12", Noon));
+        stores.ContractChanges.Record(Payments, update);
+
+        Assert.Equal([correction, update], Start().ContractChanges.Deliveries(Payments));
+        Assert.Empty(Start().ContractChanges.Deliveries(new TeamSpaceId("orders-team")));
+    }
+
+    // Two openings at the same time: the entries keep the order the journal kept them in.
+    [Fact]
+    public void Delivered_examples_keep_their_openings_and_one_settlement_per_pull_request_by_team_space()
+    {
+        var stores = Start();
+        var first = Opened("remboursement-partiel-25-eur", "482", Noon);
+        var second = Opened("refus-devise-inconnue", "497", Noon);
+        stores.DeliveredExamples.Record(Payments, first);
+        stores.DeliveredExamples.Record(Payments, second);
+        stores.DeliveredExamples.Record(Claims, Opened("sinistre-declare", "12", Noon));
+        var merged = Settled("497", PullRequestState.Merged, Noon.AddHours(1));
+
+        Assert.True(stores.DeliveredExamples.Settle(Payments, merged));
+        Assert.False(Start().DeliveredExamples.Settle(Payments, Settled("497", PullRequestState.Closed, Noon.AddHours(2))));
+        Assert.True(stores.DeliveredExamples.Settle(Claims, Settled("497", PullRequestState.Closed, Noon.AddHours(2))));
+
+        Assert.Equal([new ExampleDelivery(first, PullRequestState.Opened), new ExampleDelivery(second, PullRequestState.Merged)],
+            Start().DeliveredExamples.Journal(Payments).Entries());
+        Assert.Equal([Claims, Payments], Start().DeliveredExamples.TeamSpaces());
+    }
+
+    [Fact]
+    public void The_last_reading_of_Microcks_replaces_the_former_one_of_its_team_space_only()
+    {
+        var stores = Start();
+        Assert.Null(stores.MicrocksReadings.Read(Payments));
+        stores.MicrocksReadings.Write(Payments, Reading(Noon, MicrocksImport.NotImported, null));
+        stores.MicrocksReadings.Write(Claims, Reading(Noon, MicrocksImport.Imported, null));
+
+        stores.MicrocksReadings.Write(Payments, Reading(Noon.AddMinutes(10), MicrocksImport.NotYetInLaterVersion, new LastTest(TestOutcome.Failed, Noon)));
+
+        var read = Start().MicrocksReadings.Read(Payments)!;
+        Assert.Equal(Noon.AddMinutes(10), read.ReadAt);
+        Assert.Equal(Reading(Noon.AddMinutes(10), MicrocksImport.NotYetInLaterVersion, new LastTest(TestOutcome.Failed, Noon)).Examples, read.Examples);
+        Assert.Equal(MicrocksImport.Imported, Assert.Single(Start().MicrocksReadings.Read(Claims)!.Examples).State.Import.Kind);
+    }
+
+    [Fact]
+    public void Path_decisions_are_read_in_the_order_they_were_kept_by_their_team_space_only()
+    {
+        var stores = Start();
+        var confirmed = Decided(new PathConfirmation(Pattern("/payments/{paymentId}")), "Inès", Noon);
+        var corrected = Decided(new PathCorrection(Pattern("/refunds/{id}"), Pattern("/refunds/{refundId}")), "Malik", Noon.AddMinutes(5));
+        stores.PathDecisions.Record(Payments, confirmed);
+        stores.PathDecisions.Record(Claims, Decided(new PathConfirmation(Pattern("/claims/{claimId}")), "Inès", Noon));
+        stores.PathDecisions.Record(Payments, corrected);
+
+        var read = Start().PathDecisions.Decisions(Payments);
+
+        Assert.Equal([(confirmed.Stamp, "/payments/{paymentId}"), (corrected.Stamp, "/refunds/{id} /refunds/{refundId}")],
+            read.Select(decided => (decided.Stamp, Text(decided.Decision))));
+    }
+
+    [Fact]
+    public void Audits_are_replaced_by_source_and_keep_the_repository_until_git_answers_again()
+    {
+        var stores = Start();
+        stores.Audits.Replace(Payments, SourceKind.Git, Former, [Audited(SourceKind.Git, "order.yaml")]);
+        stores.Audits.Replace(Payments, SourceKind.Microcks, null, [Audited(SourceKind.Microcks, "Order API-1.0.yaml")]);
+        stores.Audits.Replace(Claims, SourceKind.File, null, [Audited(SourceKind.File, "claims.yaml")]);
+
+        Assert.Equal(Former, Start().Audits.Kept(Payments).ReadFrom);
+        Assert.Equal(["git:order.yaml", "microcks:Order API-1.0.yaml"], Keys(Payments));
+
+        var payment = Audited(SourceKind.Git, "acme-payments.yaml");
+        Start().Audits.Replace(Payments, SourceKind.Git, Declared, [payment]);
+
+        var kept = Start().Audits.Kept(Payments);
+        Assert.Equal(Declared, kept.ReadFrom);
+        Assert.Equal(["microcks:Order API-1.0.yaml", "git:acme-payments.yaml"], Keys(Payments));
+        Assert.Equal(payment, kept.Audits[^1]);
+        Assert.Equal(["file:claims.yaml"], Keys(Claims));
+        Assert.Equal(new AuditsKept([], null), Start().Audits.Kept(new TeamSpaceId("orders-team")));
+    }
+
+    public void Dispose()
+    {
+        SqliteConnection.ClearAllPools();
+        Directory.Delete(Folder, recursive: true);
+        GC.SuppressFinalize(this);
+    }
+
+    /// <summary>The stores of one start of Foundry in this suite's mode.</summary>
+    private Stores Start()
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(Settings()).Build();
+        var provider = new ServiceCollection().AddFoundryStores(configuration).BuildServiceProvider();
+        return new Stores(provider.GetRequiredService<IContractChangeJournalGateway>(), provider.GetRequiredService<IDeliveredExamplesJournalGateway>(),
+            provider.GetRequiredService<IMicrocksReadingStoreGateway>(), provider.GetRequiredService<IPathDecisionJournalGateway>(),
+            provider.GetRequiredService<IContractAuditsGateway>());
+    }
+
+    private List<string> Keys(TeamSpaceId teamSpace) => [.. Start().Audits.Kept(teamSpace).Audits.Select(audit => audit.Key())];
+
+    private static ContractChangeDelivered Change(ContractChange change, string number, DateTimeOffset at) =>
+        new(new ChangedContract(change, new DocumentPath("apis/acme-payments.yaml")),
+            new ContractChangeDelivered.DeliveredBy(new PullRequestAddress(Address(number)), new DecisionStamp(new Reviewer("Inès"), at)));
+
+    private static ExampleSubject Subject(string example) =>
+        new(ApiIdentity.Of("acme-payments", "2.3.0"), new ReviewItemKey(new OperationKey("refunds.create"), new ItemName(example)));
+
+    private static ExamplePullRequestOpened Opened(string example, string number, DateTimeOffset at) => new(
+        new DeliveredExample(Subject(example),
+            new ExampleReview(new ExampleProduction("traffic", new ValueOrigins(new[] { OriginKind.Traffic, OriginKind.Dictionary }.ToValueList())), new Reviewer("Inès"))),
+        new PullRequestOpening(
+            new PullRequestLocation(new PullRequestBranches(RepositoryBranch.Of(Forge.GitHub, "paiements/acme-payments", "main"), new BranchName("foundry/examples")),
+                new Uri(Address(number)), new PullRequestPin(number, new MergeCommit("4f2a9c1"))),
+            at));
+
+    private static PullRequestSettled Settled(string number, PullRequestState state, DateTimeOffset at) =>
+        new(new PullRequestAddress(Address(number)), new PullRequestSettlement(state, at));
+
+    private static string Address(string number) => "https://github.com/paiements/acme-payments/pull/" + number;
+
+    private static MicrocksReading Reading(DateTimeOffset at, MicrocksImport import, LastTest? test) => new(at,
+        [new ExampleReading(Subject("remboursement-partiel-25-eur"), new ExampleInMicrocks(
+            new ImportState(import, import == MicrocksImport.NotYetInLaterVersion ? new ApiVersion("2.4.0") : null), test))]);
+
+    private static PathPatternDecided Decided(IPathDecision decision, string decider, DateTimeOffset at) =>
+        new(decision, new PathDecisionStamp(new Decider(decider), at));
+
+    private static PathPattern Pattern(string text) => PathPattern.Parse(text, NamingOrigin.Person());
+
+    private static string Text(IPathDecision decision) => decision switch
+    {
+        PathConfirmation confirmation => confirmation.Pattern.Text(),
+        PathCorrection correction => correction.Proposed.Text() + " " + correction.Corrected.Text(),
+        _ => decision.ToString()!,
+    };
+
+    private static ContractAudited Audited(SourceKind source, string artifact)
+    {
+        var outline = new YamlContractOutlines().Outline("openapi: 3.0.3\ninfo:\n  title: acme-payments\n  version: '2.3.0'\npaths:\n  /payments:\n"
+            + "    post:\n      responses:\n        '201':\n          description: Created\n");
+        return new ContractAudited(
+            new ContractAudit(new AuditedContract(outline.Api, new ContractOrigin(source, artifact)), Ruleset.Foundry().Audit(outline)),
+            DateTimeOffset.Parse("2027-01-06T10:00:00.123Z", CultureInfo.InvariantCulture));
+    }
+
+    private sealed record Stores(
+        IContractChangeJournalGateway ContractChanges,
+        IDeliveredExamplesJournalGateway DeliveredExamples,
+        IMicrocksReadingStoreGateway MicrocksReadings,
+        IPathDecisionJournalGateway PathDecisions,
+        IContractAuditsGateway Audits);
+}
+
+/// <summary>The suite on the files of <c>foundry.decisions.directory</c>, the default mode.</summary>
+public sealed class FileStoresTests : StoresContractTests
+{
+    protected override Dictionary<string, string?> Settings() => new() { ["foundry:decisions:directory"] = Path.Combine(Folder, "decisions") };
+}
+
+/// <summary>The suite on a SQLite database whose schema is the one of the chart's schema project.</summary>
+public sealed class SqliteStoresTests : StoresContractTests
+{
+    private readonly string database;
+
+    public SqliteStoresTests()
+    {
+        database = SqliteSchema.AppliedIn(Folder);
+    }
+
+    protected override Dictionary<string, string?> Settings() => new()
+    {
+        ["foundry:storage:mode"] = "sqlite",
+        ["foundry:storage:sqlite:path"] = database,
+        ["foundry:decisions:directory"] = Path.Combine(Folder, "decisions"),
+    };
+}
