@@ -71,6 +71,8 @@ public static class CatalogueServices
         services.TryAddSingleton<ListMergedExamplesUseCase>();
         services.TryAddSingleton<IMergedExamplesGateway, ProposalMergedExamples>();
         services.TryAddSingleton<ProjectApiExamplesUseCase>();
+        // EP-001-S05: the search of the catalogue, on the index of the internal view kept in memory.
+        services.TryAddSingleton<SearchCatalogueUseCase>();
         return services;
     }
 

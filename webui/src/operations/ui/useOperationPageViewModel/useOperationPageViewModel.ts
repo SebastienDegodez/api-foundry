@@ -16,6 +16,8 @@ export type OperationPageViewModelInput = {
   api: OperationsGateway;
   // The name of the API whose page is open.
   name: string;
+  // The operation the page opens on, as its page names it (one the search found, EP-001-S05); none for the page of the API.
+  operation?: string | null;
   labels: Labels;
   onRefusal: (refusal: Refusal | null) => void;
   // Back to the catalogue.
@@ -52,11 +54,11 @@ const NOT_FOUND = 'OperationNotFound';
 
 const clipboard = (text: string) => navigator.clipboard.writeText(text);
 
-export function useOperationPageViewModel({ api, name, labels, onRefusal, onBack, copyText = clipboard }: OperationPageViewModelInput): OperationPageViewModel {
+export function useOperationPageViewModel({ api, name, operation: opening = null, labels, onRefusal, onBack, copyText = clipboard }: OperationPageViewModelInput): OperationPageViewModel {
   const label = useCallback((key: string, ...parameters: unknown[]) => labelOf(labels, key, ...parameters), [labels]);
   const reportRefusal = useEffectEvent((refusal: Refusal | null) => onRefusal(refusal));
   const [page, setPage] = useState<ApiPage | null>(null);
-  const [chosen, setChosen] = useState<string | null>(null);
+  const [chosen, setChosen] = useState<string | null>(opening);
   const [notFound, setNotFound] = useState<Refusal | null>(null);
   const [copied, setCopied] = useState(false);
   // The reading of one page through one gateway: another API or operation, a new gateway, or the end of the screen, closes

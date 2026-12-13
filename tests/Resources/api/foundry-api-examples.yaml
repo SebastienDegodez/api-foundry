@@ -573,6 +573,28 @@ operations:
           name: null
           version: null
           operations: []
+  # EP-001-S05: the search of the catalogue; the parity host's catalogue holds the HTTP API contract itself.
+  GET /api/portal/search:
+    found:
+      request:
+        parameters:
+          q: catalogue
+        headers:
+          Accept: application/json
+      response:
+        status: 200
+        mediaType: application/json
+        body:
+          results:
+            - kind: operation
+              api: Foundry HTTP API
+              version: reference
+              owner:
+                kind: unknown
+                teams: []
+              operation: CatalogueResource_catalogue
+              field: null
+          total: 1
   # EP-003-S02: the « Changements » page of an API the parity host's catalogue holds (the HTTP API contract itself).
   GET /api/portal/apis/{name}/changes:
     compared:

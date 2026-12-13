@@ -1045,6 +1045,61 @@ paths:
           description: "Error answered by the host"
       tags:
         - "catalogue"
+  /api/portal/search:
+    get:
+      operationId: "CatalogueResource_search"
+      description: "EP-001-S05 (FR-106, NFR-02): the APIs, operations and fields of the catalogue whose name each word of q starts (a name cut into words at - . _ / and at its capitals, without case nor accents), as the last pass of the projection kept them: the APIs, then the operations, then the fields, each kind the exact names first then in alphabetical order, 50 at most, with total, how many were found in all. The term is not written back: a term only a team keeps answers as a term no name holds."
+      parameters:
+        - name: "q"
+          in: "query"
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            application/json:
+              schema:
+                type: "object"
+                required: ["results", "total"]
+                properties:
+                  results:
+                    type: "array"
+                    maxItems: 50
+                    items:
+                      type: "object"
+                      required: ["kind", "api", "version", "owner", "operation", "field"]
+                      properties:
+                        kind:
+                          type: "string"
+                          enum: ["api", "operation", "field"]
+                        api:
+                          type: "string"
+                        version:
+                          type: "string"
+                        owner:
+                          type: "object"
+                          required: ["kind", "teams"]
+                          properties:
+                            kind:
+                              type: "string"
+                              enum: ["team", "common", "unknown"]
+                            teams:
+                              type: "array"
+                              items:
+                                type: "string"
+                        operation:
+                          type: "string"
+                          nullable: true
+                        field:
+                          type: "string"
+                          nullable: true
+                  total:
+                    type: "integer"
+        default:
+          description: "Error answered by the host"
+      tags:
+        - "catalogue"
   /api/portal/apis/{name}/changes:
     get:
       operationId: "CatalogueResource_changes"

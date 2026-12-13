@@ -1220,9 +1220,16 @@ paths:
                       "ui.review.withdrawn": "{0} withdrawn",
                       "ui.screens": "Screens",
                       "ui.search.api": "API in Microcks",
+                      "ui.search.kind.api": "API",
+                      "ui.search.kind.field": "Field",
+                      "ui.search.kind.operation": "Operation",
                       "ui.search.label": "Search",
-                      "ui.search.none": "Nothing matches",
-                      "ui.search.placeholder": "Search APIs or screens",
+                      "ui.search.more": "{0} of {1} results: refine the search",
+                      "ui.search.noneFor": "No result for \"{0}\"",
+                      "ui.search.placeholder": "Search APIs, operations, fields or screens",
+                      "ui.search.result.api": "{0} · {1} · version {2}",
+                      "ui.search.result.field": "{0} in {1} · {2}",
+                      "ui.search.result.operation": "{0} · {1}",
                       "ui.search.screen": "Screen",
                       "ui.settings.api": "API",
                       "ui.settings.divergences": "Divergence handling",
@@ -5052,6 +5059,36 @@ paths:
                           ]
                         }}
                     }
+  /api/portal/search:
+    get:
+      operationId: searchCatalogue
+      summary: 'The APIs, operations and fields of the catalogue whose names hold a word starting with each word typed, accents and case ignored: APIs, then operations, then fields, exact names first, then by name; at most 50, with how many were found (EP-001-S05, FR-106). One example, dispatched on the text typed.'
+      parameters:
+        - name: q
+          in: query
+          required: false
+          schema: {type: string}
+          examples:
+            refund: {value: refund}
+      responses:
+        '200':
+          description: What the catalogue found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CatalogueSearch'
+              examples:
+                refund:
+                  value:
+                    {
+                      "results": [
+                        {"kind": "operation", "api": "acme-payments", "version": "2.3.0", "owner": {"kind": "team", "teams": ["payments-team"]},
+                         "operation": "refunds.create", "field": null},
+                        {"kind": "field", "api": "acme-payments", "version": "2.3.0", "owner": {"kind": "team", "teams": ["payments-team"]},
+                         "operation": "refunds.create", "field": "reason"}
+                      ],
+                      "total": 2
+                    }
   /api/team-memory:
     get:
       operationId: teamMemory
@@ -7414,6 +7451,24 @@ components:
         stale: {type: boolean}
         operations: {type: array, items: {type: object}}
         operation: {type: [object, 'null']}
+    CatalogueSearch:
+      type: object
+      required: [results, total]
+      properties:
+        results:
+          type: array
+          maxItems: 50
+          items:
+            type: object
+            required: [kind, api, version, owner, operation, field]
+            properties:
+              kind: {type: string, enum: [api, operation, field]}
+              api: {type: string}
+              version: {type: string}
+              owner: {type: object}
+              operation: {type: [string, 'null']}
+              field: {type: [string, 'null']}
+        total: {type: integer}
     CatalogueProposal:
       type: [object, 'null']
       required: [state, at]
