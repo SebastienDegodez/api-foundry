@@ -146,8 +146,9 @@ public sealed partial class StateStorageSteps
     {
         var contracts = new InMemoryContracts();
         var traffic = new InMemoryObservedTraffic();
-        var teamContracts = new TeamContractSources(new ApiOwnership(contracts, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(contracts))), contracts,
-            new TeamDeclaredContractFiles(new RetrieveDeclaredContractFilesUseCase(contracts)), new RepositoryDeclaration(contracts), contracts, contracts);
+        var ownership = new OwnedApis(contracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(contracts)), new InMemoryContractReader());
+        var teamContracts = new TeamContractSources(ownership, contracts,
+            new TeamDeclaredContractFiles(new TeamSpaceContracts(contracts)), new RepositoryDeclaration(contracts), contracts, contracts);
         var observedExchanges = new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic));
         return new ListPathPatternsUseCase(new PathPatterns(teamContracts, new InMemoryContractReader(), observedExchanges,
             new TeamDictionaryFiles(new TeamSpaceSettings(new NoDictionaries(), ITeamAiChoicesGateway.None())), journal));
@@ -166,8 +167,9 @@ public sealed partial class StateStorageSteps
     private static string AuditsReading(IContractAuditsGateway audits, TeamSpaceId teamSpace)
     {
         var sources = new InMemorySources();
-        var owned = new OwnedAudits(audits, new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
-            new TeamDeclaredRepositories(new RetrieveDeclaredContractFilesUseCase(sources)), new TeamPrimarySources(new RetrievePrimarySourceUseCase(new GitIsPrimary())));
+        var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
+        var owned = new OwnedAudits(audits, ownership,
+            new TeamDeclaredRepositories(new TeamSpaceContracts(sources)), new TeamPrimarySources(new TeamSpacePrimarySources(new GitIsPrimary())));
         var listed = new ListContractAuditsUseCase(owned).List(teamSpace);
         var retrieve = new RetrieveContractAuditUseCase(owned);
         return Json(listed) + '\n' + string.Join('\n', listed.Contracts.Select(contract => Json(retrieve.Retrieve(teamSpace, contract.Key))));
