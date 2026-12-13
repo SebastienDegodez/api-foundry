@@ -206,7 +206,8 @@ public sealed class CatalogueIsolationApiTest(SharedInfrastructure infrastructur
         new FileDecisionJournal(decisions).Record(PaymentsTeam, new ProposalItemDecided(
             new DecidedItem(new ProposalId("proposal-1"), new ReviewItemKey(new OperationKey("refunds.create"), new ItemName("refund-1"))),
             new Ruling(new Verdict(VerdictKind.Rejected, new DecisionReason("valeur fictive non représentative")), new DecisionStamp(new Reviewer("ines"), Pass))));
-        var ruleset = new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(new FileSystemTeamAuditRules(teamSpaces)))).Of(PaymentsTeam);
+        var ruleset = new TeamAuditRuleChoices(new TeamSpaceAuditRules(new FileSystemTeamAuditRules(teamSpaces)))
+            .Of(PaymentsTeam).RulesetOf(PaymentsTeam);
         var audit = new AuditContractUseCase(new YamlContractOutlines(), ruleset)
             .Audit(new ContractOrigin(SourceKind.Microcks, "acme-payments-2.3.0.yaml"), File.ReadAllText(Contract("acme-payments-2.3.0-audited.yaml")));
         new FileContractAudits(decisions).Replace(PaymentsTeam, SourceKind.Microcks, null, [new ContractAudited(audit, Pass)]);

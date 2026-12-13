@@ -143,7 +143,7 @@ Context: Contract governance (published in `Foundry.Application.Shared.ContractA
 | Trigger | Query | `AuditImportedContract` | `Api: ApiIdentity`, `Owner: ApiOwner`, `AuditedPrint: text?` |
 | Reads | Query | `IDesignImportedContractTexts.TextOf` (Test design, published; the text of the contract, as Contract governance's `IImportedContractTexts` reads it) | `Api: ApiIdentity` → `PublishedImportedContractText?` (`Artifact: text`, `Content: text`, raw; no type of the Test design domain; the Catalogue adapter translates it into `ImportedContractText`), none when Microcks holds no contract for it; `MicrocksUnavailable` when Microcks does not answer |
 | Reads | Port | `IMicrocksContractsGateway.ContractOf` (by `IDesignImportedContractTexts`) | the contract of the API as Microcks holds it |
-| Reads | Service | `TeamRulesets` (with `ITeamSpaceAuditRules`, Team context) | the ruleset of the owner team (`.foundry/rules/audit.yaml`, else `foundry v1`); `foundry v1` for a common API or an API of two teams |
+| Reads | Service | `IAuditRuleChoices` (`TeamAuditChoices`, with `ITeamSpaceAuditRules`, Team context) | the ruleset of the owner team (`.foundry/rules/audit.yaml`, else `foundry v1`); `foundry v1` for a common API or an API of two teams |
 | Reads | Port | `IContractOutlines` | the outline of the contract the rules read |
 | Outcome | Read Model | `ImportedContractAudit` | `Outcome: ImportedContractAuditOutcome` (`Unchanged`, `Audited`, `Failed`), `Print: text?` (the SHA-256 print of the text read, `ContractPrint`), `Errors: int`, `Warnings: int`, `FailureReason: text?` (a reason code only) |
 

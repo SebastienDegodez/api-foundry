@@ -5,11 +5,11 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Application.ContractAudits;
 
 /// <summary>Lists the rules a team space audits with, each at its setting, and the ruleset that holds them (E1.18).</summary>
-public sealed class ListAuditRulesUseCase(TeamRulesets rulesets)
+public sealed class ListAuditRulesUseCase(IAuditRuleChoices choices)
 {
     public AuditRuleListViewModel List(TeamSpaceId teamSpaceId)
     {
-        var ruleset = rulesets.Of(teamSpaceId);
+        var ruleset = choices.Of(teamSpaceId).RulesetOf(teamSpaceId);
         return new AuditRuleListViewModel(ruleset.Identity.Text(), [.. ruleset.Rules.Values.Select(Row)]);
     }
 
