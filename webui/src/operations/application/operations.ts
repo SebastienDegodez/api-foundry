@@ -2,7 +2,7 @@
 // fields of a request, of their types and of the rules of the contract. Every fact (which fields, which type, which
 // bound) is Foundry's, read in the contract of the version in force: the page only writes them in the person's language,
 // never as the contract writes them (« entier », not « integer »).
-import type { ApiPage, CatalogueOwner, FieldBound, FieldType, OperationEntry, OperationField } from '../../shared/kernel/foundry';
+import type { ApiPage, CatalogueOwner, FieldBound, FieldType, OperationEntry, OperationExample, OperationExamples, OperationField } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
 import { dayAndTime } from '../../shared/kernel/written';
 
@@ -126,4 +126,51 @@ export function verifiedText(label: Label, page: Pick<ApiPage, 'verifiedAt' | 's
   }
   const text = label('ui.operations.verified', verified.join(' '));
   return page.stale ? label('ui.operations.stale', text) : text;
+}
+
+// One example of the operation as the page writes it (EP-001-S07, FR-104, NFR-02): its name, « nominal » or « erreur 422 »
+// (« erreur » when Foundry knows no status), its technique, the provenance of its values by their kinds of origin (never
+// a value), then « relu et livré » with « relu par Inès Garnier le 2026-12-08 » for an example a person reviewed, or
+// « accepté par la règle automatique, non relu » with the day it was delivered for one the team's rule accepted.
+export type ExampleLine = { key: string; name: string; kind: string; technique: string; provenance: string; standing: string; by: string };
+
+export type ExampleLines = { reviewed: ExampleLine[]; automatic: ExampleLine[] };
+
+function exampleKindText(label: Label, example: OperationExample): string {
+  if (example.kind === 'nominal') {
+    return label('ui.operations.examples.nominal');
+  }
+  return example.status ? label('ui.operations.examples.error', example.status) : label('ui.operations.examples.errorUnknown');
+}
+
+function provenanceText(label: Label, origins: string[]): string {
+  return origins.length > 0
+    ? label('ui.operations.examples.provenance', origins.map(kind => label(`ui.origin.kind.${kind}`)).join(', '))
+    : label('ui.operations.examples.noProvenance');
+}
+
+function reviewerText(label: Label, example: OperationExample): string {
+  const day = dayAndTime(example.reviewedAt)?.[0];
+  return day ? label('ui.operations.examples.reviewedBy', example.reviewedBy, day) : label('ui.operations.examples.reviewedByUndated', example.reviewedBy);
+}
+
+function lineOf(label: Label, technique: (code: string) => string, example: OperationExample, reviewed: boolean): ExampleLine {
+  return {
+    key: example.example,
+    name: example.example,
+    kind: exampleKindText(label, example),
+    technique: label('ui.operations.examples.technique', technique(example.technique)),
+    provenance: provenanceText(label, example.origins),
+    standing: label(reviewed ? 'ui.operations.examples.reviewed' : 'ui.operations.examples.automatic'),
+    by: reviewed ? reviewerText(label, example) : label('ui.operations.examples.delivered', dayAndTime(example.deliveredAt)?.[0] ?? '')
+  };
+}
+
+// The examples of the operation in Foundry's order: those a person reviewed, then apart those the team's rule accepted;
+// none before Foundry answered them.
+export function exampleLines(label: Label, technique: (code: string) => string, examples: OperationExamples | null | undefined): ExampleLines {
+  return {
+    reviewed: (examples?.reviewed ?? []).map(example => lineOf(label, technique, example, true)),
+    automatic: (examples?.automatic ?? []).map(example => lineOf(label, technique, example, false))
+  };
 }

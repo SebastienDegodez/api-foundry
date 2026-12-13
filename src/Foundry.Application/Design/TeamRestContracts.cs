@@ -8,12 +8,12 @@ namespace Foundry.Application.Design;
 /// The contracts of a team space (<c>ListTeamContracts</c>) read as REST contracts, those of its bound repository first; a
 /// contract Foundry cannot read is left out. Reads only.
 /// </summary>
-internal sealed class TeamRestContracts(ListTeamContractsUseCase teamContracts, IContractReaderGateway contractReader)
+internal sealed class TeamRestContracts(TeamContractSources teamContracts, IContractReaderGateway contractReader)
 {
     /// <summary>The contracts read, git first, and the sources that did not answer.</summary>
     internal Read Of(TeamSpaceId teamSpaceId)
     {
-        var contracts = teamContracts.List(teamSpaceId);
+        var contracts = teamContracts.Of(teamSpaceId);
         return new Read(
             [.. contracts.Contracts.OrderBy(contract => ApiTrafficCandidates.Git != contract.Source).Select(Readable).OfType<ReadContract>()],
             [.. contracts.Unreached]);

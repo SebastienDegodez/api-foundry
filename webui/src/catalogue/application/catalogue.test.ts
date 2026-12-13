@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ageText, auditText, catalogueRows, divergencesText, importText, ownerText, proposalText, verificationText, recentChangeLines, verifiedOnText } from './catalogue';
+import { ageText, auditText, catalogueRows, divergencesText, examplesText, importText, ownerText, proposalText, verificationText, recentChangeLines, verifiedOnText } from './catalogue';
 
 const label = (key: string, ...parameters: unknown[]) => [key, ...parameters].join('|');
 // Instants written in the time of the machine that runs the tests, as the person's browser reads them.
@@ -38,15 +38,18 @@ describe('catalogue', () => {
     expect(catalogueRows(label, [
       { name: 'acme-payments', version: '2.3.0', protocol: 'REST', owner: { kind: 'team', teams: ['payments-team'] }, importedAt: local(2026, 12, 9, 10, 12),
         audit: { errors: 2, warnings: 5, auditedAt: local(2026, 12, 9, 10, 20), failedAt: null },
-        divergences: { breaking: 0, nonBreaking: 0, accepted: 0, checkedAt: local(2026, 12, 9, 8, 0), ageMinutes: 120 } },
+        divergences: { breaking: 0, nonBreaking: 0, accepted: 0, checkedAt: local(2026, 12, 9, 8, 0), ageMinutes: 120 },
+        examples: { reviewed: 12, deliveredAt: local(2026, 12, 8, 16, 30) } },
       { name: 'legacy-invoices', version: '1.0.0', protocol: 'REST', owner: { kind: 'unknown', teams: [] }, importedAt: null,
         audit: { errors: null, warnings: null, auditedAt: null, failedAt: local(2026, 12, 9, 10, 20) } }
     ])).toEqual([
       { key: 'acme-payments 2.3.0', name: 'acme-payments', owner: 'payments-team', kind: 'team', version: 'v2.3.0', imported: 'ui.catalogue.imported|2026-12-09|10:12',
         audit: 'ui.catalogue.audit.summary|ui.catalogue.audit.errors.many|2|ui.catalogue.audit.warnings.many|5|2026-12-09|10:20', auditFailed: false, proposal: null,
-        divergences: 'ui.catalogue.divergences.checked|ui.catalogue.divergences.none|ui.catalogue.verified|ui.catalogue.age.hours|2' },
+        divergences: 'ui.catalogue.divergences.checked|ui.catalogue.divergences.none|ui.catalogue.verified|ui.catalogue.age.hours|2',
+        examples: 'ui.catalogue.examples.dated|ui.catalogue.examples.many|12|2026-12-08' },
       { key: 'legacy-invoices 1.0.0', name: 'legacy-invoices', owner: 'ui.catalogue.owner.unknown', kind: 'unknown', version: 'v1.0.0', imported: 'ui.catalogue.importedUnknown',
-        audit: 'ui.catalogue.audit.failed|2026-12-09|10:20', auditFailed: true, proposal: null, divergences: 'ui.catalogue.divergences.notObserved' }
+        audit: 'ui.catalogue.audit.failed|2026-12-09|10:20', auditFailed: true, proposal: null, divergences: 'ui.catalogue.divergences.notObserved',
+        examples: 'ui.catalogue.examples.zero|0' }
     ]);
   });
 
@@ -59,8 +62,29 @@ describe('catalogue', () => {
     ])).toEqual([
       { key: 'loyalty-points 0.1.0', name: 'loyalty-points', owner: 'loyalty-team', kind: 'team', version: 'v0.1.0', imported: 'ui.catalogue.withoutContract',
         audit: 'ui.catalogue.audit.notYet', auditFailed: false, proposal: 'ui.catalogue.proposal.inReview|2026-12-04',
-        divergences: 'ui.catalogue.divergences.notObserved' }
+        divergences: 'ui.catalogue.divergences.notObserved', examples: 'ui.catalogue.examples.zero|0' }
     ]);
+  });
+
+  // EP-001-S07 (FR-102, FR-104): the examples a person reviewed and a merged pull request delivered, dated by the day the
+  // last of them merged; « aucun exemple relu et livré » otherwise; never « vérifié » (AC-04).
+  const examples = (key: string, ...parameters: unknown[]) => ({
+    'ui.catalogue.examples.zero': 'aucun exemple relu et livré',
+    'ui.catalogue.examples.one': `${parameters[0]} exemple relu et livré`,
+    'ui.catalogue.examples.many': `${parameters[0]} exemples relus et livrés`,
+    'ui.catalogue.examples.dated': `${parameters[0]} au ${parameters[1]}`
+  })[key] ?? key;
+
+  it.each([
+    [{ reviewed: 12, deliveredAt: local(2026, 12, 8, 16, 30) }, '12 exemples relus et livrés au 2026-12-08'],
+    [{ reviewed: 1, deliveredAt: local(2026, 12, 5, 9, 0) }, '1 exemple relu et livré au 2026-12-05'],
+    [{ reviewed: 0, deliveredAt: null }, 'aucun exemple relu et livré'],
+    [{ reviewed: 3, deliveredAt: 'not a date' }, '3 exemples relus et livrés'],
+    [null, 'aucun exemple relu et livré'],
+    [undefined, 'aucun exemple relu et livré']
+  ])('writes the examples reviewed and delivered %j as « %s », never « vérifié »', (counted, text) => {
+    expect(examplesText(examples, counted)).toBe(text);
+    expect(examplesText(examples, counted)).not.toMatch(/vérifié/);
   });
 
   const proposals = (key: string, ...parameters: unknown[]) => ({

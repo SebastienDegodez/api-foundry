@@ -4,7 +4,7 @@ namespace Foundry.Domain.Proposal;
 
 /// <summary>
 /// Who accepted each item of one proposal, as the decision journal kept it (E1.13, FR-104): for an item, the person of
-/// its last acceptance. The team's rule and a pull request opening accept nothing here.
+/// its last acceptance and its instant. The team's rule and a pull request opening accept nothing here.
 /// </summary>
 public sealed class ItemReviewers
 {
@@ -23,9 +23,9 @@ public sealed class ItemReviewers
             .ToValueList());
     }
 
-    /// <summary>The person who last accepted this item; the team's rule when nobody did.</summary>
-    internal Reviewer Of(ReviewItemKey key)
+    /// <summary>The person who last accepted this item and when; the team's rule, undated, when nobody did.</summary>
+    internal ExampleAcceptance Of(ReviewItemKey key)
     {
-        return acceptances.LastOrDefault(decided => decided.Decides(key))?.Reviewer() ?? Reviewer.TeamRule;
+        return acceptances.LastOrDefault(decided => decided.Decides(key))?.Acceptance() ?? ExampleAcceptance.TeamRule;
     }
 }

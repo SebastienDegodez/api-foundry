@@ -14,9 +14,9 @@ public sealed record ProposalItemDecided(DecidedItem Item, Ruling Ruling)
         return Item.Key == key;
     }
 
-    /// <summary>Who decided.</summary>
-    internal Reviewer Reviewer()
+    /// <summary>Who decided, and when, as the acceptance of a delivered example.</summary>
+    internal ExampleAcceptance Acceptance()
     {
-        return Ruling.Reviewer();
+        return new ExampleAcceptance(Ruling.Reviewer(), Ruling.Stamp.DecidedAt);
     }
 }
