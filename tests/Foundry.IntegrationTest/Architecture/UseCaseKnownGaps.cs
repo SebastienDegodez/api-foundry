@@ -10,8 +10,6 @@ internal static class UseCaseKnownGaps
     public static readonly string[] TakingAUseCase =
     [
         "Foundry.Application.Catalogue.ProjectCatalogueUseCase",
-        "Foundry.Application.ContractAudits.AuditContractsUseCase",
-        "Foundry.Application.ContractAudits.ListContractAuditsUseCase",
         "Foundry.Application.ContractAudits.ListContractSourcesUseCase",
         "Foundry.Application.Design.ConfirmPathPatternUseCase",
         "Foundry.Application.Design.CorrectPathPatternUseCase",
@@ -41,7 +39,6 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Shared.Contract.CorrectContractUseCase",
         "Foundry.Application.Shared.Contract.UpdateContractToTrafficUseCase",
         "Foundry.Application.Shared.ContractAudits.AuditImportedContractUseCase",
-        "Foundry.Application.Shared.ContractAudits.RetrieveContractAuditUseCase",
         "Foundry.Application.Shared.Design.RetrieveChangeableImportedContractUseCase",
     ];
 

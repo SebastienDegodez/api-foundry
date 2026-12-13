@@ -113,7 +113,7 @@ public sealed class OwnedAuditsTests
     {
         var ownership = new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources)));
         var declared = new RetrieveDeclaredContractFilesUseCase(sources);
-        var owned = new OwnedAudits(sources, ownership, new TeamDeclaredRepositories(declared), new RetrievePrimarySourceUseCase(new Designated(primary)));
+        var owned = new OwnedAudits(sources, ownership, new TeamDeclaredRepositories(declared), new TeamPrimarySources(new RetrievePrimarySourceUseCase(new Designated(primary))));
         var audit = new AuditContractsUseCase(
             new DesignTeamContracts(new ListTeamContractsUseCase(new TeamContractSources(ownership, sources, new TeamDeclaredContractFiles(declared), new RepositoryDeclaration(sources), sources, sources))),
             sources,

@@ -61,7 +61,7 @@ public sealed partial class ApiOwnershipSteps
     {
         var ownership = new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources)));
         var declaredFiles = new RetrieveDeclaredContractFilesUseCase(sources);
-        var primary = new RetrievePrimarySourceUseCase(new GitIsPrimary());
+        var primary = new TeamPrimarySources(new RetrievePrimarySourceUseCase(new GitIsPrimary()));
         var owned = new OwnedAudits(sources, ownership, new TeamDeclaredRepositories(declaredFiles), primary);
         listImportedApis = new ListImportedApisUseCase(ownership);
         generateExamples = new GenerateExamplesUseCase(
