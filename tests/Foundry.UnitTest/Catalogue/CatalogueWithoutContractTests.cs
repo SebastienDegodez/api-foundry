@@ -8,6 +8,7 @@ using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.ContractCompatibility;
+using Foundry.Infrastructure.Design;
 
 namespace Foundry.UnitTest.Catalogue;
 
@@ -99,7 +100,7 @@ public sealed class CatalogueWithoutContractTests
     {
         var shapes = new YamlContractShapes();
         new ProjectCatalogueUseCase(
-            new ApiOwnership(sources, new IdentifyRepositoryOwnerUseCase(sources)),
+            new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
             new AuditImportedContractUseCase(
                 new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new RetrieveAuditRuleChoicesUseCase(sources))),
             new PullRequestContracts(sources),
