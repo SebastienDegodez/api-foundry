@@ -16,6 +16,8 @@ using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
+using Foundry.Application.TeamSpace;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -66,10 +68,10 @@ public sealed partial class OperationContextSteps
     {
         var shapes = new YamlContractShapes();
         project = new ProjectCatalogueUseCase(
-            new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
+            new ApiOwnership(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources))),
             new RestApiIndicators(
                 new ContractGovernanceAudits(new AuditImportedContractUseCase(
-                    new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new TeamAuditRuleChoices(new RetrieveAuditRuleChoicesUseCase(sources))))),
+                    new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources))))),
                 new ProposedVersionComparer(
                     new PullRequestContracts(sources),
                     new ContractGovernanceVersions(new IdentifyContractVersionUseCase(shapes)),
