@@ -74,7 +74,8 @@ Keep this table and the `commands` block of `skraft-config.json` identical in me
 
 ## Use case rules
 
-- A use case never takes, calls or reaches another use case, directly or through a service, a component or a port adapter written for it. No exception.
+- Each use case is independent of every other: it never depends on another use case, directly or indirectly (through a service, a component, a port or an adapter that calls one). No exception.
+- An Infrastructure adapter never depends on a use case; only `Foundry.Api` and `Foundry.Cli` call use cases.
 - Put each use case in its own folder `src/Foundry.Application/<Feature>/<UseCase>/`, with its command or query and the view models only it returns; never in `Shared/`.
 - Name a class `*UseCase` only when an entry point (`Foundry.Api`, `Foundry.Cli`) calls it.
 - Share logic between use cases through an aggregate, a domain service or a domain event, never through another use case or a port.
