@@ -5,13 +5,15 @@ namespace Foundry.Infrastructure.Catalogue;
 /// <summary>
 /// One replica projects the catalogue at a time (FR-101): a pass runs under the exclusive lock of
 /// <c>.catalogue/projection.lock</c> in the directory shared by the replicas, taken without waiting; a replica that finds
-/// it held skips its pass, the other one is writing the same catalogue.
+/// it held skips its pass, the other one is writing the same catalogue. When one replica alone writes the state (the
+/// <c>sqlite</c> storage mode, PRD of the portal §12), <see cref="OneReplica"/> is a lock of the process only, with no file.
 /// </summary>
 public sealed class CatalogueProjectionLock
 {
     private const string FileName = "projection.lock";
 
-    private readonly string file;
+    private readonly string? file;
+    private readonly Lock process = new();
 
     /// <param name="directory">The folder shared by the replicas (<c>foundry.decisions.directory</c>).</param>
     public CatalogueProjectionLock(string directory)
@@ -20,27 +22,50 @@ public sealed class CatalogueProjectionLock
         file = Path.Combine(Path.GetFullPath(directory), FileCatalogueStore.Folder, FileName);
     }
 
-    /// <summary>Runs the pass alone, and tells whether it ran: false when another replica holds the lock.</summary>
+    private CatalogueProjectionLock()
+    {
+    }
+
+    /// <summary>The lock of an instance whose state one replica alone writes: a pass of another thread is skipped, no file is touched.</summary>
+    public static CatalogueProjectionLock OneReplica() => new();
+
+    /// <summary>Runs the pass alone, and tells whether it ran: false when another pass, of this replica or another one, holds the lock.</summary>
     public bool Alone(Action pass)
     {
         ArgumentNullException.ThrowIfNull(pass);
+        if (file is null)
+        {
+            return InProcess(process, pass);
+        }
+
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        if (!StoreFiles.InProcess(file).TryEnter())
+        return InProcess(StoreFiles.InProcess(file), () => RunUnderFileLock(file, pass));
+    }
+
+    private static bool InProcess(Lock held, Action pass) => InProcess(held, () =>
+    {
+        pass();
+        return true;
+    });
+
+    private static bool InProcess(Lock held, Func<bool> pass)
+    {
+        if (!held.TryEnter())
         {
             return false;
         }
 
         try
         {
-            return RunUnderFileLock(pass);
+            return pass();
         }
         finally
         {
-            StoreFiles.InProcess(file).Exit();
+            held.Exit();
         }
     }
 
-    private bool RunUnderFileLock(Action pass)
+    private static bool RunUnderFileLock(string file, Action pass)
     {
         StoreFiles.RefuseLinks(file);
         FileStream exclusive;

@@ -28,7 +28,7 @@ Context: Catalogue. Trigger: each pass of the projection of the catalogue, under
 | Reads | Gateway | `ICatalogueStoreGateway.Read` | the `InternalCatalogue` the pass kept: the `ApiIdentity` of each entry, its most recent version |
 | Reads | Gateway | `IApiContractTextsGateway.TextOf` (new; its adapter asks Test design's published `IDesignImportedContractTexts`, unchanged) | per entry: `ImportedContractText?` (`Artifact`, `Content`); none when Microcks holds no contract; `MicrocksUnavailable` when Microcks does not answer |
 | Reads | Gateway | `IApiContractTextsGateway.Operations` (its adapter asks Contract governance's published `DescribeContractOperations`, new) | per text: `ContractDescription?` (below); none for a text that is not an OpenAPI 3.x document |
-| Writes | Gateway | `IApiOperationsStoreGateway.Write` (new) | per entry: its `ApiIdentity` and its `ContractDescription`, one document per API in `<foundry.decisions.directory>/.catalogue/operations/`, replaced whole; nothing is written to Microcks |
+| Writes | Gateway | `IApiOperationsStoreGateway.Write` (new) | per entry: its `ApiIdentity` and its `ContractDescription`, one document per API in `<foundry.decisions.directory>/.catalogue/operations/`, or one row of `api_operations` in the SQLite database of the state, replaced whole; nothing is written to Microcks |
 
 Rules:
 
