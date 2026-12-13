@@ -77,6 +77,7 @@ Vocabulary: Context Map (Evans, Vernon IDDD ch. 3).
 | Helpers and technical types of a context | `internal` |
 
 - Limit: with **a single assembly**, `internal` does not isolate one context from another. Only the namespace-based architecture tests (rule 8) guarantee it. One assembly per context would give compiler-enforced protection.
+- The public class that implements a Published query, in the upstream context's Application (e.g. `TrafficObservations`, `TeamSpaceSettings`), is public, not a `*UseCase`, has no entry point, and is registered with `TryAdd` by every module that needs it (the first registration wins).
 - Wiring in the Host: one `Add<Context>Module()` method per context.
 
 ## 8. Executable guardrails
@@ -89,7 +90,7 @@ Rules to maintain:
 - `Domain` depends only on itself; `Application` only on `Domain`; `Application` uses no adapter and no entry point;
 - domain services (the files of a `Services` folder of `Foundry.Domain`) reference no infrastructure port;
 - a domain context uses only itself and the shared kernel;
-- an Application feature uses another feature only through its `Published` namespace, or `Shared`;
+- an Application feature uses another feature only through its `Published` namespace, or `Shared`; `Shared` may use a `Published` namespace;
 - no Infrastructure adapter depends on a `*UseCase`, except composition roots (e.g. `ProposalServices`);
 - `Published` depends only on the domain and itself, and contains no `*UseCase` and no domain entity;
 - a command handler (any public method of a use case taking one `*Command`) returns nothing (`void` or `Task`), and its command carries an identifier (`Guid` or a `*Id`, the team space alone does not count);

@@ -310,6 +310,12 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Domain.Ordering.ValueObj
     internal sealed class Amount;
 }
 
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Domain.SharedKernel
+{
+    /// <summary>A shared kernel type of the domain: published types may hold it.</summary>
+    internal sealed class Money;
+}
+
 namespace Foundry.IntegrationTest.Architecture.Fixtures.Domain.Ordering.Entities
 {
     internal sealed class Order;
@@ -362,20 +368,34 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.Ordering
 
 namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.Ordering.Published
 {
-    /// <summary>A published record that holds a value object of the domain: allowed.</summary>
+    /// <summary>A published record that carries primitives: allowed.</summary>
     internal sealed class OrderView
     {
-        public object Use() => new Domain.Ordering.ValueObjects.Amount();
+        public string Use() => "EUR";
     }
 
-    /// <summary>Counter-example: a published type that holds a domain entity.</summary>
+    /// <summary>Counter-example: a published type that exposes a domain entity.</summary>
     internal sealed class EntityHolder
     {
-        public object Use() => new Domain.Ordering.Entities.Order();
+        public Domain.Ordering.Entities.Order? Use() => null;
+    }
+
+    /// <summary>Counter-example: a published type that exposes a domain value object (published records carry primitives).</summary>
+    internal sealed class ValueObjectHolder
+    {
+        public Domain.Ordering.ValueObjects.Amount? Use() => null;
     }
 
     /// <summary>Counter-example: a use case in a published namespace.</summary>
     internal sealed class ListOrdersUseCase;
+
+    /// <summary>A published type that holds a shared kernel type and a sibling published type: allowed.</summary>
+    internal sealed class PricedOrderView
+    {
+        public Domain.SharedKernel.Money? Total { get; set; }
+
+        public OrderView? Order { get; set; }
+    }
 }
 
 namespace Foundry.IntegrationTest.Architecture.Fixtures.Features.Alpha
@@ -396,6 +416,12 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Features.Alpha
 namespace Foundry.IntegrationTest.Architecture.Fixtures.Features.Beta
 {
     internal sealed class BetaType;
+
+    /// <summary>A contract of Beta, not published: a feature that implements it depends on Beta.</summary>
+    internal interface IBetaContract
+    {
+        void Run();
+    }
 }
 
 namespace Foundry.IntegrationTest.Architecture.Fixtures.Features.Beta.Published
@@ -407,10 +433,22 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Features.Shared
 {
     internal sealed class SharedType;
 
+    /// <summary>A shared type that uses another feature through its Published namespace: allowed.</summary>
+    internal sealed class SharedUsingBetaPublished
+    {
+        public object Use() => new Beta.Published.BetaRecord();
+    }
+
     /// <summary>Counter-example: the shared feature that uses a feature.</summary>
     internal sealed class SharedUsingAlpha
     {
         public object Use() => new Alpha.UsesBeta();
+    }
+
+    /// <summary>Counter-example: the shared feature whose only dependency on a feature is the interface it implements.</summary>
+    internal sealed class SharedImplementingBetaInterface : Beta.IBetaContract
+    {
+        public void Run() { }
     }
 }
 

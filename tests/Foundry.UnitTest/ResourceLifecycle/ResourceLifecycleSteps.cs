@@ -1,3 +1,4 @@
+using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Design;
 // Bindings of resource-lifecycle.feature: the generation enters through GenerateExamplesUseCase with the catalogue Foundry
 // loads at start-up, the workflows through Test design's ComposeScenarioWorkflowsUseCase and the coverage through
@@ -120,7 +121,7 @@ public sealed partial class ResourceLifecycleSteps
         Assert.True(Techniques.TryGetValue(technique, out var selected), "technique connue des scénarios : " + technique);
         teamFolder.Configure(PaymentsTeam, "4211");
         new GenerateExamplesUseCase(
-            new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(teamFolder)),
+            new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, ITeamAiChoicesGateway.None())),
             new LifecycleContractReader(lifecycle),
             new RecordingWriter(this),
             new ProposalSubmissions(new SubmitProposalUseCase(proposals)),

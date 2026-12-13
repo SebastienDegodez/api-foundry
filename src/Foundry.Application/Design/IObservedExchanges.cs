@@ -1,4 +1,4 @@
-using Foundry.Application.Shared.Traffic;
+using Foundry.Application.Traffic.Published;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Design;
@@ -6,7 +6,7 @@ namespace Foundry.Application.Design;
 /// <summary>
 /// Port: the exchanges Traffic observation kept (E2.3, E2.7, FR-102, FR-103, §11 Données), read by Test design. Test design
 /// reads no exchange log itself: the composition root answers it through Traffic observation's
-/// <c>ListObservedExchangesUseCase</c>. Holds only the reads Test design makes.
+/// <see cref="IObservedTraffic"/>. Holds only the reads Test design makes.
 /// </summary>
 public interface IObservedExchanges
 {

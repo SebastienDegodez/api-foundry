@@ -2,6 +2,7 @@
 // InspectContract, GenerateExamples, CheckDelivery, ReportOperationCoverage, ExportDelivery. The exit code, the printed
 // lines and the real checks are proven by the CLI integration tests, which run the CLI on the reference datasets. Scenario
 // names start with their number (S1_…S3_).
+using Foundry.Application.TeamSpace;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
@@ -72,7 +73,7 @@ public sealed partial class PipelineGenerationSteps
             written = examples;
             return writer(api, examples);
         });
-        var run = new RunPipelineGenerationUseCase(contractReader, new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(teamFolder)), recording, new NoAlgorithms(), new SeededDrawSource(), proposals, new ProposalSubmissions(new SubmitProposalUseCase(proposals)), gate, new FixedArchiveWriter(), outlines);
+        var run = new RunPipelineGenerationUseCase(contractReader, new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, ITeamAiChoicesGateway.None())), recording, new NoAlgorithms(), new SeededDrawSource(), proposals, new ProposalSubmissions(new SubmitProposalUseCase(proposals)), gate, new FixedArchiveWriter(), outlines);
         var result = run.Run(new RunPipelineGenerationCommand(Proposal.Value, TeamSpace, document, []));
         verdict = result.Verdict;
         coverage = result.Coverage;

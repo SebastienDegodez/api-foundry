@@ -1,3 +1,4 @@
+using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Design;
 // Bindings of arazzo-examples.feature: the generation enters through GenerateArazzoExamplesUseCase, wired as the composition
 // root wires it, with the team space's seed; Order API 1.3 is in-memory, in the shapes the workflow contracts gateway
@@ -119,7 +120,7 @@ public sealed class ArazzoExamplesSteps
         folder.Configure(PaymentsTeam, "4211");
         var generation = new GenerateArazzoExamplesUseCase(
             new ApiChangeRights(new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))), contractReader),
-            new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(folder)),
+            new TeamGenerationSettings(new TeamSpaceSettings(folder, ITeamAiChoicesGateway.None())),
             arazzo,
             new PreparedWorkflowContracts(orderApi.Contract),
             contractReader,

@@ -1,3 +1,5 @@
+using Foundry.UnitTest.TeamSpace;
+using Foundry.Application.TeamSpace;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
@@ -18,8 +20,8 @@ public sealed class TeamContextReadingTests
     {
         var choices = new Choices(AiProvider.Named("copilot-cli"));
 
-        Assert.Equal(new AiProvider("copilot-cli"), new RetrieveAiChoiceUseCase(choices).Retrieve(Payments).Provider);
-        Assert.Null(new RetrieveAiChoiceUseCase(new Choices(null)).Retrieve(Payments).Provider);
+        Assert.Equal(new AiProvider("copilot-cli"), new TeamSpaceSettings(new InMemoryTeamFolder(), choices).AiChoiceOf(Payments).Provider);
+        Assert.Null(new TeamSpaceSettings(new InMemoryTeamFolder(), new Choices(null)).AiChoiceOf(Payments).Provider);
     }
 
     private sealed class Folder(

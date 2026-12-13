@@ -8,6 +8,7 @@
 // scenario registers and recording the edits it is given; the divergence decisions are kept by the real
 // FileDivergenceDecisionJournal, in a folder of the scenario's own deleted after it, and read back through it; their clock,
 // the team settings and Microcks are the FollowUpDoubles. The real YAML patch is proven by the infrastructure tests.
+using Foundry.Application.TeamSpace;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Foundry.Application.Design;
@@ -16,6 +17,7 @@ using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.Shared.Traffic;
+using Foundry.Application.Traffic;
 using Foundry.Domain.Contract;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
@@ -99,7 +101,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
         var declaredFiles = new RetrieveDeclaredContractFilesUseCase(sources);
         var teamContracts = new TeamContractSources(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), new RepositoryDeclaration(sources), sources, sources);
         var flows = new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new OrdersMapping())));
-        var observedExchanges = new ObservedTrafficExchanges(new ListObservedExchangesUseCase(traffic, traffic, traffic));
+        var observedExchanges = new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic));
         var divergences = new ListFieldDivergencesUseCase(flows, observedExchanges, doubles);
         decide = new DecideDivergenceUseCase(divergences, doubles, journal, doubles, bound);
         followUps = new ListDivergenceFollowUpsUseCase(divergences, doubles, journal, bound);
@@ -107,9 +109,9 @@ public sealed class DivergenceFollowUpSteps : IDisposable
         var coverage = new ContractCoverage(
             flows,
             observedExchanges,
-            new PathPatterns(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new RetrieveTeamDictionariesUseCase(new NoDictionaries())), doubles),
+            new PathPatterns(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(new NoDictionaries(), ITeamAiChoicesGateway.None())), doubles),
             doubles,
-            new TrafficObservationWindows(new RetrieveObservationWindowUseCase(traffic, traffic, traffic)),
+            new TrafficObservationWindows(new TrafficObservations(traffic, traffic, traffic)),
             new CoverageServers());
         var update = new UpdateContractToTrafficUseCase(
             new RetrieveContractDeparturesUseCase(divergences, doubles, journal, coverage, bound),

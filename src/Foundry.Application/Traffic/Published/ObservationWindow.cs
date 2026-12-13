@@ -1,4 +1,4 @@
-namespace Foundry.Application.Shared.Traffic;
+namespace Foundry.Application.Traffic.Published;
 
 /// <summary>
 /// Published language: how long the traffic a team space keeps covers, hence the window of what it observed (E2.10,

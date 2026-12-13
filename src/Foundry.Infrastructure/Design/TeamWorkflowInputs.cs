@@ -1,20 +1,20 @@
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
-using Foundry.Application.Shared.Traffic;
+using Foundry.Application.Traffic.Published;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Infrastructure.Design;
 
 /// <summary>
-/// Adapter of <see cref="IWorkflowTeamInputsGateway"/>: asks the published use cases of Team context and of Traffic
-/// observation. The composition of the two contexts lives here, never in a use case.
+/// Adapter of <see cref="IWorkflowTeamInputsGateway"/>: asks the published use cases of Team context and the published
+/// query of Traffic observation. The composition of the two contexts lives here, never in a use case.
 /// </summary>
 public sealed class TeamWorkflowInputs(
     RetrieveGherkinMappingsUseCase mappings,
     RetrieveTeamLinksUseCase links,
     RetrieveTeamTransitionsUseCase transitions,
     RetrieveDisabledAlgorithmsUseCase disabled,
-    ListObservedExchangesUseCase exchanges) : IWorkflowTeamInputsGateway
+    IObservedTraffic traffic) : IWorkflowTeamInputsGateway
 {
     public MappedScenarios StepPatterns(TeamSpaceId teamSpaceId) => mappings.Retrieve(new RetrieveGherkinMappingsQuery(teamSpaceId));
 
@@ -24,5 +24,5 @@ public sealed class TeamWorkflowInputs(
 
     public DisabledAlgorithms DisabledAlgorithms(TeamSpaceId teamSpaceId) => disabled.Handle(new RetrieveDisabledAlgorithmsQuery(teamSpaceId));
 
-    public IReadOnlyList<ObservedExchange> Exchanges(TeamSpaceId teamSpaceId) => exchanges.List(teamSpaceId);
+    public IReadOnlyList<ObservedExchange> Exchanges(TeamSpaceId teamSpaceId) => traffic.List(teamSpaceId);
 }

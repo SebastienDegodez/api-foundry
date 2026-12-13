@@ -1,4 +1,4 @@
-namespace Foundry.Application.Shared.Traffic;
+namespace Foundry.Application.Traffic.Published;
 
 /// <summary>
 /// Published language: one exchange of a team space, as plain values: its method, path, query, status, headers and
