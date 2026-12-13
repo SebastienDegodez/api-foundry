@@ -203,6 +203,18 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Infrastructure
     {
         public object Use() => new EntryPoint.AnEntryPointType();
     }
+
+    /// <summary>Counter-example: an adapter that calls a use case through its constructor.</summary>
+    internal sealed class AdapterCallingUseCase(Application.ChainedUseCase useCase)
+    {
+        public object Use() => useCase;
+    }
+
+    /// <summary>A composition root that builds a use case for its adapters: allowed, it runs none.</summary>
+    internal sealed class CompositionRootServices
+    {
+        public object Build() => new Application.ChainedUseCase();
+    }
 }
 
 namespace Foundry.IntegrationTest.Architecture.Fixtures.Cli

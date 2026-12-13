@@ -102,6 +102,14 @@ public sealed class CounterExampleTests
             Rules.DependsOnNone(new Layer(Here, Fixtures + ".Cli"), Rules.DatabaseAccess));
 
     [Fact]
+    public void Adapter_rule_fails_on_an_adapter_that_depends_on_a_use_case_but_spares_the_composition_root()
+    {
+        var violations = Rules.TypesDependingOnAUseCase(Infrastructure, Fixtures + ".Application", Rules.CompositionRoots);
+
+        Assert.Equal([Fixtures + ".Infrastructure.AdapterCallingUseCase"], violations);
+    }
+
+    [Fact]
     public void Cli_rule_fails_on_a_command_line_that_uses_another_entry_point() =>
         Assert.Contains(Fixtures + ".Cli.CommandLineReachingAnotherEntryPoint",
             Rules.DependsOnNone(new Layer(Here, Fixtures + ".Cli"), Fixtures + ".EntryPoint"));

@@ -85,6 +85,16 @@ public sealed class ArchitectureTests
     public void Application_use_cases_take_no_other_use_case() =>
         Assert.Empty(Rules.UseCasesTakingAUseCase(Layer.Application, UseCaseKnownGaps.TakingAUseCase));
 
+    /// <summary>
+    /// An adapter of Infrastructure never depends on a use case: it calls the upstream through its published API and
+    /// translates it (the anti-corruption layer). The composition roots (<c>*Services</c>) build the use cases for their
+    /// adapters and run none. Known gaps, to move feature by feature.
+    /// </summary>
+    [Fact]
+    public void Infrastructure_adapters_depend_on_no_use_case_but_the_composition_roots() =>
+        Assert.Empty(Rules.TypesDependingOnAUseCase(Layer.Infrastructure, Layer.Application.Namespace, Rules.CompositionRoots,
+            UseCaseKnownGaps.InfrastructureUsingAUseCase));
+
     /// <summary>A use case takes at most five parameters; more means it does several things. Known gaps, to split feature by feature.</summary>
     [Fact]
     public void Application_use_cases_take_at_most_five_parameters() =>
@@ -97,6 +107,8 @@ public sealed class ArchitectureTests
             .. Rules.StaleGaps(gaps => Rules.UseCasesTakingAUseCase(Layer.Application, gaps), UseCaseKnownGaps.TakingAUseCase),
             .. Rules.StaleGaps(gaps => Rules.UseCasesOverTheParameterBound(Layer.Application, 5, gaps), UseCaseKnownGaps.OverTheParameterBound),
             .. Rules.StaleGaps(SharedUsingAFeature, UseCaseKnownGaps.SharedUsingAFeature),
+            .. Rules.StaleGaps(gaps => Rules.TypesDependingOnAUseCase(Layer.Infrastructure, Layer.Application.Namespace, Rules.CompositionRoots, gaps),
+                UseCaseKnownGaps.InfrastructureUsingAUseCase),
         ]);
 
     private static string[] SharedUsingAFeature(string[] knownGaps) =>

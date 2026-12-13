@@ -97,6 +97,29 @@ internal static class Rules
         ];
     }
 
+    /// <summary>The composition roots of an adapter layer: a class named <c>*Services</c> builds the use cases for its adapters and runs none.</summary>
+    public const string CompositionRoots = @"\.\w+Services$";
+
+    /// <summary>
+    /// The top-level types of the layer that reference a use case of <paramref name="useCaseNamespace"/> in their IL (a
+    /// constructor, a field, a method body that news or calls it, nested types included), except the composition roots
+    /// matching <paramref name="compositionRoots"/>. An adapter calls the upstream through its published API, never a use
+    /// case: a use case is an entry point, another context reaches it through a port.
+    /// </summary>
+    public static string[] TypesDependingOnAUseCase(Layer layer, string useCaseNamespace, string compositionRoots, params string[] knownGaps) =>
+    [
+        .. CecilTypes(layer).Values
+            .Where(type => type.DeclaringType is null
+                && !type.Name.StartsWith('<')
+                && type.FullName.StartsWith(layer.Namespace + ".", StringComparison.Ordinal)
+                && !System.Text.RegularExpressions.Regex.IsMatch(type.FullName, compositionRoots))
+            .Where(type => Members(type).SelectMany(ReferencedTypes).SelectMany(NamesOf)
+                .Any(name => name.StartsWith(useCaseNamespace + ".", StringComparison.Ordinal) && IsUseCase(name)))
+            .Select(type => type.FullName)
+            .Where(name => !knownGaps.Contains(name))
+            .Order(StringComparer.Ordinal),
+    ];
+
     /// <summary>The known gaps of <paramref name="rule"/> that no longer break it: each must leave its list.</summary>
     public static string[] StaleGaps(Func<string[], string[]> rule, IEnumerable<string> knownGaps)
     {

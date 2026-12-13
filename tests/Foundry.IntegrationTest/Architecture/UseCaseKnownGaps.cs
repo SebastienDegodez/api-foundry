@@ -68,4 +68,33 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Shared.Design.ScenarioFeatureReader",
         "Foundry.Application.Shared.Design.WorkflowViewBuilder",
     ];
+
+    /// <summary>The adapters of Infrastructure that still depend on a use case (a type name: its nested types included). Each calls its upstream's published API instead.</summary>
+    public static readonly string[] InfrastructureUsingAUseCase =
+    [
+        "Foundry.Infrastructure.Catalogue.ProposalMergedExamples",
+        "Foundry.Infrastructure.Catalogue.ProposedApisOfTeamSpaces",
+        "Foundry.Infrastructure.Catalogue.PublishedContractTexts",
+        "Foundry.Infrastructure.Catalogue.TestDesignTrafficDivergences",
+        "Foundry.Infrastructure.ContractAudits.DesignTeamContracts",
+        "Foundry.Infrastructure.ContractAudits.TeamAuditRuleChoices",
+        "Foundry.Infrastructure.ContractAudits.TeamDeclaredRepositories",
+        "Foundry.Infrastructure.ContractAudits.TeamPrimarySources",
+        "Foundry.Infrastructure.Design.ObservedTrafficExchanges",
+        "Foundry.Infrastructure.Design.ProposalSubmissions",
+        "Foundry.Infrastructure.Design.TeamAiChoices",
+        "Foundry.Infrastructure.Design.TeamDeclaredContractFiles",
+        "Foundry.Infrastructure.Design.TeamDictionaryFiles",
+        "Foundry.Infrastructure.Design.TeamDisabledAlgorithms",
+        "Foundry.Infrastructure.Design.TeamGenerationSettings",
+        "Foundry.Infrastructure.Design.TeamGherkinMappings",
+        "Foundry.Infrastructure.Design.TeamRepositoryOwners",
+        "Foundry.Infrastructure.Design.TeamSkillFiles",
+        "Foundry.Infrastructure.Design.TeamTrafficMappings",
+        "Foundry.Infrastructure.Design.TeamValueDiscards",
+        "Foundry.Infrastructure.Design.TeamWorkflowInputs",
+        "Foundry.Infrastructure.Design.TrafficObservationWindows",
+        "Foundry.Infrastructure.Proposals.ProposalRepositoryOwners",
+        "Foundry.Infrastructure.Traffic.ContractServedHosts",
+    ];
 }
