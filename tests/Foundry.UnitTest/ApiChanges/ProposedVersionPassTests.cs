@@ -21,7 +21,7 @@ namespace Foundry.UnitTest.ApiChanges;
 /// version in force that cannot be read is compared unavailable; an operation is named by its <c>operationId</c>, in the
 /// contract in force for a removed one, else by its verb and path; the page of a proposed version is never « première
 /// version », nor the page of an API Microcks holds in two versions, and the page of an API the catalogue does not hold
-/// is empty.
+/// is empty; an Events or GraphQL API, whose contract is no OpenAPI one, is never compared and its forge never read.
 /// </summary>
 public sealed class ProposedVersionPassTests
 {
@@ -184,6 +184,23 @@ public sealed class ProposedVersionPassTests
         var page = PageOf(PaymentsApi);
         Assert.False(page.FirstVersion);
         Assert.Empty(page.Comparisons);
+    }
+
+    [Theory]
+    [InlineData(ImportedApiProtocol.Events)]
+    [InlineData(ImportedApiProtocol.GraphQl)]
+    public void An_Events_or_GraphQL_API_of_a_bound_repository_is_never_compared_and_its_forge_is_not_read(ImportedApiProtocol protocol)
+    {
+        sources.Import(
+            new ImportedApi(ApiIdentity.Of(PaymentsApi, "2.4.1"), [PaymentsContracts], []) { ImportedAt = FirstPass, Protocol = protocol },
+            Reference(PaymentsApi, "2.4.1"));
+        sources.Open(PaymentsContracts, 42, "a1b2c3d", "acme-payments.yaml", Reference(PaymentsApi, "3.0.0"));
+
+        Pass(FirstPass);
+
+        Assert.Equal(0, sources.PullRequestListings);
+        Assert.Equal(0, sources.ContractReads);
+        Assert.Empty(PageOf(PaymentsApi).Comparisons);
     }
 
     [Fact]

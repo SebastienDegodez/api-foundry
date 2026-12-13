@@ -50,7 +50,10 @@ public sealed class ProjectCatalogueUseCase(
             entries.Select(entry => Observed(Audited(entry, last?.AuditOf(entry) ?? CatalogueAudit.None, now), observed)),
             FirstVersionsOf(entries));
         var comparer = new ProposedVersionComparer(pullRequests, versions, imported, compatibility, last?.Comparisons ?? VersionComparisons.None, now);
-        var comparisons = comparer.Compare(entries.Select(entry => new BoundApi(entry.Api.Identity, BoundRepositoriesOf(owned, entry.Api.Identity.Name))).ToList());
+        var comparisons = comparer.Compare(entries
+            .Where(entry => entry.Api.HasOpenApiContract())
+            .Select(entry => new BoundApi(entry.Api.Identity, BoundRepositoriesOf(owned, entry.Api.Identity.Name)))
+            .ToList());
         store.Write(InternalCatalogue.Of(audited.With(proposedApis.Proposed().Select(WithoutContract)), new CataloguePass(now, comparisons)));
     }
 
