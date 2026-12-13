@@ -39,7 +39,7 @@ public sealed class ExampleDeliveries
     {
         return [.. openings.Select(opened => (opened, settled: settlements.FirstOrDefault(settled => settled.Settles(opened.Address()))))
             .Where(delivery => delivery.settled?.State() == PullRequestState.Merged)
-            .Select(delivery => new MergedExample(delivery.opened, delivery.settled!.Settlement.SettledAt))];
+            .Select(delivery => new MergedExample(delivery.opened, delivery.settled!.SettledAt()))];
     }
 
     private PullRequestState StateOf(PullRequestAddress address)

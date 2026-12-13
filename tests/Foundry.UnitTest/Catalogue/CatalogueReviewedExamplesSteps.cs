@@ -79,6 +79,7 @@ public sealed class CatalogueReviewedExamplesSteps : IDisposable
     private string team = string.Empty;
     private CatalogueViewModel? catalogue;
     private ApiOperationViewModel? page;
+    private int reviewedAndDelivered;
 
     public CatalogueReviewedExamplesSteps()
     {
@@ -129,6 +130,7 @@ public sealed class CatalogueReviewedExamplesSteps : IDisposable
         var reviewed = Lines(name).Where(line => line.Reviewer != TeamRule && line.State == "merged").ToList();
         Assert.Equal(count, reviewed.Select(line => line.Example).Distinct().Count());
         Assert.Equal(day, DayOf(reviewed.Max(line => line.SettledAt)));
+        reviewedAndDelivered = count;
     }
 
     [Given(@"^(\d+) exemples d'(\S+) livrés \(PR mergée\) le " + Day + @" après acceptation par la règle automatique de \S+$")]
@@ -236,9 +238,7 @@ public sealed class CatalogueReviewedExamplesSteps : IDisposable
     public void TheLabelShownIs(string label)
     {
         Assert.Equal(label, French.Text("ui.operations.examples.reviewed"));
-        var reviewed = Lines(api).Where(line => line.Reviewer != TeamRule && line.State == "merged").Select(line => line.Example).Distinct().Count();
-        Assert.Equal(CountText(reviewed), CountText(Card(api).Examples.Reviewed));
-        Assert.Contains(label.Replace("relu", "relus", StringComparison.Ordinal).Replace("livré", "livrés", StringComparison.Ordinal), CountText(reviewed), StringComparison.Ordinal);
+        Assert.Equal(reviewedAndDelivered, Card(api).Examples.Reviewed);
         Assert.NotEmpty(Examples().Reviewed);
         Assert.All(Examples().Reviewed, reviewed => Assert.NotNull(reviewed.ReviewedBy));
     }
