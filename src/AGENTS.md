@@ -144,6 +144,9 @@ The orchestration plumbing duplicated between use cases is thin; that cost is ac
 - Give every constructor at most six parameters, and a use case at most five (architecture test).
 - Apply Object Calisthenics strictly in `Foundry.Domain`: at most two instance fields, no `else`, one level of indentation, first-class collections, wrapped primitives, no abbreviation.
 - Move a type to its folder with `git mv` only.
+- Go async end to end for every I/O: an async method returns `Task` or `ValueTask` and its caller awaits it; never `.Result`, `.Wait()`, `.GetAwaiter().GetResult()` or `async void`.
+- Pass a `CancellationToken` from the entry point (`HttpContext.RequestAborted` in the Api, Ctrl+C in the Cli) through the use case down to every async port and adapter, as the last parameter; never create one in between, never drop it.
+- Keep the domain synchronous and pure: no `Task`, no `CancellationToken` in `Foundry.Domain`.
 
 ## References
 
