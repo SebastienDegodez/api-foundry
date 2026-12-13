@@ -41,7 +41,7 @@ public sealed class ContractTrafficCoverageSteps
     public ContractTrafficCoverageSteps()
     {
         var observedExchanges = new ObservedTrafficExchanges(new ListObservedExchangesUseCase(traffic, traffic, traffic));
-        var teamContracts = new ListTeamContractsUseCase(
+        var teamContracts = new TeamContractSources(
             new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
             sources,
             new TeamDeclaredContractFiles(new RetrieveDeclaredContractFilesUseCase(sources)),

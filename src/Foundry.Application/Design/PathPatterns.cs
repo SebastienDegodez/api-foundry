@@ -23,7 +23,7 @@ public sealed class PathPatterns
     private readonly Sources sources;
 
     public PathPatterns(
-        ListTeamContractsUseCase teamContracts,
+        TeamContractSources teamContracts,
         IContractReaderGateway contractReader,
         IObservedExchanges observedExchanges,
         RetrieveTeamDictionariesUseCase dictionaries,

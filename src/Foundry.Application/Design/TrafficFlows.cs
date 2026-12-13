@@ -23,7 +23,7 @@ public sealed class TrafficFlows
     private readonly ITrafficMappings mappings;
 
     public TrafficFlows(
-        ListTeamContractsUseCase teamContracts,
+        TeamContractSources teamContracts,
         IContractReaderGateway contractReader,
         IMicrocksContractsGateway microcks,
         ITrafficMappings mappings)
