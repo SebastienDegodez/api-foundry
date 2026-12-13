@@ -101,9 +101,9 @@ internal static class Rules
 
     /// <summary>
     /// The types of a <c>Published</c> namespace (<c>&lt;root&gt;&lt;Feature&gt;.Published</c>) that break the published
-    /// contract: they hold a use case, or reference a type that is not the language core (<c>System</c>), a value object or
-    /// the shared kernel of the domain (<paramref name="domainRoot"/>), or a type of their own published namespace. An entity,
-    /// a service or another feature's type is not published.
+    /// contract: they hold a use case, or reference a type that is neither the language core (<c>System</c>), nor the shared
+    /// kernel of the domain (<paramref name="domainRoot"/>), nor a type of their own published namespace. A domain entity,
+    /// value object or service is therefore never published: a published record carries primitives or shared kernel types.
     /// </summary>
     public static string[] PublishedNamespaceBreaks(Layer layer, string root, string domainRoot, params string[] knownGaps) =>
     [
@@ -123,8 +123,7 @@ internal static class Rules
     private static bool IsPublishable(string name, string root, string domainRoot, string feature) =>
         name.StartsWith("System.", StringComparison.Ordinal)
         || name.StartsWith(root + feature + ".Published.", StringComparison.Ordinal)
-        || (name.StartsWith(domainRoot, StringComparison.Ordinal)
-            && (name.StartsWith(domainRoot + "SharedKernel.", StringComparison.Ordinal) || name.Contains(".ValueObjects.", StringComparison.Ordinal)));
+        || name.StartsWith(domainRoot + "SharedKernel.", StringComparison.Ordinal);
 
     /// <summary>The feature whose <c>Published</c> namespace a full name lies in (<c>&lt;root&gt;&lt;Feature&gt;.Published.…</c>), or null.</summary>
     private static string? PublishedFeature(string fullName, string root) =>
@@ -136,14 +135,27 @@ internal static class Rules
     private static string? FeatureOf(string fullName, string root) =>
         fullName.StartsWith(root, StringComparison.Ordinal) ? fullName[root.Length..].Split('.')[0] : null;
 
-    /// <summary>The shared feature of the layer (<paramref name="root"/> + <paramref name="shared"/>) uses no other feature.</summary>
-    public static string[] SharedUsesNoFeature(Layer layer, string root, string shared = "Shared", params string[] knownGaps) =>
-    [
-        .. Names(InFeature(layer, root, shared)
-            .Should().NotHaveDependencyOnAny([.. Features(layer, root).Where(feature => feature != shared).Select(feature => root + feature)])
-            .GetResult())
-            .Where(name => !knownGaps.Any(gap => name.StartsWith(gap, StringComparison.Ordinal))),
-    ];
+    /// <summary>
+    /// The shared feature of the layer (<paramref name="root"/> + <paramref name="shared"/>) uses no other feature, except
+    /// through that feature's <c>Published</c> namespace when <paramref name="exemptPublished"/> is set: a context's published language
+    /// (its queries, records and events) may be used by Shared, the older published language that the Published namespaces
+    /// replace over time. Only the Application sets it: the domain does not, so
+    /// no domain namespace is exempted. References are read from the IL, nested types included, as the feature rule reads them.
+    /// </summary>
+    public static string[] SharedUsesNoFeature(Layer layer, string root, string shared = "Shared", bool exemptPublished = false, params string[] knownGaps)
+    {
+        var features = Features(layer, root).Where(feature => feature != shared).ToHashSet(StringComparer.Ordinal);
+        return [
+            .. CecilTypes(layer).Values
+                .Where(type => type.DeclaringType is null && !type.Name.StartsWith('<') && FeatureOf(type.FullName, root) == shared)
+                .Where(type => Members(type).SelectMany(ReferencedTypes).SelectMany(NamesOf)
+                    .Any(name => FeatureOf(name, root) is { } other && features.Contains(other)
+                        && !(exemptPublished && name.StartsWith(root + other + ".Published.", StringComparison.Ordinal))))
+                .Select(type => type.FullName)
+                .Where(name => !knownGaps.Any(gap => name.StartsWith(gap, StringComparison.Ordinal)))
+                .Order(StringComparer.Ordinal),
+        ];
+    }
 
     /// <summary>
     /// The use cases of the layer that reference another use case in their IL: a constructor parameter, a field, a method
@@ -198,12 +210,20 @@ internal static class Rules
         .. CecilTypes(layer).Values
             .Where(type => type.DeclaringType is null && !type.Name.StartsWith('<')
                 && (services.Contains(type.Name) || System.Text.RegularExpressions.Regex.IsMatch(type.FullName, @"\.Services\.")))
-            .Where(type => Members(type).SelectMany(ReferencedTypes).SelectMany(NamesOf)
+            .Where(type => Members(type).SelectMany(member => ReferencedTypes(member).Where(reference => !Implements(member, reference)))
+                .SelectMany(NamesOf)
                 .Any(name => System.Text.RegularExpressions.Regex.IsMatch(name, ports)))
             .Select(type => type.FullName)
             .Where(name => !knownGaps.Contains(name))
             .Order(StringComparer.Ordinal),
     ];
+
+    /// <summary>
+    /// Whether <paramref name="type"/> implements <paramref name="reference"/>: a domain service that implements a callback
+    /// the aggregate reports to (a recording) is called by it, it does not reach the outside through it.
+    /// </summary>
+    private static bool Implements(TypeDefinition type, TypeReference reference) =>
+        type.Interfaces.Any(implemented => implemented.InterfaceType.FullName == reference.FullName);
 
     /// <summary>
     /// The names of the types declared in a <c>Services</c> folder of a context of the domain (<c>&lt;Context&gt;/Services/X.cs</c>):
@@ -329,7 +349,12 @@ internal static class Rules
     private static IEnumerable<TypeDefinition> Members(TypeDefinition type) =>
         [type, .. type.NestedTypes.SelectMany(Members)];
 
-    /// <summary>The types a type refers to: its base, its fields, its method signatures and the operands of its IL.</summary>
+    /// <summary>
+    /// The types a type refers to, as NetArchTest saw them and more: its base and implemented interfaces, the constraints of
+    /// its generic parameters, its custom attributes, its fields, properties and method signatures (attributes, constraints
+    /// and parameters included), the variables of its method bodies and the operands of its IL (a called member's declaring
+    /// type, the generic arguments of a generic method call).
+    /// </summary>
     private static IEnumerable<TypeReference> ReferencedTypes(TypeDefinition type)
     {
         if (type.BaseType is { } baseType)
@@ -337,17 +362,49 @@ internal static class Rules
             yield return baseType;
         }
 
+        foreach (var implemented in type.Interfaces)
+        {
+            yield return implemented.InterfaceType;
+        }
+
+        foreach (var reference in Declarations(type.CustomAttributes, type.GenericParameters))
+        {
+            yield return reference;
+        }
+
         foreach (var field in type.Fields)
         {
             yield return field.FieldType;
+            foreach (var reference in Declarations(field.CustomAttributes, []))
+            {
+                yield return reference;
+            }
+        }
+
+        foreach (var property in type.Properties)
+        {
+            yield return property.PropertyType;
+            foreach (var reference in Declarations(property.CustomAttributes, []))
+            {
+                yield return reference;
+            }
         }
 
         foreach (var method in type.Methods)
         {
             yield return method.ReturnType;
+            foreach (var reference in Declarations(method.CustomAttributes, method.GenericParameters))
+            {
+                yield return reference;
+            }
+
             foreach (var parameter in method.Parameters)
             {
                 yield return parameter.ParameterType;
+                foreach (var reference in Declarations(parameter.CustomAttributes, []))
+                {
+                    yield return reference;
+                }
             }
 
             if (!method.HasBody)
@@ -355,17 +412,58 @@ internal static class Rules
                 continue;
             }
 
+            foreach (var variable in method.Body.Variables)
+            {
+                yield return variable.VariableType;
+            }
+
             foreach (var instruction in method.Body.Instructions)
             {
-                if (instruction.Operand is MemberReference { DeclaringType: { } declaring })
-                {
-                    yield return declaring;
-                }
-                else if (instruction.Operand is TypeReference operand)
+                foreach (var operand in OperandTypes(instruction.Operand))
                 {
                     yield return operand;
                 }
             }
+        }
+    }
+
+    /// <summary>The types a declaration refers to: its attributes' types and its generic parameters' constraints.</summary>
+    private static IEnumerable<TypeReference> Declarations(IEnumerable<CustomAttribute> attributes, IEnumerable<GenericParameter> generics)
+    {
+        foreach (var attribute in attributes)
+        {
+            yield return attribute.AttributeType;
+        }
+
+        foreach (var constraint in generics.SelectMany(parameter => parameter.Constraints))
+        {
+            yield return constraint.ConstraintType;
+        }
+    }
+
+    /// <summary>The types an instruction operand refers to: the declaring type of a member, a type, the generic arguments of a generic method.</summary>
+    private static IEnumerable<TypeReference> OperandTypes(object? operand)
+    {
+        switch (operand)
+        {
+            case GenericInstanceMethod generic:
+                foreach (var argument in generic.GenericArguments)
+                {
+                    yield return argument;
+                }
+
+                if (generic.DeclaringType is { } generics)
+                {
+                    yield return generics;
+                }
+
+                break;
+            case MemberReference { DeclaringType: { } member }:
+                yield return member;
+                break;
+            case TypeReference type:
+                yield return type;
+                break;
         }
     }
 

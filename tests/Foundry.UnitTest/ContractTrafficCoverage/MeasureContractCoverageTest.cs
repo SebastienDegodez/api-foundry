@@ -1,3 +1,5 @@
+using Foundry.Application.TeamSpace;
+using Foundry.Application.Traffic;
 using Foundry.Infrastructure.Design;
 using Foundry.Application.Design;
 using Foundry.Application.Shared.Design;
@@ -125,7 +127,7 @@ public sealed class MeasureContractCoverageTest
 
     private MeasureContractCoverageUseCase Coverage(ITeamFolderGateway teamFolder)
     {
-        var observedExchanges = new ObservedTrafficExchanges(new ListObservedExchangesUseCase(traffic, traffic, traffic));
+        var observedExchanges = new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic));
         var teamContracts = new TeamContractSources(
             new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
             sources,
@@ -137,9 +139,9 @@ public sealed class MeasureContractCoverageTest
         return new MeasureContractCoverageUseCase(new ContractCoverage(
             new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new NoTrafficMappings()))),
             observedExchanges,
-            new PathPatterns(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new RetrieveTeamDictionariesUseCase(teamFolder)), decisions),
+            new PathPatterns(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(teamFolder, ITeamAiChoicesGateway.None())), decisions),
             decisions,
-            new TrafficObservationWindows(new RetrieveObservationWindowUseCase(traffic, traffic, traffic)),
+            new TrafficObservationWindows(new TrafficObservations(traffic, traffic, traffic)),
             new CoverageServers()));
     }
 

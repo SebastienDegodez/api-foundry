@@ -1,3 +1,5 @@
+using Foundry.Application.TeamSpace;
+using Foundry.Application.Traffic.Published;
 using Foundry.Infrastructure.Design;
 // Bindings of har-import.feature.
 using Foundry.Application.Design;
@@ -57,11 +59,11 @@ public sealed class HarImportSteps
             new TeamDeclaredContractFiles(new RetrieveDeclaredContractFilesUseCase(contracts)), new RepositoryDeclaration(contracts), contracts, contracts);
         var listServedHosts = new ListServedHostsUseCase(teamContracts, servers);
         importHarFile = new ImportHarFileUseCase(recordings, new ServedHostsOfTestDesign(listServedHosts), traffic, traffic, traffic);
-        listObservedExchanges = new ListObservedExchangesUseCase(traffic, traffic, traffic);
+        listObservedExchanges = new ListObservedExchangesUseCase(new TrafficObservations(traffic, traffic, traffic));
         trafficCandidates = TrafficProposalWiring.Candidates(contracts, contractReader, traffic);
         proposeTrafficExamples = new ProposeTrafficExamplesUseCase(
             trafficCandidates, new WrittenExamples(), new ProposalSubmissions(new SubmitProposalUseCase(new InMemoryProposalRepository())),
-            new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(new InMemoryTeamFolder())), new SeededDrawSource());
+            new TeamGenerationSettings(new TeamSpaceSettings(new InMemoryTeamFolder(), ITeamAiChoicesGateway.None())), new SeededDrawSource());
     }
 
     [Given(@"^API Pastry 2\.0, avec « GET /pastry/\{name\} », servie sur « (\S+) » et importée dans Microcks$")]

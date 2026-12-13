@@ -82,20 +82,15 @@ internal static class UseCaseKnownGaps
         "Foundry.Infrastructure.ContractAudits.TeamAuditRuleChoices",
         "Foundry.Infrastructure.ContractAudits.TeamDeclaredRepositories",
         "Foundry.Infrastructure.ContractAudits.TeamPrimarySources",
-        "Foundry.Infrastructure.Design.ObservedTrafficExchanges",
         "Foundry.Infrastructure.Design.ProposalSubmissions",
-        "Foundry.Infrastructure.Design.TeamAiChoices",
         "Foundry.Infrastructure.Design.TeamDeclaredContractFiles",
-        "Foundry.Infrastructure.Design.TeamDictionaryFiles",
         "Foundry.Infrastructure.Design.TeamDisabledAlgorithms",
-        "Foundry.Infrastructure.Design.TeamGenerationSettings",
         "Foundry.Infrastructure.Design.TeamGherkinMappings",
         "Foundry.Infrastructure.Design.TeamRepositoryOwners",
         "Foundry.Infrastructure.Design.TeamSkillFiles",
         "Foundry.Infrastructure.Design.TeamTrafficMappings",
         "Foundry.Infrastructure.Design.TeamValueDiscards",
         "Foundry.Infrastructure.Design.TeamWorkflowInputs",
-        "Foundry.Infrastructure.Design.TrafficObservationWindows",
         "Foundry.Infrastructure.Proposals.ProposalRepositoryOwners",
         "Foundry.Infrastructure.Traffic.ContractServedHosts",
     ];
@@ -107,12 +102,14 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.PipelineGeneration.RunPipelineGenerationUseCase",
     ];
 
-    /// <summary>The types of a <c>Published</c> namespace that break its contract today: none, no published namespace exists yet.</summary>
+    /// <summary>The types of a <c>Published</c> namespace that break its contract today: none.</summary>
     public static readonly string[] PublishedBreakingTheirContract =
     [
     ];
 
-    /// <summary>The domain services that reference a port (a type name: nested types included), measured.</summary>
+    /// <summary>
+    /// The domain services that reference a port (a type name: nested types included), measured.
+    /// </summary>
     public static readonly string[] DomainServicesReferencingAPort =
     [
     ];

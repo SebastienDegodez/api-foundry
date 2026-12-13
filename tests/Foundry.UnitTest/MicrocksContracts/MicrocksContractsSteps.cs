@@ -1,3 +1,4 @@
+using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Design;
 // Bindings of microcks-contracts.feature: Microcks is an in-memory gateway holding the APIs a scenario imported; the scenarios
 // enter through the use cases of Test design (ListImportedApisUseCase, RetrieveImportedContractUseCase,
@@ -56,7 +57,7 @@ public sealed class MicrocksContractsSteps
         retrieveImportedContract = new RetrieveImportedContractUseCase(microcks);
         inspectContract = new InspectContractUseCase(contractReader);
         generateExamples = new GenerateExamplesUseCase(
-            new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(teamFolder)),
+            new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, ITeamAiChoicesGateway.None())),
             contractReader,
             new DisplayNameApiExamplesWriter(),
             new ProposalSubmissions(new SubmitProposalUseCase(proposals)),

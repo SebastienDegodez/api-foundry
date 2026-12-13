@@ -1,3 +1,4 @@
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.Design;
 using Foundry.Application.FirstLaunch;
 using Foundry.Application.Proposal;
@@ -62,7 +63,7 @@ public static class TeamSpaceServices
         services.TryAddSingleton<RepositoryAccess>();
         services.TryAddSingleton<RepositoryDeclaration>();
         services.TryAddSingleton<IdentifyRepositoryOwnerUseCase>();
-        services.TryAddSingleton<RetrieveTeamDictionariesUseCase>();
+        services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
         services.TryAddSingleton<ITeamDictionaries, TeamDictionaryFiles>();
         services.TryAddSingleton<RetrieveDiscardedValuesUseCase>();
         services.TryAddSingleton<DiscardTeamValueUseCase>();

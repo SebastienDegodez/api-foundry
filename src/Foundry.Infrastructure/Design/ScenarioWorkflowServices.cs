@@ -1,3 +1,5 @@
+using Foundry.Application.TeamSpace;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
@@ -30,7 +32,7 @@ public static class ScenarioWorkflowServices
         services.TryAddSingleton<PreviewScenarioWorkflowsUseCase>();
         services.TryAddSingleton<DownloadScenarioWorkflowUseCase>();
         services.TryAddSingleton<DownloadContractLinksUseCase>();
-        services.TryAddSingleton<RetrieveGenerationSettingsUseCase>();
+        services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
         services.TryAddSingleton<IGenerationSettings, TeamGenerationSettings>();
         services.TryAddSingleton<IProposalSubmissions>(provider => new ProposalSubmissions(provider.GetRequiredService<SubmitProposalUseCase>()));
         services.TryAddSingleton<GenerateArazzoExamplesUseCase>();
