@@ -47,6 +47,9 @@ refuses "AC-03 sqlite with three replicas" \
   "storage.mode sqlite : une seule réplique (replicaCount: 1) ; choisir postgresql pour plusieurs répliques" \
   "${sqlite[@]}" --set replicaCount=3
 
+refuses "sqlite without its volume" "storage.sqlite.volume is required" "${oidc[@]}" --set storage.mode=sqlite --set replicaCount=1
+refuses "a storage mode the chart does not know" "storage/mode" "${oidc[@]}" --set storage.mode=postgresql --set replicaCount=1
+
 output="$(render "${sqlite[@]}" --set replicaCount=1)" || fail "AC-08 sqlite with one replica: $output"
 if grep -q 'kind: Job' <<<"$output" && grep -q '"helm.sh/hook": pre-install,pre-upgrade' <<<"$output" \
   && grep -q 'schema' <<<"$output" && grep -q 'apply' <<<"$output" && grep -q 'value: "sqlite"' <<<"$output"; then

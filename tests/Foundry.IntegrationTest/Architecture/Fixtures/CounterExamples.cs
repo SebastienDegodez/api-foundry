@@ -196,6 +196,12 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Cli
     {
         public object Use() => new EntryPoint.AnEntryPointType();
     }
+
+    /// <summary>Counter-example: the command line opens the SQLite database of the state itself.</summary>
+    internal sealed class CommandLineOpeningADatabase
+    {
+        public object Use() => new Microsoft.Data.Sqlite.SqliteConnection("Data Source=foundry.db");
+    }
 }
 
 namespace Foundry.IntegrationTest.Architecture.Fixtures.Application

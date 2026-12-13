@@ -27,10 +27,21 @@ public static class StateStorage
 
     public static IServiceCollection AddFoundryStateStorage(this IServiceCollection services, IConfiguration configuration)
     {
-        if (FoundrySettings.Text(configuration, Mode) == "sqlite")
+        var mode = FoundrySettings.Text(configuration, Mode) is { Length: > 0 } chosen ? chosen : "file";
+        if (mode is not ("file" or "sqlite"))
         {
-            services.TryAddSingleton(_ => new SqliteStateDatabase(FoundrySettings.Text(configuration, SqlitePath) ?? "foundry.db"));
-            services.TryAddSingleton(provider => new SqliteProposalStore(provider.GetRequiredService<SqliteStateDatabase>()));
+            // Stryker disable once String : exception message; the test reads the setting it names
+            throw new InvalidOperationException($"{Mode} is {mode}: Foundry keeps its state in file (the default) or sqlite");
+        }
+
+        if (mode == "sqlite")
+        {
+            // Stryker disable once String : exception message; the test reads the setting it names
+            var path = FoundrySettings.Text(configuration, SqlitePath) is { Length: > 0 } file ? file : throw new InvalidOperationException($"{SqlitePath} is required when {Mode} is sqlite: the file of the database the chart's schema Job prepared");
+            // Built at start (HttpApi): a database at another version of the schema stops the start.
+            services.TryAddSingleton(_ => new SqliteStateDatabase(path));
+            services.TryAddSingleton(provider => new SqliteProposalStore(provider.GetRequiredService<SqliteStateDatabase>(),
+                provider.GetService<TimeProvider>() ?? TimeProvider.System));
             services.TryAddSingleton<IProposalRepository>(provider => provider.GetRequiredService<SqliteProposalStore>());
             services.TryAddSingleton<IKeptProposalsGateway>(provider => provider.GetRequiredService<SqliteProposalStore>());
             services.TryAddSingleton(provider => new SqliteProposedContractStore(provider.GetRequiredService<SqliteStateDatabase>()));

@@ -60,6 +60,29 @@ public sealed class SqliteStateStorageApiTest(SharedInfrastructure infrastructur
             contract.GetProperty("decidedBy").GetString(), contract.GetProperty("decidedAt").GetString()));
     }
 
+    [Fact]
+    public void Foundry_does_not_start_on_a_SQLite_database_without_the_schema_and_creates_no_table()
+    {
+        var database = Path.Combine(folder, "empty.db");
+        using (var connection = new SqliteConnection("Data Source=" + database + ";Pooling=False"))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "PRAGMA user_version = 0";
+            command.ExecuteNonQuery();
+        }
+
+        using var host = Host(database);
+
+        var refused = Assert.Throws<InvalidOperationException>(() => host.CreateClient());
+        Assert.Contains("schema version none, Foundry expects version 1", refused.Message, StringComparison.Ordinal);
+        using var check = new SqliteConnection("Data Source=" + database + ";Pooling=False;Mode=ReadOnly");
+        check.Open();
+        using var tables = check.CreateCommand();
+        tables.CommandText = "SELECT count(*) FROM sqlite_schema";
+        Assert.Equal(0L, (long)tables.ExecuteScalar()!);
+    }
+
     public void Dispose()
     {
         SqliteConnection.ClearAllPools();

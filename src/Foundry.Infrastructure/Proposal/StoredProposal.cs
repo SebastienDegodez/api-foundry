@@ -193,4 +193,17 @@ internal sealed record StoredNotice(string Operation, string Reason)
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
     WriteIndented = false, RespectNullableAnnotations = true, RespectRequiredConstructorParameters = true)]
 [JsonSerializable(typeof(StoredProposal))]
-internal sealed partial class StoredProposalJson : JsonSerializerContext;
+internal sealed partial class StoredProposalJson : JsonSerializerContext
+{
+    /// <summary>
+    /// The text as it is (no \uXXXX for accents): a document stays about the size of its text, so the limit of reading and
+    /// the limit of writing agree. The names and omissions come from the generated context's own options.
+    /// </summary>
+    public static StoredProposalJson Documents { get; } = new(new JsonSerializerOptions(JsonSerializerDefaults.Web)
+    {
+        Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
+        RespectNullableAnnotations = true,
+        RespectRequiredConstructorParameters = true,
+    });
+}

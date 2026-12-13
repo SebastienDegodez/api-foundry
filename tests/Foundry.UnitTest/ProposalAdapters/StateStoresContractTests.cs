@@ -1,0 +1,273 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+using Foundry.Application.Proposal;
+using Foundry.Application.Shared.Proposal;
+using Foundry.Domain.Proposal;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Proposal;
+using Foundry.Infrastructure.Stores;
+using Microsoft.Data.Sqlite;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Aggregate = Foundry.Domain.Proposal.Proposal;
+
+namespace Foundry.UnitTest.ProposalAdapters;
+
+/// <summary>
+/// One suite of the state of Proposal and decision, played against each adapter an instance may choose (#617, AC-04): the
+/// files of <c>foundry.decisions.directory</c> and the SQLite database whose schema the chart's schema project gives. Each
+/// adapter is built as a start of Foundry builds it, from <c>foundry.storage.mode</c> (<see cref="StateStorage"/>).
+/// </summary>
+public abstract class StateStoresContractTests : IDisposable
+{
+    private static readonly DateTimeOffset Noon = DateTimeOffset.Parse("2027-01-06T12:00:00Z", CultureInfo.InvariantCulture);
+    private static readonly TeamSpaceId Payments = new("payments-team");
+    private static readonly TeamSpaceId Claims = new("claims-team");
+
+    private readonly MovingClock clock = new(Noon);
+
+    protected string Folder { get; } = Directory.CreateTempSubdirectory("foundry-state-stores-").FullName;
+
+    /// <summary>The settings of a start in this suite's mode.</summary>
+    protected abstract Dictionary<string, string?> Settings();
+
+    [Fact]
+    public void A_proposal_is_found_again_by_its_team_space_only()
+    {
+        var stores = Start();
+        stores.Proposals.Save(Proposal("p-1", Payments));
+
+        var again = Start();
+
+        Assert.NotNull(again.Proposals.Find(new ProposalId("p-1"), Payments));
+        Assert.Null(again.Proposals.Find(new ProposalId("p-1"), Claims));
+        Assert.Empty(again.Proposals.AllIn(Claims));
+    }
+
+    [Fact]
+    public void Proposals_are_listed_in_the_order_of_their_first_submission_kept_when_saved_again()
+    {
+        var stores = Start();
+        SubmitAt(stores, "late", Noon.AddMinutes(30));
+        SubmitAt(stores, "early", Noon);
+        clock.Set(Noon.AddHours(2));
+        stores.Proposals.Save(stores.Proposals.Find(new ProposalId("late"), Payments)!);
+        SubmitAt(stores, "latest", Noon.AddHours(1));
+
+        Assert.Equal(["early", "late", "latest"], IdsIn(Start(), Payments));
+    }
+
+    [Fact]
+    public void A_proposal_forgotten_since_it_was_loaded_is_not_saved_again()
+    {
+        var stores = Start();
+        SubmitAt(stores, "p-1", Noon);
+        var loaded = stores.Proposals.Find(new ProposalId("p-1"), Payments)!;
+        stores.Kept.ForgetSubmittedBefore(Payments, Noon.AddSeconds(1));
+
+        Assert.Throws<ProposalChangedMeanwhileException>(() => stores.Proposals.Save(loaded));
+        Assert.Null(stores.Proposals.Find(new ProposalId("p-1"), Payments));
+    }
+
+    [Fact]
+    public void Forgetting_removes_the_proposals_of_that_team_space_submitted_strictly_before_and_keeps_the_others()
+    {
+        var stores = Start();
+        SubmitAt(stores, "before", Noon.AddSeconds(-1));
+        SubmitAt(stores, "at", Noon);
+        SubmitAt(stores, "claims-before", Noon.AddDays(-1), Claims);
+
+        stores.Kept.ForgetSubmittedBefore(Payments, Noon);
+
+        Assert.Equal(["at"], IdsIn(stores, Payments));
+        Assert.Equal(["claims-before"], IdsIn(stores, Claims));
+        Assert.Equal([Claims, Payments], stores.Kept.TeamSpaces());
+    }
+
+    [Fact]
+    public void A_new_proposed_contract_never_overwrites_the_one_kept_under_its_id()
+    {
+        var stores = Start();
+        stores.ProposedContracts.Save(ProposedContract("payment-webhooks", Noon));
+
+        stores.ProposedContracts.Save(ProposedContract("payment-webhooks", Noon.AddDays(1)));
+
+        var kept = Assert.Single(stores.ProposedContracts.AllIn(Payments));
+        Assert.Equal(Noon, ViewOf(kept).ProposedAt);
+    }
+
+    [Fact]
+    public void A_proposed_contract_decided_by_another_request_since_it_was_found_is_refused()
+    {
+        var stores = Start();
+        var proposed = ProposedContract("payment-webhooks", Noon);
+        stores.ProposedContracts.Save(proposed);
+        var id = new ProposedContractId(IdOf("payment-webhooks"));
+        var first = stores.ProposedContracts.Find(id, Payments)!;
+        var second = Start().ProposedContracts.Find(id, Payments)!;
+        first.Accept(new DecisionStamp(new Reviewer("Inès"), Noon));
+        stores.ProposedContracts.Save(first);
+
+        second.Reject(new DecisionReason("legacy"), new DecisionStamp(new Reviewer("Malik"), Noon));
+
+        Assert.Throws<ProposalChangedMeanwhileException>(() => stores.ProposedContracts.Save(second));
+        Assert.Equal(("Inès", Decision.Accepted), (ViewOf(Start().ProposedContracts.Find(id, Payments)!).DecidedBy, ViewOf(stores.ProposedContracts.Find(id, Payments)!).State));
+    }
+
+    [Fact]
+    public void Proposed_contracts_are_listed_by_id_for_their_team_space_only_and_name_their_team_spaces()
+    {
+        var stores = Start();
+        stores.ProposedContracts.Save(ProposedContract("legacy-batch", Noon));
+        stores.ProposedContracts.Save(ProposedContract("payment-webhooks", Noon));
+        stores.ProposedContracts.Save(ProposedContract("claims-feed", Noon, Claims));
+
+        Assert.Equal(new[] { IdOf("legacy-batch"), IdOf("payment-webhooks") }.Order(StringComparer.Ordinal),
+            Start().ProposedContracts.AllIn(Payments).Select(contract => ViewOf(contract).Id));
+        Assert.Null(stores.ProposedContracts.Find(new ProposedContractId(IdOf("claims-feed")), Payments));
+        Assert.Equal([Claims, Payments], stores.Spaces.TeamSpaces());
+    }
+
+    [Fact]
+    public void An_id_that_is_no_digest_names_no_proposed_contract_and_is_never_kept()
+    {
+        var stores = Start();
+
+        Assert.Null(stores.ProposedContracts.Find(new ProposedContractId("../payments"), Payments));
+        Assert.Throws<ArgumentException>(() => stores.ProposedContracts.Save(Domain.Proposal.ProposedContract.Propose(new ProposedContractId("../payments"), Payments,
+            Content("payment-webhooks"), Noon)));
+    }
+
+    [Fact]
+    public void Decisions_are_read_in_the_order_they_were_kept_by_their_team_space_only()
+    {
+        var stores = Start();
+        var accepted = Decided("nominal", Verdict.Accepted(), Noon);
+        var rejected = Decided("boundary", Verdict.Rejected(new DecisionReason("montant « hors plage »")), Noon.AddMinutes(1));
+        stores.Journal.Record(Payments, accepted);
+        stores.Journal.Record(Claims, Decided("other", Verdict.Accepted(), Noon));
+        stores.Journal.Record(Payments, rejected);
+
+        Assert.Equal([accepted, rejected], Start().Journal.Decisions(Payments));
+    }
+
+    public void Dispose()
+    {
+        SqliteConnection.ClearAllPools();
+        Directory.Delete(Folder, recursive: true);
+        GC.SuppressFinalize(this);
+    }
+
+    /// <summary>The adapters of one start of Foundry in this suite's mode.</summary>
+    private Stores Start()
+    {
+        var configuration = new ConfigurationBuilder().AddInMemoryCollection(Settings()).Build();
+        var provider = new ServiceCollection().AddSingleton<TimeProvider>(clock).AddFoundryStateStorage(configuration).BuildServiceProvider();
+        return new Stores(provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IKeptProposalsGateway>(),
+            provider.GetRequiredService<IProposedContractRepository>(), provider.GetRequiredService<IProposedContractSpacesGateway>(),
+            provider.GetRequiredService<IDecisionJournalGateway>());
+    }
+
+    private void SubmitAt(Stores stores, string id, DateTimeOffset submittedAt, TeamSpaceId? teamSpace = null)
+    {
+        clock.Set(submittedAt);
+        stores.Proposals.Save(Proposal(id, teamSpace ?? Payments));
+    }
+
+    private static List<string> IdsIn(Stores stores, TeamSpaceId teamSpace) =>
+        [.. stores.Proposals.AllIn(teamSpace).Select(proposal => StoredProposalOf(proposal))];
+
+    private static string StoredProposalOf(Aggregate proposal) =>
+        new RetrieveProposalUseCase(new OneProposal(proposal)).Handle(new RetrieveProposalQuery(new ProposalId("any"), Payments)).ProposalId.Value;
+
+    private static Aggregate Proposal(string id, TeamSpaceId teamSpace) =>
+        Aggregate.Submit(
+            new ProposalId(id),
+            teamSpace,
+            new ProposedContent(
+                new ProposalSubject(ApiIdentity.Of("API Pastry", "2.0"), new FileStem("api-pastry-2.0")),
+                new ProposedFiles([new ProposedFile("examples/api-pastry-2.0.examples.yaml", "kind: APIExamples")]),
+                new CoverageReport([])),
+            [ReviewItem.Pending(new ReviewItemKey(new OperationKey("GET /pastry"), new ItemName("nominal")), new Provenance("nominal"))],
+            [],
+            []);
+
+    private static ProposedContract ProposedContract(string flow, DateTimeOffset proposedAt, TeamSpaceId? teamSpace = null) =>
+        Domain.Proposal.ProposedContract.Propose(new ProposedContractId(IdOf(flow)), teamSpace ?? Payments, Content(flow), proposedAt);
+
+    private static ProposedContractContent Content(string flow) => new(
+        new ProposedFlow(new TrafficFlowName(flow), new ItemName(flow + ".openapi.yaml")),
+        new ContractStructure(new ProposedOperations([new ProposedOperation(
+            new OperationRoute(new RouteMethod("POST"), new RoutePath("/webhooks/settlements")),
+            new OperationEvidence(new CallsSeen(12), new ProposedFields([new ProposedField(
+                new FieldPlacement(new BodyPlace("request"), new BodyPath("iban")),
+                new FieldSchema(FieldPresence.Required, new FieldTypes([new FieldType("string")])))])))]), new DocumentText(Document(flow))));
+
+    private static string Document(string flow) => "openapi: 3.0.3\ninfo: {title: " + flow + ", version: 1.0.0}\n";
+
+    private static string IdOf(string flow) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(Document(flow))));
+
+    private static ProposedContractViewModel ViewOf(ProposedContract contract) =>
+        new RetrieveProposedContractUseCase(new OneProposedContract(contract)).Handle(new RetrieveProposedContractQuery(Payments, "any"));
+
+    private static ProposalItemDecided Decided(string item, Verdict verdict, DateTimeOffset at) =>
+        new(new DecidedItem(new ProposalId("proposal-1"), new ReviewItemKey(new OperationKey("POST /payments"), new ItemName(item))),
+            new Ruling(verdict, new DecisionStamp(new Reviewer("Inès"), at)));
+
+    private sealed record Stores(IProposalRepository Proposals, IKeptProposalsGateway Kept, IProposedContractRepository ProposedContracts,
+        IProposedContractSpacesGateway Spaces, IDecisionJournalGateway Journal);
+
+    /// <summary>A repository holding that proposal whatever is asked, to read it through the use case.</summary>
+    private sealed class OneProposal(Aggregate proposal) : IProposalRepository
+    {
+        public Aggregate? Find(ProposalId id, TeamSpaceId teamSpaceId) => proposal;
+
+        public void Save(Aggregate proposal) => throw new NotSupportedException();
+
+        public IReadOnlyList<Aggregate> AllIn(TeamSpaceId teamSpaceId) => [proposal];
+    }
+
+    /// <summary>A repository holding that proposed contract whatever is asked, to read it through the use case.</summary>
+    private sealed class OneProposedContract(ProposedContract contract) : IProposedContractRepository
+    {
+        public ProposedContract? Find(ProposedContractId id, TeamSpaceId teamSpaceId) => contract;
+
+        public void Save(ProposedContract contract) => throw new NotSupportedException();
+
+        public IReadOnlyList<ProposedContract> AllIn(TeamSpaceId teamSpaceId) => [contract];
+    }
+
+    private sealed class MovingClock(DateTimeOffset now) : TimeProvider
+    {
+        private DateTimeOffset current = now;
+
+        public void Set(DateTimeOffset time) => current = time;
+
+        public override DateTimeOffset GetUtcNow() => current;
+    }
+}
+
+/// <summary>The suite on the files of <c>foundry.decisions.directory</c>, the default mode.</summary>
+public sealed class FileStateStoresTests : StateStoresContractTests
+{
+    protected override Dictionary<string, string?> Settings() => new() { ["foundry:decisions:directory"] = Path.Combine(Folder, "decisions") };
+}
+
+/// <summary>The suite on a SQLite database whose schema is the one of the chart's schema project.</summary>
+public sealed class SqliteStateStoresTests : StateStoresContractTests
+{
+    private readonly string database;
+
+    public SqliteStateStoresTests()
+    {
+        database = SqliteSchema.AppliedIn(Folder);
+    }
+
+    protected override Dictionary<string, string?> Settings() => new()
+    {
+        ["foundry:storage:mode"] = "sqlite",
+        ["foundry:storage:sqlite:path"] = database,
+        ["foundry:decisions:directory"] = Path.Combine(Folder, "decisions"),
+    };
+}

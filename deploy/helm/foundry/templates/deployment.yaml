@@ -6,10 +6,18 @@ metadata:
   labels:
     {{- include "foundry.labels" . | nindent 4 }}
 spec:
+  {{- $sqlite := include "foundry.sqlite" . }}
   {{- if and (gt (int .Values.replicaCount) 1) (not .Values.decisions.volume) }}
   {{- fail "decisions.volume is required when replicaCount > 1: every replica appends to the same decision journal, so name a volume they all share (a ReadWriteMany persistentVolumeClaim)" }}
   {{- end }}
   replicas: {{ .Values.replicaCount }}
+  {{- if $sqlite }}
+  # One replica writes the SQLite database on its ReadWriteOnce volume: the old pod stops before the new one starts.
+  strategy:
+    type: Recreate
+    # Removes the rolling update an instance switched from file mode still holds (refused beside Recreate).
+    rollingUpdate: null
+  {{- end }}
   selector:
     matchLabels:
       {{- include "foundry.selectorLabels" . | nindent 6 }}
@@ -76,6 +84,13 @@ spec:
               value: {{ include "foundry.teamSpacesDir" . | quote }}
             - name: FOUNDRY_DECISIONS_DIRECTORY
               value: {{ include "foundry.decisionsDir" . | quote }}
+            # Where the state is kept (PRD of the portal §12): file, or sqlite with the database the schema Job prepared.
+            - name: FOUNDRY_STORAGE_MODE
+              value: {{ .Values.storage.mode | quote }}
+            {{- if $sqlite }}
+            - name: FOUNDRY_STORAGE_SQLITE_PATH
+              value: {{ include "foundry.sqliteDatabase" . | quote }}
+            {{- end }}
             {{- with .Values.reviewPageUrl }}
             # A pull request links each breaking change to the review page (E1.20).
             - name: FOUNDRY_REVIEW_PAGE_URL
@@ -226,6 +241,10 @@ spec:
               mountPath: {{ include "foundry.teamSpacesDir" . }}
             - name: decisions
               mountPath: {{ include "foundry.decisionsDir" . }}
+            {{- if $sqlite }}
+            - name: state
+              mountPath: {{ include "foundry.stateDir" . }}
+            {{- end }}
             {{- if .Values.traffic.tokens.existingSecret }}
             - name: traffic-tokens
               mountPath: {{ include "foundry.trafficTokensDir" . }}
@@ -266,6 +285,10 @@ spec:
           {{- else }}
           emptyDir: {}
           {{- end }}
+        {{- if $sqlite }}
+        - name: state
+          {{- toYaml .Values.storage.sqlite.volume | nindent 10 }}
+        {{- end }}
         {{- if .Values.traffic.tokens.existingSecret }}
         - name: traffic-tokens
           secret:

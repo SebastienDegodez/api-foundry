@@ -11,6 +11,7 @@ Build settings and the solution layout are in [solution.md](solution.md); depend
 - Write YAML with YamlDotNet's `RepresentationModel` or `Emitter`, never its reflection serializer. `YamlStream.Load` recurses with no depth limit and refuses duplicate keys, so hostile input is measured on parser events first (`ContractGuard`, `YamlDocument`). Keep a scalar plain only if it matches a whitelist: a blacklist lets YAML 1.1 words (`y`, `no`, `<<`) through.
 - Microsoft.OpenApi does not read `<<` merge keys, is quadratic on long `$ref` chains, and returns an explicit YAML `null` as `JsonNullSentinel`. Keep `LoadExternalRefs = false` and send every document through `ContractGuard`.
 - A Native AOT binary cannot scan for types: register extensions explicitly (`RegisteredAlgorithmDeclarations`). Also, when a use case has several public constructors, give it an explicit DI factory: otherwise MS DI picks one silently at runtime.
+- Dapper.AOT intercepts a call only when it can: an `Execute` given a transaction is left to Dapper's reflection, and ILC then reports the whole Dapper assembly (IL2104, IL3053) without naming the call. Check the interceptors with `-p:EmitCompilerGeneratedFiles=true` (one `InterceptsLocation` per call) and write such a call with a `SqliteCommand` (`SqliteStateDatabase.Write`).
 - `InvariantGlobalization` is on (`Directory.Build.props`) and the chiseled image has no ICU: there is no Unicode normalization and culture APIs behave as invariant. Always pass `CultureInfo.InvariantCulture` or an ordinal comparison.
 
 ## Text and regular expressions
@@ -59,6 +60,11 @@ Build settings and the solution layout are in [solution.md](solution.md); depend
 - Read forms with `ReadFormAsync` in the handler (no `IFormFile` binding, so no antiforgery). Past `RequestSizeLimit`, the read throws `InvalidDataException`, which the host maps to 413. Route values decode `%20` but keep `%2F`.
 - `TryAdd` keeps the first registration and `AddSingleton` the last, so composition order decides whether a real adapter or a placeholder wins.
 - On Unix, `FileShare` takes a `flock`. A named pipe looks like a regular file, and opening it blocks, so check it with `StoreFiles.IsRegularFile`. A `SemaphoreSlim` released after `Dispose` throws, so do not dispose caps that in-flight calls may still release.
+
+## Helm chart
+
+- A Deployment switched from `RollingUpdate` to `Recreate` by an upgrade keeps the `rollingUpdate` the API server defaulted, and Kubernetes refuses it beside `Recreate`: render `rollingUpdate: null` with it.
+- A Helm hook runs before the release's resources exist: what the schema Job mounts is a hook itself (its ConfigMap, at a lower weight) or exists before the install (the claim of the database). A chart reads only files under its own folder (`.Files.Get`), and a symbolic link to a folder outside it prints a warning at every command: the schema project lives in the chart.
 
 ## CLI
 

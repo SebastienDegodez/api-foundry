@@ -201,6 +201,58 @@
         }
       }
     },
+    "storage": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "mode": {
+          "description": "Where Foundry keeps its state: file (decisions.volume, the default) or sqlite (a SQLite database on storage.sqlite.volume, one replica).",
+          "type": "string",
+          "enum": [
+            "file",
+            "sqlite"
+          ]
+        },
+        "sqlite": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "volume": {
+              "description": "The pod volume source of the SQLite database, required in sqlite mode: a ReadWriteOnce persistentVolumeClaim of its own.",
+              "type": "object"
+            }
+          }
+        },
+        "schemaJob": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "image": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "repository": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "tag": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "pullPolicy": {
+                  "type": "string",
+                  "enum": [
+                    "Always",
+                    "IfNotPresent",
+                    "Never"
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "otlp": {
       "description": "Connections of the OTLP receiver: in all and from one remote address.",
       "type": "object",

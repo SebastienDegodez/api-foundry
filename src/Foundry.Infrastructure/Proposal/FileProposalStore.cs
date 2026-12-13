@@ -2,7 +2,6 @@ using System.Collections.Concurrent;
 using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Encodings.Web;
 using System.Text.Json;
 using Foundry.Application.Proposal;
 using Foundry.Domain.Proposal;
@@ -41,15 +40,7 @@ public sealed class FileProposalStore : IProposalRepository, IKeptProposalsGatew
     private static readonly TimeSpan DefaultLockPatience = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan LockRetry = TimeSpan.FromMilliseconds(5);
 
-    // The text as it is (no \uXXXX for accents): a document stays about the size of its text, so the limit of reading
-    // and the limit of writing agree. The names and omissions come from the generated context's own options.
-    private static readonly StoredProposalJson Json = new(new JsonSerializerOptions(JsonSerializerDefaults.Web)
-    {
-        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
-        DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
-        RespectNullableAnnotations = true,
-        RespectRequiredConstructorParameters = true,
-    });
+    private static readonly StoredProposalJson Json = StoredProposalJson.Documents;
 
     // One lock per document file for the whole process, so that two stores on one directory serialise too.
     private static readonly ConcurrentDictionary<string, Lock> InProcessLocks = new(StringComparer.Ordinal);

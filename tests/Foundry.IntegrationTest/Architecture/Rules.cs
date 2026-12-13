@@ -18,6 +18,9 @@ internal static class Rules
     /// <summary>I/O, network and persistence inside <c>System</c>: technical details, never the core's business.</summary>
     public static readonly string[] Technical = ["System.IO", "System.Net", "System.Data"];
 
+    /// <summary>The database access the adapters of the state use, and only they (#617).</summary>
+    public static readonly string[] DatabaseAccess = ["Microsoft.Data.Sqlite", "Dapper"];
+
     /// <summary>User-facing text: the core returns a reason and its parameters, only an entry point formats it.</summary>
     public static readonly string[] TextFormatting = ["System.Resources", "System.Text.CompositeFormat"];
 

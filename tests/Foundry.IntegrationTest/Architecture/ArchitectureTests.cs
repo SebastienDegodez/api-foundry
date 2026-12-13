@@ -47,6 +47,14 @@ public sealed class ArchitectureTests
     public void Infrastructure_uses_no_entry_point() =>
         Assert.Empty(Rules.DependsOnNone(Layer.Infrastructure, Layer.Api.Namespace, Layer.Cli.Namespace));
 
+    /// <summary>
+    /// The storage of the state (#617): SQLite and Dapper stay in the adapters of the infrastructure; an entry point reaches
+    /// the state only through the repositories and gateways the infrastructure wires.
+    /// </summary>
+    [Fact]
+    public void Entry_points_use_no_database_access() =>
+        Assert.Empty(Rules.DependsOnNone(Layer.Api, Rules.DatabaseAccess).Concat(Rules.DependsOnNone(Layer.Cli, Rules.DatabaseAccess)));
+
     [Fact]
     public void Cli_uses_no_other_entry_point() =>
         Assert.Empty(Rules.DependsOnNone(Layer.Cli, Layer.Api.Namespace));
