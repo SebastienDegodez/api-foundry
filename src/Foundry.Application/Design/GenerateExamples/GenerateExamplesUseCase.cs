@@ -23,7 +23,7 @@ public sealed class GenerateExamplesUseCase
     private readonly IGenerationSettings generationSettings;
     private readonly IContractReaderGateway contractReader;
     private readonly IApiExamplesWriterGateway apiExamplesWriter;
-    private readonly SubmitProposalUseCase submitProposal;
+    private readonly IProposalSubmissions submitProposal;
     private readonly AlgorithmCatalog catalog;
     private readonly IDrawSource draws;
     private readonly AiGapFilling aiGapFilling;
@@ -32,7 +32,7 @@ public sealed class GenerateExamplesUseCase
         IGenerationSettings generationSettings,
         IContractReaderGateway contractReader,
         IApiExamplesWriterGateway apiExamplesWriter,
-        SubmitProposalUseCase submitProposal,
+        IProposalSubmissions submitProposal,
         AlgorithmCatalog catalog,
         IDrawSource draws)
         : this(
@@ -61,7 +61,7 @@ public sealed class GenerateExamplesUseCase
         IGenerationSettings generationSettings,
         IContractReaderGateway contractReader,
         IApiExamplesWriterGateway apiExamplesWriter,
-        SubmitProposalUseCase submitProposal,
+        IProposalSubmissions submitProposal,
         AlgorithmCatalog catalog,
         IDrawSource draws,
         IAiChoices aiChoices,
@@ -95,7 +95,7 @@ public sealed class GenerateExamplesUseCase
                 .With(TeamDictionaryDrafts.Memory(settings, draws)),
             command.AiRegeneration);
         var slug = ApiSlug.Of(api);
-        submitProposal.Handle(new SubmitProposalCommand(
+        submitProposal.Submit(new SubmitProposalCommand(
             command.ProposalId,
             command.TeamSpaceId,
             api.Name.Value,

@@ -50,7 +50,7 @@ public sealed class GherkinTraceabilitySteps
             contractReader,
             scenarioLinks,
             new RecordingWriter(writtenFiles),
-            new SubmitProposalUseCase(proposals),
+            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             new SeededDrawSource());
         trace = new TraceScenariosUseCase(contractReader, scenarioLinks);
         retrieveProposal = new RetrieveProposalUseCase(proposals);

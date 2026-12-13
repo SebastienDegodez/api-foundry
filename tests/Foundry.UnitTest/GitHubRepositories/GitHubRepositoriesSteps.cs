@@ -81,7 +81,7 @@ public sealed class GitHubRepositoriesSteps
         retrieveRepositoryContract = new RetrieveRepositoryContractUseCase(repositories, access);
         inspectContract = new InspectContractUseCase(contractReader);
         generateExamples = new GenerateExamplesUseCase(new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(teamFolder)), contractReader, new DisplayNameWriter(),
-            submitProposal, AlgorithmCatalog.Of([]), new SeededDrawSource());
+            new ProposalSubmissions(submitProposal), AlgorithmCatalog.Of([]), new SeededDrawSource());
         acceptItem = new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock());
         editDescription = new EditPullRequestDescriptionUseCase(proposals, proposals);
         IdentifyRepositoryOwnerUseCase owners = new(new ListedBindings(bindings));

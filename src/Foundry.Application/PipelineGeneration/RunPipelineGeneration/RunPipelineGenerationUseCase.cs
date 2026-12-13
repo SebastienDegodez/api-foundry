@@ -42,7 +42,7 @@ public sealed class RunPipelineGenerationUseCase
         IAlgorithmDeclarationsGateway algorithms,
         IDrawSource draws,
         IProposalRepository proposals,
-        IUnitOfWork unitOfWork,
+        IProposalSubmissions proposalSubmissions,
         DeliveryGate gate,
         IArchiveWriterGateway archiveWriter,
         IContractOutlines outlines)
@@ -52,7 +52,7 @@ public sealed class RunPipelineGenerationUseCase
             generationSettings,
             contractReader,
             apiExamplesWriter,
-            new SubmitProposalUseCase(unitOfWork),
+            proposalSubmissions,
             new LoadAlgorithmCatalogUseCase(algorithms).Handle(new LoadAlgorithmCatalogQuery()),
             draws);
         coverage = new ReportOperationCoverageUseCase(proposals);

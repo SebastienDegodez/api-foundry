@@ -65,7 +65,7 @@ public sealed class BoundariesPartitionsSteps
             new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(SeededTeamFolder())),
             contractReader,
             writer,
-            new SubmitProposalUseCase(proposals),
+            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             catalog,
             new SeededDrawSource());
         Assert.True(Techniques.TryGetValue(technique, out var selected), "technique connue des scénarios : " + technique);

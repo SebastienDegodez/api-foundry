@@ -68,7 +68,7 @@ public sealed partial class ApiOwnershipSteps
             new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(teamFolder)),
             contractReader,
             new ExamplesNamedAfterTheApi(),
-            new SubmitProposalUseCase(proposals),
+            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             AlgorithmCatalog.Of([]),
             new SeededDrawSource());
         proposeExamples = new ProposeImportedApiExamplesUseCase(ownership, new RetrieveImportedContractUseCase(sources), generateExamples);
@@ -81,7 +81,7 @@ public sealed partial class ApiOwnershipSteps
                 contractReader,
                 new ScenarioLinks(new TeamGherkinMappings(new RetrieveGherkinMappingsUseCase(new NoMappings())), new NoScenarioRead()),
                 new ExamplesNamedAfterTheApi(),
-                new SubmitProposalUseCase(proposals),
+                new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
                 new SeededDrawSource()));
         listAudits = new ListContractAuditsUseCase(owned);
         auditContracts = new AuditContractsUseCase(

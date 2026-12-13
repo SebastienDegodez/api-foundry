@@ -19,7 +19,7 @@ namespace Foundry.Application.Design;
 public sealed class ProposeTrafficExamplesUseCase(
     TrafficCandidates candidates,
     IApiExamplesWriterGateway apiExamplesWriter,
-    SubmitProposalUseCase submitProposal,
+    IProposalSubmissions submitProposal,
     IGenerationSettings generationSettings,
     IDrawSource draws)
 {
@@ -36,7 +36,7 @@ public sealed class ProposeTrafficExamplesUseCase(
         var cases = observed.Unmasked(resolution);
         ValueList<ProposalNoteDraft> notes = masked && resolution is null ? [new ProposalNoteDraft(MaskedValuesWithoutSeed, [])] : [];
         var slug = ApiSlug.Of(api.Api);
-        submitProposal.Handle(new SubmitProposalCommand(
+        submitProposal.Submit(new SubmitProposalCommand(
             command.ProposalId,
             command.TeamSpaceId,
             api.Api.Name.Value,

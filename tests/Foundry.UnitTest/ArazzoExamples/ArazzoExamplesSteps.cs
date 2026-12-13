@@ -119,7 +119,7 @@ public sealed class ArazzoExamplesSteps
             new PreparedWorkflowContracts(orderApi.Contract),
             contractReader,
             new WrittenExamples(this),
-            new SubmitProposalUseCase(proposals),
+            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             new SeededDrawSource()).Generate(new GenerateArazzoExamplesCommand(Proposal.Value, PaymentsTeam, Contract, new ArazzoDocument(arazzo.File, "arazzo: 1.1.0")));
     }
 

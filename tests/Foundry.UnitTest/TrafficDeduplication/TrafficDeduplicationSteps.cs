@@ -48,7 +48,7 @@ public sealed class TrafficDeduplicationSteps
         proposeTrafficExamples = new ProposeTrafficExamplesUseCase(
             trafficCandidates,
             new DisplayNameApiExamplesWriter(),
-            new SubmitProposalUseCase(proposals),
+            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(new InMemoryTeamFolder())),
             new SeededDrawSource());
         retrieveProposal = new RetrieveProposalUseCase(proposals);

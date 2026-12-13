@@ -60,7 +60,7 @@ public sealed class HarImportSteps
         listObservedExchanges = new ListObservedExchangesUseCase(traffic, traffic, traffic);
         trafficCandidates = TrafficProposalWiring.Candidates(contracts, contractReader, traffic);
         proposeTrafficExamples = new ProposeTrafficExamplesUseCase(
-            trafficCandidates, new WrittenExamples(), new SubmitProposalUseCase(new InMemoryProposalRepository()),
+            trafficCandidates, new WrittenExamples(), new ProposalSubmissions(new SubmitProposalUseCase(new InMemoryProposalRepository())),
             new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(new InMemoryTeamFolder())), new SeededDrawSource());
     }
 

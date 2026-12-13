@@ -64,7 +64,7 @@ public sealed class TeamMemorySteps
             new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(folder)),
             contractReader,
             new NameWriter(),
-            new SubmitProposalUseCase(proposals),
+            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             AlgorithmCatalog.Of([]),
             new SeededDrawSource());
     }
