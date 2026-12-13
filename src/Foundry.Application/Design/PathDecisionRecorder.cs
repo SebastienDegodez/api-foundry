@@ -9,12 +9,12 @@ namespace Foundry.Application.Design;
 /// <see cref="Limit"/> per team space (<see cref="PathDecisionsFullException"/> after), and answer the patterns once it
 /// applies.
 /// </summary>
-internal sealed class PathDecisionRecorder(PathPatterns patterns, IPathDecisionJournalGateway journal, TimeProvider clock)
+internal sealed class PathDecisionRecorder(IPathPatternSources sources, IPathDecisionJournalGateway journal, TimeProvider clock)
 {
     /// <summary>The path decisions a team space keeps at most.</summary>
     internal const int Limit = 10_000;
 
-    internal PathPatternListViewModel Now(TeamSpaceId teamSpaceId) => patterns.Of(teamSpaceId);
+    internal PathPatternListViewModel Now(TeamSpaceId teamSpaceId) => PathPatternCatalogs.Listed(sources, journal, teamSpaceId);
 
     internal static ObservedPathPattern Listed(PathPatternListViewModel now, string pattern) =>
         now.Find(pattern) ?? throw new PathPatternNotFoundException(pattern);

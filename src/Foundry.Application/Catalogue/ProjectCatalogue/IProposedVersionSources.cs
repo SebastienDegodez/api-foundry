@@ -1,0 +1,29 @@
+using Foundry.Application.Shared.Contract;
+using Foundry.Application.Shared.Design;
+using Foundry.Domain.Design;
+using Foundry.Domain.SharedKernel;
+
+namespace Foundry.Application.Catalogue;
+
+/// <summary>
+/// Port of the comparison of proposed versions (FR-301, NFR-03): the reads a pass makes, each one as it is asked. The
+/// pull requests open on a bound repository and their contract files (<see cref="PullRequestContracts"/>), the outcome of
+/// one no longer open, the identity of a contract text (<see cref="IContractVersions"/>), the contract Microcks holds of
+/// the version in force (<see cref="IImportedContracts"/>) and its classification by <c>diff.classifier v1</c>
+/// (<see cref="IContractCompatibility"/>). Synchronous while its callers are: an adapter never blocks on a task. The
+/// adapter only reads and forwards; the decisions are <see cref="ProposedVersionPass"/>'s. Owned by the catalogue.
+/// </summary>
+public interface IProposedVersionSources
+{
+    IReadOnlyList<OpenPullRequest> OpenOn(RepositoryName repository);
+
+    IReadOnlyList<PullRequestContract> ContractsOf(RepositoryName repository, OpenPullRequest pullRequest);
+
+    PullRequestOutcome? OutcomeOf(RepositoryName repository, int number);
+
+    IdentifiedContract? Identify(string content);
+
+    ContractDocument InForce(ApiIdentity api);
+
+    ContractCompatibilityViewModel Classify(string current, string proposed);
+}

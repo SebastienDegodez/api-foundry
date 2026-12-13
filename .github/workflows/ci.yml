@@ -138,7 +138,7 @@ jobs:
   sonar:
     name: SonarQube Cloud (quality gate)
     # One analysis of the whole repository (project api-foundry): C# through the SonarScanner for .NET, which also scans
-    # the web UI (scanAll). It reads the coverage of the jobs above; a zone that did not change has no new code, and on
+    # the web UI (scanAll); samples/ is left out of the analysis, as it is demo code. It reads the coverage of the jobs above; a zone that did not change has no new code, and on
     # main it takes the last report of that zone from the memory branch. The quality gate (80 % of coverage on the new
     # code) fails this job, so "CI ok". Token: GitHub OIDC exchanged by sonarqube-auth-action (no stored secret), else
     # the SONAR_TOKEN secret.
@@ -207,8 +207,8 @@ jobs:
             /d:sonar.token="$SONAR_TOKEN" /d:sonar.qualitygate.wait=true /d:sonar.scanner.scanAll=true \
             /d:sonar.cs.vscoveragexml.reportsPaths="sonar/coverage-dotnet/coverage.xml" \
             /d:sonar.javascript.lcov.reportPaths="sonar/coverage-webui/lcov.info" \
-            /d:sonar.exclusions="**/node_modules/**,**/dist/**,**/bin/**,**/obj/**,sonar/**,captures/**" \
-            /d:sonar.coverage.exclusions="tests/**,samples/**,webui/e2e/**,webui/scripts/**,scripts/**,**/*.test.ts,**/*.test.tsx,**/*.config.ts,**/*.config.js"
+            /d:sonar.exclusions="**/node_modules/**,**/dist/**,**/bin/**,**/obj/**,sonar/**,captures/**,samples/**" \
+            /d:sonar.coverage.exclusions="tests/**,webui/e2e/**,webui/scripts/**,scripts/**,**/*.test.ts,**/*.test.tsx,**/*.config.ts,**/*.config.js"
           dotnet build Foundry.slnx --configuration Release
           dotnet tool run dotnet-sonarscanner end /d:sonar.token="$SONAR_TOKEN"
 

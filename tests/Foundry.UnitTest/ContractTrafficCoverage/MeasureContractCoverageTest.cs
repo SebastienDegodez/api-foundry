@@ -140,7 +140,7 @@ public sealed class MeasureContractCoverageTest
         return new MeasureContractCoverageUseCase(new ContractCoverage(
             new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings()))),
             observedExchanges,
-            new PathPatterns(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())), decisions),
+            new PathPatternSourceReader(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices()))),
             decisions,
             new TrafficObservationWindows(new TrafficObservations(traffic, traffic, traffic)),
             new CoverageServers()));

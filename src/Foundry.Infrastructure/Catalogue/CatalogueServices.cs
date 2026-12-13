@@ -57,7 +57,7 @@ public static class CatalogueServices
         services.TryAddSingleton<IContractVersions, ContractGovernanceVersions>();
         services.TryAddSingleton<IImportedContracts, TestDesignImportedContracts>();
         services.TryAddSingleton<IContractCompatibility, ContractGovernanceCompatibility>();
-        services.TryAddSingleton<ProposedVersionComparer>();
+        services.TryAddSingleton<IProposedVersionSources, ProposedVersionSourcesReader>();
         // EP-001-S10: the contract / traffic divergences of each API, counted by Test design from the counts of every
         // replica and the divergence decisions of each team space, as AddFoundryTrafficDesign keeps them.
         services.TryAddSingleton<IDesignApiDivergenceCounts, ApiDivergenceCountsOfDesign>();

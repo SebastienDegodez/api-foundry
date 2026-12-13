@@ -38,7 +38,7 @@ public sealed class AuditViewsTests
     [Fact]
     public void ARuleHasNoCategoryUnlessItIsASecurityRuleOfAnOwaspCategory()
     {
-        var rules = new ListAuditRulesUseCase(new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources))));
+        var rules = new ListAuditRulesUseCase(new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources)));
         Assert.Equal([string.Empty], rules.List(Payments).Rules.Select(row => row.Category).Distinct());
 
         sources.EnableSet(Payments, "security", 1);

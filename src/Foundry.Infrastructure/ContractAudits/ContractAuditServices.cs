@@ -47,7 +47,6 @@ public static class ContractAuditServices
         services.TryAddSingleton<IPrimarySources, TeamPrimarySources>();
         services.TryAddSingleton<ITeamSpaceAuditRules, TeamSpaceAuditRules>();
         services.TryAddSingleton<IAuditRuleChoices, TeamAuditRuleChoices>();
-        services.TryAddSingleton<TeamRulesets>();
         services.TryAddSingleton<IDeclaredRepositories, TeamDeclaredRepositories>();
         services.TryAddSingleton<ITeamContracts, DesignTeamContracts>();
         services.TryAddSingleton<IDesignTeamContracts, TeamContractsOfDesign>();

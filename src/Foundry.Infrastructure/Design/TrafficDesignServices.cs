@@ -121,7 +121,7 @@ public static class TrafficDesignServices
         // Each flow bound to its contract (E2.4), its candidates (E2.3) and the path patterns (E2.8, E2.12).
         services.TryAddSingleton<TrafficFlows>();
         services.TryAddSingleton<TrafficCandidates>();
-        services.TryAddSingleton<PathPatterns>();
+        services.TryAddSingleton<IPathPatternSources, PathPatternSourceReader>();
         services.TryAddSingleton<BindTrafficFlowsUseCase>();
         services.TryAddSingleton<ListTrafficCandidatesUseCase>();
         services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();

@@ -16,7 +16,7 @@ namespace Foundry.Application.ContractAudits;
 public sealed class AuditContractsUseCase(
     ITeamContracts teamContracts,
     IContractOutlines outlines,
-    TeamRulesets rulesets,
+    IAuditRuleChoices choices,
     TimeProvider clock,
     IContractAuditsGateway audits,
     OwnedAudits owned,
@@ -24,7 +24,7 @@ public sealed class AuditContractsUseCase(
 {
     public AuditOverviewViewModel Audit(TeamSpaceId teamSpaceId)
     {
-        var ruleset = rulesets.Of(teamSpaceId);
+        var ruleset = choices.Of(teamSpaceId).RulesetOf(teamSpaceId);
         var contracts = teamContracts.Of(teamSpaceId);
         var now = clock.GetUtcNow();
         var unreadable = new List<string>();

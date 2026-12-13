@@ -12,7 +12,7 @@ namespace Foundry.Application.Design;
 /// take, as <see cref="TrafficCalls"/> reads them: those of the flows a rule binds to it (<see cref="TrafficFlows"/>, E2.4),
 /// and the calls of an imported HAR file, which count only for the operations their path matches; an unmatched flow, or
 /// a call exported without a service, counts for none. The pattern of an undocumented path is the one the Sources screen
-/// shows (<see cref="PathPatterns"/>, E2.8, E2.12), computed once and only when a bound call matches no operation. The
+/// shows (<see cref="PathPatternCatalog"/>, E2.8, E2.12), computed once and only when a bound call matches no operation. The
 /// query parameters a contract declares as API keys (<see cref="IContractServers"/>, E2.17) carry a credential: never
 /// listed, as Traffic observation's. The window is what Traffic observation kept complete, at most the team's retention.
 /// Another team's API is never measured; a contract whose measure fails has no report. At most
@@ -27,13 +27,13 @@ public sealed class ContractCoverage
     public ContractCoverage(
         TrafficFlows flows,
         IObservedExchanges observedExchanges,
-        PathPatterns patterns,
+        IPathPatternSources patterns,
         IPathDecisionJournalGateway pathDecisions,
         IObservationWindows window,
         IContractServers servers)
     {
         traffic = new TrafficCalls(flows, observedExchanges, pathDecisions);
-        readers = new Readers(patterns, window, servers);
+        readers = new Readers(patterns, pathDecisions, window, servers);
     }
 
     /// <summary>The contracts the team space measures, the window they cover and what was left out.</summary>
@@ -41,7 +41,8 @@ public sealed class ContractCoverage
     {
         var teamSpaceId = query.TeamSpaceId;
         var observed = traffic.Of(teamSpaceId);
-        var lazy = new Lazy<Func<ObservedPath, DecidedPattern>>(() => readers.Patterns.Decided(teamSpaceId));
+        var lazy = new Lazy<Func<ObservedPath, DecidedPattern>>(
+            () => PathPatternCatalogs.Decided(readers.Patterns, readers.Decisions, teamSpaceId));
         var paths = new PathReading(observed.Decisions, path => lazy.Value(path));
         var measured = new HashSet<ApiIdentity>();
         var admitted = observed.Read.Contracts
@@ -87,6 +88,7 @@ public sealed class ContractCoverage
             Report is null ? [] : Report.Findings.Operations.Undocumented;
     }
 
-    /// <summary>What the measure reads besides the traffic: the path patterns, the observation window and the contracts' servers.</summary>
-    private sealed record Readers(PathPatterns Patterns, IObservationWindows Window, IContractServers Servers);
+    /// <summary>What the measure reads besides the traffic: the path patterns' sources and journal, the window and the servers.</summary>
+    private sealed record Readers(
+        IPathPatternSources Patterns, IPathDecisionJournalGateway Decisions, IObservationWindows Window, IContractServers Servers);
 }

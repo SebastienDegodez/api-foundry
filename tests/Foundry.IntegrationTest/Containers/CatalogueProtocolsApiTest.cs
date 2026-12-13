@@ -114,14 +114,15 @@ public sealed class CatalogueProtocolsApiTest(SharedInfrastructure infrastructur
             var audits = new AuditImportedContractUseCase(
                 new DesignImportedContractTexts(new ImportedContractTextsOfDesign(contracts)),
                 new YamlContractOutlines(),
-                new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(new FileSystemTeamAuditRules(SharedInfrastructure.Simulation("team-spaces"))))));
+                new TeamAuditRuleChoices(
+                    new TeamSpaceAuditRules(new FileSystemTeamAuditRules(SharedInfrastructure.Simulation("team-spaces")))));
             var shapes = new YamlContractShapes();
             var noForge = new ForgeRoutes(new Dictionary<Forge, IRepositoryContractsGateway>(), new Dictionary<Forge, IPullRequestForgeGateway>());
             new ProjectCatalogueUseCase(
                 ownership,
                 new RestApiIndicators(
                     new ContractGovernanceAudits(audits),
-                    new ProposedVersionComparer(
+                    new ProposedVersionSourcesReader(
                         new PullRequestContracts(noForge),
                         new ContractGovernanceVersions(new IdentifyContractVersionUseCase(shapes)),
                         new TestDesignImportedContracts(new RetrieveImportedContractUseCase(contracts)),
