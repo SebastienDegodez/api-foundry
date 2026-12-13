@@ -50,14 +50,15 @@ Feature: Karim cherche une API, une opération ou un champ dans le catalogue et 
 
   @AC-07 @edge-case
   Scenario: S5_Karim voit les 50 premiers résultats et leur nombre total quand sa recherche en trouve davantage
-    Given le catalogue liste 60 API nommées ledger-01 à ledger-60
+    Given le catalogue liste 60 API nommées ledger-01 à ledger-60, en version 1.0.0
     When Karim cherche « ledger »
     Then les 50 premiers résultats sont montrés, de ledger-01 à ledger-50
     And la réponse annonce 60 résultats, avec « précisez la recherche »
 
   @AC-03 @error-case
   Scenario: S6_Karim ne trouve jamais un terme du dictionnaire privé d'une autre équipe
-    Given le terme « codeAntiFraudeR12 » n'existe que dans le dictionnaire privé de payments-team
+    Given le catalogue liste acme-payments, de payments-team, en version 2.1.0
+    And le terme « codeAntiFraudeR12 » n'existe que dans le dictionnaire privé de payments-team
     When Karim, de checkout-team, cherche « codeAntiFraudeR12 »
     Then il obtient « Aucun résultat pour « codeAntiFraudeR12 » »
     And la réponse est la même que pour le terme inexistant « xyzzy », sans rien qui trahisse l'existence du terme

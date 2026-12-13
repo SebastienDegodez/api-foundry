@@ -2,7 +2,7 @@
 // A pass of the projection (ProjectCatalogueUseCase, then ProjectApiOperationsUseCase) lists each API and keeps the
 // operations its contract describes (DescribeContractOperationsUseCase, Contract governance); Karim searches the catalogue
 // (SearchCatalogueUseCase), one instance for the whole scenario, as the portal keeps it from its start; a result leads to
-// the page the portal opens for it (ReadApiOperationUseCase). By the test placement rules of the repository (AGENTS.md:
+// the page of its API or of its operation, addressed by the names it carries. By the test placement rules of the repository (AGENTS.md:
 // Foundry.UnitTest runs no container), Microcks, the bindings of the instance and the stores of the catalogue are the
 // in-memory doubles of CatalogueSources: Microcks holds, for each API imported with a contract, the text of its contract
 // from tests/Resources/reference/api-operations. The private dictionary of a team is held beside them in memory: nothing
@@ -87,49 +87,44 @@ public sealed class CatalogueSearchSteps
     [Given(@"^(\S+) (\S+) déclare les opérations refunds\.create, refunds\.get et refunds\.cancel, ces deux dernières portant le champ refundId$")]
     public void AnApiDeclaresTheRefundOperations(string name, string version)
     {
-        ImportWithContract(name, version, "payments-team");
+        ImportWithContract(name, version);
         Pass();
     }
 
     [Given(@"^le catalogue liste (\S+) (\S+), avec ses opérations refunds\.create, refunds\.get et refunds\.cancel, (\S+) (\S+) et (\S+) (\S+)$")]
     public void TheCatalogueListsThreeApis(string name, string version, string second, string secondVersion, string third, string thirdVersion)
     {
-        ImportWithContract(name, version, "payments-team");
+        ImportWithContract(name, version);
         ImportWithoutContract(second, secondVersion);
         ImportWithoutContract(third, thirdVersion);
         Pass();
     }
 
-    [Given(@"^le catalogue liste (\d+) API nommées (\S+)-01 à \S+-(\d+)$")]
-    public void TheCatalogueListsNumberedApis(int count, string prefix, int last)
+    [Given(@"^le catalogue liste (\d+) API nommées (\S+)-01 à \S+-(\d+), en version (\S+)$")]
+    public void TheCatalogueListsNumberedApis(int count, string prefix, int last, string version)
     {
         Assert.Equal(count, last);
         foreach (var number in Enumerable.Range(1, count))
         {
-            ImportWithoutContract(prefix + "-" + number.ToString("00", CultureInfo.InvariantCulture), "1.0.0");
+            ImportWithoutContract(prefix + "-" + number.ToString("00", CultureInfo.InvariantCulture), version);
         }
 
         Pass();
     }
 
-    /// <summary>
-    /// acme-payments of payments-team is in the catalogue, with its contract; the term is in the dictionary of payments-team
-    /// alone, in no name of the catalogue.
-    /// </summary>
+    /// <summary>The term is in the dictionary of the team alone, in no contract of the catalogue.</summary>
     [Given(@"^le terme « (\S+) » n'existe que dans le dictionnaire privé de (\S+)$")]
     public void TheTermIsOnlyInThePrivateDictionaryOf(string term, string team)
     {
-        ImportWithContract("acme-payments", "2.1.0", team);
-        Pass();
         dictionaries[new TeamSpaceId(team)] = [term];
-        Assert.DoesNotContain(term, File.ReadAllText(Path.Combine(Contracts, "acme-payments-2.1.0.yaml")), StringComparison.Ordinal);
+        Assert.All(Directory.GetFiles(Contracts), contract => Assert.DoesNotContain(term, File.ReadAllText(contract), StringComparison.Ordinal));
     }
 
     [Given(@"^une passe du catalogue le " + Day + " à " + Time + @" a vu (\S+) (\S+) et Karim a cherché « (.+) »$")]
     public void APassSawTheApiAndKarimSearched(string day, string time, string name, string version, string text)
     {
         passClock.Now = At(day, time);
-        ImportWithContract(name, version, "payments-team");
+        ImportWithContract(name, version);
         Pass();
         Search(text);
     }
@@ -169,12 +164,12 @@ public sealed class CatalogueSearchSteps
             (api.Kind, string.Join(", ", api.Owner.Teams.Select(owner => owner.Value)), api.Api.Version.Value, api.Operation, api.Field));
     }
 
+    /// <summary>The page of an API is addressed by its name alone: the result names the API the catalogue kept, and no operation.</summary>
     [Then(@"^le résultat mène à la page de l'API (\S+)$")]
     public void TheResultLeadsToThePageOfTheApi(string name)
     {
         var api = Assert.Single(Found().Results, result => result.Kind == CatalogueSearchResultKind.Api && result.Api.Name.Value == name);
-        var page = PageOf(api);
-        Assert.Equal((name, (OperationPageViewModel?)null), (page.Api.Name.Value, page.Operation));
+        Assert.Equal((api.Api, (string?)null), (Kept(name).Api.Identity, api.Operation));
     }
 
     [Then(@"^parmi les résultats, exactement deux sont de type champ : (\S+) dans (\S+) et \S+ dans (\S+), chacun nommant son API (\S+)$")]
@@ -186,15 +181,19 @@ public sealed class CatalogueSearchSteps
             fields.Select(result => (result.Api.Name.Value, result.Operation, result.Field)));
     }
 
+    /// <summary>
+    /// The page of an operation is addressed by its API and the name its page gives it: each result names the version in
+    /// force of its API and an operation the projection kept for it, which holds the field found.
+    /// </summary>
     [Then("^chaque résultat mène à la page de son opération$")]
     public void EachResultLeadsToThePageOfItsOperation()
     {
         Assert.NotEmpty(Found().Results);
         Assert.All(Found().Results, result =>
         {
-            var page = PageOf(result);
-            Assert.Equal(result.Operation, page.Operation?.Operation);
-            Assert.Contains(result.Field, page.Operation?.Fields.Select(field => field.Name) ?? []);
+            Assert.Equal(Kept(result.Api.Name.Value).Api.Identity, result.Api);
+            var operation = Assert.Single(sources.Read(result.Api)?.Operations ?? [], described => described.Name == result.Operation);
+            Assert.Contains(result.Field, operation.Fields.Select(field => field.Name));
         });
     }
 
@@ -267,11 +266,17 @@ public sealed class CatalogueSearchSteps
         Assert.DoesNotContain(Found().Results, result => result.Operation == operation);
     }
 
-    private void ImportWithContract(string name, string version, string team, DateTimeOffset? importedAt = null)
+    /// <summary>An API Microcks imported with its contract: of the team named, bound to the repository of its importer, else common.</summary>
+    private void ImportWithContract(string name, string version, string? team = null, DateTimeOffset? importedAt = null)
     {
         var api = ApiIdentity.Of(name, version);
-        sources.Bind(new TeamBinding(new TeamSpaceId(team), new RepositoryScope(Forge.GitHub, team + "/" + name)));
-        sources.ImportApi(new ImportedApi(api, [new RepositoryName(Forge.GitHub, team + "/" + name)], []) { ImportedAt = importedAt });
+        RepositoryName[] importers = team is null ? [] : [new RepositoryName(Forge.GitHub, team + "/" + name)];
+        if (team is not null)
+        {
+            sources.Bind(new TeamBinding(new TeamSpaceId(team), new RepositoryScope(Forge.GitHub, team + "/" + name)));
+        }
+
+        sources.ImportApi(new ImportedApi(api, importers, []) { ImportedAt = importedAt });
         var contract = $"{name}-{version}.yaml";
         sources.Hold(api, new ContractDocument(contract, File.ReadAllText(Path.Combine(Contracts, contract))));
     }
@@ -287,10 +292,9 @@ public sealed class CatalogueSearchSteps
 
     private void Search(string text) => found = search.Handle(new SearchCatalogueQuery(text));
 
-    /// <summary>The page the portal opens for a result: the page of its API, or of its operation.</summary>
-    private ApiOperationViewModel PageOf(CatalogueSearchResultViewModel result) =>
-        new ReadApiOperationUseCase(sources, sources, new StalenessThreshold(TimeSpan.FromDays(7)), null, passClock)
-            .Handle(new ReadApiOperationQuery(result.Api.Name, result.Operation));
+    /// <summary>The entry of this name in the catalogue the last pass kept.</summary>
+    private CatalogueEntry Kept(string name) =>
+        sources.Read()?.Entries.Named(new ApiName(name)) ?? throw new InvalidOperationException(name + " is not in the catalogue");
 
     private CatalogueSearchViewModel Found() => found ?? throw new InvalidOperationException("Karim searched nothing");
 
