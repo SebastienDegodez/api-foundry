@@ -145,7 +145,7 @@ public sealed partial class StateStorageSteps
     {
         var contracts = new InMemoryContracts();
         var traffic = new InMemoryObservedTraffic();
-        var teamContracts = new ListTeamContractsUseCase(new ApiOwnership(contracts, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(contracts))), contracts,
+        var teamContracts = new TeamContractSources(new ApiOwnership(contracts, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(contracts))), contracts,
             new TeamDeclaredContractFiles(new RetrieveDeclaredContractFilesUseCase(contracts)), new RepositoryDeclaration(contracts), contracts, contracts);
         var observedExchanges = new ObservedTrafficExchanges(new ListObservedExchangesUseCase(traffic, traffic, traffic));
         return new ListPathPatternsUseCase(new PathPatterns(teamContracts, new InMemoryContractReader(), observedExchanges,
