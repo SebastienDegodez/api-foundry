@@ -12,6 +12,8 @@
     border: 1px solid var(--line);
     border-radius: 6px;
     box-shadow: 0 6px 18px rgb(0 0 0 / 0.12);
+    max-height: min(70vh, 32em);
+    overflow-y: auto;
   }
   li {
     display: flex;
@@ -21,15 +23,17 @@
     cursor: pointer;
   }
   li[aria-selected='true'],
-  li:hover:not(.none) {
+  li:hover:not(.none, .more) {
     background: var(--selected);
   }
   .kind,
-  .none {
+  .none,
+  .more {
     color: var(--muted);
     font-size: 0.85em;
   }
-  .none {
+  .none,
+  .more {
     cursor: default;
   }
 }

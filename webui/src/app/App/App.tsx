@@ -95,6 +95,14 @@ export const App = ({ base, host, language, session }: AppProps) => {
   }, [firstLaunch, linked]);
   // An API the search of the top bar found: Generate opens with it chosen.
   const [picked, setPicked] = useState<ImportedApi | null>(null);
+  // A name of the catalogue the search of the top bar found (EP-001-S05): the catalogue opens on the page of its API or of
+  // its operation, anew for each choice, and no longer once another screen is shown.
+  const [found, setFound] = useState<{ name: string; operation: string | null; round: number } | null>(null);
+  useOnChange([screen], () => {
+    if (screen !== 'catalogue') {
+      setFound(null);
+    }
+  });
   // The figures beside the Audit and, standalone, the Contract vs traffic entries, then what waits for a decision in the
   // team space, beside the Review.
   const audits = useAuditCount(api, administration);
@@ -121,9 +129,13 @@ export const App = ({ base, host, language, session }: AppProps) => {
       <TopBar standalone={standalone} label={label} teamSpace={settings?.teamSpace} onHome={() => setScreen(HOME)}>
         {standalone && screen !== 'onboarding' && !administration ? (
           <SearchScreen api={api} labels={speech.labels} page={document} disabled={{ review: !proposalId }} onScreen={setScreen}
-            onApi={found => {
-              setPicked({ ...found });
+            onApi={chosen => {
+              setPicked({ ...chosen });
               setScreen('generate');
+            }}
+            onFound={chosen => {
+              setFound(last => ({ name: chosen.api, operation: chosen.operation, round: (last?.round ?? 0) + 1 }));
+              setScreen('catalogue');
             }} />
         ) : null}
       </TopBar>
@@ -265,7 +277,9 @@ export const App = ({ base, host, language, session }: AppProps) => {
             onRefusal={setRefusal}
           />
         ) : null}
-        {screen === 'catalogue' ? <CatalogueWithChanges api={api} labels={speech.labels} onRefusal={setRefusal} /> : null}
+        {screen === 'catalogue' ? (
+          <CatalogueWithChanges key={found?.round ?? 0} api={api} labels={speech.labels} onRefusal={setRefusal} opening={found} />
+        ) : null}
         {screen === 'settings' ? (
           <SettingsScreen api={api} labels={speech.labels} teamSpace={settings?.teamSpace} onRefusal={setRefusal} />
         ) : null}

@@ -1,9 +1,9 @@
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
-using Foundry.Domain.Design;
+using Foundry.Domain.SharedKernel;
 
-namespace Foundry.UnitTest.Design;
+namespace Foundry.UnitTest.SharedKernel;
 
 /// <summary>
 /// <see cref="Unaccented"/> strips the accents by its own table of canonical decompositions (ScenarioReference,
@@ -53,6 +53,13 @@ public sealed class UnaccentedTests
     /// </summary>
     [Fact]
     public void AMarkNewerThanJava21IsDroppedWhereJavaKeepsIt() => Assert.Equal("", Unaccented.Of("ࢗ"));
+
+    /// <summary>
+    /// U+100E9, a Linear B ideogram beyond the BMP: kept as it is, never taken for the BMP character of its low 16 bits
+    /// (U+00E9, « é »).
+    /// </summary>
+    [Fact]
+    public void ACharacterBeyondTheBmpKeepsItsForm() => Assert.Equal("\U000100E9", Unaccented.Of("\U000100E9"));
 
     private static string Decomposed(string text) => Regex.Replace(text.Normalize(NormalizationForm.FormD), @"\p{M}", "");
 }

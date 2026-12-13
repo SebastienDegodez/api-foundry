@@ -10,15 +10,17 @@ import type { ProposedContractViewModelInput } from '../../proposedContract/ui/u
 
 export type CatalogueWithChangesProps = Omit<CatalogueViewModelInput, 'onChanges' | 'onOperations' | 'onProposed' | 'api'> & {
   api: CatalogueViewModelInput['api'] & ApiChangesViewModelInput['api'] & OperationPageViewModelInput['api'] & ProposedContractViewModelInput['api'];
+  // The page of an API, or of one of its operations, the search of the top bar found (EP-001-S05): the catalogue opens on it.
+  opening?: { name: string; operation: string | null } | null;
 };
 
-// The page of one API opened from the catalogue: its « Changements » (FR-301), its operations (FR-103), or the proposed
-// contract of an API without contract (EP-001-S15, FR-107).
-type Opened = { page: 'changes' | 'operations' | 'proposed'; name: string };
+// The page of one API opened from the catalogue: its « Changements » (FR-301), its operations (FR-103), on one of them when
+// the search found it, or the proposed contract of an API without contract (EP-001-S15, FR-107).
+type Opened = { page: 'changes' | 'operations' | 'proposed'; name: string; operation?: string | null };
 
 // The catalogue of the portal, and the page of an API that replaces it while it is open, a new screen for each API.
-export const CatalogueWithChanges = ({ api, labels, onRefusal }: CatalogueWithChangesProps) => {
-  const [opened, setOpened] = useState<Opened | null>(null);
+export const CatalogueWithChanges = ({ api, labels, onRefusal, opening = null }: CatalogueWithChangesProps) => {
+  const [opened, setOpened] = useState<Opened | null>(() => opening && { page: 'operations', ...opening });
   const back = () => setOpened(null);
   if (opened === null) {
     return (
@@ -31,7 +33,7 @@ export const CatalogueWithChanges = ({ api, labels, onRefusal }: CatalogueWithCh
     case 'changes':
       return <ApiChangesScreen api={api} name={opened.name} labels={labels} onRefusal={onRefusal} onBack={back} />;
     case 'operations':
-      return <OperationPageScreen key={opened.name} api={api} name={opened.name} labels={labels} onRefusal={onRefusal} onBack={back} />;
+      return <OperationPageScreen key={opened.name} api={api} name={opened.name} operation={opened.operation ?? null} labels={labels} onRefusal={onRefusal} onBack={back} />;
     case 'proposed':
       return <ProposedContractScreen api={api} name={opened.name} labels={labels} onRefusal={onRefusal} onBack={back} />;
   }
