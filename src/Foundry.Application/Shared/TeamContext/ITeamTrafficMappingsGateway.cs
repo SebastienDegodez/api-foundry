@@ -10,4 +10,12 @@ namespace Foundry.Application.Shared.TeamContext;
 public interface ITeamTrafficMappingsGateway
 {
     TrafficMappings Traffic(TeamSpaceId teamSpaceId);
+
+    /// <summary>The traffic mappings of an instance that declares none: no flow is bound.</summary>
+    static ITeamTrafficMappingsGateway None() => new NoTrafficMappings();
+
+    private sealed class NoTrafficMappings : ITeamTrafficMappingsGateway
+    {
+        public TrafficMappings Traffic(TeamSpaceId teamSpaceId) => TrafficMappings.None();
+    }
 }

@@ -137,7 +137,7 @@ public sealed class MeasureContractCoverageTest
             sources);
         var decisions = new NoPathDecisions();
         return new MeasureContractCoverageUseCase(new ContractCoverage(
-            new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new NoTrafficMappings()))),
+            new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new TeamSpaceMappings(ITeamMappingsGateway.None(), new NoTrafficMappings()))),
             observedExchanges,
             new PathPatterns(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(teamFolder, ITeamAiChoicesGateway.None())), decisions),
             decisions,

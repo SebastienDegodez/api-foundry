@@ -1,6 +1,6 @@
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.TeamContext;
+namespace Foundry.Application.TeamSpace.Published;
 
 /// <summary>
 /// Published read model: the scenario references (<c>file#name</c>) and the step patterns of a team space, each with the

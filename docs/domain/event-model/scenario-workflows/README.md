@@ -30,7 +30,7 @@ Context: Test design. Trigger: Proposal and decision, through the open host serv
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `ComposeScenarioWorkflows` (`Foundry.Application.Shared.Design`) | `TeamSpaceId: TeamSpaceId`, `Contract: ContractDocument`, `Features: list of FeatureDocument` |
-| Reads | Query | `RetrieveGherkinMappings` (Team context) | the step patterns of `.foundry/mappings.yaml`, in file order |
+| Reads | Query | `ITeamSpaceMappings.GherkinOf` (Team context) | the step patterns of `.foundry/mappings.yaml`, in file order |
 | Reads | Gateway | `IScenarioReaderGateway` | the scenarios of each feature, in file order |
 | Reads | Gateway | `IWorkflowContractsGateway` | what the contract offers a workflow: per operation its `operationId`, its parameters, its first success status, the enumerated fields of its success body, its named examples and the `links` of its success response |
 | Reads | Query | `RetrieveTeamLinks` (Team context) | the links the team declares in `.foundry/dictionaries/links.yaml` ([below](#read-the-links-the-team-declares)) |

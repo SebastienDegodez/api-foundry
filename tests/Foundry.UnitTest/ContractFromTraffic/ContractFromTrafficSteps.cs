@@ -71,7 +71,7 @@ public sealed class ContractFromTrafficSteps
         var patterns = new PathPatterns(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(decisions, ITeamAiChoicesGateway.None())), decisions);
         confirm = new ConfirmPathPatternUseCase(patterns, decisions, decisions);
         consolidate = new ConsolidateTrafficContractUseCase(
-            new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new NoTrafficMappings()))),
+            new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new TeamSpaceMappings(ITeamMappingsGateway.None(), new NoTrafficMappings()))),
             observedExchanges,
             patterns,
             new YamlGeneratedDocuments());

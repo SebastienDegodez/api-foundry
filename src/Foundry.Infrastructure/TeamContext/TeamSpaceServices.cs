@@ -65,7 +65,7 @@ public static class TeamSpaceServices
         services.TryAddSingleton<IdentifyRepositoryOwnerUseCase>();
         services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
         services.TryAddSingleton<ITeamDictionaries, TeamDictionaryFiles>();
-        services.TryAddSingleton<RetrieveDiscardedValuesUseCase>();
+        services.TryAddSingleton<ITeamSpaceDiscards, TeamSpaceDiscards>();
         services.TryAddSingleton<DiscardTeamValueUseCase>();
         services.TryAddSingleton<ITeamValueDiscards, TeamValueDiscards>();
 

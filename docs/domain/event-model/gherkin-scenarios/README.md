@@ -8,7 +8,7 @@ Contexts: [Test design](../design.md), [Team context](../teamcontext.md), [Propo
 timeline
   title Gherkin scenarios
   section Command
-    RetrieveGherkinMappings : Query from Test design, raises no event
+    ITeamSpaceMappings.GherkinOf : Query from Test design, raises no event
     GenerateExamplesFromScenarios : links the scenarios, designs one example per Examples row and submits them
     TraceScenarios : Query, raises no event
     CheckScenarioFile : Query, raises no event
@@ -27,7 +27,7 @@ Context: Team context. Trigger: Test design, through the open host service `Foun
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `RetrieveGherkinMappings` | `TeamSpaceId: TeamSpaceId` |
+| Trigger | Query | `ITeamSpaceMappings.GherkinOf` | `TeamSpaceId: TeamSpaceId` |
 | Outcome | Read Model | `MappedScenarios` | `References: list of (Source: text, Operation: OperationKey)`, `Patterns: list of (Source: text, Operation: OperationKey)` |
 
 A team space without `.foundry/mappings.yaml`, or without its section `gherkin`, has no mapping: its scenarios link by tag only. A file larger than 1 MiB, one whose real path leaves the team space's folder, or one that cannot be read reads as no mapping, logged (§11 Isolation; one bad file never fails a generation); an entry without source or operation is skipped alone. The same mappings give each step of a [workflow](../scenario-workflows/README.md) its operation.

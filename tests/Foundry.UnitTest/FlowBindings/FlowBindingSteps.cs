@@ -28,6 +28,7 @@ using Reqnroll;
 using static Foundry.Application.ContractAudits.ContractSourceListViewModel;
 using static Foundry.Application.Design.TrafficFlowBindingsViewModel;
 using ContractReferences = Foundry.Domain.Contract.ContractReferences;
+using Foundry.Application.TeamSpace;
 
 namespace Foundry.UnitTest.FlowBindings;
 
@@ -72,7 +73,7 @@ public sealed class FlowBindingSteps
         var teamContracts = new TeamContractSources(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), new RepositoryDeclaration(sources), sources, sources);
         var primarySource = new TeamPrimarySources(new RetrievePrimarySourceUseCase(new Designations(designations)));
         var flows = new TrafficFlows(
-            teamContracts, contractReader, sources, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new InMemoryTrafficMappings(mappings))));
+            teamContracts, contractReader, sources, new TeamTrafficMappings(new TeamSpaceMappings(ITeamMappingsGateway.None(), new InMemoryTrafficMappings(mappings))));
         var observedExchanges = new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic));
         bindTrafficFlows = new BindTrafficFlowsUseCase(flows, observedExchanges);
         trafficCandidates = new TrafficCandidates(flows, observedExchanges, new NoPathDecisions());

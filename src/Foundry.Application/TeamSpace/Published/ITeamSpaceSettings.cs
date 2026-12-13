@@ -5,8 +5,8 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Application.TeamSpace.Published;
 
 /// <summary>
-/// Published query interface of Team context's settings (E1.1, E1.7, E1.16, E2.8, E4.5, PRD §9): what a team space's
-/// generation, its path naming and its AI choice read, as plain records. Synchronous while the downstream ports it
+/// Published query interface of Team context's settings (E1.1, E1.7, E1.12, E1.16, E2.8, E4.5, PRD §9): what a team space's
+/// generation, its path naming, its AI choice and its switched-off algorithms read, as plain records. Synchronous while the downstream ports it
 /// serves are. Implemented by TeamSpaceSettings of Team context.
 /// </summary>
 public interface ITeamSpaceSettings
@@ -22,4 +22,7 @@ public interface ITeamSpaceSettings
 
     /// <summary>The AI provider the team space chose, none when it allows no AI (E4.5).</summary>
     AiChoice AiChoiceOf(TeamSpaceId teamSpaceId);
+
+    /// <summary>The algorithms the team space switched off in its <c>config.yaml</c> (E1.12, §11 Isolation).</summary>
+    DisabledAlgorithms DisabledAlgorithmsOf(TeamSpaceId teamSpaceId);
 }

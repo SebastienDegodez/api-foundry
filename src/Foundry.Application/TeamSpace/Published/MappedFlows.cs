@@ -1,6 +1,6 @@
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.TeamContext;
+namespace Foundry.Application.TeamSpace.Published;
 
 /// <summary>
 /// Published read model: each entry of the section <c>traffic</c> of a team space's <c>.foundry/mappings.yaml</c>, in file

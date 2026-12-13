@@ -12,6 +12,7 @@ using Foundry.UnitTest.ContractCorrection;
 using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.TrafficReception;
 using ContractReferences = Foundry.Domain.Contract.ContractReferences;
+using Foundry.Application.TeamSpace;
 
 namespace Foundry.UnitTest.TrafficCounts;
 
@@ -46,7 +47,7 @@ internal sealed class CountingFoundry
             new RepositoryDeclaration(sources),
             sources,
             sources);
-        flows = new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new NoTrafficMappings())));
+        flows = new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new TeamSpaceMappings(ITeamMappingsGateway.None(), new NoTrafficMappings())));
     }
 
     public CountingClock Clock { get; } = new(DateTimeOffset.UnixEpoch);

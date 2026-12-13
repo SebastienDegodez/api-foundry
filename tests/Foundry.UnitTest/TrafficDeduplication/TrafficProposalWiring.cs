@@ -8,6 +8,7 @@ using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.TrafficReception;
+using Foundry.Application.TeamSpace;
 
 namespace Foundry.UnitTest.TrafficDeduplication;
 
@@ -24,7 +25,7 @@ internal static class TrafficProposalWiring
         var ownership = new ApiOwnership(contracts, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(contracts)));
         var teamContracts = new TeamContractSources(
             ownership, contracts, new TeamDeclaredContractFiles(new RetrieveDeclaredContractFilesUseCase(contracts)), new RepositoryDeclaration(contracts), contracts, contracts);
-        var flows = new TrafficFlows(teamContracts, contractReader, contracts, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new NoTrafficMappings())));
+        var flows = new TrafficFlows(teamContracts, contractReader, contracts, new TeamTrafficMappings(new TeamSpaceMappings(ITeamMappingsGateway.None(), new NoTrafficMappings())));
         return new TrafficCandidates(flows, new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic)), new NoPathDecisions());
     }
 

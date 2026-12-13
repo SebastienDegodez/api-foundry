@@ -55,7 +55,7 @@ public sealed class TrafficDictionaryValuesSteps
             repositories.TryGetValue(teamSpace, out var repository)
                 ? new AllowedRepositories([new RepositoryName(Forge.GitHub, repository)])
                 : AllowedRepositories.None()));
-        var discards = new TeamValueDiscards(new RetrieveDiscardedValuesUseCase(journal), new DiscardTeamValueUseCase(journal));
+        var discards = new TeamValueDiscards(new TeamSpaceDiscards(journal), new DiscardTeamValueUseCase(journal));
         listProposals = new ListDictionaryProposalsUseCase(
             new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic)),
             new TeamDictionaryFiles(new TeamSpaceSettings(folder, ITeamAiChoicesGateway.None())),

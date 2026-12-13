@@ -112,11 +112,10 @@ public static class ProposalServices
         services.TryAddSingleton<ApiChangeRights>();
         services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
         services.TryAddSingleton<IGenerationSettings, TeamGenerationSettings>();
-        services.TryAddSingleton<RetrieveGherkinMappingsUseCase>();
+        services.TryAddSingleton<ITeamSpaceMappings, TeamSpaceMappings>();
         services.TryAddSingleton<IGherkinMappings, TeamGherkinMappings>();
         services.TryAddSingleton<RetrieveTeamLinksUseCase>();
         services.TryAddSingleton<RetrieveTeamTransitionsUseCase>();
-        services.TryAddSingleton<RetrieveDisabledAlgorithmsUseCase>();
         services.TryAddSingleton<RetrieveImportedContractUseCase>();
         services.TryAddSingleton<RetrieveChangeableImportedContractUseCase>();
         services.TryAddSingleton<RetrieveRepositoryContractUseCase>();

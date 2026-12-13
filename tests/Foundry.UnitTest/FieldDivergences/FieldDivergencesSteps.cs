@@ -21,6 +21,7 @@ using Reqnroll;
 using static Foundry.Application.Design.FieldDivergenceListViewModel;
 using static Foundry.UnitTest.FieldDivergences.DivergenceTraffic;
 using ContractReferences = Foundry.Domain.Contract.ContractReferences;
+using Foundry.Application.TeamSpace;
 
 namespace Foundry.UnitTest.FieldDivergences;
 
@@ -64,7 +65,7 @@ public sealed class FieldDivergencesSteps
             sources,
             sources);
         listDivergences = new ListFieldDivergencesUseCase(
-            new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new NoTrafficMappings()))),
+            new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new TeamSpaceMappings(ITeamMappingsGateway.None(), new NoTrafficMappings()))),
             new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic)),
             new NoPathDecisions());
     }

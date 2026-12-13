@@ -107,7 +107,7 @@ public static class TrafficDesignServices
         services.TryAddSingleton<RetrieveTeamContractUseCase>();
         services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
         services.TryAddSingleton<ITeamDictionaries, TeamDictionaryFiles>();
-        services.TryAddSingleton<RetrieveTrafficMappingsUseCase>();
+        services.TryAddSingleton<ITeamSpaceMappings, TeamSpaceMappings>();
         services.TryAddSingleton<ITrafficMappings, TeamTrafficMappings>();
         services.TryAddSingleton<ListServedHostsUseCase>();
 
