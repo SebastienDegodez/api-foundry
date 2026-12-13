@@ -79,7 +79,8 @@ public sealed class CatalogueApiTest(SharedInfrastructure infrastructure) : ICla
         var audits = new AuditImportedContractUseCase(
             new DesignImportedContractTexts(new ImportedContractTextsOfDesign(microcksContracts)),
             new YamlContractOutlines(),
-            new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(new FileSystemTeamAuditRules(SharedInfrastructure.Simulation("team-spaces"))))));
+            new TeamAuditRuleChoices(
+                new TeamSpaceAuditRules(new FileSystemTeamAuditRules(SharedInfrastructure.Simulation("team-spaces")))));
         var shapes = new YamlContractShapes();
         var noForge = new ForgeRoutes(new Dictionary<Forge, IRepositoryContractsGateway>(), new Dictionary<Forge, IPullRequestForgeGateway>());
         List<string> names;

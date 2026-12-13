@@ -90,7 +90,7 @@ public sealed partial class ApiOwnershipSteps
             new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources,
                     new TeamDeclaredContractFiles(declaredFiles), sources, sources, sources))),
             new OutlinesOfSteps(outlined),
-            new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(new NoAuditRuleChoices()))),
+            new TeamAuditRuleChoices(new TeamSpaceAuditRules(new NoAuditRuleChoices())),
             new StoppedClock(),
             sources,
             owned,

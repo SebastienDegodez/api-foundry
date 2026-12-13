@@ -152,7 +152,8 @@ public sealed partial class CatalogueProtocolSteps
     {
         var shapes = new YamlContractShapes();
         var audits = new AuditImportedContractUseCase(
-            new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)), new YamlContractOutlines(), new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources))));
+            new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)), new YamlContractOutlines(),
+                new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources)));
         return new ProjectCatalogueUseCase(
             new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
             new RestApiIndicators(
