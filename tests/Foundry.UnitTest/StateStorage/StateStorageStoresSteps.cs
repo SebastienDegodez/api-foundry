@@ -150,8 +150,8 @@ public sealed partial class StateStorageSteps
         var teamContracts = new TeamContractSourcesReader(ownership, contracts,
             new TeamDeclaredContractFiles(new TeamSpaceContracts(contracts)), contracts, contracts, contracts);
         var observedExchanges = new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic));
-        return new ListPathPatternsUseCase(new PathPatterns(teamContracts, new InMemoryContractReader(), observedExchanges,
-            new TeamDictionaryFiles(new TeamSpaceSettings(new NoDictionaries(), ITeamAiChoicesGateway.None())), journal));
+        return new ListPathPatternsUseCase(new PathPatternSourceReader(teamContracts, new InMemoryContractReader(), observedExchanges,
+            new TeamDictionaryFiles(new TeamSpaceSettings(new NoDictionaries(), ITeamAiChoicesGateway.None()))), journal);
     }
 
     /// <summary>The path patterns listed, then each decision of the journal: what was decided, on which patterns, by whom and when.</summary>
