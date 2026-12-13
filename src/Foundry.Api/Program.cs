@@ -2,11 +2,7 @@ using Foundry.Api;
 using Foundry.Api.Traffic;
 
 var builder = WebApplication.CreateSlimBuilder(args);
-// The port the Helm chart probes; ASPNETCORE_URLS or --urls still win.
-if (string.IsNullOrEmpty(builder.Configuration[WebHostDefaults.ServerUrlsKey]) && string.IsNullOrEmpty(builder.Configuration["HTTP_PORTS"]))
-{
-    builder.WebHost.UseUrls("http://0.0.0.0:8080");
-}
+builder.ListenOnFoundryPorts();
 builder.Services.AddFoundryProbes();
 builder.Services.AddFoundryTraffic(builder.Configuration);
 builder.Services.AddFoundryHttpApi(builder.Configuration);

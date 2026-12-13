@@ -98,6 +98,9 @@ public sealed class AuditViewsTests
 
     private sealed class NoMicrocks : IMicrocksContractsGateway
     {
+        /// <summary>Its REST APIs: the double serves no Events nor GraphQL API.</summary>
+        public IReadOnlyList<ImportedApi> ServedApis() => ImportedApis();
+
         public IReadOnlyList<ImportedApi> ImportedApis() => [];
 
         public ContractDocument? ContractOf(ApiIdentity api) => null;
@@ -105,6 +108,9 @@ public sealed class AuditViewsTests
 
     private sealed class TwoApis(ApiIdentity supported, ApiIdentity unsupported) : IMicrocksContractsGateway
     {
+        /// <summary>Its REST APIs: the double serves no Events nor GraphQL API.</summary>
+        public IReadOnlyList<ImportedApi> ServedApis() => ImportedApis();
+
         public IReadOnlyList<ImportedApi> ImportedApis() => [new ImportedApi(unsupported, [], []), new ImportedApi(supported, [], [])];
 
         public ContractDocument? ContractOf(ApiIdentity api) =>

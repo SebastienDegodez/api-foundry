@@ -2,12 +2,13 @@
 FROM node:22-alpine AS build
 WORKDIR /webui
 COPY webui/package.json webui/package-lock.json webui/.npmrc ./
-RUN npm ci --no-audit --no-fund
+RUN npm ci --no-audit --no-fund --ignore-scripts
 COPY webui/ ./
 RUN npm run build
 
-FROM nginx:1.27-alpine
+# Unprivileged nginx: runs as the nginx user and listens on 8080.
+FROM nginxinc/nginx-unprivileged:1.27-alpine
+# The built files stay root's, read-only for nginx; 40-oidc-meta.sh writes the page it serves to /tmp.
 COPY --from=build /webui/dist/ /usr/share/nginx/html/
 COPY samples/docker-compose/webui/default.conf.template /etc/nginx/templates/default.conf.template
-COPY samples/docker-compose/webui/40-oidc-meta.sh /docker-entrypoint.d/40-oidc-meta.sh
-RUN chmod +x /docker-entrypoint.d/40-oidc-meta.sh
+COPY --chmod=755 samples/docker-compose/webui/40-oidc-meta.sh /docker-entrypoint.d/40-oidc-meta.sh

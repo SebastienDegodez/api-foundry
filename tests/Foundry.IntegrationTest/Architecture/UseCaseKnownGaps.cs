@@ -9,7 +9,6 @@ internal static class UseCaseKnownGaps
 {
     public static readonly string[] TakingAUseCase =
     [
-        "Foundry.Application.Catalogue.ProjectCatalogueUseCase",
         "Foundry.Application.ContractAudits.ListContractSourcesUseCase",
         "Foundry.Application.Design.DecideDivergenceUseCase",
         "Foundry.Application.Design.DiscardObservedValueUseCase",
@@ -41,7 +40,6 @@ internal static class UseCaseKnownGaps
 
     public static readonly string[] OverTheParameterBound =
     [
-        "Foundry.Application.Catalogue.ProjectCatalogueUseCase",
         "Foundry.Application.ContractAudits.AuditContractsUseCase",
         "Foundry.Application.Design.GenerateArazzoExamplesUseCase",
         "Foundry.Application.Design.GenerateExamplesFromScenariosUseCase",
@@ -72,9 +70,13 @@ internal static class UseCaseKnownGaps
     /// <summary>The adapters of Infrastructure that still depend on a use case (a type name: its nested types included). Each calls its upstream's published API instead.</summary>
     public static readonly string[] InfrastructureUsingAUseCase =
     [
+        "Foundry.Infrastructure.Catalogue.ContractGovernanceAudits",
+        "Foundry.Infrastructure.Catalogue.ContractGovernanceCompatibility",
+        "Foundry.Infrastructure.Catalogue.ContractGovernanceVersions",
         "Foundry.Infrastructure.Catalogue.ProposalMergedExamples",
         "Foundry.Infrastructure.Catalogue.ProposedApisOfTeamSpaces",
         "Foundry.Infrastructure.Catalogue.PublishedContractTexts",
+        "Foundry.Infrastructure.Catalogue.TestDesignImportedContracts",
         "Foundry.Infrastructure.Catalogue.TestDesignTrafficDivergences",
         "Foundry.Infrastructure.ContractAudits.DesignTeamContracts",
         "Foundry.Infrastructure.ContractAudits.TeamAuditRuleChoices",
@@ -125,7 +127,18 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Design.CorrectPathPatternUseCase",
         "Foundry.Application.Design.CountObservedTrafficUseCase",
         "Foundry.Application.Design.DecideDivergenceUseCase",
+        "Foundry.Application.Design.DiscardObservedValueUseCase",
+        "Foundry.Application.Design.GenerateArazzoExamplesUseCase",
+        "Foundry.Application.Design.GenerateExamplesFromScenariosUseCase",
+        "Foundry.Application.Design.GenerateExamplesUseCase",
+        "Foundry.Application.Design.ProposeContractExamplesUseCase",
+        "Foundry.Application.Design.ProposeImportedApiExamplesUseCase",
+        "Foundry.Application.Design.ProposeRepositoryContractExamplesUseCase",
+        "Foundry.Application.Design.ProposeScenarioExamplesUseCase",
+        "Foundry.Application.Design.ProposeTrafficExamplesUseCase",
         "Foundry.Application.Design.SumTrafficCountsUseCase",
+        "Foundry.Application.FirstLaunch.SetUpTeamSpaceUseCase",
+        "Foundry.Application.PipelineGeneration.RunPipelineGenerationUseCase",
         "Foundry.Application.Proposal.AcceptProposedContractUseCase",
         "Foundry.Application.Proposal.CancelAutomaticAcceptanceUseCase",
         "Foundry.Application.Proposal.FollowOpenedPullRequestsUseCase",
@@ -136,11 +149,17 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Proposal.OpenTeamFolderPullRequestUseCase",
         "Foundry.Application.Proposal.ReadMicrocksExamplesUseCase",
         "Foundry.Application.Proposal.RejectProposedContractUseCase",
+        "Foundry.Application.Shared.Proposal.SubmitProposalUseCase",
+        "Foundry.Application.Shared.TeamContext.DiscardTeamValueUseCase",
+        "Foundry.Application.Shared.TeamContext.RememberCorrectionUseCase",
+        "Foundry.Application.TeamSpace.DiscardLearnedValueUseCase",
     ];
 
     /// <summary>The application classes that hold a port without being a use case, a handler or a published implementation (a type name), measured.</summary>
     public static readonly string[] ClassesHoldingAPort =
     [
+        "Foundry.Application.Catalogue.ProposedVersionComparer",
+        "Foundry.Application.Catalogue.RestApiIndicators",
         "Foundry.Application.Design.AiGapFilling",
         "Foundry.Application.Design.ContractCoverage",
         "Foundry.Application.Design.FollowedDivergences",
@@ -153,7 +172,9 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Design.TrafficFlows",
         "Foundry.Application.Proposal.ContractChangeTrace",
         "Foundry.Application.Proposal.ContractCorrections",
+        "Foundry.Application.Proposal.CorrectionPreviews",
         "Foundry.Application.Proposal.CorrectionPullRequests",
+        "Foundry.Application.Proposal.DeliveryGate",
         "Foundry.Application.Proposal.ItemDecisions",
         "Foundry.Application.Proposal.MergeEligibility",
         "Foundry.Application.Proposal.ProposedContractDecisions",

@@ -87,14 +87,13 @@ Rules to maintain:
 
 - no `*UseCase` takes another `*UseCase`, even through an intermediate class;
 - `Domain` depends only on itself; `Application` only on `Domain`; `Application` uses no adapter and no entry point;
-- domain services reference no infrastructure port;
-- a domain context uses only itself and the shared kernel.
-
-Rules to add:
-
-- **an Application feature uses another feature only through its `Published` namespace**, or `Shared` (replaces the `PipelineGeneration` → `Design` and `Proposal` tolerance);
-- **no Infrastructure adapter depends on a `*UseCase`**, except composition roots (e.g. `ProposalServices`);
-- `Published` depends only on the domain and itself, and contains no `*UseCase` and no domain entity.
+- domain services (the files of a `Services` folder of `Foundry.Domain`) reference no infrastructure port;
+- a domain context uses only itself and the shared kernel;
+- an Application feature uses another feature only through its `Published` namespace, or `Shared`;
+- no Infrastructure adapter depends on a `*UseCase`, except composition roots (e.g. `ProposalServices`);
+- `Published` depends only on the domain and itself, and contains no `*UseCase` and no domain entity;
+- a command handler (any public method of a use case taking one `*Command`) returns nothing (`void` or `Task`), and its command carries an identifier (`Guid` or a `*Id`, the team space alone does not count);
+- only use cases, handlers and `Published` hold a port.
 
 ATDD approach: write the use case's acceptance test first, then the code that makes it pass.
 
@@ -144,6 +143,9 @@ The orchestration plumbing duplicated between use cases is thin; that cost is ac
 - Give every constructor at most six parameters, and a use case at most five (architecture test).
 - Apply Object Calisthenics strictly in `Foundry.Domain`: at most two instance fields, no `else`, one level of indentation, first-class collections, wrapped primitives, no abbreviation.
 - Move a type to its folder with `git mv` only.
+- Go async end to end for every I/O: an async method returns `Task` or `ValueTask` and its caller awaits it; never `.Result`, `.Wait()`, `.GetAwaiter().GetResult()` or `async void`.
+- Pass a `CancellationToken` from the entry point (`HttpContext.RequestAborted` in the Api, Ctrl+C in the Cli) through the use case down to every async port and adapter, as the last parameter; never create one in between, never drop it.
+- Keep the domain synchronous and pure: entities, value objects and domain services take no `CancellationToken` and return no `Task`; only the `I…Repository` interfaces of `Foundry.Domain` may.
 
 ## References
 

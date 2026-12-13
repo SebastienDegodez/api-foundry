@@ -7,9 +7,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import merge as mutation_merge  # noqa: E402
+from paths import REPOSITORY  # noqa: E402
 
 MAIN_ROOT = "/home/runner/work/api-foundry/api-foundry/"
-PR_ROOT = "/tmp/checkout/"
+PR_ROOT = "/home/runner/work/checkout/"
 
 
 def mutants(*statuses):
@@ -64,7 +65,7 @@ class MutationMergeTest(unittest.TestCase):
         self.assertEqual("2", merged["schemaVersion"])
 
     def test_main_writes_the_merged_report(self):
-        with tempfile.TemporaryDirectory() as folder:
+        with tempfile.TemporaryDirectory(dir=REPOSITORY) as folder:
             folder = Path(folder)
             (folder / "main.json").write_text(json.dumps(self.main))
             (folder / "pr.json").write_text(json.dumps(self.pull_request))

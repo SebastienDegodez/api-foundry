@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Domain.TeamContext;
 
@@ -54,7 +55,7 @@ public abstract partial record ConfigurationSetting(string Key)
         }
 
         private Regex Header(string rest) =>
-            new(@"(?<=\A|[\r\n])" + Regex.Escape(Block) + ":" + rest, RegexOptions.Multiline);
+            new(@"(?<=\A|[\r\n])" + Regex.Escape(Block) + ":" + rest, RegexOptions.Multiline, TextPatterns.MatchTimeout);
 
         /// <summary>The setting added at the end of the file, with its block.</summary>
         private string Appended(string text, string value)
@@ -103,7 +104,7 @@ public abstract partial record ConfigurationSetting(string Key)
 
         private Match? Found(string key, string rest)
         {
-            var line = new Regex(@"(?<=\A|[\r\n])(" + Regex.Escape(BlockIndentation() + key) + @":[ \t]*)" + rest, RegexOptions.Multiline).Match(Text, Span.Start, Span.End - Span.Start);
+            var line = new Regex(@"(?<=\A|[\r\n])(" + Regex.Escape(BlockIndentation() + key) + @":[ \t]*)" + rest, RegexOptions.Multiline, TextPatterns.MatchTimeout).Match(Text, Span.Start, Span.End - Span.Start);
             return line.Success ? line : null;
         }
 

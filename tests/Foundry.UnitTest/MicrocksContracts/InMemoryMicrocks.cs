@@ -17,6 +17,9 @@ internal sealed class InMemoryMicrocks : IMicrocksContractsGateway
 
     public void Stop() => stopped = true;
 
+    /// <summary>Its REST APIs: the double serves no Events nor GraphQL API.</summary>
+    public IReadOnlyList<ImportedApi> ServedApis() => ImportedApis();
+
     public IReadOnlyList<ImportedApi> ImportedApis()
     {
         AnswerIfRunning();

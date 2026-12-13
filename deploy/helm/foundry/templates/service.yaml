@@ -21,6 +21,12 @@ spec:
       port: {{ .Values.service.port }}
       targetPort: http
       protocol: TCP
+    {{- if .Values.tls.existingSecret }}
+    - name: https
+      port: {{ .Values.tls.httpsPort }}
+      targetPort: https
+      protocol: TCP
+    {{- end }}
     - name: otlp-grpc
       port: {{ .Values.service.otlpGrpcPort }}
       targetPort: otlp-grpc

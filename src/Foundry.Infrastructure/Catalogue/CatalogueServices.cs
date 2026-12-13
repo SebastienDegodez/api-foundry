@@ -42,18 +42,24 @@ public static class CatalogueServices
         // EP-001-S03: the dated summary of the audit of each contract that changed.
         services.TryAddSingleton<RetrieveImportedContractTextUseCase>();
         services.TryAddSingleton<AuditImportedContractUseCase>();
+        services.TryAddSingleton<ICatalogueAudits, ContractGovernanceAudits>();
         // EP-003-S02: the versions the pull requests of the bound repositories propose, compared with the version in force.
         services.AddFoundryForges(configuration);
         services.TryAddSingleton<PullRequestContracts>();
         services.TryAddSingleton<IdentifyContractVersionUseCase>();
         services.TryAddSingleton<RetrieveImportedContractUseCase>();
         services.TryAddSingleton<ClassifyCompatibilityUseCase>();
+        services.TryAddSingleton<IContractVersions, ContractGovernanceVersions>();
+        services.TryAddSingleton<IImportedContracts, TestDesignImportedContracts>();
+        services.TryAddSingleton<IContractCompatibility, ContractGovernanceCompatibility>();
+        services.TryAddSingleton<ProposedVersionComparer>();
         // EP-001-S10: the contract / traffic divergences of each API, counted by Test design from the counts of every
         // replica and the divergence decisions of each team space, as AddFoundryTrafficDesign keeps them.
         services.TryAddSingleton<CountApiDivergencesUseCase>();
         services.TryAddSingleton<ITrafficDivergencesGateway, TestDesignTrafficDivergences>();
         // EP-001-S15: the APIs without contract, through the contracts Proposal and decision proposed from traffic.
         services.TryAddSingleton<IProposedApisGateway, ProposedApisOfTeamSpaces>();
+        services.TryAddSingleton<RestApiIndicators>();
         services.TryAddSingleton<ProjectCatalogueUseCase>();
         services.TryAddSingleton<ReadCatalogueUseCase>();
         services.TryAddSingleton<ReadApiChangesUseCase>();

@@ -31,6 +31,9 @@ internal sealed class ProposedVersionSources : IMicrocksContractsGateway, IInsta
     /// <summary>How many times the contract files of a pull request were read at its head.</summary>
     public int ContractReads { get; private set; }
 
+    /// <summary>How many times the open pull requests of a repository were listed.</summary>
+    public int PullRequestListings { get; private set; }
+
     public void Bind(TeamBinding binding) => bindings.Add(binding);
 
     public void Import(ImportedApi api, string contract)
@@ -82,6 +85,9 @@ internal sealed class ProposedVersionSources : IMicrocksContractsGateway, IInsta
     public void NoneOpenOn(RepositoryName repository) =>
         pullRequests.RemoveAll(pullRequest => pullRequest.Repository == repository && pullRequest.Outcome.State == PullRequestState.Open);
 
+    /// <summary>The APIs imported, each with the protocol it was imported with.</summary>
+    public IReadOnlyList<ImportedApi> ServedApis() => ImportedApis();
+
     public IReadOnlyList<ImportedApi> ImportedApis() => [.. imported];
 
     public ContractDocument? ContractOf(ApiIdentity api) =>
@@ -91,10 +97,13 @@ internal sealed class ProposedVersionSources : IMicrocksContractsGateway, IInsta
 
     public AuditRuleChoices? Read(TeamSpaceId teamSpaceId) => null;
 
-    public IReadOnlyList<OpenPullRequest> OpenOn(RepositoryName repository) =>
-        unreachable.Contains(repository) ? throw new RepositoryUnavailableException(repository.Forge) : [.. pullRequests
+    public IReadOnlyList<OpenPullRequest> OpenOn(RepositoryName repository)
+    {
+        PullRequestListings++;
+        return unreachable.Contains(repository) ? throw new RepositoryUnavailableException(repository.Forge) : [.. pullRequests
             .Where(pullRequest => pullRequest.Repository == repository && pullRequest.Outcome.State == PullRequestState.Open)
             .Select(pullRequest => pullRequest.Listed())];
+    }
 
     public IReadOnlyList<PullRequestContract> ContractsOf(RepositoryName repository, OpenPullRequest pullRequest)
     {

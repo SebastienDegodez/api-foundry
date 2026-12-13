@@ -24,9 +24,19 @@ public sealed class MeasureContractCoverageUseCase(ContractCoverage coverage)
     {
         var api = measured.Contract.Contract.Api;
         var source = measured.Contract.Source;
-        return measured.Report is { } report
-            ? View(api, source, report)
-            : new ApiCoverage(api.Name.Value, api.Version.Value, source, 0, [], [], [], [new OmittedView(Unmeasured, 1)]);
+        var unmeasured = new ApiCoverage(api.Name.Value, api.Version.Value, source, 0, [], [], [], [new OmittedView(Unmeasured, 1)]);
+        if (measured.Report is not { } report)
+        {
+            return unmeasured;
+        }
+        try
+        {
+            return View(api, source, report);
+        }
+        catch (Exception failed) when (failed is not OutOfMemoryException)
+        {
+            return unmeasured;
+        }
     }
 
     private static ApiCoverage View(ApiIdentity api, string source, TrafficCoverageReport report) =>

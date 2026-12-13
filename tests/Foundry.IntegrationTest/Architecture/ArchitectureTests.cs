@@ -112,7 +112,7 @@ public sealed class ArchitectureTests
     /// </summary>
     [Fact]
     public void Domain_services_reference_no_port() =>
-        Assert.Empty(Rules.DomainServicesReferencingAPort(Layer.Domain, Rules.PortNames, UseCaseKnownGaps.DomainServicesReferencingAPort));
+        Assert.Empty(Rules.DomainServicesReferencingAPort(Layer.Domain, Rules.PortNames, DomainServices, UseCaseKnownGaps.DomainServicesReferencingAPort));
 
     /// <summary>
     /// A command handler takes a command that carries the identifier of what it changes and returns nothing (CQS): the
@@ -146,7 +146,7 @@ public sealed class ArchitectureTests
             .. Rules.StaleGaps(gaps => Rules.CommandHandlersBreakingCqs(Layer.Application, gaps), UseCaseKnownGaps.CommandHandlersBreakingCqs),
             .. Rules.StaleGaps(gaps => Rules.ClassesHoldingAPort(Layer.Application, "Foundry.Application.", "Foundry.Domain.", gaps),
                 UseCaseKnownGaps.ClassesHoldingAPort),
-            .. Rules.StaleGaps(gaps => Rules.DomainServicesReferencingAPort(Layer.Domain, Rules.PortNames, gaps),
+            .. Rules.StaleGaps(gaps => Rules.DomainServicesReferencingAPort(Layer.Domain, Rules.PortNames, DomainServices, gaps),
                 UseCaseKnownGaps.DomainServicesReferencingAPort),
             .. Rules.StaleGaps(gaps => Rules.PublishedNamespaceBreaks(Layer.Application, "Foundry.Application.", "Foundry.Domain.", gaps),
                 UseCaseKnownGaps.PublishedBreakingTheirContract),
@@ -298,6 +298,9 @@ public sealed class ArchitectureTests
     };
 
     private static string SourceRoot() => Path.GetDirectoryName(SourceDirectory("Foundry.Domain"))!;
+
+    /// <summary>The domain services: the types declared in a <c>Services</c> folder of a domain context.</summary>
+    private static IReadOnlySet<string> DomainServices => Rules.DomainServiceNames(SourceDirectory("Foundry.Domain"));
 
     private static string SourceDirectory(string project) => Path.GetDirectoryName(ProjectFile(project))!;
 
