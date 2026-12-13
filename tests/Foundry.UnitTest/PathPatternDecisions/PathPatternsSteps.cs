@@ -4,7 +4,7 @@ using Foundry.Application.Traffic;
 using Foundry.Infrastructure.Design;
 // Bindings of path-patterns.feature: the scenarios enter through Test design's ListPathPatternsUseCase,
 // ConfirmPathPatternUseCase and CorrectPathPatternUseCase, and read the candidates through TrafficCandidates, wired
-// to Traffic observation's ListObservedExchangesUseCase, TeamContractSources and Team context's
+// to Traffic observation's ListObservedExchangesUseCase, ITeamContractSources and Team context's
 // ITeamSpaceSettings as the composition root wires them; every gateway is an in-memory double.
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
@@ -45,7 +45,7 @@ public sealed partial class PathPatternsSteps
     public PathPatternsSteps()
     {
         var observedExchanges = new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic));
-        var teamContracts = new TeamContractSources(
+        var teamContracts = new TeamContractSourcesReader(
             new OwnedApis(contracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(contracts)), new InMemoryContractReader()),
             contracts,
             new TeamDeclaredContractFiles(new TeamSpaceContracts(contracts)),

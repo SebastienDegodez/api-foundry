@@ -1,3 +1,4 @@
+using Foundry.Application.Design;
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Design;
 using Foundry.Application.ContractAudits;
@@ -61,8 +62,8 @@ public sealed class AuditViewsTests
         sources.SetUp(Payments, new TeamSetup(new ContractSource(PaymentRepository, new ContractFilePattern("**/*.yaml")), new DeliveryPlan(DeliveryChannel.Zip, null)));
         sources.Bind(Payments, new RepositoryScope(Forge.GitHub, "payments/*"));
 
-        var unavailable = Listing(new NoMicrocks(), new Files(unavailable: true)).List(Payments);
-        var empty = Listing(new NoMicrocks(), new Files(unavailable: false)).List(Payments);
+        var unavailable = Listing(new NoMicrocks(), new Files(unavailable: true)).TeamContractsOf(Payments);
+        var empty = Listing(new NoMicrocks(), new Files(unavailable: false)).TeamContractsOf(Payments);
 
         Assert.Equal(["git"], unavailable.Unreached);
         Assert.Null(unavailable.Repository);
@@ -77,7 +78,7 @@ public sealed class AuditViewsTests
         var supported = ApiIdentity.Of("Order API", "1.3");
         var unsupported = ApiIdentity.Of("Soap API", "1.0");
 
-        var listed = Listing(new TwoApis(supported, unsupported), new Files(unavailable: false)).List(Payments);
+        var listed = Listing(new TwoApis(supported, unsupported), new Files(unavailable: false)).TeamContractsOf(Payments);
 
         Assert.Equal(["Order API-1.3.yaml"], listed.Contracts.Select(contract => contract.Artifact));
         Assert.Empty(listed.Unreached);
@@ -90,8 +91,8 @@ public sealed class AuditViewsTests
         return new ContractAudited(audit, at);
     }
 
-    private ListTeamContractsUseCase Listing(IMicrocksContractsGateway microcks, IRepositoryContractFilesGateway files) =>
-        new(new TeamContractSources(new OwnedApis(microcks, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()), microcks, new TeamDeclaredContractFiles(new TeamSpaceContracts(sources)), new RepositoryDeclaration(sources), files, sources));
+    private TeamContractsOfDesign Listing(IMicrocksContractsGateway microcks, IRepositoryContractFilesGateway files) =>
+        new(new TeamContractSourcesReader(new OwnedApis(microcks, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()), microcks, new TeamDeclaredContractFiles(new TeamSpaceContracts(sources)), new RepositoryDeclaration(sources), files, sources));
 
     private sealed class Outlined(ContractOutline outline) : IContractOutlines
     {

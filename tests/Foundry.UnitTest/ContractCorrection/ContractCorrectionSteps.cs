@@ -1,3 +1,4 @@
+using Foundry.Application.Design;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.ContractAudits;
@@ -85,7 +86,7 @@ public sealed class ContractCorrectionSteps
         var owned = new OwnedAudits(sources, ownership, new TeamDeclaredRepositories(declaredFiles), new TeamPrimarySources(new TeamSpacePrimarySources(new GitIsPrimary())));
         var rulesets = new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(new NoAuditRuleChoices())));
         auditContracts = new AuditContractsUseCase(
-            new DesignTeamContracts(new ListTeamContractsUseCase(new TeamContractSources(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), declaration, sources, sources))),
+            new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), declaration, sources, sources))),
             sources,
             rulesets,
             new StoppedClock(),
@@ -93,8 +94,9 @@ public sealed class ContractCorrectionSteps
             owned,
             sources);
         var correctContract = new CorrectContractUseCase(
-            new RetrieveContractAuditUseCase(owned),
-            new RetrieveTeamContractUseCase(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), declaration, sources),
+            owned,
+            new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)),
+            new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), declaration, sources, sources))),
             sources,
             sources);
         preview = new PreviewContractCorrectionUseCase(

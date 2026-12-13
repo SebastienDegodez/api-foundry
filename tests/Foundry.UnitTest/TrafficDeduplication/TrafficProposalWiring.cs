@@ -24,7 +24,7 @@ internal static class TrafficProposalWiring
         where TTraffic : TimeProvider, IExchangeLog, ITeamTrafficSettingsGateway
     {
         var ownership = new OwnedApis(contracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(contracts)), new InMemoryContractReader());
-        var teamContracts = new TeamContractSources(
+        var teamContracts = new TeamContractSourcesReader(
             ownership, contracts, new TeamDeclaredContractFiles(new TeamSpaceContracts(contracts)), new RepositoryDeclaration(contracts), contracts, contracts);
         var flows = new TrafficFlows(teamContracts, contractReader, contracts, new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings())));
         return new TrafficCandidates(flows, new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic)), new NoPathDecisions());

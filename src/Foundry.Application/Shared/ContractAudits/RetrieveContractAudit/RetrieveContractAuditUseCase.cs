@@ -7,7 +7,4 @@ namespace Foundry.Application.Shared.ContractAudits;
 public sealed class RetrieveContractAuditUseCase(OwnedAudits audits)
 {
     public ContractAudited Retrieve(TeamSpaceId teamSpaceId, string contract) => audits.One(teamSpaceId, contract);
-
-    /// <summary>The audit of a contract that is the primary copy of its API; refused when it is a secondary one.</summary>
-    public ContractAudited Primary(TeamSpaceId teamSpaceId, string contract) => audits.Primary(teamSpaceId, contract);
 }

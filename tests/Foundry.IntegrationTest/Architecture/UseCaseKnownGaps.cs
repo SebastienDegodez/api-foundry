@@ -31,9 +31,6 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Proposal.PreviewScenarioWorkflowsUseCase",
         "Foundry.Application.Proposal.PreviewTrafficContractUseCase",
         "Foundry.Application.Proposal.PreviewTrafficWorkflowsUseCase",
-        "Foundry.Application.Shared.Contract.CorrectContractUseCase",
-        "Foundry.Application.Shared.Contract.UpdateContractToTrafficUseCase",
-        "Foundry.Application.Shared.ContractAudits.AuditImportedContractUseCase",
         "Foundry.Application.Shared.Design.RetrieveChangeableImportedContractUseCase",
     ];
 
@@ -74,11 +71,8 @@ internal static class UseCaseKnownGaps
         "Foundry.Infrastructure.Catalogue.ContractGovernanceVersions",
         "Foundry.Infrastructure.Catalogue.PublishedContractTexts",
         "Foundry.Infrastructure.Catalogue.TestDesignImportedContracts",
-        "Foundry.Infrastructure.Catalogue.TestDesignTrafficDivergences",
-        "Foundry.Infrastructure.ContractAudits.DesignTeamContracts",
         "Foundry.Infrastructure.Design.ProposalSubmissions",
         "Foundry.Infrastructure.Design.TeamValueDiscards",
-        "Foundry.Infrastructure.Traffic.ContractServedHosts",
     ];
 
     /// <summary>The types of a feature that reach another feature outside its <c>Published</c> namespace (a type name: its nested types included).</summary>
@@ -149,7 +143,6 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Design.PathDecisionRecorder",
         "Foundry.Application.Design.PathPatterns",
         "Foundry.Application.Design.ScenarioLinks",
-        "Foundry.Application.Design.TeamRestContracts",
         "Foundry.Application.Design.TrafficCalls",
         "Foundry.Application.Design.TrafficCandidates",
         "Foundry.Application.Design.TrafficFlows",
@@ -169,7 +162,6 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Shared.ContractAudits.TeamRulesets",
         "Foundry.Application.Shared.Design.PullRequestContracts",
         "Foundry.Application.Shared.Design.ScenarioFeatureReader",
-        "Foundry.Application.Shared.Design.TeamContractSources",
         "Foundry.Application.Shared.Design.WorkflowViewBuilder",
         "Foundry.Application.Shared.TeamContext.RepositoryAccess",
         "Foundry.Application.Shared.TeamContext.RepositoryDeclaration",

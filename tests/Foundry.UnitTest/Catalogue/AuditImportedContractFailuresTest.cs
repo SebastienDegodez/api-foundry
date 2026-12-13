@@ -1,3 +1,4 @@
+using Foundry.Application.Design;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.Shared.ContractAudits;
@@ -48,7 +49,7 @@ public sealed class AuditImportedContractFailuresTest
     {
         var sources = new FailingSources(failure);
         return new AuditImportedContractUseCase(
-            new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources))));
+            new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)), new YamlContractOutlines(), new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources))));
     }
 
     /// <summary>What goes wrong when the pass audits the contract of acme-payments.</summary>

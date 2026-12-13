@@ -2,6 +2,7 @@ using Foundry.Application.TeamSpace;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Design;
+using Foundry.Application.Design.Published;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
@@ -14,6 +15,7 @@ using Foundry.Domain.Proposal;
 using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.ContractCorrection;
 using Foundry.Infrastructure.GeneratedDocuments;
+using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.HarImport;
 using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Microcks;
@@ -103,16 +105,13 @@ public static class TrafficDesignServices
         services.TryAddSingleton<ITeamSpaceContracts, TeamSpaceContracts>();
         services.TryAddSingleton<IDeclaredContractFiles, TeamDeclaredContractFiles>();
         services.TryAddSingleton<IOwnedApis, OwnedApis>();
-        services.TryAddSingleton<TeamContractSources>();
-        services.TryAddSingleton<ListTeamContractsUseCase>();
-        services.TryAddSingleton<RetrieveTeamContractUseCase>();
+        services.TryAddSingleton<ITeamContractSources, TeamContractSourcesReader>();
         services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
         services.TryAddSingleton<ITeamDictionaries, TeamDictionaryFiles>();
         services.TryAddSingleton<ITeamSpaceMappings, TeamSpaceMappings>();
         services.TryAddSingleton<ITeamSpaceLinks, TeamSpaceLinks>();
         services.TryAddSingleton<ITeamSpaceTransitions, TeamSpaceTransitions>();
         services.TryAddSingleton<ITrafficMappings, TeamTrafficMappings>();
-        services.TryAddSingleton<ListServedHostsUseCase>();
 
         // The exchanges Traffic observation kept, read by Test design (E2.3).
         services.TryAddSingleton<IObservedExchanges, ObservedTrafficExchanges>();
@@ -137,6 +136,7 @@ public static class TrafficDesignServices
         services.TryAddSingleton<MeasureContractCoverageUseCase>();
 
         // The HAR import (E2.17), scoped to the hosts the team's contracts are served at.
+        services.TryAddSingleton<IDesignServedHosts, ServedHostsOfDesign>();
         services.TryAddSingleton<IApiHosts, ContractServedHosts>();
         services.TryAddSingleton<ImportHarFileUseCase>();
     }
@@ -171,6 +171,10 @@ public static class TrafficDesignServices
     private static void AddContractUpdate(IServiceCollection services)
     {
         services.TryAddSingleton<ClassifyCompatibilityUseCase>();
+        services.TryAddSingleton<ITeamContracts, DesignTeamContracts>();
+        services.TryAddSingleton<IDesignTeamContracts, TeamContractsOfDesign>();
+        services.TryAddSingleton<IImportedContractTexts, DesignImportedContractTexts>();
+        services.TryAddSingleton<IDesignImportedContractTexts, ImportedContractTextsOfDesign>();
         services.TryAddSingleton<UpdateContractToTrafficUseCase>();
         services.TryAddSingleton<PreviewContractUpdateUseCase>();
         services.TryAddSingleton(provider => new OpenContractUpdatePullRequestUseCase(
