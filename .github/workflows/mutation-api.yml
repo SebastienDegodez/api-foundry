@@ -23,7 +23,7 @@ name: Mutation from the API
 #   mutants it covers then count as killed).
 on:
   schedule:
-    - cron: "0 1 * * *" # every night, 01:00 UTC; skipped when no code changed since the last report
+    - cron: "37 1 * * *" # every night, 01:37 UTC (off the hour: GitHub drops scheduled runs under the load at :00); skipped when no code changed
   workflow_dispatch: # a run now, even without a change
 
 permissions:
