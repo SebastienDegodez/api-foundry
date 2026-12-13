@@ -455,3 +455,18 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Reaching.Feature
         public string Use() => reader.Read();
     }
 }
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.Waiting
+{
+    /// <summary>Counter-example: an application class that waits for a task with GetAwaiter().GetResult().</summary>
+    internal sealed class BlockingReader
+    {
+        public object? Read() => System.Threading.Tasks.Task.FromResult<object?>(null).GetAwaiter().GetResult();
+    }
+
+    /// <summary>An await is no wait: allowed.</summary>
+    internal sealed class AwaitingReader
+    {
+        public async System.Threading.Tasks.Task<object?> ReadAsync() => await System.Threading.Tasks.Task.FromResult<object?>(null);
+    }
+}

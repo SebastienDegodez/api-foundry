@@ -509,6 +509,50 @@ internal static class Rules
             .Where(file => !file.StartsWith("obj/", StringComparison.Ordinal) && !file.StartsWith("bin/", StringComparison.Ordinal))
             .Order(StringComparer.Ordinal);
 
+    /// <summary>
+    /// The top-level types of the layer (<paramref name="layer"/>) that wait for a task in their IL: <c>Task.Wait</c>,
+    /// <c>Task.WaitAll</c>, <c>Task.WaitAny</c>, the <c>Result</c> of a task, or a <c>GetResult</c> of an awaiter. Inside an
+    /// async state machine a <c>GetResult</c> is the <c>await</c> itself, so it is no wait. Read from the IL, a property named
+    /// <c>Result</c> is no false positive.
+    /// </summary>
+    public static string[] TypesBlockingOnATask(Layer layer, params string[] knownGaps) =>
+    [
+        .. CecilTypes(layer).Values
+            .Where(type => type.DeclaringType is null && !type.Name.StartsWith('<')
+                && type.FullName.StartsWith(layer.Namespace + ".", StringComparison.Ordinal))
+            .Where(type => Members(type).Any(member => WaitsForATask(member)))
+            .Select(type => type.FullName)
+            .Where(name => !knownGaps.Contains(name))
+            .Order(StringComparer.Ordinal),
+    ];
+
+    /// <summary>Whether a type (its own methods only, not those of its nested types) calls a blocking wait.</summary>
+    private static bool WaitsForATask(TypeDefinition type)
+    {
+        var stateMachine = type.Interfaces.Any(implemented => implemented.InterfaceType.FullName == "System.Runtime.CompilerServices.IAsyncStateMachine");
+        return type.Methods.Where(method => method.HasBody)
+            .SelectMany(method => method.Body.Instructions)
+            .Select(instruction => instruction.Operand)
+            .OfType<MethodReference>()
+            .Any(call => IsBlockingWait(call) && !(stateMachine && call.Name == "GetResult"));
+    }
+
+    private static bool IsBlockingWait(MethodReference call)
+    {
+        var declaring = Unarity(call.DeclaringType.GetElementType().FullName);
+        return call.Name switch
+        {
+            "Wait" or "WaitAll" or "WaitAny" => declaring == "System.Threading.Tasks.Task",
+            "get_Result" => declaring is "System.Threading.Tasks.Task" or "System.Threading.Tasks.ValueTask",
+            "GetResult" => declaring.StartsWith("System.Runtime.CompilerServices.", StringComparison.Ordinal)
+                && declaring.EndsWith("Awaiter", StringComparison.Ordinal),
+            _ => false,
+        };
+    }
+
+    /// <summary>A full name without the arity of its generic definition: <c>System.Threading.Tasks.Task`1</c> gives <c>System.Threading.Tasks.Task</c>.</summary>
+    private static string Unarity(string fullName) => System.Text.RegularExpressions.Regex.Replace(fullName, "`\\d+", "");
+
     public static string Violations(string rule, string[] names) => $"{rule}. Violations: {string.Join(", ", names)}";
 
     private static string[] Names(NetArchTest.Rules.TestResult result) => [.. result.FailingTypeNames ?? []];

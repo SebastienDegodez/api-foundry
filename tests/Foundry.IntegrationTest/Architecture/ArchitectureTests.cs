@@ -154,7 +154,10 @@ public sealed class ArchitectureTests
                 UseCaseKnownGaps.FeaturesReachingAnotherFeature),
             .. Rules.StaleGaps(gaps => Rules.TypesDependingOnAUseCase(Layer.Infrastructure, Layer.Application.Namespace, Rules.CompositionRoots, gaps),
                 UseCaseKnownGaps.InfrastructureUsingAUseCase),
+            .. Rules.StaleGaps(gaps => SourceLayers.SelectMany(layer => Rules.TypesBlockingOnATask(layer, gaps)).ToArray(), UseCaseKnownGaps.BlockingOnATask),
         ]);
+
+    private static readonly Layer[] SourceLayers = [Layer.Domain, Layer.Application, Layer.Infrastructure, Layer.Api, Layer.Cli];
 
     private static string[] SharedUsingAFeature(string[] knownGaps) =>
         Rules.SharedUsesNoFeature(Layer.Application, "Foundry.Application.", "Shared", knownGaps);
@@ -217,6 +220,16 @@ public sealed class ArchitectureTests
         Assert.Empty(Rules.CallsNoStringFormat(Layer.Domain));
         Assert.Empty(Rules.CallsNoStringFormat(Layer.Application));
     }
+
+    // ----- Async: the I/O waits for the caller's token and never blocks -----
+
+    /// <summary>
+    /// No code of the source waits for a task: a blocking <c>Task.Wait</c>, <c>Result</c> or <c>GetResult</c> starves the
+    /// thread the caller awaits on. An <c>await</c> is no wait. Known gaps, to make async feature by feature.
+    /// </summary>
+    [Fact]
+    public void Source_blocks_on_no_task() =>
+        Assert.Empty(SourceLayers.SelectMany(layer => Rules.TypesBlockingOnATask(layer, UseCaseKnownGaps.BlockingOnATask)));
 
     // ----- Domain style -----
 
