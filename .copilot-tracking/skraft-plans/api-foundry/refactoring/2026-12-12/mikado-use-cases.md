@@ -84,7 +84,7 @@ graph TD
   U5 --> U5d
   U5e["[x] {U5e} Port Application/Design/IGherkinMappings: MappedScenarios Of(TeamSpaceId); adapter Infrastructure/Design asks RetrieveGherkinMappingsUseCase; ScenarioLinks take it. test: harness<br/>discovered: 560b3c5<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:77: ScenarioLinks take RetrieveGherkinMappingsUseCase"]
   U5 --> U5e
-  U5f["[ ] {U5f} Port Application/Design/ITeamDictionaries: Of(TeamSpaceId); adapter Infrastructure/Design asks RetrieveTeamDictionariesUseCase; PathPatterns, ListDictionaryProposalsUseCase take it. test: harness<br/>discovered: 560b3c5<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:77: PathPatterns, ListDictionaryProposalsUseCase take RetrieveTeamDictionariesUseCase"]
+  U5f["[x] {U5f} Port Application/Design/ITeamDictionaries: Of(TeamSpaceId); adapter Infrastructure/Design asks RetrieveTeamDictionariesUseCase; PathPatterns, ListDictionaryProposalsUseCase take it. test: harness<br/>discovered: 560b3c5<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:77: PathPatterns, ListDictionaryProposalsUseCase take RetrieveTeamDictionariesUseCase"]
   U5 --> U5f
   U5g["[ ] {U5g} Port Application/Design/ITeamValueDiscards: Discarded(TeamSpaceId) and Discard(TeamSpaceId, value) (case C); adapter Infrastructure/Design asks RetrieveDiscardedValuesUseCase and DiscardTeamValueUseCase; ListDictionaryProposalsUseCase, DiscardObservedValueUseCase take it. test: harness<br/>discovered: 560b3c5<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:77: ListDictionaryProposalsUseCase, DiscardObservedValueUseCase take RetrieveDiscardedValuesUseCase and DiscardTeamValueUseCase"]
   U5 --> U5g

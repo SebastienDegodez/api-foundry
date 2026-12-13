@@ -14,7 +14,7 @@ namespace Foundry.Application.Design;
 /// </summary>
 public sealed class ListDictionaryProposalsUseCase(
     IObservedExchanges exchanges,
-    RetrieveTeamDictionariesUseCase dictionaries,
+    ITeamDictionaries dictionaries,
     RetrieveDiscardedValuesUseCase discarded)
 {
     public DictionaryProposalListViewModel List(TeamSpaceId teamSpaceId) =>
@@ -33,7 +33,7 @@ public sealed class ListDictionaryProposalsUseCase(
     {
         var bodies = exchanges.List(teamSpaceId).Select(exchange => new ExchangeBodies(exchange.RequestBody, exchange.ResponseBody));
         var targets = new ProposalTargets(
-            dictionaries.Retrieve(teamSpaceId).Select(dictionary => new DictionaryFile(dictionary.Name, dictionary.Field, dictionary.Values)),
+            dictionaries.Of(teamSpaceId).Select(dictionary => new DictionaryFile(dictionary.Name, dictionary.Field, dictionary.Values)),
             discarded.Retrieve(teamSpaceId).Select(value => TrafficValue.Named(value.Field, value.Value)).OfType<TrafficValue>());
         return DictionaryProposals.Of(bodies, targets);
     }

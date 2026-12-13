@@ -33,7 +33,7 @@ public sealed class DictionaryProposalUseCasesTests
         traffic.Answered(Values, "GET /orders/1", 200, 3, new Dictionary<string, string>(), """{"order":{"status":"SHIPPED"}}""");
         traffic.Answered(Values, "GET /orders/2", 200, 2, new Dictionary<string, string>(), """{"order":{"status":"DELAYED"}}""");
         proposals = new ListDictionaryProposalsUseCase(new ObservedTrafficExchanges(new ListObservedExchangesUseCase(traffic, traffic, traffic)),
-            new RetrieveTeamDictionariesUseCase(folder), new RetrieveDiscardedValuesUseCase(journal));
+            new TeamDictionaryFiles(new RetrieveTeamDictionariesUseCase(folder)), new RetrieveDiscardedValuesUseCase(journal));
         discard = new DiscardObservedValueUseCase(proposals, new DiscardTeamValueUseCase(journal));
     }
 

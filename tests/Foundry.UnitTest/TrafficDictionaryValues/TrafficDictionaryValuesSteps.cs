@@ -55,7 +55,7 @@ public sealed class TrafficDictionaryValuesSteps
                 : AllowedRepositories.None()));
         listProposals = new ListDictionaryProposalsUseCase(
             new ObservedTrafficExchanges(new ListObservedExchangesUseCase(traffic, traffic, traffic)),
-            new RetrieveTeamDictionariesUseCase(folder),
+            new TeamDictionaryFiles(new RetrieveTeamDictionariesUseCase(folder)),
             new RetrieveDiscardedValuesUseCase(journal));
         discard = new DiscardObservedValueUseCase(listProposals, new DiscardTeamValueUseCase(journal));
         ReviseTeamFolder revise = new(folder, folder, journal);

@@ -15,6 +15,7 @@ using Foundry.Infrastructure.Traffic;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Foundry.Infrastructure.Design;
 
 namespace Foundry.Infrastructure.TeamContext;
 
@@ -63,6 +64,7 @@ public static class TeamSpaceServices
         services.TryAddSingleton<RepositoryDeclaration>();
         services.TryAddSingleton<IdentifyRepositoryOwnerUseCase>();
         services.TryAddSingleton<RetrieveTeamDictionariesUseCase>();
+        services.TryAddSingleton<ITeamDictionaries, TeamDictionaryFiles>();
         services.TryAddSingleton<RetrieveDiscardedValuesUseCase>();
         services.TryAddSingleton<DiscardTeamValueUseCase>();
 
