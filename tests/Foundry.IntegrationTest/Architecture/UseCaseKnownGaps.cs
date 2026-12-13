@@ -9,7 +9,6 @@ internal static class UseCaseKnownGaps
 {
     public static readonly string[] TakingAUseCase =
     [
-        "Foundry.Application.Catalogue.ProjectCatalogueUseCase",
         "Foundry.Application.ContractAudits.ListContractSourcesUseCase",
         "Foundry.Application.Design.DecideDivergenceUseCase",
         "Foundry.Application.Design.DiscardObservedValueUseCase",
@@ -41,7 +40,6 @@ internal static class UseCaseKnownGaps
 
     public static readonly string[] OverTheParameterBound =
     [
-        "Foundry.Application.Catalogue.ProjectCatalogueUseCase",
         "Foundry.Application.ContractAudits.AuditContractsUseCase",
         "Foundry.Application.Design.GenerateArazzoExamplesUseCase",
         "Foundry.Application.Design.GenerateExamplesFromScenariosUseCase",

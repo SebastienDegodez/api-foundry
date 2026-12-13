@@ -48,6 +48,12 @@ service:
   #   traefik.ingress.kubernetes.io/service.sticky.cookie: "true"
   annotations: {}
 
+# HTTPS up to the pod (optional): an existing Secret of type kubernetes.io/tls (tls.crt, tls.key). Foundry then also
+# listens on 8443 with this certificate, for an ingress or a mesh that re-encrypts to the pod. Probes stay on 8080.
+tls:
+  existingSecret: ""
+  httpsPort: 8443
+
 ingress:
   enabled: true
   # IngressClass of the cluster's controller; empty: the default class.

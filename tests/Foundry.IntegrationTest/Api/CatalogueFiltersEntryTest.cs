@@ -45,7 +45,7 @@ public sealed class CatalogueFiltersEntryTest(SharedInfrastructure infrastructur
     [InlineData("karim", "?scope=all&state=", new[] { "acme-admin", "acme-geo", "acme-legacy", "acme-orders", "acme-payments" })]
     [InlineData("karim", "?scope=common&state=divergences", new string[0])]
     [InlineData("lucas", "?scope=mine&state=divergences", new string[0])]
-    public async Task Each_person_reads_the_APIs_of_the_scope_protocol_and_state_they_chose_and_the_protocol_filter_offers_REST_alone(
+    public async Task Each_person_reads_the_APIs_of_the_scope_protocol_and_state_they_chose_and_the_protocol_filter_offers_REST_Events_and_GraphQL(
         string person, string filters, string[] listed)
     {
         using var host = new CatalogueHost(Realm(), LastPass);
@@ -56,7 +56,7 @@ public sealed class CatalogueFiltersEntryTest(SharedInfrastructure infrastructur
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var catalogue = await ContractApiTest.Body(response);
         Assert.Equal(listed, Names(catalogue));
-        Assert.Equal(["REST"], catalogue.GetProperty("protocols").EnumerateArray().Select(protocol => protocol.GetString()));
+        Assert.Equal(["REST", "EVENT", "GRAPHQL"], catalogue.GetProperty("protocols").EnumerateArray().Select(protocol => protocol.GetString()));
     }
 
     [Fact]

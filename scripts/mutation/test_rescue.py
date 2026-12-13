@@ -7,6 +7,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import rescue  # noqa: E402
+from paths import REPOSITORY  # noqa: E402
 
 SOURCE = "namespace A;\nclass B { bool C(int x) => x > 1; }\n"
 
@@ -27,7 +28,7 @@ class RescueTest(unittest.TestCase):
             "src/Foundry.Domain/B.cs": [mutant("Survived"), mutant("Killed", ">")],
             "src/Foundry.Api/P.cs": [mutant("Survived")],
         })
-        with tempfile.TemporaryDirectory() as root:
+        with tempfile.TemporaryDirectory(dir=REPOSITORY) as root:
             (Path(root) / "src/Foundry.Domain").mkdir(parents=True)
             (Path(root) / "src/Foundry.Domain/B.cs").write_text(SOURCE)
 
@@ -53,7 +54,7 @@ class RescueTest(unittest.TestCase):
     def test_the_command_writes_the_rescued_list(self):
         report = unit_report({"src/Foundry.Domain/B.cs": [mutant("Survived")]})
         api = unit_report({"src/Foundry.Domain/B.cs": [mutant("Timeout")]})
-        with tempfile.TemporaryDirectory() as folder:
+        with tempfile.TemporaryDirectory(dir=REPOSITORY) as folder:
             paths = {name: Path(folder) / name for name in ("unit.json", "api.json", "changed.txt", "out.json")}
             paths["unit.json"].write_text(json.dumps(report))
             paths["api.json"].write_text(json.dumps(api))

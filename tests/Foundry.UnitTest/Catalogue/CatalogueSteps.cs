@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.Design;
 // Bindings of api-catalogue.feature: the catalogue of the portal at the use-case level (EP-001-S01, FR-101, FR-102). A
 // pass of the projection (ProjectCatalogueUseCase) reads the APIs of Microcks with their owner, through the real API
@@ -40,12 +41,14 @@ public sealed class CatalogueSteps
             new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new TeamAuditRuleChoices(new RetrieveAuditRuleChoicesUseCase(sources))));
         project = new ProjectCatalogueUseCase(
             new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
-            audits,
-            new PullRequestContracts(sources),
-            new IdentifyContractVersionUseCase(shapes),
-            new RetrieveImportedContractUseCase(sources),
-            new ClassifyCompatibilityUseCase(shapes),
-            sources,
+            new RestApiIndicators(
+                new ContractGovernanceAudits(audits),
+                new ProposedVersionComparer(
+                    new PullRequestContracts(sources),
+                    new ContractGovernanceVersions(new IdentifyContractVersionUseCase(shapes)),
+                    new TestDesignImportedContracts(new RetrieveImportedContractUseCase(sources)),
+                    new ContractGovernanceCompatibility(new ClassifyCompatibilityUseCase(shapes))),
+                sources),
             sources,
             new PassClock(),
             NoProposedApis.Instance);
@@ -68,9 +71,9 @@ public sealed class CatalogueSteps
     public void AnApiImportedByAFailedImporterOf(string name, string version, string day, string time, string repository) =>
         sources.ImportApi(new ImportedApi(ApiIdentity.Of(name, version), [], [], [Repository(repository)]) { ImportedAt = At(day, time) });
 
-    [Given(@"^le service Événements (\S+) v(\S+) importé dans Microcks le (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2})$")]
-    public void AnEventsServiceImported(string name, string version, string day, string time) =>
-        sources.ImportEventService(ApiIdentity.Of(name, version), At(day, time));
+    [Given(@"^le service gRPC (\S+) v(\S+) importé dans Microcks le (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2})$")]
+    public void AGrpcServiceImported(string name, string version, string day, string time) =>
+        sources.ImportOtherService(ApiIdentity.Of(name, version), At(day, time));
 
     [Given(@"^une passe du catalogue faite après (?:cet import|ces imports)$")]
     public void APassOfTheCatalogue() => project.Handle(new ProjectCatalogueCommand());

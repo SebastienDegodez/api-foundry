@@ -16,6 +16,9 @@ const labels = {
   'ui.catalogue.scope.all': 'Toutes',
   'ui.catalogue.scope.mine': 'Mes API',
   'ui.catalogue.scope.common': 'Communes',
+  'ui.catalogue.protocol.REST': 'REST',
+  'ui.catalogue.protocol.EVENT': 'Événements',
+  'ui.catalogue.protocol.GRAPHQL': 'GraphQL',
   'ui.catalogue.verified': 'vérifié il y a {0}',
   'ui.catalogue.stale': 'ancienne · {0}',
   'ui.catalogue.age.days': '{0} j',
@@ -47,9 +50,12 @@ const catalogue: Catalogue = { apis: [
     audit: { errors: null, warnings: null, auditedAt: null, failedAt: local(2026, 12, 9, 10, 20) } },
   { name: 'legacy-invoices', version: '1.0.0', protocol: 'REST', owner: { kind: 'unknown', teams: [] }, importedAt: local(2026, 12, 1, 8, 0),
     audit: { errors: null, warnings: null, auditedAt: null, failedAt: null } }
-], verifiedAt: local(2026, 12, 10, 9, 0), ageMinutes: 8, stale: false, protocols: ['REST'], recentChanges: [] };
+], verifiedAt: local(2026, 12, 10, 9, 0), ageMinutes: 8, stale: false, protocols: ['REST', 'EVENT', 'GRAPHQL'], recentChanges: [] };
 
-const none = (overrides: Partial<Catalogue> = {}): Catalogue => ({ apis: [], verifiedAt: null, ageMinutes: null, stale: false, protocols: ['REST'], recentChanges: [], ...overrides });
+const none = (overrides: Partial<Catalogue> = {}): Catalogue => ({ apis: [], verifiedAt: null, ageMinutes: null, stale: false, protocols: ['REST', 'EVENT', 'GRAPHQL'], recentChanges: [], ...overrides });
+
+// The protocols Foundry offers, each under its label on the page (FR-101).
+const offered = [{ value: 'REST', label: 'REST' }, { value: 'EVENT', label: 'Événements' }, { value: 'GRAPHQL', label: 'GraphQL' }];
 
 function deferred<T>() {
   let resolve!: (value: T) => void;
@@ -140,7 +146,7 @@ describe('useCatalogueViewModel', () => {
       { value: 'all', label: 'Toutes', chosen: true },
       { value: 'mine', label: 'Mes API', chosen: false },
       { value: 'common', label: 'Communes', chosen: false }]);
-    expect([hook.result.current.protocol, hook.result.current.protocols]).toEqual(['', ['REST']]);
+    expect([hook.result.current.protocol, hook.result.current.protocols]).toEqual(['', offered]);
     expect(hook.result.current.state).toBe('');
     expect(hook.result.current.states).toEqual([
       { value: 'without-contract', label: 'Sans contrat' },
@@ -166,10 +172,10 @@ describe('useCatalogueViewModel', () => {
     await waitFor(() => expect(hook.result.current.rows).not.toBeNull());
     act(() => hook.result.current.chooseScope('common'));
     await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'common', protocol: null, state: null }));
-    act(() => hook.result.current.chooseProtocol('REST'));
-    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'common', protocol: 'REST', state: null }));
+    act(() => hook.result.current.chooseProtocol('GRAPHQL'));
+    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'common', protocol: 'GRAPHQL', state: null }));
     act(() => hook.result.current.chooseState('divergences'));
-    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'common', protocol: 'REST', state: 'divergences' }));
+    await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'common', protocol: 'GRAPHQL', state: 'divergences' }));
     expect(hook.result.current.state).toBe('divergences');
     act(() => hook.result.current.chooseProtocol(''));
     await waitFor(() => expect(catalogueOf).toHaveBeenLastCalledWith({ scope: 'common', protocol: null, state: 'divergences' }));
@@ -238,10 +244,10 @@ describe('useCatalogueViewModel', () => {
     const all = deferred<Catalogue>();
     const mine = deferred<Catalogue>();
     const hook = setup({ catalogue: async () => catalogue });
-    await waitFor(() => expect(hook.result.current.protocols).toEqual(['REST']));
+    await waitFor(() => expect(hook.result.current.protocols).toEqual(offered));
     hook.rerender({ api: fakeFoundryApi({ catalogue: filter => (filter.scope === 'mine' ? mine.promise : all.promise) }) });
     act(() => hook.result.current.chooseScope('mine'));
-    expect(hook.result.current.protocols).toEqual(['REST']);
+    expect(hook.result.current.protocols).toEqual(offered);
     mine.resolve(none());
     await waitFor(() => expect(hook.result.current.rows).toEqual([]));
     await act(async () => {

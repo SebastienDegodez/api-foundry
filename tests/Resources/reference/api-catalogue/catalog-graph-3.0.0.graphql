@@ -1,0 +1,10 @@
+# microcksId: catalog-graph:3.0.0
+# A GraphQL service of a common importer; the catalogue lists it as « API commune » (EP-001-S16 AC-02).
+type Product {
+  id: ID!
+  name: String!
+}
+
+type Query {
+  products: [Product!]!
+}

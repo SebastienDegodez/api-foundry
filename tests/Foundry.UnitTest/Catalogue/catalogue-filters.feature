@@ -4,7 +4,8 @@ Feature: Karim filtre le catalogue et voit de quand date ce qu'il affiche, même
   Karim, développeur du service checkout qui cherche une API à consommer, filtre le catalogue du portail entre toutes
   les API, celles de ses équipes, les API communes et par protocole, en voyant de quand date ce qu'il affiche (FR-101,
   NFR-03). « Mes API » est l'union des équipes de la personne, lues dans les groupes de son jeton ; le groupe
-  d'administration de Foundry n'en est jamais une. Les filtres se cumulent ; le filtre protocole ne propose que REST.
+  d'administration de Foundry n'en est jamais une. Les filtres se cumulent ; ce que le filtre protocole propose est
+  décrit par catalogue-protocols.feature.
   Chaque page affiche la date de la dernière vérification du catalogue et passe « ancienne » quand elle date de plus que
   le seuil d'ancienneté, réglé par l'administrateur : à 7 jours exactement, elle ne l'est pas encore. Le catalogue lu est
   celui de la dernière passe : aucune lecture n'interroge Microcks.
@@ -30,7 +31,7 @@ Feature: Karim filtre le catalogue et voit de quand date ce qu'il affiche, même
       | Nadia    | Toutes  | les 4 API           |
 
   @AC-02 @edge-case
-  Scenario Outline: S2_Karim cumule « Communes » et le filtre protocole, qui ne propose que REST
+  Scenario Outline: S2_Karim cumule « Communes » et le filtre protocole
     Given le catalogue vérifié compte ces 4 API :
       | API           | propriétaire         | version |
       | acme-payments | payments-team        | 2.3.0   |
@@ -39,7 +40,6 @@ Feature: Karim filtre le catalogue et voit de quand date ce qu'il affiche, même
       | acme-legacy   | propriétaire inconnu | 1.0.0   |
     When Karim choisit le filtre « <filtre> » et <protocole>
     Then le catalogue liste <API listées>
-    And le filtre protocole ne propose que REST
 
     Examples:
       | filtre   | protocole         | API listées    |
