@@ -126,7 +126,7 @@ public sealed class MeasureContractCoverageTest
     private MeasureContractCoverageUseCase Coverage(ITeamFolderGateway teamFolder)
     {
         var observedExchanges = new ObservedTrafficExchanges(new ListObservedExchangesUseCase(traffic, traffic, traffic));
-        var teamContracts = new ListTeamContractsUseCase(
+        var teamContracts = new TeamContractSources(
             new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
             sources,
             new TeamDeclaredContractFiles(new RetrieveDeclaredContractFilesUseCase(sources)),

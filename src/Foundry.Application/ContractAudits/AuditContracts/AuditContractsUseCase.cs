@@ -15,7 +15,7 @@ namespace Foundry.Application.ContractAudits;
 /// unreadable in the answer; the others are audited.
 /// </summary>
 public sealed class AuditContractsUseCase(
-    ListTeamContractsUseCase teamContracts,
+    ITeamContracts teamContracts,
     IContractOutlines outlines,
     TeamRulesets rulesets,
     TimeProvider clock,
@@ -26,7 +26,7 @@ public sealed class AuditContractsUseCase(
     public AuditOverviewViewModel Audit(TeamSpaceId teamSpaceId)
     {
         var ruleset = rulesets.Of(teamSpaceId);
-        var contracts = teamContracts.List(teamSpaceId);
+        var contracts = teamContracts.Of(teamSpaceId);
         var now = clock.GetUtcNow();
         var unreadable = new List<string>();
         var audited = contracts.Contracts

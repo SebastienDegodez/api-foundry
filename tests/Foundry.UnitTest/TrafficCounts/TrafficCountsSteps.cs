@@ -69,6 +69,28 @@ public sealed partial class TrafficCountsSteps
         foundry.BindFlow(AcmePayments.Identity, flow);
     }
 
+    [Given(@"^payments-legacy 1\.0, l'API de payments-team importée depuis son dépôt (acme/payments-contracts), dont l'opération « ([^»]+) » n'a ni méthode ni chemin, rattachée au flux « ([^»]+) »$")]
+    public void PaymentsLegacyWhoseComparisonFails(string repository, string operation, string flow)
+    {
+        var legacy = ApiIdentity.Of("payments-legacy", "1.0");
+        foundry.ImportApi(
+            legacy,
+            AcmePayments.Unmatchable(legacy, operation),
+            PaymentsTeam,
+            new RepositoryName(Forge.GitHub, repository),
+            new RepositoryScope(Forge.GitHub, repository.Split('/')[0] + "/*"));
+        foundry.BindFlow(legacy, flow);
+    }
+
+    [Given(@"^(\d+) appels de recette « ([^»]+) » du flux « ([^»]+) » reçus le (\S+) à (\S+)$")]
+    public void LegacyCalls(int calls, string operation, string flow, string day, string time)
+    {
+        var space = operation.IndexOf(' ', StringComparison.Ordinal);
+        foundry.Receive(
+            At(day, time), PaymentsTeam, flow,
+            Enumerable.Repeat(new ServerCall(operation[..space], operation[(space + 1)..], 200, string.Empty, string.Empty), calls));
+    }
+
     [Given(@"^payments-team garde son trafic (\d+) jours, sa rétention par défaut$")]
     public void PaymentsTeamKeepsItsTraffic(int days) => foundry.Settings.Keep(PaymentsTeam, days);
 
@@ -138,6 +160,12 @@ public sealed partial class TrafficCountsSteps
     [Then(@"^elle voit pour refunds\.create (\d[\d ]*) appels, reason présent dans (\d[\d ]*) appels et (\d+) écart cassant \((\d+) appels\)$")]
     public void SheSeesTheCountsOfRefunds(string calls, string withReason, int breaking, int breakingCalls) =>
         Assert.Equal(((int?)Number(calls), (int?)Number(withReason), (int?)breaking, (int?)breakingCalls), CountsOf(Operation(Refunds)));
+
+    [Then(@"^payments-legacy 1\.0 n'a aucun appel compté dans l'espace d'équipe$")]
+    public void PaymentsLegacyHasNoCountedCall() =>
+        Assert.All(
+            Shown.Apis.Where(listed => listed.ApiName == "payments-legacy").SelectMany(listed => listed.Operations),
+            operation => Assert.Equal(("no-traffic-observed", (int?)null), (operation.Traffic, operation.Calls)));
 
     [Then(@"^la fenêtre observée de (\d+) jours, la rétention de payments-team, est indiquée$")]
     public void TheWindowIsShown(long days) => Assert.Equal(days, Shown.WindowDays);
