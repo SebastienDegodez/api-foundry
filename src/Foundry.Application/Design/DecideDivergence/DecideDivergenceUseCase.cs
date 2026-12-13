@@ -1,5 +1,6 @@
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Design;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Design;
 
@@ -20,23 +21,33 @@ public sealed class DecideDivergenceUseCase(
     TimeProvider clock,
     DivergenceDecisionsBound bound)
 {
-    private readonly FollowedDivergences followed = new(sources, settings, journal, bound);
-
     public FollowUpViewModel Handle(DecideDivergenceCommand command)
     {
         var choice = DivergenceChoiceExtensions.Named(command.Choice) ?? throw new DivergenceChoiceUnknownException();
         var teamSpaceId = command.TeamSpaceId;
-        var divergence = Seen(followed.Of(teamSpaceId), command.Divergence);
+        var divergence = Seen(Followed(teamSpaceId), command.Divergence);
         var verdict = new DivergenceVerdict(divergence.Subject, choice);
         journal.Record(
             teamSpaceId,
             new DivergenceDecided(verdict, new DivergenceStamp(command.Decider, clock.GetUtcNow())),
             bound.Most,
             held => Admits(held, verdict, bound.Most));
-        return Seen(followed.Of(teamSpaceId), command.Divergence).View();
+        return Seen(Followed(teamSpaceId), command.Divergence).View();
     }
 
-    /// <summary>Whether the journal, as it holds now, takes the verdict: not when it repeats the one standing; refused once it holds its limit.</summary>
+    /// <summary>The divergences the team space sees now, read as the follow-ups read them: listing, settings, journal.</summary>
+    private FollowedDivergenceViews.Followed Followed(TeamSpaceId teamSpaceId)
+    {
+        var listed = FieldDivergenceLists.Listed(sources, teamSpaceId);
+        var handling = settings.HandlingOf(teamSpaceId);
+        var decisions = new DivergenceDecisions(journal.Decisions(teamSpaceId, bound.Most));
+        return FollowedDivergenceViews.Of(listed, new DivergenceFollowUps(handling, decisions));
+    }
+
+    /// <summary>
+    /// Whether the journal, as it holds now, takes the verdict: not when it repeats the one standing; refused once it holds
+    /// its limit.
+    /// </summary>
     private static bool Admits(IReadOnlyList<DivergenceDecided> held, DivergenceVerdict verdict, int limit)
     {
         if (new DivergenceDecisions(held).Repeats(verdict))
@@ -47,6 +58,6 @@ public sealed class DecideDivergenceUseCase(
         return held.Count < limit ? true : throw new DivergenceDecisionsFullException(limit);
     }
 
-    private static FollowedDivergences.FollowedDivergence Seen(FollowedDivergences.Followed team, DivergenceReference reference) =>
+    private static FollowedDivergenceViews.FollowedDivergence Seen(FollowedDivergenceViews.Followed team, DivergenceReference reference) =>
         team.Find(reference) ?? throw new DivergenceNotFoundException(reference.Operation);
 }

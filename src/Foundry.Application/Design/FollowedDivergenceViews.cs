@@ -5,40 +5,43 @@ using static Foundry.Application.Design.FieldDivergenceListViewModel;
 namespace Foundry.Application.Design;
 
 /// <summary>
-/// The divergences a team space sees now (<see cref="FieldDivergenceLists"/>: its own and common APIs only, §11
-/// Isolation), each with what follows it by the team's divergence settings and the decisions of its journal (E2.6, E2.10).
-/// Shared by the follow-ups, the decisions, the test proposal and the departures of a contract. Reads only.
+/// The divergences a team space sees now (<see cref="FieldDivergenceLists"/>: its own and common APIs only, §11 Isolation),
+/// each with what follows it by its <see cref="DivergenceFollowUps"/> (E2.6, E2.10). Shared by the follow-ups, the decisions,
+/// the test proposal and the departures of a contract. Pure: the use cases read the ports and pass what they read.
 /// </summary>
-internal sealed class FollowedDivergences(
-    IFieldDivergenceSources sources,
-    ITeamDivergenceSettingsGateway settings,
-    IDivergenceDecisionJournalGateway journal,
-    DivergenceDecisionsBound bound)
+internal static class FollowedDivergenceViews
 {
     /// <summary>The divergences of this team space and their follow-up.</summary>
-    internal Followed Of(TeamSpaceId teamSpaceId)
+    internal static Followed Of(FieldDivergenceListViewModel listed, DivergenceFollowUps followUps)
     {
-        var listed = FieldDivergenceLists.Listed(sources, teamSpaceId);
-        var handling = settings.HandlingOf(teamSpaceId);
-        var decisions = new DivergenceDecisions(journal.Decisions(teamSpaceId, bound.Most));
         IReadOnlyList<FollowedDivergence> followed =
         [
             .. from api in listed.Apis
                from operation in api.Operations
                from divergence in operation.Divergences
                let reference = new DivergenceReference(
-                   api.ApiName, api.ApiVersion, operation.Operation, divergence.Part, divergence.Location, divergence.Field, divergence.Rule)
+                   api.ApiName,
+                   api.ApiVersion,
+                   operation.Operation,
+                   divergence.Part,
+                   divergence.Location,
+                   divergence.Field,
+                   divergence.Rule)
                let subject = Subject(reference)
                where subject is not null
-               select new FollowedDivergence(api, reference, divergence, subject, decisions.FollowUp(subject, handling), decisions.On(subject)),
+               select new FollowedDivergence(
+                   api, reference, divergence, subject, followUps.FollowUpOf(subject), followUps.DecidedOf(subject)),
         ];
-        return new Followed(handling, followed);
+        return new Followed(followUps.Handling, followed);
     }
 
-    /// <summary>The divergence this reference names, as the journal keeps it: none when its location or rule is not one the catalogue knows.</summary>
+    /// <summary>The divergence this reference names, as the journal keeps it: none when its location or rule is unknown.</summary>
     private static DivergenceSubject? Subject(DivergenceReference reference)
     {
-        var location = Enum.GetValues<DivergenceLocation>().Where(known => known.Identifier() == reference.Location).Cast<DivergenceLocation?>().FirstOrDefault();
+        var location = Enum.GetValues<DivergenceLocation>()
+            .Where(known => known.Identifier() == reference.Location)
+            .Cast<DivergenceLocation?>()
+            .FirstOrDefault();
         var rule = DivergenceRule.Values.FirstOrDefault(known => known.Identifier() == reference.Rule);
         if (location is not { } at || rule is null)
         {
@@ -62,7 +65,8 @@ internal sealed class FollowedDivergences(
             Divergences.FirstOrDefault(followed => followed.Reference.Equals(reference));
 
         /// <summary>The divergences of this API.</summary>
-        internal IReadOnlyList<FollowedDivergence> Of(ApiIdentity api) => [.. Divergences.Where(followed => followed.Subject.Api.Equals(api))];
+        internal IReadOnlyList<FollowedDivergence> Of(ApiIdentity api) =>
+            [.. Divergences.Where(followed => followed.Subject.Api.Equals(api))];
     }
 
     /// <summary>
