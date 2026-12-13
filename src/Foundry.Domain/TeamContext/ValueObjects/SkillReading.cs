@@ -1,4 +1,4 @@
-namespace Foundry.Domain.SharedKernel;
+namespace Foundry.Domain.TeamContext;
 
 /// <summary>
 /// A file of <c>.foundry/skills/</c> as it was read (E4.1): its <see cref="SkillSource"/> and, when the file could be

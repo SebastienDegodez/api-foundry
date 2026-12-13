@@ -4,7 +4,6 @@ using Foundry.Application.Design;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
-using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Design;
 using Foundry.Infrastructure.Design;
 

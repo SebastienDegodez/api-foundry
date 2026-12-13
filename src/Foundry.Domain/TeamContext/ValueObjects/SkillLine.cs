@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
+using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Domain.SharedKernel;
+namespace Foundry.Domain.TeamContext;
 
 /// <summary>
 /// One line of what a skill says (E4.1, §11 Données), read for a value given to a name: <c>apiKey: sk-…</c>,
