@@ -60,13 +60,13 @@ Context: Test design. Trigger: a person picks « The contract is outdated » or 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Command | `DecideDivergence` (`Foundry.Application.Design`) | `TeamSpaceId`, `Divergence: DivergenceSubject` (`Api: ApiIdentity`, `Operation: OperationKey`, `Key: DivergenceKey` — part, location, field, rule), `Choice: contract-outdated \| implementation-suspect \| rule-ignored`, `Decider` |
-| Reads | Query | `ListFieldDivergences` | the divergence must be one the team space sees now |
+| Reads | Query | `FieldDivergenceLists` (through `IFieldDivergenceLists`) | the divergence must be one the team space sees now |
 | State change | Domain Event | `DivergenceDecided` | `Verdict: DivergenceVerdict` (`Subject`, `Choice`), `Stamp: DivergenceStamp` (`Decider`, `DecidedAt`) |
 | Outcome | Read Model | `FollowUpView` | the follow-up of that divergence once decided (below) |
 
 Rules (E2.10, principle 1, §11 Isolation, §11 Audit):
 
-- Only a divergence `ListFieldDivergences` lists for the team space now can be decided: it lists only the APIs the owner admits (the team's own and common ones), so another team's API answers `DivergenceNotFound`, the same answer as for a divergence that no longer shows.
+- Only a divergence `FieldDivergenceLists` lists for the team space now can be decided: it lists only the APIs the owner admits (the team's own and common ones), so another team's API answers `DivergenceNotFound`, the same answer as for a divergence that no longer shows.
 - `contract-outdated` and `implementation-suspect` judge this divergence; a later choice on it replaces the former. `rule-ignored` ignores the divergence's rule for its API, every operation of it, while that subject's last choice stays `rule-ignored`.
 - A decision that repeats the last choice on the same divergence changes nothing and is not journaled.
 - The journal of a team space holds at most 10 000 decisions by default (`foundry.divergences.most-decisions` on the .NET host): the next one is refused with `DivergenceDecisionsFull`, nothing written, and the journal is read up to that bound.
@@ -106,7 +106,7 @@ Context: Test design. Trigger: the person judged the implementation suspect (Div
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `ProposeMicrocksTest` | `TeamSpaceId`, `Api: ApiIdentity`, `Operation: OperationKey` |
-| Reads | Query | `ListFieldDivergences` | the operation must diverge in an API the team space sees |
+| Reads | Query | `FieldDivergenceLists` (the traffic and the contracts, read through the same ports as `ListFieldDivergences`) | the operation must diverge in an API the team space sees |
 | Reads | Gateway | `IMicrocksServicesGateway` | the identifier Microcks gives the service of that API (`GET /api/services`, read only) |
 | Outcome | Read Model | `MicrocksTestProposal` | `ApiName`, `ApiVersion`, `Operation`, `Service: text`, `Address: text` (Microcks' test launcher for that service), `ContractChanged: no` |
 

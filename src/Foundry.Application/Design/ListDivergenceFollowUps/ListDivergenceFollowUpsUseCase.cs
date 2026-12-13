@@ -11,7 +11,7 @@ namespace Foundry.Application.Design;
 /// the divergences are; nothing is written, no pull request is opened and no pipeline fails.
 /// </summary>
 public sealed class ListDivergenceFollowUpsUseCase(
-    ListFieldDivergencesUseCase divergences,
+    IFieldDivergenceLists divergences,
     ITeamDivergenceSettingsGateway settings,
     IDivergenceDecisionJournalGateway journal,
     DivergenceDecisionsBound bound)

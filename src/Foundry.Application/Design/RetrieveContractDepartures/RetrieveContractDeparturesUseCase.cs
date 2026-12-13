@@ -19,7 +19,7 @@ namespace Foundry.Application.Design;
 /// divergence of is <see cref="DivergenceNotFoundException"/> (§11 Isolation). Reads only.
 /// </summary>
 public sealed class RetrieveContractDeparturesUseCase(
-    ListFieldDivergencesUseCase divergences,
+    IFieldDivergenceLists divergences,
     ITeamDivergenceSettingsGateway settings,
     IDivergenceDecisionJournalGateway journal,
     ContractCoverage coverage,

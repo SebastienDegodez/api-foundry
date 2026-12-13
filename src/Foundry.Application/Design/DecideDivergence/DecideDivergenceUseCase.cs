@@ -14,7 +14,7 @@ namespace Foundry.Application.Design;
 /// divergence is answered as it now stands.
 /// </summary>
 public sealed class DecideDivergenceUseCase(
-    ListFieldDivergencesUseCase divergences,
+    IFieldDivergenceLists divergences,
     ITeamDivergenceSettingsGateway settings,
     IDivergenceDecisionJournalGateway journal,
     TimeProvider clock,

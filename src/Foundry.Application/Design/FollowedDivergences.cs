@@ -5,12 +5,12 @@ using static Foundry.Application.Design.FieldDivergenceListViewModel;
 namespace Foundry.Application.Design;
 
 /// <summary>
-/// The divergences a team space sees now (<see cref="ListFieldDivergencesUseCase"/>: its own and common APIs only, §11
+/// The divergences a team space sees now (<see cref="FieldDivergenceLists"/>: its own and common APIs only, §11
 /// Isolation), each with what follows it by the team's divergence settings and the decisions of its journal (E2.6, E2.10).
 /// Shared by the follow-ups, the decisions, the test proposal and the departures of a contract. Reads only.
 /// </summary>
 internal sealed class FollowedDivergences(
-    ListFieldDivergencesUseCase divergences,
+    IFieldDivergenceLists divergences,
     ITeamDivergenceSettingsGateway settings,
     IDivergenceDecisionJournalGateway journal,
     DivergenceDecisionsBound bound)
@@ -18,7 +18,7 @@ internal sealed class FollowedDivergences(
     /// <summary>The divergences of this team space and their follow-up.</summary>
     internal Followed Of(TeamSpaceId teamSpaceId)
     {
-        var listed = divergences.Handle(new ListFieldDivergencesQuery(teamSpaceId));
+        var listed = divergences.Listed(teamSpaceId);
         var handling = settings.HandlingOf(teamSpaceId);
         var decisions = new DivergenceDecisions(journal.Decisions(teamSpaceId, bound.Most));
         IReadOnlyList<FollowedDivergence> followed =
