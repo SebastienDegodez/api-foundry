@@ -1,3 +1,4 @@
+using Foundry.Application.TeamSpace;
 using Foundry.Application.Traffic;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Proposals;
@@ -57,7 +58,7 @@ public sealed class TrafficDictionaryValuesSteps
         var discards = new TeamValueDiscards(new RetrieveDiscardedValuesUseCase(journal), new DiscardTeamValueUseCase(journal));
         listProposals = new ListDictionaryProposalsUseCase(
             new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic)),
-            new TeamDictionaryFiles(new RetrieveTeamDictionariesUseCase(folder)),
+            new TeamDictionaryFiles(new TeamSpaceSettings(folder, ITeamAiChoicesGateway.None())),
             discards);
         discard = new DiscardObservedValueUseCase(listProposals, discards);
         ReviseTeamFolder revise = new(folder, folder, journal);

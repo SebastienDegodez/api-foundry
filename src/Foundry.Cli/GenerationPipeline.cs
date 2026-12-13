@@ -1,3 +1,4 @@
+using Foundry.Application.TeamSpace;
 using Foundry.Application.PipelineGeneration;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Proposal;
@@ -39,7 +40,7 @@ internal sealed class GenerationPipeline
             new ParsedDeliveryChecks());
         run = new RunPipelineGenerationUseCase(
             contractReader,
-            new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(teamFolder)),
+            new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, teamFolder)),
             new YamlApiExamplesWriter(),
             new RegisteredAlgorithmDeclarations(),
             new DigestDrawSource(),

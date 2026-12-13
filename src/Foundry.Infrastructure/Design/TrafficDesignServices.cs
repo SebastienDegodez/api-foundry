@@ -1,3 +1,5 @@
+using Foundry.Application.TeamSpace;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
@@ -103,7 +105,7 @@ public static class TrafficDesignServices
         services.TryAddSingleton<TeamContractSources>();
         services.TryAddSingleton<ListTeamContractsUseCase>();
         services.TryAddSingleton<RetrieveTeamContractUseCase>();
-        services.TryAddSingleton<RetrieveTeamDictionariesUseCase>();
+        services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
         services.TryAddSingleton<ITeamDictionaries, TeamDictionaryFiles>();
         services.TryAddSingleton<RetrieveTrafficMappingsUseCase>();
         services.TryAddSingleton<ITrafficMappings, TeamTrafficMappings>();
@@ -121,7 +123,7 @@ public static class TrafficDesignServices
         services.TryAddSingleton<PathPatterns>();
         services.TryAddSingleton<BindTrafficFlowsUseCase>();
         services.TryAddSingleton<ListTrafficCandidatesUseCase>();
-        services.TryAddSingleton<RetrieveGenerationSettingsUseCase>();
+        services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
         services.TryAddSingleton<IGenerationSettings, TeamGenerationSettings>();
         services.TryAddSingleton<IProposalSubmissions>(provider => new ProposalSubmissions(provider.GetRequiredService<SubmitProposalUseCase>()));
         services.TryAddSingleton<ProposeTrafficExamplesUseCase>();

@@ -1,3 +1,4 @@
+using Foundry.Application.TeamSpace;
 using Foundry.Application.Traffic;
 using Foundry.Infrastructure.Design;
 using Foundry.Application.Design;
@@ -38,7 +39,7 @@ internal sealed class TrafficDesign
             new RepositoryDeclaration(sources),
             sources,
             sources);
-        var pathPatterns = new PathPatterns(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new RetrieveTeamDictionariesUseCase(patterns)), patterns);
+        var pathPatterns = new PathPatterns(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(patterns, ITeamAiChoicesGateway.None())), patterns);
         var flows = new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new NoTrafficMappings())));
         Confirm = new ConfirmPathPatternUseCase(pathPatterns, patterns, patterns);
         Consolidate = new ConsolidateTrafficContractUseCase(flows, observedExchanges, pathPatterns, new YamlGeneratedDocuments());

@@ -1,3 +1,4 @@
+using Foundry.Application.TeamSpace;
 using Foundry.Application.Design;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.Shared.Traffic;
@@ -35,7 +36,7 @@ public sealed class DictionaryProposalUseCasesTests
         traffic.Answered(Values, "GET /orders/2", 200, 2, new Dictionary<string, string>(), """{"order":{"status":"DELAYED"}}""");
         var discards = new TeamValueDiscards(new RetrieveDiscardedValuesUseCase(journal), new DiscardTeamValueUseCase(journal));
         proposals = new ListDictionaryProposalsUseCase(new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic)),
-            new TeamDictionaryFiles(new RetrieveTeamDictionariesUseCase(folder)), discards);
+            new TeamDictionaryFiles(new TeamSpaceSettings(folder, ITeamAiChoicesGateway.None())), discards);
         discard = new DiscardObservedValueUseCase(proposals, discards);
     }
 

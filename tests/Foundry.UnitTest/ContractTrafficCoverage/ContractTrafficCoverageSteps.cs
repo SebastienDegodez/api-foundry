@@ -1,3 +1,4 @@
+using Foundry.Application.TeamSpace;
 using Foundry.Application.Traffic;
 using Foundry.Infrastructure.Design;
 // Bindings of contract-traffic-coverage.feature: the Collector's exports are kept in the in-memory CoverageTraffic as the
@@ -53,7 +54,7 @@ public sealed class ContractTrafficCoverageSteps
         coverage = new MeasureContractCoverageUseCase(new ContractCoverage(
             new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new NoTrafficMappings()))),
             observedExchanges,
-            new PathPatterns(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new RetrieveTeamDictionariesUseCase(new NoDictionaries())), decisions),
+            new PathPatterns(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(new NoDictionaries(), ITeamAiChoicesGateway.None())), decisions),
             decisions,
             new TrafficObservationWindows(new TrafficObservations(traffic, traffic, traffic)),
             servers));

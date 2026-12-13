@@ -61,7 +61,7 @@ public sealed class TeamMemorySteps
         openPullRequest = new OpenTeamFolderPullRequestUseCase(access, new ProposalRepositoryOwners(new IdentifyRepositoryOwnerUseCase(new NoOwners())), revise,
             new FrenchPullRequests(), new FrenchTeamFolderWording(), forge);
         generateExamples = new GenerateExamplesUseCase(
-            new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(folder)),
+            new TeamGenerationSettings(new TeamSpaceSettings(folder, ITeamAiChoicesGateway.None())),
             contractReader,
             new NameWriter(),
             new ProposalSubmissions(new SubmitProposalUseCase(proposals)),

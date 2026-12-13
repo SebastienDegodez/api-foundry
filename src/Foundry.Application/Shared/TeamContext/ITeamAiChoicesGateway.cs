@@ -1,3 +1,4 @@
+using Foundry.Application.TeamSpace;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Shared.TeamContext;
@@ -9,4 +10,12 @@ namespace Foundry.Application.Shared.TeamContext;
 public interface ITeamAiChoicesGateway
 {
     AiProvider? AiProviderOf(TeamSpaceId teamSpaceId);
+
+    /// <summary>No AI choice anywhere: an instance that allows no AI.</summary>
+    static ITeamAiChoicesGateway None() => new NoAiChoice();
+
+    private sealed class NoAiChoice : ITeamAiChoicesGateway
+    {
+        public AiProvider? AiProviderOf(TeamSpaceId teamSpaceId) => null;
+    }
 }

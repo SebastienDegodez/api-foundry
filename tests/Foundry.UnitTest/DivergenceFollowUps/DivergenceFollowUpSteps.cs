@@ -8,6 +8,7 @@
 // scenario registers and recording the edits it is given; the divergence decisions are kept by the real
 // FileDivergenceDecisionJournal, in a folder of the scenario's own deleted after it, and read back through it; their clock,
 // the team settings and Microcks are the FollowUpDoubles. The real YAML patch is proven by the infrastructure tests.
+using Foundry.Application.TeamSpace;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Foundry.Application.Design;
@@ -108,7 +109,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
         var coverage = new ContractCoverage(
             flows,
             observedExchanges,
-            new PathPatterns(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new RetrieveTeamDictionariesUseCase(new NoDictionaries())), doubles),
+            new PathPatterns(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(new NoDictionaries(), ITeamAiChoicesGateway.None())), doubles),
             doubles,
             new TrafficObservationWindows(new TrafficObservations(traffic, traffic, traffic)),
             new CoverageServers());
