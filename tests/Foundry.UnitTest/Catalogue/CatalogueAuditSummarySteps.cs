@@ -1,3 +1,5 @@
+using Foundry.Application.TeamSpace.Published;
+using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.Design;
 // Bindings of catalogue-audit-summary.feature: the dated summary of the last audit on each card of the catalogue, at the
@@ -76,10 +78,10 @@ public sealed class CatalogueAuditSummarySteps
     public CatalogueAuditSummarySteps()
     {
         var audits = new AuditImportedContractUseCase(
-            new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new TeamAuditRuleChoices(new RetrieveAuditRuleChoicesUseCase(sources))));
+            new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources))));
         var shapes = new YamlContractShapes();
         project = new ProjectCatalogueUseCase(
-            new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
+            new ApiOwnership(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources))),
             new RestApiIndicators(
                 new ContractGovernanceAudits(audits),
                 new ProposedVersionComparer(

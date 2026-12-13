@@ -103,7 +103,7 @@ public static class ProposalServices
 
     private static void AddTeamContext(IServiceCollection services)
     {
-        services.TryAddSingleton<IdentifyRepositoryOwnerUseCase>();
+        services.TryAddSingleton<ITeamSpaceRepositoryOwners, TeamSpaceRepositoryOwners>();
         services.TryAddSingleton<RepositoryAccess>();
         services.TryAddSingleton<ApiOwnership>();
         services.TryAddSingleton<Foundry.Application.Shared.Design.IRepositoryOwners, TeamRepositoryOwners>();

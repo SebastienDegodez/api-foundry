@@ -1,3 +1,4 @@
+using Foundry.UnitTest.TeamSpace;
 using Foundry.Application.Design;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Design;
@@ -29,7 +30,7 @@ public sealed class ScenarioLinksTests
                     new GherkinMapping(Feature + "#", Order),
                     new GherkinMapping(Feature + "#commander-un-eclair", Order),
                 ],
-                [])), ITeamTrafficMappingsGateway.None())),
+                [])), new NoTeamTrafficMappings())),
             new Reader(ordering));
 
         var coverage = links.Of(Team, Contract(), [new FeatureDocument(Feature, "Feature: Pâtisseries")]);

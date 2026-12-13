@@ -1,3 +1,4 @@
+using Foundry.UnitTest.TeamSpace;
 // Bindings of divergence-follow-up.feature: the scenarios enter through Test design's DecideDivergenceUseCase,
 // ListDivergenceFollowUpsUseCase and ProposeMicrocksTestUseCase, and through Proposal and decision's
 // PreviewContractUpdateUseCase and OpenContractUpdatePullRequestUseCase, wired as the composition root wires them to the
@@ -97,10 +98,10 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     [MemberNotNull(nameof(decide), nameof(followUps), nameof(proposeTest), nameof(preview), nameof(openPullRequest))]
     private void Wire()
     {
-        var ownership = new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources)));
-        var declaredFiles = new RetrieveDeclaredContractFilesUseCase(sources);
+        var ownership = new ApiOwnership(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)));
+        var declaredFiles = new TeamSpaceContracts(sources);
         var teamContracts = new TeamContractSources(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), new RepositoryDeclaration(sources), sources, sources);
-        var flows = new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new TeamSpaceMappings(ITeamMappingsGateway.None(), new OrdersMapping())));
+        var flows = new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new OrdersMapping())));
         var observedExchanges = new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic));
         var divergences = new ListFieldDivergencesUseCase(flows, observedExchanges, doubles);
         decide = new DecideDivergenceUseCase(divergences, doubles, journal, doubles, bound);
@@ -109,7 +110,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
         var coverage = new ContractCoverage(
             flows,
             observedExchanges,
-            new PathPatterns(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(new NoDictionaries(), ITeamAiChoicesGateway.None())), doubles),
+            new PathPatterns(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(new NoDictionaries(), new NoTeamAiChoices())), doubles),
             doubles,
             new TrafficObservationWindows(new TrafficObservations(traffic, traffic, traffic)),
             new CoverageServers());

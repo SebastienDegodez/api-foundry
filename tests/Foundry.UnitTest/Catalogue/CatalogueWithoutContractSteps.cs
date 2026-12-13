@@ -1,3 +1,4 @@
+using Foundry.Application.TeamSpace;
 // Bindings of catalogue-without-contract.feature: the APIs without contract at the use-case level (EP-001-S15, FR-107,
 // FR-101, NFR-02). The contracts proposed from traffic are the documents of tests/Resources/reference/catalogue-without-
 // contract, one folder per team space as the store of the decisions keeps them; each scenario copies those it names into
@@ -58,10 +59,10 @@ public sealed class CatalogueWithoutContractSteps : IDisposable
         var shapes = new YamlContractShapes();
         var store = new FileProposedContractStore(decisions);
         project = new ProjectCatalogueUseCase(
-            new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
+            new ApiOwnership(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources))),
             new RestApiIndicators(
                 new ContractGovernanceAudits(new AuditImportedContractUseCase(
-                    new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new TeamAuditRuleChoices(new RetrieveAuditRuleChoicesUseCase(sources))))),
+                    new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources))))),
                 new ProposedVersionComparer(
                     new PullRequestContracts(sources),
                     new ContractGovernanceVersions(new IdentifyContractVersionUseCase(shapes)),

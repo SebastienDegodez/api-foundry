@@ -9,12 +9,4 @@ namespace Foundry.Application.Shared.TeamContext;
 public interface ITeamMappingsGateway
 {
     GherkinMappings Gherkin(TeamSpaceId teamSpaceId);
-
-    /// <summary>The mappings of an instance that declares none: no scenario and no step is mapped.</summary>
-    static ITeamMappingsGateway None() => new NoMappings();
-
-    private sealed class NoMappings : ITeamMappingsGateway
-    {
-        public GherkinMappings Gherkin(TeamSpaceId teamSpaceId) => GherkinMappings.None();
-    }
 }

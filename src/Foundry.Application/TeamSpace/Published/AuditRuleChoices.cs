@@ -1,4 +1,4 @@
-namespace Foundry.Application.Shared.TeamContext;
+namespace Foundry.Application.TeamSpace.Published;
 
 /// <summary>
 /// What a team wrote in its <c>.foundry/rules/audit.yaml</c>, as read and not yet checked: its version, the sets it turns

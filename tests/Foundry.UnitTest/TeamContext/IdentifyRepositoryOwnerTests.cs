@@ -1,3 +1,4 @@
+using Foundry.Application.TeamSpace;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
@@ -9,7 +10,7 @@ public sealed class IdentifyRepositoryOwnerTests
 {
     [Fact]
     public void NoRepositoryIsCommonWithoutReadingTheBindings() =>
-        Assert.Equal(ApiOwner.Common(), new IdentifyRepositoryOwnerUseCase(new Unread()).Identify(null));
+        Assert.Equal(ApiOwner.Common(), new TeamSpaceRepositoryOwners(new Unread()).OwnerOf(null));
 
     private sealed class Unread : IInstanceBindings
     {

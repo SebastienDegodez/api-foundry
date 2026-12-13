@@ -46,7 +46,7 @@ public sealed class NominalExamplesSteps
     public NominalExamplesSteps()
     {
         generateExamples = new GenerateExamplesUseCase(
-            new TeamGenerationSettings(new TeamSpaceSettings(SeededTeamFolder(), ITeamAiChoicesGateway.None())),
+            new TeamGenerationSettings(new TeamSpaceSettings(SeededTeamFolder(), new NoTeamAiChoices())),
             contractReader,
             new FixedApiExamplesWriter(),
             new ProposalSubmissions(new SubmitProposalUseCase(proposals)),

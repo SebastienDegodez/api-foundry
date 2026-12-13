@@ -1,3 +1,4 @@
+using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Design;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
@@ -22,8 +23,8 @@ public sealed class ServedHostsTests
         var servers = new InMemoryContractServers();
         servers.ServeAt(Contract.Name, " ", "Api-Pastry.Preprod.Local");
         var teamContracts = new TeamContractSources(
-            new ApiOwnership(contracts, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(contracts))), contracts,
-            new TeamDeclaredContractFiles(new RetrieveDeclaredContractFilesUseCase(contracts)), new RepositoryDeclaration(contracts), contracts, contracts);
+            new ApiOwnership(contracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(contracts))), contracts,
+            new TeamDeclaredContractFiles(new TeamSpaceContracts(contracts)), new RepositoryDeclaration(contracts), contracts, contracts);
 
         var hosts = new ListServedHostsUseCase(teamContracts, servers).List(Bakery);
 

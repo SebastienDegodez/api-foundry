@@ -81,11 +81,11 @@ public sealed class GitHubRepositoriesSteps
         var access = AdminBindings.DeclaredAndBound(AdminBindings.Settings(teamSpace => allowed.GetValueOrDefault(teamSpace, AllowedRepositories.None())));
         retrieveRepositoryContract = new RetrieveRepositoryContractUseCase(repositories, access);
         inspectContract = new InspectContractUseCase(contractReader);
-        generateExamples = new GenerateExamplesUseCase(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, ITeamAiChoicesGateway.None())), contractReader, new DisplayNameWriter(),
+        generateExamples = new GenerateExamplesUseCase(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())), contractReader, new DisplayNameWriter(),
             new ProposalSubmissions(submitProposal), AlgorithmCatalog.Of([]), new SeededDrawSource());
         acceptItem = new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock());
         editDescription = new EditPullRequestDescriptionUseCase(proposals, proposals);
-        IdentifyRepositoryOwnerUseCase owners = new(new ListedBindings(bindings));
+        TeamSpaceRepositoryOwners owners = new(new ListedBindings(bindings));
         openPullRequest = new OpenPullRequestUseCase(proposals, proposals, gate, forge, access, new ProposalRepositoryOwners(owners));
         var repositoryOwners = new TeamRepositoryOwners(owners);
         proposeRepositoryExamples = new ProposeRepositoryContractExamplesUseCase(repositoryOwners, retrieveRepositoryContract,

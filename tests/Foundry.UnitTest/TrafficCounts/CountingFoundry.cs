@@ -1,3 +1,4 @@
+using Foundry.UnitTest.TeamSpace;
 using Foundry.Infrastructure.Design;
 using Foundry.Application.Design;
 using Foundry.Application.Shared.Design;
@@ -41,13 +42,13 @@ internal sealed class CountingFoundry
     public CountingFoundry()
     {
         var teamContracts = new TeamContractSources(
-            new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
+            new ApiOwnership(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources))),
             sources,
-            new TeamDeclaredContractFiles(new RetrieveDeclaredContractFilesUseCase(sources)),
+            new TeamDeclaredContractFiles(new TeamSpaceContracts(sources)),
             new RepositoryDeclaration(sources),
             sources,
             sources);
-        flows = new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new TeamSpaceMappings(ITeamMappingsGateway.None(), new NoTrafficMappings())));
+        flows = new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings())));
     }
 
     public CountingClock Clock { get; } = new(DateTimeOffset.UnixEpoch);

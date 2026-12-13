@@ -41,7 +41,7 @@ public sealed class ListAlgorithmsTests
             new(new BoundaryValuesV1(), new AlgorithmSource("core")),
             new(new EquivalencePartitionsV1(), new AlgorithmSource("core")),
         ];
-        return new ListAlgorithmsUseCase(AlgorithmCatalog.Of([.. core, .. added]), new TeamDisabledAlgorithms(new TeamSpaceSettings(folder, ITeamAiChoicesGateway.None())))
+        return new ListAlgorithmsUseCase(AlgorithmCatalog.Of([.. core, .. added]), new TeamDisabledAlgorithms(new TeamSpaceSettings(folder, new NoTeamAiChoices())))
             .Handle(new ListAlgorithmsQuery(Payments));
     }
 

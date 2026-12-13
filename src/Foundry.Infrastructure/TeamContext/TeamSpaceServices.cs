@@ -62,7 +62,7 @@ public static class TeamSpaceServices
     {
         services.TryAddSingleton<RepositoryAccess>();
         services.TryAddSingleton<RepositoryDeclaration>();
-        services.TryAddSingleton<IdentifyRepositoryOwnerUseCase>();
+        services.TryAddSingleton<ITeamSpaceRepositoryOwners, TeamSpaceRepositoryOwners>();
         services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
         services.TryAddSingleton<ITeamDictionaries, TeamDictionaryFiles>();
         services.TryAddSingleton<ITeamSpaceDiscards, TeamSpaceDiscards>();

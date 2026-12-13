@@ -56,7 +56,7 @@ public sealed class AlgorithmCatalogueSteps
 
     [When(@"^Karim ouvre Contexte dans « (.*)»$")]
     public void KarimOpensContext(string teamSpace) =>
-        listed = new ListAlgorithmsUseCase(AlgorithmCatalog.Of(declared), new TeamDisabledAlgorithms(new TeamSpaceSettings(teamFolder, ITeamAiChoicesGateway.None())))
+        listed = new ListAlgorithmsUseCase(AlgorithmCatalog.Of(declared), new TeamDisabledAlgorithms(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())))
             .Handle(new ListAlgorithmsQuery(new TeamSpaceId(teamSpace.Trim())));
 
     [Then(@"la zone des algorithmes liste :")]

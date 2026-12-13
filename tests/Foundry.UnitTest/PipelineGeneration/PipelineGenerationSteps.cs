@@ -73,7 +73,7 @@ public sealed partial class PipelineGenerationSteps
             written = examples;
             return writer(api, examples);
         });
-        var run = new RunPipelineGenerationUseCase(contractReader, new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, ITeamAiChoicesGateway.None())), recording, new NoAlgorithms(), new SeededDrawSource(), proposals, new ProposalSubmissions(new SubmitProposalUseCase(proposals)), gate, new FixedArchiveWriter(), outlines);
+        var run = new RunPipelineGenerationUseCase(contractReader, new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())), recording, new NoAlgorithms(), new SeededDrawSource(), proposals, new ProposalSubmissions(new SubmitProposalUseCase(proposals)), gate, new FixedArchiveWriter(), outlines);
         var result = run.Run(new RunPipelineGenerationCommand(Proposal.Value, TeamSpace, document, []));
         verdict = result.Verdict;
         coverage = result.Coverage;

@@ -100,7 +100,7 @@ public static class TrafficDesignServices
     private static void AddFlows(IServiceCollection services)
     {
         // The contracts each team space reads: Microcks' and those of the repository its first launch declared.
-        services.TryAddSingleton<RetrieveDeclaredContractFilesUseCase>();
+        services.TryAddSingleton<ITeamSpaceContracts, TeamSpaceContracts>();
         services.TryAddSingleton<IDeclaredContractFiles, TeamDeclaredContractFiles>();
         services.TryAddSingleton<TeamContractSources>();
         services.TryAddSingleton<ListTeamContractsUseCase>();

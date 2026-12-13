@@ -1,3 +1,4 @@
+using Foundry.UnitTest.TeamSpace;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.Shared.Traffic;
 using Foundry.Application.Traffic;
@@ -19,9 +20,9 @@ internal static class TeamInputs
         ITeamTransitionFilesGateway? transitions = null)
         where TTraffic : TimeProvider, IExchangeLog, ITeamTrafficSettingsGateway =>
         new(
-            new TeamSpaceMappings(mappings ?? new ClaireMappings(team), ITeamTrafficMappingsGateway.None()),
+            new TeamSpaceMappings(mappings ?? new ClaireMappings(team), new NoTeamTrafficMappings()),
             new RetrieveTeamLinksUseCase(links),
             new RetrieveTeamTransitionsUseCase(transitions ?? new ClaireTransitions(team)),
-            new TeamSpaceSettings(folder, ITeamAiChoicesGateway.None()),
+            new TeamSpaceSettings(folder, new NoTeamAiChoices()),
             new TrafficObservations(traffic, traffic, traffic));
 }

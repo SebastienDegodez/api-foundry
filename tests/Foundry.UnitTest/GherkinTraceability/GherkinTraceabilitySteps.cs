@@ -45,9 +45,9 @@ public sealed class GherkinTraceabilitySteps
 
     public GherkinTraceabilitySteps()
     {
-        var scenarioLinks = new ScenarioLinks(new TeamGherkinMappings(new TeamSpaceMappings(mappings, ITeamTrafficMappingsGateway.None())), scenarioReader);
+        var scenarioLinks = new ScenarioLinks(new TeamGherkinMappings(new TeamSpaceMappings(mappings, new NoTeamTrafficMappings())), scenarioReader);
         generate = new GenerateExamplesFromScenariosUseCase(
-            new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, ITeamAiChoicesGateway.None())),
+            new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             contractReader,
             scenarioLinks,
             new RecordingWriter(writtenFiles),

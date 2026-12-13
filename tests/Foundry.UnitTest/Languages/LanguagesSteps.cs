@@ -49,7 +49,7 @@ public sealed class LanguagesSteps
     public LanguagesSteps()
     {
         generateExamples = new GenerateExamplesUseCase(
-            new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, ITeamAiChoicesGateway.None())),
+            new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             contractReader,
             new FixedApiExamplesWriter(),
             new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
