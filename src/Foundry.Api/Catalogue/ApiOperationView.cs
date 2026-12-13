@@ -23,8 +23,8 @@ internal sealed record ApiOperationView(
 {
     public static ApiOperationView Of(ApiOperationViewModel page) =>
         new(page.Api.Name.Value, page.Api.Version.Value, CatalogueOwnerView.Of(page.Owner), page.MockAddress, page.VerifiedAt, page.Stale,
-            page.Operations, page.Operation is { } operation ? new OperationPageView(operation.Operation, operation.Key, operation.Group, operation.Fields) : null);
+            page.Operations, page.Operation is { } operation ? new OperationPageView(operation.Operation, operation.Key, operation.Group, operation.Fields, operation.Examples) : null);
 }
 
 /// <summary>The operation asked, as JSON.</summary>
-internal sealed record OperationPageView(string Operation, string Key, string? Group, IReadOnlyList<DescribedField> Fields);
+internal sealed record OperationPageView(string Operation, string Key, string? Group, IReadOnlyList<DescribedField> Fields, OperationExamplesViewModel Examples);

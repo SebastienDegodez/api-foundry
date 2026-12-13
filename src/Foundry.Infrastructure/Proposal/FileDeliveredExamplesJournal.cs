@@ -111,7 +111,8 @@ internal abstract record DeliveredExampleLine;
 
 /// <summary>
 /// The opening of a pull request for one example: which example of which API, its technique, the kinds of origin of its
-/// values, who reviewed it (<c>team rule</c> when no person did), when, and where the pull request lives.
+/// values, who reviewed it (<c>team rule</c> when no person did), when, and where the pull request lives; then, absent from a
+/// line written before they were kept (EP-001-S07), when the person accepted it and the status of its response.
 /// </summary>
 internal sealed record OpenedLine(
     string Api,
@@ -128,7 +129,9 @@ internal sealed record OpenedLine(
     string Base,
     string Head,
     string Number,
-    string Commit) : DeliveredExampleLine
+    string Commit,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ReviewedAt = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Status = null) : DeliveredExampleLine
 {
     internal static OpenedLine Of(ExamplePullRequestOpened opened)
     {
@@ -138,13 +141,16 @@ internal sealed record OpenedLine(
         return new OpenedLine(subject.Api.Name.Value, subject.Api.Version.Value, subject.Key.Operation.Value, subject.Key.ItemName.Value,
             review.Production.Technique, [.. review.Production.Origins.Kinds.Select(kind => kind.Text())], review.Reviewer.Name,
             StoreFiles.InstantText(opened.Opening.OpenedAt), location.Address().OriginalString, @base.Repository.Forge.Identifier,
-            @base.Repository.Value, @base.Branch.Value, location.Branches.Head.Value, location.Pin().Number, location.Pin().Head.Value);
+            @base.Repository.Value, @base.Branch.Value, location.Branches.Head.Value, location.Pin().Number, location.Pin().Head.Value,
+            review.Acceptance.At is { } reviewedAt ? StoreFiles.InstantText(reviewedAt) : null, review.Production.Status);
     }
 
     internal ExamplePullRequestOpened Opened() => new(
         new DeliveredExample(
             new ExampleSubject(ApiIdentity.Of(Api, Version), new ReviewItemKey(new OperationKey(Operation), new ItemName(Example))),
-            new ExampleReview(new ExampleProduction(Technique, new ValueOrigins(Origins.Select(KindOf).ToValueList())), new Reviewer(Reviewer))),
+            new ExampleReview(
+                new ExampleProduction(new ExampleDesign(Technique, Status), new ValueOrigins(Origins.Select(KindOf).ToValueList())),
+                new ExampleAcceptance(new Reviewer(Reviewer), ReviewedAt is { } reviewedAt ? StoreFiles.Instant(reviewedAt) : null))),
         new PullRequestOpening(
             new PullRequestLocation(
                 new PullRequestBranches(RepositoryBranch.Of(Domain.SharedKernel.Forge.Named(Forge), Repository, Base), new BranchName(Head)),

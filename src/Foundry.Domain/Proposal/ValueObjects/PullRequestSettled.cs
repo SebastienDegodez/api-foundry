@@ -15,4 +15,9 @@ public sealed record PullRequestSettled(PullRequestAddress Address, PullRequestS
     {
         return Settlement.State;
     }
+
+    internal DateTimeOffset SettledAt()
+    {
+        return Settlement.SettledAt;
+    }
 }

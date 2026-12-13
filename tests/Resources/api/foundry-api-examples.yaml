@@ -470,6 +470,9 @@ operations:
                 accepted: 1
                 checkedAt: "2026-12-10T08:00:00Z"
                 ageMinutes: 68
+              examples:
+                reviewed: 12
+                deliveredAt: "2026-12-08T16:30:00Z"
           verifiedAt: "2026-12-10T09:00:00Z"
           ageMinutes: 8
           stale: false
@@ -534,6 +537,9 @@ operations:
             operation: CatalogueResource_catalogue
             key: GET /api/portal/catalogue
             group: catalogue
+            examples:
+              reviewed: []
+              automatic: []
             fields:
               - name: scope
                 place: query

@@ -30,7 +30,7 @@ internal sealed record CatalogueView(
     public static CatalogueView Of(CatalogueViewModel catalogue) =>
         new([.. catalogue.Apis.Select(api => new CatalogueApiView(
             api.Api.Name.Value, api.Api.Version.Value, api.Protocol, CatalogueOwnerView.Of(api.Owner), api.ImportedAt, api.Audit,
-            CatalogueProposalView.Of(api.Proposal), CatalogueDivergencesView.Of(api.Divergences)))],
+            CatalogueProposalView.Of(api.Proposal), CatalogueDivergencesView.Of(api.Divergences), api.Examples))],
             catalogue.VerifiedAt, catalogue.Age is { } age ? (long)age.TotalMinutes : null, catalogue.Stale,
             [.. catalogue.Protocols.Select(protocol => protocol.Name)],
             [.. catalogue.RecentChanges.Select(change => new RecentChangeView(
@@ -49,7 +49,8 @@ internal sealed record CatalogueApiView(
     DateTimeOffset? ImportedAt,
     CatalogueAuditViewModel Audit,
     CatalogueProposalView? ProposedContract,
-    CatalogueDivergencesView Divergences);
+    CatalogueDivergencesView Divergences,
+    CatalogueExamplesViewModel Examples);
 
 /// <summary>The dated review of the proposed contract of an API without contract as JSON; never its reason nor who decided.</summary>
 internal sealed record CatalogueProposalView(string State, DateTimeOffset At)

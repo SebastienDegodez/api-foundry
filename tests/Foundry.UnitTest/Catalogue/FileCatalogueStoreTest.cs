@@ -37,6 +37,37 @@ public sealed class FileCatalogueStoreTest : IDisposable
         Assert.Equal(["internal.json"], Directory.EnumerateFiles(Path.Combine(directory, ".catalogue")).Select(Path.GetFileName));
     }
 
+    /// <summary>
+    /// EP-001-S07: each API keeps the examples merged pull requests delivered, those a person reviewed (dated or not) and
+    /// those of the team's rule, with or without status; none for an API without one, never written.
+    /// </summary>
+    [Fact]
+    public void The_examples_delivered_for_each_API_are_read_back_whole()
+    {
+        var merged = new DateTimeOffset(2026, 12, 8, 16, 30, 0, TimeSpan.Zero);
+        var examples = ApiExamples.Of(
+        [
+            Delivered("remboursement-total", new ExampleAnswer("nominal", "201"), new ExampleReviewer("Inès Garnier", merged.AddHours(-7).AddMilliseconds(250)), merged),
+            Delivered("montant-superieur", new ExampleAnswer("declared-error", null), new ExampleReviewer("Inès Garnier", null), merged),
+            Delivered("remboursement-partiel", new ExampleAnswer("nominal", null), null, merged.AddDays(2)),
+        ]);
+        var catalogue = InternalCatalogue.Of(
+        [
+            Entry("acme-payments", "2.3.0", ApiOwner.Of([new TeamSpaceId("payments-team")]), null).ExaminedAs(examples),
+            Entry("geo-referential", "1.3.0", ApiOwner.Common(), null),
+        ], PassedAt);
+
+        Store().Write(catalogue);
+
+        Assert.Equal([examples, ApiExamples.None], Store().Read()?.Entries.Select(entry => entry.Examples));
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(
+            File.ReadAllText(Path.Combine(directory, ".catalogue", "internal.json")), "\"examples\""));
+    }
+
+    private static DeliveredApiExample Delivered(string name, ExampleAnswer answer, ExampleReviewer? reviewer, DateTimeOffset deliveredAt) => new(
+        new ExampleOfOperation(new OperationKey("refunds.create"), name),
+        new ExampleTrace(new ExampleMaking(answer, ["dictionary", "technique"]), new ExampleEndorsement(reviewer, deliveredAt)));
+
     /// <summary>EP-001-S03: each API keeps the state of its audit, its last successful audit, its last failure, or none.</summary>
     [Fact]
     public void The_state_of_the_audit_of_each_API_is_read_back_whole()

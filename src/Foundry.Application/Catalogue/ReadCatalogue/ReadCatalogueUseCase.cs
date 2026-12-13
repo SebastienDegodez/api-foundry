@@ -11,7 +11,8 @@ namespace Foundry.Application.Catalogue;
 /// (EP-001-S15). No team space is asked: the portal reads every API, each
 /// with the dated summary of its audit, the only part of the audit the internal view keeps (EP-001-S03), and its contract /
 /// traffic divergences as the pass counted them, aged at the clock of the instance; « avec écarts » keeps those with one
-/// the team did not accept (EP-001-S10). Reading never reads Microcks nor the traffic.
+/// the team did not accept (EP-001-S10); and how many examples a person reviewed and a merged pull request
+/// delivered, dated by the merge of the last of them, never those the team's rule accepted (EP-001-S07). Reading never reads Microcks nor the traffic.
 /// </summary>
 public sealed class ReadCatalogueUseCase
 {
@@ -36,6 +37,7 @@ public sealed class ReadCatalogueUseCase
         {
             Proposal = CatalogueProposalViewModel.Of(entry.Proposal),
             Divergences = CatalogueDivergencesViewModel.Of(entry.Divergences, now),
+            Examples = CatalogueExamplesViewModel.Of(entry.Examples),
         }))
         {
             VerifiedAt = verification.At,
