@@ -34,6 +34,15 @@ public sealed class StateStorageSteps : IDisposable
     private const string Date = @"(\d{4}-\d{2}-\d{2})";
     private const string Time = @"(\d{2}:\d{2})";
 
+    /// <summary>The table of the schema that keeps each state, as a scenario names the state.</summary>
+    private static readonly Dictionary<string, string> Tables = new()
+    {
+        ["la version du schéma"] = "foundry_schema",
+        ["les propositions"] = "proposals",
+        ["les contrats proposés"] = "proposed_contracts",
+        ["les décisions"] = "decisions",
+    };
+
     private static readonly MessageBundle French = MessageBundle.For(Language.French);
     private static readonly Reviewer Ines = new("Inès");
 
@@ -165,7 +174,7 @@ public sealed class StateStorageSteps : IDisposable
     [Then(@"^chacune range un état que Foundry produit ou la version du schéma : (.+)$")]
     public void EachTableKeepsState(string listed)
     {
-        var expected = listed.Split(['«', '»'], StringSplitOptions.TrimEntries).Where((_, index) => index % 2 == 1);
+        var expected = listed.Split(['«', '»'], StringSplitOptions.TrimEntries).Where((_, index) => index % 2 == 1).Select(state => Tables[state]);
         Assert.Equal(expected.Order(StringComparer.Ordinal), tables.Order(StringComparer.Ordinal));
     }
 
@@ -227,13 +236,13 @@ public sealed class StateStorageSteps : IDisposable
     [Then(@"^la proposition du " + Date + " à " + Time + " est oubliée, sa ligne supprimée de la base$")]
     public void TheProposalIsForgotten(string date, string time)
     {
-        Assert.Null(foundry!.Proposals.Find(new ProposalId(ProposalNamed(date, time)), team));
+        Assert.Throws<ProposalNotFoundException>(() => foundry!.Retrieve.Handle(new RetrieveProposalQuery(new ProposalId(ProposalNamed(date, time)), team)));
         Assert.Equal(0L, Scalar(database!, "SELECT count(*) FROM proposals WHERE id = '" + ProposalNamed(date, time) + "'"));
     }
 
     [Then(@"^la proposition du " + Date + " à " + Time + " reste$")]
     public void TheProposalStays(string date, string time) =>
-        Assert.NotNull(foundry!.Proposals.Find(new ProposalId(ProposalNamed(date, time)), team));
+        Assert.NotNull(foundry!.Retrieve.Handle(new RetrieveProposalQuery(new ProposalId(ProposalNamed(date, time)), team)));
 
     [Given(@"^une instance de Foundry en mode « (sqlite) » dont la base est (au schéma de version 0|sans schéma)$")]
     public void AnInstanceWhoseDatabaseIs(string mode, string state)
