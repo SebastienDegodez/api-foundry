@@ -40,7 +40,7 @@ public sealed class SqliteContractAudits : IContractAuditsGateway
         using var connection = database.Open();
         using var transaction = connection.BeginTransaction();
         var current = connection.QuerySingleOrDefault<string>(DocumentQuery, new { team = teamSpaceId.Value }, transaction);
-        var next = FileContractAudits.Replaced(Kept(current), source, readFrom, audited);
+        var next = FileContractAudits.Replaced(Read(current), source, readFrom, audited);
         SqliteStateDatabase.Write(transaction,
             "INSERT INTO contract_audits (team_space, document) VALUES (@team, @document) ON CONFLICT (team_space) DO UPDATE SET document = excluded.document",
             ("@team", teamSpaceId.Value), ("@document", JsonSerializer.Serialize(StoredAudits.Of(next), StoredAuditsJson.Default.StoredAudits)));
@@ -51,10 +51,11 @@ public sealed class SqliteContractAudits : IContractAuditsGateway
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         using var connection = database.Open();
-        return Kept(connection.QuerySingleOrDefault<string>(DocumentQuery, new { team = teamSpaceId.Value }));
+        return Read(connection.QuerySingleOrDefault<string>(DocumentQuery, new { team = teamSpaceId.Value }));
     }
 
-    private AuditsKept Kept(string? document)
+    /// <summary>The audits a document keeps; none without one, or when it cannot be read.</summary>
+    private AuditsKept Read(string? document)
     {
         if (document is null)
         {

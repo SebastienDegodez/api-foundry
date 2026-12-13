@@ -27,7 +27,7 @@ public static class StoreServices
 
     public static IServiceCollection AddFoundryStores(this IServiceCollection services, IConfiguration configuration)
     {
-        if (StateStorage.KeepsStateInSqlite(services, configuration))
+        if (services.TryAddStateDatabase(configuration))
         {
             // foundry.storage.mode sqlite: the same stores in the database of the instance (PRD of the portal §12).
             services.TryAddSingleton<IContractChangeJournalGateway>(provider => new SqliteContractChangeJournal(provider.GetRequiredService<SqliteStateDatabase>()));

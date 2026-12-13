@@ -52,6 +52,9 @@ public sealed partial class StateStorageSteps : IDisposable
     private static readonly MessageBundle French = MessageBundle.For(Language.French);
     private static readonly Reviewer Ines = new("Inès");
 
+    /// <summary>A team space no scenario writes: what a reading gives when the stores hold nothing.</summary>
+    private static readonly TeamSpaceId Untouched = new("orders-team");
+
     /// <summary>The schema of the chart's schema project, copied beside the tests.</summary>
     private static readonly string Schema = Path.Combine(AppContext.BaseDirectory, "StateStorage", "schema", "sqlite", "schema.sql");
 
@@ -73,6 +76,7 @@ public sealed partial class StateStorageSteps : IDisposable
     private string? tablesBefore;
     private Exception? refused;
     private IReadOnlyList<string> readings = [];
+    private string? nothing;
     private IReadOnlyList<string> tables = [];
 
     public StateStorageSteps()
@@ -165,12 +169,14 @@ public sealed partial class StateStorageSteps : IDisposable
         settings = sqlite;
         Assert.Equal(sqliteMode, settings[StateStorageSetting]);
         readings = [fileReading, Reading(Start(), new TeamSpaceId(teamSpace))];
+        nothing = Reading(Start(), Untouched);
     }
 
     [Then(@"^les deux lectures sont identiques$")]
     public void BothReadingsAreTheSame()
     {
         Assert.Equal(2, readings.Count);
+        Assert.NotEqual(nothing, readings[0]);
         Assert.Equal(readings[0], readings[1]);
     }
 

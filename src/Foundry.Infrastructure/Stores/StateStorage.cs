@@ -27,7 +27,7 @@ public static class StateStorage
 
     public static IServiceCollection AddFoundryStateStorage(this IServiceCollection services, IConfiguration configuration)
     {
-        if (KeepsStateInSqlite(services, configuration))
+        if (services.TryAddStateDatabase(configuration))
         {
             services.TryAddSingleton(provider => new SqliteProposalStore(provider.GetRequiredService<SqliteStateDatabase>(),
                 provider.GetService<TimeProvider>() ?? TimeProvider.System));
@@ -57,12 +57,13 @@ public static class StateStorage
     }
 
     /// <summary>
-    /// Whether the instance keeps its state in SQLite, as <c>foundry.storage.mode</c> says (<c>file</c> when unset); when
-    /// it does, registers the database of <c>foundry.storage.sqlite.path</c>, built at start (<c>HttpApi</c>): a database
-    /// at another version of the schema stops the start. Every composition of the state asks it, whatever its order.
+    /// Registers the SQLite database of <c>foundry.storage.sqlite.path</c> when the instance keeps its state in SQLite, as
+    /// <c>foundry.storage.mode</c> says (<c>file</c> when unset), and tells whether it does. The database is built at start
+    /// (<c>HttpApi</c>): one at another version of the schema stops the start. Every composition of the state asks it,
+    /// whatever its order.
     /// </summary>
     /// <exception cref="InvalidOperationException">A mode Foundry does not know, or the sqlite mode without its path.</exception>
-    internal static bool KeepsStateInSqlite(IServiceCollection services, IConfiguration configuration)
+    internal static bool TryAddStateDatabase(this IServiceCollection services, IConfiguration configuration)
     {
         var mode = FoundrySettings.Text(configuration, Mode) is { Length: > 0 } chosen ? chosen : "file";
         if (mode is not ("file" or "sqlite"))

@@ -106,6 +106,7 @@ public sealed partial class StateStorageSteps
         settings = sqlite;
         Assert.Equal(sqliteMode, settings[StateStorageSetting]);
         readings = [fileReading, ReadingOf(state, StartStores(), new TeamSpaceId(teamSpace))];
+        nothing = ReadingOf(state, StartStores(), Untouched);
     }
 
     /// <summary>The stores of a start in the file mode, then of a start in the sqlite mode on a new database.</summary>
