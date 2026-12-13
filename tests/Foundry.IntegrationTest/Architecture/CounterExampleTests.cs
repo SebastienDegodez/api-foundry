@@ -216,7 +216,7 @@ public sealed class CounterExampleTests
     [Fact]
     public void Shared_rule_allows_a_shared_type_that_uses_a_feature_through_its_published_namespace() =>
         Assert.DoesNotContain(Fixtures + ".Features.Shared.SharedUsingBetaPublished",
-            Rules.SharedUsesNoFeature(new Layer(Here, Fixtures + ".Features"), Fixtures + ".Features.", "Shared", Fixtures + ".Features."));
+            Rules.SharedUsesNoFeature(new Layer(Here, Fixtures + ".Features"), Fixtures + ".Features.", "Shared", exemptPublished: true));
 
     /// <summary>
     /// The use cases that take or run another use case: a constructor parameter, a service it is built on, and a use case

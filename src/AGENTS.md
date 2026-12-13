@@ -77,7 +77,7 @@ Vocabulary: Context Map (Evans, Vernon IDDD ch. 3).
 | Helpers and technical types of a context | `internal` |
 
 - Limit: with **a single assembly**, `internal` does not isolate one context from another. Only the namespace-based architecture tests (rule 8) guarantee it. One assembly per context would give compiler-enforced protection.
-- The public class that implements a Published query, in the upstream context's Application (e.g. `TrafficObservations`, `TeamSpaceSettings`), is public, not a `*UseCase`, has no entry point, and is registered by its context's module.
+- The public class that implements a Published query, in the upstream context's Application (e.g. `TrafficObservations`, `TeamSpaceSettings`), is public, not a `*UseCase`, has no entry point, and is registered with `TryAdd` by every module that needs it (the first registration wins).
 - Wiring in the Host: one `Add<Context>Module()` method per context.
 
 ## 8. Executable guardrails

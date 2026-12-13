@@ -137,12 +137,12 @@ internal static class Rules
 
     /// <summary>
     /// The shared feature of the layer (<paramref name="root"/> + <paramref name="shared"/>) uses no other feature, except
-    /// through that feature's <c>Published</c> namespace under <paramref name="publishedRoot"/>: a context's published language
+    /// through that feature's <c>Published</c> namespace when <paramref name="exemptPublished"/> is set: a context's published language
     /// (its queries, records and events) may be used by Shared, the older published language that the Published namespaces
-    /// replace over time. Only the Application passes its root there: a domain root (<c>Foundry.Domain.</c>) passes none, so
+    /// replace over time. Only the Application sets it: the domain does not, so
     /// no domain namespace is exempted. References are read from the IL, nested types included, as the feature rule reads them.
     /// </summary>
-    public static string[] SharedUsesNoFeature(Layer layer, string root, string shared = "Shared", string? publishedRoot = null, params string[] knownGaps)
+    public static string[] SharedUsesNoFeature(Layer layer, string root, string shared = "Shared", bool exemptPublished = false, params string[] knownGaps)
     {
         var features = Features(layer, root).Where(feature => feature != shared).ToHashSet(StringComparer.Ordinal);
         return [
@@ -150,7 +150,7 @@ internal static class Rules
                 .Where(type => type.DeclaringType is null && !type.Name.StartsWith('<') && FeatureOf(type.FullName, root) == shared)
                 .Where(type => Members(type).SelectMany(ReferencedTypes).SelectMany(NamesOf)
                     .Any(name => FeatureOf(name, root) is { } other && features.Contains(other)
-                        && !(publishedRoot is not null && name.StartsWith(publishedRoot + other + ".Published.", StringComparison.Ordinal))))
+                        && !(exemptPublished && name.StartsWith(root + other + ".Published.", StringComparison.Ordinal))))
                 .Select(type => type.FullName)
                 .Where(name => !knownGaps.Any(gap => name.StartsWith(gap, StringComparison.Ordinal)))
                 .Order(StringComparer.Ordinal),
@@ -210,12 +210,20 @@ internal static class Rules
         .. CecilTypes(layer).Values
             .Where(type => type.DeclaringType is null && !type.Name.StartsWith('<')
                 && (services.Contains(type.Name) || System.Text.RegularExpressions.Regex.IsMatch(type.FullName, @"\.Services\.")))
-            .Where(type => Members(type).SelectMany(ReferencedTypes).SelectMany(NamesOf)
+            .Where(type => Members(type).SelectMany(member => ReferencedTypes(member).Where(reference => !Implements(member, reference)))
+                .SelectMany(NamesOf)
                 .Any(name => System.Text.RegularExpressions.Regex.IsMatch(name, ports)))
             .Select(type => type.FullName)
             .Where(name => !knownGaps.Contains(name))
             .Order(StringComparer.Ordinal),
     ];
+
+    /// <summary>
+    /// Whether <paramref name="type"/> implements <paramref name="reference"/>: a domain service that implements a callback
+    /// the aggregate reports to (a recording) is called by it, it does not reach the outside through it.
+    /// </summary>
+    private static bool Implements(TypeDefinition type, TypeReference reference) =>
+        type.Interfaces.Any(implemented => implemented.InterfaceType.FullName == reference.FullName);
 
     /// <summary>
     /// The names of the types declared in a <c>Services</c> folder of a context of the domain (<c>&lt;Context&gt;/Services/X.cs</c>):
