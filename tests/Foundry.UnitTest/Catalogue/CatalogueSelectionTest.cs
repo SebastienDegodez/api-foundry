@@ -7,7 +7,8 @@ namespace Foundry.UnitTest.Catalogue;
 /// The selection of the catalogue by the filter a person chooses (FR-101), on a branch no acceptance criterion reaches: the
 /// protocol filter offers REST, Events and GraphQL by their names (<c>REST</c>, <c>EVENT</c>, <c>GRAPHQL</c>), so a protocol
 /// the catalogue does not know (asked by another name over HTTP, its label included) keeps no API, and each of its names keeps
-/// the APIs served with it.
+/// the APIs served with it. Two services of the same name served with two protocols keep one entry, the version
+/// <see cref="VersionPrecedence"/> ranks first, with its protocol (one entry per name, whatever its protocols).
 /// </summary>
 public sealed class CatalogueSelectionTest
 {
@@ -44,6 +45,21 @@ public sealed class CatalogueSelectionTest
         Assert.Equal([kept], listed.Select(entry => entry.Api.Identity.Name.Value));
     }
 
-    private static CatalogueEntry Entry(string name, ApiOwner owner, ApiProtocol? protocol = null) =>
-        new(new ServedApi(ApiIdentity.Of(name, "1.0.0"), protocol ?? ApiProtocol.Rest), new ApiImport(owner, new ImportDate(null)));
+    /// <summary>A REST and an Events service of the same name keep one entry: the most recent version, with its protocol.</summary>
+    [Theory]
+    [InlineData("1.0.0", "2.0.0", "orders · EVENT · 2.0.0")]
+    [InlineData("2.0.0", "1.0.0", "orders · REST · 2.0.0")]
+    public void Two_services_of_the_same_name_served_with_two_protocols_keep_one_entry_the_most_recent(string rest, string events, string kept)
+    {
+        var entries = CatalogueEntries.MostRecentOf([
+            Entry("orders", ApiOwner.Common(), ApiProtocol.Rest, rest),
+            Entry("orders", ApiOwner.Common(), ApiProtocol.Events, events),
+        ]);
+
+        var entry = Assert.Single(entries);
+        Assert.Equal(kept, $"{entry.Api.Identity.Name.Value} · {entry.Api.Protocol.Name} · {entry.Api.Identity.Version.Value}");
+    }
+
+    private static CatalogueEntry Entry(string name, ApiOwner owner, ApiProtocol? protocol = null, string version = "1.0.0") =>
+        new(new ServedApi(ApiIdentity.Of(name, version), protocol ?? ApiProtocol.Rest), new ApiImport(owner, new ImportDate(null)));
 }
