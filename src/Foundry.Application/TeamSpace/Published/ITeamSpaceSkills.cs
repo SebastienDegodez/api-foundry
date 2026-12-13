@@ -9,6 +9,6 @@ namespace Foundry.Application.TeamSpace.Published;
 /// </summary>
 public interface ITeamSpaceSkills
 {
-    /// <summary>The skills and agents of the team space, the company's first, and the refusals (E4.1).</summary>
-    TeamSkills SkillsOf(TeamSpaceId teamSpaceId);
+    /// <summary>The skills and agents of the team space and the refused files, from one read of the skill files (E4.1).</summary>
+    PublishedSkills SkillsOf(TeamSpaceId teamSpaceId);
 }

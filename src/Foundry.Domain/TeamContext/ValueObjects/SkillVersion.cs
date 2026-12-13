@@ -1,6 +1,6 @@
 using System.Text.RegularExpressions;
 
-namespace Foundry.Domain.SharedKernel;
+namespace Foundry.Domain.TeamContext;
 
 /// <summary>
 /// The version a skill was read at (E4.1, §11 Audit): the commit its folder's checkout is at, 40 or 64 hexadecimal

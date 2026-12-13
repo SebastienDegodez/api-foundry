@@ -1,4 +1,4 @@
-namespace Foundry.Domain.SharedKernel;
+namespace Foundry.Domain.TeamContext;
 
 /// <summary>
 /// What a skill or an agent says (E4.1): its <see cref="SkillHeading"/> and its instructions, the Markdown after its

@@ -1,4 +1,4 @@
-namespace Foundry.Domain.SharedKernel;
+namespace Foundry.Domain.TeamContext;
 
 /// <summary>
 /// The front matter of a skill or an agent as its file gives it (E4.1): its <c>name</c> and its <c>description</c>,

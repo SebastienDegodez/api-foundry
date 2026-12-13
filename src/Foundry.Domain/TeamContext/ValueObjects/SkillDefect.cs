@@ -1,4 +1,4 @@
-namespace Foundry.Domain.SharedKernel;
+namespace Foundry.Domain.TeamContext;
 
 /// <summary>
 /// Why a skill or an agent is refused (E4.1), in the order a reading is checked: the first defect found names the

@@ -1,4 +1,4 @@
-namespace Foundry.Domain.SharedKernel;
+namespace Foundry.Domain.TeamContext;
 
 /// <summary>
 /// What a file of <c>.foundry/skills/</c> brings (E4.1): a skill, the file <c>&lt;name&gt;/SKILL.md</c>, or an agent,

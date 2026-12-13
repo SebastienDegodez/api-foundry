@@ -1,4 +1,4 @@
-namespace Foundry.Domain.SharedKernel;
+namespace Foundry.Domain.TeamContext;
 
 /// <summary>
 /// The skills and agents a team space applies through its AI, and those refused (E4.1). Loaded company first, then team,

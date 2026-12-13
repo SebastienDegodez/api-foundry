@@ -1,4 +1,4 @@
-namespace Foundry.Domain.SharedKernel;
+namespace Foundry.Domain.TeamContext;
 
 /// <summary>
 /// Where a skill or an agent is (E4.1): its <see cref="SkillScope"/> and its file, as the repository names it
