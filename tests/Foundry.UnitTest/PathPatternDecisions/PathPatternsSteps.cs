@@ -49,10 +49,11 @@ public sealed partial class PathPatternsSteps
             new RepositoryDeclaration(contracts),
             contracts,
             contracts);
-        listPathPatterns = new ListPathPatternsUseCase(new PathPatterns(
-            teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new RetrieveTeamDictionariesUseCase(decisions)), decisions));
-        confirmPathPattern = new ConfirmPathPatternUseCase(listPathPatterns, decisions, decisions);
-        correctPathPattern = new CorrectPathPatternUseCase(listPathPatterns, decisions, decisions);
+        var pathPatterns = new PathPatterns(
+            teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new RetrieveTeamDictionariesUseCase(decisions)), decisions);
+        listPathPatterns = new ListPathPatternsUseCase(pathPatterns);
+        confirmPathPattern = new ConfirmPathPatternUseCase(pathPatterns, decisions, decisions);
+        correctPathPattern = new CorrectPathPatternUseCase(pathPatterns, decisions, decisions);
         trafficCandidates = new TrafficCandidates(
             new TrafficFlows(teamContracts, contractReader, contracts, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new NoTrafficMappings()))),
             observedExchanges,

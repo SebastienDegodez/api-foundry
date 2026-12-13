@@ -11,8 +11,6 @@ internal static class UseCaseKnownGaps
     [
         "Foundry.Application.Catalogue.ProjectCatalogueUseCase",
         "Foundry.Application.ContractAudits.ListContractSourcesUseCase",
-        "Foundry.Application.Design.ConfirmPathPatternUseCase",
-        "Foundry.Application.Design.CorrectPathPatternUseCase",
         "Foundry.Application.Design.DecideDivergenceUseCase",
         "Foundry.Application.Design.DiscardObservedValueUseCase",
         "Foundry.Application.Design.ListDivergenceFollowUpsUseCase",
