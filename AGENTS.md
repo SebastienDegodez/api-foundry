@@ -93,7 +93,7 @@ The reference text is `.github/instructions/architecture.instructions.md`; these
 - Never reach from another context an upstream use case, gateway, repository, table or `internal` type.
 - Make every type of a context `internal`, except its `Contracts`. Wire each context in the host with one `Add<Context>Module()` method.
 - End with `Gateway` every Application interface whose adapter reaches the outside (Microcks, a forge, `.foundry/`, AI providers, OTLP, HAR, files); never a consumer port.
-- Declare `I<Aggregate>Repository` in Domain, beside its aggregate; declare use case ports in Application. Give each one an XML remark that says why it sits there.
+- Place a repository by what it holds: the repository that loads and saves an aggregate (`IProposalRepository`) goes in Domain, beside its aggregate; a read or query port only a use case calls goes in Application, in its feature. Give each one an XML remark that says why it sits there.
 
 ## CQS rules
 

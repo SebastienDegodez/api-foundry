@@ -10,7 +10,7 @@ Ces règles sont des contraintes, pas des suggestions. En cas de doute, ne pas c
 ## 1. Règle de dépendance (Martin, Clean Architecture)
 
 - `Domain` ← `Application` ← `Infrastructure` / `Api` / `Cli`. Les dépendances pointent vers l'intérieur, jamais l'inverse.
-- Les ports (interfaces `I…Gateway`, `I…Repository`) appartiennent à `Application`. Leurs implémentations vivent dans `Infrastructure`.
+- Les ports (interfaces `I…Gateway`, ports de lecture) appartiennent à `Application`. Le repository qui charge et enregistre un agrégat (`I<Agrégat>Repository`) reste dans `Domain`, à côté de l'agrégat. Leurs implémentations vivent dans `Infrastructure`.
 
 ## 2. Un use case est un point d'entrée, pas une brique
 
