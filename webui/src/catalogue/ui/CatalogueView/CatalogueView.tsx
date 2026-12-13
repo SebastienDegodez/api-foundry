@@ -1,9 +1,9 @@
 // The catalogue page of the portal (FR-101, FR-102, NFR-01, NFR-03): its header with the date of the last verification
-// (« ancienne » once stale), the filters (« Toutes », « Mes API », « Communes », and the protocol), then each REST API
-// with its team (or « API commune », or « propriétaire inconnu »), its version, when Microcks imported it, the dated
-// summary of its last audit, never a link to its detail (EP-001-S03), and its dated contract / traffic divergences, never
-// a verdict (EP-001-S10), its name opening its « Changements » page and « Opérations » the page of its operations
-// (FR-103); beside them, the « Changements récents » panel (FR-301, NFR-03). The state filter (« Sans contrat »,
+// (« ancienne » once stale), the filters (« Toutes », « Mes API », « Communes », and the protocol), then each REST, Events
+// and GraphQL API with the label of its protocol (EP-001-S16), its team (or « API commune », or « propriétaire inconnu »),
+// its version, when Microcks imported it and, for a REST API only, the dated summary of its last audit, never a link to its
+// detail (EP-001-S03), its dated contract / traffic divergences, never a verdict (EP-001-S10), and « Opérations », the page
+// of its operations (FR-103); its name opens its « Changements » page; beside them, the « Changements récents » panel (FR-301, NFR-03). The state filter (« Sans contrat »,
 // « Contrat proposé », « Avec écarts ») and, for an API seen only in the traffic, « sans contrat » and the dated review of
 // its proposed contract, which opens it, in place of its operations (EP-001-S15, FR-107). Read only; every expression is
 // a row of the ViewModel.
@@ -45,7 +45,7 @@ export const CatalogueView = ({ viewModel: vm }: CatalogueViewProps) => {
               <select className="foundry-select" value={vm.protocol} onChange={event => vm.chooseProtocol(event.target.value)}>
                 <option value="">{label('ui.catalogue.protocol.any')}</option>
                 {vm.protocols.map(protocol => (
-                  <option key={protocol} value={protocol}>{protocol}</option>
+                  <option key={protocol.value} value={protocol.value}>{protocol.label}</option>
                 ))}
               </select>
             </label>
@@ -65,6 +65,7 @@ export const CatalogueView = ({ viewModel: vm }: CatalogueViewProps) => {
               <thead>
                 <tr>
                   <th scope="col">{label('ui.catalogue.api')}</th>
+                  <th scope="col">{label('ui.catalogue.protocol')}</th>
                   <th scope="col">{label('ui.catalogue.owner')}</th>
                   <th scope="col">{label('ui.catalogue.version')}</th>
                   <th scope="col">{label('ui.catalogue.importedAt')}</th>
@@ -81,6 +82,7 @@ export const CatalogueView = ({ viewModel: vm }: CatalogueViewProps) => {
                         {row.name}
                       </button>
                     </th>
+                    <td className="protocol"><span className="tag">{row.protocol}</span></td>
                     <td className={`owner ${row.kind}`}>{row.owner}</td>
                     <td className="version">{row.version}</td>
                     {row.proposal ? (
@@ -96,12 +98,12 @@ export const CatalogueView = ({ viewModel: vm }: CatalogueViewProps) => {
                     <td className={row.auditFailed ? 'audit failed' : 'audit'}>{row.audit}</td>
                     <td className="divergences">{row.divergences}</td>
                     <td className="operations">
-                      {row.proposal ? null : (
+                      {row.operations ? (
                         <button type="button" className="secondary small" title={label('ui.catalogue.operations.of', row.name)}
                           onClick={() => vm.openOperations(row.name)}>
                           {label('ui.catalogue.operations.open')}
                         </button>
-                      )}
+                      ) : null}
                     </td>
                   </tr>
                 ))}

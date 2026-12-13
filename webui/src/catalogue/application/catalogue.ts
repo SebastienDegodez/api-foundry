@@ -71,36 +71,56 @@ export function divergencesText(label: Label, divergences: CatalogueDivergences 
   return label('ui.catalogue.divergences.checked', found, label('ui.catalogue.verified', ageText(label, divergences.ageMinutes)));
 }
 
+// The label of a protocol on the page (FR-101): « REST », « Événements », « GraphQL ».
+export function protocolText(label: Label, protocol: string): string {
+  return label(`ui.catalogue.protocol.${protocol}`);
+}
+
+// Only a REST API has the OpenAPI contract the audit and the traffic counts read: an Events or GraphQL API has no audit
+// line and no divergence line (EP-001-S16, Q1).
+const OPENAPI_PROTOCOL = 'REST';
+
 export type CatalogueRow = {
   key: string;
   name: string;
+  protocol: string;
   owner: string;
   kind: CatalogueOwner['kind'];
   version: string;
   // When Microcks imported it, or « sans contrat » for an API seen only in the traffic.
   imported: string;
-  audit: string;
+  // None for an API whose contract is never audited.
+  audit: string | null;
   auditFailed: boolean;
   // The dated review of its proposed contract, which opens it; none for an API with a contract.
   proposal: string | null;
-  divergences: string;
+  // None for an API whose traffic is never measured against an OpenAPI contract.
+  divergences: string | null;
+  // Whether it has a page of its operations: a REST API with a contract (FR-103), never an Events nor a GraphQL one.
+  operations: boolean;
 };
 
-// One row per API, in the order Foundry listed them, with the dated summary of its audit; an API without contract with
-// the dated review of its proposed contract instead of an import date; and its contract / traffic divergences.
+// One row per API, in the order Foundry listed them, labelled with its protocol, with the dated summary of its audit; an
+// API without contract with the dated review of its proposed contract instead of an import date; and its contract /
+// traffic divergences. An Events or GraphQL API has neither audit nor divergences.
 export function catalogueRows(label: Label, apis: CatalogueApi[]): CatalogueRow[] {
-  return apis.map(api => ({
-    key: `${api.name} ${api.version}`,
-    name: api.name,
-    owner: ownerText(label, api.owner),
-    kind: api.owner.kind,
-    version: versionText(api.version),
-    imported: api.proposedContract ? label('ui.catalogue.withoutContract') : importText(label, api.importedAt),
-    audit: auditText(label, api.audit),
-    auditFailed: Boolean(dayAndTime(api.audit?.failedAt)),
-    proposal: proposalText(label, api.proposedContract),
-    divergences: divergencesText(label, api.divergences)
-  }));
+  return apis.map(api => {
+    const openApi = api.protocol === OPENAPI_PROTOCOL;
+    return {
+      key: `${api.name} ${api.version}`,
+      name: api.name,
+      protocol: protocolText(label, api.protocol),
+      owner: ownerText(label, api.owner),
+      kind: api.owner.kind,
+      version: versionText(api.version),
+      imported: api.proposedContract ? label('ui.catalogue.withoutContract') : importText(label, api.importedAt),
+      audit: openApi ? auditText(label, api.audit) : null,
+      auditFailed: Boolean(dayAndTime(api.audit?.failedAt)),
+      proposal: proposalText(label, api.proposedContract),
+      divergences: openApi ? divergencesText(label, api.divergences) : null,
+      operations: openApi && !api.proposedContract
+    };
+  });
 }
 
 const MINUTES_A_DAY = 24 * 60;

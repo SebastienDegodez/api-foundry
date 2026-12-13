@@ -80,7 +80,9 @@ test.describe('standalone catalogue', () => {
 // Microcks serves one date, so the journey of AC-04 hands the page the age Foundry answers 7 days, then 7 days and
 // 1 hour, after the last verification.
 const MINUTES_A_DAY = 24 * 60;
-const EVERY_API = ['acme-geo', 'acme-legacy', 'acme-orders', 'acme-payments'];
+const EVERY_API = ['acme-geo', 'acme-legacy', 'acme-orders', 'acme-payments', 'catalog-graph', 'orders-events', 'stock-events'];
+const EVERY_REST_API = ['acme-geo', 'acme-legacy', 'acme-orders', 'acme-payments'];
+const EVERY_PROTOCOL = ['Every protocol', 'REST', 'Events', 'GraphQL'];
 
 const listed = (page: Page) => catalogue(page).locator('tbody th');
 const scope = (page: Page, name: string) => catalogue(page).getByRole('radio', { name, exact: true });
@@ -111,19 +113,19 @@ test.describe('the filters of the catalogue and its last verification', () => {
     await expect(listed(page)).toHaveText(EVERY_API);
   });
 
-  test('S2_Karim cumule « Communes » et le filtre protocole, qui ne propose que REST (AC-02)', async ({ page }) => {
+  test('S2_Karim cumule « Communes » et le filtre protocole, qui propose REST, Événements et GraphQL (AC-02)', async ({ page }) => {
     await page.goto('/#catalogue');
     await expect(listed(page)).toHaveText(EVERY_API);
-    await expect(protocol(page).locator('option')).toHaveText(['Every protocol', 'REST']);
+    await expect(protocol(page).locator('option')).toHaveText(EVERY_PROTOCOL);
 
     await scope(page, 'Common').check();
-    await expect(listed(page)).toHaveText(['acme-geo']);
+    await expect(listed(page)).toHaveText(['acme-geo', 'catalog-graph']);
     await protocol(page).selectOption('REST');
     await expect(listed(page)).toHaveText(['acme-geo']);
     await scope(page, 'All').check();
-    await expect(listed(page)).toHaveText(EVERY_API);
+    await expect(listed(page)).toHaveText(EVERY_REST_API);
     await expect(protocol(page)).toHaveValue('REST');
-    await expect(protocol(page).locator('option')).toHaveText(['Every protocol', 'REST']);
+    await expect(protocol(page).locator('option')).toHaveText(EVERY_PROTOCOL);
     await page.screenshot({ path: 'e2e-captures/catalogue-filters-light.png', fullPage: true });
   });
 
@@ -347,5 +349,52 @@ test.describe('the search of the catalogue', () => {
     const operations = page.locator('#operations');
     await expect(operations.locator('nav.crumbs')).toHaveText('Catalogue › acme-payments › remboursements');
     await expect(operations.locator('.operation tbody tr')).toHaveCount(4);
+  });
+});
+
+// The Events (AsyncAPI) and GraphQL APIs of the catalogue (EP-001-S16, FR-101, FR-102), AC-01 to AC-04 and Q1 on the page.
+// The scenarios are tests/Foundry.UnitTest/Catalogue/catalogue-protocols.feature; the page writes the protocol Foundry
+// gives each API under its label, and the audit, the divergences and the operations of a REST API only. The mock answers
+// orders-events (Events, logistics-team), catalog-graph (GraphQL, common) and stock-events (Events, unknown owner) beside
+// the REST APIs, with its English labels only (see above): « Événements » is checked by
+// src/catalogue/application/catalogue.test.ts and useCatalogueViewModel.test.ts.
+const cardText = (page: Page, name: string) =>
+  row(page, name).locator('th, td.protocol, td.owner, td.version').allInnerTexts().then(cells => cells.join(' · '));
+
+test.describe('the Events and GraphQL APIs of the catalogue', () => {
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+  });
+
+  test('S1_Karim trouve les API Événements et GraphQL avec leur protocole, leur équipe et leur version, sans audit (AC-01, AC-02, AC-04, Q1)', async ({ page }) => {
+    await page.goto('/#catalogue');
+
+    await expect(listed(page)).toHaveText(EVERY_API);
+    await expect.poll(() => cardText(page, 'orders-events')).toBe('orders-events · Events · logistics-team · v1.2.0');
+    await expect.poll(() => cardText(page, 'catalog-graph')).toBe('catalog-graph · GraphQL · Common API · v3.0.0');
+    await expect.poll(() => cardText(page, 'stock-events')).toBe('stock-events · Events · Unknown owner · v0.9.0');
+    await expect.poll(() => cardText(page, 'acme-payments')).toBe('acme-payments · REST · payments-team · v2.3.0');
+    for (const name of ['orders-events', 'catalog-graph', 'stock-events']) {
+      await expect(row(page, name).locator('td.audit')).toHaveText('');
+      await expect(row(page, name).locator('td.divergences')).toHaveText('');
+      await expect(row(page, name).locator('td.operations button')).toHaveCount(0);
+    }
+    await expect(row(page, 'acme-legacy').locator('td.audit')).toHaveText('not audited yet');
+    await expect(row(page, 'acme-legacy').locator('td.divergences')).toHaveText('no traffic observed');
+    await page.screenshot({ path: 'e2e-captures/catalogue-protocols-light.png', fullPage: true });
+    await page.locator('#theme').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
+    await page.screenshot({ path: 'e2e-captures/catalogue-protocols-dark.png', fullPage: true });
+  });
+
+  test('S3_Karim filtre le catalogue sur GraphQL, le filtre protocole proposant Événements et GraphQL à côté de REST (AC-03)', async ({ page }) => {
+    await page.goto('/#catalogue');
+    await expect(protocol(page).locator('option')).toHaveText(EVERY_PROTOCOL);
+
+    await protocol(page).selectOption({ label: 'GraphQL' });
+
+    await expect(listed(page)).toHaveText(['catalog-graph']);
+    await expect(protocol(page)).toHaveValue('GRAPHQL');
+    await expect(protocol(page).locator('option')).toHaveText(EVERY_PROTOCOL);
   });
 });
