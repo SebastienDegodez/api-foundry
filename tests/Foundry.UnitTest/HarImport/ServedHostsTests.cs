@@ -4,6 +4,7 @@ using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
+using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.TrafficReception;
 
 namespace Foundry.UnitTest.HarImport;
@@ -23,7 +24,7 @@ public sealed class ServedHostsTests
         var servers = new InMemoryContractServers();
         servers.ServeAt(Contract.Name, " ", "Api-Pastry.Preprod.Local");
         var teamContracts = new TeamContractSources(
-            new ApiOwnership(contracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(contracts))), contracts,
+            new OwnedApis(contracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(contracts)), new InMemoryContractReader()), contracts,
             new TeamDeclaredContractFiles(new TeamSpaceContracts(contracts)), new RepositoryDeclaration(contracts), contracts, contracts);
 
         var hosts = new ListServedHostsUseCase(teamContracts, servers).List(Bakery);

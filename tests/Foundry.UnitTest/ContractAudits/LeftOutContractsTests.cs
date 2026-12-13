@@ -6,6 +6,7 @@ using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.SharedKernel;
+using Foundry.UnitTest.NominalExamples;
 
 namespace Foundry.UnitTest.ContractAudits;
 
@@ -22,7 +23,7 @@ public sealed class LeftOutContractsTests
     [Fact]
     public void EachContractLeftOutIsLoggedWithItsKeyAndWhyAndTheOthersAreAudited()
     {
-        var ownership = new ApiOwnership(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)));
+        var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
         var declared = new TeamSpaceContracts(sources);
         var owned = new OwnedAudits(sources, ownership, new TeamDeclaredRepositories(declared), new TeamPrimarySources(new TeamSpacePrimarySources(new ByDefault())));
         var auditContracts = new AuditContractsUseCase(

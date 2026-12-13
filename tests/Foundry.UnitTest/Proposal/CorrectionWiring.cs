@@ -15,6 +15,7 @@ using Foundry.Domain.TeamContext;
 using Foundry.UnitTest.ContractAudits;
 using Foundry.UnitTest.ContractCorrection;
 using Foundry.UnitTest.DeliveryPreview;
+using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.TeamContext;
 
 namespace Foundry.UnitTest.Proposal;
@@ -32,7 +33,7 @@ internal sealed class CorrectionWiring
     public CorrectionWiring(CorrectionSources sources)
     {
         this.sources = sources;
-        var ownership = new ApiOwnership(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)));
+        var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
         var declaredFiles = new TeamSpaceContracts(sources);
         var declaration = new RepositoryDeclaration(sources);
         var owned = new OwnedAudits(sources, ownership, new TeamDeclaredRepositories(declaredFiles), new TeamPrimarySources(new TeamSpacePrimarySources(new GitIsPrimary())));

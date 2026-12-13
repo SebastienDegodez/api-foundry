@@ -48,7 +48,7 @@ public sealed partial class ApiOwnershipSteps
     private readonly ListImportedApisUseCase listImportedApis;
     private readonly GenerateExamplesUseCase generateExamples;
     private readonly ProposeImportedApiExamplesUseCase proposeExamples;
-    private readonly ApiChangeRights rights;
+    private readonly IOwnedApis rights;
     private readonly ProposeContractExamplesUseCase proposeFileExamples;
     private readonly ProposeScenarioExamplesUseCase proposeScenarioExamples;
     private readonly ListContractAuditsUseCase listAudits;
@@ -61,7 +61,7 @@ public sealed partial class ApiOwnershipSteps
 
     public ApiOwnershipSteps()
     {
-        var ownership = new ApiOwnership(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)));
+        var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), contractReader);
         var declaredFiles = new TeamSpaceContracts(sources);
         var primary = new TeamPrimarySources(new TeamSpacePrimarySources(new GitIsPrimary()));
         var owned = new OwnedAudits(sources, ownership, new TeamDeclaredRepositories(declaredFiles), primary);
@@ -74,7 +74,7 @@ public sealed partial class ApiOwnershipSteps
             AlgorithmCatalog.Of([]),
             new SeededDrawSource());
         proposeExamples = new ProposeImportedApiExamplesUseCase(ownership, new RetrieveImportedContractUseCase(sources), generateExamples);
-        rights = new ApiChangeRights(ownership, contractReader);
+        rights = ownership;
         proposeFileExamples = new ProposeContractExamplesUseCase(rights, generateExamples);
         proposeScenarioExamples = new ProposeScenarioExamplesUseCase(
             rights,

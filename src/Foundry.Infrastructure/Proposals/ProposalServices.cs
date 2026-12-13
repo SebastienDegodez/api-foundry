@@ -5,6 +5,7 @@ using Foundry.Application.Design;
 using Foundry.Application.ImportedApis;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Design;
+using Foundry.Application.Proposal.Published;
 using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Catalogue;
@@ -62,7 +63,8 @@ public static class ProposalServices
         // The proposals, the contracts proposed from traffic and the decision journal, in files or in SQLite (foundry.storage.mode).
         services.AddFoundryStateStorage(configuration);
         services.TryAddSingleton<IUnitOfWork, RepositoryUnitOfWork>();
-        services.TryAddSingleton<ListProposedApisUseCase>();
+        services.TryAddSingleton<IProposedApis, ProposedApiList>();
+        services.TryAddSingleton<IMergedExamples, MergedExampleList>();
         services.TryAddSingleton<IDecisionClock, SystemDecisionClock>();
         services.TryAddSingleton<IArchiveWriterGateway, ZipArchiveWriter>();
         services.TryAddSingleton<IAutomaticMerges, InMemoryAutomaticMerges>();
@@ -105,11 +107,10 @@ public static class ProposalServices
     {
         services.TryAddSingleton<ITeamSpaceRepositoryOwners, TeamSpaceRepositoryOwners>();
         services.TryAddSingleton<RepositoryAccess>();
-        services.TryAddSingleton<ApiOwnership>();
+        services.TryAddSingleton<IOwnedApis, OwnedApis>();
         services.TryAddSingleton<Foundry.Application.Shared.Design.IRepositoryOwners, TeamRepositoryOwners>();
         services.TryAddSingleton<Foundry.Application.Proposal.IRepositoryOwners, ProposalRepositoryOwners>();
         services.TryAddSingleton<ListImportedApisUseCase>();
-        services.TryAddSingleton<ApiChangeRights>();
         services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
         services.TryAddSingleton<IGenerationSettings, TeamGenerationSettings>();
         services.TryAddSingleton<ITeamSpaceMappings, TeamSpaceMappings>();

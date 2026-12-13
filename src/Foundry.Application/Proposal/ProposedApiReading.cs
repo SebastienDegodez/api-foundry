@@ -1,7 +1,8 @@
+using Foundry.Application.Proposal.Published;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.Proposal;
+namespace Foundry.Application.Proposal;
 
 /// <summary>
 /// A proposed contract as the catalogue may show it, told by the contract itself (EP-001-S15, FR-107): its flow, its team
@@ -17,7 +18,7 @@ internal sealed class ProposedApiReading : IProposedContractRecording
     private ProposedContractContent? content;
     private ReviewTimeline? timeline;
 
-    internal static ProposedApiViewModel Of(ProposedContract contract)
+    internal static ProposedApi Of(ProposedContract contract)
     {
         var reading = new ProposedApiReading();
         contract.RecordTo(reading);
@@ -30,10 +31,10 @@ internal sealed class ProposedApiReading : IProposedContractRecording
 
     public void Timeline(ReviewTimeline timeline) => this.timeline = timeline;
 
-    private ProposedApiViewModel ViewModel()
+    private ProposedApi ViewModel()
     {
         var ruling = timeline!.Ruling;
-        return new ProposedApiViewModel(
+        return new ProposedApi(
             content!.Flow.Name.Value,
             teamSpace!,
             Version,

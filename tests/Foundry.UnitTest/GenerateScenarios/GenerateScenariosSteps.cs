@@ -51,7 +51,7 @@ public sealed class GenerateScenariosSteps
         check = new CheckScenarioFileUseCase(contractReader, scenarioLinks);
         var microcks = new InMemorySources();
         propose = new ProposeScenarioExamplesUseCase(
-            new ApiChangeRights(new ApiOwnership(microcks, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(microcks))), contractReader),
+            new OwnedApis(microcks, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(microcks)), contractReader),
             new GenerateExamplesFromScenariosUseCase(
                 new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
                 contractReader,

@@ -9,7 +9,7 @@ namespace Foundry.Application.Design;
 /// holds no such API.
 /// </summary>
 public sealed class ProposeImportedApiExamplesUseCase(
-    ApiOwnership ownership,
+    IOwnedApis ownership,
     RetrieveImportedContractUseCase contracts,
     GenerateExamplesUseCase generateExamples)
 {

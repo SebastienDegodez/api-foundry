@@ -1,5 +1,4 @@
 using Foundry.Application.Shared.Design;
-using Foundry.Application.Shared.Proposal;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 
@@ -7,7 +6,7 @@ namespace Foundry.Application.Catalogue;
 
 /// <summary>
 /// Handles <see cref="ProjectCatalogueCommand"/>: reads every REST, Events and GraphQL API Microcks serves with its
-/// protocol, its owner (API ownership rule) and its import date (<see cref="ApiOwnership.Served"/>), and writes the internal
+/// protocol, its owner (API ownership rule) and its import date (<see cref="IOwnedApis.Served"/>), and writes the internal
 /// view of the catalogue, one entry per API name, dated by the clock of the pass (FR-101, FR-102); when Microcks does not
 /// answer, the pass fails and writes nothing, so the last catalogue stays. Each REST entry kept is measured by
 /// <see cref="RestApiIndicators"/>: audited when its contract changed (EP-001-S03), dated by the pass: the internal view
@@ -23,7 +22,7 @@ namespace Foundry.Application.Catalogue;
 /// nor compared, with the dated review and the shape of its proposed contract (EP-001-S15, FR-107).
 /// </summary>
 public sealed class ProjectCatalogueUseCase(
-    ApiOwnership ownership,
+    IOwnedApis ownership,
     RestApiIndicators indicators,
     ICatalogueStoreGateway store,
     TimeProvider clock,
@@ -50,21 +49,14 @@ public sealed class ProjectCatalogueUseCase(
     };
 
     /// <summary>The API without contract a contract proposed from traffic stands for, owned by the team that received it.</summary>
-    private static CatalogueEntry WithoutContract(ProposedApiViewModel proposed) => CatalogueEntry.WithoutContract(
+    private static CatalogueEntry WithoutContract(ProposedApiRecord proposed) => CatalogueEntry.WithoutContract(
         new ServedApi(ApiIdentity.Of(proposed.Api, proposed.Version), ApiProtocol.Rest),
         ApiOwner.Of([proposed.TeamSpace]),
         new ContractProposal(
-            new ProposalReview(StateOf(proposed.State), new ReviewDates(proposed.ProposedAt, proposed.DecidedAt)),
+            new ProposalReview(proposed.State, new ReviewDates(proposed.ProposedAt, proposed.DecidedAt)),
             new ProposedShape([.. proposed.Operations.Select(operation => new ShapeOperation(
                 new ShapeRoute(operation.Method, operation.Path),
-                [.. operation.Fields.Select(field => new ShapeField(new FieldSpot(field.Place, field.Path), new FieldKind(field.Required, field.Types)))]))])));
-
-    private static ProposalReviewState StateOf(ProposedApiState state) => state switch
-    {
-        ProposedApiState.Accepted => ProposalReviewState.Accepted,
-        ProposedApiState.Rejected => ProposalReviewState.Rejected,
-        _ => ProposalReviewState.InReview,
-    };
+                [.. operation.Fields.Select(field => new ShapeField(new FieldSpot(field.Place, field.Path), new FieldKind(field.Required, [.. field.Types])))]))])));
 
     /// <summary>The names of these entries Microcks holds in one version alone.</summary>
     private static IEnumerable<ApiName> FirstVersionsOf(CatalogueEntries entries) =>

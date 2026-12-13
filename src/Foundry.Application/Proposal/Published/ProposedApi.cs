@@ -1,6 +1,6 @@
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.Proposal;
+namespace Foundry.Application.Proposal.Published;
 
 /// <summary>
 /// Published language: a contract proposed from the traffic of a flow without a contract, as any internal team may read it
@@ -8,7 +8,7 @@ namespace Foundry.Application.Shared.Proposal;
 /// was proposed, the state of its review and when it was decided, and its shape: its operations with their fields and
 /// types. Never the reason of a decision, never who decided, never the calls counted.
 /// </summary>
-public sealed record ProposedApiViewModel(
+public sealed record ProposedApi(
     string Api,
     TeamSpaceId TeamSpace,
     string Version,

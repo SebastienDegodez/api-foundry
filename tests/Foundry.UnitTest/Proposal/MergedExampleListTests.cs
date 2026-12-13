@@ -1,5 +1,6 @@
 using System.Globalization;
 using Foundry.Application.Proposal;
+using Foundry.Application.Proposal.Published;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.UnitTest.DeliveredExamples;
@@ -13,7 +14,7 @@ namespace Foundry.UnitTest.Proposal;
 /// the reviewer and the instant of the review only for an example a person accepted, the status of its response and the
 /// kinds of origin of its values.
 /// </summary>
-public sealed class ListMergedExamplesTests
+public sealed class MergedExampleListTests
 {
     private static readonly TeamSpaceId Payments = new("payments-team");
     private static readonly TeamSpaceId Claims = new("claims-team");
@@ -69,7 +70,7 @@ public sealed class ListMergedExamplesTests
 
     private static DateTimeOffset At(string text) => DateTimeOffset.Parse(text, CultureInfo.InvariantCulture);
 
-    private IReadOnlyList<MergedExampleViewModel> List() => new ListMergedExamplesUseCase(journal).Handle(new ListMergedExamplesQuery());
+    private IReadOnlyList<MergedExampleFact> List() => new MergedExampleList(journal).Merged();
 
     private void Deliver(TeamSpaceId team, (string Number, string Example, ExampleAcceptance Acceptance) opened, (PullRequestState State, string At)? settled)
     {

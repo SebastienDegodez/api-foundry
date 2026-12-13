@@ -45,7 +45,7 @@ Context: Test design. Trigger: the person opens the Sources screen (zone 2) or t
 | --- | --- | --- | --- |
 | Trigger | Query | `BindTrafficFlows` (`Foundry.Application.Design`) | `TeamSpaceId: TeamSpaceId` |
 | Reads | Query | `ListObservedExchanges` (Traffic observation) | the exchanges kept, each with its service and host |
-| Reads | Query | `ListTeamContracts` (Test design), `ApiOwnership` | the contracts of the team space, each with its owner; the Microcks labels of each API |
+| Reads | Query | `ListTeamContracts` (Test design), `IOwnedApis` | the contracts of the team space, each with its owner; the Microcks labels of each API |
 | Reads | Query | `ITeamSpaceMappings.TrafficOf` (Team context) | `MappedFlows`: `Flows: list of MappedFlow` (`Service: text`, `ApiName: text`, `ApiVersion: text`) |
 | Outcome | Read Model | `TrafficFlowBindings` | `Apis: list of ApiCorrespondenceView` (`ApiName`, `ApiVersion`, `Correspondences: list of (Rule, Name)`, `Flows: list of BoundFlowView (Service, Rule, Exchanges: count)`), `Unmatched: list of UnmatchedFlowView` (`Service`, `Host: optional text`, `Exchanges: count`), `Unlisted: count`, `Unnamed: count`, `Unreached: list of text` |
 

@@ -8,6 +8,7 @@ using Foundry.Infrastructure.Design;
 // context's published queries as a composition root wires them; every gateway is the in-memory CorrectionSources (the forge
 // included) and the journal is the in-memory InMemoryContractChangeJournal. The scenarios that open the pull request of the
 // correction enter through OpenContractCorrectionPullRequestUseCase.
+using Foundry.UnitTest.NominalExamples;
 using System.Diagnostics.CodeAnalysis;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Proposal;
@@ -78,7 +79,7 @@ public sealed class ContractCorrectionSteps
 
     public ContractCorrectionSteps()
     {
-        var ownership = new ApiOwnership(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)));
+        var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
         var declaredFiles = new TeamSpaceContracts(sources);
         var declaration = new RepositoryDeclaration(sources);
         var owned = new OwnedAudits(sources, ownership, new TeamDeclaredRepositories(declaredFiles), new TeamPrimarySources(new TeamSpacePrimarySources(new GitIsPrimary())));

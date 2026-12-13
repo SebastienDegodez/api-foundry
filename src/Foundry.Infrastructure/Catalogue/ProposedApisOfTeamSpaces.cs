@@ -1,13 +1,28 @@
 using Foundry.Application.Catalogue;
-using Foundry.Application.Shared.Proposal;
+using Foundry.Application.Proposal.Published;
+using Foundry.Domain.Catalogue;
 
 namespace Foundry.Infrastructure.Catalogue;
 
 /// <summary>
-/// The contracts proposed from traffic in every team space, as the pass of the catalogue reads them (EP-001-S15): the
-/// published query of Proposal and decision, <see cref="ListProposedApisUseCase"/>.
+/// The contracts proposed from traffic in every team space, as the pass of the catalogue reads them (EP-001-S15): translates
+/// the published query of Proposal and decision, <see cref="IProposedApis"/>, into the catalogue's own records.
 /// </summary>
-public sealed class ProposedApisOfTeamSpaces(ListProposedApisUseCase proposed) : IProposedApisGateway
+public sealed class ProposedApisOfTeamSpaces(IProposedApis proposed) : IProposedApisGateway
 {
-    public IReadOnlyList<ProposedApiViewModel> Proposed() => proposed.Handle(new ListProposedApisQuery());
+    public IReadOnlyList<ProposedApiRecord> Proposed() =>
+    [
+        .. proposed.Proposed().Select(api => new ProposedApiRecord(
+            api.Api, api.TeamSpace, api.Version, api.ProposedAt, StateOf(api.State), api.DecidedAt,
+            [.. api.Operations.Select(operation => new ProposedOperationRecord(
+                operation.Method, operation.Path,
+                [.. operation.Fields.Select(field => new ProposedFieldRecord(field.Place, field.Path, field.Required, field.Types))]))])),
+    ];
+
+    private static ProposalReviewState StateOf(ProposedApiState state) => state switch
+    {
+        ProposedApiState.Accepted => ProposalReviewState.Accepted,
+        ProposedApiState.Rejected => ProposalReviewState.Rejected,
+        _ => ProposalReviewState.InReview,
+    };
 }
