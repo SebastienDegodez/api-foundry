@@ -43,4 +43,16 @@ Without a contract: start Greenhouse under another name, `GREENHOUSE_SERVICE_NAM
 Its flow is listed as unmatched: confirm its path patterns in **Sources**, then **Generate › Contract from traffic**
 builds the contract from what was observed.
 
+Greenhouse publishes on port 8090; `GREENHOUSE_PORT=<port>` before the `up` when it is taken.
+
+## Step by step
+
+[walkthroughs/](walkthroughs/README.md) plays four cases, each with a guide and a script that pauses between steps:
+examples from a Gherkin feature, a contract from traffic, an existing contract completed, and Arazzo workflows
+discovered in the traffic of an insurance service (profile `insurance`, the underwriting service and its advisors).
+
+```bash
+bash samples/docker-compose/walkthroughs/1-examples-from-a-feature/play.sh
+```
+
 No forge is simulated, so pull requests cannot be opened. Details for contributors and agents: [AGENTS.md](AGENTS.md).
