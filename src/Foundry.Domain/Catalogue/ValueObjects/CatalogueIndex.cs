@@ -24,8 +24,7 @@ public sealed class CatalogueIndex
     /// <summary>The index of these APIs, their operations and their fields.</summary>
     public static CatalogueIndex Of(IEnumerable<SearchableApi> apis) =>
         new([.. apis.SelectMany(api => api.Hits())
-            .OrderBy(hit => hit.Rank())
-            .ThenBy(hit => hit.Name(), StringComparer.OrdinalIgnoreCase)
+            .OrderBy(hit => hit.Name(), StringComparer.OrdinalIgnoreCase)
             .ThenBy(hit => hit.Name(), StringComparer.Ordinal)
             .ThenBy(hit => hit.OperationName(), StringComparer.Ordinal)
             .ThenBy(hit => hit.ApiName(), StringComparer.Ordinal)

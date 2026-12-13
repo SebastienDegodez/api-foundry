@@ -54,5 +54,12 @@ public sealed class UnaccentedTests
     [Fact]
     public void AMarkNewerThanJava21IsDroppedWhereJavaKeepsIt() => Assert.Equal("", Unaccented.Of("ࢗ"));
 
+    /// <summary>
+    /// U+100E9, a Linear B ideogram beyond the BMP: kept as it is, never taken for the BMP character of its low 16 bits
+    /// (U+00E9, « é »).
+    /// </summary>
+    [Fact]
+    public void ACharacterBeyondTheBmpKeepsItsForm() => Assert.Equal("\U000100E9", Unaccented.Of("\U000100E9"));
+
     private static string Decomposed(string text) => Regex.Replace(text.Normalize(NormalizationForm.FormD), @"\p{M}", "");
 }
