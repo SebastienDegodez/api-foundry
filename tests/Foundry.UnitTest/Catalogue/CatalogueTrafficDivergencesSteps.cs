@@ -25,6 +25,7 @@ using Foundry.Domain.TeamContext;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.ContractCompatibility;
+using Foundry.Infrastructure.Design;
 using Foundry.UnitTest.TrafficCounts;
 using Reqnroll;
 
@@ -75,7 +76,7 @@ public sealed partial class CatalogueTrafficDivergencesSteps
         var threshold = new StalenessThreshold(TimeSpan.FromDays(7));
         var shapes = new YamlContractShapes();
         project = new ProjectCatalogueUseCase(
-            new ApiOwnership(sources, new IdentifyRepositoryOwnerUseCase(sources)),
+            new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
             new AuditImportedContractUseCase(
                 new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new RetrieveAuditRuleChoicesUseCase(sources))),
             new PullRequestContracts(sources),
