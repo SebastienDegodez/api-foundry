@@ -57,7 +57,7 @@ report as the new one. The complete run, which rebuilds it from scratch, runs ev
 
 Code coverage: the `.NET` job of `.github/workflows/ci.yml` collects it (`tests/coverage.config`, production assemblies
 only) and fails under 80 % of the lines. The `sonar` job sends it to SonarQube Cloud (project `api-foundry`), with the
-lcov of the web UI (`npm run test:coverage`), in one analysis of the repository; its quality gate asks 80 % of coverage
+lcov of the web UI (`npm run test:coverage`), in one analysis of the repository, `samples/` left out; its quality gate asks 80 % of coverage
 on the new code and fails `CI ok`. On `main`, a zone that did not change reuses its last report (`memory` branch,
 `coverage-dotnet/` and `coverage-webui/`). Token: GitHub OIDC (`sonarqube-auth-action`), else the `SONAR_TOKEN` secret (organisation: variable
 `SONAR_ORGANIZATION`, `sebastiendegodez` by default).
