@@ -6,9 +6,9 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Application.Shared.Design;
 
 /// <summary>
-/// The contracts found for a team space, the sources that did not answer, and the repository read (if any). Its pure
-/// statics decide the sources: the contracts Test design finds are those imported into Microcks, with their owner, and
-/// those of the repository the team declared and its administrator bound to it (§11 Isolation). A source that does not
+/// The contracts found for a team space, the sources that did not answer, and the repository read (if any). Its static
+/// <see cref="Of"/> decides the sources: the contracts Test design finds are those imported into Microcks, with their owner,
+/// and those of the repository the team declared and its administrator bound to it (§11 Isolation). A source that does not
 /// answer is named, never an error: the others are listed.
 /// </summary>
 public sealed record TeamContracts(IReadOnlyList<TeamContract> Contracts, IReadOnlyList<string> Unreached, RepositoryName? Repository)
@@ -16,7 +16,10 @@ public sealed record TeamContracts(IReadOnlyList<TeamContract> Contracts, IReadO
     /// <summary>The branch the contracts are read on.</summary>
     public const string Main = "main";
 
-    /// <summary>The contracts of the team space, read through <paramref name="reads"/>, the sources that did not answer named.</summary>
+    /// <summary>
+    /// The contracts of the team space, read through <paramref name="reads"/>, the sources that did not answer named. The
+    /// declaration holds no port: it reads the bindings, and decides which declared repository may be read.
+    /// </summary>
     public static TeamContracts Of(TeamSpaceId teamSpaceId, TeamContractReads reads, RepositoryDeclaration declaration)
     {
         var contracts = new List<TeamContract>();

@@ -5,9 +5,10 @@ using Foundry.Application.TeamSpace.Published;
 namespace Foundry.Application.Shared.Design;
 
 /// <summary>
-/// The reads <see cref="TeamContracts.Of"/> makes, each passed by the adapter as a delegate: a read may throw the exception
-/// that names its source as unreached (<see cref="MicrocksUnavailableException"/>, <see cref="ContractNotSupportedException"/>,
-/// <see cref="RepositoryUnavailableException"/>), and <see cref="TeamContracts.Of"/> decides what that means.
+/// The reads <see cref="TeamContracts.Of"/> makes, each passed by the adapter as a delegate: a read may throw
+/// <see cref="MicrocksUnavailableException"/> or <see cref="RepositoryUnavailableException"/>, which names its source as
+/// unreached, or <see cref="ContractNotSupportedException"/>, which only skips the one contract it names; and
+/// <see cref="TeamContracts.Of"/> decides what each means.
 /// </summary>
 public sealed record TeamContractReads(
     Func<IReadOnlyList<OwnedApi>> Imported,

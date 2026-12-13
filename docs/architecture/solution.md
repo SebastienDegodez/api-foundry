@@ -94,7 +94,7 @@ Run the heavy parts from the repository root, one at a time on a shared machine:
 
 ### HAR import (EP-012-S02)
 
-`Foundry.Infrastructure/HarImport/HarRecordings` reads a HAR file for `ImportHarFileUseCase` (`IRecordingReaderGateway`) with its bounds and refusals (`RecordingTooLarge`, `RecordingNotReadable`, `RecordingFieldRepeated`), token by token over `Utf8JsonReader` (`HarJson`), its URLs read by `System.Uri` and its base64 bodies by `Convert.FromBase64String`. `HarImport/HarRecordingsTests` runs on the `pastry-session-har` reference files. `har-import.feature` runs through `HarImport/HarImportSteps`, `IApiHosts` composed from Test design's open host service `Shared/Design/ListServedHostsUseCase` (port `IContractServers`, an in-memory double in the tests); S6 and S11 read the traffic candidates and propose them through `ProposeTrafficExamplesUseCase`.
+`Foundry.Infrastructure/HarImport/HarRecordings` reads a HAR file for `ImportHarFileUseCase` (`IRecordingReaderGateway`) with its bounds and refusals (`RecordingTooLarge`, `RecordingNotReadable`, `RecordingFieldRepeated`), token by token over `Utf8JsonReader` (`HarJson`), its URLs read by `System.Uri` and its base64 bodies by `Convert.FromBase64String`. `HarImport/HarRecordingsTests` runs on the `pastry-session-har` reference files. `har-import.feature` runs through `HarImport/HarImportSteps`, `IApiHosts` answered by `Infrastructure/Traffic/ContractServedHosts` over Test design's `Application/Design/ServedHostsOfDesign` (published `IDesignServedHosts`; port `IContractServers`, an in-memory double in the tests); S6 and S11 read the traffic candidates and propose them through `ProposeTrafficExamplesUseCase`.
 
 ### OTLP adapters (EP-012-S03)
 

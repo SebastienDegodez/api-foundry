@@ -1,4 +1,4 @@
-namespace Foundry.Application.Traffic;
+namespace Foundry.Domain.Traffic;
 
 /// <summary>
 /// A source of the team space's contracts did not answer (Microcks, the team's repository), so the hosts in the scope of

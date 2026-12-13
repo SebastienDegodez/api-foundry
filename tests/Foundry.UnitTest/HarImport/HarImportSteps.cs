@@ -1,6 +1,7 @@
 using Foundry.Application.TeamSpace;
 using Foundry.Application.Traffic.Published;
 using Foundry.Infrastructure.Design;
+using Foundry.Infrastructure.Traffic;
 // Bindings of har-import.feature.
 using Foundry.Application.Design;
 using Foundry.Application.Shared.Design;
@@ -23,8 +24,8 @@ namespace Foundry.UnitTest.HarImport;
 
 /// <summary>
 /// Bindings of har-import.feature: the scenarios enter through the use case <see cref="ImportHarFileUseCase"/> of Traffic
-/// observation, its port <see cref="IApiHosts"/> wired to Test design's <see cref="ListServedHostsUseCase"/> as the
-/// composition root wires it, and read back through <see cref="ListObservedExchangesUseCase"/> and Test design's
+/// observation, its port <see cref="IApiHosts"/> answered by <see cref="ContractServedHosts"/> over Test design's
+/// <see cref="ServedHostsOfDesign"/>, as the composition root wires them, and read back through <see cref="ListObservedExchangesUseCase"/> and Test design's
 /// <see cref="TrafficCandidates"/>, unchanged; the proposal goes through <see cref="ProposeTrafficExamplesUseCase"/>; every gateway
 /// is an in-memory double (<see cref="InMemoryTraffic"/>, <see cref="InMemoryContracts"/>,
 /// <see cref="InMemoryRecordings"/>, <see cref="InMemoryContractServers"/>). The HAR format itself is read by
@@ -57,8 +58,7 @@ public sealed class HarImportSteps
         var teamContracts = new TeamContractSourcesReader(
             new OwnedApis(contracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(contracts)), new InMemoryContractReader()), contracts,
             new TeamDeclaredContractFiles(new TeamSpaceContracts(contracts)), new RepositoryDeclaration(contracts), contracts, contracts);
-        var listServedHosts = new ListServedHostsUseCase(teamContracts, servers);
-        importHarFile = new ImportHarFileUseCase(recordings, new ServedHostsOfTestDesign(listServedHosts), traffic, traffic, traffic);
+        importHarFile = new ImportHarFileUseCase(recordings, new ContractServedHosts(new ServedHostsOfDesign(teamContracts, servers)), traffic, traffic, traffic);
         listObservedExchanges = new ListObservedExchangesUseCase(new TrafficObservations(traffic, traffic, traffic));
         trafficCandidates = TrafficProposalWiring.Candidates(contracts, contractReader, traffic);
         proposeTrafficExamples = new ProposeTrafficExamplesUseCase(
@@ -219,19 +219,4 @@ public sealed class HarImportSteps
     private Func<HarImportReport> Importing() => importing ?? throw new InvalidOperationException("no import started");
 
     private IReadOnlyList<ObservedExchange> ExchangesOf(TeamSpaceId teamSpace) => listObservedExchanges.List(teamSpace);
-
-    /// <summary>
-    /// <see cref="IApiHosts"/> answered by Test design's open host service, as the composition root wires it: a
-    /// source that did not answer refuses the import.
-    /// </summary>
-    private sealed class ServedHostsOfTestDesign(ListServedHostsUseCase listServedHosts) : IApiHosts
-    {
-        public ServedHosts ServedTo(TeamSpaceId teamSpaceId)
-        {
-            var names = listServedHosts.List(teamSpaceId);
-            return names.Unreached.Count > 0
-                ? throw new ContractSourcesUnreachableException(names.Unreached)
-                : ServedHosts.Named(names.Hosts, names.QueryKeys.Select(keys => KeyValuePair.Create(keys.Key, keys.Value.AsEnumerable())));
-        }
-    }
 }

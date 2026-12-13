@@ -105,7 +105,6 @@ public static class TrafficDesignServices
         services.TryAddSingleton<IDeclaredContractFiles, TeamDeclaredContractFiles>();
         services.TryAddSingleton<IOwnedApis, OwnedApis>();
         services.TryAddSingleton<ITeamContractSources, TeamContractSourcesReader>();
-        services.TryAddSingleton<ListTeamContractsUseCase>();
         services.TryAddSingleton<RetrieveTeamContractUseCase>();
         services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
         services.TryAddSingleton<ITeamDictionaries, TeamDictionaryFiles>();
@@ -113,7 +112,6 @@ public static class TrafficDesignServices
         services.TryAddSingleton<ITeamSpaceLinks, TeamSpaceLinks>();
         services.TryAddSingleton<ITeamSpaceTransitions, TeamSpaceTransitions>();
         services.TryAddSingleton<ITrafficMappings, TeamTrafficMappings>();
-        services.TryAddSingleton<ListServedHostsUseCase>();
 
         // The exchanges Traffic observation kept, read by Test design (E2.3).
         services.TryAddSingleton<IObservedExchanges, ObservedTrafficExchanges>();

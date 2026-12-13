@@ -1,6 +1,6 @@
+using Foundry.Application.Design;
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Design;
-using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -27,7 +27,7 @@ public sealed class ServedHostsTests
             new OwnedApis(contracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(contracts)), new InMemoryContractReader()), contracts,
             new TeamDeclaredContractFiles(new TeamSpaceContracts(contracts)), new RepositoryDeclaration(contracts), contracts, contracts);
 
-        var hosts = new ListServedHostsUseCase(teamContracts, servers).List(Bakery);
+        var hosts = new ServedHostsOfDesign(teamContracts, servers).ServedHostsOf(Bakery);
 
         Assert.Equal(["api-pastry.preprod.local"], hosts.Hosts);
     }
