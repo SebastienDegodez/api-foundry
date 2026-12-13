@@ -147,6 +147,11 @@ public sealed class CounterExampleTests
             Rules.DomainServicesReferencingAPort(Domain, Rules.PortNames));
 
     [Fact]
+    public void Command_rule_fails_on_a_handler_that_returns_a_value_or_takes_a_command_without_identifier() =>
+        Assert.Equal([Fixtures + ".Application.NamelessUseCase", Fixtures + ".Application.ReturningUseCase"],
+            Rules.CommandHandlersBreakingCqs(Application));
+
+    [Fact]
     public void Shared_rule_fails_on_a_shared_type_that_uses_a_feature() =>
         Assert.Contains(Fixtures + ".Features.Shared.SharedUsingAlpha",
             Rules.SharedUsesNoFeature(new Layer(Here, Fixtures + ".Features"), Fixtures + ".Features."));

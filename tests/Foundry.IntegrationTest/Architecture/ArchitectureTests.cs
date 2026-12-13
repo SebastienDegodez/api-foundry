@@ -114,6 +114,14 @@ public sealed class ArchitectureTests
     public void Domain_services_reference_no_port() =>
         Assert.Empty(Rules.DomainServicesReferencingAPort(Layer.Domain, Rules.PortNames, UseCaseKnownGaps.DomainServicesReferencingAPort));
 
+    /// <summary>
+    /// A command handler takes a command that carries the identifier of what it changes and returns nothing (CQS): the
+    /// API service calls the command, then the query that answers. Known gaps, to change feature by feature.
+    /// </summary>
+    [Fact]
+    public void Command_handlers_take_an_identified_command_and_return_nothing() =>
+        Assert.Empty(Rules.CommandHandlersBreakingCqs(Layer.Application, UseCaseKnownGaps.CommandHandlersBreakingCqs));
+
     /// <summary>A use case takes at most five parameters; more means it does several things. Known gaps, to split feature by feature.</summary>
     [Fact]
     public void Application_use_cases_take_at_most_five_parameters() =>
@@ -126,6 +134,7 @@ public sealed class ArchitectureTests
             .. Rules.StaleGaps(gaps => Rules.UseCasesTakingAUseCase(Layer.Application, gaps), UseCaseKnownGaps.TakingAUseCase),
             .. Rules.StaleGaps(gaps => Rules.UseCasesOverTheParameterBound(Layer.Application, 5, gaps), UseCaseKnownGaps.OverTheParameterBound),
             .. Rules.StaleGaps(SharedUsingAFeature, UseCaseKnownGaps.SharedUsingAFeature),
+            .. Rules.StaleGaps(gaps => Rules.CommandHandlersBreakingCqs(Layer.Application, gaps), UseCaseKnownGaps.CommandHandlersBreakingCqs),
             .. Rules.StaleGaps(gaps => Rules.DomainServicesReferencingAPort(Layer.Domain, Rules.PortNames, gaps),
                 UseCaseKnownGaps.DomainServicesReferencingAPort),
             .. Rules.StaleGaps(gaps => Rules.PublishedNamespaceBreaks(Layer.Application, "Foundry.Application.", "Foundry.Domain.", gaps),

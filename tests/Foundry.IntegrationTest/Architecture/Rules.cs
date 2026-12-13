@@ -205,6 +205,29 @@ internal static class Rules
             .Order(StringComparer.Ordinal),
     ];
 
+    /// <summary>
+    /// The use cases of the layer that handle a command (a <c>Handle</c> that takes a type named <c>*Command</c>) and break
+    /// CQS: the command carries no identifier of what it changes (a property typed <c>*Id</c> or <c>Guid</c>), or the handler
+    /// returns a value. A command returns nothing; a query changes nothing.
+    /// </summary>
+    public static string[] CommandHandlersBreakingCqs(Layer layer, params string[] knownGaps) =>
+    [
+        .. UseCases(layer)
+            .Where(useCase => HandlesAnInvalidCommand(useCase))
+            .Select(useCase => useCase.FullName!)
+            .Where(name => !knownGaps.Contains(name))
+            .Order(StringComparer.Ordinal),
+    ];
+
+    private static bool HandlesAnInvalidCommand(Type useCase) => useCase
+        .GetMethods(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public)
+        .Where(method => method.Name == "Handle" && method.GetParameters() is [{ ParameterType: var command }] && command.Name.EndsWith("Command", StringComparison.Ordinal))
+        .Any(method => method.ReturnType != typeof(void) || !CarriesAnIdentifier(method.GetParameters()[0].ParameterType));
+
+    private static bool CarriesAnIdentifier(Type command) => command
+        .GetProperties(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public)
+        .Any(property => property.PropertyType == typeof(Guid) || property.PropertyType.Name.EndsWith("Id", StringComparison.Ordinal));
+
     /// <summary>The known gaps of <paramref name="rule"/> that no longer break it: each must leave its list.</summary>
     public static string[] StaleGaps(Func<string[], string[]> rule, IEnumerable<string> knownGaps)
     {

@@ -175,6 +175,30 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Application
         public object Use() => new ChainedUseCase();
     }
 
+    /// <summary>A command that carries the identifier of the order it changes.</summary>
+    internal sealed record AdjustCommand(Guid OrderId);
+
+    /// <summary>A command that carries no identifier.</summary>
+    internal sealed record NamelessCommand(string Label);
+
+    /// <summary>A command handler that returns nothing and carries an identifier: allowed.</summary>
+    internal sealed class AdjustingUseCase
+    {
+        public void Handle(AdjustCommand command) { }
+    }
+
+    /// <summary>Counter-example: a command handler that returns a value.</summary>
+    internal sealed class ReturningUseCase
+    {
+        public object Handle(AdjustCommand command) => command;
+    }
+
+    /// <summary>Counter-example: a command handler whose command carries no identifier.</summary>
+    internal sealed class NamelessUseCase
+    {
+        public void Handle(NamelessCommand command) { }
+    }
+
     /// <summary>Counter-example: a use case that takes six parameters.</summary>
     internal sealed class CrowdedUseCase(object a, object b, object c, object d, object e, object f)
     {
