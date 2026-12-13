@@ -28,7 +28,7 @@ autoMerge: true
 ```
 
 - **Deny by default.** Only `autoMerge: true` allows it, read as `autoAccept` is (the last top-level line of a single YAML document, a space after the colon); it counts only while automatic acceptance is allowed with an explicit, valid threshold. An absent key, any other value, a `config.yaml` that cannot be read or holds two documents allow nothing.
-- **Only the team's own repository.** The base repository must be one the team space's settings allow (`RepositoryAccess`) and one an administrator bound to that team alone (`IdentifyRepositoryOwner`): a common repository, bound to nobody, or one bound to other teams too, is never merged automatically.
+- **Only the team's own repository.** The base repository must be one the team space's settings allow (`RepositoryAccess`) and one an administrator bound to that team alone (`ITeamSpaceRepositoryOwners`): a common repository, bound to nobody, or one bound to other teams too, is never merged automatically.
 - **Only what nobody had to look at.** The proposal is approved, holds at least one item, every item is `AutomaticallyAccepted` (none accepted, rejected or corrected by a person, none withdrawn), and its producer reported nothing on it (no note, no notice).
 - **Only what may leave.** The checks of E1.10 on what the proposal lets out pass, the secret check included, read again right before the merge.
 - **Only what Foundry pushed.** The pull request is pinned when it opens: the number the forge gave it and the commit Foundry pushed, the one the checks and the secret check saw. Foundry reads that pull request by its number and merges it only while its head is still that commit; a commit pushed since, or another pull request from the same branch (reopened or opened anew under another number), stops the merge for good.
@@ -43,7 +43,7 @@ Trigger: Foundry opened the pull request of a proposal ([Pull request delivery](
 | Prior state | Read Model | `OpenedPullRequest` | the address and the branch the forge answered, its number and the commit Foundry pushed |
 | Trigger | Command | `ScheduleAutomaticMerge` | `ProposalId`, `TeamSpaceId`, `PullRequestLocation` (base, head branch, address, `PullRequestPin`: number and pushed commit) |
 | Reads | Query (published by Team context) | `RetrieveAutomaticAcceptance` | `AutomaticAcceptanceSetting (…, MergeAllowed: yes/no)` |
-| Reads | Query (published by Team context) | `RepositoryAccess`, `IdentifyRepositoryOwner` | the team's own repository |
+| Reads | Query (published by Team context) | `RepositoryAccess`, `ITeamSpaceRepositoryOwners` | the team's own repository |
 | Reads | Gateway | `DeliveryGate` | the checks on what leaves |
 | State change | Aggregate | `AutomaticMerge` | `Awaiting`, for that proposal and pull request |
 | Outcome | Command | `MergeAutomatically` | at once |

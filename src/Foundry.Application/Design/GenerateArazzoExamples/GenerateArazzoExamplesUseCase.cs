@@ -16,13 +16,13 @@ namespace Foundry.Application.Design;
 /// </summary>
 public sealed class GenerateArazzoExamplesUseCase
 {
-    private readonly ApiChangeRights rights;
+    private readonly IOwnedApis rights;
     private readonly IGenerationSettings generationSettings;
     private readonly ArazzoInputs inputs;
     private readonly ArazzoProposal proposal;
 
     public GenerateArazzoExamplesUseCase(
-        ApiChangeRights rights,
+        IOwnedApis rights,
         IGenerationSettings generationSettings,
         IArazzoReaderGateway arazzoReader,
         IWorkflowContractsGateway workflowContracts,

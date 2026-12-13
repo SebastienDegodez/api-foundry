@@ -53,7 +53,7 @@ public sealed partial class LlmSimulationSteps
     public LlmSimulationSteps()
     {
         generateExamples = new GenerateExamplesUseCase(
-            new TeamGenerationSettings(new TeamSpaceSettings(SeededTeamFolder(), ITeamAiChoicesGateway.None())),
+            new TeamGenerationSettings(new TeamSpaceSettings(SeededTeamFolder(), new NoTeamAiChoices())),
             contractReader,
             writer,
             new ProposalSubmissions(new SubmitProposalUseCase(proposals)),

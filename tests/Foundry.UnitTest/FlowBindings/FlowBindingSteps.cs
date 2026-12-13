@@ -1,3 +1,5 @@
+using Foundry.Application.TeamSpace.Published;
+using Foundry.UnitTest.TeamSpace;
 using Foundry.Application.Traffic;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
@@ -28,6 +30,7 @@ using Reqnroll;
 using static Foundry.Application.ContractAudits.ContractSourceListViewModel;
 using static Foundry.Application.Design.TrafficFlowBindingsViewModel;
 using ContractReferences = Foundry.Domain.Contract.ContractReferences;
+using Foundry.Application.TeamSpace;
 
 namespace Foundry.UnitTest.FlowBindings;
 
@@ -67,12 +70,12 @@ public sealed class FlowBindingSteps
 
     public FlowBindingSteps()
     {
-        var ownership = new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources)));
-        var declaredFiles = new RetrieveDeclaredContractFilesUseCase(sources);
+        var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
+        var declaredFiles = new TeamSpaceContracts(sources);
         var teamContracts = new TeamContractSources(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), new RepositoryDeclaration(sources), sources, sources);
-        var primarySource = new TeamPrimarySources(new RetrievePrimarySourceUseCase(new Designations(designations)));
+        var primarySource = new TeamPrimarySources(new TeamSpacePrimarySources(new Designations(designations)));
         var flows = new TrafficFlows(
-            teamContracts, contractReader, sources, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new InMemoryTrafficMappings(mappings))));
+            teamContracts, contractReader, sources, new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new InMemoryTrafficMappings(mappings))));
         var observedExchanges = new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic));
         bindTrafficFlows = new BindTrafficFlowsUseCase(flows, observedExchanges);
         trafficCandidates = new TrafficCandidates(flows, observedExchanges, new NoPathDecisions());
@@ -80,7 +83,7 @@ public sealed class FlowBindingSteps
         auditContracts = new AuditContractsUseCase(
             new DesignTeamContracts(new ListTeamContractsUseCase(teamContracts)),
             sources,
-            new TeamRulesets(new TeamAuditRuleChoices(new RetrieveAuditRuleChoicesUseCase(new NoAuditRuleChoices()))),
+            new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(new NoAuditRuleChoices()))),
             new StoppedClock(),
             sources,
             ownedAudits,

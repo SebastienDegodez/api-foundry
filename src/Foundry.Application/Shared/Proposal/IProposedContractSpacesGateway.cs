@@ -6,7 +6,7 @@ namespace Foundry.Application.Shared.Proposal;
 /// Port: the team spaces whose contracts proposed from traffic a store keeps (FR-107), so that a reading of the whole
 /// instance, the catalogue's, asks each of them through <see cref="Foundry.Domain.Proposal.IProposedContractRepository"/>,
 /// which reads one team space at a time (P-I4). Kept in Application: it serves the published query
-/// <see cref="ListProposedApisUseCase"/> only, never a command of the aggregate.
+/// <c>Proposal.Published.IProposedApis</c> only, never a command of the aggregate.
 /// </summary>
 public interface IProposedContractSpacesGateway
 {

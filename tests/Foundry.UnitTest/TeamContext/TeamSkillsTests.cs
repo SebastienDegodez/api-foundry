@@ -1,3 +1,4 @@
+using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 
 namespace Foundry.UnitTest.TeamContext;

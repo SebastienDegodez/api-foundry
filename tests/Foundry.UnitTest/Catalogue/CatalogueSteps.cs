@@ -1,10 +1,12 @@
+using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.Design;
 // Bindings of api-catalogue.feature: the catalogue of the portal at the use-case level (EP-001-S01, FR-101, FR-102). A
 // pass of the projection (ProjectCatalogueUseCase) reads the APIs of Microcks with their owner, through the real API
-// ownership rule (ApiOwnership, IdentifyRepositoryOwnerUseCase), and keeps the catalogue; Karim reads it
+// ownership rule (OwnedApis, TeamSpaceRepositoryOwners), and keeps the catalogue; Karim reads it
 // (ReadCatalogueUseCase). Microcks, the bindings and the store are the in-memory doubles of CatalogueSources; the clock
 // of the pass is fixed. The dates are read in UTC.
+using Foundry.UnitTest.NominalExamples;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Foundry.Application.Catalogue;
@@ -38,9 +40,9 @@ public sealed class CatalogueSteps
     {
         var shapes = new YamlContractShapes();
         var audits = new AuditImportedContractUseCase(
-            new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new TeamAuditRuleChoices(new RetrieveAuditRuleChoicesUseCase(sources))));
+            new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources))));
         project = new ProjectCatalogueUseCase(
-            new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
+            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
             new RestApiIndicators(
                 new ContractGovernanceAudits(audits),
                 new ProposedVersionComparer(

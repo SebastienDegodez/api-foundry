@@ -45,7 +45,7 @@ public sealed class TeamSpaceSteps
         retrieveSeed = new RetrieveGenerationSeedUseCase(teamFolder);
         listDictionaries = new ListDictionariesUseCase(teamFolder);
         generateExamples = new GenerateExamplesUseCase(
-            new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, ITeamAiChoicesGateway.None())),
+            new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             contractReader,
             new ExamplesEchoWriter(),
             new ProposalSubmissions(new SubmitProposalUseCase(proposals)),

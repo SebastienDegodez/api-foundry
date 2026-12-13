@@ -1,14 +1,14 @@
 using Foundry.Application.Design;
-using Foundry.Application.Shared.TeamContext;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Infrastructure.Design;
 
 /// <summary>
-/// Test design's port <see cref="IDisabledAlgorithms"/> answered by Team context's open host service
-/// <see cref="RetrieveDisabledAlgorithmsUseCase"/> (E1.12): the read is delegated to it.
+/// Test design's port <see cref="IDisabledAlgorithms"/> answered by Team context's published query
+/// <see cref="ITeamSpaceSettings"/> (E1.12): the read is delegated to it.
 /// </summary>
-public sealed class TeamDisabledAlgorithms(RetrieveDisabledAlgorithmsUseCase disabled) : IDisabledAlgorithms
+public sealed class TeamDisabledAlgorithms(ITeamSpaceSettings settings) : IDisabledAlgorithms
 {
-    public DisabledAlgorithms Of(TeamSpaceId teamSpaceId) => disabled.Handle(new RetrieveDisabledAlgorithmsQuery(teamSpaceId));
+    public DisabledAlgorithms Of(TeamSpaceId teamSpaceId) => settings.DisabledAlgorithmsOf(teamSpaceId);
 }

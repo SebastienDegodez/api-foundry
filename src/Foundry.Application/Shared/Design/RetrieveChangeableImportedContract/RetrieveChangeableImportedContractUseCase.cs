@@ -8,7 +8,7 @@ namespace Foundry.Application.Shared.Design;
 /// ownership rule (§11 Isolation): the owner of that API decides before its contract is read, whatever API its text
 /// describes (<c>ApiOwnedByAnotherTeam</c>, <c>ApiOwnerUnknown</c>).
 /// </summary>
-public sealed class RetrieveChangeableImportedContractUseCase(ApiOwnership ownership, RetrieveImportedContractUseCase contracts)
+public sealed class RetrieveChangeableImportedContractUseCase(IOwnedApis ownership, RetrieveImportedContractUseCase contracts)
 {
     public ContractDocument Retrieve(TeamSpaceId teamSpaceId, ApiIdentity api)
     {

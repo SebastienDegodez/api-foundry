@@ -283,7 +283,7 @@ public sealed class ProposalAcceptedByMicrocksSteps
         var proposals = new InMemoryProposalRepository();
         var checks = new ParsedDeliveryChecks();
         var run = new RunPipelineGenerationUseCase(
-            new OpenApiContractReader(), new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, ITeamAiChoicesGateway.None())), new Writer(writtenInstead), new NoAlgorithms(), new DigestDrawSource(),
+            new OpenApiContractReader(), new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())), new Writer(writtenInstead), new NoAlgorithms(), new DigestDrawSource(),
             proposals, new ProposalSubmissions(new SubmitProposalUseCase(proposals)), DeliveryGates.Gate(DeliveryGates.KeepFiles, checks), new FixedArchiveWriter(), new YamlContractOutlines());
         return run.Run(new RunPipelineGenerationCommand("proposal-" + runs.Count, TeamSpace, Contract(), []));
     }

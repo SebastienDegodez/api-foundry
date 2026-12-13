@@ -11,7 +11,7 @@ namespace Foundry.Application.Shared.ContractAudits;
 /// </summary>
 public sealed class OwnedAudits(
     IContractAuditsGateway audits,
-    ApiOwnership ownership,
+    IOwnedApis ownership,
     IDeclaredRepositories declared,
     IPrimarySources primarySource)
 {
