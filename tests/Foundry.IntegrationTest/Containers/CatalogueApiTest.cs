@@ -15,6 +15,7 @@ using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Forges;
 using Foundry.Infrastructure.Microcks;
+using Foundry.Infrastructure.OpenApi;
 using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.TeamContext;
 using Foundry.IntegrationTest.Api;
@@ -73,7 +74,7 @@ public sealed class CatalogueApiTest(SharedInfrastructure infrastructure) : ICla
         var folder = Directory.CreateTempSubdirectory("foundry-catalogue-");
         var store = new FileCatalogueStore(folder.FullName);
         var microcksContracts = new MicrocksRestContracts(microcks, TimeSpan.FromSeconds(10), MicrocksServiceAccount.Anonymous());
-        var ownership = new ApiOwnership(microcksContracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(ConfiguredTeamBindings.Of(null, null))));
+        var ownership = new OwnedApis(microcksContracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(ConfiguredTeamBindings.Of(null, null))), new OpenApiContractReader());
         var audits = new AuditImportedContractUseCase(
             new RetrieveImportedContractTextUseCase(microcksContracts),
             new YamlContractOutlines(),

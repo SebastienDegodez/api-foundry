@@ -50,6 +50,7 @@ public static class ContractAuditServices
         services.TryAddSingleton<TeamRulesets>();
         services.TryAddSingleton<IDeclaredRepositories, TeamDeclaredRepositories>();
         services.TryAddSingleton<ITeamContracts, DesignTeamContracts>();
+        services.TryAddSingleton<IOwnedApis, OwnedApis>();
         services.TryAddSingleton<OwnedAudits>();
         services.TryAddSingleton<TeamContractSources>();
         services.TryAddSingleton<ListTeamContractsUseCase>();

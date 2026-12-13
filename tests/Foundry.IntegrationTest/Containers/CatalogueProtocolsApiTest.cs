@@ -15,6 +15,7 @@ using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Forges;
 using Foundry.Infrastructure.Microcks;
+using Foundry.Infrastructure.OpenApi;
 using Foundry.Infrastructure.TeamContext;
 using Foundry.IntegrationTest.Api;
 using Microsoft.AspNetCore.Hosting;
@@ -108,8 +109,7 @@ public sealed class CatalogueProtocolsApiTest(SharedInfrastructure infrastructur
             var clock = new FixedTime(Pass);
             var contracts = new MicrocksRestContracts(
                 microcks, TimeSpan.FromSeconds(10), MicrocksServiceAccount.Anonymous(), new ImporterRepositories(new Uri(GitHub), new Uri("https://dev.azure.com")), new ConsoleImporterLog());
-            var ownership = new ApiOwnership(
-                contracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(ConfiguredTeamBindings.Of("logistics-team=acme/logistics-contracts,warehouse-team=acme/stock-legacy", null))));
+            var ownership = new OwnedApis(contracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(ConfiguredTeamBindings.Of("logistics-team=acme/logistics-contracts,warehouse-team=acme/stock-legacy", null))), new OpenApiContractReader());
             var audits = new AuditImportedContractUseCase(
                 new RetrieveImportedContractTextUseCase(contracts),
                 new YamlContractOutlines(),

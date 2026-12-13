@@ -7,6 +7,7 @@ using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Catalogue;
 using Foundry.Infrastructure.ContractCompatibility;
+using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Forges;
 using Foundry.Infrastructure.Settings;
 using Foundry.Infrastructure.Stores;
@@ -61,6 +62,7 @@ public static class CatalogueServices
         // EP-001-S15: the APIs without contract, through the contracts Proposal and decision proposed from traffic.
         services.TryAddSingleton<IProposedApisGateway, ProposedApisOfTeamSpaces>();
         services.TryAddSingleton<RestApiIndicators>();
+        services.TryAddSingleton<IOwnedApis, OwnedApis>();
         services.TryAddSingleton<ProjectCatalogueUseCase>();
         services.TryAddSingleton<ReadCatalogueUseCase>();
         services.TryAddSingleton<ReadApiChangesUseCase>();

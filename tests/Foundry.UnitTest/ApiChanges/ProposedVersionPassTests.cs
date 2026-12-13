@@ -12,6 +12,7 @@ using Foundry.Domain.TeamContext;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.UnitTest.Catalogue;
+using Foundry.UnitTest.NominalExamples;
 
 namespace Foundry.UnitTest.ApiChanges;
 
@@ -42,7 +43,7 @@ public sealed class ProposedVersionPassTests
     {
         var shapes = new YamlContractShapes();
         project = new ProjectCatalogueUseCase(
-            new ApiOwnership(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources))),
+            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
             new RestApiIndicators(
                 new ContractGovernanceAudits(new AuditImportedContractUseCase(
                     new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources))))),

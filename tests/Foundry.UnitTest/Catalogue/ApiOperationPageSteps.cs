@@ -8,6 +8,7 @@ using Foundry.Application.TeamSpace;
 // tests/Resources/reference/api-operations. The real Microcks is read by the walking skeleton of Foundry.IntegrationTest.
 // The clocks of the passes and of the reading are fixed; the dates are read in UTC. The page writes each type in French
 // from the facts Foundry gives (webui, Q3): the types the steps name in French are those facts, as FrenchTypes lists them.
+using Foundry.UnitTest.NominalExamples;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.Json;
@@ -84,7 +85,7 @@ public sealed class ApiOperationPageSteps
     {
         var shapes = new YamlContractShapes();
         project = new ProjectCatalogueUseCase(
-            new ApiOwnership(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources))),
+            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
             new RestApiIndicators(
                 new ContractGovernanceAudits(new AuditImportedContractUseCase(
                     new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources))))),

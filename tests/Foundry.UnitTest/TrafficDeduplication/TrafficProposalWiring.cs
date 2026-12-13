@@ -23,7 +23,7 @@ internal static class TrafficProposalWiring
     public static TrafficCandidates Candidates<TTraffic>(InMemoryContracts contracts, InMemoryContractReader contractReader, TTraffic traffic)
         where TTraffic : TimeProvider, IExchangeLog, ITeamTrafficSettingsGateway
     {
-        var ownership = new ApiOwnership(contracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(contracts)));
+        var ownership = new OwnedApis(contracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(contracts)), new InMemoryContractReader());
         var teamContracts = new TeamContractSources(
             ownership, contracts, new TeamDeclaredContractFiles(new TeamSpaceContracts(contracts)), new RepositoryDeclaration(contracts), contracts, contracts);
         var flows = new TrafficFlows(teamContracts, contractReader, contracts, new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings())));

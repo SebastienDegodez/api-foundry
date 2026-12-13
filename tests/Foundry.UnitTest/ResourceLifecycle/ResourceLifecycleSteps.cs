@@ -158,7 +158,7 @@ public sealed partial class ResourceLifecycleSteps
     [When(@"Claire construit les workflows d'Order API 2.0")]
     public void ClaireBuildsTheWorkflows() =>
         composed = new ComposeScenarioWorkflowsUseCase(
-            new ApiChangeRights(new ApiOwnership(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources))), contractReader),
+            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), contractReader),
             new PreparedWorkflowContracts(orderApi.Contract),
             new ScenarioFeatureReader(new ClaireFeatures()),
             TeamInputs.Of(PaymentsTeam, links, teamFolder, traffic),

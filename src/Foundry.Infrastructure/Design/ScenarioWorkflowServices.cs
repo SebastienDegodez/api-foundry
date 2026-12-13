@@ -27,6 +27,7 @@ public static class ScenarioWorkflowServices
         services.TryAddSingleton<IWorkflowTeamInputsGateway, TeamWorkflowInputs>();
         services.TryAddSingleton<ScenarioFeatureReader>();
         services.TryAddSingleton<WorkflowViewBuilder>();
+        services.TryAddSingleton<IOwnedApis, OwnedApis>();
         services.TryAddSingleton<ComposeScenarioWorkflowsUseCase>();
         services.TryAddSingleton<ProposeContractLinksUseCase>();
         services.TryAddSingleton<PreviewScenarioWorkflowsUseCase>();

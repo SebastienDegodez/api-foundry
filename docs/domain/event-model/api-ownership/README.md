@@ -39,7 +39,7 @@ Rules:
 
 ## Tell the owner of each API
 
-Context: Test design (`ApiOwnership`, `Foundry.Application.Shared.Design`). Trigger: any list or change of an API.
+Context: Test design (`IOwnedApis`, `Foundry.Application.Shared.Design`). Trigger: any list or change of an API.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |

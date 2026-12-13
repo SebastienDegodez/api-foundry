@@ -10,6 +10,7 @@ using Foundry.Infrastructure.Design;
 // the store of the catalogue are the in-memory doubles of CatalogueSources: Microcks holds, for each API imported, the text
 // of its contract from tests/Resources/reference/api-catalogue. The real Microcks is read by the walking skeleton and the
 // adapter tests of Foundry.IntegrationTest. The clocks of the passes and of the reading are fixed; the dates are read in UTC.
+using Foundry.UnitTest.NominalExamples;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.Json;
@@ -81,7 +82,7 @@ public sealed class CatalogueAuditSummarySteps
             new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources))));
         var shapes = new YamlContractShapes();
         project = new ProjectCatalogueUseCase(
-            new ApiOwnership(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources))),
+            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
             new RestApiIndicators(
                 new ContractGovernanceAudits(audits),
                 new ProposedVersionComparer(

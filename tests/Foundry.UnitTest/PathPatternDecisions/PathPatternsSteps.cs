@@ -46,7 +46,7 @@ public sealed partial class PathPatternsSteps
     {
         var observedExchanges = new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic));
         var teamContracts = new TeamContractSources(
-            new ApiOwnership(contracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(contracts))),
+            new OwnedApis(contracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(contracts)), new InMemoryContractReader()),
             contracts,
             new TeamDeclaredContractFiles(new TeamSpaceContracts(contracts)),
             new RepositoryDeclaration(contracts),

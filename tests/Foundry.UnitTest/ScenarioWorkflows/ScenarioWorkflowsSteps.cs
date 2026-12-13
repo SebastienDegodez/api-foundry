@@ -60,7 +60,7 @@ public sealed class ScenarioWorkflowsSteps
     public ScenarioWorkflowsSteps()
     {
         compose = new ComposeScenarioWorkflowsUseCase(
-            new ApiChangeRights(new ApiOwnership(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources))), contractReader),
+            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), contractReader),
             new PreparedWorkflowContracts(orderApi.Contract),
             new ScenarioFeatureReader(features),
             TeamInputs.Of(PaymentsTeam, links, new InMemoryTeamFolder(), traffic, mappings),

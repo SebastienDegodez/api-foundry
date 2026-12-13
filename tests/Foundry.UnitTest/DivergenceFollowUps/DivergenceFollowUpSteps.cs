@@ -98,7 +98,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     [MemberNotNull(nameof(decide), nameof(followUps), nameof(proposeTest), nameof(preview), nameof(openPullRequest))]
     private void Wire()
     {
-        var ownership = new ApiOwnership(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)));
+        var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
         var declaredFiles = new TeamSpaceContracts(sources);
         var teamContracts = new TeamContractSources(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), new RepositoryDeclaration(sources), sources, sources);
         var flows = new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new OrdersMapping())));

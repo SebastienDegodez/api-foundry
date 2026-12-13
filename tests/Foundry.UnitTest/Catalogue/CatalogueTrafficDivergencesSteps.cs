@@ -9,6 +9,7 @@ using Foundry.Application.TeamSpace;
 // counts (SharedCountsVolume) and the decisions the in-memory journal DecidedDivergences; the file adapters are proven by
 // their own tests and the host test of the walking skeleton. Each count is kept as the counting pass of a replica writes
 // it: names and numbers only. The pass and the reading run at one fixed clock; the hours are UTC.
+using Foundry.UnitTest.NominalExamples;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -77,7 +78,7 @@ public sealed partial class CatalogueTrafficDivergencesSteps
         var threshold = new StalenessThreshold(TimeSpan.FromDays(7));
         var shapes = new YamlContractShapes();
         project = new ProjectCatalogueUseCase(
-            new ApiOwnership(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources))),
+            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
             new RestApiIndicators(
                 new ContractGovernanceAudits(new AuditImportedContractUseCase(
                     new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources))))),

@@ -7,6 +7,7 @@ using Foundry.Application.TeamSpace;
 // query IProposedApis) and the adapter of the catalogue (ProposedApisOfTeamSpaces). A pass of the projection
 // (ProjectCatalogueUseCase) reads them beside the APIs of the in-memory Microcks of CatalogueSources and keeps the
 // catalogue; Karim reads it (ReadCatalogueUseCase, ReadProposedContractUseCase). The dates are read in UTC.
+using Foundry.UnitTest.NominalExamples;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.Json;
@@ -60,7 +61,7 @@ public sealed class CatalogueWithoutContractSteps : IDisposable
         var shapes = new YamlContractShapes();
         var store = new FileProposedContractStore(decisions);
         project = new ProjectCatalogueUseCase(
-            new ApiOwnership(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources))),
+            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
             new RestApiIndicators(
                 new ContractGovernanceAudits(new AuditImportedContractUseCase(
                     new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources))))),

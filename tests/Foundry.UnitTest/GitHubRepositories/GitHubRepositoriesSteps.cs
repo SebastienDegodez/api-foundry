@@ -89,7 +89,7 @@ public sealed class GitHubRepositoriesSteps
         openPullRequest = new OpenPullRequestUseCase(proposals, proposals, gate, forge, access, new ProposalRepositoryOwners(owners));
         var repositoryOwners = new TeamRepositoryOwners(owners);
         proposeRepositoryExamples = new ProposeRepositoryContractExamplesUseCase(repositoryOwners, retrieveRepositoryContract,
-            new ProposeContractExamplesUseCase(new ApiChangeRights(new ApiOwnership(new UnavailableMicrocks(), repositoryOwners), contractReader), generateExamples));
+            new ProposeContractExamplesUseCase(new OwnedApis(new UnavailableMicrocks(), repositoryOwners, contractReader), generateExamples));
         teamFolder.Configure(Payments, "4211");
     }
 

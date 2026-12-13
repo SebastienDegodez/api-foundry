@@ -12,6 +12,7 @@ using Foundry.Application.TeamSpace;
 // state. The page writes each count and each reviewer in French from the facts Foundry gives, with the messages it
 // serves (ui.catalogue.examples.*, ui.operations.examples.*): the steps compose the same texts from the same messages.
 // The clocks are fixed; the days are read in UTC.
+using Foundry.UnitTest.NominalExamples;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.Json;
@@ -87,7 +88,7 @@ public sealed class CatalogueReviewedExamplesSteps : IDisposable
     {
         var shapes = new YamlContractShapes();
         project = new ProjectCatalogueUseCase(
-            new ApiOwnership(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources))),
+            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
             new RestApiIndicators(
                 new ContractGovernanceAudits(new AuditImportedContractUseCase(
                     new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources))))),
