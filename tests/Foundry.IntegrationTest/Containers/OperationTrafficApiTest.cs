@@ -63,6 +63,8 @@ public sealed class OperationTrafficApiTest(SharedInfrastructure infrastructure)
     {
         var token = TestContext.Current.CancellationToken;
         infrastructure.ImportAsMainArtifact(SharedInfrastructure.Simulation("reference/api-operations/acme-payments-2.3.0.yaml"), "acme-payments-2.3.0.yaml");
+        // The label that binds the flow refunds-svc of the replica to acme-payments 2.3.0 (E2.4).
+        infrastructure.Microcks.ImportAsSecondaryArtifact(SharedInfrastructure.Simulation("reference/traffic-counts/acme-payments-2.3.0-metadata.yaml"));
         using var replica = new CountsReplica(
             infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/'), shared.FullName, new ManualClock(new DateTimeOffset(2026, 12, 9, 10, 0, 0, TimeSpan.Zero)));
         await replica.ReceiveAsync(1, "{\"paymentId\":\"pay_8F3K2Q\",\"amount\":4990,\"reason\":\"colis jamais livré\"}", string.Empty, token);
