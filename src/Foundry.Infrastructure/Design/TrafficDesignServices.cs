@@ -98,6 +98,7 @@ public static class TrafficDesignServices
     {
         // The contracts each team space reads: Microcks' and those of the repository its first launch declared.
         services.TryAddSingleton<RetrieveDeclaredContractFilesUseCase>();
+        services.TryAddSingleton<IDeclaredContractFiles, TeamDeclaredContractFiles>();
         services.TryAddSingleton<ListTeamContractsUseCase>();
         services.TryAddSingleton<RetrieveTeamContractUseCase>();
         services.TryAddSingleton<RetrieveTeamDictionariesUseCase>();
