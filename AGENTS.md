@@ -64,7 +64,7 @@ Keep this table and the `commands` block of `skraft-config.json` identical in me
 
 ## Architecture rules
 
-- Never write an ADR for what `ARCHITECTURE.md`, `CONTRIBUTING.md`, this file or the architecture tests already decide; state a new convention in one of these files instead.
+- Never write an ADR for what `ARCHITECTURE.md`, `CONTRIBUTING.md`, this file, `src/AGENTS.md` or the architecture tests already decide; state a new convention in one of these files instead.
 - Never add an ASP.NET Core, `Microsoft.Extensions`, adapter, parser or I/O dependency to `Foundry.Domain` or `Foundry.Application`.
 - Put adapters only in `Foundry.Infrastructure`. `Foundry.Api` and `Foundry.Cli` reference only `Foundry.Infrastructure` and wire the adapters there.
 - Add a planned architecture rule to `tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs` together with a counter-example in `CounterExampleTests.cs` (fixture types in `Architecture/Fixtures/`) that fails when the rule is violated.
@@ -72,46 +72,10 @@ Keep this table and the `commands` block of `skraft-config.json` identical in me
 - Organise the event model by feature, never by story: one folder `docs/domain/event-model/<feature>/` named after what the feature does (`declared-errors/`, `team-dictionaries/`), holding its slices for every context it touches in `README.md`. A story extends the folder of its feature or adds a new one, with a row in `docs/domain/event-model/README.md` and in the index `docs/domain/event-model/<bounded-context>.md` of each context it touches. Name slices by what they do; never number them, never head a section with a story number. Keep issue numbers and acceptance criteria only in the folder's `Traceability` table. This overrides the Skraft solution-architect default of one event-model file per bounded context, organised per story.
 - Index features, not stories, in `docs/architecture/`: the feature table of `docs/architecture/context-map.md` gets a row per new feature, citing its PRD requirements.
 
-## Use case rules
+## Code rules
 
-The reference text is `.github/instructions/architecture.instructions.md`; these lines apply it.
-
-- A use case is one intent: one command or one query.
-- Each use case is independent of every other: it never depends on another use case, directly, through `new`, or indirectly (through a service, a port or an adapter that calls one). No exception.
-- An Infrastructure adapter never depends on a use case; Infrastructure only registers use cases, and only `Foundry.Api` and `Foundry.Cli` call them.
-- Chain steps in the entry point (`Foundry.Api`, `Foundry.Cli`), or in an orchestrating use case that depends only on ports and application services.
-- Share logic between use cases through the Domain (aggregate, value object, domain service, domain event) or an application service that is not a use case; never through another use case.
-- Keep Application thin: coordination, transaction, ports. Put every business rule, including every rule that refuses or ignores a command (bound, repetition, state), in a Domain type.
-- Put each use case in its own folder `src/Foundry.Application/<Feature>/<UseCase>/`, with its command or query and the view models only it returns; never in `Shared/`.
-- Name a class `*UseCase` only when an entry point calls it.
-- Never rebuild a domain value by reading a view model; read domain types.
-
-## Context integration rules
-
-- An upstream context publishes a `<Context>.Contracts` project (Open Host Service and Published Language): queries, DTOs and published events only, no domain entity, no outgoing dependency.
-- A downstream context reads another one only through a port it declares in its own Application, in its own language, with only the methods it calls and no `Gateway` suffix; its Infrastructure adapter calls the upstream `Contracts` and translates (Anti-Corruption Layer).
-- Never reach from another context an upstream use case, gateway, repository, table or `internal` type.
-- Make every type of a context `internal`, except its `Contracts`. Wire each context in the host with one `Add<Context>Module()` method.
-- End with `Gateway` every Application interface whose adapter reaches the outside (Microcks, a forge, `.foundry/`, AI providers, OTLP, HAR, files); never a consumer port.
-- Place a repository by what it holds: the repository that loads and saves an aggregate (`IProposalRepository`) goes in Domain, beside its aggregate; a read or query port only a use case calls goes in Application, in its feature. Give each one an XML remark that says why it sits there.
-
-## CQS rules
-
-- A query has no side effect. A command changes only its own context and one aggregate per transaction; it references other aggregates by identity.
-- A command receives its identifier and returns nothing; the client or the API service provides its `Guid`, and the API service calls the command use case, then the query use case to answer.
-- Another context reacts to a command only through a domain event and its own handler, eventually consistent; never through a direct call.
-- An effect that may fail without refusing the command is a domain event: the aggregate returns it, the use case publishes it after the save through the in-process dispatcher of `Foundry.SharedKernel.Events`; a failing handler is logged and the command is not undone.
-- Never add MediatR, a command bus or a query bus. Register every domain event handler explicitly, without reflection.
-- A decision journal is not an aggregate by default: its adapter checks the bound under the journal's lock; a short overrun under concurrency is tolerated, the next entry is refused.
-
-## Design guard rules
-
-- Give every constructor at most six parameters, and a use case at most five (architecture test). Over the bound, extract a domain service, an application service or a consumer port.
-- Apply Object Calisthenics strictly in `Foundry.Domain`: at most two instance fields, no `else`, one level of indentation, first-class collections, wrapped primitives, no abbreviation.
-- Keep in `tests/Foundry.IntegrationTest/Architecture/`: no `*UseCase` references another `*UseCase`, even transitively; Domain references only itself; Application never references Infrastructure; a context references another one only through its `*.Contracts`; a `*.Contracts` references no other project.
+- Before writing C# under `src/`, read `src/AGENTS.md`: use cases, domain services, repositories and gateways, contexts, CQS, visibility and architecture tests. It is the single source of truth for these rules.
 - Never add an entry to a known-gaps list of the architecture tests (`UseCaseKnownGaps`); fix the code. These lists only shrink, until they are empty.
-- Write the acceptance test of a use case first, then the code that makes it pass.
-- Move a type to its folder with `git mv` only.
 
 ## Test placement rules
 
