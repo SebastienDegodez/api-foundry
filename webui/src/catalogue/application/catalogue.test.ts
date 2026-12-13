@@ -62,6 +62,14 @@ describe('catalogue', () => {
     expect([row?.protocol, row?.audit, row?.auditFailed, row?.divergences, row?.operations]).toEqual([text, null, false, null, false]);
   });
 
+  // Q1: the audit reads OpenAPI contracts only, so an Events or GraphQL API is never marked as a failed audit, even when a
+  // failure date reaches the page.
+  it.each(['EVENT', 'GRAPHQL'])('never marks an API served as %s as a failed audit', protocol => {
+    const [row] = catalogueRows(label, [{ name: 'orders-events', version: '1.2.0', protocol, owner: { kind: 'common', teams: [] },
+      importedAt: null, audit: { errors: null, warnings: null, auditedAt: null, failedAt: '2026-12-09T10:20:00Z' } }]);
+    expect(row?.auditFailed).toBe(false);
+  });
+
   // EP-001-S15 (FR-107, NFR-02, NFR-03): an API seen only in the traffic is « sans contrat », with the dated review of its
   // proposed contract; never the reason of a rejection nor who decided, which Foundry does not send.
   it('writes an API without contract « sans contrat », with the dated review of its proposed contract instead of an import date', () => {

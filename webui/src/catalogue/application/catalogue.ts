@@ -115,7 +115,7 @@ export function catalogueRows(label: Label, apis: CatalogueApi[]): CatalogueRow[
       version: versionText(api.version),
       imported: api.proposedContract ? label('ui.catalogue.withoutContract') : importText(label, api.importedAt),
       audit: openApi ? auditText(label, api.audit) : null,
-      auditFailed: Boolean(dayAndTime(api.audit?.failedAt)),
+      auditFailed: openApi && Boolean(dayAndTime(api.audit?.failedAt)),
       proposal: proposalText(label, api.proposedContract),
       divergences: openApi ? divergencesText(label, api.divergences) : null,
       operations: openApi && !api.proposedContract
