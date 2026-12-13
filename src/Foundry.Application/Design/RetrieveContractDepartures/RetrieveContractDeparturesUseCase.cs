@@ -28,8 +28,6 @@ public sealed class RetrieveContractDeparturesUseCase(
     /// <summary>The operations an update adds at most.</summary>
     public const int MostAdditions = 100;
 
-    private static readonly string Proposed = PatternStatus.Proposed.ToString().ToLowerInvariant();
-
     private readonly FollowedDivergences followed = new(divergences, settings, journal, bound);
 
     public ContractDeparturesViewModel Retrieve(RetrieveContractDeparturesQuery query)
@@ -63,11 +61,9 @@ public sealed class RetrieveContractDeparturesUseCase(
             .SelectMany(api => api.Undocumented())
             .ToList();
         return new ContractDeparturesViewModel.Additions(
-            Views(undocumented.Where(operation => StatusOf(operation) != Proposed)),
-            Views(undocumented.Where(operation => StatusOf(operation) == Proposed)));
+            Views(undocumented.Where(operation => !operation.Operation.PatternOnlyProposed)),
+            Views(undocumented.Where(operation => operation.Operation.PatternOnlyProposed)));
     }
-
-    private static string StatusOf(UndocumentedOperation operation) => operation.Operation.Status.ToString().ToLowerInvariant();
 
     private static ValueList<AdditionView> Views(IEnumerable<UndocumentedOperation> operations) =>
         operations.Take(MostAdditions)
