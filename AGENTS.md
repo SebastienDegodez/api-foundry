@@ -74,23 +74,43 @@ Keep this table and the `commands` block of `skraft-config.json` identical in me
 
 ## Use case rules
 
-- Each use case is independent of every other: it never depends on another use case, directly or indirectly (through a service, a component, a port or an adapter that calls one). No exception.
+The reference text is `.github/instructions/architecture.instructions.md`; these lines apply it.
+
+- A use case is one intent: one command or one query.
+- Each use case is independent of every other: it never depends on another use case, directly, through `new`, or indirectly (through a service, a port or an adapter that calls one). No exception.
 - An Infrastructure adapter never depends on a use case; Infrastructure only registers use cases, and only `Foundry.Api` and `Foundry.Cli` call them.
+- Chain steps in the entry point (`Foundry.Api`, `Foundry.Cli`), or in an orchestrating use case that depends only on ports and application services.
+- Share logic between use cases through the Domain (aggregate, value object, domain service, domain event) or an application service that is not a use case; never through another use case.
+- Keep Application thin: coordination, transaction, ports. Put every business rule, including every rule that refuses or ignores a command (bound, repetition, state), in a Domain type.
 - Put each use case in its own folder `src/Foundry.Application/<Feature>/<UseCase>/`, with its command or query and the view models only it returns; never in `Shared/`.
-- Name a class `*UseCase` only when an entry point (`Foundry.Api`, `Foundry.Cli`) calls it.
-- Share logic between use cases through an aggregate, a domain service or a domain event, never through another use case or a port.
-- Put every rule that refuses or ignores a command (bound, repetition, state) in a Domain type, never in a use case, a port or an adapter.
-- Reach another feature or bounded context only through a port its consumer declares in its own feature folder: only the methods it calls, no `Gateway` suffix; it may read two contexts. Infrastructure implements it.
+- Name a class `*UseCase` only when an entry point calls it.
+- Never rebuild a domain value by reading a view model; read domain types.
+
+## Context integration rules
+
+- An upstream context publishes a `<Context>.Contracts` project (Open Host Service and Published Language): queries, DTOs and published events only, no domain entity, no outgoing dependency.
+- A downstream context reads another one only through a port it declares in its own Application, in its own language, with only the methods it calls and no `Gateway` suffix; its Infrastructure adapter calls the upstream `Contracts` and translates (Anti-Corruption Layer).
+- Never reach from another context an upstream use case, gateway, repository, table or `internal` type.
+- Make every type of a context `internal`, except its `Contracts`. Wire each context in the host with one `Add<Context>Module()` method.
 - End with `Gateway` every Application interface whose adapter reaches the outside (Microcks, a forge, `.foundry/`, AI providers, OTLP, HAR, files); never a consumer port.
 - Declare `I<Aggregate>Repository` in Domain, beside its aggregate; declare use case ports in Application. Give each one an XML remark that says why it sits there.
-- Never rebuild a domain value by reading a view model; read domain types.
-- Apply CQS strictly: a command returns nothing; the client or the API service provides its `Guid`; the API service calls the command use case, then the query use case to answer.
-- A decision journal is not an aggregate by default: its adapter checks the bound under the journal's lock; a short overrun under concurrency is tolerated, the next entry is refused.
-- An effect in another aggregate or context that may fail without refusing the command is a domain event: the aggregate returns it, the use case publishes it after the save through the in-process dispatcher of `Foundry.SharedKernel.Events`; a failing handler is logged and the command is not undone.
+
+## CQS rules
+
+- A query has no side effect. A command changes only its own context and one aggregate per transaction; it references other aggregates by identity.
+- A command returns at most an identifier; the client or the API service provides its `Guid`, and the API service calls the command use case, then the query use case to answer.
+- Another context reacts to a command only through a domain event and its own handler, eventually consistent; never through a direct call.
+- An effect that may fail without refusing the command is a domain event: the aggregate returns it, the use case publishes it after the save through the in-process dispatcher of `Foundry.SharedKernel.Events`; a failing handler is logged and the command is not undone.
 - Never add MediatR, a command bus or a query bus. Register every domain event handler explicitly, without reflection.
-- Give every constructor at most six parameters, and a use case at most five (architecture test). Over the bound, extract a domain service or a consumer port.
+- A decision journal is not an aggregate by default: its adapter checks the bound under the journal's lock; a short overrun under concurrency is tolerated, the next entry is refused.
+
+## Design guard rules
+
+- Give every constructor at most six parameters, and a use case at most five (architecture test). Over the bound, extract a domain service, an application service or a consumer port.
 - Apply Object Calisthenics strictly in `Foundry.Domain`: at most two instance fields, no `else`, one level of indentation, first-class collections, wrapped primitives, no abbreviation.
+- Keep in `tests/Foundry.IntegrationTest/Architecture/`: no `*UseCase` references another `*UseCase`, even transitively; Domain references only itself; Application never references Infrastructure; a context references another one only through its `*.Contracts`; a `*.Contracts` references no other project.
 - Never add an entry to a known-gaps list of the architecture tests (`UseCaseKnownGaps`); fix the code. These lists only shrink, until they are empty.
+- Write the acceptance test of a use case first, then the code that makes it pass.
 - Move a type to its folder with `git mv` only.
 
 ## Test placement rules
