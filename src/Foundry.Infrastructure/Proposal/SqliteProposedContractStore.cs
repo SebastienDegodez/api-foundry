@@ -21,7 +21,8 @@ namespace Foundry.Infrastructure.Proposal;
 /// rebuilds a contract of its own and remembers the digest of the document it read; a <see cref="Save"/>, in one
 /// transaction that holds the database's write lock, writes a contract never found only when no row of its id is kept
 /// (never overwriting it), and refuses with <see cref="ProposalChangedMeanwhileException"/> a found contract whose row
-/// changed or disappeared since. A document that is not JSON or invalid reads as absent and is reported to
+/// changed or disappeared since; a document longer than <see cref="FileProposedContractStore.MaximumDocumentBytes"/> once
+/// written is refused, as in the file mode. A document that is not JSON or invalid reads as absent and is reported to
 /// <c>skipped</c>. A team space reads only its own contracts (P-I4, §11 Isolation).
 /// </para>
 /// </summary>
@@ -68,10 +69,18 @@ public sealed class SqliteProposedContractStore : IProposedContractRepository, I
         }
 
         var document = JsonSerializer.Serialize(stored, StoredProposedContractJson.Documents.StoredProposedContract);
+        var length = Encoding.UTF8.GetByteCount(document);
+        if (length > FileProposedContractStore.MaximumDocumentBytes)
+        {
+            // Stryker disable once String : exception message, read by no behaviour
+            throw new InvalidOperationException(
+                $"The proposed contract {stored.Id} is {length} bytes long once written: the store keeps at most {FileProposedContractStore.MaximumDocumentBytes} bytes a contract");
+        }
+
         using var connection = database.Open();
         using var transaction = connection.BeginTransaction();
         var current = connection.QuerySingleOrDefault<string>(DocumentQuery, new { team = stored.TeamSpace, id = stored.Id }, transaction);
-        if (!Replaces(contract, current))
+        if (!MayWriteOver(contract, current))
         {
             return;
         }
@@ -106,7 +115,7 @@ public sealed class SqliteProposedContractStore : IProposedContractRepository, I
     /// Whether the contract may be written over what the row holds now: a contract never found only where no row is (an
     /// equal one kept meanwhile stays as it is); a found one only over the very document it was found from.
     /// </summary>
-    private static bool Replaces(ProposedContract contract, string? current)
+    private static bool MayWriteOver(ProposedContract contract, string? current)
     {
         if (!LoadedFrom.TryGetValue(contract, out var loaded))
         {

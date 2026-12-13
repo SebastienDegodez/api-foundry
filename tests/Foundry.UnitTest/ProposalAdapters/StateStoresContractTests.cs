@@ -140,6 +140,27 @@ public abstract class StateStoresContractTests : IDisposable
     }
 
     [Fact]
+    public void A_proposal_or_a_proposed_contract_longer_than_the_store_keeps_is_refused_and_not_kept()
+    {
+        var stores = Start();
+        var examples = new string('x', FileProposalStore.MaximumDocumentBytes);
+        var tooLong = Aggregate.Submit(new ProposalId("too-long"), Payments,
+            new ProposedContent(new ProposalSubject(ApiIdentity.Of("API Pastry", "2.0"), new FileStem("api-pastry-2.0")),
+                new ProposedFiles([new ProposedFile("examples/api-pastry-2.0.examples.yaml", examples)]), new CoverageReport([])),
+            [ReviewItem.Pending(new ReviewItemKey(new OperationKey("GET /pastry"), new ItemName("nominal")), new Provenance("nominal"))], [], []);
+        var document = "openapi: 3.0.3\ninfo: {title: " + examples + ", version: 1.0.0}\n";
+        var longContract = Domain.Proposal.ProposedContract.Propose(
+            new ProposedContractId(Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(document)))), Payments,
+            new ProposedContractContent(new ProposedFlow(new TrafficFlowName("payment-webhooks"), new ItemName("payment-webhooks.openapi.yaml")),
+                new ContractStructure(new ProposedOperations([]), new DocumentText(document))), Noon);
+
+        Assert.Throws<InvalidOperationException>(() => stores.Proposals.Save(tooLong));
+        Assert.Throws<InvalidOperationException>(() => stores.ProposedContracts.Save(longContract));
+        Assert.Empty(Start().Proposals.AllIn(Payments));
+        Assert.Empty(Start().ProposedContracts.AllIn(Payments));
+    }
+
+    [Fact]
     public void Decisions_are_read_in_the_order_they_were_kept_by_their_team_space_only()
     {
         var stores = Start();

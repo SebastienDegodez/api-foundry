@@ -48,6 +48,8 @@ refuses "AC-03 sqlite with three replicas" \
   "${sqlite[@]}" --set replicaCount=3
 
 refuses "sqlite without its volume" "storage.sqlite.volume is required" "${oidc[@]}" --set storage.mode=sqlite --set replicaCount=1
+refuses "sqlite on an emptyDir" "storage.sqlite.volume is required" "${oidc[@]}" --set storage.mode=sqlite --set replicaCount=1 \
+  --set-json 'storage.sqlite.volume={"emptyDir":{}}'
 refuses "a storage mode the chart does not know" "storage/mode" "${oidc[@]}" --set storage.mode=postgresql --set replicaCount=1
 
 output="$(render "${sqlite[@]}" --set replicaCount=1)" || fail "AC-08 sqlite with one replica: $output"

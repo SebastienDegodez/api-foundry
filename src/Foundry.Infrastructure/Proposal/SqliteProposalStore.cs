@@ -19,7 +19,8 @@ namespace Foundry.Infrastructure.Proposal;
 /// As in the file mode, every <see cref="Find"/> rebuilds a proposal of its own and remembers the digest of the document it
 /// read; a <see cref="Save"/>, in one transaction that holds the database's write lock, refuses with
 /// <see cref="ProposalChangedMeanwhileException"/> a proposal whose row changed or disappeared since it was loaded, and
-/// keeps the first submission time of a proposal saved again. A document that is not JSON or invalid reads as absent and
+/// keeps the first submission time of a proposal saved again; a document longer than
+/// <see cref="FileProposalStore.MaximumDocumentBytes"/> once written is refused, as in the file mode. A document that is not JSON or invalid reads as absent and
 /// is reported to <c>skipped</c>. A team space reads only its own proposals (P-I4, §11 Isolation).
 /// </para>
 /// <see cref="ForgetSubmittedBefore"/> deletes the rows of the proposals first submitted before a time (the same retention
@@ -72,6 +73,14 @@ public sealed class SqliteProposalStore : IProposalRepository, IKeptProposalsGat
         var document = JsonSerializer.Serialize(
             stored with { SubmittedAt = submittedAt.ToUniversalTime().ToString("O", CultureInfo.InvariantCulture) },
             StoredProposalJson.Documents.StoredProposal);
+        var length = Encoding.UTF8.GetByteCount(document);
+        if (length > FileProposalStore.MaximumDocumentBytes)
+        {
+            // Stryker disable once String : exception message, read by no behaviour
+            throw new InvalidOperationException(
+                $"The proposal {stored.Id} is {length} bytes long once written: the store keeps at most {FileProposalStore.MaximumDocumentBytes} bytes a proposal");
+        }
+
         SqliteStateDatabase.Write(transaction, current is null
                 ? "INSERT INTO proposals (team_space, id, submitted_at, document) VALUES (@team, @id, @submitted, @document)"
                 : "UPDATE proposals SET submitted_at = @submitted, document = @document WHERE team_space = @team AND id = @id",

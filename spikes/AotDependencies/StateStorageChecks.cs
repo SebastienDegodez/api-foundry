@@ -7,8 +7,9 @@ using Microsoft.Data.Sqlite;
 namespace AotDependencies;
 
 /// <summary>
-/// The SQLite adapters of the state, natively (#617): the chart's schema applied to a new database, then a proposal and a
-/// decision written and read back through Foundry's own adapters, whose commands and rows Dapper.AOT maps at build time.
+/// The SQLite adapters of the state, natively (#617): the chart's schema applied to a new database, then a proposal, a
+/// proposed contract and a decision written, read back and listed, the proposal forgotten, through Foundry's own adapters,
+/// whose commands and rows Dapper.AOT maps at build time.
 /// </summary>
 internal static class StateStorageChecks
 {
@@ -39,6 +40,18 @@ internal static class StateStorageChecks
                 new Ruling(Verdict.Accepted(), new DecisionStamp(new Reviewer("Inès"), DateTimeOffset.UnixEpoch)));
             new SqliteDecisionJournal(database).Record(team, decided);
             Assert.That(new SqliteDecisionJournal(database).Decisions(team).SequenceEqual([decided]), "the SQLite journal did not give the decision back");
+            var document = "openapi: 3.0.3\ninfo: {title: payment-webhooks, version: 1.0.0}\n";
+            var id = new ProposedContractId(Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(document))));
+            new SqliteProposedContractStore(database).Save(ProposedContract.Propose(id, team,
+                new ProposedContractContent(new ProposedFlow(new TrafficFlowName("payment-webhooks"), new ItemName("payment-webhooks.openapi.yaml")),
+                    new ContractStructure(new ProposedOperations([]), new DocumentText(document))), DateTimeOffset.UnixEpoch));
+            var contracts = new SqliteProposedContractStore(database);
+            Assert.That(contracts.Find(id, team) is not null && contracts.AllIn(team).Count == 1 && contracts.TeamSpaces().SequenceEqual([team]),
+                "the SQLite store did not give the proposed contract back");
+            var proposals = new SqliteProposalStore(database);
+            Assert.That(proposals.TeamSpaces().SequenceEqual([team]) && proposals.AllIn(team).Count == 1, "the SQLite store did not list the proposal");
+            proposals.ForgetSubmittedBefore(team, DateTimeOffset.MaxValue);
+            Assert.That(proposals.AllIn(team).Count == 0, "the SQLite store did not forget the proposal");
         }
         finally
         {
