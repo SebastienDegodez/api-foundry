@@ -32,16 +32,28 @@ public sealed class WriteOperationContextUseCase(IOperationContextWording wordin
         context.Contracts(mock, words.Label("ui.operations.noMock"));
         if (page.Operation is { } operation)
         {
-            Operation(context, words, operation);
+            WriteOperation(context, words, operation);
         }
 
         return context.Text();
     }
 
-    private static void Operation(OperationContextMarkdown context, OperationContextWords words, OperationPageViewModel operation)
+    /// <summary>The operation (its name, its key when it differs, its group), its fields, then its examples.</summary>
+    private static void WriteOperation(OperationContextMarkdown context, OperationContextWords words, OperationPageViewModel operation)
     {
         context.Heading(2, words.Label("operation.context.operation"));
-        context.Contract([operation.Operation, .. operation.Key == operation.Operation ? [] : (string[])[operation.Key], .. operation.Group is { } group ? [group] : (string[])[]]);
+        List<string> named = [operation.Operation];
+        if (operation.Key != operation.Operation)
+        {
+            named.Add(operation.Key);
+        }
+
+        if (operation.Group is { } group)
+        {
+            named.Add(group);
+        }
+
+        context.Contract(named);
         context.Heading(2, words.Label("operation.context.fields"));
         context.Contracts([.. operation.Fields.Select(words.Field)], words.Label("ui.operations.noField"));
         context.Heading(2, words.Label("ui.operations.examples"));

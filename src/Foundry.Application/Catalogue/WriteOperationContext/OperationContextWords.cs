@@ -35,10 +35,14 @@ internal sealed partial class OperationContextWords(IOperationContextWording wor
         return stale ? Label("ui.operations.stale", verified) : verified;
     }
 
-    /// <summary>A field as one row of the page: its name (and where it is sent, but in the body), its type, its rules.</summary>
+    /// <summary>
+    /// A field as one row of the page: its name (and where it is sent, but in the body: a place Foundry has no word for, as
+    /// the contract writes it), its type, its rules.
+    /// </summary>
     public IReadOnlyList<string> Field(DescribedField field)
     {
-        var name = field.Place == "body" ? field.Name : field.Name + Label("ui.operations.separator") + Label("ui.operations.place." + field.Place);
+        var place = wording.LabelOr(language, "ui.operations.place." + field.Place, field.Place);
+        var name = field.Place == "body" ? field.Name : field.Name + Label("ui.operations.separator") + place;
         return [Line("ui.operations.field", name), Line("ui.operations.type", TypeText(field.Type)), Line("ui.operations.rule", RuleText(field))];
     }
 

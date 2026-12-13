@@ -147,6 +147,14 @@ public sealed class WriteOperationContextTest
     }
 
     [Fact]
+    public void A_place_Foundry_has_no_word_for_is_written_as_the_contract_writes_it()
+    {
+        Assert.Equal(
+            Line("ui.operations.field", "filter · querystring-unheard-of"),
+            Field(new DescribedField("filter", "querystring-unheard-of", Text, false, NoRule))[0]);
+    }
+
+    [Fact]
     public void Each_example_is_written_as_the_page_writes_it_those_of_the_team_rule_apart()
     {
         var delivered = new DateTimeOffset(2026, 12, 8, 23, 30, 0, TimeSpan.FromHours(-2));
