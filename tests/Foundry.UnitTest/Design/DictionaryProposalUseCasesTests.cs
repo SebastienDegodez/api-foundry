@@ -32,9 +32,10 @@ public sealed class DictionaryProposalUseCasesTests
         folder.OpenSpace(Claims);
         traffic.Answered(Values, "GET /orders/1", 200, 3, new Dictionary<string, string>(), """{"order":{"status":"SHIPPED"}}""");
         traffic.Answered(Values, "GET /orders/2", 200, 2, new Dictionary<string, string>(), """{"order":{"status":"DELAYED"}}""");
+        var discards = new TeamValueDiscards(new RetrieveDiscardedValuesUseCase(journal), new DiscardTeamValueUseCase(journal));
         proposals = new ListDictionaryProposalsUseCase(new ObservedTrafficExchanges(new ListObservedExchangesUseCase(traffic, traffic, traffic)),
-            new TeamDictionaryFiles(new RetrieveTeamDictionariesUseCase(folder)), new RetrieveDiscardedValuesUseCase(journal));
-        discard = new DiscardObservedValueUseCase(proposals, new DiscardTeamValueUseCase(journal));
+            new TeamDictionaryFiles(new RetrieveTeamDictionariesUseCase(folder)), discards);
+        discard = new DiscardObservedValueUseCase(proposals, discards);
     }
 
     [Fact]

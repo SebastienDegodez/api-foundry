@@ -15,7 +15,7 @@ namespace Foundry.Application.Design;
 public sealed class ListDictionaryProposalsUseCase(
     IObservedExchanges exchanges,
     ITeamDictionaries dictionaries,
-    RetrieveDiscardedValuesUseCase discarded)
+    ITeamValueDiscards discards)
 {
     public DictionaryProposalListViewModel List(TeamSpaceId teamSpaceId) =>
         new(Proposals(teamSpaceId).Shown().Select(View).ToValueList(), DictionaryProposals.Threshold);
@@ -34,7 +34,7 @@ public sealed class ListDictionaryProposalsUseCase(
         var bodies = exchanges.List(teamSpaceId).Select(exchange => new ExchangeBodies(exchange.RequestBody, exchange.ResponseBody));
         var targets = new ProposalTargets(
             dictionaries.Of(teamSpaceId).Select(dictionary => new DictionaryFile(dictionary.Name, dictionary.Field, dictionary.Values)),
-            discarded.Retrieve(teamSpaceId).Select(value => TrafficValue.Named(value.Field, value.Value)).OfType<TrafficValue>());
+            discards.Discarded(teamSpaceId).Select(value => TrafficValue.Named(value.Field, value.Value)).OfType<TrafficValue>());
         return DictionaryProposals.Of(bodies, targets);
     }
 

@@ -67,6 +67,7 @@ public static class TeamSpaceServices
         services.TryAddSingleton<ITeamDictionaries, TeamDictionaryFiles>();
         services.TryAddSingleton<RetrieveDiscardedValuesUseCase>();
         services.TryAddSingleton<DiscardTeamValueUseCase>();
+        services.TryAddSingleton<ITeamValueDiscards, TeamValueDiscards>();
 
         // Team space and first launch (E5.6).
         services.TryAddSingleton<RetrieveTeamSettingsUseCase>();
