@@ -33,7 +33,7 @@ public sealed class ListFieldDivergencesUseCase(
             [.. observed.Read.Contracts.Select(Contract)],
             [.. observed.Exchanges.Select(Flow)],
             observed.Decisions);
-        var apis = divergences.Apis.Select(ApiView).ToValueList();
+        var apis = divergences.Apis.Select(Listed).OfType<ApiDivergences>().ToValueList();
         return new FieldDivergenceListViewModel(DivergenceRule.Algorithm.Text(), Catalogue, apis, observed.Read.Unreached);
     }
 
@@ -51,6 +51,19 @@ public sealed class ListFieldDivergencesUseCase(
             return TrafficCalls.Compared(exchange);
         }
         catch (Exception unreadable) when (unreadable is not OutOfMemoryException)
+        // Stryker disable once Block : Stryker ends the mutated method with return default, the null this block returns
+        {
+            return null;
+        }
+    }
+
+    private static ApiDivergences? Listed(ApiFieldDivergences found)
+    {
+        try
+        {
+            return ApiView(found);
+        }
+        catch (Exception failed) when (failed is not OutOfMemoryException)
         // Stryker disable once Block : Stryker ends the mutated method with return default, the null this block returns
         {
             return null;

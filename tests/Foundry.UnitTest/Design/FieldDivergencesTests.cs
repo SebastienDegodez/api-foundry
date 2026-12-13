@@ -82,6 +82,38 @@ public sealed class FieldDivergencesTests
         Assert.Empty(found);
     }
 
+    [Fact]
+    public void AnUnreadableCallOfAnotherApiOrUnmatchedLeavesTheOrderApiListed()
+    {
+        var found = Apis(
+            [Read(OrderContracts.OrderApi(), ApiOwner.Of([Shop]))],
+            [
+                Bound(OrderContracts.OrderApiIdentity, Post(Divergent)),
+                new FlowCall(new ExchangeReach(OrderContracts.ShopApiIdentity, false), null),
+                new FlowCall(new ExchangeReach(null, false), null),
+            ]);
+
+        var api = Assert.Single(found);
+        Assert.Equal("Order API", api.Contract.Owned.Contract.Api.Name.Value);
+    }
+
+    [Fact]
+    public void AnUnreadableCallDropsOnlyTheApiItReaches()
+    {
+        var contracts = new[]
+        {
+            Read(OrderContracts.OrderApi(), ApiOwner.Of([Shop])),
+            Read(OrderContracts.ShopApi(), ApiOwner.Of([Shop])),
+        };
+        var order = Bound(OrderContracts.OrderApiIdentity, Post(Divergent));
+        var shop = Bound(OrderContracts.ShopApiIdentity, Basket("500"));
+
+        Assert.Equal(2, Apis(contracts, [order, shop]).Count);
+
+        var api = Assert.Single(Apis(contracts, [order, shop, new FlowCall(new ExchangeReach(OrderContracts.ShopApiIdentity, false), null)]));
+        Assert.Equal("Order API", api.Contract.Owned.Contract.Api.Name.Value);
+    }
+
     private static ValueList<ApiFieldDivergences> Apis(FieldContract[] contracts, FlowCall[] calls) =>
         new Foundry.Domain.Design.FieldDivergences(Shop, contracts, calls, new PathDecisions([])).Apis;
 
@@ -89,6 +121,13 @@ public sealed class FieldDivergencesTests
         new(new ReadOrigin("git", new ContractDocument("order-api.yaml", string.Empty)), new OwnedContract(owner, contract));
 
     private static FlowCall Bound(ApiIdentity api, ComparedCall call) => new(new ExchangeReach(api, false), call);
+
+    private static ComparedCall Basket(string status) =>
+        new(
+            new ObservedCall(
+                new ObservedRequest(new CallTarget("POST", "/baskets"), new ObservedInput(string.Empty, null)),
+                new ObservedResponse(status, null)),
+            new CallTrail(null, []));
 
     private static ComparedCall Post(string body) =>
         new(
