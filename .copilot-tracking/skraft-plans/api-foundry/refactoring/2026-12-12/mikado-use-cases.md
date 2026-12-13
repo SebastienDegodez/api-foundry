@@ -24,6 +24,9 @@ graph TD
   D["[ ] {D} Domain TeamContext uses no TeamSpace type<br/>discovered: 9665ef6<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:102: Domain_contexts_use_no_other_context lists TeamDictionary, DictionaryText, MemoryFiles, MemoryField and 3 exceptions"]
   G --> D
   class D observed
+  A["[ ] {A} No Infrastructure type depends on a use case, but the DI registration (*Services)<br/>discovered: owner rule 2026-12-13 (use cases independent, directly or not)<br/>error: no architecture test yet; 24 adapters on main call a use case (inventory sent 2026-12-13)"]
+  G --> A
+  class A observed
   U1["[x] {U1} Port for repository owners: ApiOwnership, ApiChangeRights, MergeEligibility, OwnedAudits take IdentifyRepositoryOwner<br/>discovered: 9665ef6<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:77: UseCaseKnownGaps.TakingAUseCase, reach listed by the naive run"]
   U --> U1
   class U1 observed
@@ -36,10 +39,10 @@ graph TD
   U4["[x] {U4} Port for team contracts in Design and ContractAudits: TrafficFlows, PathPatterns, ListServedHosts, AuditContracts, ListContractSources take ListTeamContracts<br/>discovered: 9665ef6<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:77: UseCaseKnownGaps.TakingAUseCase, reach listed by the naive run"]
   U --> U4
   class U4 observed
-  U5["[ ] {U5} Ports for team settings: Generate*, ListAiEngines, ListAlgorithms, ScenarioLinks, PathPatterns, ListDictionaryProposals, DiscardObservedValue, TeamRulesets, OwnedAudits, ListContractSources take Team context use cases<br/>discovered: 9665ef6<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:77: UseCaseKnownGaps.TakingAUseCase, reach listed by the naive run"]
+  U5["[x] {U5} Ports for team settings: Generate*, ListAiEngines, ListAlgorithms, ScenarioLinks, PathPatterns, ListDictionaryProposals, DiscardObservedValue, TeamRulesets, OwnedAudits, ListContractSources take Team context use cases<br/>discovered: 9665ef6<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:77: UseCaseKnownGaps.TakingAUseCase, reach listed by the naive run"]
   U --> U5
   class U5 observed
-  U6["[ ] {U6} Port for submitting a proposal: GenerateExamples, GenerateExamplesFromScenarios, GenerateArazzoExamples, ProposeTrafficExamples take SubmitProposal<br/>discovered: 9665ef6<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:77: UseCaseKnownGaps.TakingAUseCase, reach listed by the naive run"]
+  U6["[x] {U6} Port for submitting a proposal: GenerateExamples, GenerateExamplesFromScenarios, GenerateArazzoExamples, ProposeTrafficExamples take SubmitProposal<br/>discovered: 9665ef6<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:77: UseCaseKnownGaps.TakingAUseCase, reach listed by the naive run"]
   U --> U6
   class U6 observed
   U7["[ ] {U7} Ports for contract governance: Proposal Open/Preview*PullRequest, CorrectContract, ProjectCatalogue, AuditImportedContract, ListContractSources take CorrectContract, UpdateContractToTraffic, ClassifyCompatibility, RetrieveContractAudit, AuditImportedContract, IdentifyContractVersion, RetrieveImportedContractText<br/>discovered: 9665ef6<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:77: UseCaseKnownGaps.TakingAUseCase, reach listed by the naive run"]
@@ -148,9 +151,13 @@ graph TD
   F --> F1
   P1["[ ] {P1} Last wave: rerun Application_use_cases_take_at_most_five_parameters after U and S; split each remaining use case (expected: Proposal Open*PullRequest, Preview Contract*, AcceptAutomatically, CancelAutomaticAcceptance, RunPipelineGeneration) by a component or a consumer port. test: harness<br/>discovered: 560b3c5<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:82: 18 use cases over the bound of 5 parameters"]
   P --> P1
+  P2["[ ] {P2} Last wave: architecture test Constructors take at most 6 parameters for every class of Application, Domain and Infrastructure, with its counter-example; measured gaps listed as known gaps to empty or fixed when few; rule added to the Use case rules section of AGENTS.md. test: harness<br/>discovered: owner rule 2026-12-13<br/>error: no architecture test bounds constructors outside use cases"]
+  P --> P2
+  A1["[ ] {A1} Waits for the owner's target (upstream published reading component or domain service instead of an adapter calling a use case); then the architecture test with its counter-example, and each adapter of the inventory rewired. test: harness<br/>discovered: owner rule 2026-12-13<br/>error: blocked on the owner's decision"]
+  A --> A1
   D1["[ ] {D1} Last wave: git mv DictionaryName and DictionaryNames from Domain.TeamSpace to Domain.TeamContext; remove the TeamContext, TeamSpace exception. test: harness<br/>discovered: 560b3c5<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:102: TeamContext uses TeamSpace.DictionaryName(s)"]
   D --> D1
-  class U1a,U1b,U1c,U2a,U2b,U3a,U3b,U3c,U4a,U4b,U5a,U5b,U5c,U5d,U5e,U5f,U5g,U5h,U5i,U6a,U7a,U7b,U7c,U7d,U7e,U8a,U8b,U8c,U8d,U8e,U9a,U9b,U9c,U9d,U9e,U9f,U9g,U9h,S1,S2,S3,S4,S5,S6,S7,F1,P1,D1 observed
+  class U1a,U1b,U1c,U2a,U2b,U3a,U3b,U3c,U4a,U4b,U5a,U5b,U5c,U5d,U5e,U5f,U5g,U5h,U5i,U6a,U7a,U7b,U7c,U7d,U7e,U8a,U8b,U8c,U8d,U8e,U9a,U9b,U9c,U9d,U9e,U9f,U9g,U9h,S1,S2,S3,S4,S5,S6,S7,F1,P1,D1,P2,A1 observed
   S1 -.requires.-> U1
   S1 -.requires.-> U2
   S1 -.requires.-> U5
