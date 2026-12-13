@@ -13,7 +13,7 @@ def inside(path, base=REPOSITORY):
     """The real path of `path` (relative to the working directory), refused when it is not inside `base`."""
     folder = os.path.realpath(base)
     resolved = os.path.realpath(path)
-    if os.path.commonpath([folder, resolved]) != folder:
+    if resolved != folder and not resolved.startswith(folder + os.sep):
         raise ValueError(f"{path} is outside {folder}")
     return resolved
 
