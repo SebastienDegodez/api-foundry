@@ -37,6 +37,9 @@
     <ProjectReference Include="../../src/Foundry.Infrastructure/Foundry.Infrastructure.csproj" />
     <ProjectReference Include="../../src/Foundry.Api/Foundry.Api.csproj" />
     <ProjectReference Include="../../src/Foundry.Cli/Foundry.Cli.csproj" />
+    <!-- The dependency spike, whose checks AotDependenciesSpikeTest runs on the JIT runtime. Behind an alias: its Program
+         would otherwise clash with the one of Foundry.Api, which the host tests start. -->
+    <ProjectReference Include="../../spikes/AotDependencies/AotDependencies.csproj" Aliases="AotDependencies" />
   </ItemGroup>
   <!-- The simulation artefacts the integration tests import (tests/Resources). -->
   <ItemGroup>
