@@ -1,6 +1,6 @@
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.ContractAudits;
+namespace Foundry.Application.Shared.ContractAudits;
 
 /// <summary>
 /// The contracts a team space may audit, as Contract governance reads them (§11 Isolation): those imported into Microcks and

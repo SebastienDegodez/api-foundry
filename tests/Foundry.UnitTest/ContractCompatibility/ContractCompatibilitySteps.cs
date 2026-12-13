@@ -67,8 +67,9 @@ public sealed class ContractCompatibilitySteps
             owned,
             sources);
         var correctContract = new CorrectContractUseCase(
-            new RetrieveContractAuditUseCase(owned),
-            new RetrieveTeamContractUseCase(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), declaration, sources),
+            owned,
+            new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)),
+            new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), declaration, sources, sources))),
             sources,
             sources);
         preview = new PreviewContractCorrectionUseCase(

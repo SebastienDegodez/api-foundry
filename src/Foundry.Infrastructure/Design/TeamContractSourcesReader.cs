@@ -16,8 +16,10 @@ internal sealed class TeamContractSourcesReader(
     IRepositoryContractFilesGateway files,
     IRepositoryContractsGateway repositories) : ITeamContractSources
 {
-    public TeamContracts Of(TeamSpaceId teamSpaceId) => TeamContracts.Of(
-        teamSpaceId,
-        new TeamContractReads(ownership.Imported, microcks.ContractOf, declaredFiles.Of, files.FilesOn, ownership.OfRepository, repositories.ContractAt),
-        declaration);
+    public TeamContracts Of(TeamSpaceId teamSpaceId) => TeamContracts.Of(teamSpaceId, Reads(), declaration);
+
+    public RepositoryContract? At(TeamSpaceId teamSpaceId, string path) => TeamContracts.At(teamSpaceId, Reads(), declaration, path);
+
+    private TeamContractReads Reads() =>
+        new(ownership.Imported, microcks.ContractOf, declaredFiles.Of, files.FilesOn, ownership.OfRepository, repositories.ContractAt);
 }

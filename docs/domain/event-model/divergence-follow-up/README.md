@@ -143,7 +143,7 @@ Context: Contract governance. Trigger: Proposal and decision, through the open h
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `UpdateContractToTraffic` | `TeamSpaceId`, `Api: ApiIdentity` |
-| Reads | Query | `RetrieveContractDepartures`, `RetrieveTeamContract` | what it departs from; the contract as its source holds it now |
+| Reads | Query, Port | `RetrieveContractDepartures`; `ITeamContracts`, `IImportedContractTexts` | what it departs from; the contract as its source holds it now |
 | Then | Gateway | `IContractEditor` | the edits `TrafficCorrector` decides |
 | Outcome | Read Model | `ContractCorrection` (unchanged) | `Corrections: list of FindingCorrectionView` — one per departure and per addition: `Rule`, `Citation: diff.classifier v1`, `Arguments` (the field, the values), `Site` (the operation), `Outcome`, `Correction` |
 
@@ -158,7 +158,7 @@ Rules (E2.10, E2.13, E1.15):
 - Only the operations the contract documents change in the `documented-only` mode: no path, method or response of an undocumented operation is written.
 - The API must be the team's own or common: the divergences of another team's API are never shown, so its update is refused before the contract is read (`DivergenceNotFound`). Nothing is written, nothing is recorded.
 
-Refusals: those of `RetrieveContractDepartures` and of `RetrieveTeamContract` (`ContractNoLongerFound`, `MicrocksUnavailable`, `ContractNotReadable`).
+Refusals: those of `RetrieveContractDepartures` and of reading the contract through its ports (`ContractNoLongerFound`, `MicrocksUnavailable`, `ContractNotReadable`).
 
 ## Preview and open the pull request of the update
 

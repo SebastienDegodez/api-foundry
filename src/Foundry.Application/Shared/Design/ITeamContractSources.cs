@@ -10,4 +10,7 @@ public interface ITeamContractSources
 {
     /// <summary>The contracts of the team space, and the sources that did not answer, with the repository it declared.</summary>
     TeamContracts Of(TeamSpaceId teamSpaceId);
+
+    /// <summary>The contract of the team's declared repository at that path, on the main branch; none when it is not read or does not answer.</summary>
+    RepositoryContract? At(TeamSpaceId teamSpaceId, string path);
 }

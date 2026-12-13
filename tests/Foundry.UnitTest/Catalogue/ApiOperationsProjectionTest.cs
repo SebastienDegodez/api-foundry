@@ -1,4 +1,5 @@
 using Foundry.Application.Catalogue;
+using Foundry.Application.Design;
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
@@ -61,7 +62,7 @@ public sealed class ApiOperationsProjectionTest
             ],
             PassedAt));
 
-        new ProjectApiOperationsUseCase(catalogue, new PublishedContractTexts(new RetrieveImportedContractTextUseCase(microcks),
+        new ProjectApiOperationsUseCase(catalogue, new PublishedContractTexts(new ImportedContractTextsOfDesign(microcks),
             new DescribeContractOperationsUseCase(new YamlContractDescriptions())), kept).Handle(new ProjectApiOperationsCommand());
 
         Assert.Null(kept.Read(ApiIdentity.Of("orders-events", "1.2.0")));
@@ -73,7 +74,7 @@ public sealed class ApiOperationsProjectionTest
     {
         microcks.Answer("acme-payments", RefundsContract);
 
-        new ProjectApiOperationsUseCase(new KeptCatalogue(), new PublishedContractTexts(new RetrieveImportedContractTextUseCase(microcks),
+        new ProjectApiOperationsUseCase(new KeptCatalogue(), new PublishedContractTexts(new ImportedContractTextsOfDesign(microcks),
             new DescribeContractOperationsUseCase(new YamlContractDescriptions())), kept).Handle(new ProjectApiOperationsCommand());
 
         Assert.Null(kept.Read(ApiIdentity.Of("acme-payments", "2.3.0")));
@@ -113,7 +114,7 @@ public sealed class ApiOperationsProjectionTest
     }
 
     private ProjectApiOperationsUseCase Projection(string[] names) =>
-        new(Catalogue(names), new PublishedContractTexts(new RetrieveImportedContractTextUseCase(microcks), new DescribeContractOperationsUseCase(new YamlContractDescriptions())), kept);
+        new(Catalogue(names), new PublishedContractTexts(new ImportedContractTextsOfDesign(microcks), new DescribeContractOperationsUseCase(new YamlContractDescriptions())), kept);
 
     private ReadApiOperationUseCase Page(string[] names, Uri? mocks) =>
         new(Catalogue(names), kept, new StalenessThreshold(TimeSpan.FromDays(7)), mocks, new PassClock());

@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.ContractAudits;
 using Foundry.UnitTest.TeamSpace;
 // Bindings of divergence-follow-up.feature: the scenarios enter through Test design's DecideDivergenceUseCase,
 // ListDivergenceFollowUpsUseCase and ProposeMicrocksTestUseCase, and through Proposal and decision's
@@ -116,7 +117,8 @@ public sealed class DivergenceFollowUpSteps : IDisposable
             new CoverageServers());
         var update = new UpdateContractToTrafficUseCase(
             new RetrieveContractDeparturesUseCase(divergences, doubles, journal, coverage, bound),
-            new RetrieveTeamContractUseCase(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), new RepositoryDeclaration(sources), sources),
+            new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)),
+            new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), new RepositoryDeclaration(sources), sources, sources))),
             sources);
         preview = new PreviewContractUpdateUseCase(
             update, new ClassifyCompatibilityUseCase(sources), AdminBindings.DeclaredAndBound(sources), new EnglishLanguages(), new PlainWording(), new ScriptedDeliveryChecks());

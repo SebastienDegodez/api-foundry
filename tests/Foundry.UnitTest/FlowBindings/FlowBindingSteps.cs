@@ -90,8 +90,9 @@ public sealed class FlowBindingSteps
             sources);
         listAudits = new ListContractAuditsUseCase(ownedAudits);
         correctContract = new CorrectContractUseCase(
-            new RetrieveContractAuditUseCase(ownedAudits),
-            new RetrieveTeamContractUseCase(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), new RepositoryDeclaration(sources), sources),
+            ownedAudits,
+            new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)),
+            new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), new RepositoryDeclaration(sources), sources, sources))),
             sources,
             sources);
         listSources = new ListContractSourcesUseCase(new DesignTeamContracts(new TeamContractsOfDesign(teamContracts)), sources, primarySource, new ClassifyCompatibilityUseCase(sources));

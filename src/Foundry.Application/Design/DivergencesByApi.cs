@@ -1,3 +1,4 @@
+using Foundry.Application.Design.Published;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 
@@ -16,7 +17,7 @@ internal sealed class DivergencesByApi
     public ITrafficSumRecording DecidedBy(DivergenceDecisions decisions) => new DecidedSum(this, decisions);
 
     // Stryker disable once Linq : the catalogue finds an API by its name and version, never by its place
-    public IReadOnlyList<ApiDivergenceCount> Counts() => [.. apis.Select(api => api.Value.Count(api.Key))];
+    public IReadOnlyList<PublishedApiDivergenceCount> Counts() => [.. apis.Select(api => api.Value.Count(api.Key))];
 
     private ObservedApi Of(ApiIdentity api)
     {
@@ -70,7 +71,7 @@ internal sealed class DivergencesByApi
 
         public void Found(DivergencePoint point, bool acceptedHere) => found[point] = found.GetValueOrDefault(point) || acceptedHere;
 
-        public ApiDivergenceCount Count(ApiIdentity api) => new(
+        public PublishedApiDivergenceCount Count(ApiIdentity api) => new(
             api,
             found.Keys.Count(point => point.Key.Rule.Impact == DivergenceImpact.Breaking),
             found.Keys.Count(point => point.Key.Rule.Impact == DivergenceImpact.NonBreaking),

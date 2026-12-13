@@ -1,3 +1,4 @@
+using Foundry.Application.Design;
 using Foundry.Application.TeamSpace;
 // Bindings of catalogue-protocols.feature: the Events (AsyncAPI) and GraphQL APIs of the catalogue at the use-case level
 // (EP-001-S16, FR-101, FR-102). A pass of the projection (ProjectCatalogueUseCase) reads the APIs Microcks serves with
@@ -151,7 +152,7 @@ public sealed partial class CatalogueProtocolSteps
     {
         var shapes = new YamlContractShapes();
         var audits = new AuditImportedContractUseCase(
-            new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources))));
+            new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)), new YamlContractOutlines(), new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources))));
         return new ProjectCatalogueUseCase(
             new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
             new RestApiIndicators(

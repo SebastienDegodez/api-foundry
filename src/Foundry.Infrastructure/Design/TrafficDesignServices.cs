@@ -15,6 +15,7 @@ using Foundry.Domain.Proposal;
 using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.ContractCorrection;
 using Foundry.Infrastructure.GeneratedDocuments;
+using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.HarImport;
 using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Microcks;
@@ -105,7 +106,6 @@ public static class TrafficDesignServices
         services.TryAddSingleton<IDeclaredContractFiles, TeamDeclaredContractFiles>();
         services.TryAddSingleton<IOwnedApis, OwnedApis>();
         services.TryAddSingleton<ITeamContractSources, TeamContractSourcesReader>();
-        services.TryAddSingleton<RetrieveTeamContractUseCase>();
         services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
         services.TryAddSingleton<ITeamDictionaries, TeamDictionaryFiles>();
         services.TryAddSingleton<ITeamSpaceMappings, TeamSpaceMappings>();
@@ -171,6 +171,10 @@ public static class TrafficDesignServices
     private static void AddContractUpdate(IServiceCollection services)
     {
         services.TryAddSingleton<ClassifyCompatibilityUseCase>();
+        services.TryAddSingleton<ITeamContracts, DesignTeamContracts>();
+        services.TryAddSingleton<IDesignTeamContracts, TeamContractsOfDesign>();
+        services.TryAddSingleton<IImportedContractTexts, DesignImportedContractTexts>();
+        services.TryAddSingleton<IDesignImportedContractTexts, ImportedContractTextsOfDesign>();
         services.TryAddSingleton<UpdateContractToTrafficUseCase>();
         services.TryAddSingleton<PreviewContractUpdateUseCase>();
         services.TryAddSingleton(provider => new OpenContractUpdatePullRequestUseCase(

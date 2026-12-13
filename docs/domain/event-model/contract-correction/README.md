@@ -25,8 +25,8 @@ Context: Test design. Trigger: Contract governance, before it corrects a contrac
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `RetrieveTeamContract` | `TeamSpaceId: TeamSpaceId`, `Source: microcks or git`, `Artifact: text`, `Api: ApiIdentity` |
-| Outcome | Read Model | `LocatedTeamContract` (optional) | `Contract: TeamContract` (`Source`, `Artifact`, `Content`), `Branch: RepositoryBranch?` (git only: the repository and its branch `main`) |
+| Trigger | Query | `LocatedContract.Of` (pure static of Contract governance: a git contract through `ITeamContracts.At`, a Microcks one through `IImportedContractTexts.TextOf`) | `TeamSpaceId: TeamSpaceId`, `Source: microcks or git`, `Artifact: text`, `Api: ApiIdentity` |
+| Outcome | Read Model | `LocatedContract` (optional) | `Content: text`, `Branch: RepositoryBranch?` (git only: the repository and its branch `main`) |
 
 Rules:
 
@@ -43,7 +43,7 @@ Context: Contract governance. Trigger: Proposal and decision, through the open h
 | --- | --- | --- | --- |
 | Trigger | Query | `CorrectContract` | `TeamSpaceId: TeamSpaceId`, `Contract: text` (its key, `git:openapi.yaml`) |
 | Reads | Query | `RetrieveContractAudit` | the last audit of that key: its findings |
-| Reads | Query | `RetrieveTeamContract` | the contract as its source holds it now |
+| Reads | Port | `ITeamContracts`, `IImportedContractTexts` (answered by Test design's published `IDesignTeamContracts`, `IDesignImportedContractTexts`) | the contract as its source holds it now |
 | Outcome | Read Model | `ContractCorrection` | `Contract: text`, `Api: ApiIdentity`, `Source: text`, `Path: text` (the artifact), `Branch: RepositoryBranch?`, `Current: text`, `Revised: text`, `Corrections: list of FindingCorrectionView` (`Rule: text`, `Citation: text` — `audit.references v1` —, `Arguments: list of text`, `Site: text`, `Line: number`, `Outcome: text`, `Correction: text`) |
 
 Rules:
