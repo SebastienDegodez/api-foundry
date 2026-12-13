@@ -8,10 +8,10 @@ namespace Foundry.Application.Design;
 /// The contracts of a team space (<c>ListTeamContracts</c>) read as REST contracts, those of its bound repository first; a
 /// contract Foundry cannot read is left out. A pure static: the read function is passed in. Reads only.
 /// </summary>
-internal static class TeamRestContracts
+public static class TeamRestContracts
 {
     /// <summary>The contracts read, git first, and the sources that did not answer.</summary>
-    internal static Read Of(TeamContracts contracts, Func<ContractDocument, RestContract> read) =>
+    public static Read Of(TeamContracts contracts, Func<ContractDocument, RestContract> read) =>
         new(
             [.. contracts.Contracts.OrderBy(contract => ApiTrafficCandidates.Git != contract.Source).Select(contract => Readable(contract, read)).OfType<ReadContract>()],
             [.. contracts.Unreached]);
@@ -31,11 +31,11 @@ internal static class TeamRestContracts
     }
 
     /// <summary>The contracts read and the sources that did not answer.</summary>
-    internal sealed record Read(ValueList<ReadContract> Contracts, ValueList<string> Unreached)
+    public sealed record Read(ValueList<ReadContract> Contracts, ValueList<string> Unreached)
     {
-        internal IReadOnlyList<RestContract> RestContracts() => [.. Contracts.Select(contract => contract.Contract)];
+        public IReadOnlyList<RestContract> RestContracts() => [.. Contracts.Select(contract => contract.Contract)];
     }
 
     /// <summary>One contract read: its source, owner, document and REST contract.</summary>
-    internal sealed record ReadContract(string Source, ApiOwner Owner, ContractDocument Document, RestContract Contract);
+    public sealed record ReadContract(string Source, ApiOwner Owner, ContractDocument Document, RestContract Contract);
 }

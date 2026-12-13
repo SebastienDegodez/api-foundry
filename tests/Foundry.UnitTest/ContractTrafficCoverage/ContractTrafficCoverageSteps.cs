@@ -4,7 +4,7 @@ using Foundry.Application.Traffic;
 using Foundry.Infrastructure.Design;
 // Bindings of contract-traffic-coverage.feature: the Collector's exports are kept in the in-memory CoverageTraffic as the
 // OTLP reception keeps them, each at the time it was received; the scenarios enter through Test design's
-// MeasureContractCoverageUseCase, wired to the binding of each flow (TrafficFlows), the path patterns (PathPatterns) and
+// MeasureContractCoverageUseCase, wired to the binding of each flow (TrafficFlows), the path patterns (PathPatternCatalog) and
 // Traffic observation's published queries as the composition root wires them. Microcks and the repositories are the
 // in-memory CorrectionSources; no person decided any path pattern.
 using System.Diagnostics.CodeAnalysis;
@@ -55,7 +55,7 @@ public sealed class ContractTrafficCoverageSteps
         coverage = new MeasureContractCoverageUseCase(new ContractCoverage(
             new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings()))),
             observedExchanges,
-            new PathPatterns(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(new NoDictionaries(), new NoTeamAiChoices())), decisions),
+            new PathPatternSourceReader(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(new NoDictionaries(), new NoTeamAiChoices()))),
             decisions,
             new TrafficObservationWindows(new TrafficObservations(traffic, traffic, traffic)),
             servers));

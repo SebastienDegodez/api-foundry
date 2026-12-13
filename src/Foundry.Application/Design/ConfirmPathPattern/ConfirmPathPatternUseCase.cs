@@ -11,9 +11,9 @@ public sealed class ConfirmPathPatternUseCase
 {
     private readonly PathDecisionRecorder recorder;
 
-    public ConfirmPathPatternUseCase(PathPatterns patterns, IPathDecisionJournalGateway journal, TimeProvider clock)
+    public ConfirmPathPatternUseCase(IPathPatternSources sources, IPathDecisionJournalGateway journal, TimeProvider clock)
     {
-        recorder = new PathDecisionRecorder(patterns, journal, clock);
+        recorder = new PathDecisionRecorder(sources, journal, clock);
     }
 
     public PathPatternListViewModel Handle(ConfirmPathPatternCommand command)

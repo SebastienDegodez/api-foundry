@@ -135,7 +135,6 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Design.ContractCoverage",
         "Foundry.Application.Design.FollowedDivergences",
         "Foundry.Application.Design.PathDecisionRecorder",
-        "Foundry.Application.Design.PathPatterns",
         "Foundry.Application.Design.ScenarioLinks",
         "Foundry.Application.Design.TrafficCalls",
         "Foundry.Application.Design.TrafficCandidates",
