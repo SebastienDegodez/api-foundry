@@ -27,19 +27,8 @@ public static class StateStorage
 
     public static IServiceCollection AddFoundryStateStorage(this IServiceCollection services, IConfiguration configuration)
     {
-        var mode = FoundrySettings.Text(configuration, Mode) is { Length: > 0 } chosen ? chosen : "file";
-        if (mode is not ("file" or "sqlite"))
+        if (KeepsStateInSqlite(services, configuration))
         {
-            // Stryker disable once String : exception message; the test reads the setting it names
-            throw new InvalidOperationException($"{Mode} is {mode}: Foundry keeps its state in file (the default) or sqlite");
-        }
-
-        if (mode == "sqlite")
-        {
-            // Stryker disable once String : exception message; the test reads the setting it names
-            var path = FoundrySettings.Text(configuration, SqlitePath) is { Length: > 0 } file ? file : throw new InvalidOperationException($"{SqlitePath} is required when {Mode} is sqlite: the file of the database the chart's schema Job prepared");
-            // Built at start (HttpApi): a database at another version of the schema stops the start.
-            services.TryAddSingleton(_ => new SqliteStateDatabase(path));
             services.TryAddSingleton(provider => new SqliteProposalStore(provider.GetRequiredService<SqliteStateDatabase>(),
                 provider.GetService<TimeProvider>() ?? TimeProvider.System));
             services.TryAddSingleton<IProposalRepository>(provider => provider.GetRequiredService<SqliteProposalStore>());
@@ -65,5 +54,31 @@ public static class StateStorage
         // One decisions.jsonl per team space in the same folder, appended.
         services.TryAddSingleton<IDecisionJournalGateway>(_ => new FileDecisionJournal(directory, reason => Console.Error.WriteLine("decision skipped: " + reason)));
         return services;
+    }
+
+    /// <summary>
+    /// Whether the instance keeps its state in SQLite, as <c>foundry.storage.mode</c> says (<c>file</c> when unset); when
+    /// it does, registers the database of <c>foundry.storage.sqlite.path</c>, built at start (<c>HttpApi</c>): a database
+    /// at another version of the schema stops the start. Every composition of the state asks it, whatever its order.
+    /// </summary>
+    /// <exception cref="InvalidOperationException">A mode Foundry does not know, or the sqlite mode without its path.</exception>
+    internal static bool KeepsStateInSqlite(IServiceCollection services, IConfiguration configuration)
+    {
+        var mode = FoundrySettings.Text(configuration, Mode) is { Length: > 0 } chosen ? chosen : "file";
+        if (mode is not ("file" or "sqlite"))
+        {
+            // Stryker disable once String : exception message; the test reads the setting it names
+            throw new InvalidOperationException($"{Mode} is {mode}: Foundry keeps its state in file (the default) or sqlite");
+        }
+
+        if (mode == "file")
+        {
+            return false;
+        }
+
+        // Stryker disable once String : exception message; the test reads the setting it names
+        var path = FoundrySettings.Text(configuration, SqlitePath) is { Length: > 0 } file ? file : throw new InvalidOperationException($"{SqlitePath} is required when {Mode} is sqlite: the file of the database the chart's schema Job prepared");
+        services.TryAddSingleton(_ => new SqliteStateDatabase(path));
+        return true;
     }
 }

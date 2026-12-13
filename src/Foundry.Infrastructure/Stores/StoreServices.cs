@@ -25,6 +25,17 @@ public static class StoreServices
 
     public static IServiceCollection AddFoundryStores(this IServiceCollection services, IConfiguration configuration)
     {
+        if (StateStorage.KeepsStateInSqlite(services, configuration))
+        {
+            // foundry.storage.mode sqlite: the same stores in the database of the instance (PRD of the portal §12).
+            services.TryAddSingleton<IContractChangeJournalGateway>(provider => new SqliteContractChangeJournal(provider.GetRequiredService<SqliteStateDatabase>()));
+            services.TryAddSingleton<IDeliveredExamplesJournalGateway>(provider => new SqliteDeliveredExamplesJournal(provider.GetRequiredService<SqliteStateDatabase>()));
+            services.TryAddSingleton<IMicrocksReadingStoreGateway>(provider => new SqliteMicrocksReadings(provider.GetRequiredService<SqliteStateDatabase>()));
+            services.TryAddSingleton<IPathDecisionJournalGateway>(provider => new SqlitePathDecisionJournal(provider.GetRequiredService<SqliteStateDatabase>()));
+            services.TryAddSingleton<IContractAuditsGateway>(provider => new SqliteContractAudits(provider.GetRequiredService<SqliteStateDatabase>()));
+            return services;
+        }
+
         services.TryAddSingleton<IContractChangeJournalGateway>(_ => new FileContractChangeJournal(DecisionsDirectoryOf(configuration)));
         services.TryAddSingleton<IDeliveredExamplesJournalGateway>(_ => new FileDeliveredExamplesJournal(DecisionsDirectoryOf(configuration)));
         services.TryAddSingleton<IMicrocksReadingStoreGateway>(_ => new FileMicrocksReadings(DecisionsDirectoryOf(configuration)));

@@ -11,6 +11,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Traffic;
 using Foundry.Domain.Proposal;
@@ -29,7 +30,7 @@ namespace Foundry.UnitTest.StateStorage;
 
 [Binding]
 [SuppressMessage("Performance", "CA1822", Justification = "Reqnroll binds instance methods")]
-public sealed class StateStorageSteps : IDisposable
+public sealed partial class StateStorageSteps : IDisposable
 {
     private const string Date = @"(\d{4}-\d{2}-\d{2})";
     private const string Time = @"(\d{2}:\d{2})";
@@ -41,6 +42,11 @@ public sealed class StateStorageSteps : IDisposable
         ["les propositions"] = "proposals",
         ["les contrats proposés"] = "proposed_contracts",
         ["les décisions"] = "decisions",
+        ["les changements de contrat"] = "contract_changes",
+        ["les exemples livrés"] = "delivered_examples",
+        ["les lectures de Microcks"] = "microcks_readings",
+        ["les décisions de chemins"] = "path_decisions",
+        ["les audits"] = "contract_audits",
     };
 
     private static readonly MessageBundle French = MessageBundle.For(Language.French);
@@ -183,7 +189,7 @@ public sealed class StateStorageSteps : IDisposable
     {
         string[] written = ["contract", "example", "rule", "generator", "page", "markdown", "dictionar", "setting"];
         Assert.DoesNotContain(tables, table => written.Any(word => table.Contains(word, StringComparison.OrdinalIgnoreCase)
-            && table != "proposed_contracts"));
+            && table is not ("proposed_contracts" or "contract_changes" or "delivered_examples" or "contract_audits")));
     }
 
     [Given(@"^une instance en mode « (file) » dont le répertoire des décisions garde un contrat proposé de ([a-z-]+) de ([a-z-]+)$")]
@@ -248,7 +254,7 @@ public sealed class StateStorageSteps : IDisposable
     public void AnInstanceWhoseDatabaseIs(string mode, string state)
     {
         var path = NewDatabase(applied: false);
-        Execute(path, state == "sans schéma" ? "PRAGMA user_version = 0" : File.ReadAllText(Schema).Replace("DEFAULT 1", "DEFAULT 0", StringComparison.Ordinal));
+        Execute(path, state == "sans schéma" ? "PRAGMA user_version = 0" : SchemaVersionDefault().Replace(File.ReadAllText(Schema), "version INTEGER NOT NULL DEFAULT 0"));
         settings = SettingsOf(mode, path);
         tablesBefore = string.Join('\n', TablesOf(path).Select(table => table.Name + ": " + table.Sql));
     }
@@ -409,6 +415,9 @@ public sealed class StateStorageSteps : IDisposable
 
         return tables;
     }
+
+    [GeneratedRegex(@"version INTEGER NOT NULL DEFAULT [0-9]+")]
+    private static partial Regex SchemaVersionDefault();
 
     private sealed record Foundry(
         IProposalRepository Proposals,
