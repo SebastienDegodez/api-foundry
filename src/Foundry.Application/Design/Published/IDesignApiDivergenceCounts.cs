@@ -9,5 +9,5 @@ namespace Foundry.Application.Design.Published;
 /// </summary>
 public interface IDesignApiDivergenceCounts
 {
-    IReadOnlyList<ApiDivergenceCount> CountSince(DateTimeOffset oldestKept);
+    IReadOnlyList<PublishedApiDivergenceCount> CountSince(DateTimeOffset oldestKept);
 }

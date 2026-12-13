@@ -15,7 +15,7 @@ public sealed class ApiDivergenceCountsOfDesign(
     IDivergenceDecisionJournalGateway journal,
     DivergenceDecisionsBound bound) : IDesignApiDivergenceCounts
 {
-    public IReadOnlyList<ApiDivergenceCount> CountSince(DateTimeOffset oldestKept)
+    public IReadOnlyList<PublishedApiDivergenceCount> CountSince(DateTimeOffset oldestKept)
     {
         var observed = new DivergencesByApi();
         foreach (var teamSpaceId in counts.TeamSpaces())

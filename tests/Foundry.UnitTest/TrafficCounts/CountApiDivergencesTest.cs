@@ -34,7 +34,7 @@ public sealed class CountApiDivergencesTest
         Count("orders-team", "replica-0", (hours[0], [Amount, Note]), (hours[1], [Amount]));
         Count("orders-team", "replica-1", (Earlier, [Note]));
 
-        Assert.Equal([new ApiDivergenceCount(Orders, 1, 1, 0, Later)], Handle());
+        Assert.Equal([new PublishedApiDivergenceCount(Orders, 1, 1, 0, Later)], Handle());
     }
 
     [Theory]
@@ -47,7 +47,7 @@ public sealed class CountApiDivergencesTest
         Count(teams[1], "replica-0", (acceptingFirst ? Earlier : Later, [Note]));
         Accept("orders-team", Note);
 
-        Assert.Equal([new ApiDivergenceCount(Orders, 1, 1, 1, Later)], Handle());
+        Assert.Equal([new PublishedApiDivergenceCount(Orders, 1, 1, 1, Later)], Handle());
     }
 
     [Fact]
@@ -57,7 +57,7 @@ public sealed class CountApiDivergencesTest
         Count("orders-team", "replica-0", (Later, []));
         Accept("orders-team", Note);
 
-        Assert.Equal([new ApiDivergenceCount(Orders, 0, 1, 0, Later)], Handle());
+        Assert.Equal([new PublishedApiDivergenceCount(Orders, 0, 1, 0, Later)], Handle());
     }
 
     [Fact]
@@ -67,11 +67,11 @@ public sealed class CountApiDivergencesTest
         Count("orders-team", "replica-1", (Earlier, [Amount]));
 
         Assert.Equal(
-            [new ApiDivergenceCount(Orders, 0, 1, 0, Later)],
+            [new PublishedApiDivergenceCount(Orders, 0, 1, 0, Later)],
             new ApiDivergenceCountsOfDesign(volume, journal, DivergenceDecisionsBound.Default).CountSince(Earlier.AddHours(1)));
     }
 
-    private IReadOnlyList<ApiDivergenceCount> Handle() =>
+    private IReadOnlyList<PublishedApiDivergenceCount> Handle() =>
         new ApiDivergenceCountsOfDesign(volume, journal, DivergenceDecisionsBound.Default).CountSince(Earlier.AddDays(-7));
 
     /// <summary>The counts one replica of the team space kept for acme-orders, in each hour its calls and divergences.</summary>

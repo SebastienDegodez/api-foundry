@@ -141,7 +141,7 @@ Context: Contract governance (published in `Foundry.Application.Shared.ContractA
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `AuditImportedContract` | `Api: ApiIdentity`, `Owner: ApiOwner`, `AuditedPrint: text?` |
-| Reads | Query | `IDesignImportedContractTexts.TextOf` (Test design, published; the text `RetrieveImportedContractText` reads) | `Api: ApiIdentity` → `ImportedContractText?` (`Artifact: text`, `Content: text`, raw; no type of the Test design domain), none when Microcks holds no contract for it; `MicrocksUnavailable` when Microcks does not answer |
+| Reads | Query | `IDesignImportedContractTexts.TextOf` (Test design, published; the text `RetrieveImportedContractText` reads) | `Api: ApiIdentity` → `PublishedImportedContractText?` (`Artifact: text`, `Content: text`, raw; no type of the Test design domain; the Catalogue adapter translates it into `ImportedContractText`), none when Microcks holds no contract for it; `MicrocksUnavailable` when Microcks does not answer |
 | Reads | Port | `IMicrocksContractsGateway.ContractOf` (by `IDesignImportedContractTexts`) | the contract of the API as Microcks holds it |
 | Reads | Service | `TeamRulesets` (with `ITeamSpaceAuditRules`, Team context) | the ruleset of the owner team (`.foundry/rules/audit.yaml`, else `foundry v1`); `foundry v1` for a common API or an API of two teams |
 | Reads | Port | `IContractOutlines` | the outline of the contract the rules read |
@@ -164,7 +164,7 @@ Context: Test design (published to the Catalogue through the adapter of its port
 | Trigger | Query | `IDesignApiDivergenceCounts.CountSince` (new, published) | `oldestKept: date` (the start of the window) |
 | Reads | Repository | `IReplicaTrafficCountsRepository` | the counts of every replica of every team space, by API and hour ([Traffic counts](../traffic-counts/README.md)) |
 | Reads | Gateway | `IDivergenceDecisionJournalGateway` | the divergence decisions of each team space that counted, read up to its `DivergenceDecisionsBound` |
-| Outcome | Read Model | `ApiDivergenceCount` (new), one per API counted | `Api: ApiIdentity`, `Breaking: int`, `NonBreaking: int`, `Accepted: int`, `LastHour: date` |
+| Outcome | Read Model | `PublishedApiDivergenceCount` (new), one per API counted | `Api: ApiIdentity`, `Breaking: int`, `NonBreaking: int`, `Accepted: int`, `LastHour: date` |
 
 Rules:
 
