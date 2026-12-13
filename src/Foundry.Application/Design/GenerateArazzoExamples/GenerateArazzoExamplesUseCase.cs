@@ -82,6 +82,7 @@ public sealed class GenerateArazzoExamplesUseCase
                 string.Empty),
             FlaggedStep flagged => new ArazzoExamplesViewModel.ArazzoStepView(
                 position, stepId, string.Empty, string.Empty, string.Empty, [], flagged.Flag.Code(), flagged.Detail),
+            // Stryker disable once String : the text of an exception no step outcome can reach, never read by a person
             _ => throw new InvalidOperationException("Unknown step outcome: " + step.Outcome),
         };
     }

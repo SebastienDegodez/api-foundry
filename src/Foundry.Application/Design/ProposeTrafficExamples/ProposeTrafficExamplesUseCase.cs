@@ -32,6 +32,7 @@ public sealed class ProposeTrafficExamplesUseCase(
         api.Owner.RequireChangeBy(command.TeamSpaceId, api.Api);
         var observed = api.Cases;
         var masked = observed.HoldsMaskedValue();
+        // Stryker disable once Conditional : equivalent, without a masked value the resolution is never read, only the settings are read for nothing
         var resolution = masked ? Resolution(command.TeamSpaceId) : null;
         var cases = observed.Unmasked(resolution);
         ValueList<ProposalNoteDraft> notes = masked && resolution is null ? [new ProposalNoteDraft(MaskedValuesWithoutSeed, [])] : [];

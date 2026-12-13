@@ -11,9 +11,11 @@ using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
+using Foundry.Domain.Contract;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
+using Foundry.Domain.TeamContext;
 using Foundry.UnitTest.ContractAudits;
 using Foundry.UnitTest.Design;
 using Foundry.UnitTest.NominalExamples;
@@ -27,6 +29,8 @@ namespace Foundry.UnitTest.ArazzoExamples;
 public sealed class ArazzoExamplesSteps
 {
     private static readonly TeamSpaceId PaymentsTeam = new("payments-team");
+    private static readonly TeamSpaceId OrdersTeam = new("orders-team");
+    private static readonly ApiIdentity OrderApiIdentity = ApiIdentity.Of("Order API", "1.3");
     private static readonly ProposalId Proposal = new("proposal-52");
     private static readonly ContractDocument Contract = new("order-api-1.3.yaml", "openapi: 3.0.3");
 
@@ -35,9 +39,11 @@ public sealed class ArazzoExamplesSteps
     private readonly PreparedArazzo arazzo = new();
     private readonly InMemoryProposalRepository proposals = new();
     private readonly InMemoryContractReader contractReader = new();
+    private readonly InMemorySources sources = new();
 
     private ExampleSet written = new([]);
     private ArazzoExamplesViewModel? completed;
+    private Exception? refusal;
 
     [Given(@"le contrat Order API 1.3 de l'équipe de Claire, avec ses opérations :")]
     public void OrderApi(DataTable operations)
@@ -111,8 +117,7 @@ public sealed class ArazzoExamplesSteps
         contractReader.Prepare(Contract.Name, restContract.Contract());
         var folder = new InMemoryTeamFolder();
         folder.Configure(PaymentsTeam, "4211");
-        var sources = new InMemorySources();
-        completed = new GenerateArazzoExamplesUseCase(
+        var generation = new GenerateArazzoExamplesUseCase(
             new ApiChangeRights(new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))), contractReader),
             new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(folder)),
             arazzo,
@@ -120,7 +125,43 @@ public sealed class ArazzoExamplesSteps
             contractReader,
             new WrittenExamples(this),
             new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
-            new SeededDrawSource()).Generate(new GenerateArazzoExamplesCommand(Proposal.Value, PaymentsTeam, Contract, new ArazzoDocument(arazzo.File, "arazzo: 1.1.0")));
+            new SeededDrawSource());
+        try
+        {
+            completed = generation.Generate(new GenerateArazzoExamplesCommand(Proposal.Value, PaymentsTeam, Contract, new ArazzoDocument(arazzo.File, "arazzo: 1.1.0")));
+        }
+        catch (ApiOwnedByAnotherTeamException refused)
+        {
+            refusal = refused;
+        }
+    }
+
+    [Given(@"^Order API 1\.3 est importée dans Microcks depuis le dépôt de l'équipe des commandes, qui la possède$")]
+    public void OrderApiOfTheOrdersTeam()
+    {
+        sources.ImportApi(
+            OrderApiIdentity,
+            Contract.Name,
+            Contract.Content,
+            new ContractOutline(OrderApiIdentity, new OutlineBody(new OperationOutlines([]), new ContractTerms(new ContractReferences([], []), new PropertyNames([])))));
+        sources.ImportFrom(OrderApiIdentity, new RepositoryName(Forge.GitHub, "orders/order-api"));
+        sources.Bind(OrdersTeam, new RepositoryScope(Forge.GitHub, "orders/*"));
+    }
+
+    [Then(@"^la génération est refusée : Order API 1\.3 appartient à l'équipe des commandes$")]
+    public void OwnedByAnotherTeam()
+    {
+        var refused = Assert.IsType<ApiOwnedByAnotherTeamException>(refusal);
+        Assert.Equal(OrderApiIdentity, refused.Api);
+        Assert.Equal([OrdersTeam], refused.Owner.Teams);
+    }
+
+    [Then(@"^aucune proposition n'est soumise$")]
+    public void NothingSubmitted()
+    {
+        Assert.Null(completed);
+        Assert.Equal([], proposals.AllIn(PaymentsTeam));
+        Assert.Empty(written.Stream());
     }
 
     [Then(@"^(\d+) workflows sont complétés, de « ([^»]+) » à « ([^»]+) », et (\d+) sont comptés comme non lus$")]
@@ -190,6 +231,10 @@ public sealed class ArazzoExamplesSteps
         Assert.Equal([flag, detail], [Step(stepId).Flag, Step(stepId).Detail]);
         Assert.Equal(string.Empty, Step(stepId).Example);
     }
+
+    [Then(@"^l'étape « ([^»]+) » ne montre ni opération, ni exemple, ni origine$")]
+    public void TheFlaggedStepShowsNothing(string stepId) =>
+        Assert.Equal([string.Empty, string.Empty, string.Empty], [Step(stepId).Operation, Step(stepId).Example, Step(stepId).Reuse]);
 
     [Then(@"^l'étape « ([^»]+) » reçoit tout de même un exemple qui relit ([^ ]+)$")]
     public void TheStepStillReceivesAnExample(string stepId, string order)

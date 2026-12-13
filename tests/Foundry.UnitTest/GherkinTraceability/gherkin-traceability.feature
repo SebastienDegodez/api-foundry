@@ -73,3 +73,11 @@ Feature: Scénarios Gherkin reliés aux exemples qu'ils produisent
     And .foundry/mappings.yaml relie le motif « Claire commande un {name} » à « commander une pâtisserie »
     When Claire génère depuis le Gherkin
     Then l'exemple « commander-un-millefeuille » n'écrit aucune taille : le motif « {M} » n'est pas lu
+
+  @AC-05 @error-path
+  Scenario: S8_La proposition signale à la fois un scénario non couvert et un scénario relié qui ne donne aucun exemple
+    Given Pastry Orders 1.0 déclare aussi « retirer une pâtisserie », qui ne répond qu'une erreur 404
+    And le fichier « features/order.feature » avec les scénarios « Retirer un millefeuille » et « Suivre une livraison »
+    And .foundry/mappings.yaml relie la référence « features/order.feature#retirer-un-millefeuille » à « retirer une pâtisserie »
+    When Claire génère depuis le Gherkin
+    Then la proposition signale le scénario non couvert « features/order.feature#suivre-une-livraison » puis le scénario sans exemple « features/order.feature#retirer-un-millefeuille »

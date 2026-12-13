@@ -59,6 +59,7 @@ internal sealed partial class AiGapFilling(
     internal static string Sent(TeamSkill skill) => skill.Name.Value + '\u0000' + skill.Description + '\u0000' + skill.Instructions;
 
     /// <summary>The text for one log line: a control character or a Unicode line or paragraph separator becomes <c>?</c>.</summary>
+    // Stryker disable once String : the replacement only shows in a log line, and logs are not mutated
     internal static string Printable(string text) => Unprintable().Replace(text, "?");
 
     [GeneratedRegex("[\\x00-\\x1F\\x7F\\u0080-\\u009F\\u2028\\u2029]")]
