@@ -1,3 +1,6 @@
+using Foundry.Application.TeamSpace.Published;
+using Foundry.Application.TeamSpace;
+using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
 // Bindings of api-ownership.feature and api-owner-unknown.feature: the API ownership rule at the use-case level (§11
 // Isolation, E1.1, E1.5, E1.9). An API belongs to the team space an administrator bound the repository of its Microcks
@@ -45,7 +48,7 @@ public sealed partial class ApiOwnershipSteps
     private readonly ListImportedApisUseCase listImportedApis;
     private readonly GenerateExamplesUseCase generateExamples;
     private readonly ProposeImportedApiExamplesUseCase proposeExamples;
-    private readonly ApiChangeRights rights;
+    private readonly IOwnedApis rights;
     private readonly ProposeContractExamplesUseCase proposeFileExamples;
     private readonly ProposeScenarioExamplesUseCase proposeScenarioExamples;
     private readonly ListContractAuditsUseCase listAudits;
@@ -58,43 +61,46 @@ public sealed partial class ApiOwnershipSteps
 
     public ApiOwnershipSteps()
     {
-        var ownership = new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources)));
-        var declaredFiles = new RetrieveDeclaredContractFilesUseCase(sources);
-        var primary = new RetrievePrimarySourceUseCase(new GitIsPrimary());
-        var owned = new OwnedAudits(sources, ownership, declaredFiles, primary);
+        var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), contractReader);
+        var declaredFiles = new TeamSpaceContracts(sources);
+        var primary = new TeamPrimarySources(new TeamSpacePrimarySources(new GitIsPrimary()));
+        var owned = new OwnedAudits(sources, ownership, new TeamDeclaredRepositories(declaredFiles), primary);
         listImportedApis = new ListImportedApisUseCase(ownership);
         generateExamples = new GenerateExamplesUseCase(
-            new RetrieveGenerationSettingsUseCase(teamFolder),
+            new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             contractReader,
             new ExamplesNamedAfterTheApi(),
-            new SubmitProposalUseCase(proposals),
+            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             AlgorithmCatalog.Of([]),
             new SeededDrawSource());
         proposeExamples = new ProposeImportedApiExamplesUseCase(ownership, new RetrieveImportedContractUseCase(sources), generateExamples);
-        rights = new ApiChangeRights(ownership, contractReader);
+        rights = ownership;
         proposeFileExamples = new ProposeContractExamplesUseCase(rights, generateExamples);
         proposeScenarioExamples = new ProposeScenarioExamplesUseCase(
             rights,
             new GenerateExamplesFromScenariosUseCase(
-                new RetrieveGenerationSettingsUseCase(teamFolder),
+                new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
                 contractReader,
-                new ScenarioLinks(new RetrieveGherkinMappingsUseCase(new NoMappings()), new NoScenarioRead()),
+                new ScenarioLinks(new TeamGherkinMappings(new TeamSpaceMappings(new NoMappings(), new NoTeamTrafficMappings())), new NoScenarioRead()),
                 new ExamplesNamedAfterTheApi(),
-                new SubmitProposalUseCase(proposals),
+                new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
                 new SeededDrawSource()));
         listAudits = new ListContractAuditsUseCase(owned);
         auditContracts = new AuditContractsUseCase(
-            new ListTeamContractsUseCase(ownership, sources, declaredFiles, new RepositoryDeclaration(sources), sources, sources),
+            new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources,
+                    new TeamDeclaredContractFiles(declaredFiles), sources, sources, sources))),
             new OutlinesOfSteps(outlined),
-            new TeamRulesets(new RetrieveAuditRuleChoicesUseCase(new NoAuditRuleChoices())),
+            new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(new NoAuditRuleChoices()))),
             new StoppedClock(),
             sources,
             owned,
             new IgnoredLog());
         retrieveAudit = new RetrieveContractAuditUseCase(owned);
         correctContract = new CorrectContractUseCase(
-            retrieveAudit,
-            new RetrieveTeamContractUseCase(ownership, sources, declaredFiles, new RepositoryDeclaration(sources), sources),
+            owned,
+            new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)),
+            new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources,
+                    new TeamDeclaredContractFiles(declaredFiles), sources, sources, sources))),
             new OutlinesOfSteps(outlined),
             new UnchangedEditor());
     }

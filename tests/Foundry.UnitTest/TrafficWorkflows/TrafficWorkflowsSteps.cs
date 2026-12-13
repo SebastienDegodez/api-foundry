@@ -1,5 +1,7 @@
+using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Design;
-// Bindings of traffic-workflows.feature: the scenarios enter through Test design's ComposeTrafficWorkflowsUseCase and
+using Foundry.Infrastructure.Proposals;
+// Bindings of traffic-workflows.feature: the scenarios enter through Test design's TrafficWorkflowsOfDesign and
 // Proposal and decision's PreviewTrafficWorkflowsUseCase and DownloadTrafficWorkflowUseCase, wired as the composition root
 // wires them. The traffic is the in-memory exchange log CorrelatedTraffic, read through Traffic observation's
 // ListObservedExchangesUseCase; Order API 1.3 is the in-memory OrderApiWorkflowContract; Microcks, for the API ownership
@@ -7,12 +9,14 @@ using Foundry.Infrastructure.Design;
 // format checks pass (ScriptedDeliveryChecks). Scenario names start with their number (S1_, S2_).
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.Shared.Traffic;
 using Foundry.Domain.Design;
+using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.UnitTest.ContractCorrection;
 using Foundry.UnitTest.DeliveryPreview;
@@ -45,14 +49,14 @@ public sealed partial class TrafficWorkflowsSteps
 
     public TrafficWorkflowsSteps()
     {
-        var compose = new ComposeTrafficWorkflowsUseCase(
-            new ApiChangeRights(new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))), contractReader),
+        var composition = new TrafficWorkflowComposition(new TrafficWorkflowsOfDesign(
+            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), contractReader),
             new PreparedWorkflowContracts(orderApi.Contract),
             new FlatWorkflowDocuments(),
-            TeamInputs.Of(PaymentsTeam, new ClaireLinks(PaymentsTeam), new Foundry.UnitTest.TeamSpace.InMemoryTeamFolder(), traffic));
+            TeamInputs.Of(PaymentsTeam, new ClaireLinks(PaymentsTeam), new Foundry.UnitTest.TeamSpace.InMemoryTeamFolder(), traffic)));
         var checks = new ScriptedDeliveryChecks();
-        preview = new PreviewTrafficWorkflowsUseCase(compose, checks);
-        download = new DownloadTrafficWorkflowUseCase(compose, checks);
+        preview = new PreviewTrafficWorkflowsUseCase(composition, checks);
+        download = new DownloadTrafficWorkflowUseCase(composition, checks);
         contractReader.Prepare(
             ContractFile,
             ContractMother.RestContract(ApiIdentity.Of("Order API", "1.3").DisplayName(), [new OperationKey("POST /orders"), new OperationKey("GET /orders/{orderId}")]));
@@ -157,7 +161,7 @@ public sealed partial class TrafficWorkflowsSteps
     {
         Assert.Equal(name, downloaded!.Name);
         Assert.Equal(Only().Workflow.Document, downloaded.Content);
-        Assert.Equal(Delivery().Digest, ContractCorrections.Digest(downloaded.Content));
+        Assert.Equal(Delivery().Digest, ContentDigest.Of(downloaded.Content).Value);
     }
 
     [Then(@"aucun échange brut n'apparaît dans le document : ni identifiant de corrélation, ni trace_id, ni valeur de chemin, d'en-tête ou de corps observée")]

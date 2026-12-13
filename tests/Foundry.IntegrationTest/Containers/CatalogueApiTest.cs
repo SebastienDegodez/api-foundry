@@ -1,4 +1,4 @@
-using Foundry.Infrastructure.Design;
+using Foundry.Application.Design;
 using System.Net;
 using System.Text.Json;
 using Foundry.Application.Catalogue;
@@ -6,15 +6,17 @@ using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
-using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
+using Foundry.Application.TeamSpace;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.ContractCompatibility;
+using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Forges;
 using Foundry.Infrastructure.Microcks;
+using Foundry.Infrastructure.OpenApi;
 using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.TeamContext;
 using Foundry.IntegrationTest.Api;
@@ -28,14 +30,13 @@ namespace Foundry.IntegrationTest.Containers;
 /// <summary>
 /// The catalogue of the portal (EP-001-S01, FR-101, FR-102) against the shared Microcks of the run: the walking skeleton,
 /// through the .NET host, its projection at start and <c>GET /api/portal/catalogue</c>; and the projection of the real
-/// Microcks, which holds an Events service beside its REST APIs and offers the catalogue its REST APIs only (AC-03).
+/// Microcks, which lists its REST APIs (its Events and GraphQL services: <see cref="CatalogueProtocolsApiTest"/>).
 /// </summary>
 [Collection(SharedInfrastructure.MicrocksCollection)]
 public sealed class CatalogueApiTest(SharedInfrastructure infrastructure) : IClassFixture<StartedContainers>
 {
     private const string Catalogue = "/api/portal/catalogue";
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
-    private static readonly HttpClient Http = new();
 
     // Walking skeleton of S1_Karim trouve l'API d'une équipe avec son équipe et sa version, datées de son import
     [Fact]
@@ -62,33 +63,40 @@ public sealed class CatalogueApiTest(SharedInfrastructure infrastructure) : ICla
         Assert.True(listed.GetProperty("importedAt").TryGetDateTimeOffset(out _), "importedAt reads as a date");
     }
 
-    // AC-03 against the real Microcks: its Events service orders-events 1.2.0 never enters the catalogue of P1.
+    // AC-03 against the real Microcks: its REST APIs enter the catalogue.
     [Fact]
-    public async Task The_projection_of_the_real_Microcks_lists_its_REST_APIs_and_not_its_Events_service()
+    public void The_projection_of_the_real_Microcks_lists_its_REST_APIs()
     {
-        var token = TestContext.Current.CancellationToken;
         var microcks = infrastructure.Microcks.GetHttpEndpoint();
-        foreach (var file in new[] { "acme-payments-2.3.0.yaml", "geo-referential-1.3.0.yaml", "legacy-invoices-1.0.0.yaml", "orders-events-1.2.0.yaml" })
+        foreach (var file in new[] { "acme-payments-2.3.0.yaml", "geo-referential-1.3.0.yaml", "legacy-invoices-1.0.0.yaml" })
         {
             infrastructure.Microcks.ImportAsMainArtifact(Contract(file));
         }
-        Assert.Contains(("orders-events", "1.2.0", "EVENT"), await ServicesAsync(microcks, token));
         var folder = Directory.CreateTempSubdirectory("foundry-catalogue-");
         var store = new FileCatalogueStore(folder.FullName);
         var microcksContracts = new MicrocksRestContracts(microcks, TimeSpan.FromSeconds(10), MicrocksServiceAccount.Anonymous());
-        var ownership = new ApiOwnership(microcksContracts, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(ConfiguredTeamBindings.Of(null, null))));
+        var ownership = new OwnedApis(microcksContracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(ConfiguredTeamBindings.Of(null, null))), new OpenApiContractReader());
         var audits = new AuditImportedContractUseCase(
-            new RetrieveImportedContractTextUseCase(microcksContracts),
+            new DesignImportedContractTexts(new ImportedContractTextsOfDesign(microcksContracts)),
             new YamlContractOutlines(),
-            new TeamRulesets(new RetrieveAuditRuleChoicesUseCase(new FileSystemTeamAuditRules(SharedInfrastructure.Simulation("team-spaces")))));
+            new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(new FileSystemTeamAuditRules(SharedInfrastructure.Simulation("team-spaces"))))));
         var shapes = new YamlContractShapes();
         var noForge = new ForgeRoutes(new Dictionary<Forge, IRepositoryContractsGateway>(), new Dictionary<Forge, IPullRequestForgeGateway>());
         List<string> names;
         try
         {
-            new ProjectCatalogueUseCase(ownership, audits, new PullRequestContracts(noForge), new IdentifyContractVersionUseCase(shapes),
-                new RetrieveImportedContractUseCase(microcksContracts), new ClassifyCompatibilityUseCase(shapes), new NoTrafficCounted(), store, TimeProvider.System,
-                new ProposedApisOfTeamSpaces(new ListProposedApisUseCase(new FileProposedContractStore(folder.FullName), new FileProposedContractStore(folder.FullName))))
+            new ProjectCatalogueUseCase(
+                ownership,
+                new RestApiIndicators(
+                    new ContractGovernanceAudits(audits),
+                    new ProposedVersionComparer(
+                        new PullRequestContracts(noForge),
+                        new ContractGovernanceVersions(new IdentifyContractVersionUseCase(shapes)),
+                        new TestDesignImportedContracts(new RetrieveImportedContractUseCase(microcksContracts)),
+                        new ContractGovernanceCompatibility(new ClassifyCompatibilityUseCase(shapes))),
+                    new NoTrafficCounted()),
+                store, TimeProvider.System,
+                new ProposedApisOfTeamSpaces(new ProposedApiList(new FileProposedContractStore(folder.FullName), new FileProposedContractStore(folder.FullName))))
                 .Handle(new ProjectCatalogueCommand());
 
             names = [.. new ReadCatalogueUseCase(store, new StalenessThreshold(TimeSpan.FromDays(7)), TimeProvider.System).Handle(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null))).Apis.Select(api => api.Api.Name.Value)];
@@ -101,7 +109,6 @@ public sealed class CatalogueApiTest(SharedInfrastructure infrastructure) : ICla
         Assert.Contains("acme-payments", names);
         Assert.Contains("geo-referential", names);
         Assert.Contains("legacy-invoices", names);
-        Assert.DoesNotContain("orders-events", names);
     }
 
     private static string Contract(string file) => SharedInfrastructure.Simulation("reference/api-catalogue/" + file);
@@ -127,13 +134,6 @@ public sealed class CatalogueApiTest(SharedInfrastructure infrastructure) : ICla
             }
             await Task.Delay(TimeSpan.FromMilliseconds(500), token);
         }
-    }
-
-    private static async Task<List<(string Name, string Version, string Type)>> ServicesAsync(Uri microcks, CancellationToken token)
-    {
-        using var services = JsonDocument.Parse(await Http.GetStringAsync(new Uri(microcks, "api/services?page=0&size=200"), token));
-        return [.. services.RootElement.EnumerateArray().Select(service =>
-            (service.GetProperty("name").GetString() ?? string.Empty, service.GetProperty("version").GetString() ?? string.Empty, service.GetProperty("type").GetString() ?? string.Empty))];
     }
 
     /// <summary>

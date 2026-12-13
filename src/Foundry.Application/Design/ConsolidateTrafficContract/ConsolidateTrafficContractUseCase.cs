@@ -16,7 +16,7 @@ namespace Foundry.Application.Design;
 /// </summary>
 public sealed class ConsolidateTrafficContractUseCase(
     TrafficFlows flows,
-    ListObservedExchangesUseCase observedExchanges,
+    IObservedExchanges observedExchanges,
     PathPatterns patterns,
     IGeneratedDocumentWriterGateway writer) : ITrafficContractConsolidation
 {

@@ -151,7 +151,7 @@ kubectl -n oidc rollout status deployment/keycloak --timeout=5m
 forward oidc svc/keycloak 18180:8080
 forward microcks svc/microcks 18585:8080
 
-echo "== Microcks: the OpenAI-compatible simulation and the sample contracts (as microcks/seed.sh does in compose)"
+echo "== Microcks: the OpenAI-compatible simulation and the sample contracts (as microcks/import.sh does in compose)"
 for artifact in "$sample/microcks/openai-ai-engine.yaml" "$sample"/contracts/*.yaml; do
   echo "importing $artifact"
   curl -fsS --noproxy '*' --max-time 60 -F "file=@$artifact" "http://127.0.0.1:18585/api/artifact/upload?mainArtifact=true" >/dev/null

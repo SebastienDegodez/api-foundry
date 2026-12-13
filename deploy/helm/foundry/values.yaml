@@ -7,7 +7,7 @@
 # and ai.openai; samples/kind/install.sh installs it on kind.
 
 # Proposals, the decision journal and the contract audits live on `decisions.volume`
-# (or, for the first two, in SQLite: `storage.mode`),
+# (or, all three, in SQLite: `storage.mode`),
 # which every replica must share: with more than one replica the chart refuses to
 # render without it. Received traffic stays in each pod's memory (see
 # `service.sessionAffinity`).
@@ -47,6 +47,12 @@ service:
   # For instance, Traefik cookie affinity:
   #   traefik.ingress.kubernetes.io/service.sticky.cookie: "true"
   annotations: {}
+
+# HTTPS up to the pod (optional): an existing Secret of type kubernetes.io/tls (tls.crt, tls.key). Foundry then also
+# listens on 8443 with this certificate, for an ingress or a mesh that re-encrypts to the pod. Probes stay on 8080.
+tls:
+  existingSecret: ""
+  httpsPort: 8443
 
 ingress:
   enabled: true

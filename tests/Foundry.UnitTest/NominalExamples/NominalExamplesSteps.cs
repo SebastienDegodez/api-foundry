@@ -1,5 +1,6 @@
 // Bindings of nominal-examples-zip.feature: every scenario enters through the use cases of Test design and Proposal and
 // decision, with in-memory doubles of their gateways. Scenario names start with their number (S1_…S4_).
+using Foundry.Application.TeamSpace;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Design;
@@ -13,6 +14,7 @@ using Foundry.UnitTest.DeliveryPreview;
 using Foundry.UnitTest.Design;
 using Foundry.UnitTest.TeamSpace;
 using Reqnroll;
+using Foundry.Infrastructure.Design;
 
 namespace Foundry.UnitTest.NominalExamples;
 
@@ -44,10 +46,10 @@ public sealed class NominalExamplesSteps
     public NominalExamplesSteps()
     {
         generateExamples = new GenerateExamplesUseCase(
-            new RetrieveGenerationSettingsUseCase(SeededTeamFolder()),
+            new TeamGenerationSettings(new TeamSpaceSettings(SeededTeamFolder(), new NoTeamAiChoices())),
             contractReader,
             new FixedApiExamplesWriter(),
-            new SubmitProposalUseCase(proposals),
+            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             AlgorithmCatalog.Of([]),
             new SeededDrawSource());
         inspectContract = new InspectContractUseCase(contractReader);

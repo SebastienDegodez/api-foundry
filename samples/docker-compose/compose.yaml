@@ -37,11 +37,11 @@ services:
     image: microcks/microcks-uber:1.16.0
     ports:
       - "127.0.0.1:8585:8080"
-    # The image has no shell, curl nor compiler to check itself: microcks-seed is its health check.
+    # The image has no shell, curl nor compiler to check itself: microcks-import is its health check.
 
-  microcks-seed:
-    image: mcr.microsoft.com/dotnet/sdk:10.0-noble
-    entrypoint: ["/seed/microcks/seed.sh"]
+  microcks-import:
+    image: quay.io/microcks/microcks-cli:1.0.3
+    entrypoint: ["/seed/microcks/import.sh"]
     environment:
       MICROCKS_URL: http://microcks:8080
     volumes:
@@ -50,7 +50,7 @@ services:
     depends_on:
       - microcks
     healthcheck:
-      test: ["CMD-SHELL", "test -f /tmp/seeded && curl -fs http://microcks:8080/api/services | grep -q 'OpenAI-compatible AI engine'"]
+      test: ["CMD-SHELL", "test -f /tmp/imported"]
       interval: 5s
       timeout: 5s
       retries: 60
@@ -94,7 +94,7 @@ services:
     depends_on:
       keycloak:
         condition: service_healthy
-      microcks-seed:
+      microcks-import:
         condition: service_healthy
     # The production image (chiseled: no shell, no curl) cannot check itself: webui's health check is Foundry's readiness.
 
@@ -107,13 +107,13 @@ services:
       FOUNDRY_OIDC_AUTHORITY: http://localhost:8180/realms/foundry
       FOUNDRY_OIDC_CLIENT_ID: microcks-foundry
     ports:
-      - "127.0.0.1:8084:80"
+      - "127.0.0.1:8084:8080"
     depends_on:
       foundry-api:
         condition: service_started
     healthcheck:
       # Through nginx's /q/ route: healthy once nginx serves and Foundry answers ready (up --wait waits for both).
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/q/health/ready"]
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/q/health/ready"]
       interval: 5s
       timeout: 3s
       retries: 20

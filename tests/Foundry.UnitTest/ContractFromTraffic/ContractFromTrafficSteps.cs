@@ -1,3 +1,6 @@
+using Foundry.UnitTest.TeamSpace;
+using Foundry.Application.TeamSpace;
+using Foundry.Application.Traffic;
 using Foundry.Infrastructure.Design;
 // Bindings of contract-from-traffic.feature: the Collector's exports are kept in the in-memory OrdersTraffic as the OTLP
 // reception keeps them; the scenarios enter through Test design's ConsolidateTrafficContractUseCase and
@@ -58,18 +61,18 @@ public sealed class ContractFromTrafficSteps
 
     public ContractFromTrafficSteps()
     {
-        var observedExchanges = new ListObservedExchangesUseCase(traffic, traffic, traffic);
-        var teamContracts = new ListTeamContractsUseCase(
-            new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
+        var observedExchanges = new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic));
+        var teamContracts = new TeamContractSourcesReader(
+            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
             sources,
-            new RetrieveDeclaredContractFilesUseCase(sources),
-            new RepositoryDeclaration(sources),
+            new TeamDeclaredContractFiles(new TeamSpaceContracts(sources)),
+            sources,
             sources,
             sources);
-        var patterns = new PathPatterns(teamContracts, contractReader, observedExchanges, new RetrieveTeamDictionariesUseCase(decisions), decisions);
-        confirm = new ConfirmPathPatternUseCase(new ListPathPatternsUseCase(patterns), decisions, decisions);
+        var patterns = new PathPatterns(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(decisions, new NoTeamAiChoices())), decisions);
+        confirm = new ConfirmPathPatternUseCase(patterns, decisions, decisions);
         consolidate = new ConsolidateTrafficContractUseCase(
-            new TrafficFlows(teamContracts, contractReader, sources, new RetrieveTrafficMappingsUseCase(new NoTrafficMappings())),
+            new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings()))),
             observedExchanges,
             patterns,
             new YamlGeneratedDocuments());

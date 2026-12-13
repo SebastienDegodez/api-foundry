@@ -2,7 +2,6 @@ using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
-using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
@@ -31,27 +30,28 @@ public sealed class RunPipelineGenerationUseCase
     private readonly ListUndeclaredErrorsUseCase undeclaredErrors;
 
     /// <summary>
-    /// Takes the gateways and builds the use cases of the page from them, so that no entry point composes the example
-    /// generation itself: the proposal store is both the repository and the unit of work, and the gate decides what leaves.
+    /// Takes the gateways and the generation settings port, and builds the use cases of the page from them, so that no entry
+    /// point composes the example generation itself: proposals are submitted through the submissions port, the proposal
+    /// store is read as the repository, and the gate decides what leaves.
     /// </summary>
     public RunPipelineGenerationUseCase(
         IContractReaderGateway contractReader,
-        ITeamFolderGateway teamFolder,
+        IGenerationSettings generationSettings,
         IApiExamplesWriterGateway apiExamplesWriter,
         IAlgorithmDeclarationsGateway algorithms,
         IDrawSource draws,
         IProposalRepository proposals,
-        IUnitOfWork unitOfWork,
+        IProposalSubmissions proposalSubmissions,
         DeliveryGate gate,
         IArchiveWriterGateway archiveWriter,
         IContractOutlines outlines)
     {
         inspect = new InspectContractUseCase(contractReader);
         generate = new GenerateExamplesUseCase(
-            new RetrieveGenerationSettingsUseCase(teamFolder),
+            generationSettings,
             contractReader,
             apiExamplesWriter,
-            new SubmitProposalUseCase(unitOfWork),
+            proposalSubmissions,
             new LoadAlgorithmCatalogUseCase(algorithms).Handle(new LoadAlgorithmCatalogQuery()),
             draws);
         coverage = new ReportOperationCoverageUseCase(proposals);

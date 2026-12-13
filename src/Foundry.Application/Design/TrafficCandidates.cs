@@ -1,4 +1,5 @@
 using Foundry.Application.Shared.Traffic;
+using Foundry.Application.Traffic.Published;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 
@@ -18,7 +19,7 @@ public sealed class TrafficCandidates
 {
     private readonly TrafficCalls calls;
 
-    public TrafficCandidates(TrafficFlows flows, ListObservedExchangesUseCase observedExchanges, IPathDecisionJournalGateway pathDecisions)
+    public TrafficCandidates(TrafficFlows flows, IObservedExchanges observedExchanges, IPathDecisionJournalGateway pathDecisions)
     {
         calls = new TrafficCalls(flows, observedExchanges, pathDecisions);
     }

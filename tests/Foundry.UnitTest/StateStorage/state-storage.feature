@@ -16,6 +16,13 @@ Feature: Choisir le stockage de l'état : fichiers ou SQLite
   une horloge en mémoire ; l'application du schéma par Atlas et le redémarrage de l'hôte sont prouvés par le test
   d'intégration de Foundry, le chart par son test de rendu.
 
+  Les autres états se lisent par leurs listes : changements de contrat, exemples livrés avec la lecture de Microcks,
+  chemins et audits. Leurs PR vivent dans le dépôt GitHub paiements/acme-payments (branche main) ; l'exemple livré a été
+  produit depuis le trafic, sa PR part de la branche foundry/examples et épingle le commit 4f2a9c1, et la lecture de
+  Microcks le dit importé, son dernier test réussi à la même heure, et n'est périmée qu'après une heure ; le fichier
+  acme-payments.yaml décrit « POST /payments » sans réponse d'erreur. Aucun résultat ne lit ces valeurs autrement que
+  pour comparer les deux modes.
+
   @AC-01 @walking-skeleton @happy-path
   Scenario: S1_Inès retrouve après un redémarrage en mode sqlite le contrat proposé qu'elle a accepté
     Given une instance de Foundry dont le mode de stockage est « sqlite »
@@ -32,16 +39,24 @@ Feature: Choisir le stockage de l'état : fichiers ou SQLite
     And le journal des décisions de payments-team garde l'acceptation d'Inès du 2027-01-06 à 10:00 sur ce contrat
 
   @AC-04 @happy-path
-  Scenario: S3_Le même jeu de données de payments-team se lit à l'identique en mode file et en mode sqlite
-    Given le même jeu de données de payments-team écrit en mode « file » puis en mode « sqlite » : une proposition soumise le 2027-01-05 à 09:00, une autre le 2027-01-05 à 09:30, le contrat proposé de payment-webhooks accepté par Inès le 2027-01-06 à 10:00 et le rejet par Inès le 2027-01-06 à 10:05 d'un contrat proposé de legacy-batch
-    When on lit les propositions, les contrats proposés et les décisions de payments-team en mode « file » puis en mode « sqlite »
+  Scenario Outline: S3_Le même jeu de données de payments-team se lit à l'identique en mode file et en mode sqlite
+    Given le même jeu de données de payments-team écrit en mode « file » puis en mode « sqlite » : <jeu de données>
+    When on lit <lectures> de payments-team en mode « file » puis en mode « sqlite »
     Then les deux lectures sont identiques
+
+    Examples:
+      | lectures                                                 | jeu de données                                                                                                                                                                                                                                           |
+      | les propositions, les contrats proposés et les décisions | une proposition soumise le 2027-01-05 à 09:00, une autre le 2027-01-05 à 09:30, le contrat proposé de payment-webhooks accepté par Inès le 2027-01-06 à 10:00 et le rejet par Inès le 2027-01-06 à 10:05 d'un contrat proposé de legacy-batch            |
+      | les changements de contrat                               | la correction du contrat apis/acme-payments.yaml livrée par Inès dans la PR 482 le 2027-01-06 à 10:00 et sa mise à jour livrée par Malik dans la PR 497 le 2027-01-07 à 09:00                                                                            |
+      | les exemples livrés                                      | l'exemple remboursement-partiel-25-eur de l'opération refunds.create d'acme-payments 2.3.0 relu par Inès, livré par la PR 482 ouverte le 2027-01-06 à 10:00 et fusionnée le 2027-01-07 à 09:00, importé dans Microcks à la lecture du 2027-01-07 à 09:30 |
+      | les décisions de chemins                                 | le chemin /payments/{paymentId} confirmé par Inès le 2027-01-06 à 10:00 et /refunds/{id} corrigé en /refunds/{refundId} par Malik le 2027-01-06 à 10:05                                                                                                  |
+      | les audits                                               | l'audit du 2027-01-06 à 10:00 du fichier acme-payments.yaml d'acme-payments 2.3.0, avec les constats des règles de Foundry                                                                                                                               |
 
   @AC-05 @happy-path
   Scenario: S4_La base d'une instance en mode sqlite ne range que l'état que Foundry produit
     Given une instance de Foundry dont le mode de stockage est « sqlite »
     When on liste les tables de sa base
-    Then chacune range un état que Foundry produit ou la version du schéma : « la version du schéma », « les propositions », « les contrats proposés », « les décisions », « le catalogue », « les opérations des API », « les comptes de trafic des répliques », « les comptes de trafic additionnés », « les décisions d'écarts »
+    Then chacune range un état que Foundry produit ou la version du schéma : « la version du schéma », « les propositions », « les contrats proposés », « les décisions », « le catalogue », « les opérations des API », « les comptes de trafic des répliques », « les comptes de trafic additionnés », « les décisions d'écarts », « les changements de contrat », « les exemples livrés », « les lectures de Microcks », « les décisions de chemins », « les audits »
     And aucune ne range de contrat d'un dépôt, d'exemple d'un dépôt, de règle de génération ni de page Markdown
 
   @AC-06 @edge-case
@@ -64,7 +79,7 @@ Feature: Choisir le stockage de l'état : fichiers ou SQLite
   Scenario Outline: S7_Foundry refuse de démarrer en mode sqlite sur une base d'une autre version de schéma
     Given une instance de Foundry en mode « sqlite » dont la base est <base>
     When Foundry démarre sur cette base
-    Then il refuse de démarrer en nommant la version trouvée « <trouvée> » et la version attendue « 2 »
+    Then il refuse de démarrer en nommant la version trouvée « <trouvée> » et la version attendue « 3 »
     And il ne crée ni ne modifie aucune table de la base
 
     Examples:

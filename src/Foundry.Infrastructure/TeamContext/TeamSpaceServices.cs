@@ -1,9 +1,11 @@
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.Design;
 using Foundry.Application.FirstLaunch;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.Proposal;
+using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Forges;
 using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Proposal;
@@ -26,7 +28,8 @@ namespace Foundry.Infrastructure.TeamContext;
 /// the forges by <see cref="ForgeServices"/>; the team bindings by <see cref="ConfiguredTeamBindings"/>; the team memory and
 /// first-launch journals by <see cref="FileMemoryJournal"/> and <see cref="FileSetupJournal"/> beside the decisions. Each port
 /// is registered with <c>TryAdd</c> so that an adapter composed first (a test double) takes its place. Needs Traffic
-/// observation (<c>AddFoundryTrafficObservation</c>) for the exchanges the dictionary proposals read.
+/// observation (<c>AddFoundryTrafficObservation</c>) for the exchanges the dictionary proposals read through
+/// <see cref="ObservedTrafficExchanges"/>.
 /// </summary>
 public static class TeamSpaceServices
 {
@@ -57,12 +60,13 @@ public static class TeamSpaceServices
 
     private static void AddUseCases(IServiceCollection services)
     {
-        services.TryAddSingleton<RepositoryAccess>();
-        services.TryAddSingleton<RepositoryDeclaration>();
-        services.TryAddSingleton<IdentifyRepositoryOwnerUseCase>();
-        services.TryAddSingleton<RetrieveTeamDictionariesUseCase>();
-        services.TryAddSingleton<RetrieveDiscardedValuesUseCase>();
+        services.TryAddSingleton<ITeamRepositoryReads, TeamRepositoryReads>();
+        services.TryAddSingleton<ITeamSpaceRepositoryOwners, TeamSpaceRepositoryOwners>();
+        services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
+        services.TryAddSingleton<ITeamDictionaries, TeamDictionaryFiles>();
+        services.TryAddSingleton<ITeamSpaceDiscards, TeamSpaceDiscards>();
         services.TryAddSingleton<DiscardTeamValueUseCase>();
+        services.TryAddSingleton<ITeamValueDiscards, TeamValueDiscards>();
 
         // Team space and first launch (E5.6).
         services.TryAddSingleton<RetrieveTeamSettingsUseCase>();
@@ -84,7 +88,9 @@ public static class TeamSpaceServices
         // Team memory, skills and the values the traffic proposes (E4.1, E4.2, E4.7).
         services.TryAddSingleton<RetrieveTeamMemoryUseCase>();
         services.TryAddSingleton<DiscardLearnedValueUseCase>();
+        services.TryAddSingleton<ITeamSpaceSkills, TeamSpaceSkills>();
         services.TryAddSingleton<ListTeamSkillsUseCase>();
+        services.TryAddSingleton<IObservedExchanges, ObservedTrafficExchanges>();
         services.TryAddSingleton<ListDictionaryProposalsUseCase>();
         services.TryAddSingleton<DiscardObservedValueUseCase>();
 

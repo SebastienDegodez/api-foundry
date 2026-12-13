@@ -1,3 +1,7 @@
+using Foundry.Application.Design;
+using Foundry.Application.TeamSpace.Published;
+using Foundry.Application.TeamSpace;
+using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
 // Bindings of contract-correction.feature: the scenarios audit the contracts of payments-team with AuditContractsUseCase,
 // then enter through PreviewContractCorrectionUseCase of Proposal and decision, wired to Contract governance's
@@ -5,6 +9,7 @@ using Foundry.Infrastructure.Design;
 // context's published queries as a composition root wires them; every gateway is the in-memory CorrectionSources (the forge
 // included) and the journal is the in-memory InMemoryContractChangeJournal. The scenarios that open the pull request of the
 // correction enter through OpenContractCorrectionPullRequestUseCase.
+using Foundry.UnitTest.NominalExamples;
 using System.Diagnostics.CodeAnalysis;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Proposal;
@@ -75,13 +80,13 @@ public sealed class ContractCorrectionSteps
 
     public ContractCorrectionSteps()
     {
-        var ownership = new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources)));
-        var declaredFiles = new RetrieveDeclaredContractFilesUseCase(sources);
-        var declaration = new RepositoryDeclaration(sources);
-        var owned = new OwnedAudits(sources, ownership, declaredFiles, new RetrievePrimarySourceUseCase(new GitIsPrimary()));
-        var rulesets = new TeamRulesets(new RetrieveAuditRuleChoicesUseCase(new NoAuditRuleChoices()));
+        var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
+        var declaredFiles = new TeamSpaceContracts(sources);
+        var owned = new OwnedAudits(sources, ownership, new TeamDeclaredRepositories(declaredFiles), new TeamPrimarySources(new TeamSpacePrimarySources(new GitIsPrimary())));
+        var rulesets = new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(new NoAuditRuleChoices())));
         auditContracts = new AuditContractsUseCase(
-            new ListTeamContractsUseCase(ownership, sources, declaredFiles, declaration, sources, sources),
+            new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources,
+                    new TeamDeclaredContractFiles(declaredFiles), sources, sources, sources))),
             sources,
             rulesets,
             new StoppedClock(),
@@ -89,8 +94,10 @@ public sealed class ContractCorrectionSteps
             owned,
             sources);
         var correctContract = new CorrectContractUseCase(
-            new RetrieveContractAuditUseCase(owned),
-            new RetrieveTeamContractUseCase(ownership, sources, declaredFiles, declaration, sources),
+            owned,
+            new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)),
+            new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources,
+                    new TeamDeclaredContractFiles(declaredFiles), sources, sources, sources))),
             sources,
             sources);
         preview = new PreviewContractCorrectionUseCase(

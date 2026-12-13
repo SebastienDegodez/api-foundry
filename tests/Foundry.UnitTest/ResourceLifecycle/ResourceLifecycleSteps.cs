@@ -1,6 +1,8 @@
+using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Design;
+using Foundry.Infrastructure.Proposals;
 // Bindings of resource-lifecycle.feature: the generation enters through GenerateExamplesUseCase with the catalogue Foundry
-// loads at start-up, the workflows through Test design's ComposeScenarioWorkflowsUseCase and the coverage through
+// loads at start-up, the workflows through Test design's ScenarioWorkflowsOfDesign and the coverage through
 // ReportTransitionCoverageUseCase, wired as the composition root wires them. Order API 2.0 is in-memory, in the shapes the
 // contract reader of a generation (OrderLifecycleContract) and the workflow contracts gateway (OrderApiWorkflowContract)
 // answer; Claire's declared transitions are ClaireTransitions. The swagger-parser readers, the file-system reader of
@@ -120,10 +122,10 @@ public sealed partial class ResourceLifecycleSteps
         Assert.True(Techniques.TryGetValue(technique, out var selected), "technique connue des scénarios : " + technique);
         teamFolder.Configure(PaymentsTeam, "4211");
         new GenerateExamplesUseCase(
-            new RetrieveGenerationSettingsUseCase(teamFolder),
+            new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             new LifecycleContractReader(lifecycle),
             new RecordingWriter(this),
-            new SubmitProposalUseCase(proposals),
+            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             AlgorithmCatalog.Of([]),
             new SeededDrawSource())
             .Generate(new GenerateExamplesCommand(Proposal.Value, PaymentsTeam, Contract, [selected!]));
@@ -156,13 +158,13 @@ public sealed partial class ResourceLifecycleSteps
 
     [When(@"Claire construit les workflows d'Order API 2.0")]
     public void ClaireBuildsTheWorkflows() =>
-        composed = new ComposeScenarioWorkflowsUseCase(
-            new ApiChangeRights(new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))), contractReader),
+        composed = new ScenarioWorkflowComposition(new ScenarioWorkflowsOfDesign(
+            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), contractReader),
             new PreparedWorkflowContracts(orderApi.Contract),
             new ScenarioFeatureReader(new ClaireFeatures()),
             TeamInputs.Of(PaymentsTeam, links, teamFolder, traffic),
-            new WorkflowViewBuilder(new FlatWorkflowDocuments()))
-            .Compose(new ComposeScenarioWorkflowsQuery(PaymentsTeam, Contract, new ValueList<FeatureDocument>([])));
+            new WorkflowViewBuilder(new FlatWorkflowDocuments())))
+            .Scenario(PaymentsTeam, Contract, new ValueList<FeatureDocument>([]));
 
     [Then(@"^un workflow décrit le chemin « ([^»]+) » :$")]
     public void AWorkflowDescribesThePath(string path, DataTable steps)

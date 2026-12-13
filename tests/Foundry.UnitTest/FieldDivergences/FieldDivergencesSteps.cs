@@ -1,3 +1,5 @@
+using Foundry.UnitTest.TeamSpace;
+using Foundry.Application.Traffic;
 using Foundry.Infrastructure.Design;
 // Bindings of field-divergences.feature: the Collector's exports are kept in the in-memory DivergenceTraffic as the OTLP
 // reception keeps them; the scenarios enter through Test design's ListFieldDivergencesUseCase, wired to the published
@@ -20,6 +22,7 @@ using Reqnroll;
 using static Foundry.Application.Design.FieldDivergenceListViewModel;
 using static Foundry.UnitTest.FieldDivergences.DivergenceTraffic;
 using ContractReferences = Foundry.Domain.Contract.ContractReferences;
+using Foundry.Application.TeamSpace;
 
 namespace Foundry.UnitTest.FieldDivergences;
 
@@ -55,16 +58,16 @@ public sealed class FieldDivergencesSteps
 
     public FieldDivergencesSteps()
     {
-        var teamContracts = new ListTeamContractsUseCase(
-            new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
+        var teamContracts = new TeamContractSourcesReader(
+            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
             sources,
-            new RetrieveDeclaredContractFilesUseCase(sources),
-            new RepositoryDeclaration(sources),
+            new TeamDeclaredContractFiles(new TeamSpaceContracts(sources)),
+            sources,
             sources,
             sources);
         listDivergences = new ListFieldDivergencesUseCase(
-            new TrafficFlows(teamContracts, contractReader, sources, new RetrieveTrafficMappingsUseCase(new NoTrafficMappings())),
-            new ListObservedExchangesUseCase(traffic, traffic, traffic),
+            new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings()))),
+            new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic)),
             new NoPathDecisions());
     }
 
@@ -93,6 +96,18 @@ public sealed class FieldDivergencesSteps
         ImportApi(api, OrderContracts.ShopApi());
         contractReader.DeclareNonRest(api.Name.Value + "-" + api.Version.Value + ".yaml");
     }
+
+    [Given(@"^Legacy API 1\.0, importée dans Microcks, dont l'opération « ([^»]+) » n'a ni méthode ni chemin, rattachée au flux « ([^»]+) »$")]
+    public void LegacyApiWhoseComparisonFails(string operation, string flow)
+    {
+        var api = ApiIdentity.Of("Legacy API", "1.0");
+        ImportApi(api, OrderContracts.Unmatchable(api, operation));
+        sources.Label(api, "foundry-service-name=" + flow);
+    }
+
+    [When(@"^le Collector de payments-team exporte 2 appels « GET /legacy » du flux « ([^»]+) »$")]
+    public void TwoLegacyCalls(string flow) =>
+        traffic.Export(PaymentsTeam, flow, Enumerable.Range(1, 2).Select(_ => new ServerCall("GET", "/legacy", "", 200, "", "", NoHeader)));
 
     [When(@"^le Collector de payments-team exporte 40 créations de commande de « orders-svc », dont 37 sans « customer\.email », chacune dans sa trace$")]
     public void FortyCreationsWithoutEmail()
@@ -238,6 +253,9 @@ public sealed class FieldDivergencesSteps
 
     [Then(@"^aucun écart d'Order API 1\.3 n'apparaît$")]
     public void NoOrderApi() => Assert.Null(Api(OrderContracts.OrderApiIdentity));
+
+    [Then(@"^aucun écart de Legacy API 1\.0 n'apparaît$")]
+    public void NoLegacyApi() => Assert.Null(Api(ApiIdentity.Of("Legacy API", "1.0")));
 
     [Then(@"^aucun écart de Shop API 1\.0 n'apparaît$")]
     public void NoShopApi()

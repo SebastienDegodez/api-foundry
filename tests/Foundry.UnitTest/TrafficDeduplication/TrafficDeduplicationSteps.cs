@@ -3,6 +3,7 @@
 // as the composition root wires them; the exchanges come from Traffic observation's ListObservedExchangesUseCase over an
 // in-memory log (InMemoryObservedCalls), the contracts from an in-memory Microcks (InMemoryContracts). Scenario names start
 // with their number (S1_, S2_).
+using Foundry.Application.TeamSpace;
 using System.Globalization;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
@@ -16,6 +17,7 @@ using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.TeamSpace;
 using Foundry.UnitTest.TrafficReception;
 using Reqnroll;
+using Foundry.Infrastructure.Design;
 
 namespace Foundry.UnitTest.TrafficDeduplication;
 
@@ -47,8 +49,8 @@ public sealed class TrafficDeduplicationSteps
         proposeTrafficExamples = new ProposeTrafficExamplesUseCase(
             trafficCandidates,
             new DisplayNameApiExamplesWriter(),
-            new SubmitProposalUseCase(proposals),
-            new RetrieveGenerationSettingsUseCase(new InMemoryTeamFolder()),
+            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
+            new TeamGenerationSettings(new TeamSpaceSettings(new InMemoryTeamFolder(), new NoTeamAiChoices())),
             new SeededDrawSource());
         retrieveProposal = new RetrieveProposalUseCase(proposals);
     }

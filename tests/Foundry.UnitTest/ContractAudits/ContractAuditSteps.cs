@@ -1,7 +1,11 @@
+using Foundry.Application.Design;
+using Foundry.Application.TeamSpace;
+using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
 // Bindings of contract-audit.feature: the scenarios enter through the use cases of Contract audits, wired to the shared
 // listing of the team's contracts and to the team context's queries as a composition root wires them; every gateway is
 // the in-memory InMemorySources.
+using Foundry.UnitTest.NominalExamples;
 using System.Diagnostics.CodeAnalysis;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Shared.ContractAudits;
@@ -61,12 +65,13 @@ public sealed class ContractAuditSteps
 
     public ContractAuditSteps()
     {
-        var ownership = new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources)));
-        var declaredFiles = new RetrieveDeclaredContractFilesUseCase(sources);
-        var rulesets = new TeamRulesets(new RetrieveAuditRuleChoicesUseCase(sources));
-        var owned = new OwnedAudits(sources, ownership, declaredFiles, new RetrievePrimarySourceUseCase(new GitIsPrimary()));
-        var teamContracts = new ListTeamContractsUseCase(ownership, sources, declaredFiles, new RepositoryDeclaration(sources), sources, sources);
-        auditContracts = new AuditContractsUseCase(teamContracts, sources, rulesets, new StoppedClock(), sources, owned, sources);
+        var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
+        var declaredFiles = new TeamSpaceContracts(sources);
+        var rulesets = new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources)));
+        var owned = new OwnedAudits(sources, ownership, new TeamDeclaredRepositories(declaredFiles), new TeamPrimarySources(new TeamSpacePrimarySources(new GitIsPrimary())));
+        var teamContracts = new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), sources,
+                sources, sources);
+        auditContracts = new AuditContractsUseCase(new DesignTeamContracts(new TeamContractsOfDesign(teamContracts)), sources, rulesets, new StoppedClock(), sources, owned, sources);
         listContractAudits = new ListContractAuditsUseCase(owned);
         listAuditRules = new ListAuditRulesUseCase(rulesets);
         retrieveContractAudit = new RetrieveContractAuditUseCase(owned);

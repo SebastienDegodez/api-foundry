@@ -56,6 +56,9 @@ public sealed class CatalogueEntries : IEnumerable<CatalogueEntry>
                 .Select(MostRecentlyProposed))
             .OrderBy(entry => entry.Name(), Alphabetical), firstVersions);
 
+    /// <summary>Each entry as <paramref name="changed"/> makes it, in the same order, with the same first versions.</summary>
+    public CatalogueEntries Each(Func<CatalogueEntry, CatalogueEntry> changed) => new(entries.Select(changed), firstVersions);
+
     /// <summary>The entry of this name; none when the catalogue does not hold it.</summary>
     public CatalogueEntry? Named(ApiName name) => entries.FirstOrDefault(entry => entry.Name() == name);
 

@@ -60,16 +60,17 @@ public sealed class ArchitectureTests
         Assert.Empty(Rules.DependsOnNone(Layer.Cli, Layer.Api.Namespace));
 
     /// <summary>
-    /// The pipeline generation chains the use cases of Test design and of Proposal and decision in the order the page calls
-    /// them: it is the one feature allowed to use the two.
+    /// A feature reads another feature only through its <c>Published</c> namespace (its queries, records and published
+    /// events), or the shared code: no feature is the exception, the pipeline generation included. Known gaps, to route
+    /// feature by feature through the published API.
     /// </summary>
     [Fact]
-    public void Application_features_use_no_other_feature_but_shared() =>
-        Assert.Empty(Rules.FeaturesAreIndependent(Layer.Application, "Foundry.Application.", "Shared",
-            ("PipelineGeneration", "Design"), ("PipelineGeneration", "Proposal")));
+    public void Application_features_reach_another_feature_only_through_its_published_namespace() =>
+        Assert.Empty(Rules.FeaturesReachOthersOnlyThroughPublished(Layer.Application, "Foundry.Application.", "Shared",
+            UseCaseKnownGaps.FeaturesReachingAnotherFeature));
 
     /// <summary>
-    /// The published shared code uses no feature folder. Known gaps, outside the Test design core and left to their
+    /// The published shared code uses no feature folder, except a feature's Published namespace. Known gaps, outside the Test design core and left to their
     /// owners: the scenario and traffic workflows, with the feature reader and the view builder taken out of them, read ports
     /// kept in Design (IScenarioReaderGateway, IWorkflowContractsGateway, IGeneratedDocumentWriterGateway).
     /// </summary>
@@ -85,6 +86,51 @@ public sealed class ArchitectureTests
     public void Application_use_cases_take_no_other_use_case() =>
         Assert.Empty(Rules.UseCasesTakingAUseCase(Layer.Application, UseCaseKnownGaps.TakingAUseCase));
 
+    /// <summary>
+    /// An adapter of Infrastructure never depends on a use case: it calls the upstream through its published API and
+    /// translates it (the anti-corruption layer). The composition roots (<c>*Services</c>) build the use cases for their
+    /// adapters and run none. Known gaps, to move feature by feature.
+    /// </summary>
+    [Fact]
+    public void Infrastructure_adapters_depend_on_no_use_case_but_the_composition_roots() =>
+        Assert.Empty(Rules.TypesDependingOnAUseCase(Layer.Infrastructure, Layer.Application.Namespace, Rules.CompositionRoots,
+            UseCaseKnownGaps.InfrastructureUsingAUseCase));
+
+    /// <summary>
+    /// A <c>Published</c> namespace is the published API of a feature: its queries, records and published events. It holds
+    /// no use case, depends on the language core and the shared kernel of the domain, and its own
+    /// namespace only: no entity, no value object, no service, no other feature.
+    /// </summary>
+    [Fact]
+    public void Published_namespaces_hold_no_use_case_and_depend_on_no_entity_or_other_feature() =>
+        Assert.Empty(Rules.PublishedNamespaceBreaks(Layer.Application, "Foundry.Application.", "Foundry.Domain.",
+            UseCaseKnownGaps.PublishedBreakingTheirContract));
+
+    /// <summary>
+    /// A domain service decides a business rule with the domain alone: it references no port (a repository, a recording,
+    /// a writer or a check). The application use case that calls it reaches the outside. Known gaps, to move out of the service.
+    /// </summary>
+    [Fact]
+    public void Domain_services_reference_no_port() =>
+        Assert.Empty(Rules.DomainServicesReferencingAPort(Layer.Domain, Rules.PortNames, DomainServices, UseCaseKnownGaps.DomainServicesReferencingAPort));
+
+    /// <summary>
+    /// A command handler takes a command that carries the identifier of what it changes and returns nothing (CQS): the
+    /// API service calls the command, then the query that answers. Known gaps, to change feature by feature.
+    /// </summary>
+    [Fact]
+    public void Command_handlers_take_an_identified_command_and_return_nothing() =>
+        Assert.Empty(Rules.CommandHandlersBreakingCqs(Layer.Application, UseCaseKnownGaps.CommandHandlersBreakingCqs));
+
+    /// <summary>
+    /// An application class that is neither a use case, a domain event handler nor a published implementation holds no port
+    /// (a gateway or a repository): the decision it makes belongs to the domain, the port is held by the use case that
+    /// reaches the outside. Known gaps, to move the decision into the domain feature by feature.
+    /// </summary>
+    [Fact]
+    public void Application_services_hold_no_port() =>
+        Assert.Empty(Rules.ClassesHoldingAPort(Layer.Application, "Foundry.Application.", "Foundry.Domain.", UseCaseKnownGaps.ClassesHoldingAPort));
+
     /// <summary>A use case takes at most five parameters; more means it does several things. Known gaps, to split feature by feature.</summary>
     [Fact]
     public void Application_use_cases_take_at_most_five_parameters() =>
@@ -97,10 +143,25 @@ public sealed class ArchitectureTests
             .. Rules.StaleGaps(gaps => Rules.UseCasesTakingAUseCase(Layer.Application, gaps), UseCaseKnownGaps.TakingAUseCase),
             .. Rules.StaleGaps(gaps => Rules.UseCasesOverTheParameterBound(Layer.Application, 5, gaps), UseCaseKnownGaps.OverTheParameterBound),
             .. Rules.StaleGaps(SharedUsingAFeature, UseCaseKnownGaps.SharedUsingAFeature),
+            .. Rules.StaleGaps(gaps => Rules.CommandHandlersBreakingCqs(Layer.Application, gaps), UseCaseKnownGaps.CommandHandlersBreakingCqs),
+            .. Rules.StaleGaps(gaps => Rules.ClassesHoldingAPort(Layer.Application, "Foundry.Application.", "Foundry.Domain.", gaps),
+                UseCaseKnownGaps.ClassesHoldingAPort),
+            .. Rules.StaleGaps(gaps => Rules.DomainServicesReferencingAPort(Layer.Domain, Rules.PortNames, DomainServices, gaps),
+                UseCaseKnownGaps.DomainServicesReferencingAPort),
+            .. Rules.StaleGaps(gaps => Rules.PublishedNamespaceBreaks(Layer.Application, "Foundry.Application.", "Foundry.Domain.", gaps),
+                UseCaseKnownGaps.PublishedBreakingTheirContract),
+            .. Rules.StaleGaps(gaps => Rules.FeaturesReachOthersOnlyThroughPublished(Layer.Application, "Foundry.Application.", "Shared", gaps),
+                UseCaseKnownGaps.FeaturesReachingAnotherFeature),
+            .. Rules.StaleGaps(gaps => Rules.TypesDependingOnAUseCase(Layer.Infrastructure, Layer.Application.Namespace, Rules.CompositionRoots, gaps),
+                UseCaseKnownGaps.InfrastructureUsingAUseCase),
+            .. Rules.StaleGaps(gaps => SourceLayers.SelectMany(layer => Rules.TypesBlockingOnATask(layer, gaps)).ToArray(), UseCaseKnownGaps.BlockingOnATask),
+            .. Rules.StaleGaps(gaps => Rules.SourceFilesDefaultingACancellationToken(SourceRoot(), gaps), UseCaseKnownGaps.DefaultingACancellationToken),
         ]);
 
+    private static readonly Layer[] SourceLayers = [Layer.Domain, Layer.Application, Layer.Infrastructure, Layer.Api, Layer.Cli];
+
     private static string[] SharedUsingAFeature(string[] knownGaps) =>
-        Rules.SharedUsesNoFeature(Layer.Application, "Foundry.Application.", "Shared", knownGaps);
+        Rules.SharedUsesNoFeature(Layer.Application, "Foundry.Application.", "Shared", exemptPublished: true, knownGaps);
 
     /// <summary>
     /// A bounded context of the domain uses only itself and the shared kernel . Known gap, outside the Test design
@@ -161,6 +222,40 @@ public sealed class ArchitectureTests
         Assert.Empty(Rules.CallsNoStringFormat(Layer.Application));
     }
 
+    // ----- Async: the I/O waits for the caller's token and never blocks -----
+
+    /// <summary>
+    /// No code of the source waits for a task: a blocking <c>Task.Wait</c>, <c>Result</c> or <c>GetResult</c> starves the
+    /// thread the caller awaits on. An <c>await</c> is no wait. Known gaps, to make async feature by feature.
+    /// </summary>
+    [Fact]
+    public void Source_blocks_on_no_task() =>
+        Assert.Empty(SourceLayers.SelectMany(layer => Rules.TypesBlockingOnATask(layer, UseCaseKnownGaps.BlockingOnATask)));
+
+    /// <summary>
+    /// A port of the application or the domain that is asynchronous takes a <c>CancellationToken</c> last: the token of the
+    /// caller reaches the I/O and cancels it. No known gap.
+    /// </summary>
+    [Fact]
+    public void Async_ports_take_a_cancellation_token_last() =>
+        Assert.Empty(Rules.AsyncMethodsWithoutTrailingToken(Layer.Application).Concat(Rules.AsyncMethodsWithoutTrailingToken(Layer.Domain)));
+
+    /// <summary>
+    /// The domain stays synchronous: its entities, value objects and domain services depend on no task and no cancellation
+    /// token. The I*Repository interfaces are the one exception (the persistence of an aggregate is asynchronous). No known gap.
+    /// </summary>
+    [Fact]
+    public void Domain_types_depend_on_no_task_but_the_repositories() =>
+        Assert.Empty(Rules.TypesDependingOnAsync(Layer.Domain));
+
+    /// <summary>
+    /// No source file defaults a cancellation token (<c>CancellationToken.None</c>, a parameter defaulted to <c>default</c>):
+    /// a token that nobody passes cannot cancel the I/O. Known gaps, to pass the token of the entry point instead.
+    /// </summary>
+    [Fact]
+    public void Source_defaults_no_cancellation_token() =>
+        Assert.Empty(Rules.SourceFilesDefaultingACancellationToken(SourceRoot(), UseCaseKnownGaps.DefaultingACancellationToken));
+
     // ----- Domain style -----
 
     [Fact]
@@ -201,6 +296,11 @@ public sealed class ArchitectureTests
         { "Api", Layer.Api },
         { "Cli", Layer.Cli },
     };
+
+    private static string SourceRoot() => Path.GetDirectoryName(SourceDirectory("Foundry.Domain"))!;
+
+    /// <summary>The domain services: the types declared in a <c>Services</c> folder of a domain context.</summary>
+    private static IReadOnlySet<string> DomainServices => Rules.DomainServiceNames(SourceDirectory("Foundry.Domain"));
 
     private static string SourceDirectory(string project) => Path.GetDirectoryName(ProjectFile(project))!;
 

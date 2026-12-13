@@ -11,7 +11,9 @@ namespace Foundry.Infrastructure.Microcks;
 /// <summary>
 /// Reads the APIs Microcks has imported through its REST API, with reads only (E1.1, PRD principle 5): the
 /// Anti-Corruption Layer that turns Microcks services into <see cref="ImportedApi"/> values and their OpenAPI resource into
-/// a <see cref="ContractDocument"/>. Only REST services are offered: Foundry reads OpenAPI 3.x contracts only (E1.11). The
+/// a <see cref="ContractDocument"/>. Only REST services are offered: Foundry reads OpenAPI 3.x contracts only (E1.11);
+/// the catalogue alone also reads the Events (<c>EVENT</c>) and GraphQL (<c>GRAPHQL</c>) services, with their protocol
+/// (FR-101, <see cref="ServedApis"/>), never the gRPC nor SOAP ones. The
 /// repository of an API is the one the importer job of its main artifact reads (<c>GET /api/jobs</c>: its
 /// <c>repositoryUrl</c> and <c>serviceRefs</c>; a job of a secondary artifact, such as an APIExamples file, never decides
 /// it); a main-artifact importer whose last import failed (<c>lastImportError</c>) no longer names its APIs, so its
@@ -27,6 +29,14 @@ public sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicrocks
     private const string Rest = "REST";
     private const string OpenApi = "OPEN_API_SPEC";
     private const string TestLauncher = "/tests/create?service=";
+
+    /// <summary>The protocol of each service type the catalogue lists.</summary>
+    private static readonly Dictionary<string, ImportedApiProtocol> Protocols = new(StringComparer.Ordinal)
+    {
+        [Rest] = ImportedApiProtocol.Rest,
+        ["EVENT"] = ImportedApiProtocol.Events,
+        ["GRAPHQL"] = ImportedApiProtocol.GraphQl,
+    };
 
     private static readonly long EarliestMilliseconds = DateTimeOffset.MinValue.ToUnixTimeMilliseconds();
     private static readonly long LatestMilliseconds = DateTimeOffset.MaxValue.ToUnixTimeMilliseconds();
@@ -51,17 +61,11 @@ public sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicrocks
         this.log = log;
     }
 
-    public IReadOnlyList<ImportedApi> ImportedApis()
-    {
-        var services = RestServices();
-        var jobs = All(number => $"/api/jobs?page={number}&size={PageSize}").Where(job => job.Path("mainArtifact").AsBoolean(true)).ToList();
-        var unlinked = UnlinkedRepositories(jobs, services);
-        var imported = ImporterRepositoriesOf(
-            jobs,
-            UnlinkedRepositories([.. jobs.Where(job => job.Path("active").AsBoolean(false))], services).Keys.ToHashSet(),
-            unlinked);
-        return [.. services.Select(service => Imported(service, imported, unlinked))];
-    }
+    public IReadOnlyList<ImportedApi> ImportedApis() => ImportedApisOf(RestServices());
+
+    /// <summary>The REST, Events and GraphQL services, each with its protocol: the catalogue's reading (FR-101), never gRPC nor SOAP.</summary>
+    public IReadOnlyList<ImportedApi> ServedApis() =>
+        ImportedApisOf([.. Services().Where(service => Protocols.ContainsKey(service.Path("type").AsText()))]);
 
     public ContractDocument? ContractOf(ApiIdentity api) =>
         RestServices().FirstOrDefault(candidate => Identity(candidate) == api) is { } service ? Contract(service, api) : null;
@@ -72,12 +76,24 @@ public sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicrocks
             ? new MicrocksService(identifier, new Uri(TestLauncher + Uri.EscapeDataString(identifier), UriKind.Relative))
             : null;
 
+    private List<ImportedApi> ImportedApisOf(List<JsonTree> services)
+    {
+        var jobs = All(number => $"/api/jobs?page={number}&size={PageSize}").Where(job => job.Path("mainArtifact").AsBoolean(true)).ToList();
+        var unlinked = UnlinkedRepositories(jobs, services);
+        var imported = ImporterRepositoriesOf(
+            jobs,
+            UnlinkedRepositories([.. jobs.Where(job => job.Path("active").AsBoolean(false))], services).Keys.ToHashSet(),
+            unlinked);
+        return [.. services.Select(service => Imported(service, imported, unlinked))];
+    }
+
     private static ImportedApi Imported(JsonTree service, Dictionary<ApiIdentity, List<RepositoryName>> imported, Dictionary<ApiIdentity, List<RepositoryName>> unlinked)
     {
         var api = Identity(service);
         return new ImportedApi(api, imported.GetValueOrDefault(api) ?? [], Labels(service), unlinked.GetValueOrDefault(api) ?? [])
         {
             ImportedAt = Instant(service.Path("metadata").Path("lastUpdate")) ?? Instant(service.Path("metadata").Path("createdOn")),
+            Protocol = Protocols[service.Path("type").AsText()],
         };
     }
 
@@ -109,8 +125,9 @@ public sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicrocks
         return new ContractDocument(contract.Path("name").AsText(), contract.Path("content").AsText());
     }
 
-    private List<JsonTree> RestServices() =>
-        [.. All(number => $"/api/services?page={number}&size={PageSize}").Where(service => service.Path("type").AsText() == Rest)];
+    private List<JsonTree> RestServices() => [.. Services().Where(service => service.Path("type").AsText() == Rest)];
+
+    private List<JsonTree> Services() => All(number => $"/api/services?page={number}&size={PageSize}");
 
     /// <summary>
     /// The repositories of each API its main-artifact importers name: the active importers' when one names a repository,

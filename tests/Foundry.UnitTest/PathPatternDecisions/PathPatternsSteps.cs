@@ -1,8 +1,11 @@
+using Foundry.UnitTest.TeamSpace;
+using Foundry.Application.TeamSpace;
+using Foundry.Application.Traffic;
 using Foundry.Infrastructure.Design;
 // Bindings of path-patterns.feature: the scenarios enter through Test design's ListPathPatternsUseCase,
 // ConfirmPathPatternUseCase and CorrectPathPatternUseCase, and read the candidates through TrafficCandidates, wired
-// to Traffic observation's ListObservedExchangesUseCase, ListTeamContractsUseCase and Team context's
-// RetrieveTeamDictionariesUseCase as the composition root wires them; every gateway is an in-memory double.
+// to Traffic observation's ListObservedExchangesUseCase, ITeamContractSources and Team context's
+// ITeamSpaceSettings as the composition root wires them; every gateway is an in-memory double.
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.RegularExpressions;
@@ -41,20 +44,21 @@ public sealed partial class PathPatternsSteps
 
     public PathPatternsSteps()
     {
-        var observedExchanges = new ListObservedExchangesUseCase(traffic, traffic, traffic);
-        var teamContracts = new ListTeamContractsUseCase(
-            new ApiOwnership(contracts, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(contracts))),
+        var observedExchanges = new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic));
+        var teamContracts = new TeamContractSourcesReader(
+            new OwnedApis(contracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(contracts)), new InMemoryContractReader()),
             contracts,
-            new RetrieveDeclaredContractFilesUseCase(contracts),
-            new RepositoryDeclaration(contracts),
+            new TeamDeclaredContractFiles(new TeamSpaceContracts(contracts)),
+            contracts,
             contracts,
             contracts);
-        listPathPatterns = new ListPathPatternsUseCase(new PathPatterns(
-            teamContracts, contractReader, observedExchanges, new RetrieveTeamDictionariesUseCase(decisions), decisions));
-        confirmPathPattern = new ConfirmPathPatternUseCase(listPathPatterns, decisions, decisions);
-        correctPathPattern = new CorrectPathPatternUseCase(listPathPatterns, decisions, decisions);
+        var pathPatterns = new PathPatterns(
+            teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(decisions, new NoTeamAiChoices())), decisions);
+        listPathPatterns = new ListPathPatternsUseCase(pathPatterns);
+        confirmPathPattern = new ConfirmPathPatternUseCase(pathPatterns, decisions, decisions);
+        correctPathPattern = new CorrectPathPatternUseCase(pathPatterns, decisions, decisions);
         trafficCandidates = new TrafficCandidates(
-            new TrafficFlows(teamContracts, contractReader, contracts, new RetrieveTrafficMappingsUseCase(new NoTrafficMappings())),
+            new TrafficFlows(teamContracts, contractReader, contracts, new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings()))),
             observedExchanges,
             decisions);
     }

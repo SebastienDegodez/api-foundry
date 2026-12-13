@@ -8,7 +8,7 @@ Contexts: [Test design](../design.md) (the coverage of each contract), [Traffic 
 timeline
   title Contract coverage by traffic
   section Query
-    RetrieveObservationWindow : Traffic observation, the days the traffic of a team space is kept
+    IObservedTraffic.Window : Traffic observation, the days the traffic of a team space is kept
     MeasureContractCoverage : Test design, each contract against the calls of its flows, in both directions
   section Event
     none : nothing is written, nothing is recorded, no alert is raised
@@ -22,7 +22,7 @@ Context: Traffic observation. Trigger: Test design, when it measures the coverag
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `RetrieveObservationWindow` (`Foundry.Application.Shared.Traffic`) | `TeamSpaceId: TeamSpaceId` |
+| Trigger | Query | `IObservedTraffic.Window` (`Foundry.Application.Traffic.Published`) | `TeamSpaceId: TeamSpaceId` |
 | Reads | Gateway | `ITeamTrafficSettingsGateway` | the `RetentionPeriod` of the team space: `traffic.retentionDays` of its `.foundry/config.yaml`, 7 days when it says nothing |
 | Reads | Gateway | `IExchangeLog` | since when what it keeps of the team space is complete: its first reception since the log started, or the oldest it still keeps once a bound made it forget one |
 | Outcome | Read Model | `ObservationWindow` | `Observed: duration` (whole `days`, whole `hours`) |
@@ -36,7 +36,7 @@ Context: Test design. Trigger: the person opens the Contract vs traffic screen (
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `MeasureContractCoverage` (`Foundry.Application.Design`) | `TeamSpaceId: TeamSpaceId` |
-| Reads | Query | `ListObservedExchanges` (Traffic observation), `RetrieveObservationWindow` (Traffic observation) | the exchanges kept, each with its service; the window |
+| Reads | Query | `IObservedTraffic.List`, `IObservedTraffic.Window` (Traffic observation) | the exchanges kept, each with its service; the window |
 | Reads | Query | `ListTeamContracts` and the binding of each flow (`TrafficFlows`, [Flow binding](../flow-binding/README.md)) | the team's own and common contracts; the API a rule binds each flow to |
 | Reads | Query | `PathPatterns` ([Path patterns](../path-patterns/README.md)), `IPathDecisionJournalGateway` | the pattern each path takes in the Sources screen, the paths a person kept fixed |
 | Then | Domain service | `TrafficCoverage` | one contract, the calls it may take |

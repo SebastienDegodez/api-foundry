@@ -1,0 +1,65 @@
+@scope (.tutorial-launcher) {
+  :scope {
+    position: relative;
+  }
+  .menu {
+    position: absolute;
+    top: calc(100% + 0.5em);
+    right: 0;
+    z-index: 21;
+    box-sizing: border-box;
+    width: min(22em, calc(100vw - 2em));
+    max-height: 70vh;
+    overflow-y: auto;
+    padding: 0.75em;
+    color: var(--ink);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+  }
+  h2 {
+    margin: 0.25em 0.5em 0.5em;
+    font-size: 0.75em;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  section + section {
+    margin-top: 0.5em;
+    padding-top: 0.5em;
+    border-top: 1px solid var(--line);
+  }
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .choice {
+    display: grid;
+    gap: 0.2em;
+    width: 100%;
+    padding: 0.5em;
+    font: inherit;
+    text-align: left;
+    color: inherit;
+    background: none;
+    border: 0;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  .choice:is(:hover, :focus-visible) {
+    background: var(--selected);
+  }
+  .choice:focus-visible {
+    outline: 2px solid var(--primary);
+  }
+  .summary {
+    font-size: 0.9em;
+  }
+  .steps {
+    font-size: 0.8em;
+    color: var(--muted);
+  }
+}

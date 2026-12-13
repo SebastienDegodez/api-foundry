@@ -1,69 +1,163 @@
+/* The page of an API and of its operations as the mock-up draws it: the operations of the API on the left, each by its
+   verb in a chip and its path, the one chosen in the selected colour of the theme; the operation in the middle, its title
+   by its verb and path, its fields and its examples in cards; the card of the API and the address of its mock on the
+   right. The coloured chips write their colour, drawn toward the ink, on a light tint of it: AA in Paper and Deep Ink. */
 @scope (#operations) {
-  .crumbs {
-    font-size: 0.9em;
-    color: var(--muted);
-    margin-bottom: 0.75em;
+  .columns {
+    display: grid;
+    grid-template-columns: minmax(12em, 17em) minmax(0, 1fr) minmax(15em, 21em);
+    gap: 1.5em;
+    align-items: start;
+  }
+  @media (max-width: 1200px) {
+    .columns {
+      grid-template-columns: minmax(12em, 17em) minmax(0, 1fr);
+    }
+    .columns > aside {
+      grid-column: 2;
+    }
+  }
+  @media (max-width: 900px) {
+    .columns {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .columns > aside {
+      grid-column: auto;
+    }
   }
   .link {
     font: inherit;
     background: none;
     border: none;
     padding: 0;
-    color: var(--primary);
-    text-decoration: underline;
+    color: inherit;
     cursor: pointer;
   }
-  /* The operations by group on the left, the page of the API and of the operation chosen on their right; under them on a
-     narrow screen. */
-  .columns {
-    display: grid;
-    grid-template-columns: minmax(12em, 18em) minmax(0, 1fr);
-    gap: 1.5em;
-    align-items: start;
+  .link:hover,
+  .link:focus-visible {
+    color: var(--primary);
+    text-decoration: underline;
   }
-  @media (max-width: 900px) {
-    .columns {
-      grid-template-columns: minmax(0, 1fr);
-    }
+  /* The operations of the API, under its name, its owner and its version. */
+  .sidebar > header {
+    margin-bottom: 1.2em;
+  }
+  .sidebar > header p {
+    margin: 0;
+  }
+  .sidebar .api {
+    font-size: 1.1em;
+    font-weight: 600;
+    overflow-wrap: anywhere;
+  }
+  .sidebar .line {
+    margin-top: 0.2em;
+    color: var(--muted);
+    font-size: 0.9em;
   }
   .sidebar h3 {
-    margin: 0 0 0.3em;
-    font-size: 0.85em;
+    margin: 0 0 0.4em;
+    font-size: 0.8em;
     text-transform: uppercase;
-    letter-spacing: 0.04em;
+    letter-spacing: 0.06em;
     color: var(--muted);
   }
   .sidebar ul {
     list-style: none;
-    margin: 0 0 1em;
+    margin: 0 0 1.2em;
     padding: 0;
   }
-  .sidebar li {
-    margin: 0.2em 0;
+  .sidebar .entry {
+    display: flex;
+    align-items: center;
+    gap: 0.6em;
+    width: 100%;
+    padding: 0.35em 0.5em;
+    font: inherit;
+    font-size: 0.93em;
+    text-align: left;
+    color: var(--ink);
+    background: none;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
   }
-  .sidebar .link[aria-current='page'] {
+  .sidebar .entry .path {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  .sidebar .entry:hover {
+    background: var(--soft);
+  }
+  .sidebar .entry[aria-current='page'] {
     font-weight: 600;
-    text-decoration: none;
+    color: var(--primary);
+    background: var(--selected);
   }
-  .card,
-  .operation {
+  .crumbs {
+    font-size: 0.9em;
+    color: var(--muted);
+    margin-bottom: 0.9em;
+  }
+  /* The operation chosen, titled by its verb and its path, its id under them. */
+  .title {
+    margin-bottom: 1.2em;
+  }
+  .title h3 {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.6em;
+    margin: 0;
+    font-size: 1.55em;
+    font-weight: 500;
+  }
+  .title h3 .verb {
+    font-size: 0.6em;
+    padding: 0.3em 0.6em;
+  }
+  .title .path {
+    overflow-wrap: anywhere;
+  }
+  .title .name {
+    margin: 0.3em 0 0;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 0.9em;
+  }
+  .card {
     background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: 8px;
-    padding: 0.9em 1.2em;
+    border-radius: 10px;
+    padding: 1em 1.2em;
     margin-bottom: 1.25em;
   }
-  .card h2 {
-    margin: 0;
-    font-size: 1.3em;
+  .operation .card h4,
+  aside .card h4 {
+    margin: 0 0 0.7em;
   }
-  .card p {
+  .operation .card h4 {
+    font-size: 1.1em;
+  }
+  /* The titles of the cards on the right, in small capitals as the mock-up draws them. */
+  aside .card h4 {
+    font-size: 0.8em;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+  aside .card h2 {
+    margin: 0;
+    font-size: 1.1em;
+  }
+  aside .card p {
     margin: 0.3em 0 0;
   }
   .line,
   .verified,
   .empty,
-  .mock.none {
+  .mock .none,
+  .copied {
     color: var(--muted);
   }
   /* « ancienne »: the warning colour of the theme, AA on the page in Paper and Deep Ink. */
@@ -71,31 +165,27 @@
     color: var(--warning);
     font-weight: 600;
   }
-  .mock {
+  /* The address of the mock in a soft field, its « Copier » beside it. */
+  .mock .address {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 0.4em 0.8em;
+    gap: 0.6em;
+    padding: 0.5em 0.6em;
+    background: var(--soft);
+    border-radius: 8px;
   }
   .mock code {
+    flex: 1;
+    min-width: 0;
+    font-size: 0.88em;
     overflow-wrap: anywhere;
   }
   .copied {
-    color: var(--muted);
     font-size: 0.9em;
   }
   .not-found {
     color: var(--rejected);
     font-weight: 600;
-  }
-  .operation h3 {
-    margin: 0;
-    font-size: 1.1em;
-  }
-  .operation .key {
-    display: block;
-    margin: 0.2em 0 0.8em;
-    color: var(--muted);
   }
   .operation table {
     width: 100%;
@@ -105,7 +195,7 @@
   .operation td {
     text-align: left;
     vertical-align: top;
-    padding: 0.45em 0.6em;
+    padding: 0.55em 0.6em;
     border-top: 1px solid var(--line);
   }
   .operation thead th {
@@ -113,10 +203,46 @@
     color: var(--muted);
     font-weight: 600;
   }
+  .operation tbody th {
+    font-weight: normal;
+  }
   .operation .place {
     margin-left: 0.5em;
     color: var(--muted);
     font-size: 0.85em;
-    font-weight: normal;
+  }
+  .operation .examples h5 {
+    margin: 1em 0 0.5em;
+    color: var(--muted);
+  }
+  .operation .examples ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+  /* An example: its name, then its facts in chips, as the mock-up draws them under an example. */
+  .operation .examples li {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.4em;
+    padding: 0.6em 0;
+    border-top: 1px solid var(--line);
+  }
+  .operation .examples .name {
+    margin-right: 0.4em;
+    font-weight: 600;
+  }
+  .operation .examples li > span {
+    padding: 0.15em 0.65em;
+    border-radius: 999px;
+    font-size: 0.85em;
+    color: var(--muted);
+    background: var(--soft);
+  }
+  .operation .examples .kind,
+  .operation .examples .standing {
+    font-weight: 600;
+    color: var(--ink);
   }
 }

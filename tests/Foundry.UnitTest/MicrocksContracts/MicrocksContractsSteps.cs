@@ -1,3 +1,4 @@
+using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Design;
 // Bindings of microcks-contracts.feature: Microcks is an in-memory gateway holding the APIs a scenario imported; the scenarios
 // enter through the use cases of Test design (ListImportedApisUseCase, RetrieveImportedContractUseCase,
@@ -52,14 +53,14 @@ public sealed class MicrocksContractsSteps
     /// <summary>Karim's team space has its seed, so that a generation can run; the seed decides no outcome of these scenarios.</summary>
     public MicrocksContractsSteps()
     {
-        listImportedApis = new ListImportedApisUseCase(new ApiOwnership(microcks, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(new NoBindings()))));
+        listImportedApis = new ListImportedApisUseCase(new OwnedApis(microcks, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())), new InMemoryContractReader()));
         retrieveImportedContract = new RetrieveImportedContractUseCase(microcks);
         inspectContract = new InspectContractUseCase(contractReader);
         generateExamples = new GenerateExamplesUseCase(
-            new RetrieveGenerationSettingsUseCase(teamFolder),
+            new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             contractReader,
             new DisplayNameApiExamplesWriter(),
-            new SubmitProposalUseCase(proposals),
+            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             AlgorithmCatalog.Of([]),
             new SeededDrawSource());
         teamFolder.Configure(PaymentsTeam, "4211");

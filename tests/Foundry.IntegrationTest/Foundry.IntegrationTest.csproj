@@ -37,6 +37,9 @@
     <ProjectReference Include="../../src/Foundry.Infrastructure/Foundry.Infrastructure.csproj" />
     <ProjectReference Include="../../src/Foundry.Api/Foundry.Api.csproj" />
     <ProjectReference Include="../../src/Foundry.Cli/Foundry.Cli.csproj" />
+    <!-- The dependency spike, whose checks AotDependenciesSpikeTest runs on the JIT runtime. Behind an alias: its Program
+         would otherwise clash with the one of Foundry.Api, which the host tests start. -->
+    <ProjectReference Include="../../spikes/AotDependencies/AotDependencies.csproj" Aliases="AotDependencies" />
   </ItemGroup>
   <!-- The simulation artefacts the integration tests import (tests/Resources). -->
   <ItemGroup>
@@ -68,9 +71,14 @@
     <!-- EP-001-S04: the contracts whose operations the page of an operation shows. -->
     <None Include="../Resources/reference/api-operations/*.yaml"
           Link="Simulations/reference/api-operations/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- EP-001-S07: the delivered examples journal of payments-team the card of acme-payments counts. -->
+    <None Include="../Resources/reference/reviewed-examples/**/*.jsonl"
+          Link="Simulations/reference/reviewed-examples/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- EP-001-S15: the proposed contracts of three APIs without contract, as the store of the decisions keeps them. -->
     <None Include="../Resources/reference/catalogue-without-contract/**/*.json"
           Link="Simulations/reference/catalogue-without-contract/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="../Resources/reference/api-catalogue/*.graphql"
+          Link="Simulations/reference/api-catalogue/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- EP-003-S02: acme-payments v2.4.1, the version in force its pull request's v3.0.0 is compared with. -->
     <None Include="../Resources/reference/api-changes/*.yaml"
           Link="Simulations/reference/api-changes/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

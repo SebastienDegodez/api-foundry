@@ -5,7 +5,7 @@ namespace Foundry.Domain.Catalogue;
 /// <summary>
 /// The dated facts the catalogue keeps of an API (FR-102, NFR-03): its import, which gives its owner and its date, and
 /// what the pass found of it: where its contract stands, the state of its audit and, for an API without contract, its
-/// proposed contract (EP-001-S15), and its contract / traffic divergences (EP-001-S10).
+/// proposed contract (EP-001-S15), its contract / traffic divergences (EP-001-S10) and its delivered examples (EP-001-S07).
 /// </summary>
 public sealed record ApiFacts(ApiImport Import, ApiFindings Findings)
 {
@@ -29,11 +29,16 @@ public sealed record ApiFacts(ApiImport Import, ApiFindings Findings)
 
     public TrafficDivergences Divergences => Findings.Divergences;
 
+    public ApiExamples Examples => Findings.Examples;
+
     /// <summary>The same facts with this state of the audit.</summary>
     internal ApiFacts AuditedAs(CatalogueAudit audit) => this with { Findings = Findings.AuditedAs(audit) };
 
     /// <summary>The same facts with these divergences.</summary>
     internal ApiFacts ObservedAs(TrafficDivergences divergences) => this with { Findings = Findings.ObservedAs(divergences) };
+
+    /// <summary>The same facts with these delivered examples.</summary>
+    internal ApiFacts ExaminedAs(ApiExamples examples) => this with { Findings = Findings.ExaminedAs(examples) };
 
     internal ImportDate Imported() => Import.Date;
 

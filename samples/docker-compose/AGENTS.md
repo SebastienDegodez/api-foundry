@@ -6,7 +6,7 @@
 - Use the production image of `deploy/Dockerfile` (targets `api` and `cli`); pin every image tag in `compose.yaml` only.
 - Bind ports to 127.0.0.1; use 8088, 14317 and 14318 because 8080, 4317 and 4318 are often taken.
 - Health-check `webui` on Foundry's readiness: the chiseled image has no curl.
-- Seed Microcks from `microcks-seed` (the SDK image has curl): `microcks/openai-ai-engine.yaml` and `contracts/*.yaml`.
+- Import into Microcks with its CLI, from `microcks-import` (`import --watch`, so a changed contract is imported again): `microcks/openai-ai-engine.yaml` and `contracts/*.yaml`.
 - Run Microcks without authentication, so Foundry needs no service account.
 - Write the page's OIDC meta tags when `webui` starts.
 
@@ -45,7 +45,7 @@
   name leaves the flow unmatched.
 - Keep `contracts/greenhouse-api-1.0.yaml` behind the service: no waterings, no `moisture`, no `flowering`, no 404, a
   required species. These gaps are the demo.
-- Keep in mind that `microcks-seed` and the kind sample import every file of `contracts/`: Greenhouse API is in
+- Keep in mind that `microcks-import` and the kind sample import every file of `contracts/`: Greenhouse API is in
   Microcks without the profile too. `smoke.sh` picks its contracts by name, so it does not depend on their number.
 - Keep its `servers` host different from the service's host (`greenhouse`), so that the host binds no flow.
 - Export from the Collector with `otlp_http` to `foundry-api:4318`, the `payments-team` token in `x-foundry-token`.

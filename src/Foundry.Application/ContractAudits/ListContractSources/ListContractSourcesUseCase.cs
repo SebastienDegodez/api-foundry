@@ -1,6 +1,5 @@
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
-using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.SharedKernel;
 using static Foundry.Application.ContractAudits.ContractSourceListViewModel;
@@ -9,22 +8,22 @@ namespace Foundry.Application.ContractAudits;
 
 /// <summary>
 /// Lists the primary and secondary source of each contract of a team space, the secondary compared with its primary
-/// (E2.4): the live contracts of the team space (<c>ListTeamContracts</c>) it owns or shares (§11 Isolation, API ownership
+/// (E2.4): the live contracts of the team space (<c>ITeamContracts</c>) it owns or shares (§11 Isolation, API ownership
 /// rule), paired by the name and version of their API, the copy in the source the team designates primary
-/// (<c>RetrievePrimarySource</c>) being primary when both sources hold that version, every version its own row, the other
+/// (<c>ITeamSpacePrimarySources</c>) being primary when both sources hold that version, every version its own row, the other
 /// secondary and compared with it by <c>diff.classifier v1</c>. A contract Foundry cannot outline is left out. Reads only:
 /// nothing is written anywhere, the secondary is never changed.
 /// </summary>
 public sealed class ListContractSourcesUseCase(
-    ListTeamContractsUseCase contracts,
+    ITeamContracts contracts,
     IContractOutlines outlines,
-    RetrievePrimarySourceUseCase primary,
+    IPrimarySources primary,
     ClassifyCompatibilityUseCase classify)
 {
     public ContractSourceListViewModel List(TeamSpaceId teamSpaceId)
     {
-        var listed = contracts.List(teamSpaceId);
-        var designated = primary.Retrieve(teamSpaceId).Identifier;
+        var listed = contracts.Of(teamSpaceId);
+        var designated = primary.Of(teamSpaceId).Identifier;
         var byApi = new OrderedDictionary<ApiIdentity, List<Copy>>();
         foreach (var copy in listed.Contracts.Where(contract => contract.Owner.Admits(teamSpaceId)).Select(Outlined).OfType<Copy>())
         {
@@ -43,7 +42,7 @@ public sealed class ListContractSourcesUseCase(
         copies.Add(copy);
     }
 
-    private Copy? Outlined(TeamContract contract)
+    private Copy? Outlined(AuditableContract contract)
     {
         try
         {
@@ -88,7 +87,7 @@ public sealed class ListContractSourcesUseCase(
     }
 
     /// <summary>One copy of a contract and the API its outline names.</summary>
-    private sealed record Copy(TeamContract Contract, ApiIdentity Api)
+    private sealed record Copy(AuditableContract Contract, ApiIdentity Api)
     {
         internal SourceView View() => new(Contract.Source, Contract.Artifact, Contract.Source + ":" + Contract.Artifact);
     }

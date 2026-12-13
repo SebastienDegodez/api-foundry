@@ -1,8 +1,11 @@
+using Foundry.Application.TeamSpace;
+using Foundry.Application.TeamSpace.Published;
 using System.Globalization;
 using Foundry.Application.Design;
 using Foundry.Application.ImportedApis;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Design;
+using Foundry.Application.Proposal.Published;
 using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Catalogue;
@@ -60,7 +63,8 @@ public static class ProposalServices
         // The proposals, the contracts proposed from traffic and the decision journal, in files or in SQLite (foundry.storage.mode).
         services.AddFoundryStateStorage(configuration);
         services.TryAddSingleton<IUnitOfWork, RepositoryUnitOfWork>();
-        services.TryAddSingleton<ListProposedApisUseCase>();
+        services.TryAddSingleton<IProposedApis, ProposedApiList>();
+        services.TryAddSingleton<IMergedExamples, MergedExampleList>();
         services.TryAddSingleton<IDecisionClock, SystemDecisionClock>();
         services.TryAddSingleton<IArchiveWriterGateway, ZipArchiveWriter>();
         services.TryAddSingleton<IAutomaticMerges, InMemoryAutomaticMerges>();
@@ -101,18 +105,18 @@ public static class ProposalServices
 
     private static void AddTeamContext(IServiceCollection services)
     {
-        services.TryAddSingleton<IdentifyRepositoryOwnerUseCase>();
-        services.TryAddSingleton<RepositoryAccess>();
-        services.TryAddSingleton<ApiOwnership>();
+        services.TryAddSingleton<ITeamSpaceRepositoryOwners, TeamSpaceRepositoryOwners>();
+        services.TryAddSingleton<ITeamRepositoryReads, TeamRepositoryReads>();
+        services.TryAddSingleton<IOwnedApis, OwnedApis>();
         services.TryAddSingleton<Foundry.Application.Shared.Design.IRepositoryOwners, TeamRepositoryOwners>();
         services.TryAddSingleton<Foundry.Application.Proposal.IRepositoryOwners, ProposalRepositoryOwners>();
         services.TryAddSingleton<ListImportedApisUseCase>();
-        services.TryAddSingleton<ApiChangeRights>();
-        services.TryAddSingleton<RetrieveGenerationSettingsUseCase>();
-        services.TryAddSingleton<RetrieveGherkinMappingsUseCase>();
-        services.TryAddSingleton<RetrieveTeamLinksUseCase>();
-        services.TryAddSingleton<RetrieveTeamTransitionsUseCase>();
-        services.TryAddSingleton<RetrieveDisabledAlgorithmsUseCase>();
+        services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
+        services.TryAddSingleton<IGenerationSettings, TeamGenerationSettings>();
+        services.TryAddSingleton<ITeamSpaceMappings, TeamSpaceMappings>();
+        services.TryAddSingleton<IGherkinMappings, TeamGherkinMappings>();
+        services.TryAddSingleton<ITeamSpaceLinks, TeamSpaceLinks>();
+        services.TryAddSingleton<ITeamSpaceTransitions, TeamSpaceTransitions>();
         services.TryAddSingleton<RetrieveImportedContractUseCase>();
         services.TryAddSingleton<RetrieveChangeableImportedContractUseCase>();
         services.TryAddSingleton<RetrieveRepositoryContractUseCase>();
@@ -131,11 +135,13 @@ public static class ProposalServices
             provider.GetRequiredService<IPullRequestMergesGateway>(), provider.GetRequiredService<IDecisionJournalGateway>(), provider.GetRequiredService<IDecisionClock>(),
             provider.GetRequiredService<ProposalLocks>()));
         services.TryAddSingleton(provider => new OpenPullRequestUseCase(
-            provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IUnitOfWork>(), provider.GetRequiredService<DeliveryGate>(),
-            provider.GetRequiredService<IPullRequestForgeGateway>(), provider.GetRequiredService<RepositoryAccess>(), provider.GetRequiredService<Foundry.Application.Proposal.IRepositoryOwners>(),
+            provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IUnitOfWork>(),
+            provider.GetRequiredService<DeliveryGate>(), provider.GetRequiredService<IPullRequestForgeGateway>(),
+            provider.GetRequiredService<ITeamRepositoryReads>(),
+            provider.GetRequiredService<Foundry.Application.Proposal.IRepositoryOwners>(),
             provider.GetRequiredService<MergeAutomaticallyUseCase>().Schedule,
             new PullRequestTrace(provider.GetRequiredService<IDecisionJournalGateway>(), provider.GetRequiredService<IDeliveredExamplesJournalGateway>(),
-                provider.GetRequiredService<IDecisionClock>(), new StandardErrorPullRequestLog())));
+                provider.GetRequiredService<IDecisionClock>(), new StandardErrorPullRequestLog(), new ApiExamplesStatuses())));
         services.TryAddSingleton<ApproveProposalUseCase>();
         services.TryAddSingleton<DownloadExamplesArchiveUseCase>();
         services.TryAddSingleton<PreparePullRequestDescriptionUseCase>();
@@ -181,15 +187,20 @@ public static class ProposalServices
         services.TryAddSingleton(provider => new AcceptAutomaticallyUseCase(
             provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IUnitOfWork>(), provider.GetRequiredService<IDecisionJournalGateway>(),
             provider.GetRequiredService<IDecisionClock>(), provider.GetRequiredService<DeliveryGate>(), provider.GetRequiredService<ITeamAcceptanceRules>()));
+        services.TryAddSingleton<IProposalSubmissions>(provider => new ProposalSubmissions(provider.GetRequiredService<SubmitProposalUseCase>()));
         services.TryAddSingleton(provider => new SubmitProposalUseCase(
             provider.GetRequiredService<IUnitOfWork>(), provider.GetRequiredService<AcceptAutomaticallyUseCase>().Handle, ISubmissionLog.Silent));
         services.TryAddSingleton(_ => AlgorithmCatalog.Of([]));
+        services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
+        services.TryAddSingleton<IAiChoices, TeamAiChoices>();
+        services.TryAddSingleton<ITeamSpaceSkills, TeamSpaceSkills>();
+        services.TryAddSingleton<ITeamSkills, TeamSkillFiles>();
         services.TryAddSingleton(provider => new GenerateExamplesUseCase(
-            provider.GetRequiredService<RetrieveGenerationSettingsUseCase>(), provider.GetRequiredService<IContractReaderGateway>(),
-            provider.GetRequiredService<IApiExamplesWriterGateway>(), provider.GetRequiredService<SubmitProposalUseCase>(),
+            provider.GetRequiredService<IGenerationSettings>(), provider.GetRequiredService<IContractReaderGateway>(),
+            provider.GetRequiredService<IApiExamplesWriterGateway>(), provider.GetRequiredService<IProposalSubmissions>(),
             provider.GetRequiredService<AlgorithmCatalog>(), provider.GetRequiredService<IDrawSource>(),
-            provider.GetRequiredService<RetrieveAiChoiceUseCase>(), provider.GetRequiredService<IAiEngineGateway>(),
-            provider.GetRequiredService<IAiUsageJournalGateway>(), new RetrieveTeamSkillsUseCase(provider.GetRequiredService<ITeamSkillFilesGateway>()),
+            provider.GetRequiredService<IAiChoices>(), provider.GetRequiredService<IAiEngineGateway>(),
+            provider.GetRequiredService<IAiUsageJournalGateway>(), provider.GetRequiredService<ITeamSkills>(),
             provider.GetRequiredService<IAiOutputsGateway>(), provider.GetRequiredService<IGapFillingLog>()));
         services.TryAddSingleton<ScenarioLinks>();
         services.TryAddSingleton<GenerateExamplesFromScenariosUseCase>();

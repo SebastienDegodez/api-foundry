@@ -1,3 +1,5 @@
+using Foundry.Application.TeamSpace;
+using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Shared.ContractAudits;
@@ -8,6 +10,7 @@ using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using static Foundry.UnitTest.ContractAudits.ContractFixtures;
+using Foundry.UnitTest.NominalExamples;
 
 namespace Foundry.UnitTest.ContractAudits;
 
@@ -51,9 +54,9 @@ public sealed class AuditContractUseCaseTests
         var microcks = new MicrocksWith(ImportedApi.Of(PaymentApi.Api));
         var retrieve = new RetrieveContractAuditUseCase(new OwnedAudits(
             new KeptAudits([new ContractAudited(audit, DateTimeOffset.UnixEpoch)], null),
-            new ApiOwnership(microcks, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(new Bindings()))),
-            new RetrieveDeclaredContractFilesUseCase(new Setups(null)),
-            new RetrievePrimarySourceUseCase(new GitSource())));
+            new OwnedApis(microcks, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(new Bindings())), new InMemoryContractReader()),
+            new TeamDeclaredRepositories(new TeamSpaceContracts(new Setups(null))),
+            new TeamPrimarySources(new TeamSpacePrimarySources(new GitSource()))));
 
         Assert.Equal(audit, retrieve.Retrieve(Payments, "microcks:Payment API-2.1.yaml").Audit);
         Assert.Throws<ContractAuditNotFoundException>(() => retrieve.Retrieve(Payments, "git:payment-api.yaml"));
@@ -103,9 +106,9 @@ public sealed class AuditContractUseCaseTests
         var declared = new TeamSetup(new ContractSource(PaymentRepository, new ContractFilePattern("**/*.yaml")), new DeliveryPlan(DeliveryChannel.Zip, null));
         return new OwnedAudits(
             audits,
-            new ApiOwnership(new MicrocksWith(), new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(new Bindings(bindings)))),
-            new RetrieveDeclaredContractFilesUseCase(new Setups(declared)),
-            new RetrievePrimarySourceUseCase(new GitSource()));
+            new OwnedApis(new MicrocksWith(), new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(new Bindings(bindings))), new InMemoryContractReader()),
+            new TeamDeclaredRepositories(new TeamSpaceContracts(new Setups(declared))),
+            new TeamPrimarySources(new TeamSpacePrimarySources(new GitSource())));
     }
 
     private static TeamBinding Binding(TeamSpaceId team, string pattern) => new(team, new RepositoryScope(Forge.GitHub, pattern));
@@ -125,6 +128,9 @@ public sealed class AuditContractUseCaseTests
 
     private sealed class MicrocksWith(params ImportedApi[] apis) : IMicrocksContractsGateway
     {
+        /// <summary>Its REST APIs: the double serves no Events nor GraphQL API.</summary>
+        public IReadOnlyList<ImportedApi> ServedApis() => ImportedApis();
+
         public IReadOnlyList<ImportedApi> ImportedApis() => apis;
 
         public ContractDocument? ContractOf(ApiIdentity api) => null;

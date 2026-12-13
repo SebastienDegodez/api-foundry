@@ -2,7 +2,6 @@ using System.Text.RegularExpressions;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
-using Foundry.Domain.TeamContext;
 
 namespace Foundry.Application.Design;
 
@@ -17,7 +16,7 @@ namespace Foundry.Application.Design;
 /// without AI.
 /// <para>
 /// Once a design has a gap, the skills and agents of the company and of the team space are read
-/// (<see cref="RetrieveTeamSkillsUseCase"/>, E4.1) and sent with the gaps; a malformed one is left out, logged with its
+/// (<see cref="ITeamSkills"/>, E4.1) and sent with the gaps; a malformed one is left out, logged with its
 /// file and reason. An answer naming one of the skills sent gives its value the origin
 /// <c>ai &lt;provider&gt; &lt;model&gt; skill &lt;name&gt;@&lt;commit&gt;</c>; a name it was not sent is ignored. The
 /// journal names the skills sent (<see cref="AiCallSkills"/>).
@@ -34,17 +33,17 @@ namespace Foundry.Application.Design;
 /// </para>
 /// </summary>
 internal sealed partial class AiGapFilling(
-    RetrieveAiChoiceUseCase retrieveChoice,
+    IAiChoices choices,
     IAiEngineGateway engine,
     IAiUsageJournalGateway journal,
-    RetrieveTeamSkillsUseCase retrieveSkills,
+    ITeamSkills teamSkills,
     IAiOutputsGateway outputs,
     IGapFillingLog log)
 {
     internal ExampleDesign Design(
         TeamSpaceId teamSpaceId, ExampleDesigner designer, RestContract contract, ValueResolution resolution, AiRegeneration regeneration)
     {
-        var enabled = retrieveChoice.Retrieve(teamSpaceId).Provider is { } provider
+        var enabled = choices.Of(teamSpaceId).Provider is { } provider
             ? engine.Enabled().FirstOrDefault(candidate => candidate.Serves(provider, teamSpaceId))
             : null;
         return enabled is null
@@ -56,21 +55,22 @@ internal sealed partial class AiGapFilling(
     /// A skill as the AI reads it: its name, description and instructions, so that only a change to what it says asks the
     /// AI again, never a commit that left it as it was, and an edit is seen even where the folder has no commit.
     /// </summary>
-    internal static string Sent(TeamSkill skill) => skill.Name.Value + '\u0000' + skill.Description + '\u0000' + skill.Instructions;
+    internal static string Sent(AiSkill skill) => skill.Name + '\u0000' + skill.Description + '\u0000' + skill.Instructions;
 
     /// <summary>The text for one log line: a control character or a Unicode line or paragraph separator becomes <c>?</c>.</summary>
+    // Stryker disable once String : the replacement only shows in a log line, and logs are not mutated
     internal static string Printable(string text) => Unprintable().Replace(text, "?");
 
     [GeneratedRegex("[\\x00-\\x1F\\x7F\\u0080-\\u009F\\u2028\\u2029]")]
     private static partial Regex Unprintable();
 
     /// <summary>Each reply as an answer whose origin names the skill it cites when that skill is one of those sent (E4.1).</summary>
-    private static List<GapAnswer?> Answers(EnabledEngine enabled, AiAnswer given, TeamSkills skills) =>
+    private static List<GapAnswer?> Answers(EnabledEngine enabled, AiAnswer given, AiSkills skills) =>
         [.. given.Replies.Select(reply => reply.Value is { } json ? GapAnswer.Of(json, enabled.Provider, given.Model, CitationOf(reply.Skill, skills)) : null)];
 
-    private static string? CitationOf(string? skill, TeamSkills skills) => skill is { } name ? skills.Cited(name)?.Citation() : null;
+    private static string? CitationOf(string? skill, AiSkills skills) => skill is { } name ? skills.Skills.FirstOrDefault(cited => cited.Name == name)?.Citation : null;
 
-    private static AskedSkill AskedSkillOf(TeamSkill skill) => new(skill.Name.Value, skill.Description, skill.Instructions);
+    private static AskedSkill AskedSkillOf(AiSkill skill) => new(skill.Name, skill.Description, skill.Instructions);
 
     private static AskedField AskedFieldOf(ValueField gap) => new(gap.Operation.Value, gap.Path.Text, gap.Name, gap.Schema.Description());
 
@@ -105,7 +105,7 @@ internal sealed partial class AiGapFilling(
     /// The engine's answers about the gaps asked, in their order, once its call is journaled; none when it answered
     /// nothing or its call could not be journaled.
     /// </summary>
-    private IReadOnlyList<AnsweredGap>? Asked(Asking asking, TeamSkills skills, IReadOnlyList<ValueField> asked)
+    private IReadOnlyList<AnsweredGap>? Asked(Asking asking, AiSkills skills, IReadOnlyList<ValueField> asked)
     {
         var enabled = asking.Enabled;
         var fields = new ValueList<AskedField>(asked.Select(AskedFieldOf));
@@ -114,7 +114,7 @@ internal sealed partial class AiGapFilling(
         var score = ValueGaps.ScoreOf(given);
         var kept = journal.Record(
             asking.TeamSpaceId,
-            new AiCalled(enabled.Provider, answer?.Model ?? enabled.Model, AiCallSkills.Of(skills), AiCallInput.Of(fields), score, asking.Reason()));
+            new AiCalled(enabled.Provider, answer?.Model ?? enabled.Model, AiCallSkills.Of(skills.Skills), AiCallInput.Of(fields), score, asking.Reason()));
         if (!kept)
         {
             log.CallNotJournaled(asking.TeamSpaceId);
@@ -152,12 +152,12 @@ internal sealed partial class AiGapFilling(
     /// The team space's skills, each refused one logged with its file, its control characters written <c>?</c> so that a
     /// file name never forges a log line, and its reason, never its content.
     /// </summary>
-    private TeamSkills SkillsOf(TeamSpaceId teamSpaceId)
+    private AiSkills SkillsOf(TeamSpaceId teamSpaceId)
     {
-        var skills = retrieveSkills.Retrieve(teamSpaceId);
+        var skills = teamSkills.Of(teamSpaceId);
         foreach (var refusal in skills.Refusals)
         {
-            log.SkillLeftOut(teamSpaceId, Printable(refusal.Place.File), refusal.Defect.Reason);
+            log.SkillLeftOut(teamSpaceId, Printable(refusal.File), refusal.Reason);
         }
         return skills;
     }

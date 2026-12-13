@@ -19,17 +19,19 @@ public sealed class PathPatterns
 
     private const int ObservedShown = 3;
 
-    private readonly TeamRestContracts contracts;
+    private readonly ITeamContractSources teamContracts;
+    private readonly IContractReaderGateway contractReader;
     private readonly Sources sources;
 
     public PathPatterns(
-        ListTeamContractsUseCase teamContracts,
+        ITeamContractSources teamContracts,
         IContractReaderGateway contractReader,
-        ListObservedExchangesUseCase observedExchanges,
-        RetrieveTeamDictionariesUseCase dictionaries,
+        IObservedExchanges observedExchanges,
+        ITeamDictionaries dictionaries,
         IPathDecisionJournalGateway journal)
     {
-        contracts = new TeamRestContracts(teamContracts, contractReader);
+        this.teamContracts = teamContracts;
+        this.contractReader = contractReader;
         sources = new Sources(observedExchanges, dictionaries, journal);
     }
 
@@ -37,7 +39,7 @@ public sealed class PathPatterns
     public PathPatternListViewModel Of(TeamSpaceId teamSpaceId)
     {
         var decided = sources.Journal.Decisions(teamSpaceId);
-        var read = contracts.Of(teamSpaceId);
+        var read = Contracts(teamSpaceId);
         var groups = Paths(teamSpaceId).Grouped(Naming(teamSpaceId, read), Decisions(decided));
         return new PathPatternListViewModel(
             PathNamingV2.Reference,
@@ -53,9 +55,12 @@ public sealed class PathPatterns
     /// the decisions of its journal applied; each distinct path decided once.
     /// </summary>
     public Func<ObservedPath, DecidedPattern> Decided(TeamSpaceId teamSpaceId) =>
-        Paths(teamSpaceId).Decided(Naming(teamSpaceId, contracts.Of(teamSpaceId)), Decisions(sources.Journal.Decisions(teamSpaceId)));
+        Paths(teamSpaceId).Decided(Naming(teamSpaceId, Contracts(teamSpaceId)), Decisions(sources.Journal.Decisions(teamSpaceId)));
 
     private static PathDecisions Decisions(IEnumerable<PathPatternDecided> decided) => new(decided.Select(one => one.Decision));
+
+    private TeamRestContracts.Read Contracts(TeamSpaceId teamSpaceId) =>
+        TeamRestContracts.Of(teamContracts.Of(teamSpaceId), contractReader.Read);
 
     private PathNamingV2 Naming(TeamSpaceId teamSpaceId, TeamRestContracts.Read read) =>
         new(ContractPathTemplates.Of(read.RestContracts()), Dictionaries(teamSpaceId));
@@ -67,7 +72,7 @@ public sealed class PathPatterns
     {
         try
         {
-            return new NamingDictionaries(sources.Dictionaries.Retrieve(teamSpaceId)
+            return new NamingDictionaries(sources.Dictionaries.Of(teamSpaceId)
                 .Select(dictionary => new NamingDictionaryFile(dictionary.Name, new DictionaryEntries(dictionary.Field, dictionary.Values))));
         }
         catch (Foundry.Domain.TeamContext.DictionaryNotReadableException)
@@ -78,5 +83,5 @@ public sealed class PathPatterns
 
     /// <summary>What the patterns read besides the contracts: the exchanges, the dictionaries and the journal.</summary>
     private sealed record Sources(
-        ListObservedExchangesUseCase ObservedExchanges, RetrieveTeamDictionariesUseCase Dictionaries, IPathDecisionJournalGateway Journal);
+        IObservedExchanges ObservedExchanges, ITeamDictionaries Dictionaries, IPathDecisionJournalGateway Journal);
 }

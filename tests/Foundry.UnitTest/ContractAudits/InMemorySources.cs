@@ -1,3 +1,4 @@
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
@@ -118,6 +119,9 @@ internal class InMemorySources :
 
         written.Add(label);
     }
+
+    /// <summary>Its REST APIs: the double serves no Events nor GraphQL API.</summary>
+    public IReadOnlyList<ImportedApi> ServedApis() => ImportedApis();
 
     public IReadOnlyList<ImportedApi> ImportedApis()
     {

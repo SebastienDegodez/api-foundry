@@ -1,6 +1,8 @@
 using Foundry.Application.Design;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
+using Foundry.Application.TeamSpace;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Design;
 using Foundry.Infrastructure.Microcks;
 using Foundry.Infrastructure.OpenApi;
@@ -34,7 +36,8 @@ public static class TestDesignServices
         services.AddFoundryTeamFolder(configuration);
         services.TryAddSingleton<IAlgorithmDeclarationsGateway>(provider => new RegisteredAlgorithmDeclarations(provider.GetServices<IDesignAlgorithm>()));
         services.TryAddSingleton(provider => new LoadAlgorithmCatalogUseCase(provider.GetRequiredService<IAlgorithmDeclarationsGateway>()).Handle(new LoadAlgorithmCatalogQuery()));
-        services.TryAddSingleton<RetrieveDisabledAlgorithmsUseCase>();
+        services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
+        services.TryAddSingleton<IDisabledAlgorithms, TeamDisabledAlgorithms>();
         services.TryAddSingleton<ListAlgorithmsUseCase>();
         return services;
     }

@@ -1,6 +1,7 @@
 // Bindings of declared-errors.feature: every scenario enters through GenerateExamplesUseCase and reads the outcome in the
 // proposal review (technique of each item, notices) and in the examples handed to the APIExamples writer (request values,
 // response status). Scenario names start with their number (S1_…S3_).
+using Foundry.Application.TeamSpace;
 using System.Text.RegularExpressions;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
@@ -13,6 +14,7 @@ using Foundry.UnitTest.Design;
 using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.TeamSpace;
 using Reqnroll;
+using Foundry.Infrastructure.Design;
 
 namespace Foundry.UnitTest.DeclaredErrors;
 
@@ -51,10 +53,10 @@ public sealed class DeclaredErrorsSteps
     public DeclaredErrorsSteps()
     {
         generateExamples = new GenerateExamplesUseCase(
-            new RetrieveGenerationSettingsUseCase(SeededTeamFolder()),
+            new TeamGenerationSettings(new TeamSpaceSettings(SeededTeamFolder(), new NoTeamAiChoices())),
             contractReader,
             writer,
-            new SubmitProposalUseCase(proposals),
+            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             AlgorithmCatalog.Of([]),
             new SeededDrawSource());
         retrieveProposal = new RetrieveProposalUseCase(proposals);

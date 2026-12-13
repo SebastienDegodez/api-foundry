@@ -8,7 +8,7 @@ Contexts: [Team context](../teamcontext.md) (who owns a repository), [Test desig
 timeline
   title API ownership
   section Query
-    IdentifyRepositoryOwner : Team context, the team of a repository
+    ITeamSpaceRepositoryOwners : Team context, the team of a repository
     ListImportedApis : Test design, every API with its owner and labels
   section Command
     ProposeImportedApiExamples : refused for another team's API
@@ -26,7 +26,7 @@ Context: Team context. Trigger: Test design, through the open host service `Foun
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `IdentifyRepositoryOwner` | `Repository: RepositoryName?` |
+| Trigger | Query | `ITeamSpaceRepositoryOwners` | `Repository: RepositoryName?` |
 | Reads | Gateway | `IInstanceBindings` | every binding of the instance: `RepositoryOwners` (`TeamBinding`: `TeamSpace: TeamSpaceId`, `Scope: RepositoryScope`) |
 | Outcome | Read Model | `ApiOwner` (shared kernel) | `Teams: list of TeamSpaceId` — empty: common; `Knowledge: known/unknown` (see « Tell the owner of each API ») |
 
@@ -35,17 +35,17 @@ Rules:
 - GitHub names owners and repositories regardless of case: a binding, an allowed repository and an importer URL are compared in lower case (`Payments/*` covers `payments/order-api`). Azure DevOps names organizations, projects and repositories regardless of case too: its names stay as written, and a binding covers them whatever their case (`Contoso/*` covers `contoso/Payments/order-api`).
 - An Azure DevOps binding names an organization (`contoso/*`), a project (`contoso/Payments/*`) or a repository (`contoso/Payments/order-api`); a binding of another number of segments than its forge names a repository by (`contoso/Payments` without `/*`, `owner/name/other` on GitHub) stops the start, naming its setting; on an Azure DevOps Server, its collection stands for the organization. A binding covers only the repositories of its own forge: `payments/*` on GitHub never covers `payments/order-api/order-api` on Azure DevOps.
 - The narrowest binding wins: a repository bound by name (`payments/order-api`) belongs to that team even when another team holds its owner (`payments/*`). Two teams bound as narrowly both own it (an administrator's overlap; both may change the API).
-- No repository, or no binding naming it: common. Deny by default still holds for reading a repository (`RepositoryDeclaration`): ownership unlocks no read.
+- No repository, or no binding naming it: common. Deny by default still holds for reading a repository (`ITeamBindings`): ownership unlocks no read.
 
 ## Tell the owner of each API
 
-Context: Test design (`ApiOwnership`, `Foundry.Application.Shared.Design`). Trigger: any list or change of an API.
+Context: Test design (`IOwnedApis`, `Foundry.Application.Shared.Design`). Trigger: any list or change of an API.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `ListImportedApis` | — |
 | Reads | Gateway | `IMicrocksContractsGateway.ImportedApis` | `ImportedApi`: `Api: ApiIdentity`, `Repository: RepositoryName?` (the repository of its main artifact's importer), `Labels: list of text` (`key=value`), `Unlinked repositories: list of RepositoryName` (importers that lost their link and may import it) |
-| Reads | Query | `IdentifyRepositoryOwner` | as above |
+| Reads | Query | `ITeamSpaceRepositoryOwners` | as above |
 | Outcome | Read Model | `ImportedApis` | `Apis: list of OwnedApi` (`Api: ApiIdentity`, `Owner: ApiOwner`, `Labels: list of text`) |
 
 Rules:
@@ -90,7 +90,7 @@ Context: Proposal and decision. Trigger: « Open PR ».
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Command | `OpenPullRequest` | `ProposalId`, `TeamSpaceId`, `Base: RepositoryBranch` |
-| Reads | Query | `IdentifyRepositoryOwner` | the owner of the base repository |
+| Reads | Query | `ITeamSpaceRepositoryOwners` | the owner of the base repository |
 | Outcome | Domain Event | the pull request opened, as before | only when the owner admits the team |
 
 Refusals: a repository the team's settings do not list, `ForgeRepositoryNotFound` (as before); then a repository bound to another team, `RepositoryOwnedByAnotherTeam` (403); nothing is approved.

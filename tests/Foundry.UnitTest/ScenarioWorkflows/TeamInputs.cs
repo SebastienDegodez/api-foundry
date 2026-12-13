@@ -1,7 +1,10 @@
+using Foundry.UnitTest.TeamSpace;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.Shared.Traffic;
+using Foundry.Application.Traffic;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Design;
+using Foundry.Application.TeamSpace;
 
 namespace Foundry.UnitTest.ScenarioWorkflows;
 
@@ -17,9 +20,9 @@ internal static class TeamInputs
         ITeamTransitionFilesGateway? transitions = null)
         where TTraffic : TimeProvider, IExchangeLog, ITeamTrafficSettingsGateway =>
         new(
-            new RetrieveGherkinMappingsUseCase(mappings ?? new ClaireMappings(team)),
-            new RetrieveTeamLinksUseCase(links),
-            new RetrieveTeamTransitionsUseCase(transitions ?? new ClaireTransitions(team)),
-            new RetrieveDisabledAlgorithmsUseCase(folder),
-            new ListObservedExchangesUseCase(traffic, traffic, traffic));
+            new TeamSpaceMappings(mappings ?? new ClaireMappings(team), new NoTeamTrafficMappings()),
+            new TeamSpaceLinks(links),
+            new TeamSpaceTransitions(transitions ?? new ClaireTransitions(team)),
+            new TeamSpaceSettings(folder, new NoTeamAiChoices()),
+            new TrafficObservations(traffic, traffic, traffic));
 }

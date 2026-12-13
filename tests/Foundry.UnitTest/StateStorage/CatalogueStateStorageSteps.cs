@@ -18,6 +18,7 @@ using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
+using Foundry.Application.TeamSpace;
 using Foundry.Application.Shared.Traffic;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.Design;
@@ -30,6 +31,7 @@ using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Stores;
 using Foundry.UnitTest.Catalogue;
+using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.ProposalAdapters;
 using Foundry.UnitTest.TrafficCounts;
 using Microsoft.Data.Sqlite;
@@ -205,7 +207,7 @@ public sealed class CatalogueStateStorageSteps : IDisposable
         private readonly ProjectCatalogueUseCase project;
         private readonly ProjectApiOperationsUseCase projectOperations;
         private readonly SumTrafficCountsUseCase sum;
-        private readonly CountApiDivergencesUseCase divergences;
+        private readonly ApiDivergenceCountsOfDesign divergences;
         private readonly ReadApiOperationUseCase readOperation;
         private readonly TimeProvider clock;
 
@@ -214,21 +216,23 @@ public sealed class CatalogueStateStorageSteps : IDisposable
             this.stores = stores;
             this.clock = clock;
             var shapes = new YamlContractShapes();
-            divergences = new CountApiDivergencesUseCase(stores.Counts, stores.Divergences, DivergenceDecisionsBound.Default);
+            divergences = new ApiDivergenceCountsOfDesign(stores.Counts, stores.Divergences, DivergenceDecisionsBound.Default);
             project = new ProjectCatalogueUseCase(
-                new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
-                new AuditImportedContractUseCase(
-                    new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new RetrieveAuditRuleChoicesUseCase(sources))),
-                new PullRequestContracts(sources),
-                new IdentifyContractVersionUseCase(shapes),
-                new RetrieveImportedContractUseCase(sources),
-                new ClassifyCompatibilityUseCase(shapes),
-                new TestDesignTrafficDivergences(divergences, Threshold),
+                new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
+                new RestApiIndicators(
+                    new ContractGovernanceAudits(new AuditImportedContractUseCase(
+                        new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)), new YamlContractOutlines(), new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources))))),
+                    new ProposedVersionComparer(
+                        new PullRequestContracts(sources),
+                        new ContractGovernanceVersions(new IdentifyContractVersionUseCase(shapes)),
+                        new TestDesignImportedContracts(new RetrieveImportedContractUseCase(sources)),
+                        new ContractGovernanceCompatibility(new ClassifyCompatibilityUseCase(shapes))),
+                    new TestDesignTrafficDivergences(divergences, Threshold)),
                 stores.Catalogue,
                 clock,
                 NoProposedApis.Instance);
             projectOperations = new ProjectApiOperationsUseCase(stores.Catalogue,
-                new PublishedContractTexts(new RetrieveImportedContractTextUseCase(sources), new DescribeContractOperationsUseCase(new YamlContractDescriptions())),
+                new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new DescribeContractOperationsUseCase(new YamlContractDescriptions())),
                 stores.Operations);
             sum = new SumTrafficCountsUseCase(stores.Counts, retentions, stores.Sums, clock);
             Read = new ReadCatalogueUseCase(stores.Catalogue, Threshold, clock);
@@ -259,7 +263,7 @@ public sealed class CatalogueStateStorageSteps : IDisposable
                 ? readOperation.Handle(new ReadApiOperationQuery(name, readOperation.Handle(new ReadApiOperationQuery(name, null)).Operations
                     .FirstOrDefault(summary => summary.Key == operation)?.Operation))
                 : null;
-            var counted = divergences.Handle(new CountApiDivergencesQuery(clock.GetUtcNow() - TimeSpan.FromDays(7)));
+            var counted = divergences.CountSince(clock.GetUtcNow() - TimeSpan.FromDays(7));
             var summed = stores.Sums.Read(team);
             return new Reading(catalogue, page, summed, string.Join('\n',
                 JsonSerializer.Serialize(catalogue), JsonSerializer.Serialize(page), JsonSerializer.Serialize(counted), JsonSerializer.Serialize(summed)));

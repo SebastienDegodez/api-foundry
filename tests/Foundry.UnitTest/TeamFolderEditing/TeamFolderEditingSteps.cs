@@ -1,4 +1,5 @@
 using Foundry.Infrastructure.Proposals;
+using Foundry.Infrastructure.TeamContext;
 // Bindings of team-folder-editing.feature: Claire's team folder held as texts in memory, the edits entering through the use
 // cases of Team context (RetrieveTeamFolder) and of Proposal and decision (PreviewTeamFolderChange,
 // OpenTeamFolderPullRequest), and an in-memory delivery port recording each pull request. Scenario names start with their
@@ -39,15 +40,16 @@ public sealed class TeamFolderEditingSteps
 
     public TeamFolderEditingSteps()
     {
-        RepositoryAccess access = new(
+        ITeamRepositoryReads access = new TeamRepositoryReads(
             AdminBindings.Settings(teamSpace => ClaireTeam.Equals(teamSpace)
                 ? new AllowedRepositories([new RepositoryName(Forge.GitHub, "payments/order-api")])
                 : AllowedRepositories.None()),
             AdminBindings.Bindings(teamSpace => new BoundRepositories(bindings
                 .Where(binding => binding.TeamSpace.Equals(teamSpace)).Select(binding => binding.Scope))));
-        IRepositoryOwners owners = new ProposalRepositoryOwners(new IdentifyRepositoryOwnerUseCase(new InstanceOwners(bindings)));
+        IRepositoryOwners owners = new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new InstanceOwners(bindings)));
         ReviseTeamFolder revise = new(folder);
-        retrieveTeamFolder = new RetrieveTeamFolderUseCase(folder, folder, AdminBindings.Settings(_ => AllowedRepositories.None()), access);
+        retrieveTeamFolder = new RetrieveTeamFolderUseCase(folder, folder, new TeamRepositoryReads(
+            AdminBindings.Settings(_ => AllowedRepositories.None()), AdminBindings.Bindings(_ => new BoundRepositories([]))));
         previewChange = new PreviewTeamFolderChangeUseCase(revise, new French(), new Wording());
         openPullRequest = new OpenTeamFolderPullRequestUseCase(access, owners, revise, new French(), new Wording(), forge);
     }

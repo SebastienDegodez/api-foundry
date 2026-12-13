@@ -1,3 +1,6 @@
+using Foundry.Application.Design;
+using Foundry.Application.TeamSpace.Published;
+using Foundry.Application.TeamSpace;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
@@ -46,7 +49,7 @@ public sealed class AuditImportedContractFailuresTest
     {
         var sources = new FailingSources(failure);
         return new AuditImportedContractUseCase(
-            new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new RetrieveAuditRuleChoicesUseCase(sources)));
+            new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)), new YamlContractOutlines(), new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources))));
     }
 
     /// <summary>What goes wrong when the pass audits the contract of acme-payments.</summary>
@@ -70,6 +73,9 @@ public sealed class AuditImportedContractFailuresTest
               version: "2.3.0"
             paths: {}
             """;
+
+        /// <summary>Its REST APIs: the double serves no Events nor GraphQL API.</summary>
+        public IReadOnlyList<ImportedApi> ServedApis() => ImportedApis();
 
         public IReadOnlyList<ImportedApi> ImportedApis() => [];
 

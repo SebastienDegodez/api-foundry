@@ -17,16 +17,16 @@ namespace Foundry.Application.Design;
 /// for each linked one that gives no example (E5.2) as a proposal.
 /// </summary>
 public sealed class GenerateExamplesFromScenariosUseCase(
-    RetrieveGenerationSettingsUseCase retrieveSettings,
+    IGenerationSettings generationSettings,
     IContractReaderGateway contractReader,
     ScenarioLinks scenarioLinks,
     IApiExamplesWriterGateway apiExamplesWriter,
-    SubmitProposalUseCase submitProposal,
+    IProposalSubmissions submitProposal,
     IDrawSource draws)
 {
     public void Generate(GenerateExamplesFromScenariosCommand command)
     {
-        var settings = retrieveSettings.Retrieve(command.TeamSpaceId);
+        var settings = generationSettings.Of(command.TeamSpaceId);
         var contract = contractReader.Read(command.Contract);
         var api = contract.Api;
         var dictionaries = TeamDictionaryDrafts.Dictionaries(settings, draws);
@@ -39,7 +39,7 @@ public sealed class GenerateExamplesFromScenariosUseCase(
                 .With(TeamDictionaryDrafts.Memory(settings, draws)));
         var slug = ApiSlug.Of(api);
         var file = new SubmittedFile(new ExamplesFileName(slug).Path(), apiExamplesWriter.Write(api, examples.Valid()));
-        submitProposal.Handle(new SubmitProposalCommand(
+        submitProposal.Submit(new SubmitProposalCommand(
             command.ProposalId,
             command.TeamSpaceId,
             api.Name.Value,

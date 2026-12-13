@@ -1,9 +1,13 @@
+using Foundry.Application.Design;
+using Foundry.Application.TeamSpace;
+using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.SharedKernel;
+using Foundry.UnitTest.NominalExamples;
 
 namespace Foundry.UnitTest.ContractAudits;
 
@@ -20,13 +24,14 @@ public sealed class LeftOutContractsTests
     [Fact]
     public void EachContractLeftOutIsLoggedWithItsKeyAndWhyAndTheOthersAreAudited()
     {
-        var ownership = new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources)));
-        var declared = new RetrieveDeclaredContractFilesUseCase(sources);
-        var owned = new OwnedAudits(sources, ownership, declared, new RetrievePrimarySourceUseCase(new ByDefault()));
+        var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
+        var declared = new TeamSpaceContracts(sources);
+        var owned = new OwnedAudits(sources, ownership, new TeamDeclaredRepositories(declared), new TeamPrimarySources(new TeamSpacePrimarySources(new ByDefault())));
         var auditContracts = new AuditContractsUseCase(
-            new ListTeamContractsUseCase(ownership, sources, declared, new RepositoryDeclaration(sources), sources, sources),
+            new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources,
+                    new TeamDeclaredContractFiles(declared), sources, sources, sources))),
             sources,
-            new TeamRulesets(new RetrieveAuditRuleChoicesUseCase(sources)),
+            new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources))),
             new StoppedClock(),
             sources,
             owned,

@@ -1,5 +1,6 @@
 using System.Globalization;
 using Foundry.Application.Shared.Traffic;
+using Foundry.Application.Traffic.Published;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 
@@ -14,7 +15,7 @@ namespace Foundry.Application.Design;
 /// match several contracts, so they wait until a person binds them (a mapping line or a Microcks label). Reads only.
 /// </summary>
 internal sealed class TrafficCalls(
-    TrafficFlows flows, ListObservedExchangesUseCase observedExchanges, IPathDecisionJournalGateway pathDecisions)
+    TrafficFlows flows, IObservedExchanges observedExchanges, IPathDecisionJournalGateway pathDecisions)
 {
     private const string ContentType = "content-type";
 

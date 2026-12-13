@@ -1,4 +1,8 @@
+using Foundry.Application.TeamSpace;
+using Foundry.Application.TeamSpace.Published;
+using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Design;
+using Foundry.Application.Design.Published;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
@@ -11,12 +15,13 @@ using Foundry.Domain.Proposal;
 using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.ContractCorrection;
 using Foundry.Infrastructure.GeneratedDocuments;
+using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.HarImport;
 using Foundry.Infrastructure.Messages;
+using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.Microcks;
 using Foundry.Infrastructure.OpenApi;
 using Foundry.Infrastructure.Proposal;
-using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.Settings;
 using Foundry.Infrastructure.Stores;
 using Foundry.Infrastructure.TeamContext;
@@ -96,13 +101,22 @@ public static class TrafficDesignServices
     private static void AddFlows(IServiceCollection services)
     {
         // The contracts each team space reads: Microcks' and those of the repository its first launch declared.
-        services.TryAddSingleton<RetrieveDeclaredContractFilesUseCase>();
-        services.TryAddSingleton<ListTeamContractsUseCase>();
-        services.TryAddSingleton<RetrieveTeamContractUseCase>();
-        services.TryAddSingleton<RetrieveTeamDictionariesUseCase>();
-        services.TryAddSingleton<RetrieveTrafficMappingsUseCase>();
-        services.TryAddSingleton<ListServedHostsUseCase>();
-        services.TryAddSingleton<RetrieveObservationWindowUseCase>();
+        services.TryAddSingleton<ITeamSpaceContracts, TeamSpaceContracts>();
+        services.TryAddSingleton<IDeclaredContractFiles, TeamDeclaredContractFiles>();
+        services.TryAddSingleton<IOwnedApis, OwnedApis>();
+        services.TryAddSingleton<ITeamContractSources, TeamContractSourcesReader>();
+        services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
+        services.TryAddSingleton<ITeamDictionaries, TeamDictionaryFiles>();
+        services.TryAddSingleton<ITeamSpaceMappings, TeamSpaceMappings>();
+        services.TryAddSingleton<ITeamSpaceLinks, TeamSpaceLinks>();
+        services.TryAddSingleton<ITeamSpaceTransitions, TeamSpaceTransitions>();
+        services.TryAddSingleton<ITrafficMappings, TeamTrafficMappings>();
+
+        // The exchanges Traffic observation kept, read by Test design (E2.3).
+        services.TryAddSingleton<IObservedExchanges, ObservedTrafficExchanges>();
+
+        // The window the traffic covers, read by Test design's contract coverage (E2.18).
+        services.TryAddSingleton<IObservationWindows, TrafficObservationWindows>();
 
         // Each flow bound to its contract (E2.4), its candidates (E2.3) and the path patterns (E2.8, E2.12).
         services.TryAddSingleton<TrafficFlows>();
@@ -110,13 +124,18 @@ public static class TrafficDesignServices
         services.TryAddSingleton<PathPatterns>();
         services.TryAddSingleton<BindTrafficFlowsUseCase>();
         services.TryAddSingleton<ListTrafficCandidatesUseCase>();
+        services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
+        services.TryAddSingleton<IGenerationSettings, TeamGenerationSettings>();
+        services.TryAddSingleton<IProposalSubmissions>(provider => new ProposalSubmissions(provider.GetRequiredService<SubmitProposalUseCase>()));
         services.TryAddSingleton<ProposeTrafficExamplesUseCase>();
         services.TryAddSingleton<ListPathPatternsUseCase>();
         services.TryAddSingleton<ConfirmPathPatternUseCase>();
         services.TryAddSingleton<CorrectPathPatternUseCase>();
+        services.TryAddSingleton<ContractCoverage>();
         services.TryAddSingleton<MeasureContractCoverageUseCase>();
 
         // The HAR import (E2.17), scoped to the hosts the team's contracts are served at.
+        services.TryAddSingleton<IDesignServedHosts, ServedHostsOfDesign>();
         services.TryAddSingleton<IApiHosts, ContractServedHosts>();
         services.TryAddSingleton<ImportHarFileUseCase>();
     }
@@ -147,12 +166,17 @@ public static class TrafficDesignServices
     /// </summary>
     private static void AddContractUpdate(IServiceCollection services)
     {
+        services.TryAddSingleton<ITeamRepositoryReads, TeamRepositoryReads>();
         services.TryAddSingleton<ClassifyCompatibilityUseCase>();
+        services.TryAddSingleton<ITeamContracts, DesignTeamContracts>();
+        services.TryAddSingleton<IDesignTeamContracts, TeamContractsOfDesign>();
+        services.TryAddSingleton<IImportedContractTexts, DesignImportedContractTexts>();
+        services.TryAddSingleton<IDesignImportedContractTexts, ImportedContractTextsOfDesign>();
         services.TryAddSingleton<UpdateContractToTrafficUseCase>();
         services.TryAddSingleton<PreviewContractUpdateUseCase>();
         services.TryAddSingleton(provider => new OpenContractUpdatePullRequestUseCase(
             provider.GetRequiredService<UpdateContractToTrafficUseCase>(), provider.GetRequiredService<ClassifyCompatibilityUseCase>(),
-            provider.GetRequiredService<RepositoryAccess>(), provider.GetRequiredService<IPullRequestLanguagesGateway>(),
+            provider.GetRequiredService<ITeamRepositoryReads>(), provider.GetRequiredService<IPullRequestLanguagesGateway>(),
             provider.GetRequiredService<IContractUpdateWording>(), provider.GetRequiredService<IPullRequestForgeGateway>(),
             provider.GetRequiredService<IDeliveryChecks>(),
             new ContractChangeTrace(
@@ -168,7 +192,8 @@ public static class TrafficDesignServices
         services.TryAddSingleton<PreviewTrafficContractUseCase>();
         services.TryAddSingleton<DownloadTrafficContractUseCase>();
         services.TryAddSingleton<IWorkflowTeamInputsGateway, Foundry.Infrastructure.Design.TeamWorkflowInputs>();
-        services.TryAddSingleton<ComposeTrafficWorkflowsUseCase>();
+        services.TryAddSingleton<IDesignTrafficWorkflows, TrafficWorkflowsOfDesign>();
+        services.TryAddSingleton<ITrafficWorkflowComposition, TrafficWorkflowComposition>();
         services.TryAddSingleton<PreviewTrafficWorkflowsUseCase>();
         services.TryAddSingleton<DownloadTrafficWorkflowUseCase>();
     }

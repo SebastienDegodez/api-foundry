@@ -1,5 +1,5 @@
 using Foundry.Application.Shared.Design;
-using Foundry.Application.Shared.TeamContext;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 
@@ -18,23 +18,26 @@ public sealed class TrafficFlows
     internal const int Longest = 255;
     private const string LabelPrefix = Label + "=";
 
-    private readonly TeamRestContracts contracts;
+    private readonly ITeamContractSources teamContracts;
+    private readonly IContractReaderGateway contractReader;
     private readonly IMicrocksContractsGateway microcks;
-    private readonly RetrieveTrafficMappingsUseCase mappings;
+    private readonly ITrafficMappings mappings;
 
     public TrafficFlows(
-        ListTeamContractsUseCase teamContracts,
+        ITeamContractSources teamContracts,
         IContractReaderGateway contractReader,
         IMicrocksContractsGateway microcks,
-        RetrieveTrafficMappingsUseCase mappings)
+        ITrafficMappings mappings)
     {
-        contracts = new TeamRestContracts(teamContracts, contractReader);
+        this.teamContracts = teamContracts;
+        this.contractReader = contractReader;
         this.microcks = microcks;
         this.mappings = mappings;
     }
 
     /// <summary>The contracts of the team space, read, git first.</summary>
-    internal TeamRestContracts.Read Contracts(TeamSpaceId teamSpaceId) => contracts.Of(teamSpaceId);
+    internal TeamRestContracts.Read Contracts(TeamSpaceId teamSpaceId) =>
+        TeamRestContracts.Of(teamContracts.Of(teamSpaceId), contractReader.Read);
 
     /// <summary>
     /// The table its flows are bound by: the APIs of these contracts its team owns or shares, in their order, each with its
@@ -43,7 +46,7 @@ public sealed class TrafficFlows
     internal CorrespondenceTable Table(TeamSpaceId teamSpaceId, TeamRestContracts.Read read)
     {
         var labels = Labels();
-        var mapped = mappings.Retrieve(teamSpaceId).Flows;
+        var mapped = mappings.Of(teamSpaceId).Flows;
         return new CorrespondenceTable(read.Contracts
             .Where(contract => contract.Owner.Admits(teamSpaceId))
             .Select(contract => contract.Contract.Api)
@@ -65,7 +68,7 @@ public sealed class TrafficFlows
     {
         var known = table.Stream().Select(api => api.Api.Name.Value + " " + api.Api.Version.Value).ToHashSet(StringComparer.Ordinal);
         var unknown = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var flow in mappings.Retrieve(teamSpaceId).Flows
+        foreach (var flow in mappings.Of(teamSpaceId).Flows
             .Where(flow => Names(flow.Service))
             .Where(flow => !known.Contains(Written(flow))))
         {

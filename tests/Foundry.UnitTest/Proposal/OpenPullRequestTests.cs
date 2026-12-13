@@ -1,3 +1,5 @@
+using Foundry.Application.TeamSpace;
+using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.Proposals;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Proposal;
@@ -6,6 +8,7 @@ using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 using Foundry.UnitTest.DecisionJournal;
+using Foundry.UnitTest.DeliveredExamples;
 using Foundry.UnitTest.DeliveryPreview;
 using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.TeamContext;
@@ -36,7 +39,7 @@ public sealed class OpenPullRequestTests
         List<ScheduleAutomaticMergeCommand> scheduled = [];
         RecordedWarnings log = new();
         OpenPullRequestUseCase openPullRequest = new(proposals, proposals, DeliveryGates.Gate(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()),
-            new PinningForge(), AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new IdentifyRepositoryOwnerUseCase(new NoBindings())),
+            new PinningForge(), AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())),
             command =>
             {
                 scheduled.Add(command);
@@ -70,7 +73,7 @@ public sealed class OpenPullRequestTests
         FullJournal full = new();
         RecordedWarnings log = new();
         OpenPullRequestUseCase openPullRequest = new(proposals, proposals, DeliveryGates.Gate(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()),
-            new AnsweringForge(), AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new IdentifyRepositoryOwnerUseCase(new NoBindings())),
+            new AnsweringForge(), AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())),
             _ => { }, new PullRequestTrace(full, clock, log), log);
 
         var opened = openPullRequest.Handle(new OpenPullRequestCommand(Claims, ClaimsQa, RepositoryBranch.Of(Forge.GitHub, ClaimsApi.Value, "main"),
@@ -98,7 +101,7 @@ public sealed class OpenPullRequestTests
         new AcceptItemUseCase(proposals, proposals, journal, clock).Handle(new AcceptItemCommand(Claims, ClaimsQa, Example, new Reviewer("Lina")));
         RecordedWarnings log = new();
         OpenPullRequestUseCase openPullRequest = new(proposals, proposals, DeliveryGates.Gate(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()),
-            new PinningForge(), AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new IdentifyRepositoryOwnerUseCase(new NoBindings())),
+            new PinningForge(), AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())),
             _ => { }, new PullRequestTrace(journal, new FullDeliveries(), clock, log), log);
 
         var opened = openPullRequest.Handle(new OpenPullRequestCommand(Claims, ClaimsQa, RepositoryBranch.Of(Forge.GitHub, ClaimsApi.Value, "main"),
@@ -106,6 +109,37 @@ public sealed class OpenPullRequestTests
 
         Assert.Equal(new Uri("https://github.com/claims/claims-api/pull/7"), opened.Address);
         Assert.Equal([PullRequestLogTexts.DeliveredExamplesNotKept(Claims.Value, "delivered examples journal full")], log.Messages);
+    }
+
+    /// <summary>
+    /// The opening keeps of each example the instant of its last acceptance by a person and the status of its response the
+    /// delivered APIExamples files give (FR-102, FR-104): what the catalogue shows as « relu par … le … » and as an error.
+    /// </summary>
+    [Fact]
+    public void TheOpeningKeepsTheInstantOfTheLastAcceptanceAndTheStatusOfTheResponseOfEachExample()
+    {
+        InMemoryProposalRepository proposals = new();
+        InMemoryDecisionJournal journal = new();
+        InMemoryDeliveredExamplesJournal deliveries = new();
+        FixedDecisionClock clock = new();
+        new SubmitProposalUseCase(proposals).Handle(new SubmitProposalCommand(Claims.Value, ClaimsQa, "Claims API", "0.9", Claims.Value,
+            [new SubmittedFile("examples/claims-api-0.9.examples.yaml", "kind: APIExamples\noperations:\n  POST /claims:\n    claim 1:\n      response:\n        status: 422\n")],
+            [new ReviewItemDraft(Example.Operation, Example.ItemName.Value, "declared-error")]));
+        new AcceptItemUseCase(proposals, proposals, journal, clock).Handle(new AcceptItemCommand(Claims, ClaimsQa, Example, new Reviewer("Hugo")));
+        var acceptedAt = DateTimeOffset.Parse("2026-11-17T10:30:00Z", System.Globalization.CultureInfo.InvariantCulture);
+        clock.Set(acceptedAt);
+        new AcceptItemUseCase(proposals, proposals, journal, clock).Handle(new AcceptItemCommand(Claims, ClaimsQa, Example, new Reviewer("Lina")));
+        RecordedWarnings log = new();
+        OpenPullRequestUseCase openPullRequest = new(proposals, proposals, DeliveryGates.Gate(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()),
+            new PinningForge(), AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())),
+            _ => { }, new PullRequestTrace(journal, deliveries, clock, log, new ApiExamplesStatuses()), log);
+
+        openPullRequest.Handle(new OpenPullRequestCommand(Claims, ClaimsQa, RepositoryBranch.Of(Forge.GitHub, ClaimsApi.Value, "main"), new Reviewer("Lina")));
+
+        var review = Assert.Single(deliveries.Journal(ClaimsQa).Entries()).Opened.Example.Review;
+        Assert.Equal((new Reviewer("Lina"), (DateTimeOffset?)acceptedAt, "422", "declared-error"),
+            (review.Reviewer, review.Acceptance.At, review.Production.Status, review.Production.Technique));
+        Assert.Empty(log.Messages);
     }
 
     public static TheoryData<string?, string> Texts => new()

@@ -1,3 +1,6 @@
+using Foundry.UnitTest.TeamSpace;
+using Foundry.Application.TeamSpace;
+using Foundry.Application.Traffic;
 using Foundry.Infrastructure.Design;
 // Bindings of contract-traffic-coverage.feature: the Collector's exports are kept in the in-memory CoverageTraffic as the
 // OTLP reception keeps them, each at the time it was received; the scenarios enter through Test design's
@@ -40,22 +43,22 @@ public sealed class ContractTrafficCoverageSteps
 
     public ContractTrafficCoverageSteps()
     {
-        var observedExchanges = new ListObservedExchangesUseCase(traffic, traffic, traffic);
-        var teamContracts = new ListTeamContractsUseCase(
-            new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
+        var observedExchanges = new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic));
+        var teamContracts = new TeamContractSourcesReader(
+            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
             sources,
-            new RetrieveDeclaredContractFilesUseCase(sources),
-            new RepositoryDeclaration(sources),
+            new TeamDeclaredContractFiles(new TeamSpaceContracts(sources)),
+            sources,
             sources,
             sources);
         var decisions = new NoPathDecisions();
-        coverage = new MeasureContractCoverageUseCase(
-            new TrafficFlows(teamContracts, contractReader, sources, new RetrieveTrafficMappingsUseCase(new NoTrafficMappings())),
+        coverage = new MeasureContractCoverageUseCase(new ContractCoverage(
+            new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings()))),
             observedExchanges,
-            new PathPatterns(teamContracts, contractReader, observedExchanges, new RetrieveTeamDictionariesUseCase(new NoDictionaries()), decisions),
+            new PathPatterns(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(new NoDictionaries(), new NoTeamAiChoices())), decisions),
             decisions,
-            new RetrieveObservationWindowUseCase(traffic, traffic, traffic),
-            servers);
+            new TrafficObservationWindows(new TrafficObservations(traffic, traffic, traffic)),
+            servers));
     }
 
     [Given(@"^Order API 1\.3, commune, importée dans Microcks avec « GET /orders » qui déclare le paramètre « status », « GET /orders/\{orderId\} » et « DELETE /orders/\{orderId\} »$")]
@@ -124,6 +127,18 @@ public sealed class ContractTrafficCoverageSteps
     [When(@"^le Collector de payments-team exporte (\d+) appels? « (\w+) ([^»]+) » avec la requête « ([^»]+) » du service « ([^»]+) »$")]
     public void AnExportWithAQuery(int count, string method, string path, string query, string service) =>
         Export(service, count, method, path, query, TimeSpan.Zero);
+
+    [When(@"^payments-team importe un fichier HAR de (\d+) appels « (\w+) ([^»]+) » et (\d+) appels « (\w+) ([^»]+) »$")]
+    public void AHarImport(int first, string firstMethod, string firstPath, int second, string secondMethod, string secondPath) =>
+        traffic.ImportHar(
+            PaymentsTeam,
+            [
+                .. Enumerable.Repeat(new CoverageTraffic.Call(firstMethod, firstPath.Trim(), null), first),
+                .. Enumerable.Repeat(new CoverageTraffic.Call(secondMethod, secondPath.Trim(), null), second),
+            ]);
+
+    [Then(@"^la couverture de Order API 1\.3 compte (\d+) appels, ceux dont le chemin correspond à une opération$")]
+    public void OnlyTheMatchedHarCallsCount(int calls) => Assert.Equal(calls, OrderApiCoverage().Calls);
 
     [When(@"^le Collector de payments-team exporte (\d+) appels? « (\w+) ([^»]+) » sans service\.name$")]
     public void AnUnnamedExport(int count, string method, string path) =>

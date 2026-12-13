@@ -1,5 +1,8 @@
+using Foundry.Application.TeamSpace;
+using Foundry.UnitTest.TeamSpace;
 using Foundry.Application.Design;
 using Foundry.Application.Shared.TeamContext;
+using Foundry.Infrastructure.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.UnitTest.AiGapFilling;
 
@@ -22,7 +25,7 @@ public sealed class ListAiEnginesTests
 
     public ListAiEnginesTests()
     {
-        useCase = new ListAiEnginesUseCase(engine, new RetrieveAiChoiceUseCase(choices));
+        useCase = new ListAiEnginesUseCase(engine, new TeamAiChoices(new TeamSpaceSettings(new InMemoryTeamFolder(), choices)));
     }
 
     [Fact]

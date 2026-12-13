@@ -1,6 +1,7 @@
 // Bindings of llm-simulation.feature: every scenario enters through GenerateExamplesUseCase with an OpenAI-compatible
 // contract and reads the outcome in the examples handed to the APIExamples writer (request and response bodies, status) and
 // in the proposal review (technique of each item, notices). Scenario names start with their number (S1_…S3_).
+using Foundry.Application.TeamSpace;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Foundry.Application.Design;
@@ -14,6 +15,7 @@ using Foundry.UnitTest.Design;
 using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.TeamSpace;
 using Reqnroll;
+using Foundry.Infrastructure.Design;
 
 namespace Foundry.UnitTest.LlmSimulation;
 
@@ -51,10 +53,10 @@ public sealed partial class LlmSimulationSteps
     public LlmSimulationSteps()
     {
         generateExamples = new GenerateExamplesUseCase(
-            new RetrieveGenerationSettingsUseCase(SeededTeamFolder()),
+            new TeamGenerationSettings(new TeamSpaceSettings(SeededTeamFolder(), new NoTeamAiChoices())),
             contractReader,
             writer,
-            new SubmitProposalUseCase(proposals),
+            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             AlgorithmCatalog.Of([]),
             new SeededDrawSource());
         retrieveProposal = new RetrieveProposalUseCase(proposals);

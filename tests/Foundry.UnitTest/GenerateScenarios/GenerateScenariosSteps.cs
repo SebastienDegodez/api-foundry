@@ -1,3 +1,4 @@
+using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Design;
 // Bindings of generate-scenarios.feature: Lina's team space with an in-memory team folder and no mapping (her scenarios link
 // by their tags), the scenarios of a file read by an in-memory scenario reader (a file that is not Gherkin holds none, as the
@@ -45,18 +46,18 @@ public sealed class GenerateScenariosSteps
     public GenerateScenariosSteps()
     {
         var scenarioLinks = new ScenarioLinks(
-            new RetrieveGherkinMappingsUseCase(new NoMappings()),
+            new TeamGherkinMappings(new TeamSpaceMappings(new NoMappings(), new NoTeamTrafficMappings())),
             new PreparedScenarios(scenarios));
         check = new CheckScenarioFileUseCase(contractReader, scenarioLinks);
         var microcks = new InMemorySources();
         propose = new ProposeScenarioExamplesUseCase(
-            new ApiChangeRights(new ApiOwnership(microcks, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(microcks))), contractReader),
+            new OwnedApis(microcks, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(microcks)), contractReader),
             new GenerateExamplesFromScenariosUseCase(
-                new RetrieveGenerationSettingsUseCase(teamFolder),
+                new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
                 contractReader,
                 scenarioLinks,
                 new ApiDisplayNameWriter(),
-                new SubmitProposalUseCase(proposals),
+                new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
                 new SeededDrawSource()));
     }
 

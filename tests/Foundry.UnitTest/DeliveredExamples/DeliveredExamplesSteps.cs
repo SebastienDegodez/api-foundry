@@ -1,3 +1,4 @@
+using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Proposals;
 // Bindings of delivered-examples.feature: each pull request enters through the use cases the Review screen calls
 // (SubmitProposal, AcceptItem, OpenPullRequest), the team's rule of automatic acceptance wired as the composition root wires
@@ -22,6 +23,7 @@ using Foundry.UnitTest.DecisionJournal;
 using Foundry.UnitTest.DeliveryPreview;
 using Foundry.UnitTest.TeamContext;
 using Reqnroll;
+using Foundry.Infrastructure.Design;
 
 namespace Foundry.UnitTest.DeliveredExamples;
 
@@ -207,7 +209,7 @@ public sealed class DeliveredExamplesSteps
     {
         forge.Next(address);
         new OpenPullRequestUseCase(proposals, proposals, Gate(), forge, AdminBindings.DeclaredAndBound(new Declared(@base!.Repository)),
-                new ProposalRepositoryOwners(new IdentifyRepositoryOwnerUseCase(new NoBindings())), _ => { },
+                new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())), _ => { },
                 new PullRequestTrace(decisions, deliveries, clock, new SilentLog()))
             .Handle(new OpenPullRequestCommand(ProposalOf(Number(address.OriginalString)), team, @base, new Reviewer(Opener)));
     }

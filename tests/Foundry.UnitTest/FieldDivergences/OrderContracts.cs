@@ -62,6 +62,14 @@ internal static class OrderContracts
         return Contract(OrderApiIdentity, [create, read]);
     }
 
+    /// <summary>A contract whose only operation is keyed without method nor path, so that comparing any call with it fails.</summary>
+    public static RestContract Unmatchable(ApiIdentity api, string key) =>
+        Contract(api, [new ContractOperation(
+            new OperationKey(key),
+            new OperationSpecification(
+                new RequestSpecification(ParameterSpecifications.None(), (SchemaSpecification?)null),
+                new ResponseSpecifications([ContentResponse.Of("200", null)])))]);
+
     public static RestContract ShopApi() =>
         Contract(ShopApiIdentity, [new ContractOperation(
             new OperationKey("POST /baskets"),

@@ -1,4 +1,5 @@
 using Foundry.Application.Shared.Traffic;
+using Foundry.Application.Traffic.Published;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 
@@ -15,7 +16,7 @@ namespace Foundry.Application.Design;
 /// </summary>
 public sealed class CountObservedTrafficUseCase(
     TrafficFlows flows,
-    ListObservedExchangesUseCase observedExchanges,
+    IObservedExchanges observedExchanges,
     IPathDecisionJournalGateway pathDecisions,
     IReplicaTrafficCountsRepository counts,
     TimeProvider clock)
@@ -62,7 +63,7 @@ public sealed class CountObservedTrafficUseCase(
     /// hour by hour.
     /// </summary>
     private sealed class UncountedReceptions(
-        TrafficCalls calls, ListObservedExchangesUseCase observedExchanges, CountingSince started, TeamSpaceId teamSpaceId) : IUncountedReceptions
+        TrafficCalls calls, IObservedExchanges observedExchanges, CountingSince started, TeamSpaceId teamSpaceId) : IUncountedReceptions
     {
         public CountedReceptions? Every() => Counted(observedExchanges.ReceivedAfter(teamSpaceId, null));
 

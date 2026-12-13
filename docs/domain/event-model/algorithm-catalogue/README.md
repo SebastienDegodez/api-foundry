@@ -9,7 +9,7 @@ timeline
   title Algorithm catalogue
   section Query
     ListAlgorithms : Test design, for a team space
-    RetrieveDisabledAlgorithms : Team context, published
+    DisabledAlgorithmsOf : Team context, published
     RetrieveGenerationSettings : carries the algorithms switched off
   section Read Model
     AlgorithmList : each algorithm, its version, its state, the names that switch nothing off
@@ -32,7 +32,7 @@ Trigger: a member of a team space opens the Context screen.
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `ListAlgorithms` | `TeamSpaceId: TeamSpaceId` |
-| Prior state | Query | `RetrieveDisabledAlgorithms` | `TeamSpaceId: TeamSpaceId`; answers `DisabledAlgorithms` (shared kernel: the identifiers as `AlgorithmName`) |
+| Prior state | Query | `ITeamSpaceSettings.DisabledAlgorithmsOf` | `TeamSpaceId: TeamSpaceId`; answers `DisabledAlgorithms` (shared kernel: the identifiers as `AlgorithmName`) |
 | Outcome | Read Model | `AlgorithmList` | `Algorithms: list of AlgorithmRow (Algorithm: text, Version: number from 1, State: one of On \| Off \| AlwaysOn)`, `Ignored: list of IgnoredSwitch (Name: text, Reason: one of Unknown \| AlwaysOn)` |
 
 It changes no state and raises no event.

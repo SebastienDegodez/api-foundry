@@ -1,6 +1,7 @@
 // Bindings of value-resolution.feature: Karim's team space with an in-memory team folder, generating through the
 // GenerateExamplesUseCase and reading each example's values and their origins in the proposal review
 // (RetrieveProposalUseCase). Scenario names start with their number (S1_…S4_).
+using Foundry.Application.TeamSpace;
 using System.Globalization;
 using System.Numerics;
 using System.Text.RegularExpressions;
@@ -16,6 +17,7 @@ using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.TeamSpace;
 using Foundry.UnitTest.SharedKernel;
 using Reqnroll;
+using Foundry.Infrastructure.Design;
 
 namespace Foundry.UnitTest.ValueResolutions;
 
@@ -52,10 +54,10 @@ public sealed partial class ValueResolutionSteps
     public ValueResolutionSteps()
     {
         generateExamples = new GenerateExamplesUseCase(
-            new RetrieveGenerationSettingsUseCase(teamFolder),
+            new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             contractReader,
             new DisplayNameApiExamplesWriter(),
-            new SubmitProposalUseCase(proposals),
+            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             AlgorithmCatalog.Of([]),
             new SeededDrawSource());
         retrieveProposal = new RetrieveProposalUseCase(proposals);

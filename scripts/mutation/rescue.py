@@ -19,6 +19,7 @@ import os
 import sys
 
 from merge import files_of, identity
+from paths import repository_path, under
 
 DETECTED = {"Killed", "Timeout"}
 UNDETECTED = {"Survived", "NoCoverage"}
@@ -57,7 +58,10 @@ def mutate(report, changed, root, project=None):
     for path, mutants in sorted(survivors(report, changed).items()):
         if project and not path.startswith(f"src/{project}/"):
             continue
-        source = os.path.join(root, path)
+        try:
+            source = under(root, path)
+        except ValueError:
+            continue
         if not os.path.isfile(source):
             continue
         with open(source, encoding="utf-8-sig") as text:
@@ -94,12 +98,12 @@ def main(argv=None):
     commands = parser.add_subparsers(dest="command", required=True)
     for name in ("mutate", "rescued"):
         command = commands.add_parser(name)
-        command.add_argument("--report", required=True, help="JSON report of the unit run (memory branch, mutation/)")
-        command.add_argument("--changed", required=True, help="paths changed since that report, one per line")
-    commands.choices["mutate"].add_argument("--root", default=".", help="the repository, to read the sources")
+        command.add_argument("--report", required=True, type=repository_path, help="JSON report of the unit run (memory branch, mutation/)")
+        command.add_argument("--changed", required=True, type=repository_path, help="paths changed since that report, one per line")
+    commands.choices["mutate"].add_argument("--root", default=".", type=repository_path, help="the repository, to read the sources")
     commands.choices["mutate"].add_argument("--project", help="only the survivors of this project (Foundry.Domain…)")
-    commands.choices["rescued"].add_argument("--output", required=True)
-    commands.choices["rescued"].add_argument("reports", nargs="+", help="JSON reports of the API run on the survivors")
+    commands.choices["rescued"].add_argument("--output", required=True, type=repository_path)
+    commands.choices["rescued"].add_argument("reports", nargs="+", type=repository_path, help="JSON reports of the API run on the survivors")
     arguments = parser.parse_args(argv)
     with open(arguments.report, encoding="utf-8") as source:
         report = json.load(source)

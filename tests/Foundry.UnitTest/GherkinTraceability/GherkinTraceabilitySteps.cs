@@ -2,6 +2,7 @@
 // scenarios a step names read by an in-memory scenario reader, generating through the GenerateExamplesFromScenarios use
 // case and reading the items in the proposal review (RetrieveProposal) and the links in the scenario coverage
 // (TraceScenarios). Scenario names start with their number (S1_…S6_).
+using Foundry.Application.TeamSpace;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Proposal;
@@ -13,6 +14,7 @@ using Foundry.UnitTest.Design;
 using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.TeamSpace;
 using Reqnroll;
+using Foundry.Infrastructure.Design;
 
 namespace Foundry.UnitTest.GherkinTraceability;
 
@@ -43,13 +45,13 @@ public sealed class GherkinTraceabilitySteps
 
     public GherkinTraceabilitySteps()
     {
-        var scenarioLinks = new ScenarioLinks(new RetrieveGherkinMappingsUseCase(mappings), scenarioReader);
+        var scenarioLinks = new ScenarioLinks(new TeamGherkinMappings(new TeamSpaceMappings(mappings, new NoTeamTrafficMappings())), scenarioReader);
         generate = new GenerateExamplesFromScenariosUseCase(
-            new RetrieveGenerationSettingsUseCase(teamFolder),
+            new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             contractReader,
             scenarioLinks,
             new RecordingWriter(writtenFiles),
-            new SubmitProposalUseCase(proposals),
+            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             new SeededDrawSource());
         trace = new TraceScenariosUseCase(contractReader, scenarioLinks);
         retrieveProposal = new RetrieveProposalUseCase(proposals);
@@ -61,6 +63,10 @@ public sealed class GherkinTraceabilitySteps
     [Given(@"^le contrat Pastry Orders 1.0 avec « lire une pâtisserie » et « commander une pâtisserie », dont la taille suit « ([^»]+) »$")]
     public void ThePastryOrdersContract(string sizePattern) =>
         contractReader.Prepare(GherkinContracts.Document.Name, GherkinContracts.PastryOrders(sizePattern));
+
+    [Given(@"^Pastry Orders 1\.0 déclare aussi « retirer une pâtisserie », qui ne répond qu'une erreur (\d{3})$")]
+    public void ThePastryOrdersContractAlsoRemoves(string errorStatus) =>
+        contractReader.Prepare(GherkinContracts.Document.Name, GherkinContracts.PastryOrdersWithRemoval("^(S|M|L)$", errorStatus));
 
     // S1_Claire relie « Commander un millefeuille » par une référence
     [Given(@"^le fichier « ([^»]+) » avec le scénario « ([^»]+) »$")]
@@ -219,6 +225,12 @@ public sealed class GherkinTraceabilitySteps
     public void TheProposalReportsTheUncoveredScenarios(string first, string second) =>
         Assert.Equal(
             [new ProposalNote("UncoveredScenario", [first]), new ProposalNote("UncoveredScenario", [second])],
+            review!.Notes);
+
+    [Then(@"^la proposition signale le scénario non couvert « ([^»]+) » puis le scénario sans exemple « ([^»]+) »$")]
+    public void TheProposalReportsTheUncoveredThenTheScenarioWithoutExample(string uncovered, string withoutExample) =>
+        Assert.Equal(
+            [new ProposalNote("UncoveredScenario", [uncovered]), new ProposalNote("ScenarioWithoutExample", [withoutExample])],
             review!.Notes);
 
     // S6_Une référence de Claire prime sur un motif

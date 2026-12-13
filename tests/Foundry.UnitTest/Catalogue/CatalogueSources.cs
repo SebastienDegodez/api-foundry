@@ -1,3 +1,4 @@
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.Catalogue;
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.Design;
@@ -13,27 +14,30 @@ namespace Foundry.UnitTest.Catalogue;
 /// In-memory doubles of what the catalogue reads and keeps: Microcks' imported APIs, with the repository of their
 /// importer and their import date, and the contract it holds for each of them (none until a scenario gives one), the
 /// administrator's bindings, the audit rules each team chose (none until a scenario gives them), and the store of the
-/// catalogue. Microcks offers only its REST services (the port's contract, <see cref="IMicrocksContractsGateway"/>): an
-/// Events service a scenario imports is kept here and never offered. The real Microcks, with its Events service, is read
-/// in a container by the integration tests (§11 Tests); the suite of the scenarios runs no container (AGENTS.md). No pull
-/// request is open on any repository: no version is proposed. It keeps the operations each pass describes, per version of
-/// each API (EP-001-S04); once Microcks is stopped, it answers no reading of Microcks, as a Microcks out of reach.
+/// catalogue. Microcks offers its REST services to every reader (<see cref="IMicrocksContractsGateway.ImportedApis"/>), and
+/// its REST, Events and GraphQL services to the catalogue (<see cref="IMicrocksContractsGateway.ServedApis"/>), each with
+/// its protocol: a service of another type a scenario imports (gRPC, SOAP) is kept here and never offered. The real
+/// Microcks, with its Events and GraphQL services, is read in a container by the integration tests (§11 Tests); the suite
+/// of the scenarios runs no container (AGENTS.md). No pull request is open on any repository: no version is proposed. It
+/// keeps the operations each pass describes, per version of each API (EP-001-S04); once Microcks is stopped, it answers no
+/// reading of Microcks, as a Microcks out of reach.
 /// </summary>
 internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBindings, ITeamAuditRulesGateway, ICatalogueStoreGateway, IRepositoryPullRequestsGateway, ITrafficDivergencesGateway, IApiOperationsStoreGateway
 {
     private readonly List<ImportedApi> imported = [];
-    private readonly Dictionary<ApiIdentity, DateTimeOffset> events = [];
+    private readonly Dictionary<ApiIdentity, DateTimeOffset> others = [];
     private readonly Dictionary<ApiIdentity, ContractDocument> contracts = [];
     private readonly List<TeamBinding> bindings = [];
     private readonly Dictionary<TeamSpaceId, AuditRuleChoices> rules = [];
     private readonly Dictionary<ApiIdentity, ContractDescription> operations = [];
+    private readonly List<CountedApiDivergences> counted = [];
     private InternalCatalogue? kept;
     private bool microcksStopped;
 
     public void ImportApi(ImportedApi api) => imported.Add(api);
 
-    /// <summary>An Events (AsyncAPI) service Microcks holds: never one of its REST services.</summary>
-    public void ImportEventService(ApiIdentity service, DateTimeOffset importedAt) => events[service] = importedAt;
+    /// <summary>A service of a type the catalogue never lists (gRPC, SOAP) Microcks holds: never offered.</summary>
+    public void ImportOtherService(ApiIdentity service, DateTimeOffset importedAt) => others[service] = importedAt;
 
     /// <summary>The contract Microcks holds for this API from now on, as a team's pipeline imports it.</summary>
     public void Hold(ApiIdentity api, ContractDocument contract) => contracts[api] = contract;
@@ -46,7 +50,10 @@ internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBin
     /// <summary>Microcks no longer answers: every reading of it fails as a Microcks out of reach.</summary>
     public void StopMicrocks() => microcksStopped = true;
 
-    public IReadOnlyList<ImportedApi> ImportedApis() => microcksStopped ? throw new MicrocksUnavailableException() : [.. imported];
+    public IReadOnlyList<ImportedApi> ImportedApis() =>
+        microcksStopped ? throw new MicrocksUnavailableException() : [.. imported.Where(api => api.Protocol == ImportedApiProtocol.Rest)];
+
+    public IReadOnlyList<ImportedApi> ServedApis() => microcksStopped ? throw new MicrocksUnavailableException() : [.. imported];
 
     public ContractDocument? ContractOf(ApiIdentity api) => microcksStopped ? throw new MicrocksUnavailableException() : contracts.GetValueOrDefault(api);
 
@@ -68,8 +75,11 @@ internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBin
 
     public ContractDescription? Read(ApiIdentity api) => operations.GetValueOrDefault(api);
 
-    /// <summary>No traffic counted for any API: the catalogue of these scenarios shows no divergence.</summary>
-    public IReadOnlyList<CountedApiDivergences> CountedUntil(DateTimeOffset pass) => [];
+    /// <summary>The divergences counted in the traffic of this API, as Test design would count them; none until a scenario gives them.</summary>
+    public void Count(CountedApiDivergences divergences) => counted.Add(divergences);
+
+    /// <summary>The traffic counted for the APIs a scenario gives, none otherwise: then the catalogue shows no divergence.</summary>
+    public IReadOnlyList<CountedApiDivergences> CountedUntil(DateTimeOffset pass) => [.. counted];
 }
 
 /// <summary>The clock of the pass of the catalogue: 2026-12-09 at 10:20 UTC, after every import of the scenarios.</summary>
