@@ -1,3 +1,4 @@
+using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Design;
 // Bindings of traffic-workflows.feature: the scenarios enter through Test design's ComposeTrafficWorkflowsUseCase and
 // Proposal and decision's PreviewTrafficWorkflowsUseCase and DownloadTrafficWorkflowUseCase, wired as the composition root
@@ -46,7 +47,7 @@ public sealed partial class TrafficWorkflowsSteps
     public TrafficWorkflowsSteps()
     {
         var compose = new ComposeTrafficWorkflowsUseCase(
-            new ApiChangeRights(new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))), contractReader),
+            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), contractReader),
             new PreparedWorkflowContracts(orderApi.Contract),
             new FlatWorkflowDocuments(),
             TeamInputs.Of(PaymentsTeam, new ClaireLinks(PaymentsTeam), new Foundry.UnitTest.TeamSpace.InMemoryTeamFolder(), traffic));

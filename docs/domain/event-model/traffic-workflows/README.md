@@ -27,7 +27,7 @@ Context: Test design. Trigger: Proposal and decision, through the open host serv
 | Trigger | Query | `ComposeTrafficWorkflows` (`Foundry.Application.Shared.Design`) | `TeamSpaceId: TeamSpaceId`, `Contract: ContractDocument`, `Correlation: CorrelationView` (`Header: text` — `x-correlation-id`, the default when blank —, `TraceFallback: yes/no`) |
 | Reads | Gateway | `IWorkflowContractsGateway` | what the contract offers a workflow (unchanged) |
 | Reads | Query | `ListObservedExchanges` (Traffic observation) | the exchanges the team space keeps, in the order they were kept, with their request and response headers and their trace id |
-| Reads | Query | `RetrieveTeamLinks` (Team context) | the links the team declares (unchanged) |
+| Reads | Query | `ITeamSpaceLinks` (Team context) | the links the team declares (unchanged) |
 | Then | Domain service | `LocationLinks` | the links the `Location` header shows (unchanged) |
 | Then | Domain service | `JourneyFinder` | the sessions of the correlated calls, then the journeys: `Journeys` |
 | Then | Domain service | `WorkflowComposer` | one `JourneyWorkflow` per journey, its steps grounded as a scenario's |

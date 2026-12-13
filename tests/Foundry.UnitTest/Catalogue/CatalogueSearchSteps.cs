@@ -1,3 +1,4 @@
+using Foundry.Application.TeamSpace;
 // Bindings of catalogue-search.feature: the search of the catalogue at the use-case level (EP-001-S05, FR-106, NFR-02).
 // A pass of the projection (ProjectCatalogueUseCase, then ProjectApiOperationsUseCase) lists each API and keeps the
 // operations its contract describes (DescribeContractOperationsUseCase, Contract governance); Karim searches the catalogue
@@ -9,6 +10,7 @@
 // the search reaches reads a team space (architecture rule The_catalogue_reaches_no_dictionary_memory_or_decision_journal_of_a_team),
 // and the isolation test of Foundry.IntegrationTest holds it in a real team space. The clocks of the passes are fixed;
 // the dates are read in UTC.
+using Foundry.UnitTest.NominalExamples;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.Json;
@@ -61,10 +63,10 @@ public sealed class CatalogueSearchSteps
     {
         var shapes = new YamlContractShapes();
         project = new ProjectCatalogueUseCase(
-            new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
+            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
             new RestApiIndicators(
                 new ContractGovernanceAudits(new AuditImportedContractUseCase(
-                    new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new TeamAuditRuleChoices(new RetrieveAuditRuleChoicesUseCase(sources))))),
+                    new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources))))),
                 new ProposedVersionComparer(
                     new PullRequestContracts(sources),
                     new ContractGovernanceVersions(new IdentifyContractVersionUseCase(shapes)),

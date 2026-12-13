@@ -1,4 +1,5 @@
 using Foundry.Application.Shared.TeamContext;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 
@@ -9,12 +10,12 @@ namespace Foundry.Application.Shared.Design;
 /// Microcks still names it with that artifact; or the file at that path on the branch
 /// <see cref="TeamContractSources.Main"/> of the team's repository, when an administrator bound that repository to
 /// the team space and the team's contract pattern matches the path (§11 Isolation, deny by default); with the team
-/// spaces its API belongs to (<see cref="ApiOwnership"/>). None when the source no longer holds it, or when the repository
+/// spaces its API belongs to (<see cref="IOwnedApis"/>). None when the source no longer holds it, or when the repository
 /// does not answer; refused with <see cref="MicrocksUnavailableException"/> when Microcks does not answer, so that the
 /// caller does not take a source out of reach for a contract gone. Reads only.
 /// </summary>
 public sealed class RetrieveTeamContractUseCase(
-    ApiOwnership ownership,
+    IOwnedApis ownership,
     IMicrocksContractsGateway microcks,
     IDeclaredContractFiles declaredFiles,
     RepositoryDeclaration declaration,

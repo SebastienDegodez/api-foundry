@@ -119,8 +119,8 @@ public sealed class ArazzoExamplesSteps
         var folder = new InMemoryTeamFolder();
         folder.Configure(PaymentsTeam, "4211");
         var generation = new GenerateArazzoExamplesUseCase(
-            new ApiChangeRights(new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))), contractReader),
-            new TeamGenerationSettings(new TeamSpaceSettings(folder, ITeamAiChoicesGateway.None())),
+            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), contractReader),
+            new TeamGenerationSettings(new TeamSpaceSettings(folder, new NoTeamAiChoices())),
             arazzo,
             new PreparedWorkflowContracts(orderApi.Contract),
             contractReader,

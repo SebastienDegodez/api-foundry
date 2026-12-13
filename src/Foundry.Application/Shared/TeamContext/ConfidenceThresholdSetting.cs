@@ -10,7 +10,5 @@ namespace Foundry.Application.Shared.TeamContext;
 /// </summary>
 public sealed record ConfidenceThresholdSetting(ConfidenceThreshold Threshold, bool Valid)
 {
-    internal static ConfidenceThresholdSetting Written(ConfidenceThreshold threshold) => new(threshold, true);
-
-    internal static ConfidenceThresholdSetting Invalid() => new(ConfidenceThreshold.Unset(), false);
+    internal static ConfidenceThresholdSetting Of(ConfidenceThresholdReading reading) => new(reading.Threshold, reading.Valid);
 }

@@ -63,7 +63,7 @@ public sealed class BoundariesPartitionsSteps
     {
         var catalog = new LoadAlgorithmCatalogUseCase(InMemoryAlgorithmDeclarations.OfTheCore()).Handle(new LoadAlgorithmCatalogQuery());
         var generateExamples = new GenerateExamplesUseCase(
-            new TeamGenerationSettings(new TeamSpaceSettings(SeededTeamFolder(), ITeamAiChoicesGateway.None())),
+            new TeamGenerationSettings(new TeamSpaceSettings(SeededTeamFolder(), new NoTeamAiChoices())),
             contractReader,
             writer,
             new ProposalSubmissions(new SubmitProposalUseCase(proposals)),

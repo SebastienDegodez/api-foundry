@@ -1,3 +1,4 @@
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
@@ -47,7 +48,7 @@ public sealed partial class ApiOwnershipSteps
     private readonly ListImportedApisUseCase listImportedApis;
     private readonly GenerateExamplesUseCase generateExamples;
     private readonly ProposeImportedApiExamplesUseCase proposeExamples;
-    private readonly ApiChangeRights rights;
+    private readonly IOwnedApis rights;
     private readonly ProposeContractExamplesUseCase proposeFileExamples;
     private readonly ProposeScenarioExamplesUseCase proposeScenarioExamples;
     private readonly ListContractAuditsUseCase listAudits;
@@ -60,27 +61,27 @@ public sealed partial class ApiOwnershipSteps
 
     public ApiOwnershipSteps()
     {
-        var ownership = new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources)));
-        var declaredFiles = new RetrieveDeclaredContractFilesUseCase(sources);
-        var primary = new TeamPrimarySources(new RetrievePrimarySourceUseCase(new GitIsPrimary()));
+        var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), contractReader);
+        var declaredFiles = new TeamSpaceContracts(sources);
+        var primary = new TeamPrimarySources(new TeamSpacePrimarySources(new GitIsPrimary()));
         var owned = new OwnedAudits(sources, ownership, new TeamDeclaredRepositories(declaredFiles), primary);
         listImportedApis = new ListImportedApisUseCase(ownership);
         generateExamples = new GenerateExamplesUseCase(
-            new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, ITeamAiChoicesGateway.None())),
+            new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             contractReader,
             new ExamplesNamedAfterTheApi(),
             new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             AlgorithmCatalog.Of([]),
             new SeededDrawSource());
         proposeExamples = new ProposeImportedApiExamplesUseCase(ownership, new RetrieveImportedContractUseCase(sources), generateExamples);
-        rights = new ApiChangeRights(ownership, contractReader);
+        rights = ownership;
         proposeFileExamples = new ProposeContractExamplesUseCase(rights, generateExamples);
         proposeScenarioExamples = new ProposeScenarioExamplesUseCase(
             rights,
             new GenerateExamplesFromScenariosUseCase(
-                new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, ITeamAiChoicesGateway.None())),
+                new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
                 contractReader,
-                new ScenarioLinks(new TeamGherkinMappings(new RetrieveGherkinMappingsUseCase(new NoMappings())), new NoScenarioRead()),
+                new ScenarioLinks(new TeamGherkinMappings(new TeamSpaceMappings(new NoMappings(), new NoTeamTrafficMappings())), new NoScenarioRead()),
                 new ExamplesNamedAfterTheApi(),
                 new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
                 new SeededDrawSource()));
@@ -88,7 +89,7 @@ public sealed partial class ApiOwnershipSteps
         auditContracts = new AuditContractsUseCase(
             new DesignTeamContracts(new ListTeamContractsUseCase(new TeamContractSources(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), new RepositoryDeclaration(sources), sources, sources))),
             new OutlinesOfSteps(outlined),
-            new TeamRulesets(new TeamAuditRuleChoices(new RetrieveAuditRuleChoicesUseCase(new NoAuditRuleChoices()))),
+            new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(new NoAuditRuleChoices()))),
             new StoppedClock(),
             sources,
             owned,

@@ -10,6 +10,7 @@ using Foundry.Infrastructure.Design;
 using Foundry.UnitTest.TeamSpace;
 using Reqnroll;
 using static Foundry.Application.Design.AlgorithmListViewModel;
+using Foundry.Application.TeamSpace;
 
 namespace Foundry.UnitTest.AlgorithmCatalogue;
 
@@ -55,7 +56,7 @@ public sealed class AlgorithmCatalogueSteps
 
     [When(@"^Karim ouvre Contexte dans « (.*)»$")]
     public void KarimOpensContext(string teamSpace) =>
-        listed = new ListAlgorithmsUseCase(AlgorithmCatalog.Of(declared), new TeamDisabledAlgorithms(new RetrieveDisabledAlgorithmsUseCase(teamFolder)))
+        listed = new ListAlgorithmsUseCase(AlgorithmCatalog.Of(declared), new TeamDisabledAlgorithms(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())))
             .Handle(new ListAlgorithmsQuery(new TeamSpaceId(teamSpace.Trim())));
 
     [Then(@"la zone des algorithmes liste :")]

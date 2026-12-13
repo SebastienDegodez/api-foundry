@@ -1,4 +1,5 @@
 using Foundry.Application.Shared.TeamContext;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 
@@ -11,7 +12,7 @@ namespace Foundry.Application.Shared.Design;
 /// its administrator bound to it. A source that does not answer is named, never an error: the others are listed.
 /// </summary>
 public sealed class TeamContractSources(
-    ApiOwnership ownership,
+    IOwnedApis ownership,
     IMicrocksContractsGateway microcks,
     IDeclaredContractFiles declaredFiles,
     RepositoryDeclaration declaration,

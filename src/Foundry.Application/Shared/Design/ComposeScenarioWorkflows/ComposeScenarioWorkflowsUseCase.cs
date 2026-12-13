@@ -16,7 +16,7 @@ namespace Foundry.Application.Shared.Design;
 /// the team's links, its steps grounded with the links of three sources, marked <c>state-transitions</c>. Nothing is stored.
 /// </summary>
 public sealed class ComposeScenarioWorkflowsUseCase(
-    ApiChangeRights rights,
+    IOwnedApis rights,
     IWorkflowContractsGateway contracts,
     ScenarioFeatureReader features,
     IWorkflowTeamInputsGateway team,

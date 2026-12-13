@@ -20,7 +20,7 @@ internal sealed class GenerateExamplesBuilder(ITeamFolderGateway teamFolder, ICo
     private IAiChoices? aiChoices;
     private IAiEngineGateway engine = new NoAiEngine();
     private IAiUsageJournalGateway journal = new NoAiUsage();
-    private ITeamSkills teamSkills = new TeamSkillFiles(new RetrieveTeamSkillsUseCase(ITeamSkillFilesGateway.None()));
+    private ITeamSkills teamSkills = new TeamSkillFiles(new TeamSpaceSkills(ITeamSkillFilesGateway.None()));
     private IAiOutputsGateway outputs = IAiOutputsGateway.None();
     private IGapFillingLog log = new NoGapFillingLog();
 
@@ -44,7 +44,7 @@ internal sealed class GenerateExamplesBuilder(ITeamFolderGateway teamFolder, ICo
 
     internal GenerateExamplesBuilder WithSkills(ITeamSkillFilesGateway skills)
     {
-        teamSkills = new TeamSkillFiles(new RetrieveTeamSkillsUseCase(skills));
+        teamSkills = new TeamSkillFiles(new TeamSpaceSkills(skills));
         return this;
     }
 
@@ -62,7 +62,7 @@ internal sealed class GenerateExamplesBuilder(ITeamFolderGateway teamFolder, ICo
 
     internal GenerateExamplesUseCase Build() =>
         new(
-            new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, ITeamAiChoicesGateway.None())),
+            new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             contractReader,
             writer,
             new ProposalSubmissions(new SubmitProposalUseCase(proposals)),

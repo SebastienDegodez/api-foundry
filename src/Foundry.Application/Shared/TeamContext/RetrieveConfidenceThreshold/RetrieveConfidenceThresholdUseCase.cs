@@ -19,11 +19,11 @@ public sealed class RetrieveConfidenceThresholdUseCase(ITeamFolderFilesGateway f
             RequireReadable(teamSpaceId);
             // Stryker disable once String : a text without a confidenceThreshold line reads Unset, as the empty text does
             var configuration = new ConfigurationText(files.ConfigurationTextOf(teamSpaceId) ?? "");
-            return ConfidenceThresholdSetting.Written(configuration.Threshold());
+            return ConfidenceThresholdSetting.Of(configuration.ThresholdReading());
         }
-        catch (Exception unreadable) when (unreadable is ConfidenceThresholdInvalidException or TeamFolderUnreadableException)
+        catch (TeamFolderUnreadableException)
         {
-            return ConfidenceThresholdSetting.Invalid();
+            return ConfidenceThresholdSetting.Of(ConfidenceThresholdReading.NotValid());
         }
     }
 

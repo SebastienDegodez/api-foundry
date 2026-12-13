@@ -1,5 +1,4 @@
 using Foundry.Application.Design;
-using Foundry.Domain.TeamContext;
 
 namespace Foundry.UnitTest.Design;
 
@@ -11,8 +10,8 @@ public sealed class AiCallSkillsTests
     [Fact]
     public void ManySkillsAreCutWithinTheBoundNamingHowManyMore()
     {
-        var skills = TeamSkills.Loaded(
-            Enumerable.Range(0, 20).Select(index => Skill(SkillScope.Team, "skill-" + index + "-" + new string('x', 40), Commit)));
+        var skills = Ordered(
+            Enumerable.Range(0, 20).Select(index => Skill("skill-" + index + "-" + new string('x', 40), Commit)));
 
         var named = AiCallSkills.Of(skills);
 
@@ -34,10 +33,10 @@ public sealed class AiCallSkillsTests
     [InlineData(35, " … and 3 more", 460)]
     public void ASkillIsKeptWhenItsCitationFitsExactlyInTheRoomLeftBeforeTheMoreMention(int eighth, string ending, int keptLength)
     {
-        var skills = TeamSkills.Loaded(
-            Enumerable.Range(0, 7).Select(index => Skill(SkillScope.Team, (char)('a' + index) + new string('x', 63), ""))
-                .Append(Skill(SkillScope.Team, "h" + new string('x', eighth - 1), ""))
-                .Concat(Enumerable.Range(0, 2).Select(index => Skill(SkillScope.Team, (char)('i' + index) + new string('x', 63), ""))));
+        var skills = Ordered(
+            Enumerable.Range(0, 7).Select(index => Skill((char)('a' + index) + new string('x', 63), ""))
+                .Append(Skill("h" + new string('x', eighth - 1), ""))
+                .Concat(Enumerable.Range(0, 2).Select(index => Skill((char)('i' + index) + new string('x', 63), ""))));
 
         var named = AiCallSkills.Of(skills);
 
@@ -46,17 +45,20 @@ public sealed class AiCallSkillsTests
     }
 
     /// <summary>Six names of 64 characters and one of the given length, each cited with a commit.</summary>
-    private static TeamSkills SevenSkills(int last)
+    private static IReadOnlyList<AiSkill> SevenSkills(int last)
     {
         var skills = Enumerable.Range(0, 6)
-            .Select(index => Skill(SkillScope.Team, (char)('a' + index) + new string('x', 63), Commit))
+            .Select(index => Skill((char)('a' + index) + new string('x', 63), Commit))
             .ToList();
-        skills.Add(Skill(SkillScope.Team, "z" + new string('x', last - 1), Commit));
-        return TeamSkills.Loaded(skills);
+        skills.Add(Skill("z" + new string('x', last - 1), Commit));
+        return Ordered(skills);
     }
 
-    private static SkillReading Skill(SkillScope scope, string name, string commit) =>
-        new(
-            new SkillSource(new SkillPlace(scope, ".foundry/skills/" + name + "/SKILL.md"), SkillVersion.AtCommit(commit)),
-            new SkillContent(new SkillHeading(name, "d"), "i"));
+    /// <summary>The skills in the order the team space's files give them: by file, ordinal.</summary>
+    private static IReadOnlyList<AiSkill> Ordered(IEnumerable<AiSkill> skills) =>
+        [.. skills.OrderBy(skill => skill.Name, StringComparer.Ordinal)];
+
+    /// <summary>A skill cited by the first seven characters of its commit, as the domain cites it; no citation without one.</summary>
+    private static AiSkill Skill(string name, string commit) =>
+        new(name, "d", "i", commit.Length == 0 ? name : name + "@" + commit[..7]);
 }

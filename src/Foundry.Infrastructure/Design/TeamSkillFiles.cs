@@ -1,15 +1,20 @@
 using Foundry.Application.Design;
-using Foundry.Application.Shared.TeamContext;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.SharedKernel;
-using Foundry.Domain.TeamContext;
 
 namespace Foundry.Infrastructure.Design;
 
 /// <summary>
-/// Test design's port <see cref="ITeamSkills"/> answered by Team context's open host service
-/// <see cref="RetrieveTeamSkillsUseCase"/> (E4.1): the read is delegated to it.
+/// Test design's port <see cref="ITeamSkills"/> answered by Team context's published query <see cref="ITeamSpaceSkills"/>
+/// (E4.1): the read is delegated to it once, and its published records are translated to Test design's own (ACL).
 /// </summary>
-public sealed class TeamSkillFiles(RetrieveTeamSkillsUseCase skills) : ITeamSkills
+public sealed class TeamSkillFiles(ITeamSpaceSkills skills) : ITeamSkills
 {
-    public TeamSkills Of(TeamSpaceId teamSpaceId) => skills.Retrieve(teamSpaceId);
+    public AiSkills Of(TeamSpaceId teamSpaceId)
+    {
+        var published = skills.SkillsOf(teamSpaceId);
+        return new AiSkills(
+            [.. published.Skills.Select(skill => new AiSkill(skill.Name, skill.Description, skill.Instructions, skill.Citation))],
+            [.. published.Refusals.Select(refusal => new AiSkillRefusal(refusal.File, refusal.Reason))]);
+    }
 }

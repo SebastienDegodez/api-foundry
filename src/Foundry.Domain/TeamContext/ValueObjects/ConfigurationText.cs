@@ -45,6 +45,19 @@ public sealed partial record ConfigurationText(string Value)
         return line.Success ? ConfidenceThreshold.Written(WithoutQuotes.Replace(line.Groups[2].Value, "")) : ConfidenceThreshold.Unset();
     }
 
+    /// <summary>The threshold this configuration says, valid when it names none or a valid one, not valid when it writes another.</summary>
+    public ConfidenceThresholdReading ThresholdReading()
+    {
+        try
+        {
+            return new ConfidenceThresholdReading(Threshold(), true);
+        }
+        catch (ConfidenceThresholdInvalidException)
+        {
+            return ConfidenceThresholdReading.NotValid();
+        }
+    }
+
     /// <summary>
     /// Whether the team allows Foundry to accept items on its own above its threshold (E4.3, E1.13): only a single YAML
     /// document whose last top-level <c>autoAccept</c> line says <c>true</c>, and which writes its

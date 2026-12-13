@@ -46,14 +46,14 @@ public sealed class GenerateScenariosSteps
     public GenerateScenariosSteps()
     {
         var scenarioLinks = new ScenarioLinks(
-            new TeamGherkinMappings(new RetrieveGherkinMappingsUseCase(new NoMappings())),
+            new TeamGherkinMappings(new TeamSpaceMappings(new NoMappings(), new NoTeamTrafficMappings())),
             new PreparedScenarios(scenarios));
         check = new CheckScenarioFileUseCase(contractReader, scenarioLinks);
         var microcks = new InMemorySources();
         propose = new ProposeScenarioExamplesUseCase(
-            new ApiChangeRights(new ApiOwnership(microcks, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(microcks))), contractReader),
+            new OwnedApis(microcks, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(microcks)), contractReader),
             new GenerateExamplesFromScenariosUseCase(
-                new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, ITeamAiChoicesGateway.None())),
+                new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
                 contractReader,
                 scenarioLinks,
                 new ApiDisplayNameWriter(),

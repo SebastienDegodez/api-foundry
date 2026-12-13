@@ -1,3 +1,4 @@
+using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.Proposals;
 using Foundry.Application.Proposal;
@@ -38,7 +39,7 @@ public sealed class OpenPullRequestTests
         List<ScheduleAutomaticMergeCommand> scheduled = [];
         RecordedWarnings log = new();
         OpenPullRequestUseCase openPullRequest = new(proposals, proposals, DeliveryGates.Gate(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()),
-            new PinningForge(), AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new IdentifyRepositoryOwnerUseCase(new NoBindings())),
+            new PinningForge(), AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())),
             command =>
             {
                 scheduled.Add(command);
@@ -72,7 +73,7 @@ public sealed class OpenPullRequestTests
         FullJournal full = new();
         RecordedWarnings log = new();
         OpenPullRequestUseCase openPullRequest = new(proposals, proposals, DeliveryGates.Gate(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()),
-            new AnsweringForge(), AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new IdentifyRepositoryOwnerUseCase(new NoBindings())),
+            new AnsweringForge(), AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())),
             _ => { }, new PullRequestTrace(full, clock, log), log);
 
         var opened = openPullRequest.Handle(new OpenPullRequestCommand(Claims, ClaimsQa, RepositoryBranch.Of(Forge.GitHub, ClaimsApi.Value, "main"),
@@ -100,7 +101,7 @@ public sealed class OpenPullRequestTests
         new AcceptItemUseCase(proposals, proposals, journal, clock).Handle(new AcceptItemCommand(Claims, ClaimsQa, Example, new Reviewer("Lina")));
         RecordedWarnings log = new();
         OpenPullRequestUseCase openPullRequest = new(proposals, proposals, DeliveryGates.Gate(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()),
-            new PinningForge(), AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new IdentifyRepositoryOwnerUseCase(new NoBindings())),
+            new PinningForge(), AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())),
             _ => { }, new PullRequestTrace(journal, new FullDeliveries(), clock, log), log);
 
         var opened = openPullRequest.Handle(new OpenPullRequestCommand(Claims, ClaimsQa, RepositoryBranch.Of(Forge.GitHub, ClaimsApi.Value, "main"),
@@ -130,7 +131,7 @@ public sealed class OpenPullRequestTests
         new AcceptItemUseCase(proposals, proposals, journal, clock).Handle(new AcceptItemCommand(Claims, ClaimsQa, Example, new Reviewer("Lina")));
         RecordedWarnings log = new();
         OpenPullRequestUseCase openPullRequest = new(proposals, proposals, DeliveryGates.Gate(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()),
-            new PinningForge(), AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new IdentifyRepositoryOwnerUseCase(new NoBindings())),
+            new PinningForge(), AdminBindings.DeclaredAndBound(new Declared()), new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())),
             _ => { }, new PullRequestTrace(journal, deliveries, clock, log, new ApiExamplesStatuses()), log);
 
         openPullRequest.Handle(new OpenPullRequestCommand(Claims, ClaimsQa, RepositoryBranch.Of(Forge.GitHub, ClaimsApi.Value, "main"), new Reviewer("Lina")));

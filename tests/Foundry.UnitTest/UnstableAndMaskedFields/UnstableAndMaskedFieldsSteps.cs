@@ -56,7 +56,7 @@ public sealed partial class UnstableAndMaskedFieldsSteps
             TrafficProposalWiring.Candidates(contracts, contractReader, traffic),
             written,
             new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
-            new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, ITeamAiChoicesGateway.None())),
+            new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             new SeededDrawSource());
         retrieveProposal = new RetrieveProposalUseCase(proposals);
     }

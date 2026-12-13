@@ -1,3 +1,4 @@
+using Foundry.Application.TeamSpace;
 // Bindings of catalogue-traffic-divergences.feature: the dated contract / traffic divergences on each card of the
 // catalogue and the state filter « avec écarts », at the use-case level (EP-001-S10, FR-101, FR-102, NFR-02, NFR-03). A
 // pass of the projection (ProjectCatalogueUseCase) reads, through the port of the catalogue and the adapter that asks Test
@@ -8,6 +9,7 @@
 // counts (SharedCountsVolume) and the decisions the in-memory journal DecidedDivergences; the file adapters are proven by
 // their own tests and the host test of the walking skeleton. Each count is kept as the counting pass of a replica writes
 // it: names and numbers only. The pass and the reading run at one fixed clock; the hours are UTC.
+using Foundry.UnitTest.NominalExamples;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -76,10 +78,10 @@ public sealed partial class CatalogueTrafficDivergencesSteps
         var threshold = new StalenessThreshold(TimeSpan.FromDays(7));
         var shapes = new YamlContractShapes();
         project = new ProjectCatalogueUseCase(
-            new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
+            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
             new RestApiIndicators(
                 new ContractGovernanceAudits(new AuditImportedContractUseCase(
-                    new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new TeamAuditRuleChoices(new RetrieveAuditRuleChoicesUseCase(sources))))),
+                    new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources))))),
                 new ProposedVersionComparer(
                     new PullRequestContracts(sources),
                     new ContractGovernanceVersions(new IdentifyContractVersionUseCase(shapes)),
