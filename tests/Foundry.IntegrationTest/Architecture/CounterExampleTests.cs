@@ -142,6 +142,11 @@ public sealed class CounterExampleTests
             Rules.PublishedNamespaceBreaks(Application, Fixtures + ".Application.", Fixtures + ".Domain."));
 
     [Fact]
+    public void Published_contract_rule_allows_a_published_type_holding_a_shared_kernel_type_and_a_sibling_published_type() =>
+        Assert.DoesNotContain(Fixtures + ".Application.Ordering.Published.PricedOrderView",
+            Rules.PublishedNamespaceBreaks(Application, Fixtures + ".Application.", Fixtures + ".Domain."));
+
+    [Fact]
     public void Domain_service_rule_fails_on_a_service_that_reads_through_a_port() =>
         Assert.Equal([Fixtures + ".Domain.Ordering.Services.PricingService"],
             Rules.DomainServicesReferencingAPort(Domain, Rules.PortNames, new HashSet<string>(StringComparer.Ordinal)));
@@ -204,9 +209,14 @@ public sealed class CounterExampleTests
             Rules.SharedUsesNoFeature(new Layer(Here, Fixtures + ".Features"), Fixtures + ".Features."));
 
     [Fact]
+    public void Shared_rule_fails_on_a_shared_type_whose_only_dependency_on_a_feature_is_an_implemented_interface() =>
+        Assert.Contains(Fixtures + ".Features.Shared.SharedImplementingBetaInterface",
+            Rules.SharedUsesNoFeature(new Layer(Here, Fixtures + ".Features"), Fixtures + ".Features."));
+
+    [Fact]
     public void Shared_rule_allows_a_shared_type_that_uses_a_feature_through_its_published_namespace() =>
         Assert.DoesNotContain(Fixtures + ".Features.Shared.SharedUsingBetaPublished",
-            Rules.SharedUsesNoFeature(new Layer(Here, Fixtures + ".Features"), Fixtures + ".Features."));
+            Rules.SharedUsesNoFeature(new Layer(Here, Fixtures + ".Features"), Fixtures + ".Features.", "Shared", Fixtures + ".Features."));
 
     /// <summary>
     /// The use cases that take or run another use case: a constructor parameter, a service it is built on, and a use case

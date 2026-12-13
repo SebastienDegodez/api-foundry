@@ -9,8 +9,7 @@ namespace Foundry.Application.TeamSpace;
 /// <summary>
 /// The implementation of <see cref="ITeamSpaceSettings"/>: a team space's generation settings, dictionaries and AI choice,
 /// read again on every call from its own folder (E1.1, E1.7, E1.16, E2.8, E4.5). No entry point: the downstream adapters
-/// of Test design, Proposal and Traffic call it through the interface. The generation settings body is also the one of
-/// <c>RetrieveGenerationSettingsUseCase</c>: a use case never calls it.
+/// of Test design, Proposal and Traffic call it through the interface, and the Cli builds it for its generation pipeline.
 /// </summary>
 public sealed class TeamSpaceSettings(ITeamFolderGateway teamFolder, ITeamAiChoicesGateway choices) : ITeamSpaceSettings
 {

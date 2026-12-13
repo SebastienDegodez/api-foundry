@@ -22,5 +22,5 @@ internal static class TeamInputs
             new RetrieveTeamLinksUseCase(links),
             new RetrieveTeamTransitionsUseCase(transitions ?? new ClaireTransitions(team)),
             new RetrieveDisabledAlgorithmsUseCase(folder),
-            new ListObservedExchangesUseCase(new TrafficObservations(traffic, traffic, traffic)));
+            new TrafficObservations(traffic, traffic, traffic));
 }

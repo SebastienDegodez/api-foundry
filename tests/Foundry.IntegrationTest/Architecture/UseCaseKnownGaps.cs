@@ -107,9 +107,14 @@ internal static class UseCaseKnownGaps
     [
     ];
 
-    /// <summary>The domain services that reference a port (a type name: nested types included), measured.</summary>
+    /// <summary>
+    /// The domain services that reference a port (a type name: nested types included), measured. ProposalRecall implements
+    /// IProposalRecording, the recording the aggregate tells its state to, implemented by the adapter StoredProposal.Recorder
+    /// (interfaces counted since the detection covers implemented interfaces, one-time re-measurement).
+    /// </summary>
     public static readonly string[] DomainServicesReferencingAPort =
     [
+        "Foundry.Domain.Proposal.ProposalRecall",
     ];
 
     /// <summary>The command handlers that break CQS today (a use case name: its command carries no identifier, or it returns a value), measured.</summary>
