@@ -85,7 +85,7 @@ public sealed partial class ApiOwnershipSteps
                 new SeededDrawSource()));
         listAudits = new ListContractAuditsUseCase(owned);
         auditContracts = new AuditContractsUseCase(
-            new DesignTeamContracts(new ListTeamContractsUseCase(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), new RepositoryDeclaration(sources), sources, sources)),
+            new DesignTeamContracts(new ListTeamContractsUseCase(new TeamContractSources(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), new RepositoryDeclaration(sources), sources, sources))),
             new OutlinesOfSteps(outlined),
             new TeamRulesets(new RetrieveAuditRuleChoicesUseCase(new NoAuditRuleChoices())),
             new StoppedClock(),

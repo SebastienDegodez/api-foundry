@@ -42,7 +42,7 @@ public sealed partial class PathPatternsSteps
     public PathPatternsSteps()
     {
         var observedExchanges = new ObservedTrafficExchanges(new ListObservedExchangesUseCase(traffic, traffic, traffic));
-        var teamContracts = new ListTeamContractsUseCase(
+        var teamContracts = new TeamContractSources(
             new ApiOwnership(contracts, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(contracts))),
             contracts,
             new TeamDeclaredContractFiles(new RetrieveDeclaredContractFilesUseCase(contracts)),

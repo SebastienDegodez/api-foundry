@@ -25,7 +25,7 @@ public sealed class LeftOutContractsTests
         var declared = new RetrieveDeclaredContractFilesUseCase(sources);
         var owned = new OwnedAudits(sources, ownership, new TeamDeclaredRepositories(declared), new RetrievePrimarySourceUseCase(new ByDefault()));
         var auditContracts = new AuditContractsUseCase(
-            new DesignTeamContracts(new ListTeamContractsUseCase(ownership, sources, new TeamDeclaredContractFiles(declared), new RepositoryDeclaration(sources), sources, sources)),
+            new DesignTeamContracts(new ListTeamContractsUseCase(new TeamContractSources(ownership, sources, new TeamDeclaredContractFiles(declared), new RepositoryDeclaration(sources), sources, sources))),
             sources,
             new TeamRulesets(new RetrieveAuditRuleChoicesUseCase(sources)),
             new StoppedClock(),
