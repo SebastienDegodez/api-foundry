@@ -142,6 +142,11 @@ public sealed class CounterExampleTests
             Rules.PublishedNamespaceBreaks(Application, Fixtures + ".Application.", Fixtures + ".Domain."));
 
     [Fact]
+    public void Domain_service_rule_fails_on_a_service_that_reads_through_a_port() =>
+        Assert.Equal([Fixtures + ".Domain.Ordering.Services.PricingService"],
+            Rules.DomainServicesReferencingAPort(Domain, Rules.PortNames));
+
+    [Fact]
     public void Shared_rule_fails_on_a_shared_type_that_uses_a_feature() =>
         Assert.Contains(Fixtures + ".Features.Shared.SharedUsingAlpha",
             Rules.SharedUsesNoFeature(new Layer(Here, Fixtures + ".Features"), Fixtures + ".Features."));

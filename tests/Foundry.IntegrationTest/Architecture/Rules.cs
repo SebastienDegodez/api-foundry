@@ -185,6 +185,26 @@ internal static class Rules
             .Order(StringComparer.Ordinal),
     ];
 
+    /// <summary>The outbound ports of the domain: a repository, a recording, a writer or a check the domain calls to reach the outside.</summary>
+    public const string PortNames = @"\.I\w*(Repository|Recording|Writer|Checks)$";
+
+    /// <summary>
+    /// The top-level types of a domain <c>Services</c> namespace (a domain service decides a business rule that belongs to no
+    /// single entity) that reference a port matching <paramref name="ports"/>, directly or nested: a domain service
+    /// reaches the outside through no port, its caller (an application use case) does.
+    /// </summary>
+    public static string[] DomainServicesReferencingAPort(Layer layer, string ports, params string[] knownGaps) =>
+    [
+        .. CecilTypes(layer).Values
+            .Where(type => type.DeclaringType is null && !type.Name.StartsWith('<')
+                && System.Text.RegularExpressions.Regex.IsMatch(type.FullName, @"\.Services\."))
+            .Where(type => Members(type).SelectMany(ReferencedTypes).SelectMany(NamesOf)
+                .Any(name => System.Text.RegularExpressions.Regex.IsMatch(name, ports)))
+            .Select(type => type.FullName)
+            .Where(name => !knownGaps.Contains(name))
+            .Order(StringComparer.Ordinal),
+    ];
+
     /// <summary>The known gaps of <paramref name="rule"/> that no longer break it: each must leave its list.</summary>
     public static string[] StaleGaps(Func<string[], string[]> rule, IEnumerable<string> knownGaps)
     {

@@ -109,4 +109,9 @@ internal static class UseCaseKnownGaps
     public static readonly string[] PublishedBreakingTheirContract =
     [
     ];
+
+    /// <summary>The domain services that reference a port (a type name: nested types included), measured.</summary>
+    public static readonly string[] DomainServicesReferencingAPort =
+    [
+    ];
 }

@@ -106,6 +106,14 @@ public sealed class ArchitectureTests
         Assert.Empty(Rules.PublishedNamespaceBreaks(Layer.Application, "Foundry.Application.", "Foundry.Domain.",
             UseCaseKnownGaps.PublishedBreakingTheirContract));
 
+    /// <summary>
+    /// A domain service decides a business rule with the domain alone: it references no port (a repository, a recording,
+    /// a writer or a check). The application use case that calls it reaches the outside. Known gaps, to move out of the service.
+    /// </summary>
+    [Fact]
+    public void Domain_services_reference_no_port() =>
+        Assert.Empty(Rules.DomainServicesReferencingAPort(Layer.Domain, Rules.PortNames, UseCaseKnownGaps.DomainServicesReferencingAPort));
+
     /// <summary>A use case takes at most five parameters; more means it does several things. Known gaps, to split feature by feature.</summary>
     [Fact]
     public void Application_use_cases_take_at_most_five_parameters() =>
@@ -118,6 +126,8 @@ public sealed class ArchitectureTests
             .. Rules.StaleGaps(gaps => Rules.UseCasesTakingAUseCase(Layer.Application, gaps), UseCaseKnownGaps.TakingAUseCase),
             .. Rules.StaleGaps(gaps => Rules.UseCasesOverTheParameterBound(Layer.Application, 5, gaps), UseCaseKnownGaps.OverTheParameterBound),
             .. Rules.StaleGaps(SharedUsingAFeature, UseCaseKnownGaps.SharedUsingAFeature),
+            .. Rules.StaleGaps(gaps => Rules.DomainServicesReferencingAPort(Layer.Domain, Rules.PortNames, gaps),
+                UseCaseKnownGaps.DomainServicesReferencingAPort),
             .. Rules.StaleGaps(gaps => Rules.PublishedNamespaceBreaks(Layer.Application, "Foundry.Application.", "Foundry.Domain.", gaps),
                 UseCaseKnownGaps.PublishedBreakingTheirContract),
             .. Rules.StaleGaps(gaps => Rules.FeaturesReachOthersOnlyThroughPublished(Layer.Application, "Foundry.Application.", "Shared", gaps),

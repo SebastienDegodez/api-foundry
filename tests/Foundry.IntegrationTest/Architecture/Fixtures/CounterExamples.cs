@@ -291,6 +291,30 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Domain.Ordering.Entities
     internal sealed class Order;
 }
 
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Domain.Ordering
+{
+    /// <summary>An outbound port of the domain: a repository of orders.</summary>
+    internal interface IOrderRepository
+    {
+        object? Find();
+    }
+}
+
+namespace Foundry.IntegrationTest.Architecture.Fixtures.Domain.Ordering.Services
+{
+    /// <summary>Counter-example: a domain service that reads through a repository port.</summary>
+    internal sealed class PricingService(IOrderRepository orders)
+    {
+        public object? Use() => orders.Find();
+    }
+
+    /// <summary>A domain service that decides with its value objects only: allowed.</summary>
+    internal sealed class DiscountService
+    {
+        public object Use() => new ValueObjects.Amount();
+    }
+}
+
 namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.Ordering.Published
 {
     /// <summary>A published record that holds a value object of the domain: allowed.</summary>
