@@ -1,0 +1,207 @@
+using System.Net;
+using System.Text.Json;
+using Foundry.Application.Catalogue;
+using Foundry.Application.Proposal;
+using Foundry.Application.Shared.Contract;
+using Foundry.Application.Shared.ContractAudits;
+using Foundry.Application.Shared.Design;
+using Foundry.Application.Shared.Proposal;
+using Foundry.Application.Shared.TeamContext;
+using Foundry.Domain.Catalogue;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Catalogue;
+using Foundry.Infrastructure.ContractAudits;
+using Foundry.Infrastructure.ContractCompatibility;
+using Foundry.Infrastructure.Design;
+using Foundry.Infrastructure.Forges;
+using Foundry.Infrastructure.Microcks;
+using Foundry.Infrastructure.TeamContext;
+using Foundry.IntegrationTest.Api;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+
+namespace Foundry.IntegrationTest.Containers;
+
+/// <summary>
+/// The Events (AsyncAPI) and GraphQL APIs of the catalogue (EP-001-S16, FR-101, FR-102) against the shared Microcks of the
+/// run, loaded with the AsyncAPI contracts orders-events 1.2.0 and stock-events 0.9.0 and the GraphQL schema catalog-graph
+/// 3.0.0: the walking skeleton through the .NET host, its projection at start and <c>GET /api/portal/catalogue</c>; and a
+/// pass of the projection of the real Microcks, read back under the filter of no protocol. Microcks never fetches a
+/// repository URL: the importer jobs are declared, and the one that loses its link reads the reserved host
+/// <c>github.invalid</c>, which never resolves, so its next import fails.
+/// </summary>
+[Collection(SharedInfrastructure.MicrocksCollection)]
+public sealed class CatalogueProtocolsApiTest(SharedInfrastructure infrastructure) : IClassFixture<StartedContainers>
+{
+    private const string Catalogue = "/api/portal/catalogue";
+
+    /// <summary>The GitHub the pass reads: the reserved host <c>github.invalid</c>, which never resolves.</summary>
+    private const string GitHub = "http://github.invalid";
+
+    /// <summary>The date of the pass: the verification of the catalogue.</summary>
+    private static readonly DateTimeOffset Pass = new(2026, 12, 9, 10, 20, 0, TimeSpan.Zero);
+
+    private static readonly TimeSpan Patience = TimeSpan.FromSeconds(30);
+
+    // Walking skeleton of S1_Karim trouve une API Événements avec son équipe, sa version et la date de vérification du catalogue
+    [Fact]
+    public async Task S1_Walking_skeleton_the_catalogue_lists_an_Events_API_with_its_team_its_version_and_the_date_of_the_pass()
+    {
+        var token = TestContext.Current.CancellationToken;
+        infrastructure.Microcks.ImportAsMainArtifact(Contract("orders-events-1.2.0.yaml"));
+        await new MicrocksImporters(infrastructure.Microcks.GetHttpEndpoint())
+            .DeclareAsync("https://github.com/acme/logistics-contracts/raw/main/orders-events-1.2.0.yaml", "orders-events", "1.2.0", cancellation: token);
+        using var host = new CatalogueHost(infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/'));
+        using var client = host.CreateClient();
+
+        var (status, catalogue) = await CatalogueOnceProjected(client, "orders-events", token);
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        var apis = catalogue.TryGetProperty("apis", out var listed) ? listed.EnumerateArray().ToList() : [];
+        var orders = Assert.Single(apis, api => api.GetProperty("name").GetString() == "orders-events");
+        Assert.Equal("EVENT", orders.GetProperty("protocol").GetString());
+        Assert.Equal("team", orders.GetProperty("owner").GetProperty("kind").GetString());
+        Assert.Equal(["logistics-team"], orders.GetProperty("owner").GetProperty("teams").EnumerateArray().Select(team => team.GetString()));
+        Assert.Equal("1.2.0", orders.GetProperty("version").GetString());
+        Assert.Equal(Pass, catalogue.GetProperty("verifiedAt").GetDateTimeOffset());
+    }
+
+    // AC-01, AC-02, AC-04 against the real Microcks: its Events and GraphQL services enter the catalogue, owned as REST APIs are.
+    [Fact]
+    public async Task The_projection_of_the_real_Microcks_lists_its_Events_and_GraphQL_services_with_their_owner_and_version()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var microcks = infrastructure.Microcks.GetHttpEndpoint();
+        foreach (var file in new[] { "orders-events-1.2.0.yaml", "catalog-graph-3.0.0.graphql", "stock-events-0.9.0.yaml" })
+        {
+            infrastructure.Microcks.ImportAsMainArtifact(Contract(file));
+        }
+        var importers = new MicrocksImporters(microcks);
+        await importers.DeclareAsync(GitHub + "/repos/acme/logistics-contracts/contents/orders-events-1.2.0.yaml", "orders-events", "1.2.0", cancellation: token);
+        await importers.DeclareAsync(GitHub + "/repos/acme/shared-contracts/contents/catalog-graph-3.0.0.graphql", "catalog-graph", "3.0.0", cancellation: token);
+        var lost = GitHub + "/repos/acme/stock-legacy/contents/stock-events-0.9.0.yaml";
+        await importers.DeclareAsync(lost, "stock-events", "0.9.0", cancellation: token);
+        await importers.ImportAgainAsync(lost, token);
+
+        var catalogue = Projected(microcks);
+
+        Assert.Equal(Pass, catalogue.VerifiedAt);
+        Assert.Equal(("EVENT", "logistics-team", "1.2.0"), Card(catalogue, "orders-events"));
+        Assert.Equal(("GRAPHQL", "API commune", "3.0.0"), Card(catalogue, "catalog-graph"));
+        Assert.Equal(("EVENT", "propriétaire inconnu", "0.9.0"), Card(catalogue, "stock-events"));
+    }
+
+    private static string Contract(string file) => SharedInfrastructure.Simulation("reference/api-catalogue/" + file);
+
+    /// <summary>
+    /// A pass of the projection of the real Microcks at the date of the pass, the repositories of orders-events and
+    /// stock-events bound to their teams, then the catalogue read under the filter of every API and every protocol.
+    /// </summary>
+    private static CatalogueViewModel Projected(Uri microcks)
+    {
+        var folder = Directory.CreateTempSubdirectory("foundry-catalogue-");
+        try
+        {
+            var store = new FileCatalogueStore(folder.FullName);
+            var clock = new FixedTime(Pass);
+            var contracts = new MicrocksRestContracts(
+                microcks, TimeSpan.FromSeconds(10), MicrocksServiceAccount.Anonymous(), new ImporterRepositories(new Uri(GitHub), new Uri("https://dev.azure.com")), new ConsoleImporterLog());
+            var ownership = new ApiOwnership(
+                contracts, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(ConfiguredTeamBindings.Of("logistics-team=acme/logistics-contracts,warehouse-team=acme/stock-legacy", null))));
+            var audits = new AuditImportedContractUseCase(
+                new RetrieveImportedContractTextUseCase(contracts),
+                new YamlContractOutlines(),
+                new TeamRulesets(new TeamAuditRuleChoices(new RetrieveAuditRuleChoicesUseCase(new FileSystemTeamAuditRules(SharedInfrastructure.Simulation("team-spaces"))))));
+            var shapes = new YamlContractShapes();
+            var noForge = new ForgeRoutes(new Dictionary<Forge, IRepositoryContractsGateway>(), new Dictionary<Forge, IPullRequestForgeGateway>());
+            new ProjectCatalogueUseCase(
+                ownership,
+                new RestApiIndicators(
+                    new ContractGovernanceAudits(audits),
+                    new ProposedVersionComparer(
+                        new PullRequestContracts(noForge),
+                        new ContractGovernanceVersions(new IdentifyContractVersionUseCase(shapes)),
+                        new TestDesignImportedContracts(new RetrieveImportedContractUseCase(contracts)),
+                        new ContractGovernanceCompatibility(new ClassifyCompatibilityUseCase(shapes))),
+                    new NoTrafficCounted()),
+                store, clock, new NoProposedApis())
+                .Handle(new ProjectCatalogueCommand());
+            return new ReadCatalogueUseCase(store, new StalenessThreshold(TimeSpan.FromDays(7)), clock)
+                .Handle(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null)));
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
+    /// <summary>The protocol, owner and version of the API of this name the catalogue lists; none when it lists none.</summary>
+    private static (string Protocol, string Owner, string Version)? Card(CatalogueViewModel catalogue, string name) =>
+        catalogue.Apis.FirstOrDefault(api => api.Api.Name.Value == name) is { } api
+            ? (api.Protocol, Owner(api.Owner), api.Api.Version.Value)
+            : null;
+
+    private static string Owner(ApiOwner owner) =>
+        owner.IsUnknown() ? "propriétaire inconnu" : owner.IsCommon() ? "API commune" : string.Join(',', owner.Teams.Select(team => team.Value));
+
+    /// <summary>
+    /// The catalogue as the host serves it, once its projection at start has listed this API, or as it is after the
+    /// patience of the test.
+    /// </summary>
+    private static async Task<(HttpStatusCode Status, JsonElement Catalogue)> CatalogueOnceProjected(HttpClient client, string api, CancellationToken token)
+    {
+        var deadline = DateTimeOffset.UtcNow + Patience;
+        while (true)
+        {
+            using var request = ContractApiTest.Request(HttpMethod.Get, Catalogue, "logistics-team");
+            using var response = await client.SendAsync(request, token);
+            var catalogue = response.StatusCode == HttpStatusCode.OK ? (await ContractApiTest.Body(response)).Clone() : default;
+            var projected = catalogue.ValueKind == JsonValueKind.Object && catalogue.TryGetProperty("apis", out var apis)
+                && apis.EnumerateArray().Any(entry => entry.GetProperty("name").GetString() == api);
+            if (projected || DateTimeOffset.UtcNow > deadline)
+            {
+                return (response.StatusCode, catalogue);
+            }
+            await Task.Delay(TimeSpan.FromMilliseconds(500), token);
+        }
+    }
+
+    /// <summary>
+    /// The host reading the shared Microcks anonymously, the repository of orders-events bound to logistics-team, its clock
+    /// fixed at the date of the pass.
+    /// </summary>
+    private sealed class CatalogueHost(string url) : FoundryHost
+    {
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            base.ConfigureWebHost(builder);
+            builder.ConfigureTestServices(services => services.Replace(ServiceDescriptor.Singleton<TimeProvider>(new FixedTime(Pass))));
+        }
+
+        protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
+        {
+            ["foundry.microcks.url"] = url,
+            ["foundry.microcks.timeout"] = "5s",
+            ["foundry.github.team-bindings"] = "logistics-team=acme/logistics-contracts",
+        };
+    }
+
+    private sealed class FixedTime(DateTimeOffset now) : TimeProvider
+    {
+        public override DateTimeOffset GetUtcNow() => now;
+    }
+
+    /// <summary>No traffic counted: this test reads the protocols of the catalogue, not their divergences.</summary>
+    private sealed class NoTrafficCounted : ITrafficDivergencesGateway
+    {
+        public IReadOnlyList<CountedApiDivergences> CountedUntil(DateTimeOffset pass) => [];
+    }
+
+    /// <summary>No contract proposed from traffic: the catalogue lists the APIs of Microcks only.</summary>
+    private sealed class NoProposedApis : IProposedApisGateway
+    {
+        public IReadOnlyList<ProposedApiViewModel> Proposed() => [];
+    }
+}

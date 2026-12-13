@@ -1,14 +1,14 @@
 @api-catalogue
-Feature: Le catalogue liste chaque API REST de Microcks avec son équipe et sa version, datées de leur import
+Feature: Le catalogue liste chaque API de Microcks avec son équipe et sa version, datées de leur import
 
   Karim, développeur consommateur du service checkout, ouvre la page catalogue du portail autonome d'API Foundry et y
-  trouve chaque API REST importée dans Microcks, une fois par nom, avec son équipe (ou « API commune », ou
+  trouve chaque API REST, Événements ou GraphQL importée dans Microcks, une fois par nom, avec son équipe (ou « API commune », ou
   « propriétaire inconnu ») et sa version, datées de leur import dans Microcks (FR-101, FR-102). Le catalogue est une
   projection : une passe lit les API de Microcks et le propriétaire de chacune (règle de propriété des API : l'équipe
   liée au dépôt de son importeur ; commune sans dépôt lié ; inconnu quand l'importeur d'un dépôt lié a échoué son
   dernier import), puis Karim lit ce que la dernière passe a vu, sans que sa lecture n'interroge Microcks. Microcks
-  n'offre au catalogue que ses services REST : qu'un service Événements n'y entre pas est prouvé contre un Microcks en
-  conteneur par les tests d'intégration de foundry-app.
+  n'offre au catalogue que ses services REST, Événements et GraphQL (catalogue-protocols.feature) : un service gRPC ou
+  SOAP n'y entre jamais.
 
   Background:
     Given l'administrateur lie le dépôt « acme/payments-contracts » à payments-team et le dépôt « acme/invoices-legacy » à billing-team
@@ -35,15 +35,15 @@ Feature: Le catalogue liste chaque API REST de Microcks avec son équipe et sa v
     And la mention « API commune » n'apparaît pas pour legacy-invoices
 
   @AC-03 @edge-case
-  Scenario: S3_Karim ne trouve au catalogue que les API REST, sans le service Événements
+  Scenario: S3_Karim ne trouve pas au catalogue un service gRPC
     Given acme-payments v2.3.0 importée dans Microcks le 2026-12-09 à 10:12 par l'importeur du dépôt « acme/payments-contracts »
     And geo-referential v1.3.0 importée dans Microcks le 2026-12-09 à 09:40 par l'importeur du dépôt « acme/geo-contracts », lié à aucune équipe
     And legacy-invoices v1.0.0 importée dans Microcks le 2026-12-01 à 08:00 par l'importeur du dépôt « acme/invoices-legacy », dont le dernier import a échoué
-    And le service Événements orders-events v1.2.0 importé dans Microcks le 2026-12-09 à 10:05
+    And le service gRPC orders-grpc v1.2.0 importé dans Microcks le 2026-12-09 à 10:05
     And une passe du catalogue faite après ces imports
     When Karim ouvre le catalogue
     Then le catalogue liste acme-payments, geo-referential et legacy-invoices
-    And le catalogue ne liste pas orders-events
+    And le catalogue ne liste pas orders-grpc
 
   @AC-06 @edge-case
   Scenario: S4_Karim trouve une seule fois une API importée en deux versions, avec sa version la plus récente
