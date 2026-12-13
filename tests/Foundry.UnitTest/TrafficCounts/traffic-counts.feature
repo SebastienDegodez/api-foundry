@@ -64,3 +64,16 @@ Feature: Garder les comptes du trafic de recette au-delà d'un redémarrage
     When Inès ouvre l'espace d'équipe de payments-team
     Then elle voit pour payments.capture « pas de trafic observé »
     And ni « 0 écart » ni une alerte ne sont affichés pour payments.capture
+
+  @hostile-input
+  Scenario: S5_Un contrat dont la comparaison échoue est laissé hors des comptes, les autres sont comptés
+    Given payments-legacy 1.0, l'API de payments-team importée depuis son dépôt acme/payments-contracts, dont l'opération « legacy » n'a ni méthode ni chemin, rattachée au flux « legacy-svc »
+    And 1 240 appels de recette à refunds.create d'acme-payments sur 7 jours, le dernier reçu le 2026-12-09 à 10:00, reason présent dans 1 180, 3 appels enfreignant une règle classée cassante
+      | reçus le         | appels | paymentId  | reason                | amount |
+      | 2026-12-02 10:15 | 60     | pay_31Fz9c |                       | 2500   |
+      | 2026-12-05 14:00 | 1 177  | pay_31Fz9c | requested_by_customer | 2500   |
+      | 2026-12-09 10:00 | 3      | pay_31Fz9c | requested_by_customer | 100001 |
+    And 3 appels de recette « GET /legacy » du flux « legacy-svc » reçus le 2026-12-09 à 10:00
+    When Inès ouvre l'espace d'équipe de payments-team le 2026-12-09 à 10:30
+    Then elle voit pour refunds.create 1 240 appels, reason présent dans 1 180 appels et 1 écart cassant (3 appels)
+    And payments-legacy 1.0 n'a aucun appel compté dans l'espace d'équipe
