@@ -13,7 +13,7 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed class OpenTeamFolderPullRequestUseCase(
     RepositoryAccess access,
-    IdentifyRepositoryOwnerUseCase owners,
+    IRepositoryOwners owners,
     ReviseTeamFolder revise,
     IPullRequestLanguagesGateway languages,
     ITeamFolderWording wording,
@@ -29,7 +29,7 @@ public sealed class OpenTeamFolderPullRequestUseCase(
         }
 
         var repository = command.Base.Repository;
-        owners.Identify(repository).RequireChangeBy(command.TeamSpaceId, repository);
+        owners.OwnerOf(repository).RequireChangeBy(command.TeamSpaceId, repository);
         var change = changes.Prepare(command.TeamSpaceId, command.Edit, command.Author);
         return forge.Open(PullRequestDelivery.Of(command.Base, change.File, change.Description));
     }

@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Design;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
@@ -50,7 +51,7 @@ public sealed class AuditContractUseCaseTests
         var microcks = new MicrocksWith(ImportedApi.Of(PaymentApi.Api));
         var retrieve = new RetrieveContractAuditUseCase(new OwnedAudits(
             new KeptAudits([new ContractAudited(audit, DateTimeOffset.UnixEpoch)], null),
-            new ApiOwnership(microcks, new IdentifyRepositoryOwnerUseCase(new Bindings())),
+            new ApiOwnership(microcks, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(new Bindings()))),
             new RetrieveDeclaredContractFilesUseCase(new Setups(null)),
             new RetrievePrimarySourceUseCase(new GitSource())));
 
@@ -102,7 +103,7 @@ public sealed class AuditContractUseCaseTests
         var declared = new TeamSetup(new ContractSource(PaymentRepository, new ContractFilePattern("**/*.yaml")), new DeliveryPlan(DeliveryChannel.Zip, null));
         return new OwnedAudits(
             audits,
-            new ApiOwnership(new MicrocksWith(), new IdentifyRepositoryOwnerUseCase(new Bindings(bindings))),
+            new ApiOwnership(new MicrocksWith(), new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(new Bindings(bindings)))),
             new RetrieveDeclaredContractFilesUseCase(new Setups(declared)),
             new RetrievePrimarySourceUseCase(new GitSource()));
     }

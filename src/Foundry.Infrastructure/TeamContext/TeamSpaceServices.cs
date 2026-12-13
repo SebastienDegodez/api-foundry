@@ -78,6 +78,7 @@ public static class TeamSpaceServices
         services.TryAddSingleton<RetrieveTeamFolderUseCase>();
         services.TryAddSingleton<RetrieveSpaceSettingsUseCase>();
         services.TryAddSingleton<PreviewTeamFolderChangeUseCase>();
+        services.TryAddSingleton<Foundry.Application.Proposal.IRepositoryOwners, Foundry.Infrastructure.Proposals.ProposalRepositoryOwners>();
         services.TryAddSingleton<OpenTeamFolderPullRequestUseCase>();
 
         // Team memory, skills and the values the traffic proposes (E4.1, E4.2, E4.7).

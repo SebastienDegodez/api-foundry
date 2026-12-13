@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Design;
 using System.Net;
 using System.Text.Json;
 using Foundry.Application.Catalogue;
@@ -75,7 +76,7 @@ public sealed class CatalogueApiTest(SharedInfrastructure infrastructure) : ICla
         var folder = Directory.CreateTempSubdirectory("foundry-catalogue-");
         var store = new FileCatalogueStore(folder.FullName);
         var microcksContracts = new MicrocksRestContracts(microcks, TimeSpan.FromSeconds(10), MicrocksServiceAccount.Anonymous());
-        var ownership = new ApiOwnership(microcksContracts, new IdentifyRepositoryOwnerUseCase(ConfiguredTeamBindings.Of(null, null)));
+        var ownership = new ApiOwnership(microcksContracts, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(ConfiguredTeamBindings.Of(null, null))));
         var audits = new AuditImportedContractUseCase(
             new RetrieveImportedContractTextUseCase(microcksContracts),
             new YamlContractOutlines(),

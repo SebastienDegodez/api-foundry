@@ -79,14 +79,37 @@ internal static class Rules
             .Where(name => !knownGaps.Any(gap => name.StartsWith(gap, StringComparison.Ordinal))),
     ];
 
-    /// <summary>The use cases of the layer whose constructor takes another use case: a use case reaches another context through a port.</summary>
+    /// <summary>
+    /// The use cases of the layer that take another use case: as a parameter of their constructor, or through a class of
+    /// their own layer they take, however deep (renaming a use case into a service does not hide it). A use case reaches
+    /// another context through a port, an interface the adapter of Infrastructure implements.
+    /// </summary>
     public static string[] UseCasesTakingAUseCase(Layer layer, params string[] knownGaps) =>
     [
         .. UseCases(layer)
-            .Where(useCase => Constructors(useCase).Any(parameters => parameters.Any(parameter => parameter.ParameterType.Name.EndsWith(UseCase, StringComparison.Ordinal))))
+            .Where(useCase => TakesAUseCase(useCase, layer, [useCase]))
             .Select(useCase => useCase.FullName!)
             .Where(name => !knownGaps.Contains(name)),
     ];
+
+    /// <summary>The known gaps of <paramref name="rule"/> that no longer break it: each must leave its list.</summary>
+    public static string[] StaleGaps(Func<string[], string[]> rule, IEnumerable<string> knownGaps)
+    {
+        var breaking = rule([]);
+        return [.. knownGaps.Where(gap => !breaking.Any(name => name.StartsWith(gap, StringComparison.Ordinal)))];
+    }
+
+    private static bool TakesAUseCase(Type type, Layer layer, HashSet<Type> seen) =>
+        Constructors(type).SelectMany(parameters => parameters).Select(parameter => parameter.ParameterType)
+            .SelectMany(Unwrapped)
+            .Where(seen.Add)
+            .Any(taken => IsUseCase(taken)
+                || (taken.Assembly == layer.Assembly && taken is { IsInterface: false } && TakesAUseCase(taken, layer, seen)));
+
+    private static IEnumerable<Type> Unwrapped(Type type) =>
+        type.IsGenericType ? [type, .. type.GetGenericArguments().SelectMany(Unwrapped)] : [type];
+
+    private static bool IsUseCase(Type type) => type.Name.EndsWith(UseCase, StringComparison.Ordinal);
 
     /// <summary>The use cases of the layer whose constructor takes more than <paramref name="most"/> parameters: one that needs more does several things.</summary>
     public static string[] UseCasesOverTheParameterBound(Layer layer, int most, params string[] knownGaps) =>

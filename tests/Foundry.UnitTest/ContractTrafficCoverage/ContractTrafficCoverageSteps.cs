@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Design;
 // Bindings of contract-traffic-coverage.feature: the Collector's exports are kept in the in-memory CoverageTraffic as the
 // OTLP reception keeps them, each at the time it was received; the scenarios enter through Test design's
 // MeasureContractCoverageUseCase, wired to the binding of each flow (TrafficFlows), the path patterns (PathPatterns) and
@@ -41,7 +42,7 @@ public sealed class ContractTrafficCoverageSteps
     {
         var observedExchanges = new ListObservedExchangesUseCase(traffic, traffic, traffic);
         var teamContracts = new ListTeamContractsUseCase(
-            new ApiOwnership(sources, new IdentifyRepositoryOwnerUseCase(sources)),
+            new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
             sources,
             new RetrieveDeclaredContractFilesUseCase(sources),
             new RepositoryDeclaration(sources),

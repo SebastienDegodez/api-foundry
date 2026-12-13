@@ -39,4 +39,42 @@ public sealed class ApiOwnerTests
         Assert.StartsWith(ApiOwner.UnknownOwnerNamesNoTeam, refusal.Message, StringComparison.Ordinal);
         Assert.Equal([Payments], new ApiOwner([Payments], OwnerKnowledge.Known).Teams);
     }
+
+    [Fact]
+    public void AnImporterWithNoTeamAtAllIsCommon()
+    {
+        var owner = ApiOwner.OfImporter([], []);
+
+        Assert.True(owner.IsCommon());
+        Assert.False(owner.IsUnknown());
+    }
+
+    [Fact]
+    public void AnImporterWithBoundTeamsOwnsTheApiForThoseTeams()
+    {
+        var owner = ApiOwner.OfImporter([Payments], []);
+
+        Assert.Equal([Payments], owner.Teams);
+        Assert.False(owner.IsUnknown());
+        Assert.False(owner.Admits(Orders));
+    }
+
+    [Fact]
+    public void AnImporterWithOnlyUnlinkedTeamsOwnsNothingKnown()
+    {
+        var owner = ApiOwner.OfImporter([], [Payments]);
+
+        Assert.True(owner.IsUnknown());
+        Assert.False(owner.IsCommon());
+        Assert.False(owner.Admits(Payments));
+    }
+
+    [Fact]
+    public void AnImporterWithBoundTeamsKeepsThemWhenUnlinkedTeamsAlsoExist()
+    {
+        var owner = ApiOwner.OfImporter([Payments], [Orders]);
+
+        Assert.Equal([Payments], owner.Teams);
+        Assert.False(owner.IsUnknown());
+    }
 }

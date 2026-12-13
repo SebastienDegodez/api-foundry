@@ -1,4 +1,4 @@
-using Foundry.Application.Shared.TeamContext;
+using Foundry.Application.Shared.Design;
 using Foundry.Domain.Design;
 
 namespace Foundry.Application.Design;
@@ -11,7 +11,7 @@ namespace Foundry.Application.Design;
 /// (<see cref="ProposeContractExamplesUseCase"/>, which also checks the owner Microcks gives the API).
 /// </summary>
 public sealed class ProposeRepositoryContractExamplesUseCase(
-    IdentifyRepositoryOwnerUseCase owners,
+    IRepositoryOwners owners,
     RetrieveRepositoryContractUseCase contracts,
     ProposeContractExamplesUseCase proposeExamples)
 {
@@ -19,7 +19,7 @@ public sealed class ProposeRepositoryContractExamplesUseCase(
     {
         var contract = contracts.Handle(new RetrieveRepositoryContractQuery(command.TeamSpaceId, command.Location));
         var repository = command.Location.Branch.Repository;
-        owners.Identify(repository).RequireChangeBy(command.TeamSpaceId, repository);
+        owners.OwnerOf(repository).RequireChangeBy(command.TeamSpaceId, repository);
         proposeExamples.Handle(new GenerateExamplesCommand(command.ProposalId, command.TeamSpaceId, contract, command.Techniques, command.AiRegeneration));
     }
 }

@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Proposals;
 // Bindings of team-memory.feature: Claire's corrections entering Team context through its published RememberCorrection, her
 // team's memory read and discarded through the use cases of Team context, the promotion previewed and opened through those
 // of Proposal and decision (PreviewTeamFolderChange, OpenTeamFolderPullRequest) onto an in-memory forge, and a generation
@@ -56,7 +57,7 @@ public sealed class TeamMemorySteps
         discard = new DiscardLearnedValueUseCase(journal, folder);
         ReviseTeamFolder revise = new(folder, folder, journal);
         previewChange = new PreviewTeamFolderChangeUseCase(revise, new FrenchPullRequests(), new FrenchTeamFolderWording());
-        openPullRequest = new OpenTeamFolderPullRequestUseCase(access, new IdentifyRepositoryOwnerUseCase(new NoOwners()), revise,
+        openPullRequest = new OpenTeamFolderPullRequestUseCase(access, new ProposalRepositoryOwners(new IdentifyRepositoryOwnerUseCase(new NoOwners())), revise,
             new FrenchPullRequests(), new FrenchTeamFolderWording(), forge);
         generateExamples = new GenerateExamplesUseCase(
             new RetrieveGenerationSettingsUseCase(folder),
