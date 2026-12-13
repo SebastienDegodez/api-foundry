@@ -1,5 +1,3 @@
-using System.Security.Cryptography;
-using System.Text;
 using System.Text.RegularExpressions;
 using Foundry.Domain.SharedKernel;
 
@@ -52,12 +50,7 @@ public sealed partial record RevisedFile(DocumentPath Path, FileRevision Revisio
     {
         string fileName = Path.Value[(Path.Value.LastIndexOf('/') + 1)..];
         string stem = OutsideBranchName().Replace(Extension().Replace(fileName, ""), "-");
-        return new BranchName("foundry/" + stem + "-" + Digest()[..HashDigits]);
-    }
-
-    private string Digest()
-    {
-        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(Revision.Revised.Value)));
+        return new BranchName("foundry/" + stem + "-" + ContentDigest.Of(Revision.Revised.Value).Value[..HashDigits]);
     }
 
     [GeneratedRegex(@"\.[^.]*$")]
