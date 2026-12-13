@@ -116,8 +116,17 @@ public sealed class CatalogueProtocolsApiTest(SharedInfrastructure infrastructur
                 new TeamRulesets(new RetrieveAuditRuleChoicesUseCase(new FileSystemTeamAuditRules(SharedInfrastructure.Simulation("team-spaces")))));
             var shapes = new YamlContractShapes();
             var noForge = new ForgeRoutes(new Dictionary<Forge, IRepositoryContractsGateway>(), new Dictionary<Forge, IPullRequestForgeGateway>());
-            new ProjectCatalogueUseCase(ownership, audits, new PullRequestContracts(noForge), new IdentifyContractVersionUseCase(shapes),
-                new RetrieveImportedContractUseCase(contracts), new ClassifyCompatibilityUseCase(shapes), new NoTrafficCounted(), store, clock, new NoProposedApis())
+            new ProjectCatalogueUseCase(
+                ownership,
+                new RestApiIndicators(
+                    new ContractGovernanceAudits(audits),
+                    new ProposedVersionComparer(
+                        new PullRequestContracts(noForge),
+                        new ContractGovernanceVersions(new IdentifyContractVersionUseCase(shapes)),
+                        new TestDesignImportedContracts(new RetrieveImportedContractUseCase(contracts)),
+                        new ContractGovernanceCompatibility(new ClassifyCompatibilityUseCase(shapes))),
+                    new NoTrafficCounted()),
+                store, clock, new NoProposedApis())
                 .Handle(new ProjectCatalogueCommand());
             return new ReadCatalogueUseCase(store, new StalenessThreshold(TimeSpan.FromDays(7)), clock)
                 .Handle(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null)));

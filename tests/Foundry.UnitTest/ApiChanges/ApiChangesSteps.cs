@@ -1,3 +1,4 @@
+using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.Design;
 // Bindings of api-changes.feature: the comparison of a proposed version at the use-case level (EP-003-S02, FR-301,
 // NFR-03). A pass of the projection (ProjectCatalogueUseCase) reads the APIs of Microcks with their owner through the real
@@ -68,13 +69,15 @@ public sealed class ApiChangesSteps
         var shapes = new YamlContractShapes();
         project = new ProjectCatalogueUseCase(
             new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
-            new AuditImportedContractUseCase(
-                new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new RetrieveAuditRuleChoicesUseCase(sources))),
-            new PullRequestContracts(sources),
-            new IdentifyContractVersionUseCase(shapes),
-            new RetrieveImportedContractUseCase(sources),
-            new ClassifyCompatibilityUseCase(shapes),
-            sources,
+            new RestApiIndicators(
+                new ContractGovernanceAudits(new AuditImportedContractUseCase(
+                    new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new RetrieveAuditRuleChoicesUseCase(sources)))),
+                new ProposedVersionComparer(
+                    new PullRequestContracts(sources),
+                    new ContractGovernanceVersions(new IdentifyContractVersionUseCase(shapes)),
+                    new TestDesignImportedContracts(new RetrieveImportedContractUseCase(sources)),
+                    new ContractGovernanceCompatibility(new ClassifyCompatibilityUseCase(shapes))),
+                sources),
             sources,
             clock,
             NoProposedApis.Instance);

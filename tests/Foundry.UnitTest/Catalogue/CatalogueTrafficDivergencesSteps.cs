@@ -77,13 +77,15 @@ public sealed partial class CatalogueTrafficDivergencesSteps
         var shapes = new YamlContractShapes();
         project = new ProjectCatalogueUseCase(
             new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
-            new AuditImportedContractUseCase(
-                new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new RetrieveAuditRuleChoicesUseCase(sources))),
-            new PullRequestContracts(sources),
-            new IdentifyContractVersionUseCase(shapes),
-            new RetrieveImportedContractUseCase(sources),
-            new ClassifyCompatibilityUseCase(shapes),
-            new TestDesignTrafficDivergences(new CountApiDivergencesUseCase(volume, journal, DivergenceDecisionsBound.Default), threshold),
+            new RestApiIndicators(
+                new ContractGovernanceAudits(new AuditImportedContractUseCase(
+                    new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new RetrieveAuditRuleChoicesUseCase(sources)))),
+                new ProposedVersionComparer(
+                    new PullRequestContracts(sources),
+                    new ContractGovernanceVersions(new IdentifyContractVersionUseCase(shapes)),
+                    new TestDesignImportedContracts(new RetrieveImportedContractUseCase(sources)),
+                    new ContractGovernanceCompatibility(new ClassifyCompatibilityUseCase(shapes))),
+                new TestDesignTrafficDivergences(new CountApiDivergencesUseCase(volume, journal, DivergenceDecisionsBound.Default), threshold)),
             sources,
             clock,
             NoProposedApis.Instance);

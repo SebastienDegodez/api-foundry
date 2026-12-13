@@ -83,8 +83,17 @@ public sealed class CatalogueApiTest(SharedInfrastructure infrastructure) : ICla
         List<string> names;
         try
         {
-            new ProjectCatalogueUseCase(ownership, audits, new PullRequestContracts(noForge), new IdentifyContractVersionUseCase(shapes),
-                new RetrieveImportedContractUseCase(microcksContracts), new ClassifyCompatibilityUseCase(shapes), new NoTrafficCounted(), store, TimeProvider.System,
+            new ProjectCatalogueUseCase(
+                ownership,
+                new RestApiIndicators(
+                    new ContractGovernanceAudits(audits),
+                    new ProposedVersionComparer(
+                        new PullRequestContracts(noForge),
+                        new ContractGovernanceVersions(new IdentifyContractVersionUseCase(shapes)),
+                        new TestDesignImportedContracts(new RetrieveImportedContractUseCase(microcksContracts)),
+                        new ContractGovernanceCompatibility(new ClassifyCompatibilityUseCase(shapes))),
+                    new NoTrafficCounted()),
+                store, TimeProvider.System,
                 new ProposedApisOfTeamSpaces(new ListProposedApisUseCase(new FileProposedContractStore(folder.FullName), new FileProposedContractStore(folder.FullName))))
                 .Handle(new ProjectCatalogueCommand());
 
