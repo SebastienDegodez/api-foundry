@@ -18,12 +18,16 @@ internal static class FieldDivergenceLists
         .Select(rule => new RuleView(rule.Identifier(), rule.Impact.Identifier(), rule.Level.Identifier()))
         .ToValueList();
 
-    /// <summary>The divergences the team space lists: its contracts read, its table, then its exchanges, the path decisions last.</summary>
+    /// <summary>
+    /// The divergences the team space lists: its exchanges read first, then its contracts, its table, the path decisions last.
+    /// </summary>
     internal static FieldDivergenceListViewModel Listed(IFieldDivergenceSources sources, TeamSpaceId teamSpaceId)
     {
+        var exchanges = sources.Exchanges(teamSpaceId);
         var read = TeamRestContracts.Of(sources.Contracts(teamSpaceId), sources.Read);
-        var table = TrafficFlows.TableOf(teamSpaceId, read, TrafficFlows.LabelsOf(sources.ImportedApis), sources.Mappings(teamSpaceId).Flows);
-        var observed = TrafficCalls.Assemble(read, table, sources.Exchanges(teamSpaceId), sources.Decisions(teamSpaceId));
+        var table = TrafficFlows.TableOf(
+            teamSpaceId, read, TrafficFlows.LabelsOf(sources.ImportedApis), sources.Mappings(teamSpaceId).Flows);
+        var observed = TrafficCalls.Assemble(read, table, exchanges, sources.Decisions(teamSpaceId));
         var divergences = new FieldDivergences(
             teamSpaceId,
             [.. observed.Read.Contracts.Select(Contract)],

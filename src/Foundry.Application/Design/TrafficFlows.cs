@@ -48,7 +48,10 @@ public sealed class TrafficFlows
 
     /// <summary>The table of these contracts, bound by the Microcks labels and the mapping lines read; pure.</summary>
     internal static CorrespondenceTable TableOf(
-        TeamSpaceId teamSpaceId, TeamRestContracts.Read read, IReadOnlyDictionary<ApiIdentity, IReadOnlyList<string>> labels, IReadOnlyList<MappedFlows.MappedFlow> mapped) =>
+        TeamSpaceId teamSpaceId,
+        TeamRestContracts.Read read,
+        IReadOnlyDictionary<ApiIdentity, IReadOnlyList<string>> labels,
+        IReadOnlyList<MappedFlows.MappedFlow> mapped) =>
         new(read.Contracts
             .Where(contract => contract.Owner.Admits(teamSpaceId))
             .Select(contract => contract.Contract.Api)

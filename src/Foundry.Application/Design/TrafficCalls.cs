@@ -37,7 +37,10 @@ internal sealed class TrafficCalls(
 
     /// <summary>What the team space observed, from the reads already made: each exchange bound to the API its flow is bound to.</summary>
     internal static Observed Assemble(
-        TeamRestContracts.Read read, CorrespondenceTable table, IReadOnlyList<ObservedExchange> observed, IReadOnlyList<PathPatternDecided> decided)
+        TeamRestContracts.Read read,
+        CorrespondenceTable table,
+        IReadOnlyList<ObservedExchange> observed,
+        IReadOnlyList<PathPatternDecided> decided)
     {
         var bindings = new Dictionary<string, ApiIdentity?>(StringComparer.Ordinal);
         IReadOnlyList<FlowExchange> exchanges =
