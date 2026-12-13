@@ -12,9 +12,15 @@ const viewModel: GenerateViewModel = {
   chooseKind: noop,
   needs: [{ key: 'contractExamples', result: 'Examples from a contract', cells: ['required', 'none', 'none', 'no'], goes: 'examples' }],
   protocols: [
-    { protocol: 'REST', tone: 'rest', api: 'Order API 1.3', contract: 'OpenAPI 3.x', workflows: 'Arazzo', phase: 'T1', later: false,
-      fromContract: { yes: true, text: 'yes', detail: '' }, fromTraffic: { yes: false, text: 'set aside', detail: 'bodies' } }
+    { protocol: 'REST', tone: 'rest', contract: 'OpenAPI 3.x', workflows: 'Arazzo', phase: 'T1', later: false,
+      fromContract: { yes: true, text: 'yes', detail: '' }, fromTraffic: { yes: false, text: 'set aside', detail: 'bodies' },
+      apis: { names: ['API Pastry 2.0', 'Order API 1.3'], status: '', paged: true, page: 0, pages: 3, previous: false, next: true,
+        range: '1–5 of 12' } },
+    { protocol: 'GRPC', tone: 'grpc', contract: 'Protobuf', workflows: '—', phase: 'T2', later: false,
+      fromContract: { yes: true, text: 'yes', detail: '' }, fromTraffic: { yes: false, text: 'set aside', detail: '' },
+      apis: { names: [], status: 'not read yet', paged: false, page: 0, pages: 1, previous: false, next: false, range: '' } }
   ] as GenerateViewModel['protocols'],
+  turnProtocolPage: noop,
   traffic: {
     flow: '', flows: [], noFlow: false, previewDisabled: true, preview: null, download: null, selectFlow: noop, previewContract: noop
   },
@@ -47,6 +53,17 @@ const viewModel: GenerateViewModel = {
 afterEach(cleanup);
 
 describe('GenerateView', () => {
+  it('turns the APIs of a protocol a page at a time, the first page offering no previous one', () => {
+    const turnProtocolPage = vi.fn();
+    render(<GenerateView viewModel={{ ...viewModel, turnProtocolPage }} />);
+    const rest = within(screen.getByRole('group', { name: '[ui.generate.protocols.apis.pages] REST' }));
+    expect(rest.getByText('1–5 of 12')).toBeTruthy();
+    expect((rest.getByRole('button', { name: '[ui.generate.protocols.apis.previous]' }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(rest.getByRole('button', { name: '[ui.generate.protocols.apis.next]' }));
+    expect(turnProtocolPage).toHaveBeenCalledWith('REST', 1);
+    expect(screen.queryByRole('group', { name: '[ui.generate.protocols.apis.pages] GRPC' })).toBeNull();
+  });
+
   it('writes the zones of the Svelte screen with their ids', () => {
     const { container } = render(<GenerateView viewModel={viewModel} />);
     expect(screen.getByRole('heading', { level: 2, name: '[ui.generate.heading]' })).toBeTruthy();
@@ -55,6 +72,9 @@ describe('GenerateView', () => {
     expect(container.querySelector('#protocols tr[data-protocol="rest"] .protocol.rest')?.textContent).toBe('REST');
     expect(container.querySelector('#protocols .yes')?.textContent).toBe('✓ yes');
     expect(container.querySelector('#protocols .aside + .detail')?.textContent).toBe('bodies');
+    expect([...container.querySelectorAll('#protocols tr[data-protocol="rest"] .api')].map(api => api.textContent))
+      .toEqual(['API Pastry 2.0', 'Order API 1.3']);
+    expect(container.querySelector('#protocols tr[data-protocol="grpc"] .no-api')?.textContent).toBe('not read yet');
     expect(container.querySelector('#techniques legend')?.textContent).toBe('[ui.techniques]');
     expect(container.querySelector('.seed')?.textContent).toBe('seed-42');
     expect(container.querySelector('pre.command')?.textContent).toContain('--contract <file>');
