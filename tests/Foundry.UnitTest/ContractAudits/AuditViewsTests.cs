@@ -4,7 +4,6 @@ using Foundry.Infrastructure.Design;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Contract;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -39,7 +38,7 @@ public sealed class AuditViewsTests
     [Fact]
     public void ARuleHasNoCategoryUnlessItIsASecurityRuleOfAnOwaspCategory()
     {
-        var rules = new ListAuditRulesUseCase(new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources))));
+        var rules = new ListAuditRulesUseCase(new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources)));
         Assert.Equal([string.Empty], rules.List(Payments).Rules.Select(row => row.Category).Distinct());
 
         sources.EnableSet(Payments, "security", 1);
@@ -92,7 +91,9 @@ public sealed class AuditViewsTests
     }
 
     private TeamContractsOfDesign Listing(IMicrocksContractsGateway microcks, IRepositoryContractFilesGateway files) =>
-        new(new TeamContractSourcesReader(new OwnedApis(microcks, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()), microcks, new TeamDeclaredContractFiles(new TeamSpaceContracts(sources)), new RepositoryDeclaration(sources), files, sources));
+        new(new TeamContractSourcesReader(
+            new OwnedApis(microcks, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
+            microcks, new TeamDeclaredContractFiles(new TeamSpaceContracts(sources)), sources, files, sources));
 
     private sealed class Outlined(ContractOutline outline) : IContractOutlines
     {

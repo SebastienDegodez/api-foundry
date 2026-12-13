@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# Shared by the play.sh of each walkthrough: numbered steps that say what happens, run the commands they show, open the
+# screen to look at, check through the API what that screen should show, then wait for Enter.
+#   AUTO=1      plays every step without waiting and opens no browser (what CI or a rehearsal runs)
+#   OPEN=0      opens no browser, prints the address instead
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
+SAMPLE="$ROOT/samples/docker-compose"
+WEB="${FOUNDRY_WEB:-http://localhost:8084}"
+API="${FOUNDRY_API:-http://localhost:8088}"
+KEYCLOAK="${KEYCLOAK:-http://localhost:8180}"
+# The demo services publish a port each; when another program already holds it, take the next one.
+free_port() { local port=$1; while (echo >"/dev/tcp/127.0.0.1/$port") 2>/dev/null; do port=$((port + 1)); done; echo "$port"; }
+export GREENHOUSE_PORT="${GREENHOUSE_PORT:-$(free_port 8090)}"
+compose() { docker compose -p foundry-sample -f "$SAMPLE/compose.yaml" "$@"; }
+
+if [ -t 1 ]; then bold=$'\033[1m'; dim=$'\033[2m'; green=$'\033[32m'; red=$'\033[31m'; off=$'\033[0m'; else bold=; dim=; green=; red=; off=; fi
+step_number=0
+
+title() { printf '\n%s%s%s\n%s\n' "$bold" "$1" "$off" "$2"; }
+
+step() {
+  step_number=$((step_number + 1))
+  printf '\n%s%d. %s%s\n' "$bold" "$step_number" "$1" "$off"
+}
+
+# One paragraph per call, wrapped at 110 columns. An argument that starts with two spaces is a line of its own, and so
+# is the first one after it; an empty argument is an empty line.
+say() {
+  local text="" part line_break=0
+  for part in "$@"; do
+    if [[ -z "$part" || "$part" == "  "* ]]; then
+      text+=$'\n'"$part"; line_break=1
+    elif [ "$line_break" = 1 ]; then
+      text+=$'\n'"$part"; line_break=0
+    else
+      text+="${text:+ }$part"
+    fi
+  done
+  printf '%s\n' "${text#$'\n'}" | fold -s -w 110 | sed 's/^/   /'
+}
+
+run() {
+  # A token is shown by its name, never printed.
+  printf '   %s$ %s%s\n' "$dim" "$(printf '%s' "$*" | sed -E -e 's/Bearer [A-Za-z0-9._-]+/Bearer $TOKEN/g' -e "s|$ROOT/||g")" "$off" >&2
+  "$@"
+}
+
+browse() { # <path of the page> <what to do there>
+  printf '   %s→ %s%s%s\n' "$bold" "$WEB/$1" "$off" "${2:+  ($2)}"
+  if [ "${AUTO:-0}" != 1 ] && [ "${OPEN:-1}" = 1 ] && command -v open >/dev/null; then open "$WEB/$1"; fi
+}
+
+ok() { printf '   %s✓ %s%s\n' "$green" "$1" "$off"; }
+ko() { printf '   %s✗ %s%s\n' "$red" "$1" "$off"; exit 1; }
+
+pause() {
+  [ "${AUTO:-0}" = 1 ] && return 0
+  local answer
+  read -r -p "   ↵ Enter for the next step, q to stop " answer </dev/tty
+  [ "$answer" != q ] || exit 0
+}
+
+# A token of a demo user, from the direct grant of the client foundry-smoke (never the web page's client).
+token() {
+  curl -fsS --max-time 30 "$KEYCLOAK/realms/foundry/protocol/openid-connect/token" \
+    -d grant_type=password -d client_id=foundry-smoke -d "username=$1" -d "password=$1-password" | jq -er .access_token
+}
+
+need_stack() { # <compose profiles...>
+  command -v jq >/dev/null || ko "jq is needed to check what the screens show"
+  if ! curl -fs -o /dev/null --max-time 5 "$WEB/q/health/ready"; then
+    say "The stack is not up. Starting it (first build: a few minutes)."
+    local profiles=()
+    for profile in "$@"; do profiles+=(--profile "$profile"); done
+    run compose "${profiles[@]}" up -d --build --wait
+  fi
+  ok "API Foundry answers at $WEB"
+}
+
+# The traffic Foundry keeps lives in memory: restarting its API starts a walkthrough on a clean slate (decisions stay).
+fresh_traffic() {
+  run compose restart foundry-api >/dev/null
+  until curl -fs -o /dev/null --max-time 5 "$WEB/q/health/ready"; do sleep 2; done
+  ok "Foundry restarted: no traffic kept yet"
+}

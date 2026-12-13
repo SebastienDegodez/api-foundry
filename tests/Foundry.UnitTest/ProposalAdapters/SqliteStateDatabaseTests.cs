@@ -1,3 +1,6 @@
+using Foundry.Application.Shared.ContractAudits;
+using Foundry.Infrastructure.ContractAudits;
+using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.Stores;
 using Foundry.Domain.SharedKernel;
@@ -9,7 +12,8 @@ namespace Foundry.UnitTest.ProposalAdapters;
 
 /// <summary>
 /// The SQLite database of the state beyond the suite both modes share (#617): a missing database stops the start and is
-/// never created, the storage mode is read strictly, and a row no version of Foundry wrote reads as absent and is told.
+/// never created, the storage mode is read strictly, and a row no version of Foundry wrote reads as absent and is told,
+/// whatever the state it keeps.
 /// </summary>
 public sealed class SqliteStateDatabaseTests : IDisposable
 {
@@ -25,7 +29,7 @@ public sealed class SqliteStateDatabaseTests : IDisposable
 
         var refused = Assert.Throws<InvalidOperationException>(() => new SqliteStateDatabase(missing));
 
-        Assert.Contains("schema version none, Foundry expects version 1", refused.Message, StringComparison.Ordinal);
+        Assert.Contains("schema version none, Foundry expects version 3", refused.Message, StringComparison.Ordinal);
         Assert.False(File.Exists(missing));
     }
 
@@ -60,7 +64,12 @@ public sealed class SqliteStateDatabaseTests : IDisposable
         Assert.Null(new SqliteProposedContractStore(database, skipped.Add).Find(new Domain.Proposal.ProposedContractId(contract), Payments));
         Assert.Empty(new SqliteProposalStore(database, skipped: skipped.Add).AllIn(Payments));
         Assert.Empty(new SqliteDecisionJournal(database, skipped.Add).Decisions(Payments));
-        Assert.Equal(3, skipped.Count);
+        Assert.Empty(new SqliteContractChangeJournal(database, skipped.Add).Deliveries(Payments));
+        Assert.Empty(new SqliteDeliveredExamplesJournal(database, skipped.Add).Journal(Payments).Entries());
+        Assert.Null(new SqliteMicrocksReadings(database, skipped.Add).Read(Payments));
+        Assert.Empty(new SqlitePathDecisionJournal(database, skipped.Add).Decisions(Payments));
+        Assert.Equal(new AuditsKept([], null), new SqliteContractAudits(database, skipped.Add).Kept(Payments));
+        Assert.Equal(8, skipped.Count);
     }
 
     public void Dispose()
@@ -76,7 +85,12 @@ public sealed class SqliteStateDatabaseTests : IDisposable
             "INSERT INTO proposed_contracts (team_space, id, document) VALUES ('payments-team', '" + new string('a', 64) + "', 'not json');"
             + "INSERT INTO proposals (team_space, id, submitted_at, document) VALUES ('payments-team', 'p-1', 0, '{\"id\":\"p-1\"}');"
             + "INSERT INTO decisions (team_space, proposal_id, operation, item_name, decision, reason, reviewer, decided_at) "
-            + "VALUES ('payments-team', 'p-1', 'GET /pastry', 'nominal', 'A_LATER_DECISION', '', 'Inès', '2027-01-06T10:00:00Z');");
+            + "VALUES ('payments-team', 'p-1', 'GET /pastry', 'nominal', 'A_LATER_DECISION', '', 'Inès', '2027-01-06T10:00:00Z');"
+            + "INSERT INTO contract_changes (team_space, line) VALUES ('payments-team', '{\"change\":\"a-later-change\"}');"
+            + "INSERT INTO delivered_examples (team_space, line) VALUES ('payments-team', '{\"line\":\"a-later-line\"}');"
+            + "INSERT INTO microcks_readings (team_space, document) VALUES ('payments-team', 'not json');"
+            + "INSERT INTO path_decisions (team_space, line) VALUES ('payments-team', '{\"decision\":\"A_LATER_DECISION\",\"pattern\":\"/a\",\"decider\":\"Inès\",\"decidedAt\":\"2027-01-06T10:00:00Z\"}');"
+            + "INSERT INTO contract_audits (team_space, document) VALUES ('payments-team', '{\"audits\":[{}]}');");
         return database;
     }
 }

@@ -35,7 +35,7 @@ Rules:
 - GitHub names owners and repositories regardless of case: a binding, an allowed repository and an importer URL are compared in lower case (`Payments/*` covers `payments/order-api`). Azure DevOps names organizations, projects and repositories regardless of case too: its names stay as written, and a binding covers them whatever their case (`Contoso/*` covers `contoso/Payments/order-api`).
 - An Azure DevOps binding names an organization (`contoso/*`), a project (`contoso/Payments/*`) or a repository (`contoso/Payments/order-api`); a binding of another number of segments than its forge names a repository by (`contoso/Payments` without `/*`, `owner/name/other` on GitHub) stops the start, naming its setting; on an Azure DevOps Server, its collection stands for the organization. A binding covers only the repositories of its own forge: `payments/*` on GitHub never covers `payments/order-api/order-api` on Azure DevOps.
 - The narrowest binding wins: a repository bound by name (`payments/order-api`) belongs to that team even when another team holds its owner (`payments/*`). Two teams bound as narrowly both own it (an administrator's overlap; both may change the API).
-- No repository, or no binding naming it: common. Deny by default still holds for reading a repository (`RepositoryDeclaration`): ownership unlocks no read.
+- No repository, or no binding naming it: common. Deny by default still holds for reading a repository (`ITeamBindings`): ownership unlocks no read.
 
 ## Tell the owner of each API
 

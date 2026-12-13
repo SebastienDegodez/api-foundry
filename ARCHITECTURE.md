@@ -78,7 +78,7 @@ Every external system enters through an anti-corruption layer: a port in the app
 | Read traffic | OTLP trace exports, HAR recordings |
 | Deliver | Pull requests on GitHub or Azure DevOps; a ZIP download |
 | Fill gaps with AI | GitHub Copilot CLI, OpenAI-compatible endpoints |
-| Keep state | Decision journal and other journals (append-only files), proposals and contracts proposed from traffic (one file each), last contract audits and last readings of Microcks (one file per team space), AI outputs written once (one file per provider and API version), traffic counts (one document per replica and per start, and their sum per team space), on a directory every replica shares; or, for the proposals, the proposed contracts and the decision journal, a SQLite database one replica writes, as the instance chooses (its schema applied by the chart, never by Foundry); traffic in memory |
+| Keep state | Decision journal and other journals (append-only files), proposals and contracts proposed from traffic (one file each), last contract audits and last readings of Microcks (one file per team space), AI outputs written once (one file per provider and API version), traffic counts (one document per replica and per start, and their sum per team space), on a directory every replica shares; or, for the proposals, the proposed contracts, the journals, the last audits, the last readings of Microcks, the catalogue and the traffic counts, a SQLite database one replica writes, as the instance chooses (its schema applied by the chart, never by Foundry); traffic in memory |
 
 ## Folder layout of the core
 

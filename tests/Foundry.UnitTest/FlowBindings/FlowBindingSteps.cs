@@ -72,7 +72,8 @@ public sealed class FlowBindingSteps
     {
         var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
         var declaredFiles = new TeamSpaceContracts(sources);
-        var teamContracts = new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), new RepositoryDeclaration(sources), sources, sources);
+        var teamContracts = new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), sources,
+                sources, sources);
         var primarySource = new TeamPrimarySources(new TeamSpacePrimarySources(new Designations(designations)));
         var flows = new TrafficFlows(
             teamContracts, contractReader, sources, new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new InMemoryTrafficMappings(mappings))));
@@ -83,7 +84,7 @@ public sealed class FlowBindingSteps
         auditContracts = new AuditContractsUseCase(
             new DesignTeamContracts(new TeamContractsOfDesign(teamContracts)),
             sources,
-            new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(new NoAuditRuleChoices()))),
+            new TeamAuditRuleChoices(new TeamSpaceAuditRules(new NoAuditRuleChoices())),
             new StoppedClock(),
             sources,
             ownedAudits,
@@ -92,7 +93,8 @@ public sealed class FlowBindingSteps
         correctContract = new CorrectContractUseCase(
             ownedAudits,
             new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)),
-            new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), new RepositoryDeclaration(sources), sources, sources))),
+            new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources,
+                    new TeamDeclaredContractFiles(declaredFiles), sources, sources, sources))),
             sources,
             sources);
         listSources = new ListContractSourcesUseCase(new DesignTeamContracts(new TeamContractsOfDesign(teamContracts)), sources, primarySource, new ClassifyCompatibilityUseCase(sources));

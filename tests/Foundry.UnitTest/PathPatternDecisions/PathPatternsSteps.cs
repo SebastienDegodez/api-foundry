@@ -49,14 +49,14 @@ public sealed partial class PathPatternsSteps
             new OwnedApis(contracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(contracts)), new InMemoryContractReader()),
             contracts,
             new TeamDeclaredContractFiles(new TeamSpaceContracts(contracts)),
-            new RepositoryDeclaration(contracts),
+            contracts,
             contracts,
             contracts);
-        var pathPatterns = new PathPatterns(
-            teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(decisions, new NoTeamAiChoices())), decisions);
-        listPathPatterns = new ListPathPatternsUseCase(pathPatterns);
-        confirmPathPattern = new ConfirmPathPatternUseCase(pathPatterns, decisions, decisions);
-        correctPathPattern = new CorrectPathPatternUseCase(pathPatterns, decisions, decisions);
+        var sources = new PathPatternSourceReader(
+            teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(decisions, new NoTeamAiChoices())));
+        listPathPatterns = new ListPathPatternsUseCase(sources, decisions);
+        confirmPathPattern = new ConfirmPathPatternUseCase(sources, decisions, decisions);
+        correctPathPattern = new CorrectPathPatternUseCase(sources, decisions, decisions);
         trafficCandidates = new TrafficCandidates(
             new TrafficFlows(teamContracts, contractReader, contracts, new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings()))),
             observedExchanges,

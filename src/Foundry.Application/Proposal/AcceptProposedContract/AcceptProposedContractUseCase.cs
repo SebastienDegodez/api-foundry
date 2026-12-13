@@ -1,4 +1,5 @@
 using Foundry.Domain.Proposal;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Proposal;
 
@@ -7,12 +8,17 @@ namespace Foundry.Application.Proposal;
 /// team space's decision journal (E1.13); nothing else happens: no pull request, no contract published (FR-107). A contract
 /// already decided is refused (<see cref="ProposedContractAlreadyDecidedException"/>).
 /// </summary>
-public sealed class AcceptProposedContractUseCase(IProposedContractRepository proposedContracts, IDecisionJournalGateway journal, IDecisionClock clock)
+public sealed class AcceptProposedContractUseCase(
+    IProposedContractRepository proposedContracts, IDecisionJournalGateway journal, IDecisionClock clock)
 {
-    private readonly ProposedContractDecisions decisions = new(proposedContracts, journal, clock);
-
     public ProposedContractViewModel Handle(AcceptProposedContractCommand command)
     {
-        return decisions.Take(command.TeamSpaceId, command.Id, command.Reviewer, (contract, stamp) => contract.Accept(stamp));
+        var contractId = new ProposedContractId(command.Id);
+        var contract = proposedContracts.Find(contractId, command.TeamSpaceId)
+            ?? throw new ProposedContractNotFoundException(contractId);
+        var stamp = new DecisionStamp(command.Reviewer, clock.Now());
+        journal.Record(command.TeamSpaceId, contract.Accept(stamp));
+        proposedContracts.Save(contract);
+        return ProposedContractReading.Whole(contract);
     }
 }

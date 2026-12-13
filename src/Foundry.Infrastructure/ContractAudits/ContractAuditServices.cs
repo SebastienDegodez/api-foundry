@@ -5,7 +5,6 @@ using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Infrastructure.ContractCompatibility;
@@ -48,8 +47,6 @@ public static class ContractAuditServices
         services.TryAddSingleton<IPrimarySources, TeamPrimarySources>();
         services.TryAddSingleton<ITeamSpaceAuditRules, TeamSpaceAuditRules>();
         services.TryAddSingleton<IAuditRuleChoices, TeamAuditRuleChoices>();
-        services.TryAddSingleton<RepositoryDeclaration>();
-        services.TryAddSingleton<TeamRulesets>();
         services.TryAddSingleton<IDeclaredRepositories, TeamDeclaredRepositories>();
         services.TryAddSingleton<ITeamContracts, DesignTeamContracts>();
         services.TryAddSingleton<IDesignTeamContracts, TeamContractsOfDesign>();

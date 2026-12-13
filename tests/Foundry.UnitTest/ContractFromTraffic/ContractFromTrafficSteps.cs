@@ -66,15 +66,16 @@ public sealed class ContractFromTrafficSteps
             new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
             sources,
             new TeamDeclaredContractFiles(new TeamSpaceContracts(sources)),
-            new RepositoryDeclaration(sources),
+            sources,
             sources,
             sources);
-        var patterns = new PathPatterns(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(decisions, new NoTeamAiChoices())), decisions);
+        var patterns = new PathPatternSourceReader(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(decisions, new NoTeamAiChoices())));
         confirm = new ConfirmPathPatternUseCase(patterns, decisions, decisions);
         consolidate = new ConsolidateTrafficContractUseCase(
             new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings()))),
             observedExchanges,
             patterns,
+            decisions,
             new YamlGeneratedDocuments());
         var checks = new ScriptedDeliveryChecks();
         var proposedContracts = new InMemoryProposedContractStore();

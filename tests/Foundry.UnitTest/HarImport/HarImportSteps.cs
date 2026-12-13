@@ -6,7 +6,6 @@ using Foundry.Infrastructure.Traffic;
 using Foundry.Application.Design;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.Proposal;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.Shared.Traffic;
 using Foundry.Application.Traffic;
 using Foundry.Domain.Design;
@@ -57,7 +56,7 @@ public sealed class HarImportSteps
     {
         var teamContracts = new TeamContractSourcesReader(
             new OwnedApis(contracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(contracts)), new InMemoryContractReader()), contracts,
-            new TeamDeclaredContractFiles(new TeamSpaceContracts(contracts)), new RepositoryDeclaration(contracts), contracts, contracts);
+            new TeamDeclaredContractFiles(new TeamSpaceContracts(contracts)), contracts, contracts, contracts);
         importHarFile = new ImportHarFileUseCase(recordings, new ContractServedHosts(new ServedHostsOfDesign(teamContracts, servers)), traffic, traffic, traffic);
         listObservedExchanges = new ListObservedExchangesUseCase(new TrafficObservations(traffic, traffic, traffic));
         trafficCandidates = TrafficProposalWiring.Candidates(contracts, contractReader, traffic);

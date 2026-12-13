@@ -38,7 +38,7 @@ Context: Test design. Trigger: the person opens the Contract vs traffic screen (
 | Trigger | Query | `MeasureContractCoverage` (`Foundry.Application.Design`) | `TeamSpaceId: TeamSpaceId` |
 | Reads | Query | `IObservedTraffic.List`, `IObservedTraffic.Window` (Traffic observation) | the exchanges kept, each with its service; the window |
 | Reads | Query | `ListTeamContracts` and the binding of each flow (`TrafficFlows`, [Flow binding](../flow-binding/README.md)) | the team's own and common contracts; the API a rule binds each flow to |
-| Reads | Query | `PathPatterns` ([Path patterns](../path-patterns/README.md)), `IPathDecisionJournalGateway` | the pattern each path takes in the Sources screen, the paths a person kept fixed |
+| Reads | Query | `PathPatternCatalog` through `IPathPatternSources` ([Path patterns](../path-patterns/README.md)), `IPathDecisionJournalGateway` | the pattern each path takes in the Sources screen, the paths a person kept fixed |
 | Then | Domain service | `TrafficCoverage` | one contract, the calls it may take |
 | Reads | Port | `IContractServers` | the query parameters each contract declares as `apiKey` (`queryKeysOf`, E2.17) |
 | Outcome | Read Model | `ContractCoverage` | `WindowDays: count`, `WindowHours: count`, `Apis: list of ApiCoverage`, `Unreached: list of text` |
@@ -59,7 +59,7 @@ Hostile input (§11 Données: traffic is untrusted; one exchange never fails the
 
 - Each call is measured alone: a call whose reading fails is counted (`unread-call`) and the others go on; a path-pattern computation that fails is not run again for the next call; a contract whose measure fails is listed with the omission `unmeasured` and nothing else.
 - A query is scanned once, pair by pair (`QueryPairs`, the one reading of a query, the field divergences' too), for its names only: at most 64 distinct names per call, the others counted (`query-name`); a raw name longer than 384 characters is never decoded. A name in brackets, as a deep object or an array writes it (`filter[status]`, `ids[]`), is the name of its parameter (`filter`, `ids`): declared, it is not listed; undeclared, it is listed once by that name. No pattern of a contract and no expression of the team is ever run on an observed value.
-- Each distinct method and path is matched once against the operations of a contract, then reused; each distinct path is named once (`PathPatterns`), and only when a bound call matches no operation: a team space whose calls all match its contracts reads its contracts once.
+- Each distinct method and path is matched once against the operations of a contract, then reused; each distinct path is named once (`PathPatternCatalog`), and only when a bound call matches no operation: a team space whose calls all match its contracts reads its contracts once.
 - At most 100 rows of each list per API, the first to appear: the operations not observed past it (`unobserved`), the calls of the undocumented operations past it (`undocumented-call`), the parameter occurrences past it (`parameter`) are counted. `Omitted` lists each count above zero, each line naming its API. At most 100 contracts per answer, in the order they are read, the others counted (`apisLeftOut`) and never measured. An API whose calls could not be read shows its `unread-call` line, never « no traffic observed ». The Overview shows only the APIs some call counted for, at most 10 rows, then « and N more »; it shows the omission lines even without any row.
 
 Refusals: none. Nothing is written.

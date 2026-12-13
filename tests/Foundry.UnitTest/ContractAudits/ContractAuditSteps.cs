@@ -67,12 +67,13 @@ public sealed class ContractAuditSteps
     {
         var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
         var declaredFiles = new TeamSpaceContracts(sources);
-        var rulesets = new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources)));
+        var choices = new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources));
         var owned = new OwnedAudits(sources, ownership, new TeamDeclaredRepositories(declaredFiles), new TeamPrimarySources(new TeamSpacePrimarySources(new GitIsPrimary())));
-        var teamContracts = new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), new RepositoryDeclaration(sources), sources, sources);
-        auditContracts = new AuditContractsUseCase(new DesignTeamContracts(new TeamContractsOfDesign(teamContracts)), sources, rulesets, new StoppedClock(), sources, owned, sources);
+        var teamContracts = new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), sources,
+                sources, sources);
+        auditContracts = new AuditContractsUseCase(new DesignTeamContracts(new TeamContractsOfDesign(teamContracts)), sources, choices, new StoppedClock(), sources, owned, sources);
         listContractAudits = new ListContractAuditsUseCase(owned);
-        listAuditRules = new ListAuditRulesUseCase(rulesets);
+        listAuditRules = new ListAuditRulesUseCase(choices);
         retrieveContractAudit = new RetrieveContractAuditUseCase(owned);
     }
 

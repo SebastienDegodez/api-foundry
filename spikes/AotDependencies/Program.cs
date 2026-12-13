@@ -22,6 +22,7 @@ var checks = new (string Name, Func<Task> Run)[]
     ("Microsoft.Data.Sqlite WAL + FTS5", SqliteChecks.WalAndFullText),
     ("Dapper.AOT on SQLite", SqliteChecks.DapperAot),
     ("Foundry state in SQLite", () => StateStorageChecks.Run(root)),
+    ("Foundry stores in SQLite", () => StoresInSqliteChecks.Run(root)),
 };
 
 var failed = 0;

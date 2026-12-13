@@ -22,8 +22,8 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 namespace Foundry.Infrastructure.Catalogue;
 
 /// <summary>
-/// Composition of the catalogue (FR-101, FR-102): the store of its internal view in <c>foundry.decisions.directory</c>,
-/// the lock that lets one replica project at a time, the projection and the reading of the catalogue, with the staleness
+/// Composition of the catalogue (FR-101, FR-102): the store of its internal view and the lock that lets one replica
+/// project at a time where <see cref="StateStorage"/> keeps them, the projection and the reading of the catalogue, with the staleness
 /// threshold of the instance (NFR-03): <c>foundry.catalogue.stale-after</c> (<c>FOUNDRY_CATALOGUE_STALE_AFTER</c>), an
 /// ISO-8601 duration (<c>P7D</c>, the default) or a number and a unit (<c>7d</c>, <c>12h</c>), read when the threshold is
 /// first resolved, which the composition root does at the start: one that cannot be read, zero or negative stops the start
@@ -42,8 +42,8 @@ public static class CatalogueServices
     public static IServiceCollection AddFoundryCatalogue(this IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton(TimeProvider.System);
-        services.TryAddSingleton<ICatalogueStoreGateway>(_ => new FileCatalogueStore(StoreServices.DecisionsDirectoryOf(configuration)));
-        services.TryAddSingleton(_ => new CatalogueProjectionLock(StoreServices.DecisionsDirectoryOf(configuration)));
+        // The internal view, the operations of each API and the projection lock, in files or in SQLite (foundry.storage.mode).
+        services.AddFoundryStateStorage(configuration);
         services.TryAddSingleton(_ => StalenessThresholdOf(configuration));
         // EP-001-S03: the dated summary of the audit of each contract that changed.
         services.TryAddSingleton<IImportedContractTexts, DesignImportedContractTexts>();
@@ -58,7 +58,7 @@ public static class CatalogueServices
         services.TryAddSingleton<IContractVersions, ContractGovernanceVersions>();
         services.TryAddSingleton<IImportedContracts, TestDesignImportedContracts>();
         services.TryAddSingleton<IContractCompatibility, ContractGovernanceCompatibility>();
-        services.TryAddSingleton<ProposedVersionComparer>();
+        services.TryAddSingleton<IProposedVersionSources, ProposedVersionSourcesReader>();
         // EP-001-S10: the contract / traffic divergences of each API, counted by Test design from the counts of every
         // replica and the divergence decisions of each team space, as AddFoundryTrafficDesign keeps them.
         services.TryAddSingleton<IDesignApiDivergenceCounts, ApiDivergenceCountsOfDesign>();
@@ -71,7 +71,6 @@ public static class CatalogueServices
         services.TryAddSingleton<ReadCatalogueUseCase>();
         services.TryAddSingleton<ReadApiChangesUseCase>();
         // EP-001-S04: the page of an operation, its fields, types and rules, and the address of the mock of its API.
-        services.TryAddSingleton<IApiOperationsStoreGateway>(_ => new FileApiOperationsStore(StoreServices.DecisionsDirectoryOf(configuration)));
         services.TryAddSingleton<IContractDescriptions, YamlContractDescriptions>();
         services.TryAddSingleton<DescribeContractOperationsUseCase>();
         services.TryAddSingleton<IDesignImportedContractTexts, ImportedContractTextsOfDesign>();

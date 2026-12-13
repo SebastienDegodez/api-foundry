@@ -57,7 +57,7 @@ Trigger: the person clicks « Run audit » (zone 1 of the Audit screen), as in [
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Command | `AuditContracts` | `TeamSpaceId: TeamSpaceId` |
-| Reads | Query | `ITeamSpaceAuditRules` | as above, through `TeamRulesets` |
+| Reads | Query | `ITeamSpaceAuditRules` | as above, through `IAuditRuleChoices` |
 | State change | Domain Event | `ContractAudited` (one per contract) | `Report: AuditReport` — `Ruleset: AuditedRuleset` (`Identity: RuleIdentity`, `Disabled: DisabledRules`), `Findings` |
 | Outcome | Read Model | `AuditOverview` | `Ruleset: text` (`payments-team v3`, the latest audit's), `DisabledRules: list of text` (`audit.naming v1`), `Contracts` (each with its `Ruleset`), `Unreached`, `Unreadable: list of text` (the keys of the contracts left out) |
 

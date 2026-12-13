@@ -21,7 +21,7 @@ public sealed class OpenContractUpdatePullRequestUseCase
     public OpenContractUpdatePullRequestUseCase(
         UpdateContractToTrafficUseCase update,
         ClassifyCompatibilityUseCase classify,
-        RepositoryAccess access,
+        ITeamRepositoryReads reads,
         IPullRequestLanguagesGateway languages,
         IContractUpdateWording wording,
         IPullRequestForgeGateway forge,
@@ -31,7 +31,7 @@ public sealed class OpenContractUpdatePullRequestUseCase
         this.update = update;
         this.wording = wording;
         corrections = new ContractCorrections(classify, languages);
-        pullRequests = new CorrectionPullRequests(access, forge, checks, trace);
+        pullRequests = new CorrectionPullRequests(reads, forge, checks, trace);
     }
 
     public OpenedPullRequest Handle(OpenContractUpdatePullRequestCommand command) =>

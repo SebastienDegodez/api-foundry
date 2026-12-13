@@ -1,6 +1,7 @@
 using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Proposal;
+using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Proposal;
 
@@ -12,7 +13,10 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed class CorrectItemUseCase
 {
-    private readonly ItemDecisions decisions;
+    private readonly IProposalRepository proposals;
+    private readonly IUnitOfWork unitOfWork;
+    private readonly IDecisionJournalGateway journal;
+    private readonly IDecisionClock clock;
     private readonly ExampleEditing editing;
     private readonly RememberCorrectionUseCase memory;
     private readonly ICorrectionLog log;
@@ -27,7 +31,10 @@ public sealed class CorrectItemUseCase
     public CorrectItemUseCase(IProposalRepository proposals, IUnitOfWork unitOfWork, IDecisionJournalGateway journal,
         IDecisionClock clock, ExampleEditing editing, RememberCorrectionUseCase memory, ICorrectionLog log)
     {
-        decisions = new ItemDecisions(proposals, unitOfWork, journal, clock);
+        this.proposals = proposals;
+        this.unitOfWork = unitOfWork;
+        this.journal = journal;
+        this.clock = clock;
         this.editing = editing;
         this.memory = memory;
         this.log = log;
@@ -35,8 +42,11 @@ public sealed class CorrectItemUseCase
 
     public void Handle(CorrectItemCommand command)
     {
-        decisions.Take(command.ProposalId, command.TeamSpaceId, command.Reviewer,
-            (proposal, stamp) => proposal.Correct(command.Key, command.Correction, stamp, editing));
+        var proposal = proposals.Find(command.ProposalId, command.TeamSpaceId) ?? throw new ProposalNotFoundException(command.ProposalId);
+        var stamp = new DecisionStamp(command.Reviewer, clock.Now());
+        ProposalItemDecided decided = proposal.Correct(command.Key, command.Correction, stamp, editing);
+        journal.Record(command.TeamSpaceId, decided);
+        unitOfWork.Commit(proposal);
         Remember(new RememberCorrectionCommand(command.TeamSpaceId, command.ProposalId.Value, command.Correction.Path.Text,
             command.Correction.Value.Text, command.Reviewer.Name));
     }

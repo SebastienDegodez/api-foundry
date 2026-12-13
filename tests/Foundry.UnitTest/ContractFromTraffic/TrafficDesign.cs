@@ -37,13 +37,13 @@ internal sealed class TrafficDesign
             new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
             sources,
             new TeamDeclaredContractFiles(new TeamSpaceContracts(sources)),
-            new RepositoryDeclaration(sources),
+            sources,
             sources,
             sources);
-        var pathPatterns = new PathPatterns(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(patterns, new NoTeamAiChoices())), patterns);
+        var pathPatterns = new PathPatternSourceReader(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(patterns, new NoTeamAiChoices())));
         var flows = new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings())));
         Confirm = new ConfirmPathPatternUseCase(pathPatterns, patterns, patterns);
-        Consolidate = new ConsolidateTrafficContractUseCase(flows, observedExchanges, pathPatterns, new YamlGeneratedDocuments());
+        Consolidate = new ConsolidateTrafficContractUseCase(flows, observedExchanges, pathPatterns, patterns, new YamlGeneratedDocuments());
         BindFlows = new BindTrafficFlowsUseCase(flows, observedExchanges);
     }
 
