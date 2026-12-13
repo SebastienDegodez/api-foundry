@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FieldRules, FieldType, OperationExample, OperationField } from '../../shared/kernel/foundry';
-import { cardLine, exampleLines, fieldRows, fieldTypeText, numberText, operationGroups, ruleText, verifiedText } from './operations';
+import { cardLine, exampleLines, fieldRows, fieldTypeText, numberText, operationGroups, ruleText, verbAndPath, verifiedText } from './operations';
 
 const label = (key: string, ...parameters: unknown[]) => [key, ...parameters].join('|');
 const french = (key: string, ...parameters: unknown[]) => {
@@ -111,10 +111,10 @@ describe('operations', () => {
       { operation: 'payments.list', key: 'GET /payments', group: 'paiements' }
     ])).toEqual([
       { name: 'paiements', operations: [
-        { operation: 'payments.capture', key: 'POST /payments/{paymentId}/capture', group: 'paiements' },
-        { operation: 'payments.list', key: 'GET /payments', group: 'paiements' }] },
-      { name: 'remboursements', operations: [{ operation: 'refunds.create', key: 'POST /refunds', group: 'remboursements' }] },
-      { name: 'ui.operations.noGroup', operations: [{ operation: 'GET /health', key: 'GET /health', group: null }] }
+        { operation: 'payments.capture', key: 'POST /payments/{paymentId}/capture', group: 'paiements', verb: 'POST', path: '/payments/{paymentId}/capture' },
+        { operation: 'payments.list', key: 'GET /payments', group: 'paiements', verb: 'GET', path: '/payments' }] },
+      { name: 'remboursements', operations: [{ operation: 'refunds.create', key: 'POST /refunds', group: 'remboursements', verb: 'POST', path: '/refunds' }] },
+      { name: 'ui.operations.noGroup', operations: [{ operation: 'GET /health', key: 'GET /health', group: null, verb: 'GET', path: '/health' }] }
     ]);
   });
 
@@ -194,5 +194,16 @@ describe('operations', () => {
   it('never writes « vérifié » for an example', () => {
     const lines = exampleLines(examples, technique, { reviewed: [example({})], automatic: [example({ reviewedBy: null, reviewedAt: null })] });
     expect(JSON.stringify(lines)).not.toMatch(/vérifié/);
+  });
+
+  // The menu and the title of the mock-up show the verb in a chip, then the path: « POST » and « /refunds ».
+  it.each([
+    ['POST /refunds', { verb: 'POST', path: '/refunds' }],
+    ['DELETE /methods/{id}', { verb: 'DELETE', path: '/methods/{id}' }],
+    ['refunds.create', { verb: null, path: 'refunds.create' }],
+    ['post /refunds', { verb: null, path: 'post /refunds' }],
+    ['POST ', { verb: null, path: 'POST ' }]
+  ])('splits the key %s into its verb and its path', (key, parts) => {
+    expect(verbAndPath(key)).toEqual(parts);
   });
 });
