@@ -1,0 +1,171 @@
+openapi: 3.0.3
+info:
+  title: Claims API
+  version: "1.0"
+  description: >-
+    Claims of an insurer: declare a claim on a policy, read it, close it. Walkthrough 1 of the compose sample generates
+    its examples from this contract and the scenarios of walkthroughs/1-examples-from-a-feature/claims.feature.
+servers:
+  - url: https://claims.example.test
+paths:
+  /claims:
+    post:
+      operationId: declareClaim
+      summary: Declare a claim on a policy
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClaimDeclaration'
+      responses:
+        '201':
+          description: The claim declared
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Claim'
+        '400':
+          description: The declaration is not valid
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /claims/{claimId}:
+    get:
+      operationId: getClaim
+      summary: Read a claim
+      parameters:
+        - $ref: '#/components/parameters/ClaimId'
+      responses:
+        '200':
+          description: The claim
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Claim'
+        '404':
+          description: No claim has this id
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+  /claims/{claimId}/close:
+    post:
+      operationId: closeClaim
+      summary: Close a claim, paid or refused
+      parameters:
+        - $ref: '#/components/parameters/ClaimId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ClaimClosing'
+      responses:
+        '200':
+          description: The claim closed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Claim'
+        '409':
+          description: The claim is already closed
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+components:
+  parameters:
+    ClaimId:
+      name: claimId
+      in: path
+      required: true
+      schema:
+        type: string
+        pattern: '^CL-[0-9]{1,6}$'
+  schemas:
+    ClaimDeclaration:
+      type: object
+      required:
+        - policyId
+        - kind
+        - occurredOn
+        - estimatedAmount
+      properties:
+        policyId:
+          type: string
+          pattern: '^POL-[0-9]{4}$'
+        kind:
+          type: string
+          enum:
+            - car
+            - home
+            - travel
+        occurredOn:
+          type: string
+          format: date
+        estimatedAmount:
+          type: number
+          minimum: 1
+          maximum: 50000
+        description:
+          type: string
+          maxLength: 280
+    ClaimClosing:
+      type: object
+      required:
+        - outcome
+      properties:
+        outcome:
+          type: string
+          enum:
+            - paid
+            - refused
+        paidAmount:
+          type: number
+          minimum: 0
+          maximum: 50000
+    Claim:
+      type: object
+      required:
+        - id
+        - policyId
+        - kind
+        - status
+      properties:
+        id:
+          type: string
+        policyId:
+          type: string
+        kind:
+          type: string
+          enum:
+            - car
+            - home
+            - travel
+        status:
+          type: string
+          enum:
+            - declared
+            - paid
+            - refused
+        occurredOn:
+          type: string
+          format: date
+        estimatedAmount:
+          type: number
+        paidAmount:
+          type: number
+    Problem:
+      type: object
+      required:
+        - title
+        - status
+      properties:
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
