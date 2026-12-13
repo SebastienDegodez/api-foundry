@@ -1,5 +1,6 @@
 // The « Changements récents » panel of the catalogue (FR-301, NFR-03): each comparison Foundry kept, the most recent
-// first, « acme-payments v2.4.1 → v3.0.0 · 1 cassant · 2026-12-09 », each opening the « Changements » page of its API.
+// first, after the chip of its verdict (« cassant », « compatible »), « acme-payments v2.4.1 → v3.0.0 · 1 cassant ·
+// 2026-12-09 », each opening the « Changements » page of its API.
 // Read only; nothing shows before the catalogue is read.
 import type { RecentChangeLine } from '../../application/catalogue';
 
@@ -18,6 +19,7 @@ export const RecentChangesPanel = ({ title, lines, empty, onOpen }: RecentChange
       <ul>
         {lines.map(line => (
           <li key={line.key} className={line.breaking ? 'breaking' : undefined}>
+            <span className="verdict">{line.verdict}</span>
             <button type="button" className="link" onClick={() => onOpen(line.api)}>{line.text}</button>
           </li>
         ))}

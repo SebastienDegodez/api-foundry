@@ -90,10 +90,32 @@ export function examplesText(label: Label, examples: CatalogueExamples | null | 
   return reviewed > 0 && day ? label('ui.catalogue.examples.dated', counted, day) : counted;
 }
 
+// The tone of a fact on the card of an API, the dot before it: nothing to look at, something to look at, or nothing to say
+// yet (never audited, no traffic observed, no example).
+export type FactTone = 'ok' | 'warn' | 'none';
+
+// The divergences of an API to look at: those its team did not accept, as Foundry counted them; none without traffic.
+function divergencesTone(divergences: CatalogueDivergences | null | undefined): FactTone {
+  if (!divergences || divergences.ageMinutes === null || divergences.breaking === null || divergences.nonBreaking === null) {
+    return 'none';
+  }
+  return divergences.breaking + divergences.nonBreaking > (divergences.accepted ?? 0) ? 'warn' : 'ok';
+}
+
+// An audit to look at: an error, or a failure; nothing to say while never audited.
+function auditTone(audit: CatalogueAudit | null | undefined): FactTone {
+  if (dayAndTime(audit?.failedAt) || (audit?.errors ?? 0) > 0) {
+    return 'warn';
+  }
+  return dayAndTime(audit?.auditedAt) ? 'ok' : 'none';
+}
+
 export type CatalogueRow = {
   key: string;
   name: string;
   protocol: string;
+  // The protocol as Foundry names it, in lower case, for its colour: « rest », « event », « graphql ».
+  protocolKey: string;
   owner: string;
   kind: CatalogueOwner['kind'];
   version: string;
@@ -109,6 +131,10 @@ export type CatalogueRow = {
   // Whether it has a page of its operations: a REST API with a contract (FR-103), never an Events nor a GraphQL one.
   operations: boolean;
   examples: string;
+  // The tone of each fact; none for a fact the card does not show.
+  divergencesTone: FactTone | null;
+  auditTone: FactTone | null;
+  examplesTone: FactTone;
 };
 
 // One row per API, in the order Foundry listed them, labelled with its protocol, with the dated summary of its audit; an
@@ -130,7 +156,11 @@ export function catalogueRows(label: Label, apis: CatalogueApi[]): CatalogueRow[
       proposal: proposalText(label, api.proposedContract),
       divergences: openApi ? divergencesText(label, api.divergences) : null,
       operations: openApi && !api.proposedContract,
-      examples: examplesText(label, api.examples)
+      examples: examplesText(label, api.examples),
+      protocolKey: api.protocol.toLowerCase(),
+      divergencesTone: openApi ? divergencesTone(api.divergences) : null,
+      auditTone: openApi ? auditTone(api.audit) : null,
+      examplesTone: (api.examples?.reviewed ?? 0) > 0 ? 'ok' : 'none'
     };
   });
 }
@@ -162,7 +192,8 @@ export function verificationText(label: Label, catalogue: Pick<Catalogue, 'ageMi
   return catalogue.stale ? label('ui.catalogue.stale', verified) : verified;
 }
 
-export type RecentChangeLine = { key: string; api: string; text: string; breaking: boolean };
+// With its verdict, « cassant » or « compatible », as diff.classifier v1 counted its breaking changes.
+export type RecentChangeLine = { key: string; api: string; text: string; breaking: boolean; verdict: string };
 
 // The « Changements récents » panel (FR-301, NFR-03): one line per comparison Foundry kept, in its order (the most recent
 // first), « acme-payments v2.4.1 → v3.0.0 · 1 cassant · 2026-12-09 », its breaking changes always written, 0 included,
@@ -174,6 +205,7 @@ export function recentChangeLines(label: Label, changes: RecentChange[]): Recent
     api: change.api,
     text: label('ui.catalogue.recent.line', change.api, versionText(change.currentVersion), versionText(change.proposedVersion),
       change.breaking, dayAndTime(change.comparedAt)?.[0] ?? ''),
-    breaking: change.breaking > 0
+    breaking: change.breaking > 0,
+    verdict: label(change.breaking > 0 ? 'ui.catalogue.recent.breaking' : 'ui.catalogue.recent.compatible')
   }));
 }

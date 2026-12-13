@@ -161,7 +161,7 @@ public sealed class ArchitectureTests
     private static readonly Layer[] SourceLayers = [Layer.Domain, Layer.Application, Layer.Infrastructure, Layer.Api, Layer.Cli];
 
     private static string[] SharedUsingAFeature(string[] knownGaps) =>
-        Rules.SharedUsesNoFeature(Layer.Application, "Foundry.Application.", "Shared", "Foundry.Application.", knownGaps);
+        Rules.SharedUsesNoFeature(Layer.Application, "Foundry.Application.", "Shared", exemptPublished: true, knownGaps);
 
     /// <summary>
     /// A bounded context of the domain uses only itself and the shared kernel . Known gap, outside the Test design
