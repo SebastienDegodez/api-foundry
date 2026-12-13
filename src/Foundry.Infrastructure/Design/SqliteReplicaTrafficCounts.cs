@@ -45,10 +45,15 @@ public sealed class SqliteReplicaTrafficCounts : IReplicaTrafficCountsRepository
             .Select(document => Recalled(teamSpaceId, document)).OfType<ReplicaTrafficCounts>()];
     }
 
+    /// <summary>
+    /// The team spaces some replica kept counts for, also once all their counts were removed while their sum stays: as the
+    /// folder of the file mode stays, the next pass sums them again and empties a sum whose counts all expired.
+    /// </summary>
     public IReadOnlySet<TeamSpaceId> TeamSpaces()
     {
         using var connection = database.Open();
-        return connection.Query<string>("SELECT DISTINCT team_space FROM replica_traffic_counts").Select(team => new TeamSpaceId(team)).ToHashSet();
+        return connection.Query<string>("SELECT team_space FROM replica_traffic_counts UNION SELECT team_space FROM summed_traffic_counts")
+            .Select(team => new TeamSpaceId(team)).ToHashSet();
     }
 
     public void Save(ReplicaTrafficCounts counts)

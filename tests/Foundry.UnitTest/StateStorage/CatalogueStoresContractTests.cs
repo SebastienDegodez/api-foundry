@@ -132,6 +132,19 @@ public abstract class CatalogueStoresContractTests : IDisposable
     }
 
     [Fact]
+    public void A_team_space_whose_counts_all_expired_is_still_summed_so_that_its_sum_empties()
+    {
+        var stores = Start();
+        stores.Counts.Save(Counts(Payments, "replica-1", 3));
+        stores.Sums.Write(Payments, Sum(3));
+
+        stores.Counts.Remove(Counts(Payments, "replica-1", 3));
+
+        Assert.Equal(new HashSet<TeamSpaceId> { Payments }, Start().Counts.TeamSpaces());
+        Assert.Empty(Start().Counts.AllIn(Payments));
+    }
+
+    [Fact]
     public void The_sum_a_pass_wrote_is_read_whole_by_its_team_space_only_and_replaced_by_the_next()
     {
         var first = Sum(3);
@@ -186,9 +199,11 @@ public abstract class CatalogueStoresContractTests : IDisposable
         var first = Start();
         var second = Start();
         var decided = Decided("status", DivergenceChoice.ContractOutdated, PassedAt);
+        using var never = new ManualResetEventSlim();
         bool Unrepeated(IReadOnlyList<DivergenceDecided> held)
         {
-            Thread.Sleep(50);
+            // The check lasts long enough for the other start to decide meanwhile, were the journal not locked.
+            never.Wait(TimeSpan.FromMilliseconds(50), TestContext.Current.CancellationToken);
             return !held.Contains(decided);
         }
 

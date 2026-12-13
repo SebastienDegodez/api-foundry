@@ -66,6 +66,8 @@ public sealed class SqliteStateStorageApiTest(SharedInfrastructure infrastructur
     [Fact]
     public async Task The_catalogue_a_pass_read_from_Microcks_is_listed_after_a_restart_on_the_same_SQLite_database_without_a_pass()
     {
+        // acme-payments v2.3.0 in the shared Microcks, under the name the other tests of the catalogue import it.
+        infrastructure.ImportAsMainArtifact(SharedInfrastructure.Simulation("reference/api-catalogue/acme-payments-2.3.0-audited.yaml"), "acme-payments-2.3.0.yaml");
         var database = await AppliedByAtlasAsync();
         JsonElement projected;
         await using (var host = Host(database))
@@ -78,7 +80,7 @@ public sealed class SqliteStateStorageApiTest(SharedInfrastructure infrastructur
 
         Assert.Equal(HttpStatusCode.OK, listed.StatusCode);
         var catalogue = await listed.JsonAsync();
-        Assert.NotEmpty(Names(projected));
+        Assert.Contains("acme-payments", Names(projected));
         Assert.Equal(Names(projected), Names(catalogue));
         Assert.NotNull(projected.GetProperty("verifiedAt").GetString());
         Assert.Equal(projected.GetProperty("verifiedAt").GetString(), catalogue.GetProperty("verifiedAt").GetString());
@@ -135,7 +137,7 @@ public sealed class SqliteStateStorageApiTest(SharedInfrastructure infrastructur
     private SqliteHost Host(string database, string projection = "PT10M") =>
         new(infrastructure.Microcks.GetHttpEndpoint().ToString().TrimEnd('/'), Path.Combine(folder, "decisions"), database, projection);
 
-    /// <summary>The catalogue once the pass at the start of the host verified it, or the last one read when the patience runs out.</summary>
+    /// <summary>The catalogue once the pass at the start of the host listed acme-payments, or the last one read when the patience runs out.</summary>
     private static async Task<JsonElement> OnceProjectedAsync(SqliteHost host)
     {
         var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
@@ -143,7 +145,7 @@ public sealed class SqliteStateStorageApiTest(SharedInfrastructure infrastructur
         {
             using var response = await SendAsAsync(host, HttpMethod.Get, Catalogue, "Karim");
             var catalogue = await response.JsonAsync();
-            if ((catalogue.TryGetProperty("verifiedAt", out var verifiedAt) && verifiedAt.ValueKind == JsonValueKind.String) || DateTimeOffset.UtcNow > deadline)
+            if (Names(catalogue).Contains("acme-payments") || DateTimeOffset.UtcNow > deadline)
             {
                 return catalogue;
             }

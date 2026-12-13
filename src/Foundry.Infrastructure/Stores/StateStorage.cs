@@ -54,7 +54,7 @@ public static class StateStorage
             services.TryAddSingleton<IProposedContractRepository>(provider => provider.GetRequiredService<SqliteProposedContractStore>());
             services.TryAddSingleton<IProposedContractSpacesGateway>(provider => provider.GetRequiredService<SqliteProposedContractStore>());
             services.TryAddSingleton<IDecisionJournalGateway>(provider => new SqliteDecisionJournal(provider.GetRequiredService<SqliteStateDatabase>()));
-            AddSqliteCatalogueAndCounts(services);
+            AddSqliteCatalogueAndTraffic(services);
             return services;
         }
 
@@ -71,7 +71,7 @@ public static class StateStorage
         services.TryAddSingleton<IProposedContractSpacesGateway>(provider => provider.GetRequiredService<FileProposedContractStore>());
         // One decisions.jsonl per team space in the same folder, appended.
         services.TryAddSingleton<IDecisionJournalGateway>(_ => new FileDecisionJournal(directory, reason => Console.Error.WriteLine("decision skipped: " + reason)));
-        AddFileCatalogueAndCounts(services, directory);
+        AddFileCatalogueAndTraffic(services, directory);
         return services;
     }
 
@@ -80,7 +80,7 @@ public static class StateStorage
     /// and their sum (FR-102, FR-103) and the divergence decisions (E2.10) in the database. One replica writes it (the chart
     /// refuses more), so one pass of the projection at a time is a lock of the process, never a file.
     /// </summary>
-    private static void AddSqliteCatalogueAndCounts(IServiceCollection services)
+    private static void AddSqliteCatalogueAndTraffic(IServiceCollection services)
     {
         services.TryAddSingleton<ICatalogueStoreGateway>(provider => new SqliteCatalogueStore(provider.GetRequiredService<SqliteStateDatabase>()));
         services.TryAddSingleton<IApiOperationsStoreGateway>(provider => new SqliteApiOperationsStore(provider.GetRequiredService<SqliteStateDatabase>()));
@@ -95,7 +95,7 @@ public static class StateStorage
     /// the operations under <c>.catalogue/</c>, with the lock that lets one replica project at a time; the counts of each
     /// replica, their sum and the divergence decisions in the folder of each team space.
     /// </summary>
-    private static void AddFileCatalogueAndCounts(IServiceCollection services, string directory)
+    private static void AddFileCatalogueAndTraffic(IServiceCollection services, string directory)
     {
         services.TryAddSingleton<ICatalogueStoreGateway>(_ => new FileCatalogueStore(directory));
         services.TryAddSingleton<IApiOperationsStoreGateway>(_ => new FileApiOperationsStore(directory));
