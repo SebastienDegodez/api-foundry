@@ -1,3 +1,4 @@
+using Foundry.UnitTest.TeamSpace;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.Traffic;
 using Foundry.Infrastructure.Design;
@@ -33,14 +34,14 @@ internal sealed class TrafficDesign
     {
         var observedExchanges = new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic));
         var teamContracts = new TeamContractSources(
-            new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
+            new ApiOwnership(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources))),
             sources,
-            new TeamDeclaredContractFiles(new RetrieveDeclaredContractFilesUseCase(sources)),
+            new TeamDeclaredContractFiles(new TeamSpaceContracts(sources)),
             new RepositoryDeclaration(sources),
             sources,
             sources);
-        var pathPatterns = new PathPatterns(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(patterns, ITeamAiChoicesGateway.None())), patterns);
-        var flows = new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new NoTrafficMappings())));
+        var pathPatterns = new PathPatterns(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(patterns, new NoTeamAiChoices())), patterns);
+        var flows = new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new TeamSpaceMappings(new NoTeamMappings(), new NoTrafficMappings())));
         Confirm = new ConfirmPathPatternUseCase(pathPatterns, patterns, patterns);
         Consolidate = new ConsolidateTrafficContractUseCase(flows, observedExchanges, pathPatterns, new YamlGeneratedDocuments());
         BindFlows = new BindTrafficFlowsUseCase(flows, observedExchanges);

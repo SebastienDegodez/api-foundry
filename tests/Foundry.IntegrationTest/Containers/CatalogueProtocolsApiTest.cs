@@ -7,6 +7,7 @@ using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
+using Foundry.Application.TeamSpace;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
@@ -109,11 +110,11 @@ public sealed class CatalogueProtocolsApiTest(SharedInfrastructure infrastructur
             var contracts = new MicrocksRestContracts(
                 microcks, TimeSpan.FromSeconds(10), MicrocksServiceAccount.Anonymous(), new ImporterRepositories(new Uri(GitHub), new Uri("https://dev.azure.com")), new ConsoleImporterLog());
             var ownership = new ApiOwnership(
-                contracts, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(ConfiguredTeamBindings.Of("logistics-team=acme/logistics-contracts,warehouse-team=acme/stock-legacy", null))));
+                contracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(ConfiguredTeamBindings.Of("logistics-team=acme/logistics-contracts,warehouse-team=acme/stock-legacy", null))));
             var audits = new AuditImportedContractUseCase(
                 new RetrieveImportedContractTextUseCase(contracts),
                 new YamlContractOutlines(),
-                new TeamRulesets(new TeamAuditRuleChoices(new RetrieveAuditRuleChoicesUseCase(new FileSystemTeamAuditRules(SharedInfrastructure.Simulation("team-spaces"))))));
+                new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(new FileSystemTeamAuditRules(SharedInfrastructure.Simulation("team-spaces"))))));
             var shapes = new YamlContractShapes();
             var noForge = new ForgeRoutes(new Dictionary<Forge, IRepositoryContractsGateway>(), new Dictionary<Forge, IPullRequestForgeGateway>());
             new ProjectCatalogueUseCase(

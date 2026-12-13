@@ -1,3 +1,4 @@
+using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
 using Foundry.Application.ContractAudits;
@@ -52,9 +53,9 @@ public sealed class AuditContractUseCaseTests
         var microcks = new MicrocksWith(ImportedApi.Of(PaymentApi.Api));
         var retrieve = new RetrieveContractAuditUseCase(new OwnedAudits(
             new KeptAudits([new ContractAudited(audit, DateTimeOffset.UnixEpoch)], null),
-            new ApiOwnership(microcks, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(new Bindings()))),
-            new TeamDeclaredRepositories(new RetrieveDeclaredContractFilesUseCase(new Setups(null))),
-            new TeamPrimarySources(new RetrievePrimarySourceUseCase(new GitSource()))));
+            new ApiOwnership(microcks, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(new Bindings()))),
+            new TeamDeclaredRepositories(new TeamSpaceContracts(new Setups(null))),
+            new TeamPrimarySources(new TeamSpacePrimarySources(new GitSource()))));
 
         Assert.Equal(audit, retrieve.Retrieve(Payments, "microcks:Payment API-2.1.yaml").Audit);
         Assert.Throws<ContractAuditNotFoundException>(() => retrieve.Retrieve(Payments, "git:payment-api.yaml"));
@@ -104,9 +105,9 @@ public sealed class AuditContractUseCaseTests
         var declared = new TeamSetup(new ContractSource(PaymentRepository, new ContractFilePattern("**/*.yaml")), new DeliveryPlan(DeliveryChannel.Zip, null));
         return new OwnedAudits(
             audits,
-            new ApiOwnership(new MicrocksWith(), new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(new Bindings(bindings)))),
-            new TeamDeclaredRepositories(new RetrieveDeclaredContractFilesUseCase(new Setups(declared))),
-            new TeamPrimarySources(new RetrievePrimarySourceUseCase(new GitSource())));
+            new ApiOwnership(new MicrocksWith(), new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(new Bindings(bindings)))),
+            new TeamDeclaredRepositories(new TeamSpaceContracts(new Setups(declared))),
+            new TeamPrimarySources(new TeamSpacePrimarySources(new GitSource())));
     }
 
     private static TeamBinding Binding(TeamSpaceId team, string pattern) => new(team, new RepositoryScope(Forge.GitHub, pattern));

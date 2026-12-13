@@ -62,10 +62,10 @@ public static class TeamSpaceServices
     {
         services.TryAddSingleton<RepositoryAccess>();
         services.TryAddSingleton<RepositoryDeclaration>();
-        services.TryAddSingleton<IdentifyRepositoryOwnerUseCase>();
+        services.TryAddSingleton<ITeamSpaceRepositoryOwners, TeamSpaceRepositoryOwners>();
         services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
         services.TryAddSingleton<ITeamDictionaries, TeamDictionaryFiles>();
-        services.TryAddSingleton<RetrieveDiscardedValuesUseCase>();
+        services.TryAddSingleton<ITeamSpaceDiscards, TeamSpaceDiscards>();
         services.TryAddSingleton<DiscardTeamValueUseCase>();
         services.TryAddSingleton<ITeamValueDiscards, TeamValueDiscards>();
 
@@ -89,6 +89,7 @@ public static class TeamSpaceServices
         // Team memory, skills and the values the traffic proposes (E4.1, E4.2, E4.7).
         services.TryAddSingleton<RetrieveTeamMemoryUseCase>();
         services.TryAddSingleton<DiscardLearnedValueUseCase>();
+        services.TryAddSingleton<ITeamSpaceSkills, TeamSpaceSkills>();
         services.TryAddSingleton<ListTeamSkillsUseCase>();
         services.TryAddSingleton<IObservedExchanges, ObservedTrafficExchanges>();
         services.TryAddSingleton<ListDictionaryProposalsUseCase>();

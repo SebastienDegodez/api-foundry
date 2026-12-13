@@ -1,3 +1,4 @@
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.Catalogue;
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.Design;

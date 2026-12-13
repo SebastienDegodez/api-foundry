@@ -55,15 +55,15 @@ public sealed class HarImportSteps
     public HarImportSteps()
     {
         var teamContracts = new TeamContractSources(
-            new ApiOwnership(contracts, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(contracts))), contracts,
-            new TeamDeclaredContractFiles(new RetrieveDeclaredContractFilesUseCase(contracts)), new RepositoryDeclaration(contracts), contracts, contracts);
+            new ApiOwnership(contracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(contracts))), contracts,
+            new TeamDeclaredContractFiles(new TeamSpaceContracts(contracts)), new RepositoryDeclaration(contracts), contracts, contracts);
         var listServedHosts = new ListServedHostsUseCase(teamContracts, servers);
         importHarFile = new ImportHarFileUseCase(recordings, new ServedHostsOfTestDesign(listServedHosts), traffic, traffic, traffic);
         listObservedExchanges = new ListObservedExchangesUseCase(new TrafficObservations(traffic, traffic, traffic));
         trafficCandidates = TrafficProposalWiring.Candidates(contracts, contractReader, traffic);
         proposeTrafficExamples = new ProposeTrafficExamplesUseCase(
             trafficCandidates, new WrittenExamples(), new ProposalSubmissions(new SubmitProposalUseCase(new InMemoryProposalRepository())),
-            new TeamGenerationSettings(new TeamSpaceSettings(new InMemoryTeamFolder(), ITeamAiChoicesGateway.None())), new SeededDrawSource());
+            new TeamGenerationSettings(new TeamSpaceSettings(new InMemoryTeamFolder(), new NoTeamAiChoices())), new SeededDrawSource());
     }
 
     [Given(@"^API Pastry 2\.0, avec « GET /pastry/\{name\} », servie sur « (\S+) » et importée dans Microcks$")]

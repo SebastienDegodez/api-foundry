@@ -1,3 +1,4 @@
+using Foundry.Application.TeamSpace;
 // Bindings of catalogue-search.feature: the search of the catalogue at the use-case level (EP-001-S05, FR-106, NFR-02).
 // A pass of the projection (ProjectCatalogueUseCase, then ProjectApiOperationsUseCase) lists each API and keeps the
 // operations its contract describes (DescribeContractOperationsUseCase, Contract governance); Karim searches the catalogue
@@ -61,10 +62,10 @@ public sealed class CatalogueSearchSteps
     {
         var shapes = new YamlContractShapes();
         project = new ProjectCatalogueUseCase(
-            new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
+            new ApiOwnership(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources))),
             new RestApiIndicators(
                 new ContractGovernanceAudits(new AuditImportedContractUseCase(
-                    new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new TeamAuditRuleChoices(new RetrieveAuditRuleChoicesUseCase(sources))))),
+                    new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources))))),
                 new ProposedVersionComparer(
                     new PullRequestContracts(sources),
                     new ContractGovernanceVersions(new IdentifyContractVersionUseCase(shapes)),

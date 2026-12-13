@@ -1,3 +1,4 @@
+using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Design;
 // Bindings of scenario-workflows.feature and workflow-links.feature: the scenarios enter through Test design's
 // ComposeScenarioWorkflowsUseCase and Proposal and decision's PreviewScenarioWorkflowsUseCase and
@@ -59,7 +60,7 @@ public sealed class ScenarioWorkflowsSteps
     public ScenarioWorkflowsSteps()
     {
         compose = new ComposeScenarioWorkflowsUseCase(
-            new ApiChangeRights(new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))), contractReader),
+            new ApiChangeRights(new ApiOwnership(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources))), contractReader),
             new PreparedWorkflowContracts(orderApi.Contract),
             new ScenarioFeatureReader(features),
             TeamInputs.Of(PaymentsTeam, links, new InMemoryTeamFolder(), traffic, mappings),

@@ -1,6 +1,7 @@
+using Foundry.Application.TeamSpace;
 // Bindings of catalogue-protocols.feature: the Events (AsyncAPI) and GraphQL APIs of the catalogue at the use-case level
 // (EP-001-S16, FR-101, FR-102). A pass of the projection (ProjectCatalogueUseCase) reads the APIs Microcks serves with
-// their protocol and owner, through the real API ownership rule (ApiOwnership, IdentifyRepositoryOwnerUseCase), and keeps
+// their protocol and owner, through the real API ownership rule (ApiOwnership, TeamSpaceRepositoryOwners), and keeps
 // the catalogue, at the clock of the verification the scenario names; Karim reads it (ReadCatalogueUseCase) under the
 // filter he chose. Microcks, the bindings and the store are the in-memory doubles of CatalogueSources. The filtered read
 // (AC-03) starts from a catalogue the last pass kept, seeded in the store. A card is read back as the page writes it:
@@ -149,9 +150,9 @@ public sealed partial class CatalogueProtocolSteps
     {
         var shapes = new YamlContractShapes();
         var audits = new AuditImportedContractUseCase(
-            new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new TeamAuditRuleChoices(new RetrieveAuditRuleChoicesUseCase(sources))));
+            new RetrieveImportedContractTextUseCase(sources), new YamlContractOutlines(), new TeamRulesets(new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources))));
         return new ProjectCatalogueUseCase(
-            new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
+            new ApiOwnership(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources))),
             new RestApiIndicators(
                 new ContractGovernanceAudits(audits),
                 new ProposedVersionComparer(

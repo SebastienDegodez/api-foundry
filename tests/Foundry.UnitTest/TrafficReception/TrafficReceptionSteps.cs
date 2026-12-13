@@ -74,7 +74,7 @@ public sealed class TrafficReceptionSteps
         var trafficCandidates = TrafficProposalWiring.Candidates(contracts, contractReader, traffic);
         listTrafficCandidates = new ListTrafficCandidatesUseCase(trafficCandidates);
         proposeTrafficExamples = new ProposeTrafficExamplesUseCase(
-            trafficCandidates, written, new ProposalSubmissions(new SubmitProposalUseCase(proposals)), new TeamGenerationSettings(new TeamSpaceSettings(new InMemoryTeamFolder(), ITeamAiChoicesGateway.None())), new SeededDrawSource());
+            trafficCandidates, written, new ProposalSubmissions(new SubmitProposalUseCase(proposals)), new TeamGenerationSettings(new TeamSpaceSettings(new InMemoryTeamFolder(), new NoTeamAiChoices())), new SeededDrawSource());
         retrieveProposal = new RetrieveProposalUseCase(proposals);
     }
 
