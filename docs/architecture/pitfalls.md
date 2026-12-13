@@ -12,6 +12,7 @@ Build settings and the solution layout are in [solution.md](solution.md); depend
 - Microsoft.OpenApi does not read `<<` merge keys, is quadratic on long `$ref` chains, and returns an explicit YAML `null` as `JsonNullSentinel`. Keep `LoadExternalRefs = false` and send every document through `ContractGuard`.
 - A Native AOT binary cannot scan for types: register extensions explicitly (`RegisteredAlgorithmDeclarations`). Also, when a use case has several public constructors, give it an explicit DI factory: otherwise MS DI picks one silently at runtime.
 - Dapper.AOT intercepts a call only when it can: an `Execute` given a transaction is left to Dapper's reflection, and ILC then reports the whole Dapper assembly (IL2104, IL3053) without naming the call. Check the interceptors with `-p:EmitCompilerGeneratedFiles=true` (one `InterceptsLocation` per call) and write such a call with a `SqliteCommand` (`SqliteStateDatabase.Write`).
+- Dapper.AOT leaves an `Execute` whose SQL is an upsert (`INSERT … ON CONFLICT … DO UPDATE`) to Dapper's reflection too, with the same IL2104 and IL3053: write it with `SqliteStateDatabase.Write` (`SqliteCatalogueStore`).
 - `InvariantGlobalization` is on (`Directory.Build.props`) and the chiseled image has no ICU: there is no Unicode normalization and culture APIs behave as invariant. Always pass `CultureInfo.InvariantCulture` or an ordinal comparison.
 
 ## Text and regular expressions
