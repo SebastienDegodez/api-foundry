@@ -5,6 +5,7 @@ using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
+using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
@@ -13,6 +14,7 @@ using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.Forges;
 using Foundry.Infrastructure.Microcks;
+using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.TeamContext;
 using Foundry.IntegrationTest.Api;
 using Microsoft.AspNetCore.Hosting;
@@ -84,7 +86,8 @@ public sealed class CatalogueApiTest(SharedInfrastructure infrastructure) : ICla
         try
         {
             new ProjectCatalogueUseCase(ownership, audits, new PullRequestContracts(noForge), new IdentifyContractVersionUseCase(shapes),
-                new RetrieveImportedContractUseCase(microcksContracts), new ClassifyCompatibilityUseCase(shapes), store, TimeProvider.System)
+                new RetrieveImportedContractUseCase(microcksContracts), new ClassifyCompatibilityUseCase(shapes), store, TimeProvider.System,
+                new ProposedApisOfTeamSpaces(new ListProposedApisUseCase(new FileProposedContractStore(folder.FullName), new FileProposedContractStore(folder.FullName))))
                 .Handle(new ProjectCatalogueCommand());
 
             names = [.. new ReadCatalogueUseCase(store, new StalenessThreshold(TimeSpan.FromDays(7)), TimeProvider.System).Handle(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null))).Apis.Select(api => api.Api.Name.Value)];

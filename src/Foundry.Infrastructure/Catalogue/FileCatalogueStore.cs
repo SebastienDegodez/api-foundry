@@ -140,20 +140,60 @@ internal sealed record StoredCatalogue(string ProjectedAt, List<StoredCatalogueA
 /// One API of the catalogue: its owner's knowledge as a constant name (<c>KNOWN</c>, <c>UNKNOWN</c>), a known owner of no
 /// team being common; its import date in ISO-8601, UTC, absent when Microcks gave none; whether it is the first version of
 /// its name, false when absent; the state of its audit, absent while it was never audited and in a document written before
-/// the audit at the pass (EP-001-S03).
+/// the audit at the pass (EP-001-S03); for an API without contract, its proposed contract, absent for an API with a
+/// contract and in a document written before the APIs without contract (EP-001-S15).
 /// </summary>
-internal sealed record StoredCatalogueApi(string Name, string Version, string Protocol, StoredOwner Owner, string? ImportedAt = null, bool FirstVersion = false, StoredAudit? Audit = null)
+internal sealed record StoredCatalogueApi(string Name, string Version, string Protocol, StoredOwner Owner, string? ImportedAt = null, bool FirstVersion = false, StoredAudit? Audit = null, StoredProposal? Proposal = null)
 {
     internal static StoredCatalogueApi Of(CatalogueEntry entry, CatalogueEntries entries) => new(
         entry.Api.Identity.Name.Value, entry.Api.Identity.Version.Value, entry.Api.Protocol.Name, StoredOwner.Of(entry.Import.Owner),
         entry.Import.Date.At is { } importedAt ? StoreFiles.InstantText(importedAt) : null, entries.IsFirstVersion(entry.Api.Identity.Name),
-        StoredAudit.Of(entry.Audit));
+        StoredAudit.Of(entry.Audit), entry.Proposal is { } proposal ? StoredProposal.Of(proposal) : null);
 
     internal CatalogueEntry Entry() => new(
         new ServedApi(ApiIdentity.Of(Name, Version), new ApiProtocol(Protocol)),
         new ApiFacts(
             new ApiImport(Owner.Owner(), new ImportDate(ImportedAt is { } importedAt ? StoreFiles.Instant(importedAt) : null)),
-            Audit?.Audit() ?? CatalogueAudit.None));
+            new ContractStanding(Audit?.Audit() ?? CatalogueAudit.None, Proposal?.Proposal())));
+}
+
+/// <summary>
+/// The proposed contract of an API without contract: the state of its review as a constant name (<c>IN_REVIEW</c>,
+/// <c>ACCEPTED</c>, <c>REJECTED</c>), its dates in ISO-8601, UTC, the decision absent while in review, and its shape; never
+/// the reason of a decision nor who decided.
+/// </summary>
+internal sealed record StoredProposal(string State, string ProposedAt, List<StoredShapeOperation> Operations, string? DecidedAt = null)
+{
+    internal static StoredProposal Of(ContractProposal proposal) => new(
+        StoreFiles.ConstantName(ConstantOf(proposal.Review.State)), StoreFiles.InstantText(proposal.Review.Dates.ProposedAt),
+        [.. proposal.Shape.Select(StoredShapeOperation.Of)],
+        proposal.Review.Dates.DecidedAt is { } decidedAt ? StoreFiles.InstantText(decidedAt) : null);
+
+    internal ContractProposal Proposal() => new(
+        new ProposalReview(
+            StoreFiles.Named(State, Enum.GetValues<ProposalReviewState>(), ConstantOf),
+            new ReviewDates(StoreFiles.Instant(ProposedAt), DecidedAt is { } decidedAt ? StoreFiles.Instant(decidedAt) : null)),
+        new ProposedShape([.. Operations.Select(operation => operation.Operation())]));
+
+    /// <summary><c>InReview</c> as <c>in-review</c>, so that its constant name reads <c>IN_REVIEW</c>.</summary>
+    private static string ConstantOf(ProposalReviewState state) => state == ProposalReviewState.InReview ? "in-review" : state.ToString();
+}
+
+/// <summary>One operation of a proposed contract: its method, its path and its fields.</summary>
+internal sealed record StoredShapeOperation(string Method, string Path, List<StoredShapeField> Fields)
+{
+    internal static StoredShapeOperation Of(ShapeOperation operation) =>
+        new(operation.Route.Method, operation.Route.Path, [.. operation.Fields.Select(StoredShapeField.Of)]);
+
+    internal ShapeOperation Operation() => new(new ShapeRoute(Method, Path), [.. Fields.Select(field => field.Field())]);
+}
+
+/// <summary>One field of an operation of a proposed contract: its place, its path, whether it is required and its types.</summary>
+internal sealed record StoredShapeField(string Place, string Path, bool Required, List<string> Types)
+{
+    internal static StoredShapeField Of(ShapeField field) => new(field.Spot.Place, field.Spot.Path, field.Kind.Required, [.. field.Kind.Types]);
+
+    internal ShapeField Field() => new(new FieldSpot(Place, Path), new FieldKind(Required, [.. Types]));
 }
 
 /// <summary>

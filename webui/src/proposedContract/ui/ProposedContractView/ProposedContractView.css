@@ -1,0 +1,100 @@
+@scope (#proposed-contract) {
+  .crumbs {
+    font-size: 0.9em;
+    color: var(--muted);
+    margin-bottom: 0.75em;
+  }
+  .link {
+    font: inherit;
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--primary);
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.4em 1em;
+    margin-bottom: 1em;
+  }
+  h2 {
+    margin: 0;
+    font-size: 1.3em;
+  }
+  /* « proposé · non vérifié » (principle 1): the warning colour of the theme, AA on the page in Paper (5.8:1) and Deep Ink
+     (6.8:1), never the colour of a verified contract. */
+  .unverified {
+    color: var(--warning);
+    font-weight: 600;
+    border: 1px solid currentColor;
+    border-radius: 999px;
+    padding: 0.1em 0.7em;
+    font-size: 0.9em;
+  }
+  .facts {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 0.3em 1.2em;
+    margin: 0 0 0.75em;
+  }
+  .facts dt {
+    color: var(--muted);
+    font-weight: 600;
+  }
+  .facts dd {
+    margin: 0;
+  }
+  .version,
+  h3,
+  .types {
+    font-family: var(--mono);
+  }
+  .review.rejected {
+    color: var(--rejected);
+  }
+  .empty,
+  .note {
+    color: var(--muted);
+  }
+  .note {
+    margin: 0 0 1.25em;
+  }
+  .operation {
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    margin-bottom: 1.25em;
+    overflow: hidden;
+  }
+  .operation h3 {
+    margin: 0;
+    font-size: 1.05em;
+    padding: 0.9em 1.2em;
+    border-bottom: 1px solid var(--line);
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+  th,
+  td {
+    padding: 0.6em 1.2em;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--line);
+  }
+  tbody tr:last-child > * {
+    border-bottom: none;
+  }
+  thead th {
+    color: var(--muted);
+    font-weight: 600;
+    font-size: 0.9em;
+  }
+  tbody th {
+    font-weight: 600;
+  }
+}

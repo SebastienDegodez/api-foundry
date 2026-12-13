@@ -179,3 +179,66 @@ test.describe('the dated summary of the last audit on each card of the catalogue
     await page.screenshot({ path: 'e2e-captures/catalogue-audit-dark.png', fullPage: true });
   });
 });
+
+// The APIs without contract of the catalogue and their proposed contract (EP-001-S15, FR-101, FR-107, NFR-02), AC-01 to
+// AC-04 on the page. The scenarios are tests/Foundry.UnitTest/Catalogue/catalogue-without-contract.feature; the state
+// filter is Foundry's, so these journeys check that the state chosen reaches it and that its answer is shown. The mock
+// answers « Sans contrat » with label-printer (rejected), loyalty-points (in review) and stock-sync (accepted), « Contrat
+// proposé » with the last two, and the proposed contract of loyalty-points, with its English labels only: the French
+// wording is checked by src/catalogue/application/catalogue.test.ts and useCatalogueViewModel.test.ts.
+const stateFilter = (page: Page) => catalogue(page).getByRole('combobox', { name: 'State' });
+const row = (page: Page, name: string) => catalogue(page).locator('tbody tr', { has: page.locator('th', { hasText: name }) });
+const proposal = (page: Page, name: string) => row(page, name).locator('td.imported button.proposal');
+const proposedContract = (page: Page) => page.locator('#proposed-contract');
+
+test.describe('the APIs without contract and their proposed contract', () => {
+  test.use({ timezoneId: 'UTC' });
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+  });
+
+  test('Karim retrouve sous « Contrat proposé » les API en revue ou acceptées, et ouvre le contrat proposé non vérifié de loyalty-points (AC-01, AC-03)', async ({ page }) => {
+    await page.goto('/#catalogue');
+    await expect(listed(page)).toHaveText(EVERY_API);
+    await expect(stateFilter(page).locator('option')).toHaveText(['All states', 'Without contract', 'Proposed contract']);
+
+    await stateFilter(page).selectOption('proposed');
+
+    await expect(listed(page)).toHaveText(['loyalty-points', 'stock-sync']);
+    await expect(row(page, 'loyalty-points').locator('td.owner')).toHaveText('loyalty-team');
+    await expect(row(page, 'loyalty-points').locator('td.imported span')).toHaveText('without contract');
+    await expect(proposal(page, 'loyalty-points')).toHaveText('proposed contract: in review since 2026-12-04');
+    await expect(proposal(page, 'stock-sync')).toHaveText('proposed contract: accepted on 2026-12-05');
+    await page.screenshot({ path: 'e2e-captures/catalogue-proposed-light.png', fullPage: true });
+
+    await proposal(page, 'loyalty-points').click();
+
+    await expect(catalogue(page)).toHaveCount(0);
+    await expect(proposedContract(page).locator('h2')).toHaveText('loyalty-points');
+    await expect(proposedContract(page).locator('.unverified')).toHaveText('proposed · not verified');
+    await expect(proposedContract(page).locator('dl.facts dd')).toHaveText(['v0.1.0', 'loyalty-team', 'proposed contract: in review since 2026-12-04']);
+    await expect(proposedContract(page).locator('article h3')).toHaveText(['POST /points']);
+    await expect(proposedContract(page).locator('tbody th')).toHaveText(['customerId', 'points', 'balance']);
+    await expect(proposedContract(page).locator('tbody td.types')).toHaveText(['string', 'integer', 'integer']);
+    await page.screenshot({ path: 'e2e-captures/proposed-contract-light.png', fullPage: true });
+    await page.locator('#theme').click();
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'deep-ink');
+    await page.screenshot({ path: 'e2e-captures/proposed-contract-dark.png', fullPage: true });
+
+    await proposedContract(page).locator('nav.crumbs button').click();
+    await expect(catalogue(page)).toBeVisible();
+  });
+
+  test('Karim retrouve sous « Sans contrat » les trois API sans contrat, le rejet de label-printer daté sans sa raison (AC-02, AC-04)', async ({ page }) => {
+    await page.goto('/#catalogue');
+    await expect(listed(page)).toHaveText(EVERY_API);
+
+    await stateFilter(page).selectOption('without-contract');
+
+    await expect(listed(page)).toHaveText(['label-printer', 'loyalty-points', 'stock-sync']);
+    await expect(proposal(page, 'label-printer')).toHaveText('proposed contract: rejected on 2026-12-06');
+    await expect(row(page, 'label-printer')).not.toContainText('dépôt interne');
+    await stateFilter(page).selectOption('');
+    await expect(listed(page)).toHaveText(EVERY_API);
+  });
+});

@@ -4,6 +4,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Foundry.Application.Proposal;
+using Foundry.Application.Shared.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Stores;
@@ -27,7 +28,7 @@ namespace Foundry.Infrastructure.Proposal;
 /// and is reported to <c>skipped</c>. A team space reads only its own contracts (P-I4, §11 Isolation).
 /// </para>
 /// </summary>
-public sealed class FileProposedContractStore : IProposedContractRepository
+public sealed class FileProposedContractStore : IProposedContractRepository, IProposedContractSpacesGateway
 {
     /// <summary>The largest document read, in bytes: a larger file is not a contract this store wrote.</summary>
     public const int MaximumDocumentBytes = 16 * 1024 * 1024;
@@ -112,6 +113,18 @@ public sealed class FileProposedContractStore : IProposedContractRepository
             .Select(Load).OfType<ProposedContract>()
             .Where(contract => contract.BelongsTo(teamSpaceId))];
     }
+
+    /// <summary>
+    /// The team spaces holding a folder of proposed contracts, in ordinal order: a folder that names no team space (the
+    /// catalogue's <c>.catalogue</c>, say) or a link is none (EP-001-S15).
+    /// </summary>
+    public IReadOnlyList<TeamSpaceId> TeamSpaces() => !Directory.Exists(directory)
+        ? []
+        : [.. Directory.EnumerateDirectories(directory)
+            .Select(Path.GetFileName)
+            .Where(name => TeamSpaceId.IsTeamSpace(name) && !StoreFiles.IsLink(Path.Combine(directory, name!)) && Directory.Exists(Path.Combine(directory, name!, Folder)))
+            .Order(StringComparer.Ordinal)
+            .Select(name => new TeamSpaceId(name!))];
 
     /// <summary>
     /// Whether the contract may be written over what the document holds now: a contract never found only where no document

@@ -43,9 +43,12 @@ public static class CatalogueServices
         services.TryAddSingleton<IdentifyContractVersionUseCase>();
         services.TryAddSingleton<RetrieveImportedContractUseCase>();
         services.TryAddSingleton<ClassifyCompatibilityUseCase>();
+        // EP-001-S15: the APIs without contract, through the contracts Proposal and decision proposed from traffic.
+        services.TryAddSingleton<IProposedApisGateway, ProposedApisOfTeamSpaces>();
         services.TryAddSingleton<ProjectCatalogueUseCase>();
         services.TryAddSingleton<ReadCatalogueUseCase>();
         services.TryAddSingleton<ReadApiChangesUseCase>();
+        services.TryAddSingleton<ReadProposedContractUseCase>();
         return services;
     }
 

@@ -45,7 +45,8 @@ public sealed class CatalogueSteps
             new RetrieveImportedContractUseCase(sources),
             new ClassifyCompatibilityUseCase(shapes),
             sources,
-            new PassClock());
+            new PassClock(),
+            NoProposedApis.Instance);
         read = new ReadCatalogueUseCase(sources, new StalenessThreshold(TimeSpan.FromDays(7)), new PassClock());
     }
 

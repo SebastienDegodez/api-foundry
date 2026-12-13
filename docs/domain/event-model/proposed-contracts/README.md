@@ -16,6 +16,7 @@ timeline
   section Read Model
     ProposedContractListViewModel : the proposed contracts of the team space, the most recent first
     ProposedContractViewModel : one proposed contract, whole
+    ProposedApiViewModel : published to the catalogue, every proposed contract of every team space, without reason nor reviewer
 ```
 
 ## Propose the contract of a flow
@@ -47,6 +48,10 @@ Rules:
 
 The Overview of the team space shows the zone « Proposed contracts » after the zone of the contract from traffic: the flow, « proposed on 2026-12-09 at 10:00 », the number of operations and the state (« pending », « accepted by Inès on … », « rejected by Inès on … »); Read again unfolds the operations, their fields and types, and the document; Accept and Reject show only on a pending one.
 
+## List the proposed APIs for the catalogue
+
+`ListProposedApis` (Query, published in `Foundry.Application.Shared.Proposal`, no team space) reads the team spaces that keep proposed contracts (`IProposedContractSpacesGateway.TeamSpaces`, new) and the proposed contracts of each (`IProposedContractRepository.AllIn`, unchanged), and answers per proposed contract a `ProposedApiViewModel`: its flow, its team space, the version of its document (`0.1.0`), `ProposedAt`, its state (`Pending`, `Accepted`, `Rejected`), the date of its decision, and its operations with their fields (place, path, required) and types. It never carries the `DecisionReason` nor the `Reviewer`, nor the calls counted: the catalogue of every team holds only public facts (NFR-02). The pass of the catalogue reads it ([API catalogue](../api-catalogue/README.md)).
+
 ## Decide a proposed contract
 
 Trigger: a person of the team accepts or rejects a pending proposed contract.
@@ -73,4 +78,5 @@ Rules:
 | --- | --- |
 | Propose the contract of a flow | #544 AC-01 (kept, dated), AC-02 (no value of the traffic) |
 | Read the proposed contracts | #544 AC-01 (listed and read again after a redeployment), AC-02 |
+| List the proposed APIs for the catalogue | #545 AC-01 (the proposed contract of a flow without contract, its team, its dated review), AC-04 (never the reason of a rejection) |
 | Decide a proposed contract | #544 AC-03 (accepted, journaled), AC-04 (rejected, journaled, the flow stays without a contract) |
