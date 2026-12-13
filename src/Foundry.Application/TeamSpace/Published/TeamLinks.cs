@@ -1,6 +1,6 @@
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.TeamContext;
+namespace Foundry.Application.TeamSpace.Published;
 
 /// <summary>Published read model: the links a team space declares (E3.4), in file order. Evolution rule: additions only.</summary>
 public sealed record TeamLinks(ValueList<TeamLinks.TeamLinkView> Links)

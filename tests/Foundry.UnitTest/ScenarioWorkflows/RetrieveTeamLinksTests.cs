@@ -1,4 +1,6 @@
 using Foundry.Application.Shared.TeamContext;
+using Foundry.Application.TeamSpace;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.UnitTest.ScenarioWorkflows;
@@ -41,7 +43,7 @@ public sealed class RetrieveTeamLinksTests
     }
 
     private static List<TeamLinks.TeamLinkView> Read(List<ITeamLinkFilesGateway.DeclaredLink> links) =>
-        [.. new RetrieveTeamLinksUseCase(new Files(links)).Retrieve(new RetrieveTeamLinksQuery(Team)).Links];
+        [.. new TeamSpaceLinks(new Files(links)).Links(Team).Links];
 
     private static ITeamLinkFilesGateway.DeclaredLink Link(string? operation, string? target, params string?[] parameters)
     {

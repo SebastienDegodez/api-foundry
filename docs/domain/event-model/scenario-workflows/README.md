@@ -8,7 +8,7 @@ Contexts: [Test design](../design.md) (the composition, the links deduced from t
 timeline
   title Workflows from Gherkin scenarios
   section Query
-    RetrieveTeamLinks : Team context, the links of .foundry/dictionaries/links.yaml
+    ITeamSpaceLinks : Team context, the links of .foundry/dictionaries/links.yaml
     ComposeScenarioWorkflows : Test design, one Arazzo workflow per scenario whose every step is grounded in the contract, its links from the contract, the dictionary or the observed Location header
     ProposeContractLinks : Contract governance, the minimal patch that adds the links deduced from traffic
     PreviewScenarioWorkflows : Proposal and decision, each workflow with its file, its digest and the checks of E1.10, and the links proposed to the contract
@@ -33,7 +33,7 @@ Context: Test design. Trigger: Proposal and decision, through the open host serv
 | Reads | Query | `ITeamSpaceMappings.GherkinOf` (Team context) | the step patterns of `.foundry/mappings.yaml`, in file order |
 | Reads | Gateway | `IScenarioReaderGateway` | the scenarios of each feature, in file order |
 | Reads | Gateway | `IWorkflowContractsGateway` | what the contract offers a workflow: per operation its `operationId`, its parameters, its first success status, the enumerated fields of its success body, its named examples and the `links` of its success response |
-| Reads | Query | `RetrieveTeamLinks` (Team context) | the links the team declares in `.foundry/dictionaries/links.yaml` ([below](#read-the-links-the-team-declares)) |
+| Reads | Query | `ITeamSpaceLinks` (Team context) | the links the team declares in `.foundry/dictionaries/links.yaml` ([below](#read-the-links-the-team-declares)) |
 | Reads | Query | `ListObservedExchanges` (Traffic observation) | the exchanges the team space keeps, with their response headers and bodies |
 | Then | Domain service | `LocationLinks` | the links deduced from the `Location` headers of those exchanges: `DeducedLinks` |
 | Then | Domain service | `WorkflowComposer` | one `ScenarioWorkflow` per scenario, its links from the contract, then the team's, then those deduced (`LinkedContract`) |
@@ -80,7 +80,7 @@ Context: Team context. Trigger: Test design, through the open host service `Foun
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `RetrieveTeamLinks` | `TeamSpaceId: TeamSpaceId` |
+| Trigger | Query | `ITeamSpaceLinks` | `TeamSpaceId: TeamSpaceId` |
 | Reads | Gateway | `ITeamLinkFilesGateway` | `.foundry/dictionaries/links.yaml` of that team space only |
 | Outcome | Read Model | `TeamLinks` | `Links: list of TeamLinkView` (`Operation: text`, `Target: text`, `Parameters: list of (Name: text, Expression: text)`), in file order |
 

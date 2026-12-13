@@ -35,7 +35,6 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Shared.Contract.UpdateContractToTrafficUseCase",
         "Foundry.Application.Shared.ContractAudits.AuditImportedContractUseCase",
         "Foundry.Application.Shared.Design.RetrieveChangeableImportedContractUseCase",
-        "Foundry.Application.Shared.TeamContext.RetrieveAutomaticAcceptanceUseCase",
     ];
 
     public static readonly string[] OverTheParameterBound =
@@ -82,7 +81,6 @@ internal static class UseCaseKnownGaps
         "Foundry.Infrastructure.Design.ProposalSubmissions",
         "Foundry.Infrastructure.Design.TeamSkillFiles",
         "Foundry.Infrastructure.Design.TeamValueDiscards",
-        "Foundry.Infrastructure.Design.TeamWorkflowInputs",
         "Foundry.Infrastructure.Traffic.ContractServedHosts",
     ];
 

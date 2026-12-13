@@ -1,6 +1,6 @@
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.TeamContext;
+namespace Foundry.Application.TeamSpace.Published;
 
 /// <summary>Published read model: the transitions a team space declares (E3.5), in file order. Evolution rule: additions only.</summary>
 public sealed record TeamTransitions(ValueList<TeamTransitions.TeamTransitionView> Transitions)

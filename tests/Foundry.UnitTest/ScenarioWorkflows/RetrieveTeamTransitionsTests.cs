@@ -1,4 +1,6 @@
 using Foundry.Application.Shared.TeamContext;
+using Foundry.Application.TeamSpace;
+using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.UnitTest.ScenarioWorkflows;
@@ -49,7 +51,7 @@ public sealed class RetrieveTeamTransitionsTests
     }
 
     private static List<TeamTransitions.TeamTransitionView> Read(List<ITeamTransitionFilesGateway.DeclaredTransition> transitions) =>
-        [.. new RetrieveTeamTransitionsUseCase(new Files(transitions)).Retrieve(new RetrieveTeamTransitionsQuery(Team)).Transitions];
+        [.. new TeamSpaceTransitions(new Files(transitions)).Transitions(Team).Transitions];
 
     private sealed class Files(List<ITeamTransitionFilesGateway.DeclaredTransition> transitions) : ITeamTransitionFilesGateway
     {

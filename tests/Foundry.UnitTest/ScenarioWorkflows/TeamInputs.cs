@@ -21,8 +21,8 @@ internal static class TeamInputs
         where TTraffic : TimeProvider, IExchangeLog, ITeamTrafficSettingsGateway =>
         new(
             new TeamSpaceMappings(mappings ?? new ClaireMappings(team), new NoTeamTrafficMappings()),
-            new RetrieveTeamLinksUseCase(links),
-            new RetrieveTeamTransitionsUseCase(transitions ?? new ClaireTransitions(team)),
+            new TeamSpaceLinks(links),
+            new TeamSpaceTransitions(transitions ?? new ClaireTransitions(team)),
             new TeamSpaceSettings(folder, new NoTeamAiChoices()),
             new TrafficObservations(traffic, traffic, traffic));
 }
