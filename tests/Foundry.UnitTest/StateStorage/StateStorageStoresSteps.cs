@@ -12,7 +12,8 @@ using Foundry.Application.Proposal;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
-using Foundry.Application.Shared.Traffic;
+using Foundry.Application.TeamSpace;
+using Foundry.Application.Traffic;
 using Foundry.Domain.Contract;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
@@ -147,9 +148,9 @@ public sealed partial class StateStorageSteps
         var traffic = new InMemoryObservedTraffic();
         var teamContracts = new TeamContractSources(new ApiOwnership(contracts, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(contracts))), contracts,
             new TeamDeclaredContractFiles(new RetrieveDeclaredContractFilesUseCase(contracts)), new RepositoryDeclaration(contracts), contracts, contracts);
-        var observedExchanges = new ObservedTrafficExchanges(new ListObservedExchangesUseCase(traffic, traffic, traffic));
+        var observedExchanges = new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic));
         return new ListPathPatternsUseCase(new PathPatterns(teamContracts, new InMemoryContractReader(), observedExchanges,
-            new TeamDictionaryFiles(new RetrieveTeamDictionariesUseCase(new NoDictionaries())), journal));
+            new TeamDictionaryFiles(new TeamSpaceSettings(new NoDictionaries(), ITeamAiChoicesGateway.None())), journal));
     }
 
     /// <summary>The path patterns listed, then each decision of the journal: what was decided, on which patterns, by whom and when.</summary>
