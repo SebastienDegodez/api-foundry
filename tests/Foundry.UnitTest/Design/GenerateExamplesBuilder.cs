@@ -3,6 +3,7 @@ using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Design;
+using Foundry.Infrastructure.Design;
 
 namespace Foundry.UnitTest.Design;
 
@@ -14,7 +15,7 @@ namespace Foundry.UnitTest.Design;
 internal sealed class GenerateExamplesBuilder(ITeamFolderGateway teamFolder, IContractReaderGateway contractReader, IUnitOfWork proposals)
 {
     private IApiExamplesWriterGateway writer = new EmptyApiExamplesWriter();
-    private RetrieveAiChoiceUseCase? retrieveAiChoice;
+    private IAiChoices? aiChoices;
     private IAiEngineGateway engine = new NoAiEngine();
     private IAiUsageJournalGateway journal = new NoAiUsage();
     private RetrieveTeamSkillsUseCase retrieveSkills = new(ITeamSkillFilesGateway.None());
@@ -29,11 +30,11 @@ internal sealed class GenerateExamplesBuilder(ITeamFolderGateway teamFolder, ICo
 
     /// <summary>The team spaces choose their provider among the engines enabled for them, each call journaled.</summary>
     internal GenerateExamplesBuilder WithAi(ITeamAiChoicesGateway choices, IAiEngineGateway enabled, IAiUsageJournalGateway usage) =>
-        WithAi(new RetrieveAiChoiceUseCase(choices), enabled, usage);
+        WithAi(new TeamAiChoices(new RetrieveAiChoiceUseCase(choices)), enabled, usage);
 
-    internal GenerateExamplesBuilder WithAi(RetrieveAiChoiceUseCase choice, IAiEngineGateway enabled, IAiUsageJournalGateway usage)
+    internal GenerateExamplesBuilder WithAi(IAiChoices choice, IAiEngineGateway enabled, IAiUsageJournalGateway usage)
     {
-        retrieveAiChoice = choice;
+        aiChoices = choice;
         engine = enabled;
         journal = usage;
         return this;
@@ -65,7 +66,7 @@ internal sealed class GenerateExamplesBuilder(ITeamFolderGateway teamFolder, ICo
             new SubmitProposalUseCase(proposals),
             AlgorithmCatalog.Of([]),
             new SeededDrawSource(),
-            retrieveAiChoice ?? throw new InvalidOperationException("a generation with AI needs the AI choices of the team spaces"),
+            aiChoices ?? throw new InvalidOperationException("a generation with AI needs the AI choices of the team spaces"),
             engine,
             journal,
             retrieveSkills,

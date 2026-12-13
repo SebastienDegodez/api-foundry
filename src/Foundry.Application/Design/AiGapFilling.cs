@@ -34,7 +34,7 @@ namespace Foundry.Application.Design;
 /// </para>
 /// </summary>
 internal sealed partial class AiGapFilling(
-    RetrieveAiChoiceUseCase retrieveChoice,
+    IAiChoices choices,
     IAiEngineGateway engine,
     IAiUsageJournalGateway journal,
     RetrieveTeamSkillsUseCase retrieveSkills,
@@ -44,7 +44,7 @@ internal sealed partial class AiGapFilling(
     internal ExampleDesign Design(
         TeamSpaceId teamSpaceId, ExampleDesigner designer, RestContract contract, ValueResolution resolution, AiRegeneration regeneration)
     {
-        var enabled = retrieveChoice.Retrieve(teamSpaceId).Provider is { } provider
+        var enabled = choices.Of(teamSpaceId).Provider is { } provider
             ? engine.Enabled().FirstOrDefault(candidate => candidate.Serves(provider, teamSpaceId))
             : null;
         return enabled is null

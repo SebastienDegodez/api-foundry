@@ -41,7 +41,7 @@ public sealed class GenerateExamplesUseCase
             submitProposal,
             catalog,
             draws,
-            new RetrieveAiChoiceUseCase(new NoTeamAiChoices()),
+            new NoAiChoices(),
             new NoAiEngine(),
             new NoAiUsage(),
             new RetrieveTeamSkillsUseCase(ITeamSkillFilesGateway.None()),
@@ -63,7 +63,7 @@ public sealed class GenerateExamplesUseCase
         SubmitProposalUseCase submitProposal,
         AlgorithmCatalog catalog,
         IDrawSource draws,
-        RetrieveAiChoiceUseCase retrieveAiChoice,
+        IAiChoices aiChoices,
         IAiEngineGateway engine,
         IAiUsageJournalGateway journal,
         RetrieveTeamSkillsUseCase retrieveSkills,
@@ -76,7 +76,7 @@ public sealed class GenerateExamplesUseCase
         this.submitProposal = submitProposal;
         this.catalog = catalog;
         this.draws = draws;
-        aiGapFilling = new AiGapFilling(retrieveAiChoice, engine, journal, retrieveSkills, aiOutputs, log);
+        aiGapFilling = new AiGapFilling(aiChoices, engine, journal, retrieveSkills, aiOutputs, log);
     }
 
     public void Generate(GenerateExamplesCommand command)
@@ -130,8 +130,8 @@ public sealed class GenerateExamplesUseCase
     }
 
     /// <summary>The AI choices of an instance that offers none: no team space allows an AI provider.</summary>
-    private sealed class NoTeamAiChoices : ITeamAiChoicesGateway
+    private sealed class NoAiChoices : IAiChoices
     {
-        public AiProvider? AiProviderOf(TeamSpaceId teamSpaceId) => null;
+        public AiChoice Of(TeamSpaceId teamSpaceId) => new(null);
     }
 }
