@@ -1,0 +1,60 @@
+openapi: 3.0.3
+info:
+  title: acme-payments
+  version: "2.1.0"
+  description: >-
+    acme-payments as the search of the catalogue finds it (EP-001-S05): refunds.create, refunds.get and refunds.cancel,
+    the last two receiving the field refundId.
+paths:
+  /refunds:
+    post:
+      operationId: refunds.create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [paymentId, amount]
+              properties:
+                paymentId:
+                  type: string
+                amount:
+                  type: integer
+                reason:
+                  type: string
+      responses:
+        '201':
+          description: The refund
+  /refunds/{refundId}:
+    parameters:
+      - name: refundId
+        in: path
+        required: true
+        schema:
+          type: string
+    get:
+      operationId: refunds.get
+      responses:
+        '200':
+          description: The refund
+  /refunds/{refundId}/cancel:
+    post:
+      operationId: refunds.cancel
+      parameters:
+        - name: refundId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reason:
+                  type: string
+      responses:
+        '200':
+          description: The cancelled refund

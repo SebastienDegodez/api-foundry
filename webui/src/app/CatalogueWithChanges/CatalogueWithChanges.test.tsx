@@ -47,6 +47,18 @@ describe('CatalogueWithChanges', () => {
     await waitFor(() => expect(container.querySelector('#catalogue')).not.toBeNull());
   });
 
+  it('opens on the page of the operation the search found, and comes back to the catalogue', async () => {
+    const operationPage = vi.fn(async (name: string, operation: string) => anApiPage({ name,
+      operations: [{ operation, key: 'GET /refunds/{refundId}', group: null }],
+      operation: { operation, key: 'GET /refunds/{refundId}', group: null, fields: [] } }));
+    const api = fakeFoundryApi({ operationPage });
+    const { container } = render(<CatalogueWithChanges api={api} labels={labels} onRefusal={() => {}} opening={{ name: 'acme-payments', operation: 'refunds.get' }} />);
+    expect(container.querySelector('#catalogue')).toBeNull();
+    await waitFor(() => expect(operationPage).toHaveBeenCalledWith('acme-payments', 'refunds.get'));
+    fireEvent.click(container.querySelector('#operations nav.crumbs button')!);
+    await waitFor(() => expect(container.querySelector('#catalogue')).not.toBeNull());
+  });
+
   it('opens the proposed contract of an API without contract from its card and comes back to the catalogue', async () => {
     const proposedApiContract = vi.fn(async () => ({ name: 'loyalty-points', version: '0.1.0', owner: { kind: 'team' as const, teams: ['loyalty-team'] },
       proposedContract: { state: 'inReview' as const, at: '2026-12-04T09:30:00Z' }, operations: [{ method: 'POST', path: '/points', fields: [] }] }));

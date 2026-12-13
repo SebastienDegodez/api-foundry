@@ -96,6 +96,17 @@ describe('useOperationPageViewModel', () => {
     hook.unmount();
   });
 
+  it('opens on the operation the search found, read at once', async () => {
+    const read = vi.fn(async () => apiPage);
+    const operationPage = vi.fn(async () => refundsPage);
+    const hook = setup({ apiPage: read, operationPage }, { operation: 'refunds.create' });
+    await waitFor(() => expect(hook.result.current.operation?.name).toBe('refunds.create'));
+    expect(hook.result.current.chosen).toBe('refunds.create');
+    expect(operationPage).toHaveBeenCalledWith('acme-payments', 'refunds.create');
+    expect(read).not.toHaveBeenCalled();
+    hook.unmount();
+  });
+
   it('says on the page that the version in force no longer holds the operation chosen, never to the shell', async () => {
     const hook = setup({ operationPage: async () => { throw new FoundryRefusal('Opération introuvable dans la version en vigueur', 'OperationNotFound', ['acme-payments', 'refunds.cancel']); } });
     await waitFor(() => expect(hook.result.current.card).not.toBeNull());
