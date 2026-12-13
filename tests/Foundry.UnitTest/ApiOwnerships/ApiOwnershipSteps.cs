@@ -1,3 +1,4 @@
+using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
 // Bindings of api-ownership.feature and api-owner-unknown.feature: the API ownership rule at the use-case level (§11
@@ -65,7 +66,7 @@ public sealed partial class ApiOwnershipSteps
         var owned = new OwnedAudits(sources, ownership, new TeamDeclaredRepositories(declaredFiles), primary);
         listImportedApis = new ListImportedApisUseCase(ownership);
         generateExamples = new GenerateExamplesUseCase(
-            new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(teamFolder)),
+            new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, ITeamAiChoicesGateway.None())),
             contractReader,
             new ExamplesNamedAfterTheApi(),
             new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
@@ -77,7 +78,7 @@ public sealed partial class ApiOwnershipSteps
         proposeScenarioExamples = new ProposeScenarioExamplesUseCase(
             rights,
             new GenerateExamplesFromScenariosUseCase(
-                new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(teamFolder)),
+                new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, ITeamAiChoicesGateway.None())),
                 contractReader,
                 new ScenarioLinks(new TeamGherkinMappings(new RetrieveGherkinMappingsUseCase(new NoMappings())), new NoScenarioRead()),
                 new ExamplesNamedAfterTheApi(),

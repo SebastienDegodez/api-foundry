@@ -1,3 +1,4 @@
+using Foundry.Application.Traffic;
 using Foundry.Infrastructure.Design;
 // Bindings of field-divergences.feature: the Collector's exports are kept in the in-memory DivergenceTraffic as the OTLP
 // reception keeps them; the scenarios enter through Test design's ListFieldDivergencesUseCase, wired to the published
@@ -64,7 +65,7 @@ public sealed class FieldDivergencesSteps
             sources);
         listDivergences = new ListFieldDivergencesUseCase(
             new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new NoTrafficMappings()))),
-            new ObservedTrafficExchanges(new ListObservedExchangesUseCase(traffic, traffic, traffic)),
+            new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic)),
             new NoPathDecisions());
     }
 

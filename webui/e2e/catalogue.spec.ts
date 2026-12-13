@@ -203,11 +203,14 @@ test.describe('the page of an operation', () => {
 
     const operations = page.locator('#operations');
     await expect(operations.locator('.sidebar h3')).toHaveText(['paiements', 'remboursements']);
-    await expect(operations.locator('.card .line')).toHaveText('payments-team · version 2.3.0');
-    await expect(operations.locator('.card .verified')).toHaveText('verified on 2026-12-09 10:40');
-    await operations.locator('.sidebar').getByRole('button', { name: 'refunds.create' }).click();
+    await expect(operations.locator('aside .card.api .line')).toHaveText('payments-team · version 2.3.0');
+    await expect(operations.locator('aside .card.api .verified')).toHaveText('verified on 2026-12-09 10:40');
+    await expect(operations.locator('.sidebar li button')).toHaveText(['POST /payments/{paymentId}/capture', 'POST /refunds']);
+    await operations.locator('.sidebar').getByRole('button', { name: 'POST /refunds' }).click();
 
     await expect(operations.locator('nav.crumbs')).toHaveText('Catalogue › acme-payments › remboursements');
+    await expect(operations.locator('header.title h3')).toHaveText('POST /refunds');
+    await expect(operations.locator('header.title .name')).toHaveText('refunds.create');
     await expect(operations.locator('.operation tbody tr')).toHaveText([
       /paymentId\s*string\s*required/,
       /amount\s*integer in centimes\s*required · from 1 to 99,999,999/,
@@ -228,11 +231,11 @@ test.describe('the page of an operation', () => {
     await page.goto('/#catalogue');
     await row(page, 'acme-payments').locator('button.operations').click();
     const operations = page.locator('#operations');
-    await operations.locator('.sidebar').getByRole('button', { name: 'refunds.create' }).click();
+    await operations.locator('.sidebar').getByRole('button', { name: 'POST /refunds' }).click();
 
-    await operations.locator('.operation .context').getByRole('button', { name: 'Copy the context for an agent' }).click();
+    await operations.locator('.title .context').getByRole('button', { name: 'Copy the context for an agent' }).click();
 
-    await expect(operations.locator('.operation .context .copied')).toHaveText('Context copied');
+    await expect(operations.locator('.title .context .copied')).toHaveText('Context copied');
     const answered = await (await page.request.get(`${process.env.FOUNDRY_MOCK_ENDPOINT}/api/portal/apis/acme-payments/operations/refunds.create/context.md`)).text();
     const copied = await page.evaluate(() => navigator.clipboard.readText());
     expect(copied).toBe(answered);
@@ -259,7 +262,7 @@ test.describe('the reviewed and delivered examples of an operation and their cou
     await acmePayments.locator('button.operations').click();
 
     const operations = page.locator('#operations');
-    await operations.locator('.sidebar').getByRole('button', { name: 'refunds.create' }).click();
+    await operations.locator('.sidebar').getByRole('button', { name: 'POST /refunds' }).click();
 
     const examples = operations.locator('section.examples');
     await expect(examples.locator('ul.reviewed li .name')).toHaveText(['remboursement-total', 'montant-superieur-au-paiement']);

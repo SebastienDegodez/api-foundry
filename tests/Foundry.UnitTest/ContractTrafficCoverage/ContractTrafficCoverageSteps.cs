@@ -1,3 +1,5 @@
+using Foundry.Application.TeamSpace;
+using Foundry.Application.Traffic;
 using Foundry.Infrastructure.Design;
 // Bindings of contract-traffic-coverage.feature: the Collector's exports are kept in the in-memory CoverageTraffic as the
 // OTLP reception keeps them, each at the time it was received; the scenarios enter through Test design's
@@ -40,7 +42,7 @@ public sealed class ContractTrafficCoverageSteps
 
     public ContractTrafficCoverageSteps()
     {
-        var observedExchanges = new ObservedTrafficExchanges(new ListObservedExchangesUseCase(traffic, traffic, traffic));
+        var observedExchanges = new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic));
         var teamContracts = new TeamContractSources(
             new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
             sources,
@@ -52,9 +54,9 @@ public sealed class ContractTrafficCoverageSteps
         coverage = new MeasureContractCoverageUseCase(new ContractCoverage(
             new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new NoTrafficMappings()))),
             observedExchanges,
-            new PathPatterns(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new RetrieveTeamDictionariesUseCase(new NoDictionaries())), decisions),
+            new PathPatterns(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(new NoDictionaries(), ITeamAiChoicesGateway.None())), decisions),
             decisions,
-            new TrafficObservationWindows(new RetrieveObservationWindowUseCase(traffic, traffic, traffic)),
+            new TrafficObservationWindows(new TrafficObservations(traffic, traffic, traffic)),
             servers));
     }
 

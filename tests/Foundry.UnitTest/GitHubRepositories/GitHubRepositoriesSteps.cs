@@ -1,3 +1,4 @@
+using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.Design;
 // Bindings of github-repositories.feature: the scenarios enter through the use cases of Test design
@@ -80,7 +81,7 @@ public sealed class GitHubRepositoriesSteps
         var access = AdminBindings.DeclaredAndBound(AdminBindings.Settings(teamSpace => allowed.GetValueOrDefault(teamSpace, AllowedRepositories.None())));
         retrieveRepositoryContract = new RetrieveRepositoryContractUseCase(repositories, access);
         inspectContract = new InspectContractUseCase(contractReader);
-        generateExamples = new GenerateExamplesUseCase(new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(teamFolder)), contractReader, new DisplayNameWriter(),
+        generateExamples = new GenerateExamplesUseCase(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, ITeamAiChoicesGateway.None())), contractReader, new DisplayNameWriter(),
             new ProposalSubmissions(submitProposal), AlgorithmCatalog.Of([]), new SeededDrawSource());
         acceptItem = new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock());
         editDescription = new EditPullRequestDescriptionUseCase(proposals, proposals);

@@ -2,6 +2,7 @@
 // catalogue Foundry loads at start-up (LoadAlgorithmCatalogUseCase), and read the examples written and the proposal under
 // review; the start-up scenario enters through LoadAlgorithmCatalogUseCase. Scenario names start with their number
 // (S1_…S6_).
+using Foundry.Application.TeamSpace;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using Foundry.Application.Design;
@@ -62,7 +63,7 @@ public sealed class BoundariesPartitionsSteps
     {
         var catalog = new LoadAlgorithmCatalogUseCase(InMemoryAlgorithmDeclarations.OfTheCore()).Handle(new LoadAlgorithmCatalogQuery());
         var generateExamples = new GenerateExamplesUseCase(
-            new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(SeededTeamFolder())),
+            new TeamGenerationSettings(new TeamSpaceSettings(SeededTeamFolder(), ITeamAiChoicesGateway.None())),
             contractReader,
             writer,
             new ProposalSubmissions(new SubmitProposalUseCase(proposals)),

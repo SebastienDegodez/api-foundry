@@ -128,7 +128,7 @@ internal sealed class CountingFoundry
             Traffic = new ReplicaTraffic(foundry.Clock);
             count = new CountObservedTrafficUseCase(
                 foundry.flows,
-                new ObservedTrafficExchanges(new ListObservedExchangesUseCase(Traffic, foundry.Settings, foundry.Clock)),
+                new ObservedTrafficExchanges(new TrafficObservations(Traffic, foundry.Settings, foundry.Clock)),
                 new NoPathDecisions(),
                 foundry.Volume,
                 foundry.Clock);

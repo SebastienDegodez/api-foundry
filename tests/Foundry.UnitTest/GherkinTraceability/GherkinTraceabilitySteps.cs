@@ -2,6 +2,7 @@
 // scenarios a step names read by an in-memory scenario reader, generating through the GenerateExamplesFromScenarios use
 // case and reading the items in the proposal review (RetrieveProposal) and the links in the scenario coverage
 // (TraceScenarios). Scenario names start with their number (S1_…S6_).
+using Foundry.Application.TeamSpace;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Proposal;
@@ -46,7 +47,7 @@ public sealed class GherkinTraceabilitySteps
     {
         var scenarioLinks = new ScenarioLinks(new TeamGherkinMappings(new RetrieveGherkinMappingsUseCase(mappings)), scenarioReader);
         generate = new GenerateExamplesFromScenariosUseCase(
-            new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(teamFolder)),
+            new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, ITeamAiChoicesGateway.None())),
             contractReader,
             scenarioLinks,
             new RecordingWriter(writtenFiles),

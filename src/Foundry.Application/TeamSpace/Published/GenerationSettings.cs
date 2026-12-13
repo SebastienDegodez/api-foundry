@@ -1,6 +1,6 @@
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.TeamContext;
+namespace Foundry.Application.TeamSpace.Published;
 
 /// <summary>
 /// Published read model: the seed a generation draws from, its examples mode and the language of the team space

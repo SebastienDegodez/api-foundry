@@ -1,3 +1,5 @@
+using Foundry.Application.TeamSpace;
+using Foundry.Application.TeamSpace.Published;
 using System.Globalization;
 using Foundry.Application.Design;
 using Foundry.Application.ImportedApis;
@@ -108,7 +110,7 @@ public static class ProposalServices
         services.TryAddSingleton<Foundry.Application.Proposal.IRepositoryOwners, ProposalRepositoryOwners>();
         services.TryAddSingleton<ListImportedApisUseCase>();
         services.TryAddSingleton<ApiChangeRights>();
-        services.TryAddSingleton<RetrieveGenerationSettingsUseCase>();
+        services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
         services.TryAddSingleton<IGenerationSettings, TeamGenerationSettings>();
         services.TryAddSingleton<RetrieveGherkinMappingsUseCase>();
         services.TryAddSingleton<IGherkinMappings, TeamGherkinMappings>();
@@ -187,7 +189,7 @@ public static class ProposalServices
         services.TryAddSingleton(provider => new SubmitProposalUseCase(
             provider.GetRequiredService<IUnitOfWork>(), provider.GetRequiredService<AcceptAutomaticallyUseCase>().Handle, ISubmissionLog.Silent));
         services.TryAddSingleton(_ => AlgorithmCatalog.Of([]));
-        services.TryAddSingleton<RetrieveAiChoiceUseCase>();
+        services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
         services.TryAddSingleton<IAiChoices, TeamAiChoices>();
         services.TryAddSingleton<RetrieveTeamSkillsUseCase>();
         services.TryAddSingleton<ITeamSkills, TeamSkillFiles>();

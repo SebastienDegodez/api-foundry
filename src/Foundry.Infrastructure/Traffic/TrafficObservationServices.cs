@@ -1,5 +1,6 @@
 using Foundry.Application.Shared.Traffic;
 using Foundry.Application.Traffic;
+using Foundry.Application.Traffic.Published;
 using Foundry.Domain.Traffic;
 using Foundry.Infrastructure.Settings;
 using Foundry.Infrastructure.TeamContext;
@@ -36,6 +37,7 @@ public static class TrafficObservationServices
         services.TryAddSingleton<KeepQueuedTracesUseCase>();
         services.TryAddSingleton<ForgetExpiredTrafficUseCase>();
         services.TryAddSingleton<SummarizeTrafficReceptionUseCase>();
+        services.TryAddSingleton<IObservedTraffic, TrafficObservations>();
         services.TryAddSingleton<ListObservedExchangesUseCase>();
         return services;
     }

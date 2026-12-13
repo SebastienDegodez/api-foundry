@@ -1,3 +1,5 @@
+using Foundry.Application.TeamSpace;
+using Foundry.Application.Traffic;
 using Foundry.Infrastructure.Design;
 // Bindings of contract-from-traffic.feature: the Collector's exports are kept in the in-memory OrdersTraffic as the OTLP
 // reception keeps them; the scenarios enter through Test design's ConsolidateTrafficContractUseCase and
@@ -58,7 +60,7 @@ public sealed class ContractFromTrafficSteps
 
     public ContractFromTrafficSteps()
     {
-        var observedExchanges = new ObservedTrafficExchanges(new ListObservedExchangesUseCase(traffic, traffic, traffic));
+        var observedExchanges = new ObservedTrafficExchanges(new TrafficObservations(traffic, traffic, traffic));
         var teamContracts = new TeamContractSources(
             new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))),
             sources,
@@ -66,7 +68,7 @@ public sealed class ContractFromTrafficSteps
             new RepositoryDeclaration(sources),
             sources,
             sources);
-        var patterns = new PathPatterns(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new RetrieveTeamDictionariesUseCase(decisions)), decisions);
+        var patterns = new PathPatterns(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(decisions, ITeamAiChoicesGateway.None())), decisions);
         confirm = new ConfirmPathPatternUseCase(patterns, decisions, decisions);
         consolidate = new ConsolidateTrafficContractUseCase(
             new TrafficFlows(teamContracts, contractReader, sources, new TeamTrafficMappings(new RetrieveTrafficMappingsUseCase(new NoTrafficMappings()))),

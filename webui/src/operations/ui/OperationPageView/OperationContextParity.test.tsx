@@ -65,7 +65,7 @@ function shown(root: Element): Context {
     blocks: [
       [texts(page, '#operations-title')[0] ?? '', texts(page, '.card .line')[0] ?? ''],
       [texts(page, '.mock code')[0] ?? ''],
-      [texts(operation, 'h3')[0] ?? '', ...texts(operation, 'code.key'), ...crumbs.slice(2)],
+      [...texts(page, '.title .name'), texts(page, '.title h3')[0] ?? '', ...crumbs.slice(2)],
       ...fields,
       ...examples
     ],

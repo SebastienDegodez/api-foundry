@@ -217,6 +217,7 @@ graph TD
   K -.requires.-> T6
   A --> C1
   A --> C2a
+  A --> C2a1
   A --> C2b
   A --> C2c
   A --> C2d
@@ -228,8 +229,9 @@ graph TD
   A --> C4b
   A --> C4c
   A --> C5
-  C1["[ ] {C1} Foundry.Application.Traffic.Published: IObservedTraffic (Exchanges, Window); the query interface and its records live in the Published namespace; a public class of the upstream Application that is not a use case implements it with its ports and the domain (the body of RetrieveObservationWindowUseCase, no entry point); adapters ObservedTrafficExchanges and TrafficObservationWindows call it. test: harness; with it, T4 detects entities and value objects without the nonexistent .ValueObjects. namespace (T4 is vacuous until the first Published)<br/>discovered: ab04bc7<br/>error: src/Foundry.Infrastructure/Design/ObservedTrafficExchanges.cs:11: takes ListObservedExchangesUseCase; TrafficObservationWindows.cs:11: takes RetrieveObservationWindowUseCase"]
-  C2a["[ ] {C2a} Foundry.Application.TeamSpace.Published, generation: GenerationSettings, Dictionaries, Skills, AiChoice; the Retrieve*UseCase without entry point become the implementation; adapters TeamGenerationSettings, TeamDictionaryFiles, TeamSkillFiles, TeamAiChoices rewired. test: harness<br/>discovered: ab04bc7<br/>error: src/Foundry.Infrastructure/Design/TeamGenerationSettings.cs:11, TeamDictionaryFiles.cs:11, TeamSkillFiles.cs:12, TeamAiChoices.cs:11: take Team context use cases"]
+  C1["[x] {C1} Foundry.Application.Traffic.Published: IObservedTraffic (Exchanges, Window); the query interface and its records live in the Published namespace; a public class of the upstream Application that is not a use case implements it with its ports and the domain (the body of RetrieveObservationWindowUseCase, no entry point); adapters ObservedTrafficExchanges and TrafficObservationWindows call it. test: harness; with it, T4 detects entities and value objects without the nonexistent .ValueObjects. namespace (T4 is vacuous until the first Published); Shared may use a Published namespace (src/AGENTS.md §8), so the Shared consumers of the traffic records reference Traffic.Published<br/>discovered: ab04bc7<br/>error: src/Foundry.Infrastructure/Design/ObservedTrafficExchanges.cs:11: takes ListObservedExchangesUseCase; TrafficObservationWindows.cs:11: takes RetrieveObservationWindowUseCase"]
+  C2a["[x] {C2a} Foundry.Application.TeamSpace.Published: ITeamSpaceSettings (Generation, GenerationIfSeeded, Dictionaries, AiChoiceOf) with its records GenerationSettings, DictionaryValues and AiChoice moved there; TeamSpace.TeamSpaceSettings implements it; RetrieveTeamDictionaries and RetrieveAiChoice (no entry point) removed; RetrieveGenerationSettings kept (Cli); adapters TeamGenerationSettings, TeamDictionaryFiles, TeamAiChoices rewired; Skills moved to C2a1. test: harness<br/>discovered: ab04bc7<br/>error: src/Foundry.Infrastructure/Design/TeamGenerationSettings.cs:11, TeamDictionaryFiles.cs:11, TeamAiChoices.cs:11: take Team context use cases"]
+  C2a1["[ ] {C2a1} Skills reach TeamSpace.Published: TeamSkills and its value objects move to Foundry.Domain.SharedKernel (they are read by TeamSpace and Design), then ITeamSkills is published; TeamSkillFiles rewired. test: harness<br/>discovered: ab04bc7<br/>error: src/Foundry.Infrastructure/Design/TeamSkillFiles.cs:12: takes RetrieveTeamSkillsUseCase; Domain.TeamContext.TeamSkills is not a SharedKernel type (T4)"]
   C2b["[ ] {C2b} TeamSpace.Published, choices: DisabledAlgorithms, GherkinMappings, TrafficMappings, DiscardedValues; adapters TeamDisabledAlgorithms, TeamGherkinMappings, TeamTrafficMappings and the read of TeamValueDiscards rewired. test: harness<br/>discovered: ab04bc7<br/>error: src/Foundry.Infrastructure/Design/TeamDisabledAlgorithms.cs:11, TeamGherkinMappings.cs:11, TeamTrafficMappings.cs:11, TeamValueDiscards.cs:12: take Team context use cases"]
   C2c["[ ] {C2c} TeamSpace.Published, repositories and audits: DeclaredContractFiles, RepositoryOwner, PrimarySource, AuditRuleChoices; six adapters of Design, Proposal and ContractAudits rewired. test: harness<br/>discovered: ab04bc7<br/>error: src/Foundry.Infrastructure/Design/TeamDeclaredContractFiles.cs:11, Design/TeamRepositoryOwners.cs:11, Proposals/ProposalRepositoryOwners.cs:11, ContractAudits/TeamDeclaredRepositories.cs:11, TeamPrimarySources.cs:11, TeamAuditRuleChoices.cs:11: take Team context use cases"]
   C2d["[ ] {C2d} TeamSpace.Published, workflow inputs: Links, Transitions; TeamWorkflowInputs calls TeamSpace.Published and Traffic.Published; the confidence threshold rule shared by RetrieveAutomaticAcceptance and RetrieveConfidenceThreshold goes to Domain.TeamContext. test: harness<br/>discovered: ab04bc7<br/>error: src/Foundry.Infrastructure/Design/TeamWorkflowInputs.cs:12: takes five use cases of Team context and Traffic"]
@@ -242,6 +244,7 @@ graph TD
   C4c["[ ] {C4c} Redo of U8b: ContractAudits.Published ContractLinks; port IContractLinkProposals of the branch reused. test: harness<br/>discovered: ab04bc7<br/>error: tests/Foundry.IntegrationTest/Architecture/UseCaseKnownGaps.cs: TakingAUseCase lists PreviewScenarioWorkflowsUseCase, which takes ProposeContractLinksUseCase"]
   C5["[ ] {C5} Foundry.Application.Proposal.Published: ProposedApis and MergedExamples for Catalogue, and the event ProposalItemCorrected of U9h; ProposedApisOfTeamSpaces and ProposalMergedExamples rewired. test: harness<br/>discovered: ab04bc7<br/>error: src/Foundry.Infrastructure/Catalogue/ProposedApisOfTeamSpaces.cs:10: takes ListProposedApisUseCase; ProposalMergedExamples.cs:11: takes ListMergedExamplesUseCase"]
   C2a -.requires.-> C1
+  C2a1 -.requires.-> C2a
   C2b -.requires.-> C2a
   C2c -.requires.-> C2a
   C2d -.requires.-> C2b
@@ -366,7 +369,7 @@ graph TD
   S5 -.requires.-> C4b
   S6 -.requires.-> C5
   S6 -.requires.-> E2
-  class T,T1,T2,T3,T4,T5,T6,T7,C1,C2a,C2b,C2c,C2d,C3a,C3b,C3c,C3d,C4a,C4b,C4c,C5,R,R1a,R1b,R2a,R2b,R3a,R3b,R3c,R4a,R4b,R4c,R5a,R5b,R5c,R6,R7a,R7b,R7c,E,E2,E3,K,K1,K2,K3,M,M1,X,X1,X2 observed
+  class T,T1,T2,T3,T4,T5,T6,T7,C1,C2a,C2a1,C2b,C2c,C2d,C3a,C3b,C3c,C3d,C4a,C4b,C4c,C5,R,R1a,R1b,R2a,R2b,R3a,R3b,R3c,R4a,R4b,R4c,R5a,R5b,R5c,R6,R7a,R7b,R7c,E,E2,E3,K,K1,K2,K3,M,M1,X,X1,X2 observed
   class A1,M2,U7a,U7b,U7c,U7d,U7e,U8a,U8b obsolete
   Y["[ ] {Y} Async: I/O is async end to end with the CancellationToken of the entry point; the Domain stays synchronous and pure; not a prerequisite of the other waves; a port created by another leaf is born async with a CancellationToken last<br/>discovered: 28e0438<br/>error: src/Foundry.Application and src/Foundry.Domain: 135 port interfaces, none returns a Task; 110 adapters, 152 use cases, 99 Api endpoints synchronous; no Ctrl+C token in src/Foundry.Cli/Program.cs:9"]
   YT1["[x] {YT1} Tests only: no blocking wait in src, read in the IL through Mono.Cecil (calls to Task.Wait, Task of T get_Result, TaskAwaiter GetResult), so a property named Result is not a false positive; known gaps the four files below; counter-example fixture that calls GetAwaiter().GetResult(). test: harness<br/>discovered: 28e0438<br/>error: src/Foundry.Infrastructure/Proposal/FileProposalStore.cs:351, TeamContext/DeclarationFiles.cs:41-42, Ai/CopilotCliEngine.cs:123, Ai/OpenAiCompatibleEngine.cs:121 and 257: GetAwaiter().GetResult()"]

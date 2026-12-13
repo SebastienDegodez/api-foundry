@@ -1,3 +1,5 @@
+using Foundry.Application.TeamSpace;
+using Foundry.UnitTest.TeamSpace;
 using Foundry.Application.Design;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Infrastructure.Design;
@@ -23,7 +25,7 @@ public sealed class ListAiEnginesTests
 
     public ListAiEnginesTests()
     {
-        useCase = new ListAiEnginesUseCase(engine, new TeamAiChoices(new RetrieveAiChoiceUseCase(choices)));
+        useCase = new ListAiEnginesUseCase(engine, new TeamAiChoices(new TeamSpaceSettings(new InMemoryTeamFolder(), choices)));
     }
 
     [Fact]

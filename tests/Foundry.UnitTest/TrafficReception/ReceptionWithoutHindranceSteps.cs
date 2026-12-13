@@ -1,5 +1,6 @@
 // Bindings of reception-without-hindrance.feature.
 using Foundry.Application.Shared.Traffic;
+using Foundry.Application.Traffic.Published;
 using Foundry.Application.Traffic;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.Traffic;
@@ -40,7 +41,7 @@ public sealed class ReceptionWithoutHindranceSteps
 
     public ReceptionWithoutHindranceSteps()
     {
-        listObservedExchanges = new ListObservedExchangesUseCase(traffic, traffic, traffic);
+        listObservedExchanges = new ListObservedExchangesUseCase(new TrafficObservations(traffic, traffic, traffic));
         summarizeReception = new SummarizeTrafficReceptionUseCase(traffic, traffic, traffic, traffic);
     }
 
