@@ -1,10 +1,13 @@
 using Foundry.Application.PipelineGeneration;
 using Foundry.Application.Proposal;
+using Foundry.Application.Shared.Proposal;
+using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Design;
 using Foundry.Infrastructure.ApiExamples;
 using Foundry.Infrastructure.Archive;
 using Foundry.Infrastructure.Checks;
 using Foundry.Infrastructure.ContractAudits;
+using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Draws;
 using Foundry.Infrastructure.OpenApi;
 using Foundry.Infrastructure.Plugin;
@@ -36,12 +39,12 @@ internal sealed class GenerationPipeline
             new ParsedDeliveryChecks());
         run = new RunPipelineGenerationUseCase(
             contractReader,
-            teamFolder,
+            new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(teamFolder)),
             new YamlApiExamplesWriter(),
             new RegisteredAlgorithmDeclarations(),
             new DigestDrawSource(),
             proposals,
-            proposals,
+            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             gate,
             new ZipArchiveWriter(),
             new YamlContractOutlines());

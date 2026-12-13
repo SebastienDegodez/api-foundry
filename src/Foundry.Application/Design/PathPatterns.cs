@@ -23,10 +23,10 @@ public sealed class PathPatterns
     private readonly Sources sources;
 
     public PathPatterns(
-        ListTeamContractsUseCase teamContracts,
+        TeamContractSources teamContracts,
         IContractReaderGateway contractReader,
         IObservedExchanges observedExchanges,
-        RetrieveTeamDictionariesUseCase dictionaries,
+        ITeamDictionaries dictionaries,
         IPathDecisionJournalGateway journal)
     {
         contracts = new TeamRestContracts(teamContracts, contractReader);
@@ -67,7 +67,7 @@ public sealed class PathPatterns
     {
         try
         {
-            return new NamingDictionaries(sources.Dictionaries.Retrieve(teamSpaceId)
+            return new NamingDictionaries(sources.Dictionaries.Of(teamSpaceId)
                 .Select(dictionary => new NamingDictionaryFile(dictionary.Name, new DictionaryEntries(dictionary.Field, dictionary.Values))));
         }
         catch (Foundry.Domain.TeamContext.DictionaryNotReadableException)
@@ -78,5 +78,5 @@ public sealed class PathPatterns
 
     /// <summary>What the patterns read besides the contracts: the exchanges, the dictionaries and the journal.</summary>
     private sealed record Sources(
-        IObservedExchanges ObservedExchanges, RetrieveTeamDictionariesUseCase Dictionaries, IPathDecisionJournalGateway Journal);
+        IObservedExchanges ObservedExchanges, ITeamDictionaries Dictionaries, IPathDecisionJournalGateway Journal);
 }

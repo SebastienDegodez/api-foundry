@@ -54,7 +54,7 @@ public sealed class AuditContractUseCaseTests
             new KeptAudits([new ContractAudited(audit, DateTimeOffset.UnixEpoch)], null),
             new ApiOwnership(microcks, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(new Bindings()))),
             new TeamDeclaredRepositories(new RetrieveDeclaredContractFilesUseCase(new Setups(null))),
-            new RetrievePrimarySourceUseCase(new GitSource())));
+            new TeamPrimarySources(new RetrievePrimarySourceUseCase(new GitSource()))));
 
         Assert.Equal(audit, retrieve.Retrieve(Payments, "microcks:Payment API-2.1.yaml").Audit);
         Assert.Throws<ContractAuditNotFoundException>(() => retrieve.Retrieve(Payments, "git:payment-api.yaml"));
@@ -106,7 +106,7 @@ public sealed class AuditContractUseCaseTests
             audits,
             new ApiOwnership(new MicrocksWith(), new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(new Bindings(bindings)))),
             new TeamDeclaredRepositories(new RetrieveDeclaredContractFilesUseCase(new Setups(declared))),
-            new RetrievePrimarySourceUseCase(new GitSource()));
+            new TeamPrimarySources(new RetrievePrimarySourceUseCase(new GitSource())));
     }
 
     private static TeamBinding Binding(TeamSpaceId team, string pattern) => new(team, new RepositoryScope(Forge.GitHub, pattern));

@@ -16,6 +16,7 @@ using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.TeamSpace;
 using Foundry.UnitTest.TrafficReception;
 using Reqnroll;
+using Foundry.Infrastructure.Design;
 
 namespace Foundry.UnitTest.TrafficDeduplication;
 
@@ -47,8 +48,8 @@ public sealed class TrafficDeduplicationSteps
         proposeTrafficExamples = new ProposeTrafficExamplesUseCase(
             trafficCandidates,
             new DisplayNameApiExamplesWriter(),
-            new SubmitProposalUseCase(proposals),
-            new RetrieveGenerationSettingsUseCase(new InMemoryTeamFolder()),
+            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
+            new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(new InMemoryTeamFolder())),
             new SeededDrawSource());
         retrieveProposal = new RetrieveProposalUseCase(proposals);
     }

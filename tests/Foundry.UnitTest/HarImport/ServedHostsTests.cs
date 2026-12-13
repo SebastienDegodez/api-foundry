@@ -21,7 +21,7 @@ public sealed class ServedHostsTests
         contracts.ImportApi(Pastry, Contract);
         var servers = new InMemoryContractServers();
         servers.ServeAt(Contract.Name, " ", "Api-Pastry.Preprod.Local");
-        var teamContracts = new ListTeamContractsUseCase(
+        var teamContracts = new TeamContractSources(
             new ApiOwnership(contracts, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(contracts))), contracts,
             new TeamDeclaredContractFiles(new RetrieveDeclaredContractFilesUseCase(contracts)), new RepositoryDeclaration(contracts), contracts, contracts);
 

@@ -199,3 +199,12 @@ Feature: Voir les écarts au niveau du champ
     When le Collector de payments-team exporte une création de commande de « orders-svc » dont « metadata » porte « source » et « channel », répondue 201
     And Inès ouvre les écarts de payments-team
     Then « POST /orders » d'Order API 1.3 ne diverge pas
+
+  @hostile
+  Scenario: S19_Un contrat dont la comparaison échoue est absent de la liste des écarts, les autres y figurent
+    Given Legacy API 1.0, importée dans Microcks, dont l'opération « legacy » n'a ni méthode ni chemin, rattachée au flux « legacy-svc »
+    When le Collector de payments-team exporte 40 créations de commande de « orders-svc », dont 12 répondues avec le statut « SHIPPED »
+    And le Collector de payments-team exporte 2 appels « GET /legacy » du flux « legacy-svc »
+    And Inès ouvre les écarts de payments-team
+    Then l'écart « 201 · status » est « value-outside-enum », cassant, de niveau erreur, dans 12 appels sur 40
+    And aucun écart de Legacy API 1.0 n'apparaît

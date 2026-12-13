@@ -15,6 +15,7 @@ using Foundry.Domain.TeamSpace;
 using Foundry.UnitTest.Design;
 using Foundry.UnitTest.NominalExamples;
 using Reqnroll;
+using Foundry.Infrastructure.Design;
 
 namespace Foundry.UnitTest.TeamSpace;
 
@@ -44,10 +45,10 @@ public sealed class TeamSpaceSteps
         retrieveSeed = new RetrieveGenerationSeedUseCase(teamFolder);
         listDictionaries = new ListDictionariesUseCase(teamFolder);
         generateExamples = new GenerateExamplesUseCase(
-            new RetrieveGenerationSettingsUseCase(teamFolder),
+            new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(teamFolder)),
             contractReader,
             new ExamplesEchoWriter(),
-            new SubmitProposalUseCase(proposals),
+            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             AlgorithmCatalog.Of([]),
             new SeededDrawSource());
         retrieveProposal = new RetrieveProposalUseCase(proposals);

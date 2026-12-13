@@ -114,12 +114,12 @@ public sealed class ArazzoExamplesSteps
         var sources = new InMemorySources();
         completed = new GenerateArazzoExamplesUseCase(
             new ApiChangeRights(new ApiOwnership(sources, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(sources))), contractReader),
-            new RetrieveGenerationSettingsUseCase(folder),
+            new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(folder)),
             arazzo,
             new PreparedWorkflowContracts(orderApi.Contract),
             contractReader,
             new WrittenExamples(this),
-            new SubmitProposalUseCase(proposals),
+            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             new SeededDrawSource()).Generate(new GenerateArazzoExamplesCommand(Proposal.Value, PaymentsTeam, Contract, new ArazzoDocument(arazzo.File, "arazzo: 1.1.0")));
     }
 

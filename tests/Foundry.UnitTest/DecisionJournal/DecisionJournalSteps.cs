@@ -10,6 +10,7 @@ using Foundry.Domain.SharedKernel;
 using Foundry.UnitTest.DeliveryPreview;
 using Foundry.UnitTest.NominalExamples;
 using Reqnroll;
+using Foundry.Infrastructure.Design;
 
 namespace Foundry.UnitTest.DecisionJournal;
 

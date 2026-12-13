@@ -21,6 +21,16 @@ internal sealed class CoverageTraffic : TimeProvider, IExchangeLog, ITeamTraffic
     public void Export(TeamSpaceId teamSpaceId, string service, IEnumerable<Call> calls, TimeSpan ago) =>
         Append(teamSpaceId, new ReceivedTraffic(Now - ago, new Spans([.. calls.Select(call => Span(service, call))]).Receive(BodyAttributes.Standard())));
 
+    /// <summary>One HAR file a person imported, its calls kept as the import keeps them: no flow, no trace.</summary>
+    public void ImportHar(TeamSpaceId teamSpaceId, IEnumerable<Call> calls) =>
+        Append(teamSpaceId, new ReceivedTraffic(Now, new Reception(
+            new Exchanges(calls.Select(call => Exchange.Imported(
+                new ExchangeRequest(
+                    new RequestLine(new Foundry.Domain.Traffic.HttpMethod(call.Method), new RequestTarget(call.Path, call.Query)),
+                    new HttpMessage(new Headers([]), null)),
+                new ExchangeResponse(new StatusCode(call.Status), new HttpMessage(new Headers([]), new MessageBody("{}")))))),
+            new IgnoredSpans(0))));
+
     private static Span Span(string service, Call call)
     {
         var attributes = new Dictionary<string, string>

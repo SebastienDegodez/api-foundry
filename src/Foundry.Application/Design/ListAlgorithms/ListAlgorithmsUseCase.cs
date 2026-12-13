@@ -1,4 +1,3 @@
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using static Foundry.Application.Design.AlgorithmListViewModel;
@@ -11,11 +10,11 @@ namespace Foundry.Application.Design;
 /// Isolation). Only the algorithms of the techniques a person selects can be switched off; the others are always on, and a
 /// name that switches nothing off is reported, not ignored. It changes nothing.
 /// </summary>
-public sealed class ListAlgorithmsUseCase(AlgorithmCatalog catalog, RetrieveDisabledAlgorithmsUseCase disabled)
+public sealed class ListAlgorithmsUseCase(AlgorithmCatalog catalog, IDisabledAlgorithms disabled)
 {
     public AlgorithmListViewModel Handle(ListAlgorithmsQuery query)
     {
-        var off = disabled.Handle(new RetrieveDisabledAlgorithmsQuery(query.TeamSpaceId));
+        var off = disabled.Of(query.TeamSpaceId);
         var builtIn = BuiltInAlgorithms.References();
         List<AlgorithmReference> references = [.. builtIn, .. catalog.Algorithms().Where(reference => !builtIn.Contains(reference))];
         return new AlgorithmListViewModel(
