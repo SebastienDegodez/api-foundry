@@ -9,7 +9,7 @@ namespace Foundry.Application.Proposal;
 /// else <see cref="ScenarioWorkflowOutdatedException"/>, and only when it passes the checks of E1.10 (<c>DeliveryBlocked</c>).
 /// Nothing is written.
 /// </summary>
-public sealed class DownloadTrafficWorkflowUseCase(IWorkflowComposition composition, IDeliveryChecks checks)
+public sealed class DownloadTrafficWorkflowUseCase(ITrafficWorkflowComposition composition, IDeliveryChecks checks)
 {
     public ScenarioWorkflowFile Download(DownloadTrafficWorkflowQuery query)
     {
@@ -17,7 +17,7 @@ public sealed class DownloadTrafficWorkflowUseCase(IWorkflowComposition composit
             .Select(view => view.Workflow)
             .Where(view => view.WorkflowId == query.WorkflowId)
             .Where(view => view.Built)
-            .FirstOrDefault(view => ContentDigest.Sha256(view.Document) == query.Previewed) ?? throw new ScenarioWorkflowOutdatedException(query.WorkflowId);
+            .FirstOrDefault(view => ContentDigest.Of(view.Document).Value == query.Previewed) ?? throw new ScenarioWorkflowOutdatedException(query.WorkflowId);
         var delivery = new WorkflowDelivery(workflow, query.Contract);
         delivery.Candidate().CheckedWith(checks);
         return new ScenarioWorkflowFile(delivery.FileName(), workflow.Document);

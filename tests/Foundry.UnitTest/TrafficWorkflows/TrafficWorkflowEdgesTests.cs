@@ -1,5 +1,6 @@
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Design;
+using Foundry.Infrastructure.Proposals;
 using System.Globalization;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
@@ -33,7 +34,7 @@ public sealed class TrafficWorkflowEdgesTests
 
     private readonly CorrelatedTraffic traffic = new();
     private readonly CorrectionSources sources = new();
-    private readonly TrafficWorkflowsOfDesign compose;
+    private readonly TrafficWorkflowComposition composition;
 
     public TrafficWorkflowEdgesTests()
     {
@@ -42,11 +43,11 @@ public sealed class TrafficWorkflowEdgesTests
         var orderApi = new OrderApiWorkflowContract();
         orderApi.Operation("POST /orders", "createOrder", 201, ["commande-creee"], "getOrder orderId=$response.body#/id");
         orderApi.Operation("GET /orders/{orderId}", "getOrder", 200, ["commande-relue"], string.Empty);
-        compose = new TrafficWorkflowsOfDesign(
+        composition = new TrafficWorkflowComposition(new TrafficWorkflowsOfDesign(
             new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), reader),
             new PreparedWorkflowContracts(orderApi.Contract),
             new FlatWorkflowDocuments(),
-            TeamInputs.Of(Team, new ClaireLinks(Team), new Foundry.UnitTest.TeamSpace.InMemoryTeamFolder(), traffic));
+            TeamInputs.Of(Team, new ClaireLinks(Team), new Foundry.UnitTest.TeamSpace.InMemoryTeamFolder(), traffic)));
     }
 
     [Fact]
@@ -116,7 +117,7 @@ public sealed class TrafficWorkflowEdgesTests
     [Fact]
     public void ADownloadOfAWorkflowNoPreviewGaveIsOutdated()
     {
-        var download = new DownloadTrafficWorkflowUseCase(new WorkflowCompositionDouble(null, compose), new ScriptedDeliveryChecks());
+        var download = new DownloadTrafficWorkflowUseCase(composition, new ScriptedDeliveryChecks());
 
         var outdated = Assert.Throws<ScenarioWorkflowOutdatedException>(() => download.Download(
             new DownloadTrafficWorkflowQuery(Team, Contract, new CorrelationView("", true), "traffic-createorder", new string('0', 64))));
@@ -134,13 +135,13 @@ public sealed class TrafficWorkflowEdgesTests
         var checks = new ScriptedDeliveryChecks();
         checks.Finds(DeliveryCheck.ArazzoValid, new CheckFinding(FindingReason.SchemaViolation, workflow.File, "steps"));
 
-        var blocked = Assert.Throws<DeliveryBlockedException>(() => new DownloadTrafficWorkflowUseCase(new WorkflowCompositionDouble(null, compose), checks).Download(
-            new DownloadTrafficWorkflowQuery(Team, Contract, correlation, workflow.WorkflowId, ContractCorrections.Digest(workflow.Document))));
+        var blocked = Assert.Throws<DeliveryBlockedException>(() => new DownloadTrafficWorkflowUseCase(composition, checks).Download(
+            new DownloadTrafficWorkflowQuery(Team, Contract, correlation, workflow.WorkflowId, ContentDigest.Of(workflow.Document).Value)));
         Assert.Equal([DeliveryCheck.ArazzoValid], blocked.Failed().Select(result => result.Check));
     }
 
     private Application.Shared.Design.TrafficWorkflows Build(CorrelationView correlation) =>
-        compose.Compose(Team, Contract, correlation);
+        composition.Traffic(Team, Contract, correlation);
 
     private void Export(params Span[] spans) =>
         traffic.Append(Team, new ReceivedTraffic(DateTimeOffset.Parse("2026-12-04T09:00:00Z", CultureInfo.InvariantCulture), new Spans(spans).Receive(BodyAttributes.Standard())));

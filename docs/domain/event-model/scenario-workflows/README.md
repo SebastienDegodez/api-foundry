@@ -25,7 +25,7 @@ timeline
 
 ## Compose the workflows of the scenarios
 
-Context: Test design. Trigger: Proposal and decision, through its port `IWorkflowComposition`, answered by the published query of Test design (`Foundry.Application.Design.Published`), when a person builds the workflows of a contract from the team's feature files (Workflows screen, zone 1, « Build from Gherkin »). Before composing, Test design checks that the team may change the API of the contract (API ownership) and asks Team context for the Gherkin mappings ([Gherkin scenarios](../gherkin-scenarios/README.md#give-a-gherkin-generation-the-teams-mappings)).
+Context: Test design. Trigger: Proposal and decision, through its port `IScenarioWorkflowComposition`, answered by the published query of Test design (`Foundry.Application.Design.Published`), when a person builds the workflows of a contract from the team's feature files (Workflows screen, zone 1, « Build from Gherkin »). Before composing, Test design checks that the team may change the API of the contract (API ownership) and asks Team context for the Gherkin mappings ([Gherkin scenarios](../gherkin-scenarios/README.md#give-a-gherkin-generation-the-teams-mappings)).
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |

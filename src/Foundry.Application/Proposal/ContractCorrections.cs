@@ -29,9 +29,6 @@ public sealed class ContractCorrections(ClassifyCompatibilityUseCase classify, I
             words(languages.Of(teamSpaceId), correction, compatibility));
     }
 
-    /// <summary>The SHA-256 of a corrected text, in hexadecimal: what a preview shows and the pull request must still hold.</summary>
-    public static string Digest(string revised) => ContentDigest.Sha256(revised);
-
     /// <summary>
     /// The digest of a prepared correction: of its corrected text and of the repository, branch and file path its pull
     /// request would target, so that a preview of the same text for another target never opens a pull request there.
@@ -41,7 +38,7 @@ public sealed class ContractCorrections(ClassifyCompatibilityUseCase classify, I
         var target = prepared.Correction.Branch is { } @base
             ? @base.Repository.Forge.Identifier + "\n" + @base.Repository.Value + "\n" + @base.Branch.Value
             : string.Empty;
-        return Digest(target + "\n" + prepared.Path.Value + "\n" + prepared.Correction.Revised);
+        return ContentDigest.Of(target + "\n" + prepared.Path.Value + "\n" + prepared.Correction.Revised).Value;
     }
 
     /// <summary>A contract correction ready for its preview or its pull request.</summary>

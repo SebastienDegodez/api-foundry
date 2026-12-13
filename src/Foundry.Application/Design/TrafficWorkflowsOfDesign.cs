@@ -32,7 +32,7 @@ public sealed class TrafficWorkflowsOfDesign(
             new ContractDocument(contract.Name, contract.Content),
             new CorrelationView(correlation.Header, correlation.TraceFallback)));
 
-    public TrafficWorkflows Compose(TeamSpaceId teamSpaceId, ContractDocument contract, CorrelationView correlation)
+    private TrafficWorkflows Compose(TeamSpaceId teamSpaceId, ContractDocument contract, CorrelationView correlation)
     {
         rights.RequireChangeOf(teamSpaceId, contract);
         var rule = new CorrelationRule(CorrelationHeader.Of(correlation.Header), TraceFallbackExtensions.Of(correlation.TraceFallback));

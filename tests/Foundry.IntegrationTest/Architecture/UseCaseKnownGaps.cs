@@ -27,7 +27,6 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Proposal.PreviewContractCorrectionUseCase",
         "Foundry.Application.Proposal.PreviewContractUpdateUseCase",
         "Foundry.Application.Proposal.PreviewScenarioWorkflowsUseCase",
-        "Foundry.Application.Proposal.PreviewTrafficContractUseCase",
         "Foundry.Application.Shared.Design.RetrieveChangeableImportedContractUseCase",
     ];
 

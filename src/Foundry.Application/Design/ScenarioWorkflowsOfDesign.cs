@@ -28,13 +28,13 @@ public sealed class ScenarioWorkflowsOfDesign(
     private const string Gherkin = "gherkin";
     private const string StateTransitions = "state-transitions";
 
-    public PublishedScenarioWorkflows ScenarioWorkflowsOf(TeamSpaceId teamSpaceId, PublishedContractDocument contract, IReadOnlyList<PublishedFeatureDocument> features) =>
+    public PublishedScenarioWorkflows ScenarioWorkflowsOf(TeamSpaceId teamSpaceId, PublishedContractDocument contract, ValueList<PublishedFeatureDocument> features) =>
         PublishedWorkflowViews.Scenario(Compose(
             teamSpaceId,
             new ContractDocument(contract.Name, contract.Content),
             features.Select(feature => new FeatureDocument(feature.Path, feature.Content)).ToValueList()));
 
-    public ScenarioWorkflows Compose(TeamSpaceId teamSpaceId, ContractDocument contract, ValueList<FeatureDocument> documents)
+    private ScenarioWorkflows Compose(TeamSpaceId teamSpaceId, ContractDocument contract, ValueList<FeatureDocument> documents)
     {
         rights.RequireChangeOf(teamSpaceId, contract);
         var read = features.Read(documents);

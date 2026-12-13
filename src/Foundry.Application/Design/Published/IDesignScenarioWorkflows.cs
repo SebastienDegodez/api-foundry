@@ -9,5 +9,5 @@ namespace Foundry.Application.Design.Published;
 /// </summary>
 public interface IDesignScenarioWorkflows
 {
-    PublishedScenarioWorkflows ScenarioWorkflowsOf(TeamSpaceId teamSpaceId, PublishedContractDocument contract, IReadOnlyList<PublishedFeatureDocument> features);
+    PublishedScenarioWorkflows ScenarioWorkflowsOf(TeamSpaceId teamSpaceId, PublishedContractDocument contract, ValueList<PublishedFeatureDocument> features);
 }

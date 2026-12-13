@@ -20,7 +20,7 @@ timeline
 
 ## Compose the workflows of the correlated traffic
 
-Context: Test design. Trigger: Proposal and decision, through its port `IWorkflowComposition`, answered by the published query of Test design (`Foundry.Application.Design.Published`), when a person builds the workflows of a contract from the team's traffic (Workflows screen, zone 1, « Build from traffic », with the correlation of zone 4). Before composing, Test design checks that the team may change the API of the contract (API ownership).
+Context: Test design. Trigger: Proposal and decision, through its port `ITrafficWorkflowComposition`, answered by the published query of Test design (`Foundry.Application.Design.Published`), when a person builds the workflows of a contract from the team's traffic (Workflows screen, zone 1, « Build from traffic », with the correlation of zone 4). Before composing, Test design checks that the team may change the API of the contract (API ownership).
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
