@@ -1,5 +1,6 @@
 using Foundry.Application.PipelineGeneration;
 using Foundry.Application.Proposal;
+using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Design;
 using Foundry.Infrastructure.ApiExamples;
@@ -43,7 +44,7 @@ internal sealed class GenerationPipeline
             new RegisteredAlgorithmDeclarations(),
             new DigestDrawSource(),
             proposals,
-            proposals,
+            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             gate,
             new ZipArchiveWriter(),
             new YamlContractOutlines());

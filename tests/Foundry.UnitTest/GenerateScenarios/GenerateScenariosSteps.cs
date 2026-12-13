@@ -56,7 +56,7 @@ public sealed class GenerateScenariosSteps
                 contractReader,
                 scenarioLinks,
                 new ApiDisplayNameWriter(),
-                new SubmitProposalUseCase(proposals),
+                new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
                 new SeededDrawSource()));
     }
 

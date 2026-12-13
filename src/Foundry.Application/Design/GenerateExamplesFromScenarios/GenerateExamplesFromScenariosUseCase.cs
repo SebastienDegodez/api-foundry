@@ -21,7 +21,7 @@ public sealed class GenerateExamplesFromScenariosUseCase(
     IContractReaderGateway contractReader,
     ScenarioLinks scenarioLinks,
     IApiExamplesWriterGateway apiExamplesWriter,
-    SubmitProposalUseCase submitProposal,
+    IProposalSubmissions submitProposal,
     IDrawSource draws)
 {
     public void Generate(GenerateExamplesFromScenariosCommand command)
@@ -39,7 +39,7 @@ public sealed class GenerateExamplesFromScenariosUseCase(
                 .With(TeamDictionaryDrafts.Memory(settings, draws)));
         var slug = ApiSlug.Of(api);
         var file = new SubmittedFile(new ExamplesFileName(slug).Path(), apiExamplesWriter.Write(api, examples.Valid()));
-        submitProposal.Handle(new SubmitProposalCommand(
+        submitProposal.Submit(new SubmitProposalCommand(
             command.ProposalId,
             command.TeamSpaceId,
             api.Name.Value,

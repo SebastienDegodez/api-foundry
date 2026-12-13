@@ -55,7 +55,7 @@ public sealed partial class LlmSimulationSteps
             new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(SeededTeamFolder())),
             contractReader,
             writer,
-            new SubmitProposalUseCase(proposals),
+            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             AlgorithmCatalog.Of([]),
             new SeededDrawSource());
         retrieveProposal = new RetrieveProposalUseCase(proposals);

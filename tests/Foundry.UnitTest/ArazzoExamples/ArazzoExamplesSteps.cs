@@ -124,7 +124,7 @@ public sealed class ArazzoExamplesSteps
             new PreparedWorkflowContracts(orderApi.Contract),
             contractReader,
             new WrittenExamples(this),
-            new SubmitProposalUseCase(proposals),
+            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             new SeededDrawSource());
         try
         {
