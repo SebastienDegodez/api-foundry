@@ -88,7 +88,7 @@ graph TD
   U5 --> U5f
   U5g["[x] {U5g} Port Application/Design/ITeamValueDiscards: Discarded(TeamSpaceId) and Discard(TeamSpaceId, value) (case C); adapter Infrastructure/Design asks RetrieveDiscardedValuesUseCase and DiscardTeamValueUseCase; ListDictionaryProposalsUseCase, DiscardObservedValueUseCase take it. test: harness<br/>discovered: 560b3c5<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:77: ListDictionaryProposalsUseCase, DiscardObservedValueUseCase take RetrieveDiscardedValuesUseCase and DiscardTeamValueUseCase"]
   U5 --> U5g
-  U5h["[ ] {U5h} Port Application/Shared/ContractAudits/IAuditRuleChoices: AuditRuleChoices Of(TeamSpaceId); adapter asks RetrieveAuditRuleChoicesUseCase; TeamRulesets takes it. test: harness<br/>discovered: 560b3c5<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:77: Shared/ContractAudits/TeamRulesets.cs:14 takes RetrieveAuditRuleChoicesUseCase"]
+  U5h["[x] {U5h} Port Application/Shared/ContractAudits/IAuditRuleChoices: AuditRuleChoices Of(TeamSpaceId); adapter asks RetrieveAuditRuleChoicesUseCase; TeamRulesets takes it. test: harness<br/>discovered: 560b3c5<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:77: Shared/ContractAudits/TeamRulesets.cs:14 takes RetrieveAuditRuleChoicesUseCase"]
   U5 --> U5h
   U5i["[ ] {U5i} Port Application/Shared/ContractAudits/IPrimarySources: Of(TeamSpaceId); adapter asks RetrievePrimarySourceUseCase; OwnedAudits and ListContractSourcesUseCase take it. test: harness<br/>discovered: 560b3c5<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:77: OwnedAudits.cs:16, ListContractSourcesUseCase.cs:21 take RetrievePrimarySourceUseCase"]
   U5 --> U5i

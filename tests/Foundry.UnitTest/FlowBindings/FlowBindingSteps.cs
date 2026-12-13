@@ -79,7 +79,7 @@ public sealed class FlowBindingSteps
         auditContracts = new AuditContractsUseCase(
             new DesignTeamContracts(new ListTeamContractsUseCase(teamContracts)),
             sources,
-            new TeamRulesets(new RetrieveAuditRuleChoicesUseCase(new NoAuditRuleChoices())),
+            new TeamRulesets(new TeamAuditRuleChoices(new RetrieveAuditRuleChoicesUseCase(new NoAuditRuleChoices()))),
             new StoppedClock(),
             sources,
             ownedAudits,
