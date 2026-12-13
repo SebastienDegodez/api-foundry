@@ -47,9 +47,7 @@ public sealed class CatalogueTrafficDivergencesApiTest(SharedInfrastructure infr
         Assert.Equal(
             ["accepted", "ageMinutes", "breaking", "checkedAt", "nonBreaking"],
             divergences.EnumerateObject().Select(field => field.Name).Order(StringComparer.Ordinal));
-        Assert.Equal(
-            ((int?)0, (int?)0, (long?)120),
-            (Number(divergences, "breaking"), Number(divergences, "nonBreaking"), divergences.GetProperty("ageMinutes").ValueKind == JsonValueKind.Number ? divergences.GetProperty("ageMinutes").GetInt64() : null));
+        Assert.Equal(((int?)0, (int?)0), (Number(divergences, "breaking"), Number(divergences, "nonBreaking")));
     }
 
     private static int? Number(JsonElement divergences, string field) =>

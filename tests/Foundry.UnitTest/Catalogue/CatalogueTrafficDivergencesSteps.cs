@@ -101,7 +101,7 @@ public sealed partial class CatalogueTrafficDivergencesSteps
         Count(name, LastHour, 0, 0);
     }
 
-    [Given(@"^les comptes de trafic de recette d'(\S+) des 7 derniers jours montrent (\d+) écarts? cassants? et (\d+) non cassants avec le contrat, aucun accepté, la dernière tranche d'une heure lue datant de (\d+) minutes$")]
+    [Given(@"^les comptes de trafic de recette d'(\S+) des 7 derniers jours montrent (\d+) écarts? cassants? et (\d+) non cassants(?: avec le contrat, aucun accepté)?, la dernière tranche d'une heure lue datant de (\d+) minutes$")]
     public void TheCountsShowDivergences(string name, int breaking, int nonBreaking, int minutes)
     {
         moment = LastHour + TimeSpan.FromMinutes(minutes);
@@ -163,7 +163,7 @@ public sealed partial class CatalogueTrafficDivergencesSteps
         Assert.DoesNotContain(answer, text => text.Contains("score", StringComparison.OrdinalIgnoreCase));
     }
 
-    [Then(@"^ni (\S+) ni (\d+) n'apparaissent dans ce que le catalogue renvoie à Karim$")]
+    [Then(@"^ni (\S+) ni (\d+) n'apparaissent dans ce que le catalogue montre et envoie à Karim$")]
     public void NoValueReachesKarim(string orderId, string amount)
     {
         Assert.Equal([orderId, amount], observedValues);

@@ -25,7 +25,7 @@ Feature: Karim voit sur chaque carte du catalogue les écarts contrat / trafic d
     And un appel de recette d'acme-orders portait orderId ord_7Kp2 et amount 2500
     When Karim, de checkout-team, ouvre le catalogue
     Then la carte d'acme-orders affiche « 1 écart cassant · 3 non cassants · vérifié il y a 40 min »
-    And ni ord_7Kp2 ni 2500 n'apparaissent dans ce que le catalogue renvoie à Karim
+    And ni ord_7Kp2 ni 2500 n'apparaissent dans ce que le catalogue montre et envoie à Karim
 
   @AC-03 @edge-case
   Scenario: S3_Karim lit « pas de trafic observé » sur la carte d'une API dont aucun appel n'a été compté
@@ -45,7 +45,7 @@ Feature: Karim voit sur chaque carte du catalogue les écarts contrat / trafic d
   @AC-07 @edge-case
   Scenario: S5_Karim voit compté l'écart qu'orders-team a accepté, et la carte le précise
     Given acme-orders v1.2.0, d'orders-team, importée dans Microcks
-    And les comptes de trafic de recette d'acme-orders des 7 derniers jours montrent 1 écart cassant et 3 non cassants avec le contrat, aucun accepté, la dernière tranche d'une heure lue datant de 40 minutes
+    And les comptes de trafic de recette d'acme-orders des 7 derniers jours montrent 1 écart cassant et 3 non cassants, la dernière tranche d'une heure lue datant de 40 minutes
     And orders-team a accepté l'un des écarts non cassants d'acme-orders en ignorant sa règle pour acme-orders
     When Karim ouvre le catalogue
     Then la carte d'acme-orders affiche « 1 écart cassant · 3 non cassants, dont 1 accepté · vérifié il y a 40 min »
