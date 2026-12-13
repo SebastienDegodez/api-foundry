@@ -36,7 +36,7 @@ public sealed class RunPipelineGenerationUseCase
     /// </summary>
     public RunPipelineGenerationUseCase(
         IContractReaderGateway contractReader,
-        ITeamFolderGateway teamFolder,
+        IGenerationSettings generationSettings,
         IApiExamplesWriterGateway apiExamplesWriter,
         IAlgorithmDeclarationsGateway algorithms,
         IDrawSource draws,
@@ -48,7 +48,7 @@ public sealed class RunPipelineGenerationUseCase
     {
         inspect = new InspectContractUseCase(contractReader);
         generate = new GenerateExamplesUseCase(
-            new RetrieveGenerationSettingsUseCase(teamFolder),
+            generationSettings,
             contractReader,
             apiExamplesWriter,
             new SubmitProposalUseCase(unitOfWork),

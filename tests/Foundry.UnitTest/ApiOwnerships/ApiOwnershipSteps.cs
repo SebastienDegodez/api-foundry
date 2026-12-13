@@ -65,7 +65,7 @@ public sealed partial class ApiOwnershipSteps
         var owned = new OwnedAudits(sources, ownership, new TeamDeclaredRepositories(declaredFiles), primary);
         listImportedApis = new ListImportedApisUseCase(ownership);
         generateExamples = new GenerateExamplesUseCase(
-            new RetrieveGenerationSettingsUseCase(teamFolder),
+            new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(teamFolder)),
             contractReader,
             new ExamplesNamedAfterTheApi(),
             new SubmitProposalUseCase(proposals),
@@ -77,7 +77,7 @@ public sealed partial class ApiOwnershipSteps
         proposeScenarioExamples = new ProposeScenarioExamplesUseCase(
             rights,
             new GenerateExamplesFromScenariosUseCase(
-                new RetrieveGenerationSettingsUseCase(teamFolder),
+                new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(teamFolder)),
                 contractReader,
                 new ScenarioLinks(new RetrieveGherkinMappingsUseCase(new NoMappings()), new NoScenarioRead()),
                 new ExamplesNamedAfterTheApi(),

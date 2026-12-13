@@ -60,7 +60,7 @@ internal sealed class GenerateExamplesBuilder(ITeamFolderGateway teamFolder, ICo
 
     internal GenerateExamplesUseCase Build() =>
         new(
-            new RetrieveGenerationSettingsUseCase(teamFolder),
+            new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(teamFolder)),
             contractReader,
             writer,
             new SubmitProposalUseCase(proposals),

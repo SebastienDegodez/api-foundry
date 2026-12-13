@@ -20,7 +20,7 @@ namespace Foundry.Application.Design;
 /// </summary>
 public sealed class GenerateExamplesUseCase
 {
-    private readonly RetrieveGenerationSettingsUseCase retrieveSettings;
+    private readonly IGenerationSettings generationSettings;
     private readonly IContractReaderGateway contractReader;
     private readonly IApiExamplesWriterGateway apiExamplesWriter;
     private readonly SubmitProposalUseCase submitProposal;
@@ -29,14 +29,14 @@ public sealed class GenerateExamplesUseCase
     private readonly AiGapFilling aiGapFilling;
 
     public GenerateExamplesUseCase(
-        RetrieveGenerationSettingsUseCase retrieveSettings,
+        IGenerationSettings generationSettings,
         IContractReaderGateway contractReader,
         IApiExamplesWriterGateway apiExamplesWriter,
         SubmitProposalUseCase submitProposal,
         AlgorithmCatalog catalog,
         IDrawSource draws)
         : this(
-            retrieveSettings,
+            generationSettings,
             contractReader,
             apiExamplesWriter,
             submitProposal,
@@ -58,7 +58,7 @@ public sealed class GenerateExamplesUseCase
     /// and the skills it leaves out and what it could not keep told to <paramref name="log"/>.
     /// </summary>
     public GenerateExamplesUseCase(
-        RetrieveGenerationSettingsUseCase retrieveSettings,
+        IGenerationSettings generationSettings,
         IContractReaderGateway contractReader,
         IApiExamplesWriterGateway apiExamplesWriter,
         SubmitProposalUseCase submitProposal,
@@ -71,7 +71,7 @@ public sealed class GenerateExamplesUseCase
         IAiOutputsGateway aiOutputs,
         IGapFillingLog log)
     {
-        this.retrieveSettings = retrieveSettings;
+        this.generationSettings = generationSettings;
         this.contractReader = contractReader;
         this.apiExamplesWriter = apiExamplesWriter;
         this.submitProposal = submitProposal;
@@ -82,7 +82,7 @@ public sealed class GenerateExamplesUseCase
 
     public void Generate(GenerateExamplesCommand command)
     {
-        var settings = retrieveSettings.Retrieve(command.TeamSpaceId);
+        var settings = generationSettings.Of(command.TeamSpaceId);
         var contract = contractReader.Read(command.Contract);
         var api = contract.Api;
         var dictionaries = TeamDictionaryDrafts.Dictionaries(settings, draws);

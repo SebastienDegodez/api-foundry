@@ -16,6 +16,7 @@ using Foundry.UnitTest.Design;
 using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.TeamSpace;
 using Reqnroll;
+using Foundry.Infrastructure.Design;
 
 namespace Foundry.UnitTest.BoundariesPartitions;
 
@@ -61,7 +62,7 @@ public sealed class BoundariesPartitionsSteps
     {
         var catalog = new LoadAlgorithmCatalogUseCase(InMemoryAlgorithmDeclarations.OfTheCore()).Handle(new LoadAlgorithmCatalogQuery());
         var generateExamples = new GenerateExamplesUseCase(
-            new RetrieveGenerationSettingsUseCase(SeededTeamFolder()),
+            new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(SeededTeamFolder())),
             contractReader,
             writer,
             new SubmitProposalUseCase(proposals),

@@ -13,6 +13,7 @@ using Foundry.UnitTest.Design;
 using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.TeamSpace;
 using Reqnroll;
+using Foundry.Infrastructure.Design;
 
 namespace Foundry.UnitTest.GherkinTraceability;
 
@@ -45,7 +46,7 @@ public sealed class GherkinTraceabilitySteps
     {
         var scenarioLinks = new ScenarioLinks(new RetrieveGherkinMappingsUseCase(mappings), scenarioReader);
         generate = new GenerateExamplesFromScenariosUseCase(
-            new RetrieveGenerationSettingsUseCase(teamFolder),
+            new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(teamFolder)),
             contractReader,
             scenarioLinks,
             new RecordingWriter(writtenFiles),

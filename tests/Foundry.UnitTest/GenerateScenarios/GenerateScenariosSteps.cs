@@ -52,7 +52,7 @@ public sealed class GenerateScenariosSteps
         propose = new ProposeScenarioExamplesUseCase(
             new ApiChangeRights(new ApiOwnership(microcks, new TeamRepositoryOwners(new IdentifyRepositoryOwnerUseCase(microcks))), contractReader),
             new GenerateExamplesFromScenariosUseCase(
-                new RetrieveGenerationSettingsUseCase(teamFolder),
+                new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(teamFolder)),
                 contractReader,
                 scenarioLinks,
                 new ApiDisplayNameWriter(),

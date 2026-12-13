@@ -13,6 +13,7 @@ using Foundry.UnitTest.DeliveryPreview;
 using Foundry.UnitTest.Design;
 using Foundry.UnitTest.TeamSpace;
 using Reqnroll;
+using Foundry.Infrastructure.Design;
 
 namespace Foundry.UnitTest.NominalExamples;
 
@@ -44,7 +45,7 @@ public sealed class NominalExamplesSteps
     public NominalExamplesSteps()
     {
         generateExamples = new GenerateExamplesUseCase(
-            new RetrieveGenerationSettingsUseCase(SeededTeamFolder()),
+            new TeamGenerationSettings(new RetrieveGenerationSettingsUseCase(SeededTeamFolder())),
             contractReader,
             new FixedApiExamplesWriter(),
             new SubmitProposalUseCase(proposals),

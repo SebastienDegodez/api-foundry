@@ -109,6 +109,7 @@ public static class ProposalServices
         services.TryAddSingleton<ListImportedApisUseCase>();
         services.TryAddSingleton<ApiChangeRights>();
         services.TryAddSingleton<RetrieveGenerationSettingsUseCase>();
+        services.TryAddSingleton<IGenerationSettings, TeamGenerationSettings>();
         services.TryAddSingleton<RetrieveGherkinMappingsUseCase>();
         services.TryAddSingleton<RetrieveTeamLinksUseCase>();
         services.TryAddSingleton<RetrieveTeamTransitionsUseCase>();
@@ -187,7 +188,7 @@ public static class ProposalServices
         services.TryAddSingleton<IAiChoices, TeamAiChoices>();
         services.TryAddSingleton<ITeamSkills, TeamSkillFiles>();
         services.TryAddSingleton(provider => new GenerateExamplesUseCase(
-            provider.GetRequiredService<RetrieveGenerationSettingsUseCase>(), provider.GetRequiredService<IContractReaderGateway>(),
+            provider.GetRequiredService<IGenerationSettings>(), provider.GetRequiredService<IContractReaderGateway>(),
             provider.GetRequiredService<IApiExamplesWriterGateway>(), provider.GetRequiredService<SubmitProposalUseCase>(),
             provider.GetRequiredService<AlgorithmCatalog>(), provider.GetRequiredService<IDrawSource>(),
             provider.GetRequiredService<IAiChoices>(), provider.GetRequiredService<IAiEngineGateway>(),
