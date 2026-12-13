@@ -1,5 +1,6 @@
 using System.Globalization;
 using Foundry.Application.Proposal;
+using Foundry.Application.Proposal.Published;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.UnitTest.DeliveredExamples;
@@ -69,7 +70,7 @@ public sealed class MergedExampleListTests
 
     private static DateTimeOffset At(string text) => DateTimeOffset.Parse(text, CultureInfo.InvariantCulture);
 
-    private IReadOnlyList<Foundry.Application.Proposal.Published.DeliveredExample> List() => new MergedExampleList(journal).Merged();
+    private IReadOnlyList<MergedExampleFact> List() => new MergedExampleList(journal).Merged();
 
     private void Deliver(TeamSpaceId team, (string Number, string Example, ExampleAcceptance Acceptance) opened, (PullRequestState State, string At)? settled)
     {

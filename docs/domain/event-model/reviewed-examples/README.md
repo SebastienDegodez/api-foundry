@@ -47,7 +47,7 @@ Context: Proposal and decision (published to the Catalogue). Trigger: the pass o
 | Trigger | Query | `IMergedExamples.Merged` (new) | none |
 | Reads | Gateway | `IDeliveredExamplesJournalGateway.TeamSpaces`, `.Journal` | the journal of every team space |
 | State change | Value | `ExampleDeliveries.Merged`, `MergedExample.LastOfEach` (new) | each opening whose pull request merged, with the instant of its merge; per example (API version, operation, name), its last merged delivery, whatever the team space |
-| Outcome | Read Model | `DeliveredExample` (new) | `Api: ApiIdentity`, `Operation`, `Example`, `Technique`, `Status: text?`, `Origins: list of text`, `ReviewedBy: text?`, `ReviewedAt: date?`, `MergedAt: date` |
+| Outcome | Read Model | `MergedExampleFact` (new) | `Api: ApiIdentity`, `Operation`, `Example`, `Technique`, `Status: text?`, `Origins: list of text`, `ReviewedBy: text?`, `ReviewedAt: date?`, `MergedAt: date` |
 
 Rules:
 
