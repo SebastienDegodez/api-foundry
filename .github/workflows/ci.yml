@@ -175,6 +175,11 @@ jobs:
         with:
           pattern: coverage-*
           path: sonar
+      - name: One folder per coverage report
+        # download-artifact extracts a lone matching artifact straight into its path, without the artifact's folder.
+        run: |
+          if [ -f sonar/coverage.xml ]; then mkdir -p sonar/coverage-dotnet && mv sonar/coverage.xml sonar/coverage-dotnet/; fi
+          if [ -f sonar/lcov.info ]; then mkdir -p sonar/coverage-webui && mv sonar/lcov.info sonar/coverage-webui/; fi
       - name: Coverage reports of main for the zones this push did not change
         if: github.event_name == 'push'
         run: |
