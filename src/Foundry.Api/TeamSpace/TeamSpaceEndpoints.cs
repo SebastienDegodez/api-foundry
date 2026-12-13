@@ -28,8 +28,12 @@ internal static class TeamSpaceEndpoints
             dictionaries.List(caller.Of(context)));
         space.MapGet("/setup", (HttpContext context, CallerTeamSpace caller, RetrieveTeamSetupUseCase setup) =>
             SetupPage.Of(setup.Retrieve(caller.Of(context)), installation));
-        space.MapPut("/setup", (HttpContext context, CallerTeamSpace caller, SetUpTeamSpaceUseCase setUp, SetupChoices? choices) =>
-            SetupPage.Of(setUp.SetUp(SetUp(caller.Of(context), context, choices ?? new SetupChoices(null, null, null, null, null))), installation));
+        space.MapPut("/setup", (HttpContext context, CallerTeamSpace caller, SetUpTeamSpaceUseCase setUp, RetrieveTeamSetupUseCase setup, SetupChoices? choices) =>
+        {
+            var teamSpace = caller.Of(context);
+            setUp.SetUp(SetUp(teamSpace, context, choices ?? new SetupChoices(null, null, null, null, null)));
+            return SetupPage.Of(setup.Retrieve(teamSpace), installation);
+        });
         space.MapGet("/setup/contracts", (HttpContext context, CallerTeamSpace caller, FindRepositoryContractsUseCase find, string? forge, string? repository, string? files) =>
             find.Find(new FindRepositoryContractsQuery(caller.Of(context), Branch(forge, repository), new ContractFilePattern(files))));
         return api;

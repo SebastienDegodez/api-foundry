@@ -334,7 +334,7 @@ graph TD
   K["[ ] {K} A command receives its identifier and returns nothing; the entry point reads the result by a query<br/>discovered: ab04bc7<br/>error: src/Foundry.Application/Proposal/OpenPullRequest/OpenPullRequestUseCase.cs:65: returns OpenedPullRequest"]
   K1["[ ] {K1} Design: ConfirmPathPattern, CorrectPathPattern, DecideDivergence, GenerateArazzoExamples return nothing. test: harness + Api tests<br/>discovered: ab04bc7<br/>error: src/Foundry.Application/Design/ConfirmPathPattern/ConfirmPathPatternUseCase.cs:19: returns PathPatternListViewModel"]
   K2["[ ] {K2} Proposal: OpenPullRequest, OpenContractCorrectionPullRequest, OpenContractUpdatePullRequest, OpenTeamFolderPullRequest record the forge reference on the aggregate; Accept and RejectProposedContract, CancelAutomaticAcceptance return nothing. test: harness + Api tests<br/>discovered: ab04bc7<br/>error: src/Foundry.Application/Proposal/OpenPullRequest/OpenPullRequestUseCase.cs:65: returns OpenedPullRequest"]
-  K3["[ ] {K3} Team context: SetUpTeamSpace returns nothing. test: harness + Api tests<br/>discovered: ab04bc7<br/>error: src/Foundry.Application/FirstLaunch/SetUpTeamSpace/SetUpTeamSpaceUseCase.cs:15: returns SetupOverviewViewModel"]
+  K3["[x] {K3} Team context: SetUpTeamSpace returns nothing. test: harness + Api tests<br/>discovered: ab04bc7<br/>error: src/Foundry.Application/FirstLaunch/SetUpTeamSpace/SetUpTeamSpaceUseCase.cs:15: returns SetupOverviewViewModel"]
   K --> K1
   K --> K2
   K --> K3

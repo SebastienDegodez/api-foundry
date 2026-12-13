@@ -39,8 +39,9 @@ public sealed class SetUpTeamSpaceUseCaseTests
         var journal = new Journal();
         var link = MicrocksLink.Of("https://microcks.preprod.local", "foundry-reader");
 
-        var overview = new SetUpTeamSpaceUseCase(setups, PaymentsBinding, journal)
+        new SetUpTeamSpaceUseCase(setups, PaymentsBinding, journal)
             .SetUp(new SetUpTeamSpaceCommand(Payments, Nadia, Setup(OrderApi, link)));
+        var overview = new RetrieveTeamSetupUseCase(setups).Retrieve(Payments);
 
         Assert.Equal([Setup(OrderApi, link)], setups.Recorded);
         Assert.Equal(["payments-team nadia payments/order-api"], journal.Entries);
@@ -139,7 +140,7 @@ public sealed class SetUpTeamSpaceUseCaseTests
 
         public SetupState State(TeamSpaceId teamSpaceId) => state;
 
-        public TeamSetup? Setup(TeamSpaceId teamSpaceId) => null;
+        public TeamSetup? Setup(TeamSpaceId teamSpaceId) => Recorded.LastOrDefault();
 
         public virtual void Record(TeamSpaceId teamSpaceId, TeamSetup setup) => Recorded.Add(setup);
     }
