@@ -12,7 +12,6 @@ public sealed class DiscardObservedValueUseCase(ListDictionaryProposalsUseCase p
 {
     public void Handle(DiscardObservedValueCommand command)
     {
-        ArgumentNullException.ThrowIfNull(command);
         var proposed = proposals.Proposed(command.TeamSpaceId, command.Field, command.Value);
         discards.Discard(new DiscardTeamValueCommand(command.TeamSpaceId, proposed.Field, proposed.Value, command.Author));
     }

@@ -63,6 +63,10 @@ public sealed class GherkinTraceabilitySteps
     public void ThePastryOrdersContract(string sizePattern) =>
         contractReader.Prepare(GherkinContracts.Document.Name, GherkinContracts.PastryOrders(sizePattern));
 
+    [Given(@"^Pastry Orders 1\.0 déclare aussi « retirer une pâtisserie », qui ne répond qu'une erreur (\d{3})$")]
+    public void ThePastryOrdersContractAlsoRemoves(string errorStatus) =>
+        contractReader.Prepare(GherkinContracts.Document.Name, GherkinContracts.PastryOrdersWithRemoval("^(S|M|L)$", errorStatus));
+
     // S1_Claire relie « Commander un millefeuille » par une référence
     [Given(@"^le fichier « ([^»]+) » avec le scénario « ([^»]+) »$")]
     public void TheFeatureWithTheScenario(string feature, string name) =>
@@ -220,6 +224,12 @@ public sealed class GherkinTraceabilitySteps
     public void TheProposalReportsTheUncoveredScenarios(string first, string second) =>
         Assert.Equal(
             [new ProposalNote("UncoveredScenario", [first]), new ProposalNote("UncoveredScenario", [second])],
+            review!.Notes);
+
+    [Then(@"^la proposition signale le scénario non couvert « ([^»]+) » puis le scénario sans exemple « ([^»]+) »$")]
+    public void TheProposalReportsTheUncoveredThenTheScenarioWithoutExample(string uncovered, string withoutExample) =>
+        Assert.Equal(
+            [new ProposalNote("UncoveredScenario", [uncovered]), new ProposalNote("ScenarioWithoutExample", [withoutExample])],
             review!.Notes);
 
     // S6_Une référence de Claire prime sur un motif
