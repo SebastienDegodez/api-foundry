@@ -154,7 +154,11 @@ public sealed class ArchitectureTests
                 UseCaseKnownGaps.FeaturesReachingAnotherFeature),
             .. Rules.StaleGaps(gaps => Rules.TypesDependingOnAUseCase(Layer.Infrastructure, Layer.Application.Namespace, Rules.CompositionRoots, gaps),
                 UseCaseKnownGaps.InfrastructureUsingAUseCase),
+            .. Rules.StaleGaps(gaps => SourceLayers.SelectMany(layer => Rules.TypesBlockingOnATask(layer, gaps)).ToArray(), UseCaseKnownGaps.BlockingOnATask),
+            .. Rules.StaleGaps(gaps => Rules.SourceFilesDefaultingACancellationToken(SourceRoot(), gaps), UseCaseKnownGaps.DefaultingACancellationToken),
         ]);
+
+    private static readonly Layer[] SourceLayers = [Layer.Domain, Layer.Application, Layer.Infrastructure, Layer.Api, Layer.Cli];
 
     private static string[] SharedUsingAFeature(string[] knownGaps) =>
         Rules.SharedUsesNoFeature(Layer.Application, "Foundry.Application.", "Shared", knownGaps);
@@ -218,6 +222,40 @@ public sealed class ArchitectureTests
         Assert.Empty(Rules.CallsNoStringFormat(Layer.Application));
     }
 
+    // ----- Async: the I/O waits for the caller's token and never blocks -----
+
+    /// <summary>
+    /// No code of the source waits for a task: a blocking <c>Task.Wait</c>, <c>Result</c> or <c>GetResult</c> starves the
+    /// thread the caller awaits on. An <c>await</c> is no wait. Known gaps, to make async feature by feature.
+    /// </summary>
+    [Fact]
+    public void Source_blocks_on_no_task() =>
+        Assert.Empty(SourceLayers.SelectMany(layer => Rules.TypesBlockingOnATask(layer, UseCaseKnownGaps.BlockingOnATask)));
+
+    /// <summary>
+    /// A port of the application or the domain that is asynchronous takes a <c>CancellationToken</c> last: the token of the
+    /// caller reaches the I/O and cancels it. No known gap.
+    /// </summary>
+    [Fact]
+    public void Async_ports_take_a_cancellation_token_last() =>
+        Assert.Empty(Rules.AsyncMethodsWithoutTrailingToken(Layer.Application).Concat(Rules.AsyncMethodsWithoutTrailingToken(Layer.Domain)));
+
+    /// <summary>
+    /// The domain stays synchronous: its entities, value objects and domain services depend on no task and no cancellation
+    /// token. The I*Repository interfaces are the one exception (the persistence of an aggregate is asynchronous). No known gap.
+    /// </summary>
+    [Fact]
+    public void Domain_types_depend_on_no_task_but_the_repositories() =>
+        Assert.Empty(Rules.TypesDependingOnAsync(Layer.Domain));
+
+    /// <summary>
+    /// No source file defaults a cancellation token (<c>CancellationToken.None</c>, a parameter defaulted to <c>default</c>):
+    /// a token that nobody passes cannot cancel the I/O. Known gaps, to pass the token of the entry point instead.
+    /// </summary>
+    [Fact]
+    public void Source_defaults_no_cancellation_token() =>
+        Assert.Empty(Rules.SourceFilesDefaultingACancellationToken(SourceRoot(), UseCaseKnownGaps.DefaultingACancellationToken));
+
     // ----- Domain style -----
 
     [Fact]
@@ -258,6 +296,8 @@ public sealed class ArchitectureTests
         { "Api", Layer.Api },
         { "Cli", Layer.Cli },
     };
+
+    private static string SourceRoot() => Path.GetDirectoryName(SourceDirectory("Foundry.Domain"))!;
 
     /// <summary>The domain services: the types declared in a <c>Services</c> folder of a domain context.</summary>
     private static IReadOnlySet<string> DomainServices => Rules.DomainServiceNames(SourceDirectory("Foundry.Domain"));
