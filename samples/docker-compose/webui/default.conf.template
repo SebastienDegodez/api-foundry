@@ -26,6 +26,11 @@ server {
     return 200 "ok\n";
   }
 
+  # The page with its OIDC tags, written at start by 40-oidc-meta.sh (the built files stay read-only).
+  location = /index.html {
+    root /tmp/foundry-page;
+  }
+
   location / {
     try_files $uri $uri/ /index.html;
   }

@@ -1,3 +1,5 @@
+import contextlib
+import io
 import json
 import sys
 import tempfile
@@ -74,6 +76,10 @@ class MutationSummaryTest(unittest.TestCase):
             report_path.write_text(json.dumps(domain))
             rescued_path.write_text(json.dumps([list(item) for item in rescued]))
             self.assertEqual(0, mutation_summary.main(["--threshold", "50", "--rescued", str(rescued_path), str(report_path)]))
+
+    def test_refuses_a_report_outside_the_repository(self):
+        with self.assertRaises(SystemExit), contextlib.redirect_stderr(io.StringIO()):
+            mutation_summary.main(["/etc/passwd"])
 
     def test_refuses_a_run_where_stryker_mapped_no_test(self):
         with tempfile.TemporaryDirectory(dir=REPOSITORY) as folder:
