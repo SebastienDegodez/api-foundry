@@ -50,8 +50,6 @@ internal sealed class AdmittingOwnedApis : IOwnedApis
 {
     public IReadOnlyList<OwnedApi> Imported() => [];
 
-    public IReadOnlyList<OwnedApi> Served() => [];
-
     public ApiOwner OfImported(ApiIdentity api) => ApiOwner.Common();
 
     public ApiOwner OfRepository(RepositoryName repository) => ApiOwner.Common();
@@ -62,7 +60,7 @@ internal sealed class AdmittingOwnedApis : IOwnedApis
 
     public ValueTask<IReadOnlyList<OwnedApi>> ImportedAsync(CancellationToken cancellationToken) => ValueTask.FromResult(Imported());
 
-    public ValueTask<IReadOnlyList<OwnedApi>> ServedAsync(CancellationToken cancellationToken) => ValueTask.FromResult(Served());
+    public ValueTask<IReadOnlyList<OwnedApi>> ServedAsync(CancellationToken cancellationToken) => ValueTask.FromResult<IReadOnlyList<OwnedApi>>([]);
 
     public ValueTask<ApiOwner> OfImportedAsync(ApiIdentity api, CancellationToken cancellationToken) => ValueTask.FromResult(OfImported(api));
 

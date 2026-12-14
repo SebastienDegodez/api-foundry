@@ -27,4 +27,10 @@ internal sealed class InMemoryTeamBindings : ITeamBindings, ISetupJournalGateway
 
     public void Record(TeamSpaceId teamSpaceId, SetupAuthor author, TeamSetup setup) =>
         journal.Add($"{teamSpaceId.Value} {author.Name} {setup.Contracts.Repository.Value}");
+
+    public ValueTask RecordAsync(TeamSpaceId teamSpaceId, SetupAuthor author, TeamSetup setup, CancellationToken cancellationToken)
+    {
+        Record(teamSpaceId, author, setup);
+        return ValueTask.CompletedTask;
+    }
 }

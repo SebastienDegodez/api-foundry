@@ -111,6 +111,9 @@ internal sealed class ProposedVersionSources : IMicrocksContractsGateway, IInsta
 
     public RepositoryOwners Owners() => new(bindings);
 
+    public ValueTask<AuditRuleChoices?> ReadAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Read(teamSpaceId));
+
     public AuditRuleChoices? Read(TeamSpaceId teamSpaceId) => null;
 
     public IReadOnlyList<OpenPullRequest> OpenOn(RepositoryName repository)
@@ -135,23 +138,17 @@ internal sealed class ProposedVersionSources : IMicrocksContractsGateway, IInsta
         return pullRequests.FirstOrDefault(pullRequest => pullRequest.Repository == repository && pullRequest.Number == number)?.Outcome;
     }
 
-    public void Write(InternalCatalogue catalogue) => kept = catalogue;
-
-    public InternalCatalogue? Read() => kept;
-
     public Task WriteAsync(InternalCatalogue catalogue, CancellationToken cancellationToken)
     {
-        Write(catalogue);
+        kept = catalogue;
         return Task.CompletedTask;
     }
 
-    public Task<InternalCatalogue?> ReadAsync(CancellationToken cancellationToken) => Task.FromResult(Read());
+    public Task<InternalCatalogue?> ReadAsync(CancellationToken cancellationToken) => Task.FromResult(kept);
 
     /// <summary>No traffic counted: these scenarios compare versions, not traffic.</summary>
-    public IReadOnlyList<CountedApiDivergences> CountedUntil(DateTimeOffset pass) => [];
-
     public ValueTask<IReadOnlyList<CountedApiDivergences>> CountedUntilAsync(DateTimeOffset pass, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(CountedUntil(pass));
+        ValueTask.FromResult<IReadOnlyList<CountedApiDivergences>>([]);
 
     private ForgePullRequest Numbered(int number) => pullRequests.Single(pullRequest => pullRequest.Number == number);
 

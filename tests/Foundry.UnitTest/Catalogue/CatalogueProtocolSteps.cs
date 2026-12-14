@@ -105,13 +105,15 @@ public sealed partial class CatalogueProtocolSteps
 
     /// <summary>The catalogue the last pass kept: these three APIs, each served with its protocol.</summary>
     [Given(@"^le catalogue compte exactement trois API : (\S+) \(([^)]+)\), (\S+) \(([^)]+)\) et (\S+) \(([^)]+)\)$")]
-    public void TheCatalogueHoldsExactlyThreeApis(string first, string firstProtocol, string second, string secondProtocol, string third, string thirdProtocol) =>
-        sources.Write(InternalCatalogue.Of([Entry(first, firstProtocol), Entry(second, secondProtocol), Entry(third, thirdProtocol)], clock.Now));
+    public async Task TheCatalogueHoldsExactlyThreeApis(string first, string firstProtocol, string second, string secondProtocol, string third, string thirdProtocol) =>
+        await sources.WriteAsync(InternalCatalogue.Of([Entry(first, firstProtocol), Entry(second, secondProtocol), Entry(third, thirdProtocol)], clock.Now), TestContext.Current.CancellationToken);
 
     /// <summary>The catalogue the last pass kept: this API alone.</summary>
     [Given(@"^le catalogue ne compte que (\S+) \(([^)]+)\)$")]
-    public void TheCatalogueHoldsOnly(string name, string protocol) => sources.Write(InternalCatalogue.Of([Entry(name, protocol)], clock.Now));
-
+    public async Task TheCatalogueHoldsOnly(string name, string protocol)
+    {
+        await sources.WriteAsync(InternalCatalogue.Of([Entry(name, protocol)], clock.Now), TestContext.Current.CancellationToken);
+    }
     [When(@"^Karim ouvre le catalogue$")]
     public async Task KarimOpensTheCatalogue()
     {

@@ -20,7 +20,7 @@ public sealed class TrafficCountsPassesTest
     public async Task Two_exports_received_within_one_pass_are_each_counted_once()
     {
         var foundry = Counting();
-        foundry.Start(Started);
+        await foundry.Start(Started);
         await foundry.ReceiveRefunds(Started.AddMinutes(17), 2, Refund);
         await foundry.ReceiveRefunds(Started.AddMinutes(18), 3, Refund);
 
@@ -33,7 +33,7 @@ public sealed class TrafficCountsPassesTest
     public async Task A_pass_with_nothing_received_since_the_last_one_writes_nothing()
     {
         var foundry = Counting();
-        foundry.Start(Started);
+        await foundry.Start(Started);
         await foundry.ReceiveRefunds(Started.AddMinutes(17), 1, Refund);
 
         await foundry.AdvanceTo(Started.AddHours(2));
@@ -49,7 +49,7 @@ public sealed class TrafficCountsPassesTest
         var acme = Enumerable.Range(0, 64).Select(number => "x-acme-" + number.ToString("00", CultureInfo.InvariantCulture)).ToList();
         var declared = new DeclaredHeaders(new Dictionary<string, IReadOnlyList<string>> { ["201"] = acme[1..^1] });
         var foundry = Counting(declared);
-        foundry.Start(Started);
+        await foundry.Start(Started);
         await foundry.ReceiveRefunds(Started.AddMinutes(17), 1, Refund, [.. Enumerable.Reverse(acme)]);
 
         await foundry.AdvanceTo(Started.AddMinutes(30));
@@ -63,7 +63,7 @@ public sealed class TrafficCountsPassesTest
     public async Task The_counts_of_a_replica_nothing_of_which_is_kept_go_and_its_operations_show_no_traffic_observed()
     {
         var foundry = Counting();
-        foundry.Start(Started);
+        await foundry.Start(Started);
         await foundry.ReceiveRefunds(Started.AddMinutes(17), 60, Refund);
         await foundry.Restart(Started.AddMinutes(22));
 

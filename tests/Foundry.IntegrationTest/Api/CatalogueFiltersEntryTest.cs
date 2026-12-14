@@ -49,6 +49,7 @@ public sealed class CatalogueFiltersEntryTest(SharedInfrastructure infrastructur
         string person, string filters, string[] listed)
     {
         using var host = new CatalogueHost(Realm(), LastPass);
+        await host.SeedAsync(TestContext.Current.CancellationToken);
         using var client = await SignedIn(host, person);
 
         using var response = await client.GetAsync(Catalogue + filters, TestContext.Current.CancellationToken);
@@ -63,6 +64,7 @@ public sealed class CatalogueFiltersEntryTest(SharedInfrastructure infrastructur
     public async Task The_team_space_header_does_not_narrow_my_APIs_to_one_team()
     {
         using var host = new CatalogueHost(Realm(), LastPass);
+        await host.SeedAsync(TestContext.Current.CancellationToken);
         using var client = await SignedIn(host, "lucas");
         client.DefaultRequestHeaders.Add("Foundry-Team-Space", "checkout-team");
 
@@ -76,6 +78,7 @@ public sealed class CatalogueFiltersEntryTest(SharedInfrastructure infrastructur
     public async Task A_scope_the_catalogue_does_not_offer_is_refused_400()
     {
         using var host = new CatalogueHost(Realm(), LastPass);
+        await host.SeedAsync(TestContext.Current.CancellationToken);
         using var client = await SignedIn(host, "karim");
 
         using var response = await client.GetAsync(Catalogue + "?scope=team", TestContext.Current.CancellationToken);
@@ -87,6 +90,7 @@ public sealed class CatalogueFiltersEntryTest(SharedInfrastructure infrastructur
     public async Task A_state_the_catalogue_does_not_offer_is_refused_400()
     {
         using var host = new CatalogueHost(Realm(), LastPass);
+        await host.SeedAsync(TestContext.Current.CancellationToken);
         using var client = await SignedIn(host, "karim");
 
         using var response = await client.GetAsync(Catalogue + "?state=conform", TestContext.Current.CancellationToken);
@@ -102,6 +106,7 @@ public sealed class CatalogueFiltersEntryTest(SharedInfrastructure infrastructur
         int minutesLater, long ageMinutes, bool stale)
     {
         using var host = new CatalogueHost(Realm(), LastPass + TimeSpan.FromMinutes(minutesLater));
+        await host.SeedAsync(TestContext.Current.CancellationToken);
         using var client = await SignedIn(host, "karim");
 
         using var response = await client.GetAsync(Catalogue, TestContext.Current.CancellationToken);
@@ -150,16 +155,20 @@ public sealed class CatalogueFiltersEntryTest(SharedInfrastructure infrastructur
     {
         private readonly DirectoryInfo decisions = Directory.CreateTempSubdirectory("foundry-catalogue-filters-");
 
-        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        public async Task SeedAsync(CancellationToken cancellationToken)
         {
-            new FileCatalogueStore(decisions.FullName).Write(InternalCatalogue.Of(
+            await new FileCatalogueStore(decisions.FullName).WriteAsync(InternalCatalogue.Of(
             [
                 Entry("acme-payments", "2.3.0", ApiOwner.Of([new TeamSpaceId("payments-team")])).ObservedAs(Divergences(0, 0)),
                 Entry("acme-orders", "1.2.0", ApiOwner.Of([new TeamSpaceId("orders-team")])).ObservedAs(Divergences(1, 3)),
                 Entry("acme-admin", "1.0.0", ApiOwner.Of([new TeamSpaceId(AdministratorsGroup)])),
                 Entry("acme-geo", "1.3.0", ApiOwner.Common()),
                 Entry("acme-legacy", "1.0.0", ApiOwner.Unknown()),
-            ], LastPass));
+            ], LastPass), cancellationToken);
+        }
+
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
             builder.UseSetting("foundry:otlp:http:port", "0");
             builder.UseSetting("foundry:otlp:grpc:port", "0");
             builder.UseSetting("foundry:traffic:tokens-path", Path.Combine(AppContext.BaseDirectory, "Simulations", "traffic", "tokens.properties"));

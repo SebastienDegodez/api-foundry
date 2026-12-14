@@ -59,6 +59,13 @@ internal sealed class OwnershipSources :
 
     public void Record(TeamSpaceId teamSpaceId, TeamSetup setup) => throw new NotSupportedException("no team space is set up in these scenarios");
 
+    public ValueTask<SetupState> StateAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult(State(teamSpaceId));
+
+    public ValueTask<TeamSetup?> SetupAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult(Setup(teamSpaceId));
+
+    public ValueTask RecordAsync(TeamSpaceId teamSpaceId, TeamSetup setup, CancellationToken cancellationToken) =>
+        throw new NotSupportedException("no team space is set up in these scenarios");
+
     public RepositoryFiles? FilesOn(RepositoryBranch branch) => null;
 
     public ContractDocument? ContractAt(ContractLocation location) => null;

@@ -70,5 +70,8 @@ public sealed class TeamSpaceLinksTests
     private sealed class Files(List<ITeamLinkFilesGateway.DeclaredLink> links) : ITeamLinkFilesGateway
     {
         public IReadOnlyList<ITeamLinkFilesGateway.DeclaredLink> Links(TeamSpaceId teamSpaceId) => teamSpaceId == Team ? links : [];
+
+        public ValueTask<IReadOnlyList<ITeamLinkFilesGateway.DeclaredLink>> LinksAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Links(teamSpaceId));
     }
 }

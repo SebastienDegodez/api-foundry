@@ -59,6 +59,14 @@ public sealed class CorrectItemTests
 
     private sealed class BrokenJournal : IMemoryJournalGateway
     {
+
+        public ValueTask RecordAsync(TeamSpaceId teamSpaceId, MemoryEntry entry, string author, CancellationToken cancellationToken)
+        {
+            Record(teamSpaceId, entry, author);
+            return ValueTask.CompletedTask;
+        }
+
+        public ValueTask<TeamMemory> MemoryAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult(Memory(teamSpaceId));
         public void Record(TeamSpaceId teamSpaceId, MemoryEntry entry, string author) => throw new IOException("disk full");
 
         public TeamMemory Memory(TeamSpaceId teamSpaceId) => new([]);

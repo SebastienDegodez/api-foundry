@@ -73,11 +73,35 @@ public sealed class TeamSpaceDoublesHost : TeamSpaceHost
         public void Record(TeamSpaceId teamSpaceId, TeamSetup setup) => setups[teamSpaceId] = setup;
 
         public void Record(TeamSpaceId teamSpaceId, SetupAuthor author, TeamSetup setup) => Journal.Add(teamSpaceId.Value + " by " + author.Name);
+
+        public ValueTask<SetupState> StateAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult(State(teamSpaceId));
+
+        public ValueTask<TeamSetup?> SetupAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult(Setup(teamSpaceId));
+
+        public ValueTask RecordAsync(TeamSpaceId teamSpaceId, TeamSetup setup, CancellationToken cancellationToken)
+        {
+            Record(teamSpaceId, setup);
+            return ValueTask.CompletedTask;
+        }
+
+        public ValueTask RecordAsync(TeamSpaceId teamSpaceId, SetupAuthor author, TeamSetup setup, CancellationToken cancellationToken)
+        {
+            Record(teamSpaceId, author, setup);
+            return ValueTask.CompletedTask;
+        }
     }
 
     /// <summary>The memory journal of every team space, appended in memory.</summary>
     public sealed class InMemoryMemoryJournal : IMemoryJournalGateway
     {
+
+        public ValueTask RecordAsync(TeamSpaceId teamSpaceId, MemoryEntry entry, string author, CancellationToken cancellationToken)
+        {
+            Record(teamSpaceId, entry, author);
+            return ValueTask.CompletedTask;
+        }
+
+        public ValueTask<TeamMemory> MemoryAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult(Memory(teamSpaceId));
         private readonly List<(TeamSpaceId TeamSpace, MemoryEntry Entry)> entries = [];
 
         public void Record(TeamSpaceId teamSpaceId, MemoryEntry entry, string author) => entries.Add((teamSpaceId, entry));
@@ -104,6 +128,9 @@ public sealed class TeamSpaceDoublesHost : TeamSpaceHost
     /// <summary>Every team space's settings name <c>payments/order-api</c> on GitHub.</summary>
     private sealed class NamedRepositories : ITeamRepositoriesGateway
     {
+        public ValueTask<AllowedRepositories> RepositoriesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Repositories(teamSpaceId));
+
         public AllowedRepositories Repositories(TeamSpaceId teamSpaceId) => new([new RepositoryName(Forge.GitHub, "payments/order-api")]);
     }
 
@@ -117,6 +144,9 @@ public sealed class TeamSpaceDoublesHost : TeamSpaceHost
     /// <summary>One skill of the team space.</summary>
     private sealed class TeamSkillFiles : ITeamSkillFilesGateway
     {
+        public ValueTask<IReadOnlyList<SkillReading>> SkillsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(SkillsOf(teamSpaceId));
+
         public IReadOnlyList<SkillReading> SkillsOf(TeamSpaceId teamSpaceId) =>
         [
             new(new SkillSource(new SkillPlace(SkillScope.Team, ".foundry/skills/claims-tone/SKILL.md"), SkillVersion.AtCommit("0a1b2c3d4e5f60718293a4b5c6d7e8f901234567")),

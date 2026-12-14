@@ -34,27 +34,11 @@ public sealed class CatalogueProjectionLock
     /// <summary>The lock of an instance whose state one replica alone writes: a pass of another thread is skipped, no file is touched.</summary>
     public static CatalogueProjectionLock OneReplica() => new();
 
-    /// <summary>Runs the pass alone, and tells whether it ran: false when another pass, of this replica or another one, holds the lock.</summary>
-    public bool Alone(Action pass)
-    {
-        ArgumentNullException.ThrowIfNull(pass);
-        if (file is null)
-        {
-            return TryInGate(StoreFiles.InProcess(gateKey), () =>
-            {
-                pass();
-                return true;
-            });
-        }
-
-        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        return TryInGate(StoreFiles.InProcess(gateKey), () => RunUnderFileLock(file, pass));
-    }
-
     /// <summary>
-    /// The asynchronous form of <see cref="Alone"/>: the same rule, a pass that finds the lock held is skipped, never waited
-    /// for, and the file lock is taken asynchronously. The gate of the process is a semaphore, held across the awaits of the
-    /// pass; the token cancels the taking of the lock and is the one the pass runs with.
+    /// Runs the pass alone, and tells whether it ran: false when another pass, of this replica or another one, holds the lock.
+    /// A pass that finds the lock held is skipped, never waited for, and the file lock is taken asynchronously. The gate of
+    /// the process is a semaphore, held across the awaits of the pass; the token cancels the taking of the lock and is the
+    /// one the pass runs with.
     /// </summary>
     public async Task<bool> AloneAsync(Func<CancellationToken, Task> pass, CancellationToken cancellationToken)
     {
@@ -72,23 +56,6 @@ public sealed class CatalogueProjectionLock
         return await TryInGateAsync(StoreFiles.InProcess(gateKey), () => RunUnderFileLockAsync(file, pass, cancellationToken), cancellationToken);
     }
 
-    private static bool TryInGate(SemaphoreSlim gate, Func<bool> pass)
-    {
-        if (!gate.Wait(0))
-        {
-            return false;
-        }
-
-        try
-        {
-            return pass();
-        }
-        finally
-        {
-            gate.Release();
-        }
-    }
-
     private static async Task<bool> TryInGateAsync(SemaphoreSlim gate, Func<Task<bool>> pass, CancellationToken cancellationToken)
     {
         if (!await gate.WaitAsync(0, cancellationToken))
@@ -104,28 +71,6 @@ public sealed class CatalogueProjectionLock
         {
             gate.Release();
         }
-    }
-
-    private static bool RunUnderFileLock(string file, Action pass)
-    {
-        StoreFiles.RefuseLinks(file);
-        FileStream exclusive;
-        try
-        {
-            exclusive = StoreFiles.Open(file, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None, TimeSpan.Zero);
-        }
-        catch (IOException)
-        {
-            // Another replica holds it.
-            return false;
-        }
-
-        using (exclusive)
-        {
-            pass();
-        }
-
-        return true;
     }
 
     private static async Task<bool> RunUnderFileLockAsync(string file, Func<CancellationToken, Task> pass, CancellationToken cancellationToken)

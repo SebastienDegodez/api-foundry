@@ -25,6 +25,9 @@ internal sealed class InMemoryTeamSkillFiles : ITeamSkillFilesGateway
     /// <summary>How many times the skills were read.</summary>
     public int Readings() => readings.Count;
 
+    public ValueTask<IReadOnlyList<SkillReading>> SkillsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(SkillsOf(teamSpaceId));
+
     public IReadOnlyList<SkillReading> SkillsOf(TeamSpaceId teamSpaceId)
     {
         readings.Add(teamSpaceId);

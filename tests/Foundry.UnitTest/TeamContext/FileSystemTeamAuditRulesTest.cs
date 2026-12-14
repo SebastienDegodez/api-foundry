@@ -30,6 +30,33 @@ public sealed class FileSystemTeamAuditRulesTest : IDisposable
     }
 
     [Fact]
+    public async Task The_asynchronous_reading_gives_the_rules_as_written_and_none_without_a_file()
+    {
+        Assert.Null(await Rules().ReadAsync(Payments, TestContext.Current.CancellationToken));
+
+        Write("version: 3\nsets: [security]\nlevels:\n  audit.naming: disabled\n");
+
+        var rules = (await Rules().ReadAsync(Payments, TestContext.Current.CancellationToken))!;
+        Assert.Equal(3, rules.Version);
+        Assert.Equal(["security"], rules.Sets);
+        Assert.Equal([new("audit.naming", "disabled")], rules.Levels.ToList<KeyValuePair<string, string>>());
+    }
+
+    [Fact]
+    public async Task The_asynchronous_reading_refuses_a_file_of_another_shape_and_a_link_out_of_the_team_folder()
+    {
+        Write("version: 1\nversion: 2\n");
+        await Assert.ThrowsAsync<AuditRulesNotReadableException>(() => Rules().ReadAsync(Payments, TestContext.Current.CancellationToken).AsTask());
+
+        var claims = Directory.CreateDirectory(Path.Combine(directory, "claims-team", ".foundry", "rules")).FullName;
+        File.WriteAllText(Path.Combine(claims, "audit.yaml"), "version: 2\n");
+        File.Delete(Path.Combine(directory, "payments-team", ".foundry", "rules", "audit.yaml"));
+        File.CreateSymbolicLink(Path.Combine(directory, "payments-team", ".foundry", "rules", "audit.yaml"), Path.Combine(claims, "audit.yaml"));
+
+        await Assert.ThrowsAsync<AuditRulesNotReadableException>(() => Rules().ReadAsync(Payments, TestContext.Current.CancellationToken).AsTask());
+    }
+
+    [Fact]
     public void No_file_reads_as_none_and_a_file_without_version_is_version_1()
     {
         Assert.Null(Rules().Read(Payments));

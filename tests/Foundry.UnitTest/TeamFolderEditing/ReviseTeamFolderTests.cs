@@ -122,23 +122,49 @@ public sealed class ReviseTeamFolderTests
 
         public string? Configuration { get; set; }
 
+        public ValueTask<string?> DictionaryTextAsync(TeamSpaceId teamSpaceId, DictionaryName dictionary, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(DictionaryText(teamSpaceId, dictionary));
+
         public string? DictionaryText(TeamSpaceId teamSpaceId, DictionaryName dictionary)
             => Dictionaries.GetValueOrDefault(dictionary.Value);
 
+        public ValueTask<string?> ConfigurationTextOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(ConfigurationTextOf(teamSpaceId));
+
         public string? ConfigurationTextOf(TeamSpaceId teamSpaceId) => Configuration;
 
+        public ValueTask<bool> ConfigurationUnreadableAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(ConfigurationUnreadable(teamSpaceId));
+
         public bool ConfigurationUnreadable(TeamSpaceId teamSpaceId) => false;
+
+        public ValueTask<TeamDictionary> ReadDictionaryAsync(DictionaryName dictionary, string text, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(ReadDictionary(dictionary, text));
 
         public TeamDictionary ReadDictionary(DictionaryName dictionary, string text)
             => throw new DictionaryNotReadableException(dictionary);
 
+        public ValueTask<string?> MemoryTextAsync(TeamSpaceId teamSpaceId, DictionaryName file, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(MemoryText(teamSpaceId, file));
+
         public string? MemoryText(TeamSpaceId teamSpaceId, DictionaryName file) => null;
+
+        public ValueTask<ConfiguredSettings> ReadConfigurationAsync(string text, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(ReadConfiguration(text));
 
         public ConfiguredSettings ReadConfiguration(string text) => read(text);
     }
 
     private sealed class Remembered(TeamMemory memory) : IMemoryJournalGateway
     {
+
+        public ValueTask RecordAsync(TeamSpaceId teamSpaceId, MemoryEntry entry, string author, CancellationToken cancellationToken)
+        {
+            Record(teamSpaceId, entry, author);
+            return ValueTask.CompletedTask;
+        }
+
+        public ValueTask<TeamMemory> MemoryAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult(Memory(teamSpaceId));
         public void Record(TeamSpaceId teamSpaceId, MemoryEntry entry, string author) =>
             throw new InvalidOperationException("nothing is recorded");
 

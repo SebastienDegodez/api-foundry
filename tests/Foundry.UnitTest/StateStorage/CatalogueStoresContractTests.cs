@@ -52,12 +52,12 @@ public abstract class CatalogueStoresContractTests : IDisposable
     protected abstract Dictionary<string, string?> Settings();
 
     [Fact]
-    public void Before_the_first_pass_there_is_no_catalogue_no_operations_no_counts_and_no_decision()
+    public async Task Before_the_first_pass_there_is_no_catalogue_no_operations_no_counts_and_no_decision()
     {
         var stores = Start();
 
-        Assert.Null(stores.Catalogue.Read());
-        Assert.Null(stores.Operations.Read(AcmePayments));
+        Assert.Null(await stores.Catalogue.ReadAsync(TestContext.Current.CancellationToken));
+        Assert.Null(await stores.Operations.ReadAsync(AcmePayments, TestContext.Current.CancellationToken));
         Assert.Null(stores.Counts.Find(Payments, new ReplicaId("replica-1")));
         Assert.Empty(stores.Counts.AllIn(Payments));
         Assert.Empty(stores.Counts.TeamSpaces());
@@ -66,27 +66,27 @@ public abstract class CatalogueStoresContractTests : IDisposable
     }
 
     [Fact]
-    public void The_catalogue_a_pass_wrote_is_read_whole_by_a_new_start()
+    public async Task The_catalogue_a_pass_wrote_is_read_whole_by_a_new_start()
     {
         var catalogue = Catalogue(PassedAt, "acme-payments", "geo-referential");
 
-        Start().Catalogue.Write(catalogue);
-        var read = Start().Catalogue.Read();
+        await Start().Catalogue.WriteAsync(catalogue, TestContext.Current.CancellationToken);
+        var read = await Start().Catalogue.ReadAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(catalogue.Entries, read?.Entries);
         Assert.Equal(PassedAt, read?.ProjectedAt);
     }
 
     [Fact]
-    public void A_start_that_read_the_catalogue_reads_the_one_a_later_pass_wrote()
+    public async Task A_start_that_read_the_catalogue_reads_the_one_a_later_pass_wrote()
     {
         var reader = Start();
-        Start().Catalogue.Write(Catalogue(PassedAt, "acme-payments"));
-        Assert.Single(reader.Catalogue.Read()!.Entries);
+        await Start().Catalogue.WriteAsync(Catalogue(PassedAt, "acme-payments"), TestContext.Current.CancellationToken);
+        Assert.Single((await reader.Catalogue.ReadAsync(TestContext.Current.CancellationToken))!.Entries);
 
-        Start().Catalogue.Write(Catalogue(PassedAt.AddMinutes(10), "acme-payments", "geo-referential", "legacy-invoices"));
+        await Start().Catalogue.WriteAsync(Catalogue(PassedAt.AddMinutes(10), "acme-payments", "geo-referential", "legacy-invoices"), TestContext.Current.CancellationToken);
 
-        var read = reader.Catalogue.Read();
+        var read = await reader.Catalogue.ReadAsync(TestContext.Current.CancellationToken);
         Assert.Equal((3, PassedAt.AddMinutes(10)), (read?.Entries.Count(), read?.ProjectedAt));
     }
 
@@ -112,20 +112,20 @@ public abstract class CatalogueStoresContractTests : IDisposable
     }
 
     [Fact]
-    public void The_operations_of_an_API_are_read_for_the_version_described_only_and_replaced_by_a_later_pass()
+    public async Task The_operations_of_an_API_are_read_for_the_version_described_only_and_replaced_by_a_later_pass()
     {
-        Start().Operations.Write(AcmePayments, Described, Counted);
+        await Start().Operations.WriteAsync(AcmePayments, Described, Counted, TestContext.Current.CancellationToken);
 
-        Assert.Equal(Text(Described), Text(Start().Operations.Read(AcmePayments)));
-        Assert.Equal(JsonSerializer.Serialize(Counted), JsonSerializer.Serialize(Start().Operations.TrafficOf(AcmePayments)));
-        Assert.Null(Start().Operations.TrafficOf(ApiIdentity.Of("acme-payments", "2.4.0")));
-        Assert.Null(Start().Operations.Read(ApiIdentity.Of("acme-payments", "2.4.0")));
-        Assert.Null(Start().Operations.Read(ApiIdentity.Of("acme-orders", "2.3.0")));
+        Assert.Equal(Text(Described), Text(await Start().Operations.ReadAsync(AcmePayments, TestContext.Current.CancellationToken)));
+        Assert.Equal(JsonSerializer.Serialize(Counted), JsonSerializer.Serialize(await Start().Operations.TrafficOfAsync(AcmePayments, TestContext.Current.CancellationToken)));
+        Assert.Null(await Start().Operations.TrafficOfAsync(ApiIdentity.Of("acme-payments", "2.4.0"), TestContext.Current.CancellationToken));
+        Assert.Null(await Start().Operations.ReadAsync(ApiIdentity.Of("acme-payments", "2.4.0"), TestContext.Current.CancellationToken));
+        Assert.Null(await Start().Operations.ReadAsync(ApiIdentity.Of("acme-orders", "2.3.0"), TestContext.Current.CancellationToken));
 
-        Start().Operations.Write(ApiIdentity.Of("acme-payments", "2.4.0"), new CatalogueOperationDescription([]), NoCount);
+        await Start().Operations.WriteAsync(ApiIdentity.Of("acme-payments", "2.4.0"), new CatalogueOperationDescription([]), NoCount, TestContext.Current.CancellationToken);
 
-        Assert.Null(Start().Operations.Read(AcmePayments));
-        Assert.Empty(Start().Operations.Read(ApiIdentity.Of("acme-payments", "2.4.0"))!.Operations);
+        Assert.Null(await Start().Operations.ReadAsync(AcmePayments, TestContext.Current.CancellationToken));
+        Assert.Empty((await Start().Operations.ReadAsync(ApiIdentity.Of("acme-payments", "2.4.0"), TestContext.Current.CancellationToken))!.Operations);
     }
 
     [Fact]
@@ -243,27 +243,6 @@ public abstract class CatalogueStoresContractTests : IDisposable
     }
 
     [Fact]
-    public async Task One_pass_of_the_projection_runs_at_a_time()
-    {
-        var projection = Start().Projection;
-        using var running = new ManualResetEventSlim();
-        using var release = new ManualResetEventSlim();
-        var first = Task.Run(() => projection.Alone(() =>
-        {
-            running.Set();
-            release.Wait(TestContext.Current.CancellationToken);
-        }), TestContext.Current.CancellationToken);
-        running.Wait(TestContext.Current.CancellationToken);
-
-        var second = await Task.Run(() => projection.Alone(() => { }), TestContext.Current.CancellationToken);
-        release.Set();
-
-        Assert.False(second);
-        Assert.True(await first);
-        Assert.True(projection.Alone(() => { }));
-    }
-
-    [Fact]
     public async Task One_asynchronous_pass_of_the_projection_runs_at_a_time()
     {
         var projection = Start().Projection;
@@ -277,11 +256,9 @@ public abstract class CatalogueStoresContractTests : IDisposable
         await running.Task.WaitAsync(TestContext.Current.CancellationToken);
 
         var second = await projection.AloneAsync(_ => Task.CompletedTask, TestContext.Current.CancellationToken);
-        var synchronous = projection.Alone(() => { });
         release.SetResult();
 
         Assert.False(second);
-        Assert.False(synchronous);
         Assert.True(await first);
         Assert.True(await projection.AloneAsync(_ => Task.CompletedTask, TestContext.Current.CancellationToken));
     }
@@ -437,12 +414,12 @@ public sealed class SqliteCatalogueStoresTests : CatalogueStoresContractTests
     }
 
     [Fact]
-    public void The_catalogue_its_projection_lock_and_the_counts_write_nothing_in_the_decisions_directory()
+    public async Task The_catalogue_its_projection_lock_and_the_counts_write_nothing_in_the_decisions_directory()
     {
         var stores = Start();
 
-        stores.Projection.Alone(() => stores.Catalogue.Write(InternalCatalogue.Of([], DateTimeOffset.UnixEpoch)));
-        stores.Operations.Write(ApiIdentity.Of("acme-payments", "2.3.0"), new CatalogueOperationDescription([]), NoCount);
+        await stores.Projection.AloneAsync(ct => stores.Catalogue.WriteAsync(InternalCatalogue.Of([], DateTimeOffset.UnixEpoch), ct), TestContext.Current.CancellationToken);
+        await stores.Operations.WriteAsync(ApiIdentity.Of("acme-payments", "2.3.0"), new CatalogueOperationDescription([]), NoCount, TestContext.Current.CancellationToken);
         stores.Sums.Write(new TeamSpaceId("payments-team"), SummedTrafficCounts.Of(DateTimeOffset.UnixEpoch, RetentionPeriod.OfDays(7), TrafficSum.None()));
 
         Assert.False(Directory.Exists(DecisionsDirectory));

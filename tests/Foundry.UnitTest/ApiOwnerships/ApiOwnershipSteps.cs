@@ -366,6 +366,9 @@ public sealed partial class ApiOwnershipSteps
     /// <summary>Every team holds its repository as the primary source.</summary>
     private sealed class GitIsPrimary : ITeamContractSourcesGateway
     {
+        public ValueTask<global::Foundry.Domain.SharedKernel.PrimarySource> PrimarySourceAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(PrimarySource(teamSpaceId));
+
         public PrimarySource PrimarySource(TeamSpaceId teamSpaceId) => Foundry.Domain.SharedKernel.PrimarySource.Git;
     }
 
@@ -383,6 +386,9 @@ public sealed partial class ApiOwnershipSteps
 
     private sealed class NoMappings : ITeamMappingsGateway
     {
+        public ValueTask<GherkinMappings> GherkinAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Gherkin(teamSpaceId));
+
         public GherkinMappings Gherkin(TeamSpaceId teamSpaceId) => GherkinMappings.None();
     }
 
@@ -394,6 +400,9 @@ public sealed partial class ApiOwnershipSteps
 
     private sealed class NoAuditRuleChoices : ITeamAuditRulesGateway
     {
+        public ValueTask<AuditRuleChoices?> ReadAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Read(teamSpaceId));
+
         public AuditRuleChoices? Read(TeamSpaceId teamSpaceId) => null;
     }
 

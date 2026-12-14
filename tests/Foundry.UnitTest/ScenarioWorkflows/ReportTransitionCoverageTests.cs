@@ -26,10 +26,16 @@ public sealed class ReportTransitionCoverageTests
     {
         public IReadOnlyList<ITeamTransitionFilesGateway.DeclaredTransition> Transitions(TeamSpaceId teamSpaceId) =>
             [new ITeamTransitionFilesGateway.DeclaredTransition("status", "PENDING", "CANCELLED")];
+
+        public ValueTask<IReadOnlyList<ITeamTransitionFilesGateway.DeclaredTransition>> TransitionsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Transitions(teamSpaceId));
     }
 
     private sealed class NoLinkFiles : ITeamLinkFilesGateway
     {
         public IReadOnlyList<ITeamLinkFilesGateway.DeclaredLink> Links(TeamSpaceId teamSpaceId) => [];
+
+        public ValueTask<IReadOnlyList<ITeamLinkFilesGateway.DeclaredLink>> LinksAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Links(teamSpaceId));
     }
 }

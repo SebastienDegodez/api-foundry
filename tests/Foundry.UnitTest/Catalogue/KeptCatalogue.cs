@@ -8,26 +8,21 @@ namespace Foundry.UnitTest.Catalogue;
 /// projection kept. Once no pass verifies the catalogue any more (Microcks stopped), a write is refused: the document
 /// read is the one of the last pass.
 /// </summary>
-internal sealed class KeptCatalogue : ICatalogueStoreGateway
+internal sealed class KeptCatalogue(InternalCatalogue? initial = null) : ICatalogueStoreGateway
 {
-    private InternalCatalogue? kept;
+    private InternalCatalogue? kept = initial;
     private bool microcksStopped;
 
     /// <summary>No pass verifies the catalogue again: the document kept stays the one of the last pass.</summary>
     public void KeepTheLastPass() => microcksStopped = true;
 
-    public void Write(InternalCatalogue catalogue) =>
-        kept = microcksStopped ? throw new InvalidOperationException("no pass verifies the catalogue after the last one") : catalogue;
-
-    public InternalCatalogue? Read() => kept;
-
     public Task WriteAsync(InternalCatalogue catalogue, CancellationToken cancellationToken)
     {
-        Write(catalogue);
+        kept = microcksStopped ? throw new InvalidOperationException("no pass verifies the catalogue after the last one") : catalogue;
         return Task.CompletedTask;
     }
 
-    public Task<InternalCatalogue?> ReadAsync(CancellationToken cancellationToken) => Task.FromResult(Read());
+    public Task<InternalCatalogue?> ReadAsync(CancellationToken cancellationToken) => Task.FromResult(kept);
 }
 
 /// <summary>

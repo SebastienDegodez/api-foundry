@@ -175,6 +175,35 @@ public sealed class FileSystemTeamSkillsTest : IDisposable
     }
 
     [Fact]
+    public async Task The_asynchronous_reading_gives_the_company_then_the_team_skills_as_the_synchronous_one_does()
+    {
+        var readings = await files.SkillsOfAsync(Payments, TestContext.Current.CancellationToken);
+
+        Assert.Equal(["acme-contract-numbers", "payments-iban-rules", "reviewer"], TeamSkills.Loaded(readings).Skills.Select(skill => skill.Name.Value));
+        Assert.Equal(files.SkillsOf(Payments).Select(reading => reading.Source.Place.File), readings.Select(reading => reading.Source.Place.File));
+    }
+
+    [Fact]
+    public async Task The_asynchronous_reading_never_reads_the_skills_of_another_team_space()
+    {
+        var skills = TeamSkills.Loaded(await files.SkillsOfAsync(new TeamSpaceId("claims-team"), TestContext.Current.CancellationToken));
+
+        Assert.Equal(["acme-contract-numbers", "claims-only"], skills.Skills.Select(skill => skill.Name.Value));
+    }
+
+    [Fact]
+    public async Task A_named_pipe_reads_as_not_readable_asynchronously_at_once()
+    {
+        var skill = Directory.CreateDirectory(Path.Combine(directory, "payments-team/.foundry/skills/piped")).FullName;
+        Assert.SkipUnless(Mkfifo(Path.Combine(skill, "SKILL.md")) == 0, "mkfifo is available");
+
+        var readings = await files.SkillsOfAsync(Payments, TestContext.Current.CancellationToken).AsTask()
+            .WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
+
+        Assert.Null(Assert.Single(readings, reading => reading.Source.Place.File == ".foundry/skills/piped/SKILL.md").Content);
+    }
+
+    [Fact]
     public async Task A_named_pipe_reads_as_not_readable_at_once()
     {
         var skill = Directory.CreateDirectory(Path.Combine(directory, "payments-team/.foundry/skills/piped")).FullName;

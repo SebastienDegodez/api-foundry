@@ -227,6 +227,43 @@ public sealed class FileSystemTeamSetupsTest : IDisposable
     }
 
     [Fact]
+    public async Task The_async_members_record_the_first_launch_and_read_it_back()
+    {
+        var setups = Setups();
+        var chosen = Setup(DeliveryChannel.Zip, null);
+
+        Assert.Equal(SetupState.FirstLaunch, await setups.StateAsync(Payments, TestContext.Current.CancellationToken));
+        Assert.Null(await setups.SetupAsync(Payments, TestContext.Current.CancellationToken));
+
+        await setups.RecordAsync(Payments, chosen, TestContext.Current.CancellationToken);
+
+        Assert.Equal(SetupState.SetUp, await setups.StateAsync(Payments, TestContext.Current.CancellationToken));
+        Assert.Equal(chosen, await setups.SetupAsync(Payments, TestContext.Current.CancellationToken));
+        Assert.Equal(["payments/order-api"], Allowed(File.ReadAllText(Path.Combine(Foundry, "config.yaml"))));
+        Assert.True(File.Exists(Path.Combine(Foundry, "mappings.yaml")));
+    }
+
+    [Fact]
+    public async Task A_configuration_written_by_hand_is_configured_in_the_repository_for_the_async_members()
+    {
+        Write("config.yaml", "seed: 4211\n");
+
+        Assert.Equal(SetupState.ConfiguredInRepository, await Setups().StateAsync(Payments, TestContext.Current.CancellationToken));
+        Assert.Null(await Setups().SetupAsync(Payments, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task Concurrent_async_runs_of_one_team_space_leave_one_whole_configuration()
+    {
+        var setups = Setups();
+
+        await Task.WhenAll(Enumerable.Range(0, 32).Select(_ => setups.RecordAsync(Payments, Setup(DeliveryChannel.Zip, null), TestContext.Current.CancellationToken).AsTask()));
+
+        Assert.Equal(Setup(DeliveryChannel.Zip, null), await setups.SetupAsync(Payments, TestContext.Current.CancellationToken));
+        Assert.Equal(["config.yaml", "mappings.yaml"], Directory.EnumerateFileSystemEntries(Foundry).Select(Path.GetFileName).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
     public void The_setups_of_two_team_spaces_stay_apart()
     {
         var claims = new TeamSpaceId("claims-team");

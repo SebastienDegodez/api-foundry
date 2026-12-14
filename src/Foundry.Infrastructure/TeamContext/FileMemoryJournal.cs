@@ -45,7 +45,7 @@ public sealed class FileMemoryJournal : IMemoryJournalGateway
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         ArgumentNullException.ThrowIfNull(entry);
-        var line = JsonSerializer.SerializeToUtf8Bytes(MemoryLine.Of(entry, author, time.GetUtcNow()), MemoryLineJson.Default.MemoryLine);
+        var line = LineOf(entry, author);
         if (entry.Verdict != MemoryVerdict.Discarded)
         {
             confirmations.Append(teamSpaceId, line);
@@ -58,6 +58,24 @@ public sealed class FileMemoryJournal : IMemoryJournalGateway
         }
     }
 
+    /// <summary>The async twin of <see cref="Record"/>: the same line, appended under the same locks without blocking.</summary>
+    public async ValueTask RecordAsync(TeamSpaceId teamSpaceId, MemoryEntry entry, string author, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        ArgumentNullException.ThrowIfNull(entry);
+        var line = LineOf(entry, author);
+        if (entry.Verdict != MemoryVerdict.Discarded)
+        {
+            await confirmations.AppendAsync(teamSpaceId, line, cancellationToken);
+            return;
+        }
+
+        if (!await discards.AppendAsync(teamSpaceId, line, MostDiscards, cancellationToken))
+        {
+            throw new TeamMemoryFullException(teamSpaceId);
+        }
+    }
+
     public TeamMemory Memory(TeamSpaceId teamSpaceId)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
@@ -65,6 +83,18 @@ public sealed class FileMemoryJournal : IMemoryJournalGateway
         var confirmed = confirmations.ReadLast(teamSpaceId, Tail, lines => Entries(confirmations, teamSpaceId, lines));
         return new TeamMemory(new ValueList<MemoryEntry>([.. discarded, .. confirmed]));
     }
+
+    /// <summary>The async twin of <see cref="Memory"/>: the same memory, the journal files read without blocking.</summary>
+    public async ValueTask<TeamMemory> MemoryAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        var discarded = await discards.ReadFirstAsync(teamSpaceId, MostDiscards, lines => Entries(discards, teamSpaceId, lines), cancellationToken);
+        var confirmed = await confirmations.ReadLastAsync(teamSpaceId, Tail, lines => Entries(confirmations, teamSpaceId, lines), cancellationToken);
+        return new TeamMemory(new ValueList<MemoryEntry>([.. discarded, .. confirmed]));
+    }
+
+    private byte[] LineOf(MemoryEntry entry, string author) =>
+        JsonSerializer.SerializeToUtf8Bytes(MemoryLine.Of(entry, author, time.GetUtcNow()), MemoryLineJson.Default.MemoryLine);
 
     private List<MemoryEntry> Entries(JsonLinesJournal journal, TeamSpaceId teamSpaceId, IEnumerable<string> lines) =>
         [.. lines.Select(line => Entry(journal, teamSpaceId, line)).OfType<MemoryEntry>()];

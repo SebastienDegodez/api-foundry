@@ -118,11 +118,20 @@ public sealed class SetUpTeamSpaceUseCaseTests
 
         public void Record(TeamSpaceId teamSpaceId, SetupAuthor author, TeamSetup setup) =>
             Entries.Add($"{teamSpaceId.Value} {author.Name} {setup.Contracts.Repository.Value}");
+
+        public ValueTask RecordAsync(TeamSpaceId teamSpaceId, SetupAuthor author, TeamSetup setup, CancellationToken cancellationToken)
+        {
+            Record(teamSpaceId, author, setup);
+            return ValueTask.CompletedTask;
+        }
     }
 
     private sealed class UnwritableJournal : ISetupJournalGateway
     {
         public void Record(TeamSpaceId teamSpaceId, SetupAuthor author, TeamSetup setup) =>
+            throw new InvalidOperationException("journal unwritable");
+
+        public ValueTask RecordAsync(TeamSpaceId teamSpaceId, SetupAuthor author, TeamSetup setup, CancellationToken cancellationToken) =>
             throw new InvalidOperationException("journal unwritable");
     }
 
@@ -135,6 +144,16 @@ public sealed class SetUpTeamSpaceUseCaseTests
         public TeamSetup? Setup(TeamSpaceId teamSpaceId) => Recorded.LastOrDefault();
 
         public virtual void Record(TeamSpaceId teamSpaceId, TeamSetup setup) => Recorded.Add(setup);
+
+        public ValueTask<SetupState> StateAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult(State(teamSpaceId));
+
+        public ValueTask<TeamSetup?> SetupAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult(Setup(teamSpaceId));
+
+        public ValueTask RecordAsync(TeamSpaceId teamSpaceId, TeamSetup setup, CancellationToken cancellationToken)
+        {
+            Record(teamSpaceId, setup);
+            return ValueTask.CompletedTask;
+        }
     }
 
     /// <summary>Team folders that check the journal already holds the run when the setup is written.</summary>
