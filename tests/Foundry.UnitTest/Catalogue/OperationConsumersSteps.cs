@@ -95,7 +95,7 @@ public sealed partial class OperationConsumersSteps
     /// flow of the service that serves it in recette bound to it (E2.4).
     /// </summary>
     [Given(@"^le contrat d'(\S+) v(\S+), de (\S+), servi en recette par le service (\S+)$")]
-    public void TheContractServedInRecette(string name, string version, string owner, string service)
+    public async Task TheContractServedInRecette(string name, string version, string owner, string service)
     {
         api = ApiIdentity.Of(name, version);
         team = new TeamSpaceId(owner);
@@ -108,7 +108,7 @@ public sealed partial class OperationConsumersSteps
         sources.Hold(api, new ContractDocument(file, text));
         contract = new ContractOperationsDescriptions(new YamlContractDescriptions()).Operations(text);
         foundry.ImportApi(
-            api, new OpenApiContractReader().Read(new ContractDocument(file, text)), team,
+            api, await new OpenApiContractReader().ReadAsync(new ContractDocument(file, text), TestContext.Current.CancellationToken), team,
             new RepositoryName(Forge.GitHub, repository), new RepositoryScope(Forge.GitHub, repository));
         foundry.BindFlow(api, service);
     }
