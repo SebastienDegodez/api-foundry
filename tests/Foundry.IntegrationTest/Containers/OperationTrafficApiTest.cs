@@ -50,7 +50,7 @@ public sealed class OperationTrafficApiTest(SharedInfrastructure infrastructure)
         Assert.True(page.Body.GetProperty("operation").TryGetProperty("traffic", out var traffic), "the operation asked carries the traffic counted of it");
         Assert.Equal(JsonValueKind.Object, traffic.ValueKind);
         Assert.Equal(
-            ["ageMinutes", "calls", "countedAt", "fields", "observed", "stale"],
+            ["ageMinutes", "calls", "consumers", "countedAt", "fields", "observed", "stale", "unidentified"],
             traffic.EnumerateObject().Select(field => field.Name).Order(StringComparer.Ordinal));
         Assert.Equal(1284, traffic.GetProperty("calls").GetInt32());
         Assert.Equal(1102, Assert.Single(traffic.GetProperty("fields").EnumerateArray(), field => field.GetProperty("name").GetString() == "reason")

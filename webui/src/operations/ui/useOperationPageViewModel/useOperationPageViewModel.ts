@@ -12,7 +12,7 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { ApiPage } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, refusalText, techniqueLabel, type Labels, type Refusal } from '../../../shared/kernel/labels';
 import type { OperationsGateway } from '../../application/OperationsGateway';
-import { apiTrafficText, cardLine, exampleLines, fieldRows, operationGroups, operationTrafficText, verifiedText, type ExampleLines, type FieldRow, type OperationGroup, type VerbAndPath, verbAndPath } from '../../application/operations';
+import { apiTrafficText, cardLine, consumerLines, exampleLines, fieldRows, operationGroups, operationTrafficText, verifiedText, type ConsumerLines, type ExampleLines, type FieldRow, type OperationGroup, type VerbAndPath, verbAndPath } from '../../application/operations';
 
 export type OperationPageViewModelInput = {
   api: OperationsGateway;
@@ -39,6 +39,8 @@ export type OperationView = {
   traffic: string | null;
   trafficStale: boolean;
   seenColumn: boolean;
+  // The services seen calling it in the traffic counted, dated (EP-003-S01); none before Foundry counted it.
+  consumers: ConsumerLines | null;
 } & VerbAndPath;
 
 export type OperationPageViewModel = {
@@ -131,7 +133,8 @@ export function useOperationPageViewModel({ api, name, operation: opening = null
       examples: exampleLines(label, technique => techniqueLabel(labels, technique), operation.examples),
       traffic: operationTrafficText(label, operation.traffic),
       trafficStale: operation.traffic?.stale ?? false,
-      seenColumn: operation.traffic?.observed ?? false
+      seenColumn: operation.traffic?.observed ?? false,
+      consumers: consumerLines(label, operation.traffic)
     },
     notFound: notFound && refusalText(labels, notFound),
     choose: setChosen,

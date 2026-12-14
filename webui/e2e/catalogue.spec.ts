@@ -275,6 +275,31 @@ test.describe('the calls of recette traffic of each field of an operation', () =
   });
 });
 
+// The services seen calling an operation in the recette traffic (EP-003-S01, FR-303, NFR-02, NFR-03), AC-01 and AC-03 on
+// the page. The scenarios are tests/Foundry.UnitTest/Catalogue/operation-consumers.feature; Foundry names the callers,
+// counts their calls and dates them, so this journey checks that its answer reaches the card « Consumers seen in traffic »:
+// the mock answers refunds.create called by checkout-service 972 times and orders-service 272 times, 40 calls of no named
+// caller, counted on 2026-12-09 at 08:30, with its English labels only: the French wording, « aucun consommateur vu dans le
+// trafic » and « ancienne » are checked by src/operations/application/operations.test.ts.
+test.describe('the services seen calling an operation in the recette traffic', () => {
+  test.use({ timezoneId: 'UTC' });
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 1000 });
+  });
+
+  test('S1_S3_Inès voit les services consommateurs de refunds.create, puis les appels sans appelant nommé, datés', async ({ page }) => {
+    await page.goto('/#catalogue');
+    await row(page, 'acme-payments').locator('button.operations').click();
+    const operations = page.locator('#operations');
+    await operations.locator('.sidebar').getByRole('button', { name: 'POST /refunds' }).click();
+
+    const consumers = operations.locator('.operation .consumers');
+    await expect(consumers.locator('h4')).toHaveText('Consumers seen in traffic');
+    await expect(consumers.locator('li')).toHaveText(['checkout-service · 972 calls', 'orders-service · 272 calls', 'unidentified caller · 40 calls']);
+    await expect(consumers.locator('p.seen')).toHaveText('seen on 2026-12-09 at 08:30');
+  });
+});
+
 // The examples reviewed and delivered of an operation and their count by API (EP-001-S07, FR-102, FR-104, NFR-02), AC-01,
 // AC-03 and AC-04 on the page. The scenarios are tests/Foundry.UnitTest/Catalogue/catalogue-reviewed-examples.feature;
 // Foundry counts and sorts the examples, so this journey checks that its answer reaches the card and the page: the mock

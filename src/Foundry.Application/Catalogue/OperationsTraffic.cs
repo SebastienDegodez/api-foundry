@@ -26,12 +26,15 @@ public sealed record OperationsTraffic(DateTimeOffset CountedAt, IReadOnlyList<O
 
 /// <summary>
 /// An operation described, by its key: its calls in the window, none of them when nobody called it, and, when it was
-/// observed, the calls of each field of the body of its request, zero for one no call carried.
+/// observed, the calls of each field of the body of its request, zero for one no call carried, and the services seen
+/// calling it (FR-303).
 /// </summary>
 public sealed record OperationTraffic(string Key, int Calls, IReadOnlyList<FieldTraffic> Fields)
 {
     private const string Body = "body";
     private const string ArrayItems = "[]";
+
+    private readonly IReadOnlyList<ConsumerTraffic> consumers = [];
 
     /// <summary>
     /// The traffic of this operation as counted: each field of the body of its request, zero when no call carried it; none
@@ -39,10 +42,29 @@ public sealed record OperationTraffic(string Key, int Calls, IReadOnlyList<Field
     /// </summary>
     public static OperationTraffic Of(CatalogueOperation described, ObservedOperationTraffic? observed) => observed is { Calls: > 0 } seen
         ? new(described.Key, seen.Calls, [.. described.Fields.Where(IsCounted).Select(field => FieldTraffic.Of(field, seen))])
+        {
+            Consumers = ConsumerTraffic.Of(seen.Callers),
+        }
         : new(described.Key, 0, []);
+
+    /// <summary>
+    /// The services named the caller of the operation in the window, each with its calls, the most calls first, then by
+    /// name; none in a document written before the callers were counted (FR-303), which the generated JSON reads as null.
+    /// </summary>
+    public IReadOnlyList<ConsumerTraffic> Consumers
+    {
+        get => consumers;
+        init => consumers = value ?? [];
+    }
 
     /// <summary>Whether a call of the operation was counted in the window.</summary>
     public bool IsObserved() => Calls > 0;
+
+    /// <summary>
+    /// The calls of the operation no service was named the caller of: all of them in a document written before the
+    /// callers were counted (FR-303, « appelant non identifié »).
+    /// </summary>
+    public int Unidentified() => Calls - Consumers.Sum(consumer => consumer.Calls);
 
     private static bool IsCounted(CatalogueField field) => field.Place == Body && !field.Name.Contains(ArrayItems, StringComparison.Ordinal);
 }
@@ -53,4 +75,17 @@ public sealed record FieldTraffic(string Name, int Calls)
     /// <summary>The calls of the operation this field appears in, zero when none carried it.</summary>
     public static FieldTraffic Of(CatalogueField field, ObservedOperationTraffic observed) =>
         new(field.Name, observed.Fields.FirstOrDefault(counted => counted.Field == field.Name)?.Calls ?? 0);
+}
+
+/// <summary>A service seen calling the operation, by the name the traffic gave it, and its calls (FR-303).</summary>
+public sealed record ConsumerTraffic(string Service, int Calls)
+{
+    /// <summary>The services counted, the most calls first, then by name.</summary>
+    public static IReadOnlyList<ConsumerTraffic> Of(IEnumerable<ObservedCallerTraffic> callers) =>
+    [
+        .. callers
+            .Select(caller => new ConsumerTraffic(caller.Caller, caller.Calls))
+            .OrderByDescending(consumer => consumer.Calls)
+            .ThenBy(consumer => consumer.Service, StringComparer.Ordinal),
+    ];
 }

@@ -57,6 +57,10 @@ internal sealed class DivergencesByApi
             var point = new DivergencePoint(operation, divergence);
             observed.Found(point, decisions.IgnoresRuleOf(new DivergenceSubject(api, point)));
         }
+
+        public void Caller(OperationKey operation, CallerName caller, CallCount calls)
+        {
+        }
     }
 
     /// <summary>The distinct divergences of one API, whether each is accepted, and its last hour of counts.</summary>

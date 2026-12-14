@@ -9,12 +9,14 @@ namespace Foundry.Infrastructure.Traffic;
 /// Reads an OTLP trace export in the JSON encoding of OTLP/HTTP (E2.1), as a Collector's <c>otlphttp</c> exporter with
 /// <c>encoding: json</c> sends it: the fields of <c>ExportTraceServiceRequest</c> in lowerCamelCase, a span kind as its
 /// number (or, leniently, its name), an <c>intValue</c> as a decimal string or a number, a <c>doubleValue</c> as a number
-/// or a string (<c>"NaN"</c>), the identifiers in hexadecimal, left out but the span's <c>traceId</c> (E2.9).
+/// or a string (<c>"NaN"</c>), the identifiers in hexadecimal, left out but the span's <c>traceId</c>, <c>spanId</c> and
+/// <c>parentSpanId</c> (E2.9, FR-303).
 /// Anti-Corruption Layer: gives the very spans <see cref="OtlpProtobufTraces"/> gives of the same export in protobuf, each
 /// as its kind and its attributes written as text, an array of scalars joined with <c>", "</c>, any other nested value
 /// left out, the <c>service.name</c> of a resource given to each of its spans that does not carry its own (E2.4), the
-/// span's <c>traceId</c> kept as the attribute <c>trace_id</c>, a sender's own attribute of that name dropped (E2.9); a
-/// <c>traceId</c> that is not text is left out. Walks the UTF-8 bytes (a byte order mark skipped) token by token with
+/// span's <c>traceId</c>, <c>spanId</c> and <c>parentSpanId</c> kept as the attributes <c>trace_id</c>, <c>span_id</c> and
+/// <c>parent_span_id</c>, a sender's own attribute of those names dropped (E2.9, FR-303); an identifier that is not text
+/// is left out. Walks the UTF-8 bytes (a byte order mark skipped) token by token with
 /// <see cref="Utf8JsonReader"/>, never holding the export as a tree, an unknown field skipped, nesting at most
 /// <see cref="MostNesting"/> deep, a field name of at most <see cref="LongestName"/> bytes and a string of at most
 /// <see cref="LongestString"/> bytes; its spans and attributes are bounded by the bytes read as the protobuf walker
@@ -28,6 +30,12 @@ public static class OtlpJsonTraces
     internal const int LongestName = 50_000;
     internal const int LongestString = 20_000_000;
     private const string Joined = ", ";
+    private static readonly Dictionary<string, string> IdentifierFields = new(StringComparer.Ordinal)
+    {
+        ["traceId"] = SpanAttributes.Trace,
+        ["spanId"] = SpanAttributes.SpanId,
+        ["parentSpanId"] = SpanAttributes.ParentSpanId,
+    };
     private static readonly string[] Kinds =
     [
         "SPAN_KIND_UNSPECIFIED", "SPAN_KIND_INTERNAL", "SPAN_KIND_SERVER", "SPAN_KIND_CLIENT", "SPAN_KIND_PRODUCER",
@@ -164,7 +172,7 @@ public static class OtlpJsonTraces
             }
 
             var kind = SpanKind.Unspecified;
-            string? trace = null;
+            var identifiers = new Dictionary<string, string>(StringComparer.Ordinal);
             var texts = new Dictionary<string, string>(StringComparer.Ordinal);
             if (Opened())
             {
@@ -174,9 +182,9 @@ public static class OtlpJsonTraces
                     {
                         kind = Kind();
                     }
-                    else if (name == "traceId" && Token == JsonTokenType.String)
+                    else if (IdentifierFields.TryGetValue(name, out var identifier) && Token == JsonTokenType.String)
                     {
-                        trace = String();
+                        identifiers[identifier] = String();
                     }
                     else
                     {
@@ -185,7 +193,7 @@ public static class OtlpJsonTraces
                 }
             }
 
-            spans.Add(new KeptSpan(kind, KeptSpan.Traced(texts, trace)));
+            spans.Add(new KeptSpan(kind, KeptSpan.Identified(texts, identifiers)));
         }
 
         /// <summary>The attributes of this field when it is <c>attributes</c>; any other field skipped.</summary>

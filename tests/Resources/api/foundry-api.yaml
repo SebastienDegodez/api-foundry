@@ -1368,7 +1368,7 @@ paths:
                         description: "EP-001-S11 (FR-103, NFR-02, NFR-03): whether the recette traffic counted in the window that ends at the last pass reached the operation, its calls, when that pass counted them, how long ago and whether that is stale; once observed, for each field of the body of its request the calls it appears in, 0 for one no call carried (a parameter and a field of the items of an array are not counted). Null before a pass kept counts. Names and numbers only, never a value of the traffic."
                         type: "object"
                         nullable: true
-                        required: ["observed", "calls", "countedAt", "ageMinutes", "stale", "fields"]
+                        required: ["observed", "calls", "countedAt", "ageMinutes", "stale", "fields", "consumers", "unidentified"]
                         properties:
                           observed:
                             type: "boolean"
@@ -1394,6 +1394,22 @@ paths:
                                 calls:
                                   type: "integer"
                                   format: "int32"
+                          consumers:
+                            description: "EP-003-S01 (FR-303, NFR-02): the services seen calling the operation in the same window, named by the service.name of the client span of each call, else by its Foundry-Caller header, each with its calls, the most calls first. Names and numbers only."
+                            type: "array"
+                            items:
+                              type: "object"
+                              required: ["service", "calls"]
+                              properties:
+                                service:
+                                  type: "string"
+                                calls:
+                                  type: "integer"
+                                  format: "int32"
+                          unidentified:
+                            description: "EP-003-S01 (FR-303): the calls of the operation no service was named the caller of, « appelant non identifié »."
+                            type: "integer"
+                            format: "int32"
                       operation:
                         type: "string"
                       key:

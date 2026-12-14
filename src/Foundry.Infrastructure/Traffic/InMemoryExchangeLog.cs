@@ -73,7 +73,8 @@ public sealed class InMemoryExchangeLog(int receptions, long characters, long al
         + Characters(exchange.Request.Message) + Characters(exchange.Response.Message)
         + (exchange.Flow.Service?.Value.Length ?? 0)
         + (exchange.Flow.Host?.Value.Length ?? 0)
-        + (exchange.Trace?.Value.Length ?? 0);
+        + (exchange.Trace?.Value.Length ?? 0)
+        + (exchange.Caller?.Value.Length ?? 0);
 
     private static long Characters(HttpMessage message) =>
         message.Headers.Values.Sum(header => (long)header.Key.Length + header.Value.Length)

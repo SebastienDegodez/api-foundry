@@ -559,6 +559,8 @@ operations:
               ageMinutes: 8
               stale: false
               fields: []
+              consumers: []
+              unidentified: 0
             fields:
               - name: scope
                 place: query

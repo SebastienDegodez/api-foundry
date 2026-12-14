@@ -44,6 +44,24 @@ public sealed class OperationTrafficOfDesignTest
     }
 
     [Fact]
+    public void The_calls_of_each_caller_add_up_over_the_replicas_and_the_hours_of_the_window_operation_by_operation()
+    {
+        Count(
+            "payments-team",
+            "replica-0",
+            (Refunds, Earlier, [Calls(Create, 10), Caller(Create, "checkout-service", 7)]),
+            (Refunds, Later, [Calls(Create, 5), Caller(Create, "checkout-service", 4), Caller(Create, "orders-service", 1)]));
+        Count("payments-team", "replica-1", Refunds, Later, Calls(Create, 3), Caller(Create, "checkout-service", 2), Calls(Cancel, 2), Caller(Cancel, "orders-service", 2));
+
+        var operations = Assert.Single(Handle(Earlier)).Operations.ToDictionary(operation => operation.Operation, StringComparer.Ordinal);
+
+        Assert.Equal(
+            [new PublishedCallerCallCount("checkout-service", 13), new PublishedCallerCallCount("orders-service", 1)],
+            operations["POST /refunds"].Callers.OrderBy(caller => caller.Caller, StringComparer.Ordinal));
+        Assert.Equal([new PublishedCallerCallCount("orders-service", 2)], operations["POST /refunds/{refundId}/cancel"].Callers);
+    }
+
+    [Fact]
     public void An_hour_that_ended_before_the_window_is_not_counted_and_an_API_counted_only_then_is_not_told()
     {
         Count("payments-team", "replica-0", (Refunds, Earlier, [Calls(Create, 10)]), (Refunds, Later, [Calls(Create, 4)]));
@@ -129,6 +147,9 @@ public sealed class OperationTrafficOfDesignTest
 
     private static KeyValuePair<ICountedTraffic, CallCount> Calls(OperationKey operation, int calls) =>
         KeyValuePair.Create<ICountedTraffic, CallCount>(new CountedOperation(operation), new CallCount(calls));
+
+    private static KeyValuePair<ICountedTraffic, CallCount> Caller(OperationKey operation, string caller, int calls) =>
+        KeyValuePair.Create<ICountedTraffic, CallCount>(new CountedCaller(operation, new CallerName(caller)), new CallCount(calls));
 
     private static KeyValuePair<ICountedTraffic, CallCount> Field(OperationKey operation, string part, int calls, params string[] path) =>
         KeyValuePair.Create<ICountedTraffic, CallCount>(new CountedField(operation, new BodyFieldPlace(part, new FieldPath([.. path]))), new CallCount(calls));

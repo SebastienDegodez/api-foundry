@@ -193,7 +193,7 @@ public sealed class ComparedCallsTests
             new ObservedCall(
                 new ObservedRequest(new CallTarget(method, path), new ObservedInput(query, Body(body))),
                 new ObservedResponse(status.ToString(System.Globalization.CultureInfo.InvariantCulture), Body(answer))),
-            new CallTrail(null, [.. headers]));
+            new CallTrail(new CallOrigin(null, null), [.. headers]));
 
     private static ObservedBody? Body(string content) => content.Length == 0 ? null : new ObservedBody(content, Json);
 

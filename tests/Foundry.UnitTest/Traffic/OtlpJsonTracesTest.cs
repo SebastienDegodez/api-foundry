@@ -90,6 +90,35 @@ public sealed class OtlpJsonTracesTest
     }
 
     [Fact]
+    public async Task Keeps_the_span_id_and_the_parent_span_id_text_in_place_of_a_senders_own_attributes()
+    {
+        const string server = """
+            {"key":"http.request.method","value":{"stringValue":"GET"}},
+            {"key":"url.path","value":{"stringValue":"/orders"}},
+            {"key":"http.response.status_code","value":{"intValue":200}},
+            {"key":"parent_span_id","value":{"stringValue":"00f067aa0ba902b7"}}
+            """;
+        const string trace = "\"traceId\":\"4bf92f3577b34da6a3ce929d0e0e4736\"";
+        var spans = $$$"""
+            {"resourceSpans":[
+             {"resource":{"attributes":[{"key":"service.name","value":{"stringValue":"checkout-service"}}]},"scopeSpans":[{"spans":[
+              {"kind":3,{{{trace}}},"spanId":"1111111111111111","attributes":[
+               {"key":"span_id","value":{"stringValue":"00f067aa0ba902b7"}},{"key":"service.name","value":{"stringValue":"spoofed-service"}}]},
+              {"kind":3,{{{trace}}},"spanId":"00F067AA0BA902B7"}]}]},
+             {"scopeSpans":[{"spans":[
+              {"kind":2,{{{trace}}},"parentSpanId":"00f067aa0ba902b7","attributes":[{{{server}}}]},
+              {"kind":2,{{{trace}}},"parentSpanId":42,"attributes":[{{{server}}}]},
+              {"kind":2,{{{trace}}},"attributes":[{{{server}}}]}]}]}]}
+            """;
+
+        var read = await reader.SpansAsync(TraceEncoding.Json, Encoding.UTF8.GetBytes(spans), TestContext.Current.CancellationToken);
+
+        Assert.Equal(
+            ["checkout-service", null, null],
+            new Spans(read).Receive(BodyAttributes.Standard()).Exchanges.All.Select(exchange => exchange.Caller?.Value));
+    }
+
+    [Fact]
     public async Task Reads_the_kind_as_its_number_or_its_name_and_any_other_as_unspecified()
     {
         var kinds = new List<SpanKind>();

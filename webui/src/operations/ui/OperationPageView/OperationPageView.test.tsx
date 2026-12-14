@@ -39,7 +39,8 @@ const refunds = {
   examples: { reviewed: [], automatic: [] },
   traffic: null,
   trafficStale: false,
-  seenColumn: false
+  seenColumn: false,
+  consumers: null
 };
 
 const reviewedExamples = {
@@ -130,6 +131,24 @@ describe('OperationPageView', () => {
     expect([container.querySelector('aside .card.api .traffic')?.className, container.querySelector('.operation .traffic')?.className]).toEqual(['traffic stale', 'traffic stale']);
   });
 
+  // EP-003-S01 (AC-01, AC-03, AC-05): the services seen calling the operation, then the calls of no named caller, or
+  // « aucun consommateur vu dans le trafic », dated, never an alert.
+  it('lists the services seen calling refunds.create, then the calls of no named caller, dated, never as an alert', () => {
+    const consumers = { lines: ['checkout-service · 1 284 appels', 'appelant non identifié · 40 appels'], seen: 'vu le 2026-12-09 à 10:20', stale: false };
+    const { container, rerender } = render(<OperationPageView viewModel={viewModel({ chosen: 'refunds.create', operation: { ...refunds, consumers } })} />);
+    expect(container.querySelector('.operation .consumers h4')?.textContent).toBe('[ui.operations.consumers.title]');
+    expect([...container.querySelectorAll('.operation .consumers li')].map(item => item.textContent))
+      .toEqual(['checkout-service · 1 284 appels', 'appelant non identifié · 40 appels']);
+    expect(container.querySelector('.operation .consumers .seen')?.textContent).toBe('vu le 2026-12-09 à 10:20');
+    expect(container.querySelector('.operation [role="alert"], .operation .error, .consumers .stale')).toBeNull();
+    rerender(<OperationPageView viewModel={viewModel({ chosen: 'refunds.cancel', operation: { ...refunds,
+      consumers: { lines: ['aucun consommateur vu dans le trafic'], seen: 'vu le 2026-12-01 à 09:10 · ancienne', stale: true } } })} />);
+    expect([...container.querySelectorAll('.operation .consumers li')].map(item => item.textContent)).toEqual(['aucun consommateur vu dans le trafic']);
+    expect(container.querySelector('.operation .consumers .seen')?.className).toBe('seen stale');
+    rerender(<OperationPageView viewModel={viewModel({ chosen: 'refunds.create', operation: refunds })} />);
+    expect(container.querySelector('.operation .consumers')).toBeNull();
+  });
+
   it('lists the operations by group under the name of the API, each by its verb and path, and opens the one chosen', () => {
     const choose = vi.fn();
     const { container } = render(<OperationPageView viewModel={viewModel({ choose })} />);
@@ -183,7 +202,7 @@ describe('OperationPageView', () => {
   });
 
   it('says an operation has no field, and names an operation without id by its verb and path alone', () => {
-    const { container } = render(<OperationPageView viewModel={viewModel({ chosen: 'GET /health', operation: { name: 'GET /health', key: 'GET /health', verb: 'GET', path: '/health', group: null, rows: [], examples: { reviewed: [], automatic: [] }, traffic: null, trafficStale: false, seenColumn: false } })} />);
+    const { container } = render(<OperationPageView viewModel={viewModel({ chosen: 'GET /health', operation: { name: 'GET /health', key: 'GET /health', verb: 'GET', path: '/health', group: null, rows: [], examples: { reviewed: [], automatic: [] }, traffic: null, trafficStale: false, seenColumn: false, consumers: null } })} />);
     expect(container.querySelector('.operation .empty')?.textContent).toBe('[ui.operations.noField]');
     expect(container.querySelector('header.title .name')).toBeNull();
     expect(container.querySelector('nav.crumbs')?.textContent).toBe('[ui.operations.catalogue] › acme-payments');
