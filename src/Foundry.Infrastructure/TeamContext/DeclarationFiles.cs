@@ -8,10 +8,8 @@ namespace Foundry.Infrastructure.TeamContext;
 /// (<c>links.yaml</c>, <c>transitions.yaml</c>): the first YAML document of the file, or none. A file larger than
 /// <see cref="Largest"/> bytes, one that is not a regular file with content (a symbolic link, even to a file of the team
 /// space, a named pipe, a folder), one in a folder whose real path leaves the team space's (§11 Isolation), or one that
-/// cannot be read reads as none. The file checked is then opened by name: the asynchronous read waits at most
-/// <see cref="Patience"/> for it, so that a file swapped for a named pipe between the two never holds the request, it
-/// reads as none. The synchronous read cannot be bounded without a thread, so it reads the file as it is; the team space's
-/// declarations are read again at each call, the asynchronous read being the one the composition awaits.
+/// cannot be read reads as none. The file checked is then opened by name, within <see cref="Patience"/>, on a thread of
+/// the pool: a file swapped for a named pipe between the two never holds the request, it reads as none.
 /// </summary>
 internal sealed class DeclarationFiles(string directory)
 {
@@ -36,7 +34,9 @@ internal sealed class DeclarationFiles(string directory)
 
         try
         {
-            return TeamYaml.ReadFirstDocument(file.FullName);
+            var reading = Task.Run(() => TeamYaml.ReadFirstDocument(file.FullName));
+            var finished = Task.WhenAny(reading, Task.Delay(Patience)).GetAwaiter().GetResult() == reading;
+            return finished ? reading.GetAwaiter().GetResult() : null;
         }
         catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException)
         {
@@ -58,7 +58,7 @@ internal sealed class DeclarationFiles(string directory)
 
         try
         {
-            var reading = TeamYaml.ReadFirstDocumentAsync(file.FullName, cancellationToken);
+            var reading = Task.Run(() => TeamYaml.ReadFirstDocumentAsync(file.FullName, cancellationToken), cancellationToken);
             var finished = await Task.WhenAny(reading, Task.Delay(Patience, cancellationToken)) == reading;
             return finished ? await reading : null;
         }

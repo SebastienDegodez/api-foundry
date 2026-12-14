@@ -104,6 +104,7 @@ internal static class UseCaseKnownGaps
         "Foundry.Infrastructure.Ai.CopilotCliEngine",
         "Foundry.Infrastructure.Ai.OpenAiCompatibleEngine",
         "Foundry.Infrastructure.Proposal.FileProposalStore",
+        "Foundry.Infrastructure.TeamContext.DeclarationFiles",
     ];
 
     /// <summary>The source files that default a cancellation token (<c>CancellationToken.None</c>, a parameter <c>= default</c>), measured.</summary>
