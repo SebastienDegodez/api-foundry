@@ -87,7 +87,7 @@ internal sealed class GitHubContracts(GitHubApp app) : IRepositoryContractsGatew
                 return null;
             }
             var token = await app.TokenForAsync(installation, branch.Repository, GitHubApp.ReadContents, cancellationToken).ConfigureAwait(false);
-            return FilesOf(branch, await app.Api.GetAsync(TreePath(branch), token.Value, cancellationToken).ConfigureAwait(false));
+            return FilesOf(await app.Api.GetAsync(TreePath(branch), token.Value, cancellationToken).ConfigureAwait(false));
         }
         catch (GitHubUnreachableException unreachable)
         {
@@ -96,12 +96,12 @@ internal sealed class GitHubContracts(GitHubApp app) : IRepositoryContractsGatew
     }
 
     private RepositoryFiles? Tree(RepositoryBranch branch, InstallationToken token) =>
-        FilesOf(branch, app.Api.Get(TreePath(branch), token.Value));
+        FilesOf(app.Api.Get(TreePath(branch), token.Value));
 
     private static string TreePath(RepositoryBranch branch) =>
         "/repos/" + branch.Repository.Value + "/git/trees/" + Uri.EscapeDataString(branch.Branch.Value) + "?recursive=1";
 
-    private static RepositoryFiles? FilesOf(RepositoryBranch branch, GitHubAnswer answer)
+    private static RepositoryFiles? FilesOf(GitHubAnswer answer)
     {
         if (answer.Is(404))
         {

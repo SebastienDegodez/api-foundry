@@ -447,7 +447,15 @@ public sealed class FileAiUsageJournal : IAiUsageJournalGateway
         }
 
         /// <summary>The line the stream ended in without a newline, if any.</summary>
-        internal string? Last() => tooLong ? Skipped() : line.Count > 0 ? Text() : null;
+        internal string? Last()
+        {
+            if (tooLong)
+            {
+                return Skipped();
+            }
+
+            return line.Count > 0 ? Text() : null;
+        }
 
         private void Append(byte value)
         {

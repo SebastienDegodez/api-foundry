@@ -25,6 +25,8 @@ internal sealed class AzureDevOpsOpenPullRequests(AzureDevOpsApi api) : IReposit
     /// <summary>The most pull requests, and files of one, read from one answer.</summary>
     public const int PageSize = 100;
 
+    private const string PullRequestsSegment = "/pullrequests/";
+
     private static readonly string[] ContractExtensions = [".yaml", ".yml", ".json"];
 
     public IReadOnlyList<OpenPullRequest> OpenOn(RepositoryName repository) =>
@@ -34,7 +36,7 @@ internal sealed class AzureDevOpsOpenPullRequests(AzureDevOpsApi api) : IReposit
         Read<IReadOnlyList<PullRequestContract>>(repository, [], azure => Contracts(azure, pullRequest));
 
     public PullRequestOutcome? OutcomeOf(RepositoryName repository, int number) =>
-        Read(repository, null, azure => Outcome(api.Get(azure.Path() + "/pullrequests/" + Number(number))));
+        Read(repository, null, azure => Outcome(api.Get(azure.Path() + PullRequestsSegment + Number(number))));
 
     public async ValueTask<IReadOnlyList<OpenPullRequest>> OpenOnAsync(RepositoryName repository, CancellationToken cancellationToken) =>
         await ReadAsync<IReadOnlyList<OpenPullRequest>>(repository, [], azure => OpenAsync(azure, cancellationToken)).ConfigureAwait(false);
@@ -47,7 +49,7 @@ internal sealed class AzureDevOpsOpenPullRequests(AzureDevOpsApi api) : IReposit
 
     public async ValueTask<PullRequestOutcome?> OutcomeOfAsync(RepositoryName repository, int number, CancellationToken cancellationToken) =>
         await ReadAsync<PullRequestOutcome?>(repository, null, async azure =>
-            Outcome(await api.GetAsync(azure.Path() + "/pullrequests/" + Number(number), cancellationToken).ConfigureAwait(false))).ConfigureAwait(false);
+            Outcome(await api.GetAsync(azure.Path() + PullRequestsSegment + Number(number), cancellationToken).ConfigureAwait(false))).ConfigureAwait(false);
 
     private static T Read<T>(RepositoryName repository, T none, Func<AzureDevOpsRepository, T> read)
     {
@@ -120,7 +122,7 @@ internal sealed class AzureDevOpsOpenPullRequests(AzureDevOpsApi api) : IReposit
 
     private IReadOnlyList<PullRequestContract> Contracts(AzureDevOpsRepository repository, OpenPullRequest pullRequest)
     {
-        var pullRequestPath = repository.Path() + "/pullrequests/" + Number(pullRequest.Number);
+        var pullRequestPath = repository.Path() + PullRequestsSegment + Number(pullRequest.Number);
         var iterations = IterationsOf(api.Get(pullRequestPath + "/iterations").SucceededBody());
         if (iterations.Count == 0)
         {
@@ -137,7 +139,7 @@ internal sealed class AzureDevOpsOpenPullRequests(AzureDevOpsApi api) : IReposit
         OpenPullRequest pullRequest,
         CancellationToken cancellation)
     {
-        var pullRequestPath = repository.Path() + "/pullrequests/" + Number(pullRequest.Number);
+        var pullRequestPath = repository.Path() + PullRequestsSegment + Number(pullRequest.Number);
         var iterations = IterationsOf((await api.GetAsync(pullRequestPath + "/iterations", cancellation).ConfigureAwait(false)).SucceededBody());
         if (iterations.Count == 0)
         {
