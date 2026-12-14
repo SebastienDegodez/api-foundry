@@ -327,10 +327,10 @@ public sealed class GitHubRepositoriesSteps
     private sealed class ServedImports : IMicrocksContractsGateway
     {
         public ValueTask<ContractDocument?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
-            ValueTask.FromResult<ContractDocument?>(ContractOf(api));
+            ValueTask.FromResult<ContractDocument?>(null);
 
         public ValueTask<IReadOnlyList<ImportedApi>> ImportedApisAsync(CancellationToken cancellationToken) =>
-            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
+            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(imported);
 
         public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
             ValueTask.FromResult<IReadOnlyList<ImportedApi>>(imported);
@@ -339,9 +339,5 @@ public sealed class GitHubRepositoriesSteps
 
         public void Import(ImportedApi api) => imported.Add(api);
 
-        public IReadOnlyList<ImportedApi> ImportedApis() => imported;
-
-
-        public ContractDocument? ContractOf(ApiIdentity api) => null;
     }
 }

@@ -14,8 +14,6 @@ namespace Foundry.Infrastructure.ContractAudits;
 /// </summary>
 internal sealed class DesignTeamContracts(IDesignTeamContracts teamContracts) : ITeamContracts
 {
-    public AuditableContracts Of(TeamSpaceId teamSpaceId) => Translated(teamContracts.TeamContractsOf(teamSpaceId));
-
     public async ValueTask<AuditableContracts> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         Translated(await teamContracts.TeamContractsOfAsync(teamSpaceId, cancellationToken));
 
@@ -29,7 +27,4 @@ internal sealed class DesignTeamContracts(IDesignTeamContracts teamContracts) : 
             [.. published.Contracts.Select(contract => new AuditableContract(contract.Source, contract.Artifact, contract.Content, contract.Owner))],
             published.Unreached,
             published.Repository);
-
-    public RepositoryContract? At(TeamSpaceId teamSpaceId, string artifact) =>
-        teamContracts.ContractAt(teamSpaceId, artifact) is { } published ? new RepositoryContract(published.Content, published.Repository) : null;
 }

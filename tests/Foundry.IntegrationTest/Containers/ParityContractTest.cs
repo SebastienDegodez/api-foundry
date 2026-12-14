@@ -137,7 +137,7 @@ public sealed class ParityContractTest(SharedInfrastructure infrastructure) : IC
 
         private static readonly ContractLocation JavaContract = ContractLocation.Of(Forge.GitHub, "payments/order-api", "main", "openapi.yaml");
 
-        public ContractDocument? ContractAt(ContractLocation location) =>
+        public static ContractDocument? ContractAt(ContractLocation location) =>
             location == JavaContract ? new ContractDocument("openapi.yaml", File.ReadAllText(ApiContract("foundry-api.yaml"))) : null;
     }
 }

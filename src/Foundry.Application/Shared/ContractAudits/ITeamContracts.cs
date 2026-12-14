@@ -11,14 +11,11 @@ namespace Foundry.Application.Shared.ContractAudits;
 /// </summary>
 public interface ITeamContracts
 {
-    AuditableContracts Of(TeamSpaceId teamSpaceId);
 
-    /// <summary>The contract at that path of the team's declared repository, on the main branch; none when it is not read or does not answer.</summary>
-    RepositoryContract? At(TeamSpaceId teamSpaceId, string artifact);
 
-    /// <summary>The async twin of <see cref="Of"/>: the same contracts, read without blocking.</summary>
+    /// <summary>The contracts a team space may audit.</summary>
     ValueTask<AuditableContracts> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 
-    /// <summary>The async twin of <see cref="At"/>: the same contract, read without blocking.</summary>
+    /// <summary>The contract at that path of the team's declared repository, on the main branch; none when it is not read or does not answer.</summary>
     ValueTask<RepositoryContract?> AtAsync(TeamSpaceId teamSpaceId, string artifact, CancellationToken cancellationToken);
 }

@@ -16,11 +16,6 @@ internal sealed class TeamContractSourcesReader(
     IRepositoryContractFilesGateway files,
     IRepositoryContractsGateway repositories) : ITeamContractSources
 {
-    public TeamContracts Of(TeamSpaceId teamSpaceId) => TeamContracts.Of(teamSpaceId, Reads(), bindings.RepositoriesOf);
-
-    public RepositoryContract? At(TeamSpaceId teamSpaceId, string path) =>
-        TeamContracts.At(teamSpaceId, Reads(), bindings.RepositoriesOf, path);
-
     public ValueTask<RepositoryContract?> AtAsync(TeamSpaceId teamSpaceId, string path, CancellationToken cancellationToken) =>
         TeamContracts.AtAsync(teamSpaceId, AsyncReads(), bindings.RepositoriesOf, path, cancellationToken);
 
@@ -28,8 +23,5 @@ internal sealed class TeamContractSourcesReader(
         TeamContracts.OfAsync(teamSpaceId, AsyncReads(), bindings.RepositoriesOf, cancellationToken);
 
     private TeamContractAsyncReads AsyncReads() =>
-        new(ownership.ImportedAsync, microcks.ContractOfAsync, declaredFiles.OfAsync, files.FilesOnAsync, ownership.OfRepository, repositories.ContractAtAsync);
-
-    private TeamContractReads Reads() =>
-        new(ownership.Imported, microcks.ContractOf, declaredFiles.Of, files.FilesOn, ownership.OfRepository, repositories.ContractAt);
+        new(ownership.ImportedAsync, microcks.ContractOfAsync, declaredFiles.OfAsync, files.FilesOnAsync, ownership.OfRepositoryAsync, repositories.ContractAtAsync);
 }

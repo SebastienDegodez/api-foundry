@@ -13,9 +13,9 @@ namespace Foundry.Infrastructure.Traffic;
 /// </summary>
 internal sealed class ContractServedHosts(IDesignServedHosts servedHosts) : IApiHosts
 {
-    public ServedHosts ServedTo(TeamSpaceId teamSpaceId)
+    public async ValueTask<ServedHosts> ServedToAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
-        var served = servedHosts.ServedHostsOf(teamSpaceId);
+        var served = await servedHosts.ServedHostsOfAsync(teamSpaceId, cancellationToken);
         return ServedHosts.Open(
             served.Hosts,
             served.Unreached,

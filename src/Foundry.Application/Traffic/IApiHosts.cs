@@ -10,5 +10,5 @@ namespace Foundry.Application.Traffic;
 /// </summary>
 public interface IApiHosts
 {
-    ServedHosts ServedTo(TeamSpaceId teamSpaceId);
+    ValueTask<ServedHosts> ServedToAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

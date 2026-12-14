@@ -14,8 +14,8 @@ using Foundry.UnitTest.NominalExamples;
 namespace Foundry.UnitTest.ContractAudits;
 
 /// <summary>
-/// The async twins of the Contract governance ports answer what their synchronous members answer: the contracts a team space
-/// may audit, one contract of its repository, the text of an imported contract and the owned sources of the audits.
+/// The Contract governance ports answer without blocking: the contracts a team space may audit, one contract of its
+/// repository, the text of an imported contract and the owned sources of the audits.
 /// </summary>
 public sealed class GovernanceAsyncTwinsTests
 {
@@ -42,9 +42,11 @@ public sealed class GovernanceAsyncTwinsTests
     {
         var teamContracts = TeamContracts();
 
-        Assert.Equal(teamContracts.Of(Payments), await teamContracts.OfAsync(Payments, token), new AuditableContractsComparer());
+        var contracts = await teamContracts.OfAsync(Payments, token);
+        Assert.Equal(["payment-microcks", "payment-git"], contracts.Contracts.Select(contract => contract.Content));
+        Assert.Equal(PaymentRepository, contracts.Repository);
+        Assert.Empty(contracts.Unreached);
         var one = await teamContracts.AtAsync(Payments, Artifact, token);
-        Assert.Equal(teamContracts.At(Payments, Artifact), one);
         Assert.Equal("payment-git", one!.Content);
         Assert.Null(await teamContracts.AtAsync(Payments, "other.json", token));
     }
@@ -54,7 +56,6 @@ public sealed class GovernanceAsyncTwinsTests
     {
         var texts = new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources));
 
-        Assert.Equal(texts.TextOf(PaymentApi), await texts.TextOfAsync(PaymentApi, token));
         Assert.Equal("payment-microcks", (await texts.TextOfAsync(PaymentApi, token))!.Content);
         Assert.Null(await texts.TextOfAsync(ApiIdentity.Of("Gone API", "1.0"), token));
     }
@@ -67,10 +68,10 @@ public sealed class GovernanceAsyncTwinsTests
             new TeamPrimarySources(new TeamSpacePrimarySources(new Designated())));
         await sources.ReplaceAsync(Payments, SourceKind.Git, PaymentRepository, [], token);
 
-        Assert.Equal(owned.Kept(Payments).Audits, (await owned.KeptAsync(Payments, token)).Audits);
+        Assert.Empty((await owned.KeptAsync(Payments, token)).Audits);
         Assert.Equal(PaymentRepository, (await owned.KeptAsync(Payments, token)).ReadFrom);
-        Assert.Equal(owned.ImportedApis().Select(api => api.Api), (await owned.ImportedApisAsync(token)).Select(api => api.Api));
-        Assert.Equal(owned.OwnerOfRepository(PaymentRepository), await owned.OwnerOfRepositoryAsync(PaymentRepository, token));
+        Assert.Equal([PaymentApi], (await owned.ImportedApisAsync(token)).Select(api => api.Api));
+        Assert.Equal(ApiOwner.Of([Payments]), await owned.OwnerOfRepositoryAsync(PaymentRepository, token));
     }
 
     private DesignTeamContracts TeamContracts()
@@ -78,15 +79,6 @@ public sealed class GovernanceAsyncTwinsTests
         var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
         return new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources,
             new TeamDeclaredContractFiles(new TeamSpaceContracts(sources)), sources, sources, sources)));
-    }
-
-    private sealed class AuditableContractsComparer : IEqualityComparer<AuditableContracts>
-    {
-        public bool Equals(AuditableContracts? left, AuditableContracts? right) =>
-            left is not null && right is not null
-            && left.Contracts.SequenceEqual(right.Contracts) && left.Unreached.SequenceEqual(right.Unreached) && left.Repository == right.Repository;
-
-        public int GetHashCode(AuditableContracts contracts) => contracts.Contracts.Count;
     }
 
     private sealed class Designated : Foundry.Application.Shared.TeamContext.ITeamContractSourcesGateway

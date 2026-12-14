@@ -125,7 +125,7 @@ public sealed class TeamSpaceDoublesHost : TeamSpaceHost
         public ValueTask<RepositoryFiles?> FilesOnAsync(RepositoryBranch branch, CancellationToken cancellationToken) =>
             ValueTask.FromResult<RepositoryFiles?>(FilesOn(branch));
 
-        public RepositoryFiles? FilesOn(RepositoryBranch branch) => new(["README.md", "api/order-api.yaml", "api/shop-api.yaml"], false);
+        public static RepositoryFiles? FilesOn(RepositoryBranch branch) => new(["README.md", "api/order-api.yaml", "api/shop-api.yaml"], false);
     }
 
     /// <summary>Every team space's settings name <c>payments/order-api</c> on GitHub.</summary>

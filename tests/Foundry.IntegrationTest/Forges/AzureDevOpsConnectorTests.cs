@@ -35,7 +35,7 @@ public sealed class AzureDevOpsConnectorTests(SharedInfrastructure infrastructur
     [Fact]
     public async Task Reads_the_contract_file_as_the_branch_holds_it()
     {
-        var contract = Contracts().ContractAt(ContractLocation.Of(Forge.AzureDevOps, OrderApi, "main", "openapi.yaml"));
+        var contract = await Contracts().ContractAtAsync(ContractLocation.Of(Forge.AzureDevOps, OrderApi, "main", "openapi.yaml"), TestContext.Current.CancellationToken);
 
         Assert.NotNull(contract);
         Assert.Equal("openapi.yaml", contract.Name);
@@ -43,15 +43,15 @@ public sealed class AzureDevOpsConnectorTests(SharedInfrastructure infrastructur
     }
 
     [Fact]
-    public void Reads_with_a_token_that_may_only_read_code() =>
-        Assert.NotNull(Access(AzureDevOpsSimulation.ReadToken, "pat").Contracts.ContractAt(ContractLocation.Of(Forge.AzureDevOps, OrderApi, "main", "openapi.yaml")));
+    public async Task Reads_with_a_token_that_may_only_read_code() =>
+        Assert.NotNull(await Access(AzureDevOpsSimulation.ReadToken, "pat").Contracts.ContractAtAsync(ContractLocation.Of(Forge.AzureDevOps, OrderApi, "main", "openapi.yaml"), TestContext.Current.CancellationToken));
 
     [Fact]
     public async Task Reads_no_repository_of_another_forge()
     {
         var before = await Simulation.SettledCallsAsync(infrastructure);
 
-        Assert.Null(Contracts().ContractAt(ContractLocation.Of(Forge.GitHub, "payments/order-api", "main", "openapi.yaml")));
+        Assert.Null(await Contracts().ContractAtAsync(ContractLocation.Of(Forge.GitHub, "payments/order-api", "main", "openapi.yaml"), TestContext.Current.CancellationToken));
         Assert.IsType<ForgeRepositoryNotFoundException>(await Assert.ThrowsAnyAsync<Exception>(async () => await PullRequests().OpenAsync(Delivery(RepositoryBranch.Of(Forge.GitHub, "payments/order-api", "main"), "7f3a9c2e", Reviewed), TestContext.Current.CancellationToken)));
 
         Assert.Equal(before, await Simulation.SettledCallsAsync(infrastructure));
@@ -59,19 +59,7 @@ public sealed class AzureDevOpsConnectorTests(SharedInfrastructure infrastructur
 
     // The files of a declared repository, as GitHub's tree gives them (E5.6)
     [Fact]
-    public async Task Reads_the_contract_file_as_the_branch_holds_it_asynchronously()
-    {
-        var token = TestContext.Current.CancellationToken;
-        var location = ContractLocation.Of(Forge.AzureDevOps, OrderApi, "main", "openapi.yaml");
-        var contract = await Contracts().ContractAtAsync(location, token);
-
-        Assert.NotNull(contract);
-        Assert.Equal("openapi.yaml", contract.Name);
-        Assert.Equal(Contracts().ContractAt(location), contract);
-    }
-
-    [Fact]
-    public async Task Lists_the_files_of_the_branch_without_its_folders_asynchronously()
+    public async Task Lists_the_files_of_the_branch_without_its_folders()
     {
         var files = await Access(AzureDevOpsSimulation.ReadToken, "pat").Files.FilesOnAsync(Main, TestContext.Current.CancellationToken);
 
@@ -81,7 +69,7 @@ public sealed class AzureDevOpsConnectorTests(SharedInfrastructure infrastructur
     }
 
     [Fact]
-    public async Task Without_a_token_nothing_is_reachable_asynchronously()
+    public async Task Without_a_token_nothing_is_reachable_for_a_listing_nor_a_read()
     {
         var token = TestContext.Current.CancellationToken;
 
@@ -91,36 +79,25 @@ public sealed class AzureDevOpsConnectorTests(SharedInfrastructure infrastructur
     }
 
     [Fact]
-    public void Lists_the_files_of_the_branch_without_its_folders()
-    {
-        var files = Access(AzureDevOpsSimulation.ReadToken, "pat").Files.FilesOn(Main);
-
-        Assert.NotNull(files);
-        Assert.Equal([".foundry/config.yaml", "openapi.yaml", "claims/openapi.json", "README.md"], files.Paths);
-        Assert.False(files.Truncated);
-    }
-
-    [Fact]
     public async Task Lists_no_file_of_a_branch_that_does_not_exist_nor_of_another_forge()
     {
         var access = Access(AzureDevOpsSimulation.WriteToken, "pat");
 
-        Assert.Null(access.Files.FilesOn(RepositoryBranch.Of(Forge.AzureDevOps, OrderApi, "gone")));
+        Assert.Null(await access.Files.FilesOnAsync(RepositoryBranch.Of(Forge.AzureDevOps, OrderApi, "gone"), TestContext.Current.CancellationToken));
         var before = await Simulation.SettledCallsAsync(infrastructure);
-        Assert.Null(access.Files.FilesOn(RepositoryBranch.Of(Forge.GitHub, "payments/order-api", "main")));
+        Assert.Null(await access.Files.FilesOnAsync(RepositoryBranch.Of(Forge.GitHub, "payments/order-api", "main"), TestContext.Current.CancellationToken));
         Assert.Equal(before, await Simulation.SettledCallsAsync(infrastructure));
     }
 
     [Fact]
-    public void A_listing_the_simulation_does_not_expect_is_unavailable()
-    {
-        Assert.Throws<RepositoryUnavailableException>(() => Access(AzureDevOpsSimulation.WriteToken, "pat").Files.FilesOn(RepositoryBranch.Of(Forge.AzureDevOps, OrderApi, "develop")));
-        Assert.Throws<RepositoryUnavailableException>(() => AzureDevOpsAccess.None().Files.FilesOn(Main));
-    }
+    public async Task A_listing_the_simulation_does_not_expect_is_unavailable() =>
+        await Assert.ThrowsAsync<RepositoryUnavailableException>(
+            () => Access(AzureDevOpsSimulation.WriteToken, "pat").Files.FilesOnAsync(RepositoryBranch.Of(Forge.AzureDevOps, OrderApi, "develop"), TestContext.Current.CancellationToken).AsTask());
 
     [Fact]
-    public void A_read_the_simulation_does_not_expect_is_unavailable() =>
-        Assert.Throws<RepositoryUnavailableException>(() => Contracts().ContractAt(ContractLocation.Of(Forge.AzureDevOps, OrderApi, "develop", "openapi.yaml")));
+    public async Task A_read_the_simulation_does_not_expect_is_unavailable() =>
+        await Assert.ThrowsAsync<RepositoryUnavailableException>(
+            () => Contracts().ContractAtAsync(ContractLocation.Of(Forge.AzureDevOps, OrderApi, "develop", "openapi.yaml"), TestContext.Current.CancellationToken).AsTask());
 
     // AC-02 — one push of the snapshot on its own branch, then the pull request, with a service principal's bearer token
     // or with a token that may not evaluate its rights
@@ -293,7 +270,8 @@ public sealed class AzureDevOpsConnectorTests(SharedInfrastructure infrastructur
 
         Assert.Equal(CodeWrite, refusal.Permission);
         Assert.Equal(before + 1, await Simulation.SettledCallsAsync(infrastructure));
-        Assert.Throws<RepositoryUnavailableException>(() => expired.Contracts.ContractAt(ContractLocation.Of(Forge.AzureDevOps, OrderApi, "main", "openapi.yaml")));
+        await Assert.ThrowsAsync<RepositoryUnavailableException>(
+            () => expired.Contracts.ContractAtAsync(ContractLocation.Of(Forge.AzureDevOps, OrderApi, "main", "openapi.yaml"), TestContext.Current.CancellationToken).AsTask());
     }
 
     [Fact]
@@ -332,7 +310,8 @@ public sealed class AzureDevOpsConnectorTests(SharedInfrastructure infrastructur
     {
         var silent = AzureDevOpsAccess.Of(new Uri("http://localhost:1"), Timeout, Token(AzureDevOpsSimulation.WriteToken, "pat"));
 
-        Assert.Throws<RepositoryUnavailableException>(() => silent.Contracts.ContractAt(ContractLocation.Of(Forge.AzureDevOps, OrderApi, "main", "openapi.yaml")));
+        await Assert.ThrowsAsync<RepositoryUnavailableException>(
+            () => silent.Contracts.ContractAtAsync(ContractLocation.Of(Forge.AzureDevOps, OrderApi, "main", "openapi.yaml"), TestContext.Current.CancellationToken).AsTask());
         await Assert.ThrowsAsync<ForgeUnavailableException>(async () => await silent.PullRequests.OpenAsync(Delivery(Main, "7f3a9c2e", Reviewed), TestContext.Current.CancellationToken));
     }
 
@@ -341,8 +320,8 @@ public sealed class AzureDevOpsConnectorTests(SharedInfrastructure infrastructur
     {
         var unknown = Token("not-a-known-token", "pat");
 
-        var refusal = Assert.Throws<RepositoryUnavailableException>(() => AzureDevOpsAccess.Of(Simulation.Url(infrastructure), Timeout, unknown).Contracts
-            .ContractAt(ContractLocation.Of(Forge.AzureDevOps, OrderApi, "main", "openapi.yaml")));
+        var refusal = await Assert.ThrowsAsync<RepositoryUnavailableException>(() => AzureDevOpsAccess.Of(Simulation.Url(infrastructure), Timeout, unknown).Contracts
+            .ContractAtAsync(ContractLocation.Of(Forge.AzureDevOps, OrderApi, "main", "openapi.yaml"), TestContext.Current.CancellationToken).AsTask());
 
         Assert.DoesNotContain("not-a-known-token", refusal.InnerException?.Message ?? "null", StringComparison.Ordinal);
         Assert.DoesNotContain("not-a-known-token", unknown.ToString(), StringComparison.Ordinal);
@@ -354,8 +333,8 @@ public sealed class AzureDevOpsConnectorTests(SharedInfrastructure infrastructur
     {
         var none = AzureDevOpsAccess.None();
 
-        Assert.Equal(Forge.AzureDevOps, Assert.Throws<RepositoryUnavailableException>(
-            () => none.Contracts.ContractAt(ContractLocation.Of(Forge.AzureDevOps, OrderApi, "main", "openapi.yaml"))).Forge);
+        Assert.Equal(Forge.AzureDevOps, (await Assert.ThrowsAsync<RepositoryUnavailableException>(
+            () => none.Contracts.ContractAtAsync(ContractLocation.Of(Forge.AzureDevOps, OrderApi, "main", "openapi.yaml"), TestContext.Current.CancellationToken).AsTask())).Forge);
         Assert.Equal(Forge.AzureDevOps, (await Assert.ThrowsAsync<ForgeUnavailableException>(async () => await none.PullRequests.OpenAsync(Delivery(Main, "7f3a9c2e", Reviewed), TestContext.Current.CancellationToken))).Forge);
     }
 

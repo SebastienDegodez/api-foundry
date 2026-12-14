@@ -160,14 +160,6 @@ public sealed class OwnedAuditListsTests
 
     private sealed class Recording(IContractAuditsGateway audits, List<(SourceKind, RepositoryName?)> calls) : IContractAuditsGateway
     {
-        public void Replace(TeamSpaceId teamSpaceId, SourceKind source, RepositoryName? readFrom, IReadOnlyList<ContractAudited> audited)
-        {
-            calls.Add((source, readFrom));
-            audits.Replace(teamSpaceId, source, readFrom, audited);
-        }
-
-        public AuditsKept Kept(TeamSpaceId teamSpaceId) => audits.Kept(teamSpaceId);
-
         public ValueTask ReplaceAsync(
             TeamSpaceId teamSpaceId, SourceKind source, RepositoryName? readFrom, IReadOnlyList<ContractAudited> audited, CancellationToken cancellationToken)
         {

@@ -39,8 +39,6 @@ public sealed class GovernedAnswersAsyncTests
         public ValueTask<ContractCorrectionViewModel> UpdateAsync(UpdateContractToTrafficQuery query, CancellationToken cancellationToken) =>
             Stopped<ContractCorrectionViewModel>(cancellationToken);
 
-        public ContractCompatibilityViewModel Classify(string current, string proposed) => throw new InvalidOperationException("The adapters ask the async twin.");
-
         public ValueTask<ContractCompatibilityViewModel> ClassifyAsync(string current, string proposed, CancellationToken cancellationToken) =>
             Stopped<ContractCompatibilityViewModel>(cancellationToken);
 

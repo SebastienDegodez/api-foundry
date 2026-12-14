@@ -11,15 +11,6 @@ namespace Foundry.Application.Design;
 /// </summary>
 public sealed class TeamContractsOfDesign(ITeamContractSources sources) : IDesignTeamContracts
 {
-    public PublishedTeamContracts TeamContractsOf(TeamSpaceId teamSpaceId)
-    {
-        var found = sources.Of(teamSpaceId);
-        return new PublishedTeamContracts(
-            [.. found.Contracts.Select(contract => new PublishedTeamContract(contract.Source, contract.Artifact, contract.Content, contract.Owner))],
-            found.Unreached,
-            found.Repository);
-    }
-
     public async ValueTask<PublishedTeamContracts> TeamContractsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
         var found = await sources.OfAsync(teamSpaceId, cancellationToken);
@@ -31,7 +22,4 @@ public sealed class TeamContractsOfDesign(ITeamContractSources sources) : IDesig
 
     public async ValueTask<PublishedRepositoryContract?> ContractAtAsync(TeamSpaceId teamSpaceId, string artifact, CancellationToken cancellationToken) =>
         await sources.AtAsync(teamSpaceId, artifact, cancellationToken) is { } found ? new PublishedRepositoryContract(found.Content, found.Repository) : null;
-
-    public PublishedRepositoryContract? ContractAt(TeamSpaceId teamSpaceId, string artifact) =>
-        sources.At(teamSpaceId, artifact) is { } found ? new PublishedRepositoryContract(found.Content, found.Repository) : null;
 }

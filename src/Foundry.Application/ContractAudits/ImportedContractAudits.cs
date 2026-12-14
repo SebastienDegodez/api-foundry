@@ -30,11 +30,11 @@ public sealed class ImportedContractAudits : IImportedContractAudits
         this.choices = choices;
     }
 
-    public ImportedContractAudit Audit(AuditImportedContractQuery query)
+    public async ValueTask<ImportedContractAudit> AuditAsync(AuditImportedContractQuery query, CancellationToken cancellationToken)
     {
         try
         {
-            return query.Owner.IsUnknown() ? ImportedContractAudit.Unchanged : Compared(query);
+            return query.Owner.IsUnknown() ? ImportedContractAudit.Unchanged : await ComparedAsync(query, cancellationToken);
         }
         catch (Exception failure) when (ReasonOf(failure) is { } reason)
         {
@@ -42,8 +42,8 @@ public sealed class ImportedContractAudits : IImportedContractAudits
         }
     }
 
-    private ImportedContractAudit Compared(AuditImportedContractQuery query) =>
-        texts.TextOf(query.Api) is { } text
+    private async ValueTask<ImportedContractAudit> ComparedAsync(AuditImportedContractQuery query, CancellationToken cancellationToken) =>
+        await texts.TextOfAsync(query.Api, cancellationToken) is { } text
             ? Compared(ContractPrint.Of(text.Content), text, query)
             : ImportedContractAudit.Failed(ContractNoLongerFoundException.Reason);
 

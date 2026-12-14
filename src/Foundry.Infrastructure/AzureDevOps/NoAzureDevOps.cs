@@ -12,10 +12,6 @@ namespace Foundry.Infrastructure.AzureDevOps;
 /// </summary>
 internal sealed class NoAzureDevOps : IRepositoryContractsGateway, IRepositoryContractFilesGateway, IPullRequestForgeGateway, IPullRequestMergesGateway, IRepositoryPullRequestsGateway
 {
-    public ContractDocument? ContractAt(ContractLocation location) => throw new RepositoryUnavailableException(Forge.AzureDevOps);
-
-    public RepositoryFiles? FilesOn(RepositoryBranch branch) => throw new RepositoryUnavailableException(Forge.AzureDevOps);
-
     public ValueTask<ContractDocument?> ContractAtAsync(ContractLocation location, CancellationToken cancellationToken) =>
         ValueTask.FromException<ContractDocument?>(new RepositoryUnavailableException(Forge.AzureDevOps));
 
