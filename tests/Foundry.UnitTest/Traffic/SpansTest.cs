@@ -41,11 +41,12 @@ public sealed class SpansTest
             Called(SpanKind.Client, "   ", Trace, "20f067aa0ba902b7"),
             Called(SpanKind.Internal, "batch-service", Trace, "30f067aa0ba902b7"),
             Called(SpanKind.Client, "late-service", Trace, "00f067aa0ba902b7"),
+            Called(SpanKind.Client, "unlinked-service", Trace, null),
             Server(Trace, "00F067AA0BA902B7", null),
             Server(Trace, "00f067aa0ba902b7", "loyalty-batch"),
             Server(Trace, "10f067aa0ba902b7", null),
             Server(Trace, "ffffffffffffffff", " loyalty-batch "),
-            Server(Trace, "20f067aa0ba902b7", null),
+            Server(Trace, "20f067aa0ba902b7", "loyalty-batch"),
             Server(Trace, "30f067aa0ba902b7", null),
             Server(Trace, null, "   "),
             Server(Trace, null, new string('x', 256)),
@@ -54,10 +55,33 @@ public sealed class SpansTest
         var exchanges = spans.Receive(BodyAttributes.Standard()).Exchanges.All;
 
         Assert.Equal(
-            ["checkout-service", "checkout-service", null, "loyalty-batch", null, null, null, null],
+            ["checkout-service", "checkout-service", null, "loyalty-batch", "loyalty-batch", null, null, null],
             exchanges.Select(exchange => exchange.Caller?.Value));
         Assert.All(exchanges, exchange => Assert.Equal(Trace, exchange.Trace?.Value));
         Assert.Null(new Span(SpanKind.Server, new SpanAttributes(Read)).Exchange(BodyAttributes.Standard())!.Caller);
+    }
+
+    [Fact]
+    public void Only_a_server_span_becomes_an_exchange_a_client_span_of_the_same_call_is_ignored()
+    {
+        var reception = new Spans([new Span(SpanKind.Client, new SpanAttributes(Read)), new Span(SpanKind.Server, new SpanAttributes(Read))])
+            .Receive(BodyAttributes.Standard());
+
+        Assert.Equal((1, 1), (reception.Exchanges.Count, reception.Ignored.Count));
+    }
+
+    [Fact]
+    public void Of_two_caller_headers_that_differ_only_by_case_the_first_in_name_order_names_the_caller()
+    {
+        var attributes = new Dictionary<string, string>(Read)
+        {
+            ["http.request.header.foundry-caller"] = "orders-service",
+            ["http.request.header.Foundry-Caller"] = "checkout-service",
+        };
+
+        var exchange = new Span(SpanKind.Server, new SpanAttributes(attributes)).Exchange(BodyAttributes.Standard());
+
+        Assert.Equal("checkout-service", exchange?.Caller?.Value);
     }
 
     [Fact]
@@ -149,13 +173,17 @@ public sealed class SpansTest
             new[] { names.GetHashCode(), headers.GetHashCode(), attributes.GetHashCode() });
     }
 
-    /// <summary>A span of that kind, of that service, its own span id in that trace.</summary>
-    private static Span Called(SpanKind kind, string service, string trace, string span) => new(kind, new SpanAttributes(new Dictionary<string, string>
+    /// <summary>A span of that kind, of that service, its own span id in that trace when it names one.</summary>
+    private static Span Called(SpanKind kind, string service, string trace, string? span)
     {
-        [SpanAttributes.Service] = service,
-        [SpanAttributes.Trace] = trace,
-        [SpanAttributes.SpanId] = span,
-    }));
+        var attributes = new Dictionary<string, string> { [SpanAttributes.Service] = service, [SpanAttributes.Trace] = trace };
+        if (span is not null)
+        {
+            attributes[SpanAttributes.SpanId] = span;
+        }
+
+        return new Span(kind, new SpanAttributes(attributes));
+    }
 
     /// <summary>A server span of that trace, the child of that span when it names one, its request declaring that caller when it does.</summary>
     private static Span Server(string trace, string? parent, string? declared)

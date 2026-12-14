@@ -16,6 +16,7 @@ internal sealed class SpanCallers
             .Select(span => (Link: span.Attributes.Link(), Service: span.Attributes.ServiceName()))
             .Where(client => client.Link is not null && client.Service is not null)
             .GroupBy(client => client.Link!)
+            // Stryker disable once Linq : a GroupBy group is never empty
             .ToDictionary(group => group.Key, group => group.First().Service!);
     }
 

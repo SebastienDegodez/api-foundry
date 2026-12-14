@@ -20,6 +20,7 @@ public sealed record Span(SpanKind Kind, SpanAttributes Attributes)
     internal Exchange? Exchange(BodyAttributes bodies, SpanCallers callers)
     {
         var line = Kind == SpanKind.Server ? Attributes.RequestLine() : null;
+        // Stryker disable once Conditional : equivalent, a span with no request line gives no exchange whatever its status
         var status = line is null ? null : Attributes.Status();
         return line is null || status is null
             ? null
