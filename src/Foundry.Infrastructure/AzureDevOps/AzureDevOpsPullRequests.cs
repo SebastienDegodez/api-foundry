@@ -112,8 +112,6 @@ internal sealed class AzureDevOpsPullRequests(AzureDevOpsApi api, IForgeLog log)
         /// Refuses, before any write, when Foundry's identity may not create the branch or contribute to the pull request.
         /// A token that may not ask (401, 403) leaves the question to the writes.
         /// </summary>
-        public void CheckRights(AzureDevOpsApi api) => Verified(api.Post(Repository.PermissionEvaluation(), Evaluation()));
-
         public async Task CheckRightsAsync(AzureDevOpsApi api, CancellationToken cancellation) =>
             Verified(await api.PostAsync(Repository.PermissionEvaluation(), Evaluation(), cancellation).ConfigureAwait(false));
 
