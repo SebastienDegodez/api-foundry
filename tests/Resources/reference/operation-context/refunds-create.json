@@ -187,7 +187,14 @@
           "name": "reason",
           "calls": 1102
         }
-      ]
+      ],
+      "consumers": [
+        {
+          "service": "checkout-service",
+          "calls": 1244
+        }
+      ],
+      "unidentified": 40
     }
   },
   "traffic": {

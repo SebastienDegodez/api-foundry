@@ -16,6 +16,12 @@ public sealed class SpanAttributes : IEquatable<SpanAttributes>
     /// <summary>The trace id of the span, as the OTLP reader gives it (E2.9).</summary>
     public const string Trace = "trace_id";
 
+    /// <summary>The span id of the span, as the OTLP reader gives it, in hexadecimal (FR-303).</summary>
+    public const string SpanId = "span_id";
+
+    /// <summary>The span id of the parent of the span, as the OTLP reader gives it, in hexadecimal (FR-303).</summary>
+    public const string ParentSpanId = "parent_span_id";
+
     internal const string Method = "http.request.method";
     private const string Path = "url.path";
     private const string Query = "url.query";

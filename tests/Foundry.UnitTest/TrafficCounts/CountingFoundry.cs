@@ -98,6 +98,13 @@ internal sealed class CountingFoundry
         Started.Traffic.Export(teamSpaceId, service, calls);
     }
 
+    /// <summary>The replica receives that export of spans at that moment, after the passes due before it.</summary>
+    public void Receive(DateTimeOffset at, TeamSpaceId teamSpaceId, IEnumerable<Domain.Traffic.Span> spans)
+    {
+        AdvanceTo(at);
+        Started.Traffic.Export(teamSpaceId, spans);
+    }
+
     /// <summary>Lets the time pass until that moment, each pass due running at its time.</summary>
     public void AdvanceTo(DateTimeOffset at)
     {

@@ -21,6 +21,10 @@ internal sealed class ReplicaTraffic(TimeProvider clock) : IExchangeLog
         Append(teamSpaceId, new ReceivedTraffic(
             clock.GetUtcNow(), new Spans([.. calls.Select(call => Span(service, call))]).Receive(BodyAttributes.Standard())));
 
+    /// <summary>One export of these spans, as the OTLP reader gives them, server and client spans alike.</summary>
+    public void Export(TeamSpaceId teamSpaceId, IEnumerable<Span> spans) =>
+        Append(teamSpaceId, new ReceivedTraffic(clock.GetUtcNow(), new Spans(spans).Receive(BodyAttributes.Standard())));
+
     private Span Span(string service, ServerCall call)
     {
         traces++;

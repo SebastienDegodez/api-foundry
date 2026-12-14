@@ -56,7 +56,17 @@ internal sealed class CountsReplica : FoundryHost
     /// That many calls of refunds.create, « POST /refunds » answered 201, in one OTLP export, each carrying that request
     /// body and that response body (none when empty), kept by the replica once answered.
     /// </summary>
-    public async Task ReceiveAsync(int calls, string request, string response, CancellationToken token)
+    public Task ReceiveAsync(int calls, string request, string response, CancellationToken token) =>
+        PostAsync(Export(calls, request, response, caller: null), token);
+
+    /// <summary>
+    /// That many calls of refunds.create, « POST /refunds » answered 201, in one OTLP export that also holds, for each, the
+    /// client span of the <paramref name="caller"/> service whose child the server span of refunds-svc is (FR-303).
+    /// </summary>
+    public Task ReceiveCalledByAsync(int calls, string caller, string request, CancellationToken token) =>
+        PostAsync(Export(calls, request, string.Empty, caller), token);
+
+    private async Task PostAsync(byte[] payload, CancellationToken token)
     {
         _ = Client;
         var receiver = Services.GetRequiredService<OtlpReceiver>();
@@ -65,7 +75,7 @@ internal sealed class CountsReplica : FoundryHost
         {
             Version = HttpVersion.Version11,
             VersionPolicy = HttpVersionPolicy.RequestVersionExact,
-            Content = new ByteArrayContent(Export(calls, request, response)),
+            Content = new ByteArrayContent(payload),
         };
         export.Content.Headers.ContentType = new MediaTypeHeaderValue("application/x-protobuf");
         export.Headers.Add("x-foundry-token", OtlpExports.PaymentsToken);
@@ -137,9 +147,10 @@ internal sealed class CountsReplica : FoundryHost
         base.Dispose(disposing);
     }
 
-    private static byte[] Export(int count, string request, string response)
+    private static byte[] Export(int count, string request, string response, string? caller)
     {
         var scope = new ScopeSpans();
+        var clients = new ScopeSpans();
         for (var call = 0; call < count; call++)
         {
             var trace = Interlocked.Increment(ref traces);
@@ -150,6 +161,21 @@ internal sealed class CountsReplica : FoundryHost
                 TraceId = ByteString.CopyFrom(Convert.FromHexString(trace.ToString("x32", CultureInfo.InvariantCulture))),
                 SpanId = ByteString.CopyFrom(Convert.FromHexString(trace.ToString("x16", CultureInfo.InvariantCulture))),
             };
+            if (caller is not null)
+            {
+                var client = new Span
+                {
+                    Name = "POST",
+                    Kind = Span.Types.SpanKind.Client,
+                    TraceId = span.TraceId,
+                    SpanId = ByteString.CopyFrom(Convert.FromHexString((trace + 0x40000000L).ToString("x16", CultureInfo.InvariantCulture))),
+                };
+                client.Attributes.Add(Text("http.request.method", "POST"));
+                client.Attributes.Add(Text("server.address", "payments.acme.internal"));
+                clients.Spans.Add(client);
+                span.ParentSpanId = client.SpanId;
+            }
+
             span.Attributes.Add(Text("http.request.method", "POST"));
             span.Attributes.Add(Text("url.path", "/refunds"));
             span.Attributes.Add(new KeyValue { Key = "http.response.status_code", Value = new AnyValue { IntValue = 201 } });
@@ -169,6 +195,15 @@ internal sealed class CountsReplica : FoundryHost
         spans.ScopeSpans.Add(scope);
         var export = new ExportTraceServiceRequest();
         export.ResourceSpans.Add(spans);
+        if (caller is not null)
+        {
+            var calling = new Resource();
+            calling.Attributes.Add(Text("service.name", caller));
+            var called = new ResourceSpans { Resource = calling };
+            called.ScopeSpans.Add(clients);
+            export.ResourceSpans.Add(called);
+        }
+
         return export.ToByteArray();
     }
 

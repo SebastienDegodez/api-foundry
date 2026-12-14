@@ -37,7 +37,19 @@ public sealed record OperationTrafficViewModel(
         return new(traffic.IsObserved(), traffic.Calls, countedAt, counted.Age.GetValueOrDefault(), counted.IsStaleUnder(threshold),
             [.. traffic.Fields.Select(field => new FieldTrafficViewModel(field.Name, field.Calls))]);
     }
+
+    /// <summary>
+    /// The services seen calling the operation in the traffic counted, each with its calls, the most calls first (FR-303,
+    /// NFR-02, EP-003-S01): names and numbers only.
+    /// </summary>
+    public IReadOnlyList<ConsumerTrafficViewModel> Consumers { get; init; } = [];
+
+    /// <summary>The calls of the operation no service was named the caller of, « appelant non identifié » (FR-303).</summary>
+    public int Unidentified { get; init; }
 }
 
 /// <summary>A field of the request, by its name on the page, and the calls of the operation it appears in.</summary>
 public sealed record FieldTrafficViewModel(string Name, int Calls);
+
+/// <summary>A service seen calling the operation, by the name the traffic gave it, and its calls (FR-303).</summary>
+public sealed record ConsumerTrafficViewModel(string Service, int Calls);
