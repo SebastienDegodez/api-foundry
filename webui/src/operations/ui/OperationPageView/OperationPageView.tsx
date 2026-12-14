@@ -5,7 +5,9 @@
 // reviewed and delivered, each « relu et livré », and apart those the team's rule accepted, « accepté par la règle
 // automatique, non relu » (EP-001-S07), never « vérifié »; on the right, the card of the API with the date of the last pass
 // (« ancienne » once stale), then the address of its mock with « Copier ». An operation the version in force no longer
-// holds is said, with the way back to the page of the API. Read only; every expression is a row of the ViewModel.
+// holds is said, with the way back to the page of the API. Once an operation is chosen, a dark card « Pour votre agent IA »
+// under the mock offers « Copier le contexte pour un agent », the same page in Markdown (EP-002-S01). Read only; every
+// expression is a row of the ViewModel.
 import type { ExampleLine } from '../../application/operations';
 import type { OperationPageViewModel } from '../useOperationPageViewModel/useOperationPageViewModel';
 import { VerbChip } from '../VerbChip/VerbChip';
@@ -139,6 +141,14 @@ export const OperationPageView = ({ viewModel: vm }: OperationPageViewProps) => 
                   {vm.copied ? <p className="copied" role="status">{label('ui.operations.copied')}</p> : null}
                 </>
               ) : <p className="none">{label('ui.operations.noMock')}</p>}
+            </section>
+          ) : null}
+          {vm.operation ? (
+            <section className="card agent">
+              <h4>{label('ui.operations.agent.title')}</h4>
+              <p className="what">{label('ui.operations.agent.text')}</p>
+              <button type="button" className="primary" onClick={vm.copyContext}>{label('ui.operations.context.copy')}</button>
+              {vm.contextCopied ? <p className="copied" role="status">{label('ui.operations.context.copied')}</p> : null}
             </section>
           ) : null}
         </aside>

@@ -69,7 +69,7 @@ public sealed class TeamSpaceMemoryApiTest(TeamSpaceHost host, TeamSpaceDoublesH
         using var after = await journal.SendAsync(HttpMethod.Get, "/api/team-memory", team);
 
         var refusal = await refused.AssertRefusedAsync(HttpStatusCode.Conflict, "TeamMemoryFull");
-        Assert.StartsWith("values-team a écarté autant de valeurs que sa mémoire en garde", refusal.GetProperty("message").GetString(), StringComparison.Ordinal);
+        Assert.StartsWith("values-team a écarté autant de valeurs que sa mémoire en garde", refusal.GetProperty("detail").GetString(), StringComparison.Ordinal);
         Assert.Contains("ORD-30000", (await after.JsonAsync()).GetProperty("proposed").GetRawText(), StringComparison.Ordinal);
     }
 

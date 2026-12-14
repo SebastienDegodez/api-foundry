@@ -147,8 +147,8 @@ public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<Foun
         var (_, proposal) = await Send(HttpMethod.Get, $"/api/proposals/{id}");
 
         Assert.Equal((HttpStatusCode.UnprocessableEntity, "CorrectedValueOutOfContract"), (status, Proposals.Refusal(refusal)));
-        Assert.Contains("request.parameters.id", refusal.GetProperty("message").GetString(), StringComparison.Ordinal);
-        Assert.Contains("below the minimum 1", refusal.GetProperty("message").GetString(), StringComparison.Ordinal);
+        Assert.Contains("request.parameters.id", refusal.GetProperty("detail").GetString(), StringComparison.Ordinal);
+        Assert.Contains("below the minimum 1", refusal.GetProperty("detail").GetString(), StringComparison.Ordinal);
         Assert.Empty(journal.GetProperty("entries").EnumerateArray());
         Assert.Contains("          id: 42\n", proposal.GetProperty("files")[0].GetProperty("content").GetString(), StringComparison.Ordinal);
     }
@@ -191,7 +191,11 @@ public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<Foun
         var (status, refusal) = await Send(HttpMethod.Post, $"/api/proposals/{id}/approval");
 
         Assert.Equal((HttpStatusCode.Conflict, "DeliveryBlocked"), (status, Proposals.Refusal(refusal)));
-        Assert.StartsWith("delivery blocked: OpenAPI valid — no contract to check against", refusal.GetProperty("message").GetString(), StringComparison.Ordinal);
+        Assert.StartsWith("delivery blocked: OpenAPI valid — no contract to check against", refusal.GetProperty("detail").GetString(), StringComparison.Ordinal);
+        // Its one parameter, each failed check with what it found, is the one the detail is written with.
+        var failed = Assert.Single(refusal.GetProperty("parameters").EnumerateArray()).GetString();
+        Assert.False(string.IsNullOrWhiteSpace(failed));
+        Assert.Contains(failed!, refusal.GetProperty("detail").GetString(), StringComparison.Ordinal);
     }
 
     [Fact]

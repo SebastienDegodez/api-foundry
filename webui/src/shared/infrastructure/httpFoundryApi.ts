@@ -83,13 +83,13 @@ export type HttpFoundryApiOptions = {
 };
 
 // The HTTP resources of Foundry, asked in the person's language, with the person's session when a host page gives one
-// (bearer token, PRD H12). A refusal is thrown as a FoundryRefusal with the message Foundry wrote for it, its reason
-// and the parameters of the reason.
+// (bearer token, PRD H12). A refusal is an RFC 9457 problem (application/problem+json), thrown as a FoundryRefusal with
+// its detail (the message Foundry wrote for it), its reason and the parameters of the reason.
 export function httpFoundryApi({ base, language, token = async () => null, fetch: fetcher }: HttpFoundryApiOptions): FoundryApi {
   // A GET, a POST of a form (uploads: the browser writes the multipart boundary itself), a POST of JSON, a PUT of JSON or
   // a POST of a file as it is.
   async function ask<T>(path: string, body?: FormData | { json: unknown; method?: 'PUT' } | { file: Blob } | 'post'): Promise<T> {
-    const headers: Record<string, string> = { Accept: 'application/json', 'Accept-Language': language(), ...authorization(await token()) };
+    const headers: Record<string, string> = { Accept: ACCEPT, 'Accept-Language': language(), ...authorization(await token()) };
     let init: RequestInit = { headers };
     if (body instanceof FormData) {
       init = { method: 'POST', headers, body };
@@ -116,6 +116,17 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
       throw refusalOf(response.statusText, (await response.json().catch(() => ({}))) as Record<string, unknown>);
     }
     return { name: fileName(response.headers.get('Content-Disposition'), path), text: await response.text() };
+  }
+
+  // A GET whose answer is a text (the Markdown of the context of an operation), as Foundry writes it, or the problem of a
+  // refusal.
+  async function askText(path: string): Promise<string> {
+    const headers: Record<string, string> = { Accept: 'text/markdown, application/problem+json', 'Accept-Language': language(), ...authorization(await token()) };
+    const response = await (fetcher ?? fetch)(`${base}${path}`, { headers });
+    if (!response.ok) {
+      throw refusalOf(response.statusText, (await response.json().catch(() => ({}))) as Record<string, unknown>);
+    }
+    return response.text();
   }
 
   // The item a decision is about, with what the decision adds.
@@ -224,6 +235,8 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
     apiPage: name => ask<ApiPage>(`/api/portal/apis/${encodeURIComponent(name)}/operations`),
     operationPage: (name, operation) =>
       ask<ApiPage>(`/api/portal/apis/${encodeURIComponent(name)}/operations/${encodeURIComponent(operation)}`),
+    operationContext: (name, operation) =>
+      askText(`/api/portal/apis/${encodeURIComponent(name)}/operations/${encodeURIComponent(operation)}/context.md`),
     proposedApiContract: name => ask<ProposedApiContract>(`/api/portal/apis/${encodeURIComponent(name)}/proposed-contract`),
     searchCatalogue: text => ask<CatalogueSearch>(`/api/portal/search?q=${encodeURIComponent(text)}`),
     aiProviders: () => ask<AiProviders>('/api/admin/ai-providers'),
@@ -291,15 +304,18 @@ export function httpFoundryApi({ base, language, token = async () => null, fetch
   };
 }
 
+// An answer, or the problem of a refusal.
+const ACCEPT = 'application/json, application/problem+json';
+
 // The resources of the workflows Foundry builds.
 const SCENARIO_WORKFLOWS = '/api/workflows/scenarios';
 const TRAFFIC_WORKFLOWS = '/api/workflows/traffic';
 const ARAZZO_EXAMPLES = '/api/workflows/arazzo-examples';
 
-// The refusal Foundry answered with: its message, its reason and the parameters of the reason.
+// The problem Foundry answered a refusal with: its detail, its reason and the parameters of the reason.
 function refusalOf(statusText: string, answer: Record<string, unknown>): FoundryRefusal {
   return new FoundryRefusal(
-    String(answer.message || statusText),
+    String(answer.detail || statusText),
     answer.reason as string | undefined,
     (answer.parameters as unknown[] | undefined) ?? []
   );

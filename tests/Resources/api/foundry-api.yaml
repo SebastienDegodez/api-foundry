@@ -1474,6 +1474,28 @@ paths:
           description: "Error answered by the host"
       tags:
         - "catalogue"
+  /api/portal/apis/{name}/operations/{operation}/context.md:
+    get:
+      operationId: "CatalogueResource_operationContext"
+      description: "EP-002-S01 (FR-201, NFR-02, NFR-03, NFR-05): the context of an operation for an agent, its page written in Markdown in the language of the request, from the same document as the page: the card of the API, the date of its last verification (UTC, « ancienne » once stale), the address of its mock, the operation, the fields of its request with their type and rules, and its examples reviewed and delivered. Each text of the contract is in a fenced code block announced « Texte du contrat », longer than any run of backticks it holds. 404 ApiNotInCatalogue or OperationNotFound, as the page."
+      parameters:
+        - name: "name"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+        - name: "operation"
+          in: "path"
+          required: true
+          schema:
+            type: "string"
+      responses:
+        "200":
+          description: "OK"
+          content:
+            text/markdown:
+              schema:
+                type: "string"
   /api/proposals:
     post:
       operationId: "ProposalResource_generate"

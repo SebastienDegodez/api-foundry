@@ -11,8 +11,8 @@ using Foundry.Domain.TeamSpace;
 namespace Foundry.IntegrationTest.Api;
 
 /// <summary>
-/// The refusals of the core as HTTP answers, one place for all: the status, the reason, the message of the request's
-/// language and the parameters as text.
+/// The refusals of the core as HTTP answers, one place for all: RFC 9457 problems with the status, its title, the detail
+/// in the request's language, the reason and the parameters as text.
 /// </summary>
 public sealed class RefusalsTest
 {
@@ -22,6 +22,15 @@ public sealed class RefusalsTest
         var answer = Refusals.Of(new ProposalNotFoundException(new ProposalId("p-1")), Language.English);
 
         Assert.Equal((404, "ProposalNotFound", "no such proposal", ""), Flat(answer));
+    }
+
+    [Fact]
+    public void A_refusal_is_a_problem_titled_with_its_status_phrase()
+    {
+        var refusal = Refusals.Of(new ProposalNotFoundException(new ProposalId("p-1")), Language.French)!.Refusal;
+
+        Assert.Equal(("Not Found", 404, "ProposalNotFound"), (refusal.Title, refusal.Status, refusal.Reason));
+        Assert.NotEmpty(refusal.Detail);
     }
 
     [Fact]
@@ -116,5 +125,5 @@ public sealed class RefusalsTest
     }
 
     private static (int, string, string, string) Flat(RefusalAnswer? answer) =>
-        answer is null ? default : (answer.Status, answer.Refusal.Reason, answer.Refusal.Message, string.Join("|", answer.Refusal.Parameters));
+        answer is null ? default : (answer.Status, answer.Refusal.Reason, answer.Refusal.Detail, string.Join("|", answer.Refusal.Parameters));
 }
