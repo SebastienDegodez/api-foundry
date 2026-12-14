@@ -1,5 +1,5 @@
 // Bindings of value-resolution.feature: Karim's team space with an in-memory team folder, generating through the
-// GenerateExamplesUseCase and reading each example's values and their origins in the proposal review
+// ProposeContractExamplesUseCase and reading each example's values and their origins in the proposal review
 // (RetrieveProposalUseCase). Scenario names start with their number (S1_…S4_).
 using Foundry.Application.TeamSpace;
 using System.Globalization;
@@ -44,7 +44,7 @@ public sealed partial class ValueResolutionSteps
     private readonly InMemoryTeamFolder teamFolder = new();
     private readonly InMemoryContractReader contractReader = new();
     private readonly InMemoryProposalRepository proposals = new();
-    private readonly GenerateExamplesUseCase generateExamples;
+    private readonly ProposeContractExamplesUseCase generateExamples;
     private readonly RetrieveProposalUseCase retrieveProposal;
 
     private RestContract? contract;
@@ -53,7 +53,7 @@ public sealed partial class ValueResolutionSteps
 
     public ValueResolutionSteps()
     {
-        generateExamples = new GenerateExamplesUseCase(
+        generateExamples = ContractExampleProposals.Of(
             new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             contractReader,
             new DisplayNameApiExamplesWriter(),
@@ -202,7 +202,7 @@ public sealed partial class ValueResolutionSteps
 
     private ProposalReviewViewModel Generate(string proposalId)
     {
-        generateExamples.Generate(new GenerateExamplesCommand(proposalId, KarimTeam, ValueContracts.Document(contract!)));
+        generateExamples.Handle(new GenerateExamplesCommand(proposalId, KarimTeam, ValueContracts.Document(contract!)));
         return retrieveProposal.Handle(new RetrieveProposalQuery(new ProposalId(proposalId), KarimTeam));
     }
 

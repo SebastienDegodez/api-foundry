@@ -59,7 +59,7 @@ public sealed class AzureDevOpsRepositoriesSteps
     private readonly SubmitProposalUseCase submitProposal;
     private readonly RetrieveRepositoryContractUseCase retrieveRepositoryContract;
     private readonly InspectContractUseCase inspectContract;
-    private readonly GenerateExamplesUseCase generateExamples;
+    private readonly ProposeContractExamplesUseCase generateExamples;
     private readonly AcceptItemUseCase acceptItem;
     private readonly EditPullRequestDescriptionUseCase editDescription;
     private readonly OpenPullRequestUseCase openPullRequest;
@@ -79,7 +79,7 @@ public sealed class AzureDevOpsRepositoriesSteps
         var access = AdminBindings.DeclaredAndBound(AdminBindings.Settings(teamSpace => Allowed.GetValueOrDefault(teamSpace, AllowedRepositories.None())));
         retrieveRepositoryContract = new RetrieveRepositoryContractUseCase(repositories, access);
         inspectContract = new InspectContractUseCase(contractReader);
-        generateExamples = new GenerateExamplesUseCase(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())), contractReader, new DisplayNameWriter(),
+        generateExamples = ContractExampleProposals.Of(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())), contractReader, new DisplayNameWriter(),
             new ProposalSubmissions(submitProposal), AlgorithmCatalog.Of([]), new SeededDrawSource());
         acceptItem = new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock());
         editDescription = new EditPullRequestDescriptionUseCase(proposals, proposals);
@@ -117,7 +117,7 @@ public sealed class AzureDevOpsRepositoriesSteps
     [Then("la génération part du contrat lu dans le dépôt Azure DevOps")]
     public void TheGenerationStartsFromTheContractRead()
     {
-        generateExamples.Generate(new GenerateExamplesCommand(Proposal.Value, Payments, read!));
+        generateExamples.Handle(new GenerateExamplesCommand(Proposal.Value, Payments, read!));
         var review = new RetrieveProposalUseCase(proposals).Handle(new RetrieveProposalQuery(Proposal, Payments));
         Assert.Equal(OrderApi, review.Subject.Api);
         Assert.Equal(OrderOperations, review.Items.Select(item => item.Key.Operation).Distinct());

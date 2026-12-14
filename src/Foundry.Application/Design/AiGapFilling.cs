@@ -32,7 +32,7 @@ namespace Foundry.Application.Design;
 /// leaves the generation as it is.
 /// </para>
 /// </summary>
-internal sealed partial class AiGapFilling(
+public sealed partial class AiGapFilling(
     IAiChoices choices,
     IAiEngineGateway engine,
     IAiUsageJournalGateway journal,
@@ -40,7 +40,7 @@ internal sealed partial class AiGapFilling(
     IAiOutputsGateway outputs,
     IGapFillingLog log)
 {
-    internal ExampleDesign Design(
+    public ExampleDesign Design(
         TeamSpaceId teamSpaceId, ExampleDesigner designer, RestContract contract, ValueResolution resolution, AiRegeneration regeneration)
     {
         var enabled = choices.Of(teamSpaceId).Provider is { } provider

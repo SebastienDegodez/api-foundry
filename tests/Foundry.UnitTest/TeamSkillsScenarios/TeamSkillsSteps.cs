@@ -1,5 +1,5 @@
 // Bindings of team-skills.feature: Karim's team space with an in-memory team folder, AI choice and skill files (company and
-// team), generating through GenerateExamplesUseCase with the AI simulated at its port (SimulatedAiEngine, which records each
+// team), generating through ProposeContractExamplesUseCase with the AI simulated at its port (SimulatedAiEngine, which records each
 // question, skills included), reading each value's origin in the proposal review (RetrieveProposalUseCase), the skills of the
 // space through ListTeamSkillsUseCase and the AI calls in the in-memory journal. Scenario names start with their number
 // (S1_…S7_).
@@ -34,7 +34,7 @@ public sealed class TeamSkillsSteps
     private readonly InMemoryAiUsageJournal journal = new();
     private readonly InMemoryContractReader contractReader = new();
     private readonly InMemoryProposalRepository proposals = new();
-    private readonly GenerateExamplesUseCase generateExamples;
+    private readonly ProposeContractExamplesUseCase generateExamples;
     private readonly RetrieveProposalUseCase retrieveProposal;
     private readonly ListTeamSkillsUseCase listSkills;
 
@@ -110,7 +110,7 @@ public sealed class TeamSkillsSteps
     {
         generations++;
         var proposal = Proposal + generations.ToString(CultureInfo.InvariantCulture);
-        generateExamples.Generate(new GenerateExamplesCommand(proposal, teamSpace!, OrderContracts.Document(contract!)));
+        generateExamples.Handle(new GenerateExamplesCommand(proposal, teamSpace!, OrderContracts.Document(contract!)));
         review = retrieveProposal.Handle(new RetrieveProposalQuery(new ProposalId(proposal), teamSpace!));
     }
 

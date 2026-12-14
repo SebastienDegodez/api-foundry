@@ -73,7 +73,7 @@ public sealed partial class PipelineGenerationSteps
             written = examples;
             return writer(api, examples);
         });
-        var run = new RunPipelineGenerationUseCase(contractReader, new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())), recording, new NoAlgorithms(), new SeededDrawSource(), proposals, new ProposalSubmissions(new SubmitProposalUseCase(proposals)), gate, new FixedArchiveWriter(), outlines);
+        var run = new RunPipelineGenerationUseCase(contractReader, PipelineReads(contractReader, recording), proposals, new ProposalSubmissions(new SubmitProposalUseCase(proposals)), gate, new FixedArchiveWriter(), outlines);
         var result = run.Run(new RunPipelineGenerationCommand(Proposal.Value, TeamSpace, document, []));
         verdict = result.Verdict;
         coverage = result.Coverage;
@@ -194,4 +194,9 @@ public sealed partial class PipelineGenerationSteps
 
     [GeneratedRegex(@"(\d+)/(\d+) opérations avec un nominal, (\d+)/(\d+) avec une erreur")]
     private static partial Regex CoverageLine();
+
+    /// <summary>The generation reads of the pipeline: the settings of the team folder, the contract reader, the writer, the seeded draws and the built-in catalogue.</summary>
+    private ExampleGenerationReads PipelineReads(Foundry.Application.Shared.Design.IContractReaderGateway reader, IApiExamplesWriterGateway writer) =>
+        new(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())), reader, writer, new SeededDrawSource(),
+            AlgorithmCatalog.Of(new NoAlgorithms().Declared()));
 }

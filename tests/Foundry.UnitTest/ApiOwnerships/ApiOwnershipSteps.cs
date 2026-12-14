@@ -47,7 +47,6 @@ public sealed partial class ApiOwnershipSteps
     private readonly InMemoryProposalRepository proposals = new();
     private readonly Dictionary<string, ApiIdentity> outlined = [];
     private readonly ListImportedApisUseCase listImportedApis;
-    private readonly GenerateExamplesUseCase generateExamples;
     private readonly ProposeImportedApiExamplesUseCase proposeExamples;
     private readonly IOwnedApis rights;
     private readonly ProposeContractExamplesUseCase proposeFileExamples;
@@ -62,21 +61,22 @@ public sealed partial class ApiOwnershipSteps
 
     public ApiOwnershipSteps()
     {
-        var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), contractReader);
+        var repositoryOwners = new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources));
+        var ownership = new OwnedApis(sources, repositoryOwners, contractReader);
         var declaredFiles = new TeamSpaceContracts(sources);
         var primary = new TeamPrimarySources(new TeamSpacePrimarySources(new GitIsPrimary()));
         var owned = new OwnedAuditSourceReader(sources, ownership, new TeamDeclaredRepositories(declaredFiles), primary);
         listImportedApis = new ListImportedApisUseCase(ownership);
-        generateExamples = new GenerateExamplesUseCase(
-            new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
-            contractReader,
-            new ExamplesNamedAfterTheApi(),
-            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
-            AlgorithmCatalog.Of([]),
-            new SeededDrawSource());
-        proposeExamples = new ProposeImportedApiExamplesUseCase(ownership, sources, generateExamples);
+        // The generation of the proposals reads the real ownership of the instance: the ownership rule refuses before it.
+        // The repository and team reads are not made by an imported API or a contract file (null).
+        var generation = new ExampleGenerationSourceReader(
+            new ExampleGenerationReads(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())), contractReader,
+                new ExamplesNamedAfterTheApi(), new SeededDrawSource(), AlgorithmCatalog.Of([])),
+            new ExampleOwnershipReads(ownership, repositoryOwners, null!, null!, sources));
+        var submissions = new ProposalSubmissions(new SubmitProposalUseCase(proposals));
+        proposeExamples = new ProposeImportedApiExamplesUseCase(generation, new NoExampleGapFilling(), submissions);
         rights = ownership;
-        proposeFileExamples = new ProposeContractExamplesUseCase(rights, generateExamples);
+        proposeFileExamples = new ProposeContractExamplesUseCase(generation, new NoExampleGapFilling(), submissions);
         proposeScenarioExamples = new ProposeScenarioExamplesUseCase(
             rights,
             new GenerateExamplesFromScenariosUseCase(

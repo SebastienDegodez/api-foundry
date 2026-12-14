@@ -55,7 +55,7 @@ public sealed class GitHubRepositoriesSteps
     private readonly SubmitProposalUseCase submitProposal;
     private readonly RetrieveRepositoryContractUseCase retrieveRepositoryContract;
     private readonly InspectContractUseCase inspectContract;
-    private readonly GenerateExamplesUseCase generateExamples;
+    private readonly ProposeContractExamplesUseCase generateExamples;
     private readonly AcceptItemUseCase acceptItem;
     private readonly EditPullRequestDescriptionUseCase editDescription;
     private readonly List<TeamBinding> bindings = [];
@@ -82,15 +82,20 @@ public sealed class GitHubRepositoriesSteps
         var access = AdminBindings.DeclaredAndBound(AdminBindings.Settings(teamSpace => allowed.GetValueOrDefault(teamSpace, AllowedRepositories.None())));
         retrieveRepositoryContract = new RetrieveRepositoryContractUseCase(repositories, access);
         inspectContract = new InspectContractUseCase(contractReader);
-        generateExamples = new GenerateExamplesUseCase(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())), contractReader, new DisplayNameWriter(),
+        generateExamples = ContractExampleProposals.Of(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())), contractReader, new DisplayNameWriter(),
             new ProposalSubmissions(submitProposal), AlgorithmCatalog.Of([]), new SeededDrawSource());
         acceptItem = new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock());
         editDescription = new EditPullRequestDescriptionUseCase(proposals, proposals);
         TeamSpaceRepositoryOwners owners = new(new ListedBindings(bindings));
         openPullRequest = TraceDoubles.OpenPullRequest(proposals, proposals, gate, forge, access, new ProposalRepositoryOwners(owners));
         var repositoryOwners = new TeamRepositoryOwners(owners);
-        proposeRepositoryExamples = new ProposeRepositoryContractExamplesUseCase(repositoryOwners, access, repositories,
-            new ProposeContractExamplesUseCase(new OwnedApis(new UnavailableMicrocks(), repositoryOwners, contractReader), generateExamples));
+        var repositoryGeneration = new ExampleGenerationSourceReader(
+            new ExampleGenerationReads(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())), contractReader,
+                new DisplayNameWriter(), new SeededDrawSource(), AlgorithmCatalog.Of([])),
+            new ExampleOwnershipReads(new OwnedApis(new UnavailableMicrocks(), repositoryOwners, contractReader), repositoryOwners, access, repositories,
+                new UnavailableMicrocks()));
+        proposeRepositoryExamples = new ProposeRepositoryContractExamplesUseCase(repositoryGeneration, new NoExampleGapFilling(),
+            new ProposalSubmissions(submitProposal));
         teamFolder.Configure(Payments, "4211");
     }
 
@@ -157,7 +162,7 @@ public sealed class GitHubRepositoriesSteps
     [Then("la génération part du contrat lu dans le dépôt")]
     public void TheGenerationStartsFromTheContractRead()
     {
-        generateExamples.Generate(new GenerateExamplesCommand(Proposal.Value, Payments, read!));
+        generateExamples.Handle(new GenerateExamplesCommand(Proposal.Value, Payments, read!));
         var review = new RetrieveProposalUseCase(proposals).Handle(new RetrieveProposalQuery(Proposal, Payments));
         Assert.Equal(OrderApi, review.Subject.Api);
         Assert.Equal(OrderOperations, review.Items.Select(item => item.Key.Operation).Distinct());
