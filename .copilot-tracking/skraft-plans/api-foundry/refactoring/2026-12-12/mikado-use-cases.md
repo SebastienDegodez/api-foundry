@@ -555,6 +555,8 @@ graph TD
   Y --> YPr5c
   YPr5c -.requires.-> YPr5b
   YPr7 -.requires.-> YPr5c
+  YPr7 -.requires.-> YPg
+  YDe7 -.requires.-> YPg
   Y --> YTcP
   YTcP -.requires.-> YTc2
   Y --> YDe4b
