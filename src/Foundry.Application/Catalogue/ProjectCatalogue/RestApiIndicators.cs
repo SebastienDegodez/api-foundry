@@ -1,4 +1,3 @@
-using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Catalogue;
@@ -53,8 +52,8 @@ public sealed class RestApiIndicators(ICatalogueAudits audits, IProposedVersionS
         var answer = audits.AuditOf(entry.Api.Identity, entry.Import.Owner, audit.PrintToCompare()?.Digest);
         return entry.AuditedAs(answer switch
         {
-            { Outcome: ImportedContractAuditOutcome.Audited, Print: { } print } => CatalogueAudit.Succeeded(new AuditedPrint(print), new FindingCounts(answer.Errors, answer.Warnings), now),
-            { Outcome: ImportedContractAuditOutcome.Failed } => audit.Failed(now),
+            { Outcome: CatalogueAuditOutcome.Audited, Print: { } print } => CatalogueAudit.Succeeded(new AuditedPrint(print), new FindingCounts(answer.Errors, answer.Warnings), now),
+            { Outcome: CatalogueAuditOutcome.Failed } => audit.Failed(now),
             _ => audit,
         });
     }

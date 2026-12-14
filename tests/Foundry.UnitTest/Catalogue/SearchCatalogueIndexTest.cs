@@ -83,21 +83,21 @@ public sealed class SearchCatalogueIndexTest
     private static CatalogueEntry Entry(ApiIdentity api) =>
         new(new ServedApi(api, ApiProtocol.Rest), new ApiImport(ApiOwner.Of([new TeamSpaceId("payments-team")]), new ImportDate(Pass)));
 
-    private static ContractDescription Described(string operation, string field) =>
-        new([new DescribedOperation("POST /refunds/{refundId}/split", operation, null, [
-            new DescribedField(field, "path", new DescribedType("string", null, null, null), true, new DescribedRules([], null, null, null, null, null, null, null)),
-            new DescribedField(field, "query", new DescribedType("string", null, null, null), false, new DescribedRules([], null, null, null, null, null, null, null))])]);
+    private static CatalogueOperationDescription Described(string operation, string field) =>
+        new([new CatalogueOperation("POST /refunds/{refundId}/split", operation, null, [
+            new CatalogueField(field, "path", new CatalogueFieldType("string", null, null, null), true, new CatalogueFieldRules([], null, null, null, null, null, null, null)),
+            new CatalogueField(field, "query", new CatalogueFieldType("string", null, null, null), false, new CatalogueFieldRules([], null, null, null, null, null, null, null))])]);
 
     /// <summary>The operations kept per API, counting the readings.</summary>
     private sealed class CountedOperations : IApiOperationsStoreGateway
     {
-        private readonly Dictionary<ApiIdentity, ContractDescription> kept = [];
+        private readonly Dictionary<ApiIdentity, CatalogueOperationDescription> kept = [];
 
         public int Reads { get; private set; }
 
-        public void Write(ApiIdentity api, ContractDescription operations) => kept[api] = operations;
+        public void Write(ApiIdentity api, CatalogueOperationDescription operations) => kept[api] = operations;
 
-        public ContractDescription? Read(ApiIdentity api)
+        public CatalogueOperationDescription? Read(ApiIdentity api)
         {
             Reads++;
             return kept.GetValueOrDefault(api);

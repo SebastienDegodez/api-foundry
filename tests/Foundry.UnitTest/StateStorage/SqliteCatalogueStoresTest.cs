@@ -1,3 +1,4 @@
+using Foundry.Application.Catalogue;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
 using Foundry.Application.Shared.Contract;
@@ -107,7 +108,7 @@ public sealed class SqliteCatalogueStoresTest : IDisposable
         Assert.Throws<ArgumentNullException>("database", () => new SqliteSummedTrafficCounts(null!));
         Assert.Throws<ArgumentNullException>("database", () => new SqliteDivergenceDecisionJournal(null!));
         Assert.Throws<ArgumentNullException>("catalogue", () => new SqliteCatalogueStore(database).Write(null!));
-        Assert.Throws<ArgumentNullException>("api", () => operations.Write(null!, new ContractDescription([])));
+        Assert.Throws<ArgumentNullException>("api", () => operations.Write(null!, new CatalogueOperationDescription([])));
         Assert.Throws<ArgumentNullException>("operations", () => operations.Write(AcmePayments, null!));
         Assert.Throws<ArgumentNullException>("api", () => operations.Read(null!));
         Assert.Throws<ArgumentNullException>("teamSpaceId", () => counts.Find(null!, new ReplicaId("replica-1")));

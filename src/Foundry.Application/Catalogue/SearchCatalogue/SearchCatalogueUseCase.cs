@@ -1,4 +1,3 @@
-using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Shared.Contract;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
@@ -57,7 +56,7 @@ public sealed class SearchCatalogueUseCase(ICatalogueStoreGateway catalogue, IAp
 
     private bool IsDescribed(ApiIdentity api) => operations.Read(api) is not null;
 
-    private static SearchableOperation SearchableOf(DescribedOperation operation) =>
+    private static SearchableOperation SearchableOf(CatalogueOperation operation) =>
         new(operation.Name, [.. operation.Fields.Select(field => field.Name)]);
 
     private static CatalogueSearchResultViewModel ResultOf(SearchHit hit) =>

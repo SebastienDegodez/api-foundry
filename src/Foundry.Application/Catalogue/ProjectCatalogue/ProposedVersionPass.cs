@@ -1,4 +1,3 @@
-using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Catalogue;
@@ -34,9 +33,9 @@ internal static class ProposedVersionPass
         Func<RepositoryName, IReadOnlyList<OpenPullRequest>> openOn,
         Func<RepositoryName, OpenPullRequest, IReadOnlyList<PullRequestContract>> contractsOf,
         Func<RepositoryName, int, PullRequestOutcome?> outcomeOf,
-        Func<string, IdentifiedContract?> identify,
+        Func<string, ProposedVersionIdentity?> identify,
         Func<ApiIdentity, ContractDocument> inForceOf,
-        Func<string, string, ContractCompatibilityViewModel> classify)
+        Func<string, string, CatalogueCompatibility> classify)
     {
         private readonly Dictionary<ApiIdentity, ContractInForce?> inForce = [];
 
@@ -137,10 +136,10 @@ internal static class ProposedVersionPass
                 named);
         }
 
-        private static NamedOperation NamedOf(IdentifiedOperation operation) =>
+        private static NamedOperation NamedOf(ProposedVersionOperation operation) =>
             new(new OperationKey(operation.Key), operation.Id is { } id ? new OperationId(id) : null);
 
-        private static ComparedChange ComparedOf(CompatibilityChangeViewModel change) => new(new OperationKey(change.Operation), new OperationChange(
+        private static ComparedChange ComparedOf(CatalogueCompatibilityChange change) => new(new OperationKey(change.Operation), new OperationChange(
             new ChangeSite(
                 new ChangePlace(new MessagePart(change.Part), [.. change.Location]),
                 new ChangeFacet(new ChangeKind(change.Kind), new ChangeValue(change.Value))),
@@ -174,13 +173,13 @@ internal static class ProposedVersionPass
     }
 
     /// <summary>A contract file a pull request changes, and what it is.</summary>
-    private sealed record ProposedContract(string Text, IdentifiedContract Identified)
+    private sealed record ProposedContract(string Text, ProposedVersionIdentity Identified)
     {
         public bool Names(ApiName api) => Identified.Name == api.Value;
     }
 
     /// <summary>The text of the version in force, and what it is; none when it cannot be read.</summary>
-    private sealed record ContractInForce(string Text, IdentifiedContract? Identified)
+    private sealed record ContractInForce(string Text, ProposedVersionIdentity? Identified)
     {
         // Stryker disable once String : a text in force that cannot be read has no print; any text stands for it, since the print of a proposed version is a digest, never equal to it, and is only compared with prints this same pass or code computes
         public OperationsPrint Print() => new(Identified?.Print ?? string.Empty);

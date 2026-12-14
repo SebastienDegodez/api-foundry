@@ -30,7 +30,7 @@ internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBin
     private readonly Dictionary<ApiIdentity, ContractDocument> contracts = [];
     private readonly List<TeamBinding> bindings = [];
     private readonly Dictionary<TeamSpaceId, AuditRuleChoices> rules = [];
-    private readonly Dictionary<ApiIdentity, ContractDescription> operations = [];
+    private readonly Dictionary<ApiIdentity, CatalogueOperationDescription> operations = [];
     private readonly List<CountedApiDivergences> counted = [];
     private InternalCatalogue? kept;
     private bool microcksStopped;
@@ -72,9 +72,9 @@ internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBin
 
     public InternalCatalogue? Read() => kept;
 
-    public void Write(ApiIdentity api, ContractDescription described) => operations[api] = described;
+    public void Write(ApiIdentity api, CatalogueOperationDescription described) => operations[api] = described;
 
-    public ContractDescription? Read(ApiIdentity api) => operations.GetValueOrDefault(api);
+    public CatalogueOperationDescription? Read(ApiIdentity api) => operations.GetValueOrDefault(api);
 
     /// <summary>The divergences counted in the traffic of this API, as Test design would count them; none until a scenario gives them.</summary>
     public void Count(CountedApiDivergences divergences) => counted.Add(divergences);

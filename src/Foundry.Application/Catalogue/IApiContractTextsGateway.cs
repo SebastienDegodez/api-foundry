@@ -1,4 +1,3 @@
-using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.SharedKernel;
@@ -19,5 +18,5 @@ public interface IApiContractTextsGateway
     ImportedContractText? TextOf(ApiIdentity api);
 
     /// <summary>The operations the text describes; none when it is no OpenAPI 3.x document or is beyond the bounds of its description.</summary>
-    ContractDescription? Operations(string content);
+    CatalogueOperationDescription? Operations(string content);
 }

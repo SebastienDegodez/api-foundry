@@ -13,8 +13,8 @@ namespace Foundry.UnitTest.Catalogue;
 /// </summary>
 public sealed class WriteOperationContextTest
 {
-    private static readonly DescribedRules NoRule = new([], null, null, null, null, null, null, null);
-    private static readonly DescribedType Text = new("string", null, null, null);
+    private static readonly CatalogueFieldRules NoRule = new([], null, null, null, null, null, null, null);
+    private static readonly CatalogueFieldType Text = new("string", null, null, null);
 
     private static readonly ApiOperationViewModel Bare = new(
         ApiIdentity.Of("ledger-export", "1.0.0"), ApiOwner.Common(), null, null, false, [], new OperationPageViewModel("GET /entries", "GET /entries", null, []));
@@ -97,7 +97,7 @@ public sealed class WriteOperationContextTest
         Assert.Contains("```text\nrefunds.create\nPOST /refunds\nremboursements\n```", context, StringComparison.Ordinal);
     }
 
-    public static TheoryData<string, DescribedType, string> Types => new()
+    public static TheoryData<string, CatalogueFieldType, string> Types => new()
     {
         { "a kind the page names", new("boolean", null, null, null), "ui.operations.type.boolean" },
         { "a text", new("string", null, null, null), "ui.operations.type.string" },
@@ -114,13 +114,13 @@ public sealed class WriteOperationContextTest
 
     [Theory]
     [MemberData(nameof(Types))]
-    public void Each_type_is_written_as_the_page_writes_it(string kind, DescribedType type, string written)
+    public void Each_type_is_written_as_the_page_writes_it(string kind, CatalogueFieldType type, string written)
     {
         Assert.NotEmpty(kind);
-        Assert.Equal(Line("ui.operations.type", written), Field(new DescribedField("x", "body", type, true, NoRule))[1]);
+        Assert.Equal(Line("ui.operations.type", written), Field(new CatalogueField("x", "body", type, true, NoRule))[1]);
     }
 
-    public static TheoryData<string, DescribedRules, string> Rules => new()
+    public static TheoryData<string, CatalogueFieldRules, string> Rules => new()
     {
         { "two bounds included", NoRule with { Minimum = new("1", false), Maximum = new("99999999", false) }, "ui.operations.rule.between(1; 99,999,999)" },
         { "a lower bound excluded", NoRule with { Minimum = new("0", true), Maximum = new("10", false) }, "ui.operations.rule.above(0) · ui.operations.rule.atMost(10)" },
@@ -137,10 +137,10 @@ public sealed class WriteOperationContextTest
 
     [Theory]
     [MemberData(nameof(Rules))]
-    public void Each_rule_follows_the_requirement_as_the_page_writes_it(string kind, DescribedRules rules, string written)
+    public void Each_rule_follows_the_requirement_as_the_page_writes_it(string kind, CatalogueFieldRules rules, string written)
     {
         Assert.NotEmpty(kind);
-        Assert.Equal(Line("ui.operations.rule", "ui.operations.optional · " + written), Field(new DescribedField("x", "body", Text, false, rules))[2]);
+        Assert.Equal(Line("ui.operations.rule", "ui.operations.optional · " + written), Field(new CatalogueField("x", "body", Text, false, rules))[2]);
     }
 
     [Fact]
@@ -148,7 +148,7 @@ public sealed class WriteOperationContextTest
     {
         Assert.Equal(
             [Line("ui.operations.field", "paymentId · ui.operations.place.path"), Line("ui.operations.type", "ui.operations.type.string"), Line("ui.operations.rule", "ui.operations.required")],
-            Field(new DescribedField("paymentId", "path", Text, true, NoRule)));
+            Field(new CatalogueField("paymentId", "path", Text, true, NoRule)));
     }
 
     [Fact]
@@ -156,7 +156,7 @@ public sealed class WriteOperationContextTest
     {
         Assert.Equal(
             Line("ui.operations.field", "filter · querystring-unheard-of"),
-            Field(new DescribedField("filter", "querystring-unheard-of", Text, false, NoRule))[0]);
+            Field(new CatalogueField("filter", "querystring-unheard-of", Text, false, NoRule))[0]);
     }
 
     [Fact]
@@ -237,7 +237,7 @@ public sealed class WriteOperationContextTest
     private static string Line(string label, string text) => $"operation.context.line({label}; {text})";
 
     /// <summary>The three lines of the block of the one field of an operation.</summary>
-    private static string[] Field(DescribedField field)
+    private static string[] Field(CatalogueField field)
     {
         var context = Write(Bare with { Operation = Bare.Operation! with { Fields = [field] } });
         var start = context.IndexOf("```text\noperation.context.line(ui.operations.field", StringComparison.Ordinal) + "```text\n".Length;

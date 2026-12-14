@@ -1,4 +1,3 @@
-using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Domain.SharedKernel;
 
@@ -12,5 +11,5 @@ namespace Foundry.Application.Catalogue;
 /// </summary>
 public interface ICatalogueAudits
 {
-    ImportedContractAudit AuditOf(ApiIdentity api, ApiOwner owner, string? auditedPrint);
+    CatalogueAuditSummary AuditOf(ApiIdentity api, ApiOwner owner, string? auditedPrint);
 }

@@ -1,4 +1,3 @@
-using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Shared.Contract;
 using Foundry.Domain.SharedKernel;
 
@@ -12,8 +11,8 @@ namespace Foundry.Application.Catalogue;
 public interface IApiOperationsStoreGateway
 {
     /// <summary>Keeps the operations of this version of the API, in place of those kept before for the API.</summary>
-    void Write(ApiIdentity api, ContractDescription operations);
+    void Write(ApiIdentity api, CatalogueOperationDescription operations);
 
     /// <summary>The operations kept for this version of the API; none when none were kept for this version.</summary>
-    ContractDescription? Read(ApiIdentity api);
+    CatalogueOperationDescription? Read(ApiIdentity api);
 }

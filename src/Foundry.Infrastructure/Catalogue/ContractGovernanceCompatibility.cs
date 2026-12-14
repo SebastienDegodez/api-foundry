@@ -5,9 +5,18 @@ namespace Foundry.Infrastructure.Catalogue;
 
 /// <summary>
 /// Adapter of <see cref="IContractCompatibility"/> (FR-301, E1.14): asks Contract governance's published
-/// <see cref="IContractCompatibilities"/>. The composition of the two contexts lives here, never in a use case.
+/// <see cref="IContractCompatibilities"/> and translates the answer into the catalogue's own record, field by field. The
+/// composition of the two contexts lives here, never in a use case.
 /// </summary>
 public sealed class ContractGovernanceCompatibility(IContractCompatibilities compatibility) : IContractCompatibility
 {
-    public ContractCompatibilityViewModel Classify(string current, string proposed) => compatibility.Classify(current, proposed);
+    public CatalogueCompatibility Classify(string current, string proposed) => Answered(compatibility.Classify(current, proposed));
+
+    private static CatalogueCompatibility Answered(ContractCompatibilityViewModel answer) => new(
+        answer.Algorithm,
+        answer.Compatibility,
+        answer.CurrentVersion,
+        answer.SuggestedVersion,
+        [.. answer.Changes.Select(change => new CatalogueCompatibilityChange(
+            change.Operation, change.Part, change.Location, change.Kind, change.Value, change.Sign, change.Verdict))]);
 }
