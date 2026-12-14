@@ -81,7 +81,6 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     private ProposeMicrocksTestUseCase proposeTest;
     private PreviewContractUpdateUseCase preview;
     private OpenContractUpdatePullRequestUseCase openPullRequest;
-    private RetrieveContractDeparturesUseCase departures;
 
     private DivergenceFollowUpsViewModel? listed;
     private FollowUpViewModel? decided;
@@ -102,7 +101,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     public void Dispose() => Directory.Delete(directory, recursive: true);
 
     /// <summary>The use cases, wired as the composition root wires them, with the journal's bound of the scenario.</summary>
-    [MemberNotNull(nameof(decide), nameof(followUps), nameof(readFollowUp), nameof(proposeTest), nameof(preview), nameof(openPullRequest), nameof(departures))]
+    [MemberNotNull(nameof(decide), nameof(followUps), nameof(readFollowUp), nameof(proposeTest), nameof(preview), nameof(openPullRequest))]
     private void Wire()
     {
         var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
@@ -121,7 +120,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
             new PathPatternSourceReader(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(new NoDictionaries(), new NoTeamAiChoices()))),
             new TrafficObservationWindows(new TrafficObservations(traffic, traffic, traffic)),
             new CoverageServers());
-        departures = new RetrieveContractDeparturesUseCase(coverage, doubles, journal, bound);
+        var departures = new RetrieveContractDeparturesUseCase(coverage, doubles, journal, bound);
         var update = new ContractUpdateAnswers(
             departures,
             new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)),
@@ -587,33 +586,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
 
     private async ValueTask<ContractCorrectionPreviewViewModel> Preview(TeamSpaceId teamSpaceId)
     {
-        await AssertTheAsyncDeparturesAreTheSynchronousOnes(teamSpaceId);
         return await preview.PreviewAsync(new PreviewContractUpdateQuery(teamSpaceId, OrderApi, new Reviewer("ines")), TestContext.Current.CancellationToken);
-    }
-
-    /// <summary>The async twin of the departures answers what the synchronous member answers, or refuses what it refuses.</summary>
-    private async Task AssertTheAsyncDeparturesAreTheSynchronousOnes(TeamSpaceId teamSpaceId)
-    {
-        var query = new RetrieveContractDeparturesQuery(teamSpaceId, OrderApi);
-        (ContractDeparturesViewModel? answer, Exception? refused) synchronous = (null, null);
-        try
-        {
-            synchronous.answer = departures.Retrieve(query);
-        }
-        catch (DivergenceNotFoundException refusedSynchronously)
-        {
-            synchronous.refused = refusedSynchronously;
-        }
-
-        try
-        {
-            var asynchronous = await departures.RetrieveAsync(query, TestContext.Current.CancellationToken);
-            Assert.Equal(synchronous.answer, asynchronous);
-        }
-        catch (DivergenceNotFoundException refusedAsynchronously)
-        {
-            Assert.Equal(synchronous.refused?.Message, refusedAsynchronously.Message);
-        }
     }
 
     private async Task<T?> RefusedAsync<T>(Func<ValueTask<T>> asked)

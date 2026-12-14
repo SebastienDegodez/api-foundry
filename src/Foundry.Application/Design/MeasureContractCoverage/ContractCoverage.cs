@@ -20,18 +20,11 @@ namespace Foundry.Application.Design;
 internal static class ContractCoverage
 {
     /// <summary>
-    /// The contracts the team space measures, the window they cover and what was left out. The pattern of a path is read
-    /// through <paramref name="patterns"/>: the caller passes a function computed at most once (a <c>Lazy</c>, its failure
-    /// kept), so the first bound call that matches no operation computes it and the others reuse the outcome.
+    /// The contracts the team space measures, the window they cover and what was left out, from what was read already: the
+    /// observed traffic, the window and the API keys of a contract. The pattern of a path is read through
+    /// <paramref name="patterns"/>, which the caller computes at most once, so the first bound call that matches no operation
+    /// gets it and the others reuse the outcome.
     /// </summary>
-    internal static MeasuredCoverage Measure(
-        MeasureContractCoverageQuery query, IContractCoverageSources sources, Func<ObservedPath, DecidedPattern> patterns)
-    {
-        var observed = Observed(sources, query.TeamSpaceId);
-        return Measure(query, observed, sources.Window(query.TeamSpaceId), sources.QueryKeysOf, patterns);
-    }
-
-    /// <summary>The contracts measured from what was read already: the observed traffic, the window and the API keys of a contract.</summary>
     internal static MeasuredCoverage Measure(
         MeasureContractCoverageQuery query,
         TrafficCalls.Observed observed,
@@ -54,15 +47,6 @@ internal static class ContractCoverage
         }
         ValueList<MeasuredApi> apis = [.. measuredApis];
         return new MeasuredCoverage(kept, apis, admitted.Count - apis.Count, observed.Read.Unreached);
-    }
-
-    /// <summary>What the team space observed, read once: its contracts, its table, its exchanges, then its path decisions.</summary>
-    private static TrafficCalls.Observed Observed(IContractCoverageSources sources, TeamSpaceId teamSpaceId)
-    {
-        var read = TeamRestContracts.Of(sources.Contracts(teamSpaceId), sources.Read);
-        var table = TrafficFlows.TableOf(
-            teamSpaceId, read, TrafficFlows.LabelsOf(sources.ImportedApis), sources.Mappings(teamSpaceId).Flows);
-        return TrafficCalls.Assemble(read, table, sources.Exchanges(teamSpaceId), sources.Decisions(teamSpaceId));
     }
 
     private static MeasuredApi MeasureContract(
