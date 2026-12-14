@@ -18,9 +18,13 @@ internal sealed class AiGeneration(FillExampleGapsUseCase fill, ProposeContractE
 
     internal async ValueTask<ProposedExamples> HandleAsync(GenerateExamplesQuery query, AiRegeneration regeneration, CancellationToken cancellationToken)
     {
-        await fill.HandleAsync(
-            new FillExampleGapsCommand(new ProposalId(query.ProposalId), query.TeamSpaceId, new ExampleGapSource.Upload(query.Contract), query.Techniques, regeneration),
-            cancellationToken);
+        await FillAsync(query, regeneration, cancellationToken);
         return await propose.HandleAsync(query, cancellationToken);
     }
+
+    /// <summary>The command alone: the AI asked and its answers kept for the proposal of the query.</summary>
+    internal ValueTask FillAsync(GenerateExamplesQuery query, AiRegeneration regeneration, CancellationToken cancellationToken) =>
+        fill.HandleAsync(
+            new FillExampleGapsCommand(new ProposalId(query.ProposalId), query.TeamSpaceId, new ExampleGapSource.Upload(query.Contract), query.Techniques, regeneration),
+            cancellationToken);
 }

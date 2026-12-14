@@ -1,7 +1,5 @@
 using Foundry.Application.Design;
-using Foundry.Application.TeamSpace.Published;
 using Foundry.Domain.Design;
-using Foundry.Domain.SharedKernel;
 
 namespace Foundry.UnitTest.Design;
 
@@ -9,6 +7,6 @@ namespace Foundry.UnitTest.Design;
 internal sealed class NoGapAnswers : IExampleGapAnswers
 {
     public ValueTask<ExampleDesign> DesignAsync(
-        TeamSpaceId teamSpaceId, ExampleDesigner designer, RestContract contract, ValueResolution resolution, CancellationToken cancellationToken) =>
+        Foundry.Domain.Proposal.ProposalId proposalId, ExampleDesigner designer, RestContract contract, ValueResolution resolution, CancellationToken cancellationToken) =>
         ValueTask.FromResult(designer.Design(contract, resolution));
 }

@@ -216,9 +216,10 @@ public static class ProposalServices
             provider.GetRequiredService<IAiChoices>(), provider.GetRequiredService<IAiEngineGateway>(),
             provider.GetRequiredService<IAiUsageJournalGateway>(), provider.GetRequiredService<ITeamSkills>(),
             provider.GetRequiredService<IAiOutputsGateway>(), provider.GetRequiredService<IGapFillingLog>()));
-        services.TryAddSingleton<IExampleGapAnswers>(provider => new StoredAiAnswers(
-            provider.GetRequiredService<IAiChoices>(), provider.GetRequiredService<IAiEngineGateway>(),
-            provider.GetRequiredService<ITeamSkills>(), provider.GetRequiredService<IAiOutputsGateway>()));
+        services.TryAddSingleton(provider => new ProposalGapAnswers(provider.GetRequiredService<TimeProvider>()));
+        services.TryAddSingleton<IKeptGapAnswers>(provider => provider.GetRequiredService<ProposalGapAnswers>());
+        services.TryAddSingleton<IGapAnswersOfProposal>(provider => provider.GetRequiredService<ProposalGapAnswers>());
+        services.TryAddSingleton<IExampleGapAnswers, StoredAiAnswers>();
         services.TryAddSingleton<FillExampleGapsUseCase>();
         services.TryAddSingleton<ProposeContractExamplesUseCase>();
         services.TryAddSingleton<ProposeScenarioExamplesUseCase>();

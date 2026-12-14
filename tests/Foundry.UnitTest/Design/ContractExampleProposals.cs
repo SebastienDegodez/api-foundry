@@ -27,9 +27,10 @@ internal static class ContractExampleProposals
         IAiUsageJournalGateway journal, ITeamSkills teamSkills, IAiOutputsGateway outputs, IGapFillingLog log)
     {
         var sources = SourcesOf(settings, contractReader, writer, catalog, draws);
+        var answers = new ProposalGapAnswers(TimeProvider.System);
         return new AiGeneration(
-            new FillExampleGapsUseCase(sources, ExampleGapFillings.WithAi(choices, engine, journal, teamSkills, outputs, log)),
-            new ProposeContractExamplesUseCase(sources, new StoredAiAnswers(choices, engine, teamSkills, outputs)));
+            new FillExampleGapsUseCase(sources, ExampleGapFillings.WithAi(choices, engine, journal, teamSkills, outputs, log), answers),
+            new ProposeContractExamplesUseCase(sources, new StoredAiAnswers(answers)));
     }
 
     private static ExampleGenerationSourceReader SourcesOf(IGenerationSettings settings, IContractReaderGateway contractReader, IApiExamplesWriterGateway writer,

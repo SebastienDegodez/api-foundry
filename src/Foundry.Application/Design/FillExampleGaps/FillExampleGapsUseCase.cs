@@ -7,10 +7,11 @@ namespace Foundry.Application.Design;
 /// Handles <see cref="FillExampleGapsCommand"/> (E4.4, E4.5, E1.7): reads the contract of the source under the same ownership
 /// rules as the generation that follows (<c>ApiOwnedByAnotherTeam</c>, <c>RepositoryOwnedByAnotherTeam</c>,
 /// <c>ImportedApiNotFoundException</c>), designs its examples with the selected techniques, and has the gaps of the design
-/// asked of the AI of the team space and the answers kept (<see cref="IExampleGapFilling"/>). It writes no proposal: the
-/// <c>Propose*</c> queries read the kept answers. The thin plumbing is duplicated from them.
+/// asked of the AI of the team space and the answers kept (<see cref="IExampleGapFilling"/>), then keeps the answers this request
+/// resolved under the id of its proposal (<see cref="IKeptGapAnswers"/>). It writes no proposal: the <c>Propose*</c> queries
+/// read the answers kept for the proposal, never those of another request. The thin plumbing is duplicated from them.
 /// </summary>
-public sealed class FillExampleGapsUseCase(IExampleGenerationSources sources, IExampleGapFilling gaps)
+public sealed class FillExampleGapsUseCase(IExampleGenerationSources sources, IExampleGapFilling gaps, IKeptGapAnswers kept)
 {
     public async ValueTask HandleAsync(FillExampleGapsCommand command, CancellationToken cancellationToken)
     {
@@ -20,13 +21,17 @@ public sealed class FillExampleGapsUseCase(IExampleGenerationSources sources, IE
         var contract = await sources.ReadAsync(generate.Contract, cancellationToken);
         var draws = sources.Draws();
         var dictionaries = TeamDictionaryDrafts.Dictionaries(settings, draws);
-        await gaps.FillAsync(
+        var answers = await gaps.FillAsync(
             command.TeamSpaceId,
             ExampleGenerations.DesignerOf(generate, sources.Catalog(), settings),
             contract,
             ExampleGenerations.ResolutionOf(settings, dictionaries, draws),
             command.AiRegeneration,
             cancellationToken);
+        if (answers.Count != 0)
+        {
+            await kept.KeepAsync(command.ProposalId, answers, cancellationToken);
+        }
     }
 
     private async ValueTask<ContractDocument> DocumentOfAsync(FillExampleGapsCommand command, CancellationToken cancellationToken)

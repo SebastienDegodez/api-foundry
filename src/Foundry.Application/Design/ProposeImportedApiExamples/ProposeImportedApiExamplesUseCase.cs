@@ -1,5 +1,6 @@
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Design;
+using Foundry.Domain.Proposal;
 
 namespace Foundry.Application.Design;
 
@@ -23,7 +24,7 @@ public sealed class ProposeImportedApiExamplesUseCase(IExampleGenerationSources 
         var draws = sources.Draws();
         var dictionaries = TeamDictionaryDrafts.Dictionaries(settings, draws);
         var design = await answers.DesignAsync(
-            generate.TeamSpaceId,
+            new ProposalId(generate.ProposalId),
             ExampleGenerations.DesignerOf(generate, sources.Catalog(), settings),
             contract,
             ExampleGenerations.ResolutionOf(settings, dictionaries, draws),

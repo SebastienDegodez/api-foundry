@@ -78,16 +78,16 @@ public sealed class AiOutputReuseTests
         await Generate(ClaimsAiContracts.Claims(null), new Store(true, false), new Journal(true));
 
         Assert.Single(engine.Questions());
-        Assert.False((await Value(ClaimsAiContracts.Declare, "amount")).Origin().StartsWith("ai ", StringComparison.Ordinal));
+        Assert.Equal("120.00", (await Value(ClaimsAiContracts.Declare, "amount")).Value());
         Assert.Contains("OutputsNotReadable", warnings.Messages);
     }
 
     [Fact]
-    public async Task OutputsThatCannotBeKeptLeaveTheGenerationWithoutAiValueWithAWarning()
+    public async Task OutputsThatCannotBeKeptLeaveTheGenerationAsItIsWithAWarning()
     {
         await Generate(ClaimsAiContracts.Claims(null), new Store(false, true), new Journal(true));
 
-        Assert.False((await Value(ClaimsAiContracts.Declare, "amount")).Origin().StartsWith("ai ", StringComparison.Ordinal));
+        Assert.Equal("ai copilot-cli gpt-4.1", (await Value(ClaimsAiContracts.Declare, "amount")).Origin());
         Assert.Contains("OutputsNotKept", warnings.Messages);
     }
 
@@ -148,7 +148,7 @@ public sealed class AiOutputReuseTests
         public void OutputsNotKept(TeamSpaceId teamSpaceId, string failure) => Messages.Add(nameof(OutputsNotKept));
     }
 
-    /// <summary>A store of AI outputs that keeps nothing, and may fail to read or to write: an answer asked is not read again.</summary>
+    /// <summary>A store of AI outputs that keeps nothing, and may fail to read or to write.</summary>
     private sealed class Store(bool unreadable, bool unwritable) : IAiOutputsGateway
     {
         internal int Reads { get; private set; }

@@ -1,5 +1,6 @@
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Design;
+using Foundry.Domain.Proposal;
 
 namespace Foundry.Application.Design;
 
@@ -18,7 +19,7 @@ public sealed class ProposeContractExamplesUseCase(IExampleGenerationSources sou
         var draws = sources.Draws();
         var dictionaries = TeamDictionaryDrafts.Dictionaries(settings, draws);
         var design = await answers.DesignAsync(
-            query.TeamSpaceId,
+            new ProposalId(query.ProposalId),
             ExampleGenerations.DesignerOf(query, sources.Catalog(), settings),
             contract,
             ExampleGenerations.ResolutionOf(settings, dictionaries, draws),

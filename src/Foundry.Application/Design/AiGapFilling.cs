@@ -12,7 +12,8 @@ namespace Foundry.Application.Design;
 /// that notes its gaps (<see cref="ValueGaps"/>); when there is one, the engine of that provider is asked once about the
 /// gaps only (their operation, path, name and schema, never a value), the call is kept in the team space's journal with
 /// its input, skill, score and model version (§11 Audit), and its answers the schema accepts are kept as AI outputs, which
-/// the generation then reads (<see cref="StoredGapAnswers"/>). An engine that answers nothing keeps nothing, and its call a
+/// the generation then reads
+/// (<see cref="StoredGapAnswers"/>) from the answers its request resolved for its proposal. An engine that answers nothing keeps nothing, and its call a
 /// score of zero. A call the journal cannot keep is not used either: no AI value without its trace, and the generation
 /// still completes without AI.
 /// <para>
@@ -41,16 +42,15 @@ internal sealed partial class AiGapFilling(
     IAiOutputsGateway outputs,
     IGapFillingLog log) : IExampleGapFilling
 {
-    public async ValueTask FillAsync(
+    public async ValueTask<IReadOnlyList<AnsweredGap>> FillAsync(
         TeamSpaceId teamSpaceId, ExampleDesigner designer, RestContract contract, ValueResolution resolution, AiRegeneration regeneration, CancellationToken cancellationToken)
     {
         var enabled = (await choices.OfAsync(teamSpaceId, cancellationToken)).Provider is { } provider
             ? engine.Enabled().FirstOrDefault(candidate => candidate.Serves(provider, teamSpaceId))
             : null;
-        if (enabled is not null)
-        {
-            await FilledAsync(new Asking(teamSpaceId, enabled, regeneration), designer, contract, resolution, cancellationToken);
-        }
+        return enabled is null
+            ? []
+            : await FilledAsync(new Asking(teamSpaceId, enabled, regeneration), designer, contract, resolution, cancellationToken);
     }
 
     /// <summary>
@@ -76,24 +76,31 @@ internal sealed partial class AiGapFilling(
 
     private static AskedField AskedFieldOf(ValueField gap) => new(gap.Operation.Value, gap.Path.Text, gap.Name, gap.Schema.Description());
 
-    private async ValueTask FilledAsync(
+    private async ValueTask<IReadOnlyList<AnsweredGap>> FilledAsync(
         Asking asking, ExampleDesigner designer, RestContract contract, ValueResolution resolution, CancellationToken cancellationToken)
     {
         var gaps = new ValueGaps();
         designer.Design(contract, resolution.With(gaps));
         if (gaps.Fields().Count == 0)
         {
-            return;
+            return [];
         }
         var api = contract.Api;
         var skills = await SkillsOfAsync(asking.TeamSpaceId, cancellationToken);
         var askedWith = new AskedWith(asking.Enabled.Model, [.. skills.Skills.Select(Sent)]);
         var written = await WrittenOfAsync(asking, api, cancellationToken);
         var asked = asking.Regeneration == AiRegeneration.Requested ? gaps.Fields() : written.Unwritten(gaps.Fields(), askedWith);
-        if (asked.Count != 0 && await AskedAsync(asking, skills, asked, cancellationToken) is { } fresh)
+        IReadOnlyList<AnsweredGap> answered = [];
+        if (asked.Count != 0)
         {
-            await WriteAsync(asking, api, current => current.With(fresh, askedWith));
+            var fresh = await AskedAsync(asking, skills, asked, cancellationToken);
+            if (fresh is not null)
+            {
+                await WriteAsync(asking, api, current => current.With(fresh, askedWith));
+            }
+            answered = fresh ?? AnsweredGap.Paired(asked, []);
         }
+        return written.Answers(gaps.Fields(), askedWith, answered);
     }
 
     private async ValueTask<IReadOnlyList<AnsweredGap>?> AskedAsync(
@@ -104,8 +111,8 @@ internal sealed partial class AiGapFilling(
         var answer = await engine.FillAsync(new AiQuestion(enabled.Provider, fields, [.. skills.Skills.Select(AskedSkillOf)]), cancellationToken);
         var given = AnsweredGap.Paired(asked, answer is null ? [] : Answers(enabled, answer, skills));
         var score = ValueGaps.ScoreOf(given);
-        using WriteBudget budget = new();
-        var kept = await journal.RecordAsync(
+        using var budget = WriteBudget.After(WriteBudget.StoreWrite, cancellationToken);
+        var kept = await RecordedAsync(
             asking.TeamSpaceId,
             new AiCalled(enabled.Provider, answer?.Model ?? enabled.Model, AiCallSkills.Of(skills.Skills), AiCallInput.Of(fields), score, asking.Reason()),
             budget.Token);
@@ -115,6 +122,19 @@ internal sealed partial class AiGapFilling(
             return null;
         }
         return answer is null ? null : given;
+    }
+
+    /// <summary>Whether the journal kept the call: a call its budget cut is not kept, as one the store failed on.</summary>
+    private async ValueTask<bool> RecordedAsync(TeamSpaceId teamSpaceId, AiCalled called, CancellationToken budget)
+    {
+        try
+        {
+            return await journal.RecordAsync(teamSpaceId, called, budget);
+        }
+        catch (OperationCanceledException) when (budget.IsCancellationRequested)
+        {
+            return false;
+        }
     }
 
     private async ValueTask<WrittenAiOutputs> WrittenOfAsync(Asking asking, ApiIdentity api, CancellationToken cancellationToken)
@@ -132,10 +152,14 @@ internal sealed partial class AiGapFilling(
 
     private async ValueTask WriteAsync(Asking asking, ApiIdentity api, Func<WrittenAiOutputs, WrittenAiOutputs> change)
     {
+        using WriteBudget budget = new(WriteBudget.StoreWrite);
         try
         {
-            using WriteBudget budget = new();
             await outputs.UpdateAsync(asking.TeamSpaceId, asking.Enabled.Provider, api, change, budget.Token);
+        }
+        catch (OperationCanceledException) when (budget.Token.IsCancellationRequested)
+        {
+            log.OutputsNotKept(asking.TeamSpaceId, nameof(OperationCanceledException));
         }
         catch (Exception failed) when (failed is not (OutOfMemoryException or OperationCanceledException))
         {
