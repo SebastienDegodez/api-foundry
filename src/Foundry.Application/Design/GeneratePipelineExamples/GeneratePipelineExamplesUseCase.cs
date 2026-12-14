@@ -1,3 +1,4 @@
+using Foundry.Application.Proposal.Published;
 using Foundry.Domain.Design;
 
 namespace Foundry.Application.Design;
@@ -9,12 +10,15 @@ namespace Foundry.Application.Design;
 /// generation settings, designs the examples and writes them as the draft; the entry point submits the draft, then
 /// the Cli <c>GenerationPipeline</c> reports on the proposal, with the contract this use case read. The thin plumbing is duplicated from the
 /// <c>Propose*</c> use cases, the decisions stay in <see cref="ExampleGenerations"/>.
+/// <para>
+/// It also writes the API's APIMetadata file beside the examples (#626), with the dispatchers <see cref="DispatchPlan"/>
+/// deduces from the examples and the APIMetadata files the API's folder already holds, and answers what it did with them.
+/// </para>
 /// </summary>
 public sealed class GeneratePipelineExamplesUseCase(IExampleGenerationReads reads, IApiMetadataWriterGateway metadataWriter, IApiMetadataFolderGateway metadataFolder)
 {
     public async ValueTask<PipelineExamples> GenerateAsync(GenerateExamplesQuery query, CancellationToken cancellationToken)
     {
-        _ = (metadataWriter, metadataFolder);
         var contract = await reads.ReadAsync(query.Contract, cancellationToken);
         var settings = await reads.SettingsAsync(query.TeamSpaceId, cancellationToken);
         var draws = reads.Draws();
@@ -24,7 +28,18 @@ public sealed class GeneratePipelineExamplesUseCase(IExampleGenerationReads read
         var slug = ApiSlug.Of(contract.Api);
         var files = await ExampleGenerations.FilesAsync(
             (examples, token) => reads.Writer().WriteAsync(contract.Api, examples, token), slug, design.Examples, cancellationToken);
+        var plan = DispatchPlan.Of(contract, design.Examples.WithoutAi(), await metadataFolder.ReadAsync(contract.Api, cancellationToken));
+        var metadata = new MetadataFileName(slug);
+        if (plan.Writes(metadata))
+        {
+            var dispatchers = plan.Written().Select(dispatch => new OperationDispatcher(dispatch.Operation(), dispatch.Dispatcher())).ToList();
+            files = [.. files, new SubmittedFile(metadata.Path(), await metadataWriter.WriteAsync(contract.Api, dispatchers, cancellationToken))];
+        }
+
         return new PipelineExamples(
-            ExampleGenerations.Submission(query, contract, slug, design, dictionaries, files), contract);
+            ExampleGenerations.Submission(query, contract, slug, design, dictionaries, files), contract)
+        {
+            Dispatchers = DispatchersViewModel.Of(plan, metadata),
+        };
     }
 }

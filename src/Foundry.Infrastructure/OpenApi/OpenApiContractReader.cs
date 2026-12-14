@@ -33,7 +33,7 @@ public sealed class OpenApiContractReader : IContractReaderGateway
         {
             return new RestContract(
                 ApiIdentity.Of(info.Title, info.Version),
-                new ContractPaths(new ContractOperations(Operations(api, new OpenApiSchemas()))));
+                new ContractPaths(new ContractOperations(Operations(api, new OpenApiSchemas()), Credentials(api))));
         }
         catch (Exception unreadable) when (unreadable is OpenApiSchemas.TooLargeException or InvalidOperationException)
         {
@@ -61,10 +61,36 @@ public sealed class OpenApiContractReader : IContractReaderGateway
         .. (api.Paths ?? []).SelectMany(path => (path.Value.Operations ?? []).Select(operation => Operation(path.Key, path.Value, operation, schemas))),
     ];
 
+    /// <summary>The credential each secured operation requires, by operation key (#626).</summary>
+    private static Dictionary<OperationKey, RequiredCredential> Credentials(OpenApiDocument api) =>
+        (api.Paths ?? []).SelectMany(path => (path.Value.Operations ?? [])
+                .Select(operation => (Key: Key(path.Key, operation.Key), Credential: Credential(operation.Value.Security ?? api.Security ?? []))))
+            .Where(secured => secured.Credential is not null)
+            .GroupBy(secured => secured.Key)
+            .ToDictionary(secured => secured.Key, secured => secured.First().Credential!);
+
+    private static OperationKey Key(string path, HttpMethod method) => new(method.Method.ToUpperInvariant() + " " + path);
+
     private static ContractOperation Operation(string path, IOpenApiPathItem item, KeyValuePair<HttpMethod, OpenApiOperation> operation, OpenApiSchemas schemas) =>
         new(
-            new OperationKey(operation.Key.Method.ToUpperInvariant() + " " + path),
+            Key(path, operation.Key),
             new OperationSpecification(
                 schemas.Request(item.Parameters, operation.Value.Parameters, operation.Value.RequestBody),
                 schemas.Responses(operation.Value.Responses)));
+
+    /// <summary>
+    /// The header the first scheme of the security requirements carries the credential in; none without a requirement, with
+    /// an empty one (an anonymous call is accepted), or when no scheme sends a header (an API key in the query, mutual TLS).
+    /// </summary>
+    private static RequiredCredential? Credential(IList<OpenApiSecurityRequirement> requirements) =>
+        requirements.Count == 0 || requirements.Any(requirement => requirement.Count == 0)
+            ? null
+            : requirements.SelectMany(requirement => requirement.Keys).Select(Header).OfType<string>().Select(header => new RequiredCredential(header)).FirstOrDefault();
+
+    private static string? Header(OpenApiSecuritySchemeReference scheme) => scheme.Type switch
+    {
+        SecuritySchemeType.Http or SecuritySchemeType.OAuth2 or SecuritySchemeType.OpenIdConnect => "Authorization",
+        SecuritySchemeType.ApiKey when scheme.In == ParameterLocation.Header => scheme.Name,
+        _ => null,
+    };
 }

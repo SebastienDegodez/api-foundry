@@ -99,8 +99,9 @@ public sealed partial class PipelineGenerationSteps
     public void TheFileIsProduced(string path)
     {
         Assert.NotNull(export);
-        Assert.Equal([path], export.Files.Select(file => file.Path));
-        Assert.Equal(path, Encoding.UTF8.GetString(export.Archive()));
+        // The examples file comes first; the APIMetadata file of the dispatchers may follow it (#626).
+        Assert.Equal(path, export.Files.Select(file => file.Path).First());
+        Assert.StartsWith(path, Encoding.UTF8.GetString(export.Archive()), StringComparison.Ordinal);
     }
 
     // S2_Le pipeline de Karim échoue en nommant le contrôle quand un fichier APIExamples produit est invalide

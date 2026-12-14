@@ -37,6 +37,8 @@
   <ItemGroup>
     <EmbeddedResource Include="Resources/schema/APIExamples-v1alpha1-schema.json"
                       LogicalName="schema/APIExamples-v1alpha1-schema.json" />
+    <EmbeddedResource Include="Resources/schema/APIMetadata-v1alpha1-schema.json"
+                      LogicalName="schema/APIMetadata-v1alpha1-schema.json" />
     <EmbeddedResource Include="Resources/schema/arazzo-1.0-schema-2024-08-01.json"
                       LogicalName="schema/arazzo-1.0-schema-2024-08-01.json" />
   </ItemGroup>

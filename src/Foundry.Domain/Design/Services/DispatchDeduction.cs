@@ -1,0 +1,45 @@
+using Foundry.Domain.SharedKernel;
+
+namespace Foundry.Domain.Design;
+
+/// <summary>
+/// Deduces the dispatch rule of an operation from what the generation varied between its examples (#626 AC-02), in a stable
+/// order: first, the example answering a request without the credential the secured operation requires; then each other
+/// example, routed by what its request changes from the nominal one; last, the 404 an unknown path parameter gets, as the
+/// fallback, the nominal example routed by its own path values before it; without such a 404, the nominal example is the
+/// fallback. An example whose request changes nothing from the nominal one gets no choice: the evaluator finds it unreached.
+/// </summary>
+public static class DispatchDeduction
+{
+    private const string NotFound = "404";
+
+    /// <summary>The deduced dispatch; none for an operation with fewer than two examples or no nominal one.</summary>
+    public static DeducedDispatch? Of(OperationExamples examples) =>
+        examples.Nominal() is { } nominal && examples.Examples.Count > 1 ? new DeducedDispatch(examples, Rule(examples, nominal)) : null;
+
+    private static DispatchRule Rule(OperationExamples examples, Example nominal)
+    {
+        var paths = examples.Operation.Contract.PathParameters();
+        var security = examples.Security();
+        var fallback = examples.Examples.FirstOrDefault(example =>
+            example != nominal && example != security && example.Response().Status == NotFound && OnPathOnly(nominal, example, paths));
+        var routed = examples.Examples.Where(example => example != nominal && example != security && example != fallback)
+            .Select(example => Choice(RequestDifferences.Between(nominal.Request(), example.Request(), paths), example));
+        var nominalChoice = fallback is null ? null : Choice(RequestDifferences.Between(fallback.Request(), nominal.Request(), paths), nominal);
+        IEnumerable<DispatchChoice?> choices = [Credential(examples, security), .. routed, nominalChoice];
+        return new DispatchRule([.. choices.OfType<DispatchChoice>()], new ExampleName((fallback ?? nominal).Name()));
+    }
+
+    private static DispatchChoice? Credential(OperationExamples examples, Example? security) =>
+        security is null ? null : new DispatchChoice(new MissingCondition(new HeaderValue(examples.Operation.Credential!.Header)), new ExampleName(security.Name()));
+
+    private static bool OnPathOnly(Example nominal, Example example, IReadOnlySet<string> paths) =>
+        RequestDifferences.Between(nominal.Request(), example.Request(), paths) is { Count: > 0 } differences
+        && differences.All(difference => difference is OneOfCondition { Value: PathValue });
+
+    private static DispatchChoice? Choice(ValueList<IDispatchCondition>? differences, Example example) =>
+        differences is { Count: > 0 } ? new DispatchChoice(Condition(differences), new ExampleName(example.Name())) : null;
+
+    private static IDispatchCondition Condition(ValueList<IDispatchCondition> differences) =>
+        differences.Count == 1 ? differences[0] : new AllCondition(differences);
+}

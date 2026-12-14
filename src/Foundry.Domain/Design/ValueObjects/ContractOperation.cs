@@ -112,7 +112,7 @@ public sealed partial record ContractOperation(OperationKey Operation, Operation
     internal ObservedFields ObservedFields(string status) => Specification.ObservedFields(status);
 
     /// <summary>The parameters its path template names: <c>name</c> in <c>/pastry/{name}</c>.</summary>
-    private HashSet<string> PathParameters() =>
+    internal HashSet<string> PathParameters() =>
         PathParameter().Matches(Operation.Value).Select(match => match.Groups[1].Value).ToHashSet();
 
     /// <summary>

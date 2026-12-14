@@ -7,6 +7,9 @@ internal static class Schemas
 {
     internal static readonly Lazy<JsonSchema> ApiExamples = new(() => SchemaErrors.Schema(Text("schema/APIExamples-v1alpha1-schema.json")));
 
+    /// <summary>Foundry's schema of the APIMetadata files it writes (#626).</summary>
+    internal static readonly Lazy<JsonSchema> ApiMetadata = new(() => SchemaErrors.Schema(Text("schema/APIMetadata-v1alpha1-schema.json")));
+
     internal static readonly Lazy<JsonSchema> Arazzo = new(() => SchemaErrors.Schema(Text("schema/arazzo-1.0-schema-2024-08-01.json")));
 
     /// <summary>The names of the properties the APIExamples schema declares at its root.</summary>
