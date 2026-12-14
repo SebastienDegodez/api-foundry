@@ -12,9 +12,9 @@ namespace Foundry.Infrastructure.Catalogue;
 /// <summary>
 /// The operations of each API of the catalogue kept as files in the directory shared by the replicas
 /// (<c>foundry.decisions.directory</c>), under <c>.catalogue/operations/</c>: one document per API, named by the SHA-256 of
-/// its name (any name gives a file name of its own, never a path), holding the name and the version it describes and the
-/// operations of that version (FR-103). A document is written beside then moved in place, so that a reader sees the former
-/// or the next one whole. A document of another version than the one asked, of another name (a collision), or one it
+/// its name (any name gives a file name of its own, never a path), holding the name and the version it describes, the
+/// operations of that version (FR-103) and the traffic counted of them, names and numbers only (EP-001-S11, NFR-02). A
+/// document is written beside then moved in place, so that a reader sees the former or the next one whole. A document of another version than the one asked, of another name (a collision), or one it
 /// cannot read (written by a later version) counts as none and the last is reported to <c>skipped</c>: the next pass
 /// writes it again.
 /// </summary>
@@ -34,7 +34,7 @@ public sealed class FileApiOperationsStore : IApiOperationsStoreGateway
         this.skipped = skipped ?? StoreFiles.Warn;
     }
 
-    public void Write(ApiIdentity api, CatalogueOperationDescription operations)
+    public void Write(ApiIdentity api, CatalogueOperationDescription operations, OperationsTraffic traffic)
     {
         ArgumentNullException.ThrowIfNull(api);
         ArgumentNullException.ThrowIfNull(operations);
@@ -44,17 +44,22 @@ public sealed class FileApiOperationsStore : IApiOperationsStoreGateway
         {
             StoreFiles.RefuseLinks(file);
             StoreFiles.Replace(file, JsonSerializer.SerializeToUtf8Bytes(
-                new StoredOperations(api.Name.Value, api.Version.Value, operations), StoredOperationsJson.Default.StoredOperations));
+                new StoredOperations(api.Name.Value, api.Version.Value, operations, traffic), StoredOperationsJson.Default.StoredOperations));
         }
     }
 
-    public CatalogueOperationDescription? Read(ApiIdentity api)
+    public CatalogueOperationDescription? Read(ApiIdentity api) => Stored(api)?.Operations;
+
+    public OperationsTraffic? TrafficOf(ApiIdentity api) => Stored(api)?.Traffic;
+
+    /// <summary>The document kept for this version of the API; none when none was kept for this version.</summary>
+    private StoredOperations? Stored(ApiIdentity api)
     {
         ArgumentNullException.ThrowIfNull(api);
         var file = FileOf(api.Name);
         StoreFiles.RefuseLinks(file);
         return File.Exists(file) && Parsed(file) is { } stored && stored.Name == api.Name.Value && stored.Version == api.Version.Value
-            ? stored.Operations
+            ? stored
             : null;
     }
 
@@ -76,8 +81,11 @@ public sealed class FileApiOperationsStore : IApiOperationsStoreGateway
     }
 }
 
-/// <summary>The document of the operations of one API: its name, the version described and its operations.</summary>
-internal sealed record StoredOperations(string Name, string Version, CatalogueOperationDescription Operations);
+/// <summary>
+/// The document of the operations of one API: its name, the version described, its operations and the traffic counted of
+/// them (EP-001-S11), none in a document written before the counts were kept.
+/// </summary>
+internal sealed record StoredOperations(string Name, string Version, CatalogueOperationDescription Operations, OperationsTraffic? Traffic = null);
 
 /// <summary>The JSON of the operations of an API, generated at build time (Native AOT, no reflection): camel-case names, every field required.</summary>
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, RespectNullableAnnotations = true, RespectRequiredConstructorParameters = true)]

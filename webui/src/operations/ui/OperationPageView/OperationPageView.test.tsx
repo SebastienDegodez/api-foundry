@@ -11,6 +11,8 @@ const viewModel = (overrides: Partial<OperationPageViewModel> = {}): OperationPa
   card: 'payments-team · version 2.3.0',
   verified: 'vérifié le 2026-12-09 10:40',
   stale: false,
+  traffic: null,
+  trafficStale: false,
   mockUrl: 'https://microcks.acme.internal/rest/acme-payments/2.3.0',
   copied: false,
   contextCopied: false,
@@ -31,10 +33,13 @@ const viewModel = (overrides: Partial<OperationPageViewModel> = {}): OperationPa
 
 const refunds = {
   name: 'refunds.create', key: 'POST /refunds', verb: 'POST', path: '/refunds', group: 'remboursements', rows: [
-    { key: 'path paymentId', name: 'paymentId', place: 'chemin', type: 'chaîne', rule: 'requis' },
-    { key: 'body amount', name: 'amount', place: null, type: 'entier en centimes', rule: 'requis · de 1 à 99 999 999' }
+    { key: 'path paymentId', name: 'paymentId', place: 'chemin', type: 'chaîne', rule: 'requis', seen: null },
+    { key: 'body amount', name: 'amount', place: null, type: 'entier en centimes', rule: 'requis · de 1 à 99 999 999', seen: null }
   ],
-  examples: { reviewed: [], automatic: [] }
+  examples: { reviewed: [], automatic: [] },
+  traffic: null,
+  trafficStale: false,
+  seenColumn: false
 };
 
 const reviewedExamples = {
@@ -92,6 +97,39 @@ describe('OperationPageView', () => {
     expect(container.querySelector('.mock .none')?.textContent).toBe('[ui.operations.noMock]');
   });
 
+  // EP-001-S11 (AC-01, AC-03, AC-04, AC-05, AC-06): the operations observed on the card, the traffic of the operation
+  // dated, « ancienne » in the colour of the stale date, and each field in how many calls it appears; never an alert.
+  it('shows the operations observed on the card and, for each field of refunds.create, the calls it appears in, 0 included, never as an alert', () => {
+    const observed = {
+      ...refunds,
+      rows: [
+        { ...refunds.rows[0]!, seen: 'non compté' },
+        { ...refunds.rows[1]!, seen: '0 sur 1 284 appels' }],
+      traffic: '1 284 appels observés · comptes du 2026-12-09 08:30 · vu il y a 2 h',
+      seenColumn: true
+    };
+    const { container } = render(<OperationPageView viewModel={viewModel({
+      chosen: 'refunds.create', operation: observed, traffic: '12 opérations observées sur 14 · comptes du 2026-12-09 08:30 · vu il y a 2 h'
+    })} />);
+    expect(container.querySelector('aside .card.api .traffic')?.textContent).toBe('12 opérations observées sur 14 · comptes du 2026-12-09 08:30 · vu il y a 2 h');
+    expect(container.querySelector('.operation .traffic')?.textContent).toBe('1 284 appels observés · comptes du 2026-12-09 08:30 · vu il y a 2 h');
+    expect([...container.querySelectorAll('.operation thead th')].map(cell => cell.textContent))
+      .toEqual(['[ui.operations.field]', '[ui.operations.type]', '[ui.operations.rule]', '[ui.operations.traffic.column]']);
+    expect([...container.querySelectorAll('.operation td.seen')].map(cell => cell.textContent)).toEqual(['non compté', '0 sur 1 284 appels']);
+    expect(container.querySelector('.operation [role="alert"], .operation .error, .traffic.stale')).toBeNull();
+  });
+
+  it('shows the traffic of an operation nobody called with no column of counts, and « ancienne » counts as the stale date', () => {
+    const notObserved = { ...refunds, traffic: 'opération non observée · comptes du 2026-12-09 08:30 · vu il y a 2 h' };
+    const { container, rerender } = render(<OperationPageView viewModel={viewModel({ chosen: 'refunds.cancel', operation: notObserved })} />);
+    expect(container.querySelector('.operation .traffic')?.className).toBe('traffic');
+    expect(container.querySelectorAll('.operation thead th')).toHaveLength(3);
+    expect(container.querySelector('.operation td.seen')).toBeNull();
+    rerender(<OperationPageView viewModel={viewModel({ chosen: 'refunds.create', operation: { ...refunds, traffic: 'comptes du 2026-12-01 09:10 · ancienne', trafficStale: true },
+      traffic: '12 opérations observées sur 14', trafficStale: true })} />);
+    expect([container.querySelector('aside .card.api .traffic')?.className, container.querySelector('.operation .traffic')?.className]).toEqual(['traffic stale', 'traffic stale']);
+  });
+
   it('lists the operations by group under the name of the API, each by its verb and path, and opens the one chosen', () => {
     const choose = vi.fn();
     const { container } = render(<OperationPageView viewModel={viewModel({ choose })} />);
@@ -145,7 +183,7 @@ describe('OperationPageView', () => {
   });
 
   it('says an operation has no field, and names an operation without id by its verb and path alone', () => {
-    const { container } = render(<OperationPageView viewModel={viewModel({ chosen: 'GET /health', operation: { name: 'GET /health', key: 'GET /health', verb: 'GET', path: '/health', group: null, rows: [], examples: { reviewed: [], automatic: [] } } })} />);
+    const { container } = render(<OperationPageView viewModel={viewModel({ chosen: 'GET /health', operation: { name: 'GET /health', key: 'GET /health', verb: 'GET', path: '/health', group: null, rows: [], examples: { reviewed: [], automatic: [] }, traffic: null, trafficStale: false, seenColumn: false } })} />);
     expect(container.querySelector('.operation .empty')?.textContent).toBe('[ui.operations.noField]');
     expect(container.querySelector('header.title .name')).toBeNull();
     expect(container.querySelector('nav.crumbs')?.textContent).toBe('[ui.operations.catalogue] › acme-payments');

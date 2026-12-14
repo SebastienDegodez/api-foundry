@@ -1,0 +1,176 @@
+openapi: 3.0.3
+info:
+  title: acme-payments
+  version: "2.3.0"
+  description: >-
+    acme-payments with its 14 operations, as the page of an operation counts their recette traffic (EP-001-S11):
+    refunds.create receives paymentId, amount, currency, reason and metadata; refunds.cancel and payments.capture
+    are the operations nobody called.
+paths:
+  /refunds:
+    post:
+      operationId: refunds.create
+      tags: [remboursements]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefundRequest'
+      responses:
+        '201':
+          description: Done
+    get:
+      operationId: refunds.list
+      tags: [remboursements]
+      responses:
+        '200':
+          description: Done
+  /refunds/{refundId}:
+    get:
+      operationId: refunds.get
+      tags: [remboursements]
+      parameters:
+        - name: refundId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Done
+  /refunds/{refundId}/cancel:
+    post:
+      operationId: refunds.cancel
+      tags: [remboursements]
+      parameters:
+        - name: refundId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '201':
+          description: Done
+  /payments:
+    post:
+      operationId: payments.create
+      tags: [paiements]
+      responses:
+        '201':
+          description: Done
+    get:
+      operationId: payments.list
+      tags: [paiements]
+      responses:
+        '200':
+          description: Done
+  /payments/{paymentId}:
+    get:
+      operationId: payments.get
+      tags: [paiements]
+      parameters:
+        - name: paymentId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Done
+  /payments/{paymentId}/capture:
+    post:
+      operationId: payments.capture
+      tags: [paiements]
+      parameters:
+        - name: paymentId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '201':
+          description: Done
+  /payments/{paymentId}/void:
+    post:
+      operationId: payments.void
+      tags: [paiements]
+      parameters:
+        - name: paymentId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '201':
+          description: Done
+  /payouts:
+    post:
+      operationId: payouts.create
+      tags: [versements]
+      responses:
+        '201':
+          description: Done
+  /payouts/{payoutId}:
+    get:
+      operationId: payouts.get
+      tags: [versements]
+      parameters:
+        - name: payoutId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Done
+  /disputes:
+    get:
+      operationId: disputes.list
+      tags: [litiges]
+      responses:
+        '200':
+          description: Done
+  /disputes/{disputeId}:
+    get:
+      operationId: disputes.get
+      tags: [litiges]
+      parameters:
+        - name: disputeId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Done
+  /balance:
+    get:
+      operationId: balance.get
+      tags: [solde]
+      responses:
+        '200':
+          description: Done
+components:
+  schemas:
+    RefundRequest:
+      type: object
+      required: [paymentId, amount]
+      properties:
+        paymentId:
+          type: string
+        amount:
+          type: integer
+          x-unit: centimes
+          minimum: 1
+          maximum: 99999999
+        currency:
+          type: string
+          enum: [EUR, USD, GBP]
+        reason:
+          type: string
+          maxLength: 140
+        metadata:
+          type: object
+          additionalProperties:
+            type: string

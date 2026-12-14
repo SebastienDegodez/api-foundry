@@ -578,7 +578,21 @@ export type OperationExample = {
 };
 // Those a person reviewed, then apart those the team's rule accepted; never one whose pull request did not merge.
 export type OperationExamples = { reviewed: OperationExample[]; automatic: OperationExample[] };
-export type OperationPage = { operation: string; key: string; group: string | null; fields: OperationField[]; examples?: OperationExamples | null };
+// The traffic counted of an operation (EP-001-S11, FR-103, NFR-02, NFR-03): whether it was observed in the last seven days of
+// counts, its calls, when the pass counted them and how long ago, « ancienne » beyond the threshold, and the calls of each
+// field of its request the counts cover. Numbers and dates only, never a value of the traffic.
+export type FieldTraffic = { name: string; calls: number };
+export type OperationTraffic = { observed: boolean; calls: number; countedAt: string; ageMinutes: number; stale: boolean; fields: FieldTraffic[] };
+// The operations of the API observed, out of those of the version in force, dated as the traffic of an operation.
+export type ApiTraffic = { observed: number; operations: number; countedAt: string; ageMinutes: number; stale: boolean };
+export type OperationPage = {
+  operation: string;
+  key: string;
+  group: string | null;
+  fields: OperationField[];
+  examples?: OperationExamples | null;
+  traffic?: OperationTraffic | null;
+};
 export type ApiPage = {
   name: string;
   version: string;
@@ -588,6 +602,7 @@ export type ApiPage = {
   stale: boolean;
   operations: OperationEntry[];
   operation: OperationPage | null;
+  traffic?: ApiTraffic | null;
 };
 // GET /api/portal/search?q= (EP-001-S05, FR-106): the APIs, operations and fields of the catalogue whose name each word
 // typed starts, the APIs first, then the operations, then the fields, 50 at most, and how many were found in all. A result

@@ -1,13 +1,14 @@
 // The page of an API and of its operations (FR-103, FR-105, NFR-03), as the mock-up draws it
 // (docs/portal/maquettes/portal-api.png): on the left, the name of the API and its operations by group, each by its verb in
 // a chip and its path; in the middle, the way back to the catalogue (« Catalogue › api › group »), the operation chosen
-// titled by its verb and path, one table of the fields of its request (« Champ », « Type », « Règle »), then its examples
+// titled by its verb and path, its traffic counted, dated, and one table of the fields of its request (« Champ », « Type »,
+// « Règle », and « Vu dans le trafic » once the operation was observed, EP-001-S11, never an alert), then its examples
 // reviewed and delivered, each « relu et livré », and apart those the team's rule accepted, « accepté par la règle
 // automatique, non relu » (EP-001-S07), never « vérifié »; on the right, the card of the API with the date of the last pass
-// (« ancienne » once stale), then the address of its mock with « Copier ». An operation the version in force no longer
-// holds is said, with the way back to the page of the API. Once an operation is chosen, a dark card « Pour votre agent IA »
-// under the mock offers « Copier le contexte pour un agent », the same page in Markdown (EP-002-S01). Read only; every
-// expression is a row of the ViewModel.
+// (« ancienne » once stale) and its operations observed in the traffic counted, then the address of its mock with
+// « Copier ». An operation the version in force no longer holds is said, with the way back to the page of the API. Once an
+// operation is chosen, a dark card « Pour votre agent IA » under the mock offers « Copier le contexte pour un agent », the
+// same page in Markdown (EP-002-S01). Read only; every expression is a row of the ViewModel.
 import type { ExampleLine } from '../../application/operations';
 import type { OperationPageViewModel } from '../useOperationPageViewModel/useOperationPageViewModel';
 import { VerbChip } from '../VerbChip/VerbChip';
@@ -79,6 +80,7 @@ export const OperationPageView = ({ viewModel: vm }: OperationPageViewProps) => 
             <article className="operation">
               <section className="fields card">
                 <h4>{label('ui.operations.fields.title')}</h4>
+                {vm.operation.traffic ? <p className={vm.operation.trafficStale ? 'traffic stale' : 'traffic'}>{vm.operation.traffic}</p> : null}
                 {vm.operation.rows.length === 0 ? <p className="empty">{label('ui.operations.noField')}</p> : (
                   <table>
                     <thead>
@@ -86,6 +88,7 @@ export const OperationPageView = ({ viewModel: vm }: OperationPageViewProps) => 
                         <th scope="col">{label('ui.operations.field')}</th>
                         <th scope="col">{label('ui.operations.type')}</th>
                         <th scope="col">{label('ui.operations.rule')}</th>
+                        {vm.operation.seenColumn ? <th scope="col">{label('ui.operations.traffic.column')}</th> : null}
                       </tr>
                     </thead>
                     <tbody>
@@ -97,6 +100,7 @@ export const OperationPageView = ({ viewModel: vm }: OperationPageViewProps) => 
                           </th>
                           <td className="type">{row.type}</td>
                           <td className="rule">{row.rule}</td>
+                          {row.seen === null ? null : <td className="seen">{row.seen}</td>}
                         </tr>
                       ))}
                     </tbody>
@@ -128,6 +132,7 @@ export const OperationPageView = ({ viewModel: vm }: OperationPageViewProps) => 
             <h2 id="operations-title">{vm.name}</h2>
             {vm.card ? <p className="line">{vm.card}</p> : null}
             {vm.verified ? <p className={vm.stale ? 'verified stale' : 'verified'}>{vm.verified}</p> : null}
+            {vm.traffic ? <p className={vm.trafficStale ? 'traffic stale' : 'traffic'}>{vm.traffic}</p> : null}
           </section>
           {vm.card ? (
             <section className="card mock">

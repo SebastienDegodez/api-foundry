@@ -20,10 +20,12 @@ namespace Foundry.UnitTest.Catalogue;
 /// its protocol: a service of another type a scenario imports (gRPC, SOAP) is kept here and never offered. The real
 /// Microcks, with its Events and GraphQL services, is read in a container by the integration tests (§11 Tests); the suite
 /// of the scenarios runs no container (AGENTS.md). No pull request is open on any repository: no version is proposed. It
-/// keeps the operations each pass describes, per version of each API (EP-001-S04); once Microcks is stopped, it answers no
-/// reading of Microcks, as a Microcks out of reach.
+/// keeps the operations each pass describes, per version of each API (EP-001-S04) with the traffic counted of them
+/// (EP-001-S11), no call counted of any; once Microcks is stopped, it answers no reading of Microcks, as a Microcks out of
+/// reach.
 /// </summary>
-internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBindings, ITeamAuditRulesGateway, ICatalogueStoreGateway, IRepositoryPullRequestsGateway, ITrafficDivergencesGateway, IApiOperationsStoreGateway
+internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBindings, ITeamAuditRulesGateway, ICatalogueStoreGateway, IRepositoryPullRequestsGateway, ITrafficDivergencesGateway, IApiOperationsStoreGateway,
+    IOperationTrafficGateway
 {
     private readonly List<ImportedApi> imported = [];
     private readonly Dictionary<ApiIdentity, DateTimeOffset> others = [];
@@ -31,6 +33,7 @@ internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBin
     private readonly List<TeamBinding> bindings = [];
     private readonly Dictionary<TeamSpaceId, AuditRuleChoices> rules = [];
     private readonly Dictionary<ApiIdentity, CatalogueOperationDescription> operations = [];
+    private readonly Dictionary<ApiIdentity, OperationsTraffic> traffic = [];
     private readonly List<CountedApiDivergences> counted = [];
     private InternalCatalogue? kept;
     private bool microcksStopped;
@@ -72,9 +75,18 @@ internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBin
 
     public InternalCatalogue? Read() => kept;
 
-    public void Write(ApiIdentity api, CatalogueOperationDescription described) => operations[api] = described;
+    public void Write(ApiIdentity api, CatalogueOperationDescription described, OperationsTraffic observed)
+    {
+        operations[api] = described;
+        traffic[api] = observed;
+    }
 
     public CatalogueOperationDescription? Read(ApiIdentity api) => operations.GetValueOrDefault(api);
+
+    public OperationsTraffic? TrafficOf(ApiIdentity api) => traffic.GetValueOrDefault(api);
+
+    /// <summary>No call counted of any operation: the pages of these scenarios show every operation not observed.</summary>
+    IReadOnlyList<ObservedApiTraffic> IOperationTrafficGateway.CountedUntil(DateTimeOffset pass) => [];
 
     /// <summary>The divergences counted in the traffic of this API, as Test design would count them; none until a scenario gives them.</summary>
     public void Count(CountedApiDivergences divergences) => counted.Add(divergences);

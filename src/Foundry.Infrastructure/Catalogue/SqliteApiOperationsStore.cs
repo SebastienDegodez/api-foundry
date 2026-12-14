@@ -10,7 +10,8 @@ namespace Foundry.Infrastructure.Catalogue;
 /// <summary>
 /// The operations of each API of the catalogue in the SQLite database of the instance (FR-103, PRD of the portal §12): one
 /// row of <c>api_operations</c> per API name, holding the version it describes and the very JSON document the file mode
-/// writes (<see cref="FileApiOperationsStore"/>), so that both modes read the same; a pass replaces it. A row of another
+/// writes (<see cref="FileApiOperationsStore"/>), its operations and the traffic counted of them (EP-001-S11), so that both
+/// modes read the same; a pass replaces it. A row of another
 /// version than the one asked counts as none; a document it cannot read (written by a later version) counts as none and
 /// is reported to <c>skipped</c>: the next pass writes it again.
 /// </summary>
@@ -27,11 +28,11 @@ public sealed class SqliteApiOperationsStore : IApiOperationsStoreGateway
         this.skipped = skipped ?? StoreFiles.Warn;
     }
 
-    public void Write(ApiIdentity api, CatalogueOperationDescription operations)
+    public void Write(ApiIdentity api, CatalogueOperationDescription operations, OperationsTraffic traffic)
     {
         ArgumentNullException.ThrowIfNull(api);
         ArgumentNullException.ThrowIfNull(operations);
-        var written = JsonSerializer.Serialize(new StoredOperations(api.Name.Value, api.Version.Value, operations), StoredOperationsJson.Default.StoredOperations);
+        var written = JsonSerializer.Serialize(new StoredOperations(api.Name.Value, api.Version.Value, operations, traffic), StoredOperationsJson.Default.StoredOperations);
         using var connection = database.Open();
         using var transaction = connection.BeginTransaction();
         SqliteStateDatabase.Write(transaction,
@@ -41,14 +42,19 @@ public sealed class SqliteApiOperationsStore : IApiOperationsStoreGateway
         transaction.Commit();
     }
 
-    public CatalogueOperationDescription? Read(ApiIdentity api)
+    public CatalogueOperationDescription? Read(ApiIdentity api) => Stored(api)?.Operations;
+
+    public OperationsTraffic? TrafficOf(ApiIdentity api) => Stored(api)?.Traffic;
+
+    /// <summary>The document kept for this version of the API; none when none was kept for this version.</summary>
+    private StoredOperations? Stored(ApiIdentity api)
     {
         ArgumentNullException.ThrowIfNull(api);
         using var connection = database.Open();
         var document = connection.QuerySingleOrDefault<string>("SELECT document FROM api_operations WHERE api = @name AND version = @version",
             new { name = api.Name.Value, version = api.Version.Value });
         return document is not null && Parsed(document) is { } stored && stored.Name == api.Name.Value && stored.Version == api.Version.Value
-            ? stored.Operations
+            ? stored
             : null;
     }
 

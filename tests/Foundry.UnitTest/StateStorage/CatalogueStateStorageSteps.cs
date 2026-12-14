@@ -235,7 +235,8 @@ public sealed class CatalogueStateStorageSteps : IDisposable
                 NoProposedApis.Instance);
             projectOperations = new ProjectApiOperationsUseCase(stores.Catalogue,
                 new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new ContractOperationsDescriptions(new YamlContractDescriptions())),
-                stores.Operations);
+                stores.Operations,
+                new TestDesignOperationTraffic(new OperationTrafficOfDesign(stores.Counts), Threshold));
             sum = new SumTrafficCountsUseCase(stores.Counts, retentions, stores.Sums, clock);
             Read = new ReadCatalogueUseCase(stores.Catalogue, Threshold, clock);
             readOperation = new ReadApiOperationUseCase(stores.Catalogue, stores.Operations, Threshold, new Uri("https://microcks.acme.internal"), clock);

@@ -108,8 +108,8 @@ public sealed class SqliteCatalogueStoresTest : IDisposable
         Assert.Throws<ArgumentNullException>("database", () => new SqliteSummedTrafficCounts(null!));
         Assert.Throws<ArgumentNullException>("database", () => new SqliteDivergenceDecisionJournal(null!));
         Assert.Throws<ArgumentNullException>("catalogue", () => new SqliteCatalogueStore(database).Write(null!));
-        Assert.Throws<ArgumentNullException>("api", () => operations.Write(null!, new CatalogueOperationDescription([])));
-        Assert.Throws<ArgumentNullException>("operations", () => operations.Write(AcmePayments, null!));
+        Assert.Throws<ArgumentNullException>("api", () => operations.Write(null!, new CatalogueOperationDescription([]), new OperationsTraffic(DateTimeOffset.UnixEpoch, [])));
+        Assert.Throws<ArgumentNullException>("operations", () => operations.Write(AcmePayments, null!, new OperationsTraffic(DateTimeOffset.UnixEpoch, [])));
         Assert.Throws<ArgumentNullException>("api", () => operations.Read(null!));
         Assert.Throws<ArgumentNullException>("teamSpaceId", () => counts.Find(null!, new ReplicaId("replica-1")));
         Assert.Throws<ArgumentNullException>("replica", () => counts.Find(Payments, null!));
