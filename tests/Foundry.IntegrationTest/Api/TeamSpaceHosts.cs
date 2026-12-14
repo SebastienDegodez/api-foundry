@@ -141,6 +141,9 @@ public sealed class TeamSpaceDoublesHost : TeamSpaceHost
     /// <summary>One skill of the team space.</summary>
     private sealed class TeamSkillFiles : ITeamSkillFilesGateway
     {
+        public ValueTask<IReadOnlyList<SkillReading>> SkillsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(SkillsOf(teamSpaceId));
+
         public IReadOnlyList<SkillReading> SkillsOf(TeamSpaceId teamSpaceId) =>
         [
             new(new SkillSource(new SkillPlace(SkillScope.Team, ".foundry/skills/claims-tone/SKILL.md"), SkillVersion.AtCommit("0a1b2c3d4e5f60718293a4b5c6d7e8f901234567")),

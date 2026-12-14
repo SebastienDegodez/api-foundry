@@ -126,6 +126,9 @@ public sealed class AiOutputReuseTests
 
     private sealed class Skills(Func<List<SkillReading>> read) : ITeamSkillFilesGateway
     {
+        public ValueTask<IReadOnlyList<SkillReading>> SkillsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(SkillsOf(teamSpaceId));
+
         public IReadOnlyList<SkillReading> SkillsOf(TeamSpaceId teamSpaceId) => read();
     }
 

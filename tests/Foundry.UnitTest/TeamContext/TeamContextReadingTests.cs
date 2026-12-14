@@ -58,6 +58,9 @@ public sealed class TeamContextReadingTests
 
     private sealed class Files(SkillReading[] readings) : ITeamSkillFilesGateway
     {
+        public ValueTask<IReadOnlyList<SkillReading>> SkillsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(SkillsOf(teamSpaceId));
+
         public IReadOnlyList<SkillReading> SkillsOf(TeamSpaceId teamSpaceId) => readings;
     }
 }
