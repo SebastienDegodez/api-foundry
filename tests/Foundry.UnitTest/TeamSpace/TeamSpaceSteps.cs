@@ -28,7 +28,7 @@ public sealed class TeamSpaceSteps
     private readonly InMemoryTeamFolder teamFolder = new();
     private readonly InMemoryContractReader contractReader = new();
     private readonly InMemoryProposalRepository proposals = new();
-    private readonly RetrieveGenerationSeedUseCase retrieveSeed;
+    private readonly TeamSpaceSettings settings;
     private readonly ListDictionariesUseCase listDictionaries;
     private readonly ProposeContractExamplesUseCase generateExamples;
     private readonly RetrieveProposalUseCase retrieveProposal;
@@ -41,10 +41,10 @@ public sealed class TeamSpaceSteps
 
     public TeamSpaceSteps()
     {
-        retrieveSeed = new RetrieveGenerationSeedUseCase(teamFolder);
+        settings = new TeamSpaceSettings(teamFolder, new NoTeamAiChoices());
         listDictionaries = new ListDictionariesUseCase(teamFolder);
         generateExamples = ContractExampleProposals.Of(
-            new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
+            new TeamGenerationSettings(settings),
             contractReader,
             new ExamplesEchoWriter(),
             AlgorithmCatalog.Of([]),
@@ -111,7 +111,7 @@ public sealed class TeamSpaceSteps
     [Then(@"^la graine retenue pour la génération est (\d+)$")]
     public async Task TheSeedOfTheGenerationIs(string seed)
     {
-        Assert.Equal(new Seed(seed), (await retrieveSeed.RetrieveAsync(generatingSpace!, TestContext.Current.CancellationToken)).Seed);
+        Assert.Equal(new Seed(seed), (await settings.GenerationAsync(generatingSpace!, TestContext.Current.CancellationToken)).Seed);
     }
 
     // S3_Karim est refusé quand il génère sans graine dans la configuration
