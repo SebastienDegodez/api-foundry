@@ -1,4 +1,3 @@
-using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Proposal;
 
@@ -17,8 +16,8 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed class OpenContractCorrectionPullRequestUseCase
 {
-    private readonly CorrectContractUseCase correct;
-    private readonly ClassifyCompatibilityUseCase classify;
+    private readonly IContractCorrectionAnswers correct;
+    private readonly IProposedCompatibility compatibility;
     private readonly ITeamRepositoryReads reads;
     private readonly IPullRequestLanguagesGateway languages;
     private readonly IContractCorrectionWording wording;
@@ -27,8 +26,8 @@ public sealed class OpenContractCorrectionPullRequestUseCase
     private readonly IContractChangeJournal journal;
 
     public OpenContractCorrectionPullRequestUseCase(
-        CorrectContractUseCase correct,
-        ClassifyCompatibilityUseCase classify,
+        IContractCorrectionAnswers correct,
+        IProposedCompatibility compatibility,
         ITeamRepositoryReads reads,
         IPullRequestLanguagesGateway languages,
         IContractCorrectionWording wording,
@@ -37,7 +36,7 @@ public sealed class OpenContractCorrectionPullRequestUseCase
         IContractChangeJournal journal)
     {
         this.correct = correct;
-        this.classify = classify;
+        this.compatibility = compatibility;
         this.reads = reads;
         this.languages = languages;
         this.wording = wording;
@@ -51,8 +50,8 @@ public sealed class OpenContractCorrectionPullRequestUseCase
             command.TeamSpaceId,
             ContractCorrections.Prepared(
                 command.TeamSpaceId,
-                correct.Correct(new CorrectContractQuery(command.TeamSpaceId, command.Contract)),
-                classify.Classify,
+                correct.Correct(command.TeamSpaceId, command.Contract),
+                compatibility.Classify,
                 languages.Of,
                 (language, correction, compatibility) => new PullRequestText(
                     wording.Title(language, correction.Path),

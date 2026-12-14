@@ -1,0 +1,49 @@
+namespace Foundry.Application.Catalogue;
+
+/// <summary>
+/// The operations a contract text describes, as the catalogue keeps them (FR-103): its own record, so that the projection
+/// and its stores never read the published records of Contract governance. The shape is the one stored: its property names
+/// and their order are the stored JSON, which must not change.
+/// </summary>
+public sealed record CatalogueOperationDescription(IReadOnlyList<CatalogueOperation> Operations);
+
+/// <summary>
+/// An operation of a contract: its verb and path (<c>POST /refunds</c>), its <c>operationId</c> and its group, its first
+/// tag, none when the contract gives none; and the fields of its request.
+/// </summary>
+public sealed record CatalogueOperation(string Key, string? Id, string? Group, IReadOnlyList<CatalogueField> Fields)
+{
+    /// <summary>How a page names the operation: its <c>operationId</c>, else its verb and path.</summary>
+    public string Name => Id ?? Key;
+}
+
+/// <summary>
+/// A field of the request of an operation: its name (<c>billing.city</c> for a property of a property, <c>lines[].sku</c>
+/// for one of the items of an array), where it is sent (<c>path</c>, <c>query</c>, <c>header</c> or <c>body</c>), its type,
+/// whether it is required, and the rules the contract gives it.
+/// </summary>
+public sealed record CatalogueField(string Name, string Place, CatalogueFieldType Type, bool Required, CatalogueFieldRules Rules);
+
+/// <summary>
+/// The type of a field as the contract declares it: its kind (<c>string</c>, <c>integer</c>, <c>number</c>, <c>boolean</c>,
+/// <c>array</c>, <c>object</c>; none when the contract gives none), the kind of its items for an array, its format and its
+/// unit (<c>x-unit</c>), each none when the contract gives none.
+/// </summary>
+public sealed record CatalogueFieldType(string? Kind, string? Items, string? Format, string? Unit);
+
+/// <summary>
+/// The rules the contract gives a field, each none when it gives none: its values (<c>enum</c>), its bounds as the contract
+/// writes them (<c>minimum</c>, <c>maximum</c>, each exclusive or not), its lengths, its pattern, the number of its items.
+/// </summary>
+public sealed record CatalogueFieldRules(
+    IReadOnlyList<string> Values,
+    CatalogueBound? Minimum,
+    CatalogueBound? Maximum,
+    int? MinLength,
+    int? MaxLength,
+    string? Pattern,
+    int? MinItems,
+    int? MaxItems);
+
+/// <summary>A bound of a number as the contract writes it (<c>99999999</c>, <c>0.01</c>), and whether it is exclusive.</summary>
+public sealed record CatalogueBound(string Value, bool Exclusive);

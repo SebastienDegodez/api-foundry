@@ -1,9 +1,11 @@
+using Foundry.Application.ContractAudits;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.ContractAudits;
 using Workflows = Foundry.Application.Shared.Design.ScenarioWorkflows;
 using Foundry.Domain.Contract;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
+using Foundry.Infrastructure.Proposals;
 
 namespace Foundry.UnitTest.ScenarioWorkflows;
 
@@ -90,7 +92,7 @@ public sealed class ContractLinksPatchTests
     }
 
     private static PreviewScenarioWorkflowsUseCase Handler(IContractEditor editor) =>
-        new(null!, null!, new ProposeContractLinksUseCase(editor));
+        new(null!, null!, new GovernedContractLinks(new ContractLinkAnswers(editor)));
 
     private IContractEditor AddsOneLine => new Editor((content, edits) =>
     {

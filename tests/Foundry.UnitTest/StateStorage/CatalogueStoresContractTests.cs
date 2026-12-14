@@ -31,12 +31,12 @@ public abstract class CatalogueStoresContractTests : IDisposable
     private static readonly ApiIdentity AcmePayments = ApiIdentity.Of("acme-payments", "2.3.0");
     private static readonly OperationKey Refunds = new("POST /refunds");
 
-    private static readonly ContractDescription Described = new(
+    private static readonly CatalogueOperationDescription Described = new(
     [
-        new DescribedOperation("POST /refunds", "refunds.create", "remboursements",
+        new CatalogueOperation("POST /refunds", "refunds.create", "remboursements",
         [
-            new DescribedField("amount", "body", new DescribedType("integer", null, null, "centimes"), true,
-                new DescribedRules([], new DescribedBound("1", false), new DescribedBound("99999999", false), null, null, null, null, null)),
+            new CatalogueField("amount", "body", new CatalogueFieldType("integer", null, null, "centimes"), true,
+                new CatalogueFieldRules([], new CatalogueBound("1", false), new CatalogueBound("99999999", false), null, null, null, null, null)),
         ]),
     ]);
 
@@ -95,7 +95,7 @@ public abstract class CatalogueStoresContractTests : IDisposable
         Assert.Null(Start().Operations.Read(ApiIdentity.Of("acme-payments", "2.4.0")));
         Assert.Null(Start().Operations.Read(ApiIdentity.Of("acme-orders", "2.3.0")));
 
-        Start().Operations.Write(ApiIdentity.Of("acme-payments", "2.4.0"), new ContractDescription([]));
+        Start().Operations.Write(ApiIdentity.Of("acme-payments", "2.4.0"), new CatalogueOperationDescription([]));
 
         Assert.Null(Start().Operations.Read(AcmePayments));
         Assert.Empty(Start().Operations.Read(ApiIdentity.Of("acme-payments", "2.4.0"))!.Operations);
@@ -294,7 +294,7 @@ public abstract class CatalogueStoresContractTests : IDisposable
         return recording.Replica + " " + string.Join(" | ", recording.Lines.Order(StringComparer.Ordinal));
     }
 
-    private static string Text(ContractDescription? description) => description is null ? "none" : JsonSerializer.Serialize(description);
+    private static string Text(CatalogueOperationDescription? description) => description is null ? "none" : JsonSerializer.Serialize(description);
 
     protected sealed record Stores(
         ICatalogueStoreGateway Catalogue,
@@ -358,7 +358,7 @@ public sealed class SqliteCatalogueStoresTests : CatalogueStoresContractTests
         var stores = Start();
 
         stores.Projection.Alone(() => stores.Catalogue.Write(InternalCatalogue.Of([], DateTimeOffset.UnixEpoch)));
-        stores.Operations.Write(ApiIdentity.Of("acme-payments", "2.3.0"), new ContractDescription([]));
+        stores.Operations.Write(ApiIdentity.Of("acme-payments", "2.3.0"), new CatalogueOperationDescription([]));
         stores.Sums.Write(new TeamSpaceId("payments-team"), SummedTrafficCounts.Of(DateTimeOffset.UnixEpoch, RetentionPeriod.OfDays(7), TrafficSum.None()));
 
         Assert.False(Directory.Exists(DecisionsDirectory));

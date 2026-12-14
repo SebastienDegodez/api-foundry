@@ -3,7 +3,6 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Foundry.Application.Catalogue;
-using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Shared.Contract;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Stores;
@@ -35,7 +34,7 @@ public sealed class FileApiOperationsStore : IApiOperationsStoreGateway
         this.skipped = skipped ?? StoreFiles.Warn;
     }
 
-    public void Write(ApiIdentity api, ContractDescription operations)
+    public void Write(ApiIdentity api, CatalogueOperationDescription operations)
     {
         ArgumentNullException.ThrowIfNull(api);
         ArgumentNullException.ThrowIfNull(operations);
@@ -49,7 +48,7 @@ public sealed class FileApiOperationsStore : IApiOperationsStoreGateway
         }
     }
 
-    public ContractDescription? Read(ApiIdentity api)
+    public CatalogueOperationDescription? Read(ApiIdentity api)
     {
         ArgumentNullException.ThrowIfNull(api);
         var file = FileOf(api.Name);
@@ -78,7 +77,7 @@ public sealed class FileApiOperationsStore : IApiOperationsStoreGateway
 }
 
 /// <summary>The document of the operations of one API: its name, the version described and its operations.</summary>
-internal sealed record StoredOperations(string Name, string Version, ContractDescription Operations);
+internal sealed record StoredOperations(string Name, string Version, CatalogueOperationDescription Operations);
 
 /// <summary>The JSON of the operations of an API, generated at build time (Native AOT, no reflection): camel-case names, every field required.</summary>
 [JsonSourceGenerationOptions(JsonSerializerDefaults.Web, RespectNullableAnnotations = true, RespectRequiredConstructorParameters = true)]

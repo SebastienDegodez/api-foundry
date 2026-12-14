@@ -1,3 +1,4 @@
+using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.UnitTest.TeamSpace;
 using Foundry.Application.Traffic;
@@ -5,7 +6,7 @@ using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
 // Bindings of flow-binding.feature: the Collector's exports are kept in the in-memory FlowTraffic as the OTLP reception
 // keeps them; the scenarios enter through Test design's BindTrafficFlowsUseCase and TrafficCandidates, Contract
-// governance's AuditContractsUseCase, ListContractAuditsUseCase, ListContractSourcesUseCase and CorrectContractUseCase,
+// governance's AuditContractsUseCase, ListContractAuditsUseCase, ListContractSourcesUseCase and ContractCorrectionAnswers,
 // wired to Team context's published queries as the composition root wires them. Microcks, the repository, the bindings and
 // the audits are the in-memory CorrectionSources; the team's .foundry/mappings.yaml and config.yaml are maps. The team's
 // allowed repositories are left out: only the pull request of a correction reads them (OpenContractCorrectionPullRequest,
@@ -62,7 +63,7 @@ public sealed class FlowBindingSteps
     private readonly ListTrafficCandidatesUseCase listTrafficCandidates;
     private readonly AuditContractsUseCase auditContracts;
     private readonly ListContractAuditsUseCase listAudits;
-    private readonly CorrectContractUseCase correctContract;
+    private readonly ContractCorrectionAnswers correctContract;
     private readonly ListContractSourcesUseCase listSources;
 
     private Exception? refusal;
@@ -96,7 +97,7 @@ public sealed class FlowBindingSteps
             ownedAudits,
             sources);
         listAudits = new ListContractAuditsUseCase(ownedAudits);
-        correctContract = new CorrectContractUseCase(
+        correctContract = new ContractCorrectionAnswers(
             ownedAudits,
             new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)),
             new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources,

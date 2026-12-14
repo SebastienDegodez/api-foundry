@@ -1,3 +1,4 @@
+using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.TeamSpace.Published;
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.ContractAudits;
@@ -7,7 +8,7 @@ using Foundry.Infrastructure.Design;
 // importer to; every team reads every API; only a team the owner admits changes it and sees its audit; an API without an
 // owner is common. The steps of the scenarios that generate examples or send a contract file go through
 // ProposeImportedApiExamplesUseCase, ProposeContractExamplesUseCase and ProposeScenarioExamplesUseCase, with the in-memory
-// proposal store. The correction (CorrectContractUseCase, EP-010-S04) is bound.
+// proposal store. The correction (ContractCorrectionAnswers, EP-010-S04) is bound.
 using System.Diagnostics.CodeAnalysis;
 using System.Text.RegularExpressions;
 using Foundry.Application.ContractAudits;
@@ -54,7 +55,7 @@ public sealed partial class ApiOwnershipSteps
     private readonly ListContractAuditsUseCase listAudits;
     private readonly AuditContractsUseCase auditContracts;
     private readonly RetrieveContractAuditUseCase retrieveAudit;
-    private readonly CorrectContractUseCase correctContract;
+    private readonly ContractCorrectionAnswers correctContract;
     private readonly Dictionary<TeamSpaceId, AuditOverviewViewModel> audited = [];
     private IReadOnlyList<OwnedApi> listed = [];
     private Action? refused;
@@ -96,7 +97,7 @@ public sealed partial class ApiOwnershipSteps
             owned,
             new IgnoredLog());
         retrieveAudit = new RetrieveContractAuditUseCase(owned);
-        correctContract = new CorrectContractUseCase(
+        correctContract = new ContractCorrectionAnswers(
             owned,
             new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)),
             new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources,

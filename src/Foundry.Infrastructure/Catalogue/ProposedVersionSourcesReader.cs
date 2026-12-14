@@ -1,5 +1,4 @@
 using Foundry.Application.Catalogue;
-using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Design;
@@ -24,9 +23,9 @@ internal sealed class ProposedVersionSourcesReader(
 
     public PullRequestOutcome? OutcomeOf(RepositoryName repository, int number) => pullRequests.OutcomeOf(repository, number);
 
-    public IdentifiedContract? Identify(string content) => versions.Identify(content);
+    public ProposedVersionIdentity? Identify(string content) => versions.Identify(content);
 
     public ContractDocument InForce(ApiIdentity api) => imported.InForce(api);
 
-    public ContractCompatibilityViewModel Classify(string current, string proposed) => compatibility.Classify(current, proposed);
+    public CatalogueCompatibility Classify(string current, string proposed) => compatibility.Classify(current, proposed);
 }

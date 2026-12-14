@@ -1,3 +1,4 @@
+using Foundry.Application.ContractAudits;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Proposals;
@@ -7,7 +8,7 @@ using Foundry.UnitTest.TeamSpace;
 // ListDivergenceFollowUpsUseCase and ProposeMicrocksTestUseCase, and through Proposal and decision's
 // PreviewContractUpdateUseCase and OpenContractUpdatePullRequestUseCase, wired as the composition root wires them to the
 // field divergences (TrafficDesignSourceReader, the listing of FieldDivergenceLists), Contract governance's
-// UpdateContractToTrafficUseCase (through Test design's RetrieveContractDeparturesUseCase) and the published queries of
+// ContractUpdateAnswers (through Test design's RetrieveContractDeparturesUseCase) and the published queries of
 // Traffic observation and Team context. The traffic
 // is the in-memory DivergenceTraffic of the field divergences; the repository, the administrator's bindings, the YAML editor
 // and the forge are the in-memory CorrectionSources of the contract correction, the editor answering the revised text a
@@ -120,17 +121,17 @@ public sealed class DivergenceFollowUpSteps : IDisposable
             new PathPatternSourceReader(teamContracts, contractReader, observedExchanges, new TeamDictionaryFiles(new TeamSpaceSettings(new NoDictionaries(), new NoTeamAiChoices()))),
             new TrafficObservationWindows(new TrafficObservations(traffic, traffic, traffic)),
             new CoverageServers());
-        var update = new UpdateContractToTrafficUseCase(
+        var update = new ContractUpdateAnswers(
             new RetrieveContractDeparturesUseCase(coverage, doubles, journal, bound),
             new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)),
             new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources,
                     new TeamDeclaredContractFiles(declaredFiles), sources, sources, sources))),
             sources);
         preview = new PreviewContractUpdateUseCase(
-            update, new ClassifyCompatibilityUseCase(sources), AdminBindings.DeclaredAndBound(sources), new EnglishLanguages(), new PlainWording(), new ScriptedDeliveryChecks());
+            new GovernedUpdates(update), new GovernedCompatibility(new ContractCompatibilities(sources)), AdminBindings.DeclaredAndBound(sources), new EnglishLanguages(), new PlainWording(), new ScriptedDeliveryChecks());
         openPullRequest = new OpenContractUpdatePullRequestUseCase(
-            update,
-            new ClassifyCompatibilityUseCase(sources),
+            new GovernedUpdates(update),
+            new GovernedCompatibility(new ContractCompatibilities(sources)),
             AdminBindings.DeclaredAndBound(sources),
             new EnglishLanguages(),
             new PlainWording(),
@@ -328,7 +329,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     {
         Assert.Contains(new EnumExtension(Departed(operation, place), [value.Trim()]), Edits());
         var correction = CorrectionAt(operation, "value-outside-enum");
-        Assert.Equal(FindingCorrectionViewModel.Corrected, correction.Outcome);
+        Assert.Equal(CorrectionFinding.Corrected, correction.Outcome);
         Assert.Equal("diff.classifier v1", correction.Citation);
         Assert.Contains(Previewed.Diff, line => line.Text == "with what its traffic shows");
     }
@@ -614,7 +615,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
         Assert.False(string.IsNullOrWhiteSpace(Assert.IsType<DivergenceNotFoundException>(refusal).Divergence));
     }
 
-    private FindingCorrectionViewModel CorrectionAt(string operation, string rule) =>
+    private CorrectionFinding CorrectionAt(string operation, string rule) =>
         Previewed.Corrections.FirstOrDefault(correction => correction.Site == operation.Trim() && correction.Rule == rule)
             ?? throw new Xunit.Sdk.XunitException("no " + rule + " at " + operation + " in " + string.Join(", ", Previewed.Corrections));
 
@@ -651,7 +652,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
     {
         public string Title(Language language, string path) => "foundry: update " + path + " to its observed traffic";
 
-        public string Body(Language language, string author, ContractCorrectionViewModel correction, ContractCompatibilityViewModel compatibility) =>
+        public string Body(Language language, string author, ContractCorrectionDraft correction, ProposedCompatibility compatibility) =>
             "Asked for by " + author + ": " + correction.Corrected() + " changes.";
     }
 }

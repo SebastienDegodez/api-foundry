@@ -1,6 +1,5 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
-using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Shared.Contract;
 using Foundry.Domain.SharedKernel;
 
@@ -38,7 +37,7 @@ internal static partial class OperationContextWords
     /// A field as one row of the page: its name (and where it is sent, but in the body: a place Foundry has no word for, as
     /// the contract writes it), its type, its rules.
     /// </summary>
-    public static IReadOnlyList<Phrase> Field(DescribedField field)
+    public static IReadOnlyList<Phrase> Field(CatalogueField field)
     {
         var place = Phrase.LabelOr("ui.operations.place." + field.Place, field.Place);
         var name = field.Place == "body" ? field.Name : Phrase.Joined(field.Name, Label("ui.operations.separator"), place);
@@ -75,14 +74,14 @@ internal static partial class OperationContextWords
     }
 
     /// <summary>Its kind (« tableau de chaînes » for an array of strings), then its unit (« entier en centimes »), then its format (« chaîne, date »).</summary>
-    private static Phrase TypeText(DescribedType type)
+    private static Phrase TypeText(CatalogueFieldType type)
     {
         var kind = KindText(type);
         var withUnit = type.Unit is { } unit ? Label("ui.operations.type.unit", kind, unit) : kind;
         return type.Format is { } format ? Label("ui.operations.type.format", withUnit, format) : withUnit;
     }
 
-    private static Phrase KindText(DescribedType type)
+    private static Phrase KindText(CatalogueFieldType type)
     {
         if (type.Kind is not { } kind || !IsNamed(kind))
         {
@@ -98,7 +97,7 @@ internal static partial class OperationContextWords
     }
 
     /// <summary>Required or optional first, then its values, its bounds, its length, its pattern and its number of items.</summary>
-    private static Phrase RuleText(DescribedField field)
+    private static Phrase RuleText(CatalogueField field)
     {
         var rules = field.Rules;
         Phrase[] all =
@@ -113,7 +112,7 @@ internal static partial class OperationContextWords
         return Phrase.Separated(Label("ui.operations.separator"), all);
     }
 
-    private static Phrase[] BoundsText(DescribedBound? minimum, DescribedBound? maximum)
+    private static Phrase[] BoundsText(CatalogueBound? minimum, CatalogueBound? maximum)
     {
         if (minimum is { Exclusive: false } least && maximum is { Exclusive: false } most)
         {

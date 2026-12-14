@@ -36,7 +36,7 @@ public sealed class ApiOperationsProjectionTest
     [InlineData("Microcks unavailable")]
     public void An_API_whose_contract_cannot_be_described_keeps_its_operations_and_the_others_are_described(string failure)
     {
-        var before = new ContractDescription([new DescribedOperation("GET /payments", "payments.list", null, [])]);
+        var before = new CatalogueOperationDescription([new CatalogueOperation("GET /payments", "payments.list", null, [])]);
         kept.Write(ApiIdentity.Of("acme-payments", "2.3.0"), before);
         microcks.Answer("acme-payments", failure);
         microcks.Answer("ledger-export", RefundsContract);
@@ -93,10 +93,10 @@ public sealed class ApiOperationsProjectionTest
     [Fact]
     public void The_page_of_an_API_lists_its_operations_asks_none_and_has_no_mock_when_Foundry_knows_no_Microcks()
     {
-        kept.Write(ApiIdentity.Of("acme-payments", "2.3.0"), new ContractDescription(
+        kept.Write(ApiIdentity.Of("acme-payments", "2.3.0"), new CatalogueOperationDescription(
         [
-            new DescribedOperation("POST /refunds", "refunds.create", "remboursements", []),
-            new DescribedOperation("GET /health", null, null, []),
+            new CatalogueOperation("POST /refunds", "refunds.create", "remboursements", []),
+            new CatalogueOperation("GET /health", null, null, []),
         ]));
 
         var page = Page(["acme-payments"], null).Handle(new ReadApiOperationQuery(new ApiName("acme-payments"), null));
@@ -154,10 +154,10 @@ public sealed class ApiOperationsProjectionTest
 
     private sealed class KeptOperations : IApiOperationsStoreGateway
     {
-        private readonly Dictionary<ApiIdentity, ContractDescription> operations = [];
+        private readonly Dictionary<ApiIdentity, CatalogueOperationDescription> operations = [];
 
-        public void Write(ApiIdentity api, ContractDescription described) => operations[api] = described;
+        public void Write(ApiIdentity api, CatalogueOperationDescription described) => operations[api] = described;
 
-        public ContractDescription? Read(ApiIdentity api) => operations.GetValueOrDefault(api);
+        public CatalogueOperationDescription? Read(ApiIdentity api) => operations.GetValueOrDefault(api);
     }
 }

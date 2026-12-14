@@ -1,5 +1,3 @@
-using Foundry.Application.ContractAudits.Published;
-using Foundry.Application.Shared.Contract;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Proposal;
@@ -17,5 +15,5 @@ public interface IContractUpdateWording
     /// Each change explained by the divergence that calls for it (its operation and field, its rule, what changed), then the
     /// departures left as they are and why, then the compatibility of the updated contract (E1.14), then who asked for it.
     /// </summary>
-    string Body(Language language, string author, ContractCorrectionViewModel correction, ContractCompatibilityViewModel compatibility);
+    string Body(Language language, string author, ContractCorrectionDraft correction, ProposedCompatibility compatibility);
 }

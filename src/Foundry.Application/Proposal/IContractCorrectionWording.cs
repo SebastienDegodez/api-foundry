@@ -1,5 +1,3 @@
-using Foundry.Application.ContractAudits.Published;
-using Foundry.Application.Shared.Contract;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Proposal;
@@ -18,5 +16,5 @@ public interface IContractCorrectionWording
     /// then the findings left as they are and why, then the compatibility of the corrected contract and its suggested
     /// version (E1.14), then who asked for it.
     /// </summary>
-    string Body(Language language, string author, ContractCorrectionViewModel correction, ContractCompatibilityViewModel compatibility);
+    string Body(Language language, string author, ContractCorrectionDraft correction, ProposedCompatibility compatibility);
 }

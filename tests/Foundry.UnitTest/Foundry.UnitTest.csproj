@@ -68,6 +68,9 @@
     <!-- EP-001-S04: the contracts whose operations the page of an operation shows. -->
     <None Include="../Resources/reference/api-operations/*.yaml"
           Link="Catalogue/reference/api-operations/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- Catalogue: the operations of one API as the stores wrote them before the catalogue owned its records; the persisted shape. -->
+    <None Include="../Resources/catalogue/stored-operations/*.json"
+          Link="Catalogue/stored-operations/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- EP-002-S01: the contracts of the context of an operation for an agent: acme-payments before the unit of amount, and a hostile contract. -->
     <None Include="../Resources/reference/operation-context/*.yaml"
           Link="Catalogue/reference/operation-context/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

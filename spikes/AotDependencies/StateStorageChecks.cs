@@ -1,4 +1,4 @@
-using Foundry.Application.ContractAudits.Published;
+using Foundry.Application.Catalogue;
 using Foundry.Application.Design;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.Design;
@@ -81,7 +81,7 @@ internal static class StateStorageChecks
             DateTimeOffset.UnixEpoch));
         Assert.That(catalogue.Read()?.Entries.Count() == 1 && new SqliteCatalogueStore(database).Read()?.Entries.Count() == 1, "the SQLite store did not give the catalogue back");
         var operations = new SqliteApiOperationsStore(database);
-        operations.Write(api, new ContractDescription([new DescribedOperation("POST /refunds", "refunds.create", null, [])]));
+        operations.Write(api, new CatalogueOperationDescription([new CatalogueOperation("POST /refunds", "refunds.create", null, [])]));
         Assert.That(operations.Read(api)?.Operations.Count == 1, "the SQLite store did not give the operations back");
         var hour = new DateTimeOffset(2027, 1, 6, 9, 0, 0, TimeSpan.Zero);
         var refunds = new OperationKey("POST /refunds");

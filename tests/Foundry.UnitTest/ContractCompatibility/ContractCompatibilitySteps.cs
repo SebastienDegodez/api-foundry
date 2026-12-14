@@ -6,7 +6,7 @@ using Foundry.Infrastructure.ContractAudits;
 using Foundry.Infrastructure.Design;
 // Bindings of contract-compatibility.feature: the scenarios audit the contracts of payments-team with
 // AuditContractsUseCase, then enter through PreviewContractCorrectionUseCase of Proposal and decision, wired to Contract
-// governance's CorrectContractUseCase and ClassifyCompatibilityUseCase as a composition root wires them; every gateway is
+// governance's ContractCorrectionAnswers and ContractCompatibilities as a composition root wires them; every gateway is
 // the in-memory CorrectionSources, whose editor answers the version of Order API a scenario says Foundry proposes and
 // whose shape reader answers the shapes of OrderShapes. S8 opens the pull request of the preview through
 // OpenContractCorrectionPullRequestUseCase, on the forge double of CorrectionSources.
@@ -73,7 +73,7 @@ public sealed class ContractCompatibilitySteps
             sources,
             owned,
             sources);
-        var correctContract = new CorrectContractUseCase(
+        var correctContract = new ContractCorrectionAnswers(
             owned,
             new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)),
             new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources,
@@ -81,15 +81,15 @@ public sealed class ContractCompatibilitySteps
             sources,
             sources);
         preview = new PreviewContractCorrectionUseCase(
-            correctContract,
-            new ClassifyCompatibilityUseCase(sources),
+            new GovernedCorrections(correctContract),
+            new GovernedCompatibility(new ContractCompatibilities(sources)),
             AdminBindings.DeclaredAndBound(sources),
             new EnglishLanguages(),
             new CompatibilityWording(),
             new ScriptedDeliveryChecks());
         openPullRequest = new OpenContractCorrectionPullRequestUseCase(
-            correctContract,
-            new ClassifyCompatibilityUseCase(sources),
+            new GovernedCorrections(correctContract),
+            new GovernedCompatibility(new ContractCompatibilities(sources)),
             AdminBindings.DeclaredAndBound(sources),
             new EnglishLanguages(),
             new CompatibilityWording(),
@@ -177,7 +177,7 @@ public sealed class ContractCompatibilitySteps
     public void NoVersionIsSuggested(string currentVersion) =>
         Assert.Equal([currentVersion, string.Empty], [Compatibility().CurrentVersion, Compatibility().SuggestedVersion]);
 
-    private ContractCompatibilityViewModel Compatibility() =>
+    private ProposedCompatibility Compatibility() =>
         (previewed ?? throw new InvalidOperationException("No preview was opened")).Compatibility;
 
     private void InTheRepository(string written)
@@ -216,7 +216,7 @@ public sealed class ContractCompatibilitySteps
 
     private static string Value(DataTableRow row, string column) => row.TryGetValue(column, out var value) ? value : string.Empty;
 
-    private static string[] Row(CompatibilityChangeViewModel change) =>
+    private static string[] Row(ProposedCompatibilityChange change) =>
         [change.Operation, change.Part, string.Join('.', change.Location), change.Kind, change.Value, change.Verdict];
 
     /// <summary>Every team holds its repository as the primary source.</summary>
@@ -240,7 +240,7 @@ public sealed class ContractCompatibilitySteps
     {
         public string Title(Language language, string path) => "foundry: correct " + path;
 
-        public string Body(Language language, string author, ContractCorrectionViewModel correction, ContractCompatibilityViewModel compatibility) =>
+        public string Body(Language language, string author, ContractCorrectionDraft correction, ProposedCompatibility compatibility) =>
             compatibility.Compatibility + " by " + compatibility.Algorithm + ", " + compatibility.CurrentVersion + " → " + compatibility.SuggestedVersion;
     }
 }

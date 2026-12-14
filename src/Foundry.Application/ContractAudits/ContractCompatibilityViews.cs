@@ -1,7 +1,8 @@
 using Foundry.Application.ContractAudits.Published;
+using Foundry.Application.Shared.Contract;
 using Foundry.Domain.Contract;
 
-namespace Foundry.Application.Shared.Contract;
+namespace Foundry.Application.ContractAudits;
 
 /// <summary>
 /// The published view of a classified contract change (E1.14): the report of <c>diff.classifier v1</c> as the plain record

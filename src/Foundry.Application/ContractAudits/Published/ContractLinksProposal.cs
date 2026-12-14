@@ -1,6 +1,6 @@
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.ContractAudits;
+namespace Foundry.Application.ContractAudits.Published;
 
 /// <summary>
 /// Published read model: the contract text with the links added, every other line as written, and the links that could not

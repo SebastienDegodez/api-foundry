@@ -12,6 +12,7 @@ using Foundry.UnitTest.ContractCorrection;
 using Foundry.UnitTest.DeliveryPreview;
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Foundry.Application.ContractAudits;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.ContractAudits;
@@ -67,7 +68,7 @@ public sealed class ScenarioWorkflowsSteps
             features,
             TeamInputs.Of(PaymentsTeam, links, new InMemoryTeamFolder(), traffic, mappings),
             new FlatWorkflowDocuments()));
-        preview = new PreviewScenarioWorkflowsUseCase(composition, checks, new ProposeContractLinksUseCase(sources));
+        preview = new PreviewScenarioWorkflowsUseCase(composition, checks, new GovernedContractLinks(new ContractLinkAnswers(sources)));
         download = new DownloadScenarioWorkflowUseCase(composition, checks);
         contractDownload = new DownloadContractLinksUseCase(preview);
         contractReader.Prepare(
