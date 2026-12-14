@@ -14,7 +14,7 @@ namespace Foundry.Infrastructure.Ai;
 /// <summary>
 /// Composition of the AI providers (E4.5, PRD §11 Audit): the engines the instance's settings enable, each for the team spaces they name, behind the one
 /// <see cref="IAiEngineGateway"/>; the journal of their calls, one file per team space, and the AI outputs, one file per provider and API version, under
-/// <c>foundry.decisions.directory</c>; and the AI each team space chose in its <c>.foundry/config.yaml</c> (the team folder). Settings <c>foundry.ai.*</c>, and their
+/// <c>foundry.decisions.directory</c>, or in the SQLite database of the instance as <c>foundry.storage.mode</c> says; and the AI each team space chose in its <c>.foundry/config.yaml</c> (the team folder). Settings <c>foundry.ai.*</c>, and their
 /// environment variables (<c>FOUNDRY_AI_OPENAI_URL</c>…). Building touches no file and starts no process.
 /// </summary>
 public static class AiServices
@@ -32,9 +32,20 @@ public static class AiServices
     public static IServiceCollection AddFoundryAi(this IServiceCollection services, IConfiguration configuration)
     {
         services.TryAddSingleton<IAiEngineGateway>(_ => Engines(configuration));
-        services.TryAddSingleton<IAiUsageJournalGateway>(provider =>
-            new FileAiUsageJournal(StoreServices.DecisionsDirectoryOf(configuration), provider.GetService<TimeProvider>() ?? TimeProvider.System));
-        services.TryAddSingleton<IAiOutputsGateway>(_ => new FileAiOutputs(StoreServices.DecisionsDirectoryOf(configuration)));
+        if (services.TryAddStateDatabase(configuration))
+        {
+            // foundry.storage.mode sqlite: the journal and the outputs in the database of the instance (PRD of the portal §12).
+            services.TryAddSingleton<IAiUsageJournalGateway>(provider =>
+                new SqliteAiUsageJournal(provider.GetRequiredService<SqliteStateDatabase>(), provider.GetService<TimeProvider>() ?? TimeProvider.System));
+            services.TryAddSingleton<IAiOutputsGateway>(provider => new SqliteAiOutputs(provider.GetRequiredService<SqliteStateDatabase>()));
+        }
+        else
+        {
+            services.TryAddSingleton<IAiUsageJournalGateway>(provider =>
+                new FileAiUsageJournal(StoreServices.DecisionsDirectoryOf(configuration), provider.GetService<TimeProvider>() ?? TimeProvider.System));
+            services.TryAddSingleton<IAiOutputsGateway>(_ => new FileAiOutputs(StoreServices.DecisionsDirectoryOf(configuration)));
+        }
+
         services.AddFoundryTeamFolder(configuration);
         return services;
     }

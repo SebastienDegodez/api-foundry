@@ -1,0 +1,106 @@
+using System.Text;
+using System.Text.Json;
+using Dapper;
+using Foundry.Application.Design;
+using Foundry.Domain.Design;
+using Foundry.Domain.SharedKernel;
+using Foundry.Infrastructure.Stores;
+using Microsoft.Data.Sqlite;
+
+namespace Foundry.Infrastructure.Design;
+
+/// <summary>
+/// The AI outputs of every team space in the SQLite database of the instance (E1.7, PRD §11 Scalability, PRD of the portal
+/// §12): one row of <c>ai_outputs</c> per team space, provider and API version, holding the very JSON document the file
+/// mode writes (<see cref="FileAiOutputs"/>). A change reads the current document again and replaces it in one transaction
+/// that holds the database's write lock: two generations never lose each other's outputs, and a reader sees the former or
+/// the next document whole. A next document beyond <see cref="FileAiOutputs.LargestDocument"/> bytes is not kept, reported
+/// to <c>skipped</c>: the AI is asked again. A document it cannot read, or written for another provider, API or version,
+/// counts as no output, reported to <c>skipped</c>: the next output replaces it. A database that cannot be read is no output
+/// from <see cref="Written"/> and an error from <see cref="Update"/>. A team space reads only its own documents (§11 Isolation).
+/// </summary>
+public sealed class SqliteAiOutputs : IAiOutputsGateway
+{
+    private const string DocumentQuery =
+        "SELECT document FROM ai_outputs WHERE team_space = @team AND provider = @provider AND api = @api AND version = @version";
+
+    private readonly SqliteStateDatabase database;
+    private readonly Action<string> skipped;
+
+    /// <param name="database">The database of the instance's state.</param>
+    /// <param name="skipped">Told why a document counts as no output; a warning on the standard error by default.</param>
+    public SqliteAiOutputs(SqliteStateDatabase database, Action<string>? skipped = null)
+    {
+        this.database = database ?? throw new ArgumentNullException(nameof(database));
+        this.skipped = skipped ?? StoreFiles.Warn;
+    }
+
+    public WrittenAiOutputs Written(TeamSpaceId teamSpaceId, AiProvider provider, ApiIdentity api)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        ArgumentNullException.ThrowIfNull(provider);
+        ArgumentNullException.ThrowIfNull(api);
+        try
+        {
+            using var connection = database.Open();
+            return Read(connection.QuerySingleOrDefault<string>(DocumentQuery, new { team = teamSpaceId.Value, provider = provider.Identifier, api = api.Name.Value, version = api.Version.Value }), provider, api);
+        }
+        catch (SqliteException unreadable)
+        {
+            // Stryker disable once String : log text; no output is the tested contract
+            skipped("Cannot read the AI outputs of " + teamSpaceId.Value + " in the database: " + unreadable.GetType().Name);
+            return WrittenAiOutputs.None();
+        }
+    }
+
+    public void Update(TeamSpaceId teamSpaceId, AiProvider provider, ApiIdentity api, Func<WrittenAiOutputs, WrittenAiOutputs> change)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        ArgumentNullException.ThrowIfNull(provider);
+        ArgumentNullException.ThrowIfNull(api);
+        ArgumentNullException.ThrowIfNull(change);
+        using var connection = database.Open();
+        using var transaction = connection.BeginTransaction();
+        var current = Read(connection.QuerySingleOrDefault<string>(DocumentQuery, new { team = teamSpaceId.Value, provider = provider.Identifier, api = api.Name.Value, version = api.Version.Value }, transaction), provider, api);
+        var next = JsonSerializer.Serialize(AiOutputsDocument.Of(provider, api, change(current)), AiOutputsJson.Default.AiOutputsDocument);
+        if (Encoding.UTF8.GetByteCount(next) > FileAiOutputs.LargestDocument)
+        {
+            // Stryker disable once String : log text; outputs not kept are the tested contract
+            skipped("Did not keep the AI outputs of " + teamSpaceId.Value + ": they are larger than " + FileAiOutputs.LargestDocument + " bytes");
+            return;
+        }
+
+        SqliteStateDatabase.Write(transaction,
+            "INSERT INTO ai_outputs (team_space, provider, api, version, document) VALUES (@team, @provider, @api, @version, @document) "
+            + "ON CONFLICT (team_space, provider, api, version) DO UPDATE SET document = excluded.document",
+            ("@team", teamSpaceId.Value), ("@provider", provider.Identifier), ("@api", api.Name.Value), ("@version", api.Version.Value), ("@document", next));
+        transaction.Commit();
+    }
+
+    private WrittenAiOutputs Read(string? document, AiProvider provider, ApiIdentity api)
+    {
+        if (document is null)
+        {
+            return WrittenAiOutputs.None();
+        }
+
+        try
+        {
+            var read = JsonSerializer.Deserialize(document, AiOutputsJson.Default.AiOutputsDocument);
+            if (read is null || !read.IsFor(provider, api))
+            {
+                // Stryker disable once String : log text; no output is the tested contract
+                skipped("Ignored AI outputs of the database written for another provider, API or version");
+                return WrittenAiOutputs.None();
+            }
+
+            return read.Outputs();
+        }
+        catch (Exception unreadable) when (unreadable is JsonException or ArgumentException or FormatException or InvalidOperationException)
+        {
+            // Stryker disable once String : log text; no output is the tested contract
+            skipped("Ignored unreadable AI outputs of the database: " + unreadable.GetType().Name);
+            return WrittenAiOutputs.None();
+        }
+    }
+}

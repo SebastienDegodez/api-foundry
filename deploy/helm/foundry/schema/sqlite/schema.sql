@@ -7,7 +7,7 @@
 -- The version of this schema: the default of its only column, so that the schema alone carries it, no row needed.
 -- Raise it with every change of this file, together with the version Foundry expects.
 CREATE TABLE foundry_schema (
-  version INTEGER NOT NULL DEFAULT 3
+  version INTEGER NOT NULL DEFAULT 4
 );
 
 -- One proposal of examples per row (EP-008-S06): the JSON document the file mode writes, first submission time in UTC
@@ -139,4 +139,49 @@ CREATE INDEX path_decisions_journal ON path_decisions (team_space, position);
 CREATE TABLE contract_audits (
   team_space TEXT NOT NULL PRIMARY KEY,
   document TEXT NOT NULL
+);
+
+-- The memory of each team space (E4.2, E4.7): one confirmation or one discard for good of a learned value per row, the
+-- JSON line the file mode appends, in position order, never rewritten. Only the last confirmations are read; the
+-- discards are bounded, a discard beyond the bound is refused.
+CREATE TABLE team_memory (
+  position INTEGER NOT NULL PRIMARY KEY,
+  team_space TEXT NOT NULL,
+  discarded INTEGER NOT NULL,
+  line TEXT NOT NULL
+);
+
+CREATE INDEX team_memory_journal ON team_memory (team_space, discarded, position);
+
+-- The audit of first launches (E5.6, §11 Audit): who set a team space up, when and with which choices, the JSON line
+-- the file mode appends, never rewritten.
+CREATE TABLE team_setups (
+  position INTEGER NOT NULL PRIMARY KEY,
+  team_space TEXT NOT NULL,
+  line TEXT NOT NULL
+);
+
+CREATE INDEX team_setups_journal ON team_setups (team_space, position);
+
+-- The journal of the AI calls of each team space (§11 Audit): one call per row, the JSON line the file mode appends,
+-- the time it was kept in UTC ticks. Bounded by slices: once a slice is full, the next call starts another one and the
+-- slice before the full one is deleted.
+CREATE TABLE ai_calls (
+  position INTEGER NOT NULL PRIMARY KEY,
+  team_space TEXT NOT NULL,
+  slice INTEGER NOT NULL,
+  kept_at INTEGER NOT NULL,
+  line TEXT NOT NULL
+);
+
+CREATE INDEX ai_calls_journal ON ai_calls (team_space, slice, position);
+
+-- The AI outputs of each team space, provider and API version (E1.7): the JSON document the file mode writes, replaced.
+CREATE TABLE ai_outputs (
+  team_space TEXT NOT NULL,
+  provider TEXT NOT NULL,
+  api TEXT NOT NULL,
+  version TEXT NOT NULL,
+  document TEXT NOT NULL,
+  PRIMARY KEY (team_space, provider, api, version)
 );

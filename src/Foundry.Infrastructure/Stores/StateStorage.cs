@@ -21,7 +21,8 @@ namespace Foundry.Infrastructure.Stores;
 /// <c>foundry.storage.sqlite.path</c> (<c>FOUNDRY_STORAGE_SQLITE_PATH</c>), whose schema the chart's schema Job applies
 /// before the start. The same repositories and gateways either way: here the proposals, the contracts proposed from the
 /// traffic and the decision journal, the catalogue, the traffic counts and the divergence decisions, with the lock that
-/// lets one pass of the projection run at a time; the stores beside them in <see cref="StoreServices"/>.
+/// lets one pass of the projection run at a time; the stores beside them in <see cref="StoreServices"/>, the team memory
+/// and the first-launch journal in <c>TeamSpaceServices</c>, the AI calls and outputs in <c>AiServices</c>.
 /// </summary>
 public static class StateStorage
 {
