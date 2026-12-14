@@ -10,7 +10,6 @@ internal static class UseCaseKnownGaps
     public static readonly string[] TakingAUseCase =
     [
         "Foundry.Application.PipelineGeneration.RunPipelineGenerationUseCase",
-        "Foundry.Application.Proposal.CorrectItemUseCase",
         "Foundry.Application.Proposal.DownloadContractLinksUseCase",
     ];
 
@@ -21,7 +20,6 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.PipelineGeneration.RunPipelineGenerationUseCase",
         "Foundry.Application.Proposal.AcceptAutomaticallyUseCase",
         "Foundry.Application.Proposal.CancelAutomaticAcceptanceUseCase",
-        "Foundry.Application.Proposal.CorrectItemUseCase",
         "Foundry.Application.Proposal.MergeAutomaticallyUseCase",
         "Foundry.Application.Proposal.OpenContractCorrectionPullRequestUseCase",
         "Foundry.Application.Proposal.OpenContractUpdatePullRequestUseCase",
@@ -87,7 +85,6 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Proposal.ReadMicrocksExamplesUseCase",
         "Foundry.Application.Shared.Proposal.SubmitProposalUseCase",
         "Foundry.Application.Shared.TeamContext.DiscardTeamValueUseCase",
-        "Foundry.Application.Shared.TeamContext.RememberCorrectionUseCase",
         "Foundry.Application.TeamSpace.DiscardLearnedValueUseCase",
     ];
 

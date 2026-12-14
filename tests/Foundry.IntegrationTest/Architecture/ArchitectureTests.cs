@@ -43,11 +43,11 @@ public sealed class ArchitectureTests
 
     [Fact]
     public void Domain_depends_only_on_itself_and_the_language_core() =>
-        Assert.Empty(Rules.DependsOnlyOn(Layer.Domain));
+        Assert.Empty(Rules.DependsOnlyOn(Layer.Domain, Rules.EventsProject));
 
     [Fact]
     public void Application_depends_only_on_the_domain_and_the_language_core() =>
-        Assert.Empty(Rules.DependsOnlyOn(Layer.Application, Layer.Domain.Namespace));
+        Assert.Empty(Rules.DependsOnlyOn(Layer.Application, Layer.Domain.Namespace, Rules.EventsProject));
 
     [Fact]
     public void Domain_uses_no_other_layer_no_framework_and_no_technical_namespace() =>

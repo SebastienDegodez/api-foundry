@@ -38,10 +38,18 @@ internal sealed class AzureDevOpsApi
 
     public AzureDevOpsAnswer Patch(string path, JsonNode body) => Send(HttpMethod.Patch, path, body);
 
+    public Task<AzureDevOpsAnswer> GetAsync(string path, CancellationToken cancellation) =>
+        SendAsync(HttpMethod.Get, path, null, cancellation);
+
+    public Task<AzureDevOpsAnswer> PostAsync(string path, JsonNode body, CancellationToken cancellation) =>
+        SendAsync(HttpMethod.Post, path, body, cancellation);
+
+    public Task<AzureDevOpsAnswer> PatchAsync(string path, JsonNode body, CancellationToken cancellation) =>
+        SendAsync(HttpMethod.Patch, path, body, cancellation);
+
     private AzureDevOpsAnswer Send(HttpMethod method, string path, JsonNode? body)
     {
-        var separator = path.Contains('?', StringComparison.Ordinal) ? "&" : "?";
-        using var request = ForgeHttp.Request(method, @base + path + separator + Version, Headers(), body);
+        using var request = Request(method, path, body);
         try
         {
             var (status, text) = http.Send(request);
@@ -51,6 +59,26 @@ internal sealed class AzureDevOpsApi
         {
             throw new AzureDevOpsUnreachableException(unreachable);
         }
+    }
+
+    private async Task<AzureDevOpsAnswer> SendAsync(HttpMethod method, string path, JsonNode? body, CancellationToken cancellation)
+    {
+        using var request = Request(method, path, body);
+        try
+        {
+            var (status, text) = await http.SendAsync(request, cancellation).ConfigureAwait(false);
+            return new AzureDevOpsAnswer(status, Body(text));
+        }
+        catch (Exception unreachable) when (ForgeHttp.Unanswered(unreachable) && !cancellation.IsCancellationRequested)
+        {
+            throw new AzureDevOpsUnreachableException(unreachable);
+        }
+    }
+
+    private HttpRequestMessage Request(HttpMethod method, string path, JsonNode? body)
+    {
+        var separator = path.Contains('?', StringComparison.Ordinal) ? "&" : "?";
+        return ForgeHttp.Request(method, @base + path + separator + Version, Headers(), body);
     }
 
     private KeyValuePair<string, string>[] Headers() =>

@@ -1,17 +1,23 @@
 using Foundry.Application.Proposal;
+using Foundry.Application.Proposal.Published;
 using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
+using Foundry.Application.TeamSpace;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
+using Foundry.Infrastructure.DomainEvents;
+using Foundry.SharedKernel.Events;
 using Foundry.UnitTest.DecisionJournal;
 using Foundry.UnitTest.NominalExamples;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace Foundry.UnitTest.Proposal;
 
 /// <summary>
-/// A correction is committed and journaled before the team memory learns it (E4.2); a memory journal that cannot be
-/// written never refuses the correction, and is logged.
+/// A correction is committed and journaled, then published (E4.2): the team memory learns it through its handler; a memory
+/// journal that cannot be written never refuses the correction, and the publisher logs the failure.
 /// </summary>
 public sealed class CorrectItemTests
 {
@@ -20,24 +26,35 @@ public sealed class CorrectItemTests
     private static readonly ReviewItemKey Price = new(new OperationKey("PATCH /pastries/{name}"), new ItemName("Price at minimum"));
 
     [Fact]
-    public void AMemoryThatCannotLearnLeavesTheCorrectionSavedAndIsLogged()
+    public async Task AMemoryThatCannotLearnLeavesTheCorrectionSavedAndIsLogged()
     {
         InMemoryProposalRepository proposals = new();
         InMemoryDecisionJournal journal = new();
-        RecordedWarnings log = new();
+        RecordingLogger log = new();
         new SubmitProposalUseCase(proposals).Handle(new SubmitProposalCommand(Pastry.Value, Payments, "API Pastry", "2.0", Pastry.Value,
             [new SubmittedFile("examples/" + Pastry.Value + ".examples.yaml", "")],
             [new ReviewItemDraft(Price.Operation, Price.ItemName.Value, "boundary-values", null, [new ValueDraft("request.body.price", "0.01", "technique")], [])]));
-        CorrectItemUseCase correctItem = new(proposals, proposals, journal, new FixedDecisionClock(),
-            new ExampleEditing(new Conformance((delivery, key, edit) => ConformanceFindings.None()), new Corrector((files, key, correction) => files)),
-            new RememberCorrectionUseCase(new BrokenJournal()), log);
+        var services = new ServiceCollection();
+        services.AddSingleton<ILogger<InProcessDomainEventPublisher>>(log);
+        services.AddFoundryDomainEvents();
+        services.AddScoped<IDomainEventHandler<ProposalItemCorrected>>(_ => new RememberProposalCorrectionHandler(new BrokenJournal()));
+        await using var container = services.BuildServiceProvider();
+        await using var scope = container.CreateAsyncScope();
+        CorrectItemUseCase correctItem = new(proposals, proposals, journal,
+            new CorrectionSourcesDouble(new FixedDecisionClock(), new ExampleEditing(new Conformance((delivery, key, edit) => ConformanceFindings.None()),
+                new Corrector((files, key, correction) => files))),
+            scope.ServiceProvider.GetRequiredService<IDomainEventPublisher>());
 
-        correctItem.Handle(new CorrectItemCommand(Pastry, Payments, Price, new Reviewer("Claire"), new Correction("request.body.price", "0.10")));
+        await correctItem.HandleAsync(new CorrectItemCommand(Pastry, Payments, Price, new Reviewer("Claire"), new Correction("request.body.price", "0.10")),
+            TestContext.Current.CancellationToken);
 
         Assert.Contains(new ValueProvenance("request.body.price", "0.10", "reviewer"),
             new RetrieveProposalUseCase(proposals).Handle(new RetrieveProposalQuery(Pastry, Payments)).Items[0].Values);
         Assert.Single(journal.Decisions(Payments));
-        Assert.Equal(["The team memory of payments-team did not learn a correction: IOException"], log.Messages);
+        var entry = Assert.Single(log.Entries);
+        Assert.Equal(LogLevel.Error, entry.Level);
+        Assert.IsType<IOException>(entry.Exception);
+        Assert.Contains("ProposalItemCorrected", entry.Message, StringComparison.Ordinal);
     }
 
     private sealed class BrokenJournal : IMemoryJournalGateway
@@ -47,11 +64,16 @@ public sealed class CorrectItemTests
         public TeamMemory Memory(TeamSpaceId teamSpaceId) => new([]);
     }
 
-    private sealed class RecordedWarnings : ICorrectionLog
+    private sealed class RecordingLogger : ILogger<InProcessDomainEventPublisher>
     {
-        public List<string> Messages { get; } = [];
+        public List<(LogLevel Level, Exception? Exception, string Message)> Entries { get; } = [];
 
-        public void MemoryNotLearned(TeamSpaceId teamSpaceId, string failure) =>
-            Messages.Add(CorrectionLogTexts.MemoryNotLearned(teamSpaceId, failure));
+        public IDisposable? BeginScope<TState>(TState state)
+            where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception, Func<TState, Exception?, string> formatter) =>
+            Entries.Add((logLevel, exception, formatter(state, exception)));
     }
 }

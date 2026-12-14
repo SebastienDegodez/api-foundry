@@ -3,8 +3,8 @@
 | | |
 |---|---|
 | Statut | **Validé** : prêt pour le découpage en épics et stories |
-| Date | 2026-12-09 (brouillon du 2026-12-07) |
-| Rapport au PRD existant | Complète `docs/PRD.md` sans le modifier. Ce document décrit la phase 2 ; le PRD existant reste la référence de la phase 1 |
+| Date | 2026-12-09 (brouillon du 2026-12-07), revu le 2026-12-14 pour l'accès |
+| Rapport au PRD existant | Complète `docs/PRD.md` sans le modifier. Ce document décrit la phase 2 ; le PRD existant reste la référence de la phase 1. |
 | Maquettes | Toutes les maquettes de ce document sont des maquettes : rien de ce qu'elles montrent n'existe encore |
 
 ## 1. Résumé
@@ -81,8 +81,8 @@ Les principes de la phase 1 restent vrais. La phase 2 en ajoute :
 1. **Rien de non vérifié.** Chaque élément affiché porte sa preuve : rejoué dans Microcks, confronté au trafic, relu par telle équipe, à telle date. Ce qui n'est pas vérifié est signalé comme tel.
 2. **Le mock d'abord.** Tout essai (page d'opération, SDK, CLI, agent) vise le mock Microcks par défaut. Viser la recette est un choix explicite ; la production n'est jamais branchée.
 3. **Un contenu, plusieurs lecteurs.** La page HTML, le Markdown, le serveur MCP, le SDK et la CLI sortent du même contrat et des mêmes exemples. Aucun ne dit autre chose que les autres.
-4. **Lecture pour les agents, proposition pour l'écriture.** Un agent lit avec les droits de son équipe. Sa seule écriture est une proposition, relue par l'équipe propriétaire comme toute autre.
-5. **Contexte d'équipe privé.** Chaque espace d'équipe reste isolé, comme en phase 1. Une autre équipe interne voit d'une API son contrat, ses exemples relus, des comptes de trafic, ses écarts et le résumé daté de son audit (nombre d'erreurs et d'avertissements). Le détail de l'audit reste à l'équipe propriétaire. Elle ne voit jamais les dictionnaires, la mémoire, les règles ni les skills de l'équipe.
+4. **Lecture pour les agents, proposition pour l'écriture.** Un agent lit avec les droits que la personne lui a consentis : un espace et des permissions, jamais plus que ses propres droits. Sa seule écriture est une proposition, relue dans Foundry par l'équipe propriétaire comme toute autre.
+5. **Contexte d'équipe privé.** Chaque espace d'équipe reste isolé, comme en phase 1. Une autre équipe interne voit d'une API interne son contrat, ses exemples relus, des comptes de trafic, ses écarts et le résumé daté de son audit (nombre d'erreurs et d'avertissements). Le détail de l'audit reste à l'équipe propriétaire. Elle ne voit jamais les dictionnaires, la mémoire, les règles ni les skills de l'équipe. Une API privée n'est vue que de son espace ; une API sans propriétaire ne montre que son nom, sa version, son protocole et sa date d'import.
 6. **Microcks sert, Foundry publie.** Microcks sert les mocks ; Foundry ne sert aucune réponse simulée lui-même.
 7. **La sécurité avant tout pour l'externe.** Rien n'est ouvert à un partenaire par défaut : chaque API est ouverte explicitement par son équipe propriétaire, à une entreprise nommée. Un partenaire ne voit ni trafic, ni contexte d'équipe, ni nom interne. Ses clés sont limitées, expirantes, révocables et jamais exposées à un agent.
 8. **Les bons outils pour les partenaires.** Un partenaire reçoit les mêmes outils qu'une équipe interne (SDK, CLI, MCP, Markdown), générés depuis la seule partie des contrats qui lui est ouverte.
@@ -119,12 +119,12 @@ Chaque tranche est utile seule. Ordre décidé (§12) : P1 et P2, puis P3, puis 
 
 ### P1 : Catalogue et pages d'opération
 
-D'où viennent les données du catalogue, comment elles sont calculées et rafraîchies : voir l'étude [etude-catalogue.md](etude-catalogue.md).
+D'où viennent les données du catalogue, comment elles sont calculées et rafraîchies : voir l'étude [etude-catalogue.md](portal/etude-catalogue.md).
 
 | ID | Exigence |
 |---|---|
-| P1.1 | Le catalogue liste les API visibles par l'utilisateur, filtrables par « Toutes », « Mes API », « Communes », protocole, état (écarts, sans contrat, contrat proposé) |
-| P1.2 | Chaque API montre son équipe, sa version, ses écarts contrat / trafic (cassants et non cassants, par exemple « 0 écart contrat / trafic », ou « pas de trafic observé »), le nombre d'exemples vérifiés et le résumé de l'audit (nombre d'erreurs et d'avertissements, le détail reste à l'équipe propriétaire), chacun daté |
+| P1.1 | Le catalogue liste les API visibles par l'utilisateur, filtrables par « Toutes », « Mes API », « Sans propriétaire », protocole, état (écarts, sans contrat, contrat proposé) |
+| P1.2 | Chaque API montre son équipe (ou « Sans propriétaire », sans rien d'autre que son nom, sa version, son protocole et sa date d'import), sa version, ses écarts contrat / trafic (cassants et non cassants, par exemple « 0 écart contrat / trafic », ou « pas de trafic observé »), le nombre d'exemples vérifiés et le résumé de l'audit (nombre d'erreurs et d'avertissements, le détail reste à l'équipe propriétaire), chacun daté |
 | P1.3 | Une page d'opération montre champs, types, règles métier portées par le contrat, et pour chaque champ des comptes tirés du trafic de recette (nombre d'appels où il apparaît), jamais de valeur brute |
 | P1.4 | La page montre les exemples vérifiés, nominaux et d'erreur, avec la technique qui les a produits, la provenance des valeurs et qui les a relus |
 | P1.5 | La page donne l'adresse du mock Microcks de l'API ; un essai depuis la page vise le mock par défaut |
@@ -139,10 +139,10 @@ On commence petit (décidé, §12) : le Markdown et l'index (P2.1, P2.2) d'abord
 |---|---|
 | P2.1 | Chaque API et chaque opération existe en Markdown, au même contenu que la page |
 | P2.2 | Un index du catalogue lisible par un agent (fichier texte à la racine du portail) pointe vers chaque API |
-| P2.3 | Un serveur MCP expose le catalogue en outils de lecture : chercher une API, lire une opération, obtenir l'adresse du mock, lire les comptes de trafic et les écarts, obtenir un extrait SDK, lire les changements. Les outils « extrait de code » et « changements » arrivent avec P4 et P3. Le contexte d'une équipe (dictionnaires, mémoire, règles, skills) n'est lisible que par un agent connecté par un membre de cette équipe |
+| P2.3 | Un serveur MCP, API Foundry MCP, expose le catalogue en outils de lecture : chercher une API, lire une opération, obtenir l'adresse du mock, lire les comptes de trafic et les écarts, obtenir un extrait SDK, lire les changements. Les outils « extrait de code » et « changements » arrivent avec P4 et P3. Le contexte d'une équipe (dictionnaires, mémoire, règles, skills) n'est lisible que par un agent connecté par un membre de cette équipe |
 | P2.4 | Une seule écriture, réservée aux équipes internes : proposer une évolution de contrat, envoyée en revue à l'équipe propriétaire. Un partenaire est en lecture seule |
-| P2.5 | Le serveur MCP applique les droits de l'équipe de l'utilisateur qui l'a connecté |
-| P2.6 | La page « Pour les agents » donne l'adresse du serveur et les accès accordés ; chaque page d'opération a un bouton qui copie son contexte pour un agent |
+| P2.5 | Le serveur MCP applique les droits du jeton de l'agent : l'espace et les permissions que la personne a consentis en le connectant, bornés à chaque appel par ses droits actuels. Le contexte d'équipe lu est celui de cet espace seul |
+| P2.6 | La page « Pour les agents » donne l'adresse du serveur et la manière de connecter un agent (flux d'autorisation, aucun jeton à copier), et renvoie vers « Agents connectés » ; chaque page d'opération a un bouton qui copie son contexte pour un agent |
 
 ### P3 : Changements et migration
 
@@ -331,6 +331,7 @@ Par transition : A : la régénération donne le diff exact, la compilation la l
 | Transition (2026-12-07) | Les trois transitions sont visées : d'une version à la suivante, d'appels à la main à du code typé, vers les agents. Régénérer le code client par une commande dès que l'API change est un objectif (§8) |
 | Pages libres (2026-12-10) | Les équipes peuvent écrire des pages libres (guides, tutoriels) en Markdown, dans leur dépôt, relues en PR. Elles sont marquées comme non vérifiées par Microcks ni par le trafic (ancienne Q18) |
 | Contenu et état (2026-12-10) | Modèle hybride : ce qu'un humain rédige et que Microcks consomme (contrats, exemples, règles de génération, pages, réglages d'équipe) vit dans git et change par PR. Le reste (catalogue, comptes de trafic, audits, décisions, propositions, applications et clés partenaires, journal des exemples livrés) va en base et n'est jamais commité |
+| Accès (2026-12-14) | Identité, espaces, propriété et visibilité des API, jetons et connexion des agents sont réglés au niveau de l'instance : « Communes » devient « Sans propriétaire », une API peut être privée, un agent agit avec un espace et des permissions consentis, par API Foundry MCP |
 | Stockage de l'état (2026-12-10) | Deux modes derrière les mêmes repositories : fichiers sur le volume partagé (actuel, gardé) ou SQLite. Pas de base serveur pour l'instant. SQLite est accédée par Microsoft.Data.Sqlite et Dapper.AOT derrière les repositories ; une seule réplique écrit. EF Core est écarté tant que son support Native AOT reste expérimental. Passer à PostgreSQL = un nouvel adaptateur (voir l'étude §9) |
 
 ## 13. Maquettes
@@ -339,40 +340,40 @@ Par transition : A : la régénération donne le diff exact, la compilation la l
 
 Chaque API avec son équipe, sa version, ses écarts contrat / trafic (par exemple « 0 écart contrat / trafic » et sa date), ses exemples vérifiés et le résumé de son audit ; à droite, les changements récents et les comptes du catalogue. Couvre P1.1, P1.2, P1.7.
 
-<img src="maquettes/portal-catalogue.png" alt="Maquette du catalogue des API" width="880">
+<img src="portal/maquettes/portal-catalogue.png" alt="Maquette du catalogue des API" width="880">
 
 ### Page d'opération
 
 Corps de la requête avec les comptes tirés du trafic et les écarts contrat / trafic, exemples vérifiés rejoués dans Microcks, fiche de l'API, adresse du mock et contexte à copier pour un agent. Couvre P1.3 à P1.5, P2.6.
 
-<img src="maquettes/portal-api.png" alt="Maquette d'une page d'opération" width="880">
+<img src="portal/maquettes/portal-api.png" alt="Maquette d'une page d'opération" width="880">
 
 ### Connecter un agent
 
 Adresse du serveur MCP, accès de l'équipe, outils exposés et une session d'agent qui propose une évolution de contrat plutôt que d'inventer. Couvre P2.3 à P2.6.
 
-<img src="maquettes/portal-agents.png" alt="Maquette de la page Pour les agents" width="880">
+<img src="portal/maquettes/portal-agents.png" alt="Maquette de la page Pour les agents" width="880">
 
 ### SDK d'une API
 
 La commande qui génère le code des opérations utilisées dans le dépôt, l'appel typé, la bibliothèque d'exécution par langage, la provenance et les vérifications. Couvre P4. État cible : .NET d'abord (P4.10).
 
-<img src="maquettes/portal-sdk.png" alt="Maquette de l'onglet SDK d'une API" width="880">
+<img src="portal/maquettes/portal-sdk.png" alt="Maquette de l'onglet SDK d'une API" width="880">
 
 ### Changements et migration
 
 Un changement cassant rejoué par Microcks sur les exemples et des échantillons de trafic, les consommateurs touchés, un guide avant / après et la commande de migration. Couvre P3 et P5.5.
 
-<img src="maquettes/portal-changes.png" alt="Maquette de la page Changements d'une API avec guide de migration" width="880">
+<img src="portal/maquettes/portal-changes.png" alt="Maquette de la page Changements d'une API avec guide de migration" width="880">
 
 ### CLI d'API
 
 La même opération au terminal avec la CLI unique `foundry` : sur le mock, en erreur déclarée, décrite en JSON pour un agent, puis sur la recette. Couvre P5.
 
-<img src="maquettes/portal-cli.png" alt="Maquette de la CLI générée depuis les contrats" width="880">
+<img src="portal/maquettes/portal-cli.png" alt="Maquette de la CLI générée depuis les contrats" width="880">
 
 ### Portail partenaires
 
 Un partenaire ne voit que les API ouvertes à son entreprise. Bac à sable immédiat sur le mock, recette sur accord de l'équipe propriétaire, production hors du portail ; ses outils et la sécurité du portail. Couvre P6.
 
-<img src="maquettes/portal-partners.png" alt="Maquette du portail partenaires : applications, clés par environnement, outils et sécurité" width="880">
+<img src="portal/maquettes/portal-partners.png" alt="Maquette du portail partenaires : applications, clés par environnement, outils et sécurité" width="880">
