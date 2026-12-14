@@ -15,7 +15,7 @@ internal sealed class FlatWorkflowDocuments : IGeneratedDocumentWriterGateway
     public ValueTask<string> WriteAsync(DocumentMapping document, CancellationToken cancellationToken) => ValueTask.FromResult(Write(document));
     internal const string Separator = " > ";
 
-    public string Write(DocumentMapping document)
+    private static string Write(DocumentMapping document)
     {
         List<string> lines = [];
         Flatten(string.Empty, document, lines);

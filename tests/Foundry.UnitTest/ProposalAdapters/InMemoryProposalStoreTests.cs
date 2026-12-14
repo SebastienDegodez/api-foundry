@@ -14,36 +14,36 @@ public sealed class InMemoryProposalStoreTests
     private readonly InMemoryProposalStore store = new();
 
     [Fact]
-    public void ASavedProposalIsFoundInItsOwnTeamSpaceOnly()
+    public async Task ASavedProposalIsFoundInItsOwnTeamSpaceOnly()
     {
         var proposal = Submitted("proposal-1", Payments);
-        store.Save(proposal);
+        await store.SaveAsync(proposal, TestContext.Current.CancellationToken);
 
-        Assert.Same(proposal, store.Find(new ProposalId("proposal-1"), Payments));
-        Assert.Null(store.Find(new ProposalId("proposal-1"), Claims));
-        Assert.Null(store.Find(new ProposalId("proposal-2"), Payments));
+        Assert.Same(proposal, await store.FindAsync(new ProposalId("proposal-1"), Payments, TestContext.Current.CancellationToken));
+        Assert.Null(await store.FindAsync(new ProposalId("proposal-1"), Claims, TestContext.Current.CancellationToken));
+        Assert.Null(await store.FindAsync(new ProposalId("proposal-2"), Payments, TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void SavingAgainReplacesTheProposalOfTheSameIdentity()
+    public async Task SavingAgainReplacesTheProposalOfTheSameIdentity()
     {
         var first = Submitted("proposal-1", Payments);
         var again = Submitted("proposal-1", Payments);
-        store.Save(first);
-        store.Save(again);
+        await store.SaveAsync(first, TestContext.Current.CancellationToken);
+        await store.SaveAsync(again, TestContext.Current.CancellationToken);
 
-        Assert.Same(again, Assert.Single(store.AllIn(Payments)));
+        Assert.Same(again, Assert.Single(await store.AllInAsync(Payments, TestContext.Current.CancellationToken)));
     }
 
     [Fact]
-    public void TheSameIdInAnotherTeamSpaceIsAnotherProposal()
+    public async Task TheSameIdInAnotherTeamSpaceIsAnotherProposal()
     {
-        store.Save(Submitted("proposal-1", Payments));
-        store.Save(Submitted("proposal-1", Claims));
+        await store.SaveAsync(Submitted("proposal-1", Payments), TestContext.Current.CancellationToken);
+        await store.SaveAsync(Submitted("proposal-1", Claims), TestContext.Current.CancellationToken);
 
-        Assert.Single(store.AllIn(Payments));
-        Assert.Single(store.AllIn(Claims));
-        Assert.Empty(store.AllIn(new TeamSpaceId("other-team")));
+        Assert.Single(await store.AllInAsync(Payments, TestContext.Current.CancellationToken));
+        Assert.Single(await store.AllInAsync(Claims, TestContext.Current.CancellationToken));
+        Assert.Empty(await store.AllInAsync(new TeamSpaceId("other-team"), TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -61,42 +61,42 @@ public sealed class InMemoryProposalStoreTests
     }
 
     [Fact]
-    public void TheListOfATeamSpaceIsACopyNoLaterSaveChanges()
+    public async Task TheListOfATeamSpaceIsACopyNoLaterSaveChanges()
     {
-        store.Save(Submitted("proposal-1", Payments));
-        var listed = store.AllIn(Payments);
+        await store.SaveAsync(Submitted("proposal-1", Payments), TestContext.Current.CancellationToken);
+        var listed = await store.AllInAsync(Payments, TestContext.Current.CancellationToken);
 
-        store.Save(Submitted("proposal-2", Payments));
+        await store.SaveAsync(Submitted("proposal-2", Payments), TestContext.Current.CancellationToken);
 
         Assert.Single(listed);
-        Assert.Equal(2, store.AllIn(Payments).Count);
+        Assert.Equal(2, (await store.AllInAsync(Payments, TestContext.Current.CancellationToken)).Count);
     }
 
     [Fact]
-    public void CommittingAChangedProposalSavesIt()
+    public async Task CommittingAChangedProposalSavesIt()
     {
         var proposal = Submitted("proposal-1", Payments);
-        store.Commit(proposal);
+        await store.CommitAsync(proposal, TestContext.Current.CancellationToken);
         proposal.Decide(Key(), Ruling());
-        store.Commit(proposal);
+        await store.CommitAsync(proposal, TestContext.Current.CancellationToken);
 
-        var found = store.Find(new ProposalId("proposal-1"), Payments);
+        var found = await store.FindAsync(new ProposalId("proposal-1"), Payments, TestContext.Current.CancellationToken);
         Assert.Same(proposal, found);
         Assert.Equal(0, found!.PendingCount());
-        Assert.Single(store.AllIn(Payments));
+        Assert.Single(await store.AllInAsync(Payments, TestContext.Current.CancellationToken));
     }
 
     [Fact]
     public async Task ConcurrentSavesNeitherLoseNorDuplicateAProposal()
     {
-        await Task.WhenAll(Enumerable.Range(0, 200).Select(number => Task.Run(() =>
+        await Task.WhenAll(Enumerable.Range(0, 200).Select(number => Task.Run(async () =>
         {
-            store.Save(Submitted("proposal-" + (number % 50), Payments));
-            store.AllIn(Payments);
-            store.Find(new ProposalId("proposal-" + (number % 50)), Payments);
+            await store.SaveAsync(Submitted("proposal-" + (number % 50), Payments), TestContext.Current.CancellationToken);
+            await store.AllInAsync(Payments, TestContext.Current.CancellationToken);
+            await store.FindAsync(new ProposalId("proposal-" + (number % 50)), Payments, TestContext.Current.CancellationToken);
         })));
 
-        Assert.Equal(50, store.AllIn(Payments).Count);
+        Assert.Equal(50, (await store.AllInAsync(Payments, TestContext.Current.CancellationToken)).Count);
     }
 
     private static ReviewItemKey Key() => new(new OperationKey("GET /pastry"), new ItemName("nominal"));

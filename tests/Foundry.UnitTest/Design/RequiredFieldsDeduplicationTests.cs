@@ -42,6 +42,6 @@ public sealed class RequiredFieldsDeduplicationTests
             new OperationSpecification(
                 new RequestSpecification(ParameterSpecifications.None(), null),
                 new ResponseSpecifications([ContentResponse.Of("200", new DeclaredContent(Json, new BodySpecification(order, DeclaredExamples.None())))])));
-        return new RestContract(ApiIdentity.Of("Order API", "1.3"), new ContractPaths(new ContractOperations([read]), new UnresolvedReferences([])));
+        return new RestContract(ApiIdentity.Of("Order API", "1.3"), new ContractPaths(new ContractOperations([read])));
     }
 }

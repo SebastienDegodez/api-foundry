@@ -11,9 +11,9 @@ namespace Foundry.Application.Design;
 /// </summary>
 public sealed class ServedHostsOfDesign(ITeamContractSources sources, IContractServers servers) : IDesignServedHosts
 {
-    public PublishedServedHosts ServedHostsOf(TeamSpaceId teamSpaceId)
+    public async ValueTask<PublishedServedHosts> ServedHostsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
-        var names = ServedHostNames.Of(sources.Of(teamSpaceId), servers.HostsOf, servers.QueryKeysOf);
+        var names = ServedHostNames.Of(await sources.OfAsync(teamSpaceId, cancellationToken), servers.HostsOf, servers.QueryKeysOf);
         return new PublishedServedHosts(names.Hosts, names.Unreached, names.QueryKeys);
     }
 }

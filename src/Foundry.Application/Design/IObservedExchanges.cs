@@ -11,9 +11,6 @@ namespace Foundry.Application.Design;
 public interface IObservedExchanges
 {
     /// <summary>The exchanges the team space keeps.</summary>
-    IReadOnlyList<ObservedExchange> List(TeamSpaceId teamSpaceId);
-
-    /// <summary>Async twin of <see cref="List"/>.</summary>
     ValueTask<IReadOnlyList<ObservedExchange>> ListAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 
     /// <summary>The exchanges the team space keeps received after the last reception a count counted, each with its reception.</summary>

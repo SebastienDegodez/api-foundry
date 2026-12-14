@@ -16,8 +16,6 @@ public sealed class TeamSpaceTransitions(ITeamTransitionFilesGateway files) : IT
     internal const int MostTransitions = 200;
     internal const int LongestText = 100;
 
-    public TeamTransitions Transitions(TeamSpaceId teamSpaceId) => Published(files.Transitions(teamSpaceId));
-
     public async ValueTask<TeamTransitions> TransitionsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         Published(await files.TransitionsAsync(teamSpaceId, cancellationToken));
 

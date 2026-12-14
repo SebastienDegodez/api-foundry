@@ -9,9 +9,6 @@ namespace Foundry.Application.TeamSpace.Published;
 /// </summary>
 public interface ITeamSpaceAuditRules
 {
-    /// <summary>The audit rule choices of the team space; none when it wrote none.</summary>
-    AuditRuleChoices? AuditRuleChoicesOf(TeamSpaceId teamSpaceId);
-
-    /// <summary>Async twin of <see cref="AuditRuleChoicesOf"/>.</summary>
+    /// <summary>Read without blocking.</summary>
     ValueTask<AuditRuleChoices?> AuditRuleChoicesOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

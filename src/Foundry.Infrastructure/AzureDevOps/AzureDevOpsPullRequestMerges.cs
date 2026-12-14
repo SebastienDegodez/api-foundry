@@ -29,31 +29,11 @@ internal sealed class AzureDevOpsPullRequestMerges(AzureDevOpsApi api) : IPullRe
 
     private static readonly string[] Blocked = ["conflicts", "rejectedByPolicy", "failure"];
 
-    public ForgePullRequestStatus StatusOf(PullRequestLocation pullRequest) =>
-        Exchange(pullRequest, target => target.Status(pullRequest));
-
-    public ForgeMergeResult Merge(PullRequestLocation pullRequest) =>
-        Exchange(pullRequest, target => target.Complete(pullRequest));
-
     public async ValueTask<ForgePullRequestStatus> StatusOfAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) =>
         await ExchangeAsync(pullRequest, target => target.StatusAsync(pullRequest, cancellationToken), cancellationToken).ConfigureAwait(false);
 
     public async ValueTask<ForgeMergeResult> MergeAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) =>
         await ExchangeAsync(pullRequest, target => target.CompleteAsync(pullRequest, cancellationToken), cancellationToken).ConfigureAwait(false);
-
-    private T Exchange<T>(PullRequestLocation pullRequest, Func<Target, T> exchange)
-    {
-        var @base = pullRequest.Branches.Base;
-        var repository = AzureDevOpsRepository.Of(@base.Repository) ?? throw new ForgeRepositoryNotFoundException(@base);
-        try
-        {
-            return exchange(TargetOf(repository, @base, api.Get(repository.Path())));
-        }
-        catch (AzureDevOpsUnreachableException unreachable)
-        {
-            throw new ForgeUnavailableException(Forge.AzureDevOps, unreachable);
-        }
-    }
 
     private async Task<T> ExchangeAsync<T>(PullRequestLocation pullRequest, Func<Target, Task<T>> exchange, CancellationToken cancellation)
     {
@@ -86,18 +66,6 @@ internal sealed class AzureDevOpsPullRequestMerges(AzureDevOpsApi api) : IPullRe
     /// <summary>The repository the pull request lives in, as Azure DevOps knows it.</summary>
     private sealed record Target(AzureDevOpsApi Api, AzureDevOpsRepository Repository, string Id, string Project)
     {
-        public ForgePullRequestStatus Status(PullRequestLocation location)
-        {
-            var pullRequest = Accepted(Api.Get(PullRequestPath(location)));
-            if (Settled(location, pullRequest) is { } settled)
-            {
-                return settled;
-            }
-            var number = pullRequest.Path("pullRequestId").AsText();
-            var readiness = Verdict(pullRequest) ?? Approval(Accepted(Api.Get(PoliciesPath(number))));
-            return Active(pullRequest, readiness);
-        }
-
         public async Task<ForgePullRequestStatus> StatusAsync(PullRequestLocation location, CancellationToken cancellation)
         {
             var pullRequest = Accepted(await Api.GetAsync(PullRequestPath(location), cancellation).ConfigureAwait(false));
@@ -110,9 +78,6 @@ internal sealed class AzureDevOpsPullRequestMerges(AzureDevOpsApi api) : IPullRe
                 ?? Approval(Accepted(await Api.GetAsync(PoliciesPath(number), cancellation).ConfigureAwait(false)));
             return Active(pullRequest, readiness);
         }
-
-        public ForgeMergeResult Complete(PullRequestLocation location) =>
-            Completion(Api.Patch(PullRequestPath(location), CompletionBody(location)));
 
         public async Task<ForgeMergeResult> CompleteAsync(PullRequestLocation location, CancellationToken cancellation) =>
             Completion(await Api.PatchAsync(PullRequestPath(location), CompletionBody(location), cancellation).ConfigureAwait(false));

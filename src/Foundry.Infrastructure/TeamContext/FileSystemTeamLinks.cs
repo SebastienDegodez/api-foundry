@@ -17,10 +17,7 @@ public sealed class FileSystemTeamLinks(string directory) : ITeamLinkFilesGatewa
 
     private readonly DeclarationFiles files = new(directory);
 
-    public IReadOnlyList<ITeamLinkFilesGateway.DeclaredLink> Links(TeamSpaceId teamSpaceId) =>
-        [.. files.Read(teamSpaceId, LinksFile).Field("links").Elements().Select(Link)];
-
-    /// <summary>The async twin of <see cref="Links"/>: the same entries, the file read without blocking.</summary>
+    /// <summary>The entries, the file read without blocking.</summary>
     public async ValueTask<IReadOnlyList<ITeamLinkFilesGateway.DeclaredLink>> LinksAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         [.. (await files.ReadAsync(teamSpaceId, LinksFile, cancellationToken)).Field("links").Elements().Select(Link)];
 

@@ -26,14 +26,15 @@ internal static class PullRequestFollowUpComposition
         services.AddHostedService(provider =>
         {
             // Resolved once, here, when the follow-up is on: a missing gateway stops the start, not the first round.
-            Action round = interval > TimeSpan.Zero
+            Func<CancellationToken, Task> round = interval > TimeSpan.Zero
                 ? RoundOf(provider.GetRequiredService<FollowOpenedPullRequestsUseCase>())
-                : () => { };
+                : _ => Task.CompletedTask;
             return new OpenedPullRequestsFollowUp(round, interval, provider.GetRequiredService<TimeProvider>(),
                 provider.GetRequiredService<ILogger<OpenedPullRequestsFollowUp>>());
         });
         return services;
     }
 
-    private static Action RoundOf(FollowOpenedPullRequestsUseCase follow) => () => follow.Handle(new FollowOpenedPullRequestsCommand());
+    private static Func<CancellationToken, Task> RoundOf(FollowOpenedPullRequestsUseCase follow) =>
+        stopping => follow.HandleAsync(new FollowOpenedPullRequestsCommand(), stopping);
 }

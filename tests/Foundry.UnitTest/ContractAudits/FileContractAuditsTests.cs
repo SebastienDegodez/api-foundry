@@ -27,134 +27,134 @@ public sealed class FileContractAuditsTests : IDisposable
     public void Dispose() => Directory.Delete(directory, recursive: true);
 
     [Fact]
-    public void AGitAuditKeepsTheRepositoryItWasReadFromUntilGitAnswersAgain()
+    public async Task AGitAuditKeepsTheRepositoryItWasReadFromUntilGitAnswersAgain()
     {
-        audits.Replace(Payments, SourceKind.Git, Former, [Audited(SourceKind.Git, "order.yaml")]);
-        audits.Replace(Payments, SourceKind.Microcks, null, [Audited(SourceKind.Microcks, "Order API-1.0.yaml")]);
+        await audits.ReplaceAsync(Payments, SourceKind.Git, Former, [Audited(SourceKind.Git, "order.yaml")], TestContext.Current.CancellationToken);
+        await audits.ReplaceAsync(Payments, SourceKind.Microcks, null, [Audited(SourceKind.Microcks, "Order API-1.0.yaml")], TestContext.Current.CancellationToken);
 
-        Assert.Equal(Former, audits.Kept(Payments).ReadFrom);
-        Assert.Equal(["git:order.yaml", "microcks:Order API-1.0.yaml"], Keys());
+        Assert.Equal(Former, (await audits.KeptAsync(Payments, TestContext.Current.CancellationToken)).ReadFrom);
+        Assert.Equal(["git:order.yaml", "microcks:Order API-1.0.yaml"], (await Keys()));
 
-        audits.Replace(Payments, SourceKind.Git, Declared, [Audited(SourceKind.Git, "pay.yaml")]);
+        await audits.ReplaceAsync(Payments, SourceKind.Git, Declared, [Audited(SourceKind.Git, "pay.yaml")], TestContext.Current.CancellationToken);
 
-        Assert.Equal(Declared, audits.Kept(Payments).ReadFrom);
-        Assert.Equal(["microcks:Order API-1.0.yaml", "git:pay.yaml"], Keys());
+        Assert.Equal(Declared, (await audits.KeptAsync(Payments, TestContext.Current.CancellationToken)).ReadFrom);
+        Assert.Equal(["microcks:Order API-1.0.yaml", "git:pay.yaml"], (await Keys()));
     }
 
     [Fact]
-    public void GitAnsweringWithoutARepositoryForgetsItsAuditsAndTheRepository()
+    public async Task GitAnsweringWithoutARepositoryForgetsItsAuditsAndTheRepository()
     {
-        audits.Replace(Payments, SourceKind.Git, Former, [Audited(SourceKind.Git, "order.yaml")]);
+        await audits.ReplaceAsync(Payments, SourceKind.Git, Former, [Audited(SourceKind.Git, "order.yaml")], TestContext.Current.CancellationToken);
 
-        audits.Replace(Payments, SourceKind.Git, null, []);
+        await audits.ReplaceAsync(Payments, SourceKind.Git, null, [], TestContext.Current.CancellationToken);
 
-        Assert.Null(audits.Kept(Payments).ReadFrom);
-        Assert.Empty(Keys());
-        Assert.Null(audits.Kept(new TeamSpaceId("claims-team")).ReadFrom);
-        Assert.Empty(audits.Kept(new TeamSpaceId("claims-team")).Audits);
+        Assert.Null((await audits.KeptAsync(Payments, TestContext.Current.CancellationToken)).ReadFrom);
+        Assert.Empty((await Keys()));
+        Assert.Null((await audits.KeptAsync(new TeamSpaceId("claims-team"), TestContext.Current.CancellationToken)).ReadFrom);
+        Assert.Empty((await audits.KeptAsync(new TeamSpaceId("claims-team"), TestContext.Current.CancellationToken)).Audits);
     }
 
     [Fact]
-    public void TheAuditsAndTheirFindingsSurviveARestart()
+    public async Task TheAuditsAndTheirFindingsSurviveARestart()
     {
         var audited = Audited(SourceKind.Git, "order.yaml");
         Assert.NotEmpty(audited.Audit.Report.Findings.Values);
-        audits.Replace(Payments, SourceKind.Git, Former, [audited]);
+        await audits.ReplaceAsync(Payments, SourceKind.Git, Former, [audited], TestContext.Current.CancellationToken);
 
-        var kept = Store().Kept(Payments);
+        var kept = (await Store().KeptAsync(Payments, TestContext.Current.CancellationToken));
 
         Assert.Equal([audited], kept.Audits);
         Assert.Equal(Former, kept.ReadFrom);
     }
 
     [Fact]
-    public void ATeamRulesetWithItsDisabledRulesSurvivesARestartWithoutRepository()
+    public async Task ATeamRulesetWithItsDisabledRulesSurvivesARestartWithoutRepository()
     {
         var foundry = Audited(SourceKind.Microcks, "Order API-1.0.yaml");
         var team = new ContractAudited(new ContractAudit(foundry.Audit.Contract,
             new AuditReport(new AuditedRuleset(new RuleIdentity("payments-team", 3),
                 new DisabledRules([new RuleIdentity("audit.examples", 1)])), foundry.Audit.Report.Findings)),
             foundry.AuditedAt);
-        audits.Replace(Payments, SourceKind.Microcks, null, [team]);
+        await audits.ReplaceAsync(Payments, SourceKind.Microcks, null, [team], TestContext.Current.CancellationToken);
 
-        var kept = Store().Kept(Payments);
+        var kept = (await Store().KeptAsync(Payments, TestContext.Current.CancellationToken));
 
         Assert.Equal([team], kept.Audits);
         Assert.Null(kept.ReadFrom);
     }
 
     [Fact]
-    public void TwoReplicasSharingTheDirectoryKeepEachOthersAudits()
+    public async Task TwoReplicasSharingTheDirectoryKeepEachOthersAudits()
     {
         var other = Store();
 
-        audits.Replace(Payments, SourceKind.Git, Former, [Audited(SourceKind.Git, "order.yaml")]);
-        other.Replace(Payments, SourceKind.Microcks, null, [Audited(SourceKind.Microcks, "Order API-1.0.yaml")]);
+        await audits.ReplaceAsync(Payments, SourceKind.Git, Former, [Audited(SourceKind.Git, "order.yaml")], TestContext.Current.CancellationToken);
+        await other.ReplaceAsync(Payments, SourceKind.Microcks, null, [Audited(SourceKind.Microcks, "Order API-1.0.yaml")], TestContext.Current.CancellationToken);
 
-        Assert.Equal(["git:order.yaml", "microcks:Order API-1.0.yaml"], Keys());
-        Assert.Equal(Former, other.Kept(Payments).ReadFrom);
+        Assert.Equal(["git:order.yaml", "microcks:Order API-1.0.yaml"], (await Keys()));
+        Assert.Equal(Former, (await other.KeptAsync(Payments, TestContext.Current.CancellationToken)).ReadFrom);
     }
 
     [Fact]
-    public void ConcurrentAuditsOfTwoSourcesLoseNothing()
+    public async Task ConcurrentAuditsOfTwoSourcesLoseNothing()
     {
-        Parallel.For(0, 20, index =>
+        await Task.WhenAll(Enumerable.Range(0, 20).Select(async index =>
         {
             var source = index % 2 == 0 ? SourceKind.Git : SourceKind.Microcks;
-            Store().Replace(Payments, source, source == SourceKind.Git ? Former : null, [Audited(source, "contract.yaml")]);
-        });
+            await Store().ReplaceAsync(Payments, source, source == SourceKind.Git ? Former : null, [Audited(source, "contract.yaml")], TestContext.Current.CancellationToken);
+        }));
 
-        Assert.Equal(["git:contract.yaml", "microcks:contract.yaml"], Keys().Order(StringComparer.Ordinal));
+        Assert.Equal(["git:contract.yaml", "microcks:contract.yaml"], (await Keys()).Order(StringComparer.Ordinal));
     }
 
     [Fact]
-    public void AnUnreadableDocumentCountsAsNoAuditUntilTheNextOne()
+    public async Task AnUnreadableDocumentCountsAsNoAuditUntilTheNextOne()
     {
         var file = Path.Combine(directory, Payments.Value, "audits.json");
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         File.WriteAllText(file, "{\"audits\": [{\"api\": ");
 
-        var kept = audits.Kept(Payments);
+        var kept = (await audits.KeptAsync(Payments, TestContext.Current.CancellationToken));
         Assert.Empty(kept.Audits);
         Assert.Null(kept.ReadFrom);
         Assert.Single(skipped);
 
-        audits.Replace(Payments, SourceKind.Git, Former, [Audited(SourceKind.Git, "order.yaml")]);
+        await audits.ReplaceAsync(Payments, SourceKind.Git, Former, [Audited(SourceKind.Git, "order.yaml")], TestContext.Current.CancellationToken);
 
-        Assert.Equal(["git:order.yaml"], Keys());
+        Assert.Equal(["git:order.yaml"], (await Keys()));
     }
 
     [Theory]
     [InlineData("{\"audits\":[],\"repository\":{\"forge\":\"GITLAB\",\"name\":\"payments/order-api\"}}")]
     [InlineData("{\"audits\":[{\"api\":\"Order API\",\"version\":\"1.0\",\"source\":\"FTP\",\"artifact\":\"a.yaml\",\"ruleset\":{\"id\":\"foundry\",\"version\":1},\"disabled\":[],\"findings\":[],\"auditedAt\":\"2026-12-05T09:30:00Z\"}]}")]
     [InlineData("{\"repository\":null}")]
-    public void ADocumentALaterVersionWroteCountsAsNoAudit(string document)
+    public async Task ADocumentALaterVersionWroteCountsAsNoAudit(string document)
     {
         var file = Path.Combine(directory, Payments.Value, "audits.json");
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         File.WriteAllText(file, document);
 
-        Assert.Empty(audits.Kept(Payments).Audits);
+        Assert.Empty((await audits.KeptAsync(Payments, TestContext.Current.CancellationToken)).Audits);
         Assert.Single(skipped);
     }
 
     [Fact]
-    public void ADocumentThatCannotBeReadIsRefused()
+    public async Task ADocumentThatCannotBeReadIsRefused()
     {
         Directory.CreateDirectory(Path.Combine(directory, Payments.Value, "audits.json"));
 
-        Assert.ThrowsAny<Exception>(() => audits.Kept(Payments));
+        await Assert.ThrowsAnyAsync<Exception>(async () => await audits.KeptAsync(Payments, TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void AnAuditsFolderLinkedOutsideTheStoreIsRefused()
+    public async Task AnAuditsFolderLinkedOutsideTheStoreIsRefused()
     {
         var outside = Directory.CreateTempSubdirectory("foundry-outside-").FullName;
         try
         {
             Directory.CreateSymbolicLink(Path.Combine(directory, Payments.Value), outside);
 
-            Assert.Throws<IOException>(() => audits.Replace(Payments, SourceKind.Git, Former, [Audited(SourceKind.Git, "order.yaml")]));
+            await Assert.ThrowsAsync<IOException>(async () => await audits.ReplaceAsync(Payments, SourceKind.Git, Former, [Audited(SourceKind.Git, "order.yaml")], TestContext.Current.CancellationToken));
             Assert.Empty(Directory.EnumerateFileSystemEntries(outside));
         }
         finally
@@ -164,17 +164,17 @@ public sealed class FileContractAuditsTests : IDisposable
     }
 
     [Fact]
-    public void AnAuditsFolderLinkedOutsideTheStoreIsNeverRead()
+    public async Task AnAuditsFolderLinkedOutsideTheStoreIsNeverRead()
     {
         var outside = Directory.CreateTempSubdirectory("foundry-outside-").FullName;
         try
         {
-            audits.Replace(Payments, SourceKind.Git, Former, [Audited(SourceKind.Git, "order.yaml")]);
+            await audits.ReplaceAsync(Payments, SourceKind.Git, Former, [Audited(SourceKind.Git, "order.yaml")], TestContext.Current.CancellationToken);
             File.Copy(Path.Combine(directory, Payments.Value, "audits.json"), Path.Combine(outside, "audits.json"));
             Directory.Delete(Path.Combine(directory, Payments.Value), recursive: true);
             Directory.CreateSymbolicLink(Path.Combine(directory, Payments.Value), outside);
 
-            Assert.Throws<IOException>(() => audits.Kept(Payments));
+            await Assert.ThrowsAsync<IOException>(async () => await audits.KeptAsync(Payments, TestContext.Current.CancellationToken));
         }
         finally
         {
@@ -195,22 +195,22 @@ public sealed class FileContractAuditsTests : IDisposable
     [InlineData("Replace", "source")]
     [InlineData("Replace", "audited")]
     [InlineData("Kept", "teamSpaceId")]
-    public void EveryArgumentIsRequired(string member, string parameter)
+    public async Task EveryArgumentIsRequired(string member, string parameter)
     {
-        Action call = (member, parameter) switch
+        Func<Task> call = (member, parameter) switch
         {
-            ("Replace", "teamSpaceId") => () => audits.Replace(null!, SourceKind.Git, Former, []),
-            ("Replace", "source") => () => audits.Replace(Payments, null!, Former, []),
-            ("Replace", _) => () => audits.Replace(Payments, SourceKind.Git, Former, null!),
-            _ => () => audits.Kept(null!),
+            ("Replace", "teamSpaceId") => async () => await audits.ReplaceAsync(null!, SourceKind.Git, Former, [], TestContext.Current.CancellationToken),
+            ("Replace", "source") => async () => await audits.ReplaceAsync(Payments, null!, Former, [], TestContext.Current.CancellationToken),
+            ("Replace", _) => async () => await audits.ReplaceAsync(Payments, SourceKind.Git, Former, null!, TestContext.Current.CancellationToken),
+            _ => async () => await audits.KeptAsync(null!, TestContext.Current.CancellationToken),
         };
 
-        Assert.Throws<ArgumentNullException>(parameter, call);
+        await Assert.ThrowsAsync<ArgumentNullException>(parameter, call);
     }
 
     private FileContractAudits Store() => new(directory, message => { lock (skipped) { skipped.Add(message); } });
 
-    private IEnumerable<string> Keys() => [.. audits.Kept(Payments).Audits.Select(audited => audited.Key())];
+    private async Task<IEnumerable<string>> Keys() => [.. (await audits.KeptAsync(Payments, TestContext.Current.CancellationToken)).Audits.Select(audited => audited.Key())];
 
     private static ContractAudited Audited(SourceKind source, string artifact)
     {

@@ -20,29 +20,29 @@ public sealed class FileDecisionJournalTests : IDisposable
     public void Dispose() => Directory.Delete(directory, recursive: true);
 
     [Fact]
-    public void TheDecisionsAreReadBackInTheirOrderAfterARestart()
+    public async Task TheDecisionsAreReadBackInTheirOrderAfterARestart()
     {
-        Journal().Record(Payments, Decided("nominal-1", Verdict.Accepted(), Noon));
-        Journal().Record(Payments, Decided("nominal-2", Verdict.AutomaticallyAccepted(new DecisionReason("team rule nominal")), Noon.AddMinutes(1)));
+        await Journal().RecordAsync(Payments, Decided("nominal-1", Verdict.Accepted(), Noon), TestContext.Current.CancellationToken);
+        await Journal().RecordAsync(Payments, Decided("nominal-2", Verdict.AutomaticallyAccepted(new DecisionReason("team rule nominal")), Noon.AddMinutes(1)), TestContext.Current.CancellationToken);
 
-        var decisions = Journal().Decisions(Payments);
+        var decisions = await Journal().DecisionsAsync(Payments, TestContext.Current.CancellationToken);
 
         Assert.Equal([Decided("nominal-1", Verdict.Accepted(), Noon),
             Decided("nominal-2", Verdict.AutomaticallyAccepted(new DecisionReason("team rule nominal")), Noon.AddMinutes(1))], decisions);
     }
 
     [Fact]
-    public void ATeamSpaceReadsItsOwnJournalOnly()
+    public async Task ATeamSpaceReadsItsOwnJournalOnly()
     {
-        Journal().Record(Payments, Decided("nominal-1", Verdict.Accepted(), Noon));
+        await Journal().RecordAsync(Payments, Decided("nominal-1", Verdict.Accepted(), Noon), TestContext.Current.CancellationToken);
 
-        Assert.Empty(Journal().Decisions(Claims));
+        Assert.Empty(await Journal().DecisionsAsync(Claims, TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void ALineIsWrittenInTheJournalFormat()
+    public async Task ALineIsWrittenInTheJournalFormat()
     {
-        Journal().Record(Payments, Decided("nominal-1", Verdict.AutomaticallyAccepted(new DecisionReason("rule")), Noon));
+        await Journal().RecordAsync(Payments, Decided("nominal-1", Verdict.AutomaticallyAccepted(new DecisionReason("rule")), Noon), TestContext.Current.CancellationToken);
 
         Assert.Equal(
             """{"proposalId":"proposal-1","operation":"GET /orders/{id}","itemName":"nominal-1","decision":"AUTOMATICALLY_ACCEPTED","reason":"rule","reviewer":"Nadia","decidedAt":"2026-12-06T12:00:00Z"}""" + "\n",
@@ -50,25 +50,25 @@ public sealed class FileDecisionJournalTests : IDisposable
     }
 
     [Fact]
-    public void ALineIsReadWithItsFractionOfASecond()
+    public async Task ALineIsReadWithItsFractionOfASecond()
     {
         Directory.CreateDirectory(Path.Combine(directory, "payments-team"));
         File.WriteAllText(Path.Combine(directory, "payments-team", "decisions.jsonl"),
             """{"proposalId":"proposal-1","operation":"GET /orders/{id}","itemName":"nominal-1","decision":"REJECTED","reason":"wrong size","reviewer":"Nadia","decidedAt":"2026-12-06T12:00:00.250Z","later":"ignored"}""" + "\n");
 
-        var decided = Assert.Single(Journal().Decisions(Payments));
+        var decided = Assert.Single(await Journal().DecisionsAsync(Payments, TestContext.Current.CancellationToken));
 
         Assert.Equal(Decided("nominal-1", Verdict.Rejected(new DecisionReason("wrong size")), Noon.AddMilliseconds(250)), decided);
     }
 
     [Fact]
-    public void ATornLineOrAnUnknownDecisionIsSkippedAndReported()
+    public async Task ATornLineOrAnUnknownDecisionIsSkippedAndReported()
     {
-        Journal().Record(Payments, Decided("nominal-1", Verdict.Accepted(), Noon));
+        await Journal().RecordAsync(Payments, Decided("nominal-1", Verdict.Accepted(), Noon), TestContext.Current.CancellationToken);
         File.AppendAllText(Path.Combine(directory, "payments-team", "decisions.jsonl"),
             """{"proposalId":"proposal-1","operation":"GET /orders/{id}","itemName":"nominal-2","decision":"ESCALATED","reason":"","reviewer":"Nadia","decidedAt":"2026-12-06T12:00:00Z"}""" + "\n{\"proposalId\":\"pro");
 
-        var decisions = Journal().Decisions(Payments);
+        var decisions = await Journal().DecisionsAsync(Payments, TestContext.Current.CancellationToken);
 
         Assert.Equal([Decided("nominal-1", Verdict.Accepted(), Noon)], decisions);
         Assert.Equal(2, skipped.Count);
@@ -92,63 +92,63 @@ public sealed class FileDecisionJournalTests : IDisposable
     }
 
     [Fact]
-    public void ConcurrentRecordsKeepEveryLineWhole()
+    public async Task ConcurrentRecordsKeepEveryLineWhole()
     {
-        Parallel.For(0, 50, index => Journal().Record(Payments, Decided("nominal-" + index, Verdict.Accepted(), Noon)));
+        await Parallel.ForAsync(0, 50, async (index, _) => await Journal().RecordAsync(Payments, Decided("nominal-" + index, Verdict.Accepted(), Noon), TestContext.Current.CancellationToken));
 
-        Assert.Equal(50, Journal().Decisions(Payments).Count);
+        Assert.Equal(50, (await Journal().DecisionsAsync(Payments, TestContext.Current.CancellationToken)).Count);
         Assert.Empty(skipped);
     }
 
     [Fact]
-    public void ADecisionRecordedAfterATornLineStartsALineOfItsOwn()
+    public async Task ADecisionRecordedAfterATornLineStartsALineOfItsOwn()
     {
         Directory.CreateDirectory(Path.Combine(directory, "payments-team"));
         File.WriteAllText(Path.Combine(directory, "payments-team", "decisions.jsonl"), "{\"proposalId\":\"pro");
 
-        Journal().Record(Payments, Decided("nominal-1", Verdict.Accepted(), Noon));
+        await Journal().RecordAsync(Payments, Decided("nominal-1", Verdict.Accepted(), Noon), TestContext.Current.CancellationToken);
 
-        Assert.Equal([Decided("nominal-1", Verdict.Accepted(), Noon)], Journal().Decisions(Payments));
+        Assert.Equal([Decided("nominal-1", Verdict.Accepted(), Noon)], await Journal().DecisionsAsync(Payments, TestContext.Current.CancellationToken));
         Assert.Single(skipped);
     }
 
     [Fact]
-    public void ALineWithoutItsItemIsSkipped()
+    public async Task ALineWithoutItsItemIsSkipped()
     {
         Directory.CreateDirectory(Path.Combine(directory, "payments-team"));
         File.WriteAllText(Path.Combine(directory, "payments-team", "decisions.jsonl"),
             """{"proposalId":"proposal-1","operation":"GET /orders/{id}","decision":"ACCEPTED","reason":"","reviewer":"Nadia","decidedAt":"2026-12-06T12:00:00Z"}""" + "\n");
 
-        Assert.Empty(Journal().Decisions(Payments));
+        Assert.Empty(await Journal().DecisionsAsync(Payments, TestContext.Current.CancellationToken));
         Assert.Single(skipped);
     }
 
     [Fact]
-    public void AnAccentedReasonIsWrittenAsItIs()
+    public async Task AnAccentedReasonIsWrittenAsItIs()
     {
-        Journal().Record(Payments, Decided("nominal-1", Verdict.Rejected(new DecisionReason("taille érronée")), Noon));
+        await Journal().RecordAsync(Payments, Decided("nominal-1", Verdict.Rejected(new DecisionReason("taille érronée")), Noon), TestContext.Current.CancellationToken);
 
         Assert.Contains("\"reason\":\"taille érronée\"", File.ReadAllText(Path.Combine(directory, "payments-team", "decisions.jsonl")), StringComparison.Ordinal);
-        Assert.Equal([Decided("nominal-1", Verdict.Rejected(new DecisionReason("taille érronée")), Noon)], Journal().Decisions(Payments));
+        Assert.Equal([Decided("nominal-1", Verdict.Rejected(new DecisionReason("taille érronée")), Noon)], await Journal().DecisionsAsync(Payments, TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void AFolderWhereTheJournalShouldBeIsRefusedNotReadAsEmpty()
+    public async Task AFolderWhereTheJournalShouldBeIsRefusedNotReadAsEmpty()
     {
         Directory.CreateDirectory(Path.Combine(directory, "payments-team", "decisions.jsonl"));
 
-        Assert.Throws<UnauthorizedAccessException>(() => Journal().Decisions(Payments));
+        await Assert.ThrowsAsync<UnauthorizedAccessException>(async () => await Journal().DecisionsAsync(Payments, TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void AJournalLinkedOutsideTheStoreIsRefused()
+    public async Task AJournalLinkedOutsideTheStoreIsRefused()
     {
         var outside = Directory.CreateTempSubdirectory("foundry-outside-").FullName;
         try
         {
             Directory.CreateSymbolicLink(Path.Combine(directory, Payments.Value), outside);
 
-            Assert.Throws<IOException>(() => Journal().Record(Payments, Decided("nominal-1", Verdict.Accepted(), Noon)));
+            await Assert.ThrowsAsync<IOException>(async () => await Journal().RecordAsync(Payments, Decided("nominal-1", Verdict.Accepted(), Noon), TestContext.Current.CancellationToken));
             Assert.Empty(Directory.EnumerateFileSystemEntries(outside));
         }
         finally
@@ -158,14 +158,14 @@ public sealed class FileDecisionJournalTests : IDisposable
     }
 
     [Fact]
-    public void AJournalHeldByAnotherReplicaBeyondThePatienceIsRefused()
+    public async Task AJournalHeldByAnotherReplicaBeyondThePatienceIsRefused()
     {
-        Journal().Record(Payments, Decided("nominal-1", Verdict.Accepted(), Noon));
+        await Journal().RecordAsync(Payments, Decided("nominal-1", Verdict.Accepted(), Noon), TestContext.Current.CancellationToken);
         using var held = new FileStream(Path.Combine(directory, "payments-team", "decisions.jsonl"), FileMode.Open, FileAccess.ReadWrite, FileShare.None);
 
         var impatient = new FileDecisionJournal(directory, patience: TimeSpan.Zero);
 
-        Assert.Throws<IOException>(() => impatient.Record(Payments, Decided("nominal-2", Verdict.Accepted(), Noon)));
+        await Assert.ThrowsAsync<IOException>(async () => await impatient.RecordAsync(Payments, Decided("nominal-2", Verdict.Accepted(), Noon), TestContext.Current.CancellationToken));
     }
 
     [Theory]
@@ -180,16 +180,16 @@ public sealed class FileDecisionJournalTests : IDisposable
     [InlineData("Record", "teamSpaceId")]
     [InlineData("Record", "decided")]
     [InlineData("Decisions", "teamSpaceId")]
-    public void EveryArgumentIsRequired(string member, string parameter)
+    public async Task EveryArgumentIsRequired(string member, string parameter)
     {
-        Action call = (member, parameter) switch
+        Func<Task> call = (member, parameter) switch
         {
-            ("Record", "teamSpaceId") => () => Journal().Record(null!, Decided("nominal-1", Verdict.Accepted(), Noon)),
-            ("Record", _) => () => Journal().Record(Payments, null!),
-            _ => () => Journal().Decisions(null!),
+            ("Record", "teamSpaceId") => async () => await Journal().RecordAsync(null!, Decided("nominal-1", Verdict.Accepted(), Noon), TestContext.Current.CancellationToken),
+            ("Record", _) => async () => await Journal().RecordAsync(Payments, null!, TestContext.Current.CancellationToken),
+            _ => async () => await Journal().DecisionsAsync(null!, TestContext.Current.CancellationToken),
         };
 
-        Assert.Throws<ArgumentNullException>(parameter, call);
+        await Assert.ThrowsAsync<ArgumentNullException>(parameter, call);
     }
 
     private FileDecisionJournal Journal() => new(directory, reason => { lock (skipped) { skipped.Add(reason); } });

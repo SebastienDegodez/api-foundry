@@ -9,10 +9,10 @@ namespace Foundry.Application.Proposal;
 /// </summary>
 public sealed class ReportScenarioTracesUseCase(IProposalRepository proposals)
 {
-    public ScenarioTraceReportViewModel Handle(ReportScenarioTracesQuery query)
+    public async Task<ScenarioTraceReportViewModel> HandleAsync(ReportScenarioTracesQuery query, CancellationToken cancellationToken)
     {
         var traces = new ScenarioTraces();
-        (proposals.Find(query.ProposalId, query.TeamSpaceId) ?? throw new ProposalNotFoundException(query.ProposalId)).DescribeTo(traces);
+        (await proposals.FindAsync(query.ProposalId, query.TeamSpaceId, cancellationToken) ?? throw new ProposalNotFoundException(query.ProposalId)).DescribeTo(traces);
         return traces.Report();
     }
 }

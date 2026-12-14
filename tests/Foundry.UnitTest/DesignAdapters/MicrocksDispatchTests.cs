@@ -27,18 +27,18 @@ public sealed class MicrocksDispatchTests
         """;
 
     [Fact]
-    public void EveryExampleOfAResponseDeclaredInSeveralMediaTypesAsksForItsOwn()
+    public async Task EveryExampleOfAResponseDeclaredInSeveralMediaTypesAsksForItsOwn()
     {
-        var examples = Design(Operation("200", TwoMediaTypes, "404", TwoMediaTypes));
+        var examples = await Design(Operation("200", TwoMediaTypes, "404", TwoMediaTypes));
 
         Assert.All(examples, example => Assert.Equal([("Accept", "application/json")], Headers(example)));
         Assert.Contains(examples, example => example.Name() == "declared-error-404");
     }
 
     [Fact]
-    public void AResponseDeclaredInOneMediaTypeAsksForNone()
+    public async Task AResponseDeclaredInOneMediaTypeAsksForNone()
     {
-        var examples = Design(Operation("200", TwoMediaTypes, "404", OneMediaType));
+        var examples = await Design(Operation("200", TwoMediaTypes, "404", OneMediaType));
 
         Assert.Equal([("Accept", "application/json")], Headers(examples.Single(example => example.Name() == "nominal")));
         Assert.Empty(Headers(examples.Single(example => example.Name() == "declared-error-404")));
@@ -54,25 +54,25 @@ public sealed class MicrocksDispatchTests
     }
 
     [Fact]
-    public void APathParameterTakesNoValueTheNamedExamplesOfTheContractAlreadyGive()
+    public async Task APathParameterTakesNoValueTheNamedExamplesOfTheContractAlreadyGive()
     {
-        var nominal = Nominal("path", "/pastry/{name}");
+        var nominal = await Nominal("path", "/pastry/{name}");
 
         Assert.DoesNotContain(nominal, Served);
         Assert.StartsWith("Eclair Cafe", nominal, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void AQueryParameterKeepsTheValueOfItsFirstNamedExample()
+    public async Task AQueryParameterKeepsTheValueOfItsFirstNamedExample()
     {
-        Assert.Equal("Eclair Cafe", Nominal("query", "/pastry"));
+        Assert.Equal("Eclair Cafe", await Nominal("query", "/pastry"));
     }
 
     private static readonly string[] Served = ["Eclair Cafe", "Millefeuille"];
 
-    private static string Nominal(string place, string path)
+    private static async Task<string> Nominal(string place, string path)
     {
-        var example = Design(Contracts.Of("3.0.3", $$"""
+        var example = (await Design(Contracts.Of("3.0.3", $$"""
               {{path}}:
                 get:
                   parameters:
@@ -86,7 +86,7 @@ public sealed class MicrocksDispatchTests
                         Millefeuille: {value: Millefeuille}
                   responses:
                     "200": {description: found}
-            """)).Single(example => example.Name() == "nominal");
+            """))).Single(example => example.Name() == "nominal");
         string? value = null;
         example.Request().Parameters.ForEach((name, parameter) => value = name == "name" ? System.Text.Json.JsonSerializer.Deserialize<string>(parameter.Json) : value);
         return value!;
@@ -105,9 +105,9 @@ public sealed class MicrocksDispatchTests
             {errorContent}
             """);
 
-    private static IReadOnlyList<Example> Design(ContractDocument document)
+    private static async Task<IReadOnlyList<Example>> Design(ContractDocument document)
     {
-        var contract = new OpenApiContractReader().Read(document);
+        var contract = await new OpenApiContractReader().ReadAsync(document, TestContext.Current.CancellationToken);
         var resolution = ValueResolution.Of(new Seed("4211"), ExamplesMode.Complete, ValueLanguage.French, new DigestDrawSource());
         return [.. ExampleDesigner.Standard().Design(contract, resolution).Examples.Stream()];
     }

@@ -1,7 +1,7 @@
 using Foundry.Application.Catalogue;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
-using Foundry.Application.Shared.Contract;
+using Foundry.Application.ContractAudits;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -59,10 +59,10 @@ public abstract class CatalogueStoresContractTests : IDisposable
         Assert.Null(await stores.Catalogue.ReadAsync(TestContext.Current.CancellationToken));
         Assert.Null(await stores.Operations.ReadAsync(AcmePayments, TestContext.Current.CancellationToken));
         Assert.Null(await stores.Counts.FindAsync(Payments, new ReplicaId("replica-1"), TestContext.Current.CancellationToken));
-        Assert.Empty(stores.Counts.AllIn(Payments));
-        Assert.Empty(stores.Counts.TeamSpaces());
+        Assert.Empty(await stores.Counts.AllInAsync(Payments, TestContext.Current.CancellationToken));
+        Assert.Empty(await stores.Counts.TeamSpacesAsync(TestContext.Current.CancellationToken));
         Assert.Null(await stores.Sums.ReadAsync(Payments, TestContext.Current.CancellationToken));
-        Assert.Empty(stores.Divergences.Decisions(Payments, 10));
+        Assert.Empty(await stores.Divergences.DecisionsAsync(Payments, 10, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -139,10 +139,10 @@ public abstract class CatalogueStoresContractTests : IDisposable
 
         var again = Start();
 
-        Assert.Equal(["replica-a-2", "replica-a", "replica-b"], again.Counts.AllIn(Payments).Select(ReplicaOf));
+        Assert.Equal(["replica-a-2", "replica-a", "replica-b"], (await again.Counts.AllInAsync(Payments, TestContext.Current.CancellationToken)).Select(ReplicaOf));
         Assert.Equal(Recorded(Counts(Payments, "replica-a", 4)), Recorded((await again.Counts.FindAsync(Payments, new ReplicaId("replica-a"), TestContext.Current.CancellationToken))!));
         Assert.Equal(Recorded(Counts(Claims, "replica-a", 7)), Recorded((await again.Counts.FindAsync(Claims, new ReplicaId("replica-a"), TestContext.Current.CancellationToken))!));
-        Assert.Equal(new HashSet<TeamSpaceId> { Payments, Claims }, again.Counts.TeamSpaces());
+        Assert.Equal(new HashSet<TeamSpaceId> { Payments, Claims }, await again.Counts.TeamSpacesAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -155,7 +155,7 @@ public abstract class CatalogueStoresContractTests : IDisposable
         await Start().Counts.SaveAsync(Counts(Payments, "replica-1", 9), TestContext.Current.CancellationToken);
         await Start().Counts.RemoveAsync(Counts(Payments, "replica-2", 3), TestContext.Current.CancellationToken);
 
-        Assert.Equal(Recorded(Counts(Payments, "replica-1", 9)), Recorded(Assert.Single(Start().Counts.AllIn(Payments))));
+        Assert.Equal(Recorded(Counts(Payments, "replica-1", 9)), Recorded(Assert.Single((await Start().Counts.AllInAsync(Payments, TestContext.Current.CancellationToken)))));
         Assert.Null(await stores.Counts.FindAsync(Payments, new ReplicaId("replica-2"), TestContext.Current.CancellationToken));
     }
 
@@ -168,8 +168,8 @@ public abstract class CatalogueStoresContractTests : IDisposable
 
         await stores.Counts.RemoveAsync(Counts(Payments, "replica-1", 3), TestContext.Current.CancellationToken);
 
-        Assert.Equal(new HashSet<TeamSpaceId> { Payments }, Start().Counts.TeamSpaces());
-        Assert.Empty(Start().Counts.AllIn(Payments));
+        Assert.Equal(new HashSet<TeamSpaceId> { Payments }, await Start().Counts.TeamSpacesAsync(TestContext.Current.CancellationToken));
+        Assert.Empty(await Start().Counts.AllInAsync(Payments, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -197,9 +197,9 @@ public abstract class CatalogueStoresContractTests : IDisposable
         var again = Start();
 
         Assert.Equal([Decided("status", DivergenceChoice.ContractOutdated, PassedAt, "Inès"), Decided("total", DivergenceChoice.RuleIgnored, PassedAt.AddMilliseconds(250), "Zoé")],
-            again.Divergences.Decisions(Payments, 10));
-        Assert.Equal([Decided("status", DivergenceChoice.ContractOutdated, PassedAt, "Inès")], again.Divergences.Decisions(Payments, 1));
-        Assert.Equal([Decided("total", DivergenceChoice.RuleIgnored, PassedAt, "Malik")], again.Divergences.Decisions(Claims, 10));
+            await again.Divergences.DecisionsAsync(Payments, 10, TestContext.Current.CancellationToken));
+        Assert.Equal([Decided("status", DivergenceChoice.ContractOutdated, PassedAt, "Inès")], await again.Divergences.DecisionsAsync(Payments, 1, TestContext.Current.CancellationToken));
+        Assert.Equal([Decided("total", DivergenceChoice.RuleIgnored, PassedAt, "Malik")], await again.Divergences.DecisionsAsync(Claims, 10, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -218,7 +218,7 @@ public abstract class CatalogueStoresContractTests : IDisposable
 
         Assert.False(kept);
         Assert.Equal(1, seen);
-        Assert.Equal(2, Start().Divergences.Decisions(Payments, 10).Count);
+        Assert.Equal(2, (await Start().Divergences.DecisionsAsync(Payments, 10, TestContext.Current.CancellationToken)).Count);
     }
 
     [Fact]
@@ -239,7 +239,7 @@ public abstract class CatalogueStoresContractTests : IDisposable
             Task.Run(async () => await stores.Divergences.RecordAsync(Payments, decided, 10, Unrepeated, TestContext.Current.CancellationToken), TestContext.Current.CancellationToken)));
 
         Assert.Equal(1, kept.Count(record => record));
-        Assert.Equal([decided], Start().Divergences.Decisions(Payments, 10));
+        Assert.Equal([decided], await Start().Divergences.DecisionsAsync(Payments, 10, TestContext.Current.CancellationToken));
     }
 
     [Fact]

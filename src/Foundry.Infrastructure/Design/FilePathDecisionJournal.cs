@@ -39,19 +39,13 @@ public sealed class FilePathDecisionJournal : IPathDecisionJournalGateway
         await journal.AppendAsync(teamSpaceId, LineOf(decided), cancellationToken);
     }
 
-    public IReadOnlyList<PathPatternDecided> Decisions(TeamSpaceId teamSpaceId)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        return DecidedLines(teamSpaceId, journal.Lines(teamSpaceId));
-    }
-
     public async ValueTask<IReadOnlyList<PathPatternDecided>> DecisionsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         return await journal.ReadAsync(teamSpaceId, lines => DecidedLines(teamSpaceId, lines), cancellationToken);
     }
 
-    /// <summary>The line the journal appends for the decision: the same bytes for the synchronous and the asynchronous paths.</summary>
+    /// <summary>The line the journal appends for the decision: the bytes the journal appends.</summary>
     private static byte[] LineOf(PathPatternDecided decided) =>
         JsonSerializer.SerializeToUtf8Bytes(PathDecisionLine.Of(decided), PathDecisionLineJson.Default.PathDecisionLine);
 

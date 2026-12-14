@@ -1,5 +1,5 @@
 // Bindings of proposal-accepted-by-microcks.feature (issue #615): the use case of `foundry generate`
-// (RunPipelineGenerationUseCase) on the three contracts of the microcks-agentic-workflow repository
+// (the Cli GenerationPipeline sequence) on the three contracts of the microcks-agentic-workflow repository
 // (tests/Resources/reference/proposal-accepted-by-microcks), read, written and checked by the real adapters (OpenAPI
 // reader, APIExamples writer, delivery checks, draws), none of which does I/O; the team folder is in memory. What Microcks
 // itself answers on these proposals is judged outside the suite, against a real Microcks; these scenarios pin what it is
@@ -10,7 +10,7 @@ using Foundry.Infrastructure.ContractAudits;
 using System.Diagnostics.CodeAnalysis;
 using System.Text.Json.Nodes;
 using Foundry.Application.Design;
-using Foundry.Application.PipelineGeneration;
+using Foundry.UnitTest.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
@@ -76,14 +76,14 @@ public sealed class ProposalAcceptedByMicrocksSteps
         """;
 
     private readonly InMemoryTeamFolder teamFolder = new();
-    private readonly List<PipelineGenerationViewModel> runs = [];
+    private readonly List<PipelineRunReport> runs = [];
 
     private string contractName = string.Empty;
     private string? writtenInstead;
 
     public ProposalAcceptedByMicrocksSteps() => teamFolder.Configure(TeamSpace, "4211");
 
-    private PipelineGenerationViewModel Run => runs[^1];
+    private PipelineRunReport Run => runs[^1];
 
     // S1, S3, S4, S5, S6, S9
     [Given(@"^le contrat « ([^»]+) » et un espace d'équipe sans dictionnaire ni IA$")]
@@ -278,15 +278,19 @@ public sealed class ProposalAcceptedByMicrocksSteps
         }
     }
 
-    private Task<PipelineGenerationViewModel> Generate()
+    private async Task<PipelineRunReport> Generate()
     {
         var proposals = new InMemoryProposalRepository();
         var checks = new ParsedDeliveryChecks();
-        var run = new RunPipelineGenerationUseCase(
-            new ExampleGenerationReads(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
-                new OpenApiContractReader(), new Writer(writtenInstead), new DigestDrawSource(), AlgorithmCatalog.Of(new NoAlgorithms().Declared())),
-            proposals, new ProposalSubmissions(new SubmitProposalUseCase(proposals)), DeliveryGates.Sources(DeliveryGates.KeepFiles, checks), new FixedArchiveWriter(), new YamlContractOutlines());
-        return run.RunAsync(new RunPipelineGenerationCommand("proposal-" + runs.Count, TeamSpace, Contract(), []), TestContext.Current.CancellationToken);
+        var reads = new ExampleGenerationReads(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
+            new OpenApiContractReader(), new Writer(writtenInstead), new DigestDrawSource(), AlgorithmCatalog.Of(new NoAlgorithms().Declared()));
+        var proposalName = "proposal-" + runs.Count;
+        var read = await new GeneratePipelineExamplesUseCase(reads)
+            .GenerateAsync(new GenerateExamplesQuery(proposalName, TeamSpace, Contract()), TestContext.Current.CancellationToken)
+            .SubmittedIn(proposals, TestContext.Current.CancellationToken);
+        return await PipelineRun.ReportAsync(
+            proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, checks), new FixedArchiveWriter(), new YamlContractOutlines(),
+            proposalName, TeamSpace, Contract(), read, TestContext.Current.CancellationToken);
     }
 
     private ContractDocument Contract() => new("openapi.yaml", File.ReadAllText(ContractPath()));
@@ -336,7 +340,7 @@ public sealed class ProposalAcceptedByMicrocksSteps
             .Where(note => note.Item.Operation.Value == operation && note.Item.ItemName.Value == example && note.Reason == reason)
             .Select(note => note.Path[(note.Path.LastIndexOf('.') + 1)..])];
 
-    private static IReadOnlyList<string> Files(PipelineGenerationViewModel run) => [.. run.Export!.Files.Select(file => file.Content)];
+    private static IReadOnlyList<string> Files(PipelineRunReport run) => [.. run.Export!.Files.Select(file => file.Content)];
 
     /// <summary>Every property name of a body, at every level.</summary>
     private static IEnumerable<string> Names(JsonNode? node) => node switch

@@ -25,22 +25,22 @@ public sealed class FollowOpenedPullRequestsTests
     [InlineData(MergeReadiness.Waiting)]
     [InlineData(MergeReadiness.Blocked)]
     [InlineData(MergeReadiness.Retargeted)]
-    public void APullRequestNeitherMergedNorClosedStaysOpened(MergeReadiness said)
+    public async Task APullRequestNeitherMergedNorClosedStaysOpened(MergeReadiness said)
     {
         Open("482");
 
-        Follow(new SayingForge(_ => said));
+        await Follow(new SayingForge(_ => said));
 
         Assert.Equal([PullRequestState.Opened], journal.Journal(Payments).Entries().Select(entry => entry.State));
     }
 
     [Fact]
-    public void AForgeThatFailsOnOnePullRequestIsLoggedAndTheOthersAreFollowed()
+    public async Task AForgeThatFailsOnOnePullRequestIsLoggedAndTheOthersAreFollowed()
     {
         Open("482");
         Open("488");
 
-        Follow(new SayingForge(number => number == "482"
+        await Follow(new SayingForge(number => number == "482"
             ? throw new InvalidOperationException("forge down\nforged line")
             : MergeReadiness.Merged));
 
@@ -51,20 +51,46 @@ public sealed class FollowOpenedPullRequestsTests
     }
 
     [Fact]
-    public void APullRequestSettledOnceIsNotAskedAgain()
+    public async Task APullRequestSettledOnceIsNotAskedAgain()
     {
         Open("482");
         var forge = new SayingForge(_ => MergeReadiness.Merged);
 
-        Follow(forge);
-        Follow(forge);
+        await Follow(forge);
+        await Follow(forge);
 
         Assert.Equal([PullRequestState.Merged], journal.Journal(Payments).Entries().Select(entry => entry.State));
         Assert.Equal(1, forge.Asked);
     }
 
-    private void Follow(SayingForge forge) =>
-        new FollowOpenedPullRequestsUseCase(journal, forge, clock, new CollectedLog(logged)).Handle(new FollowOpenedPullRequestsCommand());
+    [Fact]
+    public async Task AStopWhileThePullRequestIsBeingSettledDoesNotCutTheSettlement()
+    {
+        Open("482");
+        using CancellationTokenSource stop = new();
+        var forge = new SayingForge(_ => MergeReadiness.Merged);
+
+        await new FollowOpenedPullRequestsUseCase(new StoppingSettlements(journal, stop), forge, clock, new CollectedLog(logged)).HandleAsync(new FollowOpenedPullRequestsCommand(), stop.Token);
+
+        Assert.Equal([PullRequestState.Merged], journal.Journal(Payments).Entries().Select(entry => entry.State));
+        Assert.Empty(logged);
+    }
+
+    [Fact]
+    public async Task AStopBeforeTheFirstSettlementSettlesNothing()
+    {
+        Open("482");
+        using CancellationTokenSource stop = new();
+        await stop.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new FollowOpenedPullRequestsUseCase(journal, new SayingForge(_ => MergeReadiness.Merged), clock, new CollectedLog(logged))
+            .HandleAsync(new FollowOpenedPullRequestsCommand(), stop.Token));
+
+        Assert.Equal([PullRequestState.Opened], journal.Journal(Payments).Entries().Select(entry => entry.State));
+    }
+
+    private async Task Follow(SayingForge forge) =>
+        await new FollowOpenedPullRequestsUseCase(journal, forge, clock, new CollectedLog(logged)).HandleAsync(new FollowOpenedPullRequestsCommand(), TestContext.Current.CancellationToken);
 
     private void Open(string number) => journal.Record(Payments, new ExamplePullRequestOpened(
         new DeliveredExample(
@@ -89,8 +115,25 @@ public sealed class FollowOpenedPullRequestsTests
 
         public ValueTask<ForgeMergeResult> MergeAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) =>
             ValueTask.FromException<ForgeMergeResult>(new NotSupportedException("the follow-up never merges"));
+    }
 
-        public ForgeMergeResult Merge(PullRequestLocation pullRequest) => throw new NotSupportedException("the follow-up never merges");
+    private sealed class StoppingSettlements(IDeliveredExamplesJournalGateway inner, CancellationTokenSource stop) : IDeliveredExamplesJournalGateway
+    {
+        public ValueTask RecordAsync(TeamSpaceId teamSpaceId, ExamplePullRequestOpened opened, CancellationToken cancellationToken) =>
+            inner.RecordAsync(teamSpaceId, opened, cancellationToken);
+
+        public ValueTask<bool> SettleAsync(TeamSpaceId teamSpaceId, PullRequestSettled settled, CancellationToken cancellationToken)
+        {
+            stop.Cancel();
+            cancellationToken.ThrowIfCancellationRequested();
+            return inner.SettleAsync(teamSpaceId, settled, cancellationToken);
+        }
+
+        public ValueTask<ExampleDeliveries> JournalAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            inner.JournalAsync(teamSpaceId, cancellationToken);
+
+        public ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken) =>
+            inner.TeamSpacesAsync(cancellationToken);
     }
 
     private sealed class CollectedLog(List<string> lines) : IPullRequestFollowUpLog

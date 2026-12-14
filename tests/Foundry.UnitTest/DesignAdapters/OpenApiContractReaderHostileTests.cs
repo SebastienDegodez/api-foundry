@@ -44,7 +44,7 @@ public sealed class OpenApiContractReaderHostileTests : IDisposable
     {
         var contract = Contracts.Inline(Probe(probe));
 
-        Assert.Throws<ContractNotSupportedException>(() => reader.Read(contract));
+        await Assert.ThrowsAsync<ContractNotSupportedException>(async () => await reader.ReadAsync(contract, TestContext.Current.CancellationToken));
         await Task.Delay(50, TestContext.Current.CancellationToken);
         Assert.Equal(0, Volatile.Read(ref connections));
     }
@@ -56,20 +56,20 @@ public sealed class OpenApiContractReaderHostileTests : IDisposable
     [InlineData("../local.json#/x")]
     [InlineData("http://127.0.0.1:9/remote.json")]
     [InlineData("//evil.example/x.json")]
-    public void ARemoteOrFileReferenceIsRefused(string reference)
+    public async Task ARemoteOrFileReferenceIsRefused(string reference)
     {
         var secret = Path.Combine(directory, "local.json");
         File.WriteAllText(secret, "{\"type\": \"string\"}");
 
-        Assert.Throws<ContractNotSupportedException>(() => reader.Read(Contracts.Inline(WithReference(reference.Replace("$secret", secret, StringComparison.Ordinal)))));
+        await Assert.ThrowsAsync<ContractNotSupportedException>(async () => await reader.ReadAsync(Contracts.Inline(WithReference(reference.Replace("$secret", secret, StringComparison.Ordinal))), TestContext.Current.CancellationToken));
     }
 
     [Theory]
     [InlineData("'#/components/schemas/X'")]
     [InlineData("X")]
-    public void ADiscriminatorMapsInsideTheDocumentByPointerOrByName(string mapping)
+    public async Task ADiscriminatorMapsInsideTheDocumentByPointerOrByName(string mapping)
     {
-        Assert.NotEmpty(reader.Read(Contracts.Inline(Discriminated(mapping))).OperationKeys());
+        Assert.NotEmpty((await reader.ReadAsync(Contracts.Inline(Discriminated(mapping)), TestContext.Current.CancellationToken)).OperationKeys());
     }
 
     [Theory]
@@ -77,9 +77,9 @@ public sealed class OpenApiContractReaderHostileTests : IDisposable
     [InlineData("'x.yaml'")]
     [InlineData("'http://127.0.0.1:9/x'")]
     [InlineData("'/etc/x'")]
-    public void ADiscriminatorThatMapsOutsideTheDocumentIsRefused(string mapping)
+    public async Task ADiscriminatorThatMapsOutsideTheDocumentIsRefused(string mapping)
     {
-        Assert.Throws<ContractNotSupportedException>(() => reader.Read(Contracts.Inline(Discriminated(mapping))));
+        await Assert.ThrowsAsync<ContractNotSupportedException>(async () => await reader.ReadAsync(Contracts.Inline(Discriminated(mapping)), TestContext.Current.CancellationToken));
     }
 
     [Theory]
@@ -88,7 +88,7 @@ public sealed class OpenApiContractReaderHostileTests : IDisposable
     [InlineData("examples")]
     [InlineData("x-cb")]
     [InlineData("value")]
-    public void UnderCallbacksNothingIsExampleData(string expression)
+    public async Task UnderCallbacksNothingIsExampleData(string expression)
     {
         var contract = """
             openapi: 3.0.3
@@ -103,48 +103,48 @@ public sealed class OpenApiContractReaderHostileTests : IDisposable
                         post: {requestBody: {content: {application/json: {schema: {$ref: '../c.json'}}}}, responses: {'200': {description: ok}}}
             """.Replace("EXPRESSION", expression, StringComparison.Ordinal);
 
-        Assert.Throws<ContractNotSupportedException>(() => reader.Read(Contracts.Inline(contract)));
+        await Assert.ThrowsAsync<ContractNotSupportedException>(async () => await reader.ReadAsync(Contracts.Inline(contract), TestContext.Current.CancellationToken));
     }
 
     [Theory]
     [InlineData("properties: {example: {$ref: '../a.json'}}")]
     [InlineData("properties: {x-link: {$ref: '../a.json'}}")]
     [InlineData("properties: {default: {$ref: '../a.json'}}")]
-    public void ASchemaNamedLikeExampleDataIsStillRead(string named)
+    public async Task ASchemaNamedLikeExampleDataIsStillRead(string named)
     {
         var contract = $"openapi: 3.0.3\ninfo: {{title: t, version: '1'}}\npaths:\n  /a:\n    get:\n      responses:\n        '200':\n          description: ok\n          content:\n            application/json:\n              schema: {{type: object, {named}}}\n";
 
-        Assert.Throws<ContractNotSupportedException>(() => reader.Read(Contracts.Inline(contract)));
+        await Assert.ThrowsAsync<ContractNotSupportedException>(async () => await reader.ReadAsync(Contracts.Inline(contract), TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void AnExtensionThatLeavesTheDocumentIsRefused()
+    public async Task AnExtensionThatLeavesTheDocumentIsRefused()
     {
         var contract = "openapi: 3.0.3\ninfo: {title: t, version: '1', x-e: {$ref: '../e.json'}}\npaths:\n  /a:\n    get:\n      responses: {'200': {description: ok}}\n";
 
-        Assert.Throws<ContractNotSupportedException>(() => reader.Read(Contracts.Inline(contract)));
+        await Assert.ThrowsAsync<ContractNotSupportedException>(async () => await reader.ReadAsync(Contracts.Inline(contract), TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void ATextOverTheSizeLimitIsRefused()
+    public async Task ATextOverTheSizeLimitIsRefused()
     {
         var padding = new string('x', 3 * 1024 * 1024);
 
-        Assert.Throws<ContractNotSupportedException>(() => reader.Read(Contracts.Inline("openapi: 3.0.3\ninfo: {title: t, version: '1'}\nx: " + padding + "\npaths: {}\n")));
+        await Assert.ThrowsAsync<ContractNotSupportedException>(async () => await reader.ReadAsync(Contracts.Inline("openapi: 3.0.3\ninfo: {title: t, version: '1'}\nx: " + padding + "\npaths: {}\n"), TestContext.Current.CancellationToken));
     }
 
     [Theory]
     [InlineData(1_000)]
     [InlineData(100_000)]
-    public void ATextNestedTooDeepIsRefusedWithoutOverflowingTheStack(int depth)
+    public async Task ATextNestedTooDeepIsRefusedWithoutOverflowingTheStack(int depth)
     {
         var nested = new string('[', depth) + new string(']', depth);
 
-        Assert.Throws<ContractNotSupportedException>(() => reader.Read(Contracts.Inline("openapi: 3.0.3\ninfo: {title: t, version: '1'}\nx: " + nested + "\npaths: {}\n")));
+        await Assert.ThrowsAsync<ContractNotSupportedException>(async () => await reader.ReadAsync(Contracts.Inline("openapi: 3.0.3\ninfo: {title: t, version: '1'}\nx: " + nested + "\npaths: {}\n"), TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void AnAliasThatExpandsToAHugeDocumentIsRefused()
+    public async Task AnAliasThatExpandsToAHugeDocumentIsRefused()
     {
         var text = new StringBuilder("openapi: 3.0.3\ninfo: {title: t, version: '1'}\nx0: &a0 [lol, lol, lol, lol, lol, lol, lol, lol, lol]\n");
         for (var level = 1; level < 9; level++)
@@ -154,11 +154,11 @@ public sealed class OpenApiContractReaderHostileTests : IDisposable
 
         text.Append("paths: {}\n");
 
-        Assert.Throws<ContractNotSupportedException>(() => reader.Read(Contracts.Inline(text.ToString())));
+        await Assert.ThrowsAsync<ContractNotSupportedException>(async () => await reader.ReadAsync(Contracts.Inline(text.ToString()), TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void AFanOutOfReferencesThatNeverCycleIsRefusedForItsUnrolledSize()
+    public async Task AFanOutOfReferencesThatNeverCycleIsRefusedForItsUnrolledSize()
     {
         var text = new StringBuilder("openapi: 3.0.3\ninfo: {title: t, version: '1'}\npaths:\n  /a:\n    get:\n      responses:\n        '200':\n          description: ok\n          content:\n            application/json:\n              schema: {$ref: '#/components/schemas/S0'}\ncomponents:\n  schemas:\n");
         for (var level = 0; level < 30; level++)
@@ -169,15 +169,15 @@ public sealed class OpenApiContractReaderHostileTests : IDisposable
 
         text.Append("    S30: {type: string}\n");
 
-        Quickly(() => Assert.Throws<ContractNotSupportedException>(() => reader.Read(Contracts.Inline(text.ToString()))));
+        await Quickly(() => Assert.ThrowsAsync<ContractNotSupportedException>(async () => await reader.ReadAsync(Contracts.Inline(text.ToString()), TestContext.Current.CancellationToken)));
     }
 
     [Fact]
-    public void AnAllOfThatNamesItselfSeveralTimesIsReadQuicklyWithoutFanningOut()
+    public async Task AnAllOfThatNamesItselfSeveralTimesIsReadQuicklyWithoutFanningOut()
     {
         var contract = Referencing("S0", "    S0: {allOf: [{$ref: '#/components/schemas/S0'}, {$ref: '#/components/schemas/S0'}, {$ref: '#/components/schemas/S0'}, {type: object, properties: {a: {type: string}}}]}\n");
 
-        var read = Quickly(() => reader.Read(Contracts.Inline(contract)));
+        var read = await Quickly(async () => await reader.ReadAsync(Contracts.Inline(contract), TestContext.Current.CancellationToken));
 
         var schema = read.Operation(new OperationKey("GET /a"))!.Specification.Responses.Answering("200")!.Content()!.Body.Schema!;
         Assert.Equal("object", schema.Type.Name);
@@ -185,7 +185,7 @@ public sealed class OpenApiContractReaderHostileTests : IDisposable
     }
 
     [Fact]
-    public void AnAllOfOfSchemasThatEachNameTheNextThreeTimesIsReadOnceEach()
+    public async Task AnAllOfOfSchemasThatEachNameTheNextThreeTimesIsReadOnceEach()
     {
         var schemas = new StringBuilder();
         for (var level = 0; level < 40; level++)
@@ -196,13 +196,13 @@ public sealed class OpenApiContractReaderHostileTests : IDisposable
 
         schemas.Append("    S40: {type: string}\n");
 
-        var read = Quickly(() => reader.Read(Contracts.Inline(Referencing("S0", schemas.ToString()))));
+        var read = await Quickly(async () => await reader.ReadAsync(Contracts.Inline(Referencing("S0", schemas.ToString())), TestContext.Current.CancellationToken));
 
         Assert.Equal("string", read.Operation(new OperationKey("GET /a"))!.Specification.Responses.Answering("200")!.Content()!.Body.Schema!.Type.Name);
     }
 
     [Fact]
-    public void AliasesNestedOverTheDepthLimitAreRefusedWithoutOverflowingTheStack()
+    public async Task AliasesNestedOverTheDepthLimitAreRefusedWithoutOverflowingTheStack()
     {
         var text = new StringBuilder("openapi: 3.0.3\ninfo: {title: t, version: '1'}\nx0: &a0 [lol]\n");
         for (var level = 1; level < 300; level++)
@@ -212,11 +212,11 @@ public sealed class OpenApiContractReaderHostileTests : IDisposable
 
         text.Append("paths: {}\n");
 
-        Quickly(() => Assert.Throws<ContractNotSupportedException>(() => reader.Read(Contracts.Inline(text.ToString()))));
+        await Quickly(() => Assert.ThrowsAsync<ContractNotSupportedException>(async () => await reader.ReadAsync(Contracts.Inline(text.ToString()), TestContext.Current.CancellationToken)));
     }
 
     [Fact]
-    public void ALongChainOfReferencesToReferencesIsRefusedQuickly()
+    public async Task ALongChainOfReferencesToReferencesIsRefusedQuickly()
     {
         var schemas = new StringBuilder();
         for (var level = 0; level < 20_000; level++)
@@ -226,13 +226,13 @@ public sealed class OpenApiContractReaderHostileTests : IDisposable
 
         schemas.Append("    S20000: {type: string}\n");
 
-        Quickly(() => Assert.Throws<ContractNotSupportedException>(() => reader.Read(Contracts.Inline(Referencing("S0", schemas.ToString())))));
+        await Quickly(() => Assert.ThrowsAsync<ContractNotSupportedException>(async () => await reader.ReadAsync(Contracts.Inline(Referencing("S0", schemas.ToString())), TestContext.Current.CancellationToken)));
     }
 
     [Theory]
     [InlineData(true, false)]
     [InlineData(false, true)]
-    public void ALongChainOfReferencesWithTaggedKeysIsRefusedQuickly(bool taggedReference, bool taggedName)
+    public async Task ALongChainOfReferencesWithTaggedKeysIsRefusedQuickly(bool taggedReference, bool taggedName)
     {
         var keyword = taggedReference ? "!!str $ref" : "$ref";
         var schemas = new StringBuilder();
@@ -244,33 +244,33 @@ public sealed class OpenApiContractReaderHostileTests : IDisposable
 
         schemas.Append("    S20000: {type: string}\n");
 
-        Quickly(() => Assert.Throws<ContractNotSupportedException>(() => reader.Read(Contracts.Inline(Referencing("S0", schemas.ToString())))));
+        await Quickly(() => Assert.ThrowsAsync<ContractNotSupportedException>(async () => await reader.ReadAsync(Contracts.Inline(Referencing("S0", schemas.ToString())), TestContext.Current.CancellationToken)));
     }
 
     [Fact]
-    public void APlainTextOfMoreThanAMillionNodesIsRefused()
+    public async Task APlainTextOfMoreThanAMillionNodesIsRefused()
     {
         var items = string.Join(",", Enumerable.Repeat("a", 1_100_000));
         var contract = Referencing("S0", "    S0: {type: string}\n") + "x-many: [" + items + "]\n";
 
         // No wall-clock bound: parsing a million events is what the cap costs, and the shared CI runner is too slow to time it.
-        Assert.Throws<ContractNotSupportedException>(() => reader.Read(Contracts.Inline(contract)));
+        await Assert.ThrowsAsync<ContractNotSupportedException>(async () => await reader.ReadAsync(Contracts.Inline(contract), TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void AShortChainOfReferencesToReferencesIsRead()
+    public async Task AShortChainOfReferencesToReferencesIsRead()
     {
         var contract = Referencing("S0", "    S0: {$ref: '#/components/schemas/S1'}\n    S1: {$ref: '#/components/schemas/S2'}\n    S2: {type: string}\n");
 
-        Assert.Equal(["GET /a"], reader.Read(Contracts.Inline(contract)).OperationKeys().Select(key => key.Value));
+        Assert.Equal(["GET /a"], (await reader.ReadAsync(Contracts.Inline(contract), TestContext.Current.CancellationToken)).OperationKeys().Select(key => key.Value));
     }
 
     [Theory]
     [InlineData("    S0: {$ref: '#/components/schemas/S0'}\n")]
     [InlineData("    S0: {$ref: '#/components/schemas/S1'}\n    S1: {$ref: '#/components/schemas/S0'}\n")]
-    public void ACircularReferenceIsRefused(string schemas)
+    public async Task ACircularReferenceIsRefused(string schemas)
     {
-        Quickly(() => Assert.Throws<ContractNotSupportedException>(() => reader.Read(Contracts.Inline(Referencing("S0", schemas)))));
+        await Quickly(() => Assert.ThrowsAsync<ContractNotSupportedException>(async () => await reader.ReadAsync(Contracts.Inline(Referencing("S0", schemas)), TestContext.Current.CancellationToken)));
     }
 
     [Theory]
@@ -284,7 +284,7 @@ public sealed class OpenApiContractReaderHostileTests : IDisposable
     }
 
     [Fact]
-    public void AChainOf31ReferencesThatEachCarryASiblingIsRefusedQuickly()
+    public async Task AChainOf31ReferencesThatEachCarryASiblingIsRefusedQuickly()
     {
         var schemas = new StringBuilder();
         for (var level = 0; level < 20_000; level++)
@@ -294,11 +294,11 @@ public sealed class OpenApiContractReaderHostileTests : IDisposable
 
         schemas.Append("    S20000: {type: string}\n");
 
-        Quickly(() => Assert.Throws<ContractNotSupportedException>(() => reader.Read(Contracts.Inline(Referencing("S0", schemas.ToString()).Replace("openapi: 3.0.3", "openapi: 3.1.0", StringComparison.Ordinal)))));
+        await Quickly(() => Assert.ThrowsAsync<ContractNotSupportedException>(async () => await reader.ReadAsync(Contracts.Inline(Referencing("S0", schemas.ToString()).Replace("openapi: 3.0.3", "openapi: 3.1.0", StringComparison.Ordinal)), TestContext.Current.CancellationToken)));
     }
 
     [Fact]
-    public void ManyReferencesToTheSameShortChainAreReadQuickly()
+    public async Task ManyReferencesToTheSameShortChainAreReadQuickly()
     {
         var chain = new StringBuilder();
         for (var level = 0; level < 7; level++)
@@ -310,7 +310,7 @@ public sealed class OpenApiContractReaderHostileTests : IDisposable
         var properties = string.Join(", ", Enumerable.Range(0, 60_000).Select(index => $"p{index}: {{$ref: '#/components/schemas/C0'}}"));
         var contract = Referencing("S0", $"    S0: {{type: object, properties: {{{properties}}}}}\n" + chain);
 
-        var read = Quickly(() => reader.Read(Contracts.Inline(contract)));
+        var read = await Quickly(async () => await reader.ReadAsync(Contracts.Inline(contract), TestContext.Current.CancellationToken));
 
         var schema = read.Operation(new OperationKey("GET /a"))!.Specification.Responses.Answering("200")!.Content()!.Body.Schema!;
         Assert.Equal(60_000, schema.Structure.Members.Properties.Names().Count);
@@ -320,7 +320,7 @@ public sealed class OpenApiContractReaderHostileTests : IDisposable
     [Theory]
     [InlineData(30)]
     [InlineData(60)]
-    public void ADomainModelWhoseSchemasAllNameEachOtherIsRead(int schemas)
+    public async Task ADomainModelWhoseSchemasAllNameEachOtherIsRead(int schemas)
     {
         var model = new StringBuilder();
         for (var index = 0; index < schemas; index++)
@@ -328,7 +328,7 @@ public sealed class OpenApiContractReaderHostileTests : IDisposable
             model.Append(System.Globalization.CultureInfo.InvariantCulture, $"    S{index}: {{type: object, properties: {{a: {{$ref: '#/components/schemas/S{(index + 1) % schemas}'}}, b: {{$ref: '#/components/schemas/S{(index + 3) % schemas}'}}, c: {{type: string}}}}}}\n");
         }
 
-        var read = Quickly(() => reader.Read(Contracts.Inline(Referencing("S0", model.ToString()))));
+        var read = await Quickly(async () => await reader.ReadAsync(Contracts.Inline(Referencing("S0", model.ToString())), TestContext.Current.CancellationToken));
 
         var root = read.Operation(new OperationKey("GET /a"))!.Specification.Responses.Answering("200")!.Content()!.Body.Schema!;
         Assert.Equal(["a", "b", "c"], root.Structure.Members.Properties.Names());
@@ -336,7 +336,7 @@ public sealed class OpenApiContractReaderHostileTests : IDisposable
     }
 
     [Fact]
-    public void ARealisticallyBigContractIsRead()
+    public async Task ARealisticallyBigContractIsRead()
     {
         var text = new StringBuilder("openapi: 3.0.3\ninfo: {title: t, version: '1'}\npaths:\n");
         for (var path = 0; path < 5000; path++)
@@ -350,15 +350,15 @@ public sealed class OpenApiContractReaderHostileTests : IDisposable
             text.Append(System.Globalization.CultureInfo.InvariantCulture, $"    M{schema}: {{type: object, properties: {{a: {{$ref: '#/components/schemas/M{(schema + 1) % 500}'}}, b: {{$ref: '#/components/schemas/M{(schema + 7) % 500}'}}, c: {{type: string}}}}}}\n");
         }
 
-        var read = Quickly(() => reader.Read(Contracts.Inline(text.ToString())));
+        var read = await Quickly(async () => await reader.ReadAsync(Contracts.Inline(text.ToString()), TestContext.Current.CancellationToken));
 
         Assert.Equal(5000, read.OperationKeys().Count);
     }
 
     [Fact]
-    public void AMutualCycleIsFollowedThroughTheLimitOfNestedReferencesThenKeptWithoutMembers()
+    public async Task AMutualCycleIsFollowedThroughTheLimitOfNestedReferencesThenKeptWithoutMembers()
     {
-        var read = Quickly(() => reader.Read(Contracts.Inline(Referencing("A", "    A: {type: object, properties: {name: {type: string}, b: {$ref: '#/components/schemas/B'}}}\n    B: {type: object, properties: {name: {type: string}, a: {$ref: '#/components/schemas/A'}}}\n"))));
+        var read = await Quickly(async () => await reader.ReadAsync(Contracts.Inline(Referencing("A", "    A: {type: object, properties: {name: {type: string}, b: {$ref: '#/components/schemas/B'}}}\n    B: {type: object, properties: {name: {type: string}, a: {$ref: '#/components/schemas/A'}}}\n")), TestContext.Current.CancellationToken));
 
         var schema = read.Operation(new OperationKey("GET /a"))!.Specification.Responses.Answering("200")!.Content()!.Body.Schema!;
         var depth = 0;
@@ -371,7 +371,7 @@ public sealed class OpenApiContractReaderHostileTests : IDisposable
     }
 
     [Fact]
-    public void AnOrderModelThatReferencesItselfThroughItsCustomerIsReadToItsLeavesAndItsCycleCut()
+    public async Task AnOrderModelThatReferencesItselfThroughItsCustomerIsReadToItsLeavesAndItsCycleCut()
     {
         var contract = Referencing("Order", """
                 Order: {type: object, properties: {id: {type: string}, customer: {$ref: '#/components/schemas/Customer'}, lines: {type: array, items: {$ref: '#/components/schemas/Line'}}}}
@@ -384,7 +384,7 @@ public sealed class OpenApiContractReaderHostileTests : IDisposable
 
             """);
 
-        var order = reader.Read(Contracts.Inline(contract)).Operation(new OperationKey("GET /a"))!.Specification.Responses.Answering("200")!.Content()!.Body.Schema!;
+        var order = (await reader.ReadAsync(Contracts.Inline(contract), TestContext.Current.CancellationToken)).Operation(new OperationKey("GET /a"))!.Specification.Responses.Answering("200")!.Content()!.Body.Schema!;
 
         var customer = order.Structure.Members.Properties.Schema("customer")!;
         var address = customer.Structure.Members.Properties.Schema("address")!;
@@ -399,7 +399,7 @@ public sealed class OpenApiContractReaderHostileTests : IDisposable
     }
 
     [Fact]
-    public void ADenseGraphWhoseUnrolledSizeIsHugeIsRefusedQuickly()
+    public async Task ADenseGraphWhoseUnrolledSizeIsHugeIsRefusedQuickly()
     {
         var model = new StringBuilder();
         for (var index = 0; index < 260; index++)
@@ -407,7 +407,7 @@ public sealed class OpenApiContractReaderHostileTests : IDisposable
             model.Append(System.Globalization.CultureInfo.InvariantCulture, $"    S{index}: {{type: object, properties: {{{string.Join(", ", Enumerable.Range(0, 260).Where(other => other != index).Select(other => $"p{other}: {{$ref: '#/components/schemas/S{other}'}}"))}}}}}\n");
         }
 
-        Quickly(() => Assert.Throws<ContractNotSupportedException>(() => reader.Read(Contracts.Inline(Referencing("S0", model.ToString())))));
+        await Quickly(() => Assert.ThrowsAsync<ContractNotSupportedException>(async () => await reader.ReadAsync(Contracts.Inline(Referencing("S0", model.ToString())), TestContext.Current.CancellationToken)));
     }
 
     private static string Referencing(string schema, string schemas) =>
@@ -418,6 +418,14 @@ public sealed class OpenApiContractReaderHostileTests : IDisposable
     {
         var clock = System.Diagnostics.Stopwatch.StartNew();
         var result = read();
+        Assert.True(clock.Elapsed < TimeSpan.FromSeconds(10), "took " + clock.Elapsed);
+        return result;
+    }
+
+    private static async Task<T> Quickly<T>(Func<Task<T>> read)
+    {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        var result = await read().WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
         Assert.True(clock.Elapsed < TimeSpan.FromSeconds(10), "took " + clock.Elapsed);
         return result;
     }

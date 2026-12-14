@@ -16,14 +16,6 @@ internal sealed class Approval
         draft = new DeliveryDraft(proposed, null);
     }
 
-    internal void Approve(IRejectionFilter filter, IReadOnlyList<ReviewItemKey> rejected,
-        Func<PullRequestText> generated, IDeliveryChecks checks)
-    {
-        DeliveryCandidate candidate = draft.Candidate(filter, rejected, generated);
-        checks.Check(candidate).RequireDeliverable(candidate);
-        snapshot = new ApprovedSnapshot(candidate.Content);
-    }
-
     internal void Approve(DeliveryCandidate candidate, CheckReport report)
     {
         report.RequireDeliverable(candidate);

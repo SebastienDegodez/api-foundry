@@ -46,18 +46,6 @@ public sealed class ForgeRoutes : IRepositoryContractsGateway, IRepositoryContra
         this.pullRequestReads = new Dictionary<Forge, IRepositoryPullRequestsGateway>(pullRequestReads);
     }
 
-    public RepositoryFiles? FilesOn(RepositoryBranch branch)
-    {
-        var forge = branch.Repository.Forge;
-        return (files.GetValueOrDefault(forge) ?? throw new RepositoryUnavailableException(forge)).FilesOn(branch);
-    }
-
-    public ContractDocument? ContractAt(ContractLocation location)
-    {
-        var forge = location.Branch.Repository.Forge;
-        return (contracts.GetValueOrDefault(forge) ?? throw new RepositoryUnavailableException(forge)).ContractAt(location);
-    }
-
     public async ValueTask<RepositoryFiles?> FilesOnAsync(RepositoryBranch branch, CancellationToken cancellationToken)
     {
         var forge = branch.Repository.Forge;
@@ -68,12 +56,6 @@ public sealed class ForgeRoutes : IRepositoryContractsGateway, IRepositoryContra
     {
         var forge = location.Branch.Repository.Forge;
         return await (contracts.GetValueOrDefault(forge) ?? throw new RepositoryUnavailableException(forge)).ContractAtAsync(location, cancellationToken).ConfigureAwait(false);
-    }
-
-    public OpenedPullRequest Open(PullRequestDelivery delivery)
-    {
-        var forge = delivery.Base().Repository.Forge;
-        return (pullRequests.GetValueOrDefault(forge) ?? throw new ForgeUnavailableException(forge)).Open(delivery);
     }
 
     public async ValueTask<OpenedPullRequest> OpenAsync(PullRequestDelivery delivery, CancellationToken cancellationToken)

@@ -1,5 +1,5 @@
 using Foundry.Domain.SharedKernel;
-using Foundry.Domain.TeamSpace;
+using Foundry.Domain.TeamContext;
 
 namespace Foundry.Domain.TeamContext;
 

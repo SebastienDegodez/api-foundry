@@ -2,12 +2,12 @@
 # Tells the CI which zones of the repository a push or a pull request changed, so that each job runs only when what it
 # checks changed. Writes one `<zone>=true|false` line per zone to $GITHUB_OUTPUT (or stdout without it):
 #   dotnet  - the .NET solution, its tests and the files they read, the chart's SQLite schema among them (build, tests,
-#             Native AOT, CodeQL C#)
+#             Native AOT)
 #   webui   - the React web UI and its scripts, the back-end dictionaries i18n-sync.test.mjs compares, and the page and
-#             context of reference the parity test of an operation reads (type-check, unit tests, build, Playwright,
-#             CodeQL JS/TS)
+#             context of reference the parity test of an operation reads (type-check, unit tests, build,
+#             Playwright)
 #   deploy  - what the "Install on kind" job deploys: the .NET host, its image and chart, the kind and compose samples
-#   actions - the workflows and their scripts (CodeQL Actions)
+#   actions - the workflows and their scripts
 # A change of the CI itself (workflows, scripts) turns every zone on. Any doubt (no base, unknown event) => every zone on.
 # Usage: changed-zones.sh            (EVENT_NAME, BASE_SHA, BEFORE_SHA from the workflow)
 #        changed-zones.sh FILE...    (classifies the given paths: used by changed-zones.test.sh)

@@ -8,9 +8,6 @@ namespace Foundry.Application.TeamSpace.Published;
 /// </summary>
 public interface ITeamSpaceDiscards
 {
-    /// <summary>The values discarded for good, from the team memory or from the traffic, in journal order (E4.2, E4.7).</summary>
-    IReadOnlyList<DiscardedValue> DiscardedOf(TeamSpaceId teamSpaceId);
-
-    /// <summary>Async twin of <see cref="DiscardedOf"/>.</summary>
+    /// <summary>Read without blocking.</summary>
     ValueTask<IReadOnlyList<DiscardedValue>> DiscardedOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

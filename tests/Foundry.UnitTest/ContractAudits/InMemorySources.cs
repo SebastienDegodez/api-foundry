@@ -209,6 +209,16 @@ internal class InMemorySources :
     public AuditsKept Kept(TeamSpaceId teamSpaceId) =>
         new([.. audits.GetValueOrDefault(teamSpaceId) ?? []], repositoriesReadByAudit.GetValueOrDefault(teamSpaceId));
 
+    public ValueTask ReplaceAsync(
+        TeamSpaceId teamSpaceId, SourceKind source, RepositoryName? readFrom, IReadOnlyList<ContractAudited> audited, CancellationToken cancellationToken)
+    {
+        Replace(teamSpaceId, source, readFrom, audited);
+        return ValueTask.CompletedTask;
+    }
+
+    public ValueTask<AuditsKept> KeptAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Kept(teamSpaceId));
+
     public void LeftOut(string key, string reason) => Left.Add(key + ": " + reason);
 
     private void Remember(TeamSpaceId teamSpaceId, RepositoryName? readFrom)

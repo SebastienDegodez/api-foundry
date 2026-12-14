@@ -60,36 +60,7 @@ public sealed class FileAiUsageJournal : IAiUsageJournalGateway
         this.skipped = skipped ?? (message => Console.Error.WriteLine("WARNING " + message));
     }
 
-    public bool Read(TeamSpaceId teamSpaceId, DateTimeOffset since, Action<AiCallEntry> reader)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        ArgumentNullException.ThrowIfNull(reader);
-        try
-        {
-            var gate = StoreFiles.InProcess(FileOf(teamSpaceId, FileName));
-            gate.Wait();
-            try
-            {
-                foreach (var file in JournalFiles(teamSpaceId, since))
-                {
-                    Read(teamSpaceId, file, since, reader);
-                }
-            }
-            finally
-            {
-                gate.Release();
-            }
-
-            return true;
-        }
-        catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException)
-        {
-            skipped($"Cannot read the AI usage journal of {teamSpaceId.Value}: {unreadable.GetType().Name}");
-            return false;
-        }
-    }
-
-    public IReadOnlyList<TeamSpaceId> TeamSpaces()
+    private IReadOnlyList<TeamSpaceId> TeamSpaces()
     {
         if (!Directory.Exists(directory))
         {
@@ -205,26 +176,6 @@ public sealed class FileAiUsageJournal : IAiUsageJournalGateway
 
     private static bool Exists(string file) => File.Exists(file) || Directory.Exists(file);
 
-    private void Append(TeamSpaceId teamSpaceId, string file, byte[] line)
-    {
-        StoreFiles.RefuseLinks(file);
-        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        using var stream = StoreFiles.Open(file, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
-        if (stream.Length > LargestFile)
-        {
-            SetAside(stream, FileOf(teamSpaceId, PreviousName));
-        }
-
-        if (!EndsALine(stream))
-        {
-            stream.WriteByte(NewLine);
-        }
-
-        stream.Write(line);
-        stream.WriteByte(NewLine);
-        stream.Flush(flushToDisk: true);
-    }
-
     private async Task AppendAsync(TeamSpaceId teamSpaceId, string file, byte[] line, CancellationToken cancellationToken)
     {
         StoreFiles.RefuseLinks(file);
@@ -259,7 +210,7 @@ public sealed class FileAiUsageJournal : IAiUsageJournalGateway
         stream.Flush(flushToDisk: true);
     }
 
-    /// <summary>The asynchronous form of <see cref="SetAside"/>: the copy is written asynchronously, the move has no asynchronous form.</summary>
+    /// <summary>The full file becomes the previous one, replaced at once so that a reader never sees it half written; the file starts again. The copy is written asynchronously, the move has no asynchronous form.</summary>
     private static async Task SetAsideAsync(FileStream stream, string previous, CancellationToken cancellationToken)
     {
         StoreFiles.RefuseLinks(previous);
@@ -284,7 +235,7 @@ public sealed class FileAiUsageJournal : IAiUsageJournalGateway
         stream.SetLength(0);
     }
 
-    /// <summary>The asynchronous form of <see cref="EndsALine"/>.</summary>
+    /// <summary>Whether the file is empty or ends a line; leaves the stream at its end.</summary>
     private static async Task<bool> EndsALineAsync(FileStream stream, CancellationToken cancellationToken)
     {
         if (stream.Length == 0)
@@ -297,73 +248,6 @@ public sealed class FileAiUsageJournal : IAiUsageJournalGateway
         var ends = await stream.ReadAsync(last, cancellationToken).ConfigureAwait(false) == 1 && last[0] == NewLine;
         stream.Seek(0, SeekOrigin.End);
         return ends;
-    }
-
-    /// <summary>The full file becomes the previous one, replaced at once so that a reader never sees it half written; the file starts again.</summary>
-    private static void SetAside(FileStream stream, string previous)
-    {
-        StoreFiles.RefuseLinks(previous);
-        var copy = Path.Combine(Path.GetDirectoryName(previous)!, "ai-calls." + Guid.NewGuid().ToString("N") + ".tmp");
-        try
-        {
-            using (var written = new FileStream(copy, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-            {
-                stream.Seek(0, SeekOrigin.Begin);
-                stream.CopyTo(written);
-                written.Flush(flushToDisk: true);
-            }
-
-            File.Move(copy, previous, overwrite: true);
-        }
-        finally
-        {
-            File.Delete(copy);
-        }
-
-        stream.SetLength(0);
-    }
-
-    /// <summary>Whether the file is empty or ends a line; leaves the stream at its end.</summary>
-    private static bool EndsALine(FileStream stream)
-    {
-        if (stream.Length == 0)
-        {
-            return true;
-        }
-
-        stream.Seek(-1, SeekOrigin.End);
-        var ends = stream.ReadByte() == NewLine;
-        stream.Seek(0, SeekOrigin.End);
-        return ends;
-    }
-
-    private void Read(TeamSpaceId teamSpaceId, string file, DateTimeOffset since, Action<AiCallEntry> reader)
-    {
-        using var stream = StoreFiles.Open(file, FileMode.Open, FileAccess.Read, FileShare.Read);
-        foreach (var line in Lines(stream, file))
-        {
-            Deliver(teamSpaceId, file, line, since, reader);
-        }
-    }
-
-    /// <summary>The lines of the stream one at a time, none held beyond its bound: a line longer than <see cref="LongestLine"/> bytes is skipped, as one no call of this journal is.</summary>
-    private IEnumerable<string> Lines(Stream stream, string file)
-    {
-        var splitter = new LineSplitter(skipped, file);
-        var buffer = new byte[8192];
-        int count;
-        while ((count = stream.Read(buffer, 0, buffer.Length)) > 0)
-        {
-            foreach (var line in splitter.Feed(buffer, count))
-            {
-                yield return line;
-            }
-        }
-
-        if (splitter.Last() is { } last)
-        {
-            yield return last;
-        }
     }
 
     private async Task ReadAsync(TeamSpaceId teamSpaceId, string file, DateTimeOffset since, Action<AiCallEntry> reader, CancellationToken cancellationToken)
@@ -394,7 +278,7 @@ public sealed class FileAiUsageJournal : IAiUsageJournalGateway
         }
     }
 
-    /// <summary>Cuts the bytes it is fed into lines, none held beyond <see cref="LongestLine"/> bytes; shared by the synchronous and the asynchronous reads.</summary>
+    /// <summary>Cuts the bytes it is fed into lines, none held beyond <see cref="LongestLine"/> bytes.</summary>
     private sealed class LineSplitter(Action<string> skipped, string file)
     {
         private readonly List<byte> line = [];

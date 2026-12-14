@@ -9,19 +9,13 @@ namespace Foundry.Domain.Design;
 /// </summary>
 public interface IReplicaTrafficCountsRepository
 {
-    /// <summary>The counts of every replica of the team space.</summary>
-    IReadOnlyList<ReplicaTrafficCounts> AllIn(TeamSpaceId teamSpaceId);
-
-    /// <summary>The team spaces some replica kept counts for.</summary>
-    IReadOnlySet<TeamSpaceId> TeamSpaces();
-
     /// <summary>The counts that replica kept for the team space; none before its first.</summary>
     ValueTask<ReplicaTrafficCounts?> FindAsync(TeamSpaceId teamSpaceId, ReplicaId replica, CancellationToken cancellationToken);
 
-    /// <summary>The async twin of <see cref="AllIn"/>.</summary>
+    /// <summary>The counts of every replica of the team space.</summary>
     ValueTask<IReadOnlyList<ReplicaTrafficCounts>> AllInAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 
-    /// <summary>The async twin of <see cref="TeamSpaces"/>.</summary>
+    /// <summary>The team spaces some replica kept counts for.</summary>
     ValueTask<IReadOnlySet<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken);
 
     /// <summary>The same counts kept, without blocking.</summary>

@@ -15,12 +15,12 @@ public sealed class ListAiUsageUseCase(IAiUsageJournalGateway journal)
 
     private static readonly IComparer<AiCallEntry> OldestFirst = Comparer<AiCallEntry>.Create((left, right) => left.At.CompareTo(right.At));
 
-    public AiUsageViewModel List(ListAiUsageQuery query)
+    public async ValueTask<AiUsageViewModel> ListAsync(ListAiUsageQuery query, CancellationToken cancellationToken)
     {
         IReadOnlyList<TeamSpaceId> spaces;
         try
         {
-            spaces = journal.TeamSpaces();
+            spaces = await journal.TeamSpacesAsync(cancellationToken);
         }
         catch (Exception unlisted) when (unlisted is not OperationCanceledException and not OutOfMemoryException)
         {
@@ -32,7 +32,7 @@ public sealed class ListAiUsageUseCase(IAiUsageJournalGateway journal)
         foreach (var space in spaces)
         {
             var read = new Tally();
-            if (Whole(space, query, read))
+            if (await WholeAsync(space, query, read, cancellationToken))
             {
                 tally.Add(read);
             }
@@ -46,11 +46,11 @@ public sealed class ListAiUsageUseCase(IAiUsageJournalGateway journal)
     }
 
     /// <summary>Whether the space's journal was read whole into this tally.</summary>
-    private bool Whole(TeamSpaceId space, ListAiUsageQuery query, Tally read)
+    private async ValueTask<bool> WholeAsync(TeamSpaceId space, ListAiUsageQuery query, Tally read, CancellationToken cancellationToken)
     {
         try
         {
-            return journal.Read(space, query.Since, read.Count);
+            return await journal.ReadAsync(space, query.Since, read.Count, cancellationToken);
         }
         catch (Exception unread) when (unread is not OperationCanceledException and not OutOfMemoryException)
         {

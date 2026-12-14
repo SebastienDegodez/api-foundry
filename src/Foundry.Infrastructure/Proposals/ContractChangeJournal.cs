@@ -14,7 +14,8 @@ internal sealed class ContractChangeJournal(IContractChangeJournalGateway journa
 {
     public DateTimeOffset Now() => clock.Now();
 
-    public void Record(TeamSpaceId teamSpaceId, ContractChangeDelivered delivered) => journal.Record(teamSpaceId, delivered);
+    public ValueTask RecordAsync(TeamSpaceId teamSpaceId, ContractChangeDelivered delivered, CancellationToken cancellationToken) =>
+        journal.RecordAsync(teamSpaceId, delivered, cancellationToken);
 
     public void NotKept(string file, string? failure) => log.JournalNotKept(file, failure);
 }

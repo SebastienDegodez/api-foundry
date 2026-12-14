@@ -142,8 +142,8 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Application
         public object Use() => new GuardedUseCase();
     }
 
-    /// <summary>The pipeline use case, the one other entry the rule allows.</summary>
-    internal sealed class RunPipelineGenerationUseCase
+    /// <summary>The pipeline generation use case, the one other entry the rule allows.</summary>
+    internal sealed class GeneratePipelineExamplesUseCase
     {
         public object Use() => new GuardedUseCase();
     }
@@ -215,6 +215,52 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Application
     internal sealed class NamelessAsyncUseCase
     {
         public ValueTask HandleAsync(NamelessCommand command, CancellationToken cancellationToken) => ValueTask.CompletedTask;
+    }
+
+    /// <summary>A query that asks for the total of an order.</summary>
+    internal sealed record TotalQuery(Guid OrderId);
+
+    /// <summary>A read-only port: its members only read.</summary>
+    internal interface IOrderReads
+    {
+        Task<object> TotalOfAsync(Guid orderId, CancellationToken cancellationToken);
+
+        object Writer();
+    }
+
+    /// <summary>A port whose members read and write: a journal.</summary>
+    internal interface IOrderJournal
+    {
+        Task<object> TotalOfAsync(Guid orderId, CancellationToken cancellationToken);
+
+        Task RecordAsync(Guid orderId, CancellationToken cancellationToken);
+    }
+
+    /// <summary>A port that writes through an inherited member.</summary>
+    internal interface IInheritingJournal : IOrderJournal;
+
+    /// <summary>A query handler that holds a read-only port: allowed.</summary>
+    internal sealed class ReadingQueryUseCase(IOrderReads reads)
+    {
+        public Task<object> HandleAsync(TotalQuery query, CancellationToken cancellationToken) => reads.TotalOfAsync(query.OrderId, cancellationToken);
+    }
+
+    /// <summary>Counter-example: a query handler that holds a port with a write member.</summary>
+    internal sealed class WritingQueryUseCase(IOrderJournal journal)
+    {
+        public Task<object> HandleAsync(TotalQuery query, CancellationToken cancellationToken) => journal.TotalOfAsync(query.OrderId, cancellationToken);
+    }
+
+    /// <summary>Counter-example: a query handler that holds a port which inherits a write member.</summary>
+    internal sealed class InheritingWritingQueryUseCase(IInheritingJournal journal)
+    {
+        public Task<object> HandleAsync(TotalQuery query, CancellationToken cancellationToken) => journal.TotalOfAsync(query.OrderId, cancellationToken);
+    }
+
+    /// <summary>A command handler that holds a port with a write member: allowed, a command writes.</summary>
+    internal sealed class WritingCommandUseCase(IOrderJournal journal)
+    {
+        public Task HandleAsync(AdjustCommand command, CancellationToken cancellationToken) => journal.RecordAsync(command.OrderId, cancellationToken);
     }
 
     /// <summary>Counter-example: a use case that takes six parameters.</summary>
