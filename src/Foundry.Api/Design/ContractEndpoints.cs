@@ -32,8 +32,8 @@ internal static class ContractEndpoints
                     ? Results.Ok(ContractView.Of(await inspect.HandleAsync(new InspectContractQuery(await ContractUpload.DocumentAsync(request, cancellation)), cancellation)))
                     : Results.StatusCode(StatusCodes.Status415UnsupportedMediaType))
             .WithMetadata(new RequestSizeLimitAttribute(LargestUpload), new RequestFormLimitsAttribute { MultipartBodyLengthLimit = LargestUpload });
-        api.MapGet("/contracts/sources", (HttpContext context, CallerTeamSpace caller, ListContractSourcesUseCase sources) =>
-            sources.List(caller.Of(context)));
+        api.MapGet("/contracts/sources", async (HttpContext context, CallerTeamSpace caller, ListContractSourcesUseCase sources) =>
+            await sources.ListAsync(caller.Of(context), context.RequestAborted));
         api.MapGet("/microcks/apis", async (HttpContext context, CallerTeamSpace caller, ListImportedApisUseCase list) =>
         {
             var teamSpace = caller.Of(context);

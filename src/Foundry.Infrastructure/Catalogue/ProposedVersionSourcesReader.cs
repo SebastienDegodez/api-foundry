@@ -32,8 +32,8 @@ internal sealed class ProposedVersionSourcesReader(
         ValueTask.FromResult(versions.Identify(content));
 
     public ValueTask<ContractDocument> InForceAsync(ApiIdentity api, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(imported.InForce(api));
+        imported.InForceAsync(api, cancellationToken);
 
     public ValueTask<CatalogueCompatibility> ClassifyAsync(string current, string proposed, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(compatibility.Classify(current, proposed));
+        compatibility.ClassifyAsync(current, proposed, cancellationToken);
 }

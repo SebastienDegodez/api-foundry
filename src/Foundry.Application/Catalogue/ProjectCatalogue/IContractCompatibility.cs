@@ -8,5 +8,5 @@ namespace Foundry.Application.Catalogue;
 /// </summary>
 public interface IContractCompatibility
 {
-    CatalogueCompatibility Classify(string current, string proposed);
+    ValueTask<CatalogueCompatibility> ClassifyAsync(string current, string proposed, CancellationToken cancellationToken);
 }

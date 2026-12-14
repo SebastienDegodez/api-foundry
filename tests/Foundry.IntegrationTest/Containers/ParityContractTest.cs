@@ -57,7 +57,7 @@ public sealed class ParityContractTest(SharedInfrastructure infrastructure) : IC
         infrastructure.Microcks.ImportAsSecondaryArtifact(ApiContract("foundry-api-examples.yaml"));
         // EP-014-S05: payments-team's audit of the HTTP API contract, read in Microcks, so that its findings, SARIF report
         // and correction preview answer 200 on the key the examples name.
-        var audited = host.Services.GetRequiredService<AuditContractsUseCase>().Audit(new TeamSpaceId(Proposals.TeamSpace));
+        var audited = await host.Services.GetRequiredService<AuditContractsUseCase>().AuditAsync(new TeamSpaceId(Proposals.TeamSpace), TestContext.Current.CancellationToken);
         Assert.Contains(AuditedContract, audited.Contracts.Select(contract => contract.Key));
         // EP-001-S04: a pass of the catalogue once the HTTP API contract is imported, so that the page of that API and of
         // its operations answer 200 on the names the examples give.
@@ -137,7 +137,7 @@ public sealed class ParityContractTest(SharedInfrastructure infrastructure) : IC
 
         private static readonly ContractLocation JavaContract = ContractLocation.Of(Forge.GitHub, "payments/order-api", "main", "openapi.yaml");
 
-        public ContractDocument? ContractAt(ContractLocation location) =>
+        public static ContractDocument? ContractAt(ContractLocation location) =>
             location == JavaContract ? new ContractDocument("openapi.yaml", File.ReadAllText(ApiContract("foundry-api.yaml"))) : null;
     }
 }

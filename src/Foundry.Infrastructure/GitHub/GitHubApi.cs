@@ -26,14 +26,6 @@ internal sealed class GitHubApi
         @base = ForgeHttp.Base(api);
     }
 
-    public GitHubAnswer Get(string path, string bearer) => Send(HttpMethod.Get, path, bearer, null);
-
-    public GitHubAnswer Post(string path, string bearer, JsonNode body) => Send(HttpMethod.Post, path, bearer, body);
-
-    public GitHubAnswer Put(string path, string bearer, JsonNode body) => Send(HttpMethod.Put, path, bearer, body);
-
-    public GitHubAnswer Delete(string path, string bearer) => Send(HttpMethod.Delete, path, bearer, null);
-
     public Task<GitHubAnswer> GetAsync(string path, string bearer, CancellationToken cancellation) =>
         SendAsync(HttpMethod.Get, path, bearer, null, cancellation);
 
@@ -45,20 +37,6 @@ internal sealed class GitHubApi
 
     public Task<GitHubAnswer> DeleteAsync(string path, string bearer, CancellationToken cancellation) =>
         SendAsync(HttpMethod.Delete, path, bearer, null, cancellation);
-
-    private GitHubAnswer Send(HttpMethod method, string path, string bearer, JsonNode? body)
-    {
-        using var request = ForgeHttp.Request(method, @base + path, Headers(bearer), body);
-        try
-        {
-            var (status, text) = http.Send(request);
-            return new GitHubAnswer(status, Body(text));
-        }
-        catch (Exception unreachable) when (ForgeHttp.Unanswered(unreachable) || unreachable is FormatException)
-        {
-            throw new GitHubUnreachableException(unreachable);
-        }
-    }
 
     private async Task<GitHubAnswer> SendAsync(HttpMethod method, string path, string bearer, JsonNode? body, CancellationToken cancellation)
     {

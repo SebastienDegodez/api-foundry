@@ -1,4 +1,5 @@
 using Foundry.Domain.Design;
+using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.OpenApi;
 
@@ -15,6 +16,6 @@ public sealed class ExampleGenerationReadsAsyncTests
 
         var read = await reads.ReadAsync(document, TestContext.Current.CancellationToken);
 
-        Assert.Equal(new OpenApiContractReader().Read(document).Api, read.Api);
+        Assert.Equal(ApiIdentity.Of("API Pastry", "2.0"), read.Api);
     }
 }

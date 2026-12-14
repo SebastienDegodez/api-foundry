@@ -46,18 +46,6 @@ public sealed class ForgeRoutes : IRepositoryContractsGateway, IRepositoryContra
         this.pullRequestReads = new Dictionary<Forge, IRepositoryPullRequestsGateway>(pullRequestReads);
     }
 
-    public RepositoryFiles? FilesOn(RepositoryBranch branch)
-    {
-        var forge = branch.Repository.Forge;
-        return (files.GetValueOrDefault(forge) ?? throw new RepositoryUnavailableException(forge)).FilesOn(branch);
-    }
-
-    public ContractDocument? ContractAt(ContractLocation location)
-    {
-        var forge = location.Branch.Repository.Forge;
-        return (contracts.GetValueOrDefault(forge) ?? throw new RepositoryUnavailableException(forge)).ContractAt(location);
-    }
-
     public async ValueTask<RepositoryFiles?> FilesOnAsync(RepositoryBranch branch, CancellationToken cancellationToken)
     {
         var forge = branch.Repository.Forge;

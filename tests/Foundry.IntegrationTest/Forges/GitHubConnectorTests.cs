@@ -44,7 +44,7 @@ public sealed class GitHubConnectorTests(SharedInfrastructure infrastructure) : 
     [Fact]
     public async Task Reads_the_contract_file_as_the_branch_holds_it()
     {
-        var contract = Access().Contracts.ContractAt(ContractLocation.Of(Forge.GitHub, "payments/order-api", "main", "openapi.yaml"));
+        var contract = await Access().Contracts.ContractAtAsync(ContractLocation.Of(Forge.GitHub, "payments/order-api", "main", "openapi.yaml"), TestContext.Current.CancellationToken);
 
         Assert.NotNull(contract);
         Assert.Equal("openapi.yaml", contract.Name);
@@ -101,17 +101,9 @@ public sealed class GitHubConnectorTests(SharedInfrastructure infrastructure) : 
     {
         var silent = GitHubAccess.Of(new Uri("http://localhost:1"), Timeout, Key());
 
-        Assert.Throws<RepositoryUnavailableException>(() => silent.Contracts.ContractAt(ContractLocation.Of(Forge.GitHub, "payments/order-api", "main", "openapi.yaml")));
+        await Assert.ThrowsAsync<RepositoryUnavailableException>(
+            () => silent.Contracts.ContractAtAsync(ContractLocation.Of(Forge.GitHub, "payments/order-api", "main", "openapi.yaml"), TestContext.Current.CancellationToken).AsTask());
         await Assert.ThrowsAsync<ForgeUnavailableException>(async () => await silent.PullRequests.OpenAsync(Delivery(Main, "7f3a9c2e", Reviewed), TestContext.Current.CancellationToken));
-    }
-
-    [Fact]
-    public async Task Without_a_GitHub_App_nothing_is_reachable_asynchronously()
-    {
-        var token = TestContext.Current.CancellationToken;
-
-        await Assert.ThrowsAsync<RepositoryUnavailableException>(async () => await GitHubAccess.None().Contracts.ContractAtAsync(
-            ContractLocation.Of(Forge.GitHub, "payments/order-api", "main", "openapi.yaml"), token));
     }
 
     [Fact]
@@ -119,7 +111,8 @@ public sealed class GitHubConnectorTests(SharedInfrastructure infrastructure) : 
     {
         var none = GitHubAccess.None();
 
-        Assert.Throws<RepositoryUnavailableException>(() => none.Contracts.ContractAt(ContractLocation.Of(Forge.GitHub, "payments/order-api", "main", "openapi.yaml")));
+        await Assert.ThrowsAsync<RepositoryUnavailableException>(
+            () => none.Contracts.ContractAtAsync(ContractLocation.Of(Forge.GitHub, "payments/order-api", "main", "openapi.yaml"), TestContext.Current.CancellationToken).AsTask());
         await Assert.ThrowsAsync<ForgeUnavailableException>(async () => await none.PullRequests.OpenAsync(Delivery(Main, "7f3a9c2e", Reviewed), TestContext.Current.CancellationToken));
     }
 

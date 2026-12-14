@@ -16,14 +16,14 @@ public sealed class ForgeRoutesTests
     private static readonly ContractLocation OnAzureDevOps = ContractLocation.Of(Forge.AzureDevOps, "contoso/Payments/order-api", "main", "openapi.yaml");
 
     [Fact]
-    public void Reads_a_contract_with_the_gateway_of_its_repositorys_forge()
+    public async Task Reads_a_contract_with_the_gateway_of_its_repositorys_forge()
     {
         var routes = new ForgeRoutes(
             new Dictionary<Forge, IRepositoryContractsGateway> { [Forge.GitHub] = new Named("github"), [Forge.AzureDevOps] = new Named("azure-devops") },
             new Dictionary<Forge, IPullRequestForgeGateway>());
 
-        Assert.Equal("github", routes.ContractAt(OnGitHub)!.Content);
-        Assert.Equal("azure-devops", routes.ContractAt(OnAzureDevOps)!.Content);
+        Assert.Equal("github", (await routes.ContractAtAsync(OnGitHub, TestContext.Current.CancellationToken))!.Content);
+        Assert.Equal("azure-devops", (await routes.ContractAtAsync(OnAzureDevOps, TestContext.Current.CancellationToken))!.Content);
     }
 
     [Fact]
@@ -75,7 +75,7 @@ public sealed class ForgeRoutesTests
             new Dictionary<Forge, IRepositoryContractsGateway> { [Forge.GitHub] = new Named("github") },
             new Dictionary<Forge, IPullRequestForgeGateway> { [Forge.GitHub] = new Opening("https://github.example/1") });
 
-        Assert.Equal(Forge.AzureDevOps, Assert.Throws<RepositoryUnavailableException>(() => routes.ContractAt(OnAzureDevOps)).Forge);
+        Assert.Equal(Forge.AzureDevOps, (await Assert.ThrowsAsync<RepositoryUnavailableException>(() => routes.ContractAtAsync(OnAzureDevOps, TestContext.Current.CancellationToken).AsTask())).Forge);
         Assert.Equal(Forge.AzureDevOps, (await Assert.ThrowsAsync<ForgeUnavailableException>(
             async () => await routes.OpenAsync(Delivery(RepositoryBranch.Of(Forge.AzureDevOps, "contoso/Payments/order-api", "main")), TestContext.Current.CancellationToken))).Forge);
     }
@@ -92,9 +92,7 @@ public sealed class ForgeRoutesTests
     private sealed class Named(string content) : IRepositoryContractsGateway
     {
         public ValueTask<ContractDocument?> ContractAtAsync(ContractLocation location, CancellationToken cancellationToken) =>
-            ValueTask.FromResult<ContractDocument?>(ContractAt(location));
-
-        public ContractDocument? ContractAt(ContractLocation location) => new(location.Path.Value, content);
+            ValueTask.FromResult<ContractDocument?>(new ContractDocument(location.Path.Value, content));
     }
 
     private sealed class Opening(string address) : IPullRequestForgeGateway

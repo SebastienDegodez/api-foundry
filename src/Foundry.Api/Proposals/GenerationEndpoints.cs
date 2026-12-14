@@ -40,7 +40,7 @@ internal static class GenerationEndpoints
             return Created(id, await ProposalEndpoints.Review(retrieve, new ProposalId(id), asking, context.RequestAborted));
         });
         proposals.MapPost("/scenarios", async (HttpContext context, CallerTeamSpace caller, RetrieveChangeableImportedContractUseCase imported,
-            ProposeScenarioExamplesUseCase propose, SubmitProposalUseCase submit, TraceScenariosUseCase trace, RetrieveProposalUseCase retrieve, IHostApplicationLifetime lifetime) =>
+            ProposeScenarioExamplesUseCase propose, [AsParameters] SubmittedProposal proposal, TraceScenariosUseCase trace, IHostApplicationLifetime lifetime) =>
         {
             if (await MultipartFormOf(context.Request) is not { } form)
             {
@@ -52,9 +52,9 @@ internal static class GenerationEndpoints
             var contract = await ScenarioContracts.ToChangeAsync(form, asking.TeamSpace, imported, context.RequestAborted);
             var features = await ScenarioUploads.DocumentsAsync(form.Files.GetFiles("features"), [.. form["featurePaths"].Select(path => path ?? string.Empty)], context.RequestAborted);
             var draft = await propose.HandleAsync(new GenerateExamplesFromScenariosQuery(id, asking.TeamSpace, contract, [.. features]), context.RequestAborted);
-            await submit.HandleAsync(draft.Submission, lifetime.ApplicationStopping);
+            await proposal.Submit.HandleAsync(draft.Submission, lifetime.ApplicationStopping);
             var coverage = await trace.TraceAsync(new TraceScenariosQuery(asking.TeamSpace, contract, [.. features]), context.RequestAborted);
-            return Created(id, new ScenarioProposalView(await ProposalEndpoints.Review(retrieve, new ProposalId(id), asking, context.RequestAborted), ScenarioProposalView.ScenarioCoverageView.Of(coverage)));
+            return Created(id, new ScenarioProposalView(await ProposalEndpoints.Review(proposal.Retrieve, new ProposalId(id), asking, context.RequestAborted), ScenarioProposalView.ScenarioCoverageView.Of(coverage)));
         });
         proposals.MapPost("/repository", async (HttpContext context, CallerTeamSpace caller, FillExampleGapsUseCase fill, ProposeRepositoryContractExamplesUseCase propose, SubmitProposalUseCase submit, RetrieveProposalUseCase retrieve, IHostApplicationLifetime lifetime) =>
         {
@@ -115,3 +115,6 @@ internal static class GenerationEndpoints
     private static AiRegeneration Regeneration(IFormCollection form) =>
         bool.TryParse(form["regenerateAi"].ToString(), out var regenerate) && regenerate ? AiRegeneration.Requested : AiRegeneration.NotRequested;
 }
+
+/// <summary>The submission of a drafted proposal and the reading of it as reviewed.</summary>
+internal sealed record SubmittedProposal(SubmitProposalUseCase Submit, RetrieveProposalUseCase Retrieve);

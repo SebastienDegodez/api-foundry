@@ -14,7 +14,7 @@ internal static class DesignAdapterChecks
     public static async Task<Task> Run(string root)
     {
         var pastry = new ContractDocument("api-pastry-2.0.yaml", Repository.Read(root, "tests/Resources/reference/delivery-checks/api-pastry-2.0.yaml"));
-        var contract = new OpenApiContractReader().Read(pastry);
+        var contract = await new OpenApiContractReader().ReadAsync(pastry, SpikeToken.Token);
         var resolution = ValueResolution.Of(new Seed("4211"), ExamplesMode.Complete, ValueLanguage.French, new DigestDrawSource());
         var written = await new YamlApiExamplesWriter().WriteAsync(contract.Api, ExampleDesigner.Standard().Design(contract, resolution).Examples, SpikeToken.Token);
         Assert.That(written.Contains("GET /pastry/{name}:", StringComparison.Ordinal) && written.Contains("status: \"200\"", StringComparison.Ordinal), "examples file not written: " + written);
@@ -22,7 +22,7 @@ internal static class DesignAdapterChecks
         var hostile = new ContractDocument("F.yaml", Repository.Read(root, "tests/Resources/openapi/hostile/F.yaml").Replace("${server}", "http://127.0.0.1:1", StringComparison.Ordinal));
         try
         {
-            new OpenApiContractReader().Read(hostile);
+            await new OpenApiContractReader().ReadAsync(hostile, SpikeToken.Token);
             throw new InvalidOperationException("a hostile contract was read");
         }
         catch (ContractNotSupportedException)

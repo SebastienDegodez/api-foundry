@@ -20,9 +20,9 @@ public sealed class ListContractSourcesUseCase(
     IPrimarySources primary,
     IContractShapes shapes)
 {
-    public ContractSourceListViewModel List(TeamSpaceId teamSpaceId)
+    public async Task<ContractSourceListViewModel> ListAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
-        var listed = contracts.Of(teamSpaceId);
+        var listed = await contracts.OfAsync(teamSpaceId, cancellationToken);
         var designated = primary.Of(teamSpaceId).Identifier;
         var byApi = new OrderedDictionary<ApiIdentity, List<Copy>>();
         foreach (var copy in listed.Contracts.Where(contract => contract.Owner.Admits(teamSpaceId)).Select(Outlined).OfType<Copy>())

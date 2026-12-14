@@ -141,25 +141,25 @@ public abstract class StoresContractTests : IDisposable
     }
 
     [Fact]
-    public void Audits_are_replaced_by_source_and_keep_the_repository_until_git_answers_again()
+    public async Task Audits_are_replaced_by_source_and_keep_the_repository_until_git_answers_again()
     {
         var stores = Start();
-        stores.Audits.Replace(Payments, SourceKind.Git, Former, [Audited(SourceKind.Git, "order.yaml")]);
-        stores.Audits.Replace(Payments, SourceKind.Microcks, null, [Audited(SourceKind.Microcks, "Order API-1.0.yaml")]);
-        stores.Audits.Replace(Claims, SourceKind.File, null, [Audited(SourceKind.File, "claims.yaml")]);
+        await stores.Audits.ReplaceAsync(Payments, SourceKind.Git, Former, [Audited(SourceKind.Git, "order.yaml")], TestContext.Current.CancellationToken);
+        await stores.Audits.ReplaceAsync(Payments, SourceKind.Microcks, null, [Audited(SourceKind.Microcks, "Order API-1.0.yaml")], TestContext.Current.CancellationToken);
+        await stores.Audits.ReplaceAsync(Claims, SourceKind.File, null, [Audited(SourceKind.File, "claims.yaml")], TestContext.Current.CancellationToken);
 
-        Assert.Equal(Former, Start().Audits.Kept(Payments).ReadFrom);
-        Assert.Equal(["git:order.yaml", "microcks:Order API-1.0.yaml"], Keys(Payments));
+        Assert.Equal(Former, (await Start().Audits.KeptAsync(Payments, TestContext.Current.CancellationToken)).ReadFrom);
+        Assert.Equal(["git:order.yaml", "microcks:Order API-1.0.yaml"], await KeysAsync(Payments));
 
         var payment = Audited(SourceKind.Git, "acme-payments.yaml");
-        Start().Audits.Replace(Payments, SourceKind.Git, Declared, [payment]);
+        await Start().Audits.ReplaceAsync(Payments, SourceKind.Git, Declared, [payment], TestContext.Current.CancellationToken);
 
-        var kept = Start().Audits.Kept(Payments);
+        var kept = await Start().Audits.KeptAsync(Payments, TestContext.Current.CancellationToken);
         Assert.Equal(Declared, kept.ReadFrom);
-        Assert.Equal(["microcks:Order API-1.0.yaml", "git:acme-payments.yaml"], Keys(Payments));
+        Assert.Equal(["microcks:Order API-1.0.yaml", "git:acme-payments.yaml"], await KeysAsync(Payments));
         Assert.Equal(payment, kept.Audits[^1]);
-        Assert.Equal(["file:claims.yaml"], Keys(Claims));
-        Assert.Equal(new AuditsKept([], null), Start().Audits.Kept(new TeamSpaceId("orders-team")));
+        Assert.Equal(["file:claims.yaml"], await KeysAsync(Claims));
+        Assert.Equal(new AuditsKept([], null), await Start().Audits.KeptAsync(new TeamSpaceId("orders-team"), TestContext.Current.CancellationToken));
     }
 
     public void Dispose()
@@ -179,7 +179,8 @@ public abstract class StoresContractTests : IDisposable
             provider.GetRequiredService<IContractAuditsGateway>());
     }
 
-    private List<string> Keys(TeamSpaceId teamSpace) => [.. Start().Audits.Kept(teamSpace).Audits.Select(audit => audit.Key())];
+    private async Task<List<string>> KeysAsync(TeamSpaceId teamSpace) =>
+        [.. (await Start().Audits.KeptAsync(teamSpace, TestContext.Current.CancellationToken)).Audits.Select(audit => audit.Key())];
 
     private static ContractChangeDelivered Change(ContractChange change, string number, DateTimeOffset at) =>
         new(new ChangedContract(change, new DocumentPath("apis/acme-payments.yaml")),

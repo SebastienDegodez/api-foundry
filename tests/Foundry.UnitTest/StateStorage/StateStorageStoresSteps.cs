@@ -86,7 +86,7 @@ public sealed partial class StateStorageSteps
     }
 
     [Given(Prefix + "l'audit du " + Date + " à " + Time + " du fichier (\\S+) d'([a-z-]+) ([0-9.]+), avec les constats des règles de Foundry$")]
-    public void TheSameAudit(string teamSpace, string fileMode, string sqliteMode, string date, string time, string file, string api, string version)
+    public async Task TheSameAudit(string teamSpace, string fileMode, string sqliteMode, string date, string time, string file, string api, string version)
     {
         var outline = new YamlContractOutlines().Outline(AuditedDocument);
         var audited = new ContractAudited(
@@ -95,7 +95,7 @@ public sealed partial class StateStorageSteps
         Assert.NotEmpty(audited.Audit.Report.Findings.Values);
         foreach (var stores in BothModes(teamSpace, fileMode, sqliteMode))
         {
-            stores.Audits.Replace(team, SourceKind.File, null, [audited]);
+            await stores.Audits.ReplaceAsync(team, SourceKind.File, null, [audited], TestContext.Current.CancellationToken);
         }
     }
 
@@ -139,7 +139,7 @@ public sealed partial class StateStorageSteps
         "les exemples livrés" => Json(await new ListDeliveredExamplesUseCase(stores.DeliveredExamples, stores.MicrocksReadings, TimeSpan.FromHours(1), clock)
             .HandleAsync(new ListDeliveredExamplesQuery(teamSpace), TestContext.Current.CancellationToken)),
         "les décisions de chemins" => PathDecisionsReading(await PathPatternsOver(stores.PathDecisions).ListAsync(teamSpace, TestContext.Current.CancellationToken)),
-        _ => AuditsReading(stores.Audits, teamSpace),
+        _ => await AuditsReading(stores.Audits, teamSpace),
     };
 
     private static ListPathPatternsUseCase PathPatternsOver(IPathDecisionJournalGateway journal)
@@ -164,15 +164,15 @@ public sealed partial class StateStorageSteps
         } + " by " + decided.Stamp.Decider.Name + " at " + decided.Stamp.DecidedAt.ToString("O", CultureInfo.InvariantCulture)));
 
     /// <summary>The audits listed, then each one retrieved whole, with its findings.</summary>
-    private static string AuditsReading(IContractAuditsGateway audits, TeamSpaceId teamSpace)
+    private static async Task<string> AuditsReading(IContractAuditsGateway audits, TeamSpaceId teamSpace)
     {
         var sources = new InMemorySources();
         var ownership = new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader());
         var owned = new OwnedAuditSourceReader(audits, ownership,
             new TeamDeclaredRepositories(new TeamSpaceContracts(sources)), new TeamPrimarySources(new TeamSpacePrimarySources(new GitIsPrimary())));
-        var listed = new ListContractAuditsUseCase(owned).List(teamSpace);
+        var listed = await new ListContractAuditsUseCase(owned).ListAsync(teamSpace, TestContext.Current.CancellationToken);
         var retrieve = new RetrieveContractAuditUseCase(owned);
-        return Json(listed) + '\n' + string.Join('\n', listed.Contracts.Select(contract => Json(retrieve.Retrieve(teamSpace, contract.Key))));
+        return Json(listed) + '\n' + string.Join('\n', await Task.WhenAll(listed.Contracts.Select(async contract => Json(await retrieve.RetrieveAsync(teamSpace, contract.Key, TestContext.Current.CancellationToken)))));
     }
 
     private static ContractChangeDelivered Change(ContractChange change, string file, string number, string author, DateTimeOffset at) =>

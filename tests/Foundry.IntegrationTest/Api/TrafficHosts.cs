@@ -46,9 +46,9 @@ public class TrafficSourcesHost : TrafficHost
 
         /// <summary>Its REST APIs: the double serves no Events nor GraphQL API.</summary>
 
-        public IReadOnlyList<ImportedApi> ImportedApis() => [];
+        public static IReadOnlyList<ImportedApi> ImportedApis() => [];
 
-        public ContractDocument? ContractOf(ApiIdentity api) => null;
+        public static ContractDocument? ContractOf(ApiIdentity api) => null;
     }
 }
 

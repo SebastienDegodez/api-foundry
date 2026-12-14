@@ -20,7 +20,7 @@ public sealed class ImportHarFileUseCase(IRecordingReaderGateway reader, IApiHos
     public async ValueTask<HarImportReport> ImportAsync(TeamSpaceId teamSpaceId, ReadOnlyMemory<byte> file, CancellationToken cancellationToken)
     {
         var recording = await reader.RecordingAsync(file, cancellationToken);
-        var served = hosts.ServedTo(teamSpaceId);
+        var served = await hosts.ServedToAsync(teamSpaceId, cancellationToken);
         var exposed = recording.ExposedCredentials(served);
         if (exposed.Any)
         {

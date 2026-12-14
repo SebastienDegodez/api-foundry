@@ -15,9 +15,8 @@ namespace Foundry.Infrastructure.Catalogue;
 internal sealed class PublishedContractTexts(IDesignImportedContractTexts texts, IContractOperations descriptions)
     : IApiContractTextsGateway
 {
-    /// <summary>Pure: the published query is read in memory, nothing is awaited.</summary>
-    public ValueTask<ImportedContractText?> TextOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(texts.TextOf(api) is { } published ? new ImportedContractText(published.Artifact, published.Content) : null);
+    public async ValueTask<ImportedContractText?> TextOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        await texts.TextOfAsync(api, cancellationToken) is { } published ? new ImportedContractText(published.Artifact, published.Content) : null;
 
     /// <summary>Pure: the published query is read in memory, nothing is awaited.</summary>
     public ValueTask<CatalogueOperationDescription?> OperationsAsync(string content, CancellationToken cancellationToken) =>
