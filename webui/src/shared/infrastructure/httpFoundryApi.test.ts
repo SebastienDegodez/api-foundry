@@ -17,6 +17,11 @@ function fakeFetch(status: number, body: unknown, calls: Call[] = []): typeof fe
   }) as unknown as typeof fetch;
 }
 
+// A refusal as Foundry answers it: an RFC 9457 problem with the reason and its parameters.
+function aProblem(status: number, detail: string, reason: string, parameters: string[]) {
+  return { title: 'Conflict', status, detail, reason, parameters };
+}
+
 describe('the HTTP adapter of Foundry', () => {
   it('asks each resource in the language of the person, with the bearer token of the session', async () => {
     const calls: Call[] = [];
@@ -34,18 +39,18 @@ describe('the HTTP adapter of Foundry', () => {
     expect(calls.map(call => call.url)).toEqual(['http://foundry/api/messages', 'http://foundry/api/decisions',
       'http://foundry/api/contract-changes', 'http://foundry/api/microcks/apis', 'http://foundry/api/proposals/open', 'http://foundry/api/traffic/coverage',
       'http://foundry/api/traffic/counts', 'http://foundry/api/proposals/a%20b%2Fc/coverage']);
-    expect(calls[0]?.headers).toEqual({ Accept: 'application/json', 'Accept-Language': 'fr', Authorization: 'Bearer abc' });
+    expect(calls[0]?.headers).toEqual({ Accept: 'application/json, application/problem+json', 'Accept-Language': 'fr', Authorization: 'Bearer abc' });
   });
 
   it('sends no authorization without a session', async () => {
     const calls: Call[] = [];
     await httpFoundryApi({ base: '', language: () => 'en', fetch: fakeFetch(200, {}, calls) }).messages();
-    expect(calls[0]?.headers).toEqual({ Accept: 'application/json', 'Accept-Language': 'en' });
+    expect(calls[0]?.headers).toEqual({ Accept: 'application/json, application/problem+json', 'Accept-Language': 'en' });
   });
 
-  it('throws the refusal with its message, reason and parameters', async () => {
+  it('throws the refusal with the detail, reason and parameters of its problem', async () => {
     const api = httpFoundryApi({ base: '', language: () => 'en',
-      fetch: fakeFetch(409, { message: 'Nope', reason: 'proposal.closed', parameters: ['p1'] }) });
+      fetch: fakeFetch(409, aProblem(409, 'Nope', 'proposal.closed', ['p1'])) });
     const refusal = await api.decisions().catch((error: unknown) => error);
     expect(refusal).toBeInstanceOf(FoundryRefusal);
     expect(refusal).toMatchObject({ message: 'Nope', reason: 'proposal.closed', parameters: ['p1'] });
@@ -55,6 +60,12 @@ describe('the HTTP adapter of Foundry', () => {
     const broken = (async () => ({ ok: false, statusText: 'Bad Gateway', json: async () => { throw new Error('html'); } })) as unknown as typeof fetch;
     const refusal = await httpFoundryApi({ base: '', language: () => 'en', fetch: broken }).decisions().catch((e: unknown) => e);
     expect(refusal).toMatchObject({ message: 'Bad Gateway', parameters: [] });
+  });
+
+  it('falls back to the status text for a problem without detail', async () => {
+    const api = httpFoundryApi({ base: '', language: () => 'en', fetch: fakeFetch(409, { title: 'Conflict', status: 409 }) });
+    const refusal = await api.decisions().catch((error: unknown) => error);
+    expect(refusal).toMatchObject({ message: 'Conflict', reason: undefined, parameters: [] });
   });
 });
 
@@ -158,12 +169,12 @@ describe('the paths and forms of the Generate screen', () => {
     const sent: Sent[] = [];
     await httpFoundryApi({ base: '', language: () => 'fr', token: async () => 'abc', fetch: recordingFetch({}, sent) })
       .generate({ kind: 'imported', name: 'A', version: '1' }, [], false);
-    expect(sent[0]?.headers).toEqual({ Accept: 'application/json', 'Accept-Language': 'fr', Authorization: 'Bearer abc' });
+    expect(sent[0]?.headers).toEqual({ Accept: 'application/json, application/problem+json', 'Accept-Language': 'fr', Authorization: 'Bearer abc' });
   });
 
   it('throws the refusal of a form with its reason, to write it again in another language', async () => {
     const refusing = httpFoundryApi({ base: '', language: () => 'en',
-      fetch: fakeFetch(403, { message: 'Not yours', reason: 'ApiOwnedByAnotherTeam', parameters: ['Order API 1.3', 'shipping-team'] }) });
+      fetch: fakeFetch(403, aProblem(403, 'Not yours', 'ApiOwnedByAnotherTeam', ['Order API 1.3', 'shipping-team'])) });
     const refusal = await refusing.generate({ kind: 'imported', name: 'Order API', version: '1.3' }, [], false)
       .catch((error: unknown) => error);
     expect(refusal).toBeInstanceOf(FoundryRefusal);
@@ -235,7 +246,7 @@ describe('the Review resources of the HTTP adapter', () => {
     expect(sent.url).toBe('http://foundry/api/proposals/p1/items/accept');
     expect(sent.method).toBe('POST');
     expect(sent.json).toEqual(item);
-    expect(sent.headers).toEqual({ Accept: 'application/json', 'Accept-Language': 'fr', Authorization: 'Bearer abc', 'Content-Type': 'application/json' });
+    expect(sent.headers).toEqual({ Accept: 'application/json, application/problem+json', 'Accept-Language': 'fr', Authorization: 'Bearer abc', 'Content-Type': 'application/json' });
   });
 
   it('rejects an item with its reason', async () => {
@@ -411,7 +422,7 @@ describe('the resources of the Sources screen', () => {
     const sent = await asked(api => api.importHar(file));
     expect(sent).toMatchObject({ url: 'http://foundry/api/traffic/har', method: 'POST', body: file });
     expect(sent.headers).toEqual({
-      Accept: 'application/json', 'Accept-Language': 'fr', Authorization: 'Bearer abc', 'Content-Type': 'application/octet-stream'
+      Accept: 'application/json, application/problem+json', 'Accept-Language': 'fr', Authorization: 'Bearer abc', 'Content-Type': 'application/octet-stream'
     });
   });
 
@@ -564,7 +575,7 @@ describe('the paths and forms of the Workflows screen', () => {
       sent.push({ url, method: init?.method, body: init?.body, headers: init?.headers ?? {} });
       return {
         ok: status === 200, status, statusText: 'Conflict',
-        json: async () => ({ message: 'outdated', reason: 'ScenarioWorkflowOutdated', parameters: ['payer'] }),
+        json: async () => aProblem(409, 'outdated', 'ScenarioWorkflowOutdated', ['payer']),
         text: async () => 'arazzo: 1.0.1',
         headers: { get: () => 'attachment; filename="payer-une-commande.arazzo.yaml"' }
       };

@@ -41,10 +41,10 @@ paths:
         "404":
           description: "answer"
           content:
-            application/json:
+            application/problem+json:
               examples:
                 "p-missing":
-                  value: {"reason": "ProposalNotFound", "message": "Proposal p-missing not found"}
+                  value: {"title": "Not Found", "status": 404, "detail": "Proposal p-missing not found", "reason": "ProposalNotFound", "parameters": []}
         "401":
           description: "answer"
           content:
@@ -141,10 +141,10 @@ paths:
         "409":
           description: "answer"
           content:
-            application/json:
+            application/problem+json:
               examples:
                 "p-merged":
-                  value: {"reason": "ProposalAlreadyApproved", "message": "The proposal p-merged is already approved"}
+                  value: {"title": "Conflict", "status": 409, "detail": "The proposal p-merged is already approved", "reason": "ProposalAlreadyApproved", "parameters": []}
   "/api/proposals/{id}/approval":
     post:
       operationId: "post_api_proposals_id_approval"
@@ -170,10 +170,10 @@ paths:
         "409":
           description: "answer"
           content:
-            application/json:
+            application/problem+json:
               examples:
                 "p-merged":
-                  value: {"reason": "ItemsPending", "message": "Decide on every item first"}
+                  value: {"title": "Conflict", "status": 409, "detail": "Decide on every item first", "reason": "ItemsPending", "parameters": []}
   "/api/proposals/{id}/archive":
     get:
       operationId: "get_api_proposals_id_archive"
@@ -199,10 +199,10 @@ paths:
         "409":
           description: "answer"
           content:
-            application/json:
+            application/problem+json:
               examples:
                 "p-merged":
-                  value: {"reason": "ProposalNotApproved", "message": "The proposal p-merged is not approved"}
+                  value: {"title": "Conflict", "status": 409, "detail": "The proposal p-merged is not approved", "reason": "ProposalNotApproved", "parameters": []}
   "/api/proposals/{id}/preview":
     get:
       operationId: "get_api_proposals_id_preview"
@@ -279,10 +279,10 @@ paths:
         "404":
           description: "answer"
           content:
-            application/json:
+            application/problem+json:
               examples:
                 "p-missing":
-                  value: {"reason": "NotFound", "message": "no automatic merge here"}
+                  value: {"title": "Not Found", "status": 404, "detail": "no automatic merge here", "reason": "NotFound", "parameters": []}
   "/api/proposals/{id}/pull-request-description":
     get:
       operationId: "get_api_proposals_id_pull-request-description"
@@ -356,10 +356,10 @@ paths:
         "409":
           description: "answer"
           content:
-            application/json:
+            application/problem+json:
               examples:
                 "p-blocked":
-                  value: {"reason": "DeliveryBlocked", "message": "Delivery blocked by a failed check"}
+                  value: {"title": "Conflict", "status": 409, "detail": "Delivery blocked by a failed check", "reason": "DeliveryBlocked", "parameters": []}
   "/api/traffic/har":
     post:
       operationId: "post_api_traffic_har"
@@ -387,10 +387,10 @@ paths:
         "422":
           description: "answer"
           content:
-            application/json:
+            application/problem+json:
               examples:
                 "refused":
-                  value: {"reason": "HarCarriesCredentials", "message": "The HAR file holds a credential in a header"}
+                  value: {"title": "Unprocessable Entity", "status": 422, "detail": "The HAR file holds a credential in a header", "reason": "HarCarriesCredentials", "parameters": []}
   "/api/traffic/divergences":
     get:
       operationId: "get_api_traffic_divergences"
@@ -414,10 +414,10 @@ paths:
         "403":
           description: "answer"
           content:
-            application/json:
+            application/problem+json:
               examples:
                 "denied":
-                  value: {"reason": "NotAllowed", "message": "You do not belong to this team space"}
+                  value: {"title": "Forbidden", "status": 403, "detail": "You do not belong to this team space", "reason": "NotAllowed", "parameters": []}
   "/api/workflows/traffic":
     post:
       operationId: "post_api_workflows_traffic"
@@ -446,10 +446,10 @@ paths:
         "409":
           description: "answer"
           content:
-            application/json:
+            application/problem+json:
               examples:
                 "refused":
-                  value: {"reason": "TrafficMissing", "message": "No traffic observed for this contract"}
+                  value: {"title": "Conflict", "status": 409, "detail": "No traffic observed for this contract", "reason": "TrafficMissing", "parameters": []}
   "/api/workflows/traffic/file":
     post:
       operationId: "post_api_workflows_traffic_file"
@@ -524,10 +524,10 @@ paths:
         "422":
           description: "answer"
           content:
-            application/json:
+            application/problem+json:
               examples:
                 "microcks:Order API-1.3.yaml":
-                  value: {"reason": "SecondarySource", "message": "A secondary source cannot be corrected"}
+                  value: {"title": "Unprocessable Entity", "status": 422, "detail": "A secondary source cannot be corrected", "reason": "SecondarySource", "parameters": []}
   "/api/audits/correction/pull-request":
     post:
       operationId: "post_api_audits_correction_pull-request"
@@ -553,7 +553,7 @@ paths:
         "409":
           description: "answer"
           content:
-            application/json:
+            application/problem+json:
               examples:
                 "git:changed.yaml":
-                  value: {"reason": "CorrectionChanged", "message": "The correction changed since its preview"}
+                  value: {"title": "Conflict", "status": 409, "detail": "The correction changed since its preview", "reason": "CorrectionChanged", "parameters": []}

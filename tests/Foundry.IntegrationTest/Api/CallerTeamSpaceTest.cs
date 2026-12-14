@@ -7,7 +7,7 @@ namespace Foundry.IntegrationTest.Api;
 /// <summary>
 /// The team space of a request (§11 Isolation, PRD H12): the caller's <c>groups</c> are their team spaces, the
 /// <c>Foundry-Team-Space</c> header names the one they work in, else their only one; the administrators' group is never
-/// a team space. A refusal answers the <c>Refusal</c> JSON (reason, message in the request's language, parameters).
+/// a team space. A refusal answers an RFC 9457 problem (status, title, detail in the request's language, reason, parameters).
 /// </summary>
 public sealed class CallerTeamSpaceTest(FoundryHost host) : IClassFixture<FoundryHost>
 {
@@ -45,7 +45,7 @@ public sealed class CallerTeamSpaceTest(FoundryHost host) : IClassFixture<Foundr
         using var response = await Get("payments-team, claims-team, seedless-team");
 
         await AssertRefusal(response, HttpStatusCode.BadRequest,
-            """{"reason":"TeamSpaceNotChosen","message":"choose your team space with the Foundry-Team-Space header","parameters":["Foundry-Team-Space"]}""");
+            """{"title":"Bad Request","status":400,"detail":"choose your team space with the Foundry-Team-Space header","reason":"TeamSpaceNotChosen","parameters":["Foundry-Team-Space"]}""");
     }
 
     [Fact]
@@ -54,7 +54,7 @@ public sealed class CallerTeamSpaceTest(FoundryHost host) : IClassFixture<Foundr
         using var response = await Get("payments-team, claims-team", "orders-team");
 
         await AssertRefusal(response, HttpStatusCode.Forbidden,
-            """{"reason":"NotATeamSpaceMember","message":"you are not a member of team space orders-team","parameters":["orders-team"]}""");
+            """{"title":"Forbidden","status":403,"detail":"you are not a member of team space orders-team","reason":"NotATeamSpaceMember","parameters":["orders-team"]}""");
     }
 
     [Fact]
@@ -83,7 +83,7 @@ public sealed class CallerTeamSpaceTest(FoundryHost host) : IClassFixture<Foundr
         using var response = await Get("payments-team, claims-team", "orders-team", "de-DE, fr;q=0.8, en;q=0.5");
 
         await AssertRefusal(response, HttpStatusCode.Forbidden,
-            """{"reason":"NotATeamSpaceMember","message":"vous n'êtes pas membre de l'espace orders-team","parameters":["orders-team"]}""");
+            """{"title":"Forbidden","status":403,"detail":"vous n'êtes pas membre de l'espace orders-team","reason":"NotATeamSpaceMember","parameters":["orders-team"]}""");
     }
 
     private async Task<HttpResponseMessage> Get(string? groups, string? teamSpace = null, string? languages = null)
@@ -114,7 +114,7 @@ public sealed class CallerTeamSpaceTest(FoundryHost host) : IClassFixture<Foundr
     private static async Task AssertRefusal(HttpResponseMessage response, HttpStatusCode status, string json)
     {
         Assert.Equal(status, response.StatusCode);
-        Assert.Equal("application/json", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
         Assert.Equal(json, await response.Content.ReadAsStringAsync(TestContext.Current.CancellationToken));
     }
 }

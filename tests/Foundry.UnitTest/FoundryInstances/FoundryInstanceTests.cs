@@ -65,9 +65,9 @@ public sealed class FoundryInstanceTests : IDisposable
     }
 
     [Fact]
-    public void An_answer_outside_2xx_is_a_refusal_with_its_reason_and_message()
+    public void An_answer_outside_2xx_is_a_refusal_with_the_reason_and_the_detail_of_its_problem()
     {
-        using var server = new Recorder(409, "{\"reason\":\"ProposalAlreadyApproved\",\"message\":\"Déjà approuvée\"}");
+        using var server = new Recorder(409, "{\"title\":\"Conflict\",\"status\":409,\"detail\":\"Déjà approuvée\",\"reason\":\"ProposalAlreadyApproved\",\"parameters\":[\"p-1\"]}");
         using var instance = FoundryInstance.At(server.Address, null, null, "fr", new CommandFiles(work));
 
         var refusal = Assert.Throws<FoundryRefusedException>(() => instance.Approve("p-1"));

@@ -41,7 +41,7 @@ public sealed class MicrocksContractsApiTest(SharedInfrastructure infrastructure
         Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
         var refusal = await ContractApiTest.Body(response);
         Assert.Equal("ImportedApiNotFound", refusal.GetProperty("reason").GetString());
-        Assert.Equal("no API Shipping API 4.0 imported in Microcks", refusal.GetProperty("message").GetString());
+        Assert.Equal("no API Shipping API 4.0 imported in Microcks", refusal.GetProperty("detail").GetString());
     }
 
     [Fact]
