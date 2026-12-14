@@ -16,40 +16,40 @@ internal static class ProposalEndpoints
     {
         proposals.MapGet("/{id}", (string id, HttpContext context, CallerTeamSpace caller, RetrieveProposalUseCase retrieve, CancellationToken cancellation) =>
             Review(retrieve, new ProposalId(id), ProposalCaller.Of(context, caller), cancellation));
-        proposals.MapPost("/{id}/items/accept", async (string id, ItemDecision? decision, HttpContext context, CallerTeamSpace caller, AcceptItemUseCase accept, RetrieveProposalUseCase retrieve, CancellationToken cancellation) =>
+        proposals.MapPost("/{id}/items/accept", async (string id, ItemDecision? decision, HttpContext context, CallerTeamSpace caller, AcceptItemUseCase accept, RetrieveProposalUseCase retrieve, IHostApplicationLifetime lifetime) =>
         {
             var asking = ProposalCaller.Of(context, caller);
-            await accept.HandleAsync(new AcceptItemCommand(new ProposalId(id), asking.TeamSpace, ItemDecision.KeyOf(decision), asking.Reviewer), cancellation);
-            return await Review(retrieve, new ProposalId(id), asking, cancellation);
+            await accept.HandleAsync(new AcceptItemCommand(new ProposalId(id), asking.TeamSpace, ItemDecision.KeyOf(decision), asking.Reviewer), lifetime.ApplicationStopping);
+            return await Review(retrieve, new ProposalId(id), asking, context.RequestAborted);
         });
-        proposals.MapPost("/{id}/items/reject", async (string id, ItemDecision? decision, HttpContext context, CallerTeamSpace caller, RejectItemUseCase reject, RetrieveProposalUseCase retrieve, CancellationToken cancellation) =>
+        proposals.MapPost("/{id}/items/reject", async (string id, ItemDecision? decision, HttpContext context, CallerTeamSpace caller, RejectItemUseCase reject, RetrieveProposalUseCase retrieve, IHostApplicationLifetime lifetime) =>
         {
             var asking = ProposalCaller.Of(context, caller);
-            await reject.HandleAsync(new RejectItemCommand(new ProposalId(id), asking.TeamSpace, ItemDecision.KeyOf(decision), asking.Reviewer, decision!.DecisionReason()), cancellation);
-            return await Review(retrieve, new ProposalId(id), asking, cancellation);
+            await reject.HandleAsync(new RejectItemCommand(new ProposalId(id), asking.TeamSpace, ItemDecision.KeyOf(decision), asking.Reviewer, decision!.DecisionReason()), lifetime.ApplicationStopping);
+            return await Review(retrieve, new ProposalId(id), asking, context.RequestAborted);
         });
         proposals.MapPost("/{id}/items/cancel-acceptance", async (string id, ItemDecision? decision, HttpContext context, CallerTeamSpace caller,
-            CancelAutomaticAcceptanceUseCase cancel, RetrieveProposalUseCase retrieve, RetrieveWithdrawalUseCase withdrawals, CancellationToken cancellation) =>
+            CancelAutomaticAcceptanceUseCase cancel, RetrieveProposalUseCase retrieve, RetrieveWithdrawalUseCase withdrawals) =>
         {
             var asking = ProposalCaller.Of(context, caller);
             var withdrawalId = new ProposalId(Guid.NewGuid().ToString());
             cancel.Handle(new CancelAutomaticAcceptanceCommand(new ProposalId(id), asking.TeamSpace, ItemDecision.KeyOf(decision), asking.Reviewer,
                 withdrawalId));
             var withdrawal = withdrawals.Handle(new RetrieveWithdrawalQuery(asking.TeamSpace, withdrawalId));
-            return new CancellationView(await Review(retrieve, new ProposalId(id), asking, cancellation), withdrawal?.Value);
+            return new CancellationView(await Review(retrieve, new ProposalId(id), asking, context.RequestAborted), withdrawal?.Value);
         });
-        proposals.MapPost("/{id}/items/correct", async (string id, ItemCorrection? correction, HttpContext context, CallerTeamSpace caller, CorrectItemUseCase correct, RetrieveProposalUseCase retrieve, CancellationToken cancellation) =>
+        proposals.MapPost("/{id}/items/correct", async (string id, ItemCorrection? correction, HttpContext context, CallerTeamSpace caller, CorrectItemUseCase correct, RetrieveProposalUseCase retrieve, IHostApplicationLifetime lifetime) =>
         {
             var asking = ProposalCaller.Of(context, caller);
             var corrected = ItemCorrection.Of(correction);
-            await correct.HandleAsync(new CorrectItemCommand(new ProposalId(id), asking.TeamSpace, ItemDecision.KeyOf(correction!.Item()), asking.Reviewer, corrected), cancellation);
-            return await Review(retrieve, new ProposalId(id), asking, cancellation);
+            await correct.HandleAsync(new CorrectItemCommand(new ProposalId(id), asking.TeamSpace, ItemDecision.KeyOf(correction!.Item()), asking.Reviewer, corrected), lifetime.ApplicationStopping);
+            return await Review(retrieve, new ProposalId(id), asking, context.RequestAborted);
         });
-        proposals.MapPost("/{id}/approval", async (string id, HttpContext context, CallerTeamSpace caller, ApproveProposalUseCase approve, RetrieveProposalUseCase retrieve, CancellationToken cancellation) =>
+        proposals.MapPost("/{id}/approval", async (string id, HttpContext context, CallerTeamSpace caller, ApproveProposalUseCase approve, RetrieveProposalUseCase retrieve, IHostApplicationLifetime lifetime) =>
         {
             var asking = ProposalCaller.Of(context, caller);
-            await approve.HandleAsync(new ApproveProposalCommand(new ProposalId(id), asking.TeamSpace), cancellation);
-            return await Review(retrieve, new ProposalId(id), asking, cancellation);
+            await approve.HandleAsync(new ApproveProposalCommand(new ProposalId(id), asking.TeamSpace), lifetime.ApplicationStopping);
+            return await Review(retrieve, new ProposalId(id), asking, context.RequestAborted);
         });
         proposals.MapGet("/{id}/archive", async (string id, HttpContext context, CallerTeamSpace caller, DownloadExamplesArchiveUseCase download, CancellationToken cancellation) =>
         {

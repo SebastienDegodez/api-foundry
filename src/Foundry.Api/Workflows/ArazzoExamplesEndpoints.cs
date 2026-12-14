@@ -18,7 +18,7 @@ internal static class ArazzoExamplesEndpoints
     public static RouteGroupBuilder MapArazzoExamples(this RouteGroupBuilder api)
     {
         api.MapPost("/workflows/arazzo-examples", async (HttpContext context, CallerTeamSpace caller, GenerateArazzoExamplesUseCase generate,
-            ReadArazzoExamplesUseCase read, RetrieveProposalUseCase retrieve) =>
+            ReadArazzoExamplesUseCase read, RetrieveProposalUseCase retrieve, IHostApplicationLifetime lifetime) =>
         {
             if (await MultipartUpload.FormOf(context.Request) is not { } form)
             {
@@ -29,7 +29,7 @@ internal static class ArazzoExamplesEndpoints
             var id = new ProposalId(Guid.NewGuid().ToString());
             var contract = await ContractUpload.DocumentAsync(form.Files.GetFile("contract"), context.RequestAborted);
             var arazzo = await ArazzoUpload.DocumentAsync(form.Files.GetFile("arazzo"), context.RequestAborted);
-            await generate.GenerateAsync(new GenerateArazzoExamplesCommand(id, asking.TeamSpace, contract, arazzo), context.RequestAborted);
+            await generate.GenerateAsync(new GenerateArazzoExamplesCommand(id, asking.TeamSpace, contract, arazzo), lifetime.ApplicationStopping);
             var examples = read.Handle(new ReadArazzoExamplesQuery(asking.TeamSpace, contract, arazzo));
             var submitted = await Submitted(retrieve, id, asking, context.RequestAborted);
             return submitted is null

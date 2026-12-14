@@ -22,19 +22,19 @@ internal static class ProposedContractEndpoints
         contracts.MapGet("/{id}", async (string id, HttpContext context, CallerTeamSpace caller, RetrieveProposedContractUseCase retrieve, CancellationToken cancellation) =>
             ProposedContractView.Of(await retrieve.HandleAsync(new RetrieveProposedContractQuery(caller.Of(context), id), cancellation)));
         contracts.MapPost("/{id}/accept", async (string id, HttpContext context, CallerTeamSpace caller, AcceptProposedContractUseCase accept,
-            RetrieveProposedContractUseCase retrieve, CancellationToken cancellation) =>
+            RetrieveProposedContractUseCase retrieve, IHostApplicationLifetime lifetime) =>
         {
             var asking = ProposalCaller.Of(context, caller);
-            await accept.HandleAsync(new AcceptProposedContractCommand(asking.TeamSpace, new ProposedContractId(id), asking.Reviewer), cancellation);
-            return ProposedContractView.Of(await retrieve.HandleAsync(new RetrieveProposedContractQuery(asking.TeamSpace, id), cancellation));
+            await accept.HandleAsync(new AcceptProposedContractCommand(asking.TeamSpace, new ProposedContractId(id), asking.Reviewer), lifetime.ApplicationStopping);
+            return ProposedContractView.Of(await retrieve.HandleAsync(new RetrieveProposedContractQuery(asking.TeamSpace, id), context.RequestAborted));
         });
         contracts.MapPost("/{id}/reject", async (string id, ProposedContractRejection? rejection, HttpContext context, CallerTeamSpace caller,
-            RejectProposedContractUseCase reject, RetrieveProposedContractUseCase retrieve, CancellationToken cancellation) =>
+            RejectProposedContractUseCase reject, RetrieveProposedContractUseCase retrieve, IHostApplicationLifetime lifetime) =>
         {
             var asking = ProposalCaller.Of(context, caller);
             await reject.HandleAsync(new RejectProposedContractCommand(asking.TeamSpace, new ProposedContractId(id), asking.Reviewer,
-                new DecisionReason(rejection?.Reason?.Trim() ?? string.Empty)), cancellation);
-            return ProposedContractView.Of(await retrieve.HandleAsync(new RetrieveProposedContractQuery(asking.TeamSpace, id), cancellation));
+                new DecisionReason(rejection?.Reason?.Trim() ?? string.Empty)), lifetime.ApplicationStopping);
+            return ProposedContractView.Of(await retrieve.HandleAsync(new RetrieveProposedContractQuery(asking.TeamSpace, id), context.RequestAborted));
         });
         return api;
     }
