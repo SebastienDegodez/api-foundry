@@ -73,6 +73,22 @@ public sealed class TeamSpaceDoublesHost : TeamSpaceHost
         public void Record(TeamSpaceId teamSpaceId, TeamSetup setup) => setups[teamSpaceId] = setup;
 
         public void Record(TeamSpaceId teamSpaceId, SetupAuthor author, TeamSetup setup) => Journal.Add(teamSpaceId.Value + " by " + author.Name);
+
+        public ValueTask<SetupState> StateAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult(State(teamSpaceId));
+
+        public ValueTask<TeamSetup?> SetupAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult(Setup(teamSpaceId));
+
+        public ValueTask RecordAsync(TeamSpaceId teamSpaceId, TeamSetup setup, CancellationToken cancellationToken)
+        {
+            Record(teamSpaceId, setup);
+            return ValueTask.CompletedTask;
+        }
+
+        public ValueTask RecordAsync(TeamSpaceId teamSpaceId, SetupAuthor author, TeamSetup setup, CancellationToken cancellationToken)
+        {
+            Record(teamSpaceId, author, setup);
+            return ValueTask.CompletedTask;
+        }
     }
 
     /// <summary>The memory journal of every team space, appended in memory.</summary>
