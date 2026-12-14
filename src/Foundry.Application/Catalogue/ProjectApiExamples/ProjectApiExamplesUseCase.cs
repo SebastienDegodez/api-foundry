@@ -1,4 +1,3 @@
-using Foundry.Application.Shared;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 
@@ -23,9 +22,9 @@ public sealed class ProjectApiExamplesUseCase(ICatalogueStoreGateway catalogue, 
         var merged = (await examples.MergedAsync(cancellationToken)).ToLookup(example => example.Api);
         var examined = kept.WithEach(entry => entry.ExaminedAs(ApiExamples.Of(merged[entry.Api.Identity].Select(Delivered))));
 
-        // The write of the internal view is the one write of the pass: the stop token is checked before it, then it finishes under a budget.
-        using WriteBudget budget = WriteBudget.After(WriteBudget.StoreWrite, cancellationToken);
-        await catalogue.WriteAsync(examined, budget.Token);
+        // The write of the internal view is the one write of the pass: a stop of the host is checked before it, and it ends the pass.
+        cancellationToken.ThrowIfCancellationRequested();
+        await catalogue.WriteAsync(examined, cancellationToken);
     }
 
     private static DeliveredApiExample Delivered(MergedApiExample merged) => new(
