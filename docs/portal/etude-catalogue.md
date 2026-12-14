@@ -4,7 +4,7 @@
 |---|---|
 | Statut | Étude, pour décision du propriétaire produit |
 | Date | 2026-12-08 |
-| Périmètre | Tranche P1 de [PRD.md](PRD.md) (catalogue et pages d'opération), avec ce que P2 et P6 exigent déjà de ses données |
+| Périmètre | Tranche P1 de [PRD-portal.md](../PRD-portal.md) (catalogue et pages d'opération), avec ce que P2 et P6 exigent déjà de ses données |
 | Base | Ce que Foundry fait aujourd'hui, lu dans `src/` et `docs/architecture/` de ce dépôt |
 
 ## 1. En bref
