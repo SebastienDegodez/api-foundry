@@ -1,5 +1,4 @@
 using Foundry.Domain.TeamContext;
-using Foundry.Domain.TeamSpace;
 
 namespace Foundry.UnitTest.TeamContext;
 

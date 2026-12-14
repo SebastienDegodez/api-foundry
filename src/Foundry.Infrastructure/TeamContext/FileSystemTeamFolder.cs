@@ -4,7 +4,6 @@ using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
-using Foundry.Domain.TeamSpace;
 using Foundry.Domain.Traffic;
 using YamlDotNet.Core;
 using YamlDotNet.Core.Events;

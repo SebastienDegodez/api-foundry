@@ -1,6 +1,6 @@
 using Foundry.Application.Proposal;
 using Foundry.Application.ContractAudits.Published;
-using Foundry.Application.Shared.Contract;
+using Foundry.Application.ContractAudits;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Messages;
 

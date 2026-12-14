@@ -19,7 +19,6 @@ using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
-using Foundry.Domain.TeamSpace;
 using Foundry.UnitTest.TeamContext;
 using Foundry.UnitTest.TeamFolderEditing;
 using Foundry.UnitTest.TeamMemoryScenarios;

@@ -9,7 +9,6 @@ using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
-using Foundry.Domain.TeamSpace;
 using Foundry.UnitTest.DecisionJournal;
 using Foundry.UnitTest.NominalExamples;
 using Foundry.UnitTest.Proposal;

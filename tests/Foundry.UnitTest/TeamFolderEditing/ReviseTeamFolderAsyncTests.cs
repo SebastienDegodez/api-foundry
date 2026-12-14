@@ -1,7 +1,6 @@
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
-using Foundry.Domain.TeamSpace;
 using Foundry.Infrastructure.TeamContext;
 using Foundry.UnitTest.SpaceSettings;
 using Foundry.UnitTest.TeamMemoryScenarios;
