@@ -13,7 +13,6 @@ using Foundry.Application.ContractAudits;
 using Foundry.Application.Catalogue;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
-using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
@@ -227,7 +226,7 @@ public sealed class CatalogueStateStorageSteps : IDisposable
                     new ProposedVersionSourcesReader(
                         sources,
                         new ContractGovernanceVersions(new ContractIdentities(shapes)),
-                        new TestDesignImportedContracts(new RetrieveImportedContractUseCase(sources)),
+                        new TestDesignImportedContracts(new ImportedContractTextsOfDesign(sources)),
                         new ContractGovernanceCompatibility(new ContractCompatibilities(shapes))),
                     new TestDesignTrafficDivergences(divergences, Threshold)),
                 stores.Catalogue,
@@ -266,7 +265,7 @@ public sealed class CatalogueStateStorageSteps : IDisposable
                 ? await readOperation.HandleAsync(new ReadApiOperationQuery(name, (await readOperation.HandleAsync(new ReadApiOperationQuery(name, null), TestContext.Current.CancellationToken)).Operations
                     .FirstOrDefault(summary => summary.Key == operation)?.Operation), TestContext.Current.CancellationToken)
                 : null;
-            var counted = divergences.CountSince(clock.GetUtcNow() - TimeSpan.FromDays(7));
+            var counted = await divergences.CountSinceAsync(clock.GetUtcNow() - TimeSpan.FromDays(7), TestContext.Current.CancellationToken);
             var summed = await stores.Sums.ReadAsync(team, TestContext.Current.CancellationToken);
             return new Reading(catalogue, page, summed, string.Join('\n',
                 JsonSerializer.Serialize(catalogue), JsonSerializer.Serialize(page), JsonSerializer.Serialize(counted), JsonSerializer.Serialize(summed)));

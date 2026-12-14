@@ -11,8 +11,6 @@ namespace Foundry.Application.Design;
 /// </summary>
 public interface IGenerationSettings
 {
-    GenerationSettings Of(TeamSpaceId teamSpaceId);
-
     ValueTask<GenerationSettings> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 
     ValueTask<GenerationSettings?> IfSeededAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);

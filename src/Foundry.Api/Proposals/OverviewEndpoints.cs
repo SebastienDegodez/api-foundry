@@ -40,7 +40,7 @@ internal static class OverviewEndpoints
             var operations = source is null ? [] : (await use.Inspect.HandleAsync(new InspectContractQuery(source), cancellation)).Operations;
             return CoverageView.Of(
                 await use.OperationCoverage.HandleAsync(new ReportOperationCoverageQuery(proposal, teamSpace, operations), cancellation),
-                use.ScenarioTraces.Handle(new ReportScenarioTracesQuery(proposal, teamSpace)),
+                await use.ScenarioTraces.HandleAsync(new ReportScenarioTracesQuery(proposal, teamSpace), cancellation),
                 source is null ? TransitionCoverage.None() : await use.TransitionCoverage.ReportAsync(new ReportTransitionCoverageQuery(teamSpace, source), cancellation));
         });
         return api;

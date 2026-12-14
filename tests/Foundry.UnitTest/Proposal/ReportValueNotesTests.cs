@@ -22,7 +22,7 @@ public sealed class ReportValueNotesTests
     [Fact]
     public async Task TheNotesOfTheItemsThatLeaveAreListedInItemOrder()
     {
-        Submit(
+        await Submit(
             Item("nominal", new NoteDraft("response.body.type", "RequiredValueToComplete"), new NoteDraft("response.body.claimId", "GenericPlaceholder")),
             Item("declared-error-404", new NoteDraft("response.body.code", "DeducedValueToReview")),
             Item("declared-error-400"));
@@ -37,7 +37,7 @@ public sealed class ReportValueNotesTests
     [Fact]
     public async Task ARejectedItemsNotesAreNotListed()
     {
-        Submit(Item("nominal", new NoteDraft("response.body.type", "RequiredValueToComplete")), Item("declared-error-404", new NoteDraft("response.body.code", "RequiredValueToComplete")));
+        await Submit(Item("nominal", new NoteDraft("response.body.type", "RequiredValueToComplete")), Item("declared-error-404", new NoteDraft("response.body.code", "RequiredValueToComplete")));
         await new RejectItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock()).HandleAsync(
             new RejectItemCommand(Proposal, Claims, new ReviewItemKey(OpenItems, new ItemName("nominal")), new Reviewer("Claire"), new DecisionReason("doublon")), TestContext.Current.CancellationToken);
 
@@ -55,7 +55,7 @@ public sealed class ReportValueNotesTests
     private static ReviewItemDraft Item(string name, params NoteDraft[] notes) =>
         new(OpenItems, name, name, null, [], [.. notes]);
 
-    private void Submit(params ReviewItemDraft[] items) =>
-        new SubmitProposalUseCase(proposals).Handle(new SubmitProposalCommand(Proposal.Value, Claims, "Claims", "1.0",
-            "claims-1.0", [], [.. items], [], [], [], new SubmittedFile("claims.yaml", "openapi: 3.0.3")));
+    private async Task Submit(params ReviewItemDraft[] items) =>
+        await new SubmitProposalUseCase(proposals).HandleAsync(new SubmitProposalCommand(Proposal.Value, Claims, "Claims", "1.0",
+            "claims-1.0", [], [.. items], [], [], [], new SubmittedFile("claims.yaml", "openapi: 3.0.3")), TestContext.Current.CancellationToken);
 }

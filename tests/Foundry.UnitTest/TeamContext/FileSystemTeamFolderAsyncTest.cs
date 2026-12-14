@@ -1,27 +1,17 @@
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
-using Foundry.Domain.TeamSpace;
 using Foundry.Infrastructure.TeamContext;
 
 namespace Foundry.UnitTest.TeamContext;
 
 /// <summary>
-/// The asynchronous members of the team folder read <c>config.yaml</c> as the synchronous ones do (E1.1, E2.4, E4.5, §11
-/// Isolation): the same primary source, repositories and AI choice, the same refusals, one file read without blocking.
+/// The asynchronous members of the team folder read <c>config.yaml</c> (E1.1, E2.4, E4.5, §11 Isolation): the primary
+/// source, repositories and AI choice, the refusals, one file read without blocking.
 /// Real temporary directories, no double.
 /// </summary>
 public sealed class FileSystemTeamFolderAsyncTest : IDisposable
 {
 
-
-    [Fact]
-    public async Task The_divergence_handling_read_asynchronously_is_the_one_read_synchronously()
-    {
-        Write("divergences:\n  mode: not-a-mode\n");
-        var folder = new FileSystemTeamFolder(directory);
-
-        Assert.Equal(folder.HandlingOf(Payments), await folder.HandlingOfAsync(Payments, TestContext.Current.CancellationToken));
-    }
 
     private static readonly TeamSpaceId Payments = new("payments-team");
 
@@ -42,18 +32,18 @@ public sealed class FileSystemTeamFolderAsyncTest : IDisposable
     }
 
     [Theory]
-    [InlineData("")]
-    [InlineData("ai: none\n")]
-    [InlineData("sources:\n  primary: [not, a, name]\nrepositories: {azure-devops: [contoso/Payments/order-api]}\n")]
-    public async Task The_asynchronous_members_answer_as_the_synchronous_ones_for_each_configuration(string configuration)
+    [InlineData("", "git", 0, null)]
+    [InlineData("ai: none\n", "git", 0, null)]
+    [InlineData("sources:\n  primary: [not, a, name]\nrepositories: {azure-devops: [contoso/Payments/order-api]}\n", "git", 1, null)]
+    public async Task The_asynchronous_members_read_each_configuration(string configuration, string primary, int repositoryCount, string? ai)
     {
         Write(configuration);
         var folder = new FileSystemTeamFolder(directory);
         var cancellationToken = TestContext.Current.CancellationToken;
 
-        Assert.Equal(folder.PrimarySource(Payments).Identifier, (await folder.PrimarySourceAsync(Payments, cancellationToken)).Identifier);
-        Assert.Equal(folder.Repositories(Payments).Names(), (await folder.RepositoriesAsync(Payments, cancellationToken)).Names());
-        Assert.Equal(folder.AiProviderOf(Payments), await folder.AiProviderOfAsync(Payments, cancellationToken));
+        Assert.Equal(primary, (await folder.PrimarySourceAsync(Payments, cancellationToken)).Identifier);
+        Assert.Equal(repositoryCount, (await folder.RepositoriesAsync(Payments, cancellationToken)).Names().Count);
+        Assert.Equal(ai is null ? null : AiProvider.Named(ai), await folder.AiProviderOfAsync(Payments, cancellationToken));
     }
 
     [Fact]
@@ -68,12 +58,11 @@ public sealed class FileSystemTeamFolderAsyncTest : IDisposable
     }
 
     [Fact]
-    public async Task A_configuration_that_is_not_yaml_is_refused_asynchronously_as_the_synchronous_one_is()
+    public async Task A_configuration_that_is_not_yaml_is_refused_asynchronously()
     {
         Write("sources: [\n");
         var folder = new FileSystemTeamFolder(directory);
 
-        Assert.Throws<IOException>(() => folder.PrimarySource(Payments));
         await Assert.ThrowsAsync<IOException>(() => folder.PrimarySourceAsync(Payments, TestContext.Current.CancellationToken).AsTask());
     }
 
@@ -90,7 +79,7 @@ public sealed class FileSystemTeamFolderAsyncTest : IDisposable
     }
 
     [Fact]
-    public async Task The_asynchronous_texts_and_dictionaries_are_the_synchronous_ones()
+    public async Task The_asynchronous_texts_and_dictionaries_are_read_from_the_folder()
     {
         var foundry = Directory.CreateDirectory(Path.Combine(directory, Payments.Value, ".foundry")).FullName;
         Directory.CreateDirectory(Path.Combine(foundry, "dictionaries"));
@@ -103,14 +92,14 @@ public sealed class FileSystemTeamFolderAsyncTest : IDisposable
         var absent = new DictionaryName("absent.csv");
         var memory = new DictionaryName("memory.yaml");
 
-        Assert.Equal(folder.DictionaryText(Payments, customer), await folder.DictionaryTextAsync(Payments, customer, cancellationToken));
+        Assert.Equal("Ana\nBob\n", await folder.DictionaryTextAsync(Payments, customer, cancellationToken));
         Assert.Null(await folder.DictionaryTextAsync(Payments, absent, cancellationToken));
-        Assert.Equal(folder.MemoryText(Payments, memory), await folder.MemoryTextAsync(Payments, memory, cancellationToken));
+        Assert.Equal("field: customer.id\n", await folder.MemoryTextAsync(Payments, memory, cancellationToken));
         Assert.Null(await folder.MemoryTextAsync(Payments, absent, cancellationToken));
-        Assert.Equal(folder.ConfigurationTextOf(Payments), await folder.ConfigurationTextOfAsync(Payments, cancellationToken));
-        Assert.Equal(folder.ConfigurationUnreadable(Payments), await folder.ConfigurationUnreadableAsync(Payments, cancellationToken));
-        Assert.Equal(folder.ReadDictionary(customer, "Ana\nBob\n").Values, (await folder.ReadDictionaryAsync(customer, "Ana\nBob\n", cancellationToken)).Values);
-        Assert.Equal(folder.ReadConfiguration("prLanguage: fr\n"), await folder.ReadConfigurationAsync("prLanguage: fr\n", cancellationToken));
+        Assert.Null(await folder.ConfigurationTextOfAsync(Payments, cancellationToken));
+        Assert.False(await folder.ConfigurationUnreadableAsync(Payments, cancellationToken));
+        Assert.Equal(["Bob"], (await folder.ReadDictionaryAsync(customer, "Ana\nBob\n", cancellationToken)).Values);
+        Assert.NotNull(await folder.ReadConfigurationAsync("prLanguage: fr\n", cancellationToken));
     }
 
     [Fact]
@@ -120,7 +109,6 @@ public sealed class FileSystemTeamFolderAsyncTest : IDisposable
         File.WriteAllBytes(Path.Combine(foundry, "config.yaml"), [0xFF, 0xFE, 0x00]);
         var folder = new FileSystemTeamFolder(directory);
 
-        Assert.True(folder.ConfigurationUnreadable(Payments));
         Assert.True(await folder.ConfigurationUnreadableAsync(Payments, TestContext.Current.CancellationToken));
         Assert.Null(await folder.ConfigurationTextOfAsync(Payments, TestContext.Current.CancellationToken));
     }
@@ -134,12 +122,11 @@ public sealed class FileSystemTeamFolderAsyncTest : IDisposable
         var folder = new FileSystemTeamFolder(directory);
         var broken = new DictionaryName("broken.csv");
 
-        Assert.Throws<DictionaryNotReadableException>(() => folder.DictionaryText(Payments, broken));
         await Assert.ThrowsAsync<DictionaryNotReadableException>(() => folder.DictionaryTextAsync(Payments, broken, TestContext.Current.CancellationToken).AsTask());
     }
 
     [Fact]
-    public async Task The_asynchronous_configuration_dictionaries_memory_and_disabled_algorithms_are_the_synchronous_ones()
+    public async Task The_asynchronous_configuration_dictionaries_memory_and_disabled_algorithms_are_read_from_the_folder()
     {
         var foundry = Directory.CreateDirectory(Path.Combine(directory, Payments.Value, ".foundry")).FullName;
         File.WriteAllText(Path.Combine(foundry, "config.yaml"), "seed: 4211\nprLanguage: fr\ndisabledAlgorithms: [audit.naming]\n");
@@ -152,7 +139,7 @@ public sealed class FileSystemTeamFolderAsyncTest : IDisposable
 
         var configuration = await folder.ConfigurationAsync(Payments, cancellationToken);
         Assert.Equal(new Seed("4211"), configuration.Seed);
-        Assert.Equal(folder.Dictionaries(Payments), await folder.DictionariesAsync(Payments, cancellationToken));
+        Assert.Equal(["customer.csv"], (await folder.DictionariesAsync(Payments, cancellationToken)).Select(name => name.Value));
         Assert.Equal(
             [$"{"customer.csv"}=Bob"],
             (await folder.ReadDictionariesAsync(Payments, cancellationToken)).Select(dictionary => $"{dictionary.Name.Value}={string.Join(',', dictionary.Values)}"));
@@ -160,7 +147,6 @@ public sealed class FileSystemTeamFolderAsyncTest : IDisposable
             [$"{"memory.yaml"}=CUS-1"],
             (await folder.ReadMemoryAsync(Payments, cancellationToken)).Select(dictionary => $"{dictionary.Name.Value}={string.Join(',', dictionary.Values)}"));
         var disabled = await folder.DisabledAlgorithmsAsync(Payments, cancellationToken);
-        Assert.Equal(folder.DisabledAlgorithms(Payments).Names.Count, disabled.Names.Count);
         Assert.Single(disabled.Names);
     }
 

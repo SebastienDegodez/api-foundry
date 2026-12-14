@@ -7,26 +7,13 @@ namespace Foundry.UnitTest.DesignAdapters;
 /// <summary>The Anti-Corruption Layer over Cucumber's Gherkin parser (story #18).</summary>
 public sealed class GherkinScenarioReaderTests
 {
-
-
-    [Fact]
-    public async Task The_async_reader_reads_the_scenarios_the_sync_reader_reads()
-    {
-        var feature = new FeatureDocument(FeaturePath, "Feature: Pastry\n  Scenario: Order a pastry\n    Given a pastry\n");
-
-        var read = await reader.ReadAsync(feature, TestContext.Current.CancellationToken);
-
-        Assert.Single(read);
-        Assert.Equal(reader.Read(feature).Count, read.Count);
-    }
-
     private const string FeaturePath = "features/pastry.feature";
     private readonly GherkinScenarioReader reader = new();
 
     [Fact]
-    public void ReadsScenariosOutlinesAndRulesWithTheirTagsStepsAndRows()
+    public async Task ReadsScenariosOutlinesAndRulesWithTheirTagsStepsAndRows()
     {
-        var scenarios = reader.Read(new FeatureDocument(FeaturePath, """
+        var scenarios = await reader.ReadAsync(new FeatureDocument(FeaturePath, """
             @pastry
             Feature: Pâtisseries
 
@@ -44,7 +31,7 @@ public sealed class GherkinScenarioReaderTests
               Rule: Livraison
                 Scenario: Suivre une livraison
                   When Claire suit sa livraison
-            """));
+            """), TestContext.Current.CancellationToken);
 
         Assert.Equal(
             [
@@ -60,9 +47,9 @@ public sealed class GherkinScenarioReaderTests
     }
 
     [Fact]
-    public void AScenarioOfARuleInheritsTheRuleTagsAndAnUnnamedScenarioIsRead()
+    public async Task AScenarioOfARuleInheritsTheRuleTagsAndAnUnnamedScenarioIsRead()
     {
-        var scenarios = reader.Read(new FeatureDocument(FeaturePath, """
+        var scenarios = await reader.ReadAsync(new FeatureDocument(FeaturePath, """
             Feature: Pâtisseries
 
               Scenario:
@@ -72,7 +59,7 @@ public sealed class GherkinScenarioReaderTests
               Rule: Consultation
                 Scenario: Consulter un éclair
                   When Claire consulte l'éclair
-            """));
+            """), TestContext.Current.CancellationToken);
 
         Assert.Equal([null, new OperationKey("GET /pastry/{name}")], scenarios.Select(scenario => scenario.TaggedOperation()));
         Assert.Equal(
@@ -81,24 +68,24 @@ public sealed class GherkinScenarioReaderTests
     }
 
     [Fact]
-    public void AScenarioOfAnUntaggedRuleInheritsTheFeatureTags()
+    public async Task AScenarioOfAnUntaggedRuleInheritsTheFeatureTags()
     {
-        var scenarios = reader.Read(new FeatureDocument(FeaturePath, """
+        var scenarios = await reader.ReadAsync(new FeatureDocument(FeaturePath, """
             @operation:GET_/pastry
             Feature: Pâtisseries
 
               Rule: Consultation
                 Scenario: Lister les pâtisseries
                   When Claire liste les pâtisseries
-            """));
+            """), TestContext.Current.CancellationToken);
 
         Assert.Equal([new OperationKey("GET /pastry")], scenarios.Select(scenario => scenario.TaggedOperation()));
     }
 
     [Fact]
-    public void AScenarioRunsTheFeatureBackgroundThenTheRuleBackgroundBeforeItsOwnStepsKeptApart()
+    public async Task AScenarioRunsTheFeatureBackgroundThenTheRuleBackgroundBeforeItsOwnStepsKeptApart()
     {
-        var scenarios = reader.Read(new FeatureDocument(FeaturePath, """
+        var scenarios = await reader.ReadAsync(new FeatureDocument(FeaturePath, """
             Feature: Pâtisseries
 
               Background:
@@ -118,7 +105,7 @@ public sealed class GherkinScenarioReaderTests
               Rule: Retrait
                 Scenario: Retirer une commande
                   When Claire retire sa commande
-            """));
+            """), TestContext.Current.CancellationToken);
 
         Assert.Equal(
             [
@@ -133,16 +120,17 @@ public sealed class GherkinScenarioReaderTests
     }
 
     [Fact]
-    public void AFeatureIsRequired() => Assert.Throws<ArgumentNullException>("feature", () => reader.Read(null!));
+    public async Task AFeatureIsRequired() =>
+        await Assert.ThrowsAsync<ArgumentNullException>("feature", async () => await reader.ReadAsync(null!, TestContext.Current.CancellationToken));
 
     [Fact]
-    public void ADocumentGherkinCannotParseHoldsNoScenario() =>
-        Assert.Empty(reader.Read(new FeatureDocument(FeaturePath, "pas du Gherkin\n  Scenario sans deux-points")));
+    public async Task ADocumentGherkinCannotParseHoldsNoScenario() =>
+        Assert.Empty(await reader.ReadAsync(new FeatureDocument(FeaturePath, "pas du Gherkin\n  Scenario sans deux-points"), TestContext.Current.CancellationToken));
 
     [Fact]
-    public void AFrenchFeatureIsReadInItsLanguageAndAColumnNamedTwiceKeepsItsLastCell()
+    public async Task AFrenchFeatureIsReadInItsLanguageAndAColumnNamedTwiceKeepsItsLastCell()
     {
-        var scenarios = reader.Read(new FeatureDocument(FeaturePath, """
+        var scenarios = await reader.ReadAsync(new FeatureDocument(FeaturePath, """
             # language: fr
             Fonctionnalité: Pâtisseries
 
@@ -152,7 +140,7 @@ public sealed class GherkinScenarioReaderTests
                 Exemples:
                   | nom    | nom   | taille |
                   | Eclair | Flan  | M      |
-            """));
+            """), TestContext.Current.CancellationToken);
 
         var row = Assert.Single(Assert.Single(scenarios).Rows().Rows);
         Assert.Equal([KeyValuePair.Create("nom", "Flan"), KeyValuePair.Create("taille", "M")], row);

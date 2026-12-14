@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Dapper;
 using Foundry.Application.Design;
 using Foundry.Domain.Design;
 using Foundry.Application.Proposal;
@@ -37,13 +36,6 @@ public sealed class SqlitePathDecisionJournal : IPathDecisionJournalGateway
         ArgumentNullException.ThrowIfNull(decided);
         await using var connection = await database.OpenAsync(cancellationToken);
         await SqliteStateDatabase.ExecuteAsync(connection, InsertQuery, cancellationToken, ("@team", teamSpaceId.Value), ("@line", LineOf(decided)));
-    }
-
-    public IReadOnlyList<PathPatternDecided> Decisions(TeamSpaceId teamSpaceId)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        using var connection = database.Open();
-        return DecidedLines(connection.Query<string>(DecisionsQuery, new { team = teamSpaceId.Value }));
     }
 
     public async ValueTask<IReadOnlyList<PathPatternDecided>> DecisionsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)

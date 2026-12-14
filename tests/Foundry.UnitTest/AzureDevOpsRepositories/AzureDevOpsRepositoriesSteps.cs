@@ -80,7 +80,7 @@ public sealed class AzureDevOpsRepositoriesSteps
         retrieveRepositoryContract = new RetrieveRepositoryContractUseCase(repositories, access);
         inspectContract = new InspectContractUseCase(contractReader);
         generateExamples = ContractExampleProposals.Of(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())), contractReader, new DisplayNameWriter(),
-            new ProposalSubmissions(submitProposal), AlgorithmCatalog.Of([]), new SeededDrawSource());
+            AlgorithmCatalog.Of([]), new SeededDrawSource());
         acceptItem = new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock());
         editDescription = new EditPullRequestDescriptionUseCase(proposals, proposals);
         openPullRequest = TraceDoubles.OpenPullRequest(proposals, proposals, gate, forge, access, new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())));
@@ -100,7 +100,7 @@ public sealed class AzureDevOpsRepositoriesSteps
     [When("^Karim déclare comme source le fichier « ([^»]+) » de la branche « ([^»]+) » du dépôt Azure DevOps « ([^»]+) »$")]
     public async Task KarimDeclaresTheFile(string path, string branch, string repository)
     {
-        read = retrieveRepositoryContract.Handle(new RetrieveRepositoryContractQuery(Payments, ContractLocation.Of(Forge.AzureDevOps, repository, branch, path)));
+        read = await retrieveRepositoryContract.HandleAsync(new RetrieveRepositoryContractQuery(Payments, ContractLocation.Of(Forge.AzureDevOps, repository, branch, path)), TestContext.Current.CancellationToken);
         overview = await inspectContract.HandleAsync(new InspectContractQuery(read), TestContext.Current.CancellationToken);
     }
 
@@ -117,7 +117,7 @@ public sealed class AzureDevOpsRepositoriesSteps
     [Then("la génération part du contrat lu dans le dépôt Azure DevOps")]
     public async Task TheGenerationStartsFromTheContractRead()
     {
-        await generateExamples.HandleAsync(new GenerateExamplesCommand(Proposal.Value, Payments, read!), TestContext.Current.CancellationToken);
+        await generateExamples.HandleAsync(new GenerateExamplesQuery(Proposal.Value, Payments, read!), TestContext.Current.CancellationToken).SubmittedIn(proposals, TestContext.Current.CancellationToken);
         var review = await new RetrieveProposalUseCase(proposals).HandleAsync(new RetrieveProposalQuery(Proposal, Payments), TestContext.Current.CancellationToken);
         Assert.Equal(OrderApi, review.Subject.Api);
         Assert.Equal(OrderOperations, review.Items.Select(item => item.Key.Operation).Distinct());
@@ -128,8 +128,8 @@ public sealed class AzureDevOpsRepositoriesSteps
     public async Task AReviewedProposalWithGreenChecks() => await SubmitAndReview("apiVersion: mocks.microcks.io/v1alpha1\nkind: APIExamples\n");
 
     [Given("^la description de PR relue pour Azure DevOps « ([^»]+) » avec le texte « ([^»]+) »$")]
-    public void TheReviewedDescription(string title, string body) =>
-        editDescription.Handle(new EditPullRequestDescriptionCommand(Proposal, Payments, title, body));
+    public async Task TheReviewedDescription(string title, string body) =>
+        await editDescription.HandleAsync(new EditPullRequestDescriptionCommand(Proposal, Payments, title, body), TestContext.Current.CancellationToken);
 
     [When("^Karim (?:ouvre|tente d'ouvrir) la PR Azure DevOps sur la branche « ([^»]+) » du dépôt « ([^»]+) »$")]
     public async Task KarimOpensThePullRequest(string @base, string repository)
@@ -209,12 +209,12 @@ public sealed class AzureDevOpsRepositoriesSteps
 
     // S5_Claire, d'une autre équipe, ne lit pas le contrat du dépôt Azure DevOps de l'équipe de Karim
     [When("^Claire, de l'équipe « ([^»]+) », déclare comme source le fichier « ([^»]+) » de la branche « ([^»]+) » du dépôt Azure DevOps « ([^»]+) »$")]
-    public void AnotherTeamDeclaresTheFile(string team, string path, string branch, string repository)
+    public async Task AnotherTeamDeclaresTheFile(string team, string path, string branch, string repository)
     {
         try
         {
-            read = retrieveRepositoryContract.Handle(new RetrieveRepositoryContractQuery(new TeamSpaceId(team),
-                ContractLocation.Of(Forge.AzureDevOps, repository, branch, path)));
+            read = await retrieveRepositoryContract.HandleAsync(new RetrieveRepositoryContractQuery(new TeamSpaceId(team),
+                ContractLocation.Of(Forge.AzureDevOps, repository, branch, path)), TestContext.Current.CancellationToken);
         }
         catch (RepositoryContractNotFoundException notFound)
         {
@@ -234,8 +234,8 @@ public sealed class AzureDevOpsRepositoriesSteps
 
     private async Task SubmitAndReview(string examples)
     {
-        submitProposal.Handle(new SubmitProposalCommand(Proposal.Value, Payments, "Order API", "1.3", "order-api-1.3",
-            [new SubmittedFile(ExamplesFile, examples)], [Nominal], [], [], [], OrderContract));
+        await submitProposal.HandleAsync(new SubmitProposalCommand(Proposal.Value, Payments, "Order API", "1.3", "order-api-1.3",
+            [new SubmittedFile(ExamplesFile, examples)], [Nominal], [], [], [], OrderContract), TestContext.Current.CancellationToken);
         await acceptItem.HandleAsync(new AcceptItemCommand(Proposal, Payments, new ReviewItemKey(Nominal.Operation, new ItemName(Nominal.ItemName)),
             new Reviewer("Karim")), TestContext.Current.CancellationToken);
     }

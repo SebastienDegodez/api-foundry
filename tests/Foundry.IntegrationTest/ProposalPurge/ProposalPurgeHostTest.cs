@@ -23,31 +23,31 @@ public sealed class ProposalPurgeHostTest
     public async Task An_expired_proposal_is_forgotten_after_a_tick()
     {
         await using var host = new LongAgoHost("PT0.2S");
-        Proposals.Seed(host.Services);
+        await Proposals.Seed(host.Services);
         var kept = host.Services.GetRequiredService<IKeptProposalsGateway>();
         Assert.Contains(host.Services.GetServices<IHostedService>(), service => service is ExpiredProposalsPurge);
 
         using var cancelling = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         cancelling.CancelAfter(Patience);
-        while (kept.TeamSpaces().Count > 0)
+        while ((await kept.TeamSpacesAsync(TestContext.Current.CancellationToken)).Count > 0)
         {
             await Task.Delay(50, cancelling.Token);
         }
 
-        Assert.Empty(kept.TeamSpaces());
+        Assert.Empty(await kept.TeamSpacesAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
     public async Task A_zero_interval_runs_nothing()
     {
         await using var host = new LongAgoHost("PT0S");
-        Proposals.Seed(host.Services);
+        await Proposals.Seed(host.Services);
         var purge = host.Services.GetServices<IHostedService>().OfType<ExpiredProposalsPurge>().Single();
 
         await purge.ExecuteTask!.WaitAsync(Patience, TestContext.Current.CancellationToken);
         await Task.Delay(500, TestContext.Current.CancellationToken);
 
-        Assert.Single(host.Services.GetRequiredService<IKeptProposalsGateway>().TeamSpaces());
+        Assert.Single(await host.Services.GetRequiredService<IKeptProposalsGateway>().TeamSpacesAsync(TestContext.Current.CancellationToken));
     }
 
     /// <summary>The host whose proposal repository, replaced whole, stamps every proposal a year ago, purging at the given interval.</summary>

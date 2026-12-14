@@ -10,7 +10,8 @@ namespace Foundry.Infrastructure.Catalogue;
 /// </summary>
 public sealed class ContractGovernanceCompatibility(IContractCompatibilities compatibility) : IContractCompatibility
 {
-    public CatalogueCompatibility Classify(string current, string proposed) => Answered(compatibility.Classify(current, proposed));
+    public async ValueTask<CatalogueCompatibility> ClassifyAsync(string current, string proposed, CancellationToken cancellationToken) =>
+        Answered(await compatibility.ClassifyAsync(current, proposed, cancellationToken));
 
     private static CatalogueCompatibility Answered(ContractCompatibilityViewModel answer) => new(
         answer.Algorithm,

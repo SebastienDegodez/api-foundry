@@ -11,9 +11,7 @@ namespace Foundry.Application.Shared.TeamContext;
 /// </summary>
 public interface ITeamSkillFilesGateway
 {
-    IReadOnlyList<SkillReading> SkillsOf(TeamSpaceId teamSpaceId);
-
-    /// <summary>The async twin of <see cref="SkillsOf"/>: the same readings, read without blocking.</summary>
+    /// <summary>The readings, read without blocking.</summary>
     ValueTask<IReadOnlyList<SkillReading>> SkillsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 
     /// <summary>No skill anywhere: an instance that reads no skill file.</summary>
@@ -21,8 +19,6 @@ public interface ITeamSkillFilesGateway
 
     private sealed class NoSkillFiles : ITeamSkillFilesGateway
     {
-        public IReadOnlyList<SkillReading> SkillsOf(TeamSpaceId teamSpaceId) => [];
-
         public ValueTask<IReadOnlyList<SkillReading>> SkillsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
             ValueTask.FromResult<IReadOnlyList<SkillReading>>([]);
     }

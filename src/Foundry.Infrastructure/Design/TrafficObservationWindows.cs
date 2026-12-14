@@ -10,8 +10,6 @@ namespace Foundry.Infrastructure.Design;
 /// </summary>
 public sealed class TrafficObservationWindows(IObservedTraffic traffic) : IObservationWindows
 {
-    public ObservationWindow Of(TeamSpaceId teamSpaceId) => traffic.Window(teamSpaceId);
-
     public ValueTask<ObservationWindow> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         traffic.WindowAsync(teamSpaceId, cancellationToken);
 }

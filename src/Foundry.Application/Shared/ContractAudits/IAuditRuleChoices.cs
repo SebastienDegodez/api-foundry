@@ -11,5 +11,5 @@ namespace Foundry.Application.Shared.ContractAudits;
 /// </summary>
 public interface IAuditRuleChoices
 {
-    TeamAuditChoices Of(TeamSpaceId teamSpaceId);
+    ValueTask<TeamAuditChoices> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

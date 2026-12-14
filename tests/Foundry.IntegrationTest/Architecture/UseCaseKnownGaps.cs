@@ -9,15 +9,12 @@ internal static class UseCaseKnownGaps
 {
     public static readonly string[] TakingAUseCase =
     [
-        "Foundry.Application.PipelineGeneration.RunPipelineGenerationUseCase",
-        "Foundry.Application.Proposal.DownloadContractLinksUseCase",
     ];
 
     public static readonly string[] OverTheParameterBound =
     [
         "Foundry.Application.ContractAudits.AuditContractsUseCase",
         "Foundry.Application.Design.GenerateArazzoExamplesUseCase",
-        "Foundry.Application.PipelineGeneration.RunPipelineGenerationUseCase",
         "Foundry.Application.Proposal.AcceptAutomaticallyUseCase",
         "Foundry.Application.Proposal.CancelAutomaticAcceptanceUseCase",
         "Foundry.Application.Proposal.MergeAutomaticallyUseCase",
@@ -32,21 +29,16 @@ internal static class UseCaseKnownGaps
     /// <summary>The published shared code that still uses a feature folder (a prefix: the type and its nested types).</summary>
     public static readonly string[] SharedUsingAFeature =
     [
-        "Foundry.Application.Shared.Design.ReportTransitionCoverageUseCase",
     ];
 
     /// <summary>The adapters of Infrastructure that still depend on a use case (a type name: its nested types included). Each calls its upstream's published API instead.</summary>
     public static readonly string[] InfrastructureUsingAUseCase =
     [
-        "Foundry.Infrastructure.Catalogue.TestDesignImportedContracts",
-        "Foundry.Infrastructure.Design.ProposalSubmissions",
     ];
 
     /// <summary>The types of a feature that reach another feature outside its <c>Published</c> namespace (a type name: its nested types included).</summary>
     public static readonly string[] FeaturesReachingAnotherFeature =
     [
-        "Foundry.Application.PipelineGeneration.PipelineGenerationViewModel",
-        "Foundry.Application.PipelineGeneration.RunPipelineGenerationUseCase",
     ];
 
     /// <summary>The types of a <c>Published</c> namespace that break its contract today: none.</summary>
@@ -68,14 +60,8 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Catalogue.ProjectApiOperationsUseCase",
         "Foundry.Application.Catalogue.ProjectCatalogueUseCase",
         "Foundry.Application.Design.CountObservedTrafficUseCase",
-        "Foundry.Application.Design.ProposeContractExamplesUseCase",
-        "Foundry.Application.Design.ProposeImportedApiExamplesUseCase",
-        "Foundry.Application.Design.ProposeRepositoryContractExamplesUseCase",
-        "Foundry.Application.Design.ProposeScenarioExamplesUseCase",
-        "Foundry.Application.Design.ProposeTrafficExamplesUseCase",
         "Foundry.Application.Design.SumTrafficCountsUseCase",
         "Foundry.Application.FirstLaunch.SetUpTeamSpaceUseCase",
-        "Foundry.Application.PipelineGeneration.RunPipelineGenerationUseCase",
         "Foundry.Application.Proposal.FollowOpenedPullRequestsUseCase",
         "Foundry.Application.Proposal.ForgetExpiredProposalsUseCase",
         "Foundry.Application.Proposal.OpenContractCorrectionPullRequestUseCase",
@@ -86,6 +72,26 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Shared.Proposal.SubmitProposalUseCase",
         "Foundry.Application.Shared.TeamContext.DiscardTeamValueUseCase",
         "Foundry.Application.TeamSpace.DiscardLearnedValueUseCase",
+    ];
+
+    /// <summary>The use cases that handle a query and hold a port whose members also write (a use case name), measured.</summary>
+    public static readonly string[] QueryHandlersHoldingAWritingPort =
+    [
+        "Foundry.Application.Catalogue.ReadApiChangesUseCase",
+        "Foundry.Application.Catalogue.ReadApiOperationUseCase",
+        "Foundry.Application.Catalogue.ReadCatalogueUseCase",
+        "Foundry.Application.Catalogue.ReadProposedContractUseCase",
+        "Foundry.Application.Catalogue.SearchCatalogueUseCase",
+        "Foundry.Application.Design.ListAiUsageUseCase",
+        "Foundry.Application.Design.ListDivergenceFollowUpsUseCase",
+        "Foundry.Application.Design.ReadDivergenceFollowUpUseCase",
+        "Foundry.Application.Design.ReadTrafficCountsUseCase",
+        "Foundry.Application.Design.RetrieveContractDeparturesUseCase",
+        "Foundry.Application.Proposal.ListContractChangesUseCase",
+        "Foundry.Application.Proposal.ListDecisionsUseCase",
+        "Foundry.Application.Proposal.ListDeliveredExamplesUseCase",
+        "Foundry.Application.Proposal.RetrieveAutomaticMergeUseCase",
+        "Foundry.Application.TeamSpace.RetrieveTeamMemoryUseCase",
     ];
 
     /// <summary>The application classes that hold a port without being a use case, a handler or a published implementation (a type name), measured.</summary>
@@ -99,16 +105,8 @@ internal static class UseCaseKnownGaps
     ];
 
     /// <summary>The types of the source that wait for a task (<c>Task.Wait</c>, <c>Result</c>, a <c>GetResult</c> outside an await), measured.</summary>
-    public static readonly string[] BlockingOnATask =
-    [
-        "Foundry.Infrastructure.Ai.OpenAiCompatibleEngine",
-        "Foundry.Infrastructure.Proposal.FileProposalStore",
-        "Foundry.Infrastructure.TeamContext.DeclarationFiles",
-    ];
+    public static readonly string[] BlockingOnATask = [];
 
     /// <summary>The source files that default a cancellation token (<c>CancellationToken.None</c>, a parameter <c>= default</c>), measured.</summary>
-    public static readonly string[] DefaultingACancellationToken =
-    [
-        "Foundry.Infrastructure/Ai/OpenAiCompatibleEngine.cs",
-    ];
+    public static readonly string[] DefaultingACancellationToken = [];
 }

@@ -1,5 +1,5 @@
 using System.Text;
-using Foundry.Application.Shared.Contract;
+using Foundry.Application.ContractAudits;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Domain.Contract;
 using YamlDotNet.Core;

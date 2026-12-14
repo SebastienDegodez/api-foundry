@@ -6,7 +6,6 @@ using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Design;
 using Foundry.Application.Design.Published;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
@@ -125,7 +124,6 @@ public static class TrafficDesignServices
         services.TryAddSingleton<ListTrafficCandidatesUseCase>();
         services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
         services.TryAddSingleton<IGenerationSettings, TeamGenerationSettings>();
-        services.TryAddSingleton<IProposalSubmissions>(provider => new ProposalSubmissions(provider.GetRequiredService<SubmitProposalUseCase>()));
         services.TryAddSingleton<ProposeTrafficExamplesUseCase>();
         services.TryAddSingleton<ListPathPatternsUseCase>();
         services.TryAddSingleton<ConfirmPathPatternUseCase>();

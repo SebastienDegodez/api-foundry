@@ -19,71 +19,60 @@ public sealed class InMemoryProposalStore(TimeProvider? time = null) : IProposal
     private readonly TimeProvider clock = time ?? TimeProvider.System;
     private readonly List<Kept> kept = [];
 
-    public Domain.Proposal.Proposal? Find(ProposalId id, TeamSpaceId teamSpaceId)
+    public ValueTask<Domain.Proposal.Proposal?> FindAsync(ProposalId id, TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (gate)
         {
-            return kept.Select(entry => entry.Proposal).FirstOrDefault(proposal => proposal.IsIdentifiedBy(id, teamSpaceId));
+            return ValueTask.FromResult(kept.Select(entry => entry.Proposal).FirstOrDefault(proposal => proposal.IsIdentifiedBy(id, teamSpaceId)));
         }
     }
 
-    public void Save(Domain.Proposal.Proposal proposal)
+    public ValueTask SaveAsync(Domain.Proposal.Proposal proposal, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(proposal);
+        cancellationToken.ThrowIfCancellationRequested();
         lock (gate)
         {
             var former = kept.Find(entry => entry.Proposal.SharesIdentityWith(proposal));
             kept.RemoveAll(entry => entry.Proposal.SharesIdentityWith(proposal));
             kept.Add(new Kept(proposal, TeamSpaceOf(proposal), former?.SubmittedAt ?? clock.GetUtcNow()));
         }
-    }
 
-    public IReadOnlyList<Domain.Proposal.Proposal> AllIn(TeamSpaceId teamSpaceId)
-    {
-        lock (gate)
-        {
-            return [.. kept.Select(entry => entry.Proposal).Where(proposal => proposal.BelongsTo(teamSpaceId))];
-        }
-    }
-
-    public ValueTask<Domain.Proposal.Proposal?> FindAsync(ProposalId id, TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(Find(id, teamSpaceId));
-
-    public ValueTask SaveAsync(Domain.Proposal.Proposal proposal, CancellationToken cancellationToken)
-    {
-        Save(proposal);
         return ValueTask.CompletedTask;
     }
 
-    public ValueTask<IReadOnlyList<Domain.Proposal.Proposal>> AllInAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(AllIn(teamSpaceId));
-
-    public void Commit(Domain.Proposal.Proposal proposal) => Save(proposal);
+    public ValueTask<IReadOnlyList<Domain.Proposal.Proposal>> AllInAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        lock (gate)
+        {
+            return ValueTask.FromResult<IReadOnlyList<Domain.Proposal.Proposal>>(
+                [.. kept.Select(entry => entry.Proposal).Where(proposal => proposal.BelongsTo(teamSpaceId))]);
+        }
+    }
 
     public ValueTask CommitAsync(Domain.Proposal.Proposal proposal, CancellationToken cancellationToken) => SaveAsync(proposal, cancellationToken);
 
-    public IReadOnlyList<TeamSpaceId> TeamSpaces()
+    public ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (gate)
         {
-            return [.. kept.Select(entry => entry.TeamSpace).Distinct().OrderBy(team => team.Value, StringComparer.Ordinal)];
+            return ValueTask.FromResult<IReadOnlyList<TeamSpaceId>>(
+                [.. kept.Select(entry => entry.TeamSpace).Distinct().OrderBy(team => team.Value, StringComparer.Ordinal)]);
         }
     }
 
     /// <summary>Forgets the proposals of the team space first saved strictly before that time; one saved exactly then is kept.</summary>
-    public void ForgetSubmittedBefore(TeamSpaceId teamSpaceId, DateTimeOffset oldestKept)
+    public ValueTask ForgetSubmittedBeforeAsync(TeamSpaceId teamSpaceId, DateTimeOffset oldestKept, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         lock (gate)
         {
             kept.RemoveAll(entry => entry.TeamSpace == teamSpaceId && entry.SubmittedAt < oldestKept);
         }
-    }
 
-    public ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken) => ValueTask.FromResult(TeamSpaces());
-
-    public ValueTask ForgetSubmittedBeforeAsync(TeamSpaceId teamSpaceId, DateTimeOffset oldestKept, CancellationToken cancellationToken)
-    {
-        ForgetSubmittedBefore(teamSpaceId, oldestKept);
         return ValueTask.CompletedTask;
     }
 

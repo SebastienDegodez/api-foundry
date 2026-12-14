@@ -10,49 +10,11 @@ namespace Foundry.Application.Shared.TeamContext;
 /// </summary>
 public sealed class RetrieveAutomaticAcceptanceUseCase(ITeamFolderFilesGateway files)
 {
-    public AutomaticAcceptanceSetting Handle(RetrieveAutomaticAcceptanceQuery query)
-    {
-        return new AutomaticAcceptanceSetting(Threshold(query.TeamSpaceId),
-            Allowed(query, configuration => configuration.AllowsAutomaticAcceptance()),
-            Allowed(query, configuration => configuration.AllowsAutomaticMerge()));
-    }
-
     public async ValueTask<AutomaticAcceptanceSetting> HandleAsync(RetrieveAutomaticAcceptanceQuery query, CancellationToken cancellationToken)
     {
         return new AutomaticAcceptanceSetting(await ThresholdAsync(query.TeamSpaceId, cancellationToken),
             await AllowedAsync(query, configuration => configuration.AllowsAutomaticAcceptance(), cancellationToken),
             await AllowedAsync(query, configuration => configuration.AllowsAutomaticMerge(), cancellationToken));
-    }
-
-    private ConfidenceThresholdSetting Threshold(TeamSpaceId teamSpaceId)
-    {
-        try
-        {
-            if (files.ConfigurationUnreadable(teamSpaceId))
-            {
-                return ConfidenceThresholdSetting.Of(ConfidenceThresholdReading.NotValid());
-            }
-
-            // Stryker disable once String : a text without a confidenceThreshold line reads Unset, as the empty text does
-            var configuration = new ConfigurationText(files.ConfigurationTextOf(teamSpaceId) ?? "");
-            return ConfidenceThresholdSetting.Of(configuration.ThresholdReading());
-        }
-        catch (TeamFolderUnreadableException)
-        {
-            return ConfidenceThresholdSetting.Of(ConfidenceThresholdReading.NotValid());
-        }
-    }
-
-    private bool Allowed(RetrieveAutomaticAcceptanceQuery query, Func<ConfigurationText, bool> rule)
-    {
-        try
-        {
-            return files.ConfigurationTextOf(query.TeamSpaceId) is { } text && rule(new ConfigurationText(text));
-        }
-        catch (TeamFolderUnreadableException)
-        {
-            return false;
-        }
     }
 
     private async ValueTask<ConfidenceThresholdSetting> ThresholdAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)

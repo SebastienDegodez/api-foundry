@@ -10,5 +10,6 @@ namespace Foundry.Infrastructure.ContractAudits;
 /// </summary>
 public sealed class TeamPrimarySources(ITeamSpacePrimarySources primary) : IPrimarySources
 {
-    public PrimarySource Of(TeamSpaceId teamSpaceId) => primary.PrimarySourceOf(teamSpaceId);
+    public ValueTask<PrimarySource> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        primary.PrimarySourceOfAsync(teamSpaceId, cancellationToken);
 }

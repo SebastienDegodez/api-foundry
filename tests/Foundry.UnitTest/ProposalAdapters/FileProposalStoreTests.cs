@@ -3,6 +3,7 @@ using System.Globalization;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Proposal;
+using Foundry.UnitTest.Proposal;
 using Aggregate = Foundry.Domain.Proposal.Proposal;
 
 namespace Foundry.UnitTest.ProposalAdapters;
@@ -30,29 +31,29 @@ public sealed class FileProposalStoreTests : IDisposable
     public void Dispose() => Directory.Delete(directory, recursive: true);
 
     [Fact]
-    public void AProposalUnderReviewKeepsEveryFieldAcrossARestart()
+    public async Task AProposalUnderReviewKeepsEveryFieldAcrossARestart()
     {
         var proposal = Submitted("proposal-1");
         proposal.Decide(ReadPayment, ByKarim);
         proposal.EditPullRequestDescription(new PullRequestText("foundry: payments", "reviewed by Karim"));
-        Store().Save(proposal);
+        await Store().SaveAsync(proposal, TestContext.Current.CancellationToken);
 
-        var restarted = Store().Find(One, Payments)!;
+        var restarted = (await Store().FindAsync(One, Payments, TestContext.Current.CancellationToken))!;
 
         Assert.Equal(RecordOf(proposal), RecordOf(restarted));
         Assert.Equal(1, restarted.PendingCount());
     }
 
     [Fact]
-    public void AnApprovedProposalComesBackWithItsSnapshot()
+    public async Task AnApprovedProposalComesBackWithItsSnapshot()
     {
         var proposal = Submitted("proposal-1");
         proposal.Decide(ReadPayment, ByKarim);
         proposal.Decide(CreatePayment, ByKarim);
         proposal.Approve(new KeepFiles(), new GeneratedText(), new AllPassed());
-        Store().Save(proposal);
+        await Store().SaveAsync(proposal, TestContext.Current.CancellationToken);
 
-        var restarted = Store().Find(One, Payments)!;
+        var restarted = (await Store().FindAsync(One, Payments, TestContext.Current.CancellationToken))!;
 
         Assert.Equal(RecordOf(proposal), RecordOf(restarted));
         Assert.Equal(proposal.ApprovedSnapshot(), restarted.ApprovedSnapshot());
@@ -60,9 +61,9 @@ public sealed class FileProposalStoreTests : IDisposable
     }
 
     [Fact]
-    public void TheFileOfAProposalIsNamedByTheDigestOfItsIdInItsTeamSpace()
+    public async Task TheFileOfAProposalIsNamedByTheDigestOfItsIdInItsTeamSpace()
     {
-        Store().Save(Submitted("proposal-1"));
+        await Store().SaveAsync(Submitted("proposal-1"), TestContext.Current.CancellationToken);
 
         var file = Assert.Single(Directory.GetFiles(Path.Combine(directory, "payments-team", "proposals"), "*.json"));
 
@@ -71,125 +72,125 @@ public sealed class FileProposalStoreTests : IDisposable
     }
 
     [Fact]
-    public void ATeamSpaceSeesOnlyItsOwnProposalsInTheOrderTheyWereSubmitted()
+    public async Task ATeamSpaceSeesOnlyItsOwnProposalsInTheOrderTheyWereSubmitted()
     {
-        Store(Monday.AddSeconds(60)).Save(Submitted("proposal-late"));
-        Store(Monday).Save(Submitted("proposal-early"));
-        Store(Monday).Save(Submitted("proposal-1", Claims));
+        await Store(Monday.AddSeconds(60)).SaveAsync(Submitted("proposal-late"), TestContext.Current.CancellationToken);
+        await Store(Monday).SaveAsync(Submitted("proposal-early"), TestContext.Current.CancellationToken);
+        await Store(Monday).SaveAsync(Submitted("proposal-1", Claims), TestContext.Current.CancellationToken);
         var store = Store();
 
-        Assert.Equal([new ProposalId("proposal-early"), new ProposalId("proposal-late")], IdsOf(store.AllIn(Payments)));
-        Assert.Null(store.Find(One, Payments));
-        Assert.NotNull(store.Find(One, Claims));
-        Assert.Empty(store.AllIn(new TeamSpaceId("other-team")));
+        Assert.Equal([new ProposalId("proposal-early"), new ProposalId("proposal-late")], IdsOf(await store.AllInAsync(Payments, TestContext.Current.CancellationToken)));
+        Assert.Null(await store.FindAsync(One, Payments, TestContext.Current.CancellationToken));
+        Assert.NotNull(await store.FindAsync(One, Claims, TestContext.Current.CancellationToken));
+        Assert.Empty(await store.AllInAsync(new TeamSpaceId("other-team"), TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void SavingAgainReplacesTheProposalAndKeepsItsFirstSubmission()
+    public async Task SavingAgainReplacesTheProposalAndKeepsItsFirstSubmission()
     {
-        Store(Monday).Save(Submitted("proposal-old"));
+        await Store(Monday).SaveAsync(Submitted("proposal-old"), TestContext.Current.CancellationToken);
         var later = Store(Monday.AddHours(1));
-        later.Save(Submitted("proposal-new"));
-        var old = later.Find(new ProposalId("proposal-old"), Payments)!;
+        await later.SaveAsync(Submitted("proposal-new"), TestContext.Current.CancellationToken);
+        var old = (await later.FindAsync(new ProposalId("proposal-old"), Payments, TestContext.Current.CancellationToken))!;
         old.Decide(ReadPayment, ByKarim);
-        later.Save(old);
+        await later.SaveAsync(old, TestContext.Current.CancellationToken);
 
-        Assert.Equal([new ProposalId("proposal-old"), new ProposalId("proposal-new")], IdsOf(Store().AllIn(Payments)));
+        Assert.Equal([new ProposalId("proposal-old"), new ProposalId("proposal-new")], IdsOf(await Store().AllInAsync(Payments, TestContext.Current.CancellationToken)));
         Assert.Equal(2, Directory.GetFiles(Path.Combine(directory, "payments-team", "proposals"), "*.json").Length);
-        Assert.Equal(1, Store().Find(new ProposalId("proposal-old"), Payments)!.PendingCount());
+        Assert.Equal(1, (await Store().FindAsync(new ProposalId("proposal-old"), Payments, TestContext.Current.CancellationToken))!.PendingCount());
     }
 
     [Fact]
-    public void TwoReplicasSharingTheDirectorySeeEachOthersDecisions()
+    public async Task TwoReplicasSharingTheDirectorySeeEachOthersDecisions()
     {
         var first = Store();
         var second = Store();
-        first.Save(Submitted("proposal-1"));
-        var onSecond = second.Find(One, Payments)!;
+        await first.SaveAsync(Submitted("proposal-1"), TestContext.Current.CancellationToken);
+        var onSecond = (await second.FindAsync(One, Payments, TestContext.Current.CancellationToken))!;
         onSecond.Decide(ReadPayment, ByKarim);
-        second.Save(onSecond);
+        await second.SaveAsync(onSecond, TestContext.Current.CancellationToken);
 
-        Assert.Equal(1, first.Find(One, Payments)!.PendingCount());
+        Assert.Equal(1, (await first.FindAsync(One, Payments, TestContext.Current.CancellationToken))!.PendingCount());
     }
 
     [Fact]
-    public void ADecisionSavedOnAProposalChangedMeanwhileByAnotherReplicaIsRefused()
+    public async Task ADecisionSavedOnAProposalChangedMeanwhileByAnotherReplicaIsRefused()
     {
         var first = Store();
         var second = Store();
-        first.Save(Submitted("proposal-1"));
-        var onFirst = first.Find(One, Payments)!;
-        var onSecond = second.Find(One, Payments)!;
+        await first.SaveAsync(Submitted("proposal-1"), TestContext.Current.CancellationToken);
+        var onFirst = (await first.FindAsync(One, Payments, TestContext.Current.CancellationToken))!;
+        var onSecond = (await second.FindAsync(One, Payments, TestContext.Current.CancellationToken))!;
         onFirst.Decide(ReadPayment, ByKarim);
         onFirst.Decide(CreatePayment, ByKarim);
         onFirst.Approve(new KeepFiles(), new GeneratedText(), new AllPassed());
-        first.Save(onFirst);
+        await first.SaveAsync(onFirst, TestContext.Current.CancellationToken);
 
         onSecond.Decide(ReadPayment, new Ruling(Verdict.Rejected(new DecisionReason("late")), ByKarim.Stamp));
 
-        Assert.Throws<ProposalChangedMeanwhileException>(() => second.Save(onSecond));
-        Assert.NotNull(first.Find(One, Payments)!.Delivery());
+        await Assert.ThrowsAsync<ProposalChangedMeanwhileException>(async () => await second.SaveAsync(onSecond, TestContext.Current.CancellationToken));
+        Assert.NotNull((await first.FindAsync(One, Payments, TestContext.Current.CancellationToken))!.Delivery());
     }
 
     [Fact]
-    public void TwoRequestsOfOneReplicaCannotLoseEachOthersDecision()
+    public async Task TwoRequestsOfOneReplicaCannotLoseEachOthersDecision()
     {
         var store = Store();
-        store.Save(Submitted("proposal-1"));
-        var once = store.Find(One, Payments)!;
-        var twice = store.Find(One, Payments)!;
+        await store.SaveAsync(Submitted("proposal-1"), TestContext.Current.CancellationToken);
+        var once = (await store.FindAsync(One, Payments, TestContext.Current.CancellationToken))!;
+        var twice = (await store.FindAsync(One, Payments, TestContext.Current.CancellationToken))!;
         once.Decide(ReadPayment, ByKarim);
-        store.Save(once);
+        await store.SaveAsync(once, TestContext.Current.CancellationToken);
         twice.Decide(CreatePayment, ByKarim);
 
-        Assert.Throws<ProposalChangedMeanwhileException>(() => store.Save(twice));
-        Assert.Equal(1, store.Find(One, Payments)!.PendingCount());
+        await Assert.ThrowsAsync<ProposalChangedMeanwhileException>(async () => await store.SaveAsync(twice, TestContext.Current.CancellationToken));
+        Assert.Equal(1, (await store.FindAsync(One, Payments, TestContext.Current.CancellationToken))!.PendingCount());
     }
 
     [Fact]
-    public void AProposalSavedTwiceByTheSameRequestIsNotRefused()
+    public async Task AProposalSavedTwiceByTheSameRequestIsNotRefused()
     {
         var store = Store();
         var proposal = Submitted("proposal-1");
-        store.Save(proposal);
+        await store.SaveAsync(proposal, TestContext.Current.CancellationToken);
         proposal.Decide(ReadPayment, ByKarim);
-        store.Save(proposal);
+        await store.SaveAsync(proposal, TestContext.Current.CancellationToken);
         proposal.Decide(CreatePayment, ByKarim);
-        new RepositoryUnitOfWork(store).Commit(proposal);
+        await new RepositoryUnitOfWork(store).CommitAsync(proposal, TestContext.Current.CancellationToken);
 
-        Assert.Equal(0, store.Find(One, Payments)!.PendingCount());
+        Assert.Equal(0, (await store.FindAsync(One, Payments, TestContext.Current.CancellationToken))!.PendingCount());
     }
 
     [Fact]
-    public void AProposalLoadedThenForgottenIsNotWrittenAgain()
+    public async Task AProposalLoadedThenForgottenIsNotWrittenAgain()
     {
         var store = Store();
-        store.Save(Submitted("proposal-1"));
-        var loaded = store.Find(One, Payments)!;
+        await store.SaveAsync(Submitted("proposal-1"), TestContext.Current.CancellationToken);
+        var loaded = (await store.FindAsync(One, Payments, TestContext.Current.CancellationToken))!;
         File.Delete(Assert.Single(Directory.GetFiles(Path.Combine(directory, "payments-team", "proposals"), "*.json")));
         loaded.Decide(ReadPayment, ByKarim);
 
-        Assert.Throws<ProposalChangedMeanwhileException>(() => store.Save(loaded));
-        Assert.Empty(store.AllIn(Payments));
+        await Assert.ThrowsAsync<ProposalChangedMeanwhileException>(async () => await store.SaveAsync(loaded, TestContext.Current.CancellationToken));
+        Assert.Empty(await store.AllInAsync(Payments, TestContext.Current.CancellationToken));
     }
 
     [Fact]
     public async Task ConcurrentMutationsOfOneProposalLoseNoDecision()
     {
-        Store().Save(Submitted("proposal-1", Payments, 12));
+        await Store().SaveAsync(Submitted("proposal-1", Payments, 12), TestContext.Current.CancellationToken);
         using var giveUp = new CancellationTokenSource(TimeSpan.FromSeconds(60));
 
-        await Task.WhenAll(Enumerable.Range(0, 12).Select(number => Task.Run(() =>
+        await Task.WhenAll(Enumerable.Range(0, 12).Select(number => Task.Run(async () =>
         {
             var store = Store();
             for (var attempt = 0; attempt < 200; attempt++)
             {
                 giveUp.Token.ThrowIfCancellationRequested();
-                var proposal = store.Find(One, Payments)!;
+                var proposal = (await store.FindAsync(One, Payments, TestContext.Current.CancellationToken))!;
                 proposal.Decide(Key("GET /payments/" + number), ByKarim);
                 try
                 {
-                    store.Save(proposal);
+                    await store.SaveAsync(proposal, TestContext.Current.CancellationToken);
                     return;
                 }
                 catch (ProposalChangedMeanwhileException)
@@ -201,70 +202,70 @@ public sealed class FileProposalStoreTests : IDisposable
             throw new InvalidOperationException("Request " + number + " never got its save through");
         }, giveUp.Token)));
 
-        Assert.Equal(0, Store().Find(One, Payments)!.PendingCount());
-        Assert.Single(Store().AllIn(Payments));
+        Assert.Equal(0, (await Store().FindAsync(One, Payments, TestContext.Current.CancellationToken))!.PendingCount());
+        Assert.Single(await Store().AllInAsync(Payments, TestContext.Current.CancellationToken));
         Assert.Empty(skipped);
     }
 
     [Fact]
     public async Task ConcurrentSavesOfNewProposalsNeitherLoseNorDuplicateOne()
     {
-        await Task.WhenAll(Enumerable.Range(0, 100).Select(number => Task.Run(() =>
+        await Task.WhenAll(Enumerable.Range(0, 100).Select(number => Task.Run(async () =>
         {
             var store = Store();
-            store.Save(Submitted("proposal-" + (number % 25)));
-            Assert.True(store.AllIn(Payments).Count <= 25);
+            await store.SaveAsync(Submitted("proposal-" + (number % 25)), TestContext.Current.CancellationToken);
+            Assert.True((await store.AllInAsync(Payments, TestContext.Current.CancellationToken)).Count <= 25);
         })));
 
-        Assert.Equal(25, Store().AllIn(Payments).Count);
+        Assert.Equal(25, (await Store().AllInAsync(Payments, TestContext.Current.CancellationToken)).Count);
         Assert.Empty(skipped);
     }
 
     [Fact]
-    public void WhatFindReturnsIsACopyOfItsOwn()
+    public async Task WhatFindReturnsIsACopyOfItsOwn()
     {
         var store = Store();
-        store.Save(Submitted("proposal-1"));
-        var first = store.Find(One, Payments)!;
-        var second = store.Find(One, Payments)!;
+        await store.SaveAsync(Submitted("proposal-1"), TestContext.Current.CancellationToken);
+        var first = (await store.FindAsync(One, Payments, TestContext.Current.CancellationToken))!;
+        var second = (await store.FindAsync(One, Payments, TestContext.Current.CancellationToken))!;
 
         first.Decide(ReadPayment, ByKarim);
 
         Assert.NotSame(first, second);
         Assert.Equal(2, second.PendingCount());
-        Assert.Equal(2, store.Find(One, Payments)!.PendingCount());
+        Assert.Equal(2, (await store.FindAsync(One, Payments, TestContext.Current.CancellationToken))!.PendingCount());
     }
 
     [Fact]
-    public void AFailedWriteLeavesTheFormerDocumentAndNoPartialFile()
+    public async Task AFailedWriteLeavesTheFormerDocumentAndNoPartialFile()
     {
-        Store().Save(Submitted("proposal-1"));
+        await Store().SaveAsync(Submitted("proposal-1"), TestContext.Current.CancellationToken);
         var folder = Path.Combine(directory, "payments-team", "proposals");
         var file = Assert.Single(Directory.GetFiles(folder, "*.json"));
         var former = File.ReadAllBytes(file);
         File.Delete(file);
         Directory.CreateDirectory(file); // a directory where the document goes: the move cannot replace it
 
-        Assert.ThrowsAny<Exception>(() => Store().Save(Submitted("proposal-1")));
+        await Assert.ThrowsAnyAsync<Exception>(async () => await Store().SaveAsync(Submitted("proposal-1"), TestContext.Current.CancellationToken));
 
         Assert.Empty(Directory.GetFiles(folder, "*.tmp"));
         Directory.Delete(file);
         File.WriteAllBytes(file, former);
-        Assert.Equal(2, Store().Find(One, Payments)!.PendingCount());
+        Assert.Equal(2, (await Store().FindAsync(One, Payments, TestContext.Current.CancellationToken))!.PendingCount());
     }
 
     [Fact]
-    public void AStaleSaveIsRefusedWhicheverStoreInstanceFoundAndSaved()
+    public async Task AStaleSaveIsRefusedWhicheverStoreInstanceFoundAndSaved()
     {
         var finder = Store();
-        finder.Save(Submitted("proposal-1"));
-        var loaded = finder.Find(One, Payments)!;
+        await finder.SaveAsync(Submitted("proposal-1"), TestContext.Current.CancellationToken);
+        var loaded = (await finder.FindAsync(One, Payments, TestContext.Current.CancellationToken))!;
         var file = Document(One);
         File.WriteAllText(file, File.ReadAllText(file) + " ");
         loaded.Decide(ReadPayment, ByKarim);
 
-        Assert.Throws<ProposalChangedMeanwhileException>(() => Store().Save(loaded));
-        Assert.Equal(2, Store().Find(One, Payments)!.PendingCount());
+        await Assert.ThrowsAsync<ProposalChangedMeanwhileException>(async () => await Store().SaveAsync(loaded, TestContext.Current.CancellationToken));
+        Assert.Equal(2, (await Store().FindAsync(One, Payments, TestContext.Current.CancellationToken))!.PendingCount());
     }
 
     [Theory]
@@ -272,10 +273,10 @@ public sealed class FileProposalStoreTests : IDisposable
     [InlineData("sameKeyTwice")]
     [InlineData("nullNote")]
     [InlineData("nullContent")]
-    public void ADocumentThatBreaksTheDomainReadsAsAbsentWithoutThrowingAndTheOthersAreListed(string breakage)
+    public async Task ADocumentThatBreaksTheDomainReadsAsAbsentWithoutThrowingAndTheOthersAreListed(string breakage)
     {
-        Store().Save(Submitted("proposal-1"));
-        Store().Save(Submitted("proposal-2"));
+        await Store().SaveAsync(Submitted("proposal-1"), TestContext.Current.CancellationToken);
+        await Store().SaveAsync(Submitted("proposal-2"), TestContext.Current.CancellationToken);
         var file = Document(One);
         var document = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(file))!.AsObject();
         var items = document["items"]!.AsArray();
@@ -298,15 +299,15 @@ public sealed class FileProposalStoreTests : IDisposable
         File.WriteAllText(file, document.ToJsonString());
         var store = Store();
 
-        Assert.Null(store.Find(One, Payments));
-        Assert.Equal([new ProposalId("proposal-2")], IdsOf(store.AllIn(Payments)));
+        Assert.Null(await store.FindAsync(One, Payments, TestContext.Current.CancellationToken));
+        Assert.Equal([new ProposalId("proposal-2")], IdsOf(await store.AllInAsync(Payments, TestContext.Current.CancellationToken)));
         Assert.NotEmpty(skipped);
     }
 
     [Fact]
-    public void AProposalTooLargeToBeReadBackIsRefusedBeforeAnythingIsReplaced()
+    public async Task AProposalTooLargeToBeReadBackIsRefusedBeforeAnythingIsReplaced()
     {
-        Store().Save(Submitted("proposal-1"));
+        await Store().SaveAsync(Submitted("proposal-1"), TestContext.Current.CancellationToken);
         var former = File.ReadAllBytes(Document(One));
         var huge = Aggregate.Submit(One, Payments,
             new ProposedContent(new ProposalSubject(ApiIdentity.Of("Payment API", "2.1"), new FileStem("payment-api-2.1")),
@@ -314,7 +315,7 @@ public sealed class FileProposalStoreTests : IDisposable
                 new CoverageReport([])),
             [ReviewItem.Pending(ReadPayment, new Provenance("nominal"))], [], []);
 
-        var refusal = Assert.Throws<InvalidOperationException>(() => Store().Save(huge));
+        var refusal = await Assert.ThrowsAsync<InvalidOperationException>(async () => await Store().SaveAsync(huge, TestContext.Current.CancellationToken));
 
         Assert.Contains("at most", refusal.Message, StringComparison.Ordinal);
         Assert.Equal(former, File.ReadAllBytes(Document(One)));
@@ -322,9 +323,9 @@ public sealed class FileProposalStoreTests : IDisposable
     }
 
     [Fact]
-    public void NonAsciiTextIsWrittenAsItIsNotEscaped()
+    public async Task NonAsciiTextIsWrittenAsItIsNotEscaped()
     {
-        Store().Save(Submitted("proposal-1"));
+        await Store().SaveAsync(Submitted("proposal-1"), TestContext.Current.CancellationToken);
 
         var text = File.ReadAllText(Document(One));
 
@@ -335,25 +336,25 @@ public sealed class FileProposalStoreTests : IDisposable
     [Fact]
     public async Task ASaveWaitsForTheLockOfAnotherReplicaThenGivesUpWhenItIsHeldTooLong()
     {
-        Store().Save(Submitted("proposal-1"));
+        await Store().SaveAsync(Submitted("proposal-1"), TestContext.Current.CancellationToken);
         var lockFile = Document(One) + ".lock";
-        var proposal = Store().Find(One, Payments)!;
+        var proposal = (await Store().FindAsync(One, Payments, TestContext.Current.CancellationToken))!;
         proposal.Decide(ReadPayment, ByKarim);
 
         var held = new FileStream(lockFile, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
         var lockWait = new LockWait(Monday);
-        var saving = Task.Run(() => Store(lockWait, TimeSpan.FromSeconds(20)).Save(proposal),
+        var saving = Task.Run(async () => await Store(lockWait, TimeSpan.FromSeconds(20)).SaveAsync(proposal, TestContext.Current.CancellationToken),
             TestContext.Current.CancellationToken);
         await lockWait.Began.WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
         Assert.False(saving.IsCompleted, "the save did not wait for the lock");
         held.Dispose();
         await saving.WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
-        Assert.Equal(1, Store().Find(One, Payments)!.PendingCount());
+        Assert.Equal(1, (await Store().FindAsync(One, Payments, TestContext.Current.CancellationToken))!.PendingCount());
 
-        var other = Store().Find(One, Payments)!;
+        var other = (await Store().FindAsync(One, Payments, TestContext.Current.CancellationToken))!;
         other.Decide(CreatePayment, ByKarim);
         using var heldAgain = new FileStream(lockFile, FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
-        var refusal = Assert.Throws<IOException>(() => Store(lockPatience: TimeSpan.FromMilliseconds(200)).Save(other));
+        var refusal = await Assert.ThrowsAsync<IOException>(async () => await Store(lockPatience: TimeSpan.FromMilliseconds(200)).SaveAsync(other, TestContext.Current.CancellationToken));
         Assert.Contains("another replica", refusal.Message, StringComparison.Ordinal);
     }
 
@@ -412,17 +413,17 @@ public sealed class FileProposalStoreTests : IDisposable
     }
 
     [Fact]
-    public void ALinkedTeamFolderOrLockFileIsRefusedBeforeAnythingIsCreated()
+    public async Task ALinkedTeamFolderOrLockFileIsRefusedBeforeAnythingIsCreated()
     {
         var outside = Directory.CreateTempSubdirectory("foundry-outside-").FullName;
         try
         {
             Directory.CreateSymbolicLink(Path.Combine(directory, "payments-team"), outside);
 
-            Assert.Throws<IOException>(() => Store().Save(Submitted("proposal-1")));
+            await Assert.ThrowsAsync<IOException>(async () => await Store().SaveAsync(Submitted("proposal-1"), TestContext.Current.CancellationToken));
             Assert.Empty(Directory.GetFileSystemEntries(outside));
-            Assert.Null(Store().Find(One, Payments));
-            Assert.Empty(Store().AllIn(Payments));
+            Assert.Null(await Store().FindAsync(One, Payments, TestContext.Current.CancellationToken));
+            Assert.Empty(await Store().AllInAsync(Payments, TestContext.Current.CancellationToken));
         }
         finally
         {
@@ -431,9 +432,9 @@ public sealed class FileProposalStoreTests : IDisposable
     }
 
     [Fact]
-    public void ALinkedLockFileIsRefused()
+    public async Task ALinkedLockFileIsRefused()
     {
-        Store().Save(Submitted("proposal-1"));
+        await Store().SaveAsync(Submitted("proposal-1"), TestContext.Current.CancellationToken);
         var outside = Path.Combine(Directory.CreateTempSubdirectory("foundry-outside-").FullName, "target");
         try
         {
@@ -441,7 +442,7 @@ public sealed class FileProposalStoreTests : IDisposable
             File.Delete(Document(One) + ".lock");
             File.CreateSymbolicLink(Document(One) + ".lock", outside);
 
-            Assert.Throws<IOException>(() => Store().Save(Submitted("proposal-1")));
+            await Assert.ThrowsAsync<IOException>(async () => await Store().SaveAsync(Submitted("proposal-1"), TestContext.Current.CancellationToken));
         }
         finally
         {
@@ -450,74 +451,74 @@ public sealed class FileProposalStoreTests : IDisposable
     }
 
     [Fact]
-    public void ACorruptDocumentReadsAsAbsentAndIsReported()
+    public async Task ACorruptDocumentReadsAsAbsentAndIsReported()
     {
-        Store().Save(Submitted("proposal-1"));
-        Store().Save(Submitted("proposal-2"));
+        await Store().SaveAsync(Submitted("proposal-1"), TestContext.Current.CancellationToken);
+        await Store().SaveAsync(Submitted("proposal-2"), TestContext.Current.CancellationToken);
         File.WriteAllText(Document(One), "{\"id\": ");
 
         var store = Store();
 
-        Assert.Null(store.Find(One, Payments));
-        Assert.Equal([new ProposalId("proposal-2")], IdsOf(store.AllIn(Payments)));
+        Assert.Null(await store.FindAsync(One, Payments, TestContext.Current.CancellationToken));
+        Assert.Equal([new ProposalId("proposal-2")], IdsOf(await store.AllInAsync(Payments, TestContext.Current.CancellationToken)));
         Assert.NotEmpty(skipped);
     }
 
     [Fact]
-    public void ADocumentWithAnInvalidFieldReadsAsAbsentAndIsReported()
+    public async Task ADocumentWithAnInvalidFieldReadsAsAbsentAndIsReported()
     {
-        Store().Save(Submitted("proposal-1"));
+        await Store().SaveAsync(Submitted("proposal-1"), TestContext.Current.CancellationToken);
         var file = Document(One);
         File.WriteAllText(file, File.ReadAllText(file).Replace("\"severity\":\"Breaking\"", "\"severity\":\"Nonsense\"", StringComparison.Ordinal));
 
-        Assert.Null(Store().Find(One, Payments));
+        Assert.Null(await Store().FindAsync(One, Payments, TestContext.Current.CancellationToken));
         Assert.Contains(skipped, message => message.Contains("Nonsense", StringComparison.Ordinal));
     }
 
     [Fact]
-    public void ADocumentMissingARequiredFieldReadsAsAbsent()
+    public async Task ADocumentMissingARequiredFieldReadsAsAbsent()
     {
-        Store().Save(Submitted("proposal-1"));
+        await Store().SaveAsync(Submitted("proposal-1"), TestContext.Current.CancellationToken);
         File.WriteAllText(Document(One), "{\"teamSpace\":\"payments-team\"}");
 
-        Assert.Null(Store().Find(One, Payments));
+        Assert.Null(await Store().FindAsync(One, Payments, TestContext.Current.CancellationToken));
         Assert.NotEmpty(skipped);
     }
 
     [Fact]
-    public void AnOversizedDocumentIsNotReadAndIsReported()
+    public async Task AnOversizedDocumentIsNotReadAndIsReported()
     {
-        Store().Save(Submitted("proposal-1"));
+        await Store().SaveAsync(Submitted("proposal-1"), TestContext.Current.CancellationToken);
         File.WriteAllBytes(Document(One), new byte[FileProposalStore.MaximumDocumentBytes + 1]);
 
-        Assert.Null(Store().Find(One, Payments));
-        Assert.Empty(Store().AllIn(Payments));
+        Assert.Null(await Store().FindAsync(One, Payments, TestContext.Current.CancellationToken));
+        Assert.Empty(await Store().AllInAsync(Payments, TestContext.Current.CancellationToken));
         Assert.Contains(skipped, message => message.Contains("larger than", StringComparison.Ordinal));
     }
 
     [Fact]
-    public void ADocumentOfAnotherProposalPlacedUnderThisIdIsNotServed()
+    public async Task ADocumentOfAnotherProposalPlacedUnderThisIdIsNotServed()
     {
-        Store().Save(Submitted("proposal-1"));
-        Store().Save(Submitted("proposal-2"));
+        await Store().SaveAsync(Submitted("proposal-1"), TestContext.Current.CancellationToken);
+        await Store().SaveAsync(Submitted("proposal-2"), TestContext.Current.CancellationToken);
         File.Copy(Document(new ProposalId("proposal-2")), Document(One), overwrite: true);
 
-        Assert.Null(Store().Find(One, Payments));
+        Assert.Null(await Store().FindAsync(One, Payments, TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void ALinkOutOfTheStoreIsNeitherReadNorWritten()
+    public async Task ALinkOutOfTheStoreIsNeitherReadNorWritten()
     {
         var outside = Directory.CreateTempSubdirectory("foundry-outside-").FullName;
         try
         {
-            Store().Save(Submitted("proposal-1"));
+            await Store().SaveAsync(Submitted("proposal-1"), TestContext.Current.CancellationToken);
             var proposals = Path.Combine(directory, "payments-team", "proposals");
             Directory.Delete(proposals, recursive: true);
             Directory.CreateSymbolicLink(proposals, outside);
 
-            Assert.Empty(Store().AllIn(Payments));
-            Assert.Throws<IOException>(() => Store().Save(Submitted("proposal-2")));
+            Assert.Empty(await Store().AllInAsync(Payments, TestContext.Current.CancellationToken));
+            await Assert.ThrowsAsync<IOException>(async () => await Store().SaveAsync(Submitted("proposal-2"), TestContext.Current.CancellationToken));
             Assert.Empty(Directory.GetFiles(outside));
         }
         finally
@@ -527,124 +528,124 @@ public sealed class FileProposalStoreTests : IDisposable
     }
 
     [Fact]
-    public void TheTeamSpacesHoldingProposalsAreListedInOrderAndOnlyThose()
+    public async Task TheTeamSpacesHoldingProposalsAreListedInOrderAndOnlyThose()
     {
-        Store().Save(Submitted("proposal-1", Payments));
-        Store().Save(Submitted("proposal-1", Claims));
+        await Store().SaveAsync(Submitted("proposal-1", Payments), TestContext.Current.CancellationToken);
+        await Store().SaveAsync(Submitted("proposal-1", Claims), TestContext.Current.CancellationToken);
         Directory.CreateDirectory(Path.Combine(directory, "empty-team"));
         Directory.CreateDirectory(Path.Combine(directory, "no-proposals-team", "other"));
         Directory.CreateDirectory(Path.Combine(directory, "Not A Team", "proposals"));
         File.WriteAllText(Path.Combine(directory, "stray-file"), "");
 
-        Assert.Equal([Claims, Payments], Store().TeamSpaces());
+        Assert.Equal([Claims, Payments], await Store().TeamSpacesAsync(TestContext.Current.CancellationToken));
         Assert.Contains(skipped, line => line.Contains("Not A Team", StringComparison.Ordinal));
     }
 
     [Fact]
-    public void ANeverUsedDirectoryHoldsNoTeamSpace()
+    public async Task ANeverUsedDirectoryHoldsNoTeamSpace()
     {
         Directory.Delete(directory, recursive: true);
 
-        Assert.Empty(Store().TeamSpaces());
-        Store().ForgetSubmittedBefore(Payments, Monday);
+        Assert.Empty(await Store().TeamSpacesAsync(TestContext.Current.CancellationToken));
+        await Store().ForgetSubmittedBeforeAsync(Payments, Monday, TestContext.Current.CancellationToken);
         Directory.CreateDirectory(directory);
     }
 
     [Fact]
-    public void TheDocumentOfAnExpiredProposalIsRemovedItsLockFileAndTheOthersStay()
+    public async Task TheDocumentOfAnExpiredProposalIsRemovedItsLockFileAndTheOthersStay()
     {
-        Store(Monday.AddDays(-8)).Save(Submitted("proposal-old"));
-        Store(Monday.AddDays(-1)).Save(Submitted("proposal-recent"));
-        Store(Monday.AddDays(-8)).Save(Submitted("proposal-old", Claims));
+        await Store(Monday.AddDays(-8)).SaveAsync(Submitted("proposal-old"), TestContext.Current.CancellationToken);
+        await Store(Monday.AddDays(-1)).SaveAsync(Submitted("proposal-recent"), TestContext.Current.CancellationToken);
+        await Store(Monday.AddDays(-8)).SaveAsync(Submitted("proposal-old", Claims), TestContext.Current.CancellationToken);
         var old = Document(new ProposalId("proposal-old"));
         var recent = Document(new ProposalId("proposal-recent"));
         Assert.True(File.Exists(old + ".lock"));
 
-        Store().ForgetSubmittedBefore(Payments, Monday.AddDays(-7));
+        await Store().ForgetSubmittedBeforeAsync(Payments, Monday.AddDays(-7), TestContext.Current.CancellationToken);
 
         Assert.False(File.Exists(old));
         Assert.True(File.Exists(old + ".lock"));
         Assert.True(File.Exists(recent));
         Assert.True(File.Exists(recent + ".lock"));
-        Assert.Equal([new ProposalId("proposal-recent")], IdsOf(Store().AllIn(Payments)));
-        Assert.Single(Store().AllIn(Claims));
+        Assert.Equal([new ProposalId("proposal-recent")], IdsOf(await Store().AllInAsync(Payments, TestContext.Current.CancellationToken)));
+        Assert.Single(await Store().AllInAsync(Claims, TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void AProposalSubmittedExactlyAtTheCutoffIsKeptAndOneBeforeItIsForgotten()
+    public async Task AProposalSubmittedExactlyAtTheCutoffIsKeptAndOneBeforeItIsForgotten()
     {
-        Store(Monday).Save(Submitted("proposal-1"));
-        Store(Monday.AddTicks(-1)).Save(Submitted("proposal-2"));
+        await Store(Monday).SaveAsync(Submitted("proposal-1"), TestContext.Current.CancellationToken);
+        await Store(Monday.AddTicks(-1)).SaveAsync(Submitted("proposal-2"), TestContext.Current.CancellationToken);
 
-        Store().ForgetSubmittedBefore(Payments, Monday);
+        await Store().ForgetSubmittedBeforeAsync(Payments, Monday, TestContext.Current.CancellationToken);
 
-        Assert.Equal([One], IdsOf(Store().AllIn(Payments)));
+        Assert.Equal([One], IdsOf(await Store().AllInAsync(Payments, TestContext.Current.CancellationToken)));
     }
 
     [Fact]
-    public void ASavedAgainProposalExpiresFromItsFirstSubmission()
+    public async Task ASavedAgainProposalExpiresFromItsFirstSubmission()
     {
-        Store(Monday.AddDays(-8)).Save(Submitted("proposal-1"));
+        await Store(Monday.AddDays(-8)).SaveAsync(Submitted("proposal-1"), TestContext.Current.CancellationToken);
         var later = Store(Monday);
-        later.Save(later.Find(One, Payments)!);
+        await later.SaveAsync((await later.FindAsync(One, Payments, TestContext.Current.CancellationToken))!, TestContext.Current.CancellationToken);
 
-        Store().ForgetSubmittedBefore(Payments, Monday.AddDays(-7));
+        await Store().ForgetSubmittedBeforeAsync(Payments, Monday.AddDays(-7), TestContext.Current.CancellationToken);
 
-        Assert.Empty(Store().AllIn(Payments));
+        Assert.Empty(await Store().AllInAsync(Payments, TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void WhatWasForgottenStaysGoneAfterARestart()
+    public async Task WhatWasForgottenStaysGoneAfterARestart()
     {
-        Store(Monday.AddDays(-8)).Save(Submitted("proposal-1"));
-        Store().ForgetSubmittedBefore(Payments, Monday.AddDays(-7));
+        await Store(Monday.AddDays(-8)).SaveAsync(Submitted("proposal-1"), TestContext.Current.CancellationToken);
+        await Store().ForgetSubmittedBeforeAsync(Payments, Monday.AddDays(-7), TestContext.Current.CancellationToken);
 
         var restarted = Store();
 
-        Assert.Null(restarted.Find(One, Payments));
-        Assert.Empty(restarted.AllIn(Payments));
+        Assert.Null(await restarted.FindAsync(One, Payments, TestContext.Current.CancellationToken));
+        Assert.Empty(await restarted.AllInAsync(Payments, TestContext.Current.CancellationToken));
         Assert.Empty(Directory.GetFiles(Path.Combine(directory, "payments-team", "proposals"), "*.json"));
     }
 
     [Fact]
-    public void AProposalLoadedThenForgottenIsNotWrittenBackByItsLateSave()
+    public async Task AProposalLoadedThenForgottenIsNotWrittenBackByItsLateSave()
     {
         var store = Store(Monday.AddDays(-8));
-        store.Save(Submitted("proposal-1"));
-        var loaded = store.Find(One, Payments)!;
+        await store.SaveAsync(Submitted("proposal-1"), TestContext.Current.CancellationToken);
+        var loaded = (await store.FindAsync(One, Payments, TestContext.Current.CancellationToken))!;
         loaded.Decide(ReadPayment, ByKarim);
 
-        store.ForgetSubmittedBefore(Payments, Monday.AddDays(-7));
+        await store.ForgetSubmittedBeforeAsync(Payments, Monday.AddDays(-7), TestContext.Current.CancellationToken);
 
-        Assert.Throws<ProposalChangedMeanwhileException>(() => store.Save(loaded));
-        Assert.Empty(Store().AllIn(Payments));
+        await Assert.ThrowsAsync<ProposalChangedMeanwhileException>(async () => await store.SaveAsync(loaded, TestContext.Current.CancellationToken));
+        Assert.Empty(await Store().AllInAsync(Payments, TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void ADocumentThatIsNoProposalExpiresByItsLastWriteAndARecentOneIsKept()
+    public async Task ADocumentThatIsNoProposalExpiresByItsLastWriteAndARecentOneIsKept()
     {
-        Store().Save(Submitted("proposal-1"));
-        Store().Save(Submitted("proposal-2"));
+        await Store().SaveAsync(Submitted("proposal-1"), TestContext.Current.CancellationToken);
+        await Store().SaveAsync(Submitted("proposal-2"), TestContext.Current.CancellationToken);
         File.WriteAllText(Document(One), "{\"id\": ");
         File.SetLastWriteTimeUtc(Document(One), Monday.AddDays(-9).UtcDateTime);
         File.WriteAllText(Document(new ProposalId("proposal-2")), "not json");
         File.SetLastWriteTimeUtc(Document(new ProposalId("proposal-2")), Monday.AddDays(-1).UtcDateTime);
 
-        Store().ForgetSubmittedBefore(Payments, Monday.AddDays(-7));
+        await Store().ForgetSubmittedBeforeAsync(Payments, Monday.AddDays(-7), TestContext.Current.CancellationToken);
 
         Assert.False(File.Exists(Document(One)));
         Assert.True(File.Exists(Document(new ProposalId("proposal-2"))));
     }
 
     [Fact]
-    public void OnlyTheDocumentsOfProposalsAreForgottenNotOtherFilesOfTheFolder()
+    public async Task OnlyTheDocumentsOfProposalsAreForgottenNotOtherFilesOfTheFolder()
     {
-        Store(Monday.AddDays(-8)).Save(Submitted("proposal-1"));
+        await Store(Monday.AddDays(-8)).SaveAsync(Submitted("proposal-1"), TestContext.Current.CancellationToken);
         var proposals = Path.Combine(directory, "payments-team", "proposals");
         File.WriteAllText(Path.Combine(proposals, "notes.txt"), "keep me");
         Directory.CreateDirectory(Path.Combine(proposals, "sub.json"));
 
-        Store().ForgetSubmittedBefore(Payments, Monday.AddDays(-7));
+        await Store().ForgetSubmittedBeforeAsync(Payments, Monday.AddDays(-7), TestContext.Current.CancellationToken);
 
         Assert.True(File.Exists(Path.Combine(proposals, "notes.txt")));
         Assert.True(Directory.Exists(Path.Combine(proposals, "sub.json")));
@@ -652,18 +653,18 @@ public sealed class FileProposalStoreTests : IDisposable
     }
 
     [Fact]
-    public void ALinkedDocumentIsNeitherFollowedNorRemovedAndWhatItPointsAtStays()
+    public async Task ALinkedDocumentIsNeitherFollowedNorRemovedAndWhatItPointsAtStays()
     {
         var outside = Directory.CreateTempSubdirectory("foundry-outside-").FullName;
         try
         {
-            Store(Monday.AddDays(-8)).Save(Submitted("proposal-1"));
+            await Store(Monday.AddDays(-8)).SaveAsync(Submitted("proposal-1"), TestContext.Current.CancellationToken);
             var target = Path.Combine(outside, "target.json");
             File.Copy(Document(One), target);
             File.Delete(Document(One));
             File.CreateSymbolicLink(Document(One), target);
 
-            Store().ForgetSubmittedBefore(Payments, Monday.AddDays(-7));
+            await Store().ForgetSubmittedBeforeAsync(Payments, Monday.AddDays(-7), TestContext.Current.CancellationToken);
 
             Assert.True(File.Exists(target));
             Assert.NotNull(new FileInfo(Document(One)).LinkTarget);
@@ -675,22 +676,22 @@ public sealed class FileProposalStoreTests : IDisposable
     }
 
     [Fact]
-    public void ALinkedProposalsFolderOrTeamFolderIsNotForgottenInto()
+    public async Task ALinkedProposalsFolderOrTeamFolderIsNotForgottenInto()
     {
         var outside = Directory.CreateTempSubdirectory("foundry-outside-").FullName;
         try
         {
-            Store(Monday.AddDays(-8)).Save(Submitted("proposal-1"));
+            await Store(Monday.AddDays(-8)).SaveAsync(Submitted("proposal-1"), TestContext.Current.CancellationToken);
             File.Copy(Document(One), Path.Combine(outside, "a.json"));
             File.Copy(Document(One), Path.Combine(directory, "payments-team", "proposals", "b.json"));
             var proposals = Path.Combine(directory, "payments-team", "proposals");
             Directory.Delete(proposals, recursive: true);
             Directory.CreateSymbolicLink(proposals, outside);
 
-            Store().ForgetSubmittedBefore(Payments, Monday.AddDays(-7));
+            await Store().ForgetSubmittedBeforeAsync(Payments, Monday.AddDays(-7), TestContext.Current.CancellationToken);
 
             Assert.True(File.Exists(Path.Combine(outside, "a.json")));
-            Assert.Empty(Store().TeamSpaces());
+            Assert.Empty(await Store().TeamSpacesAsync(TestContext.Current.CancellationToken));
         }
         finally
         {
@@ -699,7 +700,7 @@ public sealed class FileProposalStoreTests : IDisposable
     }
 
     [Fact]
-    public void ALinkedTeamFolderIsNotListedNorForgotten()
+    public async Task ALinkedTeamFolderIsNotListedNorForgotten()
     {
         var outside = Directory.CreateTempSubdirectory("foundry-outside-").FullName;
         try
@@ -708,8 +709,8 @@ public sealed class FileProposalStoreTests : IDisposable
             File.WriteAllText(Path.Combine(outside, "proposals", "x.json"), "{}");
             Directory.CreateSymbolicLink(Path.Combine(directory, "payments-team"), outside);
 
-            Assert.Empty(Store().TeamSpaces());
-            Store().ForgetSubmittedBefore(Payments, Monday.AddYears(1));
+            Assert.Empty(await Store().TeamSpacesAsync(TestContext.Current.CancellationToken));
+            await Store().ForgetSubmittedBeforeAsync(Payments, Monday.AddYears(1), TestContext.Current.CancellationToken);
 
             Assert.True(File.Exists(Path.Combine(outside, "proposals", "x.json")));
         }
@@ -722,10 +723,10 @@ public sealed class FileProposalStoreTests : IDisposable
     [Fact]
     public async Task ForgettingWaitsForTheLockOfTheProposalAndThenForgetsIt()
     {
-        Store(Monday.AddDays(-8)).Save(Submitted("proposal-1"));
+        await Store(Monday.AddDays(-8)).SaveAsync(Submitted("proposal-1"), TestContext.Current.CancellationToken);
         var held = new FileStream(Document(One) + ".lock", FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
         var lockWait = new LockWait(Monday);
-        var forgetting = Task.Run(() => Store(lockWait, TimeSpan.FromSeconds(20)).ForgetSubmittedBefore(Payments, Monday.AddDays(-7)),
+        var forgetting = Task.Run(async () => await Store(lockWait, TimeSpan.FromSeconds(20)).ForgetSubmittedBeforeAsync(Payments, Monday.AddDays(-7), TestContext.Current.CancellationToken),
             TestContext.Current.CancellationToken);
         await lockWait.Began.WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
         Assert.False(forgetting.IsCompleted, "forgetting did not wait for the lock");
@@ -743,37 +744,37 @@ public sealed class FileProposalStoreTests : IDisposable
         var fresh = new ProposalId("proposal-fresh");
         for (var round = 0; round < 15; round++)
         {
-            Store(Monday.AddDays(-8)).Save(Submitted("proposal-1"));
-            Store(Monday).Save(Submitted("proposal-fresh"));
-            var forgetting = Task.Run(() => Store().ForgetSubmittedBefore(Payments, Monday.AddDays(-7)), giveUp.Token);
-            var saving = Task.Run(() =>
+            await Store(Monday.AddDays(-8)).SaveAsync(Submitted("proposal-1"), TestContext.Current.CancellationToken);
+            await Store(Monday).SaveAsync(Submitted("proposal-fresh"), TestContext.Current.CancellationToken);
+            var forgetting = Task.Run(async () => await Store().ForgetSubmittedBeforeAsync(Payments, Monday.AddDays(-7), TestContext.Current.CancellationToken), giveUp.Token);
+            var saving = Task.Run(async () =>
             {
                 var store = Store(Monday);
-                var old = store.Find(One, Payments);
+                var old = await store.FindAsync(One, Payments, TestContext.Current.CancellationToken);
                 old?.Decide(ReadPayment, ByKarim);
-                var recent = store.Find(fresh, Payments)!;
+                var recent = (await store.FindAsync(fresh, Payments, TestContext.Current.CancellationToken))!;
                 recent.Decide(ReadPayment, ByKarim);
-                store.Save(recent);
-                TrySave(store, old);
+                await store.SaveAsync(recent, TestContext.Current.CancellationToken);
+                await TrySave(store, old);
             }, giveUp.Token);
 
             await Task.WhenAll(forgetting, saving);
 
-            Assert.Equal(1, Store().Find(fresh, Payments)!.PendingCount());
+            Assert.Equal(1, (await Store().FindAsync(fresh, Payments, TestContext.Current.CancellationToken))!.PendingCount());
             Assert.Empty(skipped);
-            Store().ForgetSubmittedBefore(Payments, Monday.AddDays(-7));
-            Assert.Equal([fresh], IdsOf(Store().AllIn(Payments)));
-            Store(Monday).Save(Submitted("proposal-fresh")); // start the next round from a fresh proposal
+            await Store().ForgetSubmittedBeforeAsync(Payments, Monday.AddDays(-7), TestContext.Current.CancellationToken);
+            Assert.Equal([fresh], IdsOf(await Store().AllInAsync(Payments, TestContext.Current.CancellationToken)));
+            await Store(Monday).SaveAsync(Submitted("proposal-fresh"), TestContext.Current.CancellationToken); // start the next round from a fresh proposal
         }
     }
 
-    private static void TrySave(FileProposalStore store, Aggregate? proposal)
+    private static async Task TrySave(FileProposalStore store, Aggregate? proposal)
     {
         try
         {
             if (proposal is not null)
             {
-                store.Save(proposal);
+                await store.SaveAsync(proposal, TestContext.Current.CancellationToken);
             }
         }
         catch (ProposalChangedMeanwhileException)
@@ -786,25 +787,25 @@ public sealed class FileProposalStoreTests : IDisposable
     public async Task AsynchronousForgettingRemovesTheExpiredDocumentsKeepsTheCutoffAndTheOthersAndNamesTheTeamSpaces()
     {
         var token = TestContext.Current.CancellationToken;
-        Store(Monday.AddDays(-8)).Save(Submitted("proposal-old"));
-        Store(Monday).Save(Submitted("proposal-cutoff"));
-        Store(Monday.AddDays(-8)).Save(Submitted("proposal-old", Claims));
+        await Store(Monday.AddDays(-8)).SaveAsync(Submitted("proposal-old"), TestContext.Current.CancellationToken);
+        await Store(Monday).SaveAsync(Submitted("proposal-cutoff"), TestContext.Current.CancellationToken);
+        await Store(Monday.AddDays(-8)).SaveAsync(Submitted("proposal-old", Claims), TestContext.Current.CancellationToken);
         var old = Document(new ProposalId("proposal-old"));
 
         await Store().ForgetSubmittedBeforeAsync(Payments, Monday, token);
 
         Assert.False(File.Exists(old));
         Assert.True(File.Exists(old + ".lock"));
-        Assert.Equal([new ProposalId("proposal-cutoff")], IdsOf(Store().AllIn(Payments)));
-        Assert.Single(Store().AllIn(Claims));
+        Assert.Equal([new ProposalId("proposal-cutoff")], IdsOf(await Store().AllInAsync(Payments, TestContext.Current.CancellationToken)));
+        Assert.Single(await Store().AllInAsync(Claims, TestContext.Current.CancellationToken));
         Assert.Equal([Claims, Payments], await Store().TeamSpacesAsync(token));
     }
 
     [Fact]
     public async Task AsynchronousForgettingExpiresADocumentThatIsNoProposalByItsLastWrite()
     {
-        Store().Save(Submitted("proposal-1"));
-        Store().Save(Submitted("proposal-2"));
+        await Store().SaveAsync(Submitted("proposal-1"), TestContext.Current.CancellationToken);
+        await Store().SaveAsync(Submitted("proposal-2"), TestContext.Current.CancellationToken);
         File.WriteAllText(Document(One), "{\"id\": ");
         File.SetLastWriteTimeUtc(Document(One), Monday.AddDays(-9).UtcDateTime);
         File.WriteAllText(Document(new ProposalId("proposal-2")), "not json");
@@ -823,7 +824,7 @@ public sealed class FileProposalStoreTests : IDisposable
         var outside = Directory.CreateTempSubdirectory("foundry-outside-").FullName;
         try
         {
-            Store(Monday.AddDays(-8)).Save(Submitted("proposal-1"));
+            await Store(Monday.AddDays(-8)).SaveAsync(Submitted("proposal-1"), TestContext.Current.CancellationToken);
             File.Copy(Document(One), Path.Combine(outside, "a.json"));
             var proposals = Path.Combine(directory, "payments-team", "proposals");
             Directory.Delete(proposals, recursive: true);
@@ -848,8 +849,8 @@ public sealed class FileProposalStoreTests : IDisposable
     public async Task AsynchronousForgettingSkipsAProposalWhoseLockStaysHeldAndForgetsTheOthers()
     {
         var token = TestContext.Current.CancellationToken;
-        Store(Monday.AddDays(-8)).Save(Submitted("proposal-1"));
-        Store(Monday.AddDays(-8)).Save(Submitted("proposal-2"));
+        await Store(Monday.AddDays(-8)).SaveAsync(Submitted("proposal-1"), TestContext.Current.CancellationToken);
+        await Store(Monday.AddDays(-8)).SaveAsync(Submitted("proposal-2"), TestContext.Current.CancellationToken);
         using var held = new FileStream(Document(One) + ".lock", FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
 
         await Store(lockPatience: TimeSpan.FromMilliseconds(200)).ForgetSubmittedBeforeAsync(Payments, Monday.AddDays(-7), token);
@@ -862,7 +863,7 @@ public sealed class FileProposalStoreTests : IDisposable
     [Fact]
     public async Task AsynchronousForgettingStopsWhenItsTokenIsCancelled()
     {
-        Store(Monday.AddDays(-8)).Save(Submitted("proposal-1"));
+        await Store(Monday.AddDays(-8)).SaveAsync(Submitted("proposal-1"), TestContext.Current.CancellationToken);
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
 
@@ -876,11 +877,11 @@ public sealed class FileProposalStoreTests : IDisposable
     [Fact]
     public async Task ForgettingSkipsAProposalWhoseLockStaysHeldAndForgetsTheOthers()
     {
-        Store(Monday.AddDays(-8)).Save(Submitted("proposal-1"));
-        Store(Monday.AddDays(-8)).Save(Submitted("proposal-2"));
+        await Store(Monday.AddDays(-8)).SaveAsync(Submitted("proposal-1"), TestContext.Current.CancellationToken);
+        await Store(Monday.AddDays(-8)).SaveAsync(Submitted("proposal-2"), TestContext.Current.CancellationToken);
         using var held = new FileStream(Document(One) + ".lock", FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
 
-        await Task.Run(() => Store(lockPatience: TimeSpan.FromMilliseconds(200)).ForgetSubmittedBefore(Payments, Monday.AddDays(-7)),
+        await Task.Run(async () => await Store(lockPatience: TimeSpan.FromMilliseconds(200)).ForgetSubmittedBeforeAsync(Payments, Monday.AddDays(-7), TestContext.Current.CancellationToken),
             TestContext.Current.CancellationToken);
 
         Assert.True(File.Exists(Document(One)));
@@ -894,12 +895,12 @@ public sealed class FileProposalStoreTests : IDisposable
         var outside = Directory.CreateTempSubdirectory("foundry-outside-").FullName;
         try
         {
-            Store(Monday.AddDays(-8)).Save(Submitted("proposal-1"));
+            await Store(Monday.AddDays(-8)).SaveAsync(Submitted("proposal-1"), TestContext.Current.CancellationToken);
             var proposals = Path.Combine(directory, "payments-team", "proposals");
             File.Copy(Document(One), Path.Combine(outside, Path.GetFileName(Document(One))));
             using var held = new FileStream(Document(One) + ".lock", FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
             var lockWait = new LockWait(Monday, holdFirstWait: true);
-            var forgetting = Task.Run(() => Store(lockWait, TimeSpan.FromSeconds(20)).ForgetSubmittedBefore(Payments, Monday.AddDays(-7)),
+            var forgetting = Task.Run(async () => await Store(lockWait, TimeSpan.FromSeconds(20)).ForgetSubmittedBeforeAsync(Payments, Monday.AddDays(-7), TestContext.Current.CancellationToken),
                 TestContext.Current.CancellationToken);
             await lockWait.Began.WaitAsync(TimeSpan.FromSeconds(15), TestContext.Current.CancellationToken);
             Directory.Move(proposals, proposals + ".moved");
@@ -920,9 +921,9 @@ public sealed class FileProposalStoreTests : IDisposable
     }
 
     [Fact]
-    public void ADocumentAbsentOrLinkedIsNeverAnExpiredOneByItsWriteTime()
+    public async Task ADocumentAbsentOrLinkedIsNeverAnExpiredOneByItsWriteTime()
     {
-        Store(Monday.AddDays(-8)).Save(Submitted("proposal-1"));
+        await Store(Monday.AddDays(-8)).SaveAsync(Submitted("proposal-1"), TestContext.Current.CancellationToken);
         var outside = Directory.CreateTempSubdirectory("foundry-outside-").FullName;
         try
         {
@@ -932,7 +933,7 @@ public sealed class FileProposalStoreTests : IDisposable
             var linked = Path.Combine(Path.GetDirectoryName(Document(One))!, new string('a', 64) + ".json");
             File.CreateSymbolicLink(linked, target);
 
-            Store().ForgetSubmittedBefore(Payments, Monday);
+            await Store().ForgetSubmittedBeforeAsync(Payments, Monday, TestContext.Current.CancellationToken);
 
             Assert.True(File.Exists(target));
             Assert.NotNull(new FileInfo(linked).LinkTarget);
@@ -946,15 +947,15 @@ public sealed class FileProposalStoreTests : IDisposable
     }
 
     [Fact]
-    public void AProposalSubmittedAgainOnceItsDocumentWasRemovedIsAFreshOneAndIsKept()
+    public async Task AProposalSubmittedAgainOnceItsDocumentWasRemovedIsAFreshOneAndIsKept()
     {
-        Store(Monday.AddDays(-8)).Save(Submitted("proposal-1"));
+        await Store(Monday.AddDays(-8)).SaveAsync(Submitted("proposal-1"), TestContext.Current.CancellationToken);
         File.Delete(Document(One));
-        Store(Monday).Save(Submitted("proposal-1"));
+        await Store(Monday).SaveAsync(Submitted("proposal-1"), TestContext.Current.CancellationToken);
 
-        Store().ForgetSubmittedBefore(Payments, Monday.AddDays(-7));
+        await Store().ForgetSubmittedBeforeAsync(Payments, Monday.AddDays(-7), TestContext.Current.CancellationToken);
 
-        Assert.NotNull(Store().Find(One, Payments));
+        Assert.NotNull(await Store().FindAsync(One, Payments, TestContext.Current.CancellationToken));
     }
 
     private FileProposalStore Store(DateTimeOffset? now = null, TimeSpan? lockPatience = null) =>

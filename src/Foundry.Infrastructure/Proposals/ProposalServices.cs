@@ -42,7 +42,7 @@ namespace Foundry.Infrastructure.Proposals;
 /// (<c>foundry.github-app.*</c>, <c>foundry.azure-devops.*</c>), Microcks (<c>foundry.microcks.*</c>) and the team bindings
 /// (<c>foundry.*.team-bindings</c>) are read here, a bad setting stopping the start. The proposals, the decision journal and the proposed contracts are kept where
 /// <see cref="StateStorage"/> says, the automatic merges in the replica's memory; the contract changes journal, the path decisions journal and the audits are files (<see cref="StoreServices"/>).
-/// Every adapter not built yet is a <c>Pending…</c> one of <see cref="Pending"/>, which fails closed; each is swapped here when its story lands
+/// Every adapter not built yet is a <c>Pending…</c> one, which fails closed; each is swapped here when its story lands
 /// (the Gherkin reader and the workflow contracts among them).
 /// </summary>
 public static class ProposalServices
@@ -192,10 +192,8 @@ public static class ProposalServices
         services.TryAddSingleton(provider => new AcceptAutomaticallyUseCase(
             provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IUnitOfWork>(), provider.GetRequiredService<IDecisionJournalGateway>(),
             provider.GetRequiredService<IDecisionClock>(), provider.GetRequiredService<IDeliverySources>(), provider.GetRequiredService<ITeamAcceptanceRules>()));
-        services.TryAddSingleton<IProposalSubmissions>(provider => new ProposalSubmissions(provider.GetRequiredService<SubmitProposalUseCase>()));
         services.TryAddSingleton(provider => new SubmitProposalUseCase(
-            provider.GetRequiredService<IUnitOfWork>(), provider.GetRequiredService<AcceptAutomaticallyUseCase>().Handle,
-            provider.GetRequiredService<AcceptAutomaticallyUseCase>().HandleAsync, ISubmissionLog.Silent));
+            provider.GetRequiredService<IUnitOfWork>(), provider.GetRequiredService<AcceptAutomaticallyUseCase>().HandleAsync, ISubmissionLog.Silent));
         services.TryAddSingleton(_ => AlgorithmCatalog.Of([]));
         services.TryAddSingleton<ITeamSpaceSettings, TeamSpaceSettings>();
         services.TryAddSingleton<IAiChoices, TeamAiChoices>();
@@ -218,6 +216,11 @@ public static class ProposalServices
             provider.GetRequiredService<IAiChoices>(), provider.GetRequiredService<IAiEngineGateway>(),
             provider.GetRequiredService<IAiUsageJournalGateway>(), provider.GetRequiredService<ITeamSkills>(),
             provider.GetRequiredService<IAiOutputsGateway>(), provider.GetRequiredService<IGapFillingLog>()));
+        services.TryAddSingleton(provider => new ProposalGapAnswers(provider.GetRequiredService<TimeProvider>()));
+        services.TryAddSingleton<IKeptGapAnswers>(provider => provider.GetRequiredService<ProposalGapAnswers>());
+        services.TryAddSingleton<IGapAnswersOfProposal>(provider => provider.GetRequiredService<ProposalGapAnswers>());
+        services.TryAddSingleton<IExampleGapAnswers, StoredAiAnswers>();
+        services.TryAddSingleton<FillExampleGapsUseCase>();
         services.TryAddSingleton<ProposeContractExamplesUseCase>();
         services.TryAddSingleton<ProposeScenarioExamplesUseCase>();
         services.TryAddSingleton<ProposeRepositoryContractExamplesUseCase>();

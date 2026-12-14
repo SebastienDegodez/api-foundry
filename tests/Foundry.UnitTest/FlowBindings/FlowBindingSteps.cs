@@ -15,7 +15,6 @@ using System.Diagnostics.CodeAnalysis;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Design;
-using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Contract;
@@ -252,9 +251,9 @@ public sealed class FlowBindingSteps
     }
 
     [Given(@"^l'audit des contrats de payments-team qu'Inès lance$")]
-    public void InesAuditsTheContracts()
+    public async Task InesAuditsTheContracts()
     {
-        auditContracts.Audit(PaymentsTeam);
+        await auditContracts.AuditAsync(PaymentsTeam, TestContext.Current.CancellationToken);
     }
 
     // The step ends with an optional group « sur l'hôte … »; Reqnroll passes no argument for a group that did not take
@@ -281,11 +280,11 @@ public sealed class FlowBindingSteps
     }
 
     [When(@"^Inès demande la correction de la copie « ([^»]+) »$")]
-    public void InesAsksForTheCorrectionOfTheCopy(string contract)
+    public async Task InesAsksForTheCorrectionOfTheCopy(string contract)
     {
         try
         {
-            correctContract.Correct(new CorrectContractQuery(PaymentsTeam, contract.Trim()));
+            await correctContract.CorrectAsync(new CorrectContractQuery(PaymentsTeam, contract.Trim()), TestContext.Current.CancellationToken);
         }
         catch (Exception refused) when (refused is not OutOfMemoryException)
         {
@@ -294,9 +293,9 @@ public sealed class FlowBindingSteps
     }
 
     [When(@"^Inès liste les sources des contrats de payments-team$")]
-    public void InesListsTheSources()
+    public async Task InesListsTheSources()
     {
-        listed = listSources.List(PaymentsTeam);
+        listed = await listSources.ListAsync(PaymentsTeam, TestContext.Current.CancellationToken);
     }
 
     [Then(@"^le flux « ([^»]+) » est rattaché à (.+) (\d+\.\d+) par (son service\.name|un label Microcks|une correspondance de l'équipe), avec (\d+) échanges$")]
@@ -355,17 +354,17 @@ public sealed class FlowBindingSteps
     }
 
     [Then(@"^la correction de « ([^»]+) » corrige la référence mal orthographiée$")]
-    public void TheCorrectionOfThePrimaryCorrectsTheReference(string contract)
+    public async Task TheCorrectionOfThePrimaryCorrectsTheReference(string contract)
     {
-        var correction = correctContract.Correct(new CorrectContractQuery(PaymentsTeam, contract.Trim()));
+        var correction = await correctContract.CorrectAsync(new CorrectContractQuery(PaymentsTeam, contract.Trim()), TestContext.Current.CancellationToken);
         var reference = correction.Corrections.First(view => view.Citation == "audit.references v1");
         Assert.Equal([FindingCorrectionViewModel.Corrected, CorrectedContracts.Address], new[] { reference.Outcome, reference.Correction });
     }
 
     [Then(@"^l'audit montre « ([^»]+) » secondaire et « ([^»]+) » primaire$")]
-    public void TheAuditShowsTheRoles(string secondary, string primary)
+    public async Task TheAuditShowsTheRoles(string secondary, string primary)
     {
-        var roles = Roles();
+        var roles = await Roles();
         Assert.Equal(["secondary", "primary"], new[] { roles.GetValueOrDefault(secondary.Trim()), roles.GetValueOrDefault(primary.Trim()) });
     }
 
@@ -382,9 +381,9 @@ public sealed class FlowBindingSteps
     }
 
     [Then(@"^l'audit montre « ([^»]+) » sans copie dans Microcks et « ([^»]+) » primaire$")]
-    public void TheAuditShowsARepositoryCopyAlone(string alone, string primary)
+    public async Task TheAuditShowsARepositoryCopyAlone(string alone, string primary)
     {
-        var roles = Roles();
+        var roles = await Roles();
         Assert.Equal(["no-microcks-copy", "primary"], new[] { roles.GetValueOrDefault(alone.Trim()), roles.GetValueOrDefault(primary.Trim()) });
     }
 
@@ -456,10 +455,10 @@ public sealed class FlowBindingSteps
 
     private ContractSourceListViewModel Listed() => listed ?? throw new InvalidOperationException("the sources were not listed");
 
-    private Dictionary<string, string> Roles()
+    private async Task<Dictionary<string, string>> Roles()
     {
         var roles = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var summary in listAudits.List(PaymentsTeam).Contracts)
+        foreach (var summary in (await listAudits.ListAsync(PaymentsTeam, TestContext.Current.CancellationToken)).Contracts)
         {
             roles[summary.Key] = summary.Role;
         }

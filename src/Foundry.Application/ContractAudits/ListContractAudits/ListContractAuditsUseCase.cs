@@ -6,5 +6,6 @@ namespace Foundry.Application.ContractAudits;
 /// <summary>Lists the audits a team space may see (E1.9): its own, never another team's.</summary>
 public sealed class ListContractAuditsUseCase(IOwnedAuditSources audits)
 {
-    public AuditOverviewViewModel List(TeamSpaceId teamSpaceId) => OwnedAuditLists.Overview(audits, teamSpaceId, [], []);
+    public async Task<AuditOverviewViewModel> ListAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        await OwnedAuditLists.OverviewAsync(OwnedAuditReads.Of(audits), teamSpaceId, [], [], cancellationToken);
 }

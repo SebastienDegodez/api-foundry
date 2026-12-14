@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Globalization;
+using Foundry.Application.Shared;
 
 namespace Foundry.Infrastructure.Stores;
 
@@ -13,7 +14,7 @@ namespace Foundry.Infrastructure.Stores;
 internal static class StoreFiles
 {
     /// <summary>How long an access waits for the lock another replica holds before giving up.</summary>
-    internal static readonly TimeSpan LockPatience = TimeSpan.FromSeconds(30);
+    internal static readonly TimeSpan LockPatience = WriteBudget.StoreLockPatience;
 
     private const string InstantFormat = "yyyy-MM-dd'T'HH:mm:ss.FFFFFFF'Z'";
 

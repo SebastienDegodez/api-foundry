@@ -23,17 +23,17 @@ internal static partial class ContractAuditEndpoints
     public static RouteGroupBuilder MapContractAudits(this RouteGroupBuilder api)
     {
         var audits = api.MapGroup("/audits");
-        audits.MapGet("", (HttpContext context, CallerTeamSpace caller, ListContractAuditsUseCase list) =>
-            AuditOverviewView.Of(list.List(caller.Of(context))));
-        audits.MapPost("", (HttpContext context, CallerTeamSpace caller, AuditContractsUseCase audit) =>
-            AuditOverviewView.Of(audit.Audit(caller.Of(context))));
+        audits.MapGet("", async (HttpContext context, CallerTeamSpace caller, ListContractAuditsUseCase list) =>
+            AuditOverviewView.Of(await list.ListAsync(caller.Of(context), context.RequestAborted)));
+        audits.MapPost("", async (HttpContext context, CallerTeamSpace caller, AuditContractsUseCase audit, IHostApplicationLifetime lifetime) =>
+            AuditOverviewView.Of(await audit.AuditAsync(caller.Of(context), lifetime.ApplicationStopping)));
         audits.MapGet("/rules", (HttpContext context, CallerTeamSpace caller, ListAuditRulesUseCase rules) =>
-            rules.List(caller.Of(context)));
-        audits.MapGet("/findings", (string? contract, HttpContext context, CallerTeamSpace caller, RetrieveContractAuditUseCase retrieve) =>
-            ContractAuditView.Of(retrieve.Retrieve(caller.Of(context), contract ?? "null")));
-        audits.MapGet("/sarif", (string? contract, HttpContext context, CallerTeamSpace caller, RetrieveContractAuditUseCase retrieve) =>
+            rules.ListAsync(caller.Of(context), context.RequestAborted));
+        audits.MapGet("/findings", async (string? contract, HttpContext context, CallerTeamSpace caller, RetrieveContractAuditUseCase retrieve) =>
+            ContractAuditView.Of(await retrieve.RetrieveAsync(caller.Of(context), contract ?? "null", context.RequestAborted)));
+        audits.MapGet("/sarif", async (string? contract, HttpContext context, CallerTeamSpace caller, RetrieveContractAuditUseCase retrieve) =>
         {
-            var audited = retrieve.Retrieve(caller.Of(context), contract ?? "null");
+            var audited = await retrieve.RetrieveAsync(caller.Of(context), contract ?? "null", context.RequestAborted);
             var report = new SarifReport(MessageRuleWording.OfHttpApi(Language.English)).Write(audited.Audit);
             context.Response.Headers.ContentDisposition = "attachment; filename=\"" + FileName(audited) + "\"";
             return Results.Text(report, SarifType);

@@ -61,11 +61,6 @@ public sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicrocks
         this.log = log;
     }
 
-    public IReadOnlyList<ImportedApi> ImportedApis() => ImportedApisOf(RestServices(), MainJobs());
-
-    public ContractDocument? ContractOf(ApiIdentity api) =>
-        ServiceOfApi(RestServices(), api) is { } service ? Contract(service, api) : null;
-
     public async ValueTask<IReadOnlyList<ImportedApi>> ImportedApisAsync(CancellationToken cancellationToken) =>
         ImportedApisOf(await RestServicesAsync(cancellationToken).ConfigureAwait(false), await MainJobsAsync(cancellationToken).ConfigureAwait(false));
 
@@ -93,9 +88,6 @@ public sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicrocks
         && service.Path("id").AsText() is { Length: > 0 } identifier && !string.IsNullOrWhiteSpace(identifier)
             ? new MicrocksService(identifier, new Uri(TestLauncher + Uri.EscapeDataString(identifier), UriKind.Relative))
             : null;
-
-    private List<JsonTree> MainJobs() =>
-        [.. All(number => $"/api/jobs?page={number}&size={PageSize}").Where(job => job.Path("mainArtifact").AsBoolean(true))];
 
     private async Task<List<JsonTree>> MainJobsAsync(CancellationToken cancellationToken) =>
         [.. (await AllAsync(number => $"/api/jobs?page={number}&size={PageSize}", cancellationToken).ConfigureAwait(false))
@@ -137,9 +129,6 @@ public sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicrocks
         return milliseconds >= EarliestMilliseconds && milliseconds <= LatestMilliseconds ? DateTimeOffset.FromUnixTimeMilliseconds(milliseconds) : null;
     }
 
-    private ContractDocument Contract(JsonTree service, ApiIdentity api) =>
-        DocumentOf(OpenApiResources(reads.Get(ResourcesPath(service))), api);
-
     private async Task<ContractDocument> ContractAsync(JsonTree service, ApiIdentity api, CancellationToken cancellationToken) =>
         DocumentOf(OpenApiResources(await reads.GetAsync(ResourcesPath(service), cancellationToken).ConfigureAwait(false)), api);
 
@@ -157,12 +146,8 @@ public sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicrocks
         return new ContractDocument(contract.Path("name").AsText(), contract.Path("content").AsText());
     }
 
-    private List<JsonTree> RestServices() => [.. Services().Where(service => service.Path("type").AsText() == Rest)];
-
     private async Task<List<JsonTree>> RestServicesAsync(CancellationToken cancellationToken) =>
         [.. (await ServicesAsync(cancellationToken).ConfigureAwait(false)).Where(service => service.Path("type").AsText() == Rest)];
-
-    private List<JsonTree> Services() => All(number => $"/api/services?page={number}&size={PageSize}");
 
     private Task<List<JsonTree>> ServicesAsync(CancellationToken cancellationToken) =>
         AllAsync(number => $"/api/services?page={number}&size={PageSize}", cancellationToken);
@@ -254,22 +239,7 @@ public sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicrocks
         return named;
     }
 
-    private List<JsonTree> All(Func<int, string> pages)
-    {
-        var all = new List<JsonTree>();
-        var page = reads.Get(pages(0)).Elements().ToList();
-        var number = 1;
-        while (page.Count == PageSize)
-        {
-            all.AddRange(page);
-            page = [.. reads.Get(pages(number)).Elements()];
-            number++;
-        }
-        all.AddRange(page);
-        return all;
-    }
-
-    /// <summary>The asynchronous form of <see cref="All"/>: the same pages, each read without blocking.</summary>
+    /// <summary>Every page of a listing, each read until one is not full.</summary>
     private async Task<List<JsonTree>> AllAsync(Func<int, string> pages, CancellationToken cancellationToken)
     {
         var all = new List<JsonTree>();

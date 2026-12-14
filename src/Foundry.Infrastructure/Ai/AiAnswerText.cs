@@ -25,7 +25,6 @@ internal static class AiAnswerText
     private const string ValueName = "value";
     private const string SkillName = "skill";
 
-    private static readonly JsonDocumentOptions Bounded = new() { MaxDepth = Deepest };
     private static readonly JsonWriterOptions Unescaped = new() { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
 
     /// <summary>

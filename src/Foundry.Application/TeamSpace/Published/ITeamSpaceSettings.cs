@@ -9,33 +9,18 @@ namespace Foundry.Application.TeamSpace.Published;
 /// </summary>
 public interface ITeamSpaceSettings
 {
-    /// <summary>What a generation of the team space needs from its configuration (E1.7, E1.16).</summary>
-    GenerationSettings Generation(TeamSpaceId teamSpaceId);
-
-    /// <summary>The same settings when the team space has a seed, none otherwise (E2.15).</summary>
-    GenerationSettings? GenerationIfSeeded(TeamSpaceId teamSpaceId);
-
-    /// <summary>The dictionaries of the team space, in file-name order (E1.1, E2.8).</summary>
-    IReadOnlyList<DictionaryValues> Dictionaries(TeamSpaceId teamSpaceId);
-
-    /// <summary>The AI provider the team space chose, none when it allows no AI (E4.5).</summary>
-    AiChoice AiChoiceOf(TeamSpaceId teamSpaceId);
-
-    /// <summary>The algorithms the team space switched off in its <c>config.yaml</c> (E1.12, §11 Isolation).</summary>
-    DisabledAlgorithms DisabledAlgorithmsOf(TeamSpaceId teamSpaceId);
-
-    /// <summary>Async twin of <see cref="Generation"/>.</summary>
+    /// <summary>Read without blocking.</summary>
     ValueTask<GenerationSettings> GenerationAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 
-    /// <summary>Async twin of <see cref="GenerationIfSeeded"/>.</summary>
+    /// <summary>Read without blocking.</summary>
     ValueTask<GenerationSettings?> GenerationIfSeededAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 
-    /// <summary>Async twin of <see cref="Dictionaries"/>.</summary>
+    /// <summary>Read without blocking.</summary>
     ValueTask<IReadOnlyList<DictionaryValues>> DictionariesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 
-    /// <summary>Async twin of <see cref="AiChoiceOf"/>.</summary>
+    /// <summary>Read without blocking.</summary>
     ValueTask<AiChoice> AiChoiceOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 
-    /// <summary>Async twin of <see cref="DisabledAlgorithmsOf"/>.</summary>
+    /// <summary>Read without blocking.</summary>
     ValueTask<DisabledAlgorithms> DisabledAlgorithmsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

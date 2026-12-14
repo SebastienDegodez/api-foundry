@@ -12,12 +12,8 @@ namespace Foundry.Infrastructure.Design;
 internal sealed class ScenarioLinkSourcesReader(IGherkinMappings gherkinMappings, IScenarioReaderGateway scenarioReader)
     : IScenarioLinkSources
 {
-    public ScenarioMappings Mappings(TeamSpaceId teamSpaceId) => Translated(gherkinMappings.Of(teamSpaceId));
-
     public async ValueTask<ScenarioMappings> MappingsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         Translated(await gherkinMappings.OfAsync(teamSpaceId, cancellationToken));
-
-    public IReadOnlyList<Scenario> Read(FeatureDocument feature) => scenarioReader.Read(feature);
 
     public ValueTask<IReadOnlyList<Scenario>> ReadAsync(FeatureDocument feature, CancellationToken cancellationToken) =>
         scenarioReader.ReadAsync(feature, cancellationToken);

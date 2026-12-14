@@ -21,24 +21,6 @@ internal static class TeamYaml
     /// <summary>The nested collections read at most.</summary>
     internal const int MostNesting = 64;
 
-    /// <summary>
-    /// The root of the first document of a file; <see langword="null"/> when it holds none. With
-    /// <paramref name="uniqueKeys"/>, a key written twice in one mapping is refused; otherwise its last value is kept.
-    /// </summary>
-    public static YamlNode? ReadFirstDocument(string file, bool uniqueKeys = false)
-    {
-        try
-        {
-            using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
-            using var reader = new StreamReader(stream, new UTF8Encoding(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true));
-            return ReadFirstDocument(reader, uniqueKeys);
-        }
-        catch (UnauthorizedAccessException denied)
-        {
-            throw new IOException(denied.Message, denied);
-        }
-    }
-
     /// <summary>The root of the first document of a text; <see langword="null"/> when it holds none.</summary>
     public static YamlNode? ReadFirstDocument(TextReader text, bool uniqueKeys = false)
     {
@@ -61,9 +43,9 @@ internal static class TeamYaml
     }
 
     /// <summary>
-    /// The async twin of <see cref="ReadFirstDocument(string, bool)"/>: the same root, the same refusals. The file is read
+    /// The root of the first document of a file; <see langword="null"/> when it holds none. With <paramref name="uniqueKeys"/>, a key written twice in one mapping is refused; otherwise its last value is kept. The file is read
     /// asynchronously, only up to one character past <see cref="MostCharacters"/> (what the bound counts), then parsed by
-    /// the same bounded reader, so that a file the sync read parses is parsed the same way.
+    /// the same bounded reader, so that a file is parsed as a text is.
     /// </summary>
     public static async Task<YamlNode?> ReadFirstDocumentAsync(string file, CancellationToken cancellationToken, bool uniqueKeys = false)
     {

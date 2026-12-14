@@ -75,12 +75,12 @@ public sealed class DeliveredExamplesInMicrocksSteps
     }
 
     [Given(@"^la passe du projecteur a (?:lu|tenté de lire) Microcks le (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2})$")]
-    public void TheProjectorReadMicrocks(string date, string hour)
+    public async Task TheProjectorReadMicrocks(string date, string hour)
     {
         time.Set(At(date, hour));
         try
         {
-            new ReadMicrocksExamplesUseCase(journal, microcks, readings, time).Handle(new ReadMicrocksExamplesCommand());
+            await new ReadMicrocksExamplesUseCase(journal, microcks, readings, time).HandleAsync(new ReadMicrocksExamplesCommand(), TestContext.Current.CancellationToken);
         }
         catch (MicrocksUnavailableException)
         {
