@@ -277,7 +277,15 @@ public sealed class CounterExampleTests
 
     [Fact]
     public void Constructor_bound_rule_fails_on_a_class_with_seven_parameters() =>
-        Assert.Equal([Fixtures + ".Application.CrowdedService"], Rules.ClassesOverTheConstructorBound(Application, 6));
+        Assert.Contains(Fixtures + ".Application.CrowdedService", Rules.ClassesOverTheConstructorBound(Application, 6));
+
+    [Fact]
+    public void Constructor_bound_rule_fails_on_a_positional_record_with_seven_parameters() =>
+        Assert.Contains(Fixtures + ".Application.CrowdedRecord", Rules.ClassesOverTheConstructorBound(Application, 6));
+
+    [Fact]
+    public void Constructor_bound_rule_spares_a_class_whose_seven_parameter_constructor_is_private() =>
+        Assert.DoesNotContain(Fixtures + ".Application.PrivatelyCrowdedService", Rules.ClassesOverTheConstructorBound(Application, 6));
 
     [Fact]
     public void Guarded_entry_rule_fails_on_a_type_that_runs_the_guarded_use_case_around_its_guard()

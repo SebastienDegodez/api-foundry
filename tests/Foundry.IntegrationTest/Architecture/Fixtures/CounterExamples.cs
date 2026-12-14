@@ -275,6 +275,22 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Application
         public object Use() => new[] { a, b, c, d, e, f, g };
     }
 
+    /// <summary>Counter-example: a positional record, whose public constructor takes seven parameters.</summary>
+    internal sealed record CrowdedRecord(object A, object B, object C, object D, object E, object F, object G);
+
+    /// <summary>Spared: a class whose seven-parameter constructor is private, so nothing outside builds it with them.</summary>
+    internal sealed class PrivatelyCrowdedService
+    {
+        private PrivatelyCrowdedService(object a, object b, object c, object d, object e, object f, object g)
+        {
+            Parts = [a, b, c, d, e, f, g];
+        }
+
+        public object[] Parts { get; }
+
+        public static PrivatelyCrowdedService Of() => new(1, 2, 3, 4, 5, 6, 7);
+    }
+
     /// <summary>Counter-example: another class, named as the pipeline's old composition class, that runs the guarded use case.</summary>
     internal sealed class GenerationPipeline
     {

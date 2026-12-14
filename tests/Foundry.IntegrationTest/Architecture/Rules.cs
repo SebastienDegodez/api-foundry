@@ -586,15 +586,16 @@ internal static class Rules
     ];
 
     /// <summary>
-    /// The classes of the layer, written by hand, with a public or internal constructor of more than <paramref name="most"/>
-    /// parameters: one that needs more does several things. The compiler's own types (<c>CompilerGenerated</c>, named
-    /// <c>&lt;…&gt;</c>), the tools' namespaces and the protected copy constructor of a record are out of the scan.
+    /// The types of the layer, written by hand (classes, abstract ones, structs, records and record structs; a <c>file</c> type
+    /// included), with a public or internal constructor of more than <paramref name="most"/> parameters: one that needs more
+    /// does several things. The types the compiler generates (the <c>CompilerGenerated</c> attribute), the tools' namespaces
+    /// and the protected copy constructor of a record are out of the scan.
     /// </summary>
     public static string[] ClassesOverTheConstructorBound(Layer layer, int most, params string[] knownGaps) =>
     [
         .. layer.Assembly.GetTypes()
-            .Where(type => type.IsClass && !type.IsAbstract
-                && !type.Name.StartsWith('<') && !type.IsDefined(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute), inherit: false)
+            .Where(type => !type.IsInterface
+                && !type.IsDefined(typeof(System.Runtime.CompilerServices.CompilerGeneratedAttribute), inherit: false)
                 && type.Namespace is { } name && name.StartsWith(layer.Namespace, StringComparison.Ordinal)
                 && !layer.Tools().Any(tool => name.StartsWith(tool, StringComparison.Ordinal)))
             .Where(type => type.GetConstructors(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic)
