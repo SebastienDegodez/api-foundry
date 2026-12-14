@@ -60,7 +60,45 @@ public sealed class MicrocksDispatchersTests(SharedInfrastructure infrastructure
         }
     }
 
+    [Fact]
+    public async Task The_JS_dispatcher_routes_on_the_body_each_negative_and_the_nominal()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var contract = Path.Combine(directory, "contract-renewals-1.0.yaml");
+        File.WriteAllText(contract, Renewals);
+        var output = Path.Combine(directory, "build");
+        var run = await CliRun.Of("generate", "--contract", contract, "--team-space", TeamSpaces.Karim(directory), "--output-directory", output);
+        Assert.True(run.ExitCode == 0, run.Described);
+        Assert.Contains("POST /renewals : JS", run.Output, StringComparison.Ordinal);
+        infrastructure.Microcks.ImportAsMainArtifact(contract);
+        infrastructure.Microcks.ImportAsSecondaryArtifact(Path.Combine(output, "examples", "contract-renewals-1.0.examples.yaml"));
+        infrastructure.Microcks.ImportAsSecondaryArtifact(Path.Combine(output, "examples", "contract-renewals-1.0.metadata.yaml"));
+        var renewals = infrastructure.Microcks.GetRestMockEndpoint("Contract Renewals", "1.0").ToString().TrimEnd('/') + "/renewals";
+
+        Assert.Equal(HttpStatusCode.OK, await StatusAsync(Post(renewals, "{\"contractId\":\"C-001\"}"), token));
+        Assert.Equal(HttpStatusCode.BadRequest, await StatusAsync(Post(renewals, "{}"), token));
+        Assert.Equal(HttpStatusCode.BadRequest, await StatusAsync(Post(renewals, "{\"contractId\":12345}"), token));
+        Assert.Equal(HttpStatusCode.BadRequest, await StatusAsync(Post(renewals, "\"not-an-object\""), token));
+    }
+
     public void Dispose() => Directory.Delete(directory, recursive: true);
+
+    /// <summary>A body of one required text, 200 or 400: the negatives of the generation vary the body only.</summary>
+    private const string Renewals = """
+        openapi: 3.0.3
+        info: {title: Contract Renewals, version: "1.0"}
+        paths:
+          /renewals:
+            post:
+              requestBody:
+                required: true
+                content:
+                  application/json:
+                    schema: {type: object, required: [contractId], properties: {contractId: {type: string}}}
+              responses:
+                "200": {description: renewed, content: {application/json: {schema: {type: object, properties: {renewed: {type: boolean}}}}}}
+                "400": {description: invalid, content: {application/problem+json: {schema: {type: object, properties: {title: {type: string}}}}}}
+        """;
 
     private static HttpRequestMessage Get(string url) => new(HttpMethod.Get, url);
 
