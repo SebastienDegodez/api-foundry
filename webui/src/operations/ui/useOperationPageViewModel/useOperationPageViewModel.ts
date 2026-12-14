@@ -2,7 +2,8 @@
 // API (its owner, its version), the address of its mock to copy, the date of the last pass (« ancienne » once stale), its
 // operations by group, and, once one is chosen, the fields of its request with their type and the rules of the contract,
 // and its examples reviewed and delivered, then apart those the team's rule accepted (EP-001-S07); the traffic counted of the
-// API and of the operation, each field in how many calls of recette it appears (EP-001-S11).
+// API and of the operation, each field in how many calls of recette it appears (EP-001-S11); its context for an agent, the
+// same page Foundry writes in Markdown, copied with one click (EP-002-S01, FR-206).
 // Read only: the page reads what the last pass of the projection kept, never Microcks. An operation the version in force
 // no longer holds is said on the page, with the way back to the page of the API; any other refusal is shown by the
 // shell. An answer is dropped when it is no longer the one asked for (another API or operation, a new gateway, or the end
@@ -23,7 +24,7 @@ export type OperationPageViewModelInput = {
   onRefusal: (refusal: Refusal | null) => void;
   // Back to the catalogue.
   onBack: () => void;
-  // Writes the address of the mock where the person pastes it; the browser's clipboard by default.
+  // Writes the address of the mock, or the context of the operation, where the person pastes it; the browser's clipboard by default.
   copyText?: (text: string) => Promise<void>;
 };
 
@@ -52,6 +53,8 @@ export type OperationPageViewModel = {
   trafficStale: boolean;
   mockUrl: string | null;
   copied: boolean;
+  // Once the context of the operation chosen is in the clipboard (EP-002-S01).
+  contextCopied: boolean;
   groups: OperationGroup[];
   // The operation chosen, once Foundry answered it.
   chosen: string | null;
@@ -61,6 +64,8 @@ export type OperationPageViewModel = {
   choose: (operation: string) => void;
   backToApi: () => void;
   copy: () => void;
+  // Copies the context of the operation chosen for an agent, as Foundry writes it in Markdown (FR-206).
+  copyContext: () => void;
   back: () => void;
 };
 
@@ -75,6 +80,7 @@ export function useOperationPageViewModel({ api, name, operation: opening = null
   const [chosen, setChosen] = useState<string | null>(opening);
   const [notFound, setNotFound] = useState<Refusal | null>(null);
   const [copied, setCopied] = useState(false);
+  const [contextCopied, setContextCopied] = useState(false);
   // The reading of one page through one gateway: another API or operation, a new gateway, or the end of the screen, closes
   // it. The operation chosen belongs to the API: app/ opens the page of another API as a new screen.
   const reading = useRef(0);
@@ -83,6 +89,7 @@ export function useOperationPageViewModel({ api, name, operation: opening = null
     const thisReading = ++reading.current;
     setNotFound(null);
     setCopied(false);
+    setContextCopied(false);
     const read = chosen === null ? api.apiPage(name) : api.operationPage(name, chosen);
     read.then(answer => {
       if (thisReading === reading.current) {
@@ -116,6 +123,7 @@ export function useOperationPageViewModel({ api, name, operation: opening = null
     trafficStale: shown?.traffic?.stale ?? false,
     mockUrl: shown?.mockUrl ?? null,
     copied,
+    contextCopied,
     groups: shown ? operationGroups(label, shown.operations) : [],
     chosen,
     operation: operation && {
@@ -132,6 +140,14 @@ export function useOperationPageViewModel({ api, name, operation: opening = null
       const thisReading = reading.current;
       if (shown?.mockUrl) {
         copyText(shown.mockUrl).then(() => thisReading === reading.current && setCopied(true), error => onRefusal(refusalOf(error)));
+      }
+    },
+    copyContext: () => {
+      const thisReading = reading.current;
+      if (operation) {
+        api.operationContext(name, operation.operation)
+          .then(copyText)
+          .then(() => thisReading === reading.current && setContextCopied(true), error => onRefusal(refusalOf(error)));
       }
     },
     back: onBack

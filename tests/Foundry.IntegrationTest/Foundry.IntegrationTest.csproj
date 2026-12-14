@@ -74,6 +74,9 @@
     <!-- EP-001-S11: the counts a replica of payments-team kept of the calls of refunds.create and of its fields. -->
     <None Include="../Resources/reference/operation-traffic/traffic-counts/**/*.json"
           Link="Simulations/reference/operation-traffic/traffic-counts/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- EP-002-S01: the page of refunds.create and its context for an agent, the reference the web UI's parity test reads too. -->
+    <None Include="../Resources/reference/operation-context/refunds-create.*"
+          Link="Simulations/reference/operation-context/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- EP-001-S07: the delivered examples journal of payments-team the card of acme-payments counts. -->
     <None Include="../Resources/reference/reviewed-examples/**/*.jsonl"
           Link="Simulations/reference/reviewed-examples/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

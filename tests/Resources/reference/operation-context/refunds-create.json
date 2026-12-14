@@ -1,0 +1,200 @@
+{
+  "name": "acme-payments",
+  "version": "2.3.0",
+  "owner": {
+    "kind": "team",
+    "teams": [
+      "payments-team"
+    ]
+  },
+  "mockUrl": "https://microcks.acme.internal/rest/acme-payments/2.3.0",
+  "verifiedAt": "2026-12-09T10:40:00+00:00",
+  "stale": false,
+  "operations": [
+    {
+      "operation": "payments.capture",
+      "key": "POST /payments/{paymentId}/capture",
+      "group": "paiements"
+    },
+    {
+      "operation": "refunds.create",
+      "key": "POST /refunds",
+      "group": "remboursements"
+    }
+  ],
+  "operation": {
+    "operation": "refunds.create",
+    "key": "POST /refunds",
+    "group": "remboursements",
+    "fields": [
+      {
+        "name": "paymentId",
+        "place": "body",
+        "type": {
+          "kind": "string",
+          "items": null,
+          "format": null,
+          "unit": null
+        },
+        "required": true,
+        "rules": {
+          "values": [],
+          "minimum": null,
+          "maximum": null,
+          "minLength": null,
+          "maxLength": null,
+          "pattern": null,
+          "minItems": null,
+          "maxItems": null
+        }
+      },
+      {
+        "name": "amount",
+        "place": "body",
+        "type": {
+          "kind": "integer",
+          "items": null,
+          "format": null,
+          "unit": "centimes"
+        },
+        "required": true,
+        "rules": {
+          "values": [],
+          "minimum": {
+            "value": "1",
+            "exclusive": false
+          },
+          "maximum": {
+            "value": "99999999",
+            "exclusive": false
+          },
+          "minLength": null,
+          "maxLength": null,
+          "pattern": null,
+          "minItems": null,
+          "maxItems": null
+        }
+      },
+      {
+        "name": "currency",
+        "place": "body",
+        "type": {
+          "kind": "string",
+          "items": null,
+          "format": null,
+          "unit": null
+        },
+        "required": true,
+        "rules": {
+          "values": [
+            "EUR",
+            "USD",
+            "GBP"
+          ],
+          "minimum": null,
+          "maximum": null,
+          "minLength": null,
+          "maxLength": null,
+          "pattern": null,
+          "minItems": null,
+          "maxItems": null
+        }
+      },
+      {
+        "name": "reason",
+        "place": "body",
+        "type": {
+          "kind": "string",
+          "items": null,
+          "format": null,
+          "unit": null
+        },
+        "required": false,
+        "rules": {
+          "values": [],
+          "minimum": null,
+          "maximum": null,
+          "minLength": null,
+          "maxLength": 140,
+          "pattern": null,
+          "minItems": null,
+          "maxItems": null
+        }
+      }
+    ],
+    "examples": {
+      "reviewed": [
+        {
+          "example": "remboursement-total",
+          "kind": "nominal",
+          "status": "201",
+          "technique": "nominal",
+          "origins": [
+            "dictionary"
+          ],
+          "reviewedBy": "Inès Garnier",
+          "reviewedAt": "2026-12-08T09:12:00+00:00",
+          "deliveredAt": "2026-12-08T16:30:00+00:00"
+        },
+        {
+          "example": "montant-superieur-au-paiement",
+          "kind": "error",
+          "status": "422",
+          "technique": "declared-error",
+          "origins": [
+            "technique"
+          ],
+          "reviewedBy": "Inès Garnier",
+          "reviewedAt": "2026-12-08T09:14:00+00:00",
+          "deliveredAt": "2026-12-08T16:30:00+00:00"
+        }
+      ],
+      "automatic": [
+        {
+          "example": "remboursement-partiel",
+          "kind": "nominal",
+          "status": "201",
+          "technique": "nominal",
+          "origins": [
+            "dictionary"
+          ],
+          "reviewedBy": null,
+          "reviewedAt": null,
+          "deliveredAt": "2026-12-10T09:00:00+00:00"
+        }
+      ]
+    },
+    "traffic": {
+      "observed": true,
+      "calls": 1284,
+      "countedAt": "2026-12-09T08:30:00+00:00",
+      "ageMinutes": 130,
+      "stale": false,
+      "fields": [
+        {
+          "name": "paymentId",
+          "calls": 1284
+        },
+        {
+          "name": "amount",
+          "calls": 1284
+        },
+        {
+          "name": "currency",
+          "calls": 0
+        },
+        {
+          "name": "reason",
+          "calls": 1102
+        }
+      ]
+    }
+  },
+  "traffic": {
+    "observed": 1,
+    "operations": 2,
+    "countedAt": "2026-12-09T08:30:00+00:00",
+    "ageMinutes": 130,
+    "stale": false
+  }
+}

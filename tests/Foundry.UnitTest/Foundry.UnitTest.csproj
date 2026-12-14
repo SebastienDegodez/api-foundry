@@ -71,6 +71,9 @@
     <!-- EP-001-S11: acme-payments and its 14 operations, whose recette traffic the page of an operation counts. -->
     <None Include="../Resources/reference/operation-traffic/*.yaml"
           Link="Catalogue/reference/operation-traffic/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <!-- EP-002-S01: the contracts of the context of an operation for an agent: acme-payments before the unit of amount, and a hostile contract. -->
+    <None Include="../Resources/reference/operation-context/*.yaml"
+          Link="Catalogue/reference/operation-context/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
     <!-- EP-001-S07: the delivered examples journal of payments-team, 12 reviewed, 3 of the team rule, one open, one closed. -->
     <None Include="../Resources/reference/reviewed-examples/**/*.jsonl"
           Link="Catalogue/reference/reviewed-examples/%(RecursiveDir)%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

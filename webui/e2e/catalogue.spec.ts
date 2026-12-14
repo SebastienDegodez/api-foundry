@@ -146,7 +146,8 @@ test.describe('the filters of the catalogue and its last verification', () => {
     await expect(verification(page)).toHaveText('verified 7 d ago');
     await expect(verification(page)).not.toHaveClass(/stale/);
 
-    await page.unrouteAll();
+    // The Generate screen, mounted hidden, reads the catalogue too: let a read still on its way end before the route goes.
+    await page.unrouteAll({ behavior: 'wait' });
     await openedLater(page, 7 * MINUTES_A_DAY + 60, true);
     await page.reload();
 
@@ -223,6 +224,27 @@ test.describe('the page of an operation', () => {
     await expect(operations.locator('.mock .copied')).toHaveText('Copied');
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('https://microcks.acme.internal/rest/acme-payments/2.3.0');
     await page.screenshot({ path: 'e2e-captures/operation-page-light.png', fullPage: true });
+  });
+
+  // EP-002-S01 (FR-206, AC-01, AC-maquette): « Copy the context for an agent », in the dark card « For your AI agent » of the
+  // right column, puts in the clipboard the Markdown Foundry writes for the
+  // operation, as its address answers it (here the mock of e2e/foundry-api.yaml), then says so.
+  test('S6_Karim copie d\'un clic le contexte de refunds.create pour son agent', async ({ page }) => {
+    await page.goto('/#catalogue');
+    await row(page, 'acme-payments').locator('button.operations').click();
+    const operations = page.locator('#operations');
+    await operations.locator('.sidebar').getByRole('button', { name: 'POST /refunds' }).click();
+
+    const agent = operations.locator('aside .card.agent');
+    await expect(agent.locator('h4')).toHaveText('For your AI agent');
+    await expect(agent.locator('.what')).toHaveText('This operation, its rules, its verified examples and the address of the mock, in a format your agent reads directly');
+    await agent.getByRole('button', { name: 'Copy the context for an agent' }).click();
+
+    await expect(agent.locator('.copied')).toHaveText('Context copied');
+    const answered = await (await page.request.get(`${process.env.FOUNDRY_MOCK_ENDPOINT}/api/portal/apis/acme-payments/operations/refunds.create/context.md`)).text();
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    expect(copied).toBe(answered);
+    expect(copied).toContain('Type: integer in centimes');
   });
 });
 

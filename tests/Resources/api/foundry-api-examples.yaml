@@ -577,6 +577,30 @@ operations:
                   pattern: null
                   minItems: null
                   maxItems: null
+  # EP-002-S01: the context of that operation for an agent, in Markdown.
+  GET /api/portal/apis/{name}/operations/{operation}/context.md:
+    context:
+      request:
+        parameters:
+          name: Foundry HTTP API
+          operation: CatalogueResource_catalogue
+        headers:
+          Accept: text/markdown
+      response:
+        status: 200
+        mediaType: text/markdown
+        body: |
+          # Context of an operation for an agent
+
+          ## Operation
+
+          Contract text:
+
+          ```text
+          CatalogueResource_catalogue
+          GET /api/portal/catalogue
+          catalogue
+          ```
   # EP-001-S15: the page of the proposed contract of a name the parity host's catalogue holds with a contract: empty.
   GET /api/portal/apis/{name}/proposed-contract:
     withContract:

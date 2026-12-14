@@ -10,15 +10,11 @@ internal static class UseCaseKnownGaps
     public static readonly string[] TakingAUseCase =
     [
         "Foundry.Application.ContractAudits.ListContractSourcesUseCase",
-        "Foundry.Application.Design.DecideDivergenceUseCase",
         "Foundry.Application.Design.DiscardObservedValueUseCase",
-        "Foundry.Application.Design.ListDivergenceFollowUpsUseCase",
         "Foundry.Application.Design.ProposeContractExamplesUseCase",
         "Foundry.Application.Design.ProposeImportedApiExamplesUseCase",
-        "Foundry.Application.Design.ProposeMicrocksTestUseCase",
         "Foundry.Application.Design.ProposeRepositoryContractExamplesUseCase",
         "Foundry.Application.Design.ProposeScenarioExamplesUseCase",
-        "Foundry.Application.Design.RetrieveContractDeparturesUseCase",
         "Foundry.Application.PipelineGeneration.RunPipelineGenerationUseCase",
         "Foundry.Application.Proposal.CorrectItemUseCase",
         "Foundry.Application.Proposal.DownloadContractLinksUseCase",
