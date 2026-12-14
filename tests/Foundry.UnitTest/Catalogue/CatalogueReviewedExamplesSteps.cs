@@ -183,17 +183,23 @@ public sealed class CatalogueReviewedExamplesSteps : IDisposable
         Assert.Equal((reviewer, (string?)"closed"), (Line(example).Reviewer, Line(example).State));
 
     [When(@"^Claire ouvre le catalogue$")]
-    public void ClaireOpensTheCatalogue() => OpenCatalogue();
+    public async Task ClaireOpensTheCatalogue()
+    {
+        await OpenCatalogue();
+    }
 
     [When(@"^Claire ouvre la page de (\S+)$")]
-    public void ClaireOpensThePageOf(string operation) => OpenPage(operation);
+    public async Task ClaireOpensThePageOf(string operation)
+    {
+        await OpenPage(operation);
+    }
 
     [When(@"^Claire consulte la carte d'\S+ et la page de (\S+)$")]
     [When(@"^Claire ouvre le catalogue puis la page de (\S+)$")]
-    public void ClaireOpensTheCatalogueThenThePageOf(string operation)
+    public async Task ClaireOpensTheCatalogueThenThePageOf(string operation)
     {
-        OpenCatalogue();
-        OpenPage(operation);
+        await OpenCatalogue();
+        await OpenPage(operation);
     }
 
     [Then(@"^la carte d'(\S+) affiche (?:toujours )?« (.+) »$")]
@@ -280,16 +286,16 @@ public sealed class CatalogueReviewedExamplesSteps : IDisposable
         projectOperations.Handle(new ProjectApiOperationsCommand());
     }
 
-    private void OpenCatalogue()
+    private async Task OpenCatalogue()
     {
         Pass();
-        catalogue = readCatalogue.Handle(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null)));
+        catalogue = (await readCatalogue.HandleAsync(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null)), TestContext.Current.CancellationToken));
     }
 
-    private void OpenPage(string operation)
+    private async Task OpenPage(string operation)
     {
         Pass();
-        page = readOperation.Handle(new ReadApiOperationQuery(new ApiName(api), operation));
+        page = (await readOperation.HandleAsync(new ReadApiOperationQuery(new ApiName(api), operation), TestContext.Current.CancellationToken));
     }
 
     private CatalogueApiViewModel Card(string name) =>

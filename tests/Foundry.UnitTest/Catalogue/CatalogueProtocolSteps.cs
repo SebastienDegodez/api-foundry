@@ -113,10 +113,16 @@ public sealed partial class CatalogueProtocolSteps
     public void TheCatalogueHoldsOnly(string name, string protocol) => sources.Write(InternalCatalogue.Of([Entry(name, protocol)], clock.Now));
 
     [When(@"^Karim ouvre le catalogue$")]
-    public void KarimOpensTheCatalogue() => opened = Read(null);
+    public async Task KarimOpensTheCatalogue()
+    {
+        opened = (await Read(null));
+    }
 
     [When(@"^Karim filtre le catalogue sur le protocole « ([^»]+) »$")]
-    public void KarimFiltersOnTheProtocol(string label) => opened = Read(ProtocolLabelled(label));
+    public async Task KarimFiltersOnTheProtocol(string label)
+    {
+        opened = (await Read(ProtocolLabelled(label)));
+    }
 
     [Then(@"^(\S+) est listée : « ([^»]+) »$")]
     public void TheApiIsListedAs(string name, string card)
@@ -171,8 +177,8 @@ public sealed partial class CatalogueProtocolSteps
             NoProposedApis.Instance);
     }
 
-    private CatalogueViewModel Read(ApiProtocol? protocol) =>
-        new ReadCatalogueUseCase(sources, new StalenessThreshold(TimeSpan.FromDays(7)), clock).Handle(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, protocol)));
+    private async Task<CatalogueViewModel> Read(ApiProtocol? protocol) =>
+        await new ReadCatalogueUseCase(sources, new StalenessThreshold(TimeSpan.FromDays(7)), clock).HandleAsync(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, protocol)), TestContext.Current.CancellationToken);
 
     private CatalogueViewModel Opened() => opened ?? throw new InvalidOperationException("Karim has not opened the catalogue");
 

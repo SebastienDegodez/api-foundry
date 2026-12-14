@@ -129,12 +129,12 @@ public sealed class CatalogueSearchSteps
     }
 
     [Given(@"^une passe du catalogue le " + Day + " à " + Time + @" a vu (\S+) (\S+) et Karim a cherché « (.+) »$")]
-    public void APassSawTheApiAndKarimSearched(string day, string time, string name, string version, string text)
+    public async Task APassSawTheApiAndKarimSearched(string day, string time, string name, string version, string text)
     {
         passClock.Now = At(day, time);
         ImportWithContract(name, version);
         Pass();
-        Search(text);
+        await Search(text);
     }
 
     [Given(@"^(\S+) importe dans Microcks le " + Day + " à " + Time + @" (\S+) (\S+), qui ajoute \S+ et retire \S+$")]
@@ -153,14 +153,17 @@ public sealed class CatalogueSearchSteps
 
     [When(@"^Karim cherche « (.+) »$")]
     [When(@"^Karim, de \S+, cherche « (.+) »$")]
-    public void KarimSearches(string text) => Search(text);
+    public async Task KarimSearches(string text)
+    {
+        await Search(text);
+    }
 
     /// <summary>Karim searches again, within the 15 minutes after the import that the search allows (Q3).</summary>
     [When(@"^Karim cherche de nouveau « (.+) » le " + Day + " à " + Time + "$")]
-    public void KarimSearchesAgainAt(string text, string day, string time)
+    public async Task KarimSearchesAgainAt(string text, string day, string time)
     {
         Assert.InRange(At(day, time) - (importedAt ?? throw new InvalidOperationException("no new version was imported")), TimeSpan.Zero, TimeSpan.FromMinutes(15));
-        Search(text);
+        await Search(text);
     }
 
     [Then(@"^le résultat « (\S+) » est marqué comme API, avec son équipe (\S+) et sa version (\S+)$")]
@@ -249,10 +252,10 @@ public sealed class CatalogueSearchSteps
     /// and the term the dictionary of payments-team holds is not in the answer.
     /// </summary>
     [Then(@"^la réponse est la même que pour le terme inexistant « (\S+) », sans rien qui trahisse l'existence du terme$")]
-    public void TheAnswerIsTheSameAsForAnUnknownTerm(string nowhere)
+    public async Task TheAnswerIsTheSameAsForAnUnknownTerm(string nowhere)
     {
         var answered = found;
-        Search(nowhere);
+        await Search(nowhere);
         unknown = found;
         var term = Assert.Single(dictionaries.Values.SelectMany(terms => terms));
         Assert.Equal(JsonSerializer.Serialize(unknown), JsonSerializer.Serialize(answered));
@@ -298,7 +301,10 @@ public sealed class CatalogueSearchSteps
         projectOperations.Handle(new ProjectApiOperationsCommand());
     }
 
-    private void Search(string text) => found = search.Handle(new SearchCatalogueQuery(text));
+    private async Task Search(string text)
+    {
+        found = (await search.HandleAsync(new SearchCatalogueQuery(text), TestContext.Current.CancellationToken));
+    }
 
     /// <summary>The entry of this name in the catalogue the last pass kept.</summary>
     private CatalogueEntry Kept(string name) =>

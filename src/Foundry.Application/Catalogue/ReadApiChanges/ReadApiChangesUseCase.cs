@@ -9,9 +9,9 @@ namespace Foundry.Application.Catalogue;
 /// </summary>
 public sealed class ReadApiChangesUseCase(ICatalogueStoreGateway store)
 {
-    public ApiChangesViewModel Handle(ReadApiChangesQuery query)
+    public async Task<ApiChangesViewModel> HandleAsync(ReadApiChangesQuery query, CancellationToken cancellationToken)
     {
-        var catalogue = store.Read();
+        var catalogue = await store.ReadAsync(cancellationToken);
         var comparisons = (catalogue?.Comparisons ?? VersionComparisons.None).Of(query.Api);
         var entries = catalogue?.Entries ?? CatalogueEntries.None;
         return new(comparisons.Select(VersionComparisonViewModel.Of))

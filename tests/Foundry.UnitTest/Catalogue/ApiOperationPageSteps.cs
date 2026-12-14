@@ -157,17 +157,23 @@ public sealed class ApiOperationPageSteps
 
     [When(@"^Karim ouvre la page de (\S+) depuis sa carte du catalogue$")]
     [When(@"^Karim ouvre la page de (\S+)$")]
-    public void KarimOpensThePageOf(string operation) => Open(Current(), operation);
+    public async Task KarimOpensThePageOf(string operation)
+    {
+        await Open(Current(), operation);
+    }
 
     [When(@"^Karim ouvre la page de (\S+) le " + Day + " à " + Time + @"(?: \(.+\))?$")]
-    public void KarimOpensThePageAt(string operation, string day, string time)
+    public async Task KarimOpensThePageAt(string operation, string day, string time)
     {
         readClock.Now = At(day, time);
-        Open(Current(), operation);
+        await Open(Current(), operation);
     }
 
     [When(@"^Karim ouvre la page de (\S+) d'(\S+), un lien gardé d'une version précédente$")]
-    public void KarimOpensThePageOfAnOperationOf(string operation, string name) => Open(name, operation);
+    public async Task KarimOpensThePageOfAnOperationOf(string operation, string name)
+    {
+        await Open(name, operation);
+    }
 
     [Then("^les champs sont listés avec leur type et leur caractère requis ou facultatif :$")]
     public void TheFieldsAreListed(Table fields)
@@ -302,12 +308,12 @@ public sealed class ApiOperationPageSteps
         }
     }
 
-    private void Open(string name, string operation)
+    private async Task Open(string name, string operation)
     {
         var read = new ReadApiOperationUseCase(sources, sources, threshold, mocks, readClock);
         try
         {
-            page = read.Handle(new ReadApiOperationQuery(new ApiName(name), operation));
+            page = (await read.HandleAsync(new ReadApiOperationQuery(new ApiName(name), operation), TestContext.Current.CancellationToken));
         }
         catch (Exception refused) when (refused is OperationNotFoundException or ApiNotInCatalogueException)
         {

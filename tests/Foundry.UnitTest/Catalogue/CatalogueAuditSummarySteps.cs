@@ -215,25 +215,31 @@ public sealed class CatalogueAuditSummarySteps
     }
 
     [When(@"^Karim, de (\S+), ouvre le catalogue$")]
-    public void KarimOpensTheCatalogue(string team) => opened = Read(team, "Toutes", null);
+    public async Task KarimOpensTheCatalogue(string team)
+    {
+        opened = (await Read(team, "Toutes", null));
+    }
 
     [When(@"^Karim, de (\S+), ouvre le catalogue le " + Day + " à " + Time + "$")]
-    public void KarimOpensTheCatalogueAt(string team, string day, string time)
+    public async Task KarimOpensTheCatalogueAt(string team, string day, string time)
     {
         readClock.Now = At(day, time);
-        opened = Read(team, "Toutes", null);
+        opened = (await Read(team, "Toutes", null));
     }
 
     [When(@"^Karim, de (\S+), consulte la carte d'(\S+) au catalogue$")]
-    public void KarimLooksAtTheCard(string team, string name)
+    public async Task KarimLooksAtTheCard(string team, string name)
     {
-        opened = Read(team, "Toutes", null);
+        opened = (await Read(team, "Toutes", null));
         consulted = name;
     }
 
     [When(@"^(\S+) lit le catalogue sous le filtre « ([^»]+) » et (aucun protocole|le protocole REST)$")]
-    public void ATeamReadsTheCatalogueUnder(string team, string filter, string protocol) =>
-        opened = Read(team, filter, protocol == "aucun protocole" ? null : ApiProtocol.Rest);
+    public async Task ATeamReadsTheCatalogueUnder(string team, string filter, string protocol)
+    {
+
+        opened = (await Read(team, filter, protocol == "aucun protocole" ? null : ApiProtocol.Rest));
+    }
 
     [Then(@"^la carte (?:d'|de )(\S+) montre « (\d+) erreurs?, (\d+) avertissements? »$")]
     public void TheCardShowsTheCounts(string name, int errors, int warnings) =>
@@ -348,8 +354,8 @@ public sealed class CatalogueAuditSummarySteps
     private static Dictionary<string, string> Levels(params (string Rule, string Level)[] levels) =>
         levels.ToDictionary(level => level.Rule, level => level.Level, StringComparer.Ordinal);
 
-    private CatalogueViewModel Read(string team, string filter, ApiProtocol? protocol) =>
-        read.Handle(new ReadCatalogueQuery(new CatalogueFilter(Scope(filter, team), protocol)));
+    private async Task<CatalogueViewModel> Read(string team, string filter, ApiProtocol? protocol) =>
+        await read.HandleAsync(new ReadCatalogueQuery(new CatalogueFilter(Scope(filter, team), protocol)), TestContext.Current.CancellationToken);
 
     private static CatalogueScope Scope(string filter, string team) => filter switch
     {

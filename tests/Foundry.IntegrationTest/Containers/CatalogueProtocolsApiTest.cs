@@ -89,7 +89,7 @@ public sealed class CatalogueProtocolsApiTest(SharedInfrastructure infrastructur
         await importers.DeclareAsync(lost, "stock-events", "0.9.0", cancellation: token);
         await importers.ImportAgainAsync(lost, token);
 
-        var catalogue = Projected(microcks);
+        var catalogue = (await Projected(microcks));
 
         Assert.Equal(Pass, catalogue.VerifiedAt);
         Assert.Equal(("EVENT", "logistics-team", "1.2.0"), Card(catalogue, "orders-events"));
@@ -103,7 +103,7 @@ public sealed class CatalogueProtocolsApiTest(SharedInfrastructure infrastructur
     /// A pass of the projection of the real Microcks at the date of the pass, the repositories of orders-events and
     /// stock-events bound to their teams, then the catalogue read under the filter of every API and every protocol.
     /// </summary>
-    private static CatalogueViewModel Projected(Uri microcks)
+    private static async Task<CatalogueViewModel> Projected(Uri microcks)
     {
         var folder = Directory.CreateTempSubdirectory("foundry-catalogue-");
         try
@@ -132,8 +132,8 @@ public sealed class CatalogueProtocolsApiTest(SharedInfrastructure infrastructur
                     new NoTrafficCounted()),
                 store, clock, new NoProposedApis())
                 .Handle(new ProjectCatalogueCommand());
-            return new ReadCatalogueUseCase(store, new StalenessThreshold(TimeSpan.FromDays(7)), clock)
-                .Handle(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null)));
+            return (await new ReadCatalogueUseCase(store, new StalenessThreshold(TimeSpan.FromDays(7)), clock)
+                .HandleAsync(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null)), TestContext.Current.CancellationToken));
         }
         finally
         {

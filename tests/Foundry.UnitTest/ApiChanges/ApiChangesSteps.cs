@@ -128,22 +128,28 @@ public sealed class ApiChangesSteps
 
     [Given(@"^une passe du catalogue faite le (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2})$")]
     [When(@"^une passe du catalogue est faite le (\d{4}-\d{2}-\d{2}) à (\d{2}:\d{2})$")]
-    public void APassOfTheCatalogue(string day, string time)
+    public async Task APassOfTheCatalogue(string day, string time)
     {
         // What Karim would have read, through the queries, just before this pass; nothing before the first one.
-        pageBeforeLastPass = passed ? PageOf(PaymentsApi) : null;
-        catalogueBeforeLastPass = passed ? Catalogue() : null;
+        pageBeforeLastPass = passed ? (await PageOf(PaymentsApi)) : null;
+        catalogueBeforeLastPass = passed ? (await Catalogue()) : null;
         clock.Now = At(day, time);
         project.Handle(new ProjectCatalogueCommand());
         passed = true;
-        pagesAfterPass[day + " à " + time] = PageOf(PaymentsApi);
+        pagesAfterPass[day + " à " + time] = (await PageOf(PaymentsApi));
     }
 
     [When(@"^Karim (?:ouvre|rouvre) la page « Changements » (?:d'|de )(\S+)$")]
-    public void KarimOpensTheChangesPage(string name) => opened = PageOf(name);
+    public async Task KarimOpensTheChangesPage(string name)
+    {
+        opened = (await PageOf(name));
+    }
 
     [When(@"^Karim ouvre le catalogue$")]
-    public void KarimOpensTheCatalogue() => catalogue = Catalogue();
+    public async Task KarimOpensTheCatalogue()
+    {
+        catalogue = (await Catalogue());
+    }
 
     [Then(@"^la page montre « (v\S+ → v\S+) »$")]
     public void ThePageShows(string versions) => Assert.Contains(versions, Compared(Opened()));
@@ -174,11 +180,17 @@ public sealed class ApiChangesSteps
 
     // The catalogue Karim opened, or, after the « Changements » page, the catalogue as he would open it now.
     [Then(@"^le panneau « Changements récents » montre (?:toujours )?« (.+) »$")]
-    public void TheRecentChangesPanelShows(string line) => Assert.Equal([line], Panel(catalogue ?? Catalogue()));
+    public async Task TheRecentChangesPanelShows(string line)
+    {
+        Assert.Equal([line], Panel(catalogue ?? (await Catalogue())));
+    }
 
     [Then(@"^le panneau « Changements récents » n'annonce plus « (\S+ v\S+ → v\S+) »$")]
-    public void TheRecentChangesPanelNoLongerAnnounces(string comparison) =>
-        Assert.DoesNotContain(comparison, Panel(catalogue ?? Catalogue()).Select(Announced));
+    public async Task TheRecentChangesPanelNoLongerAnnounces(string comparison)
+    {
+
+        Assert.DoesNotContain(comparison, Panel(catalogue ?? (await Catalogue())).Select(Announced));
+    }
 
     [Then(@"^la page montre « (v\S+ → v\S+) », avec les (\d+) changements de la passe du (\d{4}-\d{2}-\d{2} à \d{2}:\d{2})$")]
     public void ThePageShowsTheChangesOfThePass(string versions, int count, string pass)
@@ -190,19 +202,19 @@ public sealed class ApiChangesSteps
     }
 
     [Then(@"^la comparaison « (v\S+ → v\S+) » est retirée de la page « Changements » d'(\S+)$")]
-    public void TheComparisonIsWithdrawnFromThePage(string versions, string name)
+    public async Task TheComparisonIsWithdrawnFromThePage(string versions, string name)
     {
         List<string> before = pageBeforeLastPass is null ? [] : Compared(pageBeforeLastPass);
         Assert.Contains(versions, before);
-        Assert.DoesNotContain(versions, Compared(PageOf(name)));
+        Assert.DoesNotContain(versions, Compared((await PageOf(name))));
     }
 
     [Then(@"^la comparaison « (\S+ v\S+ → v\S+) » est retirée du panneau « Changements récents »$")]
-    public void TheComparisonIsWithdrawnFromThePanel(string comparison)
+    public async Task TheComparisonIsWithdrawnFromThePanel(string comparison)
     {
         List<string> before = catalogueBeforeLastPass is null ? [] : [.. Panel(catalogueBeforeLastPass).Select(Announced)];
         Assert.Contains(comparison, before);
-        Assert.DoesNotContain(comparison, Panel(Catalogue()).Select(Announced));
+        Assert.DoesNotContain(comparison, Panel((await Catalogue())).Select(Announced));
     }
 
     [Then(@"^la page montre « (v\S+ → v\S+) », marquée « (fusionnée le .+) »$")]
@@ -213,21 +225,33 @@ public sealed class ApiChangesSteps
     public void ThePageNoLongerShows(string versions) => Assert.DoesNotContain(versions, Compared(Opened()));
 
     [Then(@"^la page « Changements » d'(\S+) montre « (.+) »$")]
-    public void TheChangesPageOfShows(string name, string shown) => Assert.Equal(shown, FirstVersionLabel(PageOf(name)));
+    public async Task TheChangesPageOfShows(string name, string shown)
+    {
+        Assert.Equal(shown, FirstVersionLabel((await PageOf(name))));
+    }
 
     [Then(@"^le panneau « Changements récents » n'annonce pas (\S+)$")]
-    public void TheRecentChangesPanelDoesNotAnnounce(string name) =>
-        Assert.DoesNotContain(Catalogue().RecentChanges, change => change.Api.Value == name);
+    public async Task TheRecentChangesPanelDoesNotAnnounce(string name)
+    {
+
+        Assert.DoesNotContain((await Catalogue()).RecentChanges, change => change.Api.Value == name);
+    }
 
     [Then(@"^la page « Changements » (?:d'|de )(\S+) montre la comparaison « (v\S+ → v\S+) »$")]
-    public void TheChangesPageOfShowsTheComparison(string name, string versions) => Assert.Contains(versions, Compared(PageOf(name)));
+    public async Task TheChangesPageOfShowsTheComparison(string name, string versions)
+    {
+        Assert.Contains(versions, Compared((await PageOf(name))));
+    }
 
     [Then(@"^la page « Changements » (?:d'|de )(\S+) ne montre aucune comparaison$")]
-    public void TheChangesPageOfShowsNoComparison(string name) => Assert.Empty(PageOf(name).Comparisons);
+    public async Task TheChangesPageOfShowsNoComparison(string name)
+    {
+        Assert.Empty((await PageOf(name)).Comparisons);
+    }
 
-    private ApiChangesViewModel PageOf(string name) => readChanges.Handle(new ReadApiChangesQuery(new ApiName(name)));
+    private Task<ApiChangesViewModel> PageOf(string name) => readChanges.HandleAsync(new ReadApiChangesQuery(new ApiName(name)), TestContext.Current.CancellationToken);
 
-    private CatalogueViewModel Catalogue() => readCatalogue.Handle(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null)));
+    private Task<CatalogueViewModel> Catalogue() => readCatalogue.HandleAsync(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null)), TestContext.Current.CancellationToken);
 
     private ApiChangesViewModel Opened() => opened ?? throw new InvalidOperationException("Karim has not opened the « Changements » page");
 

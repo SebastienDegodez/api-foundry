@@ -31,54 +31,57 @@ public sealed class CatalogueWithoutContractTests
     private readonly List<ProposedApiRecord> proposed = [];
 
     [Fact]
-    public void The_most_recently_proposed_contract_of_a_name_gives_its_team_and_its_review()
+    public async Task The_most_recently_proposed_contract_of_a_name_gives_its_team_and_its_review()
     {
         proposed.Add(Proposal("loyalty-points", "loyalty-team", Monday, ProposalReviewState.Rejected, Monday.AddHours(2)));
         proposed.Add(Proposal("loyalty-points", "rewards-team", Monday.AddDays(1), ProposalReviewState.InReview, null));
         proposed.Add(Proposal("loyalty-points", "loyalty-team", Monday.AddHours(1), ProposalReviewState.Accepted, Monday.AddHours(3)));
 
-        var card = Assert.Single(Read().Apis);
+        var card = Assert.Single((await Read()).Apis);
 
         Assert.Equal([new TeamSpaceId("rewards-team")], card.Owner.Teams);
         Assert.Equal(new CatalogueProposalViewModel(ProposalReviewState.InReview, Monday.AddDays(1)), card.Proposal);
     }
 
     [Fact]
-    public void A_name_Microcks_holds_keeps_its_card_with_contract_whatever_its_proposed_contract()
+    public async Task A_name_Microcks_holds_keeps_its_card_with_contract_whatever_its_proposed_contract()
     {
         sources.ImportApi(new ImportedApi(ApiIdentity.Of("loyalty-points", "2.0.0"), [], []) { ImportedAt = Monday });
         proposed.Add(Proposal("loyalty-points", "loyalty-team", Monday.AddDays(1), ProposalReviewState.InReview, null));
 
-        var card = Assert.Single(Read().Apis);
+        var card = Assert.Single((await Read()).Apis);
 
         Assert.Equal(ApiIdentity.Of("loyalty-points", "2.0.0"), card.Api);
         Assert.Null(card.Proposal);
-        Assert.Empty(Read(ContractState.WithoutContract).Apis);
-        AssertEmpty(ReadProposed("loyalty-points"));
+        Assert.Empty((await Read(ContractState.WithoutContract)).Apis);
+        AssertEmpty((await ReadProposed("loyalty-points")));
     }
 
     [Fact]
-    public void The_APIs_without_contract_take_their_place_by_name_among_the_others()
+    public async Task The_APIs_without_contract_take_their_place_by_name_among_the_others()
     {
         sources.ImportApi(new ImportedApi(ApiIdentity.Of("acme-orders", "1.0.0"), [], []) { ImportedAt = Monday });
         sources.ImportApi(new ImportedApi(ApiIdentity.Of("Payments", "1.0.0"), [], []) { ImportedAt = Monday });
         proposed.Add(Proposal("stock-sync", "logistics-team", Monday, ProposalReviewState.InReview, null));
         proposed.Add(Proposal("label-printer", "labelling-team", Monday, ProposalReviewState.InReview, null));
 
-        Assert.Equal(["acme-orders", "label-printer", "Payments", "stock-sync"], Read().Apis.Select(api => api.Api.Name.Value));
+        Assert.Equal(["acme-orders", "label-printer", "Payments", "stock-sync"], (await Read()).Apis.Select(api => api.Api.Name.Value));
     }
 
     [Fact]
-    public void The_page_of_a_name_the_catalogue_does_not_hold_is_empty()
+    public async Task The_page_of_a_name_the_catalogue_does_not_hold_is_empty()
     {
         proposed.Add(Proposal("stock-sync", "logistics-team", Monday, ProposalReviewState.InReview, null));
 
-        AssertEmpty(ReadProposed("label-printer"));
+        AssertEmpty((await ReadProposed("label-printer")));
     }
 
     [Fact]
-    public void Before_the_first_pass_the_page_of_a_proposed_contract_is_empty() =>
-        AssertEmpty(new ReadProposedContractUseCase(sources).Handle(new ReadProposedContractQuery(new ApiName("stock-sync"))));
+    public async Task Before_the_first_pass_the_page_of_a_proposed_contract_is_empty()
+    {
+
+        AssertEmpty((await new ReadProposedContractUseCase(sources).HandleAsync(new ReadProposedContractQuery(new ApiName("stock-sync")), TestContext.Current.CancellationToken)));
+    }
 
     private static void AssertEmpty(ProposedApiContractViewModel page)
     {
@@ -88,17 +91,17 @@ public sealed class CatalogueWithoutContractTests
         Assert.Empty(page.Operations);
     }
 
-    private CatalogueViewModel Read(ContractState? state = null)
+    private async Task<CatalogueViewModel> Read(ContractState? state = null)
     {
         Project();
-        return new ReadCatalogueUseCase(sources, new StalenessThreshold(TimeSpan.FromDays(7)), new PassClock())
-            .Handle(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null), state));
+        return (await new ReadCatalogueUseCase(sources, new StalenessThreshold(TimeSpan.FromDays(7)), new PassClock())
+            .HandleAsync(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null), state), TestContext.Current.CancellationToken));
     }
 
-    private ProposedApiContractViewModel ReadProposed(string name)
+    private async Task<ProposedApiContractViewModel> ReadProposed(string name)
     {
         Project();
-        return new ReadProposedContractUseCase(sources).Handle(new ReadProposedContractQuery(new ApiName(name)));
+        return (await new ReadProposedContractUseCase(sources).HandleAsync(new ReadProposedContractQuery(new ApiName(name)), TestContext.Current.CancellationToken));
     }
 
     private void Project()

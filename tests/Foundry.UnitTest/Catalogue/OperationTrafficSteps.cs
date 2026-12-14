@@ -165,11 +165,11 @@ public sealed partial class OperationTrafficSteps
     }
 
     [When(@"^Karim ouvre la page de (\S+) le " + Day + " à " + Time + @"(?: \(.+\))?$")]
-    public void KarimOpensThePageAt(string operation, string day, string time)
+    public async Task KarimOpensThePageAt(string operation, string day, string time)
     {
         readClock.Now = At(day, time);
-        page = new ReadApiOperationUseCase(sources, sources, threshold, new Uri("https://microcks.acme.internal"), readClock)
-            .Handle(new ReadApiOperationQuery(Api().Name, operation));
+        page = await new ReadApiOperationUseCase(sources, sources, threshold, new Uri("https://microcks.acme.internal"), readClock)
+            .HandleAsync(new ReadApiOperationQuery(Api().Name, operation), TestContext.Current.CancellationToken);
     }
 
     /// <summary>« 1 102 sur 1 284 appels »: the calls of the field, out of the calls of the operation.</summary>

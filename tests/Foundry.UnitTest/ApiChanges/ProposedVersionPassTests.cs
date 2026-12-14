@@ -65,7 +65,7 @@ public sealed class ProposedVersionPassTests
     }
 
     [Fact]
-    public void A_pass_at_a_head_that_did_not_move_reads_no_contract_file_and_keeps_the_comparison_with_its_date()
+    public async Task A_pass_at_a_head_that_did_not_move_reads_no_contract_file_and_keeps_the_comparison_with_its_date()
     {
         Import(PaymentsApi, "2.4.1", Reference(PaymentsApi, "2.4.1"));
         sources.Open(PaymentsContracts, 42, "a1b2c3d", "acme-payments.yaml", Reference(PaymentsApi, "3.0.0"));
@@ -74,11 +74,11 @@ public sealed class ProposedVersionPassTests
         Pass(NextPass);
 
         Assert.Equal(1, sources.ContractReads);
-        Assert.Equal(FirstPass, Assert.Single(PageOf(PaymentsApi).Comparisons).ComparedAt);
+        Assert.Equal(FirstPass, Assert.Single((await PageOf(PaymentsApi)).Comparisons).ComparedAt);
     }
 
     [Fact]
-    public void An_API_Microcks_no_longer_holds_loses_its_comparison_and_the_pass_goes_on()
+    public async Task An_API_Microcks_no_longer_holds_loses_its_comparison_and_the_pass_goes_on()
     {
         Import(PaymentsApi, "2.4.1", Reference(PaymentsApi, "2.4.1"));
         Import(GeoApi, "1.3.0", Reference(GeoApi, "1.3.0"));
@@ -89,12 +89,12 @@ public sealed class ProposedVersionPassTests
 
         Pass(NextPass);
 
-        Assert.Empty(PageOf(PaymentsApi).Comparisons);
-        Assert.Equal(["1.3.0 → 1.4.0"], Compared(GeoApi));
+        Assert.Empty((await PageOf(PaymentsApi)).Comparisons);
+        Assert.Equal(["1.3.0 → 1.4.0"], (await Compared(GeoApi)));
     }
 
     [Fact]
-    public void A_repository_whose_forge_does_not_answer_keeps_its_comparisons_as_they_are()
+    public async Task A_repository_whose_forge_does_not_answer_keeps_its_comparisons_as_they_are()
     {
         Import(PaymentsApi, "2.4.1", Reference(PaymentsApi, "2.4.1"));
         sources.Open(PaymentsContracts, 42, "a1b2c3d", "acme-payments.yaml", Reference(PaymentsApi, "3.0.0"));
@@ -103,11 +103,11 @@ public sealed class ProposedVersionPassTests
 
         Pass(NextPass);
 
-        Assert.Equal(FirstPass, Assert.Single(PageOf(PaymentsApi).Comparisons).ComparedAt);
+        Assert.Equal(FirstPass, Assert.Single((await PageOf(PaymentsApi)).Comparisons).ComparedAt);
     }
 
     [Fact]
-    public void An_API_whose_version_in_force_Microcks_holds_no_contract_of_has_no_comparison_and_the_pass_goes_on()
+    public async Task An_API_whose_version_in_force_Microcks_holds_no_contract_of_has_no_comparison_and_the_pass_goes_on()
     {
         sources.ImportWithoutContract(new ImportedApi(ApiIdentity.Of(PaymentsApi, "2.4.1"), [PaymentsContracts], []) { ImportedAt = FirstPass });
         Import(GeoApi, "1.3.0", Reference(GeoApi, "1.3.0"));
@@ -116,12 +116,12 @@ public sealed class ProposedVersionPassTests
 
         Pass(FirstPass);
 
-        Assert.Empty(PageOf(PaymentsApi).Comparisons);
-        Assert.Equal(["1.3.0 → 1.4.0"], Compared(GeoApi));
+        Assert.Empty((await PageOf(PaymentsApi)).Comparisons);
+        Assert.Equal(["1.3.0 → 1.4.0"], (await Compared(GeoApi)));
     }
 
     [Fact]
-    public void Of_two_files_of_the_same_API_a_pull_request_changes_the_first_by_path_is_its_proposed_version()
+    public async Task Of_two_files_of_the_same_API_a_pull_request_changes_the_first_by_path_is_its_proposed_version()
     {
         Import(PaymentsApi, "2.4.1", Reference(PaymentsApi, "2.4.1"));
         sources.Open(PaymentsContracts, 42, "a1b2c3d", "z/acme-payments.yaml", Reference(PaymentsApi, "3.0.0"));
@@ -129,35 +129,35 @@ public sealed class ProposedVersionPassTests
 
         Pass(FirstPass);
 
-        Assert.Equal(["2.4.1 → 3.1.0"], Compared(PaymentsApi));
+        Assert.Equal(["2.4.1 → 3.1.0"], (await Compared(PaymentsApi)));
     }
 
     [Fact]
-    public void A_version_with_the_shape_and_the_version_in_force_proposes_nothing()
+    public async Task A_version_with_the_shape_and_the_version_in_force_proposes_nothing()
     {
         Import(PaymentsApi, "2.4.1", Reference(PaymentsApi, "2.4.1"));
         sources.Open(PaymentsContracts, 42, "a1b2c3d", "acme-payments.yaml", Reference(PaymentsApi, "2.4.1").Replace("The version of acme-payments in force", "Reworded"));
 
         Pass(FirstPass);
 
-        Assert.Empty(PageOf(PaymentsApi).Comparisons);
+        Assert.Empty((await PageOf(PaymentsApi)).Comparisons);
     }
 
     [Fact]
-    public void A_version_in_force_whose_shape_cannot_be_read_is_compared_unavailable_without_any_change()
+    public async Task A_version_in_force_whose_shape_cannot_be_read_is_compared_unavailable_without_any_change()
     {
         Import(PaymentsApi, "2.4.1", "swagger: '2.0'\ninfo:\n  title: acme-payments\n  version: '2.4.1'\npaths: {}\n");
         sources.Open(PaymentsContracts, 42, "a1b2c3d", "acme-payments.yaml", Reference(PaymentsApi, "3.0.0"));
 
         Pass(FirstPass);
 
-        var comparison = Assert.Single(PageOf(PaymentsApi).Comparisons);
+        var comparison = Assert.Single((await PageOf(PaymentsApi)).Comparisons);
         Assert.True(comparison.Unavailable);
         Assert.Empty(comparison.Operations);
     }
 
     [Fact]
-    public void A_removed_operation_is_named_by_its_operationId_in_force_and_one_without_operationId_by_its_verb_and_path()
+    public async Task A_removed_operation_is_named_by_its_operationId_in_force_and_one_without_operationId_by_its_verb_and_path()
     {
         Import(PaymentsApi, "2.4.1", Refunds("2.4.1", RefundsGet + CancelWith("[id, reason]")));
         sources.Open(PaymentsContracts, 42, "a1b2c3d", "acme-payments.yaml", Refunds("3.0.0", CancelWith("[id]")));
@@ -166,31 +166,31 @@ public sealed class ProposedVersionPassTests
 
         Assert.Equal(
             ["DELETE /refunds/{refundId}/cancel", "refunds.get"],
-            Assert.Single(PageOf(PaymentsApi).Comparisons).Operations.Select(operation => operation.Operation).Order(StringComparer.Ordinal));
+            Assert.Single((await PageOf(PaymentsApi)).Comparisons).Operations.Select(operation => operation.Operation).Order(StringComparer.Ordinal));
     }
 
     [Fact]
-    public void The_page_of_the_only_version_of_an_API_with_a_proposed_version_shows_it_proposed_and_not_as_a_first_version()
+    public async Task The_page_of_the_only_version_of_an_API_with_a_proposed_version_shows_it_proposed_and_not_as_a_first_version()
     {
         Import(PaymentsApi, "2.4.1", Reference(PaymentsApi, "2.4.1"));
         sources.Open(PaymentsContracts, 42, "a1b2c3d", "acme-payments.yaml", Reference(PaymentsApi, "3.0.0"));
 
         Pass(FirstPass);
 
-        var page = PageOf(PaymentsApi);
+        var page = (await PageOf(PaymentsApi));
         Assert.False(page.FirstVersion);
         Assert.Equal(VersionComparisonViewModel.Proposed, Assert.Single(page.Comparisons).State);
     }
 
     [Fact]
-    public void The_page_of_an_API_Microcks_holds_in_two_versions_without_a_comparison_is_not_a_first_version()
+    public async Task The_page_of_an_API_Microcks_holds_in_two_versions_without_a_comparison_is_not_a_first_version()
     {
         Import(PaymentsApi, "2.3.0", Refunds("2.3.0", RefundsGet));
         Import(PaymentsApi, "2.4.1", Reference(PaymentsApi, "2.4.1"));
 
         Pass(FirstPass);
 
-        var page = PageOf(PaymentsApi);
+        var page = (await PageOf(PaymentsApi));
         Assert.False(page.FirstVersion);
         Assert.Empty(page.Comparisons);
     }
@@ -198,7 +198,7 @@ public sealed class ProposedVersionPassTests
     [Theory]
     [InlineData(ImportedApiProtocol.Events)]
     [InlineData(ImportedApiProtocol.GraphQl)]
-    public void An_Events_or_GraphQL_API_of_a_bound_repository_is_never_compared_and_its_forge_is_not_read(ImportedApiProtocol protocol)
+    public async Task An_Events_or_GraphQL_API_of_a_bound_repository_is_never_compared_and_its_forge_is_not_read(ImportedApiProtocol protocol)
     {
         sources.Import(
             new ImportedApi(ApiIdentity.Of(PaymentsApi, "2.4.1"), [PaymentsContracts], []) { ImportedAt = FirstPass, Protocol = protocol },
@@ -209,16 +209,16 @@ public sealed class ProposedVersionPassTests
 
         Assert.Equal(0, sources.PullRequestListings);
         Assert.Equal(0, sources.ContractReads);
-        Assert.Empty(PageOf(PaymentsApi).Comparisons);
+        Assert.Empty((await PageOf(PaymentsApi)).Comparisons);
     }
 
     [Fact]
-    public void The_page_of_an_API_the_catalogue_does_not_hold_is_empty()
+    public async Task The_page_of_an_API_the_catalogue_does_not_hold_is_empty()
     {
         Import(PaymentsApi, "2.4.1", Reference(PaymentsApi, "2.4.1"));
         Pass(FirstPass);
 
-        var page = PageOf("unknown-api");
+        var page = (await PageOf("unknown-api"));
 
         Assert.Empty(page.Comparisons);
         Assert.False(page.FirstVersion);
@@ -271,10 +271,10 @@ public sealed class ProposedVersionPassTests
         project.Handle(new ProjectCatalogueCommand());
     }
 
-    private ApiChangesViewModel PageOf(string name) => readChanges.Handle(new ReadApiChangesQuery(new ApiName(name)));
+    private Task<ApiChangesViewModel> PageOf(string name) => readChanges.HandleAsync(new ReadApiChangesQuery(new ApiName(name)), TestContext.Current.CancellationToken);
 
-    private List<string> Compared(string name) =>
-        [.. PageOf(name).Comparisons.Select(comparison => $"{comparison.CurrentVersion} → {comparison.ProposedVersion}")];
+    private async Task<List<string>> Compared(string name) =>
+        [.. (await PageOf(name)).Comparisons.Select(comparison => $"{comparison.CurrentVersion} → {comparison.ProposedVersion}")];
 
     private static string Reference(string name, string version) =>
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "ApiChanges", "reference", $"{name}-{version}.yaml"));

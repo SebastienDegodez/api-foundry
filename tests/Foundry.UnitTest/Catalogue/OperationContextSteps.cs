@@ -153,24 +153,27 @@ public sealed partial class OperationContextSteps
     }
 
     [When(@"^l'agent de Karim lit le Markdown de (\S+) à son adresse, le " + Day + " à " + Time + ", en français$")]
-    public void TheAgentReadsTheMarkdownAt(string operation, string day, string time)
+    public async Task TheAgentReadsTheMarkdownAt(string operation, string day, string time)
     {
         readClock.Now = At(day, time);
-        Read(operation);
+        await Read(operation);
     }
 
     [When(@"^l'agent lit le Markdown de (\S+) le " + Day + " à " + Time + @" \(.+\)$")]
-    public void TheAgentReadsTheMarkdownOn(string operation, string day, string time)
+    public async Task TheAgentReadsTheMarkdownOn(string operation, string day, string time)
     {
         readClock.Now = At(day, time);
-        Read(operation);
+        await Read(operation);
     }
 
     [When(@"^l'agent lit le Markdown de (\S+)$")]
     [When(@"^checkout-team lit le Markdown de (\S+)$")]
     [When(@"^Karim copie le contexte de (\S+)$")]
     [When(@"^Karim clique sur « Copier le contexte pour un agent » sur la page de (\S+)$")]
-    public void TheMarkdownIsRead(string operation) => Read(operation);
+    public async Task TheMarkdownIsRead(string operation)
+    {
+        await Read(operation);
+    }
 
     [Then(@"^il y lit, dans des blocs « ([^»]+) », la fiche « ([^»]+) », l'opération « (\S+) », « ([^»]+) » et « ([^»]+) »$")]
     public void TheCardAndTheOperationAreInContractBlocks(string announced, string card, string operation, string key, string group)
@@ -340,10 +343,10 @@ public sealed partial class OperationContextSteps
     }
 
     /// <summary>The address of the context, as the entry point serves it: the page of the operation, then its Markdown.</summary>
-    private void Read(string operation)
+    private async Task Read(string operation)
     {
         var name = current ?? throw new InvalidOperationException("no contract was imported into Microcks");
-        page = new ReadApiOperationUseCase(sources, sources, threshold, mocks, readClock).Handle(new ReadApiOperationQuery(name, operation));
+        page = (await new ReadApiOperationUseCase(sources, sources, threshold, mocks, readClock).HandleAsync(new ReadApiOperationQuery(name, operation), TestContext.Current.CancellationToken));
         markdown = new WriteOperationContextUseCase(new MessagesOperationContextWording()).Handle(new WriteOperationContextQuery(page, Language.French));
     }
 

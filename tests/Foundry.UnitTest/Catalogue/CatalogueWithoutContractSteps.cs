@@ -131,11 +131,17 @@ public sealed class CatalogueWithoutContractSteps : IDisposable
 
     [When(@"^Karim ouvre le catalogue$")]
     [When(@"^Karim, de checkout-team, regarde la carte label-printer$")]
-    public void KarimOpensTheCatalogue() => opened = Read(null);
+    public async Task KarimOpensTheCatalogue()
+    {
+        opened = (await Read(null));
+    }
 
     [When(@"^Karim choisit le filtre d'état « (sans contrat|contrat proposé) »$")]
-    public void KarimChoosesTheState(string state) =>
-        opened = Read(state == "sans contrat" ? ContractState.WithoutContract : ContractState.Proposed);
+    public async Task KarimChoosesTheState(string state)
+    {
+
+        opened = (await Read(state == "sans contrat" ? ContractState.WithoutContract : ContractState.Proposed));
+    }
 
     [Then(@"^la carte (\S+) porte l'équipe (\S+) et l'état « sans contrat »$")]
     public void TheCardBearsItsTeamWithoutContract(string name, string team)
@@ -152,9 +158,9 @@ public sealed class CatalogueWithoutContractSteps : IDisposable
         Assert.Equal((ProposalReviewState.InReview, day), Review(Card("loyalty-points")));
 
     [Then(@"^elle mène au contrat proposé (\S+), marqué comme proposé et non vérifié, qui montre ces opérations, champs et types :$")]
-    public void ItLeadsToTheProposedContract(string version, DataTable shape)
+    public async Task ItLeadsToTheProposedContract(string version, DataTable shape)
     {
-        var contract = Proposed("loyalty-points");
+        var contract = (await Proposed("loyalty-points"));
         Assert.Equal(ApiIdentity.Of("loyalty-points", version), contract.Api);
         Assert.Equal((ProposalReviewState.InReview, "2026-12-04"), Review(contract.Proposal));
         Assert.Equal(
@@ -164,9 +170,9 @@ public sealed class CatalogueWithoutContractSteps : IDisposable
     }
 
     [Then(@"^le contrat proposé ne montre aucune valeur d'exemple tirée du trafic$")]
-    public void TheProposedContractShowsNoValueOfTheTraffic()
+    public async Task TheProposedContractShowsNoValueOfTheTraffic()
     {
-        var contract = Proposed("loyalty-points");
+        var contract = (await Proposed("loyalty-points"));
         Assert.NotEmpty(contract.Operations);
         Assert.All(Names(JsonSerializer.SerializeToElement(contract)), name => Assert.Contains(name, ShapeNames));
     }
@@ -198,13 +204,13 @@ public sealed class CatalogueWithoutContractSteps : IDisposable
     }
 
     [Then(@"^la raison du rejet n'apparaît ni sur la carte, ni dans la réponse du catalogue, ni sur la page du contrat proposé$")]
-    public void TheReasonOfTheRejectionAppearsNowhere()
+    public async Task TheReasonOfTheRejectionAppearsNowhere()
     {
         const string Reason = "nom de dépôt interne visible dans les exemples";
         Assert.NotNull(Card("label-printer").Proposal);
-        Assert.NotEmpty(Proposed("label-printer").Operations);
+        Assert.NotEmpty((await Proposed("label-printer")).Operations);
         Assert.DoesNotContain(Reason, JsonSerializer.Serialize(Opened(), Unescaped), StringComparison.Ordinal);
-        Assert.DoesNotContain(Reason, JsonSerializer.Serialize(Proposed("label-printer"), Unescaped), StringComparison.Ordinal);
+        Assert.DoesNotContain(Reason, JsonSerializer.Serialize((await Proposed("label-printer")), Unescaped), StringComparison.Ordinal);
     }
 
     private static readonly JsonSerializerOptions Unescaped = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
@@ -233,10 +239,10 @@ public sealed class CatalogueWithoutContractSteps : IDisposable
         }
     }
 
-    private CatalogueViewModel Read(ContractState? state) =>
-        read.Handle(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null), state));
+    private async Task<CatalogueViewModel> Read(ContractState? state) =>
+        await read.HandleAsync(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null), state), TestContext.Current.CancellationToken);
 
-    private ProposedApiContractViewModel Proposed(string name) => readProposed.Handle(new ReadProposedContractQuery(new ApiName(name)));
+    private async Task<ProposedApiContractViewModel> Proposed(string name) => (await readProposed.HandleAsync(new ReadProposedContractQuery(new ApiName(name)), TestContext.Current.CancellationToken));
 
     private CatalogueViewModel Opened() => opened ?? throw new InvalidOperationException("Karim has not opened the catalogue");
 

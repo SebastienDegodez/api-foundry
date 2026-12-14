@@ -83,15 +83,15 @@ public sealed class ApiOperationsProjectionTest
     }
 
     [Fact]
-    public void The_page_of_an_API_the_catalogue_does_not_hold_is_refused()
+    public async Task The_page_of_an_API_the_catalogue_does_not_hold_is_refused()
     {
-        var refusal = Assert.Throws<ApiNotInCatalogueException>(() => Page(["acme-payments"], null).Handle(new ReadApiOperationQuery(new ApiName("legacy-invoices"), null)));
+        var refusal = await Assert.ThrowsAsync<ApiNotInCatalogueException>(() => Page(["acme-payments"], null).HandleAsync(new ReadApiOperationQuery(new ApiName("legacy-invoices"), null), TestContext.Current.CancellationToken));
 
         Assert.Equal(("legacy-invoices", ApiNotInCatalogueException.Reason), (refusal.Api.Value, refusal.Message));
     }
 
     [Fact]
-    public void The_page_of_an_API_lists_its_operations_asks_none_and_has_no_mock_when_Foundry_knows_no_Microcks()
+    public async Task The_page_of_an_API_lists_its_operations_asks_none_and_has_no_mock_when_Foundry_knows_no_Microcks()
     {
         kept.Write(ApiIdentity.Of("acme-payments", "2.3.0"), new CatalogueOperationDescription(
         [
@@ -99,7 +99,7 @@ public sealed class ApiOperationsProjectionTest
             new CatalogueOperation("GET /health", null, null, []),
         ]), new OperationsTraffic(PassClock.Now, []));
 
-        var page = Page(["acme-payments"], null).Handle(new ReadApiOperationQuery(new ApiName("acme-payments"), null));
+        var page = await Page(["acme-payments"], null).HandleAsync(new ReadApiOperationQuery(new ApiName("acme-payments"), null), TestContext.Current.CancellationToken);
 
         Assert.Equal([("refunds.create", "POST /refunds", "remboursements"), ("GET /health", "GET /health", null)],
             page.Operations.Select(operation => (operation.Operation, operation.Key, operation.Group)));
@@ -108,14 +108,14 @@ public sealed class ApiOperationsProjectionTest
     }
 
     [Fact]
-    public void The_page_of_an_operation_kept_before_the_counts_were_kept_shows_no_traffic()
+    public async Task The_page_of_an_operation_kept_before_the_counts_were_kept_shows_no_traffic()
     {
         kept.Write(ApiIdentity.Of("acme-payments", "2.3.0"), new CatalogueOperationDescription(
         [
             new CatalogueOperation("POST /refunds", "refunds.create", "remboursements", []),
         ]), new OperationsTraffic(PassClock.Now, []));
 
-        var page = Page(["acme-payments"], null).Handle(new ReadApiOperationQuery(new ApiName("acme-payments"), "refunds.create"));
+        var page = await Page(["acme-payments"], null).HandleAsync(new ReadApiOperationQuery(new ApiName("acme-payments"), "refunds.create"), TestContext.Current.CancellationToken);
 
         Assert.Equal("POST /refunds", page.Operation?.Key);
         Assert.Null(page.Operation?.Traffic);
@@ -123,10 +123,10 @@ public sealed class ApiOperationsProjectionTest
     }
 
     [Fact]
-    public void An_operation_of_an_API_whose_operations_were_never_described_is_not_found()
+    public async Task An_operation_of_an_API_whose_operations_were_never_described_is_not_found()
     {
-        var refusal = Assert.Throws<OperationNotFoundException>(() =>
-            Page(["acme-payments"], new Uri("https://microcks.acme.internal")).Handle(new ReadApiOperationQuery(new ApiName("acme-payments"), "refunds.create")));
+        var refusal = await Assert.ThrowsAsync<OperationNotFoundException>(() =>
+            Page(["acme-payments"], new Uri("https://microcks.acme.internal")).HandleAsync(new ReadApiOperationQuery(new ApiName("acme-payments"), "refunds.create"), TestContext.Current.CancellationToken));
 
         Assert.Equal(("acme-payments", "refunds.create", OperationNotFoundException.Reason), (refusal.Api.Value, refusal.Operation, refusal.Message));
     }

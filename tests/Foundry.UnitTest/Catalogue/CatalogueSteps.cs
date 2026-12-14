@@ -85,7 +85,10 @@ public sealed class CatalogueSteps
     public void APassOfTheCatalogue() => project.Handle(new ProjectCatalogueCommand());
 
     [When(@"^Karim ouvre le catalogue$")]
-    public void KarimOpensTheCatalogue() => opened = read.Handle(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null)));
+    public async Task KarimOpensTheCatalogue()
+    {
+        opened = (await read.HandleAsync(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null)), TestContext.Current.CancellationToken));
+    }
 
     [Then(@"^le catalogue liste ces API :$")]
     public void TheCatalogueListsTheseApis(DataTable expected) =>
