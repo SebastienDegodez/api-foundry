@@ -19,7 +19,7 @@ namespace Foundry.Infrastructure.Ai;
 /// redirect: the prompt of every engine (<see cref="AiPrompt"/>: the gaps' operation, path, name and schema, never a
 /// value) as one user message, temperature 0. The key travels only over HTTPS (plain HTTP on the loopback interface only,
 /// for a simulated endpoint); a URL with user information, a query or a fragment, a model that is not a model name or a
-/// key file that cannot be read stops the start. At most <c>concurrentCalls</c> run at once, a question beyond them
+/// key file that is no regular file with a key stops the start (the key itself is read at the first call, within its deadline). At most <c>concurrentCalls</c> run at once, a question beyond them
 /// answered nothing; each call, its body included, is bounded by the timeout and its body by
 /// <see cref="LongestAnswer"/> bytes. An error status, a timeout, a body too long or not JSON, or a message without one
 /// JSON object answers nothing: never an error. A key read that never ends (a mount that stops answering) is shared by
@@ -81,7 +81,7 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
 
         this.warn = warn ?? (message => Console.Error.WriteLine("WARNING " + message));
         this.keyFile = keyFile;
-        if (keyFile is not null && StartKey(keyFile, timeout) is null)
+        if (keyFile is not null && !StoreFiles.IsRegularFile(keyFile))
         {
             throw new ArgumentException("foundry.ai.openai.key-path names no readable key: " + keyFile, nameof(keyFile));
         }
@@ -284,21 +284,6 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
         return null;
     }
 
-    /// <summary>The key of the file at the start, read within the call's timeout; none when it cannot be.</summary>
-    private string? StartKey(string file, TimeSpan timeout)
-    {
-        using var deadline = new CancellationTokenSource(timeout);
-        try
-        {
-            return KeyAsync(file, deadline.Token).GetAwaiter().GetResult();
-        }
-        catch (OperationCanceledException)
-        {
-            warn("The OpenAI-compatible endpoint key file did not answer in time");
-            return null;
-        }
-    }
-
     /// <summary>
     /// The key of the file, read now; none when it cannot be read. The file is read only when it is a regular file (a
     /// link to one is followed: a mounted Secret is one): a named pipe waits in <c>open(2)</c> for a writer and a device
@@ -313,7 +298,7 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
         {
             // One read at a time: while one has not ended (a mount that stops answering), the calls wait on it within their
             // own deadline, so that a hung mount costs one thread, not one per call.
-            pendingKey = reading = pendingKey is { IsCompleted: false } running ? running : Task.Run(() => keyReader(file, warn), CancellationToken.None);
+            pendingKey = reading = pendingKey is { IsCompleted: false } running ? running : Task.Run(() => keyReader(file, warn), shutdown.Token);
         }
 
         return await reading.WaitAsync(deadline).ConfigureAwait(false);

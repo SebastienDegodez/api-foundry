@@ -70,14 +70,30 @@ public sealed class OpenAiCompatibleEngineTests : IDisposable
         Assert.Throws<ArgumentException>(() => new OpenAiCompatibleEngine(new Uri("https://api.openai.com/v1"), model, null, Payments, Timeout, 1));
 
     [Fact]
-    public void AKeyFileThatHoldsNoKeyStopsTheStart()
+    public void AKeyFileThatIsAbsentStopsTheStart()
     {
         var url = new Uri("https://api.openai.com/v1");
 
         Assert.Throws<ArgumentException>(() => new OpenAiCompatibleEngine(url, "gpt-4o-mini", Path.Combine(folder, "absent"), Payments, Timeout, 1, Quiet));
-        Assert.Throws<ArgumentException>(() => new OpenAiCompatibleEngine(url, "gpt-4o-mini", Key("  \n"), Payments, Timeout, 1, Quiet));
-        Assert.Throws<ArgumentException>(() => new OpenAiCompatibleEngine(url, "gpt-4o-mini", Key(new string('k', 5000)), Payments, Timeout, 1, Quiet));
-        Assert.Throws<ArgumentException>(() => new OpenAiCompatibleEngine(url, "gpt-4o-mini", Key("sk-one\nsk-two"), Payments, Timeout, 1, Quiet));
+        Assert.Throws<ArgumentException>(() => new OpenAiCompatibleEngine(url, "gpt-4o-mini", Key(string.Empty), Payments, Timeout, 1, Quiet));
+    }
+
+    [Theory]
+    [InlineData("  \n")]
+    [InlineData("sk-one\nsk-two")]
+    public async Task AKeyFileThatHoldsNoKeyIsReadAtTheFirstCallAndAnswersNothing(string content)
+    {
+        using var engine = new OpenAiCompatibleEngine(new Uri("https://api.openai.com/v1"), "gpt-4o-mini", Key(content), Payments, Timeout, 1, Quiet);
+
+        Assert.Null(await engine.FillAsync(Price, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task AKeyFileTooLongIsReadAtTheFirstCallAndAnswersNothing()
+    {
+        using var engine = new OpenAiCompatibleEngine(new Uri("https://api.openai.com/v1"), "gpt-4o-mini", Key(new string('k', 5000)), Payments, Timeout, 1, Quiet);
+
+        Assert.Null(await engine.FillAsync(Price, TestContext.Current.CancellationToken));
     }
 
     [Theory]
