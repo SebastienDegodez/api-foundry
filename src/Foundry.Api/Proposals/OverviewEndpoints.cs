@@ -29,16 +29,16 @@ internal static class OverviewEndpoints
         });
         api.MapGet("/delivered-examples", (HttpContext context, CallerTeamSpace caller, ListDeliveredExamplesUseCase deliveredExamples) =>
             DeliveredExamplesView.Of(deliveredExamples.Handle(new ListDeliveredExamplesQuery(caller.Of(context)))));
-        api.MapGet("/proposals/{id}/coverage", (string id, HttpContext context, CallerTeamSpace caller, RetrieveSourceContractUseCase sourceContract,
+        api.MapGet("/proposals/{id}/coverage", async (string id, HttpContext context, CallerTeamSpace caller, RetrieveSourceContractUseCase sourceContract,
             InspectContractUseCase inspect, ReportOperationCoverageUseCase operationCoverage, ReportScenarioTracesUseCase scenarioTraces,
-            ReportTransitionCoverageUseCase transitionCoverage) =>
+            ReportTransitionCoverageUseCase transitionCoverage, CancellationToken cancellation) =>
         {
             var teamSpace = caller.Of(context);
             var proposal = new ProposalId(id);
             var source = sourceContract.Handle(new RetrieveSourceContractQuery(proposal, teamSpace)) is { } contract
                 ? new ContractDocument(contract.Path.Value, contract.Content.Value)
                 : null;
-            var operations = source is null ? [] : inspect.Inspect(new InspectContractQuery(source)).Operations;
+            var operations = source is null ? [] : (await inspect.HandleAsync(new InspectContractQuery(source), cancellation)).Operations;
             return CoverageView.Of(
                 operationCoverage.Handle(new ReportOperationCoverageQuery(proposal, teamSpace, operations)),
                 scenarioTraces.Handle(new ReportScenarioTracesQuery(proposal, teamSpace)),

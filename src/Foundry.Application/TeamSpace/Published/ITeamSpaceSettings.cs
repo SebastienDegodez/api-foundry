@@ -23,4 +23,19 @@ public interface ITeamSpaceSettings
 
     /// <summary>The algorithms the team space switched off in its <c>config.yaml</c> (E1.12, §11 Isolation).</summary>
     DisabledAlgorithms DisabledAlgorithmsOf(TeamSpaceId teamSpaceId);
+
+    /// <summary>Async twin of <see cref="Generation"/>.</summary>
+    ValueTask<GenerationSettings> GenerationAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
+
+    /// <summary>Async twin of <see cref="GenerationIfSeeded"/>.</summary>
+    ValueTask<GenerationSettings?> GenerationIfSeededAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
+
+    /// <summary>Async twin of <see cref="Dictionaries"/>.</summary>
+    ValueTask<IReadOnlyList<DictionaryValues>> DictionariesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
+
+    /// <summary>Async twin of <see cref="AiChoiceOf"/>.</summary>
+    ValueTask<AiChoice> AiChoiceOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
+
+    /// <summary>Async twin of <see cref="DisabledAlgorithmsOf"/>.</summary>
+    ValueTask<DisabledAlgorithms> DisabledAlgorithmsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

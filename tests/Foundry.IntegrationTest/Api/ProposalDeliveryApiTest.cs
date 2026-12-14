@@ -119,6 +119,9 @@ public sealed class ProposalDeliveryApiTest(ProposalDeliveryApiTest.DeliveryHost
     {
         public static readonly Uri Address = new("https://github.com/payments/order-api/pull/7");
 
+        public ValueTask<OpenedPullRequest> OpenAsync(PullRequestDelivery delivery, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Open(delivery));
+
         public OpenedPullRequest Open(PullRequestDelivery delivery) => new(Address, delivery.Branch(), null);
     }
 }

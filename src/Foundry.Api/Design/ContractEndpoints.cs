@@ -29,7 +29,7 @@ internal static class ContractEndpoints
         // The form is read in the handler (no form binding, hence no antiforgery); another body is answered 415.
         api.MapPost("/contracts", async (HttpRequest request, InspectContractUseCase inspect, CancellationToken cancellation) =>
                 request.HasFormContentType
-                    ? Results.Ok(ContractView.Of(inspect.Inspect(new InspectContractQuery(await ContractUpload.DocumentAsync(request, cancellation)))))
+                    ? Results.Ok(ContractView.Of(await inspect.HandleAsync(new InspectContractQuery(await ContractUpload.DocumentAsync(request, cancellation)), cancellation)))
                     : Results.StatusCode(StatusCodes.Status415UnsupportedMediaType))
             .WithMetadata(new RequestSizeLimitAttribute(LargestUpload), new RequestFormLimitsAttribute { MultipartBodyLengthLimit = LargestUpload });
         api.MapGet("/contracts/sources", (HttpContext context, CallerTeamSpace caller, ListContractSourcesUseCase sources) =>
@@ -40,12 +40,13 @@ internal static class ContractEndpoints
             return list.List().Apis.Select(owned => ImportedApiView.Of(owned, teamSpace)).ToList();
         });
         // The domain refuses an absent repository, branch or path with the text "null".
-        api.MapGet("/repositories/contract", (string? forge, string? repository, string? branch, string? path, HttpContext context, CallerTeamSpace caller,
-            RetrieveRepositoryContractUseCase retrieve, InspectContractUseCase inspect) =>
-            ContractView.Of(inspect.Inspect(new InspectContractQuery(retrieve.Handle(new RetrieveRepositoryContractQuery(caller.Of(context),
-                ContractLocation.Of(Forge.Named(forge ?? "github"), repository!, branch!, path!)))))));
-        api.MapGet("/microcks/apis/{name}/{version}", (string name, string version, RetrieveImportedContractUseCase retrieve, InspectContractUseCase inspect) =>
-            ContractView.Of(inspect.Inspect(new InspectContractQuery(retrieve.Retrieve(ApiIdentity.Of(name, version))))));
+        api.MapGet("/repositories/contract", async (string? forge, string? repository, string? branch, string? path, HttpContext context, CallerTeamSpace caller,
+            RetrieveRepositoryContractUseCase retrieve, InspectContractUseCase inspect, CancellationToken cancellation) =>
+            ContractView.Of(await inspect.HandleAsync(new InspectContractQuery(retrieve.Handle(new RetrieveRepositoryContractQuery(caller.Of(context),
+                ContractLocation.Of(Forge.Named(forge ?? "github"), repository!, branch!, path!)))), cancellation)));
+        api.MapGet("/microcks/apis/{name}/{version}", async (string name, string version, RetrieveImportedContractUseCase retrieve, InspectContractUseCase inspect,
+            CancellationToken cancellation) =>
+            ContractView.Of(await inspect.HandleAsync(new InspectContractQuery(retrieve.Retrieve(ApiIdentity.Of(name, version))), cancellation)));
         return api;
     }
 }

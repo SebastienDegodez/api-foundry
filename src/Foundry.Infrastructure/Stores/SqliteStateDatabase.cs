@@ -130,11 +130,11 @@ public sealed class SqliteStateDatabase
         return rows;
     }
 
-    /// <summary>The asynchronous form of a statement run outside a transaction, through <c>ExecuteNonQueryAsync</c>.</summary>
-    internal static async Task ExecuteAsync(SqliteConnection connection, string sql, CancellationToken token, params (string Name, object Value)[] parameters)
+    /// <summary>The asynchronous form of a statement run outside a transaction, through <c>ExecuteNonQueryAsync</c>: the rows it changed.</summary>
+    internal static async Task<int> ExecuteAsync(SqliteConnection connection, string sql, CancellationToken token, params (string Name, object Value)[] parameters)
     {
         await using var command = Command(connection, null, sql, parameters);
-        await command.ExecuteNonQueryAsync(token).ConfigureAwait(false);
+        return await command.ExecuteNonQueryAsync(token).ConfigureAwait(false);
     }
 
     private static SqliteCommand Command(SqliteConnection connection, SqliteTransaction? transaction, string sql, (string Name, object Value)[] parameters)

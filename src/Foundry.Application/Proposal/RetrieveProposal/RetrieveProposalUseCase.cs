@@ -50,5 +50,8 @@ public sealed class RetrieveProposalUseCase
     {
         public AcceptanceSetting Of(TeamSpaceId teamSpaceId) =>
             new(false, thresholds.Of(teamSpaceId));
+
+        public async ValueTask<AcceptanceSetting> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            new(false, await thresholds.OfAsync(teamSpaceId, cancellationToken));
     }
 }

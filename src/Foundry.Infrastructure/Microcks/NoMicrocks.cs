@@ -33,6 +33,12 @@ public sealed class NoMicrocks : IMicrocksContractsGateway, IMicrocksServicesGat
     public ValueTask<MicrocksService?> ServiceOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         ValueTask.FromException<MicrocksService?>(new MicrocksUnavailableException());
 
+    public ValueTask<IReadOnlyList<ApiVersion>> VersionsOfAsync(ApiName api, CancellationToken cancellationToken) =>
+        ValueTask.FromException<IReadOnlyList<ApiVersion>>(new MicrocksUnavailableException());
+
+    public ValueTask<MicrocksExamples> ExamplesOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        ValueTask.FromException<MicrocksExamples>(new MicrocksUnavailableException());
+
     public IReadOnlyList<ApiVersion> VersionsOf(ApiName api) => throw new MicrocksUnavailableException();
 
     public MicrocksExamples ExamplesOf(ApiIdentity api) => throw new MicrocksUnavailableException();

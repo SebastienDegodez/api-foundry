@@ -39,6 +39,15 @@ public sealed class ExamplesArchiveTests
         public Foundry.Domain.Proposal.Proposal? Find(ProposalId id, TeamSpaceId teamSpaceId) => null;
 
         public void Save(Foundry.Domain.Proposal.Proposal proposal) => throw new InvalidOperationException("nothing is saved for an absent proposal");
+
+        public ValueTask<IReadOnlyList<Foundry.Domain.Proposal.Proposal>> AllInAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<Foundry.Domain.Proposal.Proposal>>([]);
+
+        public ValueTask<Foundry.Domain.Proposal.Proposal?> FindAsync(ProposalId id, TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<Foundry.Domain.Proposal.Proposal?>(null);
+
+        public ValueTask SaveAsync(Foundry.Domain.Proposal.Proposal proposal, CancellationToken cancellationToken) =>
+            throw new InvalidOperationException("nothing is saved for an absent proposal");
     }
 
     private sealed class NothingFiltered : IRejectionFilter
@@ -55,5 +64,7 @@ public sealed class ExamplesArchiveTests
     private sealed class NothingPacked : IArchiveWriterGateway
     {
         public byte[] Pack(ProposedFiles files) => throw new InvalidOperationException("nothing is packed for an absent proposal");
+
+        public ValueTask<byte[]> PackAsync(ProposedFiles files, CancellationToken cancellationToken) => ValueTask.FromException<byte[]>(new InvalidOperationException("nothing is packed for an absent proposal"));
     }
 }

@@ -16,8 +16,13 @@ public sealed class TeamSpaceTransitions(ITeamTransitionFilesGateway files) : IT
     internal const int MostTransitions = 200;
     internal const int LongestText = 100;
 
-    public TeamTransitions Transitions(TeamSpaceId teamSpaceId) =>
-        new(files.Transitions(teamSpaceId).Where(Readable).Take(MostTransitions).Select(View).ToValueList());
+    public TeamTransitions Transitions(TeamSpaceId teamSpaceId) => Published(files.Transitions(teamSpaceId));
+
+    public async ValueTask<TeamTransitions> TransitionsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        Published(await files.TransitionsAsync(teamSpaceId, cancellationToken));
+
+    private static TeamTransitions Published(IReadOnlyList<ITeamTransitionFilesGateway.DeclaredTransition> declared) =>
+        new(declared.Where(Readable).Take(MostTransitions).Select(View).ToValueList());
 
     private static bool Readable(ITeamTransitionFilesGateway.DeclaredTransition transition) =>
         new[] { transition.Field, transition.From, transition.To }.All(Written)

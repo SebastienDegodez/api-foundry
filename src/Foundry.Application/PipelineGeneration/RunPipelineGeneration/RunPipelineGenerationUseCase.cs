@@ -20,7 +20,6 @@ namespace Foundry.Application.PipelineGeneration;
 /// </summary>
 public sealed class RunPipelineGenerationUseCase
 {
-    private readonly InspectContractUseCase inspect;
     private readonly IExampleGenerationReads reads;
     private readonly IExampleGapFilling gaps;
     private readonly IProposalSubmissions proposalSubmissions;
@@ -44,7 +43,6 @@ public sealed class RunPipelineGenerationUseCase
         IArchiveWriterGateway archiveWriter,
         IContractOutlines outlines)
     {
-        inspect = new InspectContractUseCase(reads);
         this.reads = reads;
         gaps = new NoExampleGapFilling();
         this.proposalSubmissions = proposalSubmissions;
@@ -57,7 +55,7 @@ public sealed class RunPipelineGenerationUseCase
 
     public PipelineGenerationViewModel Run(RunPipelineGenerationCommand command)
     {
-        var overview = inspect.Inspect(new InspectContractQuery(command.Contract));
+        var overview = ContractOverviewViewModel.Of(reads.Read(command.Contract));
         ExampleGenerations.Generate(new GenerateExamplesCommand(command.ProposalId, command.TeamSpaceId, command.Contract, command.Techniques), reads, gaps, proposalSubmissions);
         var proposal = new ProposalId(command.ProposalId);
         var report = coverage.Handle(new ReportOperationCoverageQuery(proposal, command.TeamSpaceId, overview.Operations));

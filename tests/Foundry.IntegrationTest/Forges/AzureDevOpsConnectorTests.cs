@@ -430,6 +430,223 @@ public sealed class AzureDevOpsConnectorTests(SharedInfrastructure infrastructur
         Assert.Throws<ForgeUnavailableException>(() => AzureDevOpsAccess.None().Merges.StatusOf(Pinned(Main, "42", Pushed)));
     }
 
+    [Theory]
+    [InlineData(AzureDevOpsSimulation.BearerToken, "bearer", "5b1d0e7a")]
+    [InlineData(AzureDevOpsSimulation.CodeToken, "pat", "6c7d8e9f")]
+    public async Task Opens_asynchronously_the_pull_request_with_a_bearer_token_or_a_PAT_that_may_not_evaluate_its_rights(string token, string kind, string proposal)
+    {
+        var opened = await Access(token, kind).PullRequests.OpenAsync(Delivery(Main, proposal, Reviewed), TestContext.Current.CancellationToken);
+
+        Assert.Equal(new BranchName("foundry/order-api-1.3-" + proposal), opened.Branch);
+    }
+
+    [Fact]
+    public async Task Opens_asynchronously_the_pull_request_pinned_by_its_id_editing_a_file_the_base_holds_and_adding_the_others()
+    {
+        var contract = new ProposedFile("openapi.yaml", "openapi: 3.0.3\n");
+
+        var opened = await PullRequests().OpenAsync(Delivery(Main, "3c4d5e6f", Reviewed, [ExamplesFile, contract]), TestContext.Current.CancellationToken);
+        var pinned = await PullRequests().OpenAsync(Delivery(Main, "7f3a9c2e", Reviewed), TestContext.Current.CancellationToken);
+
+        Assert.Equal(new BranchName("foundry/order-api-1.3-3c4d5e6f"), opened.Branch);
+        Assert.Equal(new PullRequestPin("42", new MergeCommit(Pushed)), pinned.Pin);
+    }
+
+    [Fact]
+    public async Task Opens_asynchronously_the_pull_request_of_a_team_folder_change_on_a_base_holding_the_file_as_read()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var current = await File.ReadAllTextAsync(Path.Combine(TeamFolder, "config.yaml"), token);
+        var file = new RevisedFile(new DocumentPath(".foundry/config.yaml"),
+            new FileRevision(current, current.Replace("confidenceThreshold: 0.80", "confidenceThreshold: 0.90", StringComparison.Ordinal)));
+
+        var opened = await PullRequests().OpenAsync(global::Foundry.Domain.Proposal.PullRequestDelivery.Of(Main, file, TeamFolderChange), token);
+
+        Assert.Equal(new Uri("https://dev.azure.com/contoso/Payments/_git/order-api/pullrequest/42"), opened.Address);
+        Assert.Equal(file.Branch(), opened.Branch);
+    }
+
+    [Fact]
+    public async Task Refuses_asynchronously_a_team_folder_change_whose_file_the_base_holds_otherwise_before_any_write()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var current = await File.ReadAllTextAsync(Path.Combine(TeamFolder, "dictionaries", "pastry-names.csv"), token);
+        var file = new RevisedFile(new DocumentPath(".foundry/dictionaries/pastry-names.csv"), new FileRevision(current, current + "Paris-Brest\n"));
+        var before = await Simulation.SettledCallsAsync(infrastructure);
+
+        var refusal = await Assert.ThrowsAsync<TeamFolderOutdatedException>(async () =>
+            await PullRequests().OpenAsync(global::Foundry.Domain.Proposal.PullRequestDelivery.Of(Main, file, TeamFolderChange), token));
+
+        Assert.Equal(".foundry/dictionaries/pastry-names.csv", refusal.Path);
+        Assert.Equal(before + 4, await Simulation.SettledCallsAsync(infrastructure));
+    }
+
+    [Theory]
+    [InlineData("taken", 4)]
+    [InlineData("raced", 6)]
+    public async Task Refuses_asynchronously_a_branch_that_exists_or_is_created_meanwhile_without_pushing_nor_touching_it(string proposal, long calls)
+    {
+        var before = await Simulation.SettledCallsAsync(infrastructure);
+
+        var refusal = await Assert.ThrowsAsync<PullRequestBranchExistsException>(async () =>
+            await PullRequests().OpenAsync(Delivery(Main, proposal, Reviewed), TestContext.Current.CancellationToken));
+
+        Assert.Equal(new BranchName("foundry/order-api-1.3-" + proposal), refusal.Branch);
+        Assert.Equal(before + calls, await Simulation.SettledCallsAsync(infrastructure));
+    }
+
+    [Fact]
+    public async Task Tells_asynchronously_a_branch_the_policies_refuse_and_deletes_the_branch_it_created_when_the_push_is_refused()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var before = await Simulation.SettledCallsAsync(infrastructure);
+        var log = new RecordedForgeLog();
+
+        var guarded = await Assert.ThrowsAsync<ForgeRulesRefusedException>(async () => await PullRequests().OpenAsync(Delivery(Main, "guarded", Reviewed), token));
+        Assert.Equal(before + 6, await Simulation.SettledCallsAsync(infrastructure));
+        await Assert.ThrowsAsync<ForgeRulesRefusedException>(async () => await PullRequests(log).OpenAsync(Delivery(Main, "blocked", Reviewed), token));
+
+        Assert.Equal(new BranchName("foundry/order-api-1.3-guarded"), guarded.Branch);
+        Assert.Equal(before + 14, await Simulation.SettledCallsAsync(infrastructure));
+        Assert.Empty(log.Records);
+    }
+
+    [Fact]
+    public async Task Leaves_asynchronously_a_branch_moved_by_another_client_and_one_it_could_not_delete_and_says_so()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var moved = new RecordedForgeLog();
+        var vanished = new RecordedForgeLog();
+
+        await Assert.ThrowsAsync<PullRequestBranchExistsException>(async () => await PullRequests(moved).OpenAsync(Delivery(Main, "moved", Reviewed), token));
+        await Assert.ThrowsAsync<PullRequestRefusedException>(async () => await PullRequests(vanished).OpenAsync(Delivery(Main, "vanished", Reviewed), token));
+
+        Assert.Contains("foundry/order-api-1.3-moved", Assert.Single(moved.Records).Message, StringComparison.Ordinal);
+        var record = Assert.Single(vanished.Records);
+        Assert.Equal("WARNING", record.Level);
+        Assert.Contains("staleOldObjectId", record.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain(AzureDevOpsSimulation.WriteToken, record.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Deletes_asynchronously_the_branch_of_a_pull_request_Azure_DevOps_does_not_open()
+    {
+        var before = await Simulation.SettledCallsAsync(infrastructure);
+
+        var refusal = await Assert.ThrowsAsync<PullRequestRefusedException>(async () =>
+            await PullRequests().OpenAsync(Delivery(Main, "unopened", Reviewed), TestContext.Current.CancellationToken));
+
+        Assert.Equal(new BranchName("foundry/order-api-1.3-unopened"), refusal.Branch);
+        Assert.Equal(before + 9, await Simulation.SettledCallsAsync(infrastructure));
+    }
+
+    [Fact]
+    public async Task Sends_asynchronously_no_push_nor_pull_request_the_simulated_Azure_DevOps_does_not_expect()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var otherTitle = new PullRequestText("foundry: other title", "Exemples relus par Karim.");
+        var long4000 = new PullRequestText("foundry: examples for Order API 1.3", new string('x', 4000));
+
+        await Assert.ThrowsAsync<ForgeUnavailableException>(async () => await PullRequests().OpenAsync(Delivery(Main, "1a2b3c4d", otherTitle), token));
+        await Assert.ThrowsAsync<ForgeUnavailableException>(async () => await PullRequests().OpenAsync(Delivery(Main, "4a0b0c0d", long4000), token));
+    }
+
+    [Fact]
+    public async Task Names_asynchronously_the_missing_right_of_a_token_that_may_neither_evaluate_nor_write_or_that_is_expired()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var before = await Simulation.SettledCallsAsync(infrastructure);
+
+        var refusal = await Assert.ThrowsAsync<ForgePermissionMissingException>(async () =>
+            await Access(AzureDevOpsSimulation.ReadToken, "pat").PullRequests.OpenAsync(Delivery(Main, "9e8f7a6b", Reviewed), token));
+        Assert.Equal(before + 6, await Simulation.SettledCallsAsync(infrastructure));
+        var expired = await Assert.ThrowsAsync<ForgePermissionMissingException>(async () =>
+            await Access(AzureDevOpsSimulation.ExpiredToken, "pat").PullRequests.OpenAsync(Delivery(Main, "2b3c4d5e", Reviewed), token));
+
+        Assert.Equal(CodeWrite, refusal.Permission);
+        Assert.Equal(CodeWrite, expired.Permission);
+        Assert.Equal(before + 7, await Simulation.SettledCallsAsync(infrastructure));
+    }
+
+    [Fact]
+    public async Task Refuses_asynchronously_a_description_Azure_DevOps_does_not_keep_a_repository_of_another_forge_and_one_it_cannot_reach()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var before = await Simulation.SettledCallsAsync(infrastructure);
+        var long4001 = new PullRequestText("foundry: examples for Order API 1.3", new string('x', 4001));
+        var develop = RepositoryBranch.Of(Forge.AzureDevOps, OrderApi, "develop");
+        var unknown = RepositoryBranch.Of(Forge.AzureDevOps, "contoso/Payments/unknown-api", "main");
+
+        Assert.Equal(4000, (await Assert.ThrowsAsync<PullRequestBodyTooLongException>(async () => await PullRequests().OpenAsync(Delivery(Main, "7f3a9c2e", long4001), token))).Limit);
+        await Assert.ThrowsAsync<ForgeRepositoryNotFoundException>(async () =>
+            await PullRequests().OpenAsync(Delivery(RepositoryBranch.Of(Forge.GitHub, "payments/order-api", "main"), "7f3a9c2e", Reviewed), token));
+        Assert.Equal(before, await Simulation.SettledCallsAsync(infrastructure));
+        Assert.Equal(develop, (await Assert.ThrowsAsync<ForgeRepositoryNotFoundException>(async () => await PullRequests().OpenAsync(Delivery(develop, "7f3a9c2e", Reviewed), token))).Base);
+        Assert.Equal(unknown, (await Assert.ThrowsAsync<ForgeRepositoryNotFoundException>(async () => await PullRequests().OpenAsync(Delivery(unknown, "7f3a9c2e", Reviewed), token))).Base);
+    }
+
+    [Fact]
+    public async Task An_Azure_DevOps_that_does_not_answer_is_unavailable_asynchronously_and_without_a_token_nothing_is_opened_nor_merged()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var silent = AzureDevOpsAccess.Of(new Uri("http://localhost:1"), Timeout, Token(AzureDevOpsSimulation.WriteToken, "pat"));
+
+        await Assert.ThrowsAsync<ForgeUnavailableException>(async () => await silent.PullRequests.OpenAsync(Delivery(Main, "7f3a9c2e", Reviewed), token));
+        await Assert.ThrowsAsync<ForgeUnavailableException>(async () => await silent.Merges.StatusOfAsync(Pinned(Main, "42", Pushed), token));
+        await Assert.ThrowsAsync<ForgeUnavailableException>(async () => await AzureDevOpsAccess.None().PullRequests.OpenAsync(Delivery(Main, "7f3a9c2e", Reviewed), token));
+        await Assert.ThrowsAsync<ForgeUnavailableException>(async () => await AzureDevOpsAccess.None().Merges.MergeAsync(Pinned(Main, "42", Pushed), token));
+    }
+
+    [Fact]
+    public async Task Reads_asynchronously_a_ready_pull_request_by_its_id_then_completes_it_with_the_commit_Foundry_pushed()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var merges = Merges();
+        var pullRequest = Pinned(Main, "42", Pushed);
+
+        Assert.Equal(new ForgePullRequestStatus("42", Pushed, MergeReadiness.Ready, "succeeded"), await merges.StatusOfAsync(pullRequest, token));
+        Assert.Equal(new ForgeMergeResult(ForgeMergeOutcome.Merged, "9f8e7d6c5b4a39281706f5e4d3c2b1a098765432"), await merges.MergeAsync(pullRequest, token));
+    }
+
+    [Fact]
+    public async Task Tells_asynchronously_a_pull_request_whose_policies_run_is_in_conflict_abandoned_completed_already_or_retargeted()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var merges = Merges();
+
+        Assert.Equal(MergeReadiness.Waiting, (await merges.StatusOfAsync(Pinned(Main, "18", Pushed), token)).Readiness);
+        Assert.Equal(new ForgePullRequestStatus("19", Pushed, MergeReadiness.Blocked, "conflicts"), await merges.StatusOfAsync(Pinned(Main, "19", Pushed), token));
+        Assert.Equal(new ForgePullRequestStatus("23", Pushed, MergeReadiness.Closed, "abandoned"), await merges.StatusOfAsync(Pinned(Main, "23", Pushed), token));
+        Assert.Equal(new ForgePullRequestStatus("24", Pushed, MergeReadiness.Merged, "9f8e7d6c5b4a39281706f5e4d3c2b1a098765432"), await merges.StatusOfAsync(Pinned(Main, "24", Pushed), token));
+        Assert.Equal(new ForgePullRequestStatus("26", Pushed, MergeReadiness.Retargeted, "release/1.x"), await merges.StatusOfAsync(Pinned(Main, "26", Pushed), token));
+        Assert.Equal("c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2", (await merges.StatusOfAsync(Pinned(Main, "22", Pushed), token)).Head);
+    }
+
+    [Fact]
+    public async Task A_completion_Azure_DevOps_refuses_leaves_active_or_whose_source_moved_is_not_merged_asynchronously()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var merges = Merges();
+
+        Assert.Equal(new ForgeMergeResult(ForgeMergeOutcome.Refused, "TF401027: You need the Git PullRequestBypassPolicy permission to perform this action."),
+            await merges.MergeAsync(Pinned(Main, "20", Pushed), token));
+        Assert.Equal(ForgeMergeOutcome.Moved, (await merges.MergeAsync(Pinned(Main, "21", Pushed), token)).Outcome);
+        Assert.Equal(new ForgeMergeResult(ForgeMergeOutcome.Pending, "active"), await merges.MergeAsync(Pinned(Main, "25", Pushed), token));
+    }
+
+    [Fact]
+    public async Task Reads_asynchronously_no_pull_request_with_a_token_that_may_not_read_them_nor_of_a_repository_it_cannot_reach()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var unknown = RepositoryBranch.Of(Forge.AzureDevOps, "contoso/Payments/unknown-api", "main");
+
+        Assert.Equal(CodeWrite, (await Assert.ThrowsAsync<ForgePermissionMissingException>(
+            async () => await Access(AzureDevOpsSimulation.ReadToken, "pat").Merges.StatusOfAsync(Pinned(Main, "42", Pushed), token))).Permission);
+        await Assert.ThrowsAsync<ForgeRepositoryNotFoundException>(async () => await Merges().StatusOfAsync(Pinned(unknown, "42", Pushed), token));
+        await Assert.ThrowsAsync<ForgeRepositoryNotFoundException>(async () =>
+            await Merges().MergeAsync(Pinned(RepositoryBranch.Of(Forge.GitHub, "payments/order-api", "main"), "42", Pushed), token));
+    }
+
     private IRepositoryContractsGateway Contracts() => Access(AzureDevOpsSimulation.WriteToken, "pat").Contracts;
 
     private IPullRequestForgeGateway PullRequests() => Access(AzureDevOpsSimulation.WriteToken, "pat").PullRequests;

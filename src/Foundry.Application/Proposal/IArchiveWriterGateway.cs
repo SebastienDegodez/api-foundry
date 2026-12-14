@@ -6,4 +6,7 @@ namespace Foundry.Application.Proposal;
 public interface IArchiveWriterGateway
 {
     byte[] Pack(ProposedFiles files);
+
+    /// <summary>The asynchronous form of <see cref="Pack"/>.</summary>
+    ValueTask<byte[]> PackAsync(ProposedFiles files, CancellationToken cancellationToken);
 }

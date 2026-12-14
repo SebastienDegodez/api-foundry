@@ -8,6 +8,7 @@ using Foundry.Application.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Stores;
+using Microsoft.Data.Sqlite;
 
 namespace Foundry.Infrastructure.Proposal;
 
@@ -29,6 +30,8 @@ namespace Foundry.Infrastructure.Proposal;
 public sealed class SqliteProposalStore : IProposalRepository, IKeptProposalsGateway
 {
     private const string DocumentQuery = "SELECT document FROM proposals WHERE team_space = @team AND id = @id";
+
+    private const string AllInQuery = "SELECT document FROM proposals WHERE team_space = @team";
 
     // The digest of the document each proposal was loaded from, by identity: gone with the proposal.
     private static readonly ConditionalWeakTable<Domain.Proposal.Proposal, string> LoadedFrom = [];
@@ -56,6 +59,17 @@ public sealed class SqliteProposalStore : IProposalRepository, IKeptProposalsGat
         return proposal is not null && proposal.IsIdentifiedBy(id, teamSpaceId) ? proposal : null;
     }
 
+    public async ValueTask<Domain.Proposal.Proposal?> FindAsync(ProposalId id, TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(id);
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        var documents = await SqliteStateDatabase.RowsAsync(connection, null, DocumentQuery, reader => reader.GetString(0), cancellationToken,
+            ("@team", teamSpaceId.Value), ("@id", id.Value)).ConfigureAwait(false);
+        var proposal = Load(documents.SingleOrDefault())?.Proposal;
+        return proposal is not null && proposal.IsIdentifiedBy(id, teamSpaceId) ? proposal : null;
+    }
+
     public void Save(Domain.Proposal.Proposal proposal)
     {
         ArgumentNullException.ThrowIfNull(proposal);
@@ -64,6 +78,41 @@ public sealed class SqliteProposalStore : IProposalRepository, IKeptProposalsGat
         using var connection = database.Open();
         using var transaction = connection.BeginTransaction();
         var current = connection.QuerySingleOrDefault<string>(DocumentQuery, new { team = stored.TeamSpace, id = stored.Id }, transaction);
+        var (submittedAt, document) = Next(stored, loaded, current);
+        SqliteStateDatabase.Write(transaction, WriteQuery(current), ("@team", stored.TeamSpace), ("@id", stored.Id),
+            ("@submitted", submittedAt.UtcTicks), ("@document", document));
+
+        transaction.Commit();
+        LoadedFrom.AddOrUpdate(proposal, Digest(document));
+    }
+
+    public async ValueTask SaveAsync(Domain.Proposal.Proposal proposal, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(proposal);
+        var stored = StoredProposal.Of(proposal, DateTimeOffset.UnixEpoch);
+        LoadedFrom.TryGetValue(proposal, out var loaded);
+        await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        var current = (await SqliteStateDatabase.RowsAsync(connection, transaction, DocumentQuery, reader => reader.GetString(0), cancellationToken,
+            ("@team", stored.TeamSpace), ("@id", stored.Id)).ConfigureAwait(false)).SingleOrDefault();
+        var (submittedAt, document) = Next(stored, loaded, current);
+        await SqliteStateDatabase.WriteAsync(transaction, WriteQuery(current), cancellationToken, ("@team", stored.TeamSpace), ("@id", stored.Id),
+            ("@submitted", submittedAt.UtcTicks), ("@document", document)).ConfigureAwait(false);
+
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        LoadedFrom.AddOrUpdate(proposal, Digest(document));
+    }
+
+    private static string WriteQuery(string? current) => current is null
+        ? "INSERT INTO proposals (team_space, id, submitted_at, document) VALUES (@team, @id, @submitted, @document)"
+        : "UPDATE proposals SET submitted_at = @submitted, document = @document WHERE team_space = @team AND id = @id";
+
+    /// <summary>
+    /// The first submission time and the document to write over the row now kept, for the synchronous and the asynchronous
+    /// saves: refused when the proposal was loaded from a row that changed or disappeared since, or when too long.
+    /// </summary>
+    private (DateTimeOffset SubmittedAt, string Document) Next(StoredProposal stored, string? loaded, string? current)
+    {
         if (loaded is not null && (current is null || Digest(current) != loaded))
         {
             throw new ProposalChangedMeanwhileException();
@@ -81,13 +130,7 @@ public sealed class SqliteProposalStore : IProposalRepository, IKeptProposalsGat
                 $"The proposal {stored.Id} is {length} bytes long once written: the store keeps at most {FileProposalStore.MaximumDocumentBytes} bytes a proposal");
         }
 
-        SqliteStateDatabase.Write(transaction, current is null
-                ? "INSERT INTO proposals (team_space, id, submitted_at, document) VALUES (@team, @id, @submitted, @document)"
-                : "UPDATE proposals SET submitted_at = @submitted, document = @document WHERE team_space = @team AND id = @id",
-            ("@team", stored.TeamSpace), ("@id", stored.Id), ("@submitted", submittedAt.UtcTicks), ("@document", document));
-
-        transaction.Commit();
-        LoadedFrom.AddOrUpdate(proposal, Digest(document));
+        return (submittedAt, document);
     }
 
     /// <summary>
@@ -98,12 +141,23 @@ public sealed class SqliteProposalStore : IProposalRepository, IKeptProposalsGat
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         using var connection = database.Open();
-        return [.. connection.Query<string>("SELECT document FROM proposals WHERE team_space = @team", new { team = teamSpaceId.Value })
-            .Select(Load).OfType<Loaded>()
+        return Ordered(connection.Query<string>(AllInQuery, new { team = teamSpaceId.Value }), teamSpaceId);
+    }
+
+    private IReadOnlyList<Domain.Proposal.Proposal> Ordered(IEnumerable<string> documents, TeamSpaceId teamSpaceId) =>
+        [.. documents.Select(Load).OfType<Loaded>()
             .Where(loaded => loaded.Proposal.BelongsTo(teamSpaceId))
             .OrderBy(loaded => loaded.SubmittedAt)
             .ThenBy(loaded => loaded.Name, StringComparer.Ordinal)
             .Select(loaded => loaded.Proposal)];
+
+    public async ValueTask<IReadOnlyList<Domain.Proposal.Proposal>> AllInAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        var documents = await SqliteStateDatabase.RowsAsync(connection, null, AllInQuery, reader => reader.GetString(0), cancellationToken,
+            ("@team", teamSpaceId.Value)).ConfigureAwait(false);
+        return Ordered(documents, teamSpaceId);
     }
 
     /// <summary>The team spaces keeping proposals, in ordinal order.</summary>
@@ -123,6 +177,22 @@ public sealed class SqliteProposalStore : IProposalRepository, IKeptProposalsGat
         using var connection = database.Open();
         connection.Execute("DELETE FROM proposals WHERE team_space = @team AND submitted_at < @oldest",
             new { team = teamSpaceId.Value, oldest = oldestKept.UtcTicks });
+    }
+
+    public async ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        var names = await SqliteStateDatabase.RowsAsync(connection, null, "SELECT DISTINCT team_space FROM proposals ORDER BY team_space",
+            reader => reader.GetString(0), cancellationToken).ConfigureAwait(false);
+        return [.. names.Select(name => new TeamSpaceId(name))];
+    }
+
+    public async ValueTask ForgetSubmittedBeforeAsync(TeamSpaceId teamSpaceId, DateTimeOffset oldestKept, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await SqliteStateDatabase.ExecuteAsync(connection, "DELETE FROM proposals WHERE team_space = @team AND submitted_at < @oldest",
+            cancellationToken, ("@team", teamSpaceId.Value), ("@oldest", oldestKept.UtcTicks)).ConfigureAwait(false);
     }
 
     private Loaded? Load(string? document)

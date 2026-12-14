@@ -75,12 +75,12 @@ public sealed class MicrocksContractsSteps
     }
 
     [When(@"^Karim choisit « ([^»]+) » parmi les API de Microcks comme contrat d'entrée$")]
-    public void KarimChoosesAnImportedApi(string api)
+    public async Task KarimChoosesAnImportedApi(string api)
     {
         var listed = listImportedApis.List().Apis.Select(owned => owned.Api).FirstOrDefault(candidate => candidate.DisplayName() == api)
             ?? throw new Xunit.Sdk.XunitException(api + " est proposée parmi les API de Microcks");
         chosen = retrieveImportedContract.Retrieve(listed);
-        overview = inspectContract.Inspect(new InspectContractQuery(chosen));
+        overview = await inspectContract.HandleAsync(new InspectContractQuery(chosen), TestContext.Current.CancellationToken);
     }
 
     [Then(@"^Foundry affiche les (\d+) opérations d'Order API 1.3$")]
@@ -129,9 +129,9 @@ public sealed class MicrocksContractsSteps
         Assert.IsType<MicrocksUnavailableException>(listingRefusal);
 
     [Then(@"le contrat d'Order API 1.3 chargé depuis un fichier reste utilisable")]
-    public void TheUploadedContractStaysUsable()
+    public async Task TheUploadedContractStaysUsable()
     {
-        var uploaded = inspectContract.Inspect(new InspectContractQuery(OrderContractFile));
+        var uploaded = await inspectContract.HandleAsync(new InspectContractQuery(OrderContractFile), TestContext.Current.CancellationToken);
         Assert.Equal(OrderOperations, uploaded.Operations);
     }
 
