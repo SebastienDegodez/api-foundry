@@ -45,6 +45,15 @@ public sealed class ScenarioWorkflowApiTest(FoundryHost host) : IClassFixture<Fo
     }
 
     [Fact]
+    public async Task Feature_files_all_read_leave_nothing_unread()
+    {
+        var (status, preview) = await Post("", Uploads());
+
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal("[]", preview.GetProperty("workflows").GetProperty("unread").GetRawText());
+    }
+
+    [Fact]
     public async Task A_feature_file_that_is_not_UTF8_text_is_counted_unread()
     {
         var form = Uploads();
