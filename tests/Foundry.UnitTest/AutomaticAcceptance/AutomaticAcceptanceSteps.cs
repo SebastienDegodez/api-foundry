@@ -109,7 +109,7 @@ public sealed class AutomaticAcceptanceSteps
     public async Task TheGenerationEnds()
     {
         proposal = new ProposalId("order-api-1.3");
-        await submitProposal.HandleAsync(new SubmitProposalCommand(proposal.Value, team!, "Order API", "1.3", "order-api-1.3",
+        await submitProposal.HandleAsync(new SubmitProposalCommand(new Foundry.Domain.Proposal.ProposalId(proposal.Value), team!, "Order API", "1.3", "order-api-1.3",
             [new SubmittedFile(File, string.Join("\n", proposed.Keys.Select(example => LineRejectionFilter.Line(Key(example))).Concat(extraLines)))],
             [.. proposed.Select(example => new ReviewItemDraft(Operation, example.Key, "nominal", null,
                 [.. example.Value.Values], [.. example.Value.Notes]))]), TestContext.Current.CancellationToken);

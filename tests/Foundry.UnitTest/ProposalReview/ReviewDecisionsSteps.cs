@@ -193,7 +193,7 @@ public sealed class ReviewDecisionsSteps
         var name = api[..api.LastIndexOf(' ')];
         var lines = string.Join("\n", proposed.SelectMany(example =>
             example.Values.Select(value => LineExamples.Line(Key(example.Example), value.Path, value.Value))));
-        await submitProposal.HandleAsync(new SubmitProposalCommand(Pastry.Value, Payments, name, version, Pastry.Value,
+        await submitProposal.HandleAsync(new SubmitProposalCommand(Pastry, Payments, name, version, Pastry.Value,
             [new SubmittedFile("examples/" + Pastry.Value + ".examples.yaml", lines)],
             [.. proposed.Select(example => new ReviewItemDraft(Key(example.Example).Operation, example.Example,
                 "boundary-values", null, [.. example.Values], []))]), TestContext.Current.CancellationToken);

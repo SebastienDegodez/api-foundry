@@ -1,4 +1,5 @@
 using Foundry.Application.Proposal.Published;
+using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.Application.Proposal;
@@ -8,7 +9,7 @@ namespace Foundry.Application.Proposal;
 /// cover, the notices of its producer (E1.2, E1.5, E1.10) and its notes about the whole proposal (story #55).
 /// </summary>
 public sealed record SubmitProposalCommand(
-    string ProposalId,
+    ProposalId ProposalId,
     TeamSpaceId TeamSpaceId,
     string ApiName,
     string ApiVersion,
@@ -22,7 +23,7 @@ public sealed record SubmitProposalCommand(
 {
     /// <summary>A submission that does not give the contract it is designed from: the OpenAPI and operation-key checks of E1.10 then fail.</summary>
     public SubmitProposalCommand(
-        string proposalId,
+        ProposalId proposalId,
         TeamSpaceId teamSpaceId,
         string apiName,
         string apiVersion,
@@ -38,7 +39,7 @@ public sealed record SubmitProposalCommand(
 
     /// <summary>A submission that covers everything it was asked and reports nothing.</summary>
     public SubmitProposalCommand(
-        string proposalId,
+        ProposalId proposalId,
         TeamSpaceId teamSpaceId,
         string apiName,
         string apiVersion,
@@ -51,7 +52,7 @@ public sealed record SubmitProposalCommand(
 
     /// <summary>A submission whose producer reports nothing about the proposal as a whole.</summary>
     public SubmitProposalCommand(
-        string proposalId,
+        ProposalId proposalId,
         TeamSpaceId teamSpaceId,
         string apiName,
         string apiVersion,

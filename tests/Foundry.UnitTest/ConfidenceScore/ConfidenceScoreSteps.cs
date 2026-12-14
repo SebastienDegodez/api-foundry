@@ -132,7 +132,7 @@ public sealed class ConfidenceScoreSteps
         }
 
         submittedAlready = true;
-        await submitProposal.HandleAsync(new SubmitProposalCommand(Pastry.Value, Payments, "API Pastry", "2.0", Pastry.Value,
+        await submitProposal.HandleAsync(new SubmitProposalCommand(Pastry, Payments, "API Pastry", "2.0", Pastry.Value,
             [new SubmittedFile("examples/" + Pastry.Value + ".examples.yaml", "")],
             [.. proposed.Select(example => new ReviewItemDraft(Operation, example.Key, "boundary-values", null, [.. example.Value], []))]), TestContext.Current.CancellationToken);
     }

@@ -37,7 +37,7 @@ public sealed class SubmitProposalUseCase
     public async Task HandleAsync(SubmitProposalCommand command, CancellationToken cancellationToken)
     {
         await unitOfWork.CommitAsync(Submitted(command), cancellationToken);
-        await AcceptAutomaticallyAsync(new AcceptAutomaticallyCommand(new ProposalId(command.ProposalId), command.TeamSpaceId), cancellationToken);
+        await AcceptAutomaticallyAsync(new AcceptAutomaticallyCommand(command.ProposalId, command.TeamSpaceId), cancellationToken);
     }
 
     private static Foundry.Domain.Proposal.Proposal Submitted(SubmitProposalCommand command)
@@ -47,7 +47,7 @@ public sealed class SubmitProposalUseCase
             new ProposedFiles(command.Files.Select(file => new ProposedFile(file.Path, file.Content))),
             new CoverageReport(command.Uncovered.Select(Gap).ToValueList()));
         return Foundry.Domain.Proposal.Proposal.Submit(
-            new ProposalId(command.ProposalId),
+            command.ProposalId,
             command.TeamSpaceId,
             new ProposedDelivery(content, command.Contract is null ? null : new SourceContract(command.Contract.Path, command.Contract.Content)),
             [.. command.Items.Select(Pending)],

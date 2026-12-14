@@ -110,7 +110,7 @@ public sealed class ProposalAutomationAsyncTests
     }
 
     private static SubmitProposalCommand Command() =>
-        new(Submitted.Value, Payments, "Order API", "1.3", "order-api-1.3",
+        new(Submitted, Payments, "Order API", "1.3", "order-api-1.3",
             [new SubmittedFile("examples/order-api-1.3.examples.yaml", "kind: APIExamples\n")],
             [new ReviewItemDraft(new OperationKey("POST /orders"), "order 1", "nominal")]);
 

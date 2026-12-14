@@ -249,7 +249,7 @@ public sealed class DeliveryPreviewSteps
     }
 
     private async Task Submit(string path, string content) =>
-        await submitProposal.HandleAsync(new SubmitProposalCommand(Proposal.Value, Payments, "API Pastry", "2.0", "api-pastry-2.0",
+        await submitProposal.HandleAsync(new SubmitProposalCommand(Proposal, Payments, "API Pastry", "2.0", "api-pastry-2.0",
             [new SubmittedFile(path, content)], [.. drafts], [], [], [], PastryContract), TestContext.Current.CancellationToken);
 
     private async Task AcceptEveryItem()

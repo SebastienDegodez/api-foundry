@@ -1,5 +1,6 @@
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
+using Foundry.Domain.Proposal;
 
 namespace Foundry.Api.Proposals;
 
@@ -8,7 +9,7 @@ internal static class ProposedExamplesSubmission
 {
     public static SubmitProposalCommand ToSubmission(this ProposedExamples draft) =>
         new(
-            draft.ProposalId,
+            new ProposalId(draft.ProposalId),
             draft.TeamSpaceId,
             draft.ApiName,
             draft.ApiVersion,

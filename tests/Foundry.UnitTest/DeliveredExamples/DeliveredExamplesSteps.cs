@@ -201,7 +201,7 @@ public sealed class DeliveredExamplesSteps
     private async Task Submit(ProposalId proposal, ReviewItemDraft item, string api = "acme-payments", string version = "2.3.0")
     {
         proposalOf[item.ItemName] = proposal;
-        await submitProposal.HandleAsync(new SubmitProposalCommand(proposal.Value, team, api, version, api + "-" + version,
+        await submitProposal.HandleAsync(new SubmitProposalCommand(new Foundry.Domain.Proposal.ProposalId(proposal.Value), team, api, version, api + "-" + version,
             [new SubmittedFile("examples/" + api + "-" + version + ".examples.yaml", ApiExamples)], [item]), TestContext.Current.CancellationToken);
     }
 

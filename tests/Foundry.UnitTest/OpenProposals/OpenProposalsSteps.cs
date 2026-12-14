@@ -108,7 +108,7 @@ public sealed class OpenProposalsSteps
         var version = proposal[(proposal.LastIndexOf(' ') + 1)..];
         var api = proposal[..proposal.LastIndexOf(' ')];
         var stem = ProposalOf(proposal).Value;
-        await submitProposal.HandleAsync(new SubmitProposalCommand(stem, new TeamSpaceId(space), api, version, stem,
+        await submitProposal.HandleAsync(new SubmitProposalCommand(new Foundry.Domain.Proposal.ProposalId(stem), new TeamSpaceId(space), api, version, stem,
             [new SubmittedFile("examples/" + stem + ".examples.yaml",
                 string.Join("\n", Enumerable.Range(0, examples).Select(index => LineRejectionFilter.Line(Key(index)))))],
             [.. Enumerable.Range(0, examples).Select(index => new ReviewItemDraft(Operation, Name(index), "nominal", null,

@@ -148,7 +148,7 @@ public sealed class DecisionJournalSteps
         var version = proposal[(proposal.LastIndexOf(' ') + 1)..];
         var api = proposal[..proposal.LastIndexOf(' ')];
         var stem = ProposalOf(proposal).Value;
-        await submitProposal.HandleAsync(new SubmitProposalCommand(stem, Payments, api, version, stem,
+        await submitProposal.HandleAsync(new SubmitProposalCommand(new Foundry.Domain.Proposal.ProposalId(stem), Payments, api, version, stem,
             [new SubmittedFile("examples/" + stem + ".examples.yaml", string.Join("\n", examples.Select(example => LineRejectionFilter.Line(Key(example)))))],
             [.. examples.Select(example => new ReviewItemDraft(Operation, example, "boundary-values"))]), TestContext.Current.CancellationToken);
     }

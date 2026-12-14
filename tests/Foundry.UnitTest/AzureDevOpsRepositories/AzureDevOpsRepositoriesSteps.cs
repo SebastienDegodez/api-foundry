@@ -233,7 +233,7 @@ public sealed class AzureDevOpsRepositoriesSteps
 
     private async Task SubmitAndReview(string examples)
     {
-        await submitProposal.HandleAsync(new SubmitProposalCommand(Proposal.Value, Payments, "Order API", "1.3", "order-api-1.3",
+        await submitProposal.HandleAsync(new SubmitProposalCommand(Proposal, Payments, "Order API", "1.3", "order-api-1.3",
             [new SubmittedFile(ExamplesFile, examples)], [Nominal], [], [], [], OrderContract), TestContext.Current.CancellationToken);
         await acceptItem.HandleAsync(new AcceptItemCommand(Proposal, Payments, new ReviewItemKey(Nominal.Operation, new ItemName(Nominal.ItemName)),
             new Reviewer("Karim")), TestContext.Current.CancellationToken);

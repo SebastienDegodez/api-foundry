@@ -341,7 +341,7 @@ public sealed class AutomaticMergeSteps
     }
 
     private async Task Submit() =>
-        await submitProposal.HandleAsync(new SubmitProposalCommand(Proposal.Value, team!, "Order API", "1.3", "order-api-1.3",
+        await submitProposal.HandleAsync(new SubmitProposalCommand(Proposal, team!, "Order API", "1.3", "order-api-1.3",
             [new SubmittedFile(File, string.Join("\n", proposed.Keys.Select(example => LineRejectionFilter.Line(Key(example)))))],
             [.. proposed.Select(example => new ReviewItemDraft(Operation, example.Key, "nominal", null, [.. example.Value], []))]), TestContext.Current.CancellationToken);
 

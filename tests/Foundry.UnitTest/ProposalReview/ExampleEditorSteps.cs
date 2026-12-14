@@ -61,7 +61,7 @@ public sealed class ExampleEditorSteps
         var lines = string.Join("\n", values.Select(value => LineExamples.Line(PriceAtMinimum, value.Path, value.Value)));
         var name = api[..api.LastIndexOf(' ')];
         var version = api[(api.LastIndexOf(' ') + 1)..];
-        await new SubmitProposalUseCase(proposals).HandleAsync(new SubmitProposalCommand(Pastry.Value, Payments, name, version,
+        await new SubmitProposalUseCase(proposals).HandleAsync(new SubmitProposalCommand(Pastry, Payments, name, version,
             Pastry.Value, [new SubmittedFile("examples/" + Pastry.Value + ".examples.yaml", lines)],
             [new ReviewItemDraft(PriceAtMinimum.Operation, example, "boundary-values", null, values, [])]), TestContext.Current.CancellationToken);
     }

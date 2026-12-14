@@ -130,7 +130,7 @@ public sealed class CoverageSteps
         }
 
         submitted = true;
-        await new SubmitProposalUseCase(proposals).HandleAsync(new SubmitProposalCommand(Proposal.Value, Payments, "Payment API", "2.1",
+        await new SubmitProposalUseCase(proposals).HandleAsync(new SubmitProposalCommand(Proposal, Payments, "Payment API", "2.1",
             "payment-api-2.1", [], [.. items], [], [], [.. notes], Contract), TestContext.Current.CancellationToken);
     }
 

@@ -56,6 +56,6 @@ public sealed class ReportValueNotesTests
         new(OpenItems, name, name, null, [], [.. notes]);
 
     private async Task Submit(params ReviewItemDraft[] items) =>
-        await new SubmitProposalUseCase(proposals).HandleAsync(new SubmitProposalCommand(Proposal.Value, Claims, "Claims", "1.0",
+        await new SubmitProposalUseCase(proposals).HandleAsync(new SubmitProposalCommand(Proposal, Claims, "Claims", "1.0",
             "claims-1.0", [], [.. items], [], [], [], new SubmittedFile("claims.yaml", "openapi: 3.0.3")), TestContext.Current.CancellationToken);
 }
