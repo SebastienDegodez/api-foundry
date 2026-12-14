@@ -119,7 +119,7 @@ Chaque tranche est utile seule. Ordre décidé (§12) : P1 et P2, puis P3, puis 
 
 ### P1 : Catalogue et pages d'opération
 
-D'où viennent les données du catalogue, comment elles sont calculées et rafraîchies : voir l'étude [etude-catalogue.md](etude-catalogue.md).
+D'où viennent les données du catalogue, comment elles sont calculées et rafraîchies : voir l'étude [etude-catalogue.md](portal/etude-catalogue.md).
 
 | ID | Exigence |
 |---|---|
@@ -339,40 +339,40 @@ Par transition : A : la régénération donne le diff exact, la compilation la l
 
 Chaque API avec son équipe, sa version, ses écarts contrat / trafic (par exemple « 0 écart contrat / trafic » et sa date), ses exemples vérifiés et le résumé de son audit ; à droite, les changements récents et les comptes du catalogue. Couvre P1.1, P1.2, P1.7.
 
-<img src="maquettes/portal-catalogue.png" alt="Maquette du catalogue des API" width="880">
+<img src="portal/maquettes/portal-catalogue.png" alt="Maquette du catalogue des API" width="880">
 
 ### Page d'opération
 
 Corps de la requête avec les comptes tirés du trafic et les écarts contrat / trafic, exemples vérifiés rejoués dans Microcks, fiche de l'API, adresse du mock et contexte à copier pour un agent. Couvre P1.3 à P1.5, P2.6.
 
-<img src="maquettes/portal-api.png" alt="Maquette d'une page d'opération" width="880">
+<img src="portal/maquettes/portal-api.png" alt="Maquette d'une page d'opération" width="880">
 
 ### Connecter un agent
 
 Adresse du serveur MCP, accès de l'équipe, outils exposés et une session d'agent qui propose une évolution de contrat plutôt que d'inventer. Couvre P2.3 à P2.6.
 
-<img src="maquettes/portal-agents.png" alt="Maquette de la page Pour les agents" width="880">
+<img src="portal/maquettes/portal-agents.png" alt="Maquette de la page Pour les agents" width="880">
 
 ### SDK d'une API
 
 La commande qui génère le code des opérations utilisées dans le dépôt, l'appel typé, la bibliothèque d'exécution par langage, la provenance et les vérifications. Couvre P4. État cible : .NET d'abord (P4.10).
 
-<img src="maquettes/portal-sdk.png" alt="Maquette de l'onglet SDK d'une API" width="880">
+<img src="portal/maquettes/portal-sdk.png" alt="Maquette de l'onglet SDK d'une API" width="880">
 
 ### Changements et migration
 
 Un changement cassant rejoué par Microcks sur les exemples et des échantillons de trafic, les consommateurs touchés, un guide avant / après et la commande de migration. Couvre P3 et P5.5.
 
-<img src="maquettes/portal-changes.png" alt="Maquette de la page Changements d'une API avec guide de migration" width="880">
+<img src="portal/maquettes/portal-changes.png" alt="Maquette de la page Changements d'une API avec guide de migration" width="880">
 
 ### CLI d'API
 
 La même opération au terminal avec la CLI unique `foundry` : sur le mock, en erreur déclarée, décrite en JSON pour un agent, puis sur la recette. Couvre P5.
 
-<img src="maquettes/portal-cli.png" alt="Maquette de la CLI générée depuis les contrats" width="880">
+<img src="portal/maquettes/portal-cli.png" alt="Maquette de la CLI générée depuis les contrats" width="880">
 
 ### Portail partenaires
 
 Un partenaire ne voit que les API ouvertes à son entreprise. Bac à sable immédiat sur le mock, recette sur accord de l'équipe propriétaire, production hors du portail ; ses outils et la sécurité du portail. Couvre P6.
 
-<img src="maquettes/portal-partners.png" alt="Maquette du portail partenaires : applications, clés par environnement, outils et sécurité" width="880">
+<img src="portal/maquettes/portal-partners.png" alt="Maquette du portail partenaires : applications, clés par environnement, outils et sécurité" width="880">

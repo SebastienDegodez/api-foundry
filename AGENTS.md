@@ -5,7 +5,8 @@
 - Current projects, boundaries, namespace convention and build baseline: **`ARCHITECTURE.md`**.
 - Setup, validation and placement of new code: **`CONTRIBUTING.md`**.
 - Details of the .NET solution (tests, architecture rules, analyzers, features): `docs/architecture/solution.md`.
-- Product requirements: **`docs/PRD.md`**. It is locked (CODEOWNERS); never edit it without an explicit request.
+- Product requirements: **`docs/PRD.md`** (phase 1), `docs/PRD-portal.md` (phase 2, the portal) and `docs/PRD-access.md`
+  (identity, team spaces and access). They are locked (CODEOWNERS); never edit one without an explicit request.
 - Target domain model: **`docs/design/domain-model.md`**. It is a proposal: never treat it as built or decided, never cite it as a baseline.
 - Decided strategic and tactical design: `docs/architecture/context-map.md`, `docs/architecture/<bounded-context>.md`, `docs/domain/event-model/<feature>/README.md` (indexed by `docs/domain/event-model/<bounded-context>.md`). Decisions: `docs/adr/decisions-index.md`, once the first ADR exists.
 
@@ -30,7 +31,7 @@ samples/                    ← runnable samples (docker-compose, rules in its A
 spikes/AotDependencies/     ← Native AOT check of the dependencies, run by scripts/aot-check.sh
 scripts/                    ← scripts with their tests (AOT gate, i18n-sync)
 scripts/mutation/           ← mutation pipeline: Stryker.NET run, memory branch, report merge and summary (with tests)
-docs/PRD.md                 ← product requirements (locked)
+docs/PRD*.md                ← product requirements: phase 1, portal, access (locked)
 docs/design/                ← proposals not yet decided
 docs/domain/event-model/    ← one folder per feature, plus one index per bounded context
 skraft-config.json          ← Skraft V2 component and gate commands
@@ -89,7 +90,7 @@ Keep this table and the `commands` block of `skraft-config.json` identical in me
 ## Commit rules
 
 - Write commit messages and pull request titles as Conventional Commits (`feat:`, `fix:`, `docs:`, `ci:`, `deps:`…); git-cliff builds releases from them (`cliff.toml`).
-- Cite the PRD requirement (`E1.x`…`E5.x`) or section for every new aggregate, invariant, command, query or event.
+- Cite the PRD requirement (`E1.x`…`E5.x`, `P1.x`…`P6.x`, `A1.x`…`A6.x`) or section for every new aggregate, invariant, command, query or event.
 
 ## GitHub Actions rules
 
