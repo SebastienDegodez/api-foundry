@@ -5,7 +5,6 @@ using Foundry.Infrastructure.Design;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.SharedKernel;
 using Foundry.UnitTest.NominalExamples;
 
@@ -31,15 +30,7 @@ public sealed class LeftOutContractsTests
             ownership,
             new TeamDeclaredRepositories(declared),
             new TeamPrimarySources(new TeamSpacePrimarySources(new ByDefault())));
-        var auditContracts = new AuditContractsUseCase(
-            new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources,
-                    new TeamDeclaredContractFiles(declared), sources, sources, sources))),
-            sources,
-            new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources)),
-            new StoppedClock(),
-            sources,
-            owned,
-            sources);
+        var auditContracts = new AuditContractsUseCase(new AuditContractSourceReader(owned, new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declared), sources, sources, sources))), sources, new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources))), new StoppedClock(), sources, sources);
         sources.ImportApi(ApiIdentity.Of("Order API", "1.3"), "Order API-1.3.yaml", AuditedContracts.OrderApi, AuditedContracts.OrderApiOutline());
         sources.ImportTwice(ApiIdentity.Of("Twice API", "1.0"), "Twice\nAPI-1.0.yaml");
         sources.ImportBroken(ApiIdentity.Of("Broken API", "1.0"), "Broken API-1.0.yaml");

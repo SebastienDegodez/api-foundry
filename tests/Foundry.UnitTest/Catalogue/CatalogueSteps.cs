@@ -15,7 +15,6 @@ using System.Globalization;
 using Foundry.Application.Catalogue;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
@@ -46,13 +45,12 @@ public sealed class CatalogueSteps
                 new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources)));
         project = new ProjectCatalogueUseCase(
             new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
-            new RestApiIndicators(
+            new ProposedVersionSourcesReader(
+                sources,
+                new ContractGovernanceVersions(new ContractIdentities(shapes)),
+                new TestDesignImportedContracts(new ImportedContractTextsOfDesign(sources)),
+                new ContractGovernanceCompatibility(new ContractCompatibilities(shapes)),
                 new ContractGovernanceAudits(audits),
-                new ProposedVersionSourcesReader(
-                    sources,
-                    new ContractGovernanceVersions(new ContractIdentities(shapes)),
-                    new TestDesignImportedContracts(new ImportedContractTextsOfDesign(sources)),
-                    new ContractGovernanceCompatibility(new ContractCompatibilities(shapes))),
                 sources),
             sources,
             new PassClock(),

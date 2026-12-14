@@ -1,6 +1,5 @@
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Design;
@@ -43,12 +42,11 @@ public sealed class TeamContextConsumerPortsAsyncTest : IDisposable
     public async Task The_automatic_acceptance_is_read_asynchronously_from_the_configuration()
     {
         Write("autoAccept: true\nautoMerge: true\nconfidenceThreshold: 0.9\n");
-        var query = new RetrieveAutomaticAcceptanceQuery(Payments);
-        var acceptance = new RetrieveAutomaticAcceptanceUseCase(new FileSystemTeamFolder(directory));
+        var acceptance = new ConfiguredTeamRules(new FileSystemTeamFolder(directory));
 
-        var setting = await acceptance.HandleAsync(query, Token);
+        var setting = await acceptance.OfAsync(Payments, Token);
 
-        Assert.Equal((true, true, 0.9m, true), (setting.Allowed, setting.MergeAllowed, setting.Threshold.Threshold.Value, setting.Threshold.Valid));
+        Assert.Equal((true, true, 0.9m, true), (setting.Allowed, setting.MergeAllowed, setting.Threshold.Value, setting.Threshold.Valid));
     }
 
     [Theory]
@@ -58,11 +56,11 @@ public sealed class TeamContextConsumerPortsAsyncTest : IDisposable
     public async Task The_confidence_threshold_is_read_asynchronously_from_the_configuration(string configuration, double expected, bool valid)
     {
         Write(configuration);
-        var threshold = new RetrieveConfidenceThresholdUseCase(new FileSystemTeamFolder(directory));
+        IConfidenceThresholds threshold = new ConfiguredTeamRules(new FileSystemTeamFolder(directory));
 
-        var setting = await threshold.RetrieveAsync(Payments, Token);
+        var setting = await threshold.OfAsync(Payments, Token);
 
-        Assert.Equal(((decimal)expected, valid), (setting.Threshold.Value, setting.Valid));
+        Assert.Equal(((decimal)expected, valid), (setting.Value, setting.Valid));
     }
 
     [Fact]
@@ -72,9 +70,10 @@ public sealed class TeamContextConsumerPortsAsyncTest : IDisposable
         File.WriteAllBytes(Path.Combine(directory, "payments-team", ".foundry", "config.yaml"), [0xFF, 0xFE, 0xFD]);
         var files = new FileSystemTeamFolder(directory);
 
-        var threshold = await new RetrieveConfidenceThresholdUseCase(files).RetrieveAsync(Payments, Token);
-        var acceptance = await new RetrieveAutomaticAcceptanceUseCase(files)
-            .HandleAsync(new RetrieveAutomaticAcceptanceQuery(Payments), Token);
+        var rules = new ConfiguredTeamRules(files);
+
+        var threshold = await ((IConfidenceThresholds)rules).OfAsync(Payments, Token);
+        var acceptance = await rules.OfAsync(Payments, Token);
 
         Assert.False(threshold.Valid);
         Assert.False(acceptance.Threshold.Valid);

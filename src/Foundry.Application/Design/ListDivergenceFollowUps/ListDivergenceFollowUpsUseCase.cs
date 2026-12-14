@@ -13,7 +13,7 @@ namespace Foundry.Application.Design;
 public sealed class ListDivergenceFollowUpsUseCase(
     ITrafficDesignSources sources,
     ITeamDivergenceSettingsGateway settings,
-    IDivergenceDecisionJournalGateway journal,
+    IKeptDivergenceDecisionsGateway journal,
     DivergenceDecisionsBound bound)
 {
     public async ValueTask<DivergenceFollowUpsViewModel> HandleAsync(ListDivergenceFollowUpsQuery query, CancellationToken cancellationToken)

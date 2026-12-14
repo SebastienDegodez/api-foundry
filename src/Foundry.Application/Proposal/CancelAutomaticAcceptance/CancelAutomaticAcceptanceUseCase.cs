@@ -18,29 +18,21 @@ public sealed class CancelAutomaticAcceptanceUseCase
 {
     private readonly IProposalRepository proposals;
     private readonly IUnitOfWork unitOfWork;
-    private readonly IDecisionJournalGateway journal;
-    private readonly IDecisionClock clock;
+    private readonly IDecisionJournals journal;
     private readonly IRejectionFilter filter;
     private readonly ProposalLocks locks;
-
-    public CancelAutomaticAcceptanceUseCase(IProposalRepository proposals, IUnitOfWork unitOfWork,
-        IDecisionJournalGateway journal, IDecisionClock clock, IRejectionFilter filter)
-        : this(proposals, unitOfWork, journal, clock, filter, new ProposalLocks())
-    {
-    }
 
     /// <summary>
     /// A cancellation that waits for the automatic merge of the same proposal, which shares these locks, and that merge
     /// for it (E4.3).
     /// </summary>
     public CancelAutomaticAcceptanceUseCase(IProposalRepository proposals, IUnitOfWork unitOfWork,
-        IDecisionJournalGateway journal, IDecisionClock clock, IRejectionFilter filter, ProposalLocks locks)
+        IDecisionJournals journal, IRejectionFilter filter, ProposalLocks locks)
     {
         this.locks = locks;
         this.proposals = proposals;
         this.unitOfWork = unitOfWork;
         this.journal = journal;
-        this.clock = clock;
         this.filter = filter;
     }
 
@@ -55,7 +47,7 @@ public sealed class CancelAutomaticAcceptanceUseCase
         var proposal = await proposals.FindAsync(command.ProposalId, command.TeamSpaceId, cancellationToken)
             ?? throw new ProposalNotFoundException(command.ProposalId);
         CancelledAcceptance cancelled = proposal.CancellationOf(command.Key,
-            new DecisionStamp(command.Reviewer, clock.Now()), command.WithdrawalId, filter);
+            new DecisionStamp(command.Reviewer, journal.Now()), command.WithdrawalId, filter);
         proposal.RequireCancellable(cancelled);
         cancellationToken.ThrowIfCancellationRequested();
         // The withdrawal proposal is the first write, saved under the identifier of the command: a retry after a failure

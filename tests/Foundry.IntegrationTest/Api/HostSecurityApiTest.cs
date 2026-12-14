@@ -1,11 +1,15 @@
 using System.Net;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 
 namespace Foundry.IntegrationTest.Api;
 
 /// <summary>
 /// What an instance's security settings change for a caller (PRD H12): the page that embeds the element calls from the
 /// origins of <c>FOUNDRY_HOST_ORIGINS</c> only, listed with spaces and empty entries as an operator may write them, and
-/// reads <c>Content-Disposition</c>; the administrators are the group <c>foundry.admin.group</c> names.
+/// reads <c>Content-Disposition</c>; the administrators are the group <c>foundry.admin.group</c> names; a token is accepted
+/// for the audience <c>FOUNDRY_OIDC_AUDIENCE</c> names.
 /// </summary>
 public sealed class HostSecurityApiTest(HostSecurityApiTest.SecuredHost host) : IClassFixture<HostSecurityApiTest.SecuredHost>
 {
@@ -66,13 +70,22 @@ public sealed class HostSecurityApiTest(HostSecurityApiTest.SecuredHost host) : 
         Assert.False(string.IsNullOrWhiteSpace(refusal.GetProperty("detail").GetString()));
     }
 
-    /// <summary>An Api host whose page is served from two origins, written with spaces and an empty entry, and whose administrators are platform-admins.</summary>
+    [Fact]
+    public void A_token_is_accepted_for_the_audience_the_instance_names()
+    {
+        var bearer = host.Services.GetRequiredService<IOptionsMonitor<JwtBearerOptions>>().Get(JwtBearerDefaults.AuthenticationScheme);
+
+        Assert.Equal("foundry-portal", bearer.TokenValidationParameters.ValidAudience);
+    }
+
+    /// <summary>An Api host whose page is served from two origins, written with spaces and an empty entry, and whose administrators are platform-admins, its tokens for foundry-portal.</summary>
     public sealed class SecuredHost : FoundryHost
     {
         protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
         {
             ["FOUNDRY_HOST_ORIGINS"] = " " + Portal + " , ,https://other.example.com",
             ["foundry.admin.group"] = "platform-admins",
+            ["FOUNDRY_OIDC_AUDIENCE"] = "foundry-portal",
         };
     }
 }

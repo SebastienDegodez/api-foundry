@@ -1,5 +1,4 @@
 using Foundry.Application.Shared.ContractAudits;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.SharedKernel;
 using static Foundry.Application.ContractAudits.ContractSourceListViewModel;
 

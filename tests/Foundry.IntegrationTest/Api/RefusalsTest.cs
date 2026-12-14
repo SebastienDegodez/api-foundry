@@ -1,11 +1,15 @@
 using Foundry.Api.Shared;
+using Foundry.Application.Design;
 using Foundry.Application.Proposal;
+using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Contract;
 using Foundry.Domain.Proposal;
+using Foundry.Application.Traffic;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
+using Foundry.Domain.Traffic;
 
 namespace Foundry.IntegrationTest.Api;
 
@@ -115,6 +119,72 @@ public sealed class RefusalsTest
         Assert.Equal(
             (422, "AuditRulesNotReadable", ".foundry/rules/audit.yaml not readable: version (a whole number from 1), sets (a list of names) and levels (rule: error, warning or disabled)", ""),
             Flat(Refusals.Of(new AuditRulesNotReadableException(), Language.English)));
+    }
+
+    [Fact]
+    public void A_request_the_entry_point_cannot_read_names_each_field_it_lacks_one_parameter_each()
+    {
+        Assert.Equal(
+            (400, "MalformedRequest", "the request gives no valid value for apiName, apiVersion", "apiName|apiVersion"),
+            Flat(Refusals.Of(new MalformedRequestException("apiName", "apiVersion"), Language.English)));
+        Assert.Equal(
+            (400, "MalformedRequest", "la requête ne donne aucune valeur valide pour scope", "scope"),
+            Flat(Refusals.Of(new MalformedRequestException("scope"), Language.French)));
+    }
+
+    [Fact]
+    public void A_flow_bound_to_a_contract_answers_409_with_the_flow_and_its_API()
+    {
+        Assert.Equal(
+            (409, "TrafficFlowBound", "orders-service is bound to Order API 1.3: Foundry compares it with that contract", "orders-service|Order API 1.3"),
+            Flat(Refusals.Of(new TrafficFlowBoundException("orders-service", ApiIdentity.Of("Order API", "1.3")), Language.English)));
+    }
+
+    [Fact]
+    public void A_har_file_past_one_of_its_bounds_answers_413_with_the_bound_it_breaks()
+    {
+        Assert.Equal(
+            [(413, "HarTooManyEntries", "2000"), (413, "HarValueTooLong", "4194304"), (413, "HarTooManyTokens", "1000000")],
+            new[] { (RecordingBound.Entries, 2000L), (RecordingBound.ValueCharacters, 4_194_304L), (RecordingBound.Tokens, 1_000_000L) }
+                .Select(bound => Refusals.Of(new RecordingTooLargeException(bound.Item1, bound.Item2), Language.English))
+                .Select(answer => (answer!.Status, answer.Refusal.Reason, string.Join("|", answer.Refusal.Parameters))));
+    }
+
+    [Fact]
+    public void A_har_file_naming_a_field_twice_answers_400_with_the_field()
+    {
+        Assert.Equal(
+            (400, "HarFieldRepeated", "the HAR file names the field request twice in one object, which no browser exports: export the session again from your browser", "request"),
+            Flat(Refusals.Of(new RecordingFieldRepeatedException("request"), Language.English)));
+    }
+
+    [Fact]
+    public void Each_source_that_did_not_answer_is_a_parameter_of_its_own()
+    {
+        var answer = Refusals.Of(new ContractSourcesUnreachableException(["microcks", "git"]), Language.English);
+
+        Assert.Equal((503, "HarContractSourcesUnreachable", "microcks|git"), (answer!.Status, answer.Refusal.Reason, string.Join("|", answer.Refusal.Parameters)));
+        Assert.Contains("(microcks, git did not answer)", answer.Refusal.Detail, StringComparison.Ordinal);
+        Assert.Equal(30, answer.RetryAfterSeconds);
+    }
+
+    [Fact]
+    public void Each_credential_a_har_file_carries_is_a_parameter_of_its_own_named_in_the_request_s_language()
+    {
+        var answer = Refusals.Of(new HarCarriesCredentialsException(["Authorization"], ["api_key"]), Language.English);
+
+        Assert.Equal(["the header Authorization", "the query parameter api_key"], answer!.Refusal.Parameters);
+        Assert.StartsWith("the HAR file carries a credential: mask the header Authorization, the query parameter api_key in your browser", answer.Refusal.Detail, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Each_finding_of_an_unreadable_Arazzo_document_follows_its_name_as_a_parameter_of_its_own()
+    {
+        var answer = Refusals.Of(new ArazzoNotReadableException("orders.arazzo.yaml", ["no workflows", "no info"]), Language.English);
+
+        Assert.Equal(
+            (422, "ArazzoNotReadable", "orders.arazzo.yaml is not an Arazzo document Foundry can read: no workflows · no info", "orders.arazzo.yaml|no workflows|no info"),
+            Flat(answer));
     }
 
     [Fact]

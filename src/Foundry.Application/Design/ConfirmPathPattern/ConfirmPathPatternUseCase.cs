@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Domain.Design;
 
 namespace Foundry.Application.Design;
@@ -8,23 +9,18 @@ namespace Foundry.Application.Design;
 /// left as it is, nothing journaled. Answers nothing: the caller reads the patterns again with
 /// <see cref="ListPathPatternsUseCase"/>.
 /// </summary>
-public sealed class ConfirmPathPatternUseCase
+public sealed class ConfirmPathPatternUseCase(IPathPatternSources sources, IPathDecisionJournalGateway journal, TimeProvider clock)
 {
-    private readonly PathDecisionRecorder recorder;
-
-    public ConfirmPathPatternUseCase(IPathPatternSources sources, IPathDecisionJournalGateway journal, TimeProvider clock)
-    {
-        recorder = new PathDecisionRecorder(sources, journal, clock);
-    }
-
     public async Task HandleAsync(ConfirmPathPatternCommand command, CancellationToken cancellationToken)
     {
-        var now = await recorder.NowAsync(command.TeamSpaceId, cancellationToken);
-        var listed = PathDecisionRecorder.Listed(now, command.Pattern.Text);
+        var now = await PathReads.Of(sources, journal).ListedAsync(command.TeamSpaceId, cancellationToken);
+        var listed = now.Find(command.Pattern.Text) ?? throw new PathPatternNotFoundException(command.Pattern.Text);
         var confirmation = PathDecisions.Confirmation(listed.Pattern, listed.Status);
         if (confirmation is not null)
         {
-            await recorder.RecordAsync(command.TeamSpaceId, now, confirmation, command.Decider, cancellationToken);
+            var decided = PathDecisions.Kept(now.Decisions.Count, confirmation, new PathDecisionStamp(command.Decider, clock.GetUtcNow()));
+            using WriteBudget budget = WriteBudget.After(WriteBudget.StoreWrite, cancellationToken);
+            await journal.RecordAsync(command.TeamSpaceId, decided, budget.Token);
         }
     }
 }

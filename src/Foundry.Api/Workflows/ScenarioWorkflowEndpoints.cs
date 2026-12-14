@@ -72,7 +72,7 @@ internal static class ScenarioWorkflowEndpoints
     }
 
     private static Task<FeatureUploads> Features(IFormCollection form, CancellationToken cancellation) =>
-        ScenarioUploads.ReadAsync(form.Files.GetFiles("features"), [.. form["featurePaths"].Select(path => path ?? string.Empty)], cancellation);
+        ScenarioUploads.ReadAsync(form.Files.GetFiles("features"), ScenarioUploads.Paths(form), cancellation);
 
     /// <summary>The feature files not read here added to those the use case counted, first; the other kinds after.</summary>
     private static ValueList<ScenarioWorkflows.UnreadView> Unread(ValueList<ScenarioWorkflows.UnreadView> counted, int unreadFiles)

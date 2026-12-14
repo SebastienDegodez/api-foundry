@@ -1,4 +1,5 @@
 using Foundry.Application.ContractAudits;
+using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -11,7 +12,9 @@ namespace Foundry.Application.Catalogue;
 /// one no longer open, the identity of a contract text (<see cref="IContractVersions"/>), the contract Microcks holds of
 /// the version in force (<see cref="IImportedContracts"/>) and its classification by <c>diff.classifier v1</c>
 /// (<see cref="IContractCompatibility"/>). The adapter only reads and forwards; the decisions are
-/// <see cref="ProposedVersionPass"/>'s. Owned by the catalogue.
+/// <see cref="ProposedVersionPass"/>'s. It also carries the two other reads of a pass over the REST entries, the audit of a
+/// contract (<see cref="ICatalogueAudits"/>) and the divergences counted in the window of traffic that ends at the pass
+/// (<see cref="ITrafficDivergencesGateway"/>), decided by <c>RestApiIndicators</c>. Owned by the catalogue.
 /// </summary>
 public interface IProposedVersionSources
 {
@@ -26,4 +29,8 @@ public interface IProposedVersionSources
     ValueTask<ContractDocument> InForceAsync(ApiIdentity api, CancellationToken cancellationToken);
 
     ValueTask<CatalogueCompatibility> ClassifyAsync(string current, string proposed, CancellationToken cancellationToken);
+
+    ValueTask<CatalogueAuditSummary> AuditOfAsync(ApiIdentity api, ApiOwner owner, string? auditedPrint, CancellationToken cancellationToken);
+
+    ValueTask<IReadOnlyList<CountedApiDivergences>> CountedUntilAsync(DateTimeOffset pass, CancellationToken cancellationToken);
 }

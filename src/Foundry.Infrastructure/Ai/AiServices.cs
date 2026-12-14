@@ -52,6 +52,8 @@ public static class AiServices
         services.TryAddSingleton<ITeamSkills, TeamSkillFiles>();
         services.TryAddSingleton<ListAiEnginesUseCase>();
         services.TryAddSingleton<ListAiProvidersUseCase>();
+        // One journal, one instance per process: the read port is the same instance as the gateway.
+        services.TryAddSingleton<IKeptAiUsageGateway>(provider => provider.GetRequiredService<IAiUsageJournalGateway>());
         services.TryAddSingleton<ListAiUsageUseCase>();
         return services;
     }

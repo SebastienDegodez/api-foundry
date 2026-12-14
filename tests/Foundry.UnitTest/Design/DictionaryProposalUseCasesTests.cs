@@ -1,6 +1,5 @@
 using Foundry.Application.TeamSpace;
 using Foundry.Application.Design;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.Traffic;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;

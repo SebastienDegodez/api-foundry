@@ -140,4 +140,32 @@ public sealed class TeamSpaceApiTest(TeamSpaceHost host, TeamSpaceDoublesHost do
 
         await response.AssertRefusedAsync(HttpStatusCode.ServiceUnavailable, "RepositoryUnavailable");
     }
+
+    [Fact]
+    public async Task The_repository_of_a_first_launch_is_named_on_the_forge_the_request_names_GitHub_when_it_names_none()
+    {
+        using var azure = await host.SendAsync(HttpMethod.Get, "/api/team-space/setup/contracts?forge=azure-devops&repository=contoso/Payments/orders&files=api/*.yaml", "payments-team");
+        using var blank = await host.SendAsync(HttpMethod.Get, "/api/team-space/setup/contracts?forge=%20&repository=payments/order-api&files=api/*.yaml", "payments-team");
+
+        Assert.Equal(["Azure DevOps"], (await azure.AssertRefusedAsync(HttpStatusCode.ServiceUnavailable, "RepositoryUnavailable")).GetProperty("parameters").Strings());
+        Assert.Equal(["GitHub"], (await blank.AssertRefusedAsync(HttpStatusCode.ServiceUnavailable, "RepositoryUnavailable")).GetProperty("parameters").Strings());
+    }
+
+    [Theory]
+    [InlineData("https://github.com/apps/foundry/installations/new", "https://github.com/apps/foundry/installations/new")]
+    [InlineData(" ", null)]
+    public async Task The_first_launch_offers_the_installation_of_the_GitHub_App_the_instance_names(string setting, string? offered)
+    {
+        using var installable = new InstallableHost(setting);
+
+        using var response = await installable.SendAsync(HttpMethod.Get, "/api/team-space/setup", "audit-team");
+
+        Assert.Equal(offered, (await response.JsonAsync()).GetProperty("gitHubAppInstallation").GetString());
+    }
+
+    /// <summary>The host of the team space routes with the installation address of its GitHub App as the instance sets it.</summary>
+    private sealed class InstallableHost(string installation) : TeamSpaceHost
+    {
+        protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string> { ["foundry.github-app.install-url"] = installation };
+    }
 }

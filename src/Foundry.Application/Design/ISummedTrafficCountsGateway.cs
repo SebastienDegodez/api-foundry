@@ -7,11 +7,8 @@ namespace Foundry.Application.Design;
 /// <see cref="SumTrafficCountsUseCase"/> and read by <see cref="ReadTrafficCountsUseCase"/>. A team space reads only its
 /// own (§11 Isolation).
 /// </summary>
-public interface ISummedTrafficCountsGateway
+public interface ISummedTrafficCountsGateway : IKeptSummedTrafficCountsGateway
 {
-    /// <summary>The last sum written for the team space; none before the first.</summary>
-    ValueTask<SummedTrafficCounts?> ReadAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
-
-    /// <summary>The same sum, kept without blocking.</summary>
+    /// <summary>Keeps this sum for the team space, in place of the last one, without blocking; read through <see cref="IKeptSummedTrafficCountsGateway"/>.</summary>
     ValueTask WriteAsync(TeamSpaceId teamSpaceId, SummedTrafficCounts counts, CancellationToken cancellationToken);
 }

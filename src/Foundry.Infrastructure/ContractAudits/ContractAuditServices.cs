@@ -55,6 +55,7 @@ public static class ContractAuditServices
         services.TryAddSingleton<IDesignImportedContractTexts, ImportedContractTextsOfDesign>();
         services.TryAddSingleton<IOwnedApis, OwnedApis>();
         services.TryAddSingleton<IOwnedAuditSources, OwnedAuditSourceReader>();
+        services.TryAddSingleton<IAuditContractsSources, AuditContractSourceReader>();
         services.TryAddSingleton<ITeamContractSources, TeamContractSourcesReader>();
         services.TryAddSingleton<AuditContractsUseCase>();
         services.TryAddSingleton<ListContractAuditsUseCase>();
@@ -67,6 +68,7 @@ public static class ContractAuditServices
         services.TryAddSingleton<IContractLinks, ContractLinkAnswers>();
         services.TryAddSingleton<IContractCorrectionAnswers, GovernedCorrections>();
         services.TryAddSingleton<IProposedCompatibility, GovernedCompatibility>();
+        services.TryAddSingleton<IContractChangeSources, ContractChangeSources>();
         services.TryAddSingleton<IContractLinkProposals, GovernedContractLinks>();
         services.TryAddSingleton<IContractChangeJournal>(provider => new ContractChangeJournal(
             provider.GetRequiredService<IContractChangeJournalGateway>(), provider.GetRequiredService<IDecisionClock>(),

@@ -159,12 +159,21 @@ public sealed class ArchitectureTests
     public void Application_use_cases_take_at_most_five_parameters() =>
         Assert.Empty(Rules.UseCasesOverTheParameterBound(Layer.Application, 5, UseCaseKnownGaps.OverTheParameterBound));
 
+    /// <summary>A constructor takes at most six parameters, in the core and its adapters. Known gaps, to split class by class.</summary>
+    [Fact]
+    public void Constructors_take_at_most_six_parameters() =>
+        Assert.Empty(CoreLayers.SelectMany(layer => Rules.ClassesOverTheConstructorBound(layer, 6, UseCaseKnownGaps.ConstructorsOverSixParameters)));
+
+    private static readonly Layer[] CoreLayers = [Layer.Domain, Layer.Application, Layer.Infrastructure];
+
     /// <summary>A known gap that no longer breaks its rule leaves its list, so that it cannot break the rule again unseen.</summary>
     [Fact]
     public void Known_gaps_all_still_break_their_rule() =>
         Assert.Empty((string[])[
             .. Rules.StaleGaps(gaps => Rules.UseCasesTakingAUseCase(Layer.Application, gaps), UseCaseKnownGaps.TakingAUseCase),
             .. Rules.StaleGaps(gaps => Rules.UseCasesOverTheParameterBound(Layer.Application, 5, gaps), UseCaseKnownGaps.OverTheParameterBound),
+            .. Rules.StaleGaps(gaps => CoreLayers.SelectMany(layer => Rules.ClassesOverTheConstructorBound(layer, 6, gaps)).ToArray(),
+                UseCaseKnownGaps.ConstructorsOverSixParameters),
             .. Rules.StaleGaps(SharedUsingAFeature, UseCaseKnownGaps.SharedUsingAFeature),
             .. Rules.StaleGaps(gaps => Rules.CommandHandlersBreakingCqs(Layer.Application, gaps), UseCaseKnownGaps.CommandHandlersBreakingCqs),
             .. Rules.StaleGaps(gaps => Rules.QueryHandlersHoldingAWritingPort(Layer.Application, gaps), UseCaseKnownGaps.QueryHandlersHoldingAWritingPort),
@@ -219,18 +228,19 @@ public sealed class ArchitectureTests
     /// dictionaries and its memory files (the team folder), its memory journal, its journals of decisions (the rejection
     /// reasons of its proposals, its divergence and path decisions), the language and wording of its pull requests
     /// (<c>IDeliverySources</c>), the merge sources of a team's automatic merges (<c>IMergeSources</c>), and the journals
-    /// facades of a pull request and of a contract change (<c>IPullRequestJournals</c>, <c>IContractChangeJournal</c>). The
+    /// facades of a pull request and of a contract change (<c>IPullRequestJournals</c>, <c>IContractChangeJournal</c>, <c>IDecisionJournals</c>), and the sources of a contract change and of a team folder pull request (<c>IContractChangeSources</c>, <c>IOpenTeamFolderSources</c>). The
     /// audit at the pass reads the audit rules of the owner team only (<c>ITeamAuditRulesGateway</c>).
     /// </summary>
     [Fact]
     public void The_catalogue_reaches_no_dictionary_memory_or_decision_journal_of_a_team() =>
         Assert.Empty(Rules.FeatureReachesNone(Layer.Application, "Foundry.Application.Catalogue",
-            "Foundry.Application.Shared.TeamContext.ITeamFolderGateway",
-            "Foundry.Application.Shared.TeamContext.ITeamFolderFilesGateway",
-            "Foundry.Application.Shared.TeamContext.IMemoryJournalGateway",
+            "Foundry.Application.TeamSpace.ITeamFolderGateway",
+            "Foundry.Application.TeamSpace.ITeamFolderFilesGateway",
+            "Foundry.Application.TeamSpace.IMemoryJournalGateway",
             "Foundry.Application.Shared.TeamContext.ITeamFolderRevisionSources",
             "Foundry.Application.Proposal.IDecisionJournalGateway",
             "Foundry.Application.Design.IDivergenceDecisionJournalGateway",
+            "Foundry.Application.Design.IKeptDivergenceDecisionsGateway",
             "Foundry.Application.Design.IPathDecisionJournalGateway",
             "Foundry.Application.Design.IPathPatternSources",
             "Foundry.Application.Design.ITrafficDesignSources",
@@ -238,7 +248,10 @@ public sealed class ArchitectureTests
             "Foundry.Application.Proposal.IDeliverySources",
             "Foundry.Application.Proposal.IMergeSources",
             "Foundry.Application.Proposal.IPullRequestJournals",
-            "Foundry.Application.Proposal.IContractChangeJournal"));
+            "Foundry.Application.Proposal.IContractChangeJournal",
+            "Foundry.Application.Proposal.IDecisionJournals",
+            "Foundry.Application.Proposal.IContractChangeSources",
+            "Foundry.Application.Proposal.IOpenTeamFolderSources"));
 
     // ----- The core draws and formats nothing itself -----
 

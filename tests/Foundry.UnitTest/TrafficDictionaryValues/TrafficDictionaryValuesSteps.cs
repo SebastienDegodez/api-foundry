@@ -62,8 +62,10 @@ public sealed class TrafficDictionaryValuesSteps
         discard = new DiscardTeamValueUseCase(journal);
         ITeamFolderRevisionSources revise = new TeamFolderRevisionSources(folder, folder, journal);
         previewChange = new PreviewTeamFolderChangeUseCase(revise, new FrenchPullRequests(), new FrenchTeamFolderWording());
-        openPullRequest = new OpenTeamFolderPullRequestUseCase(access, new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoOwners())), revise,
-            new FrenchPullRequests(), new FrenchTeamFolderWording(), forge);
+        openPullRequest = new OpenTeamFolderPullRequestUseCase(
+            new OpenTeamFolderSources(access, new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoOwners())),
+                new FrenchPullRequests()),
+            revise, new FrenchTeamFolderWording(), forge);
     }
 
     [Given(@"^l'équipe de Claire tient le dictionnaire « ([^»]+) », champ « ([^»]+) », avec (.+)$")]

@@ -21,7 +21,7 @@ namespace Foundry.Application.Design;
 public sealed class RetrieveContractDeparturesUseCase(
     IContractCoverageSources coverage,
     ITeamDivergenceSettingsGateway settings,
-    IDivergenceDecisionJournalGateway journal,
+    IKeptDivergenceDecisionsGateway journal,
     DivergenceDecisionsBound bound) : IContractDepartures
 {
     /// <summary>The operations an update adds at most.</summary>

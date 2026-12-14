@@ -6,8 +6,8 @@ namespace Foundry.Application.Catalogue;
 
 /// <summary>
 /// Handles <see cref="ReadApiOperationQuery"/> (FR-103, FR-105, NFR-03): the page of an API and of one of its operations,
-/// read in what the last pass of the projection kept (<see cref="ICatalogueStoreGateway"/>,
-/// <see cref="IApiOperationsStoreGateway"/>), never in Microcks: its card, the address of its mock (<see cref="MockAddress"/>)
+/// read in what the last pass of the projection kept (<see cref="IKeptCatalogueGateway"/>,
+/// <see cref="IKeptApiOperationsGateway"/>), never in Microcks: its card, the address of its mock (<see cref="MockAddress"/>)
 /// in the Microcks at <c>mocks</c>, the address the browser reaches (none when Foundry knows none), dated by the last pass
 /// and stale strictly beyond the threshold of the instance, as the catalogue; the page of an operation shows the examples a merged pull request delivered for it, those a
 /// person reviewed, then apart those the team's rule accepted (EP-001-S07), and the card and the page of an operation the
@@ -16,8 +16,8 @@ namespace Foundry.Application.Catalogue;
 /// <see cref="OperationNotFoundException"/> for an operation the version in force does not hold.
 /// </summary>
 public sealed class ReadApiOperationUseCase(
-    ICatalogueStoreGateway catalogue,
-    IApiOperationsStoreGateway operations,
+    IKeptCatalogueGateway catalogue,
+    IKeptApiOperationsGateway operations,
     StalenessThreshold threshold,
     Uri? mocks,
     TimeProvider clock)

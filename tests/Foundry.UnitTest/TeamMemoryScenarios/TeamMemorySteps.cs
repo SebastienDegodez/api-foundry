@@ -61,8 +61,10 @@ public sealed class TeamMemorySteps
         discard = new DiscardLearnedValueUseCase(journal, folder);
         ITeamFolderRevisionSources revise = new TeamFolderRevisionSources(folder, folder, journal);
         previewChange = new PreviewTeamFolderChangeUseCase(revise, new FrenchPullRequests(), new FrenchTeamFolderWording());
-        openPullRequest = new OpenTeamFolderPullRequestUseCase(access, new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoOwners())), revise,
-            new FrenchPullRequests(), new FrenchTeamFolderWording(), forge);
+        openPullRequest = new OpenTeamFolderPullRequestUseCase(
+            new OpenTeamFolderSources(access, new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoOwners())),
+                new FrenchPullRequests()),
+            revise, new FrenchTeamFolderWording(), forge);
         generateExamples = ContractExampleProposals.Of(
             new TeamGenerationSettings(new TeamSpaceSettings(folder, new NoTeamAiChoices())),
             contractReader,

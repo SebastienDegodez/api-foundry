@@ -20,7 +20,6 @@ using Foundry.Application.Catalogue;
 using Foundry.Application.Design;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -80,15 +79,14 @@ public sealed partial class CatalogueTrafficDivergencesSteps
         var shapes = new YamlContractShapes();
         project = new ProjectCatalogueUseCase(
             new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
-            new RestApiIndicators(
+            new ProposedVersionSourcesReader(
+                sources,
+                new ContractGovernanceVersions(new ContractIdentities(shapes)),
+                new TestDesignImportedContracts(new ImportedContractTextsOfDesign(sources)),
+                new ContractGovernanceCompatibility(new ContractCompatibilities(shapes)),
                 new ContractGovernanceAudits(new ImportedContractAudits(
                     new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)), new YamlContractOutlines(),
                         new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources)))),
-                new ProposedVersionSourcesReader(
-                    sources,
-                    new ContractGovernanceVersions(new ContractIdentities(shapes)),
-                    new TestDesignImportedContracts(new ImportedContractTextsOfDesign(sources)),
-                    new ContractGovernanceCompatibility(new ContractCompatibilities(shapes))),
                 new TestDesignTrafficDivergences(new ApiDivergenceCountsOfDesign(volume, journal, DivergenceDecisionsBound.Default), threshold)),
             sources,
             clock,

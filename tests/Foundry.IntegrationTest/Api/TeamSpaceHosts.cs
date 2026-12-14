@@ -1,10 +1,9 @@
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
-using Foundry.Application.FirstLaunch;
+using Foundry.Application.TeamSpace;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Design;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
@@ -309,6 +308,10 @@ internal static class TeamSpaceRequests
         Assert.Equal(JsonValueKind.Array, refusal.GetProperty("parameters").ValueKind);
         return refusal;
     }
+
+    /// <summary>A request the entry point cannot read: <c>MalformedRequest</c> (400) naming exactly these fields, in this order.</summary>
+    public static async Task AssertMalformedAsync(this HttpResponseMessage response, params string[] fields) =>
+        Assert.Equal(fields, (await response.AssertRefusedAsync(System.Net.HttpStatusCode.BadRequest, "MalformedRequest")).GetProperty("parameters").Strings());
 
     public static string[] Strings(this JsonElement array, string? property = null) =>
         [.. array.EnumerateArray().Select(element => (property is null ? element : element.GetProperty(property)).GetString()!)];
