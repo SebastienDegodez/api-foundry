@@ -1,7 +1,7 @@
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 
-namespace Foundry.Application.FirstLaunch;
+namespace Foundry.Application.TeamSpace;
 
 /// <summary>
 /// What a team space's first launch shows (E5.6): whether it is still to run, the choices it recorded (absent ones are

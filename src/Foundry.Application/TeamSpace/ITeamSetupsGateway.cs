@@ -1,7 +1,7 @@
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;
 
-namespace Foundry.Application.Shared.TeamContext;
+namespace Foundry.Application.TeamSpace;
 
 /// <summary>Port: the setup of each team space.</summary>
 public interface ITeamSetupsGateway

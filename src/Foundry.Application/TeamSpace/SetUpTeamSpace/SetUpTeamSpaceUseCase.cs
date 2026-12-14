@@ -1,7 +1,7 @@
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.TeamContext;
 
-namespace Foundry.Application.FirstLaunch;
+namespace Foundry.Application.TeamSpace;
 
 /// <summary>
 /// Records the choices of the first launch in the caller's team folder (E5.6), after journaling who ran it (§11 Audit): a

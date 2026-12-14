@@ -1,4 +1,4 @@
-using Foundry.Application.FirstLaunch;
+using Foundry.Application.TeamSpace;
 using Foundry.Application.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Messages;
