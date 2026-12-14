@@ -123,11 +123,12 @@ public sealed class ArazzoExamplesSteps
         var draws = new SeededDrawSource();
         var document = new ArazzoDocument(arazzo.File, "arazzo: 1.1.0");
         var generation = new GenerateArazzoExamplesUseCase(
-            new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), contractReader),
-            settings,
-            arazzo,
-            workflowContracts,
-            contractReader,
+            new ArazzoExampleSourceReader(
+                new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), contractReader),
+                settings,
+                arazzo,
+                workflowContracts,
+                contractReader),
             new WrittenExamples(this),
             draws);
         var reading = new ReadArazzoExamplesUseCase(settings, arazzo, workflowContracts, contractReader, draws);

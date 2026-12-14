@@ -17,40 +17,27 @@ namespace Foundry.Application.Design;
 /// </summary>
 public sealed class GenerateArazzoExamplesUseCase
 {
-    private readonly IOwnedApis rights;
-    private readonly IGenerationSettings generationSettings;
-    private readonly ArazzoInputs inputs;
+    private readonly IArazzoExampleSources sources;
+    private readonly IDrawSource draws;
     private readonly ArazzoProposal proposal;
 
-    public GenerateArazzoExamplesUseCase(
-        IOwnedApis rights,
-        IGenerationSettings generationSettings,
-        IArazzoReaderGateway arazzoReader,
-        IWorkflowContractsGateway workflowContracts,
-        IContractReaderGateway contractReader,
-        IApiExamplesWriterGateway apiExamplesWriter,
-        IDrawSource draws)
+    public GenerateArazzoExamplesUseCase(IArazzoExampleSources sources, IApiExamplesWriterGateway apiExamplesWriter, IDrawSource draws)
     {
-        this.rights = rights;
-        this.generationSettings = generationSettings;
-        inputs = new ArazzoInputs(arazzoReader, workflowContracts, contractReader, draws);
+        this.sources = sources;
+        this.draws = draws;
         proposal = new ArazzoProposal(apiExamplesWriter);
     }
 
     public async ValueTask<ProposedExamples?> GenerateAsync(GenerateArazzoExamplesQuery query, CancellationToken cancellationToken)
     {
-        await rights.RequireChangeOfAsync(query.TeamSpaceId, query.Contract, cancellationToken);
-        var settings = await generationSettings.OfAsync(query.TeamSpaceId, cancellationToken);
-        var written = await inputs.ArazzoReader.ReadAsync(query.Arazzo, cancellationToken);
-        var rest = await inputs.ContractReader.ReadAsync(query.Contract, cancellationToken);
-        var workflowContract = await inputs.WorkflowContracts.ReadAsync(query.Contract, cancellationToken);
-        var completed = ArazzoCompletions.Complete(settings, written, workflowContract, rest, inputs.Draws);
+        await sources.RequireChangeOfAsync(query.TeamSpaceId, query.Contract, cancellationToken);
+        var settings = await sources.SettingsAsync(query.TeamSpaceId, cancellationToken);
+        var written = await sources.ArazzoAsync(query.Arazzo, cancellationToken);
+        var rest = await sources.ContractAsync(query.Contract, cancellationToken);
+        var workflowContract = await sources.WorkflowContractAsync(query.Contract, cancellationToken);
+        var completed = ArazzoCompletions.Complete(settings, written, workflowContract, rest, draws);
         return completed.Designed.IsEmpty() ? null : await proposal.DraftAsync(query, rest.Api, completed.Designed, cancellationToken);
     }
-
-    /// <summary>The gateways that read the document and the contract, and the draws.</summary>
-    private sealed record ArazzoInputs(
-        IArazzoReaderGateway ArazzoReader, IWorkflowContractsGateway WorkflowContracts, IContractReaderGateway ContractReader, IDrawSource Draws);
 
     /// <summary>Writes the designed examples as the draft of a proposal.</summary>
     private sealed record ArazzoProposal(IApiExamplesWriterGateway Writer)
