@@ -1,6 +1,7 @@
 using Foundry.Application.Catalogue;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design.Published;
+using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.Design;
@@ -75,7 +76,7 @@ public sealed class CatalogueSourcesAsyncTwinsTest
         Assert.Equal(ApiOwner.Common(), await owned.OfRepositoryAsync(ShopRepository, token));
     }
 
-    private static ProposedVersionSourcesReader Sources() => new(new NoPullRequests(), new NoVersions(), new NoImported(), new NoCompatibility());
+    private static ProposedVersionSourcesReader Sources() => new(new NoPullRequests(), new NoVersions(), new NoImported(), new NoCompatibility(), new NoAudits(), new NoTraffic());
 
     private sealed class NoOperationCalls : IDesignOperationTraffic
     {
@@ -119,6 +120,18 @@ public sealed class CatalogueSourcesAsyncTwinsTest
     {
         public ValueTask<CatalogueCompatibility> ClassifyAsync(string current, string proposed, CancellationToken cancellationToken) =>
             ValueTask.FromResult(new CatalogueCompatibility("diff.classifier v1", "none", current, proposed, []));
+    }
+
+    private sealed class NoAudits : ICatalogueAudits
+    {
+        public ValueTask<CatalogueAuditSummary> AuditOfAsync(ApiIdentity api, ApiOwner owner, string? auditedPrint, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(new CatalogueAuditSummary(CatalogueAuditOutcome.Unchanged, null, 0, 0, null));
+    }
+
+    private sealed class NoTraffic : ITrafficDivergencesGateway
+    {
+        public ValueTask<IReadOnlyList<CountedApiDivergences>> CountedUntilAsync(DateTimeOffset pass, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<CountedApiDivergences>>([]);
     }
 
     private sealed class Imported : IMicrocksContractsGateway

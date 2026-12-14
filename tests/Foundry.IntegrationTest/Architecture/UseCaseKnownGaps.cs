@@ -13,8 +13,6 @@ internal static class UseCaseKnownGaps
 
     public static readonly string[] OverTheParameterBound =
     [
-        "Foundry.Application.ContractAudits.AuditContractsUseCase",
-        "Foundry.Application.Design.GenerateArazzoExamplesUseCase",
         "Foundry.Application.Proposal.AcceptAutomaticallyUseCase",
         "Foundry.Application.Proposal.CancelAutomaticAcceptanceUseCase",
         "Foundry.Application.Proposal.MergeAutomaticallyUseCase",
@@ -97,11 +95,7 @@ internal static class UseCaseKnownGaps
     /// <summary>The application classes that hold a port without being a use case, a handler or a published implementation (a type name), measured.</summary>
     public static readonly string[] ClassesHoldingAPort =
     [
-        "Foundry.Application.Catalogue.RestApiIndicators",
-        "Foundry.Application.Design.AiGapFilling",
-        "Foundry.Application.Design.PathDecisionRecorder",
         "Foundry.Application.Proposal.CorrectionPreviews",
-        "Foundry.Application.Proposal.PullRequestMarkdown",
     ];
 
     /// <summary>The types of the source that wait for a task (<c>Task.Wait</c>, <c>Result</c>, a <c>GetResult</c> outside an await), measured.</summary>

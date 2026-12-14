@@ -15,18 +15,15 @@ namespace Foundry.Application.ContractAudits;
 /// unreadable in the answer; the others are audited.
 /// </summary>
 public sealed class AuditContractsUseCase(
-    ITeamContracts teamContracts,
-    IContractOutlines outlines,
-    IAuditRuleChoices choices,
+    IAuditContractsSources sources,
     TimeProvider clock,
     IContractAuditsGateway audits,
-    IOwnedAuditSources owned,
     IContractAuditLog log)
 {
     public async Task<AuditOverviewViewModel> AuditAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
-        var ruleset = (await choices.OfAsync(teamSpaceId, cancellationToken)).RulesetOf(teamSpaceId);
-        var contracts = await teamContracts.OfAsync(teamSpaceId, cancellationToken);
+        var ruleset = (await sources.RuleChoicesOfAsync(teamSpaceId, cancellationToken)).RulesetOf(teamSpaceId);
+        var contracts = await sources.ContractsOfAsync(teamSpaceId, cancellationToken);
         var now = clock.GetUtcNow();
         var unreadable = new List<string>();
         var audited = contracts.Contracts
@@ -45,7 +42,7 @@ public sealed class AuditContractsUseCase(
                     teamSpaceId, source, source == SourceKind.Git ? contracts.Repository : null, [.. audited.Where(audit => audit.Source() == source)], budget.Token);
             }
         }
-        return await OwnedAuditLists.OverviewAsync(OwnedAuditReads.Of(owned), teamSpaceId, contracts.Unreached, unreadable, cancellationToken);
+        return await OwnedAuditLists.OverviewAsync(OwnedAuditReads.Of(sources), teamSpaceId, contracts.Unreached, unreadable, cancellationToken);
     }
 
     /// <summary>The sources that answered: their audits replace the previous ones; a source that did not answer keeps its last audits.</summary>
@@ -63,7 +60,7 @@ public sealed class AuditContractsUseCase(
         try
         {
             var origin = new ContractOrigin(SourceKind.Named(contract.Source), contract.Artifact);
-            var outline = outlines.Outline(contract.Content);
+            var outline = sources.Outline(contract.Content);
             return [new ContractAudited(new ContractAudit(new AuditedContract(outline.Api, origin), ruleset.Audit(outline)), now)];
         }
 #pragma warning disable CA1031 // One contract that fails, whatever the reason, never stops the audit of the others.

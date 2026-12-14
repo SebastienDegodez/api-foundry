@@ -9,7 +9,7 @@ timeline
   title Confidence score
   section Command
     RetrieveProposal : Query, raises no event
-    RetrieveConfidenceThreshold : Query from Proposal and decision, raises no event
+    IConfidenceThresholds : Port of Proposal and decision, raises no event
   section Event
     none : the score is computed on each read
   section Read Model
@@ -48,13 +48,15 @@ Rules:
 
 ## Score each item of a proposal under review
 
-Context: Proposal and decision, reading Team context through its open host service `Foundry.Application.Shared.TeamContext`. Trigger: a person opening the proposal (Review screen, `foundry review list`).
+Context: Proposal and decision, reading the team's threshold through its port `IConfidenceThresholds`. Trigger: a person opening the proposal (Review screen, `foundry review list`).
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Query | `RetrieveProposal` | `ProposalId: ProposalId`, `TeamSpaceId: TeamSpaceId` |
-| Reads | Query (published by Team context) | `RetrieveConfidenceThreshold` | `TeamSpaceId: TeamSpaceId` → `ConfidenceThresholdSetting (Threshold: ConfidenceThreshold, Valid: yes/no)` |
+| Reads | Port (Proposal and decision) | `IConfidenceThresholds.OfAsync` | `TeamSpaceId: TeamSpaceId` → `ReviewThreshold (Value: decimal, Valid: yes/no)` |
 | Outcome | Read Model | `ProposalReview` | `Threshold: decimal`, `ThresholdInvalid: yes/no`, `Weights: AlgorithmRef` (`confidence.origins v1`), `Items[].Confidence: ConfidenceScore (Score: decimal?, Shares: list of (Kind: text, Values: count, Weight: decimal, Contribution: decimal))`, `Items[].BelowThreshold: yes/no`; the rest as in [Read a proposal for review](../proposal-review/README.md#read-a-proposal-for-review) |
+
+Production wires `IConfidenceThresholds` to `IConfidenceThresholds.Unset` (`Foundry.Infrastructure`, `ProposalServices`) today: no adapter reads `config.yaml` yet, so every item is scored against the default 0.80.
 
 Refusal: an absent proposal returns `ProposalNotFound`, as every read of a proposal; it is looked for before the threshold is read. The threshold is read from the caller's team space only (§11 Isolation).
 

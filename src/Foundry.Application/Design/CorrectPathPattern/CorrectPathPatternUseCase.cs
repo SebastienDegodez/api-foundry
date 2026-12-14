@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Domain.Design;
 
 namespace Foundry.Application.Design;
@@ -9,23 +10,18 @@ namespace Foundry.Application.Design;
 /// nothing; nor does a correction of a pattern into itself, which changes nothing. Answers nothing: the caller reads the
 /// patterns again with <see cref="ListPathPatternsUseCase"/>.
 /// </summary>
-public sealed class CorrectPathPatternUseCase
+public sealed class CorrectPathPatternUseCase(IPathPatternSources sources, IPathDecisionJournalGateway journal, TimeProvider clock)
 {
-    private readonly PathDecisionRecorder recorder;
-
-    public CorrectPathPatternUseCase(IPathPatternSources sources, IPathDecisionJournalGateway journal, TimeProvider clock)
-    {
-        recorder = new PathDecisionRecorder(sources, journal, clock);
-    }
-
     public async Task HandleAsync(CorrectPathPatternCommand command, CancellationToken cancellationToken)
     {
-        var now = await recorder.NowAsync(command.TeamSpaceId, cancellationToken);
-        var proposed = PathDecisionRecorder.Listed(now, command.Proposed.Text).Pattern;
+        var now = await PathReads.Of(sources, journal).ListedAsync(command.TeamSpaceId, cancellationToken);
+        var proposed = (now.Find(command.Proposed.Text) ?? throw new PathPatternNotFoundException(command.Proposed.Text)).Pattern;
         var correction = PathDecisions.Correction(proposed, PathPattern.Parse(command.Corrected, NamingOrigin.Person()));
         if (correction is not null)
         {
-            await recorder.RecordAsync(command.TeamSpaceId, now, correction, command.Decider, cancellationToken);
+            var decided = PathDecisions.Kept(now.Decisions.Count, correction, new PathDecisionStamp(command.Decider, clock.GetUtcNow()));
+            using WriteBudget budget = WriteBudget.After(WriteBudget.StoreWrite, cancellationToken);
+            await journal.RecordAsync(command.TeamSpaceId, decided, budget.Token);
         }
     }
 }

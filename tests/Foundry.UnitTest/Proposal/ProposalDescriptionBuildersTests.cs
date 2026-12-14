@@ -48,7 +48,7 @@ public sealed class ProposalDescriptionBuildersTests
         description.Content(Content);
         description.ApprovedPullRequestText(new PullRequestText("frozen", "as approved"));
 
-        var built = description.Build(Language.English, null!);
+        var built = description.Build(Language.English, null!, null!);
 
         Assert.Equal((new PullRequestText("frozen", "as approved"), true), (built.Text, built.Edited));
     }

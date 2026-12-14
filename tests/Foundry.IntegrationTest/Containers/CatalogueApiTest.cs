@@ -89,13 +89,12 @@ public sealed class CatalogueApiTest(SharedInfrastructure infrastructure) : ICla
         {
             await new ProjectCatalogueUseCase(
                 ownership,
-                new RestApiIndicators(
+                new ProposedVersionSourcesReader(
+                    noForge,
+                    new ContractGovernanceVersions(new ContractIdentities(shapes)),
+                    new TestDesignImportedContracts(new ImportedContractTextsOfDesign(microcksContracts)),
+                    new ContractGovernanceCompatibility(new ContractCompatibilities(shapes)),
                     new ContractGovernanceAudits(audits),
-                    new ProposedVersionSourcesReader(
-                        noForge,
-                        new ContractGovernanceVersions(new ContractIdentities(shapes)),
-                        new TestDesignImportedContracts(new ImportedContractTextsOfDesign(microcksContracts)),
-                        new ContractGovernanceCompatibility(new ContractCompatibilities(shapes))),
                     new NoTrafficCounted()),
                 store, TimeProvider.System,
                 new ProposedApisOfTeamSpaces(new ProposedApiList(new FileProposedContractStore(folder.FullName), new FileProposedContractStore(folder.FullName))))

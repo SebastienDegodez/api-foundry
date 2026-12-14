@@ -35,18 +35,19 @@ public sealed class PullRequestMarkdownTests
 
     private static readonly ProposalSubject Pastry = new(ApiIdentity.Of("API Pastry", "2.0"), new FileStem("api-pastry-2.0"));
 
-    private static readonly PullRequestMarkdown Writer =
-        new(new Wording(), new ReviewPage(new Uri("https://foundry.example/review")));
+    private static readonly Wording Words = new();
+
+    private static readonly ReviewPage Page = new(new Uri("https://foundry.example/review"));
 
     [Fact]
     public void WritesTheSummaryTheFilesThenTheChangesBySeverityEachBreakingOneLinkedToItsReview()
     {
-        PullRequestText text = Writer.Write(Proposal, new PullRequestDescription.Described(Pastry,
+        PullRequestText text = PullRequestMarkdown.Write(Proposal, new PullRequestDescription.Described(Pastry,
             ["examples/api-pastry-2.0.examples.yaml", "api-pastry-2.0.yaml"], 2,
             [
                 new PullRequestDescription.SeverityGroup(Severity.Breaking, [Key("GET /pastry/{name}", "nominal")]),
                 new PullRequestDescription.SeverityGroup(Severity.Compatible, [Key("GET /pastry", "nominal"), Key("GET /pastry", "empty")]),
-            ]), Language.English);
+            ]), Language.English, Words, Page);
 
         Assert.Equal("Examples for API Pastry 2.0", text.Title.Value);
         Assert.Equal(
@@ -103,11 +104,11 @@ public sealed class PullRequestMarkdownTests
     }
 
     private static string Title(string api) =>
-        Writer.Write(Proposal, new PullRequestDescription.Described(
-            new ProposalSubject(ApiIdentity.Of(api, "1.0"), new FileStem("api")), [], 0, []), Language.English).Title.Value;
+        PullRequestMarkdown.Write(Proposal, new PullRequestDescription.Described(
+            new ProposalSubject(ApiIdentity.Of(api, "1.0"), new FileStem("api")), [], 0, []), Language.English, Words, Page).Title.Value;
 
     private static PullRequestText Body(List<string> paths) =>
-        Writer.Write(Proposal, new PullRequestDescription.Described(Pastry, [.. paths], paths.Count, []), Language.English);
+        PullRequestMarkdown.Write(Proposal, new PullRequestDescription.Described(Pastry, [.. paths], paths.Count, []), Language.English, Words, Page);
 
     /// <summary>That many paths of 70 characters, the last one longer by that much.</summary>
     private static List<string> Paths(int longer, int count) =>

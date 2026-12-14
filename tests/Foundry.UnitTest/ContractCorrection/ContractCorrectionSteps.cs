@@ -90,15 +90,7 @@ public sealed class ContractCorrectionSteps
             new TeamDeclaredRepositories(declaredFiles),
             new TeamPrimarySources(new TeamSpacePrimarySources(new GitIsPrimary())));
         var choices = new TeamAuditRuleChoices(new TeamSpaceAuditRules(new NoAuditRuleChoices()));
-        auditContracts = new AuditContractsUseCase(
-            new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources,
-                    new TeamDeclaredContractFiles(declaredFiles), sources, sources, sources))),
-            sources,
-            choices,
-            new StoppedClock(),
-            sources,
-            owned,
-            sources);
+        auditContracts = new AuditContractsUseCase(new AuditContractSourceReader(owned, new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources, new TeamDeclaredContractFiles(declaredFiles), sources, sources, sources))), sources, choices), new StoppedClock(), sources, sources);
         var correctContract = new ContractCorrectionAnswers(
             owned,
             new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)),

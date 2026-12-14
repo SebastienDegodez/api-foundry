@@ -70,13 +70,12 @@ public sealed partial class OperationTrafficSteps
                 new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources)));
         project = new ProjectCatalogueUseCase(
             new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
-            new RestApiIndicators(
+            new ProposedVersionSourcesReader(
+                sources,
+                new ContractGovernanceVersions(new ContractIdentities(shapes)),
+                new TestDesignImportedContracts(new ImportedContractTextsOfDesign(sources)),
+                new ContractGovernanceCompatibility(new ContractCompatibilities(shapes)),
                 new ContractGovernanceAudits(audits),
-                new ProposedVersionSourcesReader(
-                    sources,
-                    new ContractGovernanceVersions(new ContractIdentities(shapes)),
-                    new TestDesignImportedContracts(new ImportedContractTextsOfDesign(sources)),
-                    new ContractGovernanceCompatibility(new ContractCompatibilities(shapes))),
                 sources),
             sources,
             passClock,

@@ -55,6 +55,7 @@ Vocabulary: Context Map (Evans, Vernon IDDD ch. 3).
   - no outgoing dependency.
 - **Downstream**: defines a port in its own `Application` (the downstream's language). The adapter in `Infrastructure` calls the upstream's published API (never one of its use cases) and **translates** into the downstream's model: this is the Anti-Corruption Layer (Evans; Vernon ch. 13).
 - Forbidden from another context: calling an upstream use case, gateway, repository, table, or `internal` type (Fowler, Integration Database).
+- A context catches only its own exceptions. The adapter that reads another context, Microcks or a repository translates their failures (a refusal, Microcks or the repository unavailable) into an exception of the downstream context. `Shared` holds no exception (being emptied: X1).
 
 ## 6. CQS across contexts
 
@@ -62,6 +63,7 @@ Vocabulary: Context Map (Evans, Vernon IDDD ch. 3).
 - **Write**: a command changes **its own** context only, and one aggregate per transaction (Vernon ch. 10). Other aggregates are referenced by identity.
 - Another context reacting: **domain event** (Vernon ch. 8, 13). The target context reacts with its own handler, eventually consistent. No direct call.
 - A command receives its identifier (the client or the API service provides the `Guid`) and returns nothing; the API service calls the command use case, then the query use case to answer. A query changes nothing.
+- No command is exempt. A scheduled pass run by a hosted worker receives a `PassId` (`Guid`) its worker creates for each pass. In the TeamSpace context the team space is the aggregate, so `TeamSpaceId` is the identifier of its own commands.
 
 ## 7. Namespaces and visibility (modular monolith, same solution)
 
@@ -93,7 +95,7 @@ Rules to maintain:
 - an Application feature uses another feature only through its `Published` namespace, or `Shared`; `Shared` may use a `Published` namespace;
 - no Infrastructure adapter depends on a `*UseCase`, except composition roots (e.g. `ProposalServices`);
 - `Published` depends only on the domain and itself, and contains no `*UseCase` and no domain entity; a published event implements `IDomainEvent` of `Foundry.SharedKernel.Events` (that interface alone: never the publisher), the one kernel besides the domain's it may reference;
-- a command handler (any public method of a use case taking one `*Command`) returns nothing (`void` or `Task`), and its command carries an identifier (`Guid` or a `*Id`, the team space alone does not count);
+- a command handler (any public method of a use case taking one `*Command`) returns nothing (`void` or `Task`), and its command carries an identifier (`Guid` or a `*Id`; in the TeamSpace context `TeamSpaceId` is that identifier, §6). Known gaps listed until K5: the architecture test still does not count `TeamSpaceId`, so the team space commands (`DiscardTeamValue`, `DiscardLearnedValue`, `SetUpTeamSpace`) stay in its list;
 - only use cases, handlers and `Published` hold a port.
 
 ATDD approach: write the use case's acceptance test first, then the code that makes it pass.

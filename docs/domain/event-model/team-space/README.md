@@ -9,7 +9,7 @@ timeline
   title Team space
   section Command
     RetrieveTeamSettings : Query, raises no event
-    RetrieveGenerationSeed : Query from Test design, raises no event
+    ITeamSpaceSettings.GenerationAsync : Query from Test design, raises no event
     GenerateExamples : refused without the team's seed
   section Event
     ProposalSubmitted : raised by Proposal (Proposal and decision)
@@ -34,16 +34,16 @@ Observed: `TeamSettings.TeamSpace`, `TeamSettings.Seed`, `TeamSettings.PrLanguag
 
 ## Give a generation its seed
 
-Context: Team context. Trigger: Test design, through the open host service `Foundry.Application.Shared.TeamContext`, before it designs examples. `GenerateExamples` now asks for the whole generation settings instead ([Give a generation its settings](../value-resolution/README.md#give-a-generation-its-settings)); this query is kept (additions only).
+Context: Team context. Trigger: Test design, through TeamSpace's published `ITeamSpaceSettings`, before it designs examples. `GenerateExamples` now asks for the whole generation settings instead ([Give a generation its settings](../value-resolution/README.md#give-a-generation-its-settings)); the seed alone is read through `ITeamSpaceSettings.GenerationAsync`, which returns the same settings.
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
-| Trigger | Query | `RetrieveGenerationSeed` | `TeamSpaceId: TeamSpaceId` |
-| Outcome | Read Model | `GenerationSeed` | `Seed: Seed` |
+| Trigger | Query | `ITeamSpaceSettings.GenerationAsync` | `TeamSpaceId: TeamSpaceId` |
+| Outcome | Read Model | `GenerationSettings` | `Seed: Seed` |
 
 Refusal: a configuration without seed returns the error result `SeedMissing` with `File: text` (`.foundry/config.yaml`) and `Key: text` (`seed`); the French message reads « graine manquante dans .foundry/config.yaml (clé « seed ») ». It changes no state and raises no event.
 
-Observed: `GenerationSeed.Seed` (the seed of `.foundry/config.yaml`); the `SeedMissing` error result, its `File` and `Key`.
+Observed: `GenerationSettings.Seed` (the seed of `.foundry/config.yaml`); the `SeedMissing` error result, its `File` and `Key`.
 
 ## Generate with the team's seed
 
