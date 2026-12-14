@@ -13,7 +13,7 @@ internal sealed class CorrectionCommand(TextWriter output, CliEnvironment enviro
 {
     public MessageBundle Messages { get; private set; } = MessageBundle.ForCommandLine(environment.Language(null));
 
-    public int Run()
+    public int Run(CancellationToken cancellation)
     {
         var contract = scan.Value(model.CorrectionContract)!;
         var language = environment.Language(scan.Value(model.Language));

@@ -23,7 +23,7 @@ internal sealed record CliRun(int ExitCode, string Output, string Errors)
     {
         using var output = new StringWriter();
         using var errors = new StringWriter();
-        var exitCode = FoundryCli.Run(arguments, output, errors, variables, workingDirectory);
+        var exitCode = FoundryCli.Run(arguments, output, errors, variables, workingDirectory, CancellationToken.None);
         return new CliRun(exitCode, output.ToString(), errors.ToString());
     }
 

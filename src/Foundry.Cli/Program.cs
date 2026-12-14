@@ -6,13 +6,28 @@ namespace Foundry.Cli;
 /// <summary>Command line entry point for pipelines (<c>foundry audit</c>; the other commands arrive with their stories).</summary>
 public static class Program
 {
-    public static int Main(string[] args)
+    public static async Task<int> Main(string[] args)
     {
         // The report is UTF-8 whatever the locale of the pipeline's shell.
         var utf8 = new UTF8Encoding(false);
         using var output = new StreamWriter(Console.OpenStandardOutput(), utf8) { AutoFlush = true };
         using var errors = new StreamWriter(Console.OpenStandardError(), utf8) { AutoFlush = true };
-        return FoundryCli.Run(args, output, errors, Variables(), Directory.GetCurrentDirectory());
+        // Ctrl+C cancels the token of the run instead of killing the process: the run ends with its interrupted exit code.
+        using var interrupt = new CancellationTokenSource();
+        ConsoleCancelEventHandler cancel = (_, press) =>
+        {
+            press.Cancel = true;
+            interrupt.Cancel();
+        };
+        Console.CancelKeyPress += cancel;
+        try
+        {
+            return await Task.Run(() => FoundryCli.Run(args, output, errors, Variables(), Directory.GetCurrentDirectory(), interrupt.Token));
+        }
+        finally
+        {
+            Console.CancelKeyPress -= cancel;
+        }
     }
 
     private static Dictionary<string, string> Variables() =>

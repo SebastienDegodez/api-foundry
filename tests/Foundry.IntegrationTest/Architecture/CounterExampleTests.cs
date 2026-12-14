@@ -178,6 +178,7 @@ public sealed class CounterExampleTests
     [InlineData("BlockingInsideAnAsyncMethod")]
     [InlineData("ResultReader")]
     [InlineData("WaitingReader")]
+    [InlineData("WaitingEntry")]
     public void Blocking_rule_fails_on_a_class_that_waits_for_a_task(string type) =>
         Assert.Contains(Fixtures + ".Application.Waiting." + type, Rules.TypesBlockingOnATask(Application));
 

@@ -537,6 +537,12 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.Waiting
     {
         public void Read() => System.Threading.Tasks.Task.CompletedTask.Wait();
     }
+
+    /// <summary>Counter-example: a static method that waits in its source; only the compiler's <c>&lt;Main&gt;</c> wrapper is exempt.</summary>
+    internal sealed class WaitingEntry
+    {
+        public static int Run(string[] arguments) => System.Threading.Tasks.Task.FromResult(arguments.Length).GetAwaiter().GetResult();
+    }
 }
 
 namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.Reading

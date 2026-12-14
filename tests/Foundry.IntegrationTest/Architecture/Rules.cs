@@ -646,7 +646,8 @@ internal static class Rules
     /// <c>Task.WaitAll</c>, <c>Task.WaitAny</c>, the <c>Result</c> of a task, or a <c>GetResult</c> of an awaiter that no
     /// <c>await</c> pays for (see <see cref="WaitsForATask"/>). Read from the IL, a property named <c>Result</c> is no false
     /// positive. Not scanned: the top-level statements of a <c>Program</c> (global namespace, outside the layer) and the
-    /// compiler-generated types, whose names start with <c>&lt;</c>.
+    /// compiler-generated types, whose names start with <c>&lt;</c>. Nor the compiler's entry wrapper of an async <c>Main</c>
+    /// (see <see cref="IsEntryPointWrapper"/>).
     /// </summary>
     public static string[] TypesBlockingOnATask(Layer layer, params string[] knownGaps) =>
     [
@@ -666,7 +667,7 @@ internal static class Rules
     /// </summary>
     private static bool WaitsForATask(TypeDefinition type)
     {
-        var calls = type.Methods.Where(method => method.HasBody)
+        var calls = type.Methods.Where(method => method.HasBody && !IsEntryPointWrapper(method))
             .SelectMany(method => method.Body.Instructions)
             .Select(instruction => instruction.Operand)
             .OfType<MethodReference>()
@@ -688,6 +689,13 @@ internal static class Rules
             .GroupBy(AwaiterOf)
             .Any(group => group.Count() > checks.GetValueOrDefault(group.Key));
     }
+
+    /// <summary>
+    /// The entry wrapper the compiler generates for a <c>Main</c> that returns a task: the process waits there for the task
+    /// <c>Main</c> returns, which is the one wait it must make. The name <c>&lt;Main&gt;</c> is no identifier of the source, so
+    /// no wait written in the source is spared.
+    /// </summary>
+    private static bool IsEntryPointWrapper(MethodDefinition method) => method.Name == "<Main>" && method.IsStatic;
 
     /// <summary>The awaiter type a call is made on, without the arity of its generic definition.</summary>
     private static string AwaiterOf(MethodReference call) => Unarity(call.DeclaringType.GetElementType().FullName);
