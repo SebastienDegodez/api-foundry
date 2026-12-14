@@ -46,33 +46,9 @@ public sealed class FileCatalogueStore : ICatalogueStoreGateway
         this.clock = clock ?? TimeProvider.System;
     }
 
-    public void Write(InternalCatalogue catalogue)
-    {
-        ArgumentNullException.ThrowIfNull(catalogue);
-        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        var gate = StoreFiles.InProcess(file);
-        gate.Wait();
-        try
-        {
-            StoreFiles.RefuseLinks(file);
-            StoreFiles.Replace(file, JsonSerializer.SerializeToUtf8Bytes(StoredCatalogue.Of(catalogue), StoredCatalogueJson.Default.StoredCatalogue));
-            kept = null;
-        }
-        finally
-        {
-            gate.Release();
-        }
-    }
-
-    public InternalCatalogue? Read()
-    {
-        StoreFiles.RefuseLinks(file);
-        return Kept() ?? ReadAgain();
-    }
-
     /// <summary>
-    /// The async twin of <see cref="Write"/>: the same document under the same gate of the process, which is awaited rather
-    /// than blocked on, and written with the asynchronous streams.
+    /// Replaces the internal view with the one this pass read: the same document under the same gate of the process, which
+    /// is awaited rather than blocked on, and written with the asynchronous streams.
     /// </summary>
     public async Task WriteAsync(InternalCatalogue catalogue, CancellationToken cancellationToken)
     {
@@ -92,7 +68,7 @@ public sealed class FileCatalogueStore : ICatalogueStoreGateway
         }
     }
 
-    /// <summary>The async twin of <see cref="Read"/>: the same copy in memory, the file read without blocking.</summary>
+    /// <summary>The internal view of the last pass: the copy in memory while it is current, the file read without blocking otherwise; none before the first pass.</summary>
     public async Task<InternalCatalogue?> ReadAsync(CancellationToken cancellationToken)
     {
         StoreFiles.RefuseLinks(file);
@@ -109,25 +85,9 @@ public sealed class FileCatalogueStore : ICatalogueStoreGateway
     }
 
     /// <summary>
-    /// Reads the file under the lock of the process, unless a reading that held the lock meanwhile kept it, and keeps what
-    /// it read when it could read it.
+    /// Reads the file under the lock of the process, awaited rather than blocked on, unless a reading that held the lock
+    /// meanwhile kept it, and keeps what it read when it could read it.
     /// </summary>
-    private InternalCatalogue? ReadAgain()
-    {
-        var gate = StoreFiles.InProcess(file);
-        gate.Wait();
-        try
-        {
-            StoreFiles.RefuseLinks(file);
-            return Kept() ?? ReadAndKeep();
-        }
-        finally
-        {
-            gate.Release();
-        }
-    }
-
-    /// <summary>The async twin of <see cref="ReadAgain"/>: the same lock of the process, awaited rather than blocked on.</summary>
     private async Task<InternalCatalogue?> ReadAgainAsync(CancellationToken cancellationToken)
     {
         var gate = StoreFiles.InProcess(file);
@@ -152,32 +112,8 @@ public sealed class FileCatalogueStore : ICatalogueStoreGateway
         return catalogue;
     }
 
-    private InternalCatalogue? ReadAndKeep()
-    {
-        var readAt = clock.GetTimestamp();
-        var fingerprint = DocumentFingerprint.Of(file);
-        var catalogue = fingerprint is null ? null : Parsed(file);
-        kept = fingerprint is not null && catalogue is not null ? new KeptDocument(fingerprint, catalogue, readAt) : null;
-        return catalogue;
-    }
-
-    private InternalCatalogue? Parsed(string document)
-    {
-        try
-        {
-            return JsonSerializer.Deserialize(File.ReadAllBytes(document), StoredCatalogueJson.Default.StoredCatalogue)?.Catalogue();
-        }
-        catch (Exception unreadable) when (!StoreFiles.IsFatal(unreadable))
-        {
-            // Stryker disable once String : log text; the call itself is the tested "skipped and told" contract
-            skipped($"Ignored the unreadable catalogue {document}: {unreadable.Message}");
-            return null;
-        }
-    }
-
     /// <summary>
-    /// The async twin of <see cref="Parsed"/>: the same document, read without blocking. A cancellation is not an unreadable
-    /// document: it goes up to the caller.
+    /// The document, read without blocking. A cancellation is not an unreadable document: it goes up to the caller.
     /// </summary>
     private async Task<InternalCatalogue?> ParsedAsync(string document, CancellationToken cancellationToken)
     {

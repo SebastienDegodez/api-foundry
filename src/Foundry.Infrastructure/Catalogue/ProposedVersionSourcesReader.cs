@@ -16,37 +16,24 @@ internal sealed class ProposedVersionSourcesReader(
     IImportedContracts imported,
     IContractCompatibility compatibility) : IProposedVersionSources
 {
-    public IReadOnlyList<OpenPullRequest> OpenOn(RepositoryName repository) => pullRequests.OpenOn(repository);
-
-    public IReadOnlyList<PullRequestContract> ContractsOf(RepositoryName repository, OpenPullRequest pullRequest) =>
-        pullRequests.ContractsOf(repository, pullRequest);
-
-    public PullRequestOutcome? OutcomeOf(RepositoryName repository, int number) => pullRequests.OutcomeOf(repository, number);
-
-    public ProposedVersionIdentity? Identify(string content) => versions.Identify(content);
-
-    public ContractDocument InForce(ApiIdentity api) => imported.InForce(api);
-
-    public CatalogueCompatibility Classify(string current, string proposed) => compatibility.Classify(current, proposed);
-
-    // The twins answer what the sync members answer, in the thread of the caller: the read underneath is still that of its
-    // sync port, which the adapter never awaits (an adapter never blocks on a task).
+    // The reads answer in the thread of the caller: the read underneath is that of a synchronous published or downstream
+    // port, which the adapter never awaits (an adapter never blocks on a task).
 
     public ValueTask<IReadOnlyList<OpenPullRequest>> OpenOnAsync(RepositoryName repository, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(OpenOn(repository));
+        ValueTask.FromResult(pullRequests.OpenOn(repository));
 
     public ValueTask<IReadOnlyList<PullRequestContract>> ContractsOfAsync(RepositoryName repository, OpenPullRequest pullRequest, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(ContractsOf(repository, pullRequest));
+        ValueTask.FromResult(pullRequests.ContractsOf(repository, pullRequest));
 
     public ValueTask<PullRequestOutcome?> OutcomeOfAsync(RepositoryName repository, int number, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(OutcomeOf(repository, number));
+        ValueTask.FromResult(pullRequests.OutcomeOf(repository, number));
 
     public ValueTask<ProposedVersionIdentity?> IdentifyAsync(string content, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(Identify(content));
+        ValueTask.FromResult(versions.Identify(content));
 
     public ValueTask<ContractDocument> InForceAsync(ApiIdentity api, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(InForce(api));
+        ValueTask.FromResult(imported.InForce(api));
 
     public ValueTask<CatalogueCompatibility> ClassifyAsync(string current, string proposed, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(Classify(current, proposed));
+        ValueTask.FromResult(compatibility.Classify(current, proposed));
 }

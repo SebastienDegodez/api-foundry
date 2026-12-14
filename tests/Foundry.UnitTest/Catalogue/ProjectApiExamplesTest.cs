@@ -20,21 +20,21 @@ public sealed class ProjectApiExamplesTest
     {
         await new ProjectApiExamplesUseCase(catalogue, new MergedExamples([Example("2.3.0")])).HandleAsync(new ProjectApiExamplesCommand(), TestContext.Current.CancellationToken);
 
-        Assert.Null(catalogue.Read());
+        Assert.Null(await catalogue.ReadAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
     public async Task An_entry_keeps_only_the_examples_of_its_version_in_force_and_the_instant_of_the_pass()
     {
-        catalogue.Write(InternalCatalogue.Of(
+        await catalogue.WriteAsync(InternalCatalogue.Of(
         [
             new CatalogueEntry(new ServedApi(ApiIdentity.Of("acme-payments", "2.3.0"), ApiProtocol.Rest),
                 new ApiImport(ApiOwner.Common(), new ImportDate(null))),
-        ], PassedAt));
+        ], PassedAt), TestContext.Current.CancellationToken);
 
         await new ProjectApiExamplesUseCase(catalogue, new MergedExamples([Example("2.3.0"), Example("2.2.0")])).HandleAsync(new ProjectApiExamplesCommand(), TestContext.Current.CancellationToken);
 
-        var kept = catalogue.Read();
+        var kept = (await catalogue.ReadAsync(TestContext.Current.CancellationToken));
         Assert.Equal(PassedAt, kept?.ProjectedAt);
         Assert.Equal(["2.3.0"], Assert.Single(kept!.Entries).Examples.All.Select(example => example.Example.Name));
     }
@@ -45,8 +45,6 @@ public sealed class ProjectApiExamplesTest
 
     private sealed class MergedExamples(IReadOnlyList<MergedApiExample> merged) : IMergedExamplesGateway
     {
-        public IReadOnlyList<MergedApiExample> Merged() => merged;
-
-        public ValueTask<IReadOnlyList<MergedApiExample>> MergedAsync(CancellationToken cancellationToken) => ValueTask.FromResult(Merged());
+        public ValueTask<IReadOnlyList<MergedApiExample>> MergedAsync(CancellationToken cancellationToken) => ValueTask.FromResult(merged);
     }
 }

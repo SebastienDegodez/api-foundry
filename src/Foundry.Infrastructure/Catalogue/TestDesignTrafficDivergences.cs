@@ -12,13 +12,11 @@ namespace Foundry.Infrastructure.Catalogue;
 /// </summary>
 internal sealed class TestDesignTrafficDivergences(IDesignApiDivergenceCounts counts, StalenessThreshold threshold) : ITrafficDivergencesGateway
 {
-    public IReadOnlyList<CountedApiDivergences> CountedUntil(DateTimeOffset pass) =>
-    [
-        .. counts.CountSince(threshold.StartOfWindowEndingAt(pass))
-            .Select(counted => new CountedApiDivergences(counted.Api, counted.Breaking, counted.NonBreaking, counted.Accepted, counted.LastHour)),
-    ];
-
     /// <summary>Pure: the published query is read in memory, nothing is awaited.</summary>
     public ValueTask<IReadOnlyList<CountedApiDivergences>> CountedUntilAsync(DateTimeOffset pass, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(CountedUntil(pass));
+        ValueTask.FromResult<IReadOnlyList<CountedApiDivergences>>(
+        [
+            .. counts.CountSince(threshold.StartOfWindowEndingAt(pass))
+                .Select(counted => new CountedApiDivergences(counted.Api, counted.Breaking, counted.NonBreaking, counted.Accepted, counted.LastHour)),
+        ]);
 }

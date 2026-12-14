@@ -10,8 +10,8 @@ using Foundry.Infrastructure.Catalogue;
 namespace Foundry.UnitTest.Catalogue;
 
 /// <summary>
-/// The async twins of the adapters that translate a published query read in memory: each answers what its sync member answers,
-/// with nothing awaited.
+/// The async members of the adapters that translate a published query read in memory: each answers what the published query
+/// answers, with nothing awaited.
 /// </summary>
 public sealed class PureCatalogueGatewaysAsyncTest
 {
@@ -22,7 +22,7 @@ public sealed class PureCatalogueGatewaysAsyncTest
     {
         var gateway = new ProposalMergedExamples(new NoMergedExamples());
 
-        Assert.Equal(gateway.Merged(), await gateway.MergedAsync(TestContext.Current.CancellationToken));
+        Assert.Empty(await gateway.MergedAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -30,7 +30,7 @@ public sealed class PureCatalogueGatewaysAsyncTest
     {
         var gateway = new ProposedApisOfTeamSpaces(new NoProposedApiList());
 
-        Assert.Equal(gateway.Proposed(), await gateway.ProposedAsync(TestContext.Current.CancellationToken));
+        Assert.Empty(await gateway.ProposedAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -39,7 +39,7 @@ public sealed class PureCatalogueGatewaysAsyncTest
         var gateway = new TestDesignTrafficDivergences(new NoDivergenceCounts(), new StalenessThreshold(TimeSpan.FromDays(7)));
         var pass = new DateTimeOffset(2026, 12, 9, 10, 20, 0, TimeSpan.Zero);
 
-        Assert.Equal(gateway.CountedUntil(pass), await gateway.CountedUntilAsync(pass, TestContext.Current.CancellationToken));
+        Assert.Empty(await gateway.CountedUntilAsync(pass, TestContext.Current.CancellationToken));
     }
 
     [Fact]

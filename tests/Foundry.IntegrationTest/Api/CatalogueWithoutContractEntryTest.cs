@@ -29,6 +29,7 @@ public sealed class CatalogueWithoutContractEntryTest
     public async Task The_state_of_the_contract_keeps_the_APIs_without_contract_or_those_whose_proposed_contract_is_under_way(string filters, string[] listed)
     {
         using var host = new CatalogueHost();
+        await host.SeedAsync(TestContext.Current.CancellationToken);
         using var client = host.CreateClient();
 
         using var response = await Get(client, Catalogue + filters);
@@ -41,6 +42,7 @@ public sealed class CatalogueWithoutContractEntryTest
     public async Task Each_card_carries_the_dated_review_of_its_proposed_contract_and_none_for_an_API_with_a_contract()
     {
         using var host = new CatalogueHost();
+        await host.SeedAsync(TestContext.Current.CancellationToken);
         using var client = host.CreateClient();
 
         using var response = await Get(client, Catalogue);
@@ -55,6 +57,7 @@ public sealed class CatalogueWithoutContractEntryTest
     public async Task A_state_the_catalogue_does_not_offer_is_refused_400()
     {
         using var host = new CatalogueHost();
+        await host.SeedAsync(TestContext.Current.CancellationToken);
         using var client = host.CreateClient();
 
         using var response = await Get(client, Catalogue + "?state=rejected");
@@ -66,6 +69,7 @@ public sealed class CatalogueWithoutContractEntryTest
     public async Task The_page_of_a_proposed_contract_shows_its_version_owner_review_and_shape_and_is_empty_for_an_API_with_a_contract()
     {
         using var host = new CatalogueHost();
+        await host.SeedAsync(TestContext.Current.CancellationToken);
         using var client = host.CreateClient();
 
         using var proposed = await Get(client, "/api/portal/apis/loyalty-points/proposed-contract");
@@ -95,14 +99,14 @@ public sealed class CatalogueWithoutContractEntryTest
     {
         private readonly DirectoryInfo decisions = Directory.CreateTempSubdirectory("foundry-catalogue-without-contract-");
 
-        public CatalogueHost()
+        public async Task SeedAsync(CancellationToken cancellationToken)
         {
-            new FileCatalogueStore(decisions.FullName).Write(InternalCatalogue.Of(CatalogueEntries.Of(
+            await new FileCatalogueStore(decisions.FullName).WriteAsync(InternalCatalogue.Of(CatalogueEntries.Of(
             [
                 new CatalogueEntry(new ServedApi(ApiIdentity.Of("acme-payments", "2.3.0"), ApiProtocol.Rest), new ApiImport(ApiOwner.Of([new TeamSpaceId("payments-team")]), new ImportDate(null))),
                 WithoutContract("label-printer", "labelling-team", ProposalReviewState.Rejected, RejectedAt),
                 WithoutContract("loyalty-points", "loyalty-team", ProposalReviewState.InReview, null),
-            ], []), new CataloguePass(LastPass, VersionComparisons.None)));
+            ], []), new CataloguePass(LastPass, VersionComparisons.None)), cancellationToken);
         }
 
         protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>

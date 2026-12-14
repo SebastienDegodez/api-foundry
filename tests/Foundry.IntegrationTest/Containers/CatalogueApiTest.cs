@@ -169,9 +169,7 @@ public sealed class CatalogueApiTest(SharedInfrastructure infrastructure) : ICla
     /// <summary>No traffic counted: this test reads the APIs of the catalogue, not their divergences.</summary>
     private sealed class NoTrafficCounted : ITrafficDivergencesGateway
     {
-        public IReadOnlyList<CountedApiDivergences> CountedUntil(DateTimeOffset pass) => [];
-
         public ValueTask<IReadOnlyList<CountedApiDivergences>> CountedUntilAsync(DateTimeOffset pass, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(CountedUntil(pass));
+            ValueTask.FromResult<IReadOnlyList<CountedApiDivergences>>([]);
     }
 }

@@ -177,10 +177,10 @@ public sealed class CatalogueSearchSteps
 
     /// <summary>The page of an API is addressed by its name alone: the result names the API the catalogue kept, and no operation.</summary>
     [Then(@"^le résultat mène à la page de l'API (\S+)$")]
-    public void TheResultLeadsToThePageOfTheApi(string name)
+    public async Task TheResultLeadsToThePageOfTheApi(string name)
     {
         var api = Assert.Single(Found().Results, result => result.Kind == CatalogueSearchResultKind.Api && result.Api.Name.Value == name);
-        Assert.Equal((api.Api, (string?)null), (Kept(name).Api.Identity, api.Operation));
+        Assert.Equal((api.Api, (string?)null), ((await Kept(name)).Api.Identity, api.Operation));
     }
 
     [Then(@"^parmi les résultats, exactement deux sont de type champ : (\S+) dans (\S+) et \S+ dans (\S+), chacun nommant son API (\S+)$")]
@@ -197,15 +197,15 @@ public sealed class CatalogueSearchSteps
     /// force of its API and an operation the projection kept for it, which holds the field found.
     /// </summary>
     [Then("^chaque résultat mène à la page de son opération$")]
-    public void EachResultLeadsToThePageOfItsOperation()
+    public async Task EachResultLeadsToThePageOfItsOperation()
     {
         Assert.NotEmpty(Found().Results);
-        Assert.All(Found().Results, result =>
+        foreach (var result in Found().Results)
         {
-            Assert.Equal(Kept(result.Api.Name.Value).Api.Identity, result.Api);
-            var operation = Assert.Single(sources.Read(result.Api)?.Operations ?? [], described => described.Name == result.Operation);
+            Assert.Equal((await Kept(result.Api.Name.Value)).Api.Identity, result.Api);
+            var operation = Assert.Single((await sources.ReadAsync(result.Api, TestContext.Current.CancellationToken))?.Operations ?? [], described => described.Name == result.Operation);
             Assert.Contains(result.Field, operation.Fields.Select(field => field.Name));
-        });
+        }
     }
 
     [Then(@"^les opérations trouvées sont « (.*) » et les champs trouvés « (.*) »$")]
@@ -260,7 +260,7 @@ public sealed class CatalogueSearchSteps
         var term = Assert.Single(dictionaries.Values.SelectMany(terms => terms));
         Assert.Equal(JsonSerializer.Serialize(unknown), JsonSerializer.Serialize(answered));
         Assert.DoesNotContain(term, JsonSerializer.Serialize(answered), StringComparison.Ordinal);
-        Assert.NotEmpty(sources.Read()?.Entries ?? throw new InvalidOperationException("no pass kept the catalogue"));
+        Assert.NotEmpty((await sources.ReadAsync(TestContext.Current.CancellationToken))?.Entries ?? throw new InvalidOperationException("no pass kept the catalogue"));
     }
 
     [Then(@"^(\S+) ressort, dans (\S+) (\S+)$")]
@@ -307,8 +307,8 @@ public sealed class CatalogueSearchSteps
     }
 
     /// <summary>The entry of this name in the catalogue the last pass kept.</summary>
-    private CatalogueEntry Kept(string name) =>
-        sources.Read()?.Entries.Named(new ApiName(name)) ?? throw new InvalidOperationException(name + " is not in the catalogue");
+    private async Task<CatalogueEntry> Kept(string name) =>
+        (await sources.ReadAsync(TestContext.Current.CancellationToken))?.Entries.Named(new ApiName(name)) ?? throw new InvalidOperationException(name + " is not in the catalogue");
 
     private CatalogueSearchViewModel Found() => found ?? throw new InvalidOperationException("Karim searched nothing");
 

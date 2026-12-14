@@ -23,12 +23,12 @@ public sealed class SearchCatalogueIndexTest
     public async Task An_API_whose_operations_were_not_kept_yet_when_the_index_was_built_is_found_once_they_are()
     {
         var search = new SearchCatalogueUseCase(catalogue, operations);
-        catalogue.Write(InternalCatalogue.Of([Entry(Payments)], Pass));
+        await catalogue.WriteAsync(InternalCatalogue.Of([Entry(Payments)], Pass), TestContext.Current.CancellationToken);
 
         Assert.Equal([CatalogueSearchResultKind.Api], (await search.HandleAsync(new SearchCatalogueQuery("acme"), TestContext.Current.CancellationToken)).Results.Select(result => result.Kind));
         Assert.Empty((await search.HandleAsync(new SearchCatalogueQuery("split"), TestContext.Current.CancellationToken)).Results);
 
-        operations.Write(Payments, Described("refunds.split", "refundId"), new OperationsTraffic(Pass, []));
+        await operations.WriteAsync(Payments, Described("refunds.split", "refundId"), new OperationsTraffic(Pass, []), TestContext.Current.CancellationToken);
 
         Assert.Equal(
             [(CatalogueSearchResultKind.Operation, "refunds.split", (string?)null)],
@@ -39,14 +39,14 @@ public sealed class SearchCatalogueIndexTest
     public async Task The_index_of_a_pass_is_built_once_while_its_APIs_have_their_operations()
     {
         var search = new SearchCatalogueUseCase(catalogue, operations);
-        catalogue.Write(InternalCatalogue.Of([Entry(Payments)], Pass));
-        operations.Write(Payments, Described("refunds.split", "refundId"), new OperationsTraffic(Pass, []));
+        await catalogue.WriteAsync(InternalCatalogue.Of([Entry(Payments)], Pass), TestContext.Current.CancellationToken);
+        await operations.WriteAsync(Payments, Described("refunds.split", "refundId"), new OperationsTraffic(Pass, []), TestContext.Current.CancellationToken);
 
         await search.HandleAsync(new SearchCatalogueQuery("refunds"), TestContext.Current.CancellationToken);
         await search.HandleAsync(new SearchCatalogueQuery("refundId"), TestContext.Current.CancellationToken);
 
         Assert.Equal(1, operations.Reads);
-        catalogue.Write(InternalCatalogue.Of([Entry(Payments)], Pass.AddMinutes(10)));
+        await catalogue.WriteAsync(InternalCatalogue.Of([Entry(Payments)], Pass.AddMinutes(10)), TestContext.Current.CancellationToken);
         Assert.Single((await search.HandleAsync(new SearchCatalogueQuery("split"), TestContext.Current.CancellationToken)).Results);
         Assert.Equal(2, operations.Reads);
     }
@@ -56,9 +56,9 @@ public sealed class SearchCatalogueIndexTest
     {
         var search = new SearchCatalogueUseCase(catalogue, operations);
         var proposal = new ContractProposal(new Foundry.Domain.Catalogue.ProposalReview(ProposalReviewState.InReview, new ReviewDates(Pass, null)), new ProposedShape([]));
-        catalogue.Write(InternalCatalogue.Of(
+        await catalogue.WriteAsync(InternalCatalogue.Of(
             CatalogueEntries.Of([CatalogueEntry.WithoutContract(new ServedApi(ApiIdentity.Of("label-printer", "0.1.0"), ApiProtocol.Rest), ApiOwner.Common(), proposal)], []),
-            new CataloguePass(Pass, VersionComparisons.None)));
+            new CataloguePass(Pass, VersionComparisons.None)), TestContext.Current.CancellationToken);
 
         Assert.Equal("label-printer", Assert.Single((await search.HandleAsync(new SearchCatalogueQuery("label"), TestContext.Current.CancellationToken)).Results).Api.Name.Value);
         Assert.Single((await search.HandleAsync(new SearchCatalogueQuery("printer"), TestContext.Current.CancellationToken)).Results);
@@ -70,7 +70,7 @@ public sealed class SearchCatalogueIndexTest
     [InlineData(" -/. ")]
     public async Task A_text_of_no_word_finds_nothing_and_reads_nothing(string text)
     {
-        catalogue.Write(InternalCatalogue.Of([Entry(Payments)], Pass));
+        await catalogue.WriteAsync(InternalCatalogue.Of([Entry(Payments)], Pass), TestContext.Current.CancellationToken);
 
         Assert.Same(CatalogueSearchViewModel.None, await new SearchCatalogueUseCase(catalogue, operations).HandleAsync(new SearchCatalogueQuery(text), TestContext.Current.CancellationToken));
         Assert.Equal(0, operations.Reads);
@@ -97,24 +97,18 @@ public sealed class SearchCatalogueIndexTest
 
         public int Reads { get; private set; }
 
-        public void Write(ApiIdentity api, CatalogueOperationDescription operations, OperationsTraffic traffic) => kept[api] = operations;
-
-        public CatalogueOperationDescription? Read(ApiIdentity api)
-        {
-            Reads++;
-            return kept.GetValueOrDefault(api);
-        }
-
-        public OperationsTraffic? TrafficOf(ApiIdentity api) => null;
-
         public Task WriteAsync(ApiIdentity api, CatalogueOperationDescription operations, OperationsTraffic traffic, CancellationToken cancellationToken)
         {
-            Write(api, operations, traffic);
+            kept[api] = operations;
             return Task.CompletedTask;
         }
 
-        public Task<CatalogueOperationDescription?> ReadAsync(ApiIdentity api, CancellationToken cancellationToken) => Task.FromResult(Read(api));
+        public Task<CatalogueOperationDescription?> ReadAsync(ApiIdentity api, CancellationToken cancellationToken)
+        {
+            Reads++;
+            return Task.FromResult(kept.GetValueOrDefault(api));
+        }
 
-        public Task<OperationsTraffic?> TrafficOfAsync(ApiIdentity api, CancellationToken cancellationToken) => Task.FromResult(TrafficOf(api));
+        public Task<OperationsTraffic?> TrafficOfAsync(ApiIdentity api, CancellationToken cancellationToken) => Task.FromResult<OperationsTraffic?>(null);
     }
 }
