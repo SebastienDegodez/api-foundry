@@ -122,6 +122,43 @@ public abstract class TeamContextAndAiStoresContractTests : IDisposable
     }
 
     [Fact]
+    public async Task The_async_twins_keep_and_read_the_AI_calls_as_the_sync_ones()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var first = Call("POST /refunds", AiCallReason.UnwrittenGaps);
+        var again = Call("POST /refunds", AiCallReason.RequestedRegeneration);
+        clock.Set(Noon.AddMinutes(-10));
+        Assert.True(await Start().Usage.RecordAsync(Payments, Call("GET /refunds", AiCallReason.UnwrittenGaps), token));
+        clock.Set(Noon);
+        Assert.True(await Start().Usage.RecordAsync(Payments, first, token));
+        Assert.True(await Start().Usage.RecordAsync(Claims, Call("POST /claims", AiCallReason.UnwrittenGaps), token));
+        clock.Set(Noon.AddMinutes(5));
+        Assert.True(Start().Usage.Record(Payments, again));
+
+        var read = new List<AiCallEntry>();
+        Assert.True(await Start().Usage.ReadAsync(Payments, Noon, read.Add, token));
+
+        Assert.Equal([new AiCallEntry(Payments, Noon, first), new AiCallEntry(Payments, Noon.AddMinutes(5), again)], read);
+        Assert.Equal([Claims, Payments], await Start().Usage.TeamSpacesAsync(token));
+    }
+
+    [Fact]
+    public async Task The_async_twins_keep_and_read_the_AI_outputs_and_concurrent_changes_lose_none()
+    {
+        var token = TestContext.Current.CancellationToken;
+        await Start().Outputs.UpdateAsync(Payments, OpenAi, AcmePayments, _ => Outputs(("POST /refunds", "25.00")), token);
+        await Start().Outputs.UpdateAsync(Claims, OpenAi, AcmePayments, _ => Outputs(("POST /refunds", "40.00")), token);
+
+        await Task.WhenAll(Enumerable.Range(0, 8).Select(index => Start().Outputs.UpdateAsync(Payments, OpenAi, AcmePayments, current =>
+            new WrittenAiOutputs([.. current.Operations, .. Outputs(("GET /refunds/" + index.ToString(CultureInfo.InvariantCulture), "1")).Operations]), token).AsTask()));
+        await Start().Outputs.UpdateAsync(Payments, OpenAi, AcmePayments, _ => Outputs(("POST /refunds", "\"" + new string('x', 16 * 1024 * 1024) + "\"")), token);
+
+        Assert.Equal(9, (await Start().Outputs.WrittenAsync(Payments, OpenAi, AcmePayments, token)).Operations.Count);
+        Assert.Equal(["POST /refunds request.body.amount 40.00"], Answers(await Start().Outputs.WrittenAsync(Claims, OpenAi, AcmePayments, token)));
+        Assert.Empty((await Start().Outputs.WrittenAsync(new TeamSpaceId("orders-team"), OpenAi, AcmePayments, token)).Operations);
+    }
+
+    [Fact]
     public void The_AI_outputs_of_each_team_space_provider_and_API_version_are_read_after_a_restart()
     {
         Start().Outputs.Update(Payments, OpenAi, AcmePayments, _ => Outputs(("POST /refunds", "25.00")));

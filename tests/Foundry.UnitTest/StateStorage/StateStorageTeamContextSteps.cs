@@ -48,18 +48,18 @@ public sealed partial class StateStorageSteps
     }
 
     [Given("^Inès qui écarte pour de bon " + Learned + " le " + Date + " à " + Time + "$")]
-    public void InesDiscardsForGood(string field, string value, string date, string time)
+    public async Task InesDiscardsForGood(string field, string value, string date, string time)
     {
         clock.Set(At(date, time));
         var context = StartTeamContext(settings);
-        new DiscardLearnedValueUseCase(context.Memory, context.Folder).Handle(new DiscardLearnedValueCommand(team, field, value, Ines.Name));
+        await new DiscardLearnedValueUseCase(context.Memory, context.Folder).HandleAsync(new DiscardLearnedValueCommand(team, field, value, Ines.Name), CancellationToken.None);
     }
 
     [Then("^la mémoire de ([a-z-]+) propose " + Learned + " et plus " + Learned + "$")]
-    public void TheMemoryProposesOnly(string teamSpace, string field, string value, string discardedField, string discardedValue)
+    public async Task TheMemoryProposesOnly(string teamSpace, string field, string value, string discardedField, string discardedValue)
     {
         var context = StartTeamContext(settings);
-        var proposed = new RetrieveTeamMemoryUseCase(context.Memory, context.Folder).Handle(new RetrieveTeamMemoryQuery(new TeamSpaceId(teamSpace))).Proposed;
+        var proposed = (await new RetrieveTeamMemoryUseCase(context.Memory, context.Folder).HandleAsync(new RetrieveTeamMemoryQuery(new TeamSpaceId(teamSpace)), CancellationToken.None)).Proposed;
 
         Assert.Equal([field + " = " + value], proposed.Select(shown => shown.Field + " = " + shown.Value));
         Assert.DoesNotContain(discardedField + " = " + discardedValue, proposed.Select(shown => shown.Field + " = " + shown.Value));
@@ -71,7 +71,7 @@ public sealed partial class StateStorageSteps
 
     [Given(Prefix + Learned + " confirmée par (\\S+) dans ([0-9]+) propositions le " + Date + " à " + Time + ", " + Learned
         + " confirmée dans ([0-9]+) propositions puis écartée pour de bon par (\\S+) le " + Date + " à " + Time + "$")]
-    public void TheSameMemory(string teamSpace, string fileMode, string sqliteMode, string field, string value, string confirmer, int proposals,
+    public async Task TheSameMemory(string teamSpace, string fileMode, string sqliteMode, string field, string value, string confirmer, int proposals,
         string confirmedDate, string confirmedTime, string discardedField, string discardedValue, int discardedProposals, string discarder,
         string discardedDate, string discardedTime)
     {
@@ -81,8 +81,8 @@ public sealed partial class StateStorageSteps
             Confirm(context.Memory, field, value, confirmer, proposals);
             Confirm(context.Memory, discardedField, discardedValue, confirmer, discardedProposals);
             clock.Set(At(discardedDate, discardedTime));
-            new DiscardLearnedValueUseCase(context.Memory, context.Folder)
-                .Handle(new DiscardLearnedValueCommand(team, discardedField, discardedValue, discarder));
+            await new DiscardLearnedValueUseCase(context.Memory, context.Folder)
+                .HandleAsync(new DiscardLearnedValueCommand(team, discardedField, discardedValue, discarder), CancellationToken.None);
         }
     }
 
@@ -113,11 +113,11 @@ public sealed partial class StateStorageSteps
     }
 
     [When(@"^on lit (la mémoire|l'usage de l'IA|les sorties de l'IA) de ([a-z-]+) en mode « (file) » puis en mode « (sqlite) »$")]
-    public void TheContextIsReadInBothModes(string state, string teamSpace, string fileMode, string sqliteMode)
+    public async Task TheContextIsReadInBothModes(string state, string teamSpace, string fileMode, string sqliteMode)
     {
         var read = new TeamSpaceId(teamSpace);
-        readings = [ContextReadingOf(state, StartTeamContext(contextModes[fileMode]), read), ContextReadingOf(state, StartTeamContext(contextModes[sqliteMode]), read)];
-        nothing = ContextReadingOf(state, StartTeamContext(SettingsOf(fileMode, database: null, decisions: FreshDirectory())), read);
+        readings = [await ContextReadingOfAsync(state, StartTeamContext(contextModes[fileMode]), read), await ContextReadingOfAsync(state, StartTeamContext(contextModes[sqliteMode]), read)];
+        nothing = await ContextReadingOfAsync(state, StartTeamContext(SettingsOf(fileMode, database: null, decisions: FreshDirectory())), read);
     }
 
     /// <summary>A start in the file mode, then a start in the sqlite mode on a new database.</summary>
@@ -150,9 +150,9 @@ public sealed partial class StateStorageSteps
     private string FreshDirectory() => Path.Combine(folder, "decisions-" + Guid.NewGuid().ToString("N"));
 
     /// <summary>What the team space reads of that state: through its use case, or as the generation reads the AI outputs.</summary>
-    private static string ContextReadingOf(string state, TeamContextAndAi context, TeamSpaceId teamSpace) => state switch
+    private static async Task<string> ContextReadingOfAsync(string state, TeamContextAndAi context, TeamSpaceId teamSpace) => state switch
     {
-        "la mémoire" => JsonSerializer.Serialize(new RetrieveTeamMemoryUseCase(context.Memory, context.Folder).Handle(new RetrieveTeamMemoryQuery(teamSpace)))
+        "la mémoire" => JsonSerializer.Serialize(await new RetrieveTeamMemoryUseCase(context.Memory, context.Folder).HandleAsync(new RetrieveTeamMemoryQuery(teamSpace), CancellationToken.None))
             + "\ndiscarded " + string.Join(", ", context.Memory.Memory(teamSpace).Discarded().Select(value => value.Field.Name + " = " + value.Value.Text)),
         "l'usage de l'IA" => JsonSerializer.Serialize(new ListAiUsageUseCase(context.Usage).List(new ListAiUsageQuery(UsageSince))),
         _ => string.Join('\n', context.Outputs.Written(teamSpace, OpenAi, ApiIdentity.Of("acme-payments", "2.3.0")).Operations.SelectMany(operation =>
