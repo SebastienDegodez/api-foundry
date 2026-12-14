@@ -8,7 +8,6 @@
 using System.Globalization;
 using System.Text.Json;
 using Foundry.Application.Design;
-using Foundry.Application.Shared.TeamContext;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
