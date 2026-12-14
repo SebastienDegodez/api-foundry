@@ -8,14 +8,16 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Infrastructure.Design;
 
 /// <summary>
-/// Forwarding adapter of the one sources port of the example proposals, <see cref="IExampleGenerationSources"/>: it serves
-/// the generation reads and the ownership reads it holds, and decides nothing.
+/// Forwarding adapter of the one sources port of the example proposals, <see cref="IScenarioExampleSources"/> (which is also
+/// the <see cref="IExampleGenerationSources"/> of the contract and imported API proposals): it serves the generation reads,
+/// the ownership reads and the scenario link reads it holds, and decides nothing.
 /// </summary>
-internal sealed class ExampleGenerationSourceReader(IExampleGenerationReads reads, IExampleOwnershipReads ownership) : IExampleGenerationSources
+internal sealed class ExampleGenerationSourceReader(IExampleGenerationReads reads, IExampleOwnershipReads ownership, IScenarioLinkSources scenarios)
+    : IScenarioExampleSources
 {
     public GenerationSettings Settings(TeamSpaceId teamSpaceId) => reads.Settings(teamSpaceId);
 
-    public RestContract ReadContract(ContractDocument document) => reads.ReadContract(document);
+    public RestContract Read(ContractDocument document) => reads.Read(document);
 
     public IDrawSource Draws() => reads.Draws();
 
@@ -32,4 +34,8 @@ internal sealed class ExampleGenerationSourceReader(IExampleGenerationReads read
     public IRepositoryContractsGateway Repositories() => ownership.Repositories();
 
     public IMicrocksContractsGateway Microcks() => ownership.Microcks();
+
+    public ScenarioMappings Mappings(TeamSpaceId teamSpaceId) => scenarios.Mappings(teamSpaceId);
+
+    public IReadOnlyList<Scenario> Read(FeatureDocument feature) => scenarios.Read(feature);
 }

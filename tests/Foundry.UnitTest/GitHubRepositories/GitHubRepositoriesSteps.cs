@@ -93,7 +93,8 @@ public sealed class GitHubRepositoriesSteps
         var repositoryGeneration = new ExampleGenerationSourceReader(
             new ExampleGenerationReads(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())), contractReader,
                 new DisplayNameWriter(), new SeededDrawSource(), AlgorithmCatalog.Of([])),
-            new ExampleOwnershipReads(new OwnedApis(microcks, repositoryOwners, contractReader), repositoryOwners, access, repositories, microcks));
+            new ExampleOwnershipReads(new OwnedApis(microcks, repositoryOwners, contractReader), repositoryOwners, access, repositories, microcks),
+            new UnreadScenarioLinks());
         proposeRepositoryExamples = new ProposeRepositoryContractExamplesUseCase(repositoryGeneration, new NoExampleGapFilling(),
             new ProposalSubmissions(submitProposal));
         teamFolder.Configure(Payments, "4211");

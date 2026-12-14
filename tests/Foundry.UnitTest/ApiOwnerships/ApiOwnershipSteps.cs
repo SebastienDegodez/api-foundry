@@ -72,20 +72,20 @@ public sealed partial class ApiOwnershipSteps
         var generation = new ExampleGenerationSourceReader(
             new ExampleGenerationReads(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())), contractReader,
                 new ExamplesNamedAfterTheApi(), new SeededDrawSource(), AlgorithmCatalog.Of([])),
-            new ExampleOwnershipReads(ownership, repositoryOwners, new UnreadTeamRepositoryReads(), new UnreadRepositoryContracts(), sources));
+            new ExampleOwnershipReads(ownership, repositoryOwners, new UnreadTeamRepositoryReads(), new UnreadRepositoryContracts(), sources),
+            new UnreadScenarioLinks());
         var submissions = new ProposalSubmissions(new SubmitProposalUseCase(proposals));
         proposeExamples = new ProposeImportedApiExamplesUseCase(generation, new NoExampleGapFilling(), submissions);
         rights = ownership;
         proposeFileExamples = new ProposeContractExamplesUseCase(generation, new NoExampleGapFilling(), submissions);
-        proposeScenarioExamples = new ProposeScenarioExamplesUseCase(
-            rights,
-            new GenerateExamplesFromScenariosUseCase(
-                new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
-                contractReader,
-                new ScenarioLinkSourcesReader(new TeamGherkinMappings(new TeamSpaceMappings(new NoMappings(), new NoTeamTrafficMappings())), new NoScenarioRead()),
-                new ExamplesNamedAfterTheApi(),
-                new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
-                new SeededDrawSource()));
+        proposeScenarioExamples = ScenarioExampleProposals.Of(
+            new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
+            contractReader,
+            new ScenarioLinkSourcesReader(new TeamGherkinMappings(new TeamSpaceMappings(new NoMappings(), new NoTeamTrafficMappings())), new NoScenarioRead()),
+            new ExamplesNamedAfterTheApi(),
+            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
+            new SeededDrawSource(),
+            rights);
         listAudits = new ListContractAuditsUseCase(owned);
         auditContracts = new AuditContractsUseCase(
             new DesignTeamContracts(new TeamContractsOfDesign(new TeamContractSourcesReader(ownership, sources,

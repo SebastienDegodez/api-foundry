@@ -1,3 +1,4 @@
+using Foundry.Application.Design;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Design;
@@ -34,4 +35,28 @@ internal sealed class UnreadMicrocks : IMicrocksContractsGateway
     public IReadOnlyList<ImportedApi> ServedApis() => throw new InvalidOperationException("not read on this path");
 
     public ContractDocument? ContractOf(ApiIdentity api) => throw new InvalidOperationException("not read on this path");
+}
+
+/// <summary>The scenario links of a proposal that is not a scenario one: its generation never reads a feature file.</summary>
+internal sealed class UnreadScenarioLinks : IScenarioLinkSources
+{
+    public ScenarioMappings Mappings(TeamSpaceId teamSpaceId) => throw new InvalidOperationException("not read on this path");
+
+    public IReadOnlyList<Scenario> Read(FeatureDocument feature) => throw new InvalidOperationException("not read on this path");
+}
+
+/// <summary>The API ownership of a scenario with no owner to check: every team may change every API.</summary>
+internal sealed class AdmittingOwnedApis : IOwnedApis
+{
+    public IReadOnlyList<OwnedApi> Imported() => [];
+
+    public IReadOnlyList<OwnedApi> Served() => [];
+
+    public ApiOwner OfImported(ApiIdentity api) => ApiOwner.Common();
+
+    public ApiOwner OfRepository(RepositoryName repository) => ApiOwner.Common();
+
+    public void RequireChangeOf(TeamSpaceId teamSpaceId, ContractDocument contract)
+    {
+    }
 }

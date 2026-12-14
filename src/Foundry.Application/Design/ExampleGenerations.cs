@@ -21,7 +21,7 @@ internal static class ExampleGenerations
     internal static void Generate(GenerateExamplesCommand command, IExampleGenerationReads reads, IExampleGapFilling gaps, IProposalSubmissions submissions)
     {
         var settings = reads.Settings(command.TeamSpaceId);
-        var contract = reads.ReadContract(command.Contract);
+        var contract = reads.Read(command.Contract);
         var api = contract.Api;
         var draws = reads.Draws();
         var dictionaries = TeamDictionaryDrafts.Dictionaries(settings, draws);

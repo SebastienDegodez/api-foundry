@@ -19,7 +19,7 @@ public sealed class ExampleGenerationReads(
 {
     public GenerationSettings Settings(TeamSpaceId teamSpaceId) => settings.Of(teamSpaceId);
 
-    public RestContract ReadContract(ContractDocument document) => contractReader.Read(document);
+    public RestContract Read(ContractDocument document) => contractReader.Read(document);
 
     public IDrawSource Draws() => draws;
 

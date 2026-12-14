@@ -203,14 +203,15 @@ public static class ProposalServices
             provider.GetRequiredService<IOwnedApis>(), provider.GetRequiredService<Foundry.Application.Shared.Design.IRepositoryOwners>(),
             provider.GetRequiredService<ITeamRepositoryReads>(), provider.GetRequiredService<IRepositoryContractsGateway>(),
             provider.GetRequiredService<IMicrocksContractsGateway>()));
-        services.TryAddSingleton<IExampleGenerationSources>(provider => new ExampleGenerationSourceReader(
-            provider.GetRequiredService<IExampleGenerationReads>(), provider.GetRequiredService<IExampleOwnershipReads>()));
+        services.TryAddSingleton<IScenarioLinkSources, ScenarioLinkSourcesReader>();
+        services.TryAddSingleton<IScenarioExampleSources>(provider => new ExampleGenerationSourceReader(
+            provider.GetRequiredService<IExampleGenerationReads>(), provider.GetRequiredService<IExampleOwnershipReads>(),
+            provider.GetRequiredService<IScenarioLinkSources>()));
+        services.TryAddSingleton<IExampleGenerationSources>(provider => provider.GetRequiredService<IScenarioExampleSources>());
         services.TryAddSingleton<IExampleGapFilling>(provider => ExampleGapFillings.WithAi(
             provider.GetRequiredService<IAiChoices>(), provider.GetRequiredService<IAiEngineGateway>(),
             provider.GetRequiredService<IAiUsageJournalGateway>(), provider.GetRequiredService<ITeamSkills>(),
             provider.GetRequiredService<IAiOutputsGateway>(), provider.GetRequiredService<IGapFillingLog>()));
-        services.TryAddSingleton<IScenarioLinkSources, ScenarioLinkSourcesReader>();
-        services.TryAddSingleton<GenerateExamplesFromScenariosUseCase>();
         services.TryAddSingleton<ProposeContractExamplesUseCase>();
         services.TryAddSingleton<ProposeScenarioExamplesUseCase>();
         services.TryAddSingleton<ProposeRepositoryContractExamplesUseCase>();

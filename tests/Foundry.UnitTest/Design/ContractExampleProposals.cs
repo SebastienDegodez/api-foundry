@@ -30,22 +30,7 @@ internal static class ContractExampleProposals
         new(new ExampleGenerationSourceReader(
                 new ExampleGenerationReads(settings, contractReader, writer, draws, catalog),
                 new ExampleOwnershipReads(new AdmittingOwnedApis(), new UnreadRepositoryOwners(), new UnreadTeamRepositoryReads(),
-                new UnreadRepositoryContracts(), new UnreadMicrocks())),
+                new UnreadRepositoryContracts(), new UnreadMicrocks()),
+                new UnreadScenarioLinks()),
             gaps, submissions);
-
-    /// <summary>The API ownership of a scenario with no owner to check: every team may change every API.</summary>
-    private sealed class AdmittingOwnedApis : IOwnedApis
-    {
-        public IReadOnlyList<OwnedApi> Imported() => [];
-
-        public IReadOnlyList<OwnedApi> Served() => [];
-
-        public ApiOwner OfImported(ApiIdentity api) => ApiOwner.Common();
-
-        public ApiOwner OfRepository(RepositoryName repository) => ApiOwner.Common();
-
-        public void RequireChangeOf(TeamSpaceId teamSpaceId, ContractDocument contract)
-        {
-        }
-    }
 }

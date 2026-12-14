@@ -50,15 +50,14 @@ public sealed class GenerateScenariosSteps
             new PreparedScenarios(scenarios));
         check = new CheckScenarioFileUseCase(contractReader, scenarioLinks);
         var microcks = new InMemorySources();
-        propose = new ProposeScenarioExamplesUseCase(
-            new OwnedApis(microcks, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(microcks)), contractReader),
-            new GenerateExamplesFromScenariosUseCase(
-                new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
-                contractReader,
-                scenarioLinks,
-                new ApiDisplayNameWriter(),
-                new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
-                new SeededDrawSource()));
+        propose = ScenarioExampleProposals.Of(
+            new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
+            contractReader,
+            scenarioLinks,
+            new ApiDisplayNameWriter(),
+            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
+            new SeededDrawSource(),
+            new OwnedApis(microcks, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(microcks)), contractReader));
     }
 
     [Given(@"^l'équipe de Lina a la graine (\d+)$")]

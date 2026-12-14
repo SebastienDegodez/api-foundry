@@ -39,7 +39,6 @@ internal sealed class GenerationPipeline
         var generation = new ExampleGenerationReads(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, teamFolder)), contractReader,
             new YamlApiExamplesWriter(), new DigestDrawSource(), AlgorithmCatalog.Of(new RegisteredAlgorithmDeclarations().Declared()));
         run = new RunPipelineGenerationUseCase(
-            contractReader,
             generation,
             proposals,
             new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
