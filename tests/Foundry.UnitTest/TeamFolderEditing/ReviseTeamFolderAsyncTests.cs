@@ -88,6 +88,8 @@ public sealed class ReviseTeamFolderAsyncTests
 
         Assert.Equal("null", (await Assert.ThrowsAsync<DictionaryNotFoundException>(
             () => TeamFolderRevisions.DictionaryValueAsync(reads, Team, null, "SHIPPED", token).AsTask())).Name);
+        Assert.Equal(" ", (await Assert.ThrowsAsync<DictionaryNotFoundException>(
+            () => TeamFolderRevisions.DictionaryValueAsync(reads, Team, " ", "SHIPPED", token).AsTask())).Name);
         await Assert.ThrowsAsync<DictionaryNotFoundException>(
             () => TeamFolderRevisions.DictionaryValueAsync(reads, Team, "other.csv", "SHIPPED", token).AsTask());
         await Assert.ThrowsAsync<DictionaryNotReadableException>(
