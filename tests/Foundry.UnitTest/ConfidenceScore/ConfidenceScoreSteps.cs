@@ -151,6 +151,9 @@ public sealed class ConfidenceScoreSteps
             var read = setting(teamSpaceId);
             return new ReviewThreshold(read.Threshold.Value, read.Valid);
         }
+
+        public ValueTask<ReviewThreshold> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Of(teamSpaceId));
     }
 
     private sealed class NoFindings : IValueConformance
@@ -166,17 +169,35 @@ public sealed class ConfidenceScoreSteps
     /// <summary>The <c>config.yaml</c> texts of the team folders, by team space.</summary>
     private sealed class ConfigurationTexts(Dictionary<TeamSpaceId, string> texts) : ITeamFolderFilesGateway
     {
+        public ValueTask<string?> DictionaryTextAsync(TeamSpaceId teamSpaceId, DictionaryName dictionary, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(DictionaryText(teamSpaceId, dictionary));
+
         public string? DictionaryText(TeamSpaceId teamSpaceId, DictionaryName dictionary) => null;
+
+        public ValueTask<string?> ConfigurationTextOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(ConfigurationTextOf(teamSpaceId));
 
         public string? ConfigurationTextOf(TeamSpaceId teamSpaceId) =>
             ConfigurationUnreadable(teamSpaceId) ? null : texts.GetValueOrDefault(teamSpaceId);
 
+        public ValueTask<bool> ConfigurationUnreadableAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(ConfigurationUnreadable(teamSpaceId));
+
         public bool ConfigurationUnreadable(TeamSpaceId teamSpaceId) => texts.GetValueOrDefault(teamSpaceId) == Unreadable;
+
+        public ValueTask<TeamDictionary> ReadDictionaryAsync(DictionaryName dictionary, string text, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(ReadDictionary(dictionary, text));
 
         public TeamDictionary ReadDictionary(DictionaryName dictionary, string text) =>
             throw new NotSupportedException("no dictionary is read to score a review");
 
+        public ValueTask<string?> MemoryTextAsync(TeamSpaceId teamSpaceId, DictionaryName file, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(MemoryText(teamSpaceId, file));
+
         public string? MemoryText(TeamSpaceId teamSpaceId, DictionaryName file) => null;
+
+        public ValueTask<ConfiguredSettings> ReadConfigurationAsync(string text, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(ReadConfiguration(text));
 
         public ConfiguredSettings ReadConfiguration(string text) => ConfiguredSettings.Unread();
     }

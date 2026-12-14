@@ -27,6 +27,21 @@ internal class InMemorySources :
     IContractAuditLog,
     ITeamAuditRulesGateway
 {
+    public ValueTask<ContractDocument?> ContractAtAsync(ContractLocation location, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<ContractDocument?>(ContractAt(location));
+
+    public ValueTask<ContractDocument?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<ContractDocument?>(ContractOf(api));
+
+    public ValueTask<RepositoryFiles?> FilesOnAsync(RepositoryBranch branch, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<RepositoryFiles?>(FilesOn(branch));
+
+    public ValueTask<IReadOnlyList<ImportedApi>> ImportedApisAsync(CancellationToken cancellationToken) =>
+        ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
+
+    public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
+        ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ServedApis());
+
     public static readonly DateTimeOffset Now = DateTimeOffset.Parse("2026-12-03T14:02:00Z", System.Globalization.CultureInfo.InvariantCulture);
 
     private const string Broken = "openapi: 3.0.3 # broken";
@@ -95,6 +110,9 @@ internal class InMemorySources :
         rules[teamSpaceId] = new AuditRuleChoices(version, [.. chosen.Sets, set], chosen.Levels);
     }
 
+    public ValueTask<AuditRuleChoices?> ReadAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Read(teamSpaceId));
+
     public AuditRuleChoices? Read(TeamSpaceId teamSpaceId) => rules.GetValueOrDefault(teamSpaceId);
 
     public void Unbind(TeamSpaceId teamSpaceId) => bindings.Remove(teamSpaceId);
@@ -152,6 +170,16 @@ internal class InMemorySources :
     public TeamSetup? Setup(TeamSpaceId teamSpaceId) => setups.GetValueOrDefault(teamSpaceId);
 
     public void Record(TeamSpaceId teamSpaceId, TeamSetup setup) => setups[teamSpaceId] = setup;
+
+    public ValueTask<SetupState> StateAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult(State(teamSpaceId));
+
+    public ValueTask<TeamSetup?> SetupAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult(Setup(teamSpaceId));
+
+    public ValueTask RecordAsync(TeamSpaceId teamSpaceId, TeamSetup setup, CancellationToken cancellationToken)
+    {
+        Record(teamSpaceId, setup);
+        return ValueTask.CompletedTask;
+    }
 
     public BoundRepositories RepositoriesOf(TeamSpaceId teamSpaceId) => new(bindings.GetValueOrDefault(teamSpaceId) ?? []);
 

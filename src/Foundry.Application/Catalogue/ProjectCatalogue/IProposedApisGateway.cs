@@ -7,5 +7,5 @@ namespace Foundry.Application.Catalogue;
 /// </summary>
 public interface IProposedApisGateway
 {
-    IReadOnlyList<ProposedApiRecord> Proposed();
+    ValueTask<IReadOnlyList<ProposedApiRecord>> ProposedAsync(CancellationToken cancellationToken);
 }

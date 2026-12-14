@@ -68,6 +68,15 @@ public sealed class AuditImportedContractFailuresTest
     /// <summary>Microcks and the audit rules of payments-team, one of them failing as asked; a readable contract otherwise.</summary>
     private sealed class FailingSources(Failure failure) : IMicrocksContractsGateway, ITeamAuditRulesGateway
     {
+        public ValueTask<ContractDocument?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<ContractDocument?>(ContractOf(api));
+
+        public ValueTask<IReadOnlyList<ImportedApi>> ImportedApisAsync(CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
+
+        public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ServedApis());
+
         /// <summary>The readable contract of acme-payments Microcks holds.</summary>
         public const string Contract = """
             openapi: 3.0.3
@@ -89,6 +98,9 @@ public sealed class AuditImportedContractFailuresTest
             Failure.NotOpenApi => throw new ContractNotSupportedException("acme-payments.proto"),
             _ => new ContractDocument("acme-payments.yaml", Contract),
         };
+
+        public ValueTask<AuditRuleChoices?> ReadAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Read(teamSpaceId));
 
         public AuditRuleChoices? Read(TeamSpaceId teamSpaceId) => failure switch
         {

@@ -34,22 +34,48 @@ public sealed class FileMicrocksReadings : IMicrocksReadingStoreGateway
 
     public void Write(TeamSpaceId teamSpaceId, MicrocksReading reading)
     {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        ArgumentNullException.ThrowIfNull(reading);
-        var file = FileOf(teamSpaceId);
-        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        var file = Prepared(teamSpaceId, reading);
         var gate = StoreFiles.InProcess(file);
         gate.Wait();
         try
         {
             StoreFiles.RefuseLinks(file);
-            StoreFiles.Replace(file, JsonSerializer.SerializeToUtf8Bytes(StoredReading.Of(reading), StoredReadingJson.Default.StoredReading));
+            StoreFiles.Replace(file, Document(reading));
         }
         finally
         {
             gate.Release();
         }
     }
+
+    public async ValueTask WriteAsync(TeamSpaceId teamSpaceId, MicrocksReading reading, CancellationToken cancellationToken)
+    {
+        var file = Prepared(teamSpaceId, reading);
+        var gate = StoreFiles.InProcess(file);
+        await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            StoreFiles.RefuseLinks(file);
+            await StoreFiles.ReplaceAsync(file, Document(reading), cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    /// <summary>The file of the team space's reading, for the synchronous and the asynchronous writes; its folder exists.</summary>
+    private string Prepared(TeamSpaceId teamSpaceId, MicrocksReading reading)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        ArgumentNullException.ThrowIfNull(reading);
+        var file = FileOf(teamSpaceId);
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        return file;
+    }
+
+    private static byte[] Document(MicrocksReading reading) =>
+        JsonSerializer.SerializeToUtf8Bytes(StoredReading.Of(reading), StoredReadingJson.Default.StoredReading);
 
     public MicrocksReading? Read(TeamSpaceId teamSpaceId)
     {
@@ -67,19 +93,56 @@ public sealed class FileMicrocksReadings : IMicrocksReadingStoreGateway
 
             try
             {
-                return JsonSerializer.Deserialize(File.ReadAllBytes(file), StoredReadingJson.Default.StoredReading)?.Reading();
+                return Recalled(File.ReadAllBytes(file));
             }
             catch (Exception unreadable) when (!StoreFiles.IsFatal(unreadable))
             {
-                // Stryker disable once String : log text; the call itself is the tested "skipped and told" contract
-                skipped(Printable.Of($"Ignored the unreadable reading of Microcks {file}: {unreadable.Message}"));
-                return null;
+                return Ignored(file, unreadable);
             }
         }
         finally
         {
             gate.Release();
         }
+    }
+
+    public async ValueTask<MicrocksReading?> ReadAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        var file = FileOf(teamSpaceId);
+        var gate = StoreFiles.InProcess(file);
+        await gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            StoreFiles.RefuseLinks(file);
+            if (!File.Exists(file))
+            {
+                return null;
+            }
+
+            try
+            {
+                return Recalled(await File.ReadAllBytesAsync(file, cancellationToken).ConfigureAwait(false));
+            }
+            catch (Exception unreadable) when (!StoreFiles.IsFatal(unreadable) && unreadable is not OperationCanceledException)
+            {
+                return Ignored(file, unreadable);
+            }
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    private static MicrocksReading? Recalled(byte[] document) =>
+        JsonSerializer.Deserialize(document, StoredReadingJson.Default.StoredReading)?.Reading();
+
+    private MicrocksReading? Ignored(string file, Exception unreadable)
+    {
+        // Stryker disable once String : log text; the call itself is the tested "skipped and told" contract
+        skipped(Printable.Of($"Ignored the unreadable reading of Microcks {file}: {unreadable.Message}"));
+        return null;
     }
 
     private string FileOf(TeamSpaceId teamSpaceId) => Path.Combine(directory, teamSpaceId.Value, FileName);

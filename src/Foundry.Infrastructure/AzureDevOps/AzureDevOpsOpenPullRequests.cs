@@ -25,6 +25,8 @@ internal sealed class AzureDevOpsOpenPullRequests(AzureDevOpsApi api) : IReposit
     /// <summary>The most pull requests, and files of one, read from one answer.</summary>
     public const int PageSize = 100;
 
+    private const string PullRequestsSegment = "/pullrequests/";
+
     private static readonly string[] ContractExtensions = [".yaml", ".yml", ".json"];
 
     public IReadOnlyList<OpenPullRequest> OpenOn(RepositoryName repository) =>
@@ -34,13 +36,39 @@ internal sealed class AzureDevOpsOpenPullRequests(AzureDevOpsApi api) : IReposit
         Read<IReadOnlyList<PullRequestContract>>(repository, [], azure => Contracts(azure, pullRequest));
 
     public PullRequestOutcome? OutcomeOf(RepositoryName repository, int number) =>
-        Read(repository, null, azure => Outcome(api.Get(azure.Path() + "/pullrequests/" + Number(number))));
+        Read(repository, null, azure => Outcome(api.Get(azure.Path() + PullRequestsSegment + Number(number))));
+
+    public async ValueTask<IReadOnlyList<OpenPullRequest>> OpenOnAsync(RepositoryName repository, CancellationToken cancellationToken) =>
+        await ReadAsync<IReadOnlyList<OpenPullRequest>>(repository, [], azure => OpenAsync(azure, cancellationToken)).ConfigureAwait(false);
+
+    public async ValueTask<IReadOnlyList<PullRequestContract>> ContractsOfAsync(
+        RepositoryName repository,
+        OpenPullRequest pullRequest,
+        CancellationToken cancellationToken) =>
+        await ReadAsync<IReadOnlyList<PullRequestContract>>(repository, [], azure => ContractsAsync(azure, pullRequest, cancellationToken)).ConfigureAwait(false);
+
+    public async ValueTask<PullRequestOutcome?> OutcomeOfAsync(RepositoryName repository, int number, CancellationToken cancellationToken) =>
+        await ReadAsync<PullRequestOutcome?>(repository, null, async azure =>
+            Outcome(await api.GetAsync(azure.Path() + PullRequestsSegment + Number(number), cancellationToken).ConfigureAwait(false))).ConfigureAwait(false);
 
     private static T Read<T>(RepositoryName repository, T none, Func<AzureDevOpsRepository, T> read)
     {
         try
         {
             return AzureDevOpsRepository.Of(repository) is { } azure ? read(azure) : none;
+        }
+        catch (AzureDevOpsUnreachableException unreachable)
+        {
+            throw new RepositoryUnavailableException(Forge.AzureDevOps, unreachable);
+        }
+    }
+
+    /// <summary>The asynchronous form of <see cref="Read{T}"/>: the same repository, read without blocking.</summary>
+    private static async Task<T> ReadAsync<T>(RepositoryName repository, T none, Func<AzureDevOpsRepository, Task<T>> read)
+    {
+        try
+        {
+            return AzureDevOpsRepository.Of(repository) is { } azure ? await read(azure).ConfigureAwait(false) : none;
         }
         catch (AzureDevOpsUnreachableException unreachable)
         {
@@ -55,8 +83,27 @@ internal sealed class AzureDevOpsOpenPullRequests(AzureDevOpsApi api) : IReposit
         {
             return [];
         }
-        var web = found.SucceededBody().Path("webUrl").AsText(string.Empty);
-        return [.. api.Get(repository.Path() + "/pullrequests?searchCriteria.status=active&$top=" + Number(PageSize)).SucceededBody().Path("value").Elements()
+        return OpenedOf(found.SucceededBody(), api.Get(OpenListPath(repository)).SucceededBody());
+    }
+
+    private async Task<IReadOnlyList<OpenPullRequest>> OpenAsync(AzureDevOpsRepository repository, CancellationToken cancellation)
+    {
+        var found = await api.GetAsync(repository.Path(), cancellation).ConfigureAwait(false);
+        if (found.Is(404))
+        {
+            return [];
+        }
+        var project = found.SucceededBody();
+        return OpenedOf(project, (await api.GetAsync(OpenListPath(repository), cancellation).ConfigureAwait(false)).SucceededBody());
+    }
+
+    private static string OpenListPath(AzureDevOpsRepository repository) =>
+        repository.Path() + "/pullrequests?searchCriteria.status=active&$top=" + Number(PageSize);
+
+    private static IReadOnlyList<OpenPullRequest> OpenedOf(JsonTree project, JsonTree listing)
+    {
+        var web = project.Path("webUrl").AsText(string.Empty);
+        return [.. listing.Path("value").Elements()
             .Take(PageSize)
             .Select(pullRequest => Listed(web, pullRequest))
             .OfType<OpenPullRequest>()];
@@ -75,27 +122,67 @@ internal sealed class AzureDevOpsOpenPullRequests(AzureDevOpsApi api) : IReposit
 
     private IReadOnlyList<PullRequestContract> Contracts(AzureDevOpsRepository repository, OpenPullRequest pullRequest)
     {
-        var pullRequestPath = repository.Path() + "/pullrequests/" + Number(pullRequest.Number);
-        var iterations = api.Get(pullRequestPath + "/iterations").SucceededBody().Path("value").Elements()
-            .Select(iteration => iteration.Path("id").AsLong(0)).ToList();
+        var pullRequestPath = repository.Path() + PullRequestsSegment + Number(pullRequest.Number);
+        var iterations = IterationsOf(api.Get(pullRequestPath + "/iterations").SucceededBody());
         if (iterations.Count == 0)
         {
             return [];
         }
-        var changes = api.Get(pullRequestPath + "/iterations/" + iterations.Max().ToString(CultureInfo.InvariantCulture) + "/changes?$top=" + Number(PageSize));
-        return [.. changes.SucceededBody().Path("changeEntries").Elements()
-            .Take(PageSize)
-            .Where(change => !change.Path("changeType").AsText(string.Empty).Contains("delete", StringComparison.OrdinalIgnoreCase))
-            .Select(change => change.Path("item").Path("path").AsText(string.Empty))
-            .Where(IsContract)
+        var changes = api.Get(ChangesPath(pullRequestPath, iterations));
+        return [.. ChangedContractPaths(changes.SucceededBody())
             .Select(path => Contract(repository, path, pullRequest.Head))
             .OfType<PullRequestContract>()];
     }
 
-    private PullRequestContract? Contract(AzureDevOpsRepository repository, string path, string head)
+    private async Task<IReadOnlyList<PullRequestContract>> ContractsAsync(
+        AzureDevOpsRepository repository,
+        OpenPullRequest pullRequest,
+        CancellationToken cancellation)
     {
-        var file = api.Get(repository.Path() + "/items?path=" + Uri.EscapeDataString(path)
-            + "&versionDescriptor.versionType=commit&versionDescriptor.version=" + Uri.EscapeDataString(head) + "&includeContent=true");
+        var pullRequestPath = repository.Path() + PullRequestsSegment + Number(pullRequest.Number);
+        var iterations = IterationsOf((await api.GetAsync(pullRequestPath + "/iterations", cancellation).ConfigureAwait(false)).SucceededBody());
+        if (iterations.Count == 0)
+        {
+            return [];
+        }
+        var changes = await api.GetAsync(ChangesPath(pullRequestPath, iterations), cancellation).ConfigureAwait(false);
+        var contracts = new List<PullRequestContract>();
+        foreach (var path in ChangedContractPaths(changes.SucceededBody()))
+        {
+            if (await ContractAsync(repository, path, pullRequest.Head, cancellation).ConfigureAwait(false) is { } contract)
+            {
+                contracts.Add(contract);
+            }
+        }
+        return contracts;
+    }
+
+    private static List<long> IterationsOf(JsonTree iterations) =>
+        [.. iterations.Path("value").Elements().Select(iteration => iteration.Path("id").AsLong(0))];
+
+    private static string ChangesPath(string pullRequestPath, List<long> iterations) =>
+        pullRequestPath + "/iterations/" + iterations.Max().ToString(CultureInfo.InvariantCulture) + "/changes?$top=" + Number(PageSize);
+
+    /// <summary>The contract paths one listing of changes names, the deleted ones left out.</summary>
+    private static List<string> ChangedContractPaths(JsonTree changes) =>
+        [.. changes.Path("changeEntries").Elements()
+            .Take(PageSize)
+            .Where(change => !change.Path("changeType").AsText(string.Empty).Contains("delete", StringComparison.OrdinalIgnoreCase))
+            .Select(change => change.Path("item").Path("path").AsText(string.Empty))
+            .Where(IsContract)];
+
+    private PullRequestContract? Contract(AzureDevOpsRepository repository, string path, string head) =>
+        ContractOf(path, api.Get(ItemPath(repository, path, head)));
+
+    private async Task<PullRequestContract?> ContractAsync(AzureDevOpsRepository repository, string path, string head, CancellationToken cancellation) =>
+        ContractOf(path, await api.GetAsync(ItemPath(repository, path, head), cancellation).ConfigureAwait(false));
+
+    private static string ItemPath(AzureDevOpsRepository repository, string path, string head) =>
+        repository.Path() + "/items?path=" + Uri.EscapeDataString(path)
+        + "&versionDescriptor.versionType=commit&versionDescriptor.version=" + Uri.EscapeDataString(head) + "&includeContent=true";
+
+    private static PullRequestContract? ContractOf(string path, AzureDevOpsAnswer file)
+    {
         if (file.Is(404))
         {
             return null;

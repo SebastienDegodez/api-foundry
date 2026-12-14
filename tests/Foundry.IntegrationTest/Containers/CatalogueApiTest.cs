@@ -67,7 +67,7 @@ public sealed class CatalogueApiTest(SharedInfrastructure infrastructure) : ICla
 
     // AC-03 against the real Microcks: its REST APIs enter the catalogue.
     [Fact]
-    public void The_projection_of_the_real_Microcks_lists_its_REST_APIs()
+    public async Task The_projection_of_the_real_Microcks_lists_its_REST_APIs()
     {
         var microcks = infrastructure.Microcks.GetHttpEndpoint();
         foreach (var file in new[] { "acme-payments-2.3.0.yaml", "geo-referential-1.3.0.yaml", "legacy-invoices-1.0.0.yaml" })
@@ -88,7 +88,7 @@ public sealed class CatalogueApiTest(SharedInfrastructure infrastructure) : ICla
         List<string> names;
         try
         {
-            new ProjectCatalogueUseCase(
+            await new ProjectCatalogueUseCase(
                 ownership,
                 new RestApiIndicators(
                     new ContractGovernanceAudits(audits),
@@ -100,9 +100,9 @@ public sealed class CatalogueApiTest(SharedInfrastructure infrastructure) : ICla
                     new NoTrafficCounted()),
                 store, TimeProvider.System,
                 new ProposedApisOfTeamSpaces(new ProposedApiList(new FileProposedContractStore(folder.FullName), new FileProposedContractStore(folder.FullName))))
-                .Handle(new ProjectCatalogueCommand());
+                .HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
 
-            names = [.. new ReadCatalogueUseCase(store, new StalenessThreshold(TimeSpan.FromDays(7)), TimeProvider.System).Handle(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null))).Apis.Select(api => api.Api.Name.Value)];
+            names = [.. (await new ReadCatalogueUseCase(store, new StalenessThreshold(TimeSpan.FromDays(7)), TimeProvider.System).HandleAsync(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null)), TestContext.Current.CancellationToken)).Apis.Select(api => api.Api.Name.Value)];
         }
         finally
         {
@@ -169,6 +169,7 @@ public sealed class CatalogueApiTest(SharedInfrastructure infrastructure) : ICla
     /// <summary>No traffic counted: this test reads the APIs of the catalogue, not their divergences.</summary>
     private sealed class NoTrafficCounted : ITrafficDivergencesGateway
     {
-        public IReadOnlyList<CountedApiDivergences> CountedUntil(DateTimeOffset pass) => [];
+        public ValueTask<IReadOnlyList<CountedApiDivergences>> CountedUntilAsync(DateTimeOffset pass, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<CountedApiDivergences>>([]);
     }
 }

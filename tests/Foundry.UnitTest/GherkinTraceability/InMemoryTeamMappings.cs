@@ -17,6 +17,9 @@ internal sealed class InMemoryTeamMappings(TeamSpaceId teamSpaceId) : ITeamMappi
 
     public void Pattern(string pattern, OperationKey operation) => steps.Add(new GherkinMapping(pattern, operation));
 
+    public ValueTask<GherkinMappings> GherkinAsync(TeamSpaceId teamSpace, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Gherkin(teamSpace));
+
     public GherkinMappings Gherkin(TeamSpaceId teamSpace) =>
         teamSpaceId.Equals(teamSpace) ? new GherkinMappings([.. scenarios], [.. steps]) : GherkinMappings.None();
 }

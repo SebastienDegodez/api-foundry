@@ -29,43 +29,89 @@ public sealed class SqliteDeliveredExamplesJournal : IDeliveredExamplesJournalGa
         this.skipped = skipped ?? StoreFiles.Warn;
     }
 
+    private const string InsertQuery = "INSERT INTO delivered_examples (team_space, line) VALUES (@team, @line)";
+
+    private const string SettleQuery =
+        "INSERT INTO delivered_examples (team_space, settled_address, line) VALUES (@team, @address, @line) "
+        + "ON CONFLICT (team_space, settled_address) DO NOTHING";
+
+    private const string JournalQuery = "SELECT line FROM delivered_examples WHERE team_space = @team ORDER BY position";
+    private const string TeamSpacesQuery = "SELECT DISTINCT team_space FROM delivered_examples ORDER BY team_space";
+
     public void Record(TeamSpaceId teamSpaceId, ExamplePullRequestOpened opened)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         ArgumentNullException.ThrowIfNull(opened);
-        // Typed: Dapper.AOT does not see the JSON source generator's types, and would leave an untyped value to reflection.
-        string line = JsonSerializer.Serialize(OpenedLine.Of(opened), DeliveredExampleLineJson.Default.DeliveredExampleLine);
         using var connection = database.Open();
-        connection.Execute("INSERT INTO delivered_examples (team_space, line) VALUES (@team, @line)", new { team = teamSpaceId.Value, line });
+        connection.Execute(InsertQuery, new { team = teamSpaceId.Value, line = OpenedText(opened) });
+    }
+
+    public async ValueTask RecordAsync(TeamSpaceId teamSpaceId, ExamplePullRequestOpened opened, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        ArgumentNullException.ThrowIfNull(opened);
+        await using var connection = await database.OpenAsync(cancellationToken);
+        await SqliteStateDatabase.ExecuteAsync(connection, InsertQuery, cancellationToken, ("@team", teamSpaceId.Value), ("@line", OpenedText(opened)));
     }
 
     public bool Settle(TeamSpaceId teamSpaceId, PullRequestSettled settled)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         ArgumentNullException.ThrowIfNull(settled);
-        // Typed: Dapper.AOT does not see the JSON source generator's types, and would leave an untyped value to reflection.
-        string line = JsonSerializer.Serialize(SettledLine.Of(settled), DeliveredExampleLineJson.Default.DeliveredExampleLine);
+        string line = SettledText(settled);
         using var connection = database.Open();
-        return connection.Execute(
-            "INSERT INTO delivered_examples (team_space, settled_address, line) VALUES (@team, @address, @line) "
-            + "ON CONFLICT (team_space, settled_address) DO NOTHING",
-            new { team = teamSpaceId.Value, address = settled.Address.Value, line }) == 1;
+        return connection.Execute(SettleQuery, new { team = teamSpaceId.Value, address = settled.Address.Value, line }) == 1;
+    }
+
+    public async ValueTask<bool> SettleAsync(TeamSpaceId teamSpaceId, PullRequestSettled settled, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        ArgumentNullException.ThrowIfNull(settled);
+        await using var connection = await database.OpenAsync(cancellationToken);
+        return await SqliteStateDatabase.ExecuteAsync(connection, SettleQuery, cancellationToken,
+            ("@team", teamSpaceId.Value), ("@address", settled.Address.Value), ("@line", SettledText(settled))) == 1;
     }
 
     public ExampleDeliveries Journal(TeamSpaceId teamSpaceId)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         using var connection = database.Open();
-        List<object> lines = [.. connection.Query<string>("SELECT line FROM delivered_examples WHERE team_space = @team ORDER BY position", new { team = teamSpaceId.Value })
-            .Select(Read).OfType<object>()];
-        return new ExampleDeliveries(lines.OfType<ExamplePullRequestOpened>(), lines.OfType<PullRequestSettled>());
+        return Deliveries(connection.Query<string>(JournalQuery, new { team = teamSpaceId.Value }));
+    }
+
+    public async ValueTask<ExampleDeliveries> JournalAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        await using var connection = await database.OpenAsync(cancellationToken);
+        return Deliveries(await SqliteStateDatabase.RowsAsync(connection, null, JournalQuery, reader => reader.GetString(0), cancellationToken, ("@team", teamSpaceId.Value)));
     }
 
     /// <summary>The team spaces that hold a journal, in ordinal order.</summary>
     public IReadOnlyList<TeamSpaceId> TeamSpaces()
     {
         using var connection = database.Open();
-        return [.. connection.Query<string>("SELECT DISTINCT team_space FROM delivered_examples ORDER BY team_space").Select(name => new TeamSpaceId(name))];
+        return [.. connection.Query<string>(TeamSpacesQuery).Select(name => new TeamSpaceId(name))];
+    }
+
+    public async ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenAsync(cancellationToken);
+        var names = await SqliteStateDatabase.RowsAsync(connection, null, TeamSpacesQuery, reader => reader.GetString(0), cancellationToken);
+        return [.. names.Select(name => new TeamSpaceId(name))];
+    }
+
+    // Typed: Dapper.AOT does not see the JSON source generator's types, and would leave an untyped value to reflection.
+    private static string OpenedText(ExamplePullRequestOpened opened) =>
+        JsonSerializer.Serialize(OpenedLine.Of(opened), DeliveredExampleLineJson.Default.DeliveredExampleLine);
+
+    private static string SettledText(PullRequestSettled settled) =>
+        JsonSerializer.Serialize(SettledLine.Of(settled), DeliveredExampleLineJson.Default.DeliveredExampleLine);
+
+    /// <summary>The openings and the settlements of the rows, those it cannot read left out.</summary>
+    private ExampleDeliveries Deliveries(IEnumerable<string> rows)
+    {
+        List<object> lines = [.. rows.Select(Read).OfType<object>()];
+        return new ExampleDeliveries(lines.OfType<ExamplePullRequestOpened>(), lines.OfType<PullRequestSettled>());
     }
 
     /// <summary>The opening or the settlement a row keeps, or null when it cannot be read.</summary>

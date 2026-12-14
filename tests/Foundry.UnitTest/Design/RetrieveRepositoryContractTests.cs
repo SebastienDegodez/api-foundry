@@ -27,11 +27,17 @@ public sealed class RetrieveRepositoryContractTests
 
     private sealed class Repositories(ContractLocation location, ContractDocument document) : IRepositoryContractsGateway
     {
+        public ValueTask<ContractDocument?> ContractAtAsync(ContractLocation location, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<ContractDocument?>(ContractAt(location));
+
         public ContractDocument? ContractAt(ContractLocation asked) => location.Equals(asked) ? document : null;
     }
 
     private sealed class Recording(List<ContractLocation> asked, ContractDocument document) : IRepositoryContractsGateway
     {
+        public ValueTask<ContractDocument?> ContractAtAsync(ContractLocation location, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<ContractDocument?>(ContractAt(location));
+
         public ContractDocument? ContractAt(ContractLocation location)
         {
             asked.Add(location);

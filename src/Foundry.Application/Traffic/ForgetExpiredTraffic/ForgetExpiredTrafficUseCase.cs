@@ -8,12 +8,13 @@ namespace Foundry.Application.Traffic;
 /// </summary>
 public sealed class ForgetExpiredTrafficUseCase(ITeamTrafficSettingsGateway settings, IExchangeLog log, TimeProvider clock)
 {
-    public void Forget()
+    public async ValueTask ForgetAsync(CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
-        foreach (var teamSpace in log.TeamSpaces())
+        foreach (var teamSpace in await log.TeamSpacesAsync(cancellationToken))
         {
-            log.ForgetBefore(teamSpace, settings.SettingsOf(teamSpace).Retention.OldestKept(now));
+            var teamSettings = await settings.SettingsOfAsync(teamSpace, cancellationToken);
+            await log.ForgetBeforeAsync(teamSpace, teamSettings.Retention.OldestKept(now), cancellationToken);
         }
     }
 }

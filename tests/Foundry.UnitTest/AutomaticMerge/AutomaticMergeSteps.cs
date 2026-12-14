@@ -363,10 +363,16 @@ public sealed class AutomaticMergeSteps
     private sealed class Rules(Func<TeamSpaceId, AcceptanceSetting> of) : ITeamAcceptanceRules
     {
         public AcceptanceSetting Of(TeamSpaceId teamSpaceId) => of(teamSpaceId);
+
+        public ValueTask<AcceptanceSetting> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(of(teamSpaceId));
     }
 
     private sealed class TeamRepositories(Func<TeamSpaceId, AllowedRepositories> of) : ITeamRepositoriesGateway
     {
+        public ValueTask<AllowedRepositories> RepositoriesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Repositories(teamSpaceId));
+
         public AllowedRepositories Repositories(TeamSpaceId teamSpaceId) => of(teamSpaceId);
     }
 
@@ -399,6 +405,15 @@ public sealed class AutomaticMergeSteps
         }
 
         public IReadOnlyList<ProposalItemDecided> Decisions(TeamSpaceId teamSpaceId) => journal.Decisions(teamSpaceId);
+
+        public ValueTask RecordAsync(TeamSpaceId teamSpaceId, ProposalItemDecided decided, CancellationToken cancellationToken)
+        {
+            Record(teamSpaceId, decided);
+            return ValueTask.CompletedTask;
+        }
+
+        public ValueTask<IReadOnlyList<ProposalItemDecided>> DecisionsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Decisions(teamSpaceId));
     }
 
     /// <summary>
@@ -428,16 +443,34 @@ public sealed class AutomaticMergeSteps
     /// <summary>The <c>config.yaml</c> texts of the team folders, by team space.</summary>
     private sealed class ConfigurationTexts(Dictionary<TeamSpaceId, string> texts) : ITeamFolderFilesGateway
     {
+        public ValueTask<string?> DictionaryTextAsync(TeamSpaceId teamSpaceId, DictionaryName dictionary, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(DictionaryText(teamSpaceId, dictionary));
+
         public string? DictionaryText(TeamSpaceId teamSpaceId, DictionaryName dictionary) => null;
+
+        public ValueTask<string?> ConfigurationTextOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(ConfigurationTextOf(teamSpaceId));
 
         public string? ConfigurationTextOf(TeamSpaceId teamSpaceId) => texts.GetValueOrDefault(teamSpaceId);
 
+        public ValueTask<bool> ConfigurationUnreadableAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(ConfigurationUnreadable(teamSpaceId));
+
         public bool ConfigurationUnreadable(TeamSpaceId teamSpaceId) => false;
+
+        public ValueTask<TeamDictionary> ReadDictionaryAsync(DictionaryName dictionary, string text, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(ReadDictionary(dictionary, text));
 
         public TeamDictionary ReadDictionary(DictionaryName dictionary, string text) =>
             throw new NotSupportedException("no dictionary is read to merge automatically");
 
+        public ValueTask<string?> MemoryTextAsync(TeamSpaceId teamSpaceId, DictionaryName file, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(MemoryText(teamSpaceId, file));
+
         public string? MemoryText(TeamSpaceId teamSpaceId, DictionaryName file) => null;
+
+        public ValueTask<ConfiguredSettings> ReadConfigurationAsync(string text, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(ReadConfiguration(text));
 
         public ConfiguredSettings ReadConfiguration(string text) => ConfiguredSettings.Unread();
     }

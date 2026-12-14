@@ -27,22 +27,39 @@ internal sealed class GitHubOpenPullRequests(GitHubApp app) : IRepositoryPullReq
     private static readonly string[] ContractExtensions = [".yaml", ".yml", ".json"];
 
     public IReadOnlyList<OpenPullRequest> OpenOn(RepositoryName repository) =>
-        Read<IReadOnlyList<OpenPullRequest>>(repository, [], (path, token) =>
-            [.. GitHubApp.Succeeded(app.Api.Get(path + "/pulls?state=open&per_page=" + PageSize.ToString(CultureInfo.InvariantCulture), token)).Elements()
-                .Take(PageSize)
-                .Select(Listed)
-                .OfType<OpenPullRequest>()]);
+        Read<IReadOnlyList<OpenPullRequest>>(repository, [], (path, token) => OpenedOf(app.Api.Get(OpenPath(path), token)));
 
     public IReadOnlyList<PullRequestContract> ContractsOf(RepositoryName repository, OpenPullRequest pullRequest) =>
         Read<IReadOnlyList<PullRequestContract>>(repository, [], (path, token) =>
-            [.. GitHubApp.Succeeded(app.Api.Get(path + "/pulls/" + Number(pullRequest.Number) + "/files?per_page=" + PageSize.ToString(CultureInfo.InvariantCulture), token)).Elements()
-                .Take(PageSize)
-                .Where(file => file.Path("status").AsText() != "removed" && IsContract(file.Path("filename").AsText()))
-                .Select(file => Contract(path, file.Path("filename").AsText(), pullRequest.Head, token))
-                .OfType<PullRequestContract>()]);
+            [.. FilesOf(app.Api.Get(FilesPath(path, pullRequest.Number), token)).Select(file => Contract(path, file, pullRequest.Head, token)).OfType<PullRequestContract>()]);
 
     public PullRequestOutcome? OutcomeOf(RepositoryName repository, int number) =>
         Read<PullRequestOutcome?>(repository, null, (path, token) => Outcome(app.Api.Get(path + "/pulls/" + Number(number), token)));
+
+    public async ValueTask<IReadOnlyList<OpenPullRequest>> OpenOnAsync(RepositoryName repository, CancellationToken cancellationToken) =>
+        await ReadAsync<IReadOnlyList<OpenPullRequest>>(repository, [], async (path, token) =>
+            OpenedOf(await app.Api.GetAsync(OpenPath(path), token, cancellationToken).ConfigureAwait(false)), cancellationToken).ConfigureAwait(false);
+
+    public async ValueTask<IReadOnlyList<PullRequestContract>> ContractsOfAsync(
+        RepositoryName repository,
+        OpenPullRequest pullRequest,
+        CancellationToken cancellationToken) =>
+        await ReadAsync<IReadOnlyList<PullRequestContract>>(repository, [], async (path, token) =>
+        {
+            var contracts = new List<PullRequestContract>();
+            foreach (var file in FilesOf(await app.Api.GetAsync(FilesPath(path, pullRequest.Number), token, cancellationToken).ConfigureAwait(false)))
+            {
+                if (await ContractAsync(path, file, pullRequest.Head, token, cancellationToken).ConfigureAwait(false) is { } contract)
+                {
+                    contracts.Add(contract);
+                }
+            }
+            return contracts;
+        }, cancellationToken).ConfigureAwait(false);
+
+    public async ValueTask<PullRequestOutcome?> OutcomeOfAsync(RepositoryName repository, int number, CancellationToken cancellationToken) =>
+        await ReadAsync<PullRequestOutcome?>(repository, null, async (path, token) =>
+            Outcome(await app.Api.GetAsync(path + "/pulls/" + Number(number), token, cancellationToken).ConfigureAwait(false)), cancellationToken).ConfigureAwait(false);
 
     private T Read<T>(RepositoryName repository, T none, Func<string, string, T> read)
     {
@@ -60,6 +77,40 @@ internal sealed class GitHubOpenPullRequests(GitHubApp app) : IRepositoryPullReq
         }
     }
 
+    /// <summary>The asynchronous form of <see cref="Read{T}"/>: the same installation and token, read without blocking.</summary>
+    private async Task<T> ReadAsync<T>(RepositoryName repository, T none, Func<string, string, Task<T>> read, CancellationToken cancellation)
+    {
+        try
+        {
+            if (repository.Forge != Forge.GitHub
+                || await app.InstallationOnAsync(repository, cancellation).ConfigureAwait(false) is not { } installation)
+            {
+                return none;
+            }
+            var token = await app.TokenForAsync(installation, repository, GitHubApp.ReadPullRequests, cancellation).ConfigureAwait(false);
+            return await read("/repos/" + repository.Value, token.Value).ConfigureAwait(false);
+        }
+        catch (GitHubUnreachableException unreachable)
+        {
+            throw new RepositoryUnavailableException(Forge.GitHub, unreachable);
+        }
+    }
+
+    /// <summary>A pull request listed open; none when GitHub gives it no number, no address or no head commit.</summary>
+    private static string OpenPath(string path) => path + "/pulls?state=open&per_page=" + PageSize.ToString(CultureInfo.InvariantCulture);
+
+    private static string FilesPath(string path, int number) => path + "/pulls/" + Number(number) + "/files?per_page=" + PageSize.ToString(CultureInfo.InvariantCulture);
+
+    private static IReadOnlyList<OpenPullRequest> OpenedOf(GitHubAnswer answer) =>
+        [.. GitHubApp.Succeeded(answer).Elements().Take(PageSize).Select(Listed).OfType<OpenPullRequest>()];
+
+    /// <summary>The names of the files one answer lists that may be a contract, the ones a pull request does not remove.</summary>
+    private static IEnumerable<string> FilesOf(GitHubAnswer answer) =>
+        GitHubApp.Succeeded(answer).Elements()
+            .Take(PageSize)
+            .Where(file => file.Path("status").AsText() != "removed" && IsContract(file.Path("filename").AsText()))
+            .Select(file => file.Path("filename").AsText());
+
     /// <summary>A pull request listed open; none when GitHub gives it no number, no address or no head commit.</summary>
     private static OpenPullRequest? Listed(JsonTree pullRequest)
     {
@@ -70,9 +121,18 @@ internal sealed class GitHubOpenPullRequests(GitHubApp app) : IRepositoryPullReq
             : null;
     }
 
-    private PullRequestContract? Contract(string repository, string file, string head, string token)
+    private PullRequestContract? Contract(string repository, string file, string head, string token) =>
+        ContractOf(file, app.Api.Get(ContentPath(repository, file, head), token));
+
+    private async Task<PullRequestContract?> ContractAsync(string repository, string file, string head, string token, CancellationToken cancellation) =>
+        ContractOf(file, await app.Api.GetAsync(ContentPath(repository, file, head), token, cancellation).ConfigureAwait(false));
+
+    private static string ContentPath(string repository, string file, string head) =>
+        repository + "/contents/" + Escaped(file) + "?ref=" + Uri.EscapeDataString(head);
+
+    private static PullRequestContract? ContractOf(string file, GitHubAnswer answer)
     {
-        var content = GitHubApp.Succeeded(app.Api.Get(repository + "/contents/" + Escaped(file) + "?ref=" + Uri.EscapeDataString(head), token));
+        var content = GitHubApp.Succeeded(answer);
         return content.Path("type").AsText() == "file" && content.Path("encoding").AsText() == "base64"
             ? new PullRequestContract(file, Encoding.UTF8.GetString(Convert.FromBase64String(content.Path("content").AsText())))
             : null;

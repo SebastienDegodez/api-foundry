@@ -349,12 +349,16 @@ public sealed class ProposalAcceptedByMicrocksSteps
     /// <summary>No algorithm declared: the standard techniques need none.</summary>
     private sealed class NoAlgorithms : IAlgorithmDeclarationsGateway
     {
+
+        public ValueTask<IReadOnlyList<DeclaredAlgorithm>> DeclaredAsync(CancellationToken cancellationToken) => ValueTask.FromResult(Declared());
         public IReadOnlyList<DeclaredAlgorithm> Declared() => [];
     }
 
     /// <summary>The real APIExamples writer, or the file a scenario says Foundry wrote.</summary>
     private sealed class Writer(string? instead) : IApiExamplesWriterGateway
     {
+
+        public ValueTask<string> WriteAsync(ApiIdentity api, ExampleSet examples, CancellationToken cancellationToken) => ValueTask.FromResult(Write(api, examples));
         public string Write(ApiIdentity api, ExampleSet examples) => instead ?? new YamlApiExamplesWriter().Write(api, examples);
     }
 }

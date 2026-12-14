@@ -11,6 +11,9 @@ namespace Foundry.UnitTest.TeamSpace;
 /// </summary>
 internal sealed class InMemoryTeamFolder : ITeamFolderGateway
 {
+    public ValueTask<IReadOnlyList<TeamDictionary>> ReadMemoryAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<IReadOnlyList<TeamDictionary>>([]);
+
     private static readonly PullRequestLanguage French = new("fr");
 
     private readonly Dictionary<TeamSpaceId, DisabledAlgorithms> switchedOff = [];
@@ -70,14 +73,26 @@ internal sealed class InMemoryTeamFolder : ITeamFolderGateway
 
     public void OpenSpace(TeamSpaceId teamSpaceId) => dictionaries.TryAdd(teamSpaceId, []);
 
+    public ValueTask<TeamConfiguration> ConfigurationAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Configuration(teamSpaceId));
+
     public TeamConfiguration Configuration(TeamSpaceId teamSpaceId) =>
         configurations.GetValueOrDefault(teamSpaceId) ?? new TeamConfiguration((Seed?)null, French);
+
+    public ValueTask<IReadOnlyList<TeamDictionary>> ReadDictionariesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(ReadDictionaries(teamSpaceId));
 
     public IReadOnlyList<TeamDictionary> ReadDictionaries(TeamSpaceId teamSpaceId) =>
         [.. contents.GetValueOrDefault(teamSpaceId) ?? []];
 
+    public ValueTask<global::Foundry.Domain.SharedKernel.DisabledAlgorithms> DisabledAlgorithmsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(DisabledAlgorithms(teamSpaceId));
+
     public DisabledAlgorithms DisabledAlgorithms(TeamSpaceId teamSpaceId) =>
         switchedOff.GetValueOrDefault(teamSpaceId) ?? Foundry.Domain.SharedKernel.DisabledAlgorithms.None();
+
+    public ValueTask<DictionaryNames> DictionariesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Dictionaries(teamSpaceId));
 
     public DictionaryNames Dictionaries(TeamSpaceId teamSpaceId) =>
         dictionaries.TryGetValue(teamSpaceId, out var names) ? new DictionaryNames(names) : DictionaryNames.None;

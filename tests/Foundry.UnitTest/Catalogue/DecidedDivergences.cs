@@ -11,6 +11,12 @@ namespace Foundry.UnitTest.Catalogue;
 /// </summary>
 internal sealed class DecidedDivergences : IDivergenceDecisionJournalGateway
 {
+
+    public ValueTask<bool> RecordAsync(TeamSpaceId teamSpaceId, DivergenceDecided decided, int limit, Func<IReadOnlyList<DivergenceDecided>, bool> admits, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Record(teamSpaceId, decided, limit, admits));
+
+    public ValueTask<IReadOnlyList<DivergenceDecided>> DecisionsAsync(TeamSpaceId teamSpaceId, int limit, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Decisions(teamSpaceId, limit));
     private readonly Dictionary<TeamSpaceId, List<DivergenceDecided>> journals = [];
 
     public bool Record(TeamSpaceId teamSpaceId, DivergenceDecided decided, int limit, Func<IReadOnlyList<DivergenceDecided>, bool> admits)

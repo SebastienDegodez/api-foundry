@@ -11,10 +11,10 @@ namespace Foundry.Application.TeamSpace;
 /// </summary>
 public sealed class RetrieveSpaceSettingsUseCase(ITeamFolderFilesGateway files)
 {
-    public SpaceSettingsViewModel Handle(RetrieveSpaceSettingsQuery query)
+    public async Task<SpaceSettingsViewModel> HandleAsync(RetrieveSpaceSettingsQuery query, CancellationToken cancellationToken)
     {
-        var text = files.ConfigurationTextOf(query.TeamSpaceId);
-        var configured = text is null ? ConfiguredSettings.Unread() : files.ReadConfiguration(text);
+        var text = await files.ConfigurationTextOfAsync(query.TeamSpaceId, cancellationToken);
+        var configured = text is null ? ConfiguredSettings.Unread() : await files.ReadConfigurationAsync(text, cancellationToken);
         var language = configured.Language ?? PullRequestLanguage.Configured(null).Code;
         var retention = configured.RetentionWritten ?? RetentionDays.Standard().Text();
         var retentionValid = configured.RetentionWritten is null

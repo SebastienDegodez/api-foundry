@@ -26,6 +26,12 @@ internal static class StoreFiles
     internal static SemaphoreSlim InProcess(string file) => InProcessGates.GetOrAdd(file, _ => new SemaphoreSlim(1, 1));
 
     /// <summary>
+    /// Drops the gate of a file once the file is purged. The <see cref="FileShare.None"/> lock file is the real exclusion, so a
+    /// waiter still holding the old semaphore only contends on the lock file.
+    /// </summary>
+    internal static void Forget(string file) => InProcessGates.TryRemove(file, out _);
+
+    /// <summary>
     /// Opens the file with this share, waiting while another replica holds a lock that excludes it (<see cref="FileShare.None"/>
     /// is an exclusive lock, any other share a shared one), up to the patience (<see cref="LockPatience"/> by default); a
     /// missing file or folder is told at once.

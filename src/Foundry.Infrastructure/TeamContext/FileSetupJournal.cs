@@ -34,9 +34,21 @@ public sealed class FileSetupJournal : ISetupJournalGateway
     public void Record(TeamSpaceId teamSpaceId, SetupAuthor author, TeamSetup setup)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
+        journal.Append(teamSpaceId, LineOf(author, setup));
+    }
+
+    /// <summary>The async twin of <see cref="Record"/>: the same line, appended under the journal's lock without blocking.</summary>
+    public async ValueTask RecordAsync(TeamSpaceId teamSpaceId, SetupAuthor author, TeamSetup setup, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        await journal.AppendAsync(teamSpaceId, LineOf(author, setup), cancellationToken);
+    }
+
+    private byte[] LineOf(SetupAuthor author, TeamSetup setup)
+    {
         ArgumentNullException.ThrowIfNull(author);
         ArgumentNullException.ThrowIfNull(setup);
-        journal.Append(teamSpaceId, JsonSerializer.SerializeToUtf8Bytes(SetupLine.Of(time.GetUtcNow(), author, setup), SetupLineJson.Default.SetupLine));
+        return JsonSerializer.SerializeToUtf8Bytes(SetupLine.Of(time.GetUtcNow(), author, setup), SetupLineJson.Default.SetupLine);
     }
 }
 

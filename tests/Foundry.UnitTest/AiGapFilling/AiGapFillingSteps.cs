@@ -140,6 +140,8 @@ public sealed class AiGapFillingSteps
     /// <summary>An examples file as the test writer writes it: one line per example, its operation and its name.</summary>
     private sealed class ListingWriter : IApiExamplesWriterGateway
     {
+
+        public ValueTask<string> WriteAsync(ApiIdentity api, ExampleSet examples, CancellationToken cancellationToken) => ValueTask.FromResult(Write(api, examples));
         public string Write(ApiIdentity api, ExampleSet examples) =>
             string.Join("\n", examples.Stream().Select(example => example.Operation().Value + " " + example.Name()));
     }

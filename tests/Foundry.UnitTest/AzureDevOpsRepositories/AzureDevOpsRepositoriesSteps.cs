@@ -98,10 +98,10 @@ public sealed class AzureDevOpsRepositoriesSteps
     }
 
     [When("^Karim déclare comme source le fichier « ([^»]+) » de la branche « ([^»]+) » du dépôt Azure DevOps « ([^»]+) »$")]
-    public void KarimDeclaresTheFile(string path, string branch, string repository)
+    public async Task KarimDeclaresTheFile(string path, string branch, string repository)
     {
         read = retrieveRepositoryContract.Handle(new RetrieveRepositoryContractQuery(Payments, ContractLocation.Of(Forge.AzureDevOps, repository, branch, path)));
-        overview = inspectContract.Inspect(new InspectContractQuery(read));
+        overview = await inspectContract.HandleAsync(new InspectContractQuery(read), TestContext.Current.CancellationToken);
     }
 
     [Then(@"^Foundry affiche les (\d+) opérations d'Order API 1.3 lues dans le dépôt Azure DevOps$")]
@@ -245,6 +245,8 @@ public sealed class AzureDevOpsRepositoriesSteps
     /// <summary>The APIExamples writer of these scenarios: the API's display name.</summary>
     private sealed class DisplayNameWriter : IApiExamplesWriterGateway
     {
+
+        public ValueTask<string> WriteAsync(ApiIdentity api, ExampleSet examples, CancellationToken cancellationToken) => ValueTask.FromResult(Write(api, examples));
         public string Write(ApiIdentity api, ExampleSet examples) => api.DisplayName();
     }
 

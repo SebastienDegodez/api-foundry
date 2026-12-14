@@ -250,12 +250,16 @@ public sealed partial class ResourceLifecycleSteps
     /// <summary>The contract reader: answers the lifecycle's contract.</summary>
     private sealed class LifecycleContractReader(OrderLifecycleContract contract) : IContractReaderGateway
     {
+
+        public ValueTask<RestContract> ReadAsync(ContractDocument document, CancellationToken cancellationToken) => ValueTask.FromResult(Read(document));
         public RestContract Read(ContractDocument document) => contract.Contract();
     }
 
     /// <summary>The examples writer: keeps the examples it is given and answers a text.</summary>
     private sealed class RecordingWriter(ResourceLifecycleSteps steps) : IApiExamplesWriterGateway
     {
+
+        public ValueTask<string> WriteAsync(ApiIdentity api, ExampleSet examples, CancellationToken cancellationToken) => ValueTask.FromResult(Write(api, examples));
         public string Write(ApiIdentity api, ExampleSet examples)
         {
             steps.written = examples;

@@ -10,6 +10,9 @@ namespace Foundry.UnitTest.HarImport;
 /// </summary>
 internal sealed class InMemoryRecordings : IRecordingReaderGateway
 {
+    public ValueTask<Recording> RecordingAsync(ReadOnlyMemory<byte> file, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Recording(file));
+
     private readonly Dictionary<string, Recording> files = [];
 
     /// <summary>A file the reader reads as this recording.</summary>

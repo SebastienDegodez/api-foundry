@@ -11,6 +11,19 @@ namespace Foundry.UnitTest.GeneratedDocuments;
 /// </summary>
 public sealed class YamlGeneratedDocumentsTests
 {
+
+
+    [Fact]
+    public async Task The_async_writer_writes_the_document_the_sync_writer_writes()
+    {
+        const string text = "openapi: 3.0.3";
+        var document = Mapping((text, new DocumentText(text)));
+
+        var written = await writer.WriteAsync(document, TestContext.Current.CancellationToken);
+
+        Assert.Equal(writer.Write(document), written);
+    }
+
     private readonly YamlGeneratedDocuments writer = new();
 
     [Fact]

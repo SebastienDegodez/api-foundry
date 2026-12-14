@@ -48,6 +48,8 @@ internal sealed class SimulatedAiEngine : IAiEngineGateway
 
     public IReadOnlyList<EnabledEngine> Enabled() => [.. engines];
 
+    public ValueTask<AiAnswer?> FillAsync(AiQuestion question, CancellationToken cancellationToken) => ValueTask.FromResult(Fill(question));
+
     public AiAnswer? Fill(AiQuestion question)
     {
         asked.Add(question);

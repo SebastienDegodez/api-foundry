@@ -20,41 +20,41 @@ public sealed class SetUpTeamSpaceUseCaseTests
     private static readonly PaymentsOwner PaymentsBinding = new();
 
     [Fact]
-    public void ASpaceConfiguredInItsRepositoryIsRefusedAndNothingIsRecorded()
+    public async Task ASpaceConfiguredInItsRepositoryIsRefusedAndNothingIsRecorded()
     {
         var setups = new Setups(SetupState.ConfiguredInRepository);
         var journal = new Journal();
         var useCase = new SetUpTeamSpaceUseCase(setups, PaymentsBinding, journal);
 
-        Assert.Throws<TeamSpaceConfiguredInRepositoryException>(
-            () => useCase.SetUp(new SetUpTeamSpaceCommand(Payments, Nadia, Setup(OrderApi, null))));
+        await Assert.ThrowsAsync<TeamSpaceConfiguredInRepositoryException>(
+            () => useCase.SetUpAsync(new SetUpTeamSpaceCommand(Payments, Nadia, Setup(OrderApi, null)), TestContext.Current.CancellationToken));
         Assert.Empty(setups.Recorded);
         Assert.Empty(journal.Entries);
     }
 
     [Fact]
-    public void ASpaceSetUpByAFirstLaunchRunsItAgainAndRecordsItsMicrocksLink()
+    public async Task ASpaceSetUpByAFirstLaunchRunsItAgainAndRecordsItsMicrocksLink()
     {
         var setups = new Setups(SetupState.SetUp);
         var journal = new Journal();
         var link = MicrocksLink.Of("https://microcks.preprod.local", "foundry-reader");
 
-        new SetUpTeamSpaceUseCase(setups, PaymentsBinding, journal)
-            .SetUp(new SetUpTeamSpaceCommand(Payments, Nadia, Setup(OrderApi, link)));
+        await new SetUpTeamSpaceUseCase(setups, PaymentsBinding, journal)
+            .SetUpAsync(new SetUpTeamSpaceCommand(Payments, Nadia, Setup(OrderApi, link)), TestContext.Current.CancellationToken);
 
         Assert.Equal([Setup(OrderApi, link)], setups.Recorded);
         Assert.Equal(["payments-team nadia payments/order-api"], journal.Entries);
     }
 
     [Fact]
-    public void ARepositoryOutsideTheBindingIsRefusedAtTheFirstLaunchAndNothingIsRecordedNorJournaled()
+    public async Task ARepositoryOutsideTheBindingIsRefusedAtTheFirstLaunchAndNothingIsRecordedNorJournaled()
     {
         var setups = new Setups(SetupState.FirstLaunch);
         var journal = new Journal();
         var useCase = new SetUpTeamSpaceUseCase(setups, PaymentsBinding, journal);
 
-        var refusal = Assert.Throws<RepositoryNotReachedException>(
-            () => useCase.SetUp(new SetUpTeamSpaceCommand(Payments, Nadia, Setup(ClaimsApi, null))));
+        var refusal = await Assert.ThrowsAsync<RepositoryNotReachedException>(
+            () => useCase.SetUpAsync(new SetUpTeamSpaceCommand(Payments, Nadia, Setup(ClaimsApi, null)), TestContext.Current.CancellationToken));
 
         Assert.Equal(ClaimsApi, refusal.Repository);
         Assert.Empty(setups.Recorded);
@@ -62,12 +62,12 @@ public sealed class SetUpTeamSpaceUseCaseTests
     }
 
     [Fact]
-    public void ATeamSpaceBoundToNothingChoosesNoRepository()
+    public async Task ATeamSpaceBoundToNothingChoosesNoRepository()
     {
         var useCase = new SetUpTeamSpaceUseCase(new Setups(SetupState.FirstLaunch), new BoundToNothing(), new Journal());
 
-        Assert.Throws<RepositoryNotReachedException>(
-            () => useCase.SetUp(new SetUpTeamSpaceCommand(Payments, Nadia, Setup(OrderApi, null))));
+        await Assert.ThrowsAsync<RepositoryNotReachedException>(
+            () => useCase.SetUpAsync(new SetUpTeamSpaceCommand(Payments, Nadia, Setup(OrderApi, null)), TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -103,6 +103,9 @@ public sealed class SetUpTeamSpaceUseCaseTests
 
     private sealed class AskedFiles(RepositoryFiles? answer) : IRepositoryContractFilesGateway
     {
+        public ValueTask<RepositoryFiles?> FilesOnAsync(RepositoryBranch branch, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<RepositoryFiles?>(FilesOn(branch));
+
         public List<RepositoryBranch> Asked { get; } = [];
 
         public RepositoryFiles? FilesOn(RepositoryBranch branch)
@@ -118,11 +121,20 @@ public sealed class SetUpTeamSpaceUseCaseTests
 
         public void Record(TeamSpaceId teamSpaceId, SetupAuthor author, TeamSetup setup) =>
             Entries.Add($"{teamSpaceId.Value} {author.Name} {setup.Contracts.Repository.Value}");
+
+        public ValueTask RecordAsync(TeamSpaceId teamSpaceId, SetupAuthor author, TeamSetup setup, CancellationToken cancellationToken)
+        {
+            Record(teamSpaceId, author, setup);
+            return ValueTask.CompletedTask;
+        }
     }
 
     private sealed class UnwritableJournal : ISetupJournalGateway
     {
         public void Record(TeamSpaceId teamSpaceId, SetupAuthor author, TeamSetup setup) =>
+            throw new InvalidOperationException("journal unwritable");
+
+        public ValueTask RecordAsync(TeamSpaceId teamSpaceId, SetupAuthor author, TeamSetup setup, CancellationToken cancellationToken) =>
             throw new InvalidOperationException("journal unwritable");
     }
 
@@ -135,6 +147,16 @@ public sealed class SetUpTeamSpaceUseCaseTests
         public TeamSetup? Setup(TeamSpaceId teamSpaceId) => Recorded.LastOrDefault();
 
         public virtual void Record(TeamSpaceId teamSpaceId, TeamSetup setup) => Recorded.Add(setup);
+
+        public ValueTask<SetupState> StateAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult(State(teamSpaceId));
+
+        public ValueTask<TeamSetup?> SetupAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult(Setup(teamSpaceId));
+
+        public ValueTask RecordAsync(TeamSpaceId teamSpaceId, TeamSetup setup, CancellationToken cancellationToken)
+        {
+            Record(teamSpaceId, setup);
+            return ValueTask.CompletedTask;
+        }
     }
 
     /// <summary>Team folders that check the journal already holds the run when the setup is written.</summary>

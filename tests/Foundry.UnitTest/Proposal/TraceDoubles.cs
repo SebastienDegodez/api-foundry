@@ -71,6 +71,18 @@ internal static class TraceDoubles
 
         public IReadOnlyList<TeamSpaceId> TeamSpaces() => throw NotAsked();
 
+        public ValueTask RecordAsync(TeamSpaceId teamSpaceId, ExamplePullRequestOpened opened, CancellationToken cancellationToken)
+        {
+            Record(teamSpaceId, opened);
+            return ValueTask.CompletedTask;
+        }
+
+        public ValueTask<bool> SettleAsync(TeamSpaceId teamSpaceId, PullRequestSettled settled, CancellationToken cancellationToken) => throw NotAsked();
+
+        public ValueTask<ExampleDeliveries> JournalAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => throw NotAsked();
+
+        public ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken) => throw NotAsked();
+
         // Stryker disable once String : exception message (Sebastien, 2026-12-06)
         private static NotSupportedException NotAsked() => new("the trace never reads the delivered examples journal");
     }

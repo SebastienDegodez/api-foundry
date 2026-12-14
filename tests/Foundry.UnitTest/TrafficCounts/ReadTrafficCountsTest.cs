@@ -20,13 +20,13 @@ public sealed class ReadTrafficCountsTest
     [InlineData("{\"paymentId\":\"pay_31Fz9c\",\"amount\":100001,\"note\":\"late\"}", "breaking", 1, 1)]
     [InlineData("{\"paymentId\":\"pay_31Fz9c\",\"amount\":2500,\"note\":\"late\"}", "non-breaking", 0, 1)]
     [InlineData("{\"paymentId\":\"pay_31Fz9c\",\"amount\":2500}", "none", 0, 0)]
-    public void An_operation_is_breaking_when_one_divergence_is_non_breaking_when_all_are_and_none_without(
+    public async Task An_operation_is_breaking_when_one_divergence_is_non_breaking_when_all_are_and_none_without(
         string refund, string impact, int breaking, int nonBreaking)
     {
         var foundry = Counting();
-        foundry.Start(Started);
-        foundry.ReceiveRefunds(Started.AddMinutes(17), 1, refund);
-        foundry.AdvanceTo(Started.AddMinutes(30));
+        await foundry.Start(Started);
+        await foundry.ReceiveRefunds(Started.AddMinutes(17), 1, refund);
+        await foundry.AdvanceTo(Started.AddMinutes(30));
 
         var refunds = foundry.RefundsShown();
 
@@ -52,13 +52,13 @@ public sealed class ReadTrafficCountsTest
     }
 
     [Fact]
-    public void Each_version_of_an_API_shows_its_own_counts()
+    public async Task Each_version_of_an_API_shows_its_own_counts()
     {
         var later = ApiIdentity.Of("acme-payments", "3.0.0");
         var foundry = Counting(AcmePayments.Identity, later);
-        foundry.Start(Started);
-        foundry.ReceiveRefunds(Started.AddMinutes(17), 1, "{\"paymentId\":\"pay_31Fz9c\",\"amount\":2500}");
-        foundry.AdvanceTo(Started.AddMinutes(30));
+        await foundry.Start(Started);
+        await foundry.ReceiveRefunds(Started.AddMinutes(17), 1, "{\"paymentId\":\"pay_31Fz9c\",\"amount\":2500}");
+        await foundry.AdvanceTo(Started.AddMinutes(30));
 
         Assert.Equal(
             ((int?)1, (int?)null),
@@ -66,7 +66,7 @@ public sealed class ReadTrafficCountsTest
     }
 
     [Fact]
-    public void The_fields_of_an_operation_are_listed_by_part_then_path_and_its_divergences_by_part_location_path_then_rule()
+    public async Task The_fields_of_an_operation_are_listed_by_part_then_path_and_its_divergences_by_part_location_path_then_rule()
     {
         var foundry = Counting();
         var hour = new DateTimeOffset(2026, 12, 9, 10, 0, 0, TimeSpan.Zero);
@@ -85,7 +85,7 @@ public sealed class ReadTrafficCountsTest
                 Count(Divergence("request", DivergenceLocation.Body, "amount", DivergenceRule.ValueOutsideBounds)),
             ]))]))));
 
-        foundry.Start(Summed);
+        await foundry.Start(Summed);
         var refunds = foundry.RefundsShown();
 
         Assert.Equal(["201 refundId", "request amount", "request paymentId"], refunds.Fields.Select(field => field.Part + " " + field.Field));

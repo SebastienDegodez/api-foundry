@@ -15,11 +15,13 @@ namespace Foundry.Infrastructure.Catalogue;
 internal sealed class PublishedContractTexts(IDesignImportedContractTexts texts, IContractOperations descriptions)
     : IApiContractTextsGateway
 {
-    public ImportedContractText? TextOf(ApiIdentity api) =>
-        texts.TextOf(api) is { } published ? new ImportedContractText(published.Artifact, published.Content) : null;
+    /// <summary>Pure: the published query is read in memory, nothing is awaited.</summary>
+    public ValueTask<ImportedContractText?> TextOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(texts.TextOf(api) is { } published ? new ImportedContractText(published.Artifact, published.Content) : null);
 
-    public CatalogueOperationDescription? Operations(string content) =>
-        descriptions.Operations(content) is { } described ? Described(described) : null;
+    /// <summary>Pure: the published query is read in memory, nothing is awaited.</summary>
+    public ValueTask<CatalogueOperationDescription?> OperationsAsync(string content, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(descriptions.Operations(content) is { } described ? Described(described) : null);
 
     private static CatalogueOperationDescription Described(ContractDescription described) =>
         new([.. described.Operations.Select(Operation)]);

@@ -21,24 +21,24 @@ internal sealed class ReviewCommand(TextWriter output, CliEnvironment environmen
 
     private string ProposalId => scan.Value(model.Proposal)!;
 
-    public int Run(CancellationToken cancellation)
+    public Task<int> RunAsync(CancellationToken cancellation)
     {
         var command = scan.Command;
-        return command == model.List ? List()
-            : command == model.Accept ? Decide("accept", [])
-            : command == model.Correct ? Decide("correct", [new("path", scan.Value(model.Path)!), new("value", scan.Value(model.Value)!)])
-            : command == model.Reject ? Reject()
-            : command == model.Approve ? Approve()
-            : command == model.Download ? Download()
-            : command == model.Describe ? Describe()
-            : Preview();
+        return command == model.List ? ListAsync(cancellation)
+            : command == model.Accept ? DecideAsync("accept", [], cancellation)
+            : command == model.Correct ? DecideAsync("correct", [new("path", scan.Value(model.Path)!), new("value", scan.Value(model.Value)!)], cancellation)
+            : command == model.Reject ? RejectAsync(cancellation)
+            : command == model.Approve ? ApproveAsync(cancellation)
+            : command == model.Download ? DownloadAsync(cancellation)
+            : command == model.Describe ? DescribeAsync(cancellation)
+            : PreviewAsync(cancellation);
     }
 
     public void Dispose() => instance?.Dispose();
 
-    private int List()
+    private async Task<int> ListAsync(CancellationToken cancellation)
     {
-        var proposal = Instance().Proposal(ProposalId);
+        var proposal = await Instance().ProposalAsync(ProposalId, cancellation);
         Line(Messages.Text("review.heading", proposal.Path("proposalId").AsText(), proposal.Path("apiName").AsText(), proposal.Path("apiVersion").AsText()));
         if (proposal.Path("thresholdInvalid").AsBoolean(false))
         {
@@ -50,57 +50,57 @@ internal sealed class ReviewCommand(TextWriter output, CliEnvironment environmen
             Line(ItemLine(index + 1, items[index]));
         }
         Line(Summary(items));
-        if (AutomaticMerge(Instance(), ProposalId) is { } merge)
+        if (await AutomaticMergeAsync(Instance(), ProposalId, cancellation) is { } merge)
         {
             Line(merge);
         }
         return ExitCode.Valid;
     }
 
-    private int Reject()
+    private Task<int> RejectAsync(CancellationToken cancellation)
     {
         var reason = scan.Value(model.Reason)!;
-        return string.IsNullOrWhiteSpace(reason) ? throw new UsageRefusedException("usage.reason") : Decide("reject", [new("reason", reason)]);
+        return string.IsNullOrWhiteSpace(reason) ? throw new UsageRefusedException("usage.reason") : DecideAsync("reject", [new("reason", reason)], cancellation);
     }
 
-    private int Approve()
+    private async Task<int> ApproveAsync(CancellationToken cancellation)
     {
-        var proposal = Instance().Approve(ProposalId);
+        var proposal = await Instance().ApproveAsync(ProposalId, cancellation);
         Line(Messages.Text("review.approved", proposal.Path("proposalId").AsText()));
         return ExitCode.Valid;
     }
 
-    private int Download()
+    private async Task<int> DownloadAsync(CancellationToken cancellation)
     {
-        var archive = Instance().Archive(ProposalId);
+        var archive = await Instance().ArchiveAsync(ProposalId, cancellation);
         var written = files.WriteBytes(scan.Value(model.Output) ?? ProposalId + ".zip", archive);
         Line(Messages.Text("report.written", written));
         return ExitCode.Valid;
     }
 
-    private int Describe()
+    private async Task<int> DescribeAsync(CancellationToken cancellation)
     {
         var foundry = Instance();
         var title = scan.Value(model.Title);
         var bodyFile = scan.Value(model.BodyFile);
         var description = title is null && bodyFile is null
-            ? foundry.Description(ProposalId)
-            : foundry.Describe(ProposalId, title ?? foundry.Description(ProposalId).Path("title").AsText(), BodyOf(bodyFile, foundry));
+            ? await foundry.DescriptionAsync(ProposalId, cancellation)
+            : await foundry.DescribeAsync(ProposalId, title ?? (await foundry.DescriptionAsync(ProposalId, cancellation)).Path("title").AsText(), await BodyOfAsync(bodyFile, foundry, cancellation), cancellation);
         Line(description.Path("title").AsText());
         Line(string.Empty);
         Line(description.Path("body").AsText());
         return ExitCode.Valid;
     }
 
-    private int Preview()
+    private async Task<int> PreviewAsync(CancellationToken cancellation)
     {
         var foundry = Instance();
-        var preview = foundry.Preview(ProposalId);
+        var preview = await foundry.PreviewAsync(ProposalId, cancellation);
         Line(Messages.Text("preview.files"));
         preview.Path("files").Elements().ToList().ForEach(file => Line(Messages.Text("preview.file", file.Path("path").AsText(), file.Path("addedLines").AsInt(0), file.Path("removedLines").AsInt(0))));
         Line(Messages.Text("preview.changes"));
         preview.Path("changes").Elements().ToList().ForEach(change => Line(Messages.Text("preview.change", change.Path("operation").AsText(), change.Path("itemName").AsText(), change.Path("reason").AsText())));
-        var verdict = foundry.Checks(ProposalId);
+        var verdict = await foundry.ChecksAsync(ProposalId, cancellation);
         Line(Messages.Text("checks.heading"));
         verdict.Path("checks").Elements().ToList().ForEach(check => Line(Messages.Text(
             "check.line",
@@ -109,13 +109,13 @@ internal sealed class ReviewCommand(TextWriter output, CliEnvironment environmen
         return ExitCode.Valid;
     }
 
-    private int Decide(string decision, List<KeyValuePair<string, string>> details)
+    private async Task<int> DecideAsync(string decision, List<KeyValuePair<string, string>> details, CancellationToken cancellation)
     {
         var number = scan.Number(model.Item)!.Value;
         var foundry = Instance();
-        var item = ItemOf(foundry.Proposal(ProposalId), number, ProposalId);
+        var item = ItemOf(await foundry.ProposalAsync(ProposalId, cancellation), number, ProposalId);
         List<KeyValuePair<string, string>> body = [.. details, new("operation", item.Path("operation").AsText()), new("itemName", item.Path("itemName").AsText())];
-        var decided = ItemOf(foundry.Decide(ProposalId, decision, body), number, ProposalId);
+        var decided = ItemOf(await foundry.DecideAsync(ProposalId, decision, body, cancellation), number, ProposalId);
         Line(ItemLine(number, decided));
         return ExitCode.Valid;
     }
@@ -157,11 +157,11 @@ internal sealed class ReviewCommand(TextWriter output, CliEnvironment environmen
     }
 
     /// <summary>Where the automatic merge of the proposal's pull request stands (E4.3), once Foundry took it; nothing before, nor from a Foundry that does not tell it.</summary>
-    private string? AutomaticMerge(FoundryInstance foundry, string proposalId)
+    private async Task<string?> AutomaticMergeAsync(FoundryInstance foundry, string proposalId, CancellationToken cancellation)
     {
         try
         {
-            var merge = foundry.AutomaticMerge(proposalId);
+            var merge = await foundry.AutomaticMergeAsync(proposalId, cancellation);
             var state = merge.Path("state").AsText("none");
             return state == "none" ? null : Messages.Required("review.merge." + state, merge.Path("address").AsText(string.Empty), merge.Path("detail").AsText(string.Empty), merge.Path("cause").AsText(string.Empty));
         }
@@ -173,8 +173,8 @@ internal sealed class ReviewCommand(TextWriter output, CliEnvironment environmen
 
     private static long Count(List<JsonTree> items, string decision) => items.Count(item => decision == item.Path("decision").AsText());
 
-    private string BodyOf(string? file, FoundryInstance foundry) =>
-        file is null ? foundry.Description(ProposalId).Path("body").AsText() : files.ReadText(file);
+    private async Task<string> BodyOfAsync(string? file, FoundryInstance foundry, CancellationToken cancellation) =>
+        file is null ? (await foundry.DescriptionAsync(ProposalId, cancellation)).Path("body").AsText() : files.ReadText(file);
 
     private void Line(string text) => output.Write(text + "\n");
 }

@@ -489,6 +489,9 @@ public sealed class FlowBindingSteps
     /// <summary>The source each team designates primary in its <c>config.yaml</c>: its repository unless designated.</summary>
     private sealed class Designations(Dictionary<TeamSpaceId, PrimarySource> designations) : ITeamContractSourcesGateway
     {
+        public ValueTask<global::Foundry.Domain.SharedKernel.PrimarySource> PrimarySourceAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(PrimarySource(teamSpaceId));
+
         public PrimarySource PrimarySource(TeamSpaceId teamSpaceId) =>
             designations.GetValueOrDefault(teamSpaceId) ?? Foundry.Domain.SharedKernel.PrimarySource.Git;
     }
@@ -496,11 +499,17 @@ public sealed class FlowBindingSteps
     /// <summary>The section <c>traffic</c> of each team's <c>.foundry/mappings.yaml</c>.</summary>
     private sealed class InMemoryTrafficMappings(Dictionary<TeamSpaceId, List<TrafficMapping>> mappings) : ITeamTrafficMappingsGateway
     {
+        public ValueTask<TrafficMappings> TrafficAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Traffic(teamSpaceId));
+
         public TrafficMappings Traffic(TeamSpaceId teamSpaceId) => new([.. mappings.GetValueOrDefault(teamSpaceId) ?? []]);
     }
 
     private sealed class NoAuditRuleChoices : ITeamAuditRulesGateway
     {
+        public ValueTask<AuditRuleChoices?> ReadAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Read(teamSpaceId));
+
         public AuditRuleChoices? Read(TeamSpaceId teamSpaceId) => null;
     }
 }

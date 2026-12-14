@@ -50,6 +50,43 @@ public abstract class StoresContractTests : IDisposable
         Assert.Empty(Start().ContractChanges.Deliveries(new TeamSpaceId("orders-team")));
     }
 
+    [Fact]
+    public async Task Contract_changes_are_kept_and_read_asynchronously_in_the_order_they_were_kept_by_their_team_space_only()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var stores = Start();
+        Assert.Empty(await stores.ContractChanges.DeliveriesAsync(Payments, token));
+        var correction = Change(ContractChange.Correction, "482", Noon);
+        var update = Change(ContractChange.Update, "497", Noon.AddMinutes(-5));
+        await stores.ContractChanges.RecordAsync(Payments, correction, token);
+        await stores.ContractChanges.RecordAsync(Claims, Change(ContractChange.Update, "12", Noon), token);
+        await stores.ContractChanges.RecordAsync(Payments, update, token);
+
+        Assert.Equal([correction, update], await Start().ContractChanges.DeliveriesAsync(Payments, token));
+        Assert.Empty(await Start().ContractChanges.DeliveriesAsync(new TeamSpaceId("orders-team"), token));
+    }
+
+    [Fact]
+    public async Task Delivered_examples_are_kept_and_settled_asynchronously_one_settlement_per_pull_request_by_team_space()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var stores = Start();
+        Assert.Empty(await stores.DeliveredExamples.TeamSpacesAsync(token));
+        var first = Opened("remboursement-partiel-25-eur", "482", Noon);
+        var second = Opened("refus-devise-inconnue", "497", Noon);
+        await stores.DeliveredExamples.RecordAsync(Payments, first, token);
+        await stores.DeliveredExamples.RecordAsync(Payments, second, token);
+        await stores.DeliveredExamples.RecordAsync(Claims, Opened("sinistre-declare", "12", Noon), token);
+
+        Assert.True(await stores.DeliveredExamples.SettleAsync(Payments, Settled("497", PullRequestState.Merged, Noon.AddHours(1)), token));
+        Assert.False(await Start().DeliveredExamples.SettleAsync(Payments, Settled("497", PullRequestState.Closed, Noon.AddHours(2)), token));
+        Assert.True(await stores.DeliveredExamples.SettleAsync(Claims, Settled("497", PullRequestState.Closed, Noon.AddHours(2)), token));
+
+        Assert.Equal([new ExampleDelivery(first, PullRequestState.Opened), new ExampleDelivery(second, PullRequestState.Merged)],
+            (await Start().DeliveredExamples.JournalAsync(Payments, token)).Entries());
+        Assert.Equal([Claims, Payments], await Start().DeliveredExamples.TeamSpacesAsync(token));
+    }
+
     // Two openings at the same time: the entries keep the order the journal kept them in.
     [Fact]
     public void Delivered_examples_keep_their_openings_and_one_settlement_per_pull_request_by_team_space()

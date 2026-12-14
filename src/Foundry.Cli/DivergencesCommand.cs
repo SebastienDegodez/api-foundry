@@ -14,13 +14,13 @@ internal sealed class DivergencesCommand(TextWriter output, CliEnvironment envir
 {
     public MessageBundle Messages { get; private set; } = MessageBundle.ForCommandLine(environment.Language(null));
 
-    public int Run(CancellationToken cancellation)
+    public async Task<int> RunAsync(CancellationToken cancellation)
     {
         var language = environment.Language(scan.Value(model.Language));
         Messages = MessageBundle.ForCommandLine(language);
         var filter = ApiFilter.Of(scan.Value(model.Api));
         using var foundry = FoundryConnection.Of(environment, model, scan, language, files);
-        var list = foundry.Divergences();
+        var list = await foundry.DivergencesAsync(cancellation);
         var divergences = list.Path("apis").Elements().Where(filter.Admits).ToList().Sum(Print);
         list.Path("unreached").Elements().ToList().ForEach(unreached => Line(Messages.Text("divergences.unreached", unreached.AsText())));
         if (divergences == 0 && !list.Path("unreached").IsEmpty)

@@ -26,4 +26,6 @@ public sealed class ExampleGenerationReads(
     public AlgorithmCatalog Catalog() => catalog;
 
     public IApiExamplesWriterGateway Writer() => writer;
+
+    public ValueTask<RestContract> ReadAsync(ContractDocument document, CancellationToken cancellationToken) => contractReader.ReadAsync(document, cancellationToken);
 }

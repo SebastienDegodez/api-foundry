@@ -10,20 +10,20 @@ namespace Foundry.Application.Catalogue;
 /// pull requests open on a bound repository and their contract files (<see cref="IRepositoryPullRequestsGateway"/>), the outcome of
 /// one no longer open, the identity of a contract text (<see cref="IContractVersions"/>), the contract Microcks holds of
 /// the version in force (<see cref="IImportedContracts"/>) and its classification by <c>diff.classifier v1</c>
-/// (<see cref="IContractCompatibility"/>). Synchronous while its callers are: an adapter never blocks on a task. The
-/// adapter only reads and forwards; the decisions are <see cref="ProposedVersionPass"/>'s. Owned by the catalogue.
+/// (<see cref="IContractCompatibility"/>). The adapter only reads and forwards; the decisions are
+/// <see cref="ProposedVersionPass"/>'s. Owned by the catalogue.
 /// </summary>
 public interface IProposedVersionSources
 {
-    IReadOnlyList<OpenPullRequest> OpenOn(RepositoryName repository);
+    ValueTask<IReadOnlyList<OpenPullRequest>> OpenOnAsync(RepositoryName repository, CancellationToken cancellationToken);
 
-    IReadOnlyList<PullRequestContract> ContractsOf(RepositoryName repository, OpenPullRequest pullRequest);
+    ValueTask<IReadOnlyList<PullRequestContract>> ContractsOfAsync(RepositoryName repository, OpenPullRequest pullRequest, CancellationToken cancellationToken);
 
-    PullRequestOutcome? OutcomeOf(RepositoryName repository, int number);
+    ValueTask<PullRequestOutcome?> OutcomeOfAsync(RepositoryName repository, int number, CancellationToken cancellationToken);
 
-    ProposedVersionIdentity? Identify(string content);
+    ValueTask<ProposedVersionIdentity?> IdentifyAsync(string content, CancellationToken cancellationToken);
 
-    ContractDocument InForce(ApiIdentity api);
+    ValueTask<ContractDocument> InForceAsync(ApiIdentity api, CancellationToken cancellationToken);
 
-    CatalogueCompatibility Classify(string current, string proposed);
+    ValueTask<CatalogueCompatibility> ClassifyAsync(string current, string proposed, CancellationToken cancellationToken);
 }

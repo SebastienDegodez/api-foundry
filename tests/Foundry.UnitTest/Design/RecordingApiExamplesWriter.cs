@@ -10,6 +10,8 @@ namespace Foundry.UnitTest.Design;
 /// </summary>
 internal sealed class RecordingApiExamplesWriter : IApiExamplesWriterGateway
 {
+
+    public ValueTask<string> WriteAsync(ApiIdentity api, ExampleSet examples, CancellationToken cancellationToken) => ValueTask.FromResult(Write(api, examples));
     public ExampleSet? Written { get; private set; }
 
     public string Write(ApiIdentity api, ExampleSet examples)

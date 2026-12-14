@@ -14,4 +14,10 @@ public interface IContractChangeJournalGateway
 
     /// <summary>The deliveries the team space's journal holds, in the order they were kept.</summary>
     IReadOnlyList<ContractChangeDelivered> Deliveries(TeamSpaceId teamSpaceId);
+
+    /// <summary>The asynchronous form of <see cref="Record"/>.</summary>
+    ValueTask RecordAsync(TeamSpaceId teamSpaceId, ContractChangeDelivered delivered, CancellationToken cancellationToken);
+
+    /// <summary>The asynchronous form of <see cref="Deliveries"/>.</summary>
+    ValueTask<IReadOnlyList<ContractChangeDelivered>> DeliveriesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

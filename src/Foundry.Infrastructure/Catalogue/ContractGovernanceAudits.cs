@@ -11,8 +11,9 @@ namespace Foundry.Infrastructure.Catalogue;
 /// </summary>
 public sealed class ContractGovernanceAudits(IImportedContractAudits audits) : ICatalogueAudits
 {
-    public CatalogueAuditSummary AuditOf(ApiIdentity api, ApiOwner owner, string? auditedPrint) =>
-        Answered(audits.Audit(new AuditImportedContractQuery(api, owner, auditedPrint)));
+    /// <summary>Pure translation of the published query, which answers in the thread of the caller: nothing is awaited here.</summary>
+    public ValueTask<CatalogueAuditSummary> AuditOfAsync(ApiIdentity api, ApiOwner owner, string? auditedPrint, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Answered(audits.Audit(new AuditImportedContractQuery(api, owner, auditedPrint))));
 
     private static CatalogueAuditSummary Answered(ImportedContractAudit answer) =>
         new(Outcome(answer.Outcome), answer.Print, answer.Errors, answer.Warnings, answer.FailureReason);

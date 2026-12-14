@@ -20,7 +20,10 @@ internal sealed class GenerateCommand(TextWriter output, TextWriter errors, CliE
     /// <summary>The words of this command, in the person's language: <c>--language</c>, else <c>LANG</c>.</summary>
     public MessageBundle Messages => MessageBundle.ForCommandLine(environment.Language(scan.Value(model.AuditLanguage)));
 
-    public int Run(CancellationToken cancellation)
+    /// <summary>The use cases this command calls are synchronous until their own leaves: there is no async call for the token to reach.</summary>
+    public Task<int> RunAsync(CancellationToken cancellation) => Task.FromResult(Run());
+
+    private int Run()
     {
         // The addresses and the team space are checked before the contract is read, then the techniques.
         var reviewPage = new ReviewPage(Address("--review-page-url", environment.Value(scan.Value(model.ReviewPageUrl), "FOUNDRY_REVIEW_PAGE_URL") ?? DefaultReviewPage));

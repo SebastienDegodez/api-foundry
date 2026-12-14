@@ -60,8 +60,8 @@ public sealed class ParityContractTest(SharedInfrastructure infrastructure) : IC
         Assert.Contains(AuditedContract, audited.Contracts.Select(contract => contract.Key));
         // EP-001-S04: a pass of the catalogue once the HTTP API contract is imported, so that the page of that API and of
         // its operations answer 200 on the names the examples give.
-        host.Services.GetRequiredService<ProjectCatalogueUseCase>().Handle(new ProjectCatalogueCommand());
-        host.Services.GetRequiredService<ProjectApiOperationsUseCase>().Handle(new ProjectApiOperationsCommand());
+        await host.Services.GetRequiredService<ProjectCatalogueUseCase>().HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
+        await host.Services.GetRequiredService<ProjectApiOperationsUseCase>().HandleAsync(new ProjectApiOperationsCommand(), TestContext.Current.CancellationToken);
 
         var result = await infrastructure.Microcks.TestEndpointAsync(new TestRequest
         {
@@ -131,6 +131,9 @@ public sealed class ParityContractTest(SharedInfrastructure infrastructure) : IC
     /// <c>main</c>.</summary>
     private sealed class JavaContractOnGitHub : IRepositoryContractsGateway
     {
+        public ValueTask<ContractDocument?> ContractAtAsync(ContractLocation location, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<ContractDocument?>(ContractAt(location));
+
         private static readonly ContractLocation JavaContract = ContractLocation.Of(Forge.GitHub, "payments/order-api", "main", "openapi.yaml");
 
         public ContractDocument? ContractAt(ContractLocation location) =>

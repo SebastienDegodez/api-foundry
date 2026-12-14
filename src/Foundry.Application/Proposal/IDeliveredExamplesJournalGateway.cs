@@ -24,4 +24,16 @@ public interface IDeliveredExamplesJournalGateway
 
     /// <summary>The team spaces that hold a journal.</summary>
     IReadOnlyList<TeamSpaceId> TeamSpaces();
+
+    /// <summary>The asynchronous form of <see cref="Record"/>.</summary>
+    ValueTask RecordAsync(TeamSpaceId teamSpaceId, ExamplePullRequestOpened opened, CancellationToken cancellationToken);
+
+    /// <summary>The asynchronous form of <see cref="Settle"/>: whether the settlement was kept.</summary>
+    ValueTask<bool> SettleAsync(TeamSpaceId teamSpaceId, PullRequestSettled settled, CancellationToken cancellationToken);
+
+    /// <summary>The asynchronous form of <see cref="Journal"/>.</summary>
+    ValueTask<ExampleDeliveries> JournalAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
+
+    /// <summary>The asynchronous form of <see cref="TeamSpaces"/>.</summary>
+    ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken);
 }

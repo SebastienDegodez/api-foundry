@@ -20,16 +20,30 @@ internal sealed class UnreadTeamRepositoryReads : ITeamRepositoryReads
 {
     public AllowedRepositories SettingsOf(TeamSpaceId teamSpaceId) => throw new InvalidOperationException("not read on this path");
 
+    public ValueTask<AllowedRepositories> SettingsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => throw new InvalidOperationException("not read on this path");
+
     public BoundRepositories BoundTo(TeamSpaceId teamSpaceId) => throw new InvalidOperationException("not read on this path");
 }
 
 internal sealed class UnreadRepositoryContracts : IRepositoryContractsGateway
 {
+    public ValueTask<ContractDocument?> ContractAtAsync(ContractLocation location, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<ContractDocument?>(ContractAt(location));
+
     public ContractDocument? ContractAt(ContractLocation location) => throw new InvalidOperationException("not read on this path");
 }
 
 internal sealed class UnreadMicrocks : IMicrocksContractsGateway
 {
+    public ValueTask<ContractDocument?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<ContractDocument?>(ContractOf(api));
+
+    public ValueTask<IReadOnlyList<ImportedApi>> ImportedApisAsync(CancellationToken cancellationToken) =>
+        ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
+
+    public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
+        ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ServedApis());
+
     public IReadOnlyList<ImportedApi> ImportedApis() => throw new InvalidOperationException("not read on this path");
 
     public IReadOnlyList<ImportedApi> ServedApis() => throw new InvalidOperationException("not read on this path");
@@ -50,8 +64,6 @@ internal sealed class AdmittingOwnedApis : IOwnedApis
 {
     public IReadOnlyList<OwnedApi> Imported() => [];
 
-    public IReadOnlyList<OwnedApi> Served() => [];
-
     public ApiOwner OfImported(ApiIdentity api) => ApiOwner.Common();
 
     public ApiOwner OfRepository(RepositoryName repository) => ApiOwner.Common();
@@ -59,4 +71,13 @@ internal sealed class AdmittingOwnedApis : IOwnedApis
     public void RequireChangeOf(TeamSpaceId teamSpaceId, ContractDocument contract)
     {
     }
+
+    public ValueTask<IReadOnlyList<OwnedApi>> ImportedAsync(CancellationToken cancellationToken) => ValueTask.FromResult(Imported());
+
+    public ValueTask<IReadOnlyList<OwnedApi>> ServedAsync(CancellationToken cancellationToken) => ValueTask.FromResult<IReadOnlyList<OwnedApi>>([]);
+
+    public ValueTask<ApiOwner> OfImportedAsync(ApiIdentity api, CancellationToken cancellationToken) => ValueTask.FromResult(OfImported(api));
+
+    public ValueTask<ApiOwner> OfRepositoryAsync(RepositoryName repository, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(OfRepository(repository));
 }

@@ -10,6 +10,8 @@ namespace Foundry.UnitTest.NominalExamples;
 /// </summary>
 internal sealed class InMemoryContractReader : IContractReaderGateway
 {
+
+    public ValueTask<RestContract> ReadAsync(ContractDocument document, CancellationToken cancellationToken) => ValueTask.FromResult(Read(document));
     private readonly Dictionary<string, RestContract> contracts = [];
     private readonly HashSet<string> nonRestDocuments = [];
 

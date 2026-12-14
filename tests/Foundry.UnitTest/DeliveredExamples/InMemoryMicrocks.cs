@@ -30,6 +30,22 @@ internal sealed class InMemoryMicrocks : IMicrocksExamplesGateway
         ? new MicrocksExamples([.. examples], [.. tests.GetValueOrDefault(api, [])])
         : MicrocksExamples.None);
 
+    public ValueTask<IReadOnlyList<ApiVersion>> VersionsOfAsync(ApiName api, CancellationToken cancellationToken) => AnswerAsync(() => VersionsOf(api));
+
+    public ValueTask<MicrocksExamples> ExamplesOfAsync(ApiIdentity api, CancellationToken cancellationToken) => AnswerAsync(() => ExamplesOf(api));
+
+    private static ValueTask<T> AnswerAsync<T>(Func<T> read)
+    {
+        try
+        {
+            return ValueTask.FromResult(read());
+        }
+        catch (MicrocksUnavailableException unavailable)
+        {
+            return ValueTask.FromException<T>(unavailable);
+        }
+    }
+
     private T Answer<T>(Func<T> read) => stopped ? throw new MicrocksUnavailableException() : read();
 
     private static List<T> Of<T>(Dictionary<ApiIdentity, List<T>> lists, ApiIdentity api)

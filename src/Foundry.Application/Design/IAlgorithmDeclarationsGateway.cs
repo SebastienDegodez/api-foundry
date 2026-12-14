@@ -9,4 +9,7 @@ namespace Foundry.Application.Design;
 public interface IAlgorithmDeclarationsGateway
 {
     IReadOnlyList<DeclaredAlgorithm> Declared();
+
+    /// <summary>The async twin of <see cref="Declared"/>: the same declarations, in the same order, without blocking.</summary>
+    ValueTask<IReadOnlyList<DeclaredAlgorithm>> DeclaredAsync(CancellationToken cancellationToken);
 }

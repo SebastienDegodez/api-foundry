@@ -11,5 +11,5 @@ namespace Foundry.Application.Catalogue;
 /// </summary>
 public interface ICatalogueAudits
 {
-    CatalogueAuditSummary AuditOf(ApiIdentity api, ApiOwner owner, string? auditedPrint);
+    ValueTask<CatalogueAuditSummary> AuditOfAsync(ApiIdentity api, ApiOwner owner, string? auditedPrint, CancellationToken cancellationToken);
 }

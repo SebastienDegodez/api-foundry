@@ -278,6 +278,8 @@ public sealed class GherkinTraceabilitySteps
     /// <summary>The examples writer: keeps the examples it is given and answers the API's display name.</summary>
     private sealed class RecordingWriter(List<ExampleSet> written) : IApiExamplesWriterGateway
     {
+
+        public ValueTask<string> WriteAsync(ApiIdentity api, ExampleSet examples, CancellationToken cancellationToken) => ValueTask.FromResult(Write(api, examples));
         public string Write(ApiIdentity api, ExampleSet examples)
         {
             written.Add(examples);

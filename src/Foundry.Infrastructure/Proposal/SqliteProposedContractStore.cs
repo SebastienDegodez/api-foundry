@@ -8,6 +8,7 @@ using Foundry.Application.Shared.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Stores;
+using Microsoft.Data.Sqlite;
 
 namespace Foundry.Infrastructure.Proposal;
 
@@ -29,6 +30,10 @@ namespace Foundry.Infrastructure.Proposal;
 public sealed class SqliteProposedContractStore : IProposedContractRepository, IProposedContractSpacesGateway
 {
     private const string DocumentQuery = "SELECT document FROM proposed_contracts WHERE team_space = @team AND id = @id";
+
+    private const string TeamSpacesQuery = "SELECT DISTINCT team_space FROM proposed_contracts ORDER BY team_space";
+
+    private const string AllInQuery = "SELECT document FROM proposed_contracts WHERE team_space = @team ORDER BY id";
 
     // The digest of the document each contract was found from, by identity: gone with the contract.
     private static readonly ConditionalWeakTable<ProposedContract, string> LoadedFrom = [];
@@ -58,7 +63,65 @@ public sealed class SqliteProposedContractStore : IProposedContractRepository, I
         return contract is not null && contract.IsIdentifiedBy(id, teamSpaceId) ? contract : null;
     }
 
+    public async ValueTask<ProposedContract?> FindAsync(ProposedContractId id, TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(id);
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        if (!FileProposedContractStore.IsDigest(id.Value))
+        {
+            return null;
+        }
+
+        await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        var documents = await SqliteStateDatabase.RowsAsync(connection, null, DocumentQuery, reader => reader.GetString(0), cancellationToken,
+            ("@team", teamSpaceId.Value), ("@id", id.Value)).ConfigureAwait(false);
+        var contract = Load(documents.SingleOrDefault());
+        return contract is not null && contract.IsIdentifiedBy(id, teamSpaceId) ? contract : null;
+    }
+
     public void Save(ProposedContract contract)
+    {
+        var (stored, document) = Written(contract);
+        using var connection = database.Open();
+        using var transaction = connection.BeginTransaction();
+        var current = connection.QuerySingleOrDefault<string>(DocumentQuery, new { team = stored.TeamSpace, id = stored.Id }, transaction);
+        if (!MayWriteOver(contract, current))
+        {
+            return;
+        }
+
+        SqliteStateDatabase.Write(transaction, WriteQuery(current),
+            ("@team", stored.TeamSpace), ("@id", stored.Id), ("@document", document));
+
+        transaction.Commit();
+        LoadedFrom.AddOrUpdate(contract, Digest(document));
+    }
+
+    public async ValueTask SaveAsync(ProposedContract contract, CancellationToken cancellationToken)
+    {
+        var (stored, document) = Written(contract);
+        await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        var current = (await SqliteStateDatabase.RowsAsync(connection, transaction, DocumentQuery, reader => reader.GetString(0), cancellationToken,
+            ("@team", stored.TeamSpace), ("@id", stored.Id)).ConfigureAwait(false)).SingleOrDefault();
+        if (!MayWriteOver(contract, current))
+        {
+            return;
+        }
+
+        await SqliteStateDatabase.WriteAsync(transaction, WriteQuery(current), cancellationToken,
+            ("@team", stored.TeamSpace), ("@id", stored.Id), ("@document", document)).ConfigureAwait(false);
+
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+        LoadedFrom.AddOrUpdate(contract, Digest(document));
+    }
+
+    private static string WriteQuery(string? current) => current is null
+        ? "INSERT INTO proposed_contracts (team_space, id, document) VALUES (@team, @id, @document)"
+        : "UPDATE proposed_contracts SET document = @document WHERE team_space = @team AND id = @id";
+
+    /// <summary>The contract as it is stored and the document written for it, refused when its id is no digest or it is too long.</summary>
+    private static (StoredProposedContract Stored, string Document) Written(ProposedContract contract)
     {
         ArgumentNullException.ThrowIfNull(contract);
         var stored = StoredProposedContract.Of(contract);
@@ -77,38 +140,40 @@ public sealed class SqliteProposedContractStore : IProposedContractRepository, I
                 $"The proposed contract {stored.Id} is {length} bytes long once written: the store keeps at most {FileProposedContractStore.MaximumDocumentBytes} bytes a contract");
         }
 
-        using var connection = database.Open();
-        using var transaction = connection.BeginTransaction();
-        var current = connection.QuerySingleOrDefault<string>(DocumentQuery, new { team = stored.TeamSpace, id = stored.Id }, transaction);
-        if (!MayWriteOver(contract, current))
-        {
-            return;
-        }
-
-        SqliteStateDatabase.Write(transaction, current is null
-                ? "INSERT INTO proposed_contracts (team_space, id, document) VALUES (@team, @id, @document)"
-                : "UPDATE proposed_contracts SET document = @document WHERE team_space = @team AND id = @id",
-            ("@team", stored.TeamSpace), ("@id", stored.Id), ("@document", document));
-
-        transaction.Commit();
-        LoadedFrom.AddOrUpdate(contract, Digest(document));
+        return (stored, document);
     }
 
     public IReadOnlyList<ProposedContract> AllIn(TeamSpaceId teamSpaceId)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         using var connection = database.Open();
-        return [.. connection.Query<string>("SELECT document FROM proposed_contracts WHERE team_space = @team ORDER BY id", new { team = teamSpaceId.Value })
-            .Select(Load).OfType<ProposedContract>()
-            .Where(contract => contract.BelongsTo(teamSpaceId))];
+        return Recalled(connection.Query<string>(AllInQuery, new { team = teamSpaceId.Value }), teamSpaceId);
     }
+
+    public async ValueTask<IReadOnlyList<ProposedContract>> AllInAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        var documents = await SqliteStateDatabase.RowsAsync(connection, null, AllInQuery, reader => reader.GetString(0), cancellationToken,
+            ("@team", teamSpaceId.Value)).ConfigureAwait(false);
+        return Recalled(documents, teamSpaceId);
+    }
+
+    private IReadOnlyList<ProposedContract> Recalled(IEnumerable<string> documents, TeamSpaceId teamSpaceId) =>
+        [.. documents.Select(Load).OfType<ProposedContract>().Where(contract => contract.BelongsTo(teamSpaceId))];
 
     /// <summary>The team spaces keeping proposed contracts, in ordinal order (EP-001-S15).</summary>
     public IReadOnlyList<TeamSpaceId> TeamSpaces()
     {
         using var connection = database.Open();
-        return [.. connection.Query<string>("SELECT DISTINCT team_space FROM proposed_contracts ORDER BY team_space")
-            .Select(name => new TeamSpaceId(name))];
+        return [.. connection.Query<string>(TeamSpacesQuery).Select(name => new TeamSpaceId(name))];
+    }
+
+    public async ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        var names = await SqliteStateDatabase.RowsAsync(connection, null, TeamSpacesQuery, reader => reader.GetString(0), cancellationToken).ConfigureAwait(false);
+        return [.. names.Select(name => new TeamSpaceId(name))];
     }
 
     /// <summary>

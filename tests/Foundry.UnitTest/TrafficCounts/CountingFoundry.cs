@@ -82,48 +82,48 @@ internal sealed class CountingFoundry
     public void BindFlow(ApiIdentity api, string service) => sources.Label(api, "foundry-service-name=" + service);
 
     /// <summary>Starts a replica at that moment; the projector sums the counts at its start.</summary>
-    public void Start(DateTimeOffset at)
+    public async Task Start(DateTimeOffset at)
     {
         Clock.Now = at;
         starts++;
         replica = new Replica(this, "replica-" + starts);
         nextPass = at + Pass;
-        Project();
+        await Project();
     }
 
     /// <summary>The replica receives that export of a Collector at that moment, after the passes due before it.</summary>
-    public void Receive(DateTimeOffset at, TeamSpaceId teamSpaceId, string service, IEnumerable<ReplicaTraffic.ServerCall> calls)
+    public async Task Receive(DateTimeOffset at, TeamSpaceId teamSpaceId, string service, IEnumerable<ReplicaTraffic.ServerCall> calls)
     {
-        AdvanceTo(at);
+        await AdvanceTo(at);
         Started.Traffic.Export(teamSpaceId, service, calls);
     }
 
     /// <summary>Lets the time pass until that moment, each pass due running at its time.</summary>
-    public void AdvanceTo(DateTimeOffset at)
+    public async Task AdvanceTo(DateTimeOffset at)
     {
         while (nextPass <= at)
         {
             Clock.Now = nextPass;
-            Started.CountThenForget();
-            Project();
+            await Started.CountThenForget();
+            await Project();
             nextPass += Pass;
         }
         Clock.Now = at;
     }
 
     /// <summary>Stops the replica cleanly at that moment, which counts one last time, then starts a new one (same version).</summary>
-    public void Restart(DateTimeOffset at)
+    public async Task Restart(DateTimeOffset at)
     {
-        AdvanceTo(at);
+        await AdvanceTo(at);
         Started.Count();
-        Start(at);
+        await Start(at);
     }
 
     /// <summary>The team space opens its traffic counts.</summary>
     public TrafficCountsViewModel Read(TeamSpaceId teamSpaceId) =>
         new ReadTrafficCountsUseCase(Volume, teamContracts, contractReader).Handle(new ReadTrafficCountsQuery(teamSpaceId));
 
-    private void Project() => new SumTrafficCountsUseCase(Volume, Settings, Volume, Clock).Handle(new SumTrafficCountsCommand());
+    private Task Project() => new SumTrafficCountsUseCase(Volume, Settings, Volume, Clock).HandleAsync(new SumTrafficCountsCommand(), TestContext.Current.CancellationToken);
 
     /// <summary>One start of a replica: its memory and its passes.</summary>
     private sealed class Replica
@@ -149,16 +149,19 @@ internal sealed class CountingFoundry
 
         public void Count() => count.Handle(new CountObservedTrafficCommand(name));
 
-        public void CountThenForget()
+        public async Task CountThenForget()
         {
             Count();
-            forget.Forget();
+            await forget.ForgetAsync(TestContext.Current.CancellationToken);
         }
     }
 
     /// <summary>A team without <c>.foundry/mappings.yaml</c>.</summary>
     private sealed class NoTrafficMappings : ITeamTrafficMappingsGateway
     {
+        public ValueTask<TrafficMappings> TrafficAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Traffic(teamSpaceId));
+
         public TrafficMappings Traffic(TeamSpaceId teamSpaceId) => new([]);
     }
 }

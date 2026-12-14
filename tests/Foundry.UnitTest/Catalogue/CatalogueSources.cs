@@ -27,6 +27,24 @@ namespace Foundry.UnitTest.Catalogue;
 internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBindings, ITeamAuditRulesGateway, ICatalogueStoreGateway, IRepositoryPullRequestsGateway, ITrafficDivergencesGateway, IApiOperationsStoreGateway,
     IOperationTrafficGateway
 {
+    public ValueTask<ContractDocument?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<ContractDocument?>(ContractOf(api));
+
+    public ValueTask<IReadOnlyList<PullRequestContract>> ContractsOfAsync(RepositoryName repository, OpenPullRequest pullRequest, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<IReadOnlyList<PullRequestContract>>(ContractsOf(repository, pullRequest));
+
+    public ValueTask<IReadOnlyList<ImportedApi>> ImportedApisAsync(CancellationToken cancellationToken) =>
+        ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
+
+    public ValueTask<IReadOnlyList<OpenPullRequest>> OpenOnAsync(RepositoryName repository, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<IReadOnlyList<OpenPullRequest>>(OpenOn(repository));
+
+    public ValueTask<PullRequestOutcome?> OutcomeOfAsync(RepositoryName repository, int number, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<PullRequestOutcome?>(OutcomeOf(repository, number));
+
+    public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
+        ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ServedApis());
+
     private readonly List<ImportedApi> imported = [];
     private readonly Dictionary<ApiIdentity, DateTimeOffset> others = [];
     private readonly Dictionary<ApiIdentity, ContractDocument> contracts = [];
@@ -63,6 +81,9 @@ internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBin
 
     public RepositoryOwners Owners() => new(bindings);
 
+    public ValueTask<AuditRuleChoices?> ReadAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Read(teamSpaceId));
+
     public AuditRuleChoices? Read(TeamSpaceId teamSpaceId) => rules.GetValueOrDefault(teamSpaceId);
 
     public IReadOnlyList<OpenPullRequest> OpenOn(RepositoryName repository) => [];
@@ -71,28 +92,37 @@ internal sealed class CatalogueSources : IMicrocksContractsGateway, IInstanceBin
 
     public PullRequestOutcome? OutcomeOf(RepositoryName repository, int number) => null;
 
-    public void Write(InternalCatalogue catalogue) => kept = catalogue;
+    public Task WriteAsync(InternalCatalogue catalogue, CancellationToken cancellationToken)
+    {
+        kept = catalogue;
+        return Task.CompletedTask;
+    }
 
-    public InternalCatalogue? Read() => kept;
+    public Task<InternalCatalogue?> ReadAsync(CancellationToken cancellationToken) => Task.FromResult(kept);
 
-    public void Write(ApiIdentity api, CatalogueOperationDescription described, OperationsTraffic observed)
+    public Task WriteAsync(ApiIdentity api, CatalogueOperationDescription described, OperationsTraffic observed, CancellationToken cancellationToken)
     {
         operations[api] = described;
         traffic[api] = observed;
+        return Task.CompletedTask;
     }
 
-    public CatalogueOperationDescription? Read(ApiIdentity api) => operations.GetValueOrDefault(api);
+    public Task<CatalogueOperationDescription?> ReadAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        Task.FromResult(operations.GetValueOrDefault(api));
 
-    public OperationsTraffic? TrafficOf(ApiIdentity api) => traffic.GetValueOrDefault(api);
+    public Task<OperationsTraffic?> TrafficOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        Task.FromResult(traffic.GetValueOrDefault(api));
 
     /// <summary>No call counted of any operation: the pages of these scenarios show every operation not observed.</summary>
-    IReadOnlyList<ObservedApiTraffic> IOperationTrafficGateway.CountedUntil(DateTimeOffset pass) => [];
+    ValueTask<IReadOnlyList<ObservedApiTraffic>> IOperationTrafficGateway.CountedUntilAsync(DateTimeOffset pass, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<IReadOnlyList<ObservedApiTraffic>>([]);
 
     /// <summary>The divergences counted in the traffic of this API, as Test design would count them; none until a scenario gives them.</summary>
     public void Count(CountedApiDivergences divergences) => counted.Add(divergences);
 
     /// <summary>The traffic counted for the APIs a scenario gives, none otherwise: then the catalogue shows no divergence.</summary>
-    public IReadOnlyList<CountedApiDivergences> CountedUntil(DateTimeOffset pass) => [.. counted];
+    public ValueTask<IReadOnlyList<CountedApiDivergences>> CountedUntilAsync(DateTimeOffset pass, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<IReadOnlyList<CountedApiDivergences>>([.. counted]);
 }
 
 /// <summary>The clock of the pass of the catalogue: 2026-12-09 at 10:20 UTC, after every import of the scenarios.</summary>

@@ -28,24 +28,51 @@ public sealed class SqliteMicrocksReadings : IMicrocksReadingStoreGateway
         this.skipped = skipped ?? StoreFiles.Warn;
     }
 
+    private const string WriteQuery = "INSERT INTO microcks_readings (team_space, document) VALUES (@team, @document) "
+        + "ON CONFLICT (team_space) DO UPDATE SET document = excluded.document";
+
+    private const string ReadQuery = "SELECT document FROM microcks_readings WHERE team_space = @team";
+
     public void Write(TeamSpaceId teamSpaceId, MicrocksReading reading)
+    {
+        var document = Document(teamSpaceId, reading);
+        using var connection = database.Open();
+        connection.Execute(WriteQuery, new { team = teamSpaceId.Value, document });
+    }
+
+    public async ValueTask WriteAsync(TeamSpaceId teamSpaceId, MicrocksReading reading, CancellationToken cancellationToken)
+    {
+        var document = Document(teamSpaceId, reading);
+        await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await SqliteStateDatabase.ExecuteAsync(connection, WriteQuery, cancellationToken, ("@team", teamSpaceId.Value), ("@document", document)).ConfigureAwait(false);
+    }
+
+    private static string Document(TeamSpaceId teamSpaceId, MicrocksReading reading)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         ArgumentNullException.ThrowIfNull(reading);
         // Typed: Dapper.AOT does not see the JSON source generator's types, and would leave an untyped value to reflection.
-        string document = JsonSerializer.Serialize(StoredReading.Of(reading), StoredReadingJson.Default.StoredReading);
-        using var connection = database.Open();
-        connection.Execute(
-            "INSERT INTO microcks_readings (team_space, document) VALUES (@team, @document) "
-            + "ON CONFLICT (team_space) DO UPDATE SET document = excluded.document",
-            new { team = teamSpaceId.Value, document });
+        return JsonSerializer.Serialize(StoredReading.Of(reading), StoredReadingJson.Default.StoredReading);
     }
 
     public MicrocksReading? Read(TeamSpaceId teamSpaceId)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         using var connection = database.Open();
-        var document = connection.QuerySingleOrDefault<string>("SELECT document FROM microcks_readings WHERE team_space = @team", new { team = teamSpaceId.Value });
+        return Recalled(connection.QuerySingleOrDefault<string>(ReadQuery, new { team = teamSpaceId.Value }));
+    }
+
+    public async ValueTask<MicrocksReading?> ReadAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        var documents = await SqliteStateDatabase.RowsAsync(connection, null, ReadQuery, reader => reader.GetString(0), cancellationToken,
+            ("@team", teamSpaceId.Value)).ConfigureAwait(false);
+        return Recalled(documents.FirstOrDefault());
+    }
+
+    private MicrocksReading? Recalled(string? document)
+    {
         if (document is null)
         {
             return null;

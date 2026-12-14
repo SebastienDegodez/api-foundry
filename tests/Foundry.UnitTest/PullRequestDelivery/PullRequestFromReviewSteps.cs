@@ -154,6 +154,9 @@ public sealed class PullRequestFromReviewSteps
     {
         public List<Foundry.Domain.Proposal.PullRequestDelivery> Sent { get; } = [];
 
+        public ValueTask<OpenedPullRequest> OpenAsync(Foundry.Domain.Proposal.PullRequestDelivery delivery, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Open(delivery));
+
         public OpenedPullRequest Open(Foundry.Domain.Proposal.PullRequestDelivery delivery)
         {
             Sent.Add(delivery);
@@ -164,6 +167,9 @@ public sealed class PullRequestFromReviewSteps
 
     private sealed class DeclaredRepositories(params RepositoryName[] repositories) : ITeamRepositoriesGateway
     {
+        public ValueTask<AllowedRepositories> RepositoriesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Repositories(teamSpaceId));
+
         public AllowedRepositories Repositories(TeamSpaceId teamSpaceId) => new(repositories);
     }
 

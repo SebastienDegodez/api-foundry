@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Dapper;
+using Microsoft.Data.Sqlite;
 using Foundry.Application.Catalogue;
 using Foundry.Application.Shared.Contract;
 using Foundry.Domain.SharedKernel;
@@ -28,31 +28,43 @@ public sealed class SqliteApiOperationsStore : IApiOperationsStoreGateway
         this.skipped = skipped ?? StoreFiles.Warn;
     }
 
-    public void Write(ApiIdentity api, CatalogueOperationDescription operations, OperationsTraffic traffic)
+    /// <summary>
+    /// Keeps the operations of this version of the API and the traffic counted of them, in place of those kept before: the
+    /// same row in one transaction, through the ADO.NET asynchronous API (Dapper.AOT does not take a command definition with
+    /// a token).
+    /// </summary>
+    public async Task WriteAsync(ApiIdentity api, CatalogueOperationDescription operations, OperationsTraffic traffic, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(api);
         ArgumentNullException.ThrowIfNull(operations);
         var written = JsonSerializer.Serialize(new StoredOperations(api.Name.Value, api.Version.Value, operations, traffic), StoredOperationsJson.Default.StoredOperations);
-        using var connection = database.Open();
-        using var transaction = connection.BeginTransaction();
-        SqliteStateDatabase.Write(transaction,
+        await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        await SqliteStateDatabase.WriteAsync(transaction,
             "INSERT INTO api_operations (api, version, document) VALUES (@name, @version, @document) "
             + "ON CONFLICT (api) DO UPDATE SET version = excluded.version, document = excluded.document",
-            ("@name", api.Name.Value), ("@version", api.Version.Value), ("@document", written));
-        transaction.Commit();
+            cancellationToken, ("@name", api.Name.Value), ("@version", api.Version.Value), ("@document", written)).ConfigureAwait(false);
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    public CatalogueOperationDescription? Read(ApiIdentity api) => Stored(api)?.Operations;
+    /// <summary>The operations kept for this version of the API, read through ADO.NET asynchronously; none when none were kept for this version.</summary>
+    public async Task<CatalogueOperationDescription?> ReadAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        (await StoredAsync(api, cancellationToken).ConfigureAwait(false))?.Operations;
 
-    public OperationsTraffic? TrafficOf(ApiIdentity api) => Stored(api)?.Traffic;
+    /// <summary>The traffic counted of the operations kept for this version of the API, read through ADO.NET asynchronously; none when none.</summary>
+    public async Task<OperationsTraffic?> TrafficOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        (await StoredAsync(api, cancellationToken).ConfigureAwait(false))?.Traffic;
 
-    /// <summary>The document kept for this version of the API; none when none was kept for this version.</summary>
-    private StoredOperations? Stored(ApiIdentity api)
+    /// <summary>The document kept for this version of the API, read through ADO.NET asynchronously; none when none was kept for this version.</summary>
+    private async Task<StoredOperations?> StoredAsync(ApiIdentity api, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(api);
-        using var connection = database.Open();
-        var document = connection.QuerySingleOrDefault<string>("SELECT document FROM api_operations WHERE api = @name AND version = @version",
-            new { name = api.Name.Value, version = api.Version.Value });
+        await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT document FROM api_operations WHERE api = @name AND version = @version";
+        command.Parameters.AddWithValue("@name", api.Name.Value);
+        command.Parameters.AddWithValue("@version", api.Version.Value);
+        var document = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) as string;
         return document is not null && Parsed(document) is { } stored && stored.Name == api.Name.Value && stored.Version == api.Version.Value
             ? stored
             : null;

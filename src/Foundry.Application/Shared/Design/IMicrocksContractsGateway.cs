@@ -17,4 +17,13 @@ public interface IMicrocksContractsGateway
 
     /// <summary>The contract of this API; none when Microcks holds none; refused when it is not an OpenAPI contract.</summary>
     ContractDocument? ContractOf(ApiIdentity api);
+
+    /// <summary>The async twin of <see cref="ImportedApis"/>: the same APIs, read without blocking.</summary>
+    ValueTask<IReadOnlyList<ImportedApi>> ImportedApisAsync(CancellationToken cancellationToken);
+
+    /// <summary>The async twin of <see cref="ServedApis"/>: the same APIs with their protocol, read without blocking.</summary>
+    ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken);
+
+    /// <summary>The async twin of <see cref="ContractOf"/>: the same contract, read without blocking.</summary>
+    ValueTask<ContractDocument?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken);
 }

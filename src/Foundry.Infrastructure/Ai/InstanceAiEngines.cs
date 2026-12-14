@@ -29,6 +29,15 @@ public sealed class InstanceAiEngines : IAiEngineGateway, IDisposable
     public AiAnswer? Fill(AiQuestion question)
     {
         ArgumentNullException.ThrowIfNull(question);
-        return engines.FirstOrDefault(engine => engine.Enabled().Any(enabled => enabled.Provider.Equals(question.Provider)))?.Fill(question);
+        return EngineOf(question)?.Fill(question);
     }
+
+    public ValueTask<AiAnswer?> FillAsync(AiQuestion question, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(question);
+        return EngineOf(question) is { } engine ? engine.FillAsync(question, cancellationToken) : ValueTask.FromResult<AiAnswer?>(null);
+    }
+
+    private IAiEngineGateway? EngineOf(AiQuestion question) =>
+        engines.FirstOrDefault(engine => engine.Enabled().Any(enabled => enabled.Provider.Equals(question.Provider)));
 }

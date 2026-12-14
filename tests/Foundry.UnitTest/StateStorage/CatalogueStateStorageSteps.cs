@@ -75,20 +75,20 @@ public sealed class CatalogueStateStorageSteps : IDisposable
     }
 
     [Given(@"^(\S+) v(\S+), de (\S+), vérifiée par une passe du catalogue le " + Date + " à " + Time + "$")]
-    public void AnApiVerifiedByAPass(string name, string version, string team, string date, string time)
+    public async Task AnApiVerifiedByAPass(string name, string version, string team, string date, string time)
     {
         Import(name, version, team);
         clock.Now = At(date, time);
-        foundry!.Pass();
+        await foundry!.Pass();
     }
 
     [When(@"^Foundry redémarre sur la même base d'état$")]
     public void FoundryRestarts() => foundry = Start();
 
     [Then(@"^Karim lit au catalogue (\S+) v(\S+) de (\S+), vérifiée le " + Date + " à " + Time + "$")]
-    public void KarimReadsTheCatalogue(string name, string version, string team, string date, string time)
+    public async Task KarimReadsTheCatalogue(string name, string version, string team, string date, string time)
     {
-        var catalogue = foundry!.Read.Handle(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null)));
+        var catalogue = await foundry!.Read.HandleAsync(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null)), TestContext.Current.CancellationToken);
         var card = catalogue.Apis.SingleOrDefault(listed => listed.Api == ApiIdentity.Of(name, version));
         Assert.Equal(
             (name + " v" + version, team, At(date, time)),
@@ -98,7 +98,7 @@ public sealed class CatalogueStateStorageSteps : IDisposable
 
     [Given(@"^le même état écrit en mode « (file) » puis en mode « (sqlite) » : (\d+) appels de « ([^»]+) » d'(\S+) v(\S+) comptés pour (\S+) le " + Date + " à " + Time
         + @", dont (\d+) écart non cassant accepté par (\S+) le " + Date + " à " + Time + ", puis une passe du catalogue le " + Date + " à " + Time + "$")]
-    public void TheSameStateWrittenInBothModes(string fileMode, string sqliteMode, int calls, string operation, string name, string version, string team,
+    public async Task TheSameStateWrittenInBothModes(string fileMode, string sqliteMode, int calls, string operation, string name, string version, string team,
         string countedDate, string countedTime, int divergences, string decider, string decidedDate, string decidedTime, string passDate, string passTime)
     {
         Import(name, version, team);
@@ -119,19 +119,19 @@ public sealed class CatalogueStateStorageSteps : IDisposable
                     new DivergenceStamp(new Decider(decider), At(decidedDate, decidedTime))),
                 DivergenceDecisionsBound.Standard, _ => true);
             clock.Now = At(passDate, passTime);
-            writing.Pass();
+            await writing.Pass();
         }
     }
 
     [When(@"^on lit le catalogue, l'opération « ([^»]+) » d'(\S+), les comptes de trafic et les écarts de (\S+) en mode « (file) » puis en mode « (sqlite) »$")]
-    public void TheStateIsReadInBothModes(string operation, string name, string team, string fileMode, string sqliteMode)
+    public async Task TheStateIsReadInBothModes(string operation, string name, string team, string fileMode, string sqliteMode)
     {
         var sqlite = settings;
         settings = SettingsOf(fileMode);
-        var fileReading = Start().Reading(new ApiName(name), operation, new TeamSpaceId(team));
+        var fileReading = await Start().Reading(new ApiName(name), operation, new TeamSpaceId(team));
         settings = sqlite;
         Assert.Equal(sqliteMode, settings["foundry:storage:mode"]);
-        readings = [fileReading, Start().Reading(new ApiName(name), operation, new TeamSpaceId(team))];
+        readings = [fileReading, await Start().Reading(new ApiName(name), operation, new TeamSpaceId(team))];
     }
 
     [Then(@"^les lectures des deux modes sont identiques$")]
@@ -249,22 +249,22 @@ public sealed class CatalogueStateStorageSteps : IDisposable
         public IDivergenceDecisionJournalGateway Divergences => stores.Divergences;
 
         /// <summary>One pass of the projection, as the projector of the instance runs it: the catalogue, its operations, the sum of the counts.</summary>
-        public void Pass()
+        public async Task Pass()
         {
-            project.Handle(new ProjectCatalogueCommand());
-            projectOperations.Handle(new ProjectApiOperationsCommand());
-            sum.Handle(new SumTrafficCountsCommand());
+            await project.HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
+            await projectOperations.HandleAsync(new ProjectApiOperationsCommand(), TestContext.Current.CancellationToken);
+            await sum.HandleAsync(new SumTrafficCountsCommand(), TestContext.Current.CancellationToken);
         }
 
         /// <summary>The catalogue, the page of that operation, the summed counts and the divergences of the team space, as one text.</summary>
-        public Reading Reading(ApiName name, string operation, TeamSpaceId team)
+        public async Task<Reading> Reading(ApiName name, string operation, TeamSpaceId team)
         {
-            var catalogue = Read.Handle(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null)));
+            var catalogue = (await Read.HandleAsync(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null)), TestContext.Current.CancellationToken));
             // The page names an operation by its operationId when the contract gives one: found by its key in the list.
             // An API the catalogue does not list has no page.
             var page = catalogue.Apis.Any(api => api.Api.Name == name)
-                ? readOperation.Handle(new ReadApiOperationQuery(name, readOperation.Handle(new ReadApiOperationQuery(name, null)).Operations
-                    .FirstOrDefault(summary => summary.Key == operation)?.Operation))
+                ? await readOperation.HandleAsync(new ReadApiOperationQuery(name, (await readOperation.HandleAsync(new ReadApiOperationQuery(name, null), TestContext.Current.CancellationToken)).Operations
+                    .FirstOrDefault(summary => summary.Key == operation)?.Operation), TestContext.Current.CancellationToken)
                 : null;
             var counted = divergences.CountSince(clock.GetUtcNow() - TimeSpan.FromDays(7));
             var summed = stores.Sums.Read(team);

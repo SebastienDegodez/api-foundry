@@ -10,6 +10,14 @@ namespace Foundry.UnitTest.TeamMemoryScenarios;
 /// </summary>
 internal sealed class RecordedMemoryJournal : IMemoryJournalGateway
 {
+
+    public ValueTask RecordAsync(TeamSpaceId teamSpaceId, MemoryEntry entry, string author, CancellationToken cancellationToken)
+    {
+        Record(teamSpaceId, entry, author);
+        return ValueTask.CompletedTask;
+    }
+
+    public ValueTask<TeamMemory> MemoryAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult(Memory(teamSpaceId));
     private readonly Dictionary<TeamSpaceId, List<MemoryEntry>> entries = [];
     private readonly List<string> authors = [];
 

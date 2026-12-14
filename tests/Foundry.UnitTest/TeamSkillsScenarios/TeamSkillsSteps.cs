@@ -115,7 +115,10 @@ public sealed class TeamSkillsSteps
     }
 
     [When(@"Karim consulte les skills de son espace")]
-    public void KarimListsTheSkills() => listed = listSkills.List(teamSpace!);
+    public async Task KarimListsTheSkills()
+    {
+        listed = await listSkills.ListAsync(teamSpace!, TestContext.Current.CancellationToken);
+    }
 
     [Then(@"^l'exemple de « ([^»]+) » envoie « ([^»]+) » = ""([^""]+)""$")]
     public void TheExampleSends(string operation, string field, string value)

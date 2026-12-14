@@ -102,6 +102,15 @@ public sealed class AuditViewsTests
 
     private sealed class NoMicrocks : IMicrocksContractsGateway
     {
+        public ValueTask<ContractDocument?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<ContractDocument?>(ContractOf(api));
+
+        public ValueTask<IReadOnlyList<ImportedApi>> ImportedApisAsync(CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
+
+        public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ServedApis());
+
         /// <summary>Its REST APIs: the double serves no Events nor GraphQL API.</summary>
         public IReadOnlyList<ImportedApi> ServedApis() => ImportedApis();
 
@@ -112,6 +121,15 @@ public sealed class AuditViewsTests
 
     private sealed class TwoApis(ApiIdentity supported, ApiIdentity unsupported) : IMicrocksContractsGateway
     {
+        public ValueTask<ContractDocument?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<ContractDocument?>(ContractOf(api));
+
+        public ValueTask<IReadOnlyList<ImportedApi>> ImportedApisAsync(CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
+
+        public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ServedApis());
+
         /// <summary>Its REST APIs: the double serves no Events nor GraphQL API.</summary>
         public IReadOnlyList<ImportedApi> ServedApis() => ImportedApis();
 
@@ -123,6 +141,9 @@ public sealed class AuditViewsTests
 
     private sealed class Files(bool unavailable) : IRepositoryContractFilesGateway
     {
+        public ValueTask<RepositoryFiles?> FilesOnAsync(RepositoryBranch branch, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<RepositoryFiles?>(FilesOn(branch));
+
         public RepositoryFiles? FilesOn(RepositoryBranch branch) =>
             unavailable ? throw new RepositoryUnavailableException(branch.Repository.Forge) : null;
     }

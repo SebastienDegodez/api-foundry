@@ -17,32 +17,36 @@ public sealed class RetrieveTeamFolderUseCase(
     ITeamFolderFilesGateway files,
     ITeamRepositoryReads reads)
 {
-    public TeamFolderOverviewViewModel Handle(RetrieveTeamFolderQuery query)
+    public async Task<TeamFolderOverviewViewModel> HandleAsync(RetrieveTeamFolderQuery query, CancellationToken cancellationToken)
     {
         var teamSpaceId = query.TeamSpaceId;
-        var dictionaries = teamFolder.Dictionaries(teamSpaceId).Select(name => Editable(teamSpaceId, name)).ToValueList();
-        var settings = reads.SettingsOf(teamSpaceId);
+        var dictionaries = new List<EditableDictionary>();
+        foreach (var name in await teamFolder.DictionariesAsync(teamSpaceId, cancellationToken))
+        {
+            dictionaries.Add(await EditableAsync(teamSpaceId, name, cancellationToken));
+        }
+        var settings = await reads.SettingsOfAsync(teamSpaceId, cancellationToken);
         var allowed = settings.Names()
             .Where(name => settings.Reaches(name, () => reads.BoundTo(teamSpaceId)))
             .Select(name => new AllowedRepository(name.Forge.Identifier, name.Value)).ToValueList();
         // Stryker disable once String : a text without a confidenceThreshold line reads Unset, as the empty text does
-        var configuration = new ConfigurationText(files.ConfigurationTextOf(teamSpaceId) ?? "");
+        var configuration = new ConfigurationText(await files.ConfigurationTextOfAsync(teamSpaceId, cancellationToken) ?? "");
         try
         {
-            return new TeamFolderOverviewViewModel(dictionaries, configuration.Threshold().Text(), true, allowed);
+            return new TeamFolderOverviewViewModel(dictionaries.ToValueList(), configuration.Threshold().Text(), true, allowed);
         }
         catch (ConfidenceThresholdInvalidException invalid)
         {
-            return new TeamFolderOverviewViewModel(dictionaries, invalid.Text, false, allowed);
+            return new TeamFolderOverviewViewModel(dictionaries.ToValueList(), invalid.Text, false, allowed);
         }
     }
 
-    private EditableDictionary Editable(TeamSpaceId teamSpaceId, DictionaryName name)
+    private async Task<EditableDictionary> EditableAsync(TeamSpaceId teamSpaceId, DictionaryName name, CancellationToken cancellationToken)
     {
-        var text = Text(teamSpaceId, name);
+        var text = await TextAsync(teamSpaceId, name, cancellationToken);
         try
         {
-            var dictionary = files.ReadDictionary(name, text);
+            var dictionary = await files.ReadDictionaryAsync(name, text, cancellationToken);
             return new EditableDictionary(name.Value, dictionary.Field, dictionary.Values.Count, text);
         }
         catch (DictionaryNotReadableException)
@@ -51,11 +55,11 @@ public sealed class RetrieveTeamFolderUseCase(
         }
     }
 
-    private string Text(TeamSpaceId teamSpaceId, DictionaryName name)
+    private async Task<string> TextAsync(TeamSpaceId teamSpaceId, DictionaryName name, CancellationToken cancellationToken)
     {
         try
         {
-            return files.DictionaryText(teamSpaceId, name) ?? "";
+            return await files.DictionaryTextAsync(teamSpaceId, name, cancellationToken) ?? "";
         }
         catch (DictionaryNotReadableException)
         {

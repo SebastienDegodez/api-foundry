@@ -15,4 +15,8 @@ public interface IGenerationSettings
 
     /// <summary>The same settings when the team space has a seed, none otherwise (E2.15).</summary>
     GenerationSettings? IfSeeded(TeamSpaceId teamSpaceId);
+
+    ValueTask<GenerationSettings> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
+
+    ValueTask<GenerationSettings?> IfSeededAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

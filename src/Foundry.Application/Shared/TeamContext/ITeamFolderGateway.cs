@@ -30,4 +30,19 @@ public interface ITeamFolderGateway
     /// cannot be read.
     /// </summary>
     DisabledAlgorithms DisabledAlgorithms(TeamSpaceId teamSpaceId) => Foundry.Domain.SharedKernel.DisabledAlgorithms.None();
+
+    /// <summary>The async twin of <see cref="TeamConfiguration"/>'s reading: <see cref="Configuration"/>, read without blocking.</summary>
+    ValueTask<TeamConfiguration> ConfigurationAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
+
+    /// <summary>The async twin of <see cref="Dictionaries"/>: the same names, read without blocking.</summary>
+    ValueTask<DictionaryNames> DictionariesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
+
+    /// <summary>The async twin of <see cref="ReadDictionaries"/>: the same dictionaries, read without blocking.</summary>
+    ValueTask<IReadOnlyList<TeamDictionary>> ReadDictionariesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
+
+    /// <summary>The async twin of <see cref="ReadMemory"/>: the same memory files, read without blocking.</summary>
+    ValueTask<IReadOnlyList<TeamDictionary>> ReadMemoryAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
+
+    /// <summary>The async twin of <see cref="DisabledAlgorithms"/>: the same algorithms, read without blocking.</summary>
+    ValueTask<Foundry.Domain.SharedKernel.DisabledAlgorithms> DisabledAlgorithmsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

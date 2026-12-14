@@ -9,6 +9,8 @@ namespace Foundry.UnitTest.BoundariesPartitions;
 /// </summary>
 internal sealed class InMemoryAlgorithmDeclarations(IReadOnlyList<DeclaredAlgorithm> declared) : IAlgorithmDeclarationsGateway
 {
+
+    public ValueTask<IReadOnlyList<DeclaredAlgorithm>> DeclaredAsync(CancellationToken cancellationToken) => ValueTask.FromResult(Declared());
     /// <summary>The algorithms the core declares, each from its own type.</summary>
     internal static InMemoryAlgorithmDeclarations OfTheCore() =>
         new(

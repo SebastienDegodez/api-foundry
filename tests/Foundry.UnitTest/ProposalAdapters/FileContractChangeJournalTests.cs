@@ -52,6 +52,20 @@ public sealed class FileContractChangeJournalTests : IDisposable
     }
 
     [Fact]
+    public async Task KeepsDeliveriesAsynchronouslySkippingALineItCannotRead()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var delivered = Delivered(ContractChange.Update, "https://github.com/payments/order-api/pull/44", "2026-12-04T10:00:00Z");
+        Assert.Empty(await Journal().DeliveriesAsync(Payments, token));
+        await Journal().RecordAsync(Payments, delivered, token);
+        File.AppendAllText(Path.Combine(directory, Payments.Value, "contract-changes.jsonl"), "{torn\n");
+
+        Assert.Equal([delivered], await Journal().DeliveriesAsync(Payments, token));
+        Assert.Single(skipped);
+        Assert.Empty(await Journal().DeliveriesAsync(new TeamSpaceId("claims-team"), token));
+    }
+
+    [Fact]
     public void ALineTornByACrashIsClosedBeforeTheNextDelivery()
     {
         var file = Path.Combine(directory, Payments.Value, "contract-changes.jsonl");

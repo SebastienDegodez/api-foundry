@@ -9,4 +9,7 @@ namespace Foundry.Application.Proposal;
 public interface IPullRequestForgeGateway
 {
     OpenedPullRequest Open(PullRequestDelivery delivery);
+
+    /// <summary>The async twin of <see cref="Open"/>: the same pull request, opened without blocking.</summary>
+    ValueTask<OpenedPullRequest> OpenAsync(PullRequestDelivery delivery, CancellationToken cancellationToken);
 }

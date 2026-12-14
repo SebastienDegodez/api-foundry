@@ -9,8 +9,8 @@ namespace Foundry.Application.Catalogue;
 public interface ICatalogueStoreGateway
 {
     /// <summary>Replaces the internal view with the one this pass read.</summary>
-    void Write(InternalCatalogue catalogue);
+    Task WriteAsync(InternalCatalogue catalogue, CancellationToken cancellationToken);
 
     /// <summary>The internal view of the last pass; none before the first one.</summary>
-    InternalCatalogue? Read();
+    Task<InternalCatalogue?> ReadAsync(CancellationToken cancellationToken);
 }

@@ -366,6 +366,9 @@ public sealed partial class ApiOwnershipSteps
     /// <summary>Every team holds its repository as the primary source.</summary>
     private sealed class GitIsPrimary : ITeamContractSourcesGateway
     {
+        public ValueTask<global::Foundry.Domain.SharedKernel.PrimarySource> PrimarySourceAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(PrimarySource(teamSpaceId));
+
         public PrimarySource PrimarySource(TeamSpaceId teamSpaceId) => Foundry.Domain.SharedKernel.PrimarySource.Git;
     }
 
@@ -378,22 +381,32 @@ public sealed partial class ApiOwnershipSteps
     /// <summary>The writer of the scenarios: the file is the name of the API (<c>(api, examples) -> api.displayName()</c>).</summary>
     private sealed class ExamplesNamedAfterTheApi : IApiExamplesWriterGateway
     {
+
+        public ValueTask<string> WriteAsync(ApiIdentity api, ExampleSet examples, CancellationToken cancellationToken) => ValueTask.FromResult(Write(api, examples));
         public string Write(ApiIdentity api, ExampleSet examples) => api.DisplayName();
     }
 
     private sealed class NoMappings : ITeamMappingsGateway
     {
+        public ValueTask<GherkinMappings> GherkinAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Gherkin(teamSpaceId));
+
         public GherkinMappings Gherkin(TeamSpaceId teamSpaceId) => GherkinMappings.None();
     }
 
     private sealed class NoScenarioRead : IScenarioReaderGateway
     {
+
+        public ValueTask<IReadOnlyList<Scenario>> ReadAsync(FeatureDocument feature, CancellationToken cancellationToken) => ValueTask.FromResult(Read(feature));
         public IReadOnlyList<Scenario> Read(FeatureDocument feature) =>
             throw new InvalidOperationException("no scenario of another team's API is read");
     }
 
     private sealed class NoAuditRuleChoices : ITeamAuditRulesGateway
     {
+        public ValueTask<AuditRuleChoices?> ReadAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Read(teamSpaceId));
+
         public AuditRuleChoices? Read(TeamSpaceId teamSpaceId) => null;
     }
 

@@ -151,6 +151,9 @@ public sealed class OwnedAuditListsTests
 
     private sealed class Designated(PrimarySource primary) : ITeamContractSourcesGateway
     {
+        public ValueTask<global::Foundry.Domain.SharedKernel.PrimarySource> PrimarySourceAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(PrimarySource(teamSpaceId));
+
         public PrimarySource PrimarySource(TeamSpaceId teamSpaceId) => primary;
     }
 

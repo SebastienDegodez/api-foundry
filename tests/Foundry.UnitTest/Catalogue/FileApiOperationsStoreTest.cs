@@ -37,12 +37,12 @@ public sealed class FileApiOperationsStoreTest : IDisposable
     public void Dispose() => Directory.Delete(directory, recursive: true);
 
     [Fact]
-    public void The_operations_written_by_a_pass_are_read_back_whole_in_a_document_of_their_own()
+    public async Task The_operations_written_by_a_pass_are_read_back_whole_in_a_document_of_their_own()
     {
-        Store().Write(Payments, Described, NoCount);
-        Store().Write(ApiIdentity.Of("../ledger export", "1.0.0"), new CatalogueOperationDescription([]), NoCount);
+        await Store().WriteAsync(Payments, Described, NoCount, TestContext.Current.CancellationToken);
+        await Store().WriteAsync(ApiIdentity.Of("../ledger export", "1.0.0"), new CatalogueOperationDescription([]), NoCount, TestContext.Current.CancellationToken);
 
-        var read = Store().Read(Payments);
+        var read = (await Store().ReadAsync(Payments, TestContext.Current.CancellationToken));
 
         Assert.Equal(Text(Described), Text(read));
         Assert.Equal(new[] { FileName("../ledger export"), FileName("acme-payments") }.Order(StringComparer.Ordinal),
@@ -51,73 +51,85 @@ public sealed class FileApiOperationsStoreTest : IDisposable
     }
 
     [Fact]
-    public void A_pass_replaces_the_operations_of_the_API()
+    public async Task A_pass_replaces_the_operations_of_the_API()
     {
-        Store().Write(Payments, Described, NoCount);
-        Store().Write(ApiIdentity.Of("acme-payments", "2.4.0"), new CatalogueOperationDescription([]), NoCount);
+        await Store().WriteAsync(Payments, Described, NoCount, TestContext.Current.CancellationToken);
+        await Store().WriteAsync(ApiIdentity.Of("acme-payments", "2.4.0"), new CatalogueOperationDescription([]), NoCount, TestContext.Current.CancellationToken);
 
-        Assert.Empty(Assert.IsType<CatalogueOperationDescription>(Store().Read(ApiIdentity.Of("acme-payments", "2.4.0"))).Operations);
-        Assert.Null(Store().Read(Payments));
+        Assert.Empty(Assert.IsType<CatalogueOperationDescription>(await Store().ReadAsync(ApiIdentity.Of("acme-payments", "2.4.0"), TestContext.Current.CancellationToken)).Operations);
+        Assert.Null(await Store().ReadAsync(Payments, TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void Before_the_first_pass_an_API_has_no_operations()
+    public async Task Before_the_first_pass_an_API_has_no_operations()
     {
-        Assert.Null(Store().Read(Payments));
-        Assert.Null(Store().TrafficOf(Payments));
+        Assert.Null(await Store().ReadAsync(Payments, TestContext.Current.CancellationToken));
+        Assert.Null(await Store().TrafficOfAsync(Payments, TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void The_traffic_counted_by_a_pass_is_read_back_whole_for_the_version_it_counted()
+    public async Task The_traffic_counted_by_a_pass_is_read_back_whole_for_the_version_it_counted()
     {
         var counted = new OperationsTraffic(new DateTimeOffset(2026, 12, 9, 8, 30, 0, TimeSpan.Zero),
         [
             new OperationTraffic("POST /refunds", 1284, [new FieldTraffic("amount", 1284), new FieldTraffic("currency", 0)]),
             new OperationTraffic("GET /refunds", 0, []),
         ]);
-        Store().Write(Payments, Described, counted);
+        await Store().WriteAsync(Payments, Described, counted, TestContext.Current.CancellationToken);
 
-        var read = Assert.IsType<OperationsTraffic>(Store().TrafficOf(Payments));
+        var read = Assert.IsType<OperationsTraffic>(await Store().TrafficOfAsync(Payments, TestContext.Current.CancellationToken));
 
         Assert.Equal(counted.CountedAt, read.CountedAt);
         Assert.Equal(
             ["POST /refunds 1284: amount 1284, currency 0", "GET /refunds 0: "],
             read.Operations.Select(operation => $"{operation.Key} {operation.Calls}: " + string.Join(", ", operation.Fields.Select(field => $"{field.Name} {field.Calls}"))));
-        Assert.Null(Store().TrafficOf(ApiIdentity.Of("acme-payments", "2.4.0")));
+        Assert.Null(await Store().TrafficOfAsync(ApiIdentity.Of("acme-payments", "2.4.0"), TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void A_document_written_before_the_counts_were_kept_reads_its_operations_and_no_traffic()
+    public async Task A_document_written_before_the_counts_were_kept_reads_its_operations_and_no_traffic()
     {
         Directory.CreateDirectory(Path.Combine(directory, ".catalogue", "operations"));
         File.WriteAllText(Path.Combine(directory, ".catalogue", "operations", FileName("acme-payments")),
             "{\"name\":\"acme-payments\",\"version\":\"2.3.0\",\"operations\":{\"operations\":[]}}");
 
-        Assert.Empty(Assert.IsType<CatalogueOperationDescription>(Store().Read(Payments)).Operations);
-        Assert.Null(Store().TrafficOf(Payments));
+        Assert.Empty(Assert.IsType<CatalogueOperationDescription>(await Store().ReadAsync(Payments, TestContext.Current.CancellationToken)).Operations);
+        Assert.Null(await Store().TrafficOfAsync(Payments, TestContext.Current.CancellationToken));
         Assert.Empty(skipped);
     }
 
     [Fact]
-    public void A_document_of_another_name_counts_as_none()
+    public async Task A_document_of_another_name_counts_as_none()
     {
-        Store().Write(Payments, Described, NoCount);
+        await Store().WriteAsync(Payments, Described, NoCount, TestContext.Current.CancellationToken);
         File.Move(Path.Combine(directory, ".catalogue", "operations", FileName("acme-payments")),
             Path.Combine(directory, ".catalogue", "operations", FileName("acme-billing")));
 
-        Assert.Null(Store().Read(ApiIdentity.Of("acme-billing", "2.3.0")));
+        Assert.Null(await Store().ReadAsync(ApiIdentity.Of("acme-billing", "2.3.0"), TestContext.Current.CancellationToken));
         Assert.Empty(skipped);
     }
 
     [Theory]
     [InlineData("{ not json")]
     [InlineData("{\"name\":\"acme-payments\",\"version\":\"2.3.0\"}")]
-    public void A_document_that_cannot_be_read_counts_as_none_and_is_told(string content)
+    public async Task A_document_that_cannot_be_read_counts_as_none_and_is_told(string content)
     {
         Directory.CreateDirectory(Path.Combine(directory, ".catalogue", "operations"));
         File.WriteAllText(Path.Combine(directory, ".catalogue", "operations", FileName("acme-payments")), content);
 
-        Assert.Null(Store().Read(Payments));
+        Assert.Null(await Store().ReadAsync(Payments, TestContext.Current.CancellationToken));
+        Assert.Single(skipped);
+    }
+
+    [Theory]
+    [InlineData("{ not json")]
+    [InlineData("{\"name\":\"acme-payments\",\"version\":\"2.3.0\"}")]
+    public async Task A_document_that_cannot_be_read_counts_as_none_and_is_told_by_the_asynchronous_reading(string content)
+    {
+        Directory.CreateDirectory(Path.Combine(directory, ".catalogue", "operations"));
+        File.WriteAllText(Path.Combine(directory, ".catalogue", "operations", FileName("acme-payments")), content);
+
+        Assert.Null(await Store().ReadAsync(Payments, TestContext.Current.CancellationToken));
         Assert.Single(skipped);
     }
 

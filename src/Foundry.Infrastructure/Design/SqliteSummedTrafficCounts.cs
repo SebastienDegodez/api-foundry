@@ -3,6 +3,7 @@ using Dapper;
 using Foundry.Application.Design;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Stores;
+using Microsoft.Data.Sqlite;
 
 namespace Foundry.Infrastructure.Design;
 
@@ -14,6 +15,10 @@ namespace Foundry.Infrastructure.Design;
 /// </summary>
 public sealed class SqliteSummedTrafficCounts : ISummedTrafficCountsGateway
 {
+    private const string ReadQuery = "SELECT document FROM summed_traffic_counts WHERE team_space = @team";
+    private const string WriteQuery =
+        "INSERT INTO summed_traffic_counts (team_space, document) VALUES (@team, @document) ON CONFLICT (team_space) DO UPDATE SET document = excluded.document";
+
     private readonly SqliteStateDatabase database;
     private readonly Action<string> skipped;
 
@@ -29,12 +34,44 @@ public sealed class SqliteSummedTrafficCounts : ISummedTrafficCountsGateway
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         using var connection = database.Open();
-        var document = connection.QuerySingleOrDefault<string>("SELECT document FROM summed_traffic_counts WHERE team_space = @team", new { team = teamSpaceId.Value });
-        if (document is null)
-        {
-            return null;
-        }
+        var document = connection.QuerySingleOrDefault<string>(ReadQuery, new { team = teamSpaceId.Value });
+        return document is null ? null : Summed(document);
+    }
 
+    public async ValueTask<SummedTrafficCounts?> ReadAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        await using var connection = await database.OpenAsync(cancellationToken);
+        var document = (await SqliteStateDatabase.RowsAsync(connection, null, ReadQuery, reader => reader.GetString(0), cancellationToken, ("@team", teamSpaceId.Value)))
+            .SingleOrDefault();
+        return document is null ? null : Summed(document);
+    }
+
+    public void Write(TeamSpaceId teamSpaceId, SummedTrafficCounts counts)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        ArgumentNullException.ThrowIfNull(counts);
+        var written = Written(counts);
+        using var connection = database.Open();
+        using var transaction = connection.BeginTransaction();
+        SqliteStateDatabase.Write(transaction, WriteQuery, ("@team", teamSpaceId.Value), ("@document", written));
+        transaction.Commit();
+    }
+
+    public async ValueTask WriteAsync(TeamSpaceId teamSpaceId, SummedTrafficCounts counts, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        ArgumentNullException.ThrowIfNull(counts);
+        var written = Written(counts);
+        await using var connection = await database.OpenAsync(cancellationToken);
+        await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken);
+        await SqliteStateDatabase.WriteAsync(transaction, WriteQuery, cancellationToken, ("@team", teamSpaceId.Value), ("@document", written));
+        await transaction.CommitAsync(cancellationToken);
+    }
+
+    /// <summary>The sum the document holds; none for a document it cannot read, reported to <c>skipped</c>.</summary>
+    private SummedTrafficCounts? Summed(string document)
+    {
         try
         {
             return JsonSerializer.Deserialize(document, StoredTrafficSumJson.Default.StoredTrafficSum)?.Sum();
@@ -47,16 +84,7 @@ public sealed class SqliteSummedTrafficCounts : ISummedTrafficCountsGateway
         }
     }
 
-    public void Write(TeamSpaceId teamSpaceId, SummedTrafficCounts counts)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        ArgumentNullException.ThrowIfNull(counts);
-        var written = JsonSerializer.Serialize(StoredTrafficSum.Of(counts), StoredTrafficSumJson.Default.StoredTrafficSum);
-        using var connection = database.Open();
-        using var transaction = connection.BeginTransaction();
-        SqliteStateDatabase.Write(transaction,
-            "INSERT INTO summed_traffic_counts (team_space, document) VALUES (@team, @document) ON CONFLICT (team_space) DO UPDATE SET document = excluded.document",
-            ("@team", teamSpaceId.Value), ("@document", written));
-        transaction.Commit();
-    }
+    /// <summary>The document written for the sum: the same JSON for the synchronous and the asynchronous writes.</summary>
+    private static string Written(SummedTrafficCounts counts) =>
+        JsonSerializer.Serialize(StoredTrafficSum.Of(counts), StoredTrafficSumJson.Default.StoredTrafficSum);
 }

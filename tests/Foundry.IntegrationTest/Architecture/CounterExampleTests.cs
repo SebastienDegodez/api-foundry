@@ -175,7 +175,9 @@ public sealed class CounterExampleTests
 
     [Fact]
     public void Command_rule_fails_on_a_handler_that_returns_a_value_or_takes_a_command_without_identifier() =>
-        Assert.Equal([Fixtures + ".Application.NamelessUseCase", Fixtures + ".Application.ReturningUseCase"],
+        Assert.Equal([
+            Fixtures + ".Application.NamelessAsyncUseCase", Fixtures + ".Application.NamelessUseCase",
+            Fixtures + ".Application.ReturningAsyncUseCase", Fixtures + ".Application.ReturningUseCase"],
             Rules.CommandHandlersBreakingCqs(Application));
 
     [Fact]

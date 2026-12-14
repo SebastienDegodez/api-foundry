@@ -17,8 +17,13 @@ public sealed class TeamSpaceLinks(ITeamLinkFilesGateway files) : ITeamSpaceLink
     internal const int MostParameters = 20;
     internal const int LongestText = 300;
 
-    public TeamLinks Links(TeamSpaceId teamSpaceId) =>
-        new(files.Links(teamSpaceId).Take(MostLinks).Where(Readable).Select(View).ToValueList());
+    public TeamLinks Links(TeamSpaceId teamSpaceId) => Published(files.Links(teamSpaceId));
+
+    public async ValueTask<TeamLinks> LinksAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        Published(await files.LinksAsync(teamSpaceId, cancellationToken));
+
+    private static TeamLinks Published(IReadOnlyList<ITeamLinkFilesGateway.DeclaredLink> declared) =>
+        new(declared.Take(MostLinks).Where(Readable).Select(View).ToValueList());
 
     private static bool Readable(ITeamLinkFilesGateway.DeclaredLink link) =>
         link.Parameters is { Count: > 0 and <= MostParameters } parameters

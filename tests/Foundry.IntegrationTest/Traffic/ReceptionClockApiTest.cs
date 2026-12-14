@@ -105,7 +105,19 @@ public sealed class ReceptionClockApiTest(OtlpClockHost host) : IClassFixture<Ot
         host.Move(TimeSpan.FromDays(7) - TimeSpan.FromMinutes(10));
         Assert.Equal(received, ReceivedTraffic.Exchanges(host));
         host.Move(TimeSpan.FromMinutes(20));
-        Assert.Equal(0, ReceivedTraffic.Exchanges(host));
+        await AwaitExchangesAsync(0);
+    }
+
+    // The pass runs asynchronously once the clock fires its timer.
+    private async Task AwaitExchangesAsync(int expected)
+    {
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(10);
+        while (ReceivedTraffic.Exchanges(host) != expected && DateTimeOffset.UtcNow < deadline)
+        {
+            await Task.Delay(20, TestContext.Current.CancellationToken);
+        }
+
+        Assert.Equal(expected, ReceivedTraffic.Exchanges(host));
     }
 
     private async Task AwaitScheduledAsync(int expected)

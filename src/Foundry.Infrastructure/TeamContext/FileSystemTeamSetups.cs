@@ -60,13 +60,35 @@ public sealed class FileSystemTeamSetups : ITeamSetupsGateway
             return SetupState.FirstLaunch;
         }
 
-        return Configuration(teamSpaceId)?.Field(SetupKey) is not null ? SetupState.SetUp : SetupState.ConfiguredInRepository;
+        return StateOf(Configuration(teamSpaceId));
     }
+
+    /// <summary>The async twin of <see cref="State"/>: the same state, the configuration read without blocking.</summary>
+    public async ValueTask<SetupState> StateAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        if (!TeamSpaceFolders.Exists(ConfigurationOf(teamSpaceId)))
+        {
+            return SetupState.FirstLaunch;
+        }
+
+        return StateOf(await ConfigurationAsync(teamSpaceId, cancellationToken));
+    }
+
+    private static SetupState StateOf(YamlMappingNode? configuration) =>
+        configuration?.Field(SetupKey) is not null ? SetupState.SetUp : SetupState.ConfiguredInRepository;
 
     public TeamSetup? Setup(TeamSpaceId teamSpaceId)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         return Chosen(Configuration(teamSpaceId)?.Field(SetupKey));
+    }
+
+    /// <summary>The async twin of <see cref="Setup"/>: the same choices, the configuration read without blocking.</summary>
+    public async ValueTask<TeamSetup?> SetupAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        return Chosen((await ConfigurationAsync(teamSpaceId, cancellationToken))?.Field(SetupKey));
     }
 
     public void Record(TeamSpaceId teamSpaceId, TeamSetup setup)
@@ -76,19 +98,7 @@ public sealed class FileSystemTeamSetups : ITeamSetupsGateway
         lock (locks.GetOrAdd(teamSpaceId.Value, _ => new Lock()))
         {
             State(teamSpaceId).RequireSetupAllowed();
-            var configuration = Configuration(teamSpaceId) ?? new YamlMappingNode();
-            if (configuration.Field("seed").ScalarText() is not { } seed || string.IsNullOrWhiteSpace(seed))
-            {
-                configuration.Children[Key("seed")] = Text(teamSpaceId.Value);
-            }
-
-            if (Chosen(configuration.Field(SetupKey)) is { } previous)
-            {
-                Forget(configuration, previous.Contracts.Repository);
-            }
-
-            Allow(configuration, setup.Contracts.Repository);
-            configuration.Children[Key(SetupKey)] = Written(setup);
+            var configuration = WithSetup(teamSpaceId, Configuration(teamSpaceId) ?? new YamlMappingNode(), setup);
             var folder = OwnFolder(teamSpaceId);
             // The configuration is written beside the old one and moved over it: a crash never leaves an empty config.yaml
             // (which would read as configured in the repository).
@@ -98,6 +108,51 @@ public sealed class FileSystemTeamSetups : ITeamSetupsGateway
                 CreateMappings(Path.Combine(folder, MappingsFile));
             }
         }
+    }
+
+    /// <summary>
+    /// The async twin of <see cref="Record"/>: the same write, under the in-process gate of the configuration file, the
+    /// configuration read and replaced without blocking.
+    /// </summary>
+    public async ValueTask RecordAsync(TeamSpaceId teamSpaceId, TeamSetup setup, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        ArgumentNullException.ThrowIfNull(setup);
+        var gate = StoreFiles.InProcess(ConfigurationOf(teamSpaceId));
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            (await StateAsync(teamSpaceId, cancellationToken)).RequireSetupAllowed();
+            var configuration = WithSetup(teamSpaceId, await ConfigurationAsync(teamSpaceId, cancellationToken) ?? new YamlMappingNode(), setup);
+            var folder = OwnFolder(teamSpaceId);
+            await StoreFiles.ReplaceAsync(Path.Combine(folder, ConfigurationFile), Encoding.UTF8.GetBytes(Yaml(configuration)), cancellationToken);
+            if (setup.WithoutMicrocks())
+            {
+                await CreateMappingsAsync(Path.Combine(folder, MappingsFile), cancellationToken);
+            }
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    /// <summary>The configuration with the setup written into it: its seed, the repository allowed and the choices (other keys kept).</summary>
+    private static YamlMappingNode WithSetup(TeamSpaceId teamSpaceId, YamlMappingNode configuration, TeamSetup setup)
+    {
+        if (configuration.Field("seed").ScalarText() is not { } seed || string.IsNullOrWhiteSpace(seed))
+        {
+            configuration.Children[Key("seed")] = Text(teamSpaceId.Value);
+        }
+
+        if (Chosen(configuration.Field(SetupKey)) is { } previous)
+        {
+            Forget(configuration, previous.Contracts.Repository);
+        }
+
+        Allow(configuration, setup.Contracts.Repository);
+        configuration.Children[Key(SetupKey)] = Written(setup);
+        return configuration;
     }
 
     private string ConfigurationOf(TeamSpaceId teamSpaceId) => Path.Combine(teamSpaces.FoundryFolder(teamSpaceId), ConfigurationFile);
@@ -117,6 +172,25 @@ public sealed class FileSystemTeamSetups : ITeamSetupsGateway
         try
         {
             return TeamYaml.ReadFirstDocument(own) as YamlMappingNode;
+        }
+        catch (IOException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The async twin of <see cref="Configuration"/>: the same mapping, the file read without blocking.</summary>
+    private async Task<YamlMappingNode?> ConfigurationAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        var file = ConfigurationOf(teamSpaceId);
+        if (Linked(teamSpaceId, file) || teamSpaces.OwnFile(teamSpaceId, file) is not { } own)
+        {
+            return null;
+        }
+
+        try
+        {
+            return await TeamYaml.ReadFirstDocumentAsync(own, cancellationToken) as YamlMappingNode;
         }
         catch (IOException)
         {
@@ -233,6 +307,25 @@ public sealed class FileSystemTeamSetups : ITeamSetupsGateway
         {
             using var stream = new FileStream(file, FileMode.CreateNew, FileAccess.Write, FileShare.None);
             stream.Write(Encoding.UTF8.GetBytes(Mappings));
+        }
+        catch (IOException) when (TeamSpaceFolders.Exists(file))
+        {
+            // Created meanwhile, by hand or by another replica: it is kept.
+        }
+    }
+
+    /// <summary>The async twin of <see cref="CreateMappings"/>: the same file, written without blocking.</summary>
+    private static async Task CreateMappingsAsync(string file, CancellationToken cancellationToken)
+    {
+        if (TeamSpaceFolders.Exists(file))
+        {
+            return;
+        }
+
+        try
+        {
+            await using var stream = new FileStream(file, FileMode.CreateNew, FileAccess.Write, FileShare.None, bufferSize: 4096, useAsync: true);
+            await stream.WriteAsync(Encoding.UTF8.GetBytes(Mappings), cancellationToken);
         }
         catch (IOException) when (TeamSpaceFolders.Exists(file))
         {

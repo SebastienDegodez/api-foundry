@@ -12,4 +12,7 @@ public interface IProposedContractSpacesGateway
 {
     /// <summary>The team spaces holding proposed contracts, in a stable order.</summary>
     IReadOnlyList<TeamSpaceId> TeamSpaces();
+
+    /// <summary>The async twin of <see cref="TeamSpaces"/>: the same team spaces, read without blocking.</summary>
+    ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken);
 }

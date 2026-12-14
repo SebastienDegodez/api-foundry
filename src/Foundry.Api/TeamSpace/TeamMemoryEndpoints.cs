@@ -16,25 +16,25 @@ internal static class TeamMemoryEndpoints
 {
     public static RouteGroupBuilder MapTeamMemory(this RouteGroupBuilder api)
     {
-        api.MapGet("/team-memory", (HttpContext context, CallerTeamSpace caller, RetrieveTeamMemoryUseCase memory) =>
-            memory.Handle(new RetrieveTeamMemoryQuery(caller.Of(context))));
-        api.MapPost("/team-memory/discard", (FieldValueInput? input, HttpContext context, CallerTeamSpace caller, DiscardLearnedValueUseCase discard, RetrieveTeamMemoryUseCase memory) =>
+        api.MapGet("/team-memory", (HttpContext context, CallerTeamSpace caller, RetrieveTeamMemoryUseCase memory, CancellationToken cancellation) =>
+            memory.HandleAsync(new RetrieveTeamMemoryQuery(caller.Of(context)), cancellation));
+        api.MapPost("/team-memory/discard", async (FieldValueInput? input, HttpContext context, CallerTeamSpace caller, DiscardLearnedValueUseCase discard, RetrieveTeamMemoryUseCase memory, CancellationToken cancellation) =>
         {
             var teamSpace = caller.Of(context);
-            discard.Handle(new DiscardLearnedValueCommand(teamSpace, input?.Field!, input?.Value!, Author(context)));
-            return memory.Handle(new RetrieveTeamMemoryQuery(teamSpace));
+            await discard.HandleAsync(new DiscardLearnedValueCommand(teamSpace, input?.Field!, input?.Value!, Author(context)), cancellation);
+            return await memory.HandleAsync(new RetrieveTeamMemoryQuery(teamSpace), cancellation);
         });
         api.MapGet("/dictionary-proposals", (HttpContext context, CallerTeamSpace caller, ListDictionaryProposalsUseCase proposals) =>
             proposals.List(caller.Of(context)));
-        api.MapPost("/dictionary-proposals/discard", (FieldValueInput? input, HttpContext context, CallerTeamSpace caller, ListDictionaryProposalsUseCase proposals, DiscardTeamValueUseCase discard) =>
+        api.MapPost("/dictionary-proposals/discard", async (FieldValueInput? input, HttpContext context, CallerTeamSpace caller, ListDictionaryProposalsUseCase proposals, DiscardTeamValueUseCase discard, CancellationToken cancellation) =>
         {
             var teamSpace = caller.Of(context);
             var proposed = proposals.Proposed(teamSpace, input?.Field, input?.Value);
-            discard.Handle(new DiscardTeamValueCommand(teamSpace, proposed.Field, proposed.Value, Author(context)));
+            await discard.HandleAsync(new DiscardTeamValueCommand(teamSpace, proposed.Field, proposed.Value, Author(context)), cancellation);
             return proposals.List(teamSpace);
         });
-        api.MapGet("/skills", (HttpContext context, CallerTeamSpace caller, ListTeamSkillsUseCase skills) =>
-            skills.List(caller.Of(context)));
+        api.MapGet("/skills", (HttpContext context, CallerTeamSpace caller, ListTeamSkillsUseCase skills, CancellationToken cancellation) =>
+            skills.ListAsync(caller.Of(context), cancellation));
         return api;
     }
 

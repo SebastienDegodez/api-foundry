@@ -36,7 +36,7 @@ public sealed class SqliteCatalogueStoresTest : IDisposable
     }
 
     [Fact]
-    public void Unreadable_rows_read_as_absent_and_are_told()
+    public async Task Unreadable_rows_read_as_absent_and_are_told()
     {
         SqliteSchema.Execute(path,
             "INSERT INTO catalogue (id, generation, document) VALUES (1, 1, 'not json');"
@@ -48,8 +48,8 @@ public sealed class SqliteCatalogueStoresTest : IDisposable
             + "VALUES ('payments-team', 'acme-payments', '2.3.0', 'POST /refunds', 'request', 'body', '[\"note\"]', 'a-later-rule', 'rule-ignored', 'Inès', '2027-01-06T10:00:00Z'),"
             + "('payments-team', 'acme-payments', '2.3.0', 'POST /refunds', 'request', 'body', 'not json', 'field-not-declared', 'rule-ignored', 'Inès', '2027-01-06T10:00:00Z');");
 
-        Assert.Null(new SqliteCatalogueStore(database, skipped.Add).Read());
-        Assert.Null(new SqliteApiOperationsStore(database, skipped.Add).Read(AcmePayments));
+        Assert.Null(await new SqliteCatalogueStore(database, skipped.Add).ReadAsync(TestContext.Current.CancellationToken));
+        Assert.Null(await new SqliteApiOperationsStore(database, skipped.Add).ReadAsync(AcmePayments, TestContext.Current.CancellationToken));
         Assert.Null(new SqliteReplicaTrafficCounts(database, skipped.Add).Find(Payments, new ReplicaId("replica-1")));
         Assert.Empty(new SqliteReplicaTrafficCounts(database, skipped.Add).AllIn(Payments));
         Assert.Null(new SqliteSummedTrafficCounts(database, skipped.Add).Read(Payments));
@@ -58,44 +58,44 @@ public sealed class SqliteCatalogueStoresTest : IDisposable
     }
 
     [Fact]
-    public void The_catalogue_read_stays_in_memory_until_a_pass_writes_another_one()
+    public async Task The_catalogue_read_stays_in_memory_until_a_pass_writes_another_one()
     {
         var store = new SqliteCatalogueStore(database, skipped.Add);
-        store.Write(Catalogue(new DateTimeOffset(2027, 1, 6, 10, 30, 0, TimeSpan.Zero)));
+        await store.WriteAsync(Catalogue(new DateTimeOffset(2027, 1, 6, 10, 30, 0, TimeSpan.Zero)), TestContext.Current.CancellationToken);
 
-        var first = store.Read();
-        Assert.Same(first, store.Read());
+        var first = await store.ReadAsync(TestContext.Current.CancellationToken);
+        Assert.Same(first, await store.ReadAsync(TestContext.Current.CancellationToken));
 
-        store.Write(Catalogue(new DateTimeOffset(2027, 1, 6, 10, 40, 0, TimeSpan.Zero)));
+        await store.WriteAsync(Catalogue(new DateTimeOffset(2027, 1, 6, 10, 40, 0, TimeSpan.Zero)), TestContext.Current.CancellationToken);
 
-        Assert.Equal(new DateTimeOffset(2027, 1, 6, 10, 40, 0, TimeSpan.Zero), store.Read()?.ProjectedAt);
+        Assert.Equal(new DateTimeOffset(2027, 1, 6, 10, 40, 0, TimeSpan.Zero), (await store.ReadAsync(TestContext.Current.CancellationToken))?.ProjectedAt);
     }
 
     [Fact]
-    public void A_catalogue_it_cannot_read_is_never_kept_and_the_next_pass_is_read()
+    public async Task A_catalogue_it_cannot_read_is_never_kept_and_the_next_pass_is_read()
     {
         var store = new SqliteCatalogueStore(database, skipped.Add);
         SqliteSchema.Execute(path, "INSERT INTO catalogue (id, generation, document) VALUES (1, 1, 'not json')");
-        Assert.Null(store.Read());
-        Assert.Null(store.Read());
+        Assert.Null(await store.ReadAsync(TestContext.Current.CancellationToken));
+        Assert.Null(await store.ReadAsync(TestContext.Current.CancellationToken));
 
-        store.Write(Catalogue(new DateTimeOffset(2027, 1, 6, 10, 30, 0, TimeSpan.Zero)));
+        await store.WriteAsync(Catalogue(new DateTimeOffset(2027, 1, 6, 10, 30, 0, TimeSpan.Zero)), TestContext.Current.CancellationToken);
 
-        Assert.NotNull(store.Read());
+        Assert.NotNull(await store.ReadAsync(TestContext.Current.CancellationToken));
         Assert.Equal(2, skipped.Count);
     }
 
     [Fact]
-    public void The_operations_of_another_name_kept_under_that_name_count_as_none()
+    public async Task The_operations_of_another_name_kept_under_that_name_count_as_none()
     {
         SqliteSchema.Execute(path, "INSERT INTO api_operations (api, version, document) VALUES ('acme-payments', '2.3.0', "
             + "'{\"name\":\"acme-orders\",\"version\":\"2.3.0\",\"operations\":{\"operations\":[]}}')");
 
-        Assert.Null(new SqliteApiOperationsStore(database, skipped.Add).Read(AcmePayments));
+        Assert.Null(await new SqliteApiOperationsStore(database, skipped.Add).ReadAsync(AcmePayments, TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void Every_argument_is_required()
+    public async Task Every_argument_is_required()
     {
         var counts = new SqliteReplicaTrafficCounts(database);
         var sums = new SqliteSummedTrafficCounts(database);
@@ -107,10 +107,10 @@ public sealed class SqliteCatalogueStoresTest : IDisposable
         Assert.Throws<ArgumentNullException>("database", () => new SqliteReplicaTrafficCounts(null!));
         Assert.Throws<ArgumentNullException>("database", () => new SqliteSummedTrafficCounts(null!));
         Assert.Throws<ArgumentNullException>("database", () => new SqliteDivergenceDecisionJournal(null!));
-        Assert.Throws<ArgumentNullException>("catalogue", () => new SqliteCatalogueStore(database).Write(null!));
-        Assert.Throws<ArgumentNullException>("api", () => operations.Write(null!, new CatalogueOperationDescription([]), new OperationsTraffic(DateTimeOffset.UnixEpoch, [])));
-        Assert.Throws<ArgumentNullException>("operations", () => operations.Write(AcmePayments, null!, new OperationsTraffic(DateTimeOffset.UnixEpoch, [])));
-        Assert.Throws<ArgumentNullException>("api", () => operations.Read(null!));
+        await Assert.ThrowsAsync<ArgumentNullException>("catalogue", () => new SqliteCatalogueStore(database).WriteAsync(null!, TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<ArgumentNullException>("api", () => operations.WriteAsync(null!, new CatalogueOperationDescription([]), new OperationsTraffic(DateTimeOffset.UnixEpoch, []), TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<ArgumentNullException>("operations", () => operations.WriteAsync(AcmePayments, null!, new OperationsTraffic(DateTimeOffset.UnixEpoch, []), TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<ArgumentNullException>("api", () => operations.ReadAsync(null!, TestContext.Current.CancellationToken));
         Assert.Throws<ArgumentNullException>("teamSpaceId", () => counts.Find(null!, new ReplicaId("replica-1")));
         Assert.Throws<ArgumentNullException>("replica", () => counts.Find(Payments, null!));
         Assert.Throws<ArgumentNullException>("teamSpaceId", () => counts.AllIn(null!));
@@ -123,7 +123,7 @@ public sealed class SqliteCatalogueStoresTest : IDisposable
         Assert.Throws<ArgumentNullException>("teamSpaceId", () => journal.Record(null!, Decided(), 10, _ => true));
         Assert.Throws<ArgumentNullException>("decided", () => journal.Record(Payments, null!, 10, _ => true));
         Assert.Throws<ArgumentNullException>("admits", () => journal.Record(Payments, Decided(), 10, null!));
-        Assert.Throws<ArgumentNullException>("pass", () => CatalogueProjectionLock.OneReplica().Alone(null!));
+        await Assert.ThrowsAsync<ArgumentNullException>("pass", () => CatalogueProjectionLock.OneReplica().AloneAsync(null!, TestContext.Current.CancellationToken));
     }
 
     public void Dispose()
@@ -131,6 +131,73 @@ public sealed class SqliteCatalogueStoresTest : IDisposable
         SqliteConnection.ClearAllPools();
         Directory.Delete(folder, recursive: true);
     }
+
+    [Fact]
+    public async Task The_replica_counts_saved_and_removed_asynchronously_are_read_back()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var counts = new SqliteReplicaTrafficCounts(database, skipped.Add);
+        await counts.SaveAsync(ReplicaCounts("replica-1"), token);
+        await counts.SaveAsync(ReplicaCounts("replica-2"), token);
+
+        Assert.NotNull(await counts.FindAsync(Payments, new ReplicaId("replica-1"), token));
+        Assert.Equal(2, (await counts.AllInAsync(Payments, token)).Count);
+        Assert.Equal([Payments], await counts.TeamSpacesAsync(token));
+
+        await counts.RemoveAsync(ReplicaCounts("replica-1"), token);
+
+        Assert.Null(await counts.FindAsync(Payments, new ReplicaId("replica-1"), token));
+        Assert.Single(await counts.AllInAsync(Payments, token));
+        Assert.Empty(skipped);
+    }
+
+    [Fact]
+    public async Task The_sum_written_asynchronously_is_read_back_and_an_unreadable_one_counts_as_none()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var sums = new SqliteSummedTrafficCounts(database, skipped.Add);
+        var sum = SummedTrafficCounts.Of(DateTimeOffset.UnixEpoch, RetentionPeriod.OfDays(7), TrafficSum.None());
+
+        await sums.WriteAsync(Payments, sum, token);
+        Assert.Equal(sum, await sums.ReadAsync(Payments, token));
+
+        SqliteSchema.Execute(path, "UPDATE summed_traffic_counts SET document = 'not json' WHERE team_space = 'payments-team'");
+        Assert.Null(await sums.ReadAsync(Payments, token));
+        Assert.Single(skipped);
+    }
+
+    [Fact]
+    public async Task The_divergence_decisions_kept_asynchronously_are_read_back_and_a_refused_one_is_not_kept()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var journal = new SqliteDivergenceDecisionJournal(database, skipped.Add);
+
+        Assert.True(await journal.RecordAsync(Payments, Decided(), 10, _ => true, token));
+        Assert.False(await journal.RecordAsync(Payments, Decided(), 10, _ => false, token));
+
+        Assert.Single(await journal.DecisionsAsync(Payments, 10, token));
+        Assert.Empty(await journal.DecisionsAsync(new TeamSpaceId("claims-team"), 10, token));
+    }
+
+    [Fact]
+    public async Task The_path_decisions_kept_asynchronously_are_read_back_in_their_order()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var journal = new SqlitePathDecisionJournal(database, skipped.Add);
+        var confirmed = new PathPatternDecided(
+            new PathConfirmation(PathPattern.Parse("/carts/{cartId}", NamingOrigin.Person())),
+            new PathDecisionStamp(new Decider("karim"), DateTimeOffset.UnixEpoch));
+
+        await journal.RecordAsync(Payments, confirmed, token);
+
+        Assert.Single(await journal.DecisionsAsync(Payments, token));
+        Assert.Empty(await journal.DecisionsAsync(new TeamSpaceId("claims-team"), token));
+    }
+
+    private static ReplicaTrafficCounts ReplicaCounts(string replica) => ReplicaTrafficCounts.Recall(
+        Payments,
+        new ReplicaId(replica),
+        new CountedReceptions(new CountedPeriod(new CountingSince(DateTimeOffset.UnixEpoch), DateTimeOffset.UnixEpoch), HourlyCounts.Of([])));
 
     private static InternalCatalogue Catalogue(DateTimeOffset projectedAt) => InternalCatalogue.Of(
         [new CatalogueEntry(new ServedApi(AcmePayments, ApiProtocol.Rest), new ApiImport(ApiOwner.Of([Payments]), new ImportDate(null)))], projectedAt);

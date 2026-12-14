@@ -16,6 +16,12 @@ public sealed class ForgeMergeRoutes(IReadOnlyDictionary<Forge, IPullRequestMerg
 
     public ForgeMergeResult Merge(PullRequestLocation pullRequest) => Gateway(pullRequest).Merge(pullRequest);
 
+    public async ValueTask<ForgePullRequestStatus> StatusOfAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) =>
+        await Gateway(pullRequest).StatusOfAsync(pullRequest, cancellationToken).ConfigureAwait(false);
+
+    public async ValueTask<ForgeMergeResult> MergeAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) =>
+        await Gateway(pullRequest).MergeAsync(pullRequest, cancellationToken).ConfigureAwait(false);
+
     private IPullRequestMergesGateway Gateway(PullRequestLocation pullRequest)
     {
         var forge = pullRequest.Branches.Base.Repository.Forge;

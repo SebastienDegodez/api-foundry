@@ -111,6 +111,45 @@ public sealed class SqliteStateDatabase
         await command.ExecuteNonQueryAsync(token).ConfigureAwait(false);
     }
 
+    /// <summary>
+    /// The rows of a query, each mapped as the reader reads it, in the order the query returns them: through ADO.NET, as
+    /// Dapper.AOT refuses a <c>CommandDefinition</c>. Run in the transaction when one is given.
+    /// </summary>
+    internal static async Task<List<T>> RowsAsync<T>(
+        SqliteConnection connection, SqliteTransaction? transaction, string sql, Func<SqliteDataReader, T> row, CancellationToken token,
+        params (string Name, object Value)[] parameters)
+    {
+        await using var command = Command(connection, transaction, sql, parameters);
+        await using var reader = await command.ExecuteReaderAsync(token).ConfigureAwait(false);
+        var rows = new List<T>();
+        while (await reader.ReadAsync(token).ConfigureAwait(false))
+        {
+            rows.Add(row(reader));
+        }
+
+        return rows;
+    }
+
+    /// <summary>The asynchronous form of a statement run outside a transaction, through <c>ExecuteNonQueryAsync</c>: the rows it changed.</summary>
+    internal static async Task<int> ExecuteAsync(SqliteConnection connection, string sql, CancellationToken token, params (string Name, object Value)[] parameters)
+    {
+        await using var command = Command(connection, null, sql, parameters);
+        return await command.ExecuteNonQueryAsync(token).ConfigureAwait(false);
+    }
+
+    private static SqliteCommand Command(SqliteConnection connection, SqliteTransaction? transaction, string sql, (string Name, object Value)[] parameters)
+    {
+        var command = connection.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = sql;
+        foreach (var (name, value) in parameters)
+        {
+            command.Parameters.AddWithValue(name, value);
+        }
+
+        return command;
+    }
+
     /// <summary>The version the schema of the database carries; <c>none</c> without one.</summary>
     private string VersionOf()
     {

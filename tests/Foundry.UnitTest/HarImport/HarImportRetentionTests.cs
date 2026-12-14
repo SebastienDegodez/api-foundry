@@ -24,13 +24,13 @@ public sealed class HarImportRetentionTests
     }
 
     [Fact]
-    public void AnImportForgetsTheExchangesTheRetentionOfTheTeamSpaceNoLongerKeeps()
+    public async Task AnImportForgetsTheExchangesTheRetentionOfTheTeamSpaceNoLongerKeeps()
     {
         traffic.TravelTo(InMemoryTraffic.Now - TimeSpan.FromDays(8));
-        importHarFile.Import(PaymentsTeam, recordings.File("monday.har", RecordedSession.Of(Host, 200, "{}", 3).Recording()));
+        await importHarFile.ImportAsync(PaymentsTeam, recordings.File("monday.har", RecordedSession.Of(Host, 200, "{}", 3).Recording()), TestContext.Current.CancellationToken);
         traffic.TravelTo(InMemoryTraffic.Now);
 
-        importHarFile.Import(PaymentsTeam, recordings.File("today.har", RecordedSession.Of(Host, 200, "{}", 2).Recording()));
+        await importHarFile.ImportAsync(PaymentsTeam, recordings.File("today.har", RecordedSession.Of(Host, 200, "{}", 2).Recording()), TestContext.Current.CancellationToken);
 
         Assert.Equal(2, traffic.History(PaymentsTeam).Exchanges().Count);
     }

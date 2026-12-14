@@ -46,16 +46,20 @@ public sealed class FileCatalogueStore : ICatalogueStoreGateway
         this.clock = clock ?? TimeProvider.System;
     }
 
-    public void Write(InternalCatalogue catalogue)
+    /// <summary>
+    /// Replaces the internal view with the one this pass read: the same document under the same gate of the process, which
+    /// is awaited rather than blocked on, and written with the asynchronous streams.
+    /// </summary>
+    public async Task WriteAsync(InternalCatalogue catalogue, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(catalogue);
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
         var gate = StoreFiles.InProcess(file);
-        gate.Wait();
+        await gate.WaitAsync(cancellationToken);
         try
         {
             StoreFiles.RefuseLinks(file);
-            StoreFiles.Replace(file, JsonSerializer.SerializeToUtf8Bytes(StoredCatalogue.Of(catalogue), StoredCatalogueJson.Default.StoredCatalogue));
+            await StoreFiles.ReplaceAsync(file, JsonSerializer.SerializeToUtf8Bytes(StoredCatalogue.Of(catalogue), StoredCatalogueJson.Default.StoredCatalogue), cancellationToken);
             kept = null;
         }
         finally
@@ -64,10 +68,11 @@ public sealed class FileCatalogueStore : ICatalogueStoreGateway
         }
     }
 
-    public InternalCatalogue? Read()
+    /// <summary>The internal view of the last pass: the copy in memory while it is current, the file read without blocking otherwise; none before the first pass.</summary>
+    public async Task<InternalCatalogue?> ReadAsync(CancellationToken cancellationToken)
     {
         StoreFiles.RefuseLinks(file);
-        return Kept() ?? ReadAgain();
+        return Kept() ?? await ReadAgainAsync(cancellationToken);
     }
 
     /// <summary>The copy in memory while it is that of the file and younger than <see cref="KeptAtMost"/>; none otherwise.</summary>
@@ -80,17 +85,17 @@ public sealed class FileCatalogueStore : ICatalogueStoreGateway
     }
 
     /// <summary>
-    /// Reads the file under the lock of the process, unless a reading that held the lock meanwhile kept it, and keeps what
-    /// it read when it could read it.
+    /// Reads the file under the lock of the process, awaited rather than blocked on, unless a reading that held the lock
+    /// meanwhile kept it, and keeps what it read when it could read it.
     /// </summary>
-    private InternalCatalogue? ReadAgain()
+    private async Task<InternalCatalogue?> ReadAgainAsync(CancellationToken cancellationToken)
     {
         var gate = StoreFiles.InProcess(file);
-        gate.Wait();
+        await gate.WaitAsync(cancellationToken);
         try
         {
             StoreFiles.RefuseLinks(file);
-            return Kept() ?? ReadAndKeep();
+            return Kept() ?? await ReadAndKeepAsync(cancellationToken);
         }
         finally
         {
@@ -98,22 +103,25 @@ public sealed class FileCatalogueStore : ICatalogueStoreGateway
         }
     }
 
-    private InternalCatalogue? ReadAndKeep()
+    private async Task<InternalCatalogue?> ReadAndKeepAsync(CancellationToken cancellationToken)
     {
         var readAt = clock.GetTimestamp();
         var fingerprint = DocumentFingerprint.Of(file);
-        var catalogue = fingerprint is null ? null : Parsed(file);
+        var catalogue = fingerprint is null ? null : await ParsedAsync(file, cancellationToken);
         kept = fingerprint is not null && catalogue is not null ? new KeptDocument(fingerprint, catalogue, readAt) : null;
         return catalogue;
     }
 
-    private InternalCatalogue? Parsed(string document)
+    /// <summary>
+    /// The document, read without blocking. A cancellation is not an unreadable document: it goes up to the caller.
+    /// </summary>
+    private async Task<InternalCatalogue?> ParsedAsync(string document, CancellationToken cancellationToken)
     {
         try
         {
-            return JsonSerializer.Deserialize(File.ReadAllBytes(document), StoredCatalogueJson.Default.StoredCatalogue)?.Catalogue();
+            return JsonSerializer.Deserialize(await File.ReadAllBytesAsync(document, cancellationToken), StoredCatalogueJson.Default.StoredCatalogue)?.Catalogue();
         }
-        catch (Exception unreadable) when (!StoreFiles.IsFatal(unreadable))
+        catch (Exception unreadable) when (!StoreFiles.IsFatal(unreadable) && unreadable is not OperationCanceledException)
         {
             // Stryker disable once String : log text; the call itself is the tested "skipped and told" contract
             skipped($"Ignored the unreadable catalogue {document}: {unreadable.Message}");

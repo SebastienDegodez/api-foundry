@@ -10,5 +10,5 @@ namespace Foundry.Application.Catalogue;
 public interface ITrafficDivergencesGateway
 {
     /// <summary>The divergences counted of each API whose traffic was counted in the window that ends at <paramref name="pass"/>; an API with no call counted is not listed.</summary>
-    IReadOnlyList<CountedApiDivergences> CountedUntil(DateTimeOffset pass);
+    ValueTask<IReadOnlyList<CountedApiDivergences>> CountedUntilAsync(DateTimeOffset pass, CancellationToken cancellationToken);
 }

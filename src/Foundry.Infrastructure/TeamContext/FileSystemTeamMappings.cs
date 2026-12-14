@@ -30,8 +30,14 @@ public sealed class FileSystemTeamMappings : ITeamTrafficMappingsGateway, ITeamM
         teamSpaces = new TeamSpaceFolders(directory);
     }
 
-    public TrafficMappings Traffic(TeamSpaceId teamSpaceId) =>
-        Section(teamSpaceId, "traffic") is { } traffic
+    public TrafficMappings Traffic(TeamSpaceId teamSpaceId) => TrafficOf(Section(teamSpaceId, "traffic"));
+
+    /// <summary>The async twin of <see cref="Traffic"/>: the same flows, the file read without blocking.</summary>
+    public async ValueTask<TrafficMappings> TrafficAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        TrafficOf(await SectionAsync(teamSpaceId, "traffic", cancellationToken));
+
+    private static TrafficMappings TrafficOf(YamlNode? traffic) =>
+        traffic is not null
             ? new TrafficMappings([.. traffic.Elements().Select(Mapping).OfType<TrafficMapping>()])
             : TrafficMappings.None();
 
@@ -39,8 +45,14 @@ public sealed class FileSystemTeamMappings : ITeamTrafficMappingsGateway, ITeamM
     /// Its section <c>gherkin</c> (E1.3): the scenario references and the step patterns, each linked to an operation; an
     /// entry whose source or operation is not a text, or is blank, is skipped alone.
     /// </summary>
-    public GherkinMappings Gherkin(TeamSpaceId teamSpaceId) =>
-        Section(teamSpaceId, "gherkin") is { } gherkin
+    public GherkinMappings Gherkin(TeamSpaceId teamSpaceId) => GherkinOf(Section(teamSpaceId, "gherkin"));
+
+    /// <summary>The async twin of <see cref="Gherkin"/>: the same mappings, the file read without blocking.</summary>
+    public async ValueTask<GherkinMappings> GherkinAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        GherkinOf(await SectionAsync(teamSpaceId, "gherkin", cancellationToken));
+
+    private static GherkinMappings GherkinOf(YamlNode? gherkin) =>
+        gherkin is not null
             ? new GherkinMappings(GherkinEntries(gherkin.Field("scenarios"), "ref"), GherkinEntries(gherkin.Field("steps"), "pattern"))
             : GherkinMappings.None();
 
@@ -61,6 +73,27 @@ public sealed class FileSystemTeamMappings : ITeamTrafficMappingsGateway, ITeamM
         {
             // Inside the try: the file may be removed or replaced between the check and the read.
             return new FileInfo(own).Length > Largest ? null : TeamYaml.ReadFirstDocument(own).Field(section);
+        }
+        catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>The async twin of <see cref="Section"/>: the same section, the file read without blocking.</summary>
+    private async Task<YamlNode?> SectionAsync(TeamSpaceId teamSpaceId, string section, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        var file = Path.Combine(teamSpaces.FoundryFolder(teamSpaceId), MappingsFile);
+        if (teamSpaces.OwnFile(teamSpaceId, file) is not { } own)
+        {
+            return null;
+        }
+
+        try
+        {
+            // Inside the try: the file may be removed or replaced between the check and the read.
+            return new FileInfo(own).Length > Largest ? null : (await TeamYaml.ReadFirstDocumentAsync(own, cancellationToken)).Field(section);
         }
         catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException)
         {

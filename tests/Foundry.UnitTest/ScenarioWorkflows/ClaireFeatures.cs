@@ -10,6 +10,8 @@ namespace Foundry.UnitTest.ScenarioWorkflows;
 /// </summary>
 internal sealed class ClaireFeatures : IScenarioReaderGateway
 {
+
+    public ValueTask<IReadOnlyList<Scenario>> ReadAsync(FeatureDocument feature, CancellationToken cancellationToken) => ValueTask.FromResult(Read(feature));
     private readonly OrderedDictionary<string, List<Scenario>> scenarios = [];
     private readonly OrderedDictionary<string, IReadOnlyList<string>> backgrounds = [];
     private readonly HashSet<string> unreadable = [];

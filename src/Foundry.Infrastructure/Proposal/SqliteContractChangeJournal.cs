@@ -27,23 +27,44 @@ public sealed class SqliteContractChangeJournal : IContractChangeJournalGateway
         this.skipped = skipped ?? StoreFiles.Warn;
     }
 
+    private const string InsertQuery = "INSERT INTO contract_changes (team_space, line) VALUES (@team, @line)";
+    private const string DeliveriesQuery = "SELECT line FROM contract_changes WHERE team_space = @team ORDER BY position";
+
     public void Record(TeamSpaceId teamSpaceId, ContractChangeDelivered delivered)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         ArgumentNullException.ThrowIfNull(delivered);
-        // Typed: Dapper.AOT does not see the JSON source generator's types, and would leave an untyped value to reflection.
-        string line = JsonSerializer.Serialize(ContractChangeLine.Of(delivered), ContractChangeLineJson.Default.ContractChangeLine);
         using var connection = database.Open();
-        connection.Execute("INSERT INTO contract_changes (team_space, line) VALUES (@team, @line)", new { team = teamSpaceId.Value, line });
+        connection.Execute(InsertQuery, new { team = teamSpaceId.Value, line = LineOf(delivered) });
+    }
+
+    public async ValueTask RecordAsync(TeamSpaceId teamSpaceId, ContractChangeDelivered delivered, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        ArgumentNullException.ThrowIfNull(delivered);
+        await using var connection = await database.OpenAsync(cancellationToken);
+        await SqliteStateDatabase.ExecuteAsync(connection, InsertQuery, cancellationToken, ("@team", teamSpaceId.Value), ("@line", LineOf(delivered)));
     }
 
     public IReadOnlyList<ContractChangeDelivered> Deliveries(TeamSpaceId teamSpaceId)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         using var connection = database.Open();
-        return [.. connection.Query<string>("SELECT line FROM contract_changes WHERE team_space = @team ORDER BY position", new { team = teamSpaceId.Value })
+        return [.. connection.Query<string>(DeliveriesQuery, new { team = teamSpaceId.Value })
             .Select(Delivered).OfType<ContractChangeDelivered>()];
     }
+
+    public async ValueTask<IReadOnlyList<ContractChangeDelivered>> DeliveriesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        await using var connection = await database.OpenAsync(cancellationToken);
+        var lines = await SqliteStateDatabase.RowsAsync(connection, null, DeliveriesQuery, reader => reader.GetString(0), cancellationToken, ("@team", teamSpaceId.Value));
+        return [.. lines.Select(Delivered).OfType<ContractChangeDelivered>()];
+    }
+
+    /// <summary>The line the row holds for the delivery, typed: Dapper.AOT does not see the JSON source generator's types.</summary>
+    private static string LineOf(ContractChangeDelivered delivered) =>
+        JsonSerializer.Serialize(ContractChangeLine.Of(delivered), ContractChangeLineJson.Default.ContractChangeLine);
 
     private ContractChangeDelivered? Delivered(string line)
     {

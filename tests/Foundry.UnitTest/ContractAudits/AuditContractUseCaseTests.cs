@@ -128,6 +128,15 @@ public sealed class AuditContractUseCaseTests
 
     private sealed class MicrocksWith(params ImportedApi[] apis) : IMicrocksContractsGateway
     {
+        public ValueTask<ContractDocument?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<ContractDocument?>(ContractOf(api));
+
+        public ValueTask<IReadOnlyList<ImportedApi>> ImportedApisAsync(CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
+
+        public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ServedApis());
+
         /// <summary>Its REST APIs: the double serves no Events nor GraphQL API.</summary>
         public IReadOnlyList<ImportedApi> ServedApis() => ImportedApis();
 
@@ -148,10 +157,19 @@ public sealed class AuditContractUseCaseTests
         public TeamSetup? Setup(TeamSpaceId teamSpaceId) => setup;
 
         public void Record(TeamSpaceId teamSpaceId, TeamSetup setup) => throw new NotSupportedException();
+
+        public ValueTask<SetupState> StateAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public ValueTask<TeamSetup?> SetupAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult(setup);
+
+        public ValueTask RecordAsync(TeamSpaceId teamSpaceId, TeamSetup setup, CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 
     private sealed class GitSource : ITeamContractSourcesGateway
     {
+        public ValueTask<global::Foundry.Domain.SharedKernel.PrimarySource> PrimarySourceAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(PrimarySource(teamSpaceId));
+
         public PrimarySource PrimarySource(TeamSpaceId teamSpaceId) => Foundry.Domain.SharedKernel.PrimarySource.Git;
     }
 }

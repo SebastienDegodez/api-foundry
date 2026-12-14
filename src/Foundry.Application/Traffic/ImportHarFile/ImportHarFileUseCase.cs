@@ -17,9 +17,9 @@ namespace Foundry.Application.Traffic;
 public sealed class ImportHarFileUseCase(IRecordingReaderGateway reader, IApiHosts hosts, ITeamTrafficSettingsGateway settings, IExchangeLog log, TimeProvider clock)
 {
     /// <summary>Imports the file these bytes hold: the entry point bounds them.</summary>
-    public HarImportReport Import(TeamSpaceId teamSpaceId, ReadOnlyMemory<byte> file)
+    public async ValueTask<HarImportReport> ImportAsync(TeamSpaceId teamSpaceId, ReadOnlyMemory<byte> file, CancellationToken cancellationToken)
     {
-        var recording = reader.Recording(file);
+        var recording = await reader.RecordingAsync(file, cancellationToken);
         var served = hosts.ServedTo(teamSpaceId);
         var exposed = recording.ExposedCredentials(served);
         if (exposed.Any)
@@ -30,16 +30,17 @@ public sealed class ImportHarFileUseCase(IRecordingReaderGateway reader, IApiHos
         var imported = recording.Within(served);
         if (imported.Any)
         {
-            Keep(teamSpaceId, imported);
+            await KeepAsync(teamSpaceId, imported, cancellationToken);
         }
 
         return new HarImportReport(imported.Exchanges.Count, imported.Ignored.Count, imported.Exchanges.IncompleteCount);
     }
 
-    private void Keep(TeamSpaceId teamSpace, RecordingImport imported)
+    private async ValueTask KeepAsync(TeamSpaceId teamSpace, RecordingImport imported, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
-        log.Append(teamSpace, new ReceivedTraffic(now, imported.Reception()));
-        log.ForgetBefore(teamSpace, settings.SettingsOf(teamSpace).Retention.OldestKept(now));
+        await log.AppendAsync(teamSpace, new ReceivedTraffic(now, imported.Reception()), cancellationToken);
+        var teamSettings = await settings.SettingsOfAsync(teamSpace, cancellationToken);
+        await log.ForgetBeforeAsync(teamSpace, teamSettings.Retention.OldestKept(now), cancellationToken);
     }
 }

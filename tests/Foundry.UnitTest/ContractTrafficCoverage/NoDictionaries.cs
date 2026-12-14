@@ -11,10 +11,25 @@ namespace Foundry.UnitTest.ContractTrafficCoverage;
 /// </summary>
 internal sealed class NoDictionaries : ITeamFolderGateway
 {
+    public ValueTask<global::Foundry.Domain.SharedKernel.DisabledAlgorithms> DisabledAlgorithmsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(global::Foundry.Domain.SharedKernel.DisabledAlgorithms.None());
+
+    public ValueTask<IReadOnlyList<TeamDictionary>> ReadMemoryAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<IReadOnlyList<TeamDictionary>>([]);
+
+    public ValueTask<TeamConfiguration> ConfigurationAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Configuration(teamSpaceId));
+
     public TeamConfiguration Configuration(TeamSpaceId teamSpaceId) =>
         throw new NotSupportedException("the coverage never reads the team configuration");
 
+    public ValueTask<DictionaryNames> DictionariesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Dictionaries(teamSpaceId));
+
     public DictionaryNames Dictionaries(TeamSpaceId teamSpaceId) => DictionaryNames.None;
+
+    public ValueTask<IReadOnlyList<TeamDictionary>> ReadDictionariesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(ReadDictionaries(teamSpaceId));
 
     public IReadOnlyList<TeamDictionary> ReadDictionaries(TeamSpaceId teamSpaceId) => [];
 }

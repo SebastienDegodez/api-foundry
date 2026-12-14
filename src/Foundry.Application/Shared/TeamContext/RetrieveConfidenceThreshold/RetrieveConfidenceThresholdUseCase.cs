@@ -34,4 +34,23 @@ public sealed class RetrieveConfidenceThresholdUseCase(ITeamFolderFilesGateway f
             throw new TeamFolderUnreadableException();
         }
     }
+
+    public async ValueTask<ConfidenceThresholdSetting> RetrieveAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (await files.ConfigurationUnreadableAsync(teamSpaceId, cancellationToken))
+            {
+                throw new TeamFolderUnreadableException();
+            }
+
+            // Stryker disable once String : a text without a confidenceThreshold line reads Unset, as the empty text does
+            var configuration = new ConfigurationText(await files.ConfigurationTextOfAsync(teamSpaceId, cancellationToken) ?? "");
+            return ConfidenceThresholdSetting.Of(configuration.ThresholdReading());
+        }
+        catch (TeamFolderUnreadableException)
+        {
+            return ConfidenceThresholdSetting.Of(ConfidenceThresholdReading.NotValid());
+        }
+    }
 }

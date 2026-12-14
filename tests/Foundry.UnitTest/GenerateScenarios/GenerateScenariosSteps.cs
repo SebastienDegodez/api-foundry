@@ -123,18 +123,25 @@ public sealed class GenerateScenariosSteps
     /// <summary>The team has no mapping.</summary>
     private sealed class NoMappings : ITeamMappingsGateway
     {
+        public ValueTask<GherkinMappings> GherkinAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Gherkin(teamSpaceId));
+
         public GherkinMappings Gherkin(TeamSpaceId teamSpaceId) => GherkinMappings.None();
     }
 
     /// <summary>The scenarios of a file, none when the scenario gave none.</summary>
     private sealed class PreparedScenarios(Dictionary<string, List<Scenario>> scenarios) : IScenarioReaderGateway
     {
+
+        public ValueTask<IReadOnlyList<Scenario>> ReadAsync(FeatureDocument feature, CancellationToken cancellationToken) => ValueTask.FromResult(Read(feature));
         public IReadOnlyList<Scenario> Read(FeatureDocument feature) => scenarios.GetValueOrDefault(feature.Path) ?? [];
     }
 
     /// <summary>The examples writer: answers the API's display name.</summary>
     private sealed class ApiDisplayNameWriter : IApiExamplesWriterGateway
     {
+
+        public ValueTask<string> WriteAsync(ApiIdentity api, ExampleSet examples, CancellationToken cancellationToken) => ValueTask.FromResult(Write(api, examples));
         public string Write(ApiIdentity api, ExampleSet examples) => api.DisplayName();
     }
 }

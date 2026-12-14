@@ -20,7 +20,7 @@ public sealed class FileCatalogueStoreTest : IDisposable
     public void Dispose() => Directory.Delete(directory, recursive: true);
 
     [Fact]
-    public void The_catalogue_written_by_a_pass_is_read_back_whole_and_alone_in_its_folder()
+    public async Task The_catalogue_written_by_a_pass_is_read_back_whole_and_alone_in_its_folder()
     {
         var catalogue = InternalCatalogue.Of(
         [
@@ -29,8 +29,8 @@ public sealed class FileCatalogueStoreTest : IDisposable
             Entry("legacy-invoices", "1.0.0", ApiOwner.Unknown(), new DateTimeOffset(2026, 12, 1, 8, 0, 0, TimeSpan.Zero)),
         ], PassedAt);
 
-        Store().Write(catalogue);
-        var read = Store().Read();
+        await Store().WriteAsync(catalogue, TestContext.Current.CancellationToken);
+        var read = await Store().ReadAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(catalogue.Entries, read?.Entries);
         Assert.Equal(PassedAt, read?.ProjectedAt);
@@ -42,7 +42,7 @@ public sealed class FileCatalogueStoreTest : IDisposable
     /// those of the team's rule, with or without status; none for an API without one, never written.
     /// </summary>
     [Fact]
-    public void The_examples_delivered_for_each_API_are_read_back_whole()
+    public async Task The_examples_delivered_for_each_API_are_read_back_whole()
     {
         var merged = new DateTimeOffset(2026, 12, 8, 16, 30, 0, TimeSpan.Zero);
         var examples = ApiExamples.Of(
@@ -57,9 +57,9 @@ public sealed class FileCatalogueStoreTest : IDisposable
             Entry("geo-referential", "1.3.0", ApiOwner.Common(), null),
         ], PassedAt);
 
-        Store().Write(catalogue);
+        await Store().WriteAsync(catalogue, TestContext.Current.CancellationToken);
 
-        Assert.Equal([examples, ApiExamples.None], Store().Read()?.Entries.Select(entry => entry.Examples));
+        Assert.Equal([examples, ApiExamples.None], (await Store().ReadAsync(TestContext.Current.CancellationToken))?.Entries.Select(entry => entry.Examples));
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(
             File.ReadAllText(Path.Combine(directory, ".catalogue", "internal.json")), "\"examples\""));
     }
@@ -70,7 +70,7 @@ public sealed class FileCatalogueStoreTest : IDisposable
 
     /// <summary>EP-001-S03: each API keeps the state of its audit, its last successful audit, its last failure, or none.</summary>
     [Fact]
-    public void The_state_of_the_audit_of_each_API_is_read_back_whole()
+    public async Task The_state_of_the_audit_of_each_API_is_read_back_whole()
     {
         var audited = CatalogueAudit.Succeeded(new AuditedPrint("5e1f"), new FindingCounts(2, 5), PassedAt);
         var catalogue = InternalCatalogue.Of(
@@ -81,14 +81,14 @@ public sealed class FileCatalogueStoreTest : IDisposable
             Entry("legacy-invoices", "1.0.0", ApiOwner.Unknown(), null),
         ], PassedAt);
 
-        Store().Write(catalogue);
+        await Store().WriteAsync(catalogue, TestContext.Current.CancellationToken);
 
-        Assert.Equal(catalogue.Entries.Select(entry => entry.Audit), Store().Read()?.Entries.Select(entry => entry.Audit));
+        Assert.Equal(catalogue.Entries.Select(entry => entry.Audit), (await Store().ReadAsync(TestContext.Current.CancellationToken))?.Entries.Select(entry => entry.Audit));
     }
 
     /// <summary>EP-001-S15: each API without contract keeps its proposed contract, its review and its shape; none for the others.</summary>
     [Fact]
-    public void The_proposed_contract_of_each_API_without_contract_is_read_back_whole()
+    public async Task The_proposed_contract_of_each_API_without_contract_is_read_back_whole()
     {
         var catalogue = InternalCatalogue.Of(CatalogueEntries.Of(
         [
@@ -98,8 +98,8 @@ public sealed class FileCatalogueStoreTest : IDisposable
             WithoutContract("stock-sync", ProposalReviewState.Accepted, PassedAt.AddHours(-1)),
         ], []), new CataloguePass(PassedAt, VersionComparisons.None));
 
-        Store().Write(catalogue);
-        var read = Store().Read();
+        await Store().WriteAsync(catalogue, TestContext.Current.CancellationToken);
+        var read = await Store().ReadAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(catalogue.Entries, read?.Entries);
         Assert.Equal([null, ProposalReviewState.Rejected, ProposalReviewState.InReview, ProposalReviewState.Accepted], read?.Entries.Select(entry => entry.Proposal?.Review.State));
@@ -108,7 +108,7 @@ public sealed class FileCatalogueStoreTest : IDisposable
 
     /// <summary>FR-301, Q3: each API keeps whether Microcks holds its name in one version alone, its first version.</summary>
     [Fact]
-    public void Whether_each_API_is_a_first_version_is_read_back_whole()
+    public async Task Whether_each_API_is_a_first_version_is_read_back_whole()
     {
         var catalogue = InternalCatalogue.Of(
         [
@@ -117,27 +117,27 @@ public sealed class FileCatalogueStoreTest : IDisposable
             Entry("geo-referential", "1.3.0", ApiOwner.Common(), null),
         ], PassedAt);
 
-        Store().Write(catalogue);
-        var read = Store().Read()?.Entries ?? CatalogueEntries.None;
+        await Store().WriteAsync(catalogue, TestContext.Current.CancellationToken);
+        var read = (await Store().ReadAsync(TestContext.Current.CancellationToken))?.Entries ?? CatalogueEntries.None;
 
         Assert.Equal((false, true), (read.IsFirstVersion(new ApiName("acme-payments")), read.IsFirstVersion(new ApiName("geo-referential"))));
     }
 
     /// <summary>EP-001-S03: the document is additions only; one written before the audit at the pass reads as never audited.</summary>
     [Fact]
-    public void A_document_written_before_the_audit_at_the_pass_reads_every_API_as_never_audited()
+    public async Task A_document_written_before_the_audit_at_the_pass_reads_every_API_as_never_audited()
     {
         Directory.CreateDirectory(Path.Combine(directory, ".catalogue"));
         File.WriteAllText(
             Path.Combine(directory, ".catalogue", "internal.json"),
             "{\"projectedAt\":\"2026-12-09T10:20:00Z\",\"apis\":[{\"name\":\"acme-payments\",\"version\":\"2.3.0\",\"protocol\":\"REST\",\"owner\":{\"knowledge\":\"KNOWN\",\"teams\":[]}}]}");
 
-        Assert.Equal([CatalogueAudit.None], Store().Read()?.Entries.Select(entry => entry.Audit));
+        Assert.Equal([CatalogueAudit.None], (await Store().ReadAsync(TestContext.Current.CancellationToken))?.Entries.Select(entry => entry.Audit));
     }
 
     /// <summary>EP-001-S10: each API keeps its contract / traffic divergences and when they were checked, or no traffic observed.</summary>
     [Fact]
-    public void The_divergences_of_each_API_are_read_back_whole()
+    public async Task The_divergences_of_each_API_are_read_back_whole()
     {
         var catalogue = InternalCatalogue.Of(
         [
@@ -148,110 +148,132 @@ public sealed class FileCatalogueStoreTest : IDisposable
             Entry("geo-referential", "1.3.0", ApiOwner.Common(), null),
         ], PassedAt);
 
-        Store().Write(catalogue);
+        await Store().WriteAsync(catalogue, TestContext.Current.CancellationToken);
 
-        Assert.Equal(catalogue.Entries.Select(entry => entry.Divergences), Store().Read()?.Entries.Select(entry => entry.Divergences));
+        Assert.Equal(catalogue.Entries.Select(entry => entry.Divergences), (await Store().ReadAsync(TestContext.Current.CancellationToken))?.Entries.Select(entry => entry.Divergences));
     }
 
     /// <summary>EP-001-S10: the document is additions only; one written before the divergences at the pass reads as no traffic observed.</summary>
     [Fact]
-    public void A_document_written_before_the_divergences_at_the_pass_reads_every_API_as_no_traffic_observed()
+    public async Task A_document_written_before_the_divergences_at_the_pass_reads_every_API_as_no_traffic_observed()
     {
         Directory.CreateDirectory(Path.Combine(directory, ".catalogue"));
         File.WriteAllText(
             Path.Combine(directory, ".catalogue", "internal.json"),
             "{\"projectedAt\":\"2026-12-09T10:20:00Z\",\"apis\":[{\"name\":\"acme-payments\",\"version\":\"2.3.0\",\"protocol\":\"REST\",\"owner\":{\"knowledge\":\"KNOWN\",\"teams\":[]}}]}");
 
-        Assert.Equal([TrafficDivergences.NotObserved], Store().Read()?.Entries.Select(entry => entry.Divergences));
+        Assert.Equal([TrafficDivergences.NotObserved], (await Store().ReadAsync(TestContext.Current.CancellationToken))?.Entries.Select(entry => entry.Divergences));
     }
 
     [Fact]
-    public void Before_the_first_pass_there_is_no_catalogue() => Assert.Null(Store().Read());
+    public async Task Before_the_first_pass_there_is_no_catalogue()
+    {
+        Assert.Null(await Store().ReadAsync(TestContext.Current.CancellationToken));
+    }
 
     [Theory]
     [InlineData("{ not json")]
     [InlineData("{\"projectedAt\":\"2026-12-09T10:20:00Z\",\"apis\":[{\"name\":\"acme-payments\",\"version\":\"2.3.0\",\"protocol\":\"REST\",\"owner\":{\"knowledge\":\"PERHAPS\",\"teams\":[]}}]}")]
-    public void A_document_that_cannot_be_read_counts_as_no_catalogue_and_is_told(string content)
+    public async Task A_document_that_cannot_be_read_counts_as_no_catalogue_and_is_told_by_the_asynchronous_reading(string content)
     {
         Directory.CreateDirectory(Path.Combine(directory, ".catalogue"));
         File.WriteAllText(Path.Combine(directory, ".catalogue", "internal.json"), content);
 
-        Assert.Null(Store().Read());
+        Assert.Null(await Store().ReadAsync(TestContext.Current.CancellationToken));
         Assert.Single(skipped);
     }
 
     [Fact]
-    public void A_second_reading_without_a_pass_in_between_does_not_read_the_document_again()
+    public async Task A_second_asynchronous_reading_without_a_pass_in_between_keeps_the_copy_in_memory()
     {
-        Store().Write(InternalCatalogue.Of([Entry("acme-payments", "2.3.0", ApiOwner.Common(), null)], PassedAt));
+        var token = TestContext.Current.CancellationToken;
+        await Store().WriteAsync(InternalCatalogue.Of([Entry("acme-payments", "2.3.0", ApiOwner.Common(), null)], PassedAt), token);
         var store = Store();
 
-        Assert.Same(store.Read(), store.Read());
+        var first = await store.ReadAsync(token);
+
+        Assert.NotNull(first);
+        Assert.Same(first, await store.ReadAsync(token));
     }
 
     [Fact]
-    public void A_pass_of_another_replica_on_the_shared_folder_is_read_at_the_next_reading()
+    public async Task A_second_reading_without_a_pass_in_between_does_not_read_the_document_again()
+    {
+        await Store().WriteAsync(InternalCatalogue.Of([Entry("acme-payments", "2.3.0", ApiOwner.Common(), null)], PassedAt), TestContext.Current.CancellationToken);
+        var store = Store();
+
+        Assert.Same(await store.ReadAsync(TestContext.Current.CancellationToken), await store.ReadAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task A_pass_of_another_replica_on_the_shared_folder_is_read_at_the_next_reading()
     {
         var replica = Store();
-        replica.Write(InternalCatalogue.Of([Entry("acme-payments", "2.3.0", ApiOwner.Common(), null)], PassedAt));
-        Assert.Single(replica.Read()?.Entries ?? CatalogueEntries.None);
+        await replica.WriteAsync(InternalCatalogue.Of([Entry("acme-payments", "2.3.0", ApiOwner.Common(), null)], PassedAt), TestContext.Current.CancellationToken);
+        Assert.Single((await replica.ReadAsync(TestContext.Current.CancellationToken))?.Entries ?? CatalogueEntries.None);
 
-        Store().Write(InternalCatalogue.Of(
-            [Entry("acme-payments", "2.3.0", ApiOwner.Common(), null), Entry("acme-geo", "1.3.0", ApiOwner.Common(), null)], PassedAt.AddMinutes(10)));
-        var read = replica.Read();
+        await Store().WriteAsync(InternalCatalogue.Of(
+            [Entry("acme-payments", "2.3.0", ApiOwner.Common(), null), Entry("acme-geo", "1.3.0", ApiOwner.Common(), null)], PassedAt.AddMinutes(10)), TestContext.Current.CancellationToken);
+        var read = await replica.ReadAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal((2, PassedAt.AddMinutes(10)), (read?.Entries.Count(), read?.ProjectedAt));
     }
 
     [Fact]
-    public void A_pass_of_another_replica_the_file_does_not_tell_apart_is_read_once_the_copy_in_memory_is_five_seconds_old()
+    public async Task A_pass_of_another_replica_the_file_does_not_tell_apart_is_read_once_the_copy_in_memory_is_five_seconds_old()
     {
         var clock = new SteppedClock();
         var replica = new FileCatalogueStore(directory, skipped.Add, clock);
         var document = Path.Combine(directory, ".catalogue", "internal.json");
-        replica.Write(InternalCatalogue.Of([Entry("acme-payments", "2.3.0", ApiOwner.Common(), null)], PassedAt));
+        await replica.WriteAsync(InternalCatalogue.Of([Entry("acme-payments", "2.3.0", ApiOwner.Common(), null)], PassedAt), TestContext.Current.CancellationToken);
         var writtenAt = File.GetLastWriteTimeUtc(document);
-        Assert.Equal("2.3.0", Versions(replica.Read()));
+        Assert.Equal("2.3.0", Versions(await replica.ReadAsync(TestContext.Current.CancellationToken)));
 
-        Store().Write(InternalCatalogue.Of([Entry("acme-payments", "2.3.1", ApiOwner.Common(), null)], PassedAt));
+        await Store().WriteAsync(InternalCatalogue.Of([Entry("acme-payments", "2.3.1", ApiOwner.Common(), null)], PassedAt), TestContext.Current.CancellationToken);
         File.SetLastWriteTimeUtc(document, writtenAt);
         clock.Advance(TimeSpan.FromMilliseconds(4_999));
-        var kept = Versions(replica.Read());
+        var kept = Versions(await replica.ReadAsync(TestContext.Current.CancellationToken));
         clock.Advance(TimeSpan.FromMilliseconds(1));
-        var readAgain = Versions(replica.Read());
+        var readAgain = Versions(await replica.ReadAsync(TestContext.Current.CancellationToken));
 
         Assert.Equal(("2.3.0", "2.3.1"), (kept, readAgain));
     }
 
     [Fact]
-    public void A_document_that_cannot_be_read_is_not_kept_and_the_next_pass_is_read()
+    public async Task A_document_that_cannot_be_read_is_not_kept_and_the_next_pass_is_read()
     {
         Directory.CreateDirectory(Path.Combine(directory, ".catalogue"));
         File.WriteAllText(Path.Combine(directory, ".catalogue", "internal.json"), "{ not json");
         var store = Store();
-        Assert.Null(store.Read());
+        Assert.Null(await store.ReadAsync(TestContext.Current.CancellationToken));
 
-        Store().Write(InternalCatalogue.Of([Entry("acme-geo", "1.3.0", ApiOwner.Common(), null)], PassedAt));
+        await Store().WriteAsync(InternalCatalogue.Of([Entry("acme-geo", "1.3.0", ApiOwner.Common(), null)], PassedAt), TestContext.Current.CancellationToken);
 
-        Assert.Equal(["acme-geo"], store.Read()?.Entries.Select(entry => entry.Api.Identity.Name.Value));
+        Assert.Equal(["acme-geo"], (await store.ReadAsync(TestContext.Current.CancellationToken))?.Entries.Select(entry => entry.Api.Identity.Name.Value));
     }
 
     [Fact]
-    public void A_replica_that_finds_the_projection_lock_held_skips_its_pass()
+    public async Task A_replica_that_finds_the_projection_lock_held_skips_its_asynchronous_pass()
     {
         var passes = 0;
         var projection = new CatalogueProjectionLock(directory);
-        Assert.True(projection.Alone(() => passes++));
+        Task Counted(CancellationToken stopping)
+        {
+            passes++;
+            return Task.CompletedTask;
+        }
+
+        Assert.True(await projection.AloneAsync(Counted, TestContext.Current.CancellationToken));
 
         bool ran;
         using (new FileStream(Path.Combine(directory, ".catalogue", "projection.lock"), FileMode.Open, FileAccess.Write, FileShare.None))
         {
-            ran = projection.Alone(() => passes++);
+            ran = await projection.AloneAsync(Counted, TestContext.Current.CancellationToken);
         }
 
         Assert.False(ran);
         Assert.Equal(1, passes);
-        Assert.True(projection.Alone(() => passes++));
+        Assert.True(await projection.AloneAsync(Counted, TestContext.Current.CancellationToken));
         Assert.Equal(2, passes);
     }
 

@@ -12,13 +12,13 @@ internal sealed class TrafficCommand(TextWriter output, CliEnvironment environme
 {
     public MessageBundle Messages { get; private set; } = MessageBundle.ForCommandLine(environment.Language(null));
 
-    public int Run(CancellationToken cancellation)
+    public async Task<int> RunAsync(CancellationToken cancellation)
     {
         var language = environment.Language(scan.Value(model.Language));
         Messages = MessageBundle.ForCommandLine(language);
         using var foundry = FoundryConnection.Of(environment, model, scan, language, files);
-        var imported = foundry.ImportHar(scan.Value(model.Har)!);
-        output.Write(Messages.Text("traffic.imported", imported.Path("exchanges").AsInt(0), imported.Path("ignored").AsInt(0), imported.Path("incomplete").AsLong(0)) + "\n");
+        var imported = await foundry.ImportHarAsync(scan.Value(model.Har)!, cancellation);
+        await output.WriteAsync(Messages.Text("traffic.imported", imported.Path("exchanges").AsInt(0), imported.Path("ignored").AsInt(0), imported.Path("incomplete").AsLong(0)) + "\n");
         return ExitCode.Valid;
     }
 }

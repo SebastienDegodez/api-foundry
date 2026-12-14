@@ -34,19 +34,24 @@ public sealed class FileApiOperationsStore : IApiOperationsStoreGateway
         this.skipped = skipped ?? StoreFiles.Warn;
     }
 
-    public void Write(ApiIdentity api, CatalogueOperationDescription operations, OperationsTraffic traffic)
+    /// <summary>
+    /// Keeps the operations of this version of the API and the traffic counted of them, in place of those kept before: the
+    /// same document under the same gate of the process, which is awaited rather than blocked on, and written with the
+    /// asynchronous streams.
+    /// </summary>
+    public async Task WriteAsync(ApiIdentity api, CatalogueOperationDescription operations, OperationsTraffic traffic, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(api);
         ArgumentNullException.ThrowIfNull(operations);
         var file = FileOf(api.Name);
         Directory.CreateDirectory(folder);
         var gate = StoreFiles.InProcess(file);
-        gate.Wait();
+        await gate.WaitAsync(cancellationToken);
         try
         {
             StoreFiles.RefuseLinks(file);
-            StoreFiles.Replace(file, JsonSerializer.SerializeToUtf8Bytes(
-                new StoredOperations(api.Name.Value, api.Version.Value, operations, traffic), StoredOperationsJson.Default.StoredOperations));
+            await StoreFiles.ReplaceAsync(file, JsonSerializer.SerializeToUtf8Bytes(
+                new StoredOperations(api.Name.Value, api.Version.Value, operations, traffic), StoredOperationsJson.Default.StoredOperations), cancellationToken);
         }
         finally
         {
@@ -54,17 +59,21 @@ public sealed class FileApiOperationsStore : IApiOperationsStoreGateway
         }
     }
 
-    public CatalogueOperationDescription? Read(ApiIdentity api) => Stored(api)?.Operations;
+    /// <summary>The operations kept for this version of the API; none when none were kept for this version.</summary>
+    public async Task<CatalogueOperationDescription?> ReadAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        (await StoredAsync(api, cancellationToken))?.Operations;
 
-    public OperationsTraffic? TrafficOf(ApiIdentity api) => Stored(api)?.Traffic;
+    /// <summary>The traffic counted of the operations kept for this version of the API; none when none, or when they were kept before the counts were.</summary>
+    public async Task<OperationsTraffic?> TrafficOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        (await StoredAsync(api, cancellationToken))?.Traffic;
 
-    /// <summary>The document kept for this version of the API; none when none was kept for this version.</summary>
-    private StoredOperations? Stored(ApiIdentity api)
+    /// <summary>The document kept for this version of the API, read without blocking; none when none was kept for this version.</summary>
+    private async Task<StoredOperations?> StoredAsync(ApiIdentity api, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(api);
         var file = FileOf(api.Name);
         StoreFiles.RefuseLinks(file);
-        return File.Exists(file) && Parsed(file) is { } stored && stored.Name == api.Name.Value && stored.Version == api.Version.Value
+        return File.Exists(file) && await ParsedAsync(file, cancellationToken) is { } stored && stored.Name == api.Name.Value && stored.Version == api.Version.Value
             ? stored
             : null;
     }
@@ -72,13 +81,16 @@ public sealed class FileApiOperationsStore : IApiOperationsStoreGateway
     private string FileOf(ApiName name) =>
         Path.Combine(folder, Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(name.Value))) + ".json");
 
-    private StoredOperations? Parsed(string document)
+    /// <summary>
+    /// The document, read without blocking. A cancellation is not an unreadable document: it goes up to the caller.
+    /// </summary>
+    private async Task<StoredOperations?> ParsedAsync(string document, CancellationToken cancellationToken)
     {
         try
         {
-            return JsonSerializer.Deserialize(File.ReadAllBytes(document), StoredOperationsJson.Default.StoredOperations);
+            return JsonSerializer.Deserialize(await File.ReadAllBytesAsync(document, cancellationToken), StoredOperationsJson.Default.StoredOperations);
         }
-        catch (Exception unreadable) when (!StoreFiles.IsFatal(unreadable))
+        catch (Exception unreadable) when (!StoreFiles.IsFatal(unreadable) && unreadable is not OperationCanceledException)
         {
             // Stryker disable once String : log text; the call itself is the tested "skipped and told" contract
             skipped($"Ignored the unreadable operations {document}: {unreadable.Message}");

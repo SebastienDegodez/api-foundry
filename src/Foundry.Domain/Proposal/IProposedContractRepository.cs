@@ -14,4 +14,13 @@ public interface IProposedContractRepository
     void Save(ProposedContract contract);
 
     IReadOnlyList<ProposedContract> AllIn(TeamSpaceId teamSpaceId);
+
+    /// <summary>The asynchronous form of <see cref="Find"/>.</summary>
+    ValueTask<ProposedContract?> FindAsync(ProposedContractId id, TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
+
+    /// <summary>The asynchronous form of <see cref="Save"/>.</summary>
+    ValueTask SaveAsync(ProposedContract contract, CancellationToken cancellationToken);
+
+    /// <summary>The asynchronous form of <see cref="AllIn"/>.</summary>
+    ValueTask<IReadOnlyList<ProposedContract>> AllInAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

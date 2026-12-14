@@ -17,18 +17,18 @@ public sealed class SumTrafficCountsUseCase(
     ISummedTrafficCountsGateway summed,
     TimeProvider clock)
 {
-    public void Handle(SumTrafficCountsCommand command)
+    public async Task HandleAsync(SumTrafficCountsCommand command, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
         foreach (var teamSpaceId in counts.TeamSpaces())
         {
-            Sum(teamSpaceId, now);
+            await SumAsync(teamSpaceId, now, cancellationToken);
         }
     }
 
-    private void Sum(TeamSpaceId teamSpaceId, DateTimeOffset now)
+    private async Task SumAsync(TeamSpaceId teamSpaceId, DateTimeOffset now, CancellationToken cancellationToken)
     {
-        var retention = settings.SettingsOf(teamSpaceId).Retention;
+        var retention = (await settings.SettingsOfAsync(teamSpaceId, cancellationToken)).Retention;
         var oldestKept = retention.OldestKept(now);
         var replicas = counts.AllIn(teamSpaceId);
         foreach (var expired in replicas.Where(replica => replica.ExpiredAt(oldestKept)))

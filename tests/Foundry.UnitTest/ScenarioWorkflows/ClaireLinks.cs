@@ -15,4 +15,7 @@ internal sealed class ClaireLinks(TeamSpaceId teamSpaceId) : ITeamLinkFilesGatew
         links.Add(new ITeamLinkFilesGateway.DeclaredLink(operation, target, new OrderedDictionary<string, string?> { [parameter] = expression }));
 
     public IReadOnlyList<ITeamLinkFilesGateway.DeclaredLink> Links(TeamSpaceId teamSpace) => teamSpaceId.Equals(teamSpace) ? [.. links] : [];
+
+    public ValueTask<IReadOnlyList<ITeamLinkFilesGateway.DeclaredLink>> LinksAsync(TeamSpaceId teamSpace, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Links(teamSpace));
 }

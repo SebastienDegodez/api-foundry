@@ -51,6 +51,9 @@ public sealed class AiOutputReuseSteps : ITeamSkillFilesGateway
     /// <summary>The skills of every team space are the ones the steps said.</summary>
     IReadOnlyList<SkillReading> ITeamSkillFilesGateway.SkillsOf(TeamSpaceId teamSpaceId) => skills;
 
+    ValueTask<IReadOnlyList<SkillReading>> ITeamSkillFilesGateway.SkillsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<IReadOnlyList<SkillReading>>(skills);
+
     [Given(@"^l'espace de Lina, ([a-z-]+), a la graine (\d+) et autorise l'IA « ([^»]+) »$")]
     public void TheSpaceHasTheSeedAndAllowsTheAi(string space, string seed, string provider)
     {

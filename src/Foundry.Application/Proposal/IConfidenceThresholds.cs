@@ -15,9 +15,14 @@ public interface IConfidenceThresholds
     static readonly IConfidenceThresholds Unset = new UnsetConfidenceThresholds();
 
     ReviewThreshold Of(TeamSpaceId teamSpaceId);
+
+    ValueTask<ReviewThreshold> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }
 
 internal sealed class UnsetConfidenceThresholds : IConfidenceThresholds
 {
     public ReviewThreshold Of(TeamSpaceId teamSpaceId) => ReviewThreshold.Unset;
+
+    public ValueTask<ReviewThreshold> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(ReviewThreshold.Unset);
 }

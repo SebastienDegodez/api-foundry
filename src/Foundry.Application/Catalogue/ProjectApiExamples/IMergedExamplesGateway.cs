@@ -8,5 +8,5 @@ namespace Foundry.Application.Catalogue;
 public interface IMergedExamplesGateway
 {
     /// <summary>Each example delivered by a merged pull request, by its last merged delivery.</summary>
-    IReadOnlyList<MergedApiExample> Merged();
+    ValueTask<IReadOnlyList<MergedApiExample>> MergedAsync(CancellationToken cancellationToken);
 }

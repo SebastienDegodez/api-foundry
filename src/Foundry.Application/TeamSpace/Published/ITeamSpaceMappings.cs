@@ -13,4 +13,10 @@ public interface ITeamSpaceMappings
 
     /// <summary>The flows the team space binds to an API, in file order (E2.4, PRD §14).</summary>
     MappedFlows TrafficOf(TeamSpaceId teamSpaceId);
+
+    /// <summary>Async twin of <see cref="GherkinOf"/>.</summary>
+    ValueTask<MappedScenarios> GherkinOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
+
+    /// <summary>Async twin of <see cref="TrafficOf"/>.</summary>
+    ValueTask<MappedFlows> TrafficOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

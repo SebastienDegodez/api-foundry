@@ -11,4 +11,7 @@ namespace Foundry.Application.Design;
 public interface IArazzoReaderGateway
 {
     WrittenWorkflows Read(ArazzoDocument document);
+
+    /// <summary>The async twin of <see cref="Read"/>: the same workflows, read without blocking.</summary>
+    ValueTask<WrittenWorkflows> ReadAsync(ArazzoDocument document, CancellationToken cancellationToken);
 }

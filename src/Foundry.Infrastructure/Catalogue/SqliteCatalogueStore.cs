@@ -1,5 +1,5 @@
 using System.Text.Json;
-using Dapper;
+using Microsoft.Data.Sqlite;
 using Foundry.Application.Catalogue;
 using Foundry.Domain.Catalogue;
 using Foundry.Infrastructure.Stores;
@@ -21,7 +21,10 @@ public sealed class SqliteCatalogueStore : ICatalogueStoreGateway
 
     private readonly SqliteStateDatabase database;
     private readonly Action<string> skipped;
-    private readonly Lock reading = new();
+
+    // The readings wait on one gate for the process (one database file, one replica): a lock cannot be held across an
+    // await.
+    private static readonly SemaphoreSlim ReadingAsync = new(1, 1);
     private volatile KeptCatalogue? kept;
 
     /// <param name="database">The database of the instance's state.</param>
@@ -32,41 +35,53 @@ public sealed class SqliteCatalogueStore : ICatalogueStoreGateway
         this.skipped = skipped ?? StoreFiles.Warn;
     }
 
-    public void Write(InternalCatalogue catalogue)
+    /// <summary>
+    /// Replaces the internal view with the one this pass read: the same row in one transaction, through the ADO.NET
+    /// asynchronous API (Dapper.AOT does not take a command definition with a token).
+    /// </summary>
+    public async Task WriteAsync(InternalCatalogue catalogue, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(catalogue);
         var written = JsonSerializer.Serialize(StoredCatalogue.Of(catalogue), StoredCatalogueJson.Default.StoredCatalogue);
-        using var connection = database.Open();
-        using var transaction = connection.BeginTransaction();
-        SqliteStateDatabase.Write(transaction,
+        await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var transaction = (SqliteTransaction)await connection.BeginTransactionAsync(cancellationToken).ConfigureAwait(false);
+        await SqliteStateDatabase.WriteAsync(transaction,
             "INSERT INTO catalogue (id, generation, document) VALUES (1, 1, @document) "
             + "ON CONFLICT (id) DO UPDATE SET generation = generation + 1, document = excluded.document",
-            ("@document", written));
-        transaction.Commit();
+            cancellationToken, ("@document", written)).ConfigureAwait(false);
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    public InternalCatalogue? Read()
+    /// <summary>The internal view of the last pass: the copy in memory while its generation holds, the row read through ADO.NET asynchronously otherwise; none before the first pass.</summary>
+    public async Task<InternalCatalogue?> ReadAsync(CancellationToken cancellationToken)
     {
-        using var connection = database.Open();
-        if (connection.QuerySingleOrDefault<long?>(GenerationQuery) is not { } generation)
+        if (await GenerationOfAsync(cancellationToken).ConfigureAwait(false) is not { } generation)
         {
             return null;
         }
 
-        return KeptAt(generation) ?? ReadAgain();
+        return KeptAt(generation) ?? await ReadAgainAsync(cancellationToken).ConfigureAwait(false);
     }
 
     /// <summary>The copy in memory while it is that generation; none otherwise.</summary>
     private InternalCatalogue? KeptAt(long generation) => kept is { } known && known.Generation == generation ? known.Catalogue : null;
 
-    /// <summary>Reads the row once for the readings waiting on it, and keeps what it read when it could read it.</summary>
-    private InternalCatalogue? ReadAgain()
+    /// <summary>The generation of the row, through ADO.NET asynchronously; none when there is no row.</summary>
+    private async Task<long?> GenerationOfAsync(CancellationToken cancellationToken)
     {
-        lock (reading)
+        await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var command = connection.CreateCommand();
+        command.CommandText = GenerationQuery;
+        return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is long generation ? generation : null;
+    }
+
+    /// <summary>Reads the row once for the readings waiting on it, then keeps what it read.</summary>
+    private async Task<InternalCatalogue?> ReadAgainAsync(CancellationToken cancellationToken)
+    {
+        await ReadingAsync.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
         {
-            using var connection = database.Open();
-            var row = connection.QuerySingleOrDefault<CatalogueRow>("SELECT generation AS Generation, document AS Document FROM catalogue WHERE id = 1");
-            if (row is null)
+            if (await RowAsync(cancellationToken).ConfigureAwait(false) is not { } row)
             {
                 return null;
             }
@@ -80,6 +95,25 @@ public sealed class SqliteCatalogueStore : ICatalogueStoreGateway
             kept = catalogue is null ? null : new KeptCatalogue(row.Generation, catalogue);
             return catalogue;
         }
+        finally
+        {
+            ReadingAsync.Release();
+        }
+    }
+
+    /// <summary>The row of the catalogue, read through ADO.NET asynchronously; none when there is no row.</summary>
+    private async Task<CatalogueRow?> RowAsync(CancellationToken cancellationToken)
+    {
+        await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var command = connection.CreateCommand();
+        command.CommandText = "SELECT generation, document FROM catalogue WHERE id = 1";
+        await using var reader = await command.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+        if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+        {
+            return null;
+        }
+
+        return new CatalogueRow { Generation = reader.GetInt64(0), Document = reader.GetString(1) };
     }
 
     private InternalCatalogue? Parsed(string document)
@@ -99,7 +133,7 @@ public sealed class SqliteCatalogueStore : ICatalogueStoreGateway
     /// <summary>The catalogue read and the generation of its row.</summary>
     private sealed record KeptCatalogue(long Generation, InternalCatalogue Catalogue);
 
-    /// <summary>The row of the catalogue, as Dapper.AOT maps it at build time.</summary>
+    /// <summary>The row of the catalogue, as <see cref="RowAsync"/> reads it.</summary>
     internal sealed class CatalogueRow
     {
         public long Generation { get; set; }

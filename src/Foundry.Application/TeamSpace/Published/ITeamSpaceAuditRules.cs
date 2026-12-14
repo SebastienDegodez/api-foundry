@@ -11,4 +11,7 @@ public interface ITeamSpaceAuditRules
 {
     /// <summary>The audit rule choices of the team space; none when it wrote none.</summary>
     AuditRuleChoices? AuditRuleChoicesOf(TeamSpaceId teamSpaceId);
+
+    /// <summary>Async twin of <see cref="AuditRuleChoicesOf"/>.</summary>
+    ValueTask<AuditRuleChoices?> AuditRuleChoicesOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

@@ -57,6 +57,38 @@ public sealed class MicrocksExamplesTests(SharedInfrastructure infrastructure) :
         Assert.True(reader.ExamplesOf(ApiIdentity.Of(Api, Version)).Holds(Nominal));
     }
 
+    [Fact]
+    public async Task The_examples_and_the_versions_are_read_asynchronously_as_the_synchronous_reads_give_them()
+    {
+        var cancellation = TestContext.Current.CancellationToken;
+        var microcks = infrastructure.Microcks.GetHttpEndpoint();
+        ImportAcmeRefunds(infrastructure);
+        var tests = new MicrocksLaunchedTests(microcks);
+        var passed = await tests.LaunchAsync(Api + ":" + Version, MicrocksLaunchedTests.ItsOwnMocks + Api + "/" + Version,
+            [Nominal.Operation.Value, UnknownCurrency.Operation.Value], cancellation);
+
+        var reader = new MicrocksRestExamples(microcks, TimeSpan.FromSeconds(10), MicrocksServiceAccount.Anonymous());
+        var examples = await reader.ExamplesOfAsync(ApiIdentity.Of(Api, Version), cancellation);
+
+        Assert.Contains(new ApiVersion(Version), await reader.VersionsOfAsync(new ApiName(Api), cancellation));
+        Assert.Equal(reader.VersionsOf(new ApiName(Api)), await reader.VersionsOfAsync(new ApiName(Api), cancellation));
+        Assert.All([Nominal, UnknownCurrency, Duplicate], example => Assert.True(examples.Holds(example), example + " is not read as imported"));
+        Assert.Equal(passed, examples.LastTestOf(Nominal)?.At);
+        Assert.Equal(reader.ExamplesOf(ApiIdentity.Of(Api, Version)), examples);
+    }
+
+    [Fact]
+    public async Task An_API_or_a_version_Microcks_does_not_hold_has_no_version_and_no_example_asynchronously()
+    {
+        var cancellation = TestContext.Current.CancellationToken;
+        ImportAcmeRefunds(infrastructure);
+        var reader = new MicrocksRestExamples(infrastructure.Microcks.GetHttpEndpoint(), TimeSpan.FromSeconds(10), MicrocksServiceAccount.Anonymous());
+
+        Assert.Empty(await reader.VersionsOfAsync(new ApiName("acme-unheard-of"), cancellation));
+        Assert.Equal(MicrocksExamples.None, await reader.ExamplesOfAsync(ApiIdentity.Of(Api, "9.9.9"), cancellation));
+        Assert.True((await reader.ExamplesOfAsync(ApiIdentity.Of(Api, Version), cancellation)).Holds(Nominal));
+    }
+
     /// <summary>Imports acme-refunds 2.3.0 under its one artifact name: imported again, it replaces itself.</summary>
     internal static void ImportAcmeRefunds(SharedInfrastructure infrastructure) =>
         infrastructure.Microcks.ImportAsMainArtifact(SharedInfrastructure.Simulation("reference/delivered-examples-in-microcks/acme-refunds-2.3.0.yaml"));

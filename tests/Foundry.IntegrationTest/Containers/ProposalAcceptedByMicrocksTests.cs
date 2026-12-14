@@ -32,7 +32,7 @@ public sealed class ProposalAcceptedByMicrocksTests(SharedInfrastructure infrast
         File.Copy(Path.Combine(AppContext.BaseDirectory, "Containers", "proposal-accepted-by-microcks", contract + ".yaml"), path);
         var output = Path.Combine(directory, "build");
 
-        var run = CliRun.Of("generate", "--contract", path, "--team-space", TeamSpace(dictionaries), "--output-directory", output);
+        var run = await CliRun.Of("generate", "--contract", path, "--team-space", TeamSpace(dictionaries), "--output-directory", output);
 
         Assert.True(run.ExitCode == 0, run.Described);
         var examples = Assert.Single(Directory.GetFiles(Path.Combine(output, "examples"), "*.examples.yaml"));

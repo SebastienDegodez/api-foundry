@@ -59,15 +59,23 @@ public sealed class DictionaryProposalUseCasesTests
     }
 
     [Fact]
-    public void Discarding_a_value_out_of_the_bounds_of_the_memory_is_refused()
+    public async Task Discarding_a_value_out_of_the_bounds_of_the_memory_is_refused()
     {
         var learned = new DiscardTeamValueUseCase(journal);
 
-        Assert.Throws<LearnedValueNotFoundException>(() => learned.Handle(new DiscardTeamValueCommand(Values, "", "SHIPPED", "claire")));
+        await Assert.ThrowsAsync<LearnedValueNotFoundException>(() => learned.HandleAsync(new DiscardTeamValueCommand(Values, "", "SHIPPED", "claire"), TestContext.Current.CancellationToken));
     }
 
     private sealed class Journal : IMemoryJournalGateway
     {
+
+        public ValueTask RecordAsync(TeamSpaceId teamSpaceId, MemoryEntry entry, string author, CancellationToken cancellationToken)
+        {
+            Record(teamSpaceId, entry, author);
+            return ValueTask.CompletedTask;
+        }
+
+        public ValueTask<TeamMemory> MemoryAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) => ValueTask.FromResult(Memory(teamSpaceId));
         private readonly List<(TeamSpaceId TeamSpace, MemoryEntry Entry)> entries = [];
 
         public void Record(TeamSpaceId teamSpaceId, MemoryEntry entry, string author) => entries.Add((teamSpaceId, entry));

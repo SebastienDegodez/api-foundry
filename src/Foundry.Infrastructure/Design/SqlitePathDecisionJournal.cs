@@ -17,6 +17,9 @@ namespace Foundry.Infrastructure.Design;
 /// </summary>
 public sealed class SqlitePathDecisionJournal : IPathDecisionJournalGateway
 {
+    private const string InsertQuery = "INSERT INTO path_decisions (team_space, line) VALUES (@team, @line)";
+    private const string DecisionsQuery = "SELECT line FROM path_decisions WHERE team_space = @team ORDER BY position";
+
     private readonly SqliteStateDatabase database;
     private readonly Action<string> skipped;
 
@@ -32,19 +35,40 @@ public sealed class SqlitePathDecisionJournal : IPathDecisionJournalGateway
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         ArgumentNullException.ThrowIfNull(decided);
-        // Typed: Dapper.AOT does not see the JSON source generator's types, and would leave an untyped value to reflection.
-        string line = JsonSerializer.Serialize(PathDecisionLine.Of(decided), PathDecisionLineJson.Default.PathDecisionLine);
         using var connection = database.Open();
-        connection.Execute("INSERT INTO path_decisions (team_space, line) VALUES (@team, @line)", new { team = teamSpaceId.Value, line });
+        connection.Execute(InsertQuery, new { team = teamSpaceId.Value, line = LineOf(decided) });
+    }
+
+    public async ValueTask RecordAsync(TeamSpaceId teamSpaceId, PathPatternDecided decided, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        ArgumentNullException.ThrowIfNull(decided);
+        await using var connection = await database.OpenAsync(cancellationToken);
+        await SqliteStateDatabase.ExecuteAsync(connection, InsertQuery, cancellationToken, ("@team", teamSpaceId.Value), ("@line", LineOf(decided)));
     }
 
     public IReadOnlyList<PathPatternDecided> Decisions(TeamSpaceId teamSpaceId)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         using var connection = database.Open();
-        return [.. connection.Query<string>("SELECT line FROM path_decisions WHERE team_space = @team ORDER BY position", new { team = teamSpaceId.Value })
-            .Select(Decided).OfType<PathPatternDecided>()];
+        return DecidedLines(connection.Query<string>(DecisionsQuery, new { team = teamSpaceId.Value }));
     }
+
+    public async ValueTask<IReadOnlyList<PathPatternDecided>> DecisionsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        await using var connection = await database.OpenAsync(cancellationToken);
+        return DecidedLines(await SqliteStateDatabase.RowsAsync(connection, null, DecisionsQuery, reader => reader.GetString(0), cancellationToken, ("@team", teamSpaceId.Value)));
+    }
+
+    /// <summary>The line the row holds for the decision: the JSON the file mode appends, typed for the source generator.</summary>
+    private static string LineOf(PathPatternDecided decided) =>
+        // Typed: Dapper.AOT does not see the JSON source generator's types, and would leave an untyped value to reflection.
+        JsonSerializer.Serialize(PathDecisionLine.Of(decided), PathDecisionLineJson.Default.PathDecisionLine);
+
+    /// <summary>The decisions of the lines, those it cannot read left out, in the order the rows hold them.</summary>
+    private List<PathPatternDecided> DecidedLines(IEnumerable<string> lines) =>
+        [.. lines.Select(line => Decided(line)).OfType<PathPatternDecided>()];
 
     private PathPatternDecided? Decided(string line)
     {

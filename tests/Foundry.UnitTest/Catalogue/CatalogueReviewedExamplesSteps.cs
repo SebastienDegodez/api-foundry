@@ -183,17 +183,23 @@ public sealed class CatalogueReviewedExamplesSteps : IDisposable
         Assert.Equal((reviewer, (string?)"closed"), (Line(example).Reviewer, Line(example).State));
 
     [When(@"^Claire ouvre le catalogue$")]
-    public void ClaireOpensTheCatalogue() => OpenCatalogue();
+    public async Task ClaireOpensTheCatalogue()
+    {
+        await OpenCatalogue();
+    }
 
     [When(@"^Claire ouvre la page de (\S+)$")]
-    public void ClaireOpensThePageOf(string operation) => OpenPage(operation);
+    public async Task ClaireOpensThePageOf(string operation)
+    {
+        await OpenPage(operation);
+    }
 
     [When(@"^Claire consulte la carte d'\S+ et la page de (\S+)$")]
     [When(@"^Claire ouvre le catalogue puis la page de (\S+)$")]
-    public void ClaireOpensTheCatalogueThenThePageOf(string operation)
+    public async Task ClaireOpensTheCatalogueThenThePageOf(string operation)
     {
-        OpenCatalogue();
-        OpenPage(operation);
+        await OpenCatalogue();
+        await OpenPage(operation);
     }
 
     [Then(@"^la carte d'(\S+) affiche (?:toujours )?« (.+) »$")]
@@ -273,23 +279,23 @@ public sealed class CatalogueReviewedExamplesSteps : IDisposable
     }
 
     /// <summary>A pass of the projection: the catalogue, the examples delivered of each API, the operations of each API.</summary>
-    private void Pass()
+    private async Task Pass()
     {
-        project.Handle(new ProjectCatalogueCommand());
-        projectExamples.Handle(new ProjectApiExamplesCommand());
-        projectOperations.Handle(new ProjectApiOperationsCommand());
+        await project.HandleAsync(new ProjectCatalogueCommand(), TestContext.Current.CancellationToken);
+        await projectExamples.HandleAsync(new ProjectApiExamplesCommand(), TestContext.Current.CancellationToken);
+        await projectOperations.HandleAsync(new ProjectApiOperationsCommand(), TestContext.Current.CancellationToken);
     }
 
-    private void OpenCatalogue()
+    private async Task OpenCatalogue()
     {
-        Pass();
-        catalogue = readCatalogue.Handle(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null)));
+        await Pass();
+        catalogue = (await readCatalogue.HandleAsync(new ReadCatalogueQuery(new CatalogueFilter(CatalogueScope.All, null)), TestContext.Current.CancellationToken));
     }
 
-    private void OpenPage(string operation)
+    private async Task OpenPage(string operation)
     {
-        Pass();
-        page = readOperation.Handle(new ReadApiOperationQuery(new ApiName(api), operation));
+        await Pass();
+        page = (await readOperation.HandleAsync(new ReadApiOperationQuery(new ApiName(api), operation), TestContext.Current.CancellationToken));
     }
 
     private CatalogueApiViewModel Card(string name) =>

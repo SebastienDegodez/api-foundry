@@ -68,5 +68,14 @@ public sealed class OpenContractCorrectionPullRequestTests
         }
 
         public IReadOnlyList<ContractChangeDelivered> Deliveries(TeamSpaceId teamSpaceId) => [];
+
+        public ValueTask RecordAsync(TeamSpaceId teamSpaceId, ContractChangeDelivered delivered, CancellationToken cancellationToken)
+        {
+            Record(teamSpaceId, delivered);
+            return ValueTask.CompletedTask;
+        }
+
+        public ValueTask<IReadOnlyList<ContractChangeDelivered>> DeliveriesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<ContractChangeDelivered>>([]);
     }
 }
