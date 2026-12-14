@@ -44,6 +44,27 @@ internal static class StoreFiles
         }
     }
 
+    /// <summary>
+    /// The asynchronous form of <see cref="Open"/>: the same share and patience, the wait for another replica is an
+    /// asynchronous delay that honours the token, and the stream reads and writes asynchronously.
+    /// </summary>
+    internal static async Task<FileStream> OpenAsync(string file, FileMode mode, FileAccess access, FileShare share, CancellationToken token, TimeSpan? patience = null)
+    {
+        RefuseLinks(file);
+        var giveUp = DateTime.UtcNow + (patience ?? LockPatience);
+        while (true)
+        {
+            try
+            {
+                return new FileStream(file, mode, access, share, bufferSize: 4096, useAsync: true);
+            }
+            catch (IOException busy) when (busy is not FileNotFoundException and not DirectoryNotFoundException && DateTime.UtcNow < giveUp)
+            {
+                await Task.Delay(5, token);
+            }
+        }
+    }
+
     /// <summary>A file of a team space read or written through a link could be outside the store: refused.</summary>
     internal static void RefuseLinks(string file)
     {
@@ -69,6 +90,31 @@ internal static class StoreFiles
             using (var stream = new FileStream(written, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
                 stream.Write(content);
+                stream.Flush(flushToDisk: true);
+            }
+
+            File.Move(written, file, overwrite: true);
+        }
+        finally
+        {
+            File.Delete(written);
+        }
+    }
+
+    /// <summary>
+    /// The asynchronous form of <see cref="Replace"/>: the next content is written asynchronously to the temporary file, then
+    /// moved in place. The move and the deletion have no asynchronous form in .NET; the flush to the disk keeps its
+    /// synchronous call, as <see cref="FileStream.Flush(bool)"/> is the only one that forces the content to the disk.
+    /// </summary>
+    internal static async Task ReplaceAsync(string file, byte[] content, CancellationToken token)
+    {
+        var written = file + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            await using (var stream = new FileStream(written, FileMode.CreateNew, FileAccess.Write, FileShare.None, bufferSize: 4096, useAsync: true))
+            {
+                await stream.WriteAsync(content, token);
+                await stream.FlushAsync(token);
                 stream.Flush(flushToDisk: true);
             }
 

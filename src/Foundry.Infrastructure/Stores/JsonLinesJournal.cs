@@ -44,6 +44,58 @@ internal sealed class JsonLinesJournal(string directory, string fileName, TimeSp
     internal bool Append(TeamSpaceId teamSpaceId, byte[] line, long most) =>
         AppendWhen(teamSpaceId, line, stream => stream.Length + (EndsALine(stream) ? 0 : 1) + line.Length + 1 <= most);
 
+    /// <summary>
+    /// The asynchronous form of <see cref="Append(TeamSpaceId, byte[])"/>: the line is appended and forced to the disk under
+    /// the exclusive lock of the file, which the asynchronous wait honours. The in-process lock of <see cref="StoreFiles.InProcess"/>
+    /// is a thread-bound <see cref="Lock"/> that cannot be held across an await: the file lock alone excludes the other
+    /// appends and reads, in the process and in other replicas.
+    /// </summary>
+    internal async Task AppendAsync(TeamSpaceId teamSpaceId, byte[] line, CancellationToken token)
+    {
+        var file = FileOf(teamSpaceId);
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        await using var stream = await StoreFiles.OpenAsync(file, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None, token, patience);
+        if (!await EndsALineAsync(stream, token))
+        {
+            await stream.WriteAsync(new[] { NewLine }, token);
+        }
+
+        await stream.WriteAsync(line, token);
+        await stream.WriteAsync(new[] { NewLine }, token);
+        await stream.FlushAsync(token);
+        stream.Flush(flushToDisk: true);
+    }
+
+    /// <summary>
+    /// The asynchronous form of <see cref="Read{T}(TeamSpaceId, Func{IEnumerable{string}, T})"/>: the lines that are not blank
+    /// are read asynchronously under the shared lock of the file, then given to <paramref name="read"/>. Unlike the
+    /// synchronous read, which streams them, the asynchronous one reads them all before <paramref name="read"/> runs.
+    /// </summary>
+    internal async Task<T> ReadAsync<T>(TeamSpaceId teamSpaceId, Func<IEnumerable<string>, T> read, CancellationToken token)
+    {
+        var file = FileOf(teamSpaceId);
+        if (!File.Exists(file) && !Directory.Exists(file))
+        {
+            return read([]);
+        }
+
+        FileStream stream;
+        try
+        {
+            stream = await StoreFiles.OpenAsync(file, FileMode.Open, FileAccess.Read, FileShare.Read, token, patience);
+        }
+        catch (FileNotFoundException)
+        {
+            return read([]);
+        }
+
+        await using (stream)
+        {
+            var lines = await AllLinesFromAsync(stream, token);
+            return read(lines.Where(line => !string.IsNullOrWhiteSpace(line)));
+        }
+    }
+
     private bool AppendWhen(TeamSpaceId teamSpaceId, byte[] line, Func<FileStream, bool> admits)
     {
         var file = FileOf(teamSpaceId);
@@ -163,6 +215,19 @@ internal sealed class JsonLinesJournal(string directory, string fileName, TimeSp
         }
     }
 
+    /// <summary>Every line of the stream from its start, blank ones included, read asynchronously, a byte that is not UTF-8 replaced.</summary>
+    private static async Task<List<string>> AllLinesFromAsync(Stream stream, CancellationToken token)
+    {
+        var lines = new List<string>();
+        using var reader = new StreamReader(stream, Lenient, detectEncodingFromByteOrderMarks: false, leaveOpen: true);
+        while (await reader.ReadLineAsync(token) is { } line)
+        {
+            lines.Add(line);
+        }
+
+        return lines;
+    }
+
     /// <summary>Whether the file is empty or ends a line; leaves the stream at its end.</summary>
     private static bool EndsALine(FileStream stream)
     {
@@ -173,5 +238,21 @@ internal sealed class JsonLinesJournal(string directory, string fileName, TimeSp
 
         stream.Seek(-1, SeekOrigin.End);
         return stream.ReadByte() == NewLine;
+    }
+
+    /// <summary>
+    /// The asynchronous form of <see cref="EndsALine"/>: the last byte is read asynchronously, and the stream is left at its end.
+    /// </summary>
+    private static async Task<bool> EndsALineAsync(FileStream stream, CancellationToken token)
+    {
+        if (stream.Length == 0)
+        {
+            return true;
+        }
+
+        stream.Seek(-1, SeekOrigin.End);
+        var last = new byte[1];
+        await stream.ReadExactlyAsync(last, token);
+        return last[0] == NewLine;
     }
 }
