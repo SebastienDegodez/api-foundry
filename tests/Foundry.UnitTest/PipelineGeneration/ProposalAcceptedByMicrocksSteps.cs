@@ -118,13 +118,13 @@ public sealed class ProposalAcceptedByMicrocksSteps
     }
 
     [When("Karim lance foundry generate")]
-    public void KarimRunsFoundryGenerate() => runs.Add(Generate());
+    public async Task KarimRunsFoundryGenerate() => runs.Add(await Generate());
 
     [When("Karim lance foundry generate deux fois avec la même graine")]
-    public void KarimRunsFoundryGenerateTwice()
+    public async Task KarimRunsFoundryGenerateTwice()
     {
-        runs.Add(Generate());
-        runs.Add(Generate());
+        runs.Add(await Generate());
+        runs.Add(await Generate());
     }
 
     // S1_Karim voit nommé le champ obligatoire que rien ne résout, sans valeur inventée
@@ -278,7 +278,7 @@ public sealed class ProposalAcceptedByMicrocksSteps
         }
     }
 
-    private PipelineGenerationViewModel Generate()
+    private Task<PipelineGenerationViewModel> Generate()
     {
         var proposals = new InMemoryProposalRepository();
         var checks = new ParsedDeliveryChecks();
@@ -286,7 +286,7 @@ public sealed class ProposalAcceptedByMicrocksSteps
             new ExampleGenerationReads(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
                 new OpenApiContractReader(), new Writer(writtenInstead), new DigestDrawSource(), AlgorithmCatalog.Of(new NoAlgorithms().Declared())),
             proposals, new ProposalSubmissions(new SubmitProposalUseCase(proposals)), DeliveryGates.Sources(DeliveryGates.KeepFiles, checks), new FixedArchiveWriter(), new YamlContractOutlines());
-        return run.Run(new RunPipelineGenerationCommand("proposal-" + runs.Count, TeamSpace, Contract(), []));
+        return run.RunAsync(new RunPipelineGenerationCommand("proposal-" + runs.Count, TeamSpace, Contract(), []), TestContext.Current.CancellationToken);
     }
 
     private ContractDocument Contract() => new("openapi.yaml", File.ReadAllText(ContractPath()));

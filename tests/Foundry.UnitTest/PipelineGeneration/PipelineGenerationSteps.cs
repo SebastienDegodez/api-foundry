@@ -66,7 +66,7 @@ public sealed partial class PipelineGenerationSteps
     public void AContractChangedOnTheMainBranch(string contract) => Assert.Equal(OrderApiContract.Name, contract);
 
     [When("le pipeline de Karim lance la génération")]
-    public void KarimsPipelineRunsTheGeneration()
+    public async Task KarimsPipelineRunsTheGeneration()
     {
         var recording = new WriterOf((api, examples) =>
         {
@@ -74,7 +74,7 @@ public sealed partial class PipelineGenerationSteps
             return writer(api, examples);
         });
         var run = new RunPipelineGenerationUseCase(PipelineReads(contractReader, recording), proposals, new ProposalSubmissions(new SubmitProposalUseCase(proposals)), gate, new FixedArchiveWriter(), outlines);
-        var result = run.Run(new RunPipelineGenerationCommand(Proposal.Value, TeamSpace, document, []));
+        var result = await run.RunAsync(new RunPipelineGenerationCommand(Proposal.Value, TeamSpace, document, []), TestContext.Current.CancellationToken);
         verdict = result.Verdict;
         coverage = result.Coverage;
         export = result.Export;

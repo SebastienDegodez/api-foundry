@@ -90,8 +90,8 @@ public sealed class CoverageSteps
     {
         Submit();
         contract = await new RetrieveSourceContractUseCase(proposals).HandleAsync(new RetrieveSourceContractQuery(Proposal, Payments), TestContext.Current.CancellationToken);
-        coverage = new ReportOperationCoverageUseCase(proposals)
-            .Handle(new ReportOperationCoverageQuery(Proposal, Payments, [.. operations]));
+        coverage = await new ReportOperationCoverageUseCase(proposals)
+            .HandleAsync(new ReportOperationCoverageQuery(Proposal, Payments, [.. operations]), TestContext.Current.CancellationToken);
         scenarios = new ReportScenarioTracesUseCase(proposals).Handle(new ReportScenarioTracesQuery(Proposal, Payments));
     }
 

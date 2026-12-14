@@ -26,7 +26,8 @@ public sealed class AcceptAutomaticallyUseCase(
 
     /// <summary>
     /// The synchronous entry of <see cref="Foundry.Application.Shared.Proposal.SubmitProposalUseCase.Handle"/>, which the
-    /// pipeline generation still calls (YPg); <see cref="HandleAsync"/> is the one of every other caller.
+    /// synchronous port IProposalSubmissions.Submit still reaches (it goes with YPr7 and YDe7); <see cref="HandleAsync"/>
+    /// is the one of every other caller.
     /// </summary>
     public void Handle(AcceptAutomaticallyCommand command)
     {

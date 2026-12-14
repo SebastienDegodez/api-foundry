@@ -47,6 +47,6 @@ internal sealed class GenerationPipeline
             new YamlContractOutlines());
     }
 
-    public PipelineGenerationViewModel Run(ContractDocument contract, IReadOnlyList<Technique> techniques) =>
-        run.Run(new RunPipelineGenerationCommand(Guid.NewGuid().ToString(), folder.TeamSpace, contract, techniques));
+    public Task<PipelineGenerationViewModel> RunAsync(ContractDocument contract, IReadOnlyList<Technique> techniques, CancellationToken cancellationToken) =>
+        run.RunAsync(new RunPipelineGenerationCommand(Guid.NewGuid().ToString(), folder.TeamSpace, contract, techniques), cancellationToken);
 }

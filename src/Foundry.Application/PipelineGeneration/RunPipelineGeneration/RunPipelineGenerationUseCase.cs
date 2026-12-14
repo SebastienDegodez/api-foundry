@@ -21,7 +21,7 @@ namespace Foundry.Application.PipelineGeneration;
 public sealed class RunPipelineGenerationUseCase
 {
     private readonly IExampleGenerationReads reads;
-    private readonly IExampleGapFilling gaps;
+    private readonly NoExampleGapFilling gaps;
     private readonly IProposalSubmissions proposalSubmissions;
     private readonly ReportOperationCoverageUseCase coverage;
     private readonly ReportValueNotesUseCase notes;
@@ -53,21 +53,44 @@ public sealed class RunPipelineGenerationUseCase
         undeclaredErrors = new ListUndeclaredErrorsUseCase(outlines);
     }
 
-    public PipelineGenerationViewModel Run(RunPipelineGenerationCommand command)
+    public async Task<PipelineGenerationViewModel> RunAsync(RunPipelineGenerationCommand command, CancellationToken cancellationToken)
     {
-        var overview = ContractOverviewViewModel.Of(reads.Read(command.Contract));
-        ExampleGenerations.Generate(new GenerateExamplesCommand(command.ProposalId, command.TeamSpaceId, command.Contract, command.Techniques), reads, gaps, proposalSubmissions);
+        var contract = await reads.ReadAsync(command.Contract, cancellationToken);
+        var overview = ContractOverviewViewModel.Of(contract);
+        await GenerateAsync(new GenerateExamplesCommand(command.ProposalId, command.TeamSpaceId, command.Contract, command.Techniques), contract, cancellationToken);
         var proposal = new ProposalId(command.ProposalId);
-        var report = coverage.Handle(new ReportOperationCoverageQuery(proposal, command.TeamSpaceId, overview.Operations));
-        var verdict = check.Handle(new CheckDeliveryQuery(command.ProposalId, command.TeamSpaceId));
+        var report = await coverage.HandleAsync(new ReportOperationCoverageQuery(proposal, command.TeamSpaceId, overview.Operations), cancellationToken);
+        var verdict = await check.HandleAsync(new CheckDeliveryQuery(command.ProposalId, command.TeamSpaceId), cancellationToken);
         return new PipelineGenerationViewModel(
             overview,
             report,
             verdict,
-            notes.Handle(new ReportValueNotesQuery(proposal, command.TeamSpaceId)),
-            verdict.Deliverable ? export.Handle(new ExportDeliveryQuery(proposal, command.TeamSpaceId)) : null)
+            await notes.HandleAsync(new ReportValueNotesQuery(proposal, command.TeamSpaceId), cancellationToken),
+            verdict.Deliverable ? await export.HandleAsync(new ExportDeliveryQuery(proposal, command.TeamSpaceId), cancellationToken) : null)
         {
             UndeclaredErrors = undeclaredErrors.List(command.Contract.Content),
         };
+    }
+
+    /// <summary>
+    /// The generation of the <c>Propose*</c> use cases without their ownership check: the thin plumbing is duplicated in
+    /// each of them, the decisions stay in <see cref="ExampleGenerations"/>.
+    /// </summary>
+    private async Task GenerateAsync(GenerateExamplesCommand command, RestContract contract, CancellationToken cancellationToken)
+    {
+        var settings = await reads.SettingsAsync(command.TeamSpaceId, cancellationToken);
+        var draws = reads.Draws();
+        var dictionaries = TeamDictionaryDrafts.Dictionaries(settings, draws);
+        var design = await gaps.DesignAsync(
+            command.TeamSpaceId,
+            ExampleGenerations.DesignerOf(command, reads.Catalog(), settings),
+            contract,
+            ExampleGenerations.ResolutionOf(settings, dictionaries, draws),
+            command.AiRegeneration,
+            cancellationToken);
+        var slug = ApiSlug.Of(contract.Api);
+        var files = await ExampleGenerations.FilesAsync(
+            (examples, token) => reads.Writer().WriteAsync(contract.Api, examples, token), slug, design.Examples, cancellationToken);
+        await proposalSubmissions.SubmitAsync(ExampleGenerations.Submission(command, contract, slug, design, dictionaries, files), cancellationToken);
     }
 }
