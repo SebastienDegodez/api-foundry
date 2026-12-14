@@ -31,6 +31,30 @@ public sealed class GitHubPullRequestReadsTests(SharedInfrastructure infrastruct
     public void A_state_not_foreseen_or_a_merge_without_its_date_gives_no_outcome(int number) =>
         Assert.Null(Reads().OutcomeOf(PaymentsContracts, number));
 
+    [Fact]
+    public async Task Tells_what_became_of_a_pull_request_asynchronously_as_the_synchronous_read_does()
+    {
+        var token = TestContext.Current.CancellationToken;
+
+        Assert.Equal(new PullRequestOutcome(PullRequestState.Open, null), await Reads().OutcomeOfAsync(PaymentsContracts, 42, token));
+        Assert.Equal(new PullRequestOutcome(PullRequestState.Merged, DateTimeOffset.Parse("2026-12-10T14:05:00Z", CultureInfo.InvariantCulture)),
+            await Reads().OutcomeOfAsync(PaymentsContracts, 40, token));
+        Assert.Null(await Reads().OutcomeOfAsync(PaymentsContracts, 44, token));
+    }
+
+    [Fact]
+    public async Task Lists_the_open_pull_requests_and_their_contracts_asynchronously_as_the_synchronous_reads_do()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var open = await Reads().OpenOnAsync(PaymentsContracts, token);
+
+        Assert.Equal(Reads().OpenOn(PaymentsContracts), open);
+        foreach (var pullRequest in open)
+        {
+            Assert.Equal(Reads().ContractsOf(PaymentsContracts, pullRequest), await Reads().ContractsOfAsync(PaymentsContracts, pullRequest, token));
+        }
+    }
+
     private IRepositoryPullRequestsGateway Reads() =>
         GitHubAccess.Of(GitHubSimulation.Simulation.Url(infrastructure), Timeout, GitHubAppKey.FromFile(GitHubSimulation.AppId, GitHubAppKeys.Pkcs1File())).PullRequestReads;
 }

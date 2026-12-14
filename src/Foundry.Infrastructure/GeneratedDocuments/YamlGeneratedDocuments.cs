@@ -95,4 +95,7 @@ public sealed partial class YamlGeneratedDocuments : IGeneratedDocumentWriterGat
 
     [GeneratedRegex(@"\A[0-9]+\.[0-9]+\.[0-9]+\z", RegexOptions.CultureInvariant)]
     private static partial Regex Version();
+
+    /// <summary>The async twin of <see cref="Write"/>: the same YAML text, serialised in memory.</summary>
+    public ValueTask<string> WriteAsync(DocumentMapping document, CancellationToken cancellationToken) => ValueTask.FromResult(Write(document));
 }

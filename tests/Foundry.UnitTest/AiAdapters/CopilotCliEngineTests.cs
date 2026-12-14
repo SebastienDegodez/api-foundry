@@ -41,6 +41,86 @@ public sealed class CopilotCliEngineTests : IDisposable
     }
 
     [Fact]
+    public async Task AnswersEachGapAsynchronouslyWithTheModelThatAnswered()
+    {
+        OnUnix();
+
+        var answer = await Engine("answers", Timeout).FillAsync(Question(Price, Name, Price, Price, Price), TestContext.Current.CancellationToken);
+
+        Assert.Equal(
+            new AiAnswer("gpt-4.1", [new AiReply("12.50", null), new AiReply("\"Millefeuille\"", null), new AiReply(null, null), new AiReply("true", null), new AiReply(null, null)]),
+            answer);
+    }
+
+    [Fact]
+    public async Task AnswersNothingAsynchronouslyForAnotherProviderOrWhenNotEnabled()
+    {
+        OnUnix();
+
+        Assert.Null(await Engine("answers", Timeout).FillAsync(new AiQuestion(new AiProvider("openai"), [Price]), TestContext.Current.CancellationToken));
+        Assert.Null(await new CopilotCliEngine(null, null, Timeout).FillAsync(Question(Price), TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task AnswersNothingAsynchronouslyWhenItDoesNotEndInTime()
+    {
+        OnUnix();
+        var started = Stopwatch.StartNew();
+
+        var answer = await Engine("slow", TimeSpan.FromMilliseconds(300)).FillAsync(Question(Price), TestContext.Current.CancellationToken);
+
+        Assert.Null(answer);
+        Assert.True(started.Elapsed < HangBound, "the run was not cut at its timeout: " + started.Elapsed);
+        Assert.Contains(warnings, warning => warning.Contains("did not answer in time", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task AFailingExecutableIsNoAnswerAsynchronously()
+    {
+        OnUnix();
+
+        Assert.Null(await Engine("fails", Timeout).FillAsync(Question(Price), TestContext.Current.CancellationToken));
+        Assert.Contains(warnings, warning => warning.Contains("exit code", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task ARunItsCallerCancelsIsCancelledAndItsProcessKilled()
+    {
+        OnUnix();
+        var environment = new Dictionary<string, string> { ["PATH"] = Environment.GetEnvironmentVariable("PATH")!, ["COPILOT_HOME"] = scripts.Folder };
+        using var engine = new CopilotCliEngine(scripts.Path("marksItsEnd"), "gpt-4.1", Timeout, 1, environment, EnabledSpaces.Every(), Warn);
+        using var caller = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+
+        var asked = engine.FillAsync(Question(Price), caller.Token).AsTask();
+        await Marked(Path.Combine(scripts.Folder, "started"));
+        await caller.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => asked);
+        await Task.Delay(TimeSpan.FromSeconds(4), TestContext.Current.CancellationToken);
+        Assert.False(File.Exists(Path.Combine(scripts.Folder, "finished")), "the process went on after its caller cancelled");
+    }
+
+    [Fact]
+    public void AShutdownBetweenItsCheckAndTheSlotAnswersNothingSynchronously()
+    {
+        OnUnix();
+        CopilotCliEngine? engine = null;
+        engine = new CopilotCliEngine(scripts.Path("answers"), "gpt-4.1", Timeout, 2, null, EnabledSpaces.Every(), Warn) { AfterShutdownCheck = () => engine!.Dispose() };
+
+        Assert.Null(engine.Fill(Question(Price)));
+    }
+
+    [Fact]
+    public async Task AnAlreadyCancelledCallerStartsNothing()
+    {
+        OnUnix();
+        using var caller = new CancellationTokenSource();
+        await caller.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(async () => await Engine("answers", Timeout).FillAsync(Question(Price), caller.Token));
+    }
+
+    [Fact]
     public void PassesTheQuestionAsOneArgumentAmongAFixedListNeverThroughAShell()
     {
         OnUnix();

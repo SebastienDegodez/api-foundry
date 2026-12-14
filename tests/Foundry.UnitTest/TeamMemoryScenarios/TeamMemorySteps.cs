@@ -106,11 +106,16 @@ public sealed class TeamMemorySteps
         contractReader.Prepare(CustomerContracts.Document(CustomerContracts.Customers()).Name, CustomerContracts.Customers());
 
     [When(@"^Claire ouvre la mémoire de son équipe$")]
-    public void ClaireOpensHerTeamsMemory() => memory = retrieveMemory.Handle(new RetrieveTeamMemoryQuery(ClaireTeam));
+    public async Task ClaireOpensHerTeamsMemory()
+    {
+        memory = await retrieveMemory.HandleAsync(new RetrieveTeamMemoryQuery(ClaireTeam), TestContext.Current.CancellationToken);
+    }
 
     [When(@"^un membre de « ([^»]+) » ouvre la mémoire de son équipe$")]
-    public void AMemberOfAnotherTeamOpensItsMemory(string teamSpace) =>
-        memory = retrieveMemory.Handle(new RetrieveTeamMemoryQuery(new TeamSpaceId(teamSpace)));
+    public async Task AMemberOfAnotherTeamOpensItsMemory(string teamSpace)
+    {
+        memory = await retrieveMemory.HandleAsync(new RetrieveTeamMemoryQuery(new TeamSpaceId(teamSpace)), TestContext.Current.CancellationToken);
+    }
 
     [When(@"^Claire promeut « ([^»]+) » de « ([^»]+) » et ouvre la PR sur la branche « ([^»]+) » du dépôt « ([^»]+) »$")]
     public void ClairePromotesAndOpens(string value, string field, string branch, string repository) =>
@@ -122,8 +127,8 @@ public sealed class TeamMemorySteps
         preview = Attempt(() => previewChange.Handle(new PreviewTeamFolderChangeQuery(ClaireTeam, new MemoryPromotion(field, value), Claire)));
 
     [When(@"^Claire rejette « ([^»]+) » de « ([^»]+) »$")]
-    public void ClaireDiscards(string value, string field) =>
-        discard.Handle(new DiscardLearnedValueCommand(ClaireTeam, field, value, Claire.Name));
+    public Task ClaireDiscards(string value, string field) =>
+        discard.HandleAsync(new DiscardLearnedValueCommand(ClaireTeam, field, value, Claire.Name), TestContext.Current.CancellationToken);
 
     [When(@"^Claire corrige encore « ([^»]+) » en « ([^»]+) »$")]
     public Task ClaireCorrectsAgain(string field, string value) => Correct(field, value);
@@ -140,16 +145,18 @@ public sealed class TeamMemorySteps
         Assert.Equal([new TeamMemoryOverviewViewModel.ProposedValue(field, value, confirmations)], memory!.Proposed);
 
     [Then(@"^aucune valeur n'est proposée à la promotion$")]
-    public void NoValueIsProposed()
+    public async Task NoValueIsProposed()
     {
-        var read = memory ?? retrieveMemory.Handle(new RetrieveTeamMemoryQuery(ClaireTeam));
+        var read = memory ?? await retrieveMemory.HandleAsync(new RetrieveTeamMemoryQuery(ClaireTeam), TestContext.Current.CancellationToken);
         Assert.Empty(read.Proposed);
     }
 
     [Then(@"^la valeur « ([^»]+) » de « ([^»]+) » n'est plus proposée à la promotion$")]
-    public void TheValueIsNoLongerProposed(string value, string field) =>
-        Assert.DoesNotContain(retrieveMemory.Handle(new RetrieveTeamMemoryQuery(ClaireTeam)).Proposed,
+    public async Task TheValueIsNoLongerProposed(string value, string field)
+    {
+        Assert.DoesNotContain((await retrieveMemory.HandleAsync(new RetrieveTeamMemoryQuery(ClaireTeam), TestContext.Current.CancellationToken)).Proposed,
             proposed => proposed.Field == field && proposed.Value == value);
+    }
 
     [Then(@"^la PR de promotion est ouverte sur « ([^»]+) » avec le seul fichier « ([^»]+) »$")]
     public void ThePromotionPullRequestIsOpenedWithTheOnlyFile(string repository, string path)
@@ -255,6 +262,8 @@ public sealed class TeamMemorySteps
     /// <summary>The API's display name as the content of the examples file.</summary>
     private sealed class NameWriter : IApiExamplesWriterGateway
     {
+
+        public ValueTask<string> WriteAsync(ApiIdentity api, ExampleSet examples, CancellationToken cancellationToken) => ValueTask.FromResult(Write(api, examples));
         public string Write(ApiIdentity api, ExampleSet examples) => api.DisplayName();
     }
 }

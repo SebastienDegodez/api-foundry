@@ -71,6 +71,13 @@ internal sealed class CopilotScripts : IDisposable
             echo '{"1": 12.50}'
             ( i=0; while [ $i -lt 40 ]; do printf ' '; sleep 0.4; i=$((i+1)); done ) &
             """,
+        // Tells it runs, then marks its end after a pause: the marker never appears when its process was killed.
+        ["marksItsEnd"] = """
+            touch "$COPILOT_HOME/started"
+            sleep 2
+            touch "$COPILOT_HOME/finished"
+            echo '{"1": 12.50}'
+            """,
         ["slow"] = """
             sleep 30
             echo '{"1": 12.50}'

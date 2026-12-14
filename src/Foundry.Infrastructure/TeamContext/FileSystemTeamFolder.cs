@@ -654,6 +654,16 @@ public sealed class FileSystemTeamFolder : ITeamFolderGateway, ITeamFolderFilesG
             : DivergenceHandling.Standard();
     }
 
+    /// <summary>The async twin of <see cref="HandlingOf"/>: the same block of its <c>config.yaml</c>, the file read without blocking.</summary>
+    public async ValueTask<DivergenceHandling> HandlingOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        var file = Path.Combine(FoundryFolder(teamSpaceId), ConfigurationFile);
+        return OwnConfiguration(teamSpaceId, file) is { } own
+            ? DivergenceSettingsBlock.Read(await TeamYaml.ReadFirstDocumentAsync(own, cancellationToken))
+            : DivergenceHandling.Standard();
+    }
+
     /// <summary>
     /// The primary source it designates for the contracts both Microcks and its repository hold (E2.4, PRD §10):
     /// <c>sources: {primary: microcks}</c> in its <c>config.yaml</c>, whatever its case, designates Microcks; anything

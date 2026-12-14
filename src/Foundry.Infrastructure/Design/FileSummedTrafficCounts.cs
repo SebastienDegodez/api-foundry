@@ -41,9 +41,31 @@ public sealed class FileSummedTrafficCounts : ISummedTrafficCountsGateway
 
         try
         {
-            return JsonSerializer.Deserialize(File.ReadAllBytes(file), StoredTrafficSumJson.Default.StoredTrafficSum)?.Sum();
+            return Parsed(File.ReadAllBytes(file));
         }
         catch (Exception unreadable) when (!StoreFiles.IsFatal(unreadable))
+        {
+            // Stryker disable once String : log text; the call itself is the tested "skipped and told" contract
+            skipped($"Ignored the unreadable traffic counts {file}: {unreadable.Message}");
+            return null;
+        }
+    }
+
+    public async ValueTask<SummedTrafficCounts?> ReadAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        var file = FileOf(teamSpaceId);
+        StoreFiles.RefuseLinks(file);
+        if (!File.Exists(file))
+        {
+            return null;
+        }
+
+        try
+        {
+            return Parsed(await File.ReadAllBytesAsync(file, cancellationToken));
+        }
+        catch (Exception unreadable) when (unreadable is not OperationCanceledException && !StoreFiles.IsFatal(unreadable))
         {
             // Stryker disable once String : log text; the call itself is the tested "skipped and told" contract
             skipped($"Ignored the unreadable traffic counts {file}: {unreadable.Message}");
@@ -62,13 +84,40 @@ public sealed class FileSummedTrafficCounts : ISummedTrafficCountsGateway
         try
         {
             StoreFiles.RefuseLinks(file);
-            StoreFiles.Replace(file, JsonSerializer.SerializeToUtf8Bytes(StoredTrafficSum.Of(counts), StoredTrafficSumJson.Default.StoredTrafficSum));
+            StoreFiles.Replace(file, Document(counts));
         }
         finally
         {
             gate.Release();
         }
     }
+
+    public async ValueTask WriteAsync(TeamSpaceId teamSpaceId, SummedTrafficCounts counts, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(teamSpaceId);
+        ArgumentNullException.ThrowIfNull(counts);
+        var file = FileOf(teamSpaceId);
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        var gate = StoreFiles.InProcess(file);
+        await gate.WaitAsync(cancellationToken);
+        try
+        {
+            StoreFiles.RefuseLinks(file);
+            await StoreFiles.ReplaceAsync(file, Document(counts), cancellationToken);
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    /// <summary>The sum the document holds, none when it holds none; the same for the synchronous and the asynchronous reads.</summary>
+    private static SummedTrafficCounts? Parsed(byte[] document) =>
+        JsonSerializer.Deserialize(document, StoredTrafficSumJson.Default.StoredTrafficSum)?.Sum();
+
+    /// <summary>The document written for the sum: the same bytes for the synchronous and the asynchronous writes.</summary>
+    private static byte[] Document(SummedTrafficCounts counts) =>
+        JsonSerializer.SerializeToUtf8Bytes(StoredTrafficSum.Of(counts), StoredTrafficSumJson.Default.StoredTrafficSum);
 
     private string FileOf(TeamSpaceId teamSpaceId) => Path.Combine(directory, teamSpaceId.Value, FileName);
 }

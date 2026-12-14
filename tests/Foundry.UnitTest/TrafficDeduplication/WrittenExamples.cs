@@ -11,6 +11,8 @@ namespace Foundry.UnitTest.TrafficDeduplication;
 /// </summary>
 internal sealed class WrittenExamples : IApiExamplesWriterGateway
 {
+
+    public ValueTask<string> WriteAsync(ApiIdentity api, ExampleSet examples, CancellationToken cancellationToken) => ValueTask.FromResult(Write(api, examples));
     private ExampleSet examples = new([]);
 
     public string Write(ApiIdentity api, ExampleSet written)

@@ -12,5 +12,8 @@ public interface ITeamRepositoryReads
 {
     AllowedRepositories SettingsOf(TeamSpaceId teamSpaceId);
 
+    /// <summary>The async twin of <see cref="SettingsOf"/>: the same repositories, read without blocking.</summary>
+    ValueTask<AllowedRepositories> SettingsOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
+
     BoundRepositories BoundTo(TeamSpaceId teamSpaceId);
 }

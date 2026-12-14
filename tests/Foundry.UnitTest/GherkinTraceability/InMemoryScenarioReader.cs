@@ -9,6 +9,8 @@ namespace Foundry.UnitTest.GherkinTraceability;
 /// </summary>
 internal sealed class InMemoryScenarioReader : IScenarioReaderGateway
 {
+
+    public ValueTask<IReadOnlyList<Scenario>> ReadAsync(FeatureDocument feature, CancellationToken cancellationToken) => ValueTask.FromResult(Read(feature));
     private readonly Dictionary<string, List<Scenario>> scenarios = [];
 
     public void Prepare(string featurePath, Scenario scenario)

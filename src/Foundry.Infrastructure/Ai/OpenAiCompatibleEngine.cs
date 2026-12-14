@@ -95,34 +95,68 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
         calls = new SemaphoreSlim(Math.Max(1, concurrentCalls));
     }
 
+    /// <summary>The seam of the tests: run between the check of the shutdown and the taking of a slot, where a shutdown may race.</summary>
+    internal Action? AfterShutdownCheck { get; init; }
+
     public IReadOnlyList<EnabledEngine> Enabled() => [engine];
 
     /// <summary>
-    /// The answer of the endpoint to this question; none for another provider, beyond the concurrent calls (without
-    /// waiting), and for every failure. The call is asynchronous and waited for here: the port is synchronous, and no
-    /// synchronization context is captured.
+    /// The answer of the endpoint to this question, waited for here: the synchronous port stays until the contract leaf and
+    /// takes the shutdown as its token, so that it is stopped by <see cref="Dispose"/> only. No synchronization context is
+    /// captured.
     /// </summary>
-    public AiAnswer? Fill(AiQuestion question)
+    public AiAnswer? Fill(AiQuestion question) => FillAsync(question, shutdown.Token).AsTask().GetAwaiter().GetResult();
+
+    /// <summary>
+    /// The answer of the endpoint to this question; none for another provider, beyond the concurrent calls (without
+    /// waiting), and for every failure; a call the caller cancels is cancelled, a call the shutdown stops answers none.
+    /// </summary>
+    public async ValueTask<AiAnswer?> FillAsync(AiQuestion question, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(question);
+        if (cancellationToken != shutdown.Token)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+        }
+
         if (!Provider.Equals(question.Provider) || shutdown.IsCancellationRequested)
         {
             return null;
         }
 
-        if (!calls.Wait(0))
+        AfterShutdownCheck?.Invoke();
+
+        if (!TakeSlot())
         {
+            if (shutdown.IsCancellationRequested)
+            {
+                return null;
+            }
+
             warn("The OpenAI-compatible endpoint is already called as many times as allowed: the gaps of this generation stay without AI value");
             return null;
         }
 
         try
         {
-            return AskAsync(question).GetAwaiter().GetResult();
+            return await AskAsync(question, cancellationToken).ConfigureAwait(false);
         }
         finally
         {
             calls.Release();
+        }
+    }
+
+    /// <summary>A slot, without waiting: a shutdown that races the check takes none (the caller then answers none), never throws.</summary>
+    private bool TakeSlot()
+    {
+        try
+        {
+            return calls.Wait(0, shutdown.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
         }
     }
 
@@ -136,9 +170,9 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
         client.Dispose();
     }
 
-    private async Task<AiAnswer?> AskAsync(AiQuestion question)
+    private async Task<AiAnswer?> AskAsync(AiQuestion question, CancellationToken cancellation)
     {
-        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(shutdown.Token);
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(shutdown.Token, cancellation);
         deadline.CancelAfter(timeout);
         try
         {
@@ -160,6 +194,15 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
         catch (Exception stopped) when (shutdown.IsCancellationRequested && !StoreFiles.IsFatal(stopped))
         {
             return Failed("was stopped by the shutdown");
+        }
+        catch (Exception cancelled) when (cancellation.IsCancellationRequested && !shutdown.IsCancellationRequested && !StoreFiles.IsFatal(cancelled))
+        {
+            cancellation.ThrowIfCancellationRequested();
+            throw;
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+            throw;
         }
         catch (OperationCanceledException)
         {

@@ -21,6 +21,20 @@ public sealed class MicrocksConsoleServices(IMicrocksContractsGateway contracts,
             return null;
         }
 
-        return console is null ? service : service with { TestLauncher = new Uri(console + service.TestLauncher.OriginalString) };
+        return Addressed(service);
     }
+
+    public async ValueTask<MicrocksService?> ServiceOfAsync(ApiIdentity api, CancellationToken cancellationToken)
+    {
+        if (contracts is not IMicrocksServicesGateway services
+            || await services.ServiceOfAsync(api, cancellationToken).ConfigureAwait(false) is not { } service)
+        {
+            return null;
+        }
+
+        return Addressed(service);
+    }
+
+    private MicrocksService Addressed(MicrocksService service) =>
+        console is null ? service : service with { TestLauncher = new Uri(console + service.TestLauncher.OriginalString) };
 }

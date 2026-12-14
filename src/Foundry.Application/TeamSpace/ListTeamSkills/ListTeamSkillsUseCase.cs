@@ -10,9 +10,9 @@ namespace Foundry.Application.TeamSpace;
 /// </summary>
 public sealed class ListTeamSkillsUseCase(ITeamSkillFilesGateway files)
 {
-    public TeamSkillListViewModel List(TeamSpaceId teamSpaceId)
+    public async Task<TeamSkillListViewModel> ListAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
-        var loaded = TeamSkills.Loaded(files.SkillsOf(teamSpaceId));
+        var loaded = TeamSkills.Loaded(await files.SkillsOfAsync(teamSpaceId, cancellationToken));
         return new TeamSkillListViewModel([.. loaded.Skills.Select(Listed)], [.. loaded.Refusals.Select(Refused)]);
     }
 

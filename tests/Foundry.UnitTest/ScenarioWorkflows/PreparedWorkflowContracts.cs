@@ -9,5 +9,8 @@ namespace Foundry.UnitTest.ScenarioWorkflows;
 /// </summary>
 internal sealed class PreparedWorkflowContracts(Func<WorkflowContract> contract) : IWorkflowContractsGateway
 {
+    public ValueTask<WorkflowContract> ReadAsync(ContractDocument contract, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<WorkflowContract>(Read(contract));
+
     public WorkflowContract Read(ContractDocument document) => contract();
 }

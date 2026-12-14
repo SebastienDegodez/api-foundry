@@ -57,10 +57,52 @@ internal sealed class GitHubContracts(GitHubApp app) : IRepositoryContractsGatew
         }
     }
 
-    private RepositoryFiles? Tree(RepositoryBranch branch, InstallationToken token)
+    /// <summary>The asynchronous form of <see cref="ContractAt"/>: the same contract, read without blocking.</summary>
+    public async ValueTask<ContractDocument?> ContractAtAsync(ContractLocation location, CancellationToken cancellationToken)
     {
-        var answer = app.Api.Get("/repos/" + branch.Repository.Value + "/git/trees/"
-            + Uri.EscapeDataString(branch.Branch.Value) + "?recursive=1", token.Value);
+        try
+        {
+            if (location.Branch.Repository.Forge != Forge.GitHub
+                || await app.InstallationOnAsync(location.Branch.Repository, cancellationToken).ConfigureAwait(false) is not { } installation)
+            {
+                return null;
+            }
+            var token = await app.TokenForAsync(installation, location.Branch.Repository, GitHubApp.ReadContents, cancellationToken).ConfigureAwait(false);
+            return ContractOf(location, await app.Api.GetAsync(ContentsPath(location), token.Value, cancellationToken).ConfigureAwait(false));
+        }
+        catch (GitHubUnreachableException unreachable)
+        {
+            throw new RepositoryUnavailableException(Forge.GitHub, unreachable);
+        }
+    }
+
+    /// <summary>The asynchronous form of <see cref="FilesOn"/>: the same files, read without blocking.</summary>
+    public async ValueTask<RepositoryFiles?> FilesOnAsync(RepositoryBranch branch, CancellationToken cancellationToken)
+    {
+        try
+        {
+            if (branch.Repository.Forge != Forge.GitHub
+                || await app.InstallationOnAsync(branch.Repository, cancellationToken).ConfigureAwait(false) is not { } installation)
+            {
+                return null;
+            }
+            var token = await app.TokenForAsync(installation, branch.Repository, GitHubApp.ReadContents, cancellationToken).ConfigureAwait(false);
+            return FilesOf(await app.Api.GetAsync(TreePath(branch), token.Value, cancellationToken).ConfigureAwait(false));
+        }
+        catch (GitHubUnreachableException unreachable)
+        {
+            throw new RepositoryUnavailableException(Forge.GitHub, unreachable);
+        }
+    }
+
+    private RepositoryFiles? Tree(RepositoryBranch branch, InstallationToken token) =>
+        FilesOf(app.Api.Get(TreePath(branch), token.Value));
+
+    private static string TreePath(RepositoryBranch branch) =>
+        "/repos/" + branch.Repository.Value + "/git/trees/" + Uri.EscapeDataString(branch.Branch.Value) + "?recursive=1";
+
+    private static RepositoryFiles? FilesOf(GitHubAnswer answer)
+    {
         if (answer.Is(404))
         {
             return null;
@@ -75,10 +117,14 @@ internal sealed class GitHubContracts(GitHubApp app) : IRepositoryContractsGatew
             truncated);
     }
 
-    private ContractDocument? Read(ContractLocation location, InstallationToken token)
+    private ContractDocument? Read(ContractLocation location, InstallationToken token) =>
+        ContractOf(location, app.Api.Get(ContentsPath(location), token.Value));
+
+    private static string ContentsPath(ContractLocation location) =>
+        "/repos/" + location.Branch.Repository.Value + "/contents/" + location.Path.Value + "?ref=" + Uri.EscapeDataString(location.Branch.Branch.Value);
+
+    private static ContractDocument? ContractOf(ContractLocation location, GitHubAnswer file)
     {
-        var file = app.Api.Get("/repos/" + location.Branch.Repository.Value + "/contents/" + location.Path.Value + "?ref="
-            + Uri.EscapeDataString(location.Branch.Branch.Value), token.Value);
         if (file.Is(404))
         {
             return null;

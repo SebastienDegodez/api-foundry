@@ -14,6 +14,14 @@ public sealed class OpenApiWorkflowContractsTests
     private readonly OpenApiWorkflowContracts contracts = new();
 
     [Fact]
+    public async Task The_asynchronous_reading_is_the_synchronous_one()
+    {
+        var document = Contracts.Document("reference/arazzo-order-flow/order-api-1.3.yaml");
+
+        Assert.Equal(contracts.Read(document), await contracts.ReadAsync(document, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
     public void ReadsTheOperationsTheirSuccessTheirEnumerationsTheirLinksAndTheirNamedExamples()
     {
         var contract = contracts.Read(Contracts.Document("reference/arazzo-order-flow/order-api-1.3.yaml"));

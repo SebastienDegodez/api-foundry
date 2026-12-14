@@ -67,7 +67,10 @@ public sealed class SpaceSettingsSteps
     public void TheConfigurationWithoutLanguageNorRetention() => Store(Head + Tail);
 
     [When(@"^Karim ouvre les Réglages$")]
-    public void KarimOpensTheSettings() => settings = retrieveSettings.Handle(new RetrieveSpaceSettingsQuery(KarimTeam));
+    public async Task KarimOpensTheSettings()
+    {
+        settings = await retrieveSettings.HandleAsync(new RetrieveSpaceSettingsQuery(KarimTeam), TestContext.Current.CancellationToken);
+    }
 
     [When(@"^Karim passe la rétention à « ([^»]+) » et prévisualise la PR$")]
     public void KarimChangesTheRetentionAndPreviews(string days) =>

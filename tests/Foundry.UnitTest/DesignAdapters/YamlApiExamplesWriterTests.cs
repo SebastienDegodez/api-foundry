@@ -12,6 +12,18 @@ namespace Foundry.UnitTest.DesignAdapters;
 /// <summary>The APIExamples v1alpha1 file the writer produces: valid for Microcks' schema, and what is written reads back as the examples that were given.</summary>
 public sealed class YamlApiExamplesWriterTests
 {
+
+
+    [Fact]
+    public async Task The_async_writer_writes_the_examples_the_sync_writer_writes()
+    {
+        var examples = Set(Example("GET /p", "nominal", Request(), Response("200", "{\"price\":0.00}")));
+
+        var written = await writer.WriteAsync(Pastry, examples, TestContext.Current.CancellationToken);
+
+        Assert.Equal(writer.Write(Pastry, examples), written);
+    }
+
     private static readonly ApiIdentity Pastry = ApiIdentity.Of("API Pastry", "2.0");
     private static readonly MediaType Json = new("application/json");
     private static readonly JsonSchema Schema = JsonSchema.FromText(WithoutFragmentIds(JsonNode.Parse(Contracts.Text("schema/APIExamples-v1alpha1-schema.json"))!).ToJsonString());

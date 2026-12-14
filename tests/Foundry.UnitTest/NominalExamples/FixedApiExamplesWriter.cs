@@ -10,5 +10,7 @@ namespace Foundry.UnitTest.NominalExamples;
 /// </summary>
 internal sealed class FixedApiExamplesWriter : IApiExamplesWriterGateway
 {
+
+    public ValueTask<string> WriteAsync(ApiIdentity api, ExampleSet examples, CancellationToken cancellationToken) => ValueTask.FromResult(Write(api, examples));
     public string Write(ApiIdentity api, ExampleSet examples) => "APIExamples of " + api.DisplayName();
 }

@@ -64,6 +64,9 @@ public sealed class ForgeRoutesTests
 
     private sealed class Named(string content) : IRepositoryContractsGateway
     {
+        public ValueTask<ContractDocument?> ContractAtAsync(ContractLocation location, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<ContractDocument?>(ContractAt(location));
+
         public ContractDocument? ContractAt(ContractLocation location) => new(location.Path.Value, content);
     }
 

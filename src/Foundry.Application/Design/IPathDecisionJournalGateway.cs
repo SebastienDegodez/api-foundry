@@ -14,4 +14,10 @@ public interface IPathDecisionJournalGateway
 
     /// <summary>The decisions the team space's journal holds, in the order they were kept.</summary>
     IReadOnlyList<PathPatternDecided> Decisions(TeamSpaceId teamSpaceId);
+
+    /// <summary>The async twin of <see cref="Record"/>: the same decision kept, without blocking.</summary>
+    ValueTask RecordAsync(TeamSpaceId teamSpaceId, PathPatternDecided decided, CancellationToken cancellationToken);
+
+    /// <summary>The async twin of <see cref="Decisions"/>: the same decisions, read without blocking.</summary>
+    ValueTask<IReadOnlyList<PathPatternDecided>> DecisionsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

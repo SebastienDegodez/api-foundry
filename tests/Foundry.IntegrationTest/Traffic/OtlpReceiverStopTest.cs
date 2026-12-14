@@ -60,6 +60,26 @@ public sealed class OtlpReceiverStopTest
     /// </summary>
     private sealed class HeldWrites : IReplicaTrafficCountsRepository, IDisposable
     {
+
+        public ValueTask<ReplicaTrafficCounts?> FindAsync(TeamSpaceId teamSpaceId, ReplicaId replica, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(Find(teamSpaceId, replica));
+
+        public ValueTask<IReadOnlyList<ReplicaTrafficCounts>> AllInAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            ValueTask.FromResult(AllIn(teamSpaceId));
+
+        public ValueTask<IReadOnlySet<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken) => ValueTask.FromResult(TeamSpaces());
+
+        public ValueTask SaveAsync(ReplicaTrafficCounts counts, CancellationToken cancellationToken)
+        {
+            Save(counts);
+            return ValueTask.CompletedTask;
+        }
+
+        public ValueTask RemoveAsync(ReplicaTrafficCounts counts, CancellationToken cancellationToken)
+        {
+            Remove(counts);
+            return ValueTask.CompletedTask;
+        }
         private readonly TaskCompletionSource writing = new(TaskCreationOptions.RunContinuationsAsynchronously);
         private readonly ManualResetEventSlim released = new();
         private IReplicaTrafficCountsRepository files = null!;

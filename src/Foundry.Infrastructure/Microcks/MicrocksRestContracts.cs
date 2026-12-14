@@ -61,24 +61,53 @@ public sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicrocks
         this.log = log;
     }
 
-    public IReadOnlyList<ImportedApi> ImportedApis() => ImportedApisOf(RestServices());
+    public IReadOnlyList<ImportedApi> ImportedApis() => ImportedApisOf(RestServices(), MainJobs());
 
     /// <summary>The REST, Events and GraphQL services, each with its protocol: the catalogue's reading (FR-101), never gRPC nor SOAP.</summary>
-    public IReadOnlyList<ImportedApi> ServedApis() =>
-        ImportedApisOf([.. Services().Where(service => Protocols.ContainsKey(service.Path("type").AsText()))]);
+    public IReadOnlyList<ImportedApi> ServedApis() => ImportedApisOf(ProtocolledServices(Services()), MainJobs());
 
     public ContractDocument? ContractOf(ApiIdentity api) =>
-        RestServices().FirstOrDefault(candidate => Identity(candidate) == api) is { } service ? Contract(service, api) : null;
+        ServiceOfApi(RestServices(), api) is { } service ? Contract(service, api) : null;
 
-    public MicrocksService? ServiceOf(ApiIdentity api) =>
-        RestServices().FirstOrDefault(candidate => Identity(candidate) == api) is { } service
+    public MicrocksService? ServiceOf(ApiIdentity api) => ServiceIn(RestServices(), api);
+
+    public async ValueTask<IReadOnlyList<ImportedApi>> ImportedApisAsync(CancellationToken cancellationToken) =>
+        ImportedApisOf(await RestServicesAsync(cancellationToken).ConfigureAwait(false), await MainJobsAsync(cancellationToken).ConfigureAwait(false));
+
+    public async ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
+        ImportedApisOf(
+            ProtocolledServices(await ServicesAsync(cancellationToken).ConfigureAwait(false)),
+            await MainJobsAsync(cancellationToken).ConfigureAwait(false));
+
+    public async ValueTask<ContractDocument?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        ServiceOfApi(await RestServicesAsync(cancellationToken).ConfigureAwait(false), api) is { } service
+            ? await ContractAsync(service, api, cancellationToken).ConfigureAwait(false)
+            : null;
+
+    public async ValueTask<MicrocksService?> ServiceOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        ServiceIn(await RestServicesAsync(cancellationToken).ConfigureAwait(false), api);
+
+    private static List<JsonTree> ProtocolledServices(List<JsonTree> services) =>
+        [.. services.Where(service => Protocols.ContainsKey(service.Path("type").AsText()))];
+
+    private static JsonTree? ServiceOfApi(List<JsonTree> services, ApiIdentity api) =>
+        services.FirstOrDefault(candidate => Identity(candidate) == api);
+
+    private static MicrocksService? ServiceIn(List<JsonTree> services, ApiIdentity api) =>
+        ServiceOfApi(services, api) is { } service
         && service.Path("id").AsText() is { Length: > 0 } identifier && !string.IsNullOrWhiteSpace(identifier)
             ? new MicrocksService(identifier, new Uri(TestLauncher + Uri.EscapeDataString(identifier), UriKind.Relative))
             : null;
 
-    private List<ImportedApi> ImportedApisOf(List<JsonTree> services)
+    private List<JsonTree> MainJobs() =>
+        [.. All(number => $"/api/jobs?page={number}&size={PageSize}").Where(job => job.Path("mainArtifact").AsBoolean(true))];
+
+    private async Task<List<JsonTree>> MainJobsAsync(CancellationToken cancellationToken) =>
+        [.. (await AllAsync(number => $"/api/jobs?page={number}&size={PageSize}", cancellationToken).ConfigureAwait(false))
+            .Where(job => job.Path("mainArtifact").AsBoolean(true))];
+
+    private List<ImportedApi> ImportedApisOf(List<JsonTree> services, List<JsonTree> jobs)
     {
-        var jobs = All(number => $"/api/jobs?page={number}&size={PageSize}").Where(job => job.Path("mainArtifact").AsBoolean(true)).ToList();
         var unlinked = UnlinkedRepositories(jobs, services);
         var imported = ImporterRepositoriesOf(
             jobs,
@@ -113,11 +142,19 @@ public sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicrocks
         return milliseconds >= EarliestMilliseconds && milliseconds <= LatestMilliseconds ? DateTimeOffset.FromUnixTimeMilliseconds(milliseconds) : null;
     }
 
-    private ContractDocument Contract(JsonTree service, ApiIdentity api)
+    private ContractDocument Contract(JsonTree service, ApiIdentity api) =>
+        DocumentOf(OpenApiResources(reads.Get(ResourcesPath(service))), api);
+
+    private async Task<ContractDocument> ContractAsync(JsonTree service, ApiIdentity api, CancellationToken cancellationToken) =>
+        DocumentOf(OpenApiResources(await reads.GetAsync(ResourcesPath(service), cancellationToken).ConfigureAwait(false)), api);
+
+    private static string ResourcesPath(JsonTree service) => "/api/resources/service/" + Uri.EscapeDataString(service.Path("id").AsText());
+
+    private static List<JsonTree> OpenApiResources(JsonTree answer) =>
+        [.. answer.Elements().Where(resource => resource.Path("type").AsText() == OpenApi)];
+
+    private static ContractDocument DocumentOf(List<JsonTree> resources, ApiIdentity api)
     {
-        var resources = reads.Get("/api/resources/service/" + Uri.EscapeDataString(service.Path("id").AsText())).Elements()
-            .Where(resource => resource.Path("type").AsText() == OpenApi)
-            .ToList();
         // The main artifact wins; among equals, the first.
         var contract = resources.Count == 0
             ? throw new ContractNotSupportedException(api.DisplayName())
@@ -127,7 +164,13 @@ public sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicrocks
 
     private List<JsonTree> RestServices() => [.. Services().Where(service => service.Path("type").AsText() == Rest)];
 
+    private async Task<List<JsonTree>> RestServicesAsync(CancellationToken cancellationToken) =>
+        [.. (await ServicesAsync(cancellationToken).ConfigureAwait(false)).Where(service => service.Path("type").AsText() == Rest)];
+
     private List<JsonTree> Services() => All(number => $"/api/services?page={number}&size={PageSize}");
+
+    private Task<List<JsonTree>> ServicesAsync(CancellationToken cancellationToken) =>
+        AllAsync(number => $"/api/services?page={number}&size={PageSize}", cancellationToken);
 
     /// <summary>
     /// The repositories of each API its main-artifact importers name: the active importers' when one names a repository,
@@ -220,10 +263,28 @@ public sealed class MicrocksRestContracts : IMicrocksContractsGateway, IMicrocks
     {
         var all = new List<JsonTree>();
         var page = reads.Get(pages(0)).Elements().ToList();
-        for (var number = 1; page.Count == PageSize; number++)
+        var number = 1;
+        while (page.Count == PageSize)
         {
             all.AddRange(page);
             page = [.. reads.Get(pages(number)).Elements()];
+            number++;
+        }
+        all.AddRange(page);
+        return all;
+    }
+
+    /// <summary>The asynchronous form of <see cref="All"/>: the same pages, each read without blocking.</summary>
+    private async Task<List<JsonTree>> AllAsync(Func<int, string> pages, CancellationToken cancellationToken)
+    {
+        var all = new List<JsonTree>();
+        var page = (await reads.GetAsync(pages(0), cancellationToken).ConfigureAwait(false)).Elements().ToList();
+        var number = 1;
+        while (page.Count == PageSize)
+        {
+            all.AddRange(page);
+            page = [.. (await reads.GetAsync(pages(number), cancellationToken).ConfigureAwait(false)).Elements()];
+            number++;
         }
         all.AddRange(page);
         return all;

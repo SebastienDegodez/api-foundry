@@ -19,6 +19,21 @@ internal sealed class InMemoryContracts :
     ITeamBindings,
     IInstanceBindings
 {
+    public ValueTask<ContractDocument?> ContractAtAsync(ContractLocation location, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<ContractDocument?>(ContractAt(location));
+
+    public ValueTask<ContractDocument?> ContractOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<ContractDocument?>(ContractOf(api));
+
+    public ValueTask<RepositoryFiles?> FilesOnAsync(RepositoryBranch branch, CancellationToken cancellationToken) =>
+        ValueTask.FromResult<RepositoryFiles?>(FilesOn(branch));
+
+    public ValueTask<IReadOnlyList<ImportedApi>> ImportedApisAsync(CancellationToken cancellationToken) =>
+        ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ImportedApis());
+
+    public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
+        ValueTask.FromResult<IReadOnlyList<ImportedApi>>(ServedApis());
+
     private readonly OrderedDictionary<ApiIdentity, ContractDocument> imported = [];
     private readonly OrderedDictionary<ContractLocation, ContractDocument> files = [];
     private readonly Dictionary<TeamSpaceId, TeamSetup> setups = [];

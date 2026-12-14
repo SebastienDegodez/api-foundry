@@ -20,49 +20,49 @@ public sealed class RetrieveTeamFolderTests
     private readonly Folder folder = new();
 
     [Fact]
-    public void GivesTheThresholdTheConfigurationWritesMarkedValid()
+    public async Task GivesTheThresholdTheConfigurationWritesMarkedValid()
     {
         folder.ConfigurationText = "confidenceThreshold: 0.90\n";
 
-        var overview = Retrieve();
+        var overview = await Retrieve();
 
         Assert.Equal(("0.90", true), (overview.ConfidenceThreshold, overview.ConfidenceThresholdValid));
     }
 
     [Fact]
-    public void GivesAThresholdThatIsNotOneAsWrittenMarkedNotValid()
+    public async Task GivesAThresholdThatIsNotOneAsWrittenMarkedNotValid()
     {
         folder.ConfigurationText = "confidenceThreshold: 1.5\n";
 
-        var overview = Retrieve();
+        var overview = await Retrieve();
 
         Assert.Equal(("1.5", false), (overview.ConfidenceThreshold, overview.ConfidenceThresholdValid));
     }
 
     [Fact]
-    public void ListsADictionaryAGenerationCannotReadWithNoFieldAndNoValue()
+    public async Task ListsADictionaryAGenerationCannotReadWithNoFieldAndNoValue()
     {
         folder.Texts["pastry-names.csv"] = "\n";
 
-        Assert.Equal([new EditableDictionary("pastry-names.csv", "", 0, "\n")], Retrieve().Dictionaries);
+        Assert.Equal([new EditableDictionary("pastry-names.csv", "", 0, "\n")], (await Retrieve()).Dictionaries);
     }
 
     [Fact]
-    public void ListsADictionaryWhoseTextIsMissingOrUnreadableWithAnEmptyText()
+    public async Task ListsADictionaryWhoseTextIsMissingOrUnreadableWithAnEmptyText()
     {
         folder.Texts["gone.csv"] = null;
         folder.Texts["binary.csv"] = Folder.Unreadable;
 
         Assert.Equal(
             [new EditableDictionary("binary.csv", "", 0, ""), new EditableDictionary("gone.csv", "", 0, "")],
-            Retrieve().Dictionaries);
+            (await Retrieve()).Dictionaries);
     }
 
-    private TeamFolderOverviewViewModel Retrieve() =>
+    private Task<TeamFolderOverviewViewModel> Retrieve() =>
         new RetrieveTeamFolderUseCase(folder, folder,
                 new TeamRepositoryReads(AdminBindings.Settings(_ => AllowedRepositories.None()),
                     AdminBindings.Bindings(_ => new BoundRepositories([]))))
-            .Handle(new RetrieveTeamFolderQuery(Team));
+            .HandleAsync(new RetrieveTeamFolderQuery(Team), TestContext.Current.CancellationToken);
 
     /// <summary>
     /// A team folder listing its dictionaries in name order: a text that is blank reads as no dictionary, one marked

@@ -107,10 +107,10 @@ public sealed class TrafficDictionaryValuesSteps
             RepositoryBranch.Of(Forge.GitHub, repository, branch))));
 
     [When(@"^Claire écarte la valeur du trafic « ([^»]+) » de « ([^»]+) »$")]
-    public void ClaireDiscards(string value, string field)
+    public async Task ClaireDiscards(string value, string field)
     {
         var proposed = listProposals.Proposed(ClaireTeam, field, value);
-        discard.Handle(new DiscardTeamValueCommand(ClaireTeam, proposed.Field, proposed.Value, Claire.Name));
+        await discard.HandleAsync(new DiscardTeamValueCommand(ClaireTeam, proposed.Field, proposed.Value, Claire.Name), TestContext.Current.CancellationToken);
     }
 
     [Then(@"^« ([^»]+) » de « ([^»]+) » est proposé au dictionnaire « ([^»]+) » avec (\d+) observations$")]

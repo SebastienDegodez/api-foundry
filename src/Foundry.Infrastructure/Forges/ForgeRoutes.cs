@@ -58,6 +58,18 @@ public sealed class ForgeRoutes : IRepositoryContractsGateway, IRepositoryContra
         return (contracts.GetValueOrDefault(forge) ?? throw new RepositoryUnavailableException(forge)).ContractAt(location);
     }
 
+    public async ValueTask<RepositoryFiles?> FilesOnAsync(RepositoryBranch branch, CancellationToken cancellationToken)
+    {
+        var forge = branch.Repository.Forge;
+        return await (files.GetValueOrDefault(forge) ?? throw new RepositoryUnavailableException(forge)).FilesOnAsync(branch, cancellationToken).ConfigureAwait(false);
+    }
+
+    public async ValueTask<ContractDocument?> ContractAtAsync(ContractLocation location, CancellationToken cancellationToken)
+    {
+        var forge = location.Branch.Repository.Forge;
+        return await (contracts.GetValueOrDefault(forge) ?? throw new RepositoryUnavailableException(forge)).ContractAtAsync(location, cancellationToken).ConfigureAwait(false);
+    }
+
     public OpenedPullRequest Open(PullRequestDelivery delivery)
     {
         var forge = delivery.Base().Repository.Forge;
@@ -70,6 +82,15 @@ public sealed class ForgeRoutes : IRepositoryContractsGateway, IRepositoryContra
         PullRequestsOn(repository).ContractsOf(repository, pullRequest);
 
     public PullRequestOutcome? OutcomeOf(RepositoryName repository, int number) => PullRequestsOn(repository).OutcomeOf(repository, number);
+
+    public ValueTask<IReadOnlyList<OpenPullRequest>> OpenOnAsync(RepositoryName repository, CancellationToken cancellationToken) =>
+        PullRequestsOn(repository).OpenOnAsync(repository, cancellationToken);
+
+    public ValueTask<IReadOnlyList<PullRequestContract>> ContractsOfAsync(RepositoryName repository, OpenPullRequest pullRequest, CancellationToken cancellationToken) =>
+        PullRequestsOn(repository).ContractsOfAsync(repository, pullRequest, cancellationToken);
+
+    public ValueTask<PullRequestOutcome?> OutcomeOfAsync(RepositoryName repository, int number, CancellationToken cancellationToken) =>
+        PullRequestsOn(repository).OutcomeOfAsync(repository, number, cancellationToken);
 
     private IRepositoryPullRequestsGateway PullRequestsOn(RepositoryName repository) =>
         pullRequestReads.GetValueOrDefault(repository.Forge) ?? throw new RepositoryUnavailableException(repository.Forge);

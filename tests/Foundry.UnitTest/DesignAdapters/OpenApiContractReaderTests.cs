@@ -8,6 +8,18 @@ namespace Foundry.UnitTest.DesignAdapters;
 /// <summary>What the generation reads of an OpenAPI 3.0 or 3.1 contract, on the repository's reference contracts and on small ones.</summary>
 public sealed class OpenApiContractReaderTests
 {
+
+
+    [Fact]
+    public async Task The_async_reader_reads_the_contract_the_sync_reader_reads()
+    {
+        var document = Contracts.Document("reference/delivery-checks/api-pastry-2.0.yaml");
+
+        var read = await new OpenApiContractReader().ReadAsync(document, TestContext.Current.CancellationToken);
+
+        Assert.Equal(new OpenApiContractReader().Read(document).Api, read.Api);
+    }
+
     private readonly OpenApiContractReader reader = new();
 
     [Fact]

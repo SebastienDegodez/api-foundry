@@ -99,5 +99,7 @@ public sealed class AiGenerationApiTest(AiGenerationApiTest.AiGenerationHost hos
             asked.AddRange(question.Fields.Select(field => field.Name));
             return new AiAnswer("test-model", [.. question.Fields.Select(_ => new AiReply("2.5", null))]);
         }
+
+        public ValueTask<AiAnswer?> FillAsync(AiQuestion question, CancellationToken cancellationToken) => ValueTask.FromResult(Fill(question));
     }
 }

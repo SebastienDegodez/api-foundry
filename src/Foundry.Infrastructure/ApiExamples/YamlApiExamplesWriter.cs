@@ -106,4 +106,7 @@ public sealed class YamlApiExamplesWriter : IApiExamplesWriterGateway
     private static YamlScalarNode Key(string text) => Text(text);
 
     private static YamlScalarNode Text(string text) => JsonAsYaml.Text(text);
+
+    /// <summary>The async twin of <see cref="Write"/>: the same APIExamples text, serialised in memory.</summary>
+    public ValueTask<string> WriteAsync(ApiIdentity api, ExampleSet examples, CancellationToken cancellationToken) => ValueTask.FromResult(Write(api, examples));
 }

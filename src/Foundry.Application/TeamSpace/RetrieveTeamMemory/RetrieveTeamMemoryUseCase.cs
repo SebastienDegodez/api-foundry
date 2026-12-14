@@ -14,11 +14,11 @@ public sealed class RetrieveTeamMemoryUseCase(IMemoryJournalGateway journal, ITe
 {
     internal const int Shown = 50;
 
-    public TeamMemoryOverviewViewModel Handle(RetrieveTeamMemoryQuery query)
+    public async Task<TeamMemoryOverviewViewModel> HandleAsync(RetrieveTeamMemoryQuery query, CancellationToken cancellationToken)
     {
-        var promoted = new MemoryFiles(folder.ReadMemory(query.TeamSpaceId).ToValueList());
+        var promoted = new MemoryFiles((await folder.ReadMemoryAsync(query.TeamSpaceId, cancellationToken)).ToValueList());
         return new TeamMemoryOverviewViewModel(
-            journal.Memory(query.TeamSpaceId).Proposals(promoted).Take(Shown)
+            (await journal.MemoryAsync(query.TeamSpaceId, cancellationToken)).Proposals(promoted).Take(Shown)
                 .Select(proposal => new ProposedValue(proposal.Value.Field.Name, proposal.Value.Value.Text, proposal.Confirmations.Count))
                 .ToValueList(),
             promoted.Files.Select(File).ToValueList(),

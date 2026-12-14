@@ -132,6 +132,73 @@ public sealed class SqliteCatalogueStoresTest : IDisposable
         Directory.Delete(folder, recursive: true);
     }
 
+    [Fact]
+    public async Task The_replica_counts_saved_and_removed_asynchronously_are_read_back()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var counts = new SqliteReplicaTrafficCounts(database, skipped.Add);
+        await counts.SaveAsync(ReplicaCounts("replica-1"), token);
+        await counts.SaveAsync(ReplicaCounts("replica-2"), token);
+
+        Assert.NotNull(await counts.FindAsync(Payments, new ReplicaId("replica-1"), token));
+        Assert.Equal(2, (await counts.AllInAsync(Payments, token)).Count);
+        Assert.Equal([Payments], await counts.TeamSpacesAsync(token));
+
+        await counts.RemoveAsync(ReplicaCounts("replica-1"), token);
+
+        Assert.Null(await counts.FindAsync(Payments, new ReplicaId("replica-1"), token));
+        Assert.Single(await counts.AllInAsync(Payments, token));
+        Assert.Empty(skipped);
+    }
+
+    [Fact]
+    public async Task The_sum_written_asynchronously_is_read_back_and_an_unreadable_one_counts_as_none()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var sums = new SqliteSummedTrafficCounts(database, skipped.Add);
+        var sum = SummedTrafficCounts.Of(DateTimeOffset.UnixEpoch, RetentionPeriod.OfDays(7), TrafficSum.None());
+
+        await sums.WriteAsync(Payments, sum, token);
+        Assert.Equal(sum, await sums.ReadAsync(Payments, token));
+
+        SqliteSchema.Execute(path, "UPDATE summed_traffic_counts SET document = 'not json' WHERE team_space = 'payments-team'");
+        Assert.Null(await sums.ReadAsync(Payments, token));
+        Assert.Single(skipped);
+    }
+
+    [Fact]
+    public async Task The_divergence_decisions_kept_asynchronously_are_read_back_and_a_refused_one_is_not_kept()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var journal = new SqliteDivergenceDecisionJournal(database, skipped.Add);
+
+        Assert.True(await journal.RecordAsync(Payments, Decided(), 10, _ => true, token));
+        Assert.False(await journal.RecordAsync(Payments, Decided(), 10, _ => false, token));
+
+        Assert.Single(await journal.DecisionsAsync(Payments, 10, token));
+        Assert.Empty(await journal.DecisionsAsync(new TeamSpaceId("claims-team"), 10, token));
+    }
+
+    [Fact]
+    public async Task The_path_decisions_kept_asynchronously_are_read_back_in_their_order()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var journal = new SqlitePathDecisionJournal(database, skipped.Add);
+        var confirmed = new PathPatternDecided(
+            new PathConfirmation(PathPattern.Parse("/carts/{cartId}", NamingOrigin.Person())),
+            new PathDecisionStamp(new Decider("karim"), DateTimeOffset.UnixEpoch));
+
+        await journal.RecordAsync(Payments, confirmed, token);
+
+        Assert.Single(await journal.DecisionsAsync(Payments, token));
+        Assert.Empty(await journal.DecisionsAsync(new TeamSpaceId("claims-team"), token));
+    }
+
+    private static ReplicaTrafficCounts ReplicaCounts(string replica) => ReplicaTrafficCounts.Recall(
+        Payments,
+        new ReplicaId(replica),
+        new CountedReceptions(new CountedPeriod(new CountingSince(DateTimeOffset.UnixEpoch), DateTimeOffset.UnixEpoch), HourlyCounts.Of([])));
+
     private static InternalCatalogue Catalogue(DateTimeOffset projectedAt) => InternalCatalogue.Of(
         [new CatalogueEntry(new ServedApi(AcmePayments, ApiProtocol.Rest), new ApiImport(ApiOwner.Of([Payments]), new ImportDate(null)))], projectedAt);
 

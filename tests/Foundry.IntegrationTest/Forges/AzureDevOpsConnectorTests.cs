@@ -60,6 +60,38 @@ public sealed class AzureDevOpsConnectorTests(SharedInfrastructure infrastructur
 
     // The files of a declared repository, as GitHub's tree gives them (E5.6)
     [Fact]
+    public async Task Reads_the_contract_file_as_the_branch_holds_it_asynchronously()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var location = ContractLocation.Of(Forge.AzureDevOps, OrderApi, "main", "openapi.yaml");
+        var contract = await Contracts().ContractAtAsync(location, token);
+
+        Assert.NotNull(contract);
+        Assert.Equal("openapi.yaml", contract.Name);
+        Assert.Equal(Contracts().ContractAt(location), contract);
+    }
+
+    [Fact]
+    public async Task Lists_the_files_of_the_branch_without_its_folders_asynchronously()
+    {
+        var files = await Access(AzureDevOpsSimulation.ReadToken, "pat").Files.FilesOnAsync(Main, TestContext.Current.CancellationToken);
+
+        Assert.NotNull(files);
+        Assert.Equal([".foundry/config.yaml", "openapi.yaml", "claims/openapi.json", "README.md"], files.Paths);
+        Assert.False(files.Truncated);
+    }
+
+    [Fact]
+    public async Task Without_a_token_nothing_is_reachable_asynchronously()
+    {
+        var token = TestContext.Current.CancellationToken;
+
+        await Assert.ThrowsAsync<RepositoryUnavailableException>(async () => await AzureDevOpsAccess.None().Files.FilesOnAsync(Main, token));
+        await Assert.ThrowsAsync<RepositoryUnavailableException>(async () => await AzureDevOpsAccess.None().Contracts.ContractAtAsync(
+            ContractLocation.Of(Forge.AzureDevOps, OrderApi, "main", "openapi.yaml"), token));
+    }
+
+    [Fact]
     public void Lists_the_files_of_the_branch_without_its_folders()
     {
         var files = Access(AzureDevOpsSimulation.ReadToken, "pat").Files.FilesOn(Main);
