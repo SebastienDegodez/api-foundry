@@ -214,6 +214,28 @@ public sealed class MicrocksReadsTests
         Assert.Equal(importedAt is null ? null : DateTimeOffset.Parse(importedAt, System.Globalization.CultureInfo.InvariantCulture), Assert.Single(Reader(microcks).ImportedApis()).ImportedAt);
     }
 
+    [Fact]
+    public async Task The_async_read_answers_the_object_and_none_on_404()
+    {
+        using var microcks = new Answers((path, _) => path == "/api/one" ? Json("{\"name\":\"Order API\"}") : new Answer(404, [], []));
+        var reads = new MicrocksReads(microcks.Uri, Timeout, MicrocksServiceAccount.Anonymous());
+
+        var one = await reads.GetAsync("/api/one", CancellationToken.None);
+        var missing = await reads.GetOrNoneAsync("/api/missing", CancellationToken.None);
+
+        Assert.Equal("Order API", one.Path("name").AsText());
+        Assert.Null(missing);
+    }
+
+    [Fact]
+    public async Task The_async_read_of_an_unavailable_Microcks_is_Microcks_unavailable()
+    {
+        using var microcks = new Answers((_, _) => new Answer(500, [], []));
+        var reads = new MicrocksReads(microcks.Uri, Timeout, MicrocksServiceAccount.Anonymous());
+
+        await Assert.ThrowsAsync<MicrocksUnavailableException>(() => reads.GetAsync("/api/one", CancellationToken.None));
+    }
+
     private static MicrocksRestContracts Reader(Answers microcks) => new(microcks.Uri, Timeout, MicrocksServiceAccount.Anonymous());
 
     private static Answer Json(string body) => new(200, [("Content-Type", "application/json")], Encoding.UTF8.GetBytes(body));

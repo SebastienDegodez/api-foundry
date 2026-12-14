@@ -33,6 +33,46 @@ public sealed class FoundryInstanceTests : IDisposable
     }
 
     [Fact]
+    public async Task The_async_request_carries_the_language_the_token_and_the_team_space_and_encodes_the_proposal()
+    {
+        using var server = new Recorder(200, "{\"status\":\"OPEN\"}");
+        using var instance = FoundryInstance.At(server.Address, "tok", "team a", "fr", new CommandFiles(work));
+
+        var proposal = await instance.ProposalAsync("p 1/é", CancellationToken.None);
+
+        Assert.Equal("OPEN", proposal.Path("status").AsText());
+        var seen = server.Seen.Single();
+        Assert.Equal("GET /api/proposals/p%201%2F%C3%A9", seen.Line);
+        Assert.Equal("fr", seen.Headers["Accept-Language"]);
+        Assert.Equal("Bearer tok", seen.Headers["Authorization"]);
+        Assert.Equal("team a", seen.Headers["Foundry-Team-Space"]);
+    }
+
+    [Fact]
+    public async Task An_async_decision_is_posted_as_a_json_object()
+    {
+        using var server = new Recorder(200, "{}");
+        using var instance = FoundryInstance.At(server.Address, null, null, "en", new CommandFiles(work));
+
+        await instance.DecideAsync("p-1", "accept", [new("item", "3"), new("note", "ok \"é\"")], CancellationToken.None);
+
+        var seen = server.Seen.Single();
+        Assert.Equal("POST /api/proposals/p-1/items/accept", seen.Line);
+        Assert.Equal("{\"item\":\"3\",\"note\":\"ok \\\"é\\\"\"}", seen.Body);
+    }
+
+    [Fact]
+    public async Task An_async_refusal_is_a_FoundryRefusedException_with_its_reason()
+    {
+        using var server = new Recorder(409, "{\"reason\":\"closed\",\"detail\":\"done\"}");
+        using var instance = FoundryInstance.At(server.Address, null, null, "en", new CommandFiles(work));
+
+        var refused = await Assert.ThrowsAsync<FoundryRefusedException>(() => instance.ApproveAsync("p-1", CancellationToken.None));
+
+        Assert.Equal(409, refused.Status);
+    }
+
+    [Fact]
     public void A_decision_is_posted_as_a_json_object()
     {
         using var server = new Recorder(200, "{}");

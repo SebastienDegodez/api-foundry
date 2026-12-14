@@ -62,6 +62,20 @@ internal sealed class ForgeHttp
         return ((int)response.StatusCode, reader.ReadToEnd());
     }
 
+    /// <summary>
+    /// The asynchronous form of <see cref="Send"/>: the same timeout bounds the exchange, the caller's token cancels it too,
+    /// and the body is read asynchronously in the same charset.
+    /// </summary>
+    public async Task<(int Status, string Text)> SendAsync(HttpRequestMessage request, CancellationToken cancellation)
+    {
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        deadline.CancelAfter(timeout);
+        using var response = await Client.SendAsync(request, HttpCompletionOption.ResponseContentRead, deadline.Token).ConfigureAwait(false);
+        var bytes = await response.Content.ReadAsByteArrayAsync(deadline.Token).ConfigureAwait(false);
+        using var reader = new StreamReader(new MemoryStream(bytes), Charset(response.Content.Headers.ContentType));
+        return ((int)response.StatusCode, await reader.ReadToEndAsync(deadline.Token).ConfigureAwait(false));
+    }
+
     /// <summary>The charset the answer names; UTF-8 when it names none, or one .NET does not know.</summary>
     private static Encoding Charset(MediaTypeHeaderValue? contentType)
     {
