@@ -1,11 +1,8 @@
-using Foundry.Application.ContractAudits;
-using Foundry.Domain.SharedKernel;
-
 namespace Foundry.Application.ContractAudits.Published;
 
 /// <summary>
 /// Published query interface of Contract governance (FR-103): the operations a contract text describes, as plain records.
-/// Synchronous while the downstream port it serves is. Implemented by <see cref="ContractOperationsDescriptions"/>.
+/// Synchronous while the downstream port it serves is. Implemented by ContractOperationsDescriptions.
 /// </summary>
 public interface IContractOperations
 {

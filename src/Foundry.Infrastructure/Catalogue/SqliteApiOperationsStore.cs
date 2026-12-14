@@ -1,10 +1,10 @@
+using System.Text.Json;
 using Dapper;
 using Foundry.Application.Catalogue;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Shared.Contract;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Stores;
-using System.Text.Json;
 
 namespace Foundry.Infrastructure.Catalogue;
 

@@ -5,17 +5,40 @@ namespace Foundry.Application.Shared.Contract;
 
 /// <summary>
 /// The published view of a classified contract change (E1.14): the report of <c>diff.classifier v1</c> as the plain record
-/// <see cref="ContractCompatibilityViewModel"/>. Pure: reads nothing, records nothing.
+/// <see cref="ContractCompatibilityViewModel"/>, and the one classification both the use case and the Contract governance
+/// implementation of the published query delegate to. Reads only what its <see cref="IContractShapes"/> port reads; records nothing.
 /// </summary>
-public static class ContractCompatibilityViews
+internal static class ContractCompatibilityViews
 {
-    public static ContractCompatibilityViewModel Of(CompatibilityReport report) =>
+    /// <summary>
+    /// The report of both texts, none when one of them cannot be read or is too large, or the classification fails for any
+    /// other reason: the caller decides what that means, never a guess.
+    /// </summary>
+    internal static CompatibilityReport? Report(IContractShapes shapes, string current, string proposed)
+    {
+        try
+        {
+            return CompatibilityClassifier.Classify(shapes.Shape(current), shapes.Shape(proposed));
+        }
+        catch (Exception unclassified) when (unclassified is not OutOfMemoryException)
+        {
+            return null;
+        }
+    }
+
+    internal static ContractCompatibilityViewModel Classify(IContractShapes shapes, string current, string proposed) =>
+        Report(shapes, current, proposed) is { } report ? Of(report) : Unavailable();
+
+    internal static ContractCompatibilityViewModel Of(CompatibilityReport report) =>
         new(
             CompatibilityClassifier.Algorithm.Text(),
             report.Compatibility.Identifier,
             report.Current.Text,
             report.Suggested?.Text ?? string.Empty,
             [.. report.Changes.Values.Select(Viewed)]);
+
+    private static ContractCompatibilityViewModel Unavailable() =>
+        new(CompatibilityClassifier.Algorithm.Text(), ContractCompatibilityViewModel.Unavailable, string.Empty, string.Empty, []);
 
     private static CompatibilityChangeViewModel Viewed(ClassifiedChange classified) =>
         new(

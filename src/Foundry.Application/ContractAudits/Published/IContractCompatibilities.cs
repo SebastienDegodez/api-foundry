@@ -1,10 +1,9 @@
-using Foundry.Application.ContractAudits;
 namespace Foundry.Application.ContractAudits.Published;
 
 /// <summary>
 /// Published query interface of Contract governance (FR-301, E1.14): how a proposed contract text changes the one in force for
 /// its consumers, classified by <c>diff.classifier v1</c>, as a plain record. Synchronous while the downstream port it serves
-/// is. Implemented by <see cref="ContractCompatibilities"/>.
+/// is. Implemented by ContractCompatibilities.
 /// </summary>
 public interface IContractCompatibilities
 {

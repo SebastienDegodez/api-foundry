@@ -1,4 +1,3 @@
-using Foundry.Application.ContractAudits;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
@@ -21,7 +20,7 @@ public sealed class ContractIdentities(IContractShapes shapes) : IContractIdenti
         {
             var shape = shapes.Shape(content);
             var names = shapes.Names(content);
-            return new IdentifiedContract(names.Title, shape.Version.Text, ShapePrint.Of(shape).Digest, (IReadOnlyList<IdentifiedOperation>)names.Operations);
+            return new IdentifiedContract(names.Title, shape.Version.Text, ShapePrint.Of(shape).Digest, names.Operations);
         }
         catch (ContractNotReadableException)
         // Stryker disable once Block : Stryker ends the mutated method with return default, the null this block returns

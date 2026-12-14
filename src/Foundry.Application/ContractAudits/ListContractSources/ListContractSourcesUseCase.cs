@@ -1,4 +1,3 @@
-using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.TeamContext;
@@ -19,7 +18,7 @@ public sealed class ListContractSourcesUseCase(
     ITeamContracts contracts,
     IContractOutlines outlines,
     IPrimarySources primary,
-    IContractCompatibilities classify)
+    IContractShapes shapes)
 {
     public ContractSourceListViewModel List(TeamSpaceId teamSpaceId)
     {
@@ -78,13 +77,16 @@ public sealed class ListContractSourcesUseCase(
 
     private ContractSourcesView Compared(Copy primaryCopy, Copy secondary)
     {
-        var compatibility = classify.Classify(primaryCopy.Contract.Content, secondary.Contract.Content);
-        var operations = compatibility.Changes.Select(change => change.Operation).Distinct().LongCount();
-        var comparison = compatibility.Compatibility == ContractCompatibilityViewModel.Unavailable
-            ? NotCompared
-            : operations == 0 ? InSync : Differs;
+        var report = ContractCompatibilityViews.Report(shapes, primaryCopy.Contract.Content, secondary.Contract.Content);
+        if (report is null)
+        {
+            return new ContractSourcesView(
+                primaryCopy.Api.Name.Value, primaryCopy.Api.Version.Value, primaryCopy.View(), secondary.View(), NotCompared, 0);
+        }
+        var operations = report.Changes.Values.Select(change => change.Change.Fact.Place.Operation).Distinct().LongCount();
         return new ContractSourcesView(
-            primaryCopy.Api.Name.Value, primaryCopy.Api.Version.Value, primaryCopy.View(), secondary.View(), comparison, (int)operations);
+            primaryCopy.Api.Name.Value, primaryCopy.Api.Version.Value, primaryCopy.View(), secondary.View(),
+            operations == 0 ? InSync : Differs, (int)operations);
     }
 
     /// <summary>One copy of a contract and the API its outline names.</summary>

@@ -65,8 +65,6 @@ public static class ContractAuditServices
         services.TryAddSingleton<CorrectContractUseCase>();
         services.TryAddSingleton<ClassifyCompatibilityUseCase>();
         services.TryAddSingleton<IContractCompatibilities, ContractCompatibilities>();
-        services.TryAddSingleton<IImportedContractAudits, ImportedContractAudits>();
-        services.TryAddSingleton<IContractIdentities, ContractIdentities>();
         services.TryAddSingleton<IContractChangeJournal>(provider => new ContractChangeJournal(
             provider.GetRequiredService<IContractChangeJournalGateway>(), provider.GetRequiredService<IDecisionClock>(),
             provider.GetRequiredService<IContractChangeLog>()));

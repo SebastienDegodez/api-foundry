@@ -1,8 +1,8 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Shared.Contract;
 using Foundry.Domain.SharedKernel;
-using System.Globalization;
-using System.Text.RegularExpressions;
 
 namespace Foundry.Application.Catalogue;
 

@@ -8,7 +8,7 @@ using Foundry.Infrastructure.Design;
 // NFR-03). A pass of the projection (ProjectCatalogueUseCase) reads the APIs of Microcks with their owner through the real
 // API ownership rule, the pull requests open on the bound repositories through Test design's IRepositoryPullRequestsGateway, what
 // each proposed text is through Contract governance's ContractIdentities, the text in force through
-// RetrieveImportedContractUseCase, and compares them through ClassifyCompatibilityUseCase (diff.classifier v1, the real
+// RetrieveImportedContractUseCase, and compares them through Contract governance's ContractCompatibilities (diff.classifier v1, the real
 // shape reader on the reference contracts of tests/Resources/reference/api-changes/). Karim reads the « Changements »
 // page (ReadApiChangesUseCase) and the catalogue (ReadCatalogueUseCase). Microcks, the bindings, the forge and the store
 // are the in-memory doubles of ProposedVersionSources; the clock of each pass is fixed by its step. The dates are read in

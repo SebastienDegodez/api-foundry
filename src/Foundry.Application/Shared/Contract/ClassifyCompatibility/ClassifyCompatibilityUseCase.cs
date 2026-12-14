@@ -1,6 +1,5 @@
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Shared.ContractAudits;
-using Foundry.Domain.Contract;
 
 namespace Foundry.Application.Shared.Contract;
 
@@ -13,15 +12,6 @@ namespace Foundry.Application.Shared.Contract;
 /// </summary>
 public sealed class ClassifyCompatibilityUseCase(IContractShapes shapes)
 {
-    public ContractCompatibilityViewModel Classify(string current, string proposed)
-    {
-        try
-        {
-            return ContractCompatibilityViews.Of(CompatibilityClassifier.Classify(shapes.Shape(current), shapes.Shape(proposed)));
-        }
-        catch (Exception unclassified) when (unclassified is not OutOfMemoryException)
-        {
-            return new(CompatibilityClassifier.Algorithm.Text(), ContractCompatibilityViewModel.Unavailable, string.Empty, string.Empty, []);
-        }
-    }
+    public ContractCompatibilityViewModel Classify(string current, string proposed) =>
+        ContractCompatibilityViews.Classify(shapes, current, proposed);
 }
