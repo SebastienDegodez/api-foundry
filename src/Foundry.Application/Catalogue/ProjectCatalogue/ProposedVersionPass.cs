@@ -27,7 +27,7 @@ internal static class ProposedVersionPass
         DateTimeOffset now,
         CancellationToken cancellationToken) =>
         new Pass(sources.OpenOnAsync, sources.ContractsOfAsync, sources.OutcomeOfAsync, sources.IdentifyAsync, sources.InForceAsync, sources.ClassifyAsync)
-            .CompareAsync(apis, previous, now, cancellationToken);
+            .RunAsync(apis, previous, now, cancellationToken);
 
     /// <summary>
     /// One pass of the comparisons, which reads the text of each version in force once. The domain asks for some reads through
@@ -45,7 +45,7 @@ internal static class ProposedVersionPass
     {
         private readonly Dictionary<ApiIdentity, ContractInForce?> inForce = [];
 
-        public async Task<VersionComparisons> CompareAsync(
+        public async Task<VersionComparisons> RunAsync(
             IReadOnlyList<BoundApi> apis, VersionComparisons previous, DateTimeOffset now, CancellationToken cancellationToken)
         {
             var compared = new List<VersionComparison>();
@@ -115,7 +115,7 @@ internal static class ProposedVersionPass
         {
             while (true)
             {
-                ApiIdentity? unread = null;
+                var unread = new Misses<ApiIdentity>();
                 var unchanged = previous.UnchangedFor(key, head, name =>
                 {
                     if (apis.FirstOrDefault(api => api.InForce.Name == name) is not { } bound)
@@ -128,15 +128,15 @@ internal static class ProposedVersionPass
                         return known?.Print();
                     }
 
-                    unread = bound.InForce;
+                    unread.Add(bound.InForce);
                     return null;
                 });
-                if (unread is null)
+                if (unread.None)
                 {
                     return unchanged;
                 }
 
-                await InForceAsync(unread, cancellationToken);
+                await InForceAsync(unread.Last, cancellationToken);
             }
         }
 
@@ -151,7 +151,7 @@ internal static class ProposedVersionPass
             var ends = new Dictionary<PullRequestKey, List<PullRequestEnd>>();
             while (true)
             {
-                var unread = new List<PullRequestKey>();
+                var unread = new Misses<PullRequestKey>();
                 var asked = new Dictionary<PullRequestKey, int>();
                 var ended = previous.NoLongerOpenOn(repository, open, pullRequest =>
                 {
@@ -165,12 +165,12 @@ internal static class ProposedVersionPass
                     unread.Add(pullRequest);
                     return PullRequestEnd.Unknown;
                 });
-                if (unread.Count == 0)
+                if (unread.None)
                 {
                     return [.. ended];
                 }
 
-                foreach (var pullRequest in unread)
+                foreach (var pullRequest in unread.All)
                 {
                     var end = await EndOfAsync(pullRequest, cancellationToken);
                     if (!ends.TryAdd(pullRequest, [end]))
@@ -197,11 +197,11 @@ internal static class ProposedVersionPass
         private async Task<List<ProposedContract>> ProposalsAsync(RepositoryName repository, OpenPullRequest open, CancellationToken cancellationToken)
         {
             var proposals = new List<ProposedContract>();
-            foreach (var file in (await contractsOf(repository, open, cancellationToken)).OrderBy(file => file.Path, StringComparer.Ordinal))
+            foreach (var content in (await contractsOf(repository, open, cancellationToken)).OrderBy(file => file.Path, StringComparer.Ordinal).Select(file => file.Content))
             {
-                if (await identify(file.Content, cancellationToken) is { } identified)
+                if (await identify(content, cancellationToken) is { } identified)
                 {
-                    proposals.Add(new ProposedContract(file.Content, identified));
+                    proposals.Add(new ProposedContract(content, identified));
                 }
             }
 
@@ -279,6 +279,20 @@ internal static class ProposedVersionPass
                 return null;
             }
         }
+    }
+
+    /// <summary>What a lazy delegate of the domain found unread during one question; filled through <see cref="Add"/> so that the loop asking again reads it after the question.</summary>
+    private sealed class Misses<T>
+    {
+        private readonly List<T> items = [];
+
+        public bool None => items.Count == 0;
+
+        public IReadOnlyList<T> All => items;
+
+        public T Last => items[^1];
+
+        public void Add(T item) => items.Add(item);
     }
 
     /// <summary>A contract file a pull request changes, and what it is.</summary>

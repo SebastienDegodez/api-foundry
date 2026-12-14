@@ -18,7 +18,7 @@ internal sealed class TrafficCommand(TextWriter output, CliEnvironment environme
         Messages = MessageBundle.ForCommandLine(language);
         using var foundry = FoundryConnection.Of(environment, model, scan, language, files);
         var imported = await foundry.ImportHarAsync(scan.Value(model.Har)!, cancellation);
-        output.Write(Messages.Text("traffic.imported", imported.Path("exchanges").AsInt(0), imported.Path("ignored").AsInt(0), imported.Path("incomplete").AsLong(0)) + "\n");
+        await output.WriteAsync(Messages.Text("traffic.imported", imported.Path("exchanges").AsInt(0), imported.Path("ignored").AsInt(0), imported.Path("incomplete").AsLong(0)) + "\n");
         return ExitCode.Valid;
     }
 }
