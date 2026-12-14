@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
+using System.Text.Json.Nodes;
 using Foundry.Infrastructure.AzureDevOps;
 using Foundry.Infrastructure.GitHub;
 
@@ -24,13 +25,40 @@ public sealed class ForgeAsyncExchangesTests : IDisposable
         using var server = new OneAnswer(200, "application/json", "{\"login\":\"octo\"}");
         var api = new GitHubApi(server.Uri, Timeout);
 
-        var answer = await api.GetAsync("/user", "tok", CancellationToken.None);
+        var answer = await api.GetAsync("/user", "tok", TestContext.Current.CancellationToken);
 
         Assert.Equal(200, answer.Status);
         Assert.Equal("octo", answer.Body.Path("login").AsText());
         var seen = await server.Received;
+        Assert.Equal("GET", seen.Method);
         Assert.Equal("/user", seen.RawUrl);
         Assert.Equal("Bearer tok", seen.Authorization);
+    }
+
+    [Theory]
+    [InlineData("POST", "/repos/o/r/pulls", "{\"title\":\"t\"}")]
+    [InlineData("PUT", "/repos/o/r/pulls/1", "{\"title\":\"t\"}")]
+    [InlineData("DELETE", "/repos/o/r/pulls/1", "")]
+    public async Task The_async_GitHub_write_sends_its_method_the_bearer_and_its_JSON_body(string method, string path, string body)
+    {
+        using var server = new OneAnswer(200, "application/json", "{}");
+        var api = new GitHubApi(server.Uri, Timeout);
+        var cancellation = TestContext.Current.CancellationToken;
+        var json = JsonNode.Parse("{\"title\":\"t\"}")!;
+
+        var answer = method switch
+        {
+            "POST" => await api.PostAsync(path, "tok", json, cancellation),
+            "PUT" => await api.PutAsync(path, "tok", json, cancellation),
+            _ => await api.DeleteAsync(path, "tok", cancellation),
+        };
+
+        Assert.Equal(200, answer.Status);
+        var seen = await server.Received;
+        Assert.Equal(method, seen.Method);
+        Assert.Equal(path, seen.RawUrl);
+        Assert.Equal("Bearer tok", seen.Authorization);
+        Assert.Equal(body, seen.Body);
     }
 
     [Fact]
@@ -41,13 +69,38 @@ public sealed class ForgeAsyncExchangesTests : IDisposable
         using var server = new OneAnswer(200, "application/json", "{\"count\":2}");
         var api = new AzureDevOpsApi(server.Uri, Timeout, AzureDevOpsToken.FromFile(file, "pat"));
 
-        var answer = await api.GetAsync("/_apis/projects", CancellationToken.None);
+        var answer = await api.GetAsync("/_apis/projects", TestContext.Current.CancellationToken);
 
         Assert.Equal(200, answer.Status);
         Assert.Equal(2, answer.Body.Path("count").AsLong(0));
         var seen = await server.Received;
+        Assert.Equal("GET", seen.Method);
         Assert.Equal("/_apis/projects?api-version=7.1", seen.RawUrl);
         Assert.NotNull(seen.Authorization);
+    }
+
+    [Theory]
+    [InlineData("POST", "/_apis/wit/workitems?api-version=7.1", "{\"op\":\"add\"}")]
+    [InlineData("PATCH", "/_apis/wit/workitems/1?api-version=7.1", "[{\"op\":\"add\"}]")]
+    public async Task The_async_Azure_DevOps_write_sends_its_method_the_api_version_and_its_JSON_body(string method, string target, string body)
+    {
+        var file = Path.Combine(work, "token");
+        File.WriteAllText(file, "secret-token");
+        using var server = new OneAnswer(200, "application/json", "{}");
+        var api = new AzureDevOpsApi(server.Uri, Timeout, AzureDevOpsToken.FromFile(file, "pat"));
+        var cancellation = TestContext.Current.CancellationToken;
+        var json = JsonNode.Parse(body)!;
+
+        var answer = method == "POST"
+            ? await api.PostAsync("/_apis/wit/workitems", json, cancellation)
+            : await api.PatchAsync("/_apis/wit/workitems/1", json, cancellation);
+
+        Assert.Equal(200, answer.Status);
+        var seen = await server.Received;
+        Assert.Equal(method, seen.Method);
+        Assert.Equal(target, seen.RawUrl);
+        Assert.NotNull(seen.Authorization);
+        Assert.Equal(body, seen.Body);
     }
 
     [Fact]
@@ -61,7 +114,46 @@ public sealed class ForgeAsyncExchangesTests : IDisposable
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => api.GetAsync("/user", "tok", cancelled.Token));
     }
 
-    /// <summary>A loopback listener that answers its first request with a fixed answer and records the request's target and authorization.</summary>
+    [Fact]
+    public async Task A_cancelled_async_Azure_DevOps_exchange_is_a_cancellation_and_not_an_unreachable_forge()
+    {
+        using var server = new OneAnswer(200, "application/json", "{}");
+        var file = Path.Combine(work, "token");
+        File.WriteAllText(file, "secret-token");
+        var api = new AzureDevOpsApi(server.Uri, Timeout, AzureDevOpsToken.FromFile(file, "pat"));
+        using var cancelled = new CancellationTokenSource();
+        await cancelled.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => api.GetAsync("/_apis/projects", cancelled.Token));
+    }
+
+    [Fact]
+    public async Task An_async_exchange_with_no_answer_is_an_unreachable_GitHub()
+    {
+        var api = new GitHubApi(Unanswering(), Timeout);
+
+        await Assert.ThrowsAsync<GitHubUnreachableException>(() => api.PostAsync("/repos/o/r/pulls", "tok", JsonNode.Parse("{}")!, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task An_async_exchange_with_no_answer_is_an_unreachable_Azure_DevOps()
+    {
+        var file = Path.Combine(work, "token");
+        File.WriteAllText(file, "secret-token");
+        var api = new AzureDevOpsApi(Unanswering(), Timeout, AzureDevOpsToken.FromFile(file, "pat"));
+
+        await Assert.ThrowsAsync<AzureDevOpsUnreachableException>(() => api.PatchAsync("/_apis/wit/workitems/1", JsonNode.Parse("[]")!, TestContext.Current.CancellationToken));
+    }
+
+    /// <summary>The address of a loopback port with nothing listening on it.</summary>
+    private static Uri Unanswering()
+    {
+        using var probe = new TcpListener(IPAddress.Loopback, 0);
+        probe.Start();
+        return new Uri("http://127.0.0.1:" + ((IPEndPoint)probe.LocalEndpoint).Port.ToString(System.Globalization.CultureInfo.InvariantCulture) + "/");
+    }
+
+    /// <summary>A loopback listener that answers its first request with a fixed answer and records the request's method, target, authorization and body.</summary>
     private sealed class OneAnswer : IDisposable
     {
         private readonly HttpListener listener = new();
@@ -76,7 +168,7 @@ public sealed class ForgeAsyncExchangesTests : IDisposable
 
         public Uri Uri { get; }
 
-        /// <summary>The target and the authorization of the request, once it has been answered.</summary>
+        /// <summary>The method, target, authorization and body of the request, once it has been answered.</summary>
         public Task<Received> Received { get; }
 
         public void Dispose() => listener.Close();
@@ -84,7 +176,8 @@ public sealed class ForgeAsyncExchangesTests : IDisposable
         private async Task<Received> Serve(int status, string contentType, string body)
         {
             var context = await listener.GetContextAsync();
-            var seen = new Received(context.Request.RawUrl ?? string.Empty, context.Request.Headers["Authorization"]);
+            using var reader = new StreamReader(context.Request.InputStream, Encoding.UTF8);
+            var seen = new Received(context.Request.HttpMethod, context.Request.RawUrl ?? string.Empty, context.Request.Headers["Authorization"], await reader.ReadToEndAsync());
             var bytes = Encoding.UTF8.GetBytes(body);
             context.Response.StatusCode = status;
             context.Response.ContentType = contentType;
@@ -104,5 +197,5 @@ public sealed class ForgeAsyncExchangesTests : IDisposable
         }
     }
 
-    private sealed record Received(string RawUrl, string? Authorization);
+    private sealed record Received(string Method, string RawUrl, string? Authorization, string Body);
 }
