@@ -39,10 +39,10 @@ public sealed class FirstLaunchSteps
     }
 
     [Given(@"l'espace « {word} » à son premier lancement")]
-    public void FirstLaunch(string name)
+    public async Task FirstLaunch(string name)
     {
         teamSpace = new TeamSpaceId(name);
-        Assert.True(retrieve.Retrieve(teamSpace).FirstLaunch, "the team space is at its first launch");
+        Assert.True((await retrieve.RetrieveAsync(teamSpace, TestContext.Current.CancellationToken)).FirstLaunch, "the team space is at its first launch");
     }
 
     [Given(@"la branche « {word} » du dépôt GitHub « {word} » contient « {word} », « {word} », « {word} » et « {word} »")]
@@ -52,22 +52,22 @@ public sealed class FirstLaunchSteps
     }
 
     [When(@"Nadia renseigne les contrats « {word} » du dépôt « {word} » et la livraison « {word} »")]
-    public void FillsContractsAndDelivery(string pattern, string repository, string delivery)
+    public async Task FillsContractsAndDelivery(string pattern, string repository, string delivery)
     {
         found = find.Find(new FindRepositoryContractsQuery(teamSpace!, Branch(repository, Main), new ContractFilePattern(pattern)));
-        Finish(repository, pattern, delivery);
+        await Finish(repository, pattern, delivery);
     }
 
     [When(@"Nadia termine le premier lancement en ignorant l'étape Microcks")]
-    public void FinishesWithoutMicrocks()
+    public async Task FinishesWithoutMicrocks()
     {
-        Finish(Repository, Pattern, "pull-requests");
+        await Finish(Repository, Pattern, "pull-requests");
     }
 
     [When(@"Nadia termine le premier lancement avec la livraison « {word} » et l'IA « aucune »")]
-    public void FinishesWithDeliveryAndNoAi(string delivery)
+    public async Task FinishesWithDeliveryAndNoAi(string delivery)
     {
-        Finish(Repository, Pattern, delivery);
+        await Finish(Repository, Pattern, delivery);
     }
 
     [Then(@"{int} contrats sont trouvés dans « {word} »")]
@@ -79,9 +79,9 @@ public sealed class FirstLaunchSteps
     }
 
     [Then(@"l'espace « {word} » est opérationnel, sans premier lancement à refaire")]
-    public void Operational(string name)
+    public async Task Operational(string name)
     {
-        var overview = Overview(name);
+        var overview = await Overview(name);
         Assert.Equal([$"{name} nadia {Repository}"], bindings.Journaled());
         Assert.False(overview.FirstLaunch);
         Assert.Equal(Repository, overview.Repository);
@@ -90,44 +90,44 @@ public sealed class FirstLaunchSteps
     }
 
     [Then(@"le bandeau « Working without Microcks » est indiqué pour l'espace « {word} »")]
-    public void WithoutMicrocks(string name)
+    public async Task WithoutMicrocks(string name)
     {
-        var overview = Overview(name);
+        var overview = await Overview(name);
         Assert.False(overview.FirstLaunch);
         Assert.True(overview.WithoutMicrocks, "the space works without Microcks");
     }
 
     [Then(@"aucune installation d'application GitHub n'est demandée pour l'espace « {word} »")]
-    public void NoGitHubApp(string name)
+    public async Task NoGitHubApp(string name)
     {
-        var overview = Overview(name);
+        var overview = await Overview(name);
         Assert.Equal("zip", overview.Delivery);
         Assert.False(overview.GitHubAppRequired, "ZIP only asks for no GitHub App");
     }
 
     [Then(@"l'accueil de l'espace « {word} » n'annonce ni le bandeau « Working without Microcks » ni d'application GitHub à installer")]
-    public void NothingAnnouncedBeforeAnyChoice(string name)
+    public async Task NothingAnnouncedBeforeAnyChoice(string name)
     {
-        var overview = Overview(name);
+        var overview = await Overview(name);
         Assert.Equal((true, (string?)null, false, false), (overview.FirstLaunch, overview.Delivery, overview.WithoutMicrocks, overview.GitHubAppRequired));
     }
 
     [Then(@"l'espace « {word} » génère sans IA")]
-    public void GeneratesWithoutAi(string name)
+    public async Task GeneratesWithoutAi(string name)
     {
-        Assert.Equal("none", Overview(name).Ai);
+        Assert.Equal("none", (await Overview(name)).Ai);
     }
 
     private static RepositoryBranch Branch(string repository, string branch) =>
         new(new RepositoryName(Forge.GitHub, repository), new BranchName(branch));
 
-    private void Finish(string repository, string pattern, string delivery)
+    private async Task Finish(string repository, string pattern, string delivery)
     {
         var setup = new TeamSetup(
             new ContractSource(new RepositoryName(Forge.GitHub, repository), new ContractFilePattern(pattern)),
             new DeliveryPlan(DeliveryChannel.Named(delivery), null));
-        setUp.SetUp(new SetUpTeamSpaceCommand(teamSpace!, new SetupAuthor("nadia"), setup));
+        await setUp.SetUpAsync(new SetUpTeamSpaceCommand(teamSpace!, new SetupAuthor("nadia"), setup), TestContext.Current.CancellationToken);
     }
 
-    private SetupOverviewViewModel Overview(string name) => retrieve.Retrieve(new TeamSpaceId(name));
+    private Task<SetupOverviewViewModel> Overview(string name) => retrieve.RetrieveAsync(new TeamSpaceId(name), TestContext.Current.CancellationToken);
 }
