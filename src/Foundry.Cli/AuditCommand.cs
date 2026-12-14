@@ -20,7 +20,7 @@ internal sealed class AuditCommand(TextWriter output, CliEnvironment environment
     /// <summary>The words of this command, in the person's language.</summary>
     public MessageBundle Messages => MessageBundle.ForCommandLine(environment.Language(scan.Value(model.AuditLanguage)));
 
-    public int Run()
+    public int Run(CancellationToken cancellation)
     {
         var contract = scan.Value(model.Contract)!;
         var sarif = scan.Value(model.Sarif);

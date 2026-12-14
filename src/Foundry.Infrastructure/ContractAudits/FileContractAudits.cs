@@ -41,11 +41,17 @@ public sealed class FileContractAudits : IContractAuditsGateway
         ArgumentNullException.ThrowIfNull(audited);
         var file = FileOf(teamSpaceId);
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        lock (StoreFiles.InProcess(file))
+        var gate = StoreFiles.InProcess(file);
+        gate.Wait();
+        try
         {
             using var exclusive = StoreFiles.Open(Path.Combine(Path.GetDirectoryName(file)!, LockName), FileMode.OpenOrCreate, FileAccess.Write, FileShare.None);
             var next = Replaced(Read(file), source, readFrom, audited);
             StoreFiles.Replace(file, JsonSerializer.SerializeToUtf8Bytes(StoredAudits.Of(next), StoredAuditsJson.Default.StoredAudits));
+        }
+        finally
+        {
+            gate.Release();
         }
     }
 
@@ -53,9 +59,15 @@ public sealed class FileContractAudits : IContractAuditsGateway
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
         var file = FileOf(teamSpaceId);
-        lock (StoreFiles.InProcess(file))
+        var gate = StoreFiles.InProcess(file);
+        gate.Wait();
+        try
         {
             return Read(file);
+        }
+        finally
+        {
+            gate.Release();
         }
     }
 

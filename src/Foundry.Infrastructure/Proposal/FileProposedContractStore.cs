@@ -88,7 +88,9 @@ public sealed class FileProposedContractStore : IProposedContractRepository, IPr
 
         RefuseLinks(document);
         Directory.CreateDirectory(Path.GetDirectoryName(document)!);
-        lock (StoreFiles.InProcess(document))
+        var gate = StoreFiles.InProcess(document);
+        gate.Wait();
+        try
         {
             using var exclusive = StoreFiles.Open(document + ".lock", FileMode.OpenOrCreate, FileAccess.Write, FileShare.None, patience);
             if (Replaces(contract, Read(document)))
@@ -96,6 +98,10 @@ public sealed class FileProposedContractStore : IProposedContractRepository, IPr
                 StoreFiles.Replace(document, written);
                 LoadedFrom.AddOrUpdate(contract, Digest(written));
             }
+        }
+        finally
+        {
+            gate.Release();
         }
     }
 

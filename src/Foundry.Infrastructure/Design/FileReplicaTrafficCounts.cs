@@ -69,10 +69,16 @@ public sealed class FileReplicaTrafficCounts : IReplicaTrafficCountsRepository
         var (teamSpaceId, stored) = StoredReplicaCounts.Of(counts);
         var file = FileOf(teamSpaceId, stored.Replica);
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        lock (StoreFiles.InProcess(file))
+        var gate = StoreFiles.InProcess(file);
+        gate.Wait();
+        try
         {
             StoreFiles.RefuseLinks(file);
             StoreFiles.Replace(file, JsonSerializer.SerializeToUtf8Bytes(stored, StoredReplicaCountsJson.Default.StoredReplicaCounts));
+        }
+        finally
+        {
+            gate.Release();
         }
     }
 
@@ -81,11 +87,17 @@ public sealed class FileReplicaTrafficCounts : IReplicaTrafficCountsRepository
         ArgumentNullException.ThrowIfNull(counts);
         var (teamSpaceId, stored) = StoredReplicaCounts.Of(counts);
         var file = FileOf(teamSpaceId, stored.Replica);
-        lock (StoreFiles.InProcess(file))
+        var gate = StoreFiles.InProcess(file);
+        gate.Wait();
+        try
         {
             StoreFiles.RefuseLinks(file);
             File.Delete(file);
             kept.TryRemove(file, out _);
+        }
+        finally
+        {
+            gate.Release();
         }
     }
 

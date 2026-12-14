@@ -1,5 +1,5 @@
 // Bindings of dictionaries.feature: Claire's team space with an in-memory team folder holding her dictionaries, generating
-// through GenerateExamplesUseCase and reading the values, their origins and the proposal's notes in the review
+// through ProposeContractExamplesUseCase and reading the values, their origins and the proposal's notes in the review
 // (RetrieveProposalUseCase). The CSV and YAML files themselves are read by the infrastructure tests. Scenario names start
 // with their number (S1_…S3_).
 using Foundry.Application.TeamSpace;
@@ -31,7 +31,7 @@ public sealed class DictionariesSteps
     private readonly InMemoryTeamFolder teamFolder = new();
     private readonly InMemoryContractReader contractReader = new();
     private readonly InMemoryProposalRepository proposals = new();
-    private readonly GenerateExamplesUseCase generateExamples;
+    private readonly ProposeContractExamplesUseCase generateExamples;
     private readonly RetrieveProposalUseCase retrieveProposal;
 
     private RestContract? contract;
@@ -40,7 +40,7 @@ public sealed class DictionariesSteps
 
     public DictionariesSteps()
     {
-        generateExamples = new GenerateExamplesUseCase(
+        generateExamples = ContractExampleProposals.Of(
             new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             contractReader,
             new DisplayNameApiExamplesWriter(),
@@ -142,7 +142,7 @@ public sealed class DictionariesSteps
 
     private ProposalReviewViewModel Generate(string proposalId)
     {
-        generateExamples.Generate(new GenerateExamplesCommand(proposalId, ClaireTeam, DictionaryContracts.Document(contract!)));
+        generateExamples.Handle(new GenerateExamplesCommand(proposalId, ClaireTeam, DictionaryContracts.Document(contract!)));
         return retrieveProposal.Handle(new RetrieveProposalQuery(new ProposalId(proposalId), ClaireTeam));
     }
 

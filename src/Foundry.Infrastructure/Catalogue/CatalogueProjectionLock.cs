@@ -39,7 +39,7 @@ public sealed class CatalogueProjectionLock
         }
 
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        return InProcess(StoreFiles.InProcess(file), () => RunUnderFileLock(file, pass));
+        return TryInGate(StoreFiles.InProcess(file), () => RunUnderFileLock(file, pass));
     }
 
     private static bool InProcess(Lock held, Action pass) => InProcess(held, () =>
@@ -62,6 +62,23 @@ public sealed class CatalogueProjectionLock
         finally
         {
             held.Exit();
+        }
+    }
+
+    private static bool TryInGate(SemaphoreSlim gate, Func<bool> pass)
+    {
+        if (!gate.Wait(0))
+        {
+            return false;
+        }
+
+        try
+        {
+            return pass();
+        }
+        finally
+        {
+            gate.Release();
         }
     }
 

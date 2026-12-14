@@ -1,0 +1,7 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- The contract is named IDomainEventHandler<TEvent> (AGENTS.md section 6); CA1711 reads its suffix as a Windows Forms convention. -->
+    <NoWarn>$(NoWarn);CA1711</NoWarn>
+  </PropertyGroup>
+  <!-- The language of the domain events and their publisher port: no package and no project reference (AGENTS.md section 6). -->
+</Project>

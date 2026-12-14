@@ -50,11 +50,17 @@ public sealed class FileCatalogueStore : ICatalogueStoreGateway
     {
         ArgumentNullException.ThrowIfNull(catalogue);
         Directory.CreateDirectory(Path.GetDirectoryName(file)!);
-        lock (StoreFiles.InProcess(file))
+        var gate = StoreFiles.InProcess(file);
+        gate.Wait();
+        try
         {
             StoreFiles.RefuseLinks(file);
             StoreFiles.Replace(file, JsonSerializer.SerializeToUtf8Bytes(StoredCatalogue.Of(catalogue), StoredCatalogueJson.Default.StoredCatalogue));
             kept = null;
+        }
+        finally
+        {
+            gate.Release();
         }
     }
 
@@ -79,10 +85,16 @@ public sealed class FileCatalogueStore : ICatalogueStoreGateway
     /// </summary>
     private InternalCatalogue? ReadAgain()
     {
-        lock (StoreFiles.InProcess(file))
+        var gate = StoreFiles.InProcess(file);
+        gate.Wait();
+        try
         {
             StoreFiles.RefuseLinks(file);
             return Kept() ?? ReadAndKeep();
+        }
+        finally
+        {
+            gate.Release();
         }
     }
 

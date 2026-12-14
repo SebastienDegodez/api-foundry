@@ -15,10 +15,10 @@ namespace Foundry.Cli;
 internal static class FoundryCli
 {
     /// <summary>Runs one command and answers its exit code.</summary>
-    public static int Run(string[] arguments, TextWriter output, TextWriter errors, IReadOnlyDictionary<string, string> variables, string workingDirectory) =>
-        Run(arguments, output, errors, variables, workingDirectory, Version());
+    public static int Run(string[] arguments, TextWriter output, TextWriter errors, IReadOnlyDictionary<string, string> variables, string workingDirectory, CancellationToken cancellation) =>
+        Run(arguments, output, errors, variables, workingDirectory, Version(), cancellation);
 
-    public static int Run(string[] arguments, TextWriter output, TextWriter errors, IReadOnlyDictionary<string, string> variables, string workingDirectory, string version)
+    public static int Run(string[] arguments, TextWriter output, TextWriter errors, IReadOnlyDictionary<string, string> variables, string workingDirectory, string version, CancellationToken cancellation)
     {
         var environment = new CliEnvironment(variables);
         var model = new CommandModel();
@@ -44,16 +44,24 @@ internal static class FoundryCli
             errors.Write("Missing command: " + string.Join(", ", names[..^1]) + (names.Count > 1 ? " or " : string.Empty) + names[^1] + "\n" + UsageHelp.Of(Help(command, model, environment)));
             return ExitCode.Usage;
         }
-        return Execute(command, model, scan, output, errors, environment, workingDirectory);
+        return Execute(command, model, scan, output, errors, environment, workingDirectory, cancellation);
     }
 
-    private static int Execute(CommandNode command, CommandModel model, ArgumentScan scan, TextWriter output, TextWriter errors, CliEnvironment environment, string workingDirectory)
+    private static int Execute(CommandNode command, CommandModel model, ArgumentScan scan, TextWriter output, TextWriter errors, CliEnvironment environment, string workingDirectory, CancellationToken cancellation)
     {
+        if (cancellation.IsCancellationRequested)
+        {
+            return ExitCode.Interrupted;
+        }
         var files = new CommandFiles(workingDirectory);
         var run = Of(command, model, scan, output, errors, environment, files, workingDirectory);
         try
         {
-            return run.Run();
+            return run.Run(cancellation);
+        }
+        catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
+        {
+            return ExitCode.Interrupted;
         }
 #pragma warning disable CA1031 // Whatever stopped the run is told in the person's language, with its exit code.
         catch (Exception refusal)

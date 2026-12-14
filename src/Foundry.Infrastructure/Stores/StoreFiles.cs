@@ -5,7 +5,8 @@ namespace Foundry.Infrastructure.Stores;
 
 /// <summary>
 /// What the stores of <c>foundry.decisions.directory</c> share: the file of a team space (never through a link), one
-/// <see cref="Lock"/> per file in the process, the file locks other replicas honour, and instants written in
+/// <see cref="InProcess"/> gate per file in the process (shared by the synchronous and the asynchronous paths, which exclude each other),
+/// the file locks other replicas honour, and instants written in
 /// ISO-8601, UTC, the fraction only when there is one (<c>2026-12-04T10:00:00Z</c>,
 /// <c>2026-12-05T09:30:00.123Z</c>).
 /// </summary>
@@ -16,11 +17,13 @@ internal static class StoreFiles
 
     private const string InstantFormat = "yyyy-MM-dd'T'HH:mm:ss.FFFFFFF'Z'";
 
-    // One lock per file for the whole process, so that two stores on one directory serialise too.
-    private static readonly ConcurrentDictionary<string, Lock> InProcessLocks = new(StringComparer.Ordinal);
+    // One gate per file for the whole process, so that two stores on one directory serialise too. A semaphore, not a Lock:
+    // the asynchronous paths hold it across an await, which a thread-bound lock forbids. It is not reentrant: a path that
+    // holds the gate of a file never asks for it again.
+    private static readonly ConcurrentDictionary<string, SemaphoreSlim> InProcessGates = new(StringComparer.Ordinal);
 
-    /// <summary>The lock of this file in the process.</summary>
-    internal static Lock InProcess(string file) => InProcessLocks.GetOrAdd(file, _ => new Lock());
+    /// <summary>The gate of this file in the process: one holder at a time, synchronous or asynchronous.</summary>
+    internal static SemaphoreSlim InProcess(string file) => InProcessGates.GetOrAdd(file, _ => new SemaphoreSlim(1, 1));
 
     /// <summary>
     /// Opens the file with this share, waiting while another replica holds a lock that excludes it (<see cref="FileShare.None"/>
@@ -40,6 +43,27 @@ internal static class StoreFiles
             catch (IOException busy) when (busy is not FileNotFoundException and not DirectoryNotFoundException && DateTime.UtcNow < giveUp)
             {
                 Thread.Sleep(5);
+            }
+        }
+    }
+
+    /// <summary>
+    /// The asynchronous form of <see cref="Open"/>: the same share and patience, the wait for another replica is an
+    /// asynchronous delay that honours the token, and the stream reads and writes asynchronously.
+    /// </summary>
+    internal static async Task<FileStream> OpenAsync(string file, FileMode mode, FileAccess access, FileShare share, CancellationToken token, TimeSpan? patience = null)
+    {
+        RefuseLinks(file);
+        var giveUp = DateTime.UtcNow + (patience ?? LockPatience);
+        while (true)
+        {
+            try
+            {
+                return new FileStream(file, mode, access, share, bufferSize: 4096, useAsync: true);
+            }
+            catch (IOException busy) when (busy is not FileNotFoundException and not DirectoryNotFoundException && DateTime.UtcNow < giveUp)
+            {
+                await Task.Delay(5, token);
             }
         }
     }
@@ -69,6 +93,31 @@ internal static class StoreFiles
             using (var stream = new FileStream(written, FileMode.CreateNew, FileAccess.Write, FileShare.None))
             {
                 stream.Write(content);
+                stream.Flush(flushToDisk: true);
+            }
+
+            File.Move(written, file, overwrite: true);
+        }
+        finally
+        {
+            File.Delete(written);
+        }
+    }
+
+    /// <summary>
+    /// The asynchronous form of <see cref="Replace"/>: the next content is written asynchronously to the temporary file, then
+    /// moved in place. The move and the deletion have no asynchronous form in .NET; the flush to the disk keeps its
+    /// synchronous call, as <see cref="FileStream.Flush(bool)"/> is the only one that forces the content to the disk.
+    /// </summary>
+    internal static async Task ReplaceAsync(string file, byte[] content, CancellationToken token)
+    {
+        var written = file + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            await using (var stream = new FileStream(written, FileMode.CreateNew, FileAccess.Write, FileShare.None, bufferSize: 4096, useAsync: true))
+            {
+                await stream.WriteAsync(content, token);
+                await stream.FlushAsync(token);
                 stream.Flush(flushToDisk: true);
             }
 

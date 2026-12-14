@@ -1,7 +1,7 @@
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Proposals;
-// Bindings of resource-lifecycle.feature: the generation enters through GenerateExamplesUseCase with the catalogue Foundry
+// Bindings of resource-lifecycle.feature: the generation enters through ProposeContractExamplesUseCase with the catalogue Foundry
 // loads at start-up, the workflows through Test design's ScenarioWorkflowsOfDesign and the coverage through
 // ReportTransitionCoverageUseCase, wired as the composition root wires them. Order API 2.0 is in-memory, in the shapes the
 // contract reader of a generation (OrderLifecycleContract) and the workflow contracts gateway (OrderApiWorkflowContract)
@@ -120,14 +120,14 @@ public sealed partial class ResourceLifecycleSteps
     {
         Assert.True(Techniques.TryGetValue(technique, out var selected), "technique connue des scénarios : " + technique);
         teamFolder.Configure(PaymentsTeam, "4211");
-        new GenerateExamplesUseCase(
+        ContractExampleProposals.Of(
             new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             new LifecycleContractReader(lifecycle),
             new RecordingWriter(this),
             new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             AlgorithmCatalog.Of([]),
             new SeededDrawSource())
-            .Generate(new GenerateExamplesCommand(Proposal.Value, PaymentsTeam, Contract, [selected!]));
+            .Handle(new GenerateExamplesCommand(Proposal.Value, PaymentsTeam, Contract, [selected!]));
     }
 
     [Then(@"^(\d+) exemples sont produits pour « ([^»]+) », un par état :$")]

@@ -8,5 +8,6 @@ internal interface ICommandRun
     /// <summary>The words of the command: the person's language, known once the command has read its options.</summary>
     MessageBundle Messages { get; }
 
-    int Run();
+    /// <summary>Runs the command; the token is the Ctrl+C of the person, passed down to every async call of the command.</summary>
+    int Run(CancellationToken cancellation);
 }

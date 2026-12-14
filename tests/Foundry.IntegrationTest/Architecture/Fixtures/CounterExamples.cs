@@ -211,6 +211,12 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Application
         public object Use() => new GuardedUseCase();
     }
 
+    /// <summary>Counter-example: a sibling whose name starts with the guarded use case's name, and that runs it.</summary>
+    internal sealed class GuardedUseCaseHelper
+    {
+        public object Use() => new GuardedUseCase();
+    }
+
     /// <summary>Counter-example: a type that runs the guarded use case around its guard.</summary>
     internal sealed class UnguardedCaller
     {
@@ -530,6 +536,12 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.Waiting
     internal sealed class WaitingReader
     {
         public void Read() => System.Threading.Tasks.Task.CompletedTask.Wait();
+    }
+
+    /// <summary>Counter-example: a static method that waits in its source; only the compiler's <c>&lt;Main&gt;</c> wrapper is exempt.</summary>
+    internal sealed class WaitingEntry
+    {
+        public static int Run(string[] arguments) => System.Threading.Tasks.Task.FromResult(arguments.Length).GetAwaiter().GetResult();
     }
 }
 

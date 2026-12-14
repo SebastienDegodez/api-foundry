@@ -2,7 +2,7 @@ using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Design;
 // Bindings of microcks-contracts.feature: Microcks is an in-memory gateway holding the APIs a scenario imported; the scenarios
 // enter through the use cases of Test design (ListImportedApisUseCase, RetrieveImportedContractUseCase,
-// InspectContractUseCase) and GenerateExamplesUseCase. Scenario names start with their number (S1_, S2_).
+// InspectContractUseCase) and ProposeContractExamplesUseCase. Scenario names start with their number (S1_, S2_).
 using Foundry.Application.Design;
 using Foundry.Application.ImportedApis;
 using Foundry.Application.Proposal;
@@ -44,7 +44,7 @@ public sealed class MicrocksContractsSteps
     private readonly ListImportedApisUseCase listImportedApis;
     private readonly RetrieveImportedContractUseCase retrieveImportedContract;
     private readonly InspectContractUseCase inspectContract;
-    private readonly GenerateExamplesUseCase generateExamples;
+    private readonly ProposeContractExamplesUseCase generateExamples;
 
     private ContractOverviewViewModel? overview;
     private ContractDocument? chosen;
@@ -56,7 +56,7 @@ public sealed class MicrocksContractsSteps
         listImportedApis = new ListImportedApisUseCase(new OwnedApis(microcks, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())), new InMemoryContractReader()));
         retrieveImportedContract = new RetrieveImportedContractUseCase(microcks);
         inspectContract = new InspectContractUseCase(contractReader);
-        generateExamples = new GenerateExamplesUseCase(
+        generateExamples = ContractExampleProposals.Of(
             new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())),
             contractReader,
             new DisplayNameApiExamplesWriter(),
@@ -96,7 +96,7 @@ public sealed class MicrocksContractsSteps
     [Then(@"la génération part du contrat d'Order API 1.3")]
     public void TheGenerationStartsFromTheChosenContract()
     {
-        generateExamples.Generate(new GenerateExamplesCommand(Proposal, PaymentsTeam, chosen!));
+        generateExamples.Handle(new GenerateExamplesCommand(Proposal, PaymentsTeam, chosen!));
         var review = new RetrieveProposalUseCase(proposals).Handle(new RetrieveProposalQuery(new ProposalId(Proposal), PaymentsTeam));
         Assert.Equal(OrderApi, review.Subject.Api);
         Assert.Equal(OrderOperations, review.Items.Select(item => item.Key.Operation).Distinct());

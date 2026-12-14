@@ -9,10 +9,6 @@ internal static class UseCaseKnownGaps
 {
     public static readonly string[] TakingAUseCase =
     [
-        "Foundry.Application.Design.ProposeContractExamplesUseCase",
-        "Foundry.Application.Design.ProposeImportedApiExamplesUseCase",
-        "Foundry.Application.Design.ProposeRepositoryContractExamplesUseCase",
-        "Foundry.Application.Design.ProposeScenarioExamplesUseCase",
         "Foundry.Application.PipelineGeneration.RunPipelineGenerationUseCase",
         "Foundry.Application.Proposal.CorrectItemUseCase",
         "Foundry.Application.Proposal.DownloadContractLinksUseCase",
@@ -22,8 +18,6 @@ internal static class UseCaseKnownGaps
     [
         "Foundry.Application.ContractAudits.AuditContractsUseCase",
         "Foundry.Application.Design.GenerateArazzoExamplesUseCase",
-        "Foundry.Application.Design.GenerateExamplesFromScenariosUseCase",
-        "Foundry.Application.Design.GenerateExamplesUseCase",
         "Foundry.Application.PipelineGeneration.RunPipelineGenerationUseCase",
         "Foundry.Application.Proposal.AcceptAutomaticallyUseCase",
         "Foundry.Application.Proposal.CancelAutomaticAcceptanceUseCase",
@@ -48,7 +42,6 @@ internal static class UseCaseKnownGaps
     [
         "Foundry.Infrastructure.Catalogue.TestDesignImportedContracts",
         "Foundry.Infrastructure.Design.ProposalSubmissions",
-        "Foundry.Infrastructure.Design.TeamValueDiscards",
     ];
 
     /// <summary>The types of a feature that reach another feature outside its <c>Published</c> namespace (a type name: its nested types included).</summary>
@@ -77,9 +70,6 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Catalogue.ProjectApiOperationsUseCase",
         "Foundry.Application.Catalogue.ProjectCatalogueUseCase",
         "Foundry.Application.Design.CountObservedTrafficUseCase",
-        "Foundry.Application.Design.DiscardObservedValueUseCase",
-        "Foundry.Application.Design.GenerateExamplesFromScenariosUseCase",
-        "Foundry.Application.Design.GenerateExamplesUseCase",
         "Foundry.Application.Design.ProposeContractExamplesUseCase",
         "Foundry.Application.Design.ProposeImportedApiExamplesUseCase",
         "Foundry.Application.Design.ProposeRepositoryContractExamplesUseCase",

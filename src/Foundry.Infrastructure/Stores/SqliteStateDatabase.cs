@@ -59,6 +59,25 @@ public sealed class SqliteStateDatabase
     }
 
     /// <summary>
+    /// The asynchronous form of <see cref="Open"/>: the connection opens without blocking the thread, and the token stops
+    /// the wait for another writer.
+    /// </summary>
+    internal async Task<SqliteConnection> OpenAsync(CancellationToken token)
+    {
+        var connection = new SqliteConnection(connectionString);
+        try
+        {
+            await connection.OpenAsync(token).ConfigureAwait(false);
+            return connection;
+        }
+        catch
+        {
+            await connection.DisposeAsync().ConfigureAwait(false);
+            throw;
+        }
+    }
+
+    /// <summary>
     /// Runs one write of a transaction with its named parameters. Through Microsoft.Data.Sqlite itself: Dapper.AOT does
     /// not intercept an <c>Execute</c> given a transaction, and Dapper's reflection would then reach Native AOT.
     /// </summary>
@@ -75,10 +94,40 @@ public sealed class SqliteStateDatabase
         command.ExecuteNonQuery();
     }
 
+    /// <summary>
+    /// The asynchronous form of <see cref="Write"/>: the same command through <c>ExecuteNonQueryAsync</c>, the token last
+    /// among the arguments that precede the named parameters.
+    /// </summary>
+    internal static async Task WriteAsync(SqliteTransaction transaction, string sql, CancellationToken token, params (string Name, object Value)[] parameters)
+    {
+        await using var command = transaction.Connection!.CreateCommand();
+        command.Transaction = transaction;
+        command.CommandText = sql;
+        foreach (var (name, value) in parameters)
+        {
+            command.Parameters.AddWithValue(name, value);
+        }
+
+        await command.ExecuteNonQueryAsync(token).ConfigureAwait(false);
+    }
+
     /// <summary>The version the schema of the database carries; <c>none</c> without one.</summary>
     private string VersionOf()
     {
         using var connection = Open();
         return connection.QuerySingleOrDefault<string>(VersionQuery) ?? "none";
+    }
+
+    /// <summary>
+    /// The asynchronous form of the version read at start: the value of the default of <c>foundry_schema.version</c>
+    /// through <c>ExecuteScalarAsync</c>, <c>none</c> without one.
+    /// </summary>
+    internal async Task<string> VersionAsync(CancellationToken token)
+    {
+        await using var connection = await OpenAsync(token).ConfigureAwait(false);
+        await using var command = connection.CreateCommand();
+        command.CommandText = VersionQuery;
+        var value = await command.ExecuteScalarAsync(token).ConfigureAwait(false);
+        return value as string ?? "none";
     }
 }

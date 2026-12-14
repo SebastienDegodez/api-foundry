@@ -16,12 +16,28 @@ public sealed class ArchitectureTests
     [InlineData("Foundry.Infrastructure", "Foundry.Application")]
     [InlineData("Foundry.Api", "Foundry.Infrastructure")]
     [InlineData("Foundry.Cli", "Foundry.Infrastructure")]
+    [InlineData(Rules.EventsProject)]
     public void Project_references_only_its_inner_neighbour(string project, params string[] allowed)
     {
         var mismatch = Rules.ReferenceMismatch(XDocument.Load(ProjectFile(project)), allowed);
 
         Assert.True(mismatch.Length == 0, Rules.Violations(project + " references only " + string.Join(", ", allowed), mismatch));
     }
+
+    /// <summary>
+    /// The shared kernel of the domain events (<c>Foundry.SharedKernel.Events</c>) is a language with no dependency: its
+    /// interfaces, no more. Only the inner layers that publish or handle events reference it (Domain, Application and
+    /// Infrastructure); an entry point reaches it through Infrastructure only.
+    /// </summary>
+    [Fact]
+    public void Shared_kernel_events_are_referenced_by_the_inner_layers_only() =>
+        Assert.Empty(Rules.ReferrersOutside(
+            ProjectsOfTheEvents.Select(project => (project, XDocument.Load(ProjectFile(project)))),
+            Rules.EventsProject, InnerLayersOfTheEvents));
+
+    private static readonly string[] InnerLayersOfTheEvents = ["Foundry.Domain", "Foundry.Application", "Foundry.Infrastructure"];
+
+    private static readonly string[] ProjectsOfTheEvents = [.. InnerLayersOfTheEvents, "Foundry.Api", "Foundry.Cli"];
 
     // ----- Domain and Application: allow-list, then the reasons -----
 
@@ -175,16 +191,19 @@ public sealed class ArchitectureTests
         Assert.Empty(Rules.SharedUsesNoFeature(Layer.Domain, "Foundry.Domain.", "SharedKernel"));
 
     /// <summary>
-    /// The example generation checks no right itself (§11 Isolation): the <c>Propose*</c> use cases check the API
-    /// ownership or the repository owner first, so they are the only ones to run it, and no adapter or entry point
-    /// reaches it around them. The one other is <c>RunPipelineGenerationUseCase</c> (<c>foundry generate</c>, E1.6): it
-    /// checks no ownership because it runs on the local team folder of the person who runs it.
-    /// The composition root of the proposals (<c>ProposalServices</c>) builds it for them and runs nothing.
+    /// The example generations (<c>ExampleGenerations</c> and <c>ScenarioExampleGenerations</c>, statics over the sources ports) check no right themselves (§11
+    /// Isolation): the <c>Propose*</c> use cases check the API ownership or the repository owner first, so they are the
+    /// only ones to run it, and no adapter or entry point reaches it around them. The one other is
+    /// <c>RunPipelineGenerationUseCase</c> (<c>foundry generate</c>, E1.6): it checks no ownership because it runs on the
+    /// local team folder of the person who runs it. The composition root of the proposals (<c>ProposalServices</c>) builds
+    /// the ports for them and runs nothing.
     /// </summary>
     [Fact]
     public void Only_the_Propose_use_cases_run_the_example_generation() =>
         Assert.Empty(Rules.UsedOnlyBy([Layer.Application, Layer.Infrastructure, Layer.Api, Layer.Cli],
-            "Foundry.Application.Design.GenerateExamplesUseCase", Rules.GenerationEntries + @"|^Foundry\.Infrastructure\.Proposals\.ProposalServices$"));
+            "Foundry.Application.Design.ExampleGenerations", Rules.GenerationEntries)
+            .Concat(Rules.UsedOnlyBy([Layer.Application, Layer.Infrastructure, Layer.Api, Layer.Cli],
+                "Foundry.Application.Design.ScenarioExampleGenerations", Rules.GenerationEntries)));
 
     /// <summary>
     /// The catalogue answers every team (§11 Isolation, NFR-02; EP-001-S03 AC-04): no type of its use cases reaches, itself
