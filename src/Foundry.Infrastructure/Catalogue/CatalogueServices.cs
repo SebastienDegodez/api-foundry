@@ -50,7 +50,6 @@ public static class CatalogueServices
         services.TryAddSingleton<ICatalogueAudits, ContractGovernanceAudits>();
         // EP-003-S02: the versions the pull requests of the bound repositories propose, compared with the version in force.
         services.AddFoundryForges(configuration);
-        services.TryAddSingleton<PullRequestContracts>();
         services.TryAddSingleton<IdentifyContractVersionUseCase>();
         services.TryAddSingleton<RetrieveImportedContractUseCase>();
         services.TryAddSingleton<ClassifyCompatibilityUseCase>();

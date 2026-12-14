@@ -19,7 +19,7 @@ namespace Foundry.Application.Design;
 public sealed class GenerateExamplesFromScenariosUseCase(
     IGenerationSettings generationSettings,
     IContractReaderGateway contractReader,
-    ScenarioLinks scenarioLinks,
+    IScenarioLinkSources scenarioSources,
     IApiExamplesWriterGateway apiExamplesWriter,
     IProposalSubmissions submitProposal,
     IDrawSource draws)
@@ -30,7 +30,8 @@ public sealed class GenerateExamplesFromScenariosUseCase(
         var contract = contractReader.Read(command.Contract);
         var api = contract.Api;
         var dictionaries = TeamDictionaryDrafts.Dictionaries(settings, draws);
-        var coverage = scenarioLinks.Of(command.TeamSpaceId, contract, command.Features);
+        var mappings = scenarioSources.Mappings(command.TeamSpaceId);
+        var coverage = ScenarioLinker.Link([.. command.Features.SelectMany(scenarioSources.Read)], mappings, contract.OperationKeys());
         var examples = ScenarioExampleDesigner.Design(
             contract,
             coverage,

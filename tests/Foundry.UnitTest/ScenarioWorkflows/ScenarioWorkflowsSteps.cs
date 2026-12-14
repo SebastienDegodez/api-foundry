@@ -64,9 +64,9 @@ public sealed class ScenarioWorkflowsSteps
         composition = new ScenarioWorkflowComposition(new ScenarioWorkflowsOfDesign(
             new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), contractReader),
             new PreparedWorkflowContracts(orderApi.Contract),
-            new ScenarioFeatureReader(features),
+            features,
             TeamInputs.Of(PaymentsTeam, links, new InMemoryTeamFolder(), traffic, mappings),
-            new WorkflowViewBuilder(new FlatWorkflowDocuments())));
+            new FlatWorkflowDocuments()));
         preview = new PreviewScenarioWorkflowsUseCase(composition, checks, new ProposeContractLinksUseCase(sources));
         download = new DownloadScenarioWorkflowUseCase(composition, checks);
         contractDownload = new DownloadContractLinksUseCase(preview);

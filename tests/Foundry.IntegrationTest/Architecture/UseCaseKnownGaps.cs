@@ -49,8 +49,6 @@ internal static class UseCaseKnownGaps
     public static readonly string[] SharedUsingAFeature =
     [
         "Foundry.Application.Shared.Design.ReportTransitionCoverageUseCase",
-        "Foundry.Application.Shared.Design.ScenarioFeatureReader",
-        "Foundry.Application.Shared.Design.WorkflowViewBuilder",
     ];
 
     /// <summary>The adapters of Infrastructure that still depend on a use case (a type name: its nested types included). Each calls its upstream's published API instead.</summary>
@@ -129,7 +127,6 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Design.AiGapFilling",
         "Foundry.Application.Design.ContractCoverage",
         "Foundry.Application.Design.PathDecisionRecorder",
-        "Foundry.Application.Design.ScenarioLinks",
         "Foundry.Application.Design.TrafficCalls",
         "Foundry.Application.Design.TrafficCandidates",
         "Foundry.Application.Design.TrafficFlows",
@@ -143,9 +140,6 @@ internal static class UseCaseKnownGaps
         "Foundry.Application.Proposal.PullRequestMarkdown",
         "Foundry.Application.Proposal.PullRequestTrace",
         "Foundry.Application.Proposal.TeamFolderChanges",
-        "Foundry.Application.Shared.Design.PullRequestContracts",
-        "Foundry.Application.Shared.Design.ScenarioFeatureReader",
-        "Foundry.Application.Shared.Design.WorkflowViewBuilder",
     ];
 
     /// <summary>The types of the source that wait for a task (<c>Task.Wait</c>, <c>Result</c>, a <c>GetResult</c> outside an await), measured.</summary>

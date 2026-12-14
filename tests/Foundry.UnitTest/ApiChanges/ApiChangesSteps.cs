@@ -4,7 +4,7 @@ using Foundry.Infrastructure.Catalogue;
 using Foundry.Infrastructure.Design;
 // Bindings of api-changes.feature: the comparison of a proposed version at the use-case level (EP-003-S02, FR-301,
 // NFR-03). A pass of the projection (ProjectCatalogueUseCase) reads the APIs of Microcks with their owner through the real
-// API ownership rule, the pull requests open on the bound repositories through Test design's PullRequestContracts, what
+// API ownership rule, the pull requests open on the bound repositories through Test design's IRepositoryPullRequestsGateway, what
 // each proposed text is through Contract governance's IdentifyContractVersionUseCase, the text in force through
 // RetrieveImportedContractUseCase, and compares them through ClassifyCompatibilityUseCase (diff.classifier v1, the real
 // shape reader on the reference contracts of tests/Resources/reference/api-changes/). Karim reads the « Changements »
@@ -77,7 +77,7 @@ public sealed class ApiChangesSteps
                     new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)), new YamlContractOutlines(),
                         new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources)))),
                 new ProposedVersionSourcesReader(
-                    new PullRequestContracts(sources),
+                    sources,
                     new ContractGovernanceVersions(new IdentifyContractVersionUseCase(shapes)),
                     new TestDesignImportedContracts(new RetrieveImportedContractUseCase(sources)),
                     new ContractGovernanceCompatibility(new ClassifyCompatibilityUseCase(shapes))),

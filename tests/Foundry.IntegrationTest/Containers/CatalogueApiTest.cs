@@ -91,7 +91,7 @@ public sealed class CatalogueApiTest(SharedInfrastructure infrastructure) : ICla
                 new RestApiIndicators(
                     new ContractGovernanceAudits(audits),
                     new ProposedVersionSourcesReader(
-                        new PullRequestContracts(noForge),
+                        noForge,
                         new ContractGovernanceVersions(new IdentifyContractVersionUseCase(shapes)),
                         new TestDesignImportedContracts(new RetrieveImportedContractUseCase(microcksContracts)),
                         new ContractGovernanceCompatibility(new ClassifyCompatibilityUseCase(shapes))),

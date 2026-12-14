@@ -161,9 +161,9 @@ public sealed partial class ResourceLifecycleSteps
         composed = new ScenarioWorkflowComposition(new ScenarioWorkflowsOfDesign(
             new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), contractReader),
             new PreparedWorkflowContracts(orderApi.Contract),
-            new ScenarioFeatureReader(new ClaireFeatures()),
+            new ClaireFeatures(),
             TeamInputs.Of(PaymentsTeam, links, teamFolder, traffic),
-            new WorkflowViewBuilder(new FlatWorkflowDocuments())))
+            new FlatWorkflowDocuments()))
             .Scenario(PaymentsTeam, Contract, new ValueList<FeatureDocument>([]));
 
     [Then(@"^un workflow décrit le chemin « ([^»]+) » :$")]

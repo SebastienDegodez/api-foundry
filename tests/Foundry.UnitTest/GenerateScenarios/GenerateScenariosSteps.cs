@@ -45,7 +45,7 @@ public sealed class GenerateScenariosSteps
 
     public GenerateScenariosSteps()
     {
-        var scenarioLinks = new ScenarioLinks(
+        var scenarioLinks = new ScenarioLinkSourcesReader(
             new TeamGherkinMappings(new TeamSpaceMappings(new NoMappings(), new NoTeamTrafficMappings())),
             new PreparedScenarios(scenarios));
         check = new CheckScenarioFileUseCase(contractReader, scenarioLinks);
