@@ -24,14 +24,14 @@ internal static class TeamMemoryEndpoints
             await discard.HandleAsync(new DiscardLearnedValueCommand(teamSpace, input?.Field!, input?.Value!, Author(context)), lifetime.ApplicationStopping);
             return await memory.HandleAsync(new RetrieveTeamMemoryQuery(teamSpace), context.RequestAborted);
         });
-        api.MapGet("/dictionary-proposals", (HttpContext context, CallerTeamSpace caller, ListDictionaryProposalsUseCase proposals) =>
-            proposals.List(caller.Of(context)));
+        api.MapGet("/dictionary-proposals", async (HttpContext context, CallerTeamSpace caller, ListDictionaryProposalsUseCase proposals, CancellationToken cancellation) =>
+            await proposals.ListAsync(caller.Of(context), cancellation));
         api.MapPost("/dictionary-proposals/discard", async (FieldValueInput? input, HttpContext context, CallerTeamSpace caller, ListDictionaryProposalsUseCase proposals, DiscardTeamValueUseCase discard, IHostApplicationLifetime lifetime) =>
         {
             var teamSpace = caller.Of(context);
-            var proposed = proposals.Proposed(teamSpace, input?.Field, input?.Value);
+            var proposed = await proposals.ProposedAsync(teamSpace, input?.Field, input?.Value, context.RequestAborted);
             await discard.HandleAsync(new DiscardTeamValueCommand(teamSpace, proposed.Field, proposed.Value, Author(context)), lifetime.ApplicationStopping);
-            return proposals.List(teamSpace);
+            return await proposals.ListAsync(teamSpace, context.RequestAborted);
         });
         api.MapGet("/skills", (HttpContext context, CallerTeamSpace caller, ListTeamSkillsUseCase skills, CancellationToken cancellation) =>
             skills.ListAsync(caller.Of(context), cancellation));

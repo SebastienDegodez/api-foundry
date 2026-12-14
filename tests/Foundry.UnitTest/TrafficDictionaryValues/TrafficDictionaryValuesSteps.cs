@@ -90,26 +90,26 @@ public sealed class TrafficDictionaryValuesSteps
     }
 
     [When(@"^Claire ouvre les propositions de dictionnaire$")]
-    public void ClaireOpensTheDictionaryProposals() =>
-        proposals = listProposals.List(ClaireTeam);
+    public async Task ClaireOpensTheDictionaryProposals() =>
+        proposals = await listProposals.ListAsync(ClaireTeam, TestContext.Current.CancellationToken);
 
     [When(@"^un membre de « ([^»]+) » ouvre les propositions de dictionnaire$")]
-    public void AMemberOfAnotherTeamOpensTheDictionaryProposals(string teamSpace) =>
-        proposals = listProposals.List(new TeamSpaceId(teamSpace));
+    public async Task AMemberOfAnotherTeamOpensTheDictionaryProposals(string teamSpace) =>
+        proposals = await listProposals.ListAsync(new TeamSpaceId(teamSpace), TestContext.Current.CancellationToken);
 
     [When(@"^Claire accepte « ([^»]+) » de « ([^»]+) » et prévisualise la PR$")]
     public async Task ClaireAcceptsAndPreviews(string value, string field) =>
-        preview = await AttemptAsync(() => previewChange.HandleAsync(new PreviewTeamFolderChangeQuery(ClaireTeam, Accepted(ClaireTeam, field, value), Claire), TestContext.Current.CancellationToken));
+        preview = await AttemptAsync(async () => await previewChange.HandleAsync(new PreviewTeamFolderChangeQuery(ClaireTeam, await Accepted(ClaireTeam, field, value), Claire), TestContext.Current.CancellationToken));
 
     [When(@"^Claire accepte « ([^»]+) » de « ([^»]+) » et ouvre la PR sur la branche « ([^»]+) » du dépôt « ([^»]+) »$")]
     public async Task ClaireAcceptsAndOpens(string value, string field, string branch, string repository) =>
-        await AttemptAsync(() => openPullRequest.HandleAsync(new OpenTeamFolderPullRequestCommand(ClaireTeam, Accepted(ClaireTeam, field, value), Claire,
+        await AttemptAsync(async () => await openPullRequest.HandleAsync(new OpenTeamFolderPullRequestCommand(ClaireTeam, await Accepted(ClaireTeam, field, value), Claire,
             RepositoryBranch.Of(Forge.GitHub, repository, branch)), TestContext.Current.CancellationToken));
 
     [When(@"^Claire écarte la valeur du trafic « ([^»]+) » de « ([^»]+) »$")]
     public async Task ClaireDiscards(string value, string field)
     {
-        var proposed = listProposals.Proposed(ClaireTeam, field, value);
+        var proposed = await listProposals.ProposedAsync(ClaireTeam, field, value, TestContext.Current.CancellationToken);
         await discard.HandleAsync(new DiscardTeamValueCommand(ClaireTeam, proposed.Field, proposed.Value, Claire.Name), TestContext.Current.CancellationToken);
     }
 
@@ -118,9 +118,9 @@ public sealed class TrafficDictionaryValuesSteps
         Assert.Equal([new DictionaryProposalListViewModel.ProposedTrafficValue(field, value, observations, dictionary)], proposals!.Proposed);
 
     [Then(@"^aucune valeur n'est proposée au dictionnaire$")]
-    public void NoValueIsProposed()
+    public async Task NoValueIsProposed()
     {
-        var read = proposals ?? listProposals.List(ClaireTeam);
+        var read = proposals ?? await listProposals.ListAsync(ClaireTeam, TestContext.Current.CancellationToken);
         Assert.Empty(read.Proposed);
     }
 
@@ -161,8 +161,8 @@ public sealed class TrafficDictionaryValuesSteps
 
     private async Task RefusedAcceptance(TeamSpaceId teamSpaceId, string field, string value)
     {
-        await AttemptAsync(() => previewChange.HandleAsync(new PreviewTeamFolderChangeQuery(teamSpaceId, Accepted(teamSpaceId, field, value), Claire), TestContext.Current.CancellationToken));
-        await AttemptAsync(() => openPullRequest.HandleAsync(new OpenTeamFolderPullRequestCommand(teamSpaceId, Accepted(teamSpaceId, field, value), Claire,
+        await AttemptAsync(async () => await previewChange.HandleAsync(new PreviewTeamFolderChangeQuery(teamSpaceId, await Accepted(teamSpaceId, field, value), Claire), TestContext.Current.CancellationToken));
+        await AttemptAsync(async () => await openPullRequest.HandleAsync(new OpenTeamFolderPullRequestCommand(teamSpaceId, await Accepted(teamSpaceId, field, value), Claire,
             RepositoryBranch.Of(Forge.GitHub, repositories[teamSpaceId], "main")), TestContext.Current.CancellationToken));
         Assert.True(refusals.Count == 2, string.Join(", ", refusals));
         Assert.All(refusals, refusal => Assert.IsType<ObservedValueNotFoundException>(refusal));
@@ -170,9 +170,9 @@ public sealed class TrafficDictionaryValuesSteps
     }
 
     /// <summary>The edit the web page builds from the proposal of a value.</summary>
-    private DictionaryAddition Accepted(TeamSpaceId teamSpaceId, string field, string value)
+    private async Task<DictionaryAddition> Accepted(TeamSpaceId teamSpaceId, string field, string value)
     {
-        var proposed = listProposals.Proposed(teamSpaceId, field, value);
+        var proposed = await listProposals.ProposedAsync(teamSpaceId, field, value, TestContext.Current.CancellationToken);
         return new DictionaryAddition(proposed.Dictionary, proposed.Value);
     }
 

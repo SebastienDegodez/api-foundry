@@ -29,12 +29,12 @@ internal static class TrafficEndpoints
             TrafficView.Of(await summarize.SummarizeAsync(caller.Of(context), cancellation), endpoint));
         traffic.MapGet("/exchanges", async (HttpContext context, CallerTeamSpace caller, ListObservedExchangesUseCase exchanges, CancellationToken cancellation) =>
             await exchanges.ListAsync(caller.Of(context), cancellation));
-        traffic.MapGet("/bindings", (HttpContext context, CallerTeamSpace caller, BindTrafficFlowsUseCase bind) =>
-            bind.Bind(caller.Of(context)));
-        traffic.MapGet("/candidates", (HttpContext context, CallerTeamSpace caller, ListTrafficCandidatesUseCase candidates) =>
+        traffic.MapGet("/bindings", async (HttpContext context, CallerTeamSpace caller, BindTrafficFlowsUseCase bind, CancellationToken cancellation) =>
+            await bind.BindAsync(caller.Of(context), cancellation));
+        traffic.MapGet("/candidates", async (HttpContext context, CallerTeamSpace caller, ListTrafficCandidatesUseCase candidates, CancellationToken cancellation) =>
         {
             var teamSpace = caller.Of(context);
-            return TrafficCandidatesView.Of(candidates.List(teamSpace), teamSpace);
+            return TrafficCandidatesView.Of(await candidates.ListAsync(teamSpace, cancellation), teamSpace);
         });
         traffic.MapPost("/candidates", async (CandidatesRequest? request, HttpContext context, CallerTeamSpace caller, ProposeTrafficExamplesUseCase propose,
             RetrieveProposalUseCase retrieve, IHostApplicationLifetime lifetime) =>

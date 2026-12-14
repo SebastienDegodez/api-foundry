@@ -206,7 +206,7 @@ public sealed class HarImportSteps
     public async Task ApiPastryTrafficCandidatesStandFor(string method, string path, int calls)
     {
         await Importing()();
-        var pastry = listTrafficCandidates.List(PaymentsTeam).Apis.First(api => api.Api.Equals(ApiPastry));
+        var pastry = (await listTrafficCandidates.ListAsync(PaymentsTeam, TestContext.Current.CancellationToken)).Apis.First(api => api.Api.Equals(ApiPastry));
         var operation = new OperationKey(method + " " + path.Trim());
         Assert.Equal(calls, pastry.Cases.Stream()
             .Where(found => found.Candidate().Operation().Equals(operation) && found.Candidate().Technique().Text == "traffic")

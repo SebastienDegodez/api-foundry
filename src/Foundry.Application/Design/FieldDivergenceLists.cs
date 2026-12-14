@@ -27,7 +27,12 @@ internal static class FieldDivergenceLists
         var read = TeamRestContracts.Of(sources.Contracts(teamSpaceId), sources.Read);
         var table = TrafficFlows.TableOf(
             teamSpaceId, read, TrafficFlows.LabelsOf(sources.ImportedApis), sources.Mappings(teamSpaceId).Flows);
-        var observed = TrafficCalls.Assemble(read, table, exchanges, sources.Decisions(teamSpaceId));
+        return Listed(teamSpaceId, TrafficCalls.Assemble(read, table, exchanges, sources.Decisions(teamSpaceId)));
+    }
+
+    /// <summary>The divergences the team space lists from what it observed, read already.</summary>
+    internal static FieldDivergenceListViewModel Listed(TeamSpaceId teamSpaceId, TrafficCalls.Observed observed)
+    {
         var divergences = new FieldDivergences(
             teamSpaceId,
             [.. observed.Read.Contracts.Select(Contract)],

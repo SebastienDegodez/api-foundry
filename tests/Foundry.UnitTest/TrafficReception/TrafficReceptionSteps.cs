@@ -248,7 +248,7 @@ public sealed class TrafficReceptionSteps
     public async Task KarimOpensTheCandidates()
     {
         const string proposalId = "traffic-api-pastry";
-        openedCandidates = listTrafficCandidates.List(PaymentsTeam).Apis;
+        openedCandidates = (await listTrafficCandidates.ListAsync(PaymentsTeam, TestContext.Current.CancellationToken)).Apis;
         await proposeTrafficExamples.HandleAsync(new ProposeTrafficExamplesCommand(proposalId, PaymentsTeam, ApiPastry), TestContext.Current.CancellationToken);
         proposal = await retrieveProposal.HandleAsync(new RetrieveProposalQuery(new ProposalId(proposalId), PaymentsTeam), TestContext.Current.CancellationToken);
     }
@@ -293,9 +293,9 @@ public sealed class TrafficReceptionSteps
     }
 
     [When(@"^Karim tente d'ouvrir les candidats d'API Pastry 2\.0$")]
-    public void KarimTriesToOpenTheCandidates()
+    public async Task KarimTriesToOpenTheCandidates()
     {
-        openedCandidates = listTrafficCandidates.List(PaymentsTeam).Apis;
+        openedCandidates = (await listTrafficCandidates.ListAsync(PaymentsTeam, TestContext.Current.CancellationToken)).Apis;
         refusedOpening = () => proposeTrafficExamples.HandleAsync(new ProposeTrafficExamplesCommand("traffic-api-pastry", PaymentsTeam, ApiPastry), TestContext.Current.CancellationToken);
     }
 

@@ -131,13 +131,13 @@ public sealed class ContractFromTrafficSteps
         traffic.Export(OrdersTeam, service, [Read(first), Read(second), Read(third)]);
 
     [Given(@"^Karim qui confirme le motif « (\S+) »$")]
-    public void KarimConfirms(string pattern) => confirm.Handle(new ConfirmPathPatternCommand(OrdersTeam, new PathPatternId(pattern), Karim));
+    public async Task KarimConfirms(string pattern) => await confirm.HandleAsync(new ConfirmPathPatternCommand(OrdersTeam, new PathPatternId(pattern), Karim), TestContext.Current.CancellationToken);
 
     [Given(@"^Karim qui confirme les motifs « (\S+) » et « (\S+) »$")]
-    public void KarimConfirmsBoth(string first, string second)
+    public async Task KarimConfirmsBoth(string first, string second)
     {
-        KarimConfirms(first);
-        KarimConfirms(second);
+        await KarimConfirms(first);
+        await KarimConfirms(second);
     }
 
     [When(@"^Karim demande la consolidation du flux « (\S+) »$")]

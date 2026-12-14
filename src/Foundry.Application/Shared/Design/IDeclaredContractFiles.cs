@@ -11,4 +11,7 @@ namespace Foundry.Application.Shared.Design;
 public interface IDeclaredContractFiles
 {
     DeclaredContractFiles? Of(TeamSpaceId teamSpaceId);
+
+    /// <summary>Async twin of <see cref="Of"/>.</summary>
+    ValueTask<DeclaredContractFiles?> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

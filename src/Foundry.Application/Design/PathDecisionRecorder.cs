@@ -13,17 +13,19 @@ internal sealed class PathDecisionRecorder(IPathPatternSources sources, IPathDec
     /// <summary>The path decisions a team space keeps at most.</summary>
     internal const int Limit = 10_000;
 
-    internal PathPatternListViewModel Now(TeamSpaceId teamSpaceId) => PathPatternCatalogs.Listed(sources, journal, teamSpaceId);
+    internal async ValueTask<PathPatternListViewModel> NowAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        await PathReads.Of(sources, journal).ListedAsync(teamSpaceId, cancellationToken);
 
     internal static ObservedPathPattern Listed(PathPatternListViewModel now, string pattern) =>
         now.Find(pattern) ?? throw new PathPatternNotFoundException(pattern);
 
-    internal void Record(TeamSpaceId teamSpaceId, PathPatternListViewModel now, IPathDecision decision, Decider decider)
+    internal async ValueTask RecordAsync(
+        TeamSpaceId teamSpaceId, PathPatternListViewModel now, IPathDecision decision, Decider decider, CancellationToken cancellationToken)
     {
         if (now.Decisions.Count >= Limit)
         {
             throw new PathDecisionsFullException(Limit);
         }
-        journal.Record(teamSpaceId, new PathPatternDecided(decision, new PathDecisionStamp(decider, clock.GetUtcNow())));
+        await journal.RecordAsync(teamSpaceId, new PathPatternDecided(decision, new PathDecisionStamp(decider, clock.GetUtcNow())), cancellationToken);
     }
 }

@@ -17,14 +17,14 @@ public sealed class ConfirmPathPatternUseCase
         recorder = new PathDecisionRecorder(sources, journal, clock);
     }
 
-    public void Handle(ConfirmPathPatternCommand command)
+    public async Task HandleAsync(ConfirmPathPatternCommand command, CancellationToken cancellationToken)
     {
-        var now = recorder.Now(command.TeamSpaceId);
+        var now = await recorder.NowAsync(command.TeamSpaceId, cancellationToken);
         var listed = PathDecisionRecorder.Listed(now, command.Pattern.Text);
         var confirmation = PathDecisions.Confirmation(listed.Pattern, listed.Status);
         if (confirmation is not null)
         {
-            recorder.Record(command.TeamSpaceId, now, confirmation, command.Decider);
+            await recorder.RecordAsync(command.TeamSpaceId, now, confirmation, command.Decider, cancellationToken);
         }
     }
 }

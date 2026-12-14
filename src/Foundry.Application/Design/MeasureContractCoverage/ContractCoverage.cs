@@ -27,8 +27,19 @@ internal static class ContractCoverage
     internal static MeasuredCoverage Measure(
         MeasureContractCoverageQuery query, IContractCoverageSources sources, Func<ObservedPath, DecidedPattern> patterns)
     {
+        var observed = Observed(sources, query.TeamSpaceId);
+        return Measure(query, observed, sources.Window(query.TeamSpaceId), sources.QueryKeysOf, patterns);
+    }
+
+    /// <summary>The contracts measured from what was read already: the observed traffic, the window and the API keys of a contract.</summary>
+    internal static MeasuredCoverage Measure(
+        MeasureContractCoverageQuery query,
+        TrafficCalls.Observed observed,
+        ObservationWindow kept,
+        Func<ContractDocument, IReadOnlyList<string>> queryKeysOf,
+        Func<ObservedPath, DecidedPattern> patterns)
+    {
         var teamSpaceId = query.TeamSpaceId;
-        var observed = Observed(sources, teamSpaceId);
         var paths = new PathReading(observed.Decisions, patterns);
         var measured = new HashSet<ApiIdentity>();
         var admitted = observed.Read.Contracts
@@ -39,10 +50,9 @@ internal static class ContractCoverage
         var measuredApis = new List<MeasuredApi>();
         foreach (var contract in admitted.Take(ContractCoverageViewModel.MostApis))
         {
-            measuredApis.Add(MeasureContract(sources, contract, observed, paths));
+            measuredApis.Add(MeasureContract(queryKeysOf, contract, observed, paths));
         }
         ValueList<MeasuredApi> apis = [.. measuredApis];
-        var kept = sources.Window(teamSpaceId);
         return new MeasuredCoverage(kept, apis, admitted.Count - apis.Count, observed.Read.Unreached);
     }
 
@@ -56,14 +66,14 @@ internal static class ContractCoverage
     }
 
     private static MeasuredApi MeasureContract(
-        IContractCoverageSources sources, TeamRestContracts.ReadContract contract, TrafficCalls.Observed observed, PathReading paths)
+        Func<ContractDocument, IReadOnlyList<string>> queryKeysOf, TeamRestContracts.ReadContract contract, TrafficCalls.Observed observed, PathReading paths)
     {
         try
         {
             var calls = new CoverageCalls(observed.Reaching(contract.Contract.Api)
                 .Select(exchange => new CoverageCall(
                     TrafficCalls.Call(exchange.Exchange), exchange.Recorded() ? CallAttachment.Unbound : CallAttachment.Bound)));
-            var report = new TrafficCoverage(contract.Contract, new CoverageReading(paths, new HiddenParameters(Hidden(sources, contract))))
+            var report = new TrafficCoverage(contract.Contract, new CoverageReading(paths, new HiddenParameters(Hidden(queryKeysOf, contract))))
                 .Measure(calls);
             return new MeasuredApi(contract, report);
         }
@@ -74,8 +84,8 @@ internal static class ContractCoverage
     }
 
     /// <summary>The names that always carry a credential and those the contract declares as API keys.</summary>
-    private static IEnumerable<string> Hidden(IContractCoverageSources sources, TeamRestContracts.ReadContract contract) =>
-        CredentialParameters.Names().Concat(sources.QueryKeysOf(contract.Document));
+    private static IEnumerable<string> Hidden(Func<ContractDocument, IReadOnlyList<string>> queryKeysOf, TeamRestContracts.ReadContract contract) =>
+        CredentialParameters.Names().Concat(queryKeysOf(contract.Document));
 
     /// <summary>The window the traffic covers, the contracts measured (none when its measure failed) and what was not measured.</summary>
     internal sealed record MeasuredCoverage(

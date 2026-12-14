@@ -135,5 +135,21 @@ public sealed class OtlpPassDuringStopTest
             trail.Steps.Enqueue("counted");
             return inner.TeamSpaces();
         }
+
+        public ValueTask<IReadOnlyList<ObservedExchange>> ListAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            inner.ListAsync(teamSpaceId, cancellationToken);
+
+        public ValueTask<IReadOnlyList<ReceivedExchange>> ReceivedAfterAsync(
+            TeamSpaceId teamSpaceId, DateTimeOffset? lastCounted, CancellationToken cancellationToken) =>
+            inner.ReceivedAfterAsync(teamSpaceId, lastCounted, cancellationToken);
+
+        public ValueTask<DateTimeOffset> OldestKeptAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+            inner.OldestKeptAsync(teamSpaceId, cancellationToken);
+
+        public ValueTask<IReadOnlySet<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken)
+        {
+            trail.Steps.Enqueue("counted");
+            return inner.TeamSpacesAsync(cancellationToken);
+        }
     }
 }

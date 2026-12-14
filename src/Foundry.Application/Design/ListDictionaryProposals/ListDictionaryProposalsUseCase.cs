@@ -16,24 +16,25 @@ public sealed class ListDictionaryProposalsUseCase(
     ITeamDictionaries dictionaries,
     ITeamValueDiscards discards)
 {
-    public DictionaryProposalListViewModel List(TeamSpaceId teamSpaceId) =>
-        new(Proposals(teamSpaceId).Shown().Select(View).ToValueList(), DictionaryProposals.Threshold);
+    public async ValueTask<DictionaryProposalListViewModel> ListAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        new((await ProposalsAsync(teamSpaceId, cancellationToken)).Shown().Select(View).ToValueList(), DictionaryProposals.Threshold);
 
     /// <summary>
     /// The proposal of this value of this field; refused with <see cref="ObservedValueNotFoundException"/> when the team
     /// space does not propose it, a value out of bounds or of another team space included.
     /// </summary>
-    public ProposedTrafficValue Proposed(TeamSpaceId teamSpaceId, string? field, string? value) =>
-        TrafficValue.Named(field, value) is { } named && Proposals(teamSpaceId).Proposal(named) is { } proposal
+    public async ValueTask<ProposedTrafficValue> ProposedAsync(
+        TeamSpaceId teamSpaceId, string? field, string? value, CancellationToken cancellationToken) =>
+        TrafficValue.Named(field, value) is { } named && (await ProposalsAsync(teamSpaceId, cancellationToken)).Proposal(named) is { } proposal
             ? View(proposal)
             : throw new ObservedValueNotFoundException(field, value);
 
-    private DictionaryProposals Proposals(TeamSpaceId teamSpaceId)
+    private async ValueTask<DictionaryProposals> ProposalsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
-        var bodies = exchanges.List(teamSpaceId).Select(exchange => new ExchangeBodies(exchange.RequestBody, exchange.ResponseBody));
+        var bodies = (await exchanges.ListAsync(teamSpaceId, cancellationToken)).Select(exchange => new ExchangeBodies(exchange.RequestBody, exchange.ResponseBody));
         var targets = new ProposalTargets(
-            dictionaries.Of(teamSpaceId).Select(dictionary => new DictionaryFile(dictionary.Name, dictionary.Field, dictionary.Values)),
-            discards.Discarded(teamSpaceId).Select(value => TrafficValue.Named(value.Field, value.Value)).OfType<TrafficValue>());
+            (await dictionaries.OfAsync(teamSpaceId, cancellationToken)).Select(dictionary => new DictionaryFile(dictionary.Name, dictionary.Field, dictionary.Values)),
+            (await discards.DiscardedAsync(teamSpaceId, cancellationToken)).Select(value => TrafficValue.Named(value.Field, value.Value)).OfType<TrafficValue>());
         return DictionaryProposals.Of(bodies, targets);
     }
 

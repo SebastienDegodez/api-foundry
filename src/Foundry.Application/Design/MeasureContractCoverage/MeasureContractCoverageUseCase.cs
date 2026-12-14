@@ -12,12 +12,17 @@ namespace Foundry.Application.Design;
 /// </summary>
 public sealed class MeasureContractCoverageUseCase(IContractCoverageSources sources)
 {
-    public ContractCoverageViewModel Handle(MeasureContractCoverageQuery query)
+    public async ValueTask<ContractCoverageViewModel> HandleAsync(MeasureContractCoverageQuery query, CancellationToken cancellationToken)
     {
-        var patterns = new Lazy<Func<ObservedPath, DecidedPattern>>(
-            () => PathPatternCatalogs.Decided(
-                sources.Contracts, sources.Read, sources.Paths, sources.Dictionaries, sources.Decisions, query.TeamSpaceId));
-        var measured = ContractCoverage.Measure(query, sources, path => patterns.Value(path));
+        var observed = await TrafficReads.Of(sources).ObservedAsync(query.TeamSpaceId, cancellationToken);
+        var window = await sources.WindowAsync(query.TeamSpaceId, cancellationToken);
+        var patterns = new DeferredPatterns();
+        var measured = ContractCoverage.Measure(query, observed, window, sources.QueryKeysOf, patterns.Pending);
+        if (patterns.Needed)
+        {
+            await patterns.LoadAsync(PathReads.Of(sources).DecidedAsync(query.TeamSpaceId, cancellationToken));
+            measured = ContractCoverage.Measure(query, observed, window, sources.QueryKeysOf, patterns.Loaded);
+        }
         ValueList<ApiCoverage> apis = [.. measured.Apis.Select(View)];
         return new ContractCoverageViewModel(
             measured.Window.Days, measured.Window.Hours, apis, measured.ApisLeftOut, measured.Unreached);

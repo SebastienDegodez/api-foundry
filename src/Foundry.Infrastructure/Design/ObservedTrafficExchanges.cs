@@ -18,4 +18,17 @@ public sealed class ObservedTrafficExchanges(IObservedTraffic traffic) : IObserv
     public DateTimeOffset OldestKept(TeamSpaceId teamSpaceId) => traffic.OldestKept(teamSpaceId);
 
     public IReadOnlySet<TeamSpaceId> TeamSpaces() => traffic.TeamSpaces();
+
+    public ValueTask<IReadOnlyList<ObservedExchange>> ListAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        traffic.ListAsync(teamSpaceId, cancellationToken);
+
+    public ValueTask<IReadOnlyList<ReceivedExchange>> ReceivedAfterAsync(
+        TeamSpaceId teamSpaceId, DateTimeOffset? lastCounted, CancellationToken cancellationToken) =>
+        traffic.ReceivedAfterAsync(teamSpaceId, lastCounted, cancellationToken);
+
+    public ValueTask<DateTimeOffset> OldestKeptAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        traffic.OldestKeptAsync(teamSpaceId, cancellationToken);
+
+    public ValueTask<IReadOnlySet<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken) =>
+        traffic.TeamSpacesAsync(cancellationToken);
 }

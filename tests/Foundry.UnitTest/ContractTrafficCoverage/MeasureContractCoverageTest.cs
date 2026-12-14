@@ -39,18 +39,18 @@ public sealed class MeasureContractCoverageTest
     }
 
     [Fact]
-    public void A_dictionary_that_cannot_be_read_names_nothing_and_the_patterns_go_on()
+    public async Task A_dictionary_that_cannot_be_read_names_nothing_and_the_patterns_go_on()
     {
         traffic.Export(PaymentsTeam, "order-api", [new CoverageTraffic.Call("GET", "/orders/C-1042/history", null)], TimeSpan.Zero);
         var unreadable = new FixedTeamFolder(new DictionaryNotReadableException(new DictionaryName("customers.csv")));
 
-        var api = Order(Coverage(unreadable).Handle(new MeasureContractCoverageQuery(PaymentsTeam)));
+        var api = Order(await Coverage(unreadable).HandleAsync(new MeasureContractCoverageQuery(PaymentsTeam), TestContext.Current.CancellationToken));
 
         Assert.Equal(["/orders/{orderId}/history"], api.Undocumented.Select(operation => operation.Pattern));
     }
 
     [Fact]
-    public void Path_patterns_that_cannot_be_computed_count_each_undocumented_call_unread()
+    public async Task Path_patterns_that_cannot_be_computed_count_each_undocumented_call_unread()
     {
         traffic.Export(
             PaymentsTeam,
@@ -59,7 +59,7 @@ public sealed class MeasureContractCoverageTest
             TimeSpan.Zero);
         var failing = new FixedTeamFolder(new InvalidOperationException("the team folder cannot be read"));
 
-        var api = Order(Coverage(failing).Handle(new MeasureContractCoverageQuery(PaymentsTeam)));
+        var api = Order(await Coverage(failing).HandleAsync(new MeasureContractCoverageQuery(PaymentsTeam), TestContext.Current.CancellationToken));
 
         Assert.Empty(api.Undocumented);
         Assert.Equal([new OmittedView("unread-call", 2)], api.Omitted);
@@ -67,63 +67,63 @@ public sealed class MeasureContractCoverageTest
     }
 
     [Fact]
-    public void Every_call_matching_a_documented_operation_reads_no_dictionary()
+    public async Task Every_call_matching_a_documented_operation_reads_no_dictionary()
     {
         Export(Calls("GET", "/orders", 2));
         var folder = new FixedTeamFolder(new InvalidOperationException("the team folder cannot be read"));
 
-        var api = Order(Coverage(folder).Handle(new MeasureContractCoverageQuery(PaymentsTeam)));
+        var api = Order(await Coverage(folder).HandleAsync(new MeasureContractCoverageQuery(PaymentsTeam), TestContext.Current.CancellationToken));
 
         Assert.Empty(api.Undocumented);
         Assert.Equal(0, folder.ReadCount);
     }
 
     [Fact]
-    public void The_calls_counted_are_the_documented_the_implicit_and_the_undocumented_ones()
+    public async Task The_calls_counted_are_the_documented_the_implicit_and_the_undocumented_ones()
     {
         Export(Calls("GET", "/orders", 1), Calls("OPTIONS", "/orders", 2), Calls("GET", "/orders/C-1/history", 3));
 
-        Assert.Equal(6, Measured().Calls);
+        Assert.Equal(6, (await Measured()).Calls);
     }
 
     [Fact]
-    public void A_post_on_a_path_whose_get_alone_is_documented_is_undocumented_never_implicit()
+    public async Task A_post_on_a_path_whose_get_alone_is_documented_is_undocumented_never_implicit()
     {
         Export(Calls("POST", "/orders", 2));
 
-        var api = Measured();
+        var api = await Measured();
 
         Assert.Equal(["POST /orders 2"], api.Undocumented.Select(operation => operation.Method + " " + operation.Pattern + " " + operation.Calls));
         Assert.Empty(api.Omitted);
     }
 
     [Fact]
-    public void Options_of_a_bound_flow_on_a_path_no_operation_has_is_implicit_head_is_undocumented()
+    public async Task Options_of_a_bound_flow_on_a_path_no_operation_has_is_implicit_head_is_undocumented()
     {
         Export(Calls("HEAD", "/refunds", 1), Calls("OPTIONS", "/refunds", 2));
 
-        var api = Measured();
+        var api = await Measured();
 
         Assert.Equal(["HEAD /refunds 1"], api.Undocumented.Select(operation => operation.Method + " " + operation.Pattern + " " + operation.Calls));
         Assert.Equal([new OmittedView("implicit-call", 2)], api.Omitted);
     }
 
     [Fact]
-    public void An_undocumented_operation_answers_the_status_most_of_its_calls_got_the_first_among_equals()
+    public async Task An_undocumented_operation_answers_the_status_most_of_its_calls_got_the_first_among_equals()
     {
         Export(Calls("GET", "/orders/C-1/history", 1, 201), Calls("GET", "/orders/C-1/history", 3, 404), Calls("GET", "/orders/C-1/history", 3, 409));
 
-        var history = Measured().Undocumented.Single();
+        var history = (await Measured()).Undocumented.Single();
 
         Assert.Equal(("404", 7), (history.Response, history.Calls));
     }
 
     [Fact]
-    public void A_seventeenth_distinct_status_is_never_kept_its_calls_counted()
+    public async Task A_seventeenth_distinct_status_is_never_kept_its_calls_counted()
     {
         Export([.. Enumerable.Range(200, 16).SelectMany(status => Calls("GET", "/orders/C-1/history", 1, status)), .. Calls("GET", "/orders/C-1/history", 2, 299)]);
 
-        var history = Measured().Undocumented.Single();
+        var history = (await Measured()).Undocumented.Single();
 
         Assert.Equal(("200", 18), (history.Response, history.Calls));
     }
@@ -134,7 +134,7 @@ public sealed class MeasureContractCoverageTest
     private static IEnumerable<CoverageTraffic.Call> Calls(string method, string path, int count, int status = 200) =>
         Enumerable.Repeat(new CoverageTraffic.Call(method, path, null, status), count);
 
-    private ApiCoverage Measured() => Order(Coverage(new FixedTeamFolder(null)).Handle(new MeasureContractCoverageQuery(PaymentsTeam)));
+    private async Task<ApiCoverage> Measured() => Order(await Coverage(new FixedTeamFolder(null)).HandleAsync(new MeasureContractCoverageQuery(PaymentsTeam), TestContext.Current.CancellationToken));
 
     private static ApiCoverage Order(ContractCoverageViewModel measured) => measured.Apis.Single(api => api.ApiName == "Order API");
 

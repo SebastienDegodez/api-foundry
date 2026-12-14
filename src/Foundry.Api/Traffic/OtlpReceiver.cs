@@ -436,7 +436,7 @@ internal sealed partial class OtlpReceiver(
                 return;
             }
 
-            Count();
+            await CountAsync(lifetime.Token);
             await ForgetExpiredAsync();
         }
         finally
@@ -452,7 +452,7 @@ internal sealed partial class OtlpReceiver(
         try
         {
             countedLast = true;
-            Count();
+            await CountAsync(cancellationToken);
         }
         finally
         {
@@ -461,11 +461,15 @@ internal sealed partial class OtlpReceiver(
     }
 
     /// <summary>One counting pass of this replica; a failure is logged, never thrown.</summary>
-    private void Count()
+    private async Task CountAsync(CancellationToken cancellationToken)
     {
         try
         {
-            countObservedTraffic.Handle(new CountObservedTrafficCommand(replica));
+            await countObservedTraffic.HandleAsync(new CountObservedTrafficCommand(replica), cancellationToken);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            // The receiver stops or is disposed under the pass: the pass is not reported as not counted.
         }
         catch (Exception failure)
         {

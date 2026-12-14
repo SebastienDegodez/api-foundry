@@ -4,7 +4,7 @@ namespace Foundry.Application.Shared.Design;
 
 /// <summary>
 /// Port: the contracts of a team space from its declared repository and from Microcks, under the API ownership rule (§11
-/// Isolation). Synchronous while its callers are: the adapter reads Microcks, the forge and the team folder in the same thread.
+/// Isolation). The synchronous reads stay for the callers that are still synchronous (the other contexts' use cases); the async twin serves the async use cases.
 /// </summary>
 public interface ITeamContractSources
 {
@@ -13,4 +13,7 @@ public interface ITeamContractSources
 
     /// <summary>The contract of the team's declared repository at that path, on the main branch; none when it is not read or does not answer.</summary>
     RepositoryContract? At(TeamSpaceId teamSpaceId, string path);
+
+    /// <summary>Async twin of <see cref="Of"/>: the same contracts, read without blocking.</summary>
+    ValueTask<TeamContracts> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }

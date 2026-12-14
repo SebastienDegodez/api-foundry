@@ -39,20 +39,20 @@ public sealed class DictionaryProposalUseCasesTests
     }
 
     [Fact]
-    public void Proposes_the_values_observed_at_least_twice_the_most_observed_first()
+    public async Task Proposes_the_values_observed_at_least_twice_the_most_observed_first()
     {
         Assert.Equal(new DictionaryProposalListViewModel(new ValueList<DictionaryProposalListViewModel.ProposedTrafficValue>(
-            [new("order.status", "SHIPPED", 3, "order-status.csv"), new("order.status", "DELAYED", 2, "order-status.csv")]), 2), proposals.List(Values));
-        Assert.Empty(proposals.List(Claims).Proposed);
+            [new("order.status", "SHIPPED", 3, "order-status.csv"), new("order.status", "DELAYED", 2, "order-status.csv")]), 2), (await proposals.ListAsync(Values, TestContext.Current.CancellationToken)));
+        Assert.Empty((await proposals.ListAsync(Claims, TestContext.Current.CancellationToken)).Proposed);
     }
 
     [Fact]
-    public void A_value_another_team_space_or_nobody_proposes_is_not_found_and_nothing_is_journaled()
+    public async Task A_value_another_team_space_or_nobody_proposes_is_not_found_and_nothing_is_journaled()
     {
-        Assert.Throws<ObservedValueNotFoundException>(() => proposals.Proposed(Claims, "order.status", "SHIPPED"));
-        var unnamed = Assert.Throws<ObservedValueNotFoundException>(() => proposals.Proposed(Values, null, null));
+        await Assert.ThrowsAsync<ObservedValueNotFoundException>(async () => await proposals.ProposedAsync(Claims, "order.status", "SHIPPED", TestContext.Current.CancellationToken));
+        var unnamed = await Assert.ThrowsAsync<ObservedValueNotFoundException>(async () => await proposals.ProposedAsync(Values, null, null, TestContext.Current.CancellationToken));
         Assert.Equal(((string?)null, (string?)null), (unnamed.Field, unnamed.Value));
-        var refusal = Assert.Throws<ObservedValueNotFoundException>(() => proposals.Proposed(Values, "order status", "SHIPPED"));
+        var refusal = await Assert.ThrowsAsync<ObservedValueNotFoundException>(async () => await proposals.ProposedAsync(Values, "order status", "SHIPPED", TestContext.Current.CancellationToken));
         Assert.Equal(("order status", "SHIPPED"), (refusal.Field, refusal.Value));
         Assert.Empty(journal.Memory(Claims).Discarded());
         Assert.Empty(journal.Memory(Values).Discarded());

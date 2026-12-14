@@ -10,7 +10,7 @@ public sealed class FlowBindingEdgesTests
     private readonly FlowBindingSteps flows = new();
 
     [Fact]
-    public void AFlowTwoLinesBindToTwoKnownApisIsUnmatchedWithoutNamingAnUnknownApi()
+    public async Task AFlowTwoLinesBindToTwoKnownApisIsUnmatchedWithoutNamingAnUnknownApi()
     {
         flows.TwoCommonApis();
         flows.AMappingLine("orders-svc", "Order API", "1.3");
@@ -18,21 +18,21 @@ public sealed class FlowBindingEdgesTests
 
         flows.TheCollectorExportsOnAHost(2, "/orders/C-1042", "orders-svc", "orders.preprod.local");
 
-        flows.TheUnmatchedTrafficListsTheFlow("orders-svc", "orders.preprod.local", 2);
+        await flows.TheUnmatchedTrafficListsTheFlow("orders-svc", "orders.preprod.local", 2);
     }
 
     [Fact]
-    public void ABlankLabelNamesNoCorrespondence()
+    public async Task ABlankLabelNamesNoCorrespondence()
     {
         flows.TwoCommonApis();
         flows.ALabel(" ", "Order API", "1.3");
         flows.AMappingLine("orders-svc", "Order API", "1.3");
 
-        flows.TheApiAnnouncesItsCorrespondences("Order API", "1.3", "service-name:order-api", "team-mapping:orders-svc");
+        await flows.TheApiAnnouncesItsCorrespondences("Order API", "1.3", "service-name:order-api", "team-mapping:orders-svc");
     }
 
     [Fact]
-    public void ALabelOf255CharactersBindsItsFlow()
+    public async Task ALabelOf255CharactersBindsItsFlow()
     {
         var service = new string('s', 255);
         flows.TwoCommonApis();
@@ -40,11 +40,11 @@ public sealed class FlowBindingEdgesTests
 
         flows.TheCollectorExports(1, "/orders/C-1042", service);
 
-        flows.TheFlowIsBound(service, "Order API", "1.3", "un label Microcks", 1);
+        await flows.TheFlowIsBound(service, "Order API", "1.3", "un label Microcks", 1);
     }
 
     [Fact]
-    public void ALabelOf256CharactersBindsNothingEvenWhenItReadsTheKeyOfAnObservedFlow()
+    public async Task ALabelOf256CharactersBindsNothingEvenWhenItReadsTheKeyOfAnObservedFlow()
     {
         var service = new string('s', 253) + "-x";
         flows.TwoCommonApis();
@@ -52,17 +52,17 @@ public sealed class FlowBindingEdgesTests
 
         flows.TheCollectorExports(1, "/orders/C-1042", service);
 
-        flows.NoFlowIsBound();
+        await flows.NoFlowIsBound();
     }
 
     [Fact]
-    public void WhileMicrocksIsSilentTheContractOfTheRepositoryStillBindsByName()
+    public async Task WhileMicrocksIsSilentTheContractOfTheRepositoryStillBindsByName()
     {
         flows.OrderApiInBothSources();
         flows.MicrocksStopsAnswering();
 
         flows.TheCollectorExports(1, "/orders/C-1042", "Order API");
 
-        flows.TheFlowIsBound("Order API", "Order API", "1.3", "son service.name", 1);
+        await flows.TheFlowIsBound("Order API", "Order API", "1.3", "son service.name", 1);
     }
 }

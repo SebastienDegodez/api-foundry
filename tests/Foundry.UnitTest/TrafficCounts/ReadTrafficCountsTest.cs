@@ -28,13 +28,13 @@ public sealed class ReadTrafficCountsTest
         await foundry.ReceiveRefunds(Started.AddMinutes(17), 1, refund);
         await foundry.AdvanceTo(Started.AddMinutes(30));
 
-        var refunds = foundry.RefundsShown();
+        var refunds = await foundry.RefundsShown();
 
         Assert.Equal((impact, (int?)breaking, (int?)nonBreaking), (refunds.Impact, refunds.Breaking, refunds.NonBreaking));
     }
 
     [Fact]
-    public void A_divergence_of_a_rule_this_version_does_not_know_written_by_a_later_one_is_not_shown()
+    public async Task A_divergence_of_a_rule_this_version_does_not_know_written_by_a_later_one_is_not_shown()
     {
         var foundry = Counting();
         foundry.Volume.Write(PaymentsTeam, new SummedTrafficCounts(Summed, TimeSpan.FromDays(7),
@@ -46,7 +46,7 @@ public sealed class ReadTrafficCountsTest
             ]),
         ]));
 
-        var refunds = foundry.RefundsShown();
+        var refunds = await foundry.RefundsShown();
 
         Assert.Equal((3, 0, "none"), (refunds.Calls, refunds.Divergences.Count, refunds.Impact));
     }
@@ -62,7 +62,7 @@ public sealed class ReadTrafficCountsTest
 
         Assert.Equal(
             ((int?)1, (int?)null),
-            (foundry.RefundsShown().Calls, foundry.RefundsShown(later).Calls));
+            ((await foundry.RefundsShown()).Calls, (await foundry.RefundsShown(later)).Calls));
     }
 
     [Fact]
@@ -86,7 +86,7 @@ public sealed class ReadTrafficCountsTest
             ]))]))));
 
         await foundry.Start(Summed);
-        var refunds = foundry.RefundsShown();
+        var refunds = await foundry.RefundsShown();
 
         Assert.Equal(["201 refundId", "request amount", "request paymentId"], refunds.Fields.Select(field => field.Part + " " + field.Field));
         Assert.Equal(

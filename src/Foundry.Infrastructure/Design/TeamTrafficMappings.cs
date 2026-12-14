@@ -11,4 +11,7 @@ namespace Foundry.Infrastructure.Design;
 public sealed class TeamTrafficMappings(ITeamSpaceMappings mappings) : ITrafficMappings
 {
     public MappedFlows Of(TeamSpaceId teamSpaceId) => mappings.TrafficOf(teamSpaceId);
+
+    public ValueTask<MappedFlows> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
+        mappings.TrafficOfAsync(teamSpaceId, cancellationToken);
 }

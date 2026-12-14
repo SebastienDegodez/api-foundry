@@ -65,17 +65,11 @@ internal static class TrafficFlows
     /// none Foundry knows), by the key of their service: the API as the line writes it, <c>Shop API 1.0</c>. They bind
     /// nothing; the unmatched flow says so.
     /// </summary>
-    internal static IReadOnlyDictionary<string, string> UnknownApis(
-        ITrafficDesignSources sources, TeamSpaceId teamSpaceId, CorrespondenceTable table) =>
-        UnknownApis(sources.Mappings, teamSpaceId, table);
-
-    /// <summary>The same lines, read through these mappings, given as a method group.</summary>
-    internal static IReadOnlyDictionary<string, string> UnknownApis(
-        Func<TeamSpaceId, MappedFlows> mappings, TeamSpaceId teamSpaceId, CorrespondenceTable table)
+    internal static IReadOnlyDictionary<string, string> UnknownApis(MappedFlows mapped, CorrespondenceTable table)
     {
         var known = table.Stream().Select(api => api.Api.Name.Value + " " + api.Api.Version.Value).ToHashSet(StringComparer.Ordinal);
         var unknown = new Dictionary<string, string>(StringComparer.Ordinal);
-        foreach (var flow in mappings(teamSpaceId).Flows
+        foreach (var flow in mapped.Flows
             .Where(flow => Names(flow.Service))
             .Where(flow => !known.Contains(Written(flow))))
         {
@@ -109,17 +103,36 @@ internal static class TrafficFlows
     /// <summary>Whether that value names a flow: not blank, at most <see cref="Longest"/> characters.</summary>
     private static bool Names(string value) => !string.IsNullOrWhiteSpace(value) && value.Length <= Longest;
 
+    /// <summary>The async twin of <see cref="LabelsOf"/>.</summary>
+    internal static async ValueTask<Dictionary<ApiIdentity, IReadOnlyList<string>>> LabelsOfAsync(
+        Func<CancellationToken, ValueTask<IReadOnlyList<ImportedApi>>> importedApis, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return Labels(await importedApis(cancellationToken));
+        }
+        catch (MicrocksUnavailableException)
+        {
+            return [];
+        }
+    }
+
+    private static Dictionary<ApiIdentity, IReadOnlyList<string>> Labels(IReadOnlyList<ImportedApi> imported)
+    {
+        var labels = new Dictionary<ApiIdentity, IReadOnlyList<string>>();
+        foreach (var api in imported)
+        {
+            labels.TryAdd(api.Api, api.Labels);
+        }
+        return labels;
+    }
+
     /// <summary>The Microcks labels of each API, from the APIs Microcks imported; none while Microcks does not answer.</summary>
     internal static Dictionary<ApiIdentity, IReadOnlyList<string>> LabelsOf(Func<IReadOnlyList<ImportedApi>> importedApis)
     {
         try
         {
-            var labels = new Dictionary<ApiIdentity, IReadOnlyList<string>>();
-            foreach (var imported in importedApis())
-            {
-                labels.TryAdd(imported.Api, imported.Labels);
-            }
-            return labels;
+            return Labels(importedApis());
         }
         catch (MicrocksUnavailableException)
         {

@@ -13,16 +13,43 @@ namespace Foundry.Application.Design;
 /// </summary>
 internal static class PathPatternCatalogs
 {
-    /// <summary>The listing of the team space: its journal first, then its contracts, its paths and its dictionaries.</summary>
+    /// <summary>The listing of what was read already: the contracts, the paths, the dictionaries and the decisions.</summary>
     internal static PathPatternListViewModel Listed(
-        IPathPatternSources sources, IPathDecisionJournalGateway journal, TeamSpaceId teamSpaceId)
+        TeamRestContracts.Read read,
+        IReadOnlyList<ObservedPath> paths,
+        IReadOnlyList<NamingDictionaryFile> dictionaries,
+        IReadOnlyList<PathPatternDecided> decided)
     {
-        var decided = journal.Decisions(teamSpaceId);
-        var read = TeamRestContracts.Of(sources.Contracts(teamSpaceId), sources.Read);
         var templates = ContractPathTemplates.Of(read.RestContracts());
-        var catalog = new PathPatternCatalog(templates, sources.Paths(teamSpaceId), Dictionaries(sources.Dictionaries, teamSpaceId), decided);
-        return PathPatternListViewModel.Of(catalog, read.Unreached, decided);
+        return PathPatternListViewModel.Of(new PathPatternCatalog(templates, paths, dictionaries, decided), read.Unreached, decided);
     }
+
+    /// <summary>The pattern each path takes, from what was read already.</summary>
+    internal static Func<ObservedPath, DecidedPattern> Decided(
+        TeamRestContracts.Read read,
+        IReadOnlyList<ObservedPath> paths,
+        IReadOnlyList<NamingDictionaryFile> dictionaries,
+        IReadOnlyList<PathPatternDecided> decided) =>
+        new PathPatternCatalog(ContractPathTemplates.Of(read.RestContracts()), paths, dictionaries, decided).Decided();
+
+    /// <summary>The async twin of the dictionaries read: one that cannot be read counts as none.</summary>
+    internal static async ValueTask<IReadOnlyList<NamingDictionaryFile>> DictionariesAsync(
+        Func<TeamSpaceId, CancellationToken, ValueTask<IReadOnlyList<DictionaryValues>>> dictionaries,
+        TeamSpaceId teamSpaceId,
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            return Named(await dictionaries(teamSpaceId, cancellationToken));
+        }
+        catch (Foundry.Domain.TeamContext.DictionaryNotReadableException)
+        {
+            return [];
+        }
+    }
+
+    private static IReadOnlyList<NamingDictionaryFile> Named(IReadOnlyList<DictionaryValues> dictionaries) =>
+        [.. dictionaries.Select(dictionary => new NamingDictionaryFile(dictionary.Name, new DictionaryEntries(dictionary.Field, dictionary.Values)))];
 
     /// <summary>The pattern each path of the team space takes: its paths, its contracts, its dictionaries, then its decisions.</summary>
     internal static Func<ObservedPath, DecidedPattern> Decided(
@@ -55,8 +82,7 @@ internal static class PathPatternCatalogs
     {
         try
         {
-            return [.. dictionaries(teamSpaceId).Select(dictionary =>
-                new NamingDictionaryFile(dictionary.Name, new DictionaryEntries(dictionary.Field, dictionary.Values)))];
+            return Named(dictionaries(teamSpaceId));
         }
         catch (Foundry.Domain.TeamContext.DictionaryNotReadableException)
         {
