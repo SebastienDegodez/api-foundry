@@ -22,7 +22,7 @@ Context: Catalogue. Trigger: a signed-in person types a text in the search of th
 | --- | --- | --- | --- |
 | Trigger | Query | `SearchCatalogue` (new) | `Text: text` |
 | Reads | Gateway | `ICatalogueStoreGateway.Read` | the `InternalCatalogue` of the last pass: each entry, its version and its owner, and the date of the pass |
-| Reads | Gateway | `IApiOperationsStoreGateway.Read` | per API with a contract, the `ContractDescription` of the version in force: the names of its operations and of the fields of their request |
+| Reads | Gateway | `IApiOperationsStoreGateway.Read` | per API with a contract, the `CatalogueOperationDescription` of the version in force: the names of its operations and of the fields of their request |
 | Outcome | Read Model | `CatalogueIndex` (new, in memory) | the names found (`SearchHit`: the entry of the API, the operation and the field, none for the API itself), and for each word the positions of the names that hold it |
 | Outcome | Read Model | `CatalogueSearchViewModel` (new) | `Results: list of CatalogueSearchResultViewModel` (`Kind: Api \| Operation \| Field`, `Api: ApiIdentity`, `Owner: ApiOwner`, `Operation: text?`, `Field: text?`), `Total: int` |
 
