@@ -2,7 +2,6 @@ using Foundry.Application.Design;
 using Foundry.Application.TeamSpace;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.ContractAudits;
-using Foundry.Application.Shared.Proposal;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Infrastructure.ApiExamples;
@@ -60,7 +59,7 @@ internal sealed class GenerationPipeline
     {
         var proposalId = Guid.NewGuid().ToString();
         var generated = await generate.GenerateAsync(new GenerateExamplesQuery(proposalId, folder.TeamSpace, contract, techniques), cancellationToken);
-        await submit.HandleAsync(generated.Draft.Submission, cancellationToken);
+        await submit.HandleAsync(generated.Draft.ToSubmission(), cancellationToken);
         var overview = ContractOverviewViewModel.Of(generated.Contract);
         var proposal = new ProposalId(proposalId);
         var report = await coverage.HandleAsync(new ReportOperationCoverageQuery(proposal, folder.TeamSpace, overview.Operations), cancellationToken);

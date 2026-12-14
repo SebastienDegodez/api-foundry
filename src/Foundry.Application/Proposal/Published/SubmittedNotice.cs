@@ -1,6 +1,6 @@
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.Proposal;
+namespace Foundry.Application.Proposal.Published;
 
 /// <summary>
 /// Published record: what the producer of a proposal reports about one operation instead of proposing an item, as a

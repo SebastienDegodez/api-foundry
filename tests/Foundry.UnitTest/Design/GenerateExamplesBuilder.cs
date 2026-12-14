@@ -3,7 +3,7 @@ using Foundry.Application.TeamSpace;
 using Foundry.Application.Design;
 using Foundry.Application.Shared;
 using Foundry.Application.Shared.Design;
-using Foundry.Application.Shared.Proposal;
+using Foundry.Application.Proposal;
 using Foundry.Domain.Design;
 using Foundry.Infrastructure.Design;
 using Foundry.UnitTest.AiOutputReuse;

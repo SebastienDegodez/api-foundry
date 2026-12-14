@@ -3,9 +3,9 @@
 // DownloadExamplesArchive), with an in-memory proposal store, a recording unit of work and archive writer, and the
 // scripted double of the gateway IDeliveryChecks. The real checks are proven on reference invalid files by the parsed
 // delivery checks tests and end to end by the entry point.
+using Foundry.Application.Proposal.Published;
 using System.Diagnostics.CodeAnalysis;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.UnitTest.DecisionJournal;

@@ -1,4 +1,4 @@
-namespace Foundry.Application.Shared.Proposal;
+namespace Foundry.Application.Proposal;
 
 /// <summary>
 /// Port: where a submission says that the team's rule of automatic acceptance failed after the proposal was

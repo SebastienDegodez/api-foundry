@@ -160,7 +160,7 @@ Invariants:
 
 | Use case | Kind | Namespace | Calls | PRD |
 | --- | --- | --- | --- | --- |
-| `SubmitProposal` | Command | `Foundry.Application.Shared.Proposal` (open host service) | `IProposalRepository` | E1.5, E1.10 |
+| `SubmitProposal` | Command | `Foundry.Application.Proposal` (the entry points build the command from the drafts of `Foundry.Application.Proposal.Published`) | `IProposalRepository` | E1.5, E1.10 |
 | `AcceptItem` | Command | `Foundry.Application.Proposal` | `IProposalRepository`, `IDecisionClock`, `IDecisionJournalGateway` | E1.5, E1.13 |
 | `RejectItem` | Command | `Foundry.Application.Proposal` | `IProposalRepository`, `IDecisionClock`, `IDecisionJournalGateway` | E1.13 |
 | `CorrectItem` | Command | `Foundry.Application.Proposal` | `IProposalRepository`, `IDecisionClock`, `IDecisionJournalGateway`, `ExampleEditing` (`IValueConformance`, `IExampleCorrector`) | E1.13, E5.1, E5.5 |
@@ -258,7 +258,7 @@ Event model: [Workflows from correlated traffic](../domain/event-model/traffic-w
 
 `PreviewTrafficWorkflowsUseCase` asks Test design for the workflows of the uploaded contract and the correlation chosen (`TrafficWorkflowsOf`) and runs the checks of E1.10 on each built one as a `DeliveryCandidate` (`WorkflowDelivery`, as for a scenario's), with the SHA-256 of its document. `DownloadTrafficWorkflowUseCase` composes again from the same inputs and gives the file only when the workflow of that id is built with the digest previewed (`ScenarioWorkflowOutdated` otherwise) and no check fails (`DeliveryBlocked`). Nothing is kept between the two; the links deduced from the `Location` header are proposed to the contract only from the workflows of scenarios.
 
-### Published contract `Foundry.Application.Shared.Proposal`
+### Published contract `Foundry.Application.Proposal.Published`
 
 The only part of the context other contexts call (CONTRIBUTING.md § Where code belongs, row « Contract used by another context »). Its Published Language is made of the command and records below, with plain fields and shared-kernel types (`TeamSpaceId`, `OperationKey`, `AlgorithmRef`) only. `SubmitProposal` maps them to the domain types inside this context.
 

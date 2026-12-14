@@ -2,11 +2,11 @@
 // that the Review screen and « foundry review » both call (E5.4), with an in-memory proposal store and journal, a fixed
 // clock and line-based examples files (LineExamples). « Price at minimum » is an example of PATCH /pastries/{name}, every
 // other one of GET /pastries/{name}.
+using Foundry.Application.Proposal.Published;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.UnitTest.DecisionJournal;

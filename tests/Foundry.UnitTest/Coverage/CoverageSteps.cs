@@ -2,8 +2,8 @@
 // queries the entry point chains when Claire opens the coverage, as the CLI does: RetrieveSourceContract, the contract's
 // operations, ReportOperationCoverage, ReportScenarioTraces. The contract is read by Test design's InspectContract at the
 // entry point; here the steps give its operations. Scenario names start with their number (S1_…S4_).
+using Foundry.Application.Proposal.Published;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.UnitTest.DecisionJournal;

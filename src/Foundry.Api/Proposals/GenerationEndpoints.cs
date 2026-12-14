@@ -3,7 +3,6 @@ using Foundry.Api.Shared;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Design;
-using Foundry.Application.Shared.Proposal;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
@@ -36,7 +35,7 @@ internal static class GenerationEndpoints
                 new FillExampleGapsCommand(new ProposalId(id), asking.TeamSpace, new ExampleGapSource.Upload(contract), Techniques(form), Regeneration(form)),
                 lifetime.ApplicationStopping);
             var draft = await propose.HandleAsync(new GenerateExamplesQuery(id, asking.TeamSpace, contract, Techniques(form)), context.RequestAborted);
-            await submit.HandleAsync(draft.Submission, lifetime.ApplicationStopping);
+            await submit.HandleAsync(draft.ToSubmission(), lifetime.ApplicationStopping);
             return Created(id, await ProposalEndpoints.Review(retrieve, new ProposalId(id), asking, context.RequestAborted));
         });
         proposals.MapPost("/scenarios", async (HttpContext context, CallerTeamSpace caller, RetrieveChangeableImportedContractUseCase imported,
@@ -52,7 +51,7 @@ internal static class GenerationEndpoints
             var contract = await ScenarioContracts.ToChangeAsync(form, asking.TeamSpace, imported, context.RequestAborted);
             var features = await ScenarioUploads.DocumentsAsync(form.Files.GetFiles("features"), ScenarioUploads.Paths(form), context.RequestAborted);
             var draft = await propose.HandleAsync(new GenerateExamplesFromScenariosQuery(id, asking.TeamSpace, contract, [.. features]), context.RequestAborted);
-            await proposal.Submit.HandleAsync(draft.Submission, lifetime.ApplicationStopping);
+            await proposal.Submit.HandleAsync(draft.ToSubmission(), lifetime.ApplicationStopping);
             var coverage = await trace.TraceAsync(new TraceScenariosQuery(asking.TeamSpace, contract, [.. features]), context.RequestAborted);
             return Created(id, new ScenarioProposalView(await ProposalEndpoints.Review(proposal.Retrieve, new ProposalId(id), asking, context.RequestAborted), ScenarioProposalView.ScenarioCoverageView.Of(coverage)));
         });
@@ -71,7 +70,7 @@ internal static class GenerationEndpoints
                 new FillExampleGapsCommand(new ProposalId(id), asking.TeamSpace, new ExampleGapSource.Repository(location), Techniques(form), Regeneration(form)),
                 lifetime.ApplicationStopping);
             var draft = await propose.HandleAsync(new ProposeRepositoryContractExamplesQuery(id, asking.TeamSpace, location, [.. Techniques(form)]), context.RequestAborted);
-            await submit.HandleAsync(draft.Submission, lifetime.ApplicationStopping);
+            await submit.HandleAsync(draft.ToSubmission(), lifetime.ApplicationStopping);
             return Created(id, await ProposalEndpoints.Review(retrieve, new ProposalId(id), asking, context.RequestAborted));
         });
         proposals.MapPost("/microcks", async (HttpContext context, CallerTeamSpace caller, FillExampleGapsUseCase fill, ProposeImportedApiExamplesUseCase propose, SubmitProposalUseCase submit, RetrieveProposalUseCase retrieve, IHostApplicationLifetime lifetime) =>
@@ -88,7 +87,7 @@ internal static class GenerationEndpoints
                 new FillExampleGapsCommand(new ProposalId(id), asking.TeamSpace, new ExampleGapSource.ImportedApi(api), Techniques(form), Regeneration(form)),
                 lifetime.ApplicationStopping);
             var draft = await propose.HandleAsync(new ProposeImportedApiExamplesQuery(id, asking.TeamSpace, api, [.. Techniques(form)]), context.RequestAborted);
-            await submit.HandleAsync(draft.Submission, lifetime.ApplicationStopping);
+            await submit.HandleAsync(draft.ToSubmission(), lifetime.ApplicationStopping);
             return Created(id, await ProposalEndpoints.Review(retrieve, new ProposalId(id), asking, context.RequestAborted));
         });
         return proposals;

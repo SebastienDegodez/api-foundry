@@ -1,3 +1,4 @@
+using Foundry.Application.Proposal.Published;
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Proposals;
 // Bindings of delivered-examples.feature: each pull request enters through the use cases the Review screen calls
@@ -9,7 +10,6 @@ using Foundry.Infrastructure.Proposals;
 // bindings. Scenario names start with their number (S1_, S2_).
 using System.Globalization;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;

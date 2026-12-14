@@ -1,4 +1,4 @@
-namespace Foundry.Application.Shared.Proposal;
+namespace Foundry.Application.Proposal;
 
 /// <summary>The warning a submission writes.</summary>
 public static class SubmissionLogTexts

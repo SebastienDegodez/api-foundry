@@ -1,3 +1,4 @@
+using Foundry.Application.Proposal.Published;
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.TeamContext;
@@ -11,7 +12,6 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using Foundry.Application.Proposal;
 using Foundry.UnitTest.TeamContext;
-using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;

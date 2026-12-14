@@ -2,9 +2,9 @@
 // screen does (E5.5), and a correction goes through CorrectItem; the contract's schema is the one the steps state
 // (ContractRules), the examples are line-based files (LineExamples); the team memory a correction teaches is the double
 // RecordedMemoryJournal.
+using Foundry.Application.Proposal.Published;
 using System.Diagnostics.CodeAnalysis;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Proposal;
 using Foundry.Application.TeamSpace;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;

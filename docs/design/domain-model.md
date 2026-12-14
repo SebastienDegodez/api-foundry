@@ -134,7 +134,7 @@ flowchart TB
 | Contract governance → Test design, Traffic, Divergences | Published Language, consumers conformist | OpenAPI is already a published language; translating it per context would cost without benefit. The shared model stays limited to what the domain uses. |
 | Team context → Test design, Contract governance, Divergences | Customer/Supplier | Consumers need an immutable, versioned snapshot (seed, dictionaries, rules, modes) for reproducibility (E1.7). |
 | Traffic → Test design, Divergences | Customer/Supplier | Deduplicated observed cases become candidate examples (E2.3, E2.16); observed profiles feed divergences (E2.9). |
-| Upstream contexts → Proposal and decision | Open Host Service (`Foundry.Application.Shared.Proposal`) | One entry point to human decision (E1.5, principle 1). |
+| Upstream contexts → Proposal and decision | Open Host Service (`Foundry.Application.Proposal.Published`, drafts) | One entry point to human decision (E1.5, principle 1). |
 | Proposal → Delivery | Customer/Supplier through `ProposalApproved` | A delivery exists only for an approved snapshot (E1.5, E1.10). |
 | Foundry ↔ Microcks simulation and testing | Separate Ways | Foundry serves no mock and gives no verdict (principle 7, §12); E2.10 only *proposes* to run the Microcks test. |
 | Team spaces → all | Shared Kernel (`TeamSpaceId`, `ManagedApiId`, `OperationKey`, `AlgorithmRef`) | Isolation by team (§11); everything references others by identity. |

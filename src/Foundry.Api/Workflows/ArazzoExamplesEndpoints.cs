@@ -3,7 +3,6 @@ using Foundry.Api.Security;
 using Foundry.Api.Shared;
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Proposal;
 using Foundry.Domain.Proposal;
 
 namespace Foundry.Api.Workflows;
@@ -32,7 +31,7 @@ internal static class ArazzoExamplesEndpoints
             var arazzo = await ArazzoUpload.DocumentAsync(form.Files.GetFile("arazzo"), context.RequestAborted);
             if (await generate.GenerateAsync(new GenerateArazzoExamplesQuery(id, asking.TeamSpace, contract, arazzo), context.RequestAborted) is { } draft)
             {
-                await submit.HandleAsync(draft.Submission, lifetime.ApplicationStopping);
+                await submit.HandleAsync(draft.ToSubmission(), lifetime.ApplicationStopping);
             }
 
             var examples = await read.HandleAsync(new ReadArazzoExamplesQuery(asking.TeamSpace, contract, arazzo), context.RequestAborted);

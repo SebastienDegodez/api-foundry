@@ -3,9 +3,9 @@
 // ConfiguredTeamRules double from the team folder's config.yaml held in memory); the cancellation through
 // CancelAutomaticAcceptanceUseCase, the command the Review screen calls. Every example is an example of POST /orders,
 // one line each in the proposal's file, which LineRejectionFilter edits as the YAML filter edits APIExamples.
+using Foundry.Application.Proposal.Published;
 using System.Globalization;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;

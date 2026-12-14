@@ -1,6 +1,6 @@
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.Proposal;
+namespace Foundry.Application.Proposal.Published;
 
 /// <summary>
 /// Published record: what a submitting context could not cover, the field (empty for the whole operation), the

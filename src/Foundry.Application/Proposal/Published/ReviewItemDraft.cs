@@ -1,6 +1,6 @@
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.Proposal;
+namespace Foundry.Application.Proposal.Published;
 
 /// <summary>
 /// Published record: an item submitted for a human decision, with the technique and the versioned algorithm that

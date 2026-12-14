@@ -1,7 +1,8 @@
+using Foundry.Application.Proposal.Published;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.Proposal;
+namespace Foundry.Application.Proposal;
 
 /// <summary>
 /// Handles <see cref="SubmitProposalCommand"/>: maps the published records to a new proposal whose items all await a

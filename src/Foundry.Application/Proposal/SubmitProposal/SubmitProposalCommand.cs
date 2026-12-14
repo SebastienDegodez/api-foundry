@@ -1,6 +1,7 @@
+using Foundry.Application.Proposal.Published;
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.Proposal;
+namespace Foundry.Application.Proposal;
 
 /// <summary>
 /// Command of the open host service: submit a proposal for human decision, with what the submitting context could not

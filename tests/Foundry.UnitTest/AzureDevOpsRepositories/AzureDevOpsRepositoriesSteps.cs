@@ -1,3 +1,4 @@
+using Foundry.Application.Proposal.Published;
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Proposals;
 // Bindings of azure-devops-repositories.feature: the scenarios enter through the use cases of Test design
@@ -6,7 +7,6 @@ using Foundry.Infrastructure.Proposals;
 // Scenario names start with their number (S1_…S5_).
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Proposal;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;

@@ -1,3 +1,4 @@
+using Foundry.Application.Proposal.Published;
 using Foundry.Application.TeamSpace;
 using Foundry.Infrastructure.Proposals;
 // Bindings of pull-request-from-review.feature: the scenarios enter through the use cases the Review and Preview screens
@@ -5,7 +6,6 @@ using Foundry.Infrastructure.Proposals;
 // fixed clock, the scripted double of the gateway IDeliveryChecks and an in-memory forge. Scenario names start with their
 // number (S1_, S2_).
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
 using Foundry.Domain.TeamContext;

@@ -1,4 +1,4 @@
-namespace Foundry.Application.Shared.Proposal;
+namespace Foundry.Application.Proposal.Published;
 
 /// <summary>
 /// Published record: the scenario a submitted item comes from, its reference

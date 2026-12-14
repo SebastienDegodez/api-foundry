@@ -1,6 +1,6 @@
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Shared.Proposal;
+namespace Foundry.Application.Proposal;
 
 /// <summary>
 /// Port: the team spaces whose contracts proposed from traffic a store keeps (FR-107), so that a reading of the whole
