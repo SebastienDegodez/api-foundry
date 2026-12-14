@@ -3,9 +3,9 @@ name: Mutation
 # Stryker.NET on Foundry.Domain + Foundry.Application against Foundry.UnitTest (scripts/mutation/mutation.sh).
 # Incremental from the last tested commit of main: the complete report of main is kept on the `memory` branch in
 # mutation/ (scripts/mutation/memory.sh), with the commit it was made on (sha.txt).
-# - pull request: only the mutants of the files changed since that commit (--since), gate 90 % on them; merged with the
-#   report of main (scripts/mutation/merge.py), the complete score must stay at 80 % or more: Domain + Application
-#   cannot go under 80 % without this run failing.
+# - pull request (except Dependabot): only the mutants of the files changed since that commit (--since), gate 90 % on
+#   them; merged with the report of main (scripts/mutation/merge.py), the complete score must stay at 80 % or more:
+#   Domain + Application cannot go under 80 % without this run failing.
 # - main: the same incremental run, merged and saved as the new report of main, so the next pull request starts from it
 #   (minutes, not hours).
 # - every Sunday night, or by hand: the complete run, which rebuilds the report from scratch.
@@ -120,7 +120,7 @@ jobs:
 
   incremental:
     name: Stryker.NET changed mutants (pull request)
-    if: github.event_name == 'pull_request' || github.event_name == 'push'
+    if: github.event_name == 'push' || (github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]')
     runs-on: ubuntu-latest
     timeout-minutes: 180
     permissions:
