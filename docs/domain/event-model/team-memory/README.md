@@ -33,12 +33,12 @@ timeline
 
 ## Learn a corrected value
 
-Context: Team context. Trigger: Proposal and decision, once a correction of an item is journaled and committed ([Decision journal](../decision-journal/README.md#record-a-decision)), through the open host service `Foundry.Application.Shared.TeamContext`.
+Context: Team context. Trigger: Proposal and decision, once a correction of an item is journaled and committed ([Decision journal](../decision-journal/README.md#record-a-decision)), through the published event `ProposalItemCorrected` (`Foundry.Application.Proposal.Published`, raised from the domain event `ItemCorrected`).
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |
 | Trigger | Command | `CorrectItem` (Proposal and decision) | `ProposalId`, `TeamSpaceId`, `Item`, `Reviewer`, `Correction (Path, Value)` |
-| Then | Command | `RememberCorrection` (Team context, published) | `TeamSpaceId: TeamSpaceId`, `Proposal: text`, `Path: text`, `Value: text`, `Author: text` |
+| Then | Event | `ProposalItemCorrected` (published by Proposal and decision, handled by `RememberProposalCorrectionHandler` in Team context) | `TeamSpaceId: TeamSpaceId`, `Proposal: text`, `Path: text`, `Value: text`, `Author: text` |
 | State change | Domain Event | `LearnedValueConfirmed` | `Value: LearnedValue (Field: MemoryField, Value: MemoryValue)`, `Proposal`, `Author`, `At` |
 
 A correction that teaches nothing (a credential field, a masked or secret value, an object, a path out of bounds, a value already discarded) raises no event and never refuses the correction; nor does a memory that cannot record it, which is logged.

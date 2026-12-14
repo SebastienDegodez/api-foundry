@@ -414,6 +414,12 @@ namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.Ordering.Pub
 
         public OrderView? Order { get; set; }
     }
+
+    /// <summary>Counter-example: a published type that holds the event publisher of the kernel, not the event interface.</summary>
+    internal sealed class PublisherHolder
+    {
+        public global::Foundry.SharedKernel.Events.IDomainEventPublisher? Publisher() => null;
+    }
 }
 
 namespace Foundry.IntegrationTest.Architecture.Fixtures.Application.Shipping

@@ -1,7 +1,6 @@
 using Foundry.Application.Proposal.Published;
 using Foundry.Application.Shared.Proposal;
 using Foundry.Domain.Proposal;
-using Foundry.Domain.SharedKernel;
 using Foundry.SharedKernel.Events;
 
 namespace Foundry.Application.Proposal;
@@ -24,6 +23,6 @@ public sealed class CorrectItemUseCase(IProposalRepository proposals, IUnitOfWor
         journal.Record(command.TeamSpaceId, corrected.Decision);
         unitOfWork.Commit(proposal);
         await publisher.PublishAsync(new ProposalItemCorrected(command.TeamSpaceId, command.ProposalId.Value,
-            command.Correction.Path.Text, command.Correction.Value.Text, command.Reviewer.Name), cancellationToken).ConfigureAwait(false);
+            corrected.Correction.Path.Text, corrected.Correction.Value.Text, command.Reviewer.Name), cancellationToken).ConfigureAwait(false);
     }
 }

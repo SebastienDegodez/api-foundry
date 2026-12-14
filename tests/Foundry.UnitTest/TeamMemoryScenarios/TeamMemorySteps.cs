@@ -1,10 +1,11 @@
 using Foundry.Infrastructure.TeamContext;
 using Foundry.UnitTest.TeamSpace;
 using Foundry.Infrastructure.Proposals;
-// Bindings of team-memory.feature: Claire's corrections entering Team context through its published RememberCorrection, her
-// team's memory read and discarded through the use cases of Team context, the promotion previewed and opened through those
-// of Proposal and decision (PreviewTeamFolderChange, OpenTeamFolderPullRequest) onto an in-memory forge, and a generation
-// through GenerateExamples. Scenario names start with their number (S1_, S2_).
+// Bindings of team-memory.feature: Claire's corrections entering Team context through the published event
+// ProposalItemCorrected (handled by RememberProposalCorrectionHandler), her team's memory read and discarded through the
+// use cases of Team context, the promotion previewed and opened through those of Proposal and decision
+// (PreviewTeamFolderChange, OpenTeamFolderPullRequest) onto an in-memory forge, and a generation through GenerateExamples.
+// Scenario names start with their number (S1_, S2_).
 using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Proposal.Published;

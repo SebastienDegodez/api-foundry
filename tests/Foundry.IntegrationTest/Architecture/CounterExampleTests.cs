@@ -150,12 +150,17 @@ public sealed class CounterExampleTests
     [Fact]
     public void Published_contract_rule_fails_on_an_entity_or_a_use_case_in_a_published_namespace() =>
         Assert.Equal(
-            [Fixtures + ".Application.Ordering.Published.EntityHolder", Fixtures + ".Application.Ordering.Published.ListOrdersUseCase", Fixtures + ".Application.Ordering.Published.ShippingHolder", Fixtures + ".Application.Ordering.Published.ValueObjectHolder"],
+            [Fixtures + ".Application.Ordering.Published.EntityHolder", Fixtures + ".Application.Ordering.Published.ListOrdersUseCase", Fixtures + ".Application.Ordering.Published.PublisherHolder", Fixtures + ".Application.Ordering.Published.ShippingHolder", Fixtures + ".Application.Ordering.Published.ValueObjectHolder"],
             Rules.PublishedNamespaceBreaks(Application, Fixtures + ".Application.", Fixtures + ".Domain."));
 
     [Fact]
     public void Published_contract_rule_allows_a_published_event_implementing_a_shared_kernel_event() =>
         Assert.DoesNotContain(Fixtures + ".Application.Ordering.Published.OrderPlaced",
+            Rules.PublishedNamespaceBreaks(Application, Fixtures + ".Application.", Fixtures + ".Domain."));
+
+    [Fact]
+    public void Published_contract_rule_fails_on_a_published_type_holding_the_event_publisher() =>
+        Assert.Contains(Fixtures + ".Application.Ordering.Published.PublisherHolder",
             Rules.PublishedNamespaceBreaks(Application, Fixtures + ".Application.", Fixtures + ".Domain."));
 
     [Fact]
