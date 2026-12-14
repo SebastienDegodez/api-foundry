@@ -2,7 +2,6 @@ using Foundry.Application.ContractAudits;
 using Foundry.Application.Catalogue;
 using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
-using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Catalogue;
@@ -157,7 +156,7 @@ public sealed class ApiOperationsProjectionTest
 
         public void Answer(string name, string answer) => answers[name] = answer;
 
-        public IReadOnlyList<ImportedApi> ImportedApis() => [];
+        public static IReadOnlyList<ImportedApi> ImportedApis() => [];
 
 
         public ContractDocument? ContractOf(ApiIdentity api) => answers[api.Name.Value] switch

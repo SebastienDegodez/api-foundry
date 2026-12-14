@@ -51,17 +51,6 @@ internal sealed class ReviewedContent
         return approval.Judge(key, edit, conformance);
     }
 
-    internal IReadOnlyList<ProposalItemDecided> AcceptAutomatically(AcceptanceRule rule, Func<bool> deliverable,
-        Func<ItemVerdict, ProposalItemDecided> record)
-    {
-        if (approval.IsApproved() || !deliverable())
-        {
-            return [];
-        }
-
-        return material.AcceptAutomatically(rule, record);
-    }
-
     internal bool AwaitsApproval()
     {
         return !approval.IsApproved();
@@ -151,12 +140,6 @@ internal sealed class ReviewedContent
         return material.DeliveredExamples(approval.Api(), reviewers);
     }
 
-    internal void Approve(IRejectionFilter filter, Func<PullRequestText> generated, IDeliveryChecks checks)
-    {
-        RequireNoPending();
-        approval.Approve(filter, material.Rejected(), generated, checks);
-    }
-
     internal DeliveryCandidate ApprovalCandidate(IRejectionFilter filter, Func<PullRequestText> generated)
     {
         RequireNoPending();
@@ -181,17 +164,6 @@ internal sealed class ReviewedContent
         {
             throw new ApprovalRefusedException(pending);
         }
-    }
-
-    internal ApprovedSnapshot ApprovedForDelivery(IRejectionFilter filter, Func<PullRequestText> generated,
-        IDeliveryChecks checks)
-    {
-        if (!approval.IsApproved())
-        {
-            Approve(filter, generated, checks);
-        }
-
-        return approval.ApprovedSnapshot();
     }
 
     internal DeliveryCandidate DeliveryCandidate(IRejectionFilter filter, Func<PullRequestText> generated)

@@ -11,14 +11,14 @@ public sealed class ZipArchiveWriterTests
     private readonly ZipArchiveWriter writer = new();
 
     [Fact]
-    public void TheArchiveHoldsTheFilesWithTheirPathsAndContentInOrder()
+    public async Task TheArchiveHoldsTheFilesWithTheirPathsAndContentInOrder()
     {
-        var bytes = writer.Pack(new ProposedFiles(
+        var bytes = await writer.PackAsync(new ProposedFiles(
         [
             new ProposedFile("examples/b.examples.yaml", "kind: APIExamples\nname: é à 日本\n"),
             new ProposedFile("a.arazzo.yaml", "arazzo: 1.0.0\n"),
             new ProposedFile("empty.examples.yaml", ""),
-        ]));
+        ]), TestContext.Current.CancellationToken);
 
         using var zip = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
         Assert.Equal(["examples/b.examples.yaml", "a.arazzo.yaml", "empty.examples.yaml"], zip.Entries.Select(entry => entry.FullName));
@@ -30,21 +30,21 @@ public sealed class ZipArchiveWriterTests
     {
         var files = new ProposedFiles([new ProposedFile("a.examples.yaml", "kind: APIExamples\n"), new ProposedFile("b.examples.yaml", "")]);
 
-        Assert.Equal(writer.Pack(files), await writer.PackAsync(files, TestContext.Current.CancellationToken));
+        Assert.Equal(await writer.PackAsync(files, TestContext.Current.CancellationToken), await writer.PackAsync(files, TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void TheSameFilesGiveTheSameArchive()
+    public async Task TheSameFilesGiveTheSameArchive()
     {
         var files = new ProposedFiles([new ProposedFile("a.examples.yaml", "kind: APIExamples\n")]);
 
-        Assert.Equal(writer.Pack(files), writer.Pack(files));
+        Assert.Equal(await writer.PackAsync(files, TestContext.Current.CancellationToken), await writer.PackAsync(files, TestContext.Current.CancellationToken));
     }
 
     [Fact]
-    public void AnArchiveOfNoFileIsAnEmptyArchive()
+    public async Task AnArchiveOfNoFileIsAnEmptyArchive()
     {
-        using var zip = new ZipArchive(new MemoryStream(writer.Pack(new ProposedFiles([]))), ZipArchiveMode.Read);
+        using var zip = new ZipArchive(new MemoryStream(await writer.PackAsync(new ProposedFiles([]), TestContext.Current.CancellationToken)), ZipArchiveMode.Read);
 
         Assert.Empty(zip.Entries);
     }
@@ -59,11 +59,11 @@ public sealed class ZipArchiveWriterTests
     [InlineData("./a.yaml")]
     [InlineData("examples/")]
     [InlineData("")]
-    public void APathThatCouldLeaveTheExtractionFolderIsRefusedAndNothingIsPacked(string path)
+    public async Task APathThatCouldLeaveTheExtractionFolderIsRefusedAndNothingIsPacked(string path)
     {
         var files = new ProposedFiles([new ProposedFile("fine.examples.yaml", "kind: APIExamples\n"), new ProposedFile(path, "x")]);
 
-        Assert.Throws<ArgumentException>(() => writer.Pack(files));
+        await Assert.ThrowsAsync<ArgumentException>(async () => await writer.PackAsync(files, TestContext.Current.CancellationToken));
     }
 
     private static string Content(ZipArchiveEntry entry)

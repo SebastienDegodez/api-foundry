@@ -15,7 +15,7 @@ public sealed class TeamContractAtTests
     private const string Target = "contracts/order.yaml";
 
     [Fact]
-    public void The_git_lookup_reads_only_the_declared_path_and_finds_it_past_an_unrelated_file()
+    public async Task The_git_lookup_reads_only_the_declared_path_and_finds_it_past_an_unrelated_file()
     {
         var reads = new List<string>();
         var sources = Reads(location =>
@@ -26,43 +26,45 @@ public sealed class TeamContractAtTests
                 : throw new InvalidOperationException($"{location.Path.Value} is not the contract looked up");
         });
 
-        var found = TeamContracts.At(Payments, sources, Bound(), Target);
+        var found = await TeamContracts.AtAsync(Payments, sources, Bound(), Target, TestContext.Current.CancellationToken);
 
         Assert.Equal(new RepositoryContract("openapi: 3.0.3\n", new RepositoryName(Forge.GitHub, Repository)), found);
         Assert.Equal([Target], reads);
     }
 
     [Fact]
-    public void A_path_the_team_pattern_does_not_match_is_not_read()
+    public async Task A_path_the_team_pattern_does_not_match_is_not_read()
     {
         var reads = new List<string>();
 
-        var found = TeamContracts.At(Payments, Reads(location => { reads.Add(location.Path.Value); return null; }), Bound(),
-                "docs/readme.md");
+        var found = await TeamContracts.AtAsync(
+            Payments, Reads(location => { reads.Add(location.Path.Value); return null; }), Bound(), "docs/readme.md", TestContext.Current.CancellationToken);
 
         Assert.Null(found);
         Assert.Empty(reads);
     }
 
     [Fact]
-    public void A_repository_that_does_not_answer_gives_no_contract()
+    public async Task A_repository_that_does_not_answer_gives_no_contract()
     {
-        var found = TeamContracts.At(
+        var found = await TeamContracts.AtAsync(
             Payments,
             Reads(_ => throw new RepositoryUnavailableException(Forge.GitHub)),
             Bound(),
-            Target);
+            Target,
+            TestContext.Current.CancellationToken);
 
         Assert.Null(found);
     }
 
-    private static TeamContractReads Reads(Func<ContractLocation, ContractDocument?> contractAt) => new(
-        () => throw new InvalidOperationException("the imported APIs are not read by a git lookup"),
-        _ => throw new InvalidOperationException("Microcks is not read by a git lookup"),
-        _ => new DeclaredContractFiles(new RepositoryName(Forge.GitHub, Repository), new ContractFilePattern("contracts/*.yaml")),
-        _ => throw new InvalidOperationException("the file list is not read by a git lookup"),
-        _ => throw new InvalidOperationException("the owner is not read by a git lookup"),
-        contractAt);
+    private static TeamContractAsyncReads Reads(Func<ContractLocation, ContractDocument?> contractAt) => new(
+        _ => throw new InvalidOperationException("the imported APIs are not read by a git lookup"),
+        (_, _) => throw new InvalidOperationException("Microcks is not read by a git lookup"),
+        (_, _) => ValueTask.FromResult<DeclaredContractFiles?>(
+            new DeclaredContractFiles(new RepositoryName(Forge.GitHub, Repository), new ContractFilePattern("contracts/*.yaml"))),
+        (_, _) => throw new InvalidOperationException("the file list is not read by a git lookup"),
+        (_, _) => throw new InvalidOperationException("the owner is not read by a git lookup"),
+        (location, _) => ValueTask.FromResult(contractAt(location)));
 
     private static Func<TeamSpaceId, BoundRepositories> Bound() => AdminBindings.Bindings(_ =>
         new BoundRepositories([new RepositoryScope(Forge.GitHub, Repository)])).RepositoriesOf;

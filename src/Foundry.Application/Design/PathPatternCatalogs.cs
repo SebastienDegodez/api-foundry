@@ -32,7 +32,7 @@ internal static class PathPatternCatalogs
         IReadOnlyList<PathPatternDecided> decided) =>
         new PathPatternCatalog(ContractPathTemplates.Of(read.RestContracts()), paths, dictionaries, decided).Decided();
 
-    /// <summary>The async twin of the dictionaries read: one that cannot be read counts as none.</summary>
+    /// <summary>The dictionaries of the team space, read: one that cannot be read counts as none.</summary>
     internal static async ValueTask<IReadOnlyList<NamingDictionaryFile>> DictionariesAsync(
         Func<TeamSpaceId, CancellationToken, ValueTask<IReadOnlyList<DictionaryValues>>> dictionaries,
         TeamSpaceId teamSpaceId,
@@ -50,43 +50,4 @@ internal static class PathPatternCatalogs
 
     private static IReadOnlyList<NamingDictionaryFile> Named(IReadOnlyList<DictionaryValues> dictionaries) =>
         [.. dictionaries.Select(dictionary => new NamingDictionaryFile(dictionary.Name, new DictionaryEntries(dictionary.Field, dictionary.Values)))];
-
-    /// <summary>The pattern each path of the team space takes: its paths, its contracts, its dictionaries, then its decisions.</summary>
-    internal static Func<ObservedPath, DecidedPattern> Decided(
-        IPathPatternSources sources, Func<TeamSpaceId, IReadOnlyList<PathPatternDecided>> decisions, TeamSpaceId teamSpaceId) =>
-        Decided(sources.Contracts, sources.Read, sources.Paths, sources.Dictionaries, decisions, teamSpaceId);
-
-    /// <summary>
-    /// The same pattern, read through the functions of the sources it needs, given as method groups: a port that extends
-    /// <see cref="ITrafficDesignSources"/> and serves the path patterns passes its own. The decisions are the team space's,
-    /// in the order they were kept.
-    /// </summary>
-    internal static Func<ObservedPath, DecidedPattern> Decided(
-        Func<TeamSpaceId, TeamContracts> contracts,
-        Func<ContractDocument, RestContract> read,
-        Func<TeamSpaceId, IReadOnlyList<ObservedPath>> paths,
-        Func<TeamSpaceId, IReadOnlyList<DictionaryValues>> dictionaries,
-        Func<TeamSpaceId, IReadOnlyList<PathPatternDecided>> decisions,
-        TeamSpaceId teamSpaceId)
-    {
-        var observed = paths(teamSpaceId);
-        var reading = TeamRestContracts.Of(contracts(teamSpaceId), read);
-        var templates = ContractPathTemplates.Of(reading.RestContracts());
-        var named = Dictionaries(dictionaries, teamSpaceId);
-        var decided = decisions(teamSpaceId);
-        return new PathPatternCatalog(templates, observed, named, decided).Decided();
-    }
-
-    private static IReadOnlyList<NamingDictionaryFile> Dictionaries(
-        Func<TeamSpaceId, IReadOnlyList<DictionaryValues>> dictionaries, TeamSpaceId teamSpaceId)
-    {
-        try
-        {
-            return Named(dictionaries(teamSpaceId));
-        }
-        catch (Foundry.Domain.TeamContext.DictionaryNotReadableException)
-        {
-            return [];
-        }
-    }
 }

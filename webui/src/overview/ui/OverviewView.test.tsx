@@ -47,7 +47,7 @@ const viewModel: OverviewViewModel = {
 };
 
 describe('OverviewView', () => {
-  it('writes the zones with the ids of the Svelte front', () => {
+  it('writes the zones with their ids', () => {
     const { container } = render(<OverviewView viewModel={viewModel} />);
     expect(container.querySelector('#pending-count')?.textContent).toBe('7');
     expect(container.querySelector('#to-judge-count')?.textContent).toBe('2');

@@ -49,7 +49,6 @@ public sealed class NominalExamplesSteps
             new TeamGenerationSettings(new TeamSpaceSettings(SeededTeamFolder(), new NoTeamAiChoices())),
             contractReader,
             new FixedApiExamplesWriter(),
-            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             AlgorithmCatalog.Of([]),
             new SeededDrawSource());
         inspectContract = new InspectContractUseCase(contractReader);
@@ -69,7 +68,7 @@ public sealed class NominalExamplesSteps
 
     [When("Karim génère les exemples")]
     public async Task KarimGeneratesTheExamples() =>
-        await generateExamples.HandleAsync(new GenerateExamplesCommand(ProposalName, TeamSpace, contract!), TestContext.Current.CancellationToken);
+        await generateExamples.HandleAsync(new GenerateExamplesQuery(ProposalName, TeamSpace, contract!), TestContext.Current.CancellationToken).SubmittedIn(proposals, TestContext.Current.CancellationToken);
 
     [Then("chaque opération reçoit un exemple nominal conforme à son schéma de réponse")]
     public async Task EachOperationReceivesOneNominalExample()
@@ -96,7 +95,7 @@ public sealed class NominalExamplesSteps
     {
         var rows = decisions.Rows.ToList();
         PrepareContract(contractName, [.. rows.Select(row => row["opération"])]);
-        await generateExamples.HandleAsync(new GenerateExamplesCommand(ProposalName, TeamSpace, contract!), TestContext.Current.CancellationToken);
+        await generateExamples.HandleAsync(new GenerateExamplesQuery(ProposalName, TeamSpace, contract!), TestContext.Current.CancellationToken).SubmittedIn(proposals, TestContext.Current.CancellationToken);
         foreach (var operation in rows.Where(row => row["décision"] == "acceptée").Select(row => ContractMother.Operation(row["opération"])))
         {
             await acceptItem.HandleAsync(new AcceptItemCommand(ProposalId(), TeamSpace, new ReviewItemKey(operation, new ItemName(NominalItem)), new Reviewer("Claire")), TestContext.Current.CancellationToken);

@@ -8,7 +8,6 @@ using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
 using Foundry.Application.Design;
-using Foundry.Application.PipelineGeneration;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Proposal;
@@ -73,8 +72,11 @@ public sealed partial class PipelineGenerationSteps
             written = examples;
             return writer(api, examples);
         });
-        var run = new RunPipelineGenerationUseCase(PipelineReads(contractReader, recording), proposals, new ProposalSubmissions(new SubmitProposalUseCase(proposals)), gate, new FixedArchiveWriter(), outlines);
-        var result = await run.RunAsync(new RunPipelineGenerationCommand(Proposal.Value, TeamSpace, document, []), TestContext.Current.CancellationToken);
+        var reads = PipelineReads(contractReader, recording);
+        var read = await new GeneratePipelineExamplesUseCase(reads)
+            .GenerateAsync(new GenerateExamplesQuery(Proposal.Value, TeamSpace, document), TestContext.Current.CancellationToken)
+            .SubmittedIn(proposals, TestContext.Current.CancellationToken);
+        var result = await PipelineRun.ReportAsync(proposals, gate, new FixedArchiveWriter(), outlines, Proposal.Value, TeamSpace, document, read, TestContext.Current.CancellationToken);
         verdict = result.Verdict;
         coverage = result.Coverage;
         export = result.Export;

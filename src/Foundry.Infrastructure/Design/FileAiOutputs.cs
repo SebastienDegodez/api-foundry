@@ -105,36 +105,8 @@ public sealed class FileAiOutputs : IAiOutputsGateway
     /// The exclusive lock the other replicas honour. The lock file is published whole, one byte long, by a move: nobody
     /// ever sees it empty, and an empty one (left by an older crash) or a named pipe planted in its place is told from it
     /// by its length and replaced by a move too, which never opens it (opening a pipe waits for a writer, holding the lock
-    /// of this process for ever).
+    /// of this process for ever). The wait for another replica honours the token.
     /// </summary>
-    private static FileStream HoldLock(string guard)
-    {
-        for (var attempt = 0; attempt < 3; attempt++)
-        {
-            if (!StoreFiles.IsRegularFile(guard))
-            {
-                Publish(guard, overwrite: File.Exists(guard));
-            }
-
-            try
-            {
-                return StoreFiles.Open(guard, FileMode.Open, FileAccess.Write, FileShare.None);
-            }
-            catch (FileNotFoundException)
-            {
-                // It vanished meanwhile: published again.
-            }
-        }
-
-        // The last attempt lets the failure through.
-        if (!StoreFiles.IsRegularFile(guard))
-        {
-            Publish(guard, overwrite: File.Exists(guard));
-        }
-        return StoreFiles.Open(guard, FileMode.Open, FileAccess.Write, FileShare.None);
-    }
-
-    /// <summary>The asynchronous form of <see cref="HoldLock"/>: the wait for another replica honours the token.</summary>
     private static async Task<FileStream> HoldLockAsync(string guard, CancellationToken cancellationToken)
     {
         for (var attempt = 0; attempt < 3; attempt++)
@@ -261,30 +233,6 @@ public sealed class FileAiOutputs : IAiOutputsGateway
 
     private static bool IsUnreadable(Exception unreadable) =>
         unreadable is JsonException or ArgumentException or FormatException or InvalidOperationException;
-
-    private WrittenAiOutputs Read(string file, AiProvider provider, ApiIdentity api)
-    {
-        if (!Readable(file))
-        {
-            return WrittenAiOutputs.None();
-        }
-
-        try
-        {
-            using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            return TooLarge(stream, file)
-                ? WrittenAiOutputs.None()
-                : Kept(JsonSerializer.Deserialize(stream, AiOutputsJson.Default.AiOutputsDocument), file, provider, api);
-        }
-        catch (FileNotFoundException)
-        {
-            return WrittenAiOutputs.None();
-        }
-        catch (Exception unreadable) when (IsUnreadable(unreadable))
-        {
-            return Unreadable(unreadable, file);
-        }
-    }
 
     private async ValueTask<WrittenAiOutputs> ReadAsync(string file, AiProvider provider, ApiIdentity api, CancellationToken cancellationToken)
     {

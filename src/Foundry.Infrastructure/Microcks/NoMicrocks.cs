@@ -13,10 +13,6 @@ namespace Foundry.Infrastructure.Microcks;
 /// </summary>
 public sealed class NoMicrocks : IMicrocksContractsGateway, IMicrocksServicesGateway, IMicrocksExamplesGateway
 {
-    public IReadOnlyList<ImportedApi> ImportedApis() => throw new MicrocksUnavailableException();
-
-    public ContractDocument? ContractOf(ApiIdentity api) => throw new MicrocksUnavailableException();
-
     public ValueTask<IReadOnlyList<ImportedApi>> ServedApisAsync(CancellationToken cancellationToken) =>
         ValueTask.FromException<IReadOnlyList<ImportedApi>>(new MicrocksUnavailableException());
 
@@ -34,8 +30,4 @@ public sealed class NoMicrocks : IMicrocksContractsGateway, IMicrocksServicesGat
 
     public ValueTask<MicrocksExamples> ExamplesOfAsync(ApiIdentity api, CancellationToken cancellationToken) =>
         ValueTask.FromException<MicrocksExamples>(new MicrocksUnavailableException());
-
-    public IReadOnlyList<ApiVersion> VersionsOf(ApiName api) => throw new MicrocksUnavailableException();
-
-    public MicrocksExamples ExamplesOf(ApiIdentity api) => throw new MicrocksUnavailableException();
 }

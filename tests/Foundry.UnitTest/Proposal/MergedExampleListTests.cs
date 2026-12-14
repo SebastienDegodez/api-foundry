@@ -23,32 +23,32 @@ public sealed class MergedExampleListTests
     private readonly InMemoryDeliveredExamplesJournal journal = new();
 
     [Fact]
-    public void AnExampleDeliveredAgainByALaterMergeOfAnotherTeamSpaceReadsAsThatOneDeliveredIt()
+    public async Task AnExampleDeliveredAgainByALaterMergeOfAnotherTeamSpaceReadsAsThatOneDeliveredIt()
     {
         Deliver(Claims, ("52", "remboursement-total", Person("Hugo")), (PullRequestState.Merged, "2026-12-11T10:00:00Z"));
         Deliver(Payments, ("47", "remboursement-total", Person("Inès Garnier")), (PullRequestState.Merged, "2026-12-08T16:30:00Z"));
 
-        var merged = Assert.Single(List());
+        var merged = Assert.Single(await List());
 
         Assert.Equal(("Hugo", At("2026-12-11T10:00:00Z")), (merged.ReviewedBy, merged.MergedAt));
     }
 
     [Fact]
-    public void APullRequestStillOpenOrClosedWithoutAMergeDeliversNothing()
+    public async Task APullRequestStillOpenOrClosedWithoutAMergeDeliversNothing()
     {
         Deliver(Payments, ("49", "remboursement-en-devise", Person("Inès Garnier")), null);
         Deliver(Payments, ("46", "remboursement-annule", Person("Inès Garnier")), (PullRequestState.Closed, "2026-12-09T10:00:00Z"));
         Deliver(Payments, ("47", "remboursement-total", Person("Inès Garnier")), (PullRequestState.Merged, "2026-12-08T16:30:00Z"));
 
-        Assert.Equal(["remboursement-total"], List().Select(merged => merged.Example));
+        Assert.Equal(["remboursement-total"], (await List()).Select(merged => merged.Example));
     }
 
     [Fact]
-    public void AnExampleAPersonAcceptedTellsWhoAndWhenWithTheStatusAndTheOriginsOfItsValues()
+    public async Task AnExampleAPersonAcceptedTellsWhoAndWhenWithTheStatusAndTheOriginsOfItsValues()
     {
         Deliver(Payments, ("47", "montant-superieur-au-paiement", Person("Inès Garnier")), (PullRequestState.Merged, "2026-12-08T16:30:00Z"));
 
-        var merged = Assert.Single(List());
+        var merged = Assert.Single(await List());
 
         Assert.Equal(
             (ApiIdentity.Of("acme-payments", "2.3.0"), "refunds.create", "declared-error", "422", "Inès Garnier", (DateTimeOffset?)ReviewedAt),
@@ -57,11 +57,11 @@ public sealed class MergedExampleListTests
     }
 
     [Fact]
-    public void AnExampleTheTeamRuleAcceptedTellsNoReviewerAndNoInstant()
+    public async Task AnExampleTheTeamRuleAcceptedTellsNoReviewerAndNoInstant()
     {
         Deliver(Payments, ("48", "remboursement-partiel", ExampleAcceptance.TeamRule), (PullRequestState.Merged, "2026-12-10T09:00:00Z"));
 
-        var merged = Assert.Single(List());
+        var merged = Assert.Single(await List());
 
         Assert.Equal((null, null), (merged.ReviewedBy, merged.ReviewedAt));
     }
@@ -70,7 +70,7 @@ public sealed class MergedExampleListTests
 
     private static DateTimeOffset At(string text) => DateTimeOffset.Parse(text, CultureInfo.InvariantCulture);
 
-    private IReadOnlyList<MergedExampleFact> List() => new MergedExampleList(journal).Merged();
+    private async Task<IReadOnlyList<MergedExampleFact>> List() => await new MergedExampleList(journal).MergedAsync(TestContext.Current.CancellationToken);
 
     private void Deliver(TeamSpaceId team, (string Number, string Example, ExampleAcceptance Acceptance) opened, (PullRequestState State, string At)? settled)
     {

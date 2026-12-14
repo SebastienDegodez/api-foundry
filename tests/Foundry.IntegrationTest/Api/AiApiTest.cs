@@ -90,6 +90,25 @@ public sealed class AiApiTest(AiApiTest.AiHost host) : IClassFixture<AiApiTest.A
     }
 
     [Fact]
+    public async Task A_key_file_that_holds_no_key_stops_the_start_naming_it()
+    {
+        var keyFile = Path.Combine(Path.GetTempPath(), "foundry-key-" + Guid.NewGuid().ToString("N"));
+        await File.WriteAllTextAsync(keyFile, "  \n", TestContext.Current.CancellationToken);
+        try
+        {
+            using var blank = new BlankKeyHost(keyFile);
+
+            var refused = Assert.ThrowsAny<Exception>(() => blank.CreateClient());
+
+            Assert.Contains("foundry.ai.openai.key-path", Messages(refused), StringComparison.Ordinal);
+        }
+        finally
+        {
+            File.Delete(keyFile);
+        }
+    }
+
+    [Fact]
     public void A_host_that_misses_what_a_generation_needs_stops_at_the_start()
     {
         using var incomplete = new HostWithoutGapFillingLog();
@@ -136,6 +155,17 @@ public sealed class AiApiTest(AiApiTest.AiHost host) : IClassFixture<AiApiTest.A
             ["foundry.ai.openai.url"] = "http://localhost:11434/v1",
             ["foundry.ai.openai.model"] = "llama3.1:8b",
             ["foundry.ai.openai.timeout"] = "soon",
+        };
+    }
+
+    /// <summary>The same endpoint whose key file holds no key.</summary>
+    private sealed class BlankKeyHost(string keyFile) : FoundryHost
+    {
+        protected override IReadOnlyDictionary<string, string> Settings => new Dictionary<string, string>
+        {
+            ["foundry.ai.openai.url"] = "https://api.openai.com/v1",
+            ["foundry.ai.openai.model"] = "gpt-4o-mini",
+            ["foundry.ai.openai.key-path"] = keyFile,
         };
     }
 }

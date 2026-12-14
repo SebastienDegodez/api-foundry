@@ -2,7 +2,7 @@ namespace Foundry.Domain.Proposal;
 
 /// <summary>
 /// The report of the checks of E1.10 on one <see cref="DeliveryCandidate"/>: one result per check, in catalogue
-/// order. Only a candidate makes one (<see cref="DeliveryCandidatereport"/>), always with the domain's own checks,
+/// order. Only a candidate makes one (<see cref="DeliveryCandidate.Report"/>), always with the domain's own checks,
 /// and an approval accepts only the report of the candidate it freezes (P-I5).
 /// </summary>
 public sealed class CheckReport

@@ -30,9 +30,7 @@ public sealed class FileSystemTeamMappings : ITeamTrafficMappingsGateway, ITeamM
         teamSpaces = new TeamSpaceFolders(directory);
     }
 
-    public TrafficMappings Traffic(TeamSpaceId teamSpaceId) => TrafficOf(Section(teamSpaceId, "traffic"));
-
-    /// <summary>The async twin of <see cref="Traffic"/>: the same flows, the file read without blocking.</summary>
+    /// <summary>The flows, the file read without blocking.</summary>
     public async ValueTask<TrafficMappings> TrafficAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         TrafficOf(await SectionAsync(teamSpaceId, "traffic", cancellationToken));
 
@@ -41,13 +39,7 @@ public sealed class FileSystemTeamMappings : ITeamTrafficMappingsGateway, ITeamM
             ? new TrafficMappings([.. traffic.Elements().Select(Mapping).OfType<TrafficMapping>()])
             : TrafficMappings.None();
 
-    /// <summary>
-    /// Its section <c>gherkin</c> (E1.3): the scenario references and the step patterns, each linked to an operation; an
-    /// entry whose source or operation is not a text, or is blank, is skipped alone.
-    /// </summary>
-    public GherkinMappings Gherkin(TeamSpaceId teamSpaceId) => GherkinOf(Section(teamSpaceId, "gherkin"));
-
-    /// <summary>The async twin of <see cref="Gherkin"/>: the same mappings, the file read without blocking.</summary>
+    /// <summary>The mappings, the file read without blocking.</summary>
     public async ValueTask<GherkinMappings> GherkinAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         GherkinOf(await SectionAsync(teamSpaceId, "gherkin", cancellationToken));
 
@@ -56,31 +48,7 @@ public sealed class FileSystemTeamMappings : ITeamTrafficMappingsGateway, ITeamM
             ? new GherkinMappings(GherkinEntries(gherkin.Field("scenarios"), "ref"), GherkinEntries(gherkin.Field("steps"), "pattern"))
             : GherkinMappings.None();
 
-    /// <summary>
-    /// A section of the team space's own mappings file; none without file or section, for a file too large, linked out
-    /// of the team space or unreadable.
-    /// </summary>
-    private YamlNode? Section(TeamSpaceId teamSpaceId, string section)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        var file = Path.Combine(teamSpaces.FoundryFolder(teamSpaceId), MappingsFile);
-        if (teamSpaces.OwnFile(teamSpaceId, file) is not { } own)
-        {
-            return null;
-        }
-
-        try
-        {
-            // Inside the try: the file may be removed or replaced between the check and the read.
-            return new FileInfo(own).Length > Largest ? null : TeamYaml.ReadFirstDocument(own).Field(section);
-        }
-        catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException)
-        {
-            return null;
-        }
-    }
-
-    /// <summary>The async twin of <see cref="Section"/>: the same section, the file read without blocking.</summary>
+    /// <summary>The section, the file read without blocking.</summary>
     private async Task<YamlNode?> SectionAsync(TeamSpaceId teamSpaceId, string section, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);

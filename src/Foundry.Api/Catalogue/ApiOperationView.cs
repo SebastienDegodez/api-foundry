@@ -1,5 +1,5 @@
 using Foundry.Application.Catalogue;
-using Foundry.Application.Shared.Contract;
+using Foundry.Application.ContractAudits;
 
 namespace Foundry.Api.Catalogue;
 

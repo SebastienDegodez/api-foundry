@@ -1,6 +1,6 @@
 using Foundry.Application.Catalogue;
 using Foundry.Application.ContractAudits.Published;
-using Foundry.Application.Shared.Contract;
+using Foundry.Application.ContractAudits;
 using Foundry.Domain.SharedKernel;
 
 namespace Foundry.UnitTest.Catalogue;

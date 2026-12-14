@@ -49,7 +49,6 @@ public sealed class TrafficDeduplicationSteps
         proposeTrafficExamples = new ProposeTrafficExamplesUseCase(
             trafficCandidates,
             new DisplayNameApiExamplesWriter(),
-            new ProposalSubmissions(new SubmitProposalUseCase(proposals)),
             new TeamGenerationSettings(new TeamSpaceSettings(new InMemoryTeamFolder(), new NoTeamAiChoices())),
             new SeededDrawSource());
         retrieveProposal = new RetrieveProposalUseCase(proposals);
@@ -82,7 +81,7 @@ public sealed class TrafficDeduplicationSteps
     public async Task ClaireAsksForTheExamplesFromTraffic()
     {
         candidates = (await listTrafficCandidates.ListAsync(PaymentsTeam, TestContext.Current.CancellationToken)).Apis.First(candidate => candidate.Api.Equals(ApiPastry));
-        await proposeTrafficExamples.HandleAsync(new ProposeTrafficExamplesCommand(ProposalName, PaymentsTeam, ApiPastry), TestContext.Current.CancellationToken);
+        await proposeTrafficExamples.HandleAsync(new ProposeTrafficExamplesQuery(ProposalName, PaymentsTeam, ApiPastry), TestContext.Current.CancellationToken).SubmittedIn(proposals, TestContext.Current.CancellationToken);
         proposal = await retrieveProposal.HandleAsync(new RetrieveProposalQuery(new ProposalId(ProposalName), PaymentsTeam), TestContext.Current.CancellationToken);
     }
 
@@ -138,7 +137,7 @@ public sealed class TrafficDeduplicationSteps
             new OperationSpecification(
                 new RequestSpecification(ParameterSpecifications.None(), order),
                 new ResponseSpecifications([JsonResponse(order, "201"), ContentResponse.Of("400", null)])));
-        return new RestContract(ApiPastry, new ContractPaths(new ContractOperations([read, create]), new UnresolvedReferences([])));
+        return new RestContract(ApiPastry, new ContractPaths(new ContractOperations([read, create])));
     }
 
     private static ResponseSpecification JsonResponse(SchemaSpecification schema, string status) =>

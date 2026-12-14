@@ -45,14 +45,6 @@ public sealed class SqliteReplicaTrafficCounts : IReplicaTrafficCountsRepository
         return document is null ? null : Recalled(teamSpaceId, document);
     }
 
-    public IReadOnlyList<ReplicaTrafficCounts> AllIn(TeamSpaceId teamSpaceId)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        using var connection = database.Open();
-        return [.. connection.Query<string>(AllInQuery, new { team = teamSpaceId.Value })
-            .Select(document => Recalled(teamSpaceId, document)).OfType<ReplicaTrafficCounts>()];
-    }
-
     public async ValueTask<IReadOnlyList<ReplicaTrafficCounts>> AllInAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
@@ -65,12 +57,6 @@ public sealed class SqliteReplicaTrafficCounts : IReplicaTrafficCountsRepository
     /// The team spaces some replica kept counts for, also once all their counts were removed while their sum stays: as the
     /// folder of the file mode stays, the next pass sums them again and empties a sum whose counts all expired.
     /// </summary>
-    public IReadOnlySet<TeamSpaceId> TeamSpaces()
-    {
-        using var connection = database.Open();
-        return connection.Query<string>(TeamSpacesQuery).Select(team => new TeamSpaceId(team)).ToHashSet();
-    }
-
     public async ValueTask<IReadOnlySet<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken)
     {
         await using var connection = await database.OpenAsync(cancellationToken);

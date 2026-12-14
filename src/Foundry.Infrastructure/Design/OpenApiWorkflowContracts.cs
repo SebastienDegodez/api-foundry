@@ -34,11 +34,11 @@ public sealed partial class OpenApiWorkflowContracts : IWorkflowContractsGateway
     private const string LocalPaths = "#/paths/";
     private const string JsonMedia = "application/json";
 
-    /// <summary>The async twin of <see cref="Read"/>: a pure reading in memory, answered as completed.</summary>
+    /// <summary>A pure reading in memory, answered as completed.</summary>
     public ValueTask<WorkflowContract> ReadAsync(ContractDocument contract, CancellationToken cancellationToken) =>
         ValueTask.FromResult(Read(contract));
 
-    public WorkflowContract Read(ContractDocument contract)
+    private static WorkflowContract Read(ContractDocument contract)
     {
         ArgumentNullException.ThrowIfNull(contract);
         var api = OpenApiContractReader.Parsed(contract, ContractGuard.Guarded(contract));

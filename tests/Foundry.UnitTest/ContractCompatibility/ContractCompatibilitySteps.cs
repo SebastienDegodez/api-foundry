@@ -15,7 +15,6 @@ using Foundry.UnitTest.NominalExamples;
 using System.Diagnostics.CodeAnalysis;
 using Foundry.Application.ContractAudits;
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
@@ -99,10 +98,10 @@ public sealed class ContractCompatibilitySteps
     }
 
     [Given(@"^Order API 1\.3\.0 dans « openapi\.yaml » du dépôt payments/order-api de payments-team, auditée$")]
-    public void OrderApi130InTheRepository() => InTheRepository("1.3.0");
+    public Task OrderApi130InTheRepository() => InTheRepository("1.3.0");
 
     [Given(@"^Order API « v1 » dans « openapi\.yaml » du dépôt payments/order-api de payments-team, auditée$")]
-    public void OrderApiV1InTheRepository() => InTheRepository("v1");
+    public Task OrderApiV1InTheRepository() => InTheRepository("v1");
 
     [Given(@"^la version que Foundry propose retire PAID de l'enum status$")]
     public void FoundryProposesToRemovePaid() => Proposes(Variant.PaidRemoved);
@@ -180,7 +179,7 @@ public sealed class ContractCompatibilitySteps
     private ProposedCompatibility Compatibility() =>
         (previewed ?? throw new InvalidOperationException("No preview was opened")).Compatibility;
 
-    private void InTheRepository(string written)
+    private async Task InTheRepository(string written)
     {
         version = written;
         current = Variant.Current.Text(written);
@@ -189,7 +188,7 @@ public sealed class ContractCompatibilitySteps
         sources.Allow(PaymentsTeam, OrderRepository);
         sources.Commit(Location, current, Outline(written));
         sources.Shape(current, Variant.Current.Shape(written));
-        auditContracts.Audit(PaymentsTeam);
+        await auditContracts.AuditAsync(PaymentsTeam, TestContext.Current.CancellationToken);
     }
 
     private void Proposes(Variant variant)
@@ -239,9 +238,7 @@ public sealed class ContractCompatibilitySteps
     private sealed class EnglishLanguages : IPullRequestLanguagesGateway
     {
         public ValueTask<Language> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(Of(teamSpaceId));
-
-        public Language Of(TeamSpaceId teamSpaceId) => Language.English;
+            ValueTask.FromResult(Language.English);
     }
 
     /// <summary>The words of the pull request: what it says of the compatibility.</summary>

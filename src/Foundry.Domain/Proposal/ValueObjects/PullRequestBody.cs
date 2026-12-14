@@ -2,7 +2,7 @@ namespace Foundry.Domain.Proposal;
 
 /// <summary>
 /// The body of a pull request, empty when none is given, at most 65,536 characters as GitHub accepts (<see
-/// cref="PullRequestBodyTooLong"/>).
+/// cref="PullRequestBodyTooLongException"/>).
 /// </summary>
 public sealed record PullRequestBody(string Value)
 {

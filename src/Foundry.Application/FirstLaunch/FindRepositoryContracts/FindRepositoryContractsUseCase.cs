@@ -11,14 +11,14 @@ namespace Foundry.Application.FirstLaunch;
 /// </summary>
 public sealed class FindRepositoryContractsUseCase(IRepositoryContractFilesGateway files, ITeamBindings bindings)
 {
-    public FoundContractsViewModel Find(FindRepositoryContractsQuery query)
+    public async ValueTask<FoundContractsViewModel> FindAsync(FindRepositoryContractsQuery query, CancellationToken cancellationToken)
     {
         var repository = query.Branch.Repository;
         if (!bindings.RepositoriesOf(query.TeamSpaceId).Covers(repository))
         {
             throw new RepositoryNotReachedException(repository);
         }
-        var listed = files.FilesOn(query.Branch) ?? throw new RepositoryNotReachedException(repository);
+        var listed = await files.FilesOnAsync(query.Branch, cancellationToken) ?? throw new RepositoryNotReachedException(repository);
         var contracts = listed.Paths.Where(query.ContractFiles.Matches).ToList();
         return new FoundContractsViewModel(contracts.Count, contracts, listed.Truncated);
     }

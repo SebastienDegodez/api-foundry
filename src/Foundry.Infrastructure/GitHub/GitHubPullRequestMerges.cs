@@ -27,33 +27,11 @@ internal sealed class GitHubPullRequestMerges(GitHubApp app, IForgeLog log) : IP
     private static readonly string[] Writes = ["contents", "pull_requests"];
     private static readonly string[] Ready = ["clean", "has_hooks"];
 
-    public ForgePullRequestStatus StatusOf(PullRequestLocation pullRequest) =>
-        Exchange(pullRequest, session => session.Status(pullRequest));
-
-    public ForgeMergeResult Merge(PullRequestLocation pullRequest) =>
-        Exchange(pullRequest, session => session.Merge(pullRequest));
-
     public async ValueTask<ForgePullRequestStatus> StatusOfAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) =>
         await ExchangeAsync(pullRequest, session => session.StatusAsync(pullRequest, cancellationToken), cancellationToken).ConfigureAwait(false);
 
     public async ValueTask<ForgeMergeResult> MergeAsync(PullRequestLocation pullRequest, CancellationToken cancellationToken) =>
         await ExchangeAsync(pullRequest, session => session.MergeAsync(pullRequest, cancellationToken), cancellationToken).ConfigureAwait(false);
-
-    private T Exchange<T>(PullRequestLocation pullRequest, Func<Session, T> exchange)
-    {
-        var @base = pullRequest.Branches.Base;
-        try
-        {
-            Known(@base);
-            var installation = Installed(@base, app.InstallationOn(@base.Repository));
-            var token = app.TokenFor(installation, @base.Repository, GitHubApp.WritePullRequest);
-            return exchange(new Session(app.Api, token, "/repos/" + @base.Repository.Value, log));
-        }
-        catch (GitHubUnreachableException unreachable)
-        {
-            throw new ForgeUnavailableException(Forge.GitHub, unreachable);
-        }
-    }
 
     private async Task<T> ExchangeAsync<T>(PullRequestLocation pullRequest, Func<Session, Task<T>> exchange, CancellationToken cancellation)
     {
@@ -90,22 +68,8 @@ internal sealed class GitHubPullRequestMerges(GitHubApp app, IForgeLog log) : IP
     /// <summary>The exchanges of one question on one repository, with one token.</summary>
     private sealed record Session(GitHubApi Api, InstallationToken Token, string Repository, IForgeLog Log)
     {
-        public ForgePullRequestStatus Status(PullRequestLocation location) =>
-            StatusOf(location, GitHubApp.Succeeded(Api.Get(PullRequestPath(location), Token.Value)));
-
         public async Task<ForgePullRequestStatus> StatusAsync(PullRequestLocation location, CancellationToken cancellation) =>
             StatusOf(location, GitHubApp.Succeeded(await Api.GetAsync(PullRequestPath(location), Token.Value, cancellation).ConfigureAwait(false)));
-
-        public ForgeMergeResult Merge(PullRequestLocation location)
-        {
-            var merged = Api.Put(MergePath(location), Token.Value, MergeBody(location));
-            var result = MergeResult(merged);
-            if (result.Outcome == ForgeMergeOutcome.Merged)
-            {
-                DeleteBranch(location);
-            }
-            return result;
-        }
 
         public async Task<ForgeMergeResult> MergeAsync(PullRequestLocation location, CancellationToken cancellation)
         {
@@ -170,18 +134,6 @@ internal sealed class GitHubPullRequestMerges(GitHubApp app, IForgeLog log) : IP
         }
 
         private string BranchPath(PullRequestLocation location) => Repository + "/git/refs/heads/" + location.Branches.Head.Value;
-
-        private void DeleteBranch(PullRequestLocation location)
-        {
-            try
-            {
-                Left(location, Api.Delete(BranchPath(location), Token.Value));
-            }
-            catch (GitHubUnreachableException)
-            {
-                Unanswered(location);
-            }
-        }
 
         private async Task DeleteBranchAsync(PullRequestLocation location, CancellationToken cancellation)
         {

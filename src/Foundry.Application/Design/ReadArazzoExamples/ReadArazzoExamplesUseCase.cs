@@ -17,12 +17,12 @@ public sealed class ReadArazzoExamplesUseCase(
     IContractReaderGateway contractReader,
     IDrawSource draws)
 {
-    public ArazzoExamplesViewModel Handle(ReadArazzoExamplesQuery query)
+    public async ValueTask<ArazzoExamplesViewModel> HandleAsync(ReadArazzoExamplesQuery query, CancellationToken cancellationToken)
     {
-        var settings = generationSettings.Of(query.TeamSpaceId);
-        var written = arazzoReader.Read(query.Arazzo);
-        var rest = contractReader.Read(query.Contract);
-        var completed = ArazzoCompletions.Complete(settings, written, workflowContracts.Read(query.Contract), rest, draws);
+        var settings = await generationSettings.OfAsync(query.TeamSpaceId, cancellationToken);
+        var written = await arazzoReader.ReadAsync(query.Arazzo, cancellationToken);
+        var rest = await contractReader.ReadAsync(query.Contract, cancellationToken);
+        var completed = ArazzoCompletions.Complete(settings, written, await workflowContracts.ReadAsync(query.Contract, cancellationToken), rest, draws);
         return new ArazzoExamplesViewModel(
             query.Arazzo.Name,
             !completed.Designed.IsEmpty(),

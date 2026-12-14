@@ -16,7 +16,7 @@ public sealed class ServedHostsTests
     private static readonly ContractDocument Contract = new("API Pastry-2.0.yaml", "contrat API Pastry 2.0 de Microcks");
 
     [Fact]
-    public void ABlankServerUrlIsNoHostAndTheOthersAreStillListed()
+    public async Task ABlankServerUrlIsNoHostAndTheOthersAreStillListed()
     {
         var contracts = new InMemoryContracts();
         contracts.ImportApi(Pastry, Contract);
@@ -26,7 +26,7 @@ public sealed class ServedHostsTests
             new OwnedApis(contracts, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(contracts)), new InMemoryContractReader()), contracts,
             new TeamDeclaredContractFiles(new TeamSpaceContracts(contracts)), contracts, contracts, contracts);
 
-        var hosts = new ServedHostsOfDesign(teamContracts, servers).ServedHostsOf(Bakery);
+        var hosts = await new ServedHostsOfDesign(teamContracts, servers).ServedHostsOfAsync(Bakery, TestContext.Current.CancellationToken);
 
         Assert.Equal(["api-pastry.preprod.local"], hosts.Hosts);
     }

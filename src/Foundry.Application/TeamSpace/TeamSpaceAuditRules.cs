@@ -11,8 +11,6 @@ namespace Foundry.Application.TeamSpace;
 /// </summary>
 public sealed class TeamSpaceAuditRules(ITeamAuditRulesGateway rules) : ITeamSpaceAuditRules
 {
-    public AuditRuleChoices? AuditRuleChoicesOf(TeamSpaceId teamSpaceId) => rules.Read(teamSpaceId);
-
     public ValueTask<AuditRuleChoices?> AuditRuleChoicesOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         rules.ReadAsync(teamSpaceId, cancellationToken);
 }

@@ -15,7 +15,11 @@ namespace Foundry.Infrastructure.OpenApi;
 /// </summary>
 public sealed class OpenApiContractReader : IContractReaderGateway
 {
-    public RestContract Read(ContractDocument document)
+    /// <summary>The contract the document holds, translated in memory.</summary>
+    public ValueTask<RestContract> ReadAsync(ContractDocument document, CancellationToken cancellationToken) =>
+        ValueTask.FromResult(Translated(document));
+
+    private static RestContract Translated(ContractDocument document)
     {
         var guarded = ContractGuard.Guarded(document);
         var api = Parsed(document, guarded);
@@ -29,7 +33,7 @@ public sealed class OpenApiContractReader : IContractReaderGateway
         {
             return new RestContract(
                 ApiIdentity.Of(info.Title, info.Version),
-                new ContractPaths(new ContractOperations(Operations(api, new OpenApiSchemas())), new UnresolvedReferences([])));
+                new ContractPaths(new ContractOperations(Operations(api, new OpenApiSchemas()))));
         }
         catch (Exception unreadable) when (unreadable is OpenApiSchemas.TooLargeException or InvalidOperationException)
         {
@@ -63,7 +67,4 @@ public sealed class OpenApiContractReader : IContractReaderGateway
             new OperationSpecification(
                 schemas.Request(item.Parameters, operation.Value.Parameters, operation.Value.RequestBody),
                 schemas.Responses(operation.Value.Responses)));
-
-    /// <summary>The async twin of <see cref="Read"/>: the same contract, translated in memory.</summary>
-    public ValueTask<RestContract> ReadAsync(ContractDocument document, CancellationToken cancellationToken) => ValueTask.FromResult(Read(document));
 }

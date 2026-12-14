@@ -21,7 +21,7 @@ public sealed class DecisionTimesApiTest(DecisionTimesApiTest.SetClockHost host)
     public async Task A_decision_time_reads_with_as_many_fraction_digits_as_it_needs(long ticks, string expected)
     {
         host.Clock.At = new DateTimeOffset(2026, 3, 14, 10, 30, 0, TimeSpan.FromHours(1)).AddTicks(ticks);
-        var id = Proposals.Seed(host.Services);
+        var id = await Proposals.Seed(host.Services);
         using var client = host.CreateClient();
         await Proposals.SendAsync(client, Proposals.Request(HttpMethod.Post, $"/api/proposals/{id}/items/accept",
             json: new { operation = Proposals.Operation, itemName = Proposals.Nominal }));

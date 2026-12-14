@@ -12,7 +12,7 @@ public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<Foun
     [Fact]
     public async Task A_proposal_reads_as_the_review_page_shows_it()
     {
-        var id = Proposals.Seed(host.Services);
+        var id = await Proposals.Seed(host.Services);
 
         var (status, proposal) = await Send(HttpMethod.Get, $"/api/proposals/{id}");
 
@@ -39,7 +39,7 @@ public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<Foun
     [Fact]
     public async Task Each_value_is_kinded_by_the_first_source_its_origin_starts_with_a_generator_s_otherwise()
     {
-        var id = Proposals.SeedWithOrigins(host.Services, ["contract", "dispatch key", "dictionary pastries", "memory customers", "gherkin orders.feature",
+        var id = await Proposals.SeedWithOrigins(host.Services, ["contract", "dispatch key", "dictionary pastries", "memory customers", "gherkin orders.feature",
             "technique boundary-values", "arazzo order-flow", "reviewer", "microcks expression {{ uuid() }}", "ai claude", "traffic masked", "traffic", "faker"]);
 
         var (status, proposal) = await Send(HttpMethod.Get, $"/api/proposals/{id}");
@@ -56,7 +56,7 @@ public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<Foun
     [Fact]
     public async Task A_proposal_of_another_team_space_is_not_found()
     {
-        var id = Proposals.Seed(host.Services, "claims-team");
+        var id = await Proposals.Seed(host.Services, "claims-team");
 
         var (status, refusal) = await Send(HttpMethod.Get, $"/api/proposals/{id}");
 
@@ -66,7 +66,7 @@ public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<Foun
     [Fact]
     public async Task An_accepted_item_is_journaled_and_no_longer_pending()
     {
-        var id = Proposals.Seed(host.Services);
+        var id = await Proposals.Seed(host.Services);
 
         var (status, proposal) = await Send(HttpMethod.Post, $"/api/proposals/{id}/items/accept", new { operation = Proposals.Operation, itemName = Proposals.Nominal });
         var (_, journal) = await Send(HttpMethod.Get, $"/api/decisions?proposal={id}");
@@ -85,7 +85,7 @@ public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<Foun
     [Fact]
     public async Task A_decision_without_its_item_is_a_bad_request()
     {
-        var id = Proposals.Seed(host.Services);
+        var id = await Proposals.Seed(host.Services);
 
         var (status, _) = await Send(HttpMethod.Post, $"/api/proposals/{id}/items/accept", new { operation = Proposals.Operation });
 
@@ -95,7 +95,7 @@ public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<Foun
     [Fact]
     public async Task An_unknown_item_is_not_found()
     {
-        var id = Proposals.Seed(host.Services);
+        var id = await Proposals.Seed(host.Services);
 
         var (status, refusal) = await Send(HttpMethod.Post, $"/api/proposals/{id}/items/accept", new { operation = Proposals.Operation, itemName = "nominal-9" });
 
@@ -105,7 +105,7 @@ public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<Foun
     [Fact]
     public async Task A_rejected_item_keeps_its_reason_in_the_journal()
     {
-        var id = Proposals.Seed(host.Services);
+        var id = await Proposals.Seed(host.Services);
 
         var (status, proposal) = await Send(HttpMethod.Post, $"/api/proposals/{id}/items/reject",
             new { operation = Proposals.Operation, itemName = Proposals.Declared, reason = "the 404 is not ours" });
@@ -119,7 +119,7 @@ public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<Foun
     [Fact]
     public async Task Cancelling_an_acceptance_no_team_rule_made_is_refused()
     {
-        var id = Proposals.Seed(host.Services);
+        var id = await Proposals.Seed(host.Services);
 
         var (status, refusal) = await Send(HttpMethod.Post, $"/api/proposals/{id}/items/cancel-acceptance", new { operation = Proposals.Operation, itemName = Proposals.Nominal });
 
@@ -129,7 +129,7 @@ public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<Foun
     [Fact]
     public async Task A_correction_without_value_is_a_bad_request()
     {
-        var id = Proposals.Seed(host.Services);
+        var id = await Proposals.Seed(host.Services);
 
         var (status, _) = await Send(HttpMethod.Post, $"/api/proposals/{id}/items/correct",
             new { operation = Proposals.Operation, itemName = Proposals.Nominal, path = "request.parameters.id", value = " " });
@@ -140,7 +140,7 @@ public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<Foun
     [Fact]
     public async Task A_correction_is_written_into_the_example_of_its_item_and_journaled()
     {
-        var id = Proposals.Seed(host.Services);
+        var id = await Proposals.Seed(host.Services);
 
         var (status, proposal) = await Send(HttpMethod.Post, $"/api/proposals/{id}/items/correct",
             new { operation = Proposals.Operation, itemName = Proposals.Nominal, path = "request.parameters.id", value = "43" });
@@ -156,7 +156,7 @@ public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<Foun
     [Fact]
     public async Task A_correction_the_contract_refuses_is_refused_and_changes_nothing()
     {
-        var id = Proposals.SeedWithContract(host.Services);
+        var id = await Proposals.SeedWithContract(host.Services);
 
         var (status, refusal) = await Send(HttpMethod.Post, $"/api/proposals/{id}/items/correct",
             new { operation = Proposals.Operation, itemName = Proposals.Nominal, path = "request.parameters.id", value = "0" });
@@ -177,7 +177,7 @@ public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<Foun
     [InlineData("", false, "RequiredField", "")]
     public async Task A_value_typed_in_the_example_editor_is_held_against_the_contract(string value, bool conforms, string? reason, string? detail)
     {
-        var id = Proposals.SeedWithContract(host.Services);
+        var id = await Proposals.SeedWithContract(host.Services);
 
         var (status, verdict) = await Send(HttpMethod.Post, $"/api/proposals/{id}/items/validation",
             new { operation = Proposals.Operation, itemName = Proposals.Nominal, path = "request.parameters.id", value });
@@ -191,7 +191,7 @@ public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<Foun
     [Fact]
     public async Task A_value_typed_in_the_example_editor_is_told_what_the_contract_allows()
     {
-        var id = Proposals.SeedWithContract(host.Services);
+        var id = await Proposals.SeedWithContract(host.Services);
 
         var (_, verdict) = await Send(HttpMethod.Post, $"/api/proposals/{id}/items/validation",
             new { operation = Proposals.Operation, itemName = Proposals.Nominal, path = "request.parameters.id", value = "0" });
@@ -204,7 +204,7 @@ public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<Foun
     [Fact]
     public async Task An_approval_with_pending_items_is_refused_naming_how_many()
     {
-        var id = Proposals.Seed(host.Services);
+        var id = await Proposals.Seed(host.Services);
 
         var (status, refusal) = await Send(HttpMethod.Post, $"/api/proposals/{id}/approval");
 
@@ -215,7 +215,7 @@ public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<Foun
     [Fact]
     public async Task An_approval_the_checks_block_is_refused_naming_the_failed_check()
     {
-        var id = Proposals.Seed(host.Services);
+        var id = await Proposals.Seed(host.Services);
         await AcceptBoth(id);
 
         var (status, refusal) = await Send(HttpMethod.Post, $"/api/proposals/{id}/approval");
@@ -231,7 +231,7 @@ public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<Foun
     [Fact]
     public async Task The_archive_of_a_proposal_not_approved_is_unavailable()
     {
-        var id = Proposals.Seed(host.Services);
+        var id = await Proposals.Seed(host.Services);
 
         var (status, refusal) = await Send(HttpMethod.Get, $"/api/proposals/{id}/archive");
 
@@ -241,7 +241,7 @@ public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<Foun
     [Fact]
     public async Task The_pull_request_description_reads_and_is_rewritten()
     {
-        var id = Proposals.Seed(host.Services);
+        var id = await Proposals.Seed(host.Services);
 
         var (read, prepared) = await Send(HttpMethod.Get, $"/api/proposals/{id}/pull-request-description");
         var (written, edited) = await Send(HttpMethod.Put, $"/api/proposals/{id}/pull-request-description", new { title = "Order API examples", body = "Reviewed." });
@@ -257,7 +257,7 @@ public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<Foun
     [Fact]
     public async Task A_pull_request_title_left_blank_is_refused()
     {
-        var id = Proposals.Seed(host.Services);
+        var id = await Proposals.Seed(host.Services);
 
         var (status, refusal) = await Send(HttpMethod.Put, $"/api/proposals/{id}/pull-request-description", new { title = " ", body = "Reviewed." });
 
@@ -267,7 +267,7 @@ public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<Foun
     [Fact]
     public async Task The_preview_shows_each_file_and_change_with_the_checks()
     {
-        var id = Proposals.Seed(host.Services);
+        var id = await Proposals.Seed(host.Services);
 
         var (status, preview) = await Send(HttpMethod.Get, $"/api/proposals/{id}/preview");
 
@@ -282,7 +282,7 @@ public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<Foun
     [Fact]
     public async Task The_checks_name_each_check_in_the_request_s_language()
     {
-        var id = Proposals.Seed(host.Services);
+        var id = await Proposals.Seed(host.Services);
 
         var (status, verdict) = await Send(HttpMethod.Get, $"/api/proposals/{id}/checks");
 
@@ -298,7 +298,7 @@ public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<Foun
     [Fact]
     public async Task Each_finding_of_the_checks_is_told_in_words_not_by_its_code()
     {
-        var id = Proposals.Seed(host.Services);
+        var id = await Proposals.Seed(host.Services);
 
         var (_, verdict) = await Send(HttpMethod.Get, $"/api/proposals/{id}/checks");
 
@@ -319,9 +319,9 @@ public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<Foun
     public async Task The_open_proposals_count_what_waits_for_a_decision()
     {
         using var isolated = new FoundryHost();
-        Proposals.Seed(isolated.Services);
-        Proposals.Seed(isolated.Services);
-        Proposals.Seed(isolated.Services, "claims-team");
+        await Proposals.Seed(isolated.Services);
+        await Proposals.Seed(isolated.Services);
+        await Proposals.Seed(isolated.Services, "claims-team");
 
         using var client = isolated.CreateClient();
         var (status, summary) = await Proposals.SendAsync(client, Proposals.Request(HttpMethod.Get, "/api/proposals/open"));
@@ -344,8 +344,8 @@ public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<Foun
     public async Task The_journal_of_the_team_space_lists_every_proposal_s_decisions_the_latest_first()
     {
         using var isolated = new FoundryHost();
-        var first = Proposals.Seed(isolated.Services);
-        var second = Proposals.Seed(isolated.Services);
+        var first = await Proposals.Seed(isolated.Services);
+        var second = await Proposals.Seed(isolated.Services);
         using var client = isolated.CreateClient();
         await Proposals.SendAsync(client, Proposals.Request(HttpMethod.Post, $"/api/proposals/{first}/items/accept", json: new { operation = Proposals.Operation, itemName = Proposals.Nominal }));
         await Proposals.SendAsync(client, Proposals.Request(HttpMethod.Post, $"/api/proposals/{second}/items/accept", json: new { operation = Proposals.Operation, itemName = Proposals.Nominal }));
@@ -361,7 +361,7 @@ public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<Foun
     [Fact]
     public async Task The_coverage_counts_the_operations_techniques_and_scenarios_of_a_proposal()
     {
-        var id = Proposals.Seed(host.Services);
+        var id = await Proposals.Seed(host.Services);
 
         var (status, coverage) = await Send(HttpMethod.Get, $"/api/proposals/{id}/coverage");
 
@@ -375,7 +375,7 @@ public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<Foun
     [Fact]
     public async Task The_coverage_of_a_proposal_designed_from_a_contract_counts_the_operations_of_that_contract()
     {
-        var id = Proposals.SeedWithContract(host.Services);
+        var id = await Proposals.SeedWithContract(host.Services);
 
         var (status, coverage) = await Send(HttpMethod.Get, $"/api/proposals/{id}/coverage");
 
@@ -395,7 +395,7 @@ public sealed class ProposalReviewApiTest(FoundryHost host) : IClassFixture<Foun
     [Fact]
     public async Task No_automatic_merge_while_the_team_does_not_allow_it()
     {
-        var id = Proposals.Seed(host.Services);
+        var id = await Proposals.Seed(host.Services);
 
         var (status, merge) = await Send(HttpMethod.Get, $"/api/proposals/{id}/automatic-merge");
 

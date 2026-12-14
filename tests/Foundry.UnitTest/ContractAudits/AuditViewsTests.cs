@@ -36,16 +36,16 @@ public sealed class AuditViewsTests
     }
 
     [Fact]
-    public void ARuleHasNoCategoryUnlessItIsASecurityRuleOfAnOwaspCategory()
+    public async Task ARuleHasNoCategoryUnlessItIsASecurityRuleOfAnOwaspCategory()
     {
         var rules = new ListAuditRulesUseCase(new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources)));
-        Assert.Equal([string.Empty], rules.List(Payments).Rules.Select(row => row.Category).Distinct());
+        Assert.Equal([string.Empty], (await rules.ListAsync(Payments, TestContext.Current.CancellationToken)).Rules.Select(row => row.Category).Distinct());
 
         sources.EnableSet(Payments, "security", 1);
 
         Assert.Equal(
             Enumerable.Range(1, 10).Select(number => "API" + number + ":2023"),
-            rules.List(Payments).Rules.Select(row => row.Category).Where(category => category.Length > 0));
+            (await rules.ListAsync(Payments, TestContext.Current.CancellationToken)).Rules.Select(row => row.Category).Where(category => category.Length > 0));
     }
 
     [Theory]
@@ -56,13 +56,13 @@ public sealed class AuditViewsTests
     public void AContractLeftOutIsLoggedWithTheCodeOfItsReason(ContractNotReadableReason reason, string code) => Assert.Equal(code, reason.Code());
 
     [Fact]
-    public void AForgeThatDoesNotAnswerIsNamedAndARepositoryWithoutFilesListsNone()
+    public async Task AForgeThatDoesNotAnswerIsNamedAndARepositoryWithoutFilesListsNone()
     {
         sources.SetUp(Payments, new TeamSetup(new ContractSource(PaymentRepository, new ContractFilePattern("**/*.yaml")), new DeliveryPlan(DeliveryChannel.Zip, null)));
         sources.Bind(Payments, new RepositoryScope(Forge.GitHub, "payments/*"));
 
-        var unavailable = Listing(new NoMicrocks(), new Files(unavailable: true)).TeamContractsOf(Payments);
-        var empty = Listing(new NoMicrocks(), new Files(unavailable: false)).TeamContractsOf(Payments);
+        var unavailable = await Listing(new NoMicrocks(), new Files(unavailable: true)).TeamContractsOfAsync(Payments, TestContext.Current.CancellationToken);
+        var empty = await Listing(new NoMicrocks(), new Files(unavailable: false)).TeamContractsOfAsync(Payments, TestContext.Current.CancellationToken);
 
         Assert.Equal(["git"], unavailable.Unreached);
         Assert.Null(unavailable.Repository);
@@ -72,12 +72,12 @@ public sealed class AuditViewsTests
     }
 
     [Fact]
-    public void AnApiWhoseContractIsNotAnOpenApiOneIsLeftOutOfTheListAndTheOthersAreListed()
+    public async Task AnApiWhoseContractIsNotAnOpenApiOneIsLeftOutOfTheListAndTheOthersAreListed()
     {
         var supported = ApiIdentity.Of("Order API", "1.3");
         var unsupported = ApiIdentity.Of("Soap API", "1.0");
 
-        var listed = Listing(new TwoApis(supported, unsupported), new Files(unavailable: false)).TeamContractsOf(Payments);
+        var listed = await Listing(new TwoApis(supported, unsupported), new Files(unavailable: false)).TeamContractsOfAsync(Payments, TestContext.Current.CancellationToken);
 
         Assert.Equal(["Order API-1.3.yaml"], listed.Contracts.Select(contract => contract.Artifact));
         Assert.Empty(listed.Unreached);
@@ -113,9 +113,9 @@ public sealed class AuditViewsTests
 
         /// <summary>Its REST APIs: the double serves no Events nor GraphQL API.</summary>
 
-        public IReadOnlyList<ImportedApi> ImportedApis() => [];
+        public static IReadOnlyList<ImportedApi> ImportedApis() => [];
 
-        public ContractDocument? ContractOf(ApiIdentity api) => null;
+        public static ContractDocument? ContractOf(ApiIdentity api) => null;
     }
 
     private sealed class TwoApis(ApiIdentity supported, ApiIdentity unsupported) : IMicrocksContractsGateway

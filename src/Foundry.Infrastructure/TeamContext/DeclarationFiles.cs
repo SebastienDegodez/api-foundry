@@ -23,30 +23,9 @@ internal sealed class DeclarationFiles(string directory)
 
     private readonly TeamSpaceFolders teamSpaces = new(directory);
 
-    /// <summary>The root of the file's first document; none as the class says.</summary>
-    public YamlNode? Read(TeamSpaceId teamSpaceId, string fileName)
-    {
-        var file = Readable(teamSpaceId, fileName);
-        if (file is null)
-        {
-            return null;
-        }
-
-        try
-        {
-            var reading = Task.Run(() => TeamYaml.ReadFirstDocument(file.FullName));
-            var finished = Task.WhenAny(reading, Task.Delay(Patience)).GetAwaiter().GetResult() == reading;
-            return finished ? reading.GetAwaiter().GetResult() : null;
-        }
-        catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException)
-        {
-            return null;
-        }
-    }
-
     /// <summary>
-    /// The async twin of <see cref="Read"/>: the same root, read without blocking, and given up on as none when the reading
-    /// takes longer than <see cref="Patience"/>, or when the token is cancelled.
+    /// The root of the file's first document, read without blocking; none as the class says, and given up on as none when the
+    /// reading takes longer than <see cref="Patience"/>, or when the token is cancelled.
     /// </summary>
     public async Task<YamlNode?> ReadAsync(TeamSpaceId teamSpaceId, string fileName, CancellationToken cancellationToken)
     {

@@ -14,7 +14,7 @@ public sealed class TeamSpaceTransitionsTests
     private static readonly TeamSpaceId Team = new("orders-team");
 
     [Fact]
-    public void AnEntryMissingAPartOverTheBoundsOrGoingNowhereIsSkippedAlone()
+    public async Task AnEntryMissingAPartOverTheBoundsOrGoingNowhereIsSkippedAlone()
     {
         var longest = new string('x', 100);
         List<ITeamTransitionFilesGateway.DeclaredTransition> transitions =
@@ -32,11 +32,11 @@ public sealed class TeamSpaceTransitionsTests
             new(longest, longest, "B"),
         ];
 
-        Assert.Equal([new TeamTransitions.TeamTransitionView(longest, longest, "B")], Read(transitions));
+        Assert.Equal([new TeamTransitions.TeamTransitionView(longest, longest, "B")], await Read(transitions));
     }
 
     [Fact]
-    public void AtMostTwoHundredEntriesAreReadTheSkippedOnesNotCounted()
+    public async Task AtMostTwoHundredEntriesAreReadTheSkippedOnesNotCounted()
     {
         List<ITeamTransitionFilesGateway.DeclaredTransition> transitions =
         [
@@ -44,20 +44,18 @@ public sealed class TeamSpaceTransitionsTests
             .. Enumerable.Range(0, 201).Select(index => new ITeamTransitionFilesGateway.DeclaredTransition("status", "A", "S" + index)),
         ];
 
-        var read = Read(transitions);
+        var read = await Read(transitions);
 
         Assert.Equal(200, read.Count);
         Assert.Equal("S199", read[^1].To);
     }
 
-    private static List<TeamTransitions.TeamTransitionView> Read(List<ITeamTransitionFilesGateway.DeclaredTransition> transitions) =>
-        [.. new TeamSpaceTransitions(new Files(transitions)).Transitions(Team).Transitions];
+    private static async Task<List<TeamTransitions.TeamTransitionView>> Read(List<ITeamTransitionFilesGateway.DeclaredTransition> transitions) =>
+        [.. (await new TeamSpaceTransitions(new Files(transitions)).TransitionsAsync(Team, TestContext.Current.CancellationToken)).Transitions];
 
     private sealed class Files(List<ITeamTransitionFilesGateway.DeclaredTransition> transitions) : ITeamTransitionFilesGateway
     {
-        public IReadOnlyList<ITeamTransitionFilesGateway.DeclaredTransition> Transitions(TeamSpaceId teamSpaceId) => transitions;
-
         public ValueTask<IReadOnlyList<ITeamTransitionFilesGateway.DeclaredTransition>> TransitionsAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(Transitions(teamSpaceId));
+            ValueTask.FromResult<IReadOnlyList<ITeamTransitionFilesGateway.DeclaredTransition>>(transitions);
     }
 }
