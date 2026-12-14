@@ -542,16 +542,20 @@ internal static class Rules
 
     /// <summary>
     /// The types of the layers that use <paramref name="type"/> (a full name) and whose full name does not match
-    /// <paramref name="allowedNames"/>; the type and its nested types are left out.
+    /// <paramref name="allowedNames"/>; the type and its nested types are left out. A Cecil full name writes a nested type
+    /// after <c>/</c>, so a sibling whose name merely starts with the type's name is not left out.
     /// </summary>
     public static string[] UsedOnlyBy(IEnumerable<Layer> layers, string type, string allowedNames) =>
     [
         .. layers.SelectMany(layer => layer.BusinessTypes().And().HaveDependencyOn(type).GetTypes())
-            .Where(user => !user.FullName!.StartsWith(type, StringComparison.Ordinal)
+            .Where(user => !IsTypeOrNested(user.FullName!, type)
                 && !System.Text.RegularExpressions.Regex.IsMatch(user.FullName!, allowedNames))
             .Select(user => user.FullName!)
             .Order(StringComparer.Ordinal),
     ];
+
+    private static bool IsTypeOrNested(string fullName, string type) =>
+        fullName == type || fullName.StartsWith(type + "/", StringComparison.Ordinal);
 
     /// <summary>
     /// The project file references exactly the projects named (the dependency rule is the reference graph). A Roslyn

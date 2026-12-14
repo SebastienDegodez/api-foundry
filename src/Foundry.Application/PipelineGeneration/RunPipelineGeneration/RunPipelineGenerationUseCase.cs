@@ -33,8 +33,8 @@ public sealed class RunPipelineGenerationUseCase
 
     /// <summary>
     /// Takes the gateways, the generation reads and the proposal submissions, and builds the use cases of the page from them,
-    /// so that no entry point composes the example generation itself: the generation runs without AI (the pipeline has no
-    /// team space to choose one for), proposals are submitted through the submissions port, the proposal store is read as
+    /// so that no entry point composes the example generation itself: the pipeline offers no AI engine, so the generation runs
+    /// without AI (it has no team space to choose one for), proposals are submitted through the submissions port, the proposal store is read as
     /// the repository, and the gate decides what leaves.
     /// </summary>
     public RunPipelineGenerationUseCase(

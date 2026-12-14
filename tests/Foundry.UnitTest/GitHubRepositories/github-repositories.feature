@@ -77,3 +77,13 @@ Feature: Lire son contrat dans GitHub et y ouvrir la PR
     And l'administrateur lie le dépôt « payments/* » à « payments-team »
     When Karim propose les exemples du fichier « openapi.yaml » de la branche « main » du dépôt « payments/order-api »
     Then Karim a une proposition d'Order API 1.3
+
+  @api-ownership @error-case
+  Scenario: S10_Karim ne propose pas les exemples d'un contrat dont l'API importée dans Microcks appartient à une autre équipe
+    Given le contrat OpenAPI « openapi.yaml » d'Order API 1.3 avec 6 opérations sur la branche « main » du dépôt GitHub « payments/order-api »
+    And l'administrateur lie le dépôt « payments/* » à « payments-team »
+    And l'administrateur lie le dépôt « orders/* » à « orders-team »
+    And Microcks importe Order API 1.3 depuis le dépôt « orders/order-api »
+    When Karim propose les exemples du fichier « openapi.yaml » de la branche « main » du dépôt « payments/order-api »
+    Then la demande est refusée : l'API « Order API 1.3 » appartient à « orders-team »
+    And aucune proposition n'est créée pour Karim

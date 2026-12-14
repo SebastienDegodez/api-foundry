@@ -49,6 +49,7 @@ public sealed class GitHubRepositoriesSteps
     private readonly InMemoryRepositoryContracts repositories = new();
     private readonly InMemoryContractReader contractReader = new();
     private readonly InMemoryTeamFolder teamFolder = new();
+    private readonly ServedImports microcks = new();
     private readonly InMemoryProposalRepository proposals = new();
     private readonly InMemoryPullRequestForge forge = new();
     private readonly ScriptedDeliveryChecks checks = new();
@@ -92,8 +93,7 @@ public sealed class GitHubRepositoriesSteps
         var repositoryGeneration = new ExampleGenerationSourceReader(
             new ExampleGenerationReads(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())), contractReader,
                 new DisplayNameWriter(), new SeededDrawSource(), AlgorithmCatalog.Of([])),
-            new ExampleOwnershipReads(new OwnedApis(new UnavailableMicrocks(), repositoryOwners, contractReader), repositoryOwners, access, repositories,
-                new UnavailableMicrocks()));
+            new ExampleOwnershipReads(new OwnedApis(microcks, repositoryOwners, contractReader), repositoryOwners, access, repositories, microcks));
         proposeRepositoryExamples = new ProposeRepositoryContractExamplesUseCase(repositoryGeneration, new NoExampleGapFilling(),
             new ProposalSubmissions(submitProposal));
         teamFolder.Configure(Payments, "4211");
@@ -258,10 +258,23 @@ public sealed class GitHubRepositoriesSteps
             proposeRepositoryExamples.Handle(new ProposeRepositoryContractExamplesCommand(Proposal.Value, Payments,
                 ContractLocation.Of(Forge.GitHub, repository, branch, path), []));
         }
-        catch (RepositoryOwnedByAnotherTeamException refused)
+        catch (Exception refused) when (refused is RepositoryOwnedByAnotherTeamException or ApiOwnedByAnotherTeamException)
         {
             refusal = refused;
         }
+    }
+
+    // S10_Karim ne propose pas les exemples d'un contrat dont l'API importée dans Microcks appartient à une autre équipe
+    [Given("^Microcks importe Order API 1.3 depuis le dépôt « ([^»]+) »$")]
+    public void MicrocksImportsOrderApi(string repository) =>
+        microcks.Import(new ImportedApi(OrderApi, [new RepositoryName(Forge.GitHub, repository)], []));
+
+    [Then("^la demande est refusée : l'API « ([^»]+) » appartient à « ([^»]+) »$")]
+    public void TheRequestIsRefusedForTheApi(string api, string team)
+    {
+        var refused = Assert.IsType<ApiOwnedByAnotherTeamException>(refusal);
+        Assert.Equal(api, refused.Api.DisplayName());
+        Assert.Equal([new TeamSpaceId(team)], refused.Owner.Teams);
     }
 
     [Then("^la demande est refusée : le dépôt « ([^»]+) » appartient à « ([^»]+) »$")]
@@ -308,14 +321,17 @@ public sealed class GitHubRepositoriesSteps
         public RepositoryOwners Owners() => new(bindings);
     }
 
-    /// <summary>Microcks, never reached by these scenarios: a contract read in a repository has its owner from its repository.</summary>
-    private sealed class UnavailableMicrocks : IMicrocksContractsGateway
+    /// <summary>Microcks as the scenario imports the APIs: none until a scenario imports one, so the ownership admits the change.</summary>
+    private sealed class ServedImports : IMicrocksContractsGateway
     {
-        /// <summary>Its REST APIs: the double serves no Events nor GraphQL API.</summary>
-        public IReadOnlyList<ImportedApi> ServedApis() => ImportedApis();
+        private readonly List<ImportedApi> imported = [];
 
-        public IReadOnlyList<ImportedApi> ImportedApis() => throw new MicrocksUnavailableException();
+        public void Import(ImportedApi api) => imported.Add(api);
 
-        public ContractDocument? ContractOf(ApiIdentity api) => throw new MicrocksUnavailableException();
+        public IReadOnlyList<ImportedApi> ImportedApis() => imported;
+
+        public IReadOnlyList<ImportedApi> ServedApis() => imported;
+
+        public ContractDocument? ContractOf(ApiIdentity api) => null;
     }
 }

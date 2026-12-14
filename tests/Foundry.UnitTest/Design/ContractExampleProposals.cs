@@ -23,13 +23,14 @@ internal static class ContractExampleProposals
         IProposalSubmissions submissions, AlgorithmCatalog catalog, IDrawSource draws, IAiChoices choices, IAiEngineGateway engine,
         IAiUsageJournalGateway journal, ITeamSkills teamSkills, IAiOutputsGateway outputs, IGapFillingLog log) =>
         With(settings, contractReader, writer, submissions, catalog, draws,
-            new AiExampleGapFilling(choices, engine, journal, teamSkills, outputs, log));
+            ExampleGapFillings.WithAi(choices, engine, journal, teamSkills, outputs, log));
 
     private static ProposeContractExamplesUseCase With(IGenerationSettings settings, IContractReaderGateway contractReader, IApiExamplesWriterGateway writer,
         IProposalSubmissions submissions, AlgorithmCatalog catalog, IDrawSource draws, IExampleGapFilling gaps) =>
         new(new ExampleGenerationSourceReader(
                 new ExampleGenerationReads(settings, contractReader, writer, draws, catalog),
-                new ExampleOwnershipReads(new AdmittingOwnedApis(), null!, null!, null!, null!)),
+                new ExampleOwnershipReads(new AdmittingOwnedApis(), new UnreadRepositoryOwners(), new UnreadTeamRepositoryReads(),
+                new UnreadRepositoryContracts(), new UnreadMicrocks())),
             gaps, submissions);
 
     /// <summary>The API ownership of a scenario with no owner to check: every team may change every API.</summary>

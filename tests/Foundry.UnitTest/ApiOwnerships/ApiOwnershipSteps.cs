@@ -72,7 +72,7 @@ public sealed partial class ApiOwnershipSteps
         var generation = new ExampleGenerationSourceReader(
             new ExampleGenerationReads(new TeamGenerationSettings(new TeamSpaceSettings(teamFolder, new NoTeamAiChoices())), contractReader,
                 new ExamplesNamedAfterTheApi(), new SeededDrawSource(), AlgorithmCatalog.Of([])),
-            new ExampleOwnershipReads(ownership, repositoryOwners, null!, null!, sources));
+            new ExampleOwnershipReads(ownership, repositoryOwners, new UnreadTeamRepositoryReads(), new UnreadRepositoryContracts(), sources));
         var submissions = new ProposalSubmissions(new SubmitProposalUseCase(proposals));
         proposeExamples = new ProposeImportedApiExamplesUseCase(generation, new NoExampleGapFilling(), submissions);
         rights = ownership;

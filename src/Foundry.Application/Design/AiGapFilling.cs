@@ -32,13 +32,13 @@ namespace Foundry.Application.Design;
 /// leaves the generation as it is.
 /// </para>
 /// </summary>
-public sealed partial class AiGapFilling(
+internal sealed partial class AiGapFilling(
     IAiChoices choices,
     IAiEngineGateway engine,
     IAiUsageJournalGateway journal,
     ITeamSkills teamSkills,
     IAiOutputsGateway outputs,
-    IGapFillingLog log)
+    IGapFillingLog log) : IExampleGapFilling
 {
     public ExampleDesign Design(
         TeamSpaceId teamSpaceId, ExampleDesigner designer, RestContract contract, ValueResolution resolution, AiRegeneration regeneration)

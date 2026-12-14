@@ -205,7 +205,7 @@ public static class ProposalServices
             provider.GetRequiredService<IMicrocksContractsGateway>()));
         services.TryAddSingleton<IExampleGenerationSources>(provider => new ExampleGenerationSourceReader(
             provider.GetRequiredService<IExampleGenerationReads>(), provider.GetRequiredService<IExampleOwnershipReads>()));
-        services.TryAddSingleton<IExampleGapFilling>(provider => new AiExampleGapFilling(
+        services.TryAddSingleton<IExampleGapFilling>(provider => ExampleGapFillings.WithAi(
             provider.GetRequiredService<IAiChoices>(), provider.GetRequiredService<IAiEngineGateway>(),
             provider.GetRequiredService<IAiUsageJournalGateway>(), provider.GetRequiredService<ITeamSkills>(),
             provider.GetRequiredService<IAiOutputsGateway>(), provider.GetRequiredService<IGapFillingLog>()));

@@ -7,8 +7,8 @@ using Foundry.Domain.SharedKernel;
 namespace Foundry.Application.Design;
 
 /// <summary>
-/// The generation of the examples of a contract as a proposal, shared by the <c>Propose*</c> use cases and the pipeline
-/// (<c>RunPipelineGeneration</c>), which are the only callers and check the ownership first (API ownership rule). It reads
+/// The generation of the examples of a contract as a proposal, shared by the <c>Propose*</c> use cases, which check the
+/// ownership first (API ownership rule), and <c>RunPipelineGeneration</c>, which runs on the local team folder. It reads
 /// the team space's generation settings (seed, E1.7; examples mode, E1.16; language; dictionaries, E1.1), reads the contract,
 /// designs its examples with the selected techniques, each one taken from the algorithm catalogue, and the value resolution
 /// of PRD §9, the team's dictionaries at rank 3 and its generators drawing from the seeded draws, gets the gaps of the design
