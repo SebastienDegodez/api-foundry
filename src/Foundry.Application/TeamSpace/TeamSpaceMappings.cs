@@ -12,12 +12,8 @@ namespace Foundry.Application.TeamSpace;
 /// </summary>
 public sealed class TeamSpaceMappings(ITeamMappingsGateway gherkin, ITeamTrafficMappingsGateway traffic) : ITeamSpaceMappings
 {
-    public MappedScenarios GherkinOf(TeamSpaceId teamSpaceId) => Published(gherkin.Gherkin(teamSpaceId));
-
     public async ValueTask<MappedScenarios> GherkinOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         Published(await gherkin.GherkinAsync(teamSpaceId, cancellationToken));
-
-    public MappedFlows TrafficOf(TeamSpaceId teamSpaceId) => Published(traffic.Traffic(teamSpaceId));
 
     public async ValueTask<MappedFlows> TrafficOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         Published(await traffic.TrafficAsync(teamSpaceId, cancellationToken));

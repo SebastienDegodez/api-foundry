@@ -14,15 +14,11 @@ public interface IConfidenceThresholds
     /// <summary>The threshold of every team space, for a reader that holds none: 0.80.</summary>
     static readonly IConfidenceThresholds Unset = new UnsetConfidenceThresholds();
 
-    ReviewThreshold Of(TeamSpaceId teamSpaceId);
-
     ValueTask<ReviewThreshold> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken);
 }
 
 internal sealed class UnsetConfidenceThresholds : IConfidenceThresholds
 {
-    public ReviewThreshold Of(TeamSpaceId teamSpaceId) => ReviewThreshold.Unset;
-
     public ValueTask<ReviewThreshold> OfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         ValueTask.FromResult(ReviewThreshold.Unset);
 }

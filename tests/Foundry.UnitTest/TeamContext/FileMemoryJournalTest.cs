@@ -28,10 +28,10 @@ public sealed class FileMemoryJournalTest : IDisposable
     private FileMemoryJournal Journal() => new(directory, new FixedTime(Noon), skipped.Add);
 
     [Fact]
-    public void Each_entry_is_one_line_of_its_team_space_journal_read_back_in_order()
+    public async Task Each_entry_is_one_line_of_its_team_space_journal_read_back_in_order()
     {
-        Journal().Record(Payments, MemoryEntry.Confirmed(Customer, "p1"), "claire");
-        Journal().Record(Payments, MemoryEntry.Discarded(Customer), "karim");
+        await Journal().RecordAsync(Payments, MemoryEntry.Confirmed(Customer, "p1"), "claire", TestContext.Current.CancellationToken);
+        await Journal().RecordAsync(Payments, MemoryEntry.Discarded(Customer), "karim", TestContext.Current.CancellationToken);
 
         Assert.Equal(
             ["""{"field":"customer.id","value":"CUS-20931","verdict":"CONFIRMED","proposal":"p1","author":"claire","at":"2026-12-04T12:00:00Z"}"""],
@@ -39,8 +39,8 @@ public sealed class FileMemoryJournalTest : IDisposable
         Assert.Equal(
             ["""{"field":"customer.id","value":"CUS-20931","verdict":"DISCARDED","proposal":"","author":"karim","at":"2026-12-04T12:00:00Z"}"""],
             File.ReadAllLines(FileOf("memory-discards.jsonl")));
-        Assert.Equal([MemoryEntry.Discarded(Customer), MemoryEntry.Confirmed(Customer, "p1")], Journal().Memory(Payments).Entries);
-        Assert.Empty(Journal().Memory(Claims).Entries);
+        Assert.Equal([MemoryEntry.Discarded(Customer), MemoryEntry.Confirmed(Customer, "p1")], (await Journal().MemoryAsync(Payments, TestContext.Current.CancellationToken)).Entries);
+        Assert.Empty((await Journal().MemoryAsync(Claims, TestContext.Current.CancellationToken)).Entries);
     }
 
     [Fact]
@@ -77,7 +77,7 @@ public sealed class FileMemoryJournalTest : IDisposable
     [Fact]
     public async Task A_discard_beyond_the_bound_is_refused_asynchronously_and_an_overlong_file_is_read_in_part()
     {
-        Journal().Record(Payments, MemoryEntry.Discarded(Customer), "karim");
+        await Journal().RecordAsync(Payments, MemoryEntry.Discarded(Customer), "karim", TestContext.Current.CancellationToken);
         File.AppendAllText(FileOf("memory-discards.jsonl"),
             Repeated("""{"field":"order.id","value":"ORD-1","verdict":"DISCARDED","proposal":""}""" + "\n", FileMemoryJournal.MostDiscards));
         var late = LearnedValue.Named("order.id", "ORD-2")!;
@@ -106,7 +106,7 @@ public sealed class FileMemoryJournalTest : IDisposable
     }
 
     [Fact]
-    public void A_line_it_cannot_read_or_out_of_bounds_is_skipped_and_told()
+    public async Task A_line_it_cannot_read_or_out_of_bounds_is_skipped_and_told()
     {
         Write("memory.jsonl", string.Join('\n',
             "not json",
@@ -115,19 +115,19 @@ public sealed class FileMemoryJournalTest : IDisposable
             "",
             """{"field":"customer.id","value":"CUS-20931","verdict":"CONFIRMED","extra":1}""") + "\n");
 
-        Assert.Equal([MemoryEntry.Confirmed(Customer, "")], Journal().Memory(Payments).Entries);
+        Assert.Equal([MemoryEntry.Confirmed(Customer, "")], (await Journal().MemoryAsync(Payments, TestContext.Current.CancellationToken)).Entries);
         Assert.Equal(3, skipped.Count);
         Assert.All(skipped, told => Assert.Contains(FileOf("memory.jsonl"), told, StringComparison.Ordinal));
     }
 
     [Fact]
-    public void Only_the_tail_of_a_long_journal_of_confirmations_is_read()
+    public async Task Only_the_tail_of_a_long_journal_of_confirmations_is_read()
     {
         const string old = """{"field":"customer.id","value":"CUS-00000","verdict":"CONFIRMED"}""" + "\n";
         Write("memory.jsonl", Repeated(old, FileMemoryJournal.Tail));
-        Journal().Record(Payments, MemoryEntry.Confirmed(Customer, "p1"), "claire");
+        await Journal().RecordAsync(Payments, MemoryEntry.Confirmed(Customer, "p1"), "claire", TestContext.Current.CancellationToken);
 
-        var entries = Journal().Memory(Payments).Entries;
+        var entries = (await Journal().MemoryAsync(Payments, TestContext.Current.CancellationToken)).Entries;
 
         Assert.Equal(MemoryEntry.Confirmed(Customer, "p1"), entries[^1]);
         var oldRead = entries.Count - 1;
@@ -136,50 +136,50 @@ public sealed class FileMemoryJournalTest : IDisposable
     }
 
     [Fact]
-    public void A_discard_is_kept_however_long_the_confirmations_grow()
+    public async Task A_discard_is_kept_however_long_the_confirmations_grow()
     {
-        Journal().Record(Payments, MemoryEntry.Discarded(Customer), "karim");
+        await Journal().RecordAsync(Payments, MemoryEntry.Discarded(Customer), "karim", TestContext.Current.CancellationToken);
         File.AppendAllText(FileOf("memory.jsonl"),
             Repeated("""{"field":"order.id","value":"ORD-1","verdict":"CONFIRMED","proposal":"p"}""" + "\n", FileMemoryJournal.Tail));
 
-        Assert.True(Journal().Memory(Payments).Discards(Customer));
+        Assert.True((await Journal().MemoryAsync(Payments, TestContext.Current.CancellationToken)).Discards(Customer));
     }
 
     [Fact]
-    public void A_discard_beyond_the_bound_is_refused_and_only_the_first_bytes_of_an_overlong_file_are_read()
+    public async Task A_discard_beyond_the_bound_is_refused_and_only_the_first_bytes_of_an_overlong_file_are_read()
     {
-        Journal().Record(Payments, MemoryEntry.Discarded(Customer), "karim");
+        await Journal().RecordAsync(Payments, MemoryEntry.Discarded(Customer), "karim", TestContext.Current.CancellationToken);
         File.AppendAllText(FileOf("memory-discards.jsonl"),
             Repeated("""{"field":"order.id","value":"ORD-1","verdict":"DISCARDED","proposal":""}""" + "\n", FileMemoryJournal.MostDiscards));
         var late = LearnedValue.Named("order.id", "ORD-2")!;
         var before = new FileInfo(FileOf("memory-discards.jsonl")).Length;
 
-        var refused = Assert.Throws<TeamMemoryFullException>(() => Journal().Record(Payments, MemoryEntry.Discarded(late), "karim"));
+        var refused = await Assert.ThrowsAsync<TeamMemoryFullException>(async () => await Journal().RecordAsync(Payments, MemoryEntry.Discarded(late), "karim", TestContext.Current.CancellationToken));
 
         Assert.Equal(Payments, refused.TeamSpaceId);
         Assert.Equal(before, new FileInfo(FileOf("memory-discards.jsonl")).Length);
         File.AppendAllText(FileOf("memory-discards.jsonl"), """{"field":"order.id","value":"ORD-2","verdict":"DISCARDED","proposal":""}""" + "\n");
-        var memory = Journal().Memory(Payments);
+        var memory = await Journal().MemoryAsync(Payments, TestContext.Current.CancellationToken);
         Assert.True(memory.Discards(Customer));
         Assert.False(memory.Discards(late));
     }
 
     [Fact]
-    public void A_discard_fills_the_bound_to_its_last_byte_and_the_end_of_line_a_torn_file_needs_counts()
+    public async Task A_discard_fills_the_bound_to_its_last_byte_and_the_end_of_line_a_torn_file_needs_counts()
     {
         var line = """{"field":"customer.id","value":"CUS-20931","verdict":"DISCARDED","proposal":"","author":"karim","at":"2026-12-04T12:00:00Z"}""";
         Write("memory-discards.jsonl", new string('x', FileMemoryJournal.MostDiscards - line.Length - 2) + "\n");
 
-        Journal().Record(Payments, MemoryEntry.Discarded(Customer), "karim");
+        await Journal().RecordAsync(Payments, MemoryEntry.Discarded(Customer), "karim", TestContext.Current.CancellationToken);
 
         Assert.Equal(FileMemoryJournal.MostDiscards, new FileInfo(FileOf("memory-discards.jsonl")).Length);
         Write("memory-discards.jsonl", new string('x', FileMemoryJournal.MostDiscards - line.Length - 1));
-        Assert.Throws<TeamMemoryFullException>(() => Journal().Record(Payments, MemoryEntry.Discarded(Customer), "karim"));
+        await Assert.ThrowsAsync<TeamMemoryFullException>(async () => await Journal().RecordAsync(Payments, MemoryEntry.Discarded(Customer), "karim", TestContext.Current.CancellationToken));
         Assert.Equal(FileMemoryJournal.MostDiscards - line.Length - 1, new FileInfo(FileOf("memory-discards.jsonl")).Length);
     }
 
     [Fact]
-    public void A_single_line_of_discards_beyond_the_bound_is_left_out_without_being_read_whole()
+    public async Task A_single_line_of_discards_beyond_the_bound_is_left_out_without_being_read_whole()
     {
         Directory.CreateDirectory(Path.Combine(directory, Payments.Value));
         using (var file = File.Create(FileOf("memory-discards.jsonl")))
@@ -187,36 +187,38 @@ public sealed class FileMemoryJournalTest : IDisposable
             file.SetLength(4L * FileMemoryJournal.MostDiscards);
         }
 
-        var before = GC.GetAllocatedBytesForCurrentThread();
-        var memory = Journal().Memory(Payments);
-        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+        // The await may resume on another thread: the allocations of the whole process are counted, a read of the whole file
+        // being four times the bound.
+        var before = GC.GetTotalAllocatedBytes(precise: false);
+        var memory = await Journal().MemoryAsync(Payments, TestContext.Current.CancellationToken);
+        var allocated = GC.GetTotalAllocatedBytes(precise: false) - before;
 
         Assert.Empty(memory.Entries);
-        Assert.InRange(allocated, 0, 2L * FileMemoryJournal.MostDiscards);
+        Assert.InRange(allocated, 0, 3L * FileMemoryJournal.MostDiscards);
     }
 
     [Fact]
-    public void The_bound_of_the_discards_counts_every_byte_of_a_line_ended_by_a_carriage_return()
+    public async Task The_bound_of_the_discards_counts_every_byte_of_a_line_ended_by_a_carriage_return()
     {
         const string old = """{"field":"order.id","value":"ORD-1","verdict":"DISCARDED","proposal":""}""" + "\r\n";
         const string late = """{"field":"order.id","value":"ORD-2","verdict":"DISCARDED","proposal":""}""" + "\r\n";
         Write("memory-discards.jsonl", string.Concat(Enumerable.Repeat(old, FileMemoryJournal.MostDiscards / old.Length)) + late);
 
-        var memory = Journal().Memory(Payments);
+        var memory = await Journal().MemoryAsync(Payments, TestContext.Current.CancellationToken);
 
         Assert.True(memory.Discards(LearnedValue.Named("order.id", "ORD-1")!));
         Assert.False(memory.Discards(LearnedValue.Named("order.id", "ORD-2")!));
     }
 
     [Fact]
-    public void A_journal_linked_outside_the_store_is_refused_and_nothing_is_written_there()
+    public async Task A_journal_linked_outside_the_store_is_refused_and_nothing_is_written_there()
     {
         var outside = Directory.CreateTempSubdirectory("foundry-outside-").FullName;
         try
         {
             Directory.CreateSymbolicLink(Path.Combine(directory, Payments.Value), outside);
 
-            Assert.Throws<IOException>(() => Journal().Record(Payments, MemoryEntry.Confirmed(Customer, "p1"), "claire"));
+            await Assert.ThrowsAsync<IOException>(async () => await Journal().RecordAsync(Payments, MemoryEntry.Confirmed(Customer, "p1"), "claire", TestContext.Current.CancellationToken));
             Assert.Empty(Directory.EnumerateFileSystemEntries(outside));
         }
         finally

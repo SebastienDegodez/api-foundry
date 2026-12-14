@@ -27,7 +27,7 @@ internal static class OwnedAuditLists
             unreached,
             unreadable,
             owners is null ? new HashSet<ApiIdentity>() : Common(owners),
-            sources.PrimarySourceOf(teamSpaceId));
+            await sources.PrimarySourceOfAsync(teamSpaceId, cancellationToken));
     }
 
     /// <summary>The audit of this contract; refused as not found when the team space may not see it.</summary>
@@ -42,7 +42,7 @@ internal static class OwnedAuditLists
         var visibility = new AuditVisibility(teamSpaceId);
         var audited = await OneWithAsync(sources, visibility, teamSpaceId, contract, cancellationToken);
         var shown = await ShownAsync(sources, teamSpaceId, visibility, await OwnersAsync(sources, cancellationToken), cancellationToken);
-        return SourceRoles.Of(shown, sources.PrimarySourceOf(teamSpaceId)).Of(audited) == SourceRoles.Secondary
+        return SourceRoles.Of(shown, await sources.PrimarySourceOfAsync(teamSpaceId, cancellationToken)).Of(audited) == SourceRoles.Secondary
             ? throw new ContractIsSecondarySourceException(contract, SourceRoles.PrimaryKeyOf(audited, shown))
             : audited;
     }
@@ -82,7 +82,7 @@ internal static class OwnedAuditLists
         AuditsKept kept,
         CancellationToken cancellationToken) =>
         kept.ReadFrom is { } read
-        && AuditVisibility.Declares(sources.DeclaredRepository(teamSpaceId), read)
+        && AuditVisibility.Declares(await sources.DeclaredRepositoryAsync(teamSpaceId, cancellationToken), read)
         && visibility.OwnerAdmits(await sources.OwnerOfRepositoryAsync(read, cancellationToken));
 
     private static async ValueTask<bool> OwnerAdmitsAsync(

@@ -12,21 +12,21 @@ namespace Foundry.UnitTest.TeamContext;
 internal static class AdminBindings
 {
     /// <summary>The team space's settings as a gateway, from a function of the team space.</summary>
-    public static ITeamRepositoriesGateway Settings(Func<TeamSpaceId, AllowedRepositories> repositories) => new FunctionSettings(repositories);
+    public static IInMemoryRepositories Settings(Func<TeamSpaceId, AllowedRepositories> repositories) => new FunctionSettings(repositories);
 
     /// <summary>The team space's administrator bindings as a gateway, from a function of the team space.</summary>
     public static ITeamBindings Bindings(Func<TeamSpaceId, BoundRepositories> bound) => new FunctionBindings(bound);
 
     /// <summary>Each team space bound to the repositories its settings name.</summary>
-    public static ITeamBindings SameAs(ITeamRepositoriesGateway settings) =>
+    public static ITeamBindings SameAs(IInMemoryRepositories settings) =>
         Bindings(teamSpace => new BoundRepositories(settings.Repositories(teamSpace).Names()
             .Select(repository => new RepositoryScope(repository.Forge, repository.Value))));
 
     /// <summary>Repository access for a team whose settings name these repositories, each also bound by the administrator.</summary>
-    public static ITeamRepositoryReads DeclaredAndBound(ITeamRepositoriesGateway settings) => new TeamRepositoryReads(settings,
+    public static ITeamRepositoryReads DeclaredAndBound(IInMemoryRepositories settings) => new TeamRepositoryReads(settings,
             SameAs(settings));
 
-    private sealed class FunctionSettings(Func<TeamSpaceId, AllowedRepositories> repositories) : ITeamRepositoriesGateway
+    private sealed class FunctionSettings(Func<TeamSpaceId, AllowedRepositories> repositories) : IInMemoryRepositories
     {
         public ValueTask<AllowedRepositories> RepositoriesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
             ValueTask.FromResult(Repositories(teamSpaceId));
@@ -38,4 +38,13 @@ internal static class AdminBindings
     {
         public BoundRepositories RepositoriesOf(TeamSpaceId teamSpaceId) => bound(teamSpaceId);
     }
+}
+
+/// <summary>
+/// The settings of a team space, which a test double also answers in memory: the bindings of the administrator, held in
+/// memory by the instance, are derived from them without waiting on anything.
+/// </summary>
+internal interface IInMemoryRepositories : ITeamRepositoriesGateway
+{
+    AllowedRepositories Repositories(TeamSpaceId teamSpaceId);
 }

@@ -25,7 +25,7 @@ public sealed class AuditContractsUseCase(
 {
     public async Task<AuditOverviewViewModel> AuditAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
-        var ruleset = choices.Of(teamSpaceId).RulesetOf(teamSpaceId);
+        var ruleset = (await choices.OfAsync(teamSpaceId, cancellationToken)).RulesetOf(teamSpaceId);
         var contracts = await teamContracts.OfAsync(teamSpaceId, cancellationToken);
         var now = clock.GetUtcNow();
         var unreadable = new List<string>();

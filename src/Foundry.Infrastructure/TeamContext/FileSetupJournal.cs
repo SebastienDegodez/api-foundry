@@ -31,12 +31,6 @@ public sealed class FileSetupJournal : ISetupJournalGateway
         this.time = time ?? TimeProvider.System;
     }
 
-    public void Record(TeamSpaceId teamSpaceId, SetupAuthor author, TeamSetup setup)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        journal.Append(teamSpaceId, LineOf(author, setup));
-    }
-
     /// <summary>The async twin of <see cref="Record"/>: the same line, appended under the journal's lock without blocking.</summary>
     public async ValueTask RecordAsync(TeamSpaceId teamSpaceId, SetupAuthor author, TeamSetup setup, CancellationToken cancellationToken)
     {

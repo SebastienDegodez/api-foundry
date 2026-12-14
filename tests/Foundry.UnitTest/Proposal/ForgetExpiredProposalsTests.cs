@@ -184,7 +184,7 @@ public sealed class ForgetExpiredProposalsTests
             ValueTask.FromResult(SettingsOf(teamSpaceId));
 
         public ValueTask<ReceptionSwitch> ReceptionOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(ReceptionOf(teamSpaceId));
+            ValueTask.FromResult<ReceptionSwitch>(ReceptionSwitch.On);
 
         private readonly Dictionary<TeamSpaceId, int> days = [];
         private readonly Dictionary<TeamSpaceId, string> unreadable = [];
@@ -205,8 +205,6 @@ public sealed class ForgetExpiredProposalsTests
                 ? new TrafficSettings(BodyAttributes.Standard(), RetentionPeriod.OfDays(kept))
                 : TrafficSettings.Standard();
         }
-
-        public ReceptionSwitch ReceptionOf(TeamSpaceId teamSpaceId) => ReceptionSwitch.On;
     }
 
     private sealed class CollectedLog(List<string> lines) : IProposalRetentionLog

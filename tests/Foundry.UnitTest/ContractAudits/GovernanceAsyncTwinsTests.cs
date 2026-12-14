@@ -84,8 +84,6 @@ public sealed class GovernanceAsyncTwinsTests
     private sealed class Designated : Foundry.Application.Shared.TeamContext.ITeamContractSourcesGateway
     {
         public ValueTask<PrimarySource> PrimarySourceAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(PrimarySource(teamSpaceId));
-
-        public PrimarySource PrimarySource(TeamSpaceId teamSpaceId) => Foundry.Domain.SharedKernel.PrimarySource.Git;
+            ValueTask.FromResult<PrimarySource>(Foundry.Domain.SharedKernel.PrimarySource.Git);
     }
 }

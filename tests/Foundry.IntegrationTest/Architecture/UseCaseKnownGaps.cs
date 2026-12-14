@@ -115,7 +115,6 @@ internal static class UseCaseKnownGaps
     public static readonly string[] BlockingOnATask =
     [
         "Foundry.Infrastructure.Ai.OpenAiCompatibleEngine",
-        "Foundry.Infrastructure.TeamContext.DeclarationFiles",
     ];
 
     /// <summary>The source files that default a cancellation token (<c>CancellationToken.None</c>, a parameter <c>= default</c>), measured.</summary>

@@ -7,9 +7,9 @@ namespace Foundry.Application.ContractAudits;
 /// <summary>Lists the rules a team space audits with, each at its setting, and the ruleset that holds them (E1.18).</summary>
 public sealed class ListAuditRulesUseCase(IAuditRuleChoices choices)
 {
-    public AuditRuleListViewModel List(TeamSpaceId teamSpaceId)
+    public async Task<AuditRuleListViewModel> ListAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
-        var ruleset = choices.Of(teamSpaceId).RulesetOf(teamSpaceId);
+        var ruleset = (await choices.OfAsync(teamSpaceId, cancellationToken)).RulesetOf(teamSpaceId);
         return new AuditRuleListViewModel(ruleset.Identity.Text(), [.. ruleset.Rules.Values.Select(Row)]);
     }
 

@@ -208,7 +208,7 @@ public sealed class OpenPullRequestTests
 
     }
 
-    private sealed class Declared : ITeamRepositoriesGateway
+    private sealed class Declared : IInMemoryRepositories
     {
         public ValueTask<AllowedRepositories> RepositoriesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
             ValueTask.FromResult(Repositories(teamSpaceId));

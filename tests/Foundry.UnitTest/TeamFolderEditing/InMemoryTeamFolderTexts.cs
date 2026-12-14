@@ -34,9 +34,7 @@ internal sealed class InMemoryTeamFolderTexts : ITeamFolderGateway, ITeamFolderF
     public void Configure(TeamSpaceId teamSpaceId, string text) => configurations[teamSpaceId] = text;
 
     public ValueTask<TeamConfiguration> ConfigurationAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(Configuration(teamSpaceId));
-
-    public TeamConfiguration Configuration(TeamSpaceId teamSpaceId) => new((Seed?)null, new PullRequestLanguage("fr"));
+        ValueTask.FromResult<TeamConfiguration>(new((Seed?)null, new PullRequestLanguage("fr")));
 
     public ValueTask<DictionaryNames> DictionariesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
         ValueTask.FromResult(Dictionaries(teamSpaceId));
@@ -62,7 +60,7 @@ internal sealed class InMemoryTeamFolderTexts : ITeamFolderGateway, ITeamFolderF
     public ValueTask<TeamDictionary> ReadDictionaryAsync(DictionaryName dictionary, string text, CancellationToken cancellationToken) =>
         ValueTask.FromResult(ReadDictionary(dictionary, text));
 
-    public TeamDictionary ReadDictionary(DictionaryName dictionary, string text)
+    public static TeamDictionary ReadDictionary(DictionaryName dictionary, string text)
     {
         var lines = PlainText.Lines(text).Select(line => line.Trim()).Where(line => line.Length > 0).ToList();
         if (lines.Count == 0)
@@ -78,19 +76,13 @@ internal sealed class InMemoryTeamFolderTexts : ITeamFolderGateway, ITeamFolderF
 
     /// <summary>A configuration this double holds is never unreadable.</summary>
     public ValueTask<bool> ConfigurationUnreadableAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(ConfigurationUnreadable(teamSpaceId));
-
-    public bool ConfigurationUnreadable(TeamSpaceId teamSpaceId) => false;
+        ValueTask.FromResult<bool>(false);
 
     /// <summary>No memory file.</summary>
     public ValueTask<string?> MemoryTextAsync(TeamSpaceId teamSpaceId, DictionaryName file, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(MemoryText(teamSpaceId, file));
-
-    public string? MemoryText(TeamSpaceId teamSpaceId, DictionaryName file) => null;
+        ValueTask.FromResult<string?>(null);
 
     /// <summary>The settings are not read.</summary>
     public ValueTask<ConfiguredSettings> ReadConfigurationAsync(string text, CancellationToken cancellationToken) =>
-        ValueTask.FromResult(ReadConfiguration(text));
-
-    public ConfiguredSettings ReadConfiguration(string text) => ConfiguredSettings.Unread();
+        ValueTask.FromResult<ConfiguredSettings>(ConfiguredSettings.Unread());
 }

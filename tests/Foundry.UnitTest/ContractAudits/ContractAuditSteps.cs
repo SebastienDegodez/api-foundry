@@ -333,9 +333,9 @@ public sealed class ContractAuditSteps
     }
 
     [Then(@"le jeu de règles de payments-team couvre les 10 catégories de l'OWASP API Top 10, de API1:2023 à API10:2023")]
-    public void TheSecuritySetCoversTheTenCategories()
+    public async Task TheSecuritySetCoversTheTenCategories()
     {
-        var security = listAuditRules.List(PaymentsTeam).Rules.Where(rule => rule.Family == "security").Select(rule => rule.Category);
+        var security = (await listAuditRules.ListAsync(PaymentsTeam, TestContext.Current.CancellationToken)).Rules.Where(rule => rule.Family == "security").Select(rule => rule.Category);
         Assert.Equal(Enumerable.Range(1, 10).Select(number => "API" + number + ":2023"), security);
     }
 

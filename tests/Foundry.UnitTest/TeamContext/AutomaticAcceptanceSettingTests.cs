@@ -23,15 +23,12 @@ public sealed class AutomaticAcceptanceSettingTests
         Assert.Equal(new AcceptanceRule(0.90m), new AcceptanceSetting(true, ninety).Rule());
         Assert.Null(new AcceptanceSetting(false, ninety).Rule());
         Assert.Null(new AcceptanceSetting(true, new ReviewThreshold(ninety.Value, false)).Rule());
-        Assert.Null(ITeamAcceptanceRules.Denied.Of(Payments).Rule());
     }
 
     private sealed class Files(string? text, bool unreadable) : ITeamFolderFilesGateway
     {
         public ValueTask<string?> DictionaryTextAsync(TeamSpaceId teamSpaceId, DictionaryName dictionary, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(DictionaryText(teamSpaceId, dictionary));
-
-        public string? DictionaryText(TeamSpaceId teamSpaceId, DictionaryName dictionary) => null;
+            ValueTask.FromResult<string?>(null);
 
         public ValueTask<string?> ConfigurationTextOfAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
             ValueTask.FromResult(ConfigurationTextOf(teamSpaceId));
@@ -49,13 +46,9 @@ public sealed class AutomaticAcceptanceSettingTests
         public TeamDictionary ReadDictionary(DictionaryName dictionary, string text) => throw new NotSupportedException();
 
         public ValueTask<string?> MemoryTextAsync(TeamSpaceId teamSpaceId, DictionaryName file, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(MemoryText(teamSpaceId, file));
-
-        public string? MemoryText(TeamSpaceId teamSpaceId, DictionaryName file) => null;
+            ValueTask.FromResult<string?>(null);
 
         public ValueTask<ConfiguredSettings> ReadConfigurationAsync(string text, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(ReadConfiguration(text));
-
-        public ConfiguredSettings ReadConfiguration(string text) => ConfiguredSettings.Unread();
+            ValueTask.FromResult<ConfiguredSettings>(ConfiguredSettings.Unread());
     }
 }

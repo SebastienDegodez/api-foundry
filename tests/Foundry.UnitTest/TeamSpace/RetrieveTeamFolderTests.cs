@@ -83,9 +83,6 @@ public sealed class RetrieveTeamFolderTests
         public string? ConfigurationText { get; set; }
 
         public ValueTask<TeamConfiguration> ConfigurationAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(Configuration(teamSpaceId));
-
-        public TeamConfiguration Configuration(TeamSpaceId teamSpaceId) =>
             throw new InvalidOperationException("the team folder page reads no team configuration");
 
         public ValueTask<DictionaryNames> DictionariesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
@@ -94,9 +91,6 @@ public sealed class RetrieveTeamFolderTests
         public DictionaryNames Dictionaries(TeamSpaceId teamSpaceId) => new(Texts.Keys.Select(name => new DictionaryName(name)));
 
         public ValueTask<IReadOnlyList<TeamDictionary>> ReadDictionariesAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(ReadDictionaries(teamSpaceId));
-
-        public IReadOnlyList<TeamDictionary> ReadDictionaries(TeamSpaceId teamSpaceId) =>
             throw new InvalidOperationException("the team folder page reads each dictionary on its own");
 
         public ValueTask<string?> DictionaryTextAsync(TeamSpaceId teamSpaceId, DictionaryName dictionary, CancellationToken cancellationToken) =>
@@ -111,24 +105,15 @@ public sealed class RetrieveTeamFolderTests
         public string? ConfigurationTextOf(TeamSpaceId teamSpaceId) => ConfigurationText;
 
         public ValueTask<bool> ConfigurationUnreadableAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(ConfigurationUnreadable(teamSpaceId));
-
-        public bool ConfigurationUnreadable(TeamSpaceId teamSpaceId) => false;
+            ValueTask.FromResult<bool>(false);
 
         public ValueTask<TeamDictionary> ReadDictionaryAsync(DictionaryName dictionary, string text, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(ReadDictionary(dictionary, text));
-
-        public TeamDictionary ReadDictionary(DictionaryName dictionary, string text) =>
-            text.Trim().Length == 0 ? throw new DictionaryNotReadableException(dictionary) : new TeamDictionary(dictionary, "name", ["Eclair"]);
+            ValueTask.FromResult<TeamDictionary>(text.Trim().Length == 0 ? throw new DictionaryNotReadableException(dictionary) : new TeamDictionary(dictionary, "name", ["Eclair"]));
 
         public ValueTask<string?> MemoryTextAsync(TeamSpaceId teamSpaceId, DictionaryName file, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(MemoryText(teamSpaceId, file));
-
-        public string? MemoryText(TeamSpaceId teamSpaceId, DictionaryName file) => null;
+            ValueTask.FromResult<string?>(null);
 
         public ValueTask<ConfiguredSettings> ReadConfigurationAsync(string text, CancellationToken cancellationToken) =>
-            ValueTask.FromResult(ReadConfiguration(text));
-
-        public ConfiguredSettings ReadConfiguration(string text) => ConfiguredSettings.Unread();
+            ValueTask.FromResult<ConfiguredSettings>(ConfiguredSettings.Unread());
     }
 }
