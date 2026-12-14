@@ -104,11 +104,15 @@ public sealed class Proposal
             .Select(key => Journaled(new ProposalItemDecided(new DecidedItem(identity.Id, key), ruling), journal))];
     }
 
+    /// <summary>
+    /// The decisions a pull request of this proposal journals, one per item it delivers, decided by <paramref name="ruling"/>.
+    /// Nothing is recorded here: the caller journals them, outside the lock, once the pull request is open.
+    /// </summary>
     [MethodImpl(MethodImplOptions.Synchronized)]
-    public IReadOnlyList<ProposalItemDecided> JournalPullRequest(Ruling ruling, Action<ProposalItemDecided> journal)
+    public IReadOnlyList<ProposalItemDecided> JournalPullRequest(Ruling ruling)
     {
         return [.. reviewed.Delivered()
-            .Select(key => Journaled(new ProposalItemDecided(new DecidedItem(identity.Id, key), ruling), journal))];
+            .Select(key => new ProposalItemDecided(new DecidedItem(identity.Id, key), ruling))];
     }
 
     /// <summary>

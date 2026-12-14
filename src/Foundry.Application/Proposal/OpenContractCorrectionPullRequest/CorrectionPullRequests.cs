@@ -20,7 +20,7 @@ internal static class CorrectionPullRequests
 {
     public static OpenedPullRequest Open(TeamSpaceId teamSpaceId, PreparedCorrection prepared, string previewed, Reviewer author,
         ContractChange kind, Func<RepositoryName, bool> reaches, IPullRequestForgeGateway forge, IDeliveryChecks checks,
-        IContractChangeTrace trace)
+        IContractChangeJournal journal, IContractChangeLog log)
     {
         var contract = prepared.Correction.Contract;
         var @base = prepared.Correction.Branch ?? throw new ContractNotInRepositoryException(contract);
@@ -41,7 +41,7 @@ internal static class CorrectionPullRequests
 
         prepared.Candidate().CheckedWith(checks);
         var opened = forge.Open(PullRequestDelivery.Of(@base, new RevisedFile(prepared.Path, prepared.Revision), prepared.Description));
-        trace.Trace(teamSpaceId, author, new ChangedContract(kind, prepared.Path), opened);
+        ContractChangeTraces.Trace(journal, log, teamSpaceId, author, new ChangedContract(kind, prepared.Path), opened);
         return opened;
     }
 }

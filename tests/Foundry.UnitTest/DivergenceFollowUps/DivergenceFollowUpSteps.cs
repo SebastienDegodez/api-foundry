@@ -1,4 +1,6 @@
 using Foundry.Infrastructure.ContractAudits;
+using Foundry.Infrastructure.Proposals;
+using Foundry.UnitTest.Proposal;
 using Foundry.UnitTest.TeamSpace;
 // Bindings of divergence-follow-up.feature: the scenarios enter through Test design's DecideDivergenceUseCase,
 // ListDivergenceFollowUpsUseCase and ProposeMicrocksTestUseCase, and through Proposal and decision's
@@ -37,7 +39,6 @@ using Foundry.UnitTest.TeamContext;
 using Reqnroll;
 using static Foundry.UnitTest.FieldDivergences.DivergenceTraffic;
 using ContractReferences = Foundry.Domain.Contract.ContractReferences;
-using Foundry.Infrastructure.Proposals;
 
 namespace Foundry.UnitTest.DivergenceFollowUps;
 
@@ -134,7 +135,7 @@ public sealed class DivergenceFollowUpSteps : IDisposable
             new PlainWording(),
             sources,
             new ScriptedDeliveryChecks(),
-            new ContractChangeTraceWriter(contractChanges, new FixedDecisionClock()));
+            new ContractChangeJournal(contractChanges, new FixedDecisionClock()), TraceDoubles.SilentContractChangeLog());
     }
 
     private ContractCorrectionPreviewViewModel Previewed => previewed ?? throw new Xunit.Sdk.XunitException("no preview: " + refusal);

@@ -24,7 +24,8 @@ public sealed class OpenContractCorrectionPullRequestUseCase
     private readonly IContractCorrectionWording wording;
     private readonly IPullRequestForgeGateway forge;
     private readonly IDeliveryChecks checks;
-    private readonly IContractChangeTrace trace;
+    private readonly IContractChangeJournal journal;
+    private readonly IContractChangeLog log;
 
     public OpenContractCorrectionPullRequestUseCase(
         CorrectContractUseCase correct,
@@ -34,7 +35,7 @@ public sealed class OpenContractCorrectionPullRequestUseCase
         IContractCorrectionWording wording,
         IPullRequestForgeGateway forge,
         IDeliveryChecks checks,
-        IContractChangeTrace trace)
+        IContractChangeJournal journal, IContractChangeLog log)
     {
         this.correct = correct;
         this.classify = classify;
@@ -43,7 +44,8 @@ public sealed class OpenContractCorrectionPullRequestUseCase
         this.wording = wording;
         this.forge = forge;
         this.checks = checks;
-        this.trace = trace;
+        this.journal = journal;
+        this.log = log;
     }
 
     public OpenedPullRequest Handle(OpenContractCorrectionPullRequestCommand command) =>
@@ -63,5 +65,6 @@ public sealed class OpenContractCorrectionPullRequestUseCase
             repository => reads.SettingsOf(command.TeamSpaceId).Reaches(repository, () => reads.BoundTo(command.TeamSpaceId)),
             forge,
             checks,
-            trace);
+            journal,
+            log);
 }

@@ -11,13 +11,13 @@ using Foundry.Infrastructure.ContractCompatibility;
 using Foundry.Infrastructure.ContractCorrection;
 using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Messages;
+using Foundry.Infrastructure.Proposals;
 using Foundry.Infrastructure.Settings;
 using Foundry.Infrastructure.Stores;
 using Foundry.Infrastructure.TeamContext;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using Foundry.Infrastructure.Proposals;
 
 namespace Foundry.Infrastructure.ContractAudits;
 
@@ -63,9 +63,8 @@ public static class ContractAuditServices
 
         services.TryAddSingleton<CorrectContractUseCase>();
         services.TryAddSingleton<ClassifyCompatibilityUseCase>();
-        services.TryAddSingleton<IContractChangeTrace>(provider => new ContractChangeTraceWriter(
-            provider.GetRequiredService<IContractChangeJournalGateway>(), provider.GetRequiredService<IDecisionClock>(),
-            provider.GetRequiredService<IContractChangeLog>()));
+        services.TryAddSingleton<IContractChangeJournal>(provider => new ContractChangeJournal(
+            provider.GetRequiredService<IContractChangeJournalGateway>(), provider.GetRequiredService<IDecisionClock>()));
         services.TryAddSingleton<PreviewContractCorrectionUseCase>();
         services.TryAddSingleton<OpenContractCorrectionPullRequestUseCase>();
         services.TryAddSingleton<ListContractChangesUseCase>();

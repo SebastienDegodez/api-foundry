@@ -138,8 +138,9 @@ public static class ProposalServices
             provider.GetRequiredService<ITeamRepositoryReads>(),
             provider.GetRequiredService<Foundry.Application.Proposal.IRepositoryOwners>(),
             provider.GetRequiredService<MergeAutomaticallyUseCase>().Schedule,
-            new PullRequestTraceWriter(provider.GetRequiredService<IDecisionJournalGateway>(), provider.GetRequiredService<IDeliveredExamplesJournalGateway>(),
-                provider.GetRequiredService<IDecisionClock>(), new StandardErrorPullRequestLog(), new ApiExamplesStatuses())));
+            new PullRequestJournals(provider.GetRequiredService<IDecisionJournalGateway>(), provider.GetRequiredService<IDeliveredExamplesJournalGateway>(),
+                provider.GetRequiredService<IDecisionClock>(), new ApiExamplesStatuses()),
+            new StandardErrorPullRequestLog()));
         services.TryAddSingleton<ApproveProposalUseCase>();
         services.TryAddSingleton<DownloadExamplesArchiveUseCase>();
         services.TryAddSingleton<PreparePullRequestDescriptionUseCase>();

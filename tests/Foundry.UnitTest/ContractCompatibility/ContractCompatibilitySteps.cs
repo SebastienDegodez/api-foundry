@@ -9,6 +9,7 @@ using Foundry.Infrastructure.Design;
 // the in-memory CorrectionSources, whose editor answers the version of Order API a scenario says Foundry proposes and
 // whose shape reader answers the shapes of OrderShapes. S8 opens the pull request of the preview through
 // OpenContractCorrectionPullRequestUseCase, on the forge double of CorrectionSources.
+using Foundry.Infrastructure.Proposals;
 using Foundry.UnitTest.NominalExamples;
 using System.Diagnostics.CodeAnalysis;
 using Foundry.Application.ContractAudits;
@@ -26,10 +27,10 @@ using Foundry.UnitTest.ContractAudits;
 using Foundry.UnitTest.ContractCorrection;
 using Foundry.UnitTest.DecisionJournal;
 using Foundry.UnitTest.DeliveryPreview;
+using Foundry.UnitTest.Proposal;
 using Foundry.UnitTest.TeamContext;
 using Reqnroll;
 using static Foundry.UnitTest.ContractCompatibility.OrderShapes;
-using Foundry.Infrastructure.Proposals;
 
 namespace Foundry.UnitTest.ContractCompatibility;
 
@@ -93,7 +94,7 @@ public sealed class ContractCompatibilitySteps
             new CompatibilityWording(),
             sources,
             new ScriptedDeliveryChecks(),
-            new ContractChangeTraceWriter(new InMemoryContractChangeJournal(), new FixedDecisionClock()));
+            new ContractChangeJournal(new InMemoryContractChangeJournal(), new FixedDecisionClock()), TraceDoubles.SilentContractChangeLog());
     }
 
     [Given(@"^Order API 1\.3\.0 dans « openapi\.yaml » du dépôt payments/order-api de payments-team, auditée$")]

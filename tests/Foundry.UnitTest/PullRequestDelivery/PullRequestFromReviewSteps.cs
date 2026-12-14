@@ -13,6 +13,7 @@ using Foundry.Domain.TeamContext;
 using Foundry.UnitTest.DecisionJournal;
 using Foundry.UnitTest.DeliveryPreview;
 using Foundry.UnitTest.NominalExamples;
+using Foundry.UnitTest.Proposal;
 using Foundry.UnitTest.TeamContext;
 using Reqnroll;
 
@@ -45,11 +46,11 @@ public sealed class PullRequestFromReviewSteps
 
     public PullRequestFromReviewSteps()
     {
-        openPullRequest = new OpenPullRequestUseCase(proposals, proposals,
+        openPullRequest = TraceDoubles.OpenPullRequest(proposals, proposals,
             DeliveryGates.Sources(DeliveryGates.KeepFiles, checks), forge,
             AdminBindings.DeclaredAndBound(new DeclaredRepositories(
                 new RepositoryName(Forge.GitHub, "claims/claims-api"), new RepositoryName(Forge.GitHub, "payments/order-api"))),
-            new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new Bindings(bindings))), _ => { }, new PullRequestTraceWriter(journal, clock));
+            new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new Bindings(bindings))), _ => { }, TraceDoubles.Journals(journal, clock));
     }
 
     [Given(@"^the proposal of Claims API 0.9 holds 6 examples Lina accepted$")]

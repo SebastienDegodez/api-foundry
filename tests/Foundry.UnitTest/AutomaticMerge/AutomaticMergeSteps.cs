@@ -21,6 +21,7 @@ using Foundry.UnitTest.DeliveryPreview;
 using Foundry.UnitTest.NominalExamples;
 using Reqnroll;
 using Foundry.Infrastructure.Design;
+using Foundry.UnitTest.Proposal;
 
 namespace Foundry.UnitTest.AutomaticMerge;
 
@@ -216,8 +217,8 @@ public sealed class AutomaticMergeSteps
             Submit();
         }
 
-        new OpenPullRequestUseCase(proposals, proposals, gate, forge, reads, owners, mergeAutomatically.Schedule,
-                new PullRequestTraceWriter(journal, clock))
+        TraceDoubles.OpenPullRequest(proposals, proposals, gate, forge, reads, owners, mergeAutomatically.Schedule,
+                TraceDoubles.Journals(journal, clock))
             .Handle(new OpenPullRequestCommand(Proposal, team!, RepositoryBranch.Of(Forge.GitHub, repository, "main"),
                 new Reviewer("Karim")));
     }

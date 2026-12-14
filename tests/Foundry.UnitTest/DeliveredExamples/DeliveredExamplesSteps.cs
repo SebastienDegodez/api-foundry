@@ -21,6 +21,7 @@ using Foundry.Infrastructure.Messages;
 using Foundry.Infrastructure.Proposal;
 using Foundry.UnitTest.DecisionJournal;
 using Foundry.UnitTest.DeliveryPreview;
+using Foundry.UnitTest.Proposal;
 using Foundry.UnitTest.TeamContext;
 using Reqnroll;
 using Foundry.Infrastructure.Design;
@@ -208,9 +209,9 @@ public sealed class DeliveredExamplesSteps
     private void Open(Uri address)
     {
         forge.Next(address);
-        new OpenPullRequestUseCase(proposals, proposals, Gate(), forge, AdminBindings.DeclaredAndBound(new Declared(@base!.Repository)),
+        TraceDoubles.OpenPullRequest(proposals, proposals, Gate(), forge, AdminBindings.DeclaredAndBound(new Declared(@base!.Repository)),
                 new ProposalRepositoryOwners(new TeamSpaceRepositoryOwners(new NoBindings())), _ => { },
-                new PullRequestTraceWriter(decisions, deliveries, clock, new SilentLog()))
+                TraceDoubles.Journals(decisions, deliveries, clock))
             .Handle(new OpenPullRequestCommand(ProposalOf(Number(address.OriginalString)), team, @base, new Reviewer(Opener)));
     }
 

@@ -1,8 +1,8 @@
 using Foundry.Application.Proposal;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
-using Foundry.UnitTest.DecisionJournal;
 using Foundry.Infrastructure.Proposals;
+using Foundry.UnitTest.DecisionJournal;
 
 namespace Foundry.UnitTest.Proposal;
 
@@ -19,19 +19,19 @@ public sealed class ContractChangeTraceTests
     public void AnOpeningTheJournalCannotKeepIsLoggedAsAPrintableLine()
     {
         RecordedWarnings log = new();
-        ContractChangeTraceWriter trace = new(new FullJournal("journal\nfull"), new FixedDecisionClock(), log);
-
-        trace.Trace(PaymentsTeam, new Reviewer("ines"), new ChangedContract(ContractChange.Correction, new DocumentPath("api/openapi.yaml")), Opened);
+        ContractChangeTraces.Trace(new ContractChangeJournal(new FullJournal("journal\nfull"), new FixedDecisionClock()), log, PaymentsTeam,
+            new Reviewer("ines"), new ChangedContract(ContractChange.Correction, new DocumentPath("api/openapi.yaml")), Opened);
 
         Assert.Equal(["The pull request of api/openapi.yaml opened; the journal could not keep it: journal\\u000afull"], log.Messages);
     }
 
     [Fact]
-    public void AnOpeningTheJournalCannotKeepIsForgottenWhenNoLogIsGiven()
+    public void AnOpeningTheJournalCannotKeepIsForgottenWhenItsLogKeepsNothing()
     {
-        ContractChangeTraceWriter trace = new(new FullJournal("journal full"), new FixedDecisionClock());
+        var journal = new ContractChangeJournal(new FullJournal("journal full"), new FixedDecisionClock());
 
-        var untraced = Record.Exception(() => trace.Trace(PaymentsTeam, new Reviewer("ines"), new ChangedContract(ContractChange.Correction, new DocumentPath("openapi.yaml")), Opened));
+        var untraced = Record.Exception(() => ContractChangeTraces.Trace(journal, TraceDoubles.SilentContractChangeLog(), PaymentsTeam,
+            new Reviewer("ines"), new ChangedContract(ContractChange.Correction, new DocumentPath("openapi.yaml")), Opened));
 
         Assert.Null(untraced);
     }

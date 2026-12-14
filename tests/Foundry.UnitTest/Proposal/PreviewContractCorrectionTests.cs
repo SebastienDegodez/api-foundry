@@ -51,12 +51,14 @@ public sealed class PreviewContractCorrectionTests
     [Fact]
     public void TheDigestOfTheSameCorrectedTextChangesWithTheBranchAndWithItsAbsence()
     {
-        var onMain = PreviewOfGitContract("main");
-        var onNone = PreviewOfImportedContract();
+        var onMain = ContractCorrections.Digest(PreparedOn(RepositoryBranch.Of(Forge.GitHub, OrderRepository.Value, "main")));
+        var onRelease = ContractCorrections.Digest(PreparedOn(RepositoryBranch.Of(Forge.GitHub, OrderRepository.Value, "release")));
+        var onNone = ContractCorrections.Digest(PreparedOn(null));
 
-        Assert.Equal(Sha256Hex("github\npayments/order-api\nmain\n" + File + "\n" + Corrected()), onMain.Digest);
-        Assert.Equal(Sha256Hex("\n" + onNone.Path + "\n" + Corrected()), onNone.Digest);
-        Assert.NotEqual(onMain.Digest, onNone.Digest);
+        Assert.Equal(Sha256Hex("github\npayments/order-api\nmain\n" + File + "\n" + Corrected()), onMain);
+        Assert.Equal(Sha256Hex("github\npayments/order-api\nrelease\n" + File + "\n" + Corrected()), onRelease);
+        Assert.Equal(Sha256Hex("\n" + File + "\n" + Corrected()), onNone);
+        Assert.Equal(3, new HashSet<string> { onMain, onRelease, onNone }.Count);
     }
 
     [Fact]
@@ -72,13 +74,13 @@ public sealed class PreviewContractCorrectionTests
         Assert.NotEqual(PreviewOfGitContract("main").Digest, preview.Digest);
     }
 
-    private static ContractCorrectionPreviewViewModel PreviewOfImportedContract()
-    {
-        var sources = new CorrectionSources();
-        sources.ImportApi(OrderApi, "Order API-1.3.yaml", WithBothDefects(), Outline(0, Adress, false));
-        sources.Revise(WithBothDefects(), Corrected());
-        return Preview(sources, "microcks:Order API-1.3.yaml");
-    }
+    private static ContractCorrections.PreparedCorrection PreparedOn(RepositoryBranch? branch) =>
+        new(
+            new ContractCorrectionViewModel("git:" + File, OrderApi, "git", File, branch, WithBothDefects(), Corrected(), []),
+            null!,
+            new DocumentPath(File),
+            new FileRevision(WithBothDefects(), Corrected()),
+            new PullRequestText("title", "body"));
 
     private static ContractCorrectionPreviewViewModel PreviewOfGitContract(string branch)
     {
