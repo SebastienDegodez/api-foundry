@@ -20,15 +20,9 @@ internal static class OtlpRequest
     private const string Identity = "identity";
     private const long LeastInflation = 1L << 20;
 
-    private static readonly Dictionary<string, TraceEncoding> MediaTypes = new(StringComparer.Ordinal)
-    {
-        ["application/x-protobuf"] = TraceEncoding.Protobuf,
-        ["application/json"] = TraceEncoding.Json,
-    };
-
     /// <summary>
     /// Why the request is refused before its body is read, if it is; otherwise the team space its token designates, read
-    /// once (the token hashed once).
+    /// once (the token hashed once): none for a token not issued, which the receiver answers 401.
     /// </summary>
     public static OtlpAnswer? Refusal(HttpRequest request, OtlpLimits limits, ITrafficTokensGateway tokens, out TeamSpaceId? teamSpace)
     {
@@ -54,7 +48,7 @@ internal static class OtlpRequest
         }
 
         teamSpace = TeamSpace(request, tokens);
-        return teamSpace is null ? OtlpAnswer.Unauthorized() : null;
+        return null;
     }
 
     /// <summary>The bytes the request holds once read and inflated, reserved before it is read.</summary>
@@ -72,11 +66,13 @@ internal static class OtlpRequest
     /// The encoding of an OTLP/HTTP request by its media type: protobuf (<c>application/x-protobuf</c>) or JSON
     /// (<c>application/json</c>), its parameters ignored; none for another.
     /// </summary>
-    public static TraceEncoding? TraceEncodingOf(HttpRequest request)
-    {
-        var mediaType = MediaType(Header(request, "Content-Type")).ToLowerInvariant();
-        return MediaTypes.TryGetValue(mediaType, out var encoding) ? encoding : null;
-    }
+    public static TraceEncoding? TraceEncodingOf(HttpRequest request) =>
+        MediaType(Header(request, "Content-Type"))?.ToLowerInvariant() switch
+        {
+            "application/x-protobuf" => TraceEncoding.Protobuf,
+            "application/json" => TraceEncoding.Json,
+            _ => null,
+        };
 
     /// <summary>Whether an OTLP/HTTP request is in JSON, its answer then in JSON too.</summary>
     public static bool Json(HttpRequest request) => TraceEncodingOf(request) == TraceEncoding.Json;
@@ -85,24 +81,16 @@ internal static class OtlpRequest
 
     /// <summary>
     /// The body, read into one array of the declared length; fails with <see cref="ReadTimeoutException"/> when it does not
-    /// arrive whole in time, with <see cref="ReadClosedException"/> when its sender closes it first.
+    /// arrive whole in time, with <see cref="ReadClosedException"/> when its sender closes it first. Kestrel reads an HTTP/1.1
+    /// body to its <c>Content-Length</c> and no further, and fails one that ends first (an <see cref="IOException"/>): the
+    /// array is then always filled, never overrun.
     /// </summary>
     public static async Task<byte[]> BodyAsync(HttpContext context, OtlpLimits limits)
     {
         var body = new byte[(int)DeclaredLength(context.Request)];
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(context.RequestAborted);
         deadline.CancelAfter(limits.ReadTimeout);
-        var received = await BoundedRead.FillAsync(context.Request.Body, body, deadline.Token, context.RequestAborted);
-        if (received < body.Length)
-        {
-            throw new ReadClosedException(new EndOfStreamException());
-        }
-
-        if (await BoundedRead.FillAsync(context.Request.Body, new byte[1], deadline.Token, context.RequestAborted) > 0)
-        {
-            throw new PayloadTooLargeException();
-        }
-
+        await BoundedRead.FillAsync(context.Request.Body, body, deadline.Token, context.RequestAborted);
         return body;
     }
 
@@ -126,15 +114,9 @@ internal static class OtlpRequest
 
     private static ReadOnlyMemory<byte> Inflated(byte[] body, long inflationLimit)
     {
-        using var inflating = new GZipStream(new MemoryStream(body, writable: false), CompressionMode.Decompress);
+        using var inflating = new GZipStream(new MemoryStream(body), CompressionMode.Decompress);
         var inflated = GC.AllocateUninitializedArray<byte>((int)inflationLimit);
-        var length = 0;
-        var read = inflated.Length == 0 ? 0 : inflating.Read(inflated);
-        while (read > 0)
-        {
-            length += read;
-            read = length == inflated.Length ? 0 : inflating.Read(inflated, length, inflated.Length - length);
-        }
+        var length = inflating.ReadAtLeast(inflated, inflated.Length, throwOnEndOfStream: false);
 
         Span<byte> beyond = stackalloc byte[1];
         if (inflating.Read(beyond) > 0)
@@ -145,18 +127,12 @@ internal static class OtlpRequest
         return inflated.AsMemory(0, length);
     }
 
-    /// <summary>The team space the request's token designates; none for a token not issued.</summary>
+    /// <summary>The team space the request's token designates; none for a token missing, malformed or not issued.</summary>
     public static TeamSpaceId? TeamSpace(HttpRequest request, ITrafficTokensGateway tokens)
     {
-        var token = Header(request, TokenHeader);
-        if (token is null)
-        {
-            return null;
-        }
-
         try
         {
-            return tokens.TeamSpaceOf(new TrafficToken(token));
+            return tokens.TeamSpaceOf(new TrafficToken(Header(request, TokenHeader)));
         }
         catch (TrafficTokenInvalidException)
         {
@@ -168,11 +144,14 @@ internal static class OtlpRequest
         string.Equals(Traces, request.Path.Value, StringComparison.Ordinal) && HttpMethods.IsPost(request.Method);
 
     /// <summary>The first value of a header, as vert.x's <c>getHeader</c> gives it; none when absent.</summary>
-    public static string? Header(HttpRequest request, string name) =>
-        request.Headers.TryGetValue(name, out var values) && values.Count > 0 ? values[0] : null;
+    public static string? Header(HttpRequest request, string name)
+    {
+        var values = request.Headers[name];
+        return values.Count > 0 ? values[0] : null;
+    }
 
-    /// <summary>The media type of a <c>Content-Type</c>, its parameters dropped; empty when absent.</summary>
-    public static string MediaType(string? contentType) => contentType is null ? string.Empty : contentType.Split(';', 2)[0].Trim();
+    /// <summary>The media type of a <c>Content-Type</c>, its parameters dropped; none when absent.</summary>
+    public static string? MediaType(string? contentType) => contentType?.Split(';', 2)[0].Trim();
 
     private static bool KnownEncoding(HttpRequest request)
     {

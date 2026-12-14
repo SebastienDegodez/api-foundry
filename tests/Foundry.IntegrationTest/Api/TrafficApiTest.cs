@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text;
@@ -104,8 +105,10 @@ public sealed class TrafficApiTest(TrafficHost host, TrafficSourcesHost sources)
     {
         using var json = await host.SendAsync(HttpMethod.Post, "/api/workflows/traffic", "claims-team", new { contract = "order-api.yaml" });
         using var missing = await SendFormAsync(host, "/api/workflows/traffic", "claims-team", new MultipartFormDataContent { { new StringContent("X-Session"), "header" } });
+        using var urlEncoded = await SendFormAsync(host, "/api/workflows/traffic", "claims-team", new FormUrlEncodedContent([new("header", "X-Session")]));
 
         Assert.Equal(HttpStatusCode.UnsupportedMediaType, json.StatusCode);
+        Assert.Equal(HttpStatusCode.UnsupportedMediaType, urlEncoded.StatusCode);
         await missing.AssertRefusedAsync(HttpStatusCode.BadRequest, "ContractFileMissing");
     }
 
@@ -115,7 +118,7 @@ public sealed class TrafficApiTest(TrafficHost host, TrafficSourcesHost sources)
         using var empty = await SendBytesAsync(sources, "claims-team", []);
         using var broken = await SendBytesAsync(sources, "claims-team", [0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 0, 0, 1, 2, 3]);
         using var notHar = await SendBytesAsync(sources, "claims-team", Encoding.UTF8.GetBytes("password=secret"));
-        using var tooLarge = await SendBytesAsync(sources, "claims-team", new byte[5000]);
+        using var tooLarge = await SendBytesAsync(sources, "claims-team", new byte[TrafficSourcesHost.MaxHarFileSize + 1]);
         using var unreachable = await SendBytesAsync(host, "claims-team", Encoding.UTF8.GetBytes(Har()));
 
         await empty.AssertRefusedAsync(HttpStatusCode.BadRequest, "HarFileMissing");
@@ -126,6 +129,24 @@ public sealed class TrafficApiTest(TrafficHost host, TrafficSourcesHost sources)
         var refusal = await unreachable.AssertRefusedAsync(HttpStatusCode.ServiceUnavailable, "HarContractSourcesUnreachable");
         Assert.Equal(["microcks"], refusal.GetProperty("parameters").Strings());
         Assert.Equal("30", unreachable.Headers.RetryAfter!.ToString());
+    }
+
+    // E2.17, §11 Innocuité: max-file-size, the gzip signature, the inflation limit (32 times its size, at least 1 MiB)
+    [Fact]
+    public async Task A_har_file_is_read_up_to_its_size_gzip_or_not_and_never_inflated_past_its_limit()
+    {
+        using var exactlyTheSize = await SendBytesAsync(sources, "claims-team", Encoding.UTF8.GetBytes(Har().PadRight(TrafficSourcesHost.MaxHarFileSize)));
+        using var gzip = await SendBytesAsync(sources, "claims-team", Gzip(Har()));
+        using var oneByte = await SendBytesAsync(sources, "claims-team", "{"u8.ToArray());
+        using var inflatingTooFar = await SendBytesAsync(sources, "claims-team", Gzip(Har().PadRight(1_100_000)));
+
+        foreach (var read in new[] { exactlyTheSize, gzip })
+        {
+            Assert.Equal((HttpStatusCode.OK, """{"exchanges":0,"ignored":1,"incomplete":0}"""), (read.StatusCode, await read.TextAsync()));
+        }
+
+        await oneByte.AssertRefusedAsync(HttpStatusCode.BadRequest, "HarNotReadable");
+        Assert.Equal(["0", "32"], (await inflatingTooFar.AssertRefusedAsync(HttpStatusCode.RequestEntityTooLarge, "HarTooLarge")).GetProperty("parameters").Strings());
     }
 
     [Fact]
@@ -224,8 +245,40 @@ public sealed class TrafficApiTest(TrafficHost host, TrafficSourcesHost sources)
         Assert.Equal(HttpStatusCode.BadRequest, uncorrected.StatusCode);
         await unknown.AssertRefusedAsync(HttpStatusCode.NotFound, "PathPatternNotFound");
         Assert.Equal(HttpStatusCode.OK, confirmed.StatusCode);
-        var decided = (await confirmed.JsonAsync()).GetProperty("patterns")[0];
+        var afterConfirmation = await confirmed.JsonAsync();
+        var decided = afterConfirmation.GetProperty("patterns")[0];
         Assert.Equal("confirmed", decided.GetProperty("status").GetString());
+        var decision = afterConfirmation.GetProperty("decisions")[0];
+        Assert.Equal(("confirmed", pattern), (decision.GetProperty("decision").GetString(), decision.GetProperty("pattern").GetString()));
+    }
+
+    // E2.12: a pattern corrected by the team, the correction in its journal
+    [Fact]
+    public async Task A_path_pattern_is_corrected_and_the_correction_kept_in_the_journal()
+    {
+        host.Export("traffic-journeys-team", "invoices-service", TrafficCall.Get("/invoices/7", OrderJson), TrafficCall.Get("/invoices/8", OrderJson));
+        using var patterns = await host.SendAsync(HttpMethod.Get, "/api/traffic/path-patterns", "traffic-journeys-team");
+        var pattern = (await patterns.JsonAsync()).GetProperty("patterns")[0].GetProperty("pattern").GetString();
+
+        using var corrected = await host.SendAsync(HttpMethod.Post, "/api/traffic/path-patterns/correction", "traffic-journeys-team", new { pattern, corrected = " /invoices/{number} " });
+
+        Assert.Equal(HttpStatusCode.OK, corrected.StatusCode);
+        var listed = await corrected.JsonAsync();
+        Assert.Contains(listed.GetProperty("patterns").EnumerateArray(), corrected => corrected.GetProperty("status").GetString() == "corrected");
+        var decision = listed.GetProperty("decisions")[0];
+        Assert.Equal(
+            ("corrected", pattern, "/invoices/{number}"),
+            (decision.GetProperty("decision").GetString(), decision.GetProperty("pattern").GetString(), decision.GetProperty("corrected").GetString()));
+    }
+
+    // E2.5, PRD §19 zone 3: a listener that never received traffic is not receiving, though its team did not switch it off
+    [Fact]
+    public async Task A_listener_that_never_received_traffic_is_not_receiving()
+    {
+        using var response = await host.SendAsync(HttpMethod.Get, "/api/traffic", "minimal-team");
+
+        var listener = await response.JsonAsync();
+        Assert.Equal((false, false), (listener.GetProperty("receiving").GetBoolean(), listener.GetProperty("switchedOff").GetBoolean()));
     }
 
     [Fact]
@@ -267,6 +320,17 @@ public sealed class TrafficApiTest(TrafficHost host, TrafficSourcesHost sources)
         "headers":[{"name":"Authorization","value":"Bearer s3cr3t"}],"queryString":[{"name":"api_key","value":"s3cr3t"}]},
         "response":{"status":200,"headers":[],"content":{"mimeType":"application/json","text":"{\"id\":\"42\"}"}}}]}}
         """;
+
+    private static byte[] Gzip(string text)
+    {
+        using var compressed = new MemoryStream();
+        using (var gzip = new GZipStream(compressed, CompressionLevel.Optimal, leaveOpen: true))
+        {
+            gzip.Write(Encoding.UTF8.GetBytes(text));
+        }
+
+        return compressed.ToArray();
+    }
 
     private static async Task<HttpResponseMessage> SendBytesAsync(FoundryHost host, string groups, byte[] body)
     {

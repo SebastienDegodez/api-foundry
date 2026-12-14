@@ -108,8 +108,10 @@ internal sealed partial class OtlpReceiver(
         var started = new KestrelServer(Options.Create(kestrel), new SocketTransportFactory(Options.Create(new SocketTransportOptions()), serverLoggers), serverLoggers);
         await started.StartAsync(new OtlpApplication(Handle), cancellationToken);
         server = started;
+        // Stryker disable once String : a name drawn at random, its dashes or not
         replica = Guid.NewGuid().ToString("N");
         housekeeping = clock.CreateTimer(state => _ = PassAsync(), null, PassEvery, PassEvery);
+        // Stryker disable once Statement : a log, never asserted
         LogListening(logger, limits.Host, Port, OtlpRequest.Traces, GrpcPort);
     }
 
@@ -235,13 +237,7 @@ internal sealed partial class OtlpReceiver(
         connections.Requested(context);
         try
         {
-            if (context.Connection.LocalPort == GrpcPort)
-            {
-                await CallAsync(context);
-                return;
-            }
-
-            await ReceiveAsync(context);
+            await (context.Connection.LocalPort == GrpcPort ? CallAsync(context) : ReceiveAsync(context));
         }
         finally
         {

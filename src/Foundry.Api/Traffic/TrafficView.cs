@@ -21,7 +21,8 @@ internal sealed record TrafficView(
     string Endpoint,
     IReadOnlyList<TrafficView.Protocol> Protocols)
 {
-    private static readonly IReadOnlyList<Protocol> Received =
+    /// <summary>The protocols of OTLP Foundry receives (a method, not a field read once).</summary>
+    private static IReadOnlyList<Protocol> Received() =>
     [
         new("grpc", ":4317", true),
         new("http-protobuf", ":4318 /v1/traces", true),
@@ -43,5 +44,5 @@ internal sealed record TrafficView(
         summary.ResponseBodyAttributes,
         summary.RetentionDays,
         endpoint,
-        Received);
+        Received());
 }

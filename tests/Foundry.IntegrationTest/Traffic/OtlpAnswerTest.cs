@@ -36,5 +36,5 @@ public sealed class OtlpAnswerTest
 
     [Fact]
     public void A_grpc_message_is_percent_encoded() =>
-        Assert.Equal("50%25 r%C3%A9ception", OtlpAnswer.PercentEncoded("50% réception"));
+        Assert.Equal("50%25 r%C3%A9ception ~%7F", OtlpAnswer.PercentEncoded("50% réception ~\u007f"));
 }
