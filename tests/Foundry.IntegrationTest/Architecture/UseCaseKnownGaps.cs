@@ -13,9 +13,6 @@ internal static class UseCaseKnownGaps
 
     public static readonly string[] OverTheParameterBound =
     [
-        "Foundry.Application.Proposal.AcceptAutomaticallyUseCase",
-        "Foundry.Application.Proposal.CancelAutomaticAcceptanceUseCase",
-        "Foundry.Application.Proposal.MergeAutomaticallyUseCase",
         "Foundry.Application.Proposal.OpenPullRequestUseCase",
     ];
 

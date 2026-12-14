@@ -16,8 +16,7 @@ namespace Foundry.Application.Proposal;
 public sealed class AcceptAutomaticallyUseCase(
     IProposalRepository proposals,
     IUnitOfWork unitOfWork,
-    IDecisionJournalGateway journal,
-    IDecisionClock clock,
+    IDecisionJournals journal,
     IDeliverySources deliveries,
     ITeamAcceptanceRules rules)
 {
@@ -38,7 +37,7 @@ public sealed class AcceptAutomaticallyUseCase(
     private async Task AcceptAsync(DomainProposal proposal, AcceptanceRule rule, AcceptAutomaticallyCommand command, CancellationToken cancellationToken)
     {
         bool deliverable = proposal.AwaitsApproval() && await CheckedAsync(proposal, command, cancellationToken);
-        IReadOnlyList<ProposalItemDecided> decisions = proposal.AutomaticAcceptances(rule, clock.Now(), deliverable);
+        IReadOnlyList<ProposalItemDecided> decisions = proposal.AutomaticAcceptances(rule, journal.Now(), deliverable);
         if (decisions.Count == 0)
         {
             return;
