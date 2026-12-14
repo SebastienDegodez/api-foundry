@@ -184,20 +184,30 @@ internal sealed partial class OtlpReceiver(
 
     private async Task<bool> IdleAsync()
     {
+        // The drain has its own deadline: the lifetime is cancelled already.
+        using var drain = new CancellationTokenSource(DrainAtMost);
         try
         {
-            await Task.WhenAll(keeping.Values).WaitAsync(DrainAtMost);
+            await Task.WhenAll(keeping.Values).WaitAsync(drain.Token);
         }
-        catch (TimeoutException)
-        {
-            return false;
-        }
-        catch (OperationCanceledException)
+        catch (OperationCanceledException) when (!drain.IsCancellationRequested)
         {
             // A keep cancelled before it started: it is over.
         }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
 
-        return await passGate.WaitAsync(DrainAtMost);
+        try
+        {
+            await passGate.WaitAsync(drain.Token);
+            return true;
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
+        }
     }
 
     private ListenOptions Listen(KestrelServerOptions kestrel, int port, HttpProtocols protocols)
