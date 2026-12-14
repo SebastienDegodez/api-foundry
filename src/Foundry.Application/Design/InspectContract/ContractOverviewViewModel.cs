@@ -7,6 +7,6 @@ namespace Foundry.Application.Design;
 public sealed record ContractOverviewViewModel(string ApiName, string ApiVersion, ValueList<OperationKey> Operations)
 {
     /// <summary>The overview of a REST contract read: its API and its operations.</summary>
-    internal static ContractOverviewViewModel Of(RestContract contract) =>
+    public static ContractOverviewViewModel Of(RestContract contract) =>
         new(contract.Api.Name.Value, contract.Api.Version.Value, [.. contract.OperationKeys()]);
 }

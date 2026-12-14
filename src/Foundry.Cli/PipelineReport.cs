@@ -1,4 +1,3 @@
-using Foundry.Application.PipelineGeneration;
 using Foundry.Application.Proposal;
 using Foundry.Infrastructure.Messages;
 
@@ -12,7 +11,7 @@ namespace Foundry.Cli;
 /// </summary>
 internal sealed class PipelineReport(MessageBundle messages, TextWriter output, TextWriter errors)
 {
-    public void Print(PipelineGenerationViewModel result)
+    public void Print(PipelineGenerationReport result)
     {
         var overview = result.Overview;
         Out(messages.Text("report.api", overview.ApiName, overview.ApiVersion));
