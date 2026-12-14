@@ -75,7 +75,7 @@ public sealed partial class OperationContextSteps
                 new ContractGovernanceAudits(new AuditImportedContractUseCase(
                     new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)), new YamlContractOutlines(), new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources)))),
                 new ProposedVersionSourcesReader(
-                    new PullRequestContracts(sources),
+                    sources,
                     new ContractGovernanceVersions(new IdentifyContractVersionUseCase(shapes)),
                     new TestDesignImportedContracts(new RetrieveImportedContractUseCase(sources)),
                     new ContractGovernanceCompatibility(new ClassifyCompatibilityUseCase(shapes))),
