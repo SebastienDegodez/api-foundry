@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Application.Shared.Proposal;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Proposal;
@@ -29,6 +30,9 @@ public sealed class OpenPullRequestUseCase
     private readonly Func<ScheduleAutomaticMergeCommand, CancellationToken, Task> automaticMerge;
     private readonly IPullRequestJournals journals;
     private readonly IPullRequestLog log;
+
+    /// <summary>The time the forge call, the traces and the first save of the merge scheduling may take once the approval is saved.</summary>
+    private static readonly TimeSpan ForgeWrites = TimeSpan.FromSeconds(30);
 
     /// <summary>
     /// A use case that traces each pull request it opened in the team space's journal (E1.13) and hands it to the team's
@@ -65,13 +69,17 @@ public sealed class OpenPullRequestUseCase
         ApprovedSnapshot snapshot = DeliveryGate.ApprovedForDelivery(proposal, deliveries.Filter, writer, deliveries.Checks);
         cancellationToken.ThrowIfCancellationRequested();
         await unitOfWork.CommitAsync(proposal, cancellationToken);
+        // The approval is the first write: the forge call, the traces and the first save of the merge scheduling finish
+        // under a budget, so a stop cannot leave a pull request the forge opened and Foundry recorded nothing of. A forge
+        // call may take longer than the default budget of the other writes.
+        using WriteBudget budget = new(ForgeWrites);
         PullRequestDelivery delivery = PullRequestDelivery.Of(command.Base, command.ProposalId, snapshot);
-        OpenedPullRequest opened = await forge.OpenAsync(delivery, cancellationToken);
+        OpenedPullRequest opened = await forge.OpenAsync(delivery, budget.Token);
         PullRequestTraces.Trace(journals, log, proposal, command, opened, delivery.Branches, snapshot.Files());
         if (opened.Pin is { } pin)
         {
             await ScheduleAutomaticMergeAsync(new ScheduleAutomaticMergeCommand(command.ProposalId, command.TeamSpaceId,
-                new PullRequestLocation(delivery.Branches, opened.Address, pin)), cancellationToken);
+                new PullRequestLocation(delivery.Branches, opened.Address, pin)), budget.Token);
         }
 
         return opened;

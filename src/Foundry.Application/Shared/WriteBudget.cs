@@ -31,8 +31,14 @@ public sealed class WriteBudget : IDisposable
     /// <summary>Checks the stop token before the first write, then starts the budget of the writes that follow.</summary>
     public static WriteBudget After(CancellationToken stopping)
     {
+        return After(Default, stopping);
+    }
+
+    /// <summary>Checks the stop token before the first write, then starts a budget of that duration.</summary>
+    public static WriteBudget After(TimeSpan duration, CancellationToken stopping)
+    {
         stopping.ThrowIfCancellationRequested();
-        return new WriteBudget();
+        return new WriteBudget(duration);
     }
 
     public void Dispose()

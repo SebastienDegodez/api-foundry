@@ -21,6 +21,9 @@ public sealed class AcceptAutomaticallyUseCase(
     IDeliverySources deliveries,
     ITeamAcceptanceRules rules)
 {
+    /// <summary>The time the journal entries may take once the first one starts; a test shortens it.</summary>
+    internal TimeSpan JournalBudget { get; init; } = WriteBudget.Default;
+
     /// <summary>
     /// The synchronous entry of <see cref="Foundry.Application.Shared.Proposal.SubmitProposalUseCase.Handle"/>, which the
     /// pipeline generation still calls (YPg); <see cref="HandleAsync"/> is the one of every other caller.
@@ -55,24 +58,54 @@ public sealed class AcceptAutomaticallyUseCase(
             return;
         }
 
-        // Before the first journal entry the stop token cuts; from then on the entries and the commit finish together.
-        using WriteBudget budget = WriteBudget.After(cancellationToken);
+        // What the proposal would refuse to keep is refused before anything is journaled.
+        proposal.RequireKeepable(decisions);
+        // Before the first journal entry the stop token cuts; from then on the entries finish under a budget, and the
+        // commit, which saves what they kept, under a budget of its own: the entries cannot use up the commit's time.
+        using WriteBudget journalBudget = WriteBudget.After(JournalBudget, cancellationToken);
         int kept = 0;
         try
         {
             foreach (ProposalItemDecided decided in decisions)
             {
-                await journal.RecordAsync(command.TeamSpaceId, decided, budget.Token);
+                await journal.RecordAsync(command.TeamSpaceId, decided, journalBudget.Token);
                 proposal.KeepAutomaticAcceptance(decided);
                 kept++;
             }
         }
-        finally
+        catch (Exception)
         {
-            if (kept > 0)
-            {
-                await unitOfWork.CommitAsync(proposal, budget.Token);
-            }
+            await CommitWithoutHidingAsync(proposal, kept);
+            throw;
+        }
+
+        await CommitKeptAsync(proposal, kept);
+    }
+
+    /// <summary>
+    /// Saves what the journal kept before it failed; a failure of that commit never hides the failure of the journal,
+    /// which the caller rethrows.
+    /// </summary>
+    private async Task CommitWithoutHidingAsync(DomainProposal proposal, int kept)
+    {
+        try
+        {
+            await CommitKeptAsync(proposal, kept);
+        }
+#pragma warning disable CA1031 // The commit's own failure must not hide the failure of the journal, which is rethrown.
+        catch (Exception)
+#pragma warning restore CA1031
+        {
+            // Dropped on purpose: the journal's failure is the one reported.
+        }
+    }
+
+    private async Task CommitKeptAsync(DomainProposal proposal, int kept)
+    {
+        if (kept > 0)
+        {
+            using WriteBudget commitBudget = new();
+            await unitOfWork.CommitAsync(proposal, commitBudget.Token);
         }
     }
 

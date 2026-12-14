@@ -85,7 +85,7 @@ public sealed class SubmitProposalUseCase
         }
     }
 
-    /// <summary>The asynchronous form of the rule: it never fails a committed submission either, but the caller's cancellation is not a failure of it.</summary>
+    /// <summary>The asynchronous form of the rule: it never fails a committed submission either, not even at the stop of the caller: the rule is then not taken, and logged.</summary>
     private async Task AcceptAutomaticallyAsync(AcceptAutomaticallyCommand command, CancellationToken cancellationToken)
     {
         try
@@ -93,7 +93,7 @@ public sealed class SubmitProposalUseCase
             await asyncTeamRule(command, cancellationToken);
         }
 #pragma warning disable CA1031 // The team's rule, whatever the reason it fails, never fails a committed submission.
-        catch (Exception failure) when (failure is not OutOfMemoryException && !cancellationToken.IsCancellationRequested)
+        catch (Exception failure) when (failure is not OutOfMemoryException)
 #pragma warning restore CA1031
         // Stryker disable once all : operator log text, not mutated (Sebastien, 2026-12-06)
         {

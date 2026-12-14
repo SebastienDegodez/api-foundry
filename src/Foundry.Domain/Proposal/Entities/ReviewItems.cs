@@ -59,15 +59,18 @@ internal sealed class ReviewItems
         return [.. items.Where(item => item.IsAcceptedBy(rule)).Select(item => item.AutomaticVerdict(rule))];
     }
 
-    internal void AcceptAutomatically(ReviewItemKey key)
+    internal void RequirePending(ReviewItemKey key)
     {
-        ReviewItem item = Item(key);
-        if (!item.IsPending())
+        if (!Item(key).IsPending())
         {
             throw new ProposalChangedMeanwhileException();
         }
+    }
 
-        item.AcceptAutomatically();
+    internal void AcceptAutomatically(ReviewItemKey key)
+    {
+        RequirePending(key);
+        Item(key).AcceptAutomatically();
     }
 
     private static ProposalItemDecided AcceptedOnceRecorded(ReviewItem item, ProposalItemDecided recorded)

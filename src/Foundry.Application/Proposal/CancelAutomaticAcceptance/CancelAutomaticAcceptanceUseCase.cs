@@ -7,10 +7,11 @@ namespace Foundry.Application.Proposal;
 /// <summary>
 /// Handles <see cref="CancelAutomaticAcceptanceCommand"/> (E4.3, PRD §11 Audit): the proposal appends the cancellation to
 /// the team space's journal with the person who cancelled, then cancels the automatic acceptance of the item, under its
-/// lock; then the proposal and, when it was already approved, the withdrawal proposal after it are committed, under the
-/// lock the automatic merge of the same proposal takes too, so neither interleaves with the other. An item already
-/// withdrawn is refused with <see cref="AutomaticAcceptanceNotFoundException"/>, so one acceptance is never withdrawn
-/// twice. Nothing is written to any repository: a person delivers the withdrawal. The entry point reads the withdrawal
+/// lock, the one the automatic merge of the same proposal takes too, so neither interleaves with the other. When the
+/// proposal was already approved, the withdrawal proposal is committed first, under the identifier of the command, so a
+/// retry after a failure replaces it; then the entry is journaled and the proposal committed, each under a write budget
+/// of its own. An item already withdrawn is refused with <see cref="AutomaticAcceptanceNotFoundException"/>, so one
+/// acceptance is never withdrawn twice. Nothing is written to any repository: a person delivers the withdrawal. The entry point reads the withdrawal
 /// back with <see cref="RetrieveWithdrawalUseCase"/>.
 /// </summary>
 public sealed class CancelAutomaticAcceptanceUseCase
@@ -55,16 +56,23 @@ public sealed class CancelAutomaticAcceptanceUseCase
             ?? throw new ProposalNotFoundException(command.ProposalId);
         CancelledAcceptance cancelled = proposal.CancellationOf(command.Key,
             new DecisionStamp(command.Reviewer, clock.Now()), command.WithdrawalId, filter);
+        proposal.RequireCancellable(cancelled);
         cancellationToken.ThrowIfCancellationRequested();
-        // The journal entry is the first write: from here the writes finish under a budget, the proposal first, so that
-        // no withdrawal proposal exists without the cancellation it follows.
-        using WriteBudget budget = new();
-        await journal.RecordAsync(command.TeamSpaceId, cancelled.Decided, budget.Token);
-        proposal.CancelAutomaticAcceptance(cancelled);
-        await unitOfWork.CommitAsync(proposal, budget.Token);
+        // The withdrawal proposal is the first write, saved under the identifier of the command: a retry after a failure
+        // replaces it, never duplicates it. The journal entry and the proposal follow, each under a budget of its own.
         if (cancelled.Withdrawal is { } withdrawal)
         {
-            await unitOfWork.CommitAsync(withdrawal, budget.Token);
+            using WriteBudget withdrawalBudget = new();
+            await unitOfWork.CommitAsync(withdrawal, withdrawalBudget.Token);
         }
+
+        using (WriteBudget journalBudget = new())
+        {
+            await journal.RecordAsync(command.TeamSpaceId, cancelled.Decided, journalBudget.Token);
+        }
+
+        proposal.CancelAutomaticAcceptance(cancelled);
+        using WriteBudget proposalBudget = new();
+        await unitOfWork.CommitAsync(proposal, proposalBudget.Token);
     }
 }

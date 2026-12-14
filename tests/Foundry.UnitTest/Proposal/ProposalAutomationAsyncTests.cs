@@ -50,19 +50,21 @@ public sealed class ProposalAutomationAsyncTests
     }
 
     [Fact]
-    public async Task TheCancellationOfTheCallerIsNotAFailureOfTheRule()
+    public async Task ACancellationOfTheCallerAfterTheCommitLeavesTheSubmissionStanding()
     {
         using CancellationTokenSource cancelled = new();
         CollectedSubmissionLog log = new();
-        SubmitProposalUseCase submit = new(new InMemoryProposalRepository(), _ => { }, async (_, token) =>
+        InMemoryProposalRepository proposals = new();
+        SubmitProposalUseCase submit = new(proposals, _ => { }, async (_, token) =>
         {
             await cancelled.CancelAsync();
             token.ThrowIfCancellationRequested();
         }, log);
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => submit.HandleAsync(Command(), cancelled.Token));
+        await submit.HandleAsync(Command(), cancelled.Token);
 
-        Assert.Empty(log.Failures);
+        Assert.Single(log.Failures);
+        Assert.NotNull(proposals.Find(Submitted, Payments));
     }
 
     [Fact]

@@ -103,17 +103,35 @@ public sealed class Proposal
             .Select(verdict => new ProposalItemDecided(new DecidedItem(identity.Id, verdict.Key), new Ruling(verdict.Verdict, stamp)))];
     }
 
+    /// <summary>
+    /// Checks, without changing anything, that <see cref="KeepAutomaticAcceptance"/> would keep each of these acceptances,
+    /// so the caller refuses before it journals a decision the proposal would then refuse to keep.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public void RequireKeepable(IReadOnlyList<ProposalItemDecided> decisions)
+    {
+        foreach (ProposalItemDecided decided in decisions)
+        {
+            RequireAutomaticAcceptance(decided);
+            reviewed.RequireAutomaticAcceptanceKeepable(decided.Item.Key);
+        }
+    }
+
     /// <summary>Keeps the acceptance of that item by the team's rule, once the caller journaled it.</summary>
     [MethodImpl(MethodImplOptions.Synchronized)]
     public void KeepAutomaticAcceptance(ProposalItemDecided decided)
+    {
+        RequireAutomaticAcceptance(decided);
+        reviewed.AcceptAutomatically(decided.Item.Key);
+    }
+
+    private void RequireAutomaticAcceptance(ProposalItemDecided decided)
     {
         RequireOwnDecision(decided.Item);
         if (decided.Ruling.Verdict.Decision != VerdictKind.AutomaticallyAccepted)
         {
             throw new ArgumentException("Only an automatic acceptance is kept as one.", nameof(decided));
         }
-
-        reviewed.AcceptAutomatically(decided.Item.Key);
     }
 
     private void RequireOwnDecision(DecidedItem item)
@@ -200,6 +218,17 @@ public sealed class Proposal
         DecisionReason reason = new(withdrawal is null ? "" : withdrawalId.Value);
         return new CancelledAcceptance(new ProposalItemDecided(new DecidedItem(identity.Id, key),
             new Ruling(Verdict.AcceptanceCancelled(reason), stamp)), withdrawal);
+    }
+
+    /// <summary>
+    /// Checks, without changing anything, that <see cref="CancelAutomaticAcceptance(CancelledAcceptance)"/> would keep that
+    /// cancellation, so the caller refuses before it writes anything.
+    /// </summary>
+    [MethodImpl(MethodImplOptions.Synchronized)]
+    public void RequireCancellable(CancelledAcceptance cancelled)
+    {
+        RequireOwnDecision(cancelled.Decided.Item);
+        reviewed.RequireCancellable(cancelled.Decided.Item.Key, cancelled.Withdrawal is not null);
     }
 
     /// <summary>

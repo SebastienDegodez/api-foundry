@@ -104,18 +104,56 @@ public sealed class WriteBudgetTests
     }
 
     [Fact]
-    public async Task TheProposalIsCommittedBeforeItsWithdrawalSoNoWithdrawalExistsWithoutIt()
+    public async Task AFailureOfTheWithdrawalCommitLeavesTheAcceptanceToCancelAgainAndTheRetryWithdrawsItOnce()
+    {
+        Stand stand = await Stand.ApprovedAsync();
+        stand.Commits.FailsOnce("withdrawal");
+        CancelAutomaticAcceptanceCommand command = new(Submitted, Payments, First, new Reviewer("Karim"), new ProposalId("withdrawal"));
+
+        await Assert.ThrowsAsync<IOException>(() => stand.Cancel().HandleAsync(command, TestContext.Current.CancellationToken));
+        await stand.Cancel().HandleAsync(command, TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, stand.Proposals.AllIn(Payments).Count);
+        Assert.Equal(["withdrawal", "withdrawal", Submitted.Value], stand.Order);
+    }
+
+    [Fact]
+    public async Task AFailureBetweenTheWithdrawalAndTheProposalCommitsIsRetriedWithoutASecondWithdrawal()
+    {
+        Stand stand = await Stand.ApprovedAsync();
+        stand.Commits.FailsOnce(Submitted.Value);
+        CancelAutomaticAcceptanceCommand command = new(Submitted, Payments, First, new Reviewer("Karim"), new ProposalId("withdrawal"));
+
+        await Assert.ThrowsAsync<IOException>(() => stand.Cancel().HandleAsync(command, TestContext.Current.CancellationToken));
+        Assert.Equal(2, stand.Proposals.AllIn(Payments).Count);
+        await stand.Cancel().HandleAsync(command, TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, stand.Proposals.AllIn(Payments).Count);
+        Assert.Equal(1, stand.Proposals.AllIn(Payments).Count(proposal => proposal.IsIdentifiedBy(new ProposalId("withdrawal"), Payments)));
+        Assert.Equal(["withdrawal", Submitted.Value, "withdrawal", Submitted.Value], stand.Order);
+    }
+
+    [Fact]
+    public async Task TheCommitOfTheAcceptancesHasABudgetOfItsOwnWhenTheJournalSpentTheirs()
     {
         Stand stand = Stand.Of(First, Second);
-        await stand.Accept().HandleAsync(new AcceptAutomaticallyCommand(Submitted, Payments), TestContext.Current.CancellationToken);
-        await new ApproveProposalUseCase(stand.Proposals, stand.Proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()))
-            .HandleAsync(new ApproveProposalCommand(Submitted, Payments), TestContext.Current.CancellationToken);
-        stand.Order.Clear();
+        stand.Journal.WaitsForTheBudgetOnWrite = 2;
 
-        await stand.Cancel().HandleAsync(new CancelAutomaticAcceptanceCommand(Submitted, Payments, First, new Reviewer("Karim"),
-            new ProposalId("withdrawal")), TestContext.Current.CancellationToken);
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => stand.Accept(TimeSpan.FromMilliseconds(50))
+            .HandleAsync(new AcceptAutomaticallyCommand(Submitted, Payments), TestContext.Current.CancellationToken));
 
-        Assert.Equal([Submitted.Value, "withdrawal"], stand.Order);
+        Assert.Equal(1, stand.Proposals.Find(Submitted, Payments)!.PendingCount());
+    }
+
+    [Fact]
+    public async Task AFailingCommitNeverHidesTheFailureOfTheJournal()
+    {
+        Stand stand = Stand.Of(First, Second);
+        stand.Journal.FailsOnWrite = 2;
+        stand.Commits.FailsOnce(Submitted.Value);
+
+        await Assert.ThrowsAsync<InvalidOperationException>(() => stand.Accept()
+            .HandleAsync(new AcceptAutomaticallyCommand(Submitted, Payments), TestContext.Current.CancellationToken));
     }
 
     private sealed class Stand
@@ -130,6 +168,19 @@ public sealed class WriteBudgetTests
             Kept = kept;
             Proposals = proposals;
             Order = order;
+            Commits = new OrderedCommits(proposals, order);
+        }
+
+        public OrderedCommits Commits { get; }
+
+        public static async Task<Stand> ApprovedAsync()
+        {
+            Stand stand = Of(First, Second);
+            await stand.Accept().HandleAsync(new AcceptAutomaticallyCommand(Submitted, Payments), TestContext.Current.CancellationToken);
+            await new ApproveProposalUseCase(stand.Proposals, stand.Proposals, DeliveryGates.Sources(DeliveryGates.KeepFiles, new ScriptedDeliveryChecks()))
+                .HandleAsync(new ApproveProposalCommand(Submitted, Payments), TestContext.Current.CancellationToken);
+            stand.Order.Clear();
+            return stand;
         }
 
         public RecordingJournal Journal { get; }
@@ -152,11 +203,12 @@ public sealed class WriteBudgetTests
             return new Stand(new RecordingJournal(kept), kept, proposals, []);
         }
 
-        public AcceptAutomaticallyUseCase Accept() =>
-            new(Proposals, Proposals, Journal, clock, DeliveryGates.Sources(filter, new ScriptedDeliveryChecks()), rules);
+        public AcceptAutomaticallyUseCase Accept(TimeSpan? journalBudget = null) =>
+            new(Proposals, Commits, Journal, clock, DeliveryGates.Sources(filter, new ScriptedDeliveryChecks()), rules)
+            { JournalBudget = journalBudget ?? WriteBudget.Default };
 
         public CancelAutomaticAcceptanceUseCase Cancel() =>
-            new(Proposals, new OrderedCommits(Proposals, Order), Journal, clock, filter);
+            new(Proposals, Commits, Journal, clock, filter);
     }
 
     private sealed class Allowing : ITeamAcceptanceRules
@@ -170,7 +222,15 @@ public sealed class WriteBudgetTests
     /// <summary>The journal, which refuses a write once the token is cancelled and cancels a stop after its first write.</summary>
     private sealed class RecordingJournal(InMemoryDecisionJournal kept) : IDecisionJournalGateway
     {
+        private int writes;
+
         public CancellationTokenSource? StopsAfterTheFirstWrite { get; set; }
+
+        /// <summary>The number of the write that waits for its token to be cancelled, 0 for none.</summary>
+        public int WaitsForTheBudgetOnWrite { get; set; }
+
+        /// <summary>The number of the write that fails, 0 for none.</summary>
+        public int FailsOnWrite { get; set; }
 
         public void Record(TeamSpaceId teamSpaceId, ProposalItemDecided decided) => kept.Record(teamSpaceId, decided);
 
@@ -178,6 +238,17 @@ public sealed class WriteBudgetTests
 
         public async ValueTask RecordAsync(TeamSpaceId teamSpaceId, ProposalItemDecided decided, CancellationToken cancellationToken)
         {
+            writes++;
+            if (FailsOnWrite == writes)
+            {
+                throw new InvalidOperationException("The journal failed.");
+            }
+
+            if (WaitsForTheBudgetOnWrite == writes)
+            {
+                await Task.Delay(Timeout.Infinite, cancellationToken);
+            }
+
             await kept.RecordAsync(teamSpaceId, decided, cancellationToken);
             if (StopsAfterTheFirstWrite is { } stop)
             {
@@ -193,6 +264,11 @@ public sealed class WriteBudgetTests
     /// <summary>The unit of work, which tells the proposal each commit is about, in order.</summary>
     private sealed class OrderedCommits(InMemoryProposalRepository proposals, List<string> order) : IUnitOfWork
     {
+        private readonly HashSet<string> failing = [];
+
+        /// <summary>The next commit of that proposal fails, after it is told; the ones that follow succeed.</summary>
+        public void FailsOnce(string identifier) => failing.Add(identifier);
+
         public void Commit(Foundry.Domain.Proposal.Proposal proposal)
         {
             order.Add(Identifier(proposal));
@@ -201,7 +277,13 @@ public sealed class WriteBudgetTests
 
         public ValueTask CommitAsync(Foundry.Domain.Proposal.Proposal proposal, CancellationToken cancellationToken)
         {
-            order.Add(Identifier(proposal));
+            string identifier = Identifier(proposal);
+            order.Add(identifier);
+            if (failing.Remove(identifier))
+            {
+                throw new IOException("The commit failed.");
+            }
+
             return proposals.CommitAsync(proposal, cancellationToken);
         }
 

@@ -72,13 +72,19 @@ internal sealed class ReviewedContent
         return approval.IsApproved() || !deliverable ? [] : material.AutomaticVerdicts(rule);
     }
 
-    internal void AcceptAutomatically(ReviewItemKey key)
+    internal void RequireAutomaticAcceptanceKeepable(ReviewItemKey key)
     {
         if (approval.IsApproved())
         {
             throw new ProposalAlreadyApprovedException();
         }
 
+        material.RequirePending(key);
+    }
+
+    internal void AcceptAutomatically(ReviewItemKey key)
+    {
+        RequireAutomaticAcceptanceKeepable(key);
         material.AcceptAutomatically(key);
     }
 
@@ -93,13 +99,19 @@ internal sealed class ReviewedContent
         return approval.Withdrawal(filter, [.. material.Withdrawn(), key]);
     }
 
-    internal void CancelAutomaticAcceptance(ReviewItemKey key, bool withdrawn)
+    internal void RequireCancellable(ReviewItemKey key, bool withdrawn)
     {
         if (approval.IsApproved() != withdrawn)
         {
             throw new ProposalChangedMeanwhileException();
         }
 
+        material.RequireAutomaticallyAccepted(key);
+    }
+
+    internal void CancelAutomaticAcceptance(ReviewItemKey key, bool withdrawn)
+    {
+        RequireCancellable(key, withdrawn);
         CancelAutomaticAcceptance(key);
     }
 
