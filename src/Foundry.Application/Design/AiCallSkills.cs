@@ -8,7 +8,7 @@ namespace Foundry.Application.Design;
 /// separated by <c>, </c>, as many as hold in <see cref="Longest"/> characters with <c>… and &lt;n&gt; more</c> after
 /// them. Never a skill's instructions.
 /// </summary>
-internal static class AiCallSkills
+public static class AiCallSkills
 {
     internal const string GapFilling = "gap-filling";
     internal const int Longest = 512;
@@ -17,7 +17,7 @@ internal static class AiCallSkills
     /// <summary>Room kept for « … and &lt;n&gt; more », n at most 20.</summary>
     private const int More = 16;
 
-    internal static string Of(IReadOnlyList<AiSkill> skills)
+    public static string Of(IReadOnlyList<AiSkill> skills)
     {
         var citations = skills.Select(skill => skill.Citation).ToList();
         if (citations.Count == 0)

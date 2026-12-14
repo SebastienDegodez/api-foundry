@@ -1,10 +1,11 @@
 using System.Text.RegularExpressions;
+using Foundry.Application.Design;
 using Foundry.Application.Shared;
 using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 
-namespace Foundry.Application.Design;
+namespace Foundry.Infrastructure.Design;
 
 /// <summary>
 /// Rank 6 of PRD §9 (E4.5): a team space that allows no AI, or names a provider the instance does not enable for it,

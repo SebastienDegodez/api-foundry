@@ -98,7 +98,6 @@ internal static class UseCaseKnownGaps
     public static readonly string[] ClassesHoldingAPort =
     [
         "Foundry.Application.Catalogue.RestApiIndicators",
-        "Foundry.Application.Design.AiGapFilling",
         "Foundry.Application.Proposal.CorrectionPreviews",
     ];
 

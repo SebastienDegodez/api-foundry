@@ -3,7 +3,7 @@ using Foundry.Domain.Design;
 namespace Foundry.Application.Design;
 
 /// <summary>
-/// Rank 6 of PRD §9 (E4.5), read side: the design of a proposal takes again the answers <see cref="AiGapFilling"/> resolved
+/// Rank 6 of PRD §9 (E4.5), read side: the design of a proposal takes again the answers the AI gap filling resolved
 /// for its gaps in the same request, and asks no AI, writes no journal and no output. A proposal with no answer (a team
 /// space that allows no AI, one whose provider the instance does not enable, a design with no gap) has the design of ranks 1
 /// to 5. The static holds no port: the adapter that serves <see cref="IExampleGapAnswers"/> hands over its read as a method group.
