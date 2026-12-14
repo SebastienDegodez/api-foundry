@@ -1,6 +1,11 @@
+using Foundry.Application.Catalogue;
+using Foundry.Application.Design;
 using Foundry.Application.Proposal;
 using Foundry.Application.Shared.Proposal;
+using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
+using Foundry.Infrastructure.Catalogue;
+using Foundry.Infrastructure.Design;
 using Foundry.Infrastructure.Proposal;
 using Foundry.Infrastructure.Settings;
 using Microsoft.Extensions.Configuration;
@@ -15,7 +20,8 @@ namespace Foundry.Infrastructure.Stores;
 /// the folder of <c>foundry.decisions.directory</c>; <c>sqlite</c>, in the SQLite database of
 /// <c>foundry.storage.sqlite.path</c> (<c>FOUNDRY_STORAGE_SQLITE_PATH</c>), whose schema the chart's schema Job applies
 /// before the start. The same repositories and gateways either way: here the proposals, the contracts proposed from the
-/// traffic and the decision journal; the stores beside them in <see cref="StoreServices"/>.
+/// traffic and the decision journal, the catalogue, the traffic counts and the divergence decisions, with the lock that
+/// lets one pass of the projection run at a time; the stores beside them in <see cref="StoreServices"/>.
 /// </summary>
 public static class StateStorage
 {
@@ -37,6 +43,7 @@ public static class StateStorage
             services.TryAddSingleton<IProposedContractRepository>(provider => provider.GetRequiredService<SqliteProposedContractStore>());
             services.TryAddSingleton<IProposedContractSpacesGateway>(provider => provider.GetRequiredService<SqliteProposedContractStore>());
             services.TryAddSingleton<IDecisionJournalGateway>(provider => new SqliteDecisionJournal(provider.GetRequiredService<SqliteStateDatabase>()));
+            AddSqliteCatalogueAndTraffic(services);
             return services;
         }
 
@@ -53,7 +60,39 @@ public static class StateStorage
         services.TryAddSingleton<IProposedContractSpacesGateway>(provider => provider.GetRequiredService<FileProposedContractStore>());
         // One decisions.jsonl per team space in the same folder, appended.
         services.TryAddSingleton<IDecisionJournalGateway>(_ => new FileDecisionJournal(directory, reason => Console.Error.WriteLine("decision skipped: " + reason)));
+        AddFileCatalogueAndTraffic(services, directory);
         return services;
+    }
+
+    /// <summary>
+    /// The catalogue (its internal view and the operations of each API, FR-101, FR-103), the traffic counts of each replica
+    /// and their sum (FR-102, FR-103) and the divergence decisions (E2.10) in the database. One replica writes it (the chart
+    /// refuses more), so one pass of the projection at a time is a lock of the process, never a file.
+    /// </summary>
+    private static void AddSqliteCatalogueAndTraffic(IServiceCollection services)
+    {
+        services.TryAddSingleton<ICatalogueStoreGateway>(provider => new SqliteCatalogueStore(provider.GetRequiredService<SqliteStateDatabase>()));
+        services.TryAddSingleton<IApiOperationsStoreGateway>(provider => new SqliteApiOperationsStore(provider.GetRequiredService<SqliteStateDatabase>()));
+        services.TryAddSingleton(_ => CatalogueProjectionLock.OneReplica());
+        services.TryAddSingleton<IReplicaTrafficCountsRepository>(provider => new SqliteReplicaTrafficCounts(provider.GetRequiredService<SqliteStateDatabase>()));
+        services.TryAddSingleton<ISummedTrafficCountsGateway>(provider => new SqliteSummedTrafficCounts(provider.GetRequiredService<SqliteStateDatabase>()));
+        services.TryAddSingleton<IDivergenceDecisionJournalGateway>(provider => new SqliteDivergenceDecisionJournal(provider.GetRequiredService<SqliteStateDatabase>()));
+    }
+
+    /// <summary>
+    /// The catalogue, the traffic counts and the divergence decisions in the folder the replicas share: the internal view and
+    /// the operations under <c>.catalogue/</c>, with the lock that lets one replica project at a time; the counts of each
+    /// replica, their sum and the divergence decisions in the folder of each team space.
+    /// </summary>
+    private static void AddFileCatalogueAndTraffic(IServiceCollection services, string directory)
+    {
+        services.TryAddSingleton<ICatalogueStoreGateway>(_ => new FileCatalogueStore(directory));
+        services.TryAddSingleton<IApiOperationsStoreGateway>(_ => new FileApiOperationsStore(directory));
+        services.TryAddSingleton(_ => new CatalogueProjectionLock(directory));
+        services.TryAddSingleton<IReplicaTrafficCountsRepository>(_ => new FileReplicaTrafficCounts(directory));
+        services.TryAddSingleton<ISummedTrafficCountsGateway>(_ => new FileSummedTrafficCounts(directory));
+        services.TryAddSingleton<IDivergenceDecisionJournalGateway>(_ => new FileDivergenceDecisionJournal(directory,
+            reason => Console.Error.WriteLine("divergence decision skipped: " + reason)));
     }
 
     /// <summary>
