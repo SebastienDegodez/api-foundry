@@ -6,7 +6,7 @@ namespace Foundry.Domain.Design;
 /// Writes a dispatch rule as the JS dispatcher of Microcks (#626 AC-03, AC-04): the body of a function, one
 /// <c>if (…) return "…";</c> per choice, in order, then always <c>return</c> the fallback. Every known value and every
 /// name is written as a JSON string; a value of the request is compared as text (<c>String(…)</c>). The helpers it needs
-/// come first: the body read as JSON (else its raw text) with <c>at</c> for a JSON pointer, a header in either case (Microcks
+/// come first: the body read as JSON (else its raw text, none when the request sends none) with <c>at</c> for a JSON pointer, a header in either case (Microcks
 /// answers an empty array for a missing one), a query parameter; a path parameter is <c>getURIParameter</c>.
 /// </summary>
 public static class JsEmitter
@@ -18,8 +18,8 @@ public static class JsEmitter
           .map((key) => key.replace(/~1/g, '/').replace(/~0/g, '~'))
           .reduce((node, key) => (node == null ? undefined : node[key]), doc);
         const raw = mockRequest.requestContent();
-        let body = {};
-        try { body = JSON.parse(raw || '{}'); } catch (e) { body = raw; }
+        let body;
+        try { body = raw ? JSON.parse(raw) : undefined; } catch (e) { body = raw; }
         """;
 
     private const string HeaderHelper = """
