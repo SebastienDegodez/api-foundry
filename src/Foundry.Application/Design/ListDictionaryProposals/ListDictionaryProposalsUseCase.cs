@@ -1,5 +1,4 @@
 using Foundry.Application.Shared.TeamContext;
-using Foundry.Application.Shared.Traffic;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
 using static Foundry.Application.Design.DictionaryProposalListViewModel;

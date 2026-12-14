@@ -143,7 +143,7 @@ graph TD
   U9 --> U9h
   S1["[ ] {S1} git mv Application/Shared/TeamContext to Application/TeamSpace; published queries, records and events go to its Published namespace, the others to the feature that uses them. test: harness<br/>discovered: 560b3c5<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:69: Shared holds use cases of Shared/TeamContext, needs U1 U2 U5 U9"]
   S --> S1
-  S2["[ ] {S2} git mv Application/Shared/Traffic to Application/Traffic; published queries, records and events go to its Published namespace, the others to the feature that uses them. test: harness<br/>discovered: 560b3c5<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:69: Shared holds use cases of Shared/Traffic, needs U3"]
+  S2["[x] {S2} git mv Application/Shared/Traffic to Application/Traffic; published queries, records and events go to its Published namespace, the others to the feature that uses them. test: harness<br/>discovered: 560b3c5<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:69: Shared holds use cases of Shared/Traffic, needs U3"]
   S --> S2
   S3["[ ] {S3} git mv Application/Shared/Design to Application/Design; published queries, records and events go to its Published namespace, the others to the feature that uses them. test: harness<br/>discovered: 560b3c5<br/>error: tests/Foundry.IntegrationTest/Architecture/ArchitectureTests.cs:69: Shared holds use cases of Shared/Design, needs U4 U8 U7"]
   S --> S3

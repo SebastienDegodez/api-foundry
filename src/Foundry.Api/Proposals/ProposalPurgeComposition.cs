@@ -1,5 +1,5 @@
 using Foundry.Application.Proposal;
-using Foundry.Application.Shared.Traffic;
+using Foundry.Application.Shared.TeamContext;
 using Foundry.Domain.Proposal;
 using Foundry.Infrastructure.Settings;
 using Microsoft.Extensions.DependencyInjection.Extensions;

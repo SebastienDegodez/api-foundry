@@ -1,5 +1,4 @@
 // Bindings of reception-without-hindrance.feature.
-using Foundry.Application.Shared.Traffic;
 using Foundry.Application.Traffic.Published;
 using Foundry.Application.Traffic;
 using Foundry.Domain.SharedKernel;
