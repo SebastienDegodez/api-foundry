@@ -19,7 +19,9 @@ namespace Foundry.Infrastructure.Ai;
 /// redirect: the prompt of every engine (<see cref="AiPrompt"/>: the gaps' operation, path, name and schema, never a
 /// value) as one user message, temperature 0. The key travels only over HTTPS (plain HTTP on the loopback interface only,
 /// for a simulated endpoint); a URL with user information, a query or a fragment, a model that is not a model name or a
-/// key file that is no regular file with a key stops the start (the key itself is read at the first call, within its deadline). At most <c>concurrentCalls</c> run at once, a question beyond them
+/// key file that is no regular file stops the start at once; one that holds no key stops it too, through
+/// <see cref="CheckKeyAsync"/> (awaited at the start, within the timeout, never blocking), and each call reads the key
+/// again within its deadline. At most <c>concurrentCalls</c> run at once, a question beyond them
 /// answered nothing; each call, its body included, is bounded by the timeout and its body by
 /// <see cref="LongestAnswer"/> bytes. An error status, a timeout, a body too long or not JSON, or a message without one
 /// JSON object answers nothing: never an error. A key read that never ends (a mount that stops answering) is shared by
@@ -99,6 +101,41 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
     internal Action? AfterShutdownCheck { get; init; }
 
     public IReadOnlyList<EnabledEngine> Enabled() => [engine];
+
+    /// <summary>
+    /// The start check of the key file, awaited by the host at its start: the key is read within the engine's timeout and
+    /// the shutdown; a key file that holds no key (blank, too long, several lines, not ASCII, unreadable) or that does not
+    /// answer in time stops the start, naming the setting. An engine with no key file has nothing to check.
+    /// </summary>
+    /// <param name="cancellationToken">Ends the check, which is then cancelled.</param>
+    public async Task CheckKeyAsync(CancellationToken cancellationToken)
+    {
+        if (keyFile is null)
+        {
+            return;
+        }
+
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(shutdown.Token, cancellationToken);
+        deadline.CancelAfter(timeout);
+        string? key;
+        try
+        {
+            key = await KeyAsync(keyFile, deadline.Token).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested && !shutdown.IsCancellationRequested)
+        {
+            warn("The OpenAI-compatible endpoint key file did not answer in time");
+            key = null;
+        }
+
+        if (key is null)
+        {
+            throw NoKey(keyFile);
+        }
+    }
+
+    private static ArgumentException NoKey(string keyFile) =>
+        new("foundry.ai.openai.key-path names no readable key: " + keyFile, nameof(keyFile));
 
     /// <summary>
     /// The answer of the endpoint to this question; none for another provider, beyond the concurrent calls (without
@@ -287,7 +324,7 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
     /// <summary>
     /// The key of the file, read now; none when it cannot be read. The file is read only when it is a regular file (a
     /// link to one is followed: a mounted Secret is one): a named pipe waits in <c>open(2)</c> for a writer and a device
-    /// or a pipe held by a writer never ends, and neither may hold a start or a call slot. What the check cannot foresee (a
+    /// or a pipe held by a writer never ends, and neither may hold the start check or a call slot. What the check cannot foresee (a
     /// file swapped meanwhile, a mount that stops answering) is read on a thread of its own, awaited no longer than
     /// the deadline: the call ends there, and the thread is let go.
     /// </summary>
@@ -332,7 +369,13 @@ public sealed partial class OpenAiCompatibleEngine : IAiEngineGateway, IDisposab
             }
 
             var key = Encoding.UTF8.GetString(buffer, 0, read).Trim();
-            return key.Length > 0 && key.All(character => character is > ' ' and < (char)127) ? key : null;
+            if (key.Length > 0 && key.All(character => character is > ' ' and < (char)127))
+            {
+                return key;
+            }
+
+            warn("The OpenAI-compatible endpoint key file holds no key (blank, several words or not ASCII): the gaps of this generation stay without AI value");
+            return null;
         }
         catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException or NotSupportedException)
         {

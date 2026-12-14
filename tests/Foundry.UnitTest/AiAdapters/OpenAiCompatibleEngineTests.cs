@@ -81,19 +81,62 @@ public sealed class OpenAiCompatibleEngineTests : IDisposable
     [Theory]
     [InlineData("  \n")]
     [InlineData("sk-one\nsk-two")]
-    public async Task AKeyFileThatHoldsNoKeyIsReadAtTheFirstCallAndAnswersNothing(string content)
+    [InlineData("clé-sk")]
+    public async Task AKeyFileThatHoldsNoKeyIsReadAtTheFirstCallAndAnswersNothingWithAWarning(string content)
     {
-        using var engine = new OpenAiCompatibleEngine(new Uri("https://api.openai.com/v1"), "gpt-4o-mini", Key(content), Payments, Timeout, 1, Quiet);
+        var warnings = new List<string>();
+        using var engine = new OpenAiCompatibleEngine(new Uri("https://api.openai.com/v1"), "gpt-4o-mini", Key(content), Payments, Timeout, 1, warnings.Add);
 
         Assert.Null(await engine.FillAsync(Price, TestContext.Current.CancellationToken));
+        Assert.Contains("holds no key", Assert.Single(warnings), StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task AKeyFileTooLongIsReadAtTheFirstCallAndAnswersNothing()
+    public async Task AKeyFileTooLongIsReadAtTheFirstCallAndAnswersNothingWithAWarning()
+    {
+        var warnings = new List<string>();
+        using var engine = new OpenAiCompatibleEngine(new Uri("https://api.openai.com/v1"), "gpt-4o-mini", Key(new string('k', 5000)), Payments, Timeout, 1, warnings.Add);
+
+        Assert.Null(await engine.FillAsync(Price, TestContext.Current.CancellationToken));
+        Assert.Contains("too long", Assert.Single(warnings), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("  \n")]
+    [InlineData("sk-one\nsk-two")]
+    [InlineData("clé-sk")]
+    public async Task AKeyFileThatHoldsNoKeyStopsTheStartCheckNamingTheSetting(string content)
+    {
+        using var engine = new OpenAiCompatibleEngine(new Uri("https://api.openai.com/v1"), "gpt-4o-mini", Key(content), Payments, Timeout, 1, Quiet);
+
+        var refused = await Assert.ThrowsAsync<ArgumentException>(() => engine.CheckKeyAsync(TestContext.Current.CancellationToken));
+
+        Assert.Contains("foundry.ai.openai.key-path", refused.Message, StringComparison.Ordinal);
+        Assert.Equal("keyFile", refused.ParamName);
+    }
+
+    [Fact]
+    public async Task AKeyFileTooLongStopsTheStartCheck()
     {
         using var engine = new OpenAiCompatibleEngine(new Uri("https://api.openai.com/v1"), "gpt-4o-mini", Key(new string('k', 5000)), Payments, Timeout, 1, Quiet);
 
-        Assert.Null(await engine.FillAsync(Price, TestContext.Current.CancellationToken));
+        await Assert.ThrowsAsync<ArgumentException>(() => engine.CheckKeyAsync(TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task AKeyFileWithAKeyPassesTheStartCheck()
+    {
+        using var engine = new OpenAiCompatibleEngine(new Uri("https://api.openai.com/v1"), "gpt-4o-mini", Key("sk-test"), Payments, Timeout, 1, Quiet);
+
+        await engine.CheckKeyAsync(TestContext.Current.CancellationToken);
+    }
+
+    [Fact]
+    public async Task AnEngineWithNoKeyFileHasNothingToCheck()
+    {
+        using var engine = new OpenAiCompatibleEngine(new Uri("http://localhost:1/v1"), "gpt-4o-mini", null, Payments, Timeout, 1, Quiet);
+
+        await engine.CheckKeyAsync(TestContext.Current.CancellationToken);
     }
 
     [Theory]
@@ -136,11 +179,13 @@ public sealed class OpenAiCompatibleEngineTests : IDisposable
     [Fact]
     public async Task AKeyRemovedSinceTheStartIsNoAnswer()
     {
+        var warnings = new List<string>();
         var key = Key("sk-test");
-        using var engine = new OpenAiCompatibleEngine(new Uri("http://localhost:1/v1"), "gpt-4o-mini", key, Payments, Timeout, 1, Quiet);
+        using var engine = new OpenAiCompatibleEngine(new Uri("http://localhost:1/v1"), "gpt-4o-mini", key, Payments, Timeout, 1, warnings.Add);
         File.Delete(key);
 
         Assert.Null(await engine.FillAsync(Price, TestContext.Current.CancellationToken));
+        Assert.Contains("not a regular file with a key", Assert.Single(warnings), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -164,11 +209,13 @@ public sealed class OpenAiCompatibleEngineTests : IDisposable
     [Fact]
     public async Task AKeyRemovedSinceTheStartIsNoAnswerAsynchronously()
     {
+        var warnings = new List<string>();
         var key = Key("sk-test");
-        using var engine = new OpenAiCompatibleEngine(new Uri("http://localhost:1/v1"), "gpt-4o-mini", key, Payments, Timeout, 1, Quiet);
+        using var engine = new OpenAiCompatibleEngine(new Uri("http://localhost:1/v1"), "gpt-4o-mini", key, Payments, Timeout, 1, warnings.Add);
         File.Delete(key);
 
         Assert.Null(await engine.FillAsync(Price, TestContext.Current.CancellationToken));
+        Assert.Contains("not a regular file with a key", Assert.Single(warnings), StringComparison.Ordinal);
     }
 
     [Fact]

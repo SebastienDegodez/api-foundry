@@ -105,6 +105,41 @@ public sealed class AiServicesTests : IDisposable
         Assert.Contains(name, refused.Message, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("  \n")]
+    [InlineData("sk-one\nsk-two")]
+    [InlineData("")]
+    public async Task AKeyFileThatHoldsNoKeyStopsTheStartCheckNamingTheSetting(string content)
+    {
+        var keyFile = Path.Combine(directory, "key");
+        await File.WriteAllTextAsync(keyFile, content, TestContext.Current.CancellationToken);
+        using var provider = Provider(new Dictionary<string, string?>
+        {
+            ["foundry:ai:openai:url"] = "https://api.openai.com/v1",
+            ["foundry:ai:openai:model"] = "gpt-4o-mini",
+            ["foundry:ai:openai:key-path"] = keyFile,
+        });
+
+        var refused = await Assert.ThrowsAsync<ArgumentException>(() => provider.GetRequiredService<AiStartCheck>().RunAsync(TestContext.Current.CancellationToken));
+
+        Assert.Contains("foundry.ai.openai.key-path", refused.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AKeyFileWithAKeyPassesTheStartCheck()
+    {
+        var keyFile = Path.Combine(directory, "key");
+        await File.WriteAllTextAsync(keyFile, "sk-test", TestContext.Current.CancellationToken);
+        using var provider = Provider(new Dictionary<string, string?>
+        {
+            ["foundry:ai:openai:url"] = "https://api.openai.com/v1",
+            ["foundry:ai:openai:model"] = "gpt-4o-mini",
+            ["foundry:ai:openai:key-path"] = keyFile,
+        });
+
+        await provider.GetRequiredService<AiStartCheck>().RunAsync(TestContext.Current.CancellationToken);
+    }
+
     [Fact]
     public async Task TheJournalIsKeptUnderTheDecisionsDirectoryAndTheTeamsChoiceIsReadFromItsFolder()
     {
