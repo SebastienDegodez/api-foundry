@@ -37,7 +37,7 @@ public sealed class ApiOperationsProjectionTest
     public void An_API_whose_contract_cannot_be_described_keeps_its_operations_and_the_others_are_described(string failure)
     {
         var before = new CatalogueOperationDescription([new CatalogueOperation("GET /payments", "payments.list", null, [])]);
-        kept.Write(ApiIdentity.Of("acme-payments", "2.3.0"), before);
+        kept.Write(ApiIdentity.Of("acme-payments", "2.3.0"), before, new OperationsTraffic(PassClock.Now, []));
         microcks.Answer("acme-payments", failure);
         microcks.Answer("ledger-export", RefundsContract);
 
@@ -65,7 +65,7 @@ public sealed class ApiOperationsProjectionTest
             PassedAt));
 
         new ProjectApiOperationsUseCase(catalogue, new PublishedContractTexts(new ImportedContractTextsOfDesign(microcks),
-            new ContractOperationsDescriptions(new YamlContractDescriptions())), kept).Handle(new ProjectApiOperationsCommand());
+            new ContractOperationsDescriptions(new YamlContractDescriptions())), kept, kept).Handle(new ProjectApiOperationsCommand());
 
         Assert.Null(kept.Read(ApiIdentity.Of("orders-events", "1.2.0")));
         Assert.Equal(["refunds.create"], kept.Read(ApiIdentity.Of("ledger-export", "2.3.0"))?.Operations.Select(operation => operation.Name));
@@ -77,7 +77,7 @@ public sealed class ApiOperationsProjectionTest
         microcks.Answer("acme-payments", RefundsContract);
 
         new ProjectApiOperationsUseCase(new KeptCatalogue(), new PublishedContractTexts(new ImportedContractTextsOfDesign(microcks),
-            new ContractOperationsDescriptions(new YamlContractDescriptions())), kept).Handle(new ProjectApiOperationsCommand());
+            new ContractOperationsDescriptions(new YamlContractDescriptions())), kept, kept).Handle(new ProjectApiOperationsCommand());
 
         Assert.Null(kept.Read(ApiIdentity.Of("acme-payments", "2.3.0")));
     }
@@ -97,13 +97,29 @@ public sealed class ApiOperationsProjectionTest
         [
             new CatalogueOperation("POST /refunds", "refunds.create", "remboursements", []),
             new CatalogueOperation("GET /health", null, null, []),
-        ]));
+        ]), new OperationsTraffic(PassClock.Now, []));
 
         var page = Page(["acme-payments"], null).Handle(new ReadApiOperationQuery(new ApiName("acme-payments"), null));
 
         Assert.Equal([("refunds.create", "POST /refunds", "remboursements"), ("GET /health", "GET /health", null)],
             page.Operations.Select(operation => (operation.Operation, operation.Key, operation.Group)));
         Assert.Equal((null, null, PassedAt), (page.Operation, page.MockAddress, page.VerifiedAt));
+        Assert.Null(page.Traffic);
+    }
+
+    [Fact]
+    public void The_page_of_an_operation_kept_before_the_counts_were_kept_shows_no_traffic()
+    {
+        kept.Write(ApiIdentity.Of("acme-payments", "2.3.0"), new CatalogueOperationDescription(
+        [
+            new CatalogueOperation("POST /refunds", "refunds.create", "remboursements", []),
+        ]), new OperationsTraffic(PassClock.Now, []));
+
+        var page = Page(["acme-payments"], null).Handle(new ReadApiOperationQuery(new ApiName("acme-payments"), "refunds.create"));
+
+        Assert.Equal("POST /refunds", page.Operation?.Key);
+        Assert.Null(page.Operation?.Traffic);
+        Assert.Null(page.Traffic);
     }
 
     [Fact]
@@ -116,7 +132,7 @@ public sealed class ApiOperationsProjectionTest
     }
 
     private ProjectApiOperationsUseCase Projection(string[] names) =>
-        new(Catalogue(names), new PublishedContractTexts(new ImportedContractTextsOfDesign(microcks), new ContractOperationsDescriptions(new YamlContractDescriptions())), kept);
+        new(Catalogue(names), new PublishedContractTexts(new ImportedContractTextsOfDesign(microcks), new ContractOperationsDescriptions(new YamlContractDescriptions())), kept, kept);
 
     private ReadApiOperationUseCase Page(string[] names, Uri? mocks) =>
         new(Catalogue(names), kept, new StalenessThreshold(TimeSpan.FromDays(7)), mocks, new PassClock());
@@ -152,12 +168,17 @@ public sealed class ApiOperationsProjectionTest
         };
     }
 
-    private sealed class KeptOperations : IApiOperationsStoreGateway
+    /// <summary>The operations kept per API, as in a document written before the counts were kept: no call counted of any of them.</summary>
+    private sealed class KeptOperations : IApiOperationsStoreGateway, IOperationTrafficGateway
     {
         private readonly Dictionary<ApiIdentity, CatalogueOperationDescription> operations = [];
 
-        public void Write(ApiIdentity api, CatalogueOperationDescription described) => operations[api] = described;
+        public void Write(ApiIdentity api, CatalogueOperationDescription described, OperationsTraffic traffic) => operations[api] = described;
 
         public CatalogueOperationDescription? Read(ApiIdentity api) => operations.GetValueOrDefault(api);
+
+        public OperationsTraffic? TrafficOf(ApiIdentity api) => null;
+
+        public IReadOnlyList<ObservedApiTraffic> CountedUntil(DateTimeOffset pass) => [];
     }
 }

@@ -9,7 +9,9 @@ namespace Foundry.Api.Catalogue;
 /// Microcks); <c>verifiedAt</c>, the date of the last pass, and <c>stale</c>; <c>operations</c>, the operations of the
 /// version in force, each with how the page names it, its key and its group; and <c>operation</c>, the operation asked
 /// (<c>null</c> on the page of the API), with the fields of its request: name, place, type (kind, items, format, unit),
-/// whether it is required and the rules of the contract. No value of the traffic, no example.
+/// whether it is required and the rules of the contract; <c>traffic</c>, on the card and on the operation asked, the
+/// traffic counted of them (EP-001-S11): numbers and dates only, never a value of the traffic, <c>null</c> while the last
+/// pass kept no count.
 /// </summary>
 internal sealed record ApiOperationView(
     string Name,
@@ -19,12 +21,33 @@ internal sealed record ApiOperationView(
     DateTimeOffset? VerifiedAt,
     bool Stale,
     IReadOnlyList<OperationSummaryViewModel> Operations,
-    OperationPageView? Operation)
+    OperationPageView? Operation,
+    ApiTrafficView? Traffic)
 {
     public static ApiOperationView Of(ApiOperationViewModel page) =>
         new(page.Api.Name.Value, page.Api.Version.Value, CatalogueOwnerView.Of(page.Owner), page.MockAddress, page.VerifiedAt, page.Stale,
-            page.Operations, page.Operation is { } operation ? new OperationPageView(operation.Operation, operation.Key, operation.Group, operation.Fields, operation.Examples) : null);
+            page.Operations, page.Operation is { } operation ? OperationPageView.Of(operation) : null, page.Traffic is { } traffic ? ApiTrafficView.Of(traffic) : null);
 }
 
 /// <summary>The operation asked, as JSON.</summary>
-internal sealed record OperationPageView(string Operation, string Key, string? Group, IReadOnlyList<CatalogueField> Fields, OperationExamplesViewModel Examples);
+internal sealed record OperationPageView(
+    string Operation, string Key, string? Group, IReadOnlyList<CatalogueField> Fields, OperationExamplesViewModel Examples, OperationTrafficView? Traffic)
+{
+    public static OperationPageView Of(OperationPageViewModel operation) =>
+        new(operation.Operation, operation.Key, operation.Group, operation.Fields, operation.Examples,
+            operation.Traffic is { } traffic ? OperationTrafficView.Of(traffic) : null);
+}
+
+/// <summary>The operations of the API observed, out of those of the version in force, dated, their age in whole minutes, as JSON.</summary>
+internal sealed record ApiTrafficView(int Observed, int Operations, DateTimeOffset CountedAt, long AgeMinutes, bool Stale)
+{
+    public static ApiTrafficView Of(ApiTrafficViewModel traffic) =>
+        new(traffic.Observed, traffic.Operations, traffic.CountedAt, (long)traffic.Age.TotalMinutes, traffic.Stale);
+}
+
+/// <summary>The calls of the operation asked and of the fields of its request, dated, their age in whole minutes, as JSON.</summary>
+internal sealed record OperationTrafficView(bool Observed, int Calls, DateTimeOffset CountedAt, long AgeMinutes, bool Stale, IReadOnlyList<FieldTrafficViewModel> Fields)
+{
+    public static OperationTrafficView Of(OperationTrafficViewModel traffic) =>
+        new(traffic.Observed, traffic.Calls, traffic.CountedAt, (long)traffic.Age.TotalMinutes, traffic.Stale, traffic.Fields);
+}

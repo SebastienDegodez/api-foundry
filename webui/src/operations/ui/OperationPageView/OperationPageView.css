@@ -155,13 +155,16 @@
   }
   .line,
   .verified,
+  .traffic,
   .empty,
   .mock .none,
   .copied {
     color: var(--muted);
   }
-  /* « ancienne »: the warning colour of the theme, AA on the page in Paper and Deep Ink. */
-  .verified.stale {
+  /* « ancienne »: the warning colour of the theme, AA on the page in Paper and Deep Ink; a count of traffic, 0 or an
+     operation not observed included, is a dated fact in the muted colour, never an alert. */
+  .verified.stale,
+  .traffic.stale {
     color: var(--warning);
     font-weight: 600;
   }
@@ -217,6 +220,16 @@
     vertical-align: top;
     padding: 0.55em 0.6em;
     border-top: 1px solid var(--line);
+  }
+  /* The traffic of the operation, dated, under the title of the card of its fields. */
+  .operation .fields .traffic {
+    margin: -0.3em 0 0.8em;
+    font-size: 0.9em;
+  }
+  /* The calls of a field, « 1 102 sur 1 284 appels »: figures aligned, on one line. */
+  .operation td.seen {
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
   }
   .operation thead th {
     border-top: none;

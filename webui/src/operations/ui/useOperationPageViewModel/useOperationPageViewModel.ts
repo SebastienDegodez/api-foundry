@@ -1,8 +1,9 @@
 // The ViewModel of the page of an API and of its operations (FR-103, FR-105, NFR-03), standalone only: the card of the
 // API (its owner, its version), the address of its mock to copy, the date of the last pass (« ancienne » once stale), its
 // operations by group, and, once one is chosen, the fields of its request with their type and the rules of the contract,
-// and its examples reviewed and delivered, then apart those the team's rule accepted (EP-001-S07); its context for an
-// agent, the same page Foundry writes in Markdown, copied with one click (EP-002-S01, FR-206).
+// and its examples reviewed and delivered, then apart those the team's rule accepted (EP-001-S07); the traffic counted of the
+// API and of the operation, each field in how many calls of recette it appears (EP-001-S11); its context for an agent, the
+// same page Foundry writes in Markdown, copied with one click (EP-002-S01, FR-206).
 // Read only: the page reads what the last pass of the projection kept, never Microcks. An operation the version in force
 // no longer holds is said on the page, with the way back to the page of the API; any other refusal is shown by the
 // shell. An answer is dropped when it is no longer the one asked for (another API or operation, a new gateway, or the end
@@ -11,7 +12,7 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import type { ApiPage } from '../../../shared/kernel/foundry';
 import { labelOf, refusalOf, refusalText, techniqueLabel, type Labels, type Refusal } from '../../../shared/kernel/labels';
 import type { OperationsGateway } from '../../application/OperationsGateway';
-import { cardLine, exampleLines, fieldRows, operationGroups, verifiedText, type ExampleLines, type FieldRow, type OperationGroup, type VerbAndPath, verbAndPath } from '../../application/operations';
+import { apiTrafficText, cardLine, exampleLines, fieldRows, operationGroups, operationTrafficText, verifiedText, type ExampleLines, type FieldRow, type OperationGroup, type VerbAndPath, verbAndPath } from '../../application/operations';
 
 export type OperationPageViewModelInput = {
   api: OperationsGateway;
@@ -27,8 +28,18 @@ export type OperationPageViewModelInput = {
   copyText?: (text: string) => Promise<void>;
 };
 
-// The operation chosen: its fields, and its examples reviewed and delivered, then apart those of the team's rule (EP-001-S07).
-export type OperationView = { name: string; key: string; group: string | null; rows: FieldRow[]; examples: ExampleLines } & VerbAndPath;
+// The operation chosen: its fields, and its examples reviewed and delivered, then apart those of the team's rule (EP-001-S07);
+// its traffic counted, dated, and whether the column « Vu dans le trafic » is shown, once it was observed (EP-001-S11).
+export type OperationView = {
+  name: string;
+  key: string;
+  group: string | null;
+  rows: FieldRow[];
+  examples: ExampleLines;
+  traffic: string | null;
+  trafficStale: boolean;
+  seenColumn: boolean;
+} & VerbAndPath;
 
 export type OperationPageViewModel = {
   label: (key: string, ...parameters: unknown[]) => string;
@@ -37,6 +48,9 @@ export type OperationPageViewModel = {
   card: string | null;
   verified: string | null;
   stale: boolean;
+  // The operations of the API observed in its traffic counted, dated (EP-001-S11); none before Foundry counted it.
+  traffic: string | null;
+  trafficStale: boolean;
   mockUrl: string | null;
   copied: boolean;
   // Once the context of the operation chosen is in the clipboard (EP-002-S01).
@@ -105,14 +119,19 @@ export function useOperationPageViewModel({ api, name, operation: opening = null
     card: shown && cardLine(label, shown),
     verified: shown && verifiedText(label, shown),
     stale: shown?.stale ?? false,
+    traffic: shown && apiTrafficText(label, shown.traffic),
+    trafficStale: shown?.traffic?.stale ?? false,
     mockUrl: shown?.mockUrl ?? null,
     copied,
     contextCopied,
     groups: shown ? operationGroups(label, shown.operations) : [],
     chosen,
     operation: operation && {
-      name: operation.operation, key: operation.key, ...verbAndPath(operation.key), group: operation.group, rows: fieldRows(label, operation.fields),
-      examples: exampleLines(label, technique => techniqueLabel(labels, technique), operation.examples)
+      name: operation.operation, key: operation.key, ...verbAndPath(operation.key), group: operation.group, rows: fieldRows(label, operation.fields, operation.traffic),
+      examples: exampleLines(label, technique => techniqueLabel(labels, technique), operation.examples),
+      traffic: operationTrafficText(label, operation.traffic),
+      trafficStale: operation.traffic?.stale ?? false,
+      seenColumn: operation.traffic?.observed ?? false
     },
     notFound: notFound && refusalText(labels, notFound),
     choose: setChosen,

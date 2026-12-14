@@ -9,11 +9,13 @@ namespace Foundry.Application.Catalogue;
 /// The words of the page of an operation, chosen as the page chooses them (webui <c>operations.ts</c>) and not yet said in
 /// a language (<see cref="Phrase"/>): the type of a field in the person's words (« entier en centimes »), its rules
 /// (« requis · de 1 à 99 999 999 »), a number grouped as the language groups it, the card of the API, the date of the
-/// last verification, an example reviewed or accepted by the team's rule. Only the hours differ: the page writes the
+/// last verification, an example reviewed or accepted by the team's rule, the traffic counted of the API, of the operation
+/// and of each field (« 1 102 sur 1 284 appels », EP-001-S11). Only the hours differ: the page writes the
 /// person's time, the context UTC, said so.
 /// </summary>
 internal static partial class OperationContextWords
 {
+    private const long MinutesADay = 24 * 60;
 
     [GeneratedRegex(@"^(-?)(\d+)(?:\.(\d+))?$")]
     private static partial Regex Number { get; }
@@ -34,14 +36,79 @@ internal static partial class OperationContextWords
     }
 
     /// <summary>
-    /// A field as one row of the page: its name (and where it is sent, but in the body: a place Foundry has no word for, as
-    /// the contract writes it), its type, its rules.
+    /// « 12 opérations observées sur 14 · comptes du 2026-12-09 08:30 UTC · vu il y a 2 h »: the operations of the API
+    /// observed, as its card says them (EP-001-S11), a dated fact and never an alert.
     /// </summary>
-    public static IReadOnlyList<Phrase> Field(CatalogueField field)
+    public static Phrase ApiTraffic(ApiTrafficViewModel traffic)
+    {
+        var form = traffic.Observed switch
+        {
+            0 => "zero",
+            1 => "one",
+            _ => "many",
+        };
+        return Dated(Label("ui.operations.traffic.card." + form, Whole(traffic.Observed), Whole(traffic.Operations)), traffic.CountedAt, traffic.Age, traffic.Stale);
+    }
+
+    /// <summary>
+    /// « 1 284 appels observés · comptes du … », or « opération non observée · comptes du … » when no call of it was counted:
+    /// the traffic of the operation above its fields, as the page says it (EP-001-S11).
+    /// </summary>
+    public static Phrase OperationTraffic(OperationTrafficViewModel traffic)
+    {
+        var calls = traffic.Observed
+            ? Label(traffic.Calls == 1 ? "ui.operations.traffic.observed.one" : "ui.operations.traffic.observed.many", NumberText(Whole(traffic.Calls)))
+            : Label("ui.operations.traffic.notObserved");
+        return Dated(calls, traffic.CountedAt, traffic.Age, traffic.Stale);
+    }
+
+    /// <summary>
+    /// A field as one row of the page: its name (and where it is sent, but in the body: a place Foundry has no word for, as
+    /// the contract writes it), its type, its rules, and, once the operation was observed, the calls of recette traffic it
+    /// appears in (« Vu dans le trafic », EP-001-S11).
+    /// </summary>
+    public static IReadOnlyList<Phrase> Field(CatalogueField field, OperationTrafficViewModel? traffic)
     {
         var place = Phrase.LabelOr("ui.operations.place." + field.Place, field.Place);
         var name = field.Place == "body" ? field.Name : Phrase.Joined(field.Name, Label("ui.operations.separator"), place);
-        return [Line("ui.operations.field", name), Line("ui.operations.type", TypeText(field.Type)), Line("ui.operations.rule", RuleText(field))];
+        Phrase[] row = [Line("ui.operations.field", name), Line("ui.operations.type", TypeText(field.Type)), Line("ui.operations.rule", RuleText(field))];
+        return traffic is { Observed: true } observed ? [.. row, Line("ui.operations.traffic.column", SeenText(field, observed))] : row;
+    }
+
+    /// <summary>
+    /// The calls of the operation a field of its body appears in, out of all of them (« 1 102 sur 1 284 appels », « 0 sur
+    /// 1 284 appels »); « non compté » for a field the counts do not cover (a parameter, a field of the items of an array).
+    /// </summary>
+    private static Phrase SeenText(CatalogueField field, OperationTrafficViewModel traffic)
+    {
+        var counted = field.Place == "body" ? traffic.Fields.FirstOrDefault(seen => seen.Name == field.Name) : null;
+        return counted is null
+            ? Label("ui.operations.traffic.notCounted")
+            : Label(traffic.Calls == 1 ? "ui.operations.traffic.calls.one" : "ui.operations.traffic.calls.many",
+                NumberText(Whole(counted.Calls)), NumberText(Whole(traffic.Calls)));
+    }
+
+    /// <summary>A count dated in UTC with its age (« … · comptes du 2026-12-09 08:30 UTC · vu il y a 2 h »), then « · ancienne » once stale.</summary>
+    private static Phrase Dated(Phrase text, DateTimeOffset countedAt, TimeSpan age, bool stale)
+    {
+        var dated = Label("ui.operations.traffic.dated", text,
+            Label("operation.context.utc", countedAt.UtcDateTime.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)), AgeText(age));
+        return stale ? Label("ui.operations.stale", dated) : dated;
+    }
+
+    /// <summary>An age as the page writes it: its two largest units from the first that is not zero (« 2 h 10 min », « 8 j »), « 0 min » under a minute.</summary>
+    private static Phrase AgeText(TimeSpan age)
+    {
+        var minutes = (long)age.TotalMinutes;
+        (long Count, string Key)[] units = [(minutes / MinutesADay, "ui.catalogue.age.days"), (minutes % MinutesADay / 60, "ui.catalogue.age.hours"), (minutes % 60, "ui.catalogue.age.minutes")];
+        var largest = Array.FindIndex(units, unit => unit.Count > 0);
+        if (largest < 0)
+        {
+            return Label("ui.catalogue.age.minutes", "0");
+        }
+
+        return Phrase.Separated(" ", units.Skip(largest).Take(2).Where(unit => unit.Count > 0)
+            .Select(unit => Label(unit.Key, unit.Count.ToString(CultureInfo.InvariantCulture))));
     }
 
     /// <summary>

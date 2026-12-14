@@ -978,6 +978,17 @@ paths:
                       "ui.operations.separator": " · ",
                       "ui.operations.stale": "{0} · stale",
                       "ui.operations.title": "Operations",
+                      "ui.operations.traffic.calls.many": "{0} of {1} calls",
+                      "ui.operations.traffic.calls.one": "{0} of {1} call",
+                      "ui.operations.traffic.card.many": "{0} operations observed of {1}",
+                      "ui.operations.traffic.card.one": "{0} operation observed of {1}",
+                      "ui.operations.traffic.card.zero": "{0} operations observed of {1}",
+                      "ui.operations.traffic.column": "Seen in traffic",
+                      "ui.operations.traffic.dated": "{0} · counts of {1} · seen {2} ago",
+                      "ui.operations.traffic.notCounted": "not counted",
+                      "ui.operations.traffic.notObserved": "operation not observed",
+                      "ui.operations.traffic.observed.many": "{0} calls observed",
+                      "ui.operations.traffic.observed.one": "{0} call observed",
                       "ui.operations.type": "Type",
                       "ui.operations.type.array": "array",
                       "ui.operations.type.array.array": "array of arrays",
@@ -5248,7 +5259,7 @@ paths:
   /api/portal/apis/{name}/operations:
     get:
       operationId: apiPage
-      summary: 'The page of an API as the last pass kept it: its card, the address of its mock, the date of the pass and its operations by group (FR-103, FR-105, NFR-03). One example, dispatched on its name.'
+      summary: 'The page of an API as the last pass kept it: its card, the address of its mock, the date of the pass, the operations the recette traffic reached (EP-001-S11) and its operations by group (FR-103, FR-105, NFR-03). One example, dispatched on its name.'
       parameters:
         - name: name
           in: path
@@ -5270,6 +5281,7 @@ paths:
                     {
                       "name": "acme-payments", "version": "2.3.0", "owner": {"kind": "team", "teams": ["payments-team"]},
                       "mockUrl": "https://microcks.acme.internal/rest/acme-payments/2.3.0", "verifiedAt": "2026-12-09T10:40:00Z", "stale": false,
+                      "traffic": {"observed": 1, "operations": 2, "countedAt": "2026-12-09T08:30:00Z", "ageMinutes": 120, "stale": false},
                       "operations": [
                         {"operation": "payments.capture", "key": "POST /payments/{paymentId}/capture", "group": "paiements"},
                         {"operation": "refunds.create", "key": "POST /refunds", "group": "remboursements"}
@@ -5279,7 +5291,7 @@ paths:
   /api/portal/apis/{name}/operations/{operation}:
     get:
       operationId: operationPage
-      summary: 'The page of an operation of an API: the fields of its request, their type facts and the rules of the contract, never a value of an example (FR-103); its examples reviewed and delivered, and apart those the team rule accepted (FR-104). One example, dispatched on the API and the operation.'
+      summary: 'The page of an operation of an API: the fields of its request, their type facts and the rules of the contract, never a value of an example (FR-103); its examples reviewed and delivered, and apart those the team rule accepted (FR-104); the calls of recette traffic of each field of its body (EP-001-S11). One example, dispatched on the API and the operation.'
       parameters:
         - name: name
           in: path
@@ -5308,11 +5320,15 @@ paths:
                     {
                       "name": "acme-payments", "version": "2.3.0", "owner": {"kind": "team", "teams": ["payments-team"]},
                       "mockUrl": "https://microcks.acme.internal/rest/acme-payments/2.3.0", "verifiedAt": "2026-12-09T10:40:00Z", "stale": false,
+                      "traffic": {"observed": 1, "operations": 2, "countedAt": "2026-12-09T08:30:00Z", "ageMinutes": 120, "stale": false},
                       "operations": [
                         {"operation": "payments.capture", "key": "POST /payments/{paymentId}/capture", "group": "paiements"},
                         {"operation": "refunds.create", "key": "POST /refunds", "group": "remboursements"}
                       ],
-                      "operation": {"operation": "refunds.create", "key": "POST /refunds", "group": "remboursements", "fields": [
+                      "operation": {"operation": "refunds.create", "key": "POST /refunds", "group": "remboursements",
+                        "traffic": {"observed": true, "calls": 1284, "countedAt": "2026-12-09T08:30:00Z", "ageMinutes": 120, "stale": false,
+                          "fields": [{"name": "paymentId", "calls": 1284}, {"name": "amount", "calls": 1284}, {"name": "currency", "calls": 0}, {"name": "reason", "calls": 1102}]},
+                        "fields": [
                           {"name": "paymentId", "place": "body", "type": {"kind": "string", "items": null, "format": null, "unit": null}, "required": true,
                            "rules": {"values": [], "minimum": null, "maximum": null, "minLength": null, "maxLength": null, "pattern": null, "minItems": null, "maxItems": null}},
                           {"name": "amount", "place": "body", "type": {"kind": "integer", "items": null, "format": null, "unit": "centimes"}, "required": true,
@@ -7787,6 +7803,7 @@ components:
         mockUrl: {type: [string, 'null']}
         verifiedAt: {type: [string, 'null'], format: date-time}
         stale: {type: boolean}
+        traffic: {type: [object, 'null']}
         operations: {type: array, items: {type: object}}
         operation: {type: [object, 'null']}
     CatalogueSearch:

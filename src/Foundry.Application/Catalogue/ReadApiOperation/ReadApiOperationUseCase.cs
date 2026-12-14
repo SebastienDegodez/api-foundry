@@ -10,7 +10,8 @@ namespace Foundry.Application.Catalogue;
 /// <see cref="IApiOperationsStoreGateway"/>), never in Microcks: its card, the address of its mock (<see cref="MockAddress"/>)
 /// in the Microcks at <c>mocks</c>, the address the browser reaches (none when Foundry knows none), dated by the last pass
 /// and stale strictly beyond the threshold of the instance, as the catalogue; the page of an operation shows the examples a merged pull request delivered for it, those a
-/// person reviewed, then apart those the team's rule accepted (EP-001-S07). Refused with
+/// person reviewed, then apart those the team's rule accepted (EP-001-S07), and the card and the page of an operation the
+/// traffic the last pass counted of them, dated and stale as the page (EP-001-S11). Refused with
 /// <see cref="ApiNotInCatalogueException"/> for an API the catalogue does not hold, and with
 /// <see cref="OperationNotFoundException"/> for an operation the version in force does not hold.
 /// </summary>
@@ -26,8 +27,10 @@ public sealed class ReadApiOperationUseCase(
         var last = catalogue.Read();
         var entry = last?.Entries.Named(query.Api) ?? throw new ApiNotInCatalogueException(query.Api);
         var described = operations.Read(entry.Api.Identity)?.Operations ?? [];
+        var traffic = operations.TrafficOf(entry.Api.Identity);
+        var now = clock.GetUtcNow();
         var asked = query.Operation is { } name ? Asked(described, query, name, entry.Examples) : null;
-        var verification = last.VerificationAt(clock.GetUtcNow());
+        var verification = last.VerificationAt(now);
         return new ApiOperationViewModel(
             entry.Api.Identity,
             entry.Import.Owner,
@@ -35,7 +38,10 @@ public sealed class ReadApiOperationUseCase(
             verification.At,
             verification.IsStaleUnder(threshold),
             [.. described.Select(operation => new OperationSummaryViewModel(operation.Name, operation.Key, operation.Group))],
-            asked);
+            asked is null ? null : asked with { Traffic = TrafficOf(traffic, asked.Key, now) })
+        {
+            Traffic = traffic is null ? null : ApiTrafficViewModel.Of(traffic, now, threshold),
+        };
     }
 
     private static OperationPageViewModel Asked(IReadOnlyList<CatalogueOperation> described, ReadApiOperationQuery query, string name, ApiExamples examples) =>
@@ -45,4 +51,8 @@ public sealed class ReadApiOperationUseCase(
                 Examples = OperationExamplesViewModel.Of(examples, new OperationKey(operation.Key)),
             }
             : throw new OperationNotFoundException(query.Api, name);
+
+    /// <summary>The traffic counted of the operation of that key; none while the last pass kept no count of it.</summary>
+    private OperationTrafficViewModel? TrafficOf(OperationsTraffic? traffic, string key, DateTimeOffset now) =>
+        traffic?.Of(key) is { } counted ? OperationTrafficViewModel.Of(counted, traffic.CountedAt, now, threshold) : null;
 }

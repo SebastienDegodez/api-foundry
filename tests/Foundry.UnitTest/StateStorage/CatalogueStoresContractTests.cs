@@ -40,6 +40,10 @@ public abstract class CatalogueStoresContractTests : IDisposable
         ]),
     ]);
 
+    private static readonly OperationsTraffic Counted = new(PassedAt, [new OperationTraffic("POST /refunds", 1284, [new FieldTraffic("amount", 1284)])]);
+
+    protected static readonly OperationsTraffic NoCount = new(PassedAt, []);
+
     protected string Folder { get; } = Directory.CreateTempSubdirectory("foundry-catalogue-stores-").FullName;
 
     protected string DecisionsDirectory => Path.Combine(Folder, "decisions");
@@ -89,13 +93,15 @@ public abstract class CatalogueStoresContractTests : IDisposable
     [Fact]
     public void The_operations_of_an_API_are_read_for_the_version_described_only_and_replaced_by_a_later_pass()
     {
-        Start().Operations.Write(AcmePayments, Described);
+        Start().Operations.Write(AcmePayments, Described, Counted);
 
         Assert.Equal(Text(Described), Text(Start().Operations.Read(AcmePayments)));
+        Assert.Equal(JsonSerializer.Serialize(Counted), JsonSerializer.Serialize(Start().Operations.TrafficOf(AcmePayments)));
+        Assert.Null(Start().Operations.TrafficOf(ApiIdentity.Of("acme-payments", "2.4.0")));
         Assert.Null(Start().Operations.Read(ApiIdentity.Of("acme-payments", "2.4.0")));
         Assert.Null(Start().Operations.Read(ApiIdentity.Of("acme-orders", "2.3.0")));
 
-        Start().Operations.Write(ApiIdentity.Of("acme-payments", "2.4.0"), new CatalogueOperationDescription([]));
+        Start().Operations.Write(ApiIdentity.Of("acme-payments", "2.4.0"), new CatalogueOperationDescription([]), NoCount);
 
         Assert.Null(Start().Operations.Read(AcmePayments));
         Assert.Empty(Start().Operations.Read(ApiIdentity.Of("acme-payments", "2.4.0"))!.Operations);
@@ -358,7 +364,7 @@ public sealed class SqliteCatalogueStoresTests : CatalogueStoresContractTests
         var stores = Start();
 
         stores.Projection.Alone(() => stores.Catalogue.Write(InternalCatalogue.Of([], DateTimeOffset.UnixEpoch)));
-        stores.Operations.Write(ApiIdentity.Of("acme-payments", "2.3.0"), new CatalogueOperationDescription([]));
+        stores.Operations.Write(ApiIdentity.Of("acme-payments", "2.3.0"), new CatalogueOperationDescription([]), NoCount);
         stores.Sums.Write(new TeamSpaceId("payments-team"), SummedTrafficCounts.Of(DateTimeOffset.UnixEpoch, RetentionPeriod.OfDays(7), TrafficSum.None()));
 
         Assert.False(Directory.Exists(DecisionsDirectory));

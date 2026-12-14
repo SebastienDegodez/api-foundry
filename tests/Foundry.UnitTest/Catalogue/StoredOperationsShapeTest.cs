@@ -11,7 +11,8 @@ namespace Foundry.UnitTest.Catalogue;
 /// <summary>
 /// The persisted shape of the operations of an API (FR-103): the document the file and SQLite stores write through the
 /// source-generated JSON of <c>StoredOperationsJson</c>, pinned by a fixture written by the store before the catalogue owned
-/// its records. An existing file or row must keep loading, and writing the same operations must give the same bytes.
+/// its records. An existing file or row must keep loading, and writing the same operations must give the same bytes, the
+/// traffic counted of them (EP-001-S11) added after them, names and numbers only.
 /// </summary>
 public sealed class StoredOperationsShapeTest : IDisposable
 {
@@ -36,6 +37,13 @@ public sealed class StoredOperationsShapeTest : IDisposable
         new CatalogueOperation("GET /health", null, null, []),
     ]);
 
+    private static readonly OperationsTraffic Counted = new(new DateTimeOffset(2026, 12, 9, 8, 30, 0, TimeSpan.Zero),
+        [new OperationTraffic("POST /refunds", 1284, [new FieldTraffic("amount", 1102)])]);
+
+    /// <summary>The fixture, then the traffic counted of its operations, the last member of the document.</summary>
+    private static readonly string WithTraffic = File.ReadAllText(Fixture, Encoding.UTF8)[..^1]
+        + ",\"traffic\":{\"countedAt\":\"2026-12-09T08:30:00+00:00\",\"operations\":[{\"key\":\"POST /refunds\",\"calls\":1284,\"fields\":[{\"name\":\"amount\",\"calls\":1102}]}]}}";
+
     private readonly string directory = Directory.CreateTempSubdirectory("foundry-stored-operations-").FullName;
     private readonly List<string> skipped = [];
 
@@ -56,6 +64,7 @@ public sealed class StoredOperationsShapeTest : IDisposable
 
         Assert.Empty(skipped);
         Assert.NotNull(read);
+        Assert.Null(new FileApiOperationsStore(directory, skipped.Add).TrafficOf(Payments));
         var refunds = Assert.Single(read.Operations, operation => operation.Key == "POST /refunds");
         Assert.Equal("refunds.create", refunds.Id);
         Assert.Equal("refunds.create", refunds.Name);
@@ -75,10 +84,10 @@ public sealed class StoredOperationsShapeTest : IDisposable
     [Fact]
     public void Writing_the_same_operations_gives_the_fixture_bytes()
     {
-        new FileApiOperationsStore(directory, skipped.Add).Write(Payments, Described);
+        new FileApiOperationsStore(directory, skipped.Add).Write(Payments, Described, Counted);
 
-        var written = File.ReadAllBytes(Path.Combine(directory, ".catalogue", "operations", FileName("acme-payments")));
-        Assert.Equal(File.ReadAllBytes(Fixture), written);
+        var written = File.ReadAllText(Path.Combine(directory, ".catalogue", "operations", FileName("acme-payments")), Encoding.UTF8);
+        Assert.Equal(WithTraffic, written);
     }
 
     [Fact]
@@ -87,12 +96,12 @@ public sealed class StoredOperationsShapeTest : IDisposable
         var database = new SqliteStateDatabase(SqliteSchema.AppliedIn(directory));
         var store = new SqliteApiOperationsStore(database, skipped.Add);
 
-        store.Write(Payments, Described);
+        store.Write(Payments, Described, Counted);
 
         using var connection = database.Open();
         using var command = connection.CreateCommand();
         command.CommandText = "SELECT document FROM api_operations WHERE api = 'acme-payments'";
-        Assert.Equal(File.ReadAllText(Fixture, Encoding.UTF8), (string?)command.ExecuteScalar());
+        Assert.Equal(WithTraffic, (string?)command.ExecuteScalar());
         Assert.Equal(2, store.Read(Payments)?.Operations.Count);
         Assert.Empty(skipped);
     }

@@ -1,6 +1,6 @@
 import type { Catalogue, CatalogueApi, CatalogueAudit, CatalogueDivergences, CatalogueExamples, CatalogueOwner, CatalogueProposal, RecentChange } from '../../shared/kernel/foundry';
 import type { Label } from '../../shared/kernel/labels';
-import { dayAndTime, versionText } from '../../shared/kernel/written';
+import { ageText, dayAndTime, versionText } from '../../shared/kernel/written';
 // The catalogue of the portal (FR-101, FR-102) as pure functions: what Karim reads of each API Foundry listed. Every rule
 // (which APIs, which version, who owns them) is Foundry's: the page only writes its answers.
 
@@ -165,22 +165,8 @@ export function catalogueRows(label: Label, apis: CatalogueApi[]): CatalogueRow[
   });
 }
 
-const MINUTES_A_DAY = 24 * 60;
-
-// How long ago the catalogue was verified, in the two largest units that follow each other, a zero one left out:
-// « 8 min », « 7 j », « 7 j 1 h », « 1 h 5 min ».
-export function ageText(label: Label, ageMinutes: number): string {
-  const units: [number, string][] = [
-    [Math.floor(ageMinutes / MINUTES_A_DAY), 'ui.catalogue.age.days'],
-    [Math.floor((ageMinutes % MINUTES_A_DAY) / 60), 'ui.catalogue.age.hours'],
-    [ageMinutes % 60, 'ui.catalogue.age.minutes']
-  ];
-  const largest = units.findIndex(([count]) => count > 0);
-  if (largest < 0) {
-    return label('ui.catalogue.age.minutes', 0);
-  }
-  return units.slice(largest, largest + 2).filter(([count]) => count > 0).map(([count, key]) => label(key, count)).join(' ');
-}
+// How long ago the catalogue was verified, as the portal writes every age (« 8 min », « 7 j 1 h »).
+export { ageText };
 
 // When the catalogue was last verified, as Foundry dated it (NFR-03): « vérifié il y a 8 min », or « ancienne · vérifié il
 // y a 7 j 1 h » once Foundry finds it stale; nothing before the first verification.

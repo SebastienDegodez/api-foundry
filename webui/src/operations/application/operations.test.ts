@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { FieldRules, FieldType, OperationExample, OperationField } from '../../shared/kernel/foundry';
-import { cardLine, exampleLines, fieldRows, fieldTypeText, numberText, operationGroups, ruleText, verbAndPath, verifiedText } from './operations';
+import type { FieldRules, FieldType, OperationExample, OperationField, OperationTraffic } from '../../shared/kernel/foundry';
+import { apiTrafficText, cardLine, exampleLines, fieldRows, fieldTypeText, numberText, operationGroups, operationTrafficText, ruleText, verbAndPath, verifiedText } from './operations';
 
 const label = (key: string, ...parameters: unknown[]) => [key, ...parameters].join('|');
 const french = (key: string, ...parameters: unknown[]) => {
@@ -22,7 +22,20 @@ const french = (key: string, ...parameters: unknown[]) => {
     'ui.operations.rule.length.atMost': '{0} caractères au plus',
     'ui.operations.separator': ' · ',
     'ui.operations.verified': 'vérifié le {0}',
-    'ui.operations.stale': '{0} · ancienne'
+    'ui.operations.stale': '{0} · ancienne',
+    'ui.operations.traffic.calls.one': '{0} sur {1} appel',
+    'ui.operations.traffic.calls.many': '{0} sur {1} appels',
+    'ui.operations.traffic.notCounted': 'non compté',
+    'ui.operations.traffic.observed.one': '{0} appel observé',
+    'ui.operations.traffic.observed.many': '{0} appels observés',
+    'ui.operations.traffic.notObserved': 'opération non observée',
+    'ui.operations.traffic.card.zero': '{0} opération observée sur {1}',
+    'ui.operations.traffic.card.one': '{0} opération observée sur {1}',
+    'ui.operations.traffic.card.many': '{0} opérations observées sur {1}',
+    'ui.operations.traffic.dated': '{0} · comptes du {1} · vu il y a {2}',
+    'ui.catalogue.age.days': '{0} j',
+    'ui.catalogue.age.hours': '{0} h',
+    'ui.catalogue.age.minutes': '{0} min'
   };
   return (patterns[key] ?? key).replace(/\{(\d+)\}/g, (_match, index: string) => String(parameters[Number(index)] ?? ''));
 };
@@ -98,9 +111,76 @@ describe('operations', () => {
   it('names a parameter by where it is sent, a field of the body by its name alone', () => {
     expect(fieldRows(label, [field({ name: 'paymentId', place: 'path', required: true, type: type({ kind: 'string' }) }), field({ name: 'reason', type: type({ kind: 'string' }) })]))
       .toEqual([
-        { key: 'path paymentId', name: 'paymentId', place: 'ui.operations.place.path', type: 'ui.operations.type.string', rule: 'ui.operations.required' },
-        { key: 'body reason', name: 'reason', place: null, type: 'ui.operations.type.string', rule: 'ui.operations.optional' }
+        { key: 'path paymentId', name: 'paymentId', place: 'ui.operations.place.path', type: 'ui.operations.type.string', rule: 'ui.operations.required', seen: null },
+        { key: 'body reason', name: 'reason', place: null, type: 'ui.operations.type.string', rule: 'ui.operations.optional', seen: null }
       ]);
+  });
+
+  // EP-001-S11: the column « Vu dans le trafic », as Foundry counted the calls of the last seven days.
+  const refundsCreate = (overrides: Partial<OperationTraffic>): OperationTraffic => ({
+    observed: true, calls: 1284, countedAt: local(2026, 12, 9, 8, 30), ageMinutes: 120, stale: false,
+    fields: [{ name: 'paymentId', calls: 1284 }, { name: 'amount', calls: 1284 }, { name: 'currency', calls: 0 }, { name: 'reason', calls: 1102 }, { name: 'metadata', calls: 37 }],
+    ...overrides
+  });
+
+  it('writes for each field of refunds.create the calls it appears in out of those of the operation, 0 for one never seen, never an alert', () => {
+    const fields = ['paymentId', 'amount', 'currency', 'reason', 'metadata'].map(name => field({ name }));
+
+    expect(fieldRows(french, fields, refundsCreate({})).map(row => [row.name, row.seen])).toEqual([
+      ['paymentId', '1 284 sur 1 284 appels'],
+      ['amount', '1 284 sur 1 284 appels'],
+      ['currency', '0 sur 1 284 appels'],
+      ['reason', '1 102 sur 1 284 appels'],
+      ['metadata', '37 sur 1 284 appels']
+    ]);
+  });
+
+  it('writes « non compté » for a parameter or a field of the items of an array, which the counts do not cover', () => {
+    const traffic = refundsCreate({ fields: [{ name: 'paymentId', calls: 1284 }] });
+
+    expect(fieldRows(french, [field({ name: 'paymentId', place: 'path' }), field({ name: 'lines[].sku' })], traffic).map(row => row.seen))
+      .toEqual(['non compté', 'non compté']);
+  });
+
+  it.each([null, undefined])('writes no count of a field before Foundry counted the traffic of the operation (%s)', traffic => {
+    expect(fieldRows(french, [field({ name: 'reason' })], traffic)[0]?.seen).toBeNull();
+  });
+
+  it('writes no count of a field of an operation nobody called', () => {
+    expect(fieldRows(french, [field({ name: 'reason' })], refundsCreate({ observed: false, calls: 0, fields: [] }))[0]?.seen).toBeNull();
+  });
+
+  it('dates the traffic of refunds.create, « vu il y a 2 h », and of refunds.cancel nobody called, « opération non observée »', () => {
+    expect(operationTrafficText(french, refundsCreate({}))).toBe('1 284 appels observés · comptes du 2026-12-09 08:30 · vu il y a 2 h');
+    expect(operationTrafficText(french, refundsCreate({ observed: false, calls: 0, fields: [] })))
+      .toBe('opération non observée · comptes du 2026-12-09 08:30 · vu il y a 2 h');
+  });
+
+  it('marks « ancienne » counts Foundry finds beyond the threshold, those of 2026-12-01 09:10 eight days later', () => {
+    expect(operationTrafficText(french, refundsCreate({ countedAt: local(2026, 12, 1, 9, 10), ageMinutes: 8 * 24 * 60 + 80, stale: true })))
+      .toBe('1 284 appels observés · comptes du 2026-12-01 09:10 · vu il y a 8 j 1 h · ancienne');
+  });
+
+  it('writes on the card of acme-payments « 12 opérations observées sur 14 », dated', () => {
+    expect(apiTrafficText(french, { observed: 12, operations: 14, countedAt: local(2026, 12, 9, 8, 30), ageMinutes: 120, stale: false }))
+      .toBe('12 opérations observées sur 14 · comptes du 2026-12-09 08:30 · vu il y a 2 h');
+  });
+
+  it('writes a single call and a single operation observed in the singular', () => {
+    const once = refundsCreate({ calls: 1, fields: [{ name: 'reason', calls: 1 }] });
+
+    expect(fieldRows(french, [field({ name: 'reason' })], once)[0]?.seen).toBe('1 sur 1 appel');
+    expect(operationTrafficText(french, once)).toBe('1 appel observé · comptes du 2026-12-09 08:30 · vu il y a 2 h');
+    expect([0, 1, 2].map(observed => apiTrafficText(french, { observed, operations: 14, countedAt: local(2026, 12, 9, 8, 30), ageMinutes: 120, stale: false })))
+      .toEqual([
+        '0 opération observée sur 14 · comptes du 2026-12-09 08:30 · vu il y a 2 h',
+        '1 opération observée sur 14 · comptes du 2026-12-09 08:30 · vu il y a 2 h',
+        '2 opérations observées sur 14 · comptes du 2026-12-09 08:30 · vu il y a 2 h'
+      ]);
+  });
+
+  it.each([null, undefined])('writes no traffic before Foundry counted it (%s)', traffic => {
+    expect([operationTrafficText(french, traffic), apiTrafficText(french, traffic)]).toEqual([null, null]);
   });
 
   it('groups the operations by their group, in the order Foundry listed them, those of no group last', () => {

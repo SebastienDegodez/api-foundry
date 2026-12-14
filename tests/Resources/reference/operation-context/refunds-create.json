@@ -163,6 +163,38 @@
           "deliveredAt": "2026-12-10T09:00:00+00:00"
         }
       ]
+    },
+    "traffic": {
+      "observed": true,
+      "calls": 1284,
+      "countedAt": "2026-12-09T08:30:00+00:00",
+      "ageMinutes": 130,
+      "stale": false,
+      "fields": [
+        {
+          "name": "paymentId",
+          "calls": 1284
+        },
+        {
+          "name": "amount",
+          "calls": 1284
+        },
+        {
+          "name": "currency",
+          "calls": 0
+        },
+        {
+          "name": "reason",
+          "calls": 1102
+        }
+      ]
     }
+  },
+  "traffic": {
+    "observed": 1,
+    "operations": 2,
+    "countedAt": "2026-12-09T08:30:00+00:00",
+    "ageMinutes": 130,
+    "stale": false
   }
 }
