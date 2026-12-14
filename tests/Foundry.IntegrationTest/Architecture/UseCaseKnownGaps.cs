@@ -10,7 +10,6 @@ internal static class UseCaseKnownGaps
     public static readonly string[] TakingAUseCase =
     [
         "Foundry.Application.PipelineGeneration.RunPipelineGenerationUseCase",
-        "Foundry.Application.Proposal.DownloadContractLinksUseCase",
     ];
 
     public static readonly string[] OverTheParameterBound =

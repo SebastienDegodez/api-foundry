@@ -5,6 +5,7 @@ using Workflows = Foundry.Application.Shared.Design.ScenarioWorkflows;
 using Foundry.Domain.Contract;
 using Foundry.Domain.Design;
 using Foundry.Domain.Proposal;
+using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Proposals;
 
 namespace Foundry.UnitTest.ScenarioWorkflows;
@@ -26,7 +27,7 @@ public sealed class ContractLinksPatchTests
     [Fact]
     public async Task EachLinkIsAskedUnderItsResponseWithWhereItIsDeducedFrom()
     {
-        var patch = await Handler(AddsOneLine).PatchAsync(Contract, [Order, Unnamed], TestContext.Current.CancellationToken);
+        var patch = await PatchAsync(AddsOneLine, [Order, Unnamed]);
 
         var addition = (LinkAddition)asked[0][0];
         Assert.Single(asked[0]);
@@ -48,8 +49,8 @@ public sealed class ContractLinksPatchTests
     [Fact]
     public async Task ALinkTheEditorRefusesIsShownRefusedAndNoLinkLeavesTheContractAsItIs()
     {
-        var refused = await Handler(new Editor((content, edits) => new EditedContract(content + "# x\n", [edits[1]]))).PatchAsync(Contract, [Order, Cart], TestContext.Current.CancellationToken);
-        var none = await Handler(new Editor((content, edits) => new EditedContract(content, [.. edits]))).PatchAsync(Contract, [Order], TestContext.Current.CancellationToken);
+        var refused = await PatchAsync(new Editor((content, edits) => new EditedContract(content + "# x\n", [edits[1]])), [Order, Cart]);
+        var none = await PatchAsync(new Editor((content, edits) => new EditedContract(content, [.. edits])), [Order]);
 
         Assert.Equal([Order], refused.Preview.Links);
         Assert.Equal([Cart], refused.Preview.Refused);
@@ -66,7 +67,7 @@ public sealed class ContractLinksPatchTests
     [Fact]
     public async Task AContractWithNoLinkAddedIsItsOwnContentWhateverTheEditorWrote()
     {
-        var none = await Handler(new Editor((content, edits) => new EditedContract(content + "# x\n", [.. edits]))).PatchAsync(Contract, [Order], TestContext.Current.CancellationToken);
+        var none = await PatchAsync(new Editor((content, edits) => new EditedContract(content + "# x\n", [.. edits])), [Order]);
 
         Assert.Equal([Order], none.Preview.Refused);
         Assert.Equal(Contract.Content, none.Revised);
@@ -76,8 +77,8 @@ public sealed class ContractLinksPatchTests
     [Fact]
     public async Task AContractTheEditorCannotReadRefusesEveryLinkAndNoLinkAsksNothing()
     {
-        var unreadable = await Handler(new Editor((content, edits) => throw new ContractNotReadableException())).PatchAsync(Contract, [Order], TestContext.Current.CancellationToken);
-        var none = await Handler(AddsOneLine).PatchAsync(Contract, [], TestContext.Current.CancellationToken);
+        var unreadable = await PatchAsync(new Editor((content, edits) => throw new ContractNotReadableException()), [Order]);
+        var none = await PatchAsync(AddsOneLine, []);
 
         Assert.Equal([Order], unreadable.Preview.Refused);
         Assert.Equal(string.Empty, none.Preview.File);
@@ -91,8 +92,14 @@ public sealed class ContractLinksPatchTests
         Assert.Empty(asked);
     }
 
-    private static PreviewScenarioWorkflowsUseCase Handler(IContractEditor editor) =>
-        new(null!, null!, new GovernedContractLinks(new ContractLinkAnswers(editor)));
+    private static async Task<ContractLinksPatch> PatchAsync(IContractEditor editor, IReadOnlyList<Workflows.DeducedLinkView> deduced)
+    {
+        ValueList<Workflows.DeducedLinkView> links = [.. deduced];
+        var proposal = links.Count == 0
+            ? null
+            : await new GovernedContractLinks(new ContractLinkAnswers(editor)).ProposeAsync(Contract.Content, ContractLinksPatches.Proposable(links), TestContext.Current.CancellationToken);
+        return ContractLinksPatches.Of(Contract, links, proposal);
+    }
 
     private IContractEditor AddsOneLine => new Editor((content, edits) =>
     {
