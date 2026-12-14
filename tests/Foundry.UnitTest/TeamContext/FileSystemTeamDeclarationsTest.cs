@@ -179,6 +179,62 @@ public sealed class FileSystemTeamDeclarationsTest : IDisposable
         Assert.Throws<ArgumentNullException>("teamSpaceId", call);
     }
 
+    [Fact]
+    public async Task Links_and_transitions_are_read_asynchronously_in_file_order_and_missing_ones_read_as_none()
+    {
+        Assert.Empty(await Links().LinksAsync(Payments, TestContext.Current.CancellationToken));
+        Assert.Empty(await Transitions().TransitionsAsync(Payments, TestContext.Current.CancellationToken));
+
+        Write("links.yaml", """
+            links:
+              - operation: POST /orders/{orderId}/payments
+                target: GET /payments/{paymentId}
+                parameters:
+                  paymentId: $response.body#/paymentId
+              - operation: POST /carts
+            """);
+        Write("transitions.yaml", """
+            transitions:
+              - field: status
+                from: PENDING
+                to: PAID
+              - field: status
+            """);
+
+        var links = await Links().LinksAsync(Payments, TestContext.Current.CancellationToken);
+        Assert.Equal(2, links.Count);
+        Assert.Equal(("POST /orders/{orderId}/payments", "GET /payments/{paymentId}"), (links[0].Operation, links[0].Target));
+        Assert.Equal([new("paymentId", "$response.body#/paymentId")], links[0].Parameters!.ToList<KeyValuePair<string, string?>>());
+        Assert.Equal(("POST /carts", ""), (links[1].Operation, links[1].Target));
+        Assert.Equal(
+            [new("status", "PENDING", "PAID"), new("status", "", "")],
+            await Transitions().TransitionsAsync(Payments, TestContext.Current.CancellationToken));
+    }
+
+    [Fact]
+    public async Task A_named_pipe_or_a_folder_reads_as_no_link_asynchronously_at_once()
+    {
+        Directory.CreateDirectory(Path.Combine(Dictionaries(), "links.yaml"));
+        Assert.Empty(await Links().LinksAsync(Payments, TestContext.Current.CancellationToken));
+        Directory.Delete(Path.Combine(Dictionaries(), "links.yaml"));
+        Assert.SkipUnless(Mkfifo(Path.Combine(Dictionaries(), "links.yaml")) == 0, "mkfifo is available");
+
+        var links = await Links().LinksAsync(Payments, TestContext.Current.CancellationToken).AsTask()
+            .WaitAsync(TimeSpan.FromSeconds(2), TestContext.Current.CancellationToken);
+
+        Assert.Empty(links);
+    }
+
+    [Fact]
+    public async Task A_team_space_is_required_by_the_asynchronous_members()
+    {
+        var links = await Assert.ThrowsAsync<ArgumentNullException>(() => Links().LinksAsync(null!, TestContext.Current.CancellationToken).AsTask());
+        var transitions = await Assert.ThrowsAsync<ArgumentNullException>(() => Transitions().TransitionsAsync(null!, TestContext.Current.CancellationToken).AsTask());
+
+        Assert.Equal("teamSpaceId", links.ParamName);
+        Assert.Equal("teamSpaceId", transitions.ParamName);
+    }
+
     public void Dispose() => Directory.Delete(directory, recursive: true);
 
     private static int Mkfifo(string path)
