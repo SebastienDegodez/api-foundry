@@ -59,8 +59,8 @@ public abstract class CatalogueStoresContractTests : IDisposable
         Assert.Null(await stores.Catalogue.ReadAsync(TestContext.Current.CancellationToken));
         Assert.Null(await stores.Operations.ReadAsync(AcmePayments, TestContext.Current.CancellationToken));
         Assert.Null(await stores.Counts.FindAsync(Payments, new ReplicaId("replica-1"), TestContext.Current.CancellationToken));
-        Assert.Empty(stores.Counts.AllIn(Payments));
-        Assert.Empty(stores.Counts.TeamSpaces());
+        Assert.Empty(await stores.Counts.AllInAsync(Payments, TestContext.Current.CancellationToken));
+        Assert.Empty(await stores.Counts.TeamSpacesAsync(TestContext.Current.CancellationToken));
         Assert.Null(await stores.Sums.ReadAsync(Payments, TestContext.Current.CancellationToken));
         Assert.Empty(stores.Divergences.Decisions(Payments, 10));
     }
@@ -139,10 +139,10 @@ public abstract class CatalogueStoresContractTests : IDisposable
 
         var again = Start();
 
-        Assert.Equal(["replica-a-2", "replica-a", "replica-b"], again.Counts.AllIn(Payments).Select(ReplicaOf));
+        Assert.Equal(["replica-a-2", "replica-a", "replica-b"], (await again.Counts.AllInAsync(Payments, TestContext.Current.CancellationToken)).Select(ReplicaOf));
         Assert.Equal(Recorded(Counts(Payments, "replica-a", 4)), Recorded((await again.Counts.FindAsync(Payments, new ReplicaId("replica-a"), TestContext.Current.CancellationToken))!));
         Assert.Equal(Recorded(Counts(Claims, "replica-a", 7)), Recorded((await again.Counts.FindAsync(Claims, new ReplicaId("replica-a"), TestContext.Current.CancellationToken))!));
-        Assert.Equal(new HashSet<TeamSpaceId> { Payments, Claims }, again.Counts.TeamSpaces());
+        Assert.Equal(new HashSet<TeamSpaceId> { Payments, Claims }, await again.Counts.TeamSpacesAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -155,7 +155,7 @@ public abstract class CatalogueStoresContractTests : IDisposable
         await Start().Counts.SaveAsync(Counts(Payments, "replica-1", 9), TestContext.Current.CancellationToken);
         await Start().Counts.RemoveAsync(Counts(Payments, "replica-2", 3), TestContext.Current.CancellationToken);
 
-        Assert.Equal(Recorded(Counts(Payments, "replica-1", 9)), Recorded(Assert.Single(Start().Counts.AllIn(Payments))));
+        Assert.Equal(Recorded(Counts(Payments, "replica-1", 9)), Recorded(Assert.Single((await Start().Counts.AllInAsync(Payments, TestContext.Current.CancellationToken)))));
         Assert.Null(await stores.Counts.FindAsync(Payments, new ReplicaId("replica-2"), TestContext.Current.CancellationToken));
     }
 
@@ -168,8 +168,8 @@ public abstract class CatalogueStoresContractTests : IDisposable
 
         await stores.Counts.RemoveAsync(Counts(Payments, "replica-1", 3), TestContext.Current.CancellationToken);
 
-        Assert.Equal(new HashSet<TeamSpaceId> { Payments }, Start().Counts.TeamSpaces());
-        Assert.Empty(Start().Counts.AllIn(Payments));
+        Assert.Equal(new HashSet<TeamSpaceId> { Payments }, await Start().Counts.TeamSpacesAsync(TestContext.Current.CancellationToken));
+        Assert.Empty(await Start().Counts.AllInAsync(Payments, TestContext.Current.CancellationToken));
     }
 
     [Fact]

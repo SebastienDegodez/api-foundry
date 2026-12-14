@@ -79,7 +79,8 @@ public sealed class CatalogueSourcesAsyncTwinsTest
 
     private sealed class NoOperationCalls : IDesignOperationTraffic
     {
-        public IReadOnlyList<PublishedApiOperationCalls> CountSince(DateTimeOffset oldestKept) => [];
+        public ValueTask<IReadOnlyList<PublishedApiOperationCalls>> CountSinceAsync(DateTimeOffset oldestKept, CancellationToken cancellationToken) =>
+            ValueTask.FromResult<IReadOnlyList<PublishedApiOperationCalls>>([]);
     }
 
     private sealed class UnchangedAudit : IImportedContractAudits

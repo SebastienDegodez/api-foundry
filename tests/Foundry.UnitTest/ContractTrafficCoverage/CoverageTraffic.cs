@@ -90,7 +90,7 @@ internal sealed class CoverageTraffic : TimeProvider, IExchangeLog, ITeamTraffic
 
     public IReadOnlySet<TeamSpaceId> TeamSpaces() => log.Keys.ToHashSet();
 
-    public TrafficSettings SettingsOf(TeamSpaceId teamSpaceId) => TrafficSettings.Standard();
+    private static TrafficSettings SettingsOf(TeamSpaceId teamSpaceId) => TrafficSettings.Standard();
 
     public override DateTimeOffset GetUtcNow() => Now;
 

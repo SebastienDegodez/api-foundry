@@ -51,7 +51,7 @@ public sealed class SqliteCatalogueStoresTest : IDisposable
         Assert.Null(await new SqliteCatalogueStore(database, skipped.Add).ReadAsync(TestContext.Current.CancellationToken));
         Assert.Null(await new SqliteApiOperationsStore(database, skipped.Add).ReadAsync(AcmePayments, TestContext.Current.CancellationToken));
         Assert.Null(await new SqliteReplicaTrafficCounts(database, skipped.Add).FindAsync(Payments, new ReplicaId("replica-1"), TestContext.Current.CancellationToken));
-        Assert.Empty(new SqliteReplicaTrafficCounts(database, skipped.Add).AllIn(Payments));
+        Assert.Empty(await new SqliteReplicaTrafficCounts(database, skipped.Add).AllInAsync(Payments, TestContext.Current.CancellationToken));
         Assert.Null(await new SqliteSummedTrafficCounts(database, skipped.Add).ReadAsync(Payments, TestContext.Current.CancellationToken));
         Assert.Empty(new SqliteDivergenceDecisionJournal(database, skipped.Add).Decisions(Payments, 10));
         Assert.Equal(7, skipped.Count);
@@ -113,7 +113,7 @@ public sealed class SqliteCatalogueStoresTest : IDisposable
         await Assert.ThrowsAsync<ArgumentNullException>("api", () => operations.ReadAsync(null!, TestContext.Current.CancellationToken));
         await Assert.ThrowsAsync<ArgumentNullException>("teamSpaceId", async () => await counts.FindAsync(null!, new ReplicaId("replica-1"), TestContext.Current.CancellationToken));
         await Assert.ThrowsAsync<ArgumentNullException>("replica", async () => await counts.FindAsync(Payments, null!, TestContext.Current.CancellationToken));
-        Assert.Throws<ArgumentNullException>("teamSpaceId", () => counts.AllIn(null!));
+        await Assert.ThrowsAsync<ArgumentNullException>("teamSpaceId", async () => await counts.AllInAsync(null!, TestContext.Current.CancellationToken));
         await Assert.ThrowsAsync<ArgumentNullException>("counts", async () => await counts.SaveAsync(null!, TestContext.Current.CancellationToken));
         await Assert.ThrowsAsync<ArgumentNullException>("counts", async () => await counts.RemoveAsync(null!, TestContext.Current.CancellationToken));
         await Assert.ThrowsAsync<ArgumentNullException>("teamSpaceId", async () => await sums.ReadAsync(null!, TestContext.Current.CancellationToken));

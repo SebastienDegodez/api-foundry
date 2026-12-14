@@ -43,16 +43,6 @@ public sealed class FileReplicaTrafficCounts : IReplicaTrafficCountsRepository
         return await ReadAsync(teamSpaceId, FileOf(teamSpaceId, replica.Value), cancellationToken);
     }
 
-    public IReadOnlyList<ReplicaTrafficCounts> AllIn(TeamSpaceId teamSpaceId)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        var folder = FolderOf(teamSpaceId);
-        StoreFiles.RefuseLinks(folder);
-        return Directory.Exists(folder)
-            ? [.. Directory.EnumerateFiles(folder, "*" + Extension).Order(StringComparer.Ordinal).Select(file => Read(teamSpaceId, file)).OfType<ReplicaTrafficCounts>()]
-            : [];
-    }
-
     public async ValueTask<IReadOnlyList<ReplicaTrafficCounts>> AllInAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
@@ -74,16 +64,6 @@ public sealed class FileReplicaTrafficCounts : IReplicaTrafficCountsRepository
 
         return counts;
     }
-
-    public IReadOnlySet<TeamSpaceId> TeamSpaces() =>
-        Directory.Exists(directory)
-            ? Directory.EnumerateDirectories(directory)
-                .Select(Path.GetFileName)
-                .Where(TeamSpaceId.IsTeamSpace)
-                .Select(name => new TeamSpaceId(name!))
-                .Where(teamSpaceId => Directory.Exists(FolderOf(teamSpaceId)))
-                .ToHashSet()
-            : new HashSet<TeamSpaceId>();
 
     public async ValueTask SaveAsync(ReplicaTrafficCounts counts, CancellationToken cancellationToken)
     {
@@ -127,7 +107,15 @@ public sealed class FileReplicaTrafficCounts : IReplicaTrafficCountsRepository
     {
         // Listing the folders has no asynchronous form in .NET: it reads the names only, never a document.
         cancellationToken.ThrowIfCancellationRequested();
-        return ValueTask.FromResult(TeamSpaces());
+        IReadOnlySet<TeamSpaceId> teamSpaces = Directory.Exists(directory)
+            ? Directory.EnumerateDirectories(directory)
+                .Select(Path.GetFileName)
+                .Where(TeamSpaceId.IsTeamSpace)
+                .Select(name => new TeamSpaceId(name!))
+                .Where(teamSpaceId => Directory.Exists(FolderOf(teamSpaceId)))
+                .ToHashSet()
+            : new HashSet<TeamSpaceId>();
+        return ValueTask.FromResult(teamSpaces);
     }
 
     private string FolderOf(TeamSpaceId teamSpaceId) => Path.Combine(directory, teamSpaceId.Value, Folder);

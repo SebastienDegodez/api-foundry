@@ -28,51 +28,51 @@ public sealed class CountApiDivergencesTest
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void Over_the_hours_and_replicas_of_a_team_space_each_divergence_counts_once_and_the_last_hour_is_the_latest(bool laterFirst)
+    public async Task Over_the_hours_and_replicas_of_a_team_space_each_divergence_counts_once_and_the_last_hour_is_the_latest(bool laterFirst)
     {
         var hours = laterFirst ? new[] { Later, Earlier } : [Earlier, Later];
         Count("orders-team", "replica-0", (hours[0], [Amount, Note]), (hours[1], [Amount]));
         Count("orders-team", "replica-1", (Earlier, [Note]));
 
-        Assert.Equal([new PublishedApiDivergenceCount(Orders, 1, 1, 0, Later)], Handle());
+        Assert.Equal([new PublishedApiDivergenceCount(Orders, 1, 1, 0, Later)], await Handle());
     }
 
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    public void Over_team_spaces_each_divergence_counts_once_accepted_once_one_that_counted_it_ignored_its_rule(bool acceptingFirst)
+    public async Task Over_team_spaces_each_divergence_counts_once_accepted_once_one_that_counted_it_ignored_its_rule(bool acceptingFirst)
     {
         string[] teams = acceptingFirst ? ["orders-team", "checkout-team"] : ["checkout-team", "orders-team"];
         Count(teams[0], "replica-0", (acceptingFirst ? Later : Earlier, [Amount, Note]));
         Count(teams[1], "replica-0", (acceptingFirst ? Earlier : Later, [Note]));
         Accept("orders-team", Note);
 
-        Assert.Equal([new PublishedApiDivergenceCount(Orders, 1, 1, 1, Later)], Handle());
+        Assert.Equal([new PublishedApiDivergenceCount(Orders, 1, 1, 1, Later)], await Handle());
     }
 
     [Fact]
-    public void A_decision_of_a_team_space_that_counted_the_API_but_not_the_divergence_does_not_accept_it()
+    public async Task A_decision_of_a_team_space_that_counted_the_API_but_not_the_divergence_does_not_accept_it()
     {
         Count("checkout-team", "replica-0", (Later, [Note]));
         Count("orders-team", "replica-0", (Later, []));
         Accept("orders-team", Note);
 
-        Assert.Equal([new PublishedApiDivergenceCount(Orders, 0, 1, 0, Later)], Handle());
+        Assert.Equal([new PublishedApiDivergenceCount(Orders, 0, 1, 0, Later)], await Handle());
     }
 
     [Fact]
-    public void An_hour_that_ended_before_the_window_is_not_counted_and_an_API_counted_only_then_is_not_listed()
+    public async Task An_hour_that_ended_before_the_window_is_not_counted_and_an_API_counted_only_then_is_not_listed()
     {
         Count("orders-team", "replica-0", (Earlier, [Amount]), (Later, [Note]));
         Count("orders-team", "replica-1", (Earlier, [Amount]));
 
         Assert.Equal(
             [new PublishedApiDivergenceCount(Orders, 0, 1, 0, Later)],
-            new ApiDivergenceCountsOfDesign(volume, journal, DivergenceDecisionsBound.Default).CountSince(Earlier.AddHours(1)));
+            await new ApiDivergenceCountsOfDesign(volume, journal, DivergenceDecisionsBound.Default).CountSinceAsync(Earlier.AddHours(1), TestContext.Current.CancellationToken));
     }
 
-    private IReadOnlyList<PublishedApiDivergenceCount> Handle() =>
-        new ApiDivergenceCountsOfDesign(volume, journal, DivergenceDecisionsBound.Default).CountSince(Earlier.AddDays(-7));
+    private async Task<IReadOnlyList<PublishedApiDivergenceCount>> Handle() =>
+        await new ApiDivergenceCountsOfDesign(volume, journal, DivergenceDecisionsBound.Default).CountSinceAsync(Earlier.AddDays(-7), TestContext.Current.CancellationToken);
 
     /// <summary>The counts one replica of the team space kept for acme-orders, in each hour its calls and divergences.</summary>
     private void Count(string team, string replica, params (DateTimeOffset Hour, DivergenceKey[] Divergences)[] hours) =>

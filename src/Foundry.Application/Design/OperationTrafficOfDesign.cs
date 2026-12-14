@@ -12,13 +12,13 @@ namespace Foundry.Application.Design;
 /// </summary>
 public sealed class OperationTrafficOfDesign(IReplicaTrafficCountsRepository counts) : IDesignOperationTraffic
 {
-    public IReadOnlyList<PublishedApiOperationCalls> CountSince(DateTimeOffset oldestKept)
+    public async ValueTask<IReadOnlyList<PublishedApiOperationCalls>> CountSinceAsync(DateTimeOffset oldestKept, CancellationToken cancellationToken)
     {
         var busiest = new BusiestCounts();
-        foreach (var teamSpaceId in counts.TeamSpaces().OrderBy(teamSpace => teamSpace.Value, StringComparer.Ordinal))
+        foreach (var teamSpaceId in (await counts.TeamSpacesAsync(cancellationToken)).OrderBy(teamSpace => teamSpace.Value, StringComparer.Ordinal))
         {
             var calls = new CallsByApi();
-            counts.AllIn(teamSpaceId)
+            (await counts.AllInAsync(teamSpaceId, cancellationToken))
                 .Aggregate(TrafficSum.None(), (total, replica) => replica.AddTo(total, oldestKept))
                 .RecordTo(calls);
             busiest.Keep(calls.Counts());

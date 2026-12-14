@@ -25,7 +25,7 @@ public sealed class OperationTrafficOfDesignTest
     private readonly SharedCountsVolume volume = new();
 
     [Fact]
-    public void The_replicas_of_a_team_space_add_up_over_the_hours_of_the_window()
+    public async Task The_replicas_of_a_team_space_add_up_over_the_hours_of_the_window()
     {
         Count(
             "payments-team",
@@ -34,7 +34,7 @@ public sealed class OperationTrafficOfDesignTest
             (Refunds, Later, [Calls(Create, 5), Field(Create, "request", 5, "amount")]));
         Count("payments-team", "replica-1", Refunds, Later, Calls(Create, 3), Field(Create, "request", 1, "amount"), Calls(Cancel, 2));
 
-        var counted = Assert.Single(Handle(Earlier));
+        var counted = Assert.Single(await Handle(Earlier));
 
         Assert.Equal(Refunds, counted.Api);
         var operations = counted.Operations.OrderBy(operation => operation.Operation, StringComparer.Ordinal).ToList();
@@ -44,7 +44,7 @@ public sealed class OperationTrafficOfDesignTest
     }
 
     [Fact]
-    public void The_calls_of_each_caller_add_up_over_the_replicas_and_the_hours_of_the_window_operation_by_operation()
+    public async Task The_calls_of_each_caller_add_up_over_the_replicas_and_the_hours_of_the_window_operation_by_operation()
     {
         Count(
             "payments-team",
@@ -53,7 +53,7 @@ public sealed class OperationTrafficOfDesignTest
             (Refunds, Later, [Calls(Create, 5), Caller(Create, "checkout-service", 4), Caller(Create, "orders-service", 1)]));
         Count("payments-team", "replica-1", Refunds, Later, Calls(Create, 3), Caller(Create, "checkout-service", 2), Calls(Cancel, 2), Caller(Cancel, "orders-service", 2));
 
-        var operations = Assert.Single(Handle(Earlier)).Operations.ToDictionary(operation => operation.Operation, StringComparer.Ordinal);
+        var operations = Assert.Single(await Handle(Earlier)).Operations.ToDictionary(operation => operation.Operation, StringComparer.Ordinal);
 
         Assert.Equal(
             [new PublishedCallerCallCount("checkout-service", 13), new PublishedCallerCallCount("orders-service", 1)],
@@ -62,19 +62,19 @@ public sealed class OperationTrafficOfDesignTest
     }
 
     [Fact]
-    public void An_hour_that_ended_before_the_window_is_not_counted_and_an_API_counted_only_then_is_not_told()
+    public async Task An_hour_that_ended_before_the_window_is_not_counted_and_an_API_counted_only_then_is_not_told()
     {
         Count("payments-team", "replica-0", (Refunds, Earlier, [Calls(Create, 10)]), (Refunds, Later, [Calls(Create, 4)]));
         Count("orders-team", "replica-0", Orders, Earlier, Calls(new OperationKey("POST /orders"), 7));
 
-        var counted = Assert.Single(Handle(Later));
+        var counted = Assert.Single(await Handle(Later));
 
         Assert.Equal(Refunds, counted.Api);
         Assert.Equal(4, Assert.Single(counted.Operations).Calls);
     }
 
     [Fact]
-    public void Only_the_fields_of_the_body_of_the_request_are_told_written_with_a_dot_between_names()
+    public async Task Only_the_fields_of_the_body_of_the_request_are_told_written_with_a_dot_between_names()
     {
         Count(
             "payments-team",
@@ -85,7 +85,7 @@ public sealed class OperationTrafficOfDesignTest
             Field(Create, "request", 6, "metadata", "source"),
             Field(Create, "response", 6, "refundId"));
 
-        var operation = Assert.Single(Assert.Single(Handle(Earlier)).Operations);
+        var operation = Assert.Single(Assert.Single(await Handle(Earlier)).Operations);
 
         Assert.Equal([new PublishedFieldCallCount("metadata.source", 6)], operation.Fields);
     }
@@ -93,47 +93,47 @@ public sealed class OperationTrafficOfDesignTest
     [Theory]
     [InlineData("payments-team", "risk-team")]
     [InlineData("risk-team", "payments-team")]
-    public void An_API_two_team_spaces_counted_keeps_the_counts_of_the_one_that_counted_the_most_calls(string busiest, string other)
+    public async Task An_API_two_team_spaces_counted_keeps_the_counts_of_the_one_that_counted_the_most_calls(string busiest, string other)
     {
         Count(busiest, "replica-0", Refunds, Later, Calls(Create, 9), Calls(Cancel, 3), Field(Create, "request", 9, "amount"));
         Count(other, "replica-0", Refunds, Later, Calls(Create, 11), Field(Create, "request", 2, "amount"));
 
-        var operations = Assert.Single(Handle(Earlier)).Operations;
+        var operations = Assert.Single(await Handle(Earlier)).Operations;
 
         Assert.Equal(12, operations.Sum(operation => operation.Calls));
         Assert.Equal([new PublishedFieldCallCount("amount", 9)], operations.Single(operation => operation.Operation == Create.Value).Fields);
     }
 
     [Fact]
-    public void At_equal_calls_the_team_space_first_in_the_order_of_their_names_stays()
+    public async Task At_equal_calls_the_team_space_first_in_the_order_of_their_names_stays()
     {
         Count("risk-team", "replica-0", Refunds, Later, Calls(Create, 5), Field(Create, "request", 1, "amount"));
         Count("payments-team", "replica-0", Refunds, Later, Calls(Create, 5), Field(Create, "request", 4, "amount"));
 
-        var operation = Assert.Single(Assert.Single(Handle(Earlier)).Operations);
+        var operation = Assert.Single(Assert.Single(await Handle(Earlier)).Operations);
 
         Assert.Equal([new PublishedFieldCallCount("amount", 4)], operation.Fields);
     }
 
     [Fact]
-    public void Each_API_is_told_once_beside_the_others_from_its_own_team_space()
+    public async Task Each_API_is_told_once_beside_the_others_from_its_own_team_space()
     {
         Count("payments-team", "replica-0", Refunds, Later, Calls(Create, 5));
         Count("orders-team", "replica-0", Orders, Later, Calls(new OperationKey("POST /orders"), 7));
 
         Assert.Equal(
             ["acme-orders 1.2.0:7", "acme-payments 2.3.0:5"],
-            Handle(Earlier).Select(api => $"{api.Api.DisplayName()}:{api.Operations.Sum(operation => operation.Calls)}").Order(StringComparer.Ordinal));
+            (await Handle(Earlier)).Select(api => $"{api.Api.DisplayName()}:{api.Operations.Sum(operation => operation.Calls)}").Order(StringComparer.Ordinal));
     }
 
     [Fact]
-    public void No_counts_tell_no_API()
+    public async Task No_counts_tell_no_API()
     {
-        Assert.Empty(Handle(Earlier));
+        Assert.Empty(await Handle(Earlier));
     }
 
-    private IReadOnlyList<PublishedApiOperationCalls> Handle(DateTimeOffset oldestKept) =>
-        new OperationTrafficOfDesign(volume).CountSince(oldestKept);
+    private async Task<IReadOnlyList<PublishedApiOperationCalls>> Handle(DateTimeOffset oldestKept) =>
+        await new OperationTrafficOfDesign(volume).CountSinceAsync(oldestKept, TestContext.Current.CancellationToken);
 
     /// <summary>The counts one replica of the team space kept for the API in one hour.</summary>
     private void Count(string team, string replica, ApiIdentity api, DateTimeOffset hour, params KeyValuePair<ICountedTraffic, CallCount>[] counted) =>
