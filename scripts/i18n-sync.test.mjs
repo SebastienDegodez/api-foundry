@@ -45,7 +45,7 @@ test('usedKeys keeps literal keys and ignores dynamic ones', () => {
   assert.deepEqual([...keys].sort(), ['ui.a', 'ui.b', 'ui.c']);
 });
 
-test('the Java dictionaries of the repository hold the same keys', () => {
+test('the dictionaries of the repository hold the same keys', () => {
   const result = spawnSync('node', [script], { cwd: repo, encoding: 'utf8' });
   assert.equal(result.status, 0, result.stdout);
 });
@@ -66,7 +66,7 @@ test('--used reports a key used but absent', () => {
   const directory = mkdtempSync(join(tmpdir(), 'i18n-sync-'));
   const dictionary = join(directory, 'messages.properties');
   writeFileSync(dictionary, 'ui.a=A\n');
-  writeFileSync(join(directory, 'Screen.svelte'), "<p>{label('ui.a')}{label('ui.nope')}</p>");
+  writeFileSync(join(directory, 'Screen.tsx'), "<p>{label('ui.a')}{label('ui.nope')}</p>");
   const result = spawnSync('node', [script, '--used', directory, dictionary], { encoding: 'utf8' });
   assert.equal(result.status, 1);
   assert.match(result.stdout, /ui\.nope/);

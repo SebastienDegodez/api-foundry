@@ -32,7 +32,7 @@ const viewModel = (overrides: Partial<OnboardingViewModel> = {}): OnboardingView
 afterEach(cleanup);
 
 describe('OnboardingView', () => {
-  it('writes the header and the steps with the ids and classes of the Svelte screen', () => {
+  it('writes the header and the steps with their ids and classes', () => {
     const skip = vi.fn();
     const finish = vi.fn();
     const { container } = render(<OnboardingView viewModel={viewModel({ skip, finish })} />);
