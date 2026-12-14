@@ -114,14 +114,6 @@ public sealed class FileProposedContractStore : IProposedContractRepository, IPr
         return (document, written);
     }
 
-    public IReadOnlyList<ProposedContract> AllIn(TeamSpaceId teamSpaceId)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        var documents = Documents(teamSpaceId);
-        return [.. documents.Select(document => Recalled(document, Read(document))).OfType<ProposedContract>()
-            .Where(contract => contract.BelongsTo(teamSpaceId))];
-    }
-
     public async ValueTask<IReadOnlyList<ProposedContract>> AllInAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
@@ -155,20 +147,19 @@ public sealed class FileProposedContractStore : IProposedContractRepository, IPr
     /// The team spaces holding a folder of proposed contracts, in ordinal order: a folder that names no team space (the
     /// catalogue's <c>.catalogue</c>, say) or a link is none (EP-001-S15).
     /// </summary>
-    /// <summary>The asynchronous form of <see cref="TeamSpaces"/>: listing folders has no asynchronous form in .NET, so the list is read at once.</summary>
+    /// <remarks>Listing folders has no asynchronous form in .NET, so the list is read at once.</remarks>
     public ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
-        return ValueTask.FromResult(TeamSpaces());
+        IReadOnlyList<TeamSpaceId> spaces = !Directory.Exists(directory)
+            ? []
+            : [.. Directory.EnumerateDirectories(directory)
+                .Select(Path.GetFileName)
+                .Where(name => TeamSpaceId.IsTeamSpace(name) && !StoreFiles.IsLink(Path.Combine(directory, name!)) && Directory.Exists(Path.Combine(directory, name!, Folder)))
+                .Order(StringComparer.Ordinal)
+                .Select(name => new TeamSpaceId(name!))];
+        return ValueTask.FromResult(spaces);
     }
-
-    public IReadOnlyList<TeamSpaceId> TeamSpaces() => !Directory.Exists(directory)
-        ? []
-        : [.. Directory.EnumerateDirectories(directory)
-            .Select(Path.GetFileName)
-            .Where(name => TeamSpaceId.IsTeamSpace(name) && !StoreFiles.IsLink(Path.Combine(directory, name!)) && Directory.Exists(Path.Combine(directory, name!, Folder)))
-            .Order(StringComparer.Ordinal)
-            .Select(name => new TeamSpaceId(name!))];
 
     /// <summary>
     /// Whether the contract may be written over what the document holds now: a contract never found only where no document
@@ -211,35 +202,7 @@ public sealed class FileProposedContractStore : IProposedContractRepository, IPr
         }
     }
 
-    /// <summary>The bytes of a regular document at most <see cref="MaximumDocumentBytes"/> long; null when absent, a link or too large.</summary>
-    private byte[]? Read(string document)
-    {
-        if (!File.Exists(document) || IsLinked(document))
-        {
-            return null;
-        }
-
-        try
-        {
-            using var stream = new FileStream(document, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            if (stream.Length > MaximumDocumentBytes)
-            {
-                // Stryker disable once String : log text; the call itself is the tested "skipped and told" contract (Sebastien, 2026-12-06)
-                skipped(Printable.Of($"Skipped the proposed contract {document}: it is larger than {MaximumDocumentBytes} bytes"));
-                return null;
-            }
-
-            using var buffer = new MemoryStream();
-            stream.CopyTo(buffer);
-            return buffer.ToArray();
-        }
-        catch (FileNotFoundException)
-        {
-            return null;
-        }
-    }
-
-    /// <summary>The asynchronous form of <see cref="Read"/>: the document is read without blocking the thread.</summary>
+    /// <summary>The bytes of a regular document at most <see cref="MaximumDocumentBytes"/> long, read without blocking the thread; null when absent, a link or too large.</summary>
     private async Task<byte[]?> ReadAsync(string document, CancellationToken cancellationToken)
     {
         if (!File.Exists(document) || IsLinked(document))

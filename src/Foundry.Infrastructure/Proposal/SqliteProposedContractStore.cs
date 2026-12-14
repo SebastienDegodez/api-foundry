@@ -111,13 +111,6 @@ public sealed class SqliteProposedContractStore : IProposedContractRepository, I
         return (stored, document);
     }
 
-    public IReadOnlyList<ProposedContract> AllIn(TeamSpaceId teamSpaceId)
-    {
-        ArgumentNullException.ThrowIfNull(teamSpaceId);
-        using var connection = database.Open();
-        return Recalled(connection.Query<string>(AllInQuery, new { team = teamSpaceId.Value }), teamSpaceId);
-    }
-
     public async ValueTask<IReadOnlyList<ProposedContract>> AllInAsync(TeamSpaceId teamSpaceId, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(teamSpaceId);
@@ -131,12 +124,6 @@ public sealed class SqliteProposedContractStore : IProposedContractRepository, I
         [.. documents.Select(Load).OfType<ProposedContract>().Where(contract => contract.BelongsTo(teamSpaceId))];
 
     /// <summary>The team spaces keeping proposed contracts, in ordinal order (EP-001-S15).</summary>
-    public IReadOnlyList<TeamSpaceId> TeamSpaces()
-    {
-        using var connection = database.Open();
-        return [.. connection.Query<string>(TeamSpacesQuery).Select(name => new TeamSpaceId(name))];
-    }
-
     public async ValueTask<IReadOnlyList<TeamSpaceId>> TeamSpacesAsync(CancellationToken cancellationToken)
     {
         await using var connection = await database.OpenAsync(cancellationToken).ConfigureAwait(false);

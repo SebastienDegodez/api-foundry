@@ -37,8 +37,8 @@ public sealed class FileProposedContractStoreTests : IDisposable
         Assert.Equal(Recorded(found), read);
         Assert.Equal(new Ruling(Verdict.Rejected(new DecisionReason("legacy")), InesAt1420), read.Timeline!.Ruling);
         Assert.Null(await Store().FindAsync(new ProposedContractId(Id), new TeamSpaceId("claims-team"), TestContext.Current.CancellationToken));
-        Assert.Empty(Store().AllIn(new TeamSpaceId("claims-team")));
-        Assert.Single(Store().AllIn(Payments));
+        Assert.Empty(await Store().AllInAsync(new TeamSpaceId("claims-team"), TestContext.Current.CancellationToken));
+        Assert.Single(await Store().AllInAsync(Payments, TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -78,7 +78,7 @@ public sealed class FileProposedContractStoreTests : IDisposable
         File.WriteAllText(Path.Combine(folder, new string('a', 64) + ".json"), "{torn");
         File.WriteAllText(Path.Combine(folder, new string('b', 64) + ".json"), "{\"id\":\"" + new string('b', 64) + "\"}");
 
-        Assert.Single(Store().AllIn(Payments));
+        Assert.Single(await Store().AllInAsync(Payments, TestContext.Current.CancellationToken));
         Assert.Equal(2, skipped.Count);
         Assert.All(skipped, reason => Assert.StartsWith("Skipped the unreadable proposed contract", reason, StringComparison.Ordinal));
     }
@@ -94,7 +94,7 @@ public sealed class FileProposedContractStoreTests : IDisposable
 
             await Assert.ThrowsAsync<IOException>(async () => await Store().SaveAsync(Proposed("payment-webhooks"), TestContext.Current.CancellationToken));
             Assert.Empty(Directory.GetFiles(elsewhere));
-            Assert.Empty(Store().AllIn(Payments));
+            Assert.Empty(await Store().AllInAsync(Payments, TestContext.Current.CancellationToken));
         }
         finally
         {
@@ -106,14 +106,14 @@ public sealed class FileProposedContractStoreTests : IDisposable
     [Fact]
     public async Task ListsTheTeamSpacesKeepingProposedContractsInOrdinalOrder()
     {
-        Assert.Empty(new FileProposedContractStore(Path.Combine(directory, "absent")).TeamSpaces());
+        Assert.Empty(await new FileProposedContractStore(Path.Combine(directory, "absent")).TeamSpacesAsync(TestContext.Current.CancellationToken));
         await Store().SaveAsync(Proposed("payment-webhooks"), TestContext.Current.CancellationToken);
         await Store().SaveAsync(ProposedContract.Propose(new ProposedContractId(Id), new TeamSpaceId("claims-team"), Content("claims-flow"), ProposedAt), TestContext.Current.CancellationToken);
         Directory.CreateDirectory(Path.Combine(directory, "orders-team", "audits"));
         Directory.CreateDirectory(Path.Combine(directory, ".catalogue", "proposed-contracts"));
         Directory.CreateSymbolicLink(Path.Combine(directory, "linked-team"), Path.Combine(directory, "payments-team"));
 
-        Assert.Equal([new TeamSpaceId("claims-team"), new TeamSpaceId("payments-team")], Store().TeamSpaces());
+        Assert.Equal([new TeamSpaceId("claims-team"), new TeamSpaceId("payments-team")], await Store().TeamSpacesAsync(TestContext.Current.CancellationToken));
     }
 
     private FileProposedContractStore Store() => new(directory, skipped.Add);

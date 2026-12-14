@@ -183,10 +183,6 @@ public sealed class OpenPullRequestTests
 
     private sealed class FullDeliveries : IDeliveredExamplesJournalGateway
     {
-        public ExampleDeliveries Journal(TeamSpaceId teamSpaceId) => new([], []);
-
-        public IReadOnlyList<TeamSpaceId> TeamSpaces() => [];
-
         public ValueTask RecordAsync(TeamSpaceId teamSpaceId, ExamplePullRequestOpened opened, CancellationToken cancellationToken) =>
             ValueTask.FromException(new InvalidOperationException("delivered examples journal full"));
 

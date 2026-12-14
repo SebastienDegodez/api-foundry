@@ -1,3 +1,4 @@
+using Foundry.Application.Shared;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Proposal;
 using Foundry.Domain.SharedKernel;
@@ -19,37 +20,37 @@ public sealed class ReadMicrocksExamplesUseCase(
     IMicrocksReadingStoreGateway readings,
     TimeProvider clock)
 {
-    public void Handle(ReadMicrocksExamplesCommand command)
+    public async Task HandleAsync(ReadMicrocksExamplesCommand command, CancellationToken cancellationToken)
     {
         var now = clock.GetUtcNow();
         var apis = new Dictionary<ApiName, ApiInMicrocks>();
-        var examples = new Dictionary<ApiIdentity, MicrocksExamples>();
-        foreach (var teamSpace in journal.TeamSpaces())
+        foreach (var teamSpace in await journal.TeamSpacesAsync(cancellationToken))
         {
-            var subjects = journal.Journal(teamSpace).Entries().Select(entry => entry.Opened.Example.Subject);
-            readings.Write(teamSpace, MicrocksReading.Read(now, subjects, name => ApiOf(name, apis, examples)));
+            var subjects = (await journal.JournalAsync(teamSpace, cancellationToken)).Entries().Select(entry => entry.Opened.Example.Subject).ToList();
+            foreach (var name in subjects.Select(subject => subject.Api.Name).Distinct().Where(name => !apis.ContainsKey(name)))
+            {
+                apis[name] = await ApiOfAsync(name, cancellationToken);
+            }
+
+            var reading = MicrocksReading.Read(now, subjects, name => apis[name]);
+
+            // The replacement of the team space's reading is its one write: the stop token is checked before it, then it
+            // finishes under a budget so that a shutdown cannot cut it half done.
+            using WriteBudget budget = WriteBudget.After(cancellationToken);
+            await readings.WriteAsync(teamSpace, reading, budget.Token);
         }
     }
 
-    /// <summary>What Microcks holds of this API name, read once per pass.</summary>
-    private ApiInMicrocks ApiOf(ApiName name, Dictionary<ApiName, ApiInMicrocks> apis, Dictionary<ApiIdentity, MicrocksExamples> examples)
+    /// <summary>What Microcks holds of this API name and of each of its versions, read once per pass.</summary>
+    private async ValueTask<ApiInMicrocks> ApiOfAsync(ApiName name, CancellationToken cancellationToken)
     {
-        if (!apis.TryGetValue(name, out var api))
+        var versions = await microcks.VersionsOfAsync(name, cancellationToken);
+        var held = new Dictionary<ApiVersion, MicrocksExamples>();
+        foreach (var version in versions)
         {
-            api = apis[name] = new ApiInMicrocks(microcks.VersionsOf(name), version => ExamplesOf(new ApiIdentity(name, version), examples));
+            held[version] = await microcks.ExamplesOfAsync(new ApiIdentity(name, version), cancellationToken);
         }
 
-        return api;
-    }
-
-    /// <summary>What Microcks holds of this API version, read once per pass.</summary>
-    private MicrocksExamples ExamplesOf(ApiIdentity api, Dictionary<ApiIdentity, MicrocksExamples> examples)
-    {
-        if (!examples.TryGetValue(api, out var held))
-        {
-            held = examples[api] = microcks.ExamplesOf(api);
-        }
-
-        return held;
+        return new ApiInMicrocks(versions, version => held[version]);
     }
 }

@@ -95,7 +95,7 @@ public sealed class SqliteStateDatabaseTests : IDisposable
         Assert.Empty(await new SqliteProposalStore(database, skipped: skipped.Add).AllInAsync(Payments, TestContext.Current.CancellationToken));
         Assert.Empty(await new SqliteDecisionJournal(database, skipped.Add).DecisionsAsync(Payments, TestContext.Current.CancellationToken));
         Assert.Empty(await new SqliteContractChangeJournal(database, skipped.Add).DeliveriesAsync(Payments, TestContext.Current.CancellationToken));
-        Assert.Empty(new SqliteDeliveredExamplesJournal(database, skipped.Add).Journal(Payments).Entries());
+        Assert.Empty((await new SqliteDeliveredExamplesJournal(database, skipped.Add).JournalAsync(Payments, TestContext.Current.CancellationToken)).Entries());
         Assert.Null(await new SqliteMicrocksReadings(database, skipped.Add).ReadAsync(Payments, TestContext.Current.CancellationToken));
         Assert.Empty(new SqlitePathDecisionJournal(database, skipped.Add).Decisions(Payments));
         Assert.Equal(new AuditsKept([], null), await new SqliteContractAudits(database, skipped.Add).KeptAsync(Payments, TestContext.Current.CancellationToken));

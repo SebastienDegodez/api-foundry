@@ -119,10 +119,6 @@ public sealed class FollowOpenedPullRequestsTests
 
     private sealed class StoppingSettlements(IDeliveredExamplesJournalGateway inner, CancellationTokenSource stop) : IDeliveredExamplesJournalGateway
     {
-        public ExampleDeliveries Journal(TeamSpaceId teamSpaceId) => inner.Journal(teamSpaceId);
-
-        public IReadOnlyList<TeamSpaceId> TeamSpaces() => inner.TeamSpaces();
-
         public ValueTask RecordAsync(TeamSpaceId teamSpaceId, ExamplePullRequestOpened opened, CancellationToken cancellationToken) =>
             inner.RecordAsync(teamSpaceId, opened, cancellationToken);
 

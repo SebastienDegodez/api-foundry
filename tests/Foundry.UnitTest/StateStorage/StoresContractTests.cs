@@ -104,8 +104,8 @@ public abstract class StoresContractTests : IDisposable
         Assert.True(await stores.DeliveredExamples.SettleAsync(Claims, Settled("497", PullRequestState.Closed, Noon.AddHours(2)), TestContext.Current.CancellationToken));
 
         Assert.Equal([new ExampleDelivery(first, PullRequestState.Opened), new ExampleDelivery(second, PullRequestState.Merged)],
-            Start().DeliveredExamples.Journal(Payments).Entries());
-        Assert.Equal([Claims, Payments], Start().DeliveredExamples.TeamSpaces());
+            (await Start().DeliveredExamples.JournalAsync(Payments, TestContext.Current.CancellationToken)).Entries());
+        Assert.Equal([Claims, Payments], await Start().DeliveredExamples.TeamSpacesAsync(TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -113,10 +113,10 @@ public abstract class StoresContractTests : IDisposable
     {
         var stores = Start();
         Assert.Null(await stores.MicrocksReadings.ReadAsync(Payments, TestContext.Current.CancellationToken));
-        stores.MicrocksReadings.Write(Payments, Reading(Noon, MicrocksImport.NotImported, null));
-        stores.MicrocksReadings.Write(Claims, Reading(Noon, MicrocksImport.Imported, null));
+        await stores.MicrocksReadings.WriteAsync(Payments, Reading(Noon, MicrocksImport.NotImported, null), TestContext.Current.CancellationToken);
+        await stores.MicrocksReadings.WriteAsync(Claims, Reading(Noon, MicrocksImport.Imported, null), TestContext.Current.CancellationToken);
 
-        stores.MicrocksReadings.Write(Payments, Reading(Noon.AddMinutes(10), MicrocksImport.NotYetInLaterVersion, new LastTest(TestOutcome.Failed, Noon)));
+        await stores.MicrocksReadings.WriteAsync(Payments, Reading(Noon.AddMinutes(10), MicrocksImport.NotYetInLaterVersion, new LastTest(TestOutcome.Failed, Noon)), TestContext.Current.CancellationToken);
 
         var read = (await Start().MicrocksReadings.ReadAsync(Payments, TestContext.Current.CancellationToken))!;
         Assert.Equal(Noon.AddMinutes(10), read.ReadAt);

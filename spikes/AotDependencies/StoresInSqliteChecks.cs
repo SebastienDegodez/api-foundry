@@ -52,7 +52,7 @@ internal static class StoresInSqliteChecks
                     new Uri(address), new PullRequestPin("482", new MergeCommit("4f2a9c1"))), DateTimeOffset.UnixEpoch)), SpikeToken.Token);
             var settled = new PullRequestSettled(new PullRequestAddress(address), new PullRequestSettlement(PullRequestState.Merged, DateTimeOffset.UnixEpoch));
             Assert.That(await examples.SettleAsync(team, settled, SpikeToken.Token) && !await examples.SettleAsync(team, settled, SpikeToken.Token), "the SQLite journal did not keep one settlement of the pull request");
-            Assert.That(examples.Journal(team).Entries() is [{ State: PullRequestState.Merged }] && examples.TeamSpaces().SequenceEqual([team]),
+            Assert.That((await examples.JournalAsync(team, SpikeToken.Token)).Entries() is [{ State: PullRequestState.Merged }] && (await examples.TeamSpacesAsync(SpikeToken.Token)).SequenceEqual([team]),
                 "the SQLite journal did not give the delivered example back");
 
             var readings = new SqliteMicrocksReadings(database);
