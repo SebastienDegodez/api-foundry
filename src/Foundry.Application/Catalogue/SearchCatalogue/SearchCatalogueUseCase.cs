@@ -62,15 +62,8 @@ public sealed class SearchCatalogueUseCase(ICatalogueStoreGateway catalogue, IAp
     /// <summary>Whether one of these APIs has its operations described by now, that is, a pass described them after the index was built.</summary>
     private async Task<bool> AnyDescribedAsync(IReadOnlyList<ApiIdentity> undescribed, CancellationToken cancellationToken)
     {
-        foreach (var api in undescribed)
-        {
-            if (await operations.ReadAsync(api, cancellationToken) is not null)
-            {
-                return true;
-            }
-        }
-
-        return false;
+        return await undescribed.ToAsyncEnumerable().AnyAsync(
+            async (api, token) => await operations.ReadAsync(api, token) is not null, cancellationToken);
     }
 
     private static SearchableOperation SearchableOf(CatalogueOperation operation) =>

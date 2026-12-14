@@ -29,19 +29,19 @@ internal static class FoundryCli
         var refusal = scan.Refusal ?? scan.Incomplete();
         if (refusal is not null)
         {
-            errors.Write(refusal + "\n" + UsageHelp.Of(Help(scan.Refusing, model, environment)));
+            await errors.WriteAsync(refusal + "\n" + UsageHelp.Of(Help(scan.Refusing, model, environment)));
             return ExitCode.Usage;
         }
         if (scan.Request is var (node, help))
         {
             // The usage of the command that was asked for it; only the version of the root has a text, the build's.
-            output.Write(help ? UsageHelp.Of(Help(node, model, environment)) : node == model.Root ? version + "\n" : string.Empty);
+            await output.WriteAsync(help ? UsageHelp.Of(Help(node, model, environment)) : node == model.Root ? version + "\n" : string.Empty);
             return ExitCode.Valid;
         }
         if (command.Children.Count > 0)
         {
             var names = command.Children.Select(child => child.Name).ToList();
-            errors.Write("Missing command: " + string.Join(", ", names[..^1]) + (names.Count > 1 ? " or " : string.Empty) + names[^1] + "\n" + UsageHelp.Of(Help(command, model, environment)));
+            await errors.WriteAsync("Missing command: " + string.Join(", ", names[..^1]) + (names.Count > 1 ? " or " : string.Empty) + names[^1] + "\n" + UsageHelp.Of(Help(command, model, environment)));
             return ExitCode.Usage;
         }
         return await ExecuteAsync(command, model, scan, output, errors, environment, workingDirectory, cancellation);

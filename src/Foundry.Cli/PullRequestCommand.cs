@@ -18,7 +18,7 @@ internal sealed class PullRequestCommand(TextWriter output, CliEnvironment envir
         Messages = MessageBundle.ForCommandLine(language);
         using var foundry = FoundryConnection.Of(environment, model, scan, language, files);
         var opened = await foundry.OpenPullRequestAsync(scan.Value(model.Proposal)!, scan.Value(model.Forge) ?? "github", scan.Value(model.Repository)!, scan.Value(model.Base) ?? "main", cancellation);
-        output.Write(Messages.Text("pr.opened", opened.Path("address").AsText(), opened.Path("branch").AsText()) + "\n");
+        await output.WriteAsync(Messages.Text("pr.opened", opened.Path("address").AsText(), opened.Path("branch").AsText()) + "\n");
         return ExitCode.Valid;
     }
 }
