@@ -127,9 +127,9 @@ public static class ProposalServices
         services.TryAddSingleton(_ => new ReviewPage(new Uri(FoundrySettings.Text(configuration, "foundry.review-page.url") is { Length: > 0 } page ? page : "http://localhost:8080/")));
         services.TryAddSingleton<IDeliverySources, DeliverySources>();
         services.TryAddSingleton<ProposalLocks>();
-        services.TryAddSingleton<MergeEligibility>();
+        services.TryAddSingleton<IMergeSources, MergeSourcesReader>();
         services.TryAddSingleton(provider => new MergeAutomaticallyUseCase(
-            provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IAutomaticMerges>(), provider.GetRequiredService<MergeEligibility>(),
+            provider.GetRequiredService<IProposalRepository>(), provider.GetRequiredService<IAutomaticMerges>(), provider.GetRequiredService<IMergeSources>(),
             provider.GetRequiredService<IPullRequestMergesGateway>(), provider.GetRequiredService<IDecisionJournalGateway>(), provider.GetRequiredService<IDecisionClock>(),
             provider.GetRequiredService<ProposalLocks>()));
         services.TryAddSingleton(provider => new OpenPullRequestUseCase(
@@ -138,8 +138,9 @@ public static class ProposalServices
             provider.GetRequiredService<ITeamRepositoryReads>(),
             provider.GetRequiredService<Foundry.Application.Proposal.IRepositoryOwners>(),
             provider.GetRequiredService<MergeAutomaticallyUseCase>().Schedule,
-            new PullRequestTrace(provider.GetRequiredService<IDecisionJournalGateway>(), provider.GetRequiredService<IDeliveredExamplesJournalGateway>(),
-                provider.GetRequiredService<IDecisionClock>(), new StandardErrorPullRequestLog(), new ApiExamplesStatuses())));
+            new PullRequestJournals(provider.GetRequiredService<IDecisionJournalGateway>(), provider.GetRequiredService<IDeliveredExamplesJournalGateway>(),
+                provider.GetRequiredService<IDecisionClock>(), new ApiExamplesStatuses()),
+            new StandardErrorPullRequestLog()));
         services.TryAddSingleton<ApproveProposalUseCase>();
         services.TryAddSingleton<DownloadExamplesArchiveUseCase>();
         services.TryAddSingleton<PreparePullRequestDescriptionUseCase>();

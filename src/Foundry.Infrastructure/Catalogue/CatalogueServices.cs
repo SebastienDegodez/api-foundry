@@ -1,5 +1,6 @@
 using Foundry.Application.Catalogue;
 using Foundry.Application.ContractAudits;
+using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
 using Foundry.Application.Design.Published;
 using Foundry.Application.Proposal;
@@ -47,15 +48,15 @@ public static class CatalogueServices
         services.TryAddSingleton(_ => StalenessThresholdOf(configuration));
         // EP-001-S03: the dated summary of the audit of each contract that changed.
         services.TryAddSingleton<IImportedContractTexts, DesignImportedContractTexts>();
-        services.TryAddSingleton<AuditImportedContractUseCase>();
+        services.TryAddSingleton<IImportedContractAudits, ImportedContractAudits>();
         services.TryAddSingleton<ICatalogueAudits, ContractGovernanceAudits>();
         // EP-003-S02: the versions the pull requests of the bound repositories propose, compared with the version in force.
         services.AddFoundryForges(configuration);
-        services.TryAddSingleton<IdentifyContractVersionUseCase>();
         services.TryAddSingleton<RetrieveImportedContractUseCase>();
-        services.TryAddSingleton<ClassifyCompatibilityUseCase>();
+        services.TryAddSingleton<IContractIdentities, ContractIdentities>();
         services.TryAddSingleton<IContractVersions, ContractGovernanceVersions>();
         services.TryAddSingleton<IImportedContracts, TestDesignImportedContracts>();
+        services.TryAddSingleton<IContractCompatibilities, ContractCompatibilities>();
         services.TryAddSingleton<IContractCompatibility, ContractGovernanceCompatibility>();
         services.TryAddSingleton<IProposedVersionSources, ProposedVersionSourcesReader>();
         // EP-001-S10: the contract / traffic divergences of each API, counted by Test design from the counts of every
@@ -71,7 +72,7 @@ public static class CatalogueServices
         services.TryAddSingleton<ReadApiChangesUseCase>();
         // EP-001-S04: the page of an operation, its fields, types and rules, and the address of the mock of its API.
         services.TryAddSingleton<IContractDescriptions, YamlContractDescriptions>();
-        services.TryAddSingleton<DescribeContractOperationsUseCase>();
+        services.TryAddSingleton<IContractOperations, ContractOperationsDescriptions>();
         services.TryAddSingleton<IDesignImportedContractTexts, ImportedContractTextsOfDesign>();
         services.TryAddSingleton<IApiContractTextsGateway, PublishedContractTexts>();
         services.TryAddSingleton<ProjectApiOperationsUseCase>();

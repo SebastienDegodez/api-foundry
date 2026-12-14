@@ -1,3 +1,4 @@
+using Foundry.Application.ContractAudits;
 // Bindings of catalogue-state-storage.feature: one start of Foundry builds the repositories and gateways of the state from
 // its settings, as the composition root does (AddFoundryStateStorage), over a decisions directory and a SQLite database of
 // the scenario; a restart builds them again over the same ones. The use cases are built over them as the composition root
@@ -9,17 +10,15 @@
 // counts are read through their gateway, the port ReadTrafficCountsUseCase reads. The SQLite database is a file whose
 // schema the test applies from the chart's schema project, in place of the chart's Atlas Job. Scenario names start with
 // their number (S8_, S9_).
-using System.Diagnostics.CodeAnalysis;
-using System.Globalization;
-using System.Text.Json;
 using Foundry.Application.Catalogue;
+using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.ContractAudits;
 using Foundry.Application.Shared.Design;
 using Foundry.Application.Shared.TeamContext;
-using Foundry.Application.TeamSpace;
 using Foundry.Application.Shared.Traffic;
+using Foundry.Application.TeamSpace;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.Design;
 using Foundry.Domain.SharedKernel;
@@ -38,6 +37,9 @@ using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Reqnroll;
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using System.Text.Json;
 
 namespace Foundry.UnitTest.StateStorage;
 
@@ -220,20 +222,20 @@ public sealed class CatalogueStateStorageSteps : IDisposable
             project = new ProjectCatalogueUseCase(
                 new OwnedApis(sources, new TeamRepositoryOwners(new TeamSpaceRepositoryOwners(sources)), new InMemoryContractReader()),
                 new RestApiIndicators(
-                    new ContractGovernanceAudits(new AuditImportedContractUseCase(
+                    new ContractGovernanceAudits(new ImportedContractAudits(
                         new DesignImportedContractTexts(new ImportedContractTextsOfDesign(sources)), new YamlContractOutlines(),
                             new TeamAuditRuleChoices(new TeamSpaceAuditRules(sources)))),
                     new ProposedVersionSourcesReader(
                         sources,
-                        new ContractGovernanceVersions(new IdentifyContractVersionUseCase(shapes)),
+                        new ContractGovernanceVersions(new ContractIdentities(shapes)),
                         new TestDesignImportedContracts(new RetrieveImportedContractUseCase(sources)),
-                        new ContractGovernanceCompatibility(new ClassifyCompatibilityUseCase(shapes))),
+                        new ContractGovernanceCompatibility(new ContractCompatibilities(shapes))),
                     new TestDesignTrafficDivergences(divergences, Threshold)),
                 stores.Catalogue,
                 clock,
                 NoProposedApis.Instance);
             projectOperations = new ProjectApiOperationsUseCase(stores.Catalogue,
-                new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new DescribeContractOperationsUseCase(new YamlContractDescriptions())),
+                new PublishedContractTexts(new ImportedContractTextsOfDesign(sources), new ContractOperationsDescriptions(new YamlContractDescriptions())),
                 stores.Operations);
             sum = new SumTrafficCountsUseCase(stores.Counts, retentions, stores.Sums, clock);
             Read = new ReadCatalogueUseCase(stores.Catalogue, Threshold, clock);

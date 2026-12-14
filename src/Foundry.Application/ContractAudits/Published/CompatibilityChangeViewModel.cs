@@ -1,4 +1,4 @@
-namespace Foundry.Application.Shared.Contract;
+namespace Foundry.Application.ContractAudits.Published;
 
 /// <summary>
 /// One change of a proposed contract (E1.14): its operation (<c>POST /orders</c>), its part (<c>request</c>, the

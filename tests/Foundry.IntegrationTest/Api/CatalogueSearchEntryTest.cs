@@ -1,10 +1,11 @@
-using System.Net;
-using System.Net.Sockets;
-using System.Text.Json;
+using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Shared.Contract;
 using Foundry.Domain.Catalogue;
 using Foundry.Domain.SharedKernel;
 using Foundry.Infrastructure.Catalogue;
+using System.Net;
+using System.Net.Sockets;
+using System.Text.Json;
 
 namespace Foundry.IntegrationTest.Api;
 

@@ -67,7 +67,7 @@ Observed: `ContractCompatibility.Compatibility`, `.SuggestedVersion`, `.Changes[
 
 ## Identify a contract version
 
-Context: Contract governance. Trigger: Catalogue, through the open host service `Foundry.Application.Shared.Contract`, for each contract text a pull request open on a bound repository changes at its head ([project the catalogue](../api-catalogue/README.md#project-the-catalogue)).
+Context: Contract governance (published in `Foundry.Application.ContractAudits.Published`, `IContractCompatibilities.Classify`, for Catalogue). Trigger: Catalogue, for each contract text a pull request open on a bound repository changes at its head ([project the catalogue](../api-catalogue/README.md#project-the-catalogue)).
 
 | Step | Kind | Name | Fields |
 | --- | --- | --- | --- |

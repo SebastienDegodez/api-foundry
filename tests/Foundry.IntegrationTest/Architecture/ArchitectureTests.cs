@@ -191,7 +191,9 @@ public sealed class ArchitectureTests
     /// or through a type of the application it is built on, a port of the private records of a team space: its
     /// dictionaries and its memory files (the team folder), its memory journal, its journals of decisions (the rejection
     /// reasons of its proposals, its divergence and path decisions), the language and wording of its pull requests
-    /// (<c>IDeliverySources</c>). The audit at the pass reads the audit rules of the owner team only (<c>ITeamAuditRulesGateway</c>).
+    /// (<c>IDeliverySources</c>), the merge sources of a team's automatic merges (<c>IMergeSources</c>), and the journals
+    /// facades of a pull request and of a contract change (<c>IPullRequestJournals</c>, <c>IContractChangeJournal</c>). The
+    /// audit at the pass reads the audit rules of the owner team only (<c>ITeamAuditRulesGateway</c>).
     /// </summary>
     [Fact]
     public void The_catalogue_reaches_no_dictionary_memory_or_decision_journal_of_a_team() =>
@@ -206,7 +208,10 @@ public sealed class ArchitectureTests
             "Foundry.Application.Design.IPathPatternSources",
             "Foundry.Application.Design.ITrafficDesignSources",
             "Foundry.Application.Design.IContractCoverageSources",
-            "Foundry.Application.Proposal.IDeliverySources"));
+            "Foundry.Application.Proposal.IDeliverySources",
+            "Foundry.Application.Proposal.IMergeSources",
+            "Foundry.Application.Proposal.IPullRequestJournals",
+            "Foundry.Application.Proposal.IContractChangeJournal"));
 
     // ----- The core draws and formats nothing itself -----
 

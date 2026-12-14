@@ -18,6 +18,7 @@ using Foundry.UnitTest.DecisionJournal;
 using Foundry.UnitTest.DeliveryPreview;
 using Foundry.UnitTest.Design;
 using Foundry.UnitTest.NominalExamples;
+using Foundry.UnitTest.Proposal;
 using Foundry.UnitTest.TeamContext;
 using Foundry.UnitTest.TeamSpace;
 using Reqnroll;
@@ -86,7 +87,7 @@ public sealed class GitHubRepositoriesSteps
         acceptItem = new AcceptItemUseCase(proposals, proposals, new InMemoryDecisionJournal(), new FixedDecisionClock());
         editDescription = new EditPullRequestDescriptionUseCase(proposals, proposals);
         TeamSpaceRepositoryOwners owners = new(new ListedBindings(bindings));
-        openPullRequest = new OpenPullRequestUseCase(proposals, proposals, gate, forge, access, new ProposalRepositoryOwners(owners));
+        openPullRequest = TraceDoubles.OpenPullRequest(proposals, proposals, gate, forge, access, new ProposalRepositoryOwners(owners));
         var repositoryOwners = new TeamRepositoryOwners(owners);
         proposeRepositoryExamples = new ProposeRepositoryContractExamplesUseCase(repositoryOwners, retrieveRepositoryContract,
             new ProposeContractExamplesUseCase(new OwnedApis(new UnavailableMicrocks(), repositoryOwners, contractReader), generateExamples));

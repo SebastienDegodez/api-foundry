@@ -48,16 +48,16 @@ public sealed class MergeAutomaticallyUseCase
 
     private readonly IProposalRepository proposals;
     private readonly IAutomaticMerges merges;
-    private readonly MergeEligibility eligibility;
+    private readonly IMergeSources sources;
     private readonly IPullRequestMergesGateway forge;
     private readonly IDecisionJournalGateway journal;
     private readonly IDecisionClock clock;
     private readonly ProposalLocks locks;
     private readonly IAutomaticMergeLog log;
 
-    public MergeAutomaticallyUseCase(IProposalRepository proposals, IAutomaticMerges merges, MergeEligibility eligibility,
+    public MergeAutomaticallyUseCase(IProposalRepository proposals, IAutomaticMerges merges, IMergeSources sources,
         IPullRequestMergesGateway forge, IDecisionJournalGateway journal, IDecisionClock clock)
-        : this(proposals, merges, eligibility, forge, journal, clock, new ProposalLocks())
+        : this(proposals, merges, sources, forge, journal, clock, new ProposalLocks())
     {
     }
 
@@ -65,20 +65,20 @@ public sealed class MergeAutomaticallyUseCase
     /// Merges under these locks, shared with the cancellation of automatic acceptances, giving up a merge that awaited the
     /// forge longer than <see cref="DefaultMaximumAge"/>.
     /// </summary>
-    public MergeAutomaticallyUseCase(IProposalRepository proposals, IAutomaticMerges merges, MergeEligibility eligibility,
+    public MergeAutomaticallyUseCase(IProposalRepository proposals, IAutomaticMerges merges, IMergeSources sources,
         IPullRequestMergesGateway forge, IDecisionJournalGateway journal, IDecisionClock clock, ProposalLocks locks)
-        : this(proposals, merges, eligibility, forge, journal, clock, locks, new NoAutomaticMergeLog())
+        : this(proposals, merges, sources, forge, journal, clock, locks, new NoAutomaticMergeLog())
     {
     }
 
     /// <summary>The same use case, which tells <paramref name="log"/> what it leaves to the next retry.</summary>
-    public MergeAutomaticallyUseCase(IProposalRepository proposals, IAutomaticMerges merges, MergeEligibility eligibility,
+    public MergeAutomaticallyUseCase(IProposalRepository proposals, IAutomaticMerges merges, IMergeSources sources,
         IPullRequestMergesGateway forge, IDecisionJournalGateway journal, IDecisionClock clock, ProposalLocks locks,
         IAutomaticMergeLog log)
     {
         this.proposals = proposals;
         this.merges = merges;
-        this.eligibility = eligibility;
+        this.sources = sources;
         this.forge = forge;
         this.journal = journal;
         this.clock = clock;
@@ -98,7 +98,7 @@ public sealed class MergeAutomaticallyUseCase
 
             var proposal = proposals.Find(command.ProposalId, command.TeamSpaceId);
             if (proposal is null
-                || eligibility.HoldOf(proposal, command.TeamSpaceId, command.PullRequest.Branches.Base.Repository) is not null)
+                || MergeEligibility.HoldOf(sources, proposal, command.TeamSpaceId, command.PullRequest.Branches.Base.Repository) is not null)
             {
                 return;
             }
@@ -219,7 +219,7 @@ public sealed class MergeAutomaticallyUseCase
 
     private MergeStopCause? HoldOf(AutomaticMerge merge, DomainProposal proposal)
     {
-        return eligibility.HoldOf(proposal, merge.TeamSpaceId(), merge.PullRequest().Branches.Base.Repository);
+        return MergeEligibility.HoldOf(sources, proposal, merge.TeamSpaceId(), merge.PullRequest().Branches.Base.Repository);
     }
 
     private void Answered(AutomaticMerge merge, DomainProposal proposal, ForgeMergeResult result)

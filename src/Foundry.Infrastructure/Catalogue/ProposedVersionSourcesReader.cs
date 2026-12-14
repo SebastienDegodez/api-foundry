@@ -1,4 +1,5 @@
 using Foundry.Application.Catalogue;
+using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Shared.Contract;
 using Foundry.Application.Shared.Design;
 using Foundry.Domain.Design;

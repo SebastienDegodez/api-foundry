@@ -103,7 +103,7 @@ public sealed class FlowBindingSteps
                     new TeamDeclaredContractFiles(declaredFiles), sources, sources, sources))),
             sources,
             sources);
-        listSources = new ListContractSourcesUseCase(new DesignTeamContracts(new TeamContractsOfDesign(teamContracts)), sources, primarySource, new ClassifyCompatibilityUseCase(sources));
+        listSources = new ListContractSourcesUseCase(new DesignTeamContracts(new TeamContractsOfDesign(teamContracts)), sources, primarySource, sources);
     }
 
     [Given(@"^API Pastry 2\.0, avec « GET /pastry/\{name\} », et Order API 1\.3, avec « GET /orders/\{id\} », importées dans Microcks sans dépôt, donc communes$")]

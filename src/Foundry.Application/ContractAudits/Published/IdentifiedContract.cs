@@ -1,4 +1,4 @@
-namespace Foundry.Application.Shared.Contract;
+namespace Foundry.Application.ContractAudits.Published;
 
 /// <summary>
 /// What a contract text is (FR-301): the name of its API, its version, the print of its shape and version, and its

@@ -1,6 +1,5 @@
-using System.Globalization;
-using System.Text.Json;
 using Foundry.Application.Catalogue;
+using Foundry.Application.ContractAudits.Published;
 using Foundry.Application.Design;
 using Foundry.Application.Shared.Contract;
 using Foundry.Domain.Catalogue;
@@ -13,6 +12,8 @@ using Foundry.UnitTest.ProposalAdapters;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using System.Globalization;
+using System.Text.Json;
 
 namespace Foundry.UnitTest.StateStorage;
 

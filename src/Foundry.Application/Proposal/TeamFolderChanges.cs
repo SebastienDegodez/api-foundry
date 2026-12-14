@@ -10,13 +10,13 @@ namespace Foundry.Application.Proposal;
 /// space's pull request language. A change holding a secret, in its file or its text, is refused with
 /// <c>DeliveryBlocked</c> (E1.10); only a dictionary a person edited, the team's own test data, has a credential flagged
 /// instead (the edit chooses its check): the change carries the flags and its body warns the reviewers. A value observed in
-/// traffic or learned is never relaxed. Nothing is written.
+/// traffic or learned is never relaxed. Nothing is written. The use cases pass their own ports.
 /// </summary>
-public sealed class TeamFolderChanges(
-    ITeamFolderRevisionSources sources, IPullRequestLanguagesGateway languages, ITeamFolderWording wording)
+internal static class TeamFolderChanges
 {
     /// <summary>The revised file of this edit, its differences and its pull request text.</summary>
-    public PreparedChange Prepare(TeamSpaceId teamSpaceId, TeamFolderEdit edit, Reviewer author)
+    public static PreparedChange Prepare(ITeamFolderRevisionSources sources, IPullRequestLanguagesGateway languages,
+        ITeamFolderWording wording, TeamSpaceId teamSpaceId, TeamFolderEdit edit, Reviewer author)
     {
         var revision = edit.RevisedBy(sources, teamSpaceId);
         var file = new RevisedFile(new DocumentPath(revision.Path), new FileRevision(revision.Current, revision.Revised));
@@ -26,19 +26,24 @@ public sealed class TeamFolderChanges(
             wording.Body(language, author.Name, differences.Added(), differences.Removed()));
         var flags = edit.SecretCheck(file, plain).Findings
             .Select(finding => new CheckIssue(finding.Reason.Code(), finding.Path(), finding.Detail())).ToValueList();
-        return new PreparedChange(file, differences, Warned(plain, flags, language), flags);
+        return new PreparedChange(file, differences, Warned(wording, language, plain, flags), flags);
     }
 
     /// <summary>The pull request text, its body ending with one warning per flag.</summary>
-    private PullRequestText Warned(PullRequestText plain, ValueList<CheckIssue> flags, Language language)
+    private static PullRequestText Warned(ITeamFolderWording wording, Language language, PullRequestText plain, ValueList<CheckIssue> flags)
     {
         if (flags.Count == 0)
         {
             return plain;
         }
 
-        var warnings = string.Join("\n", flags.Select(flag => wording.Flagged(language, flag.Path, flag.Detail)));
-        return new PullRequestText(plain.Title.Value, plain.Body.Value + "\n\n" + warnings);
+        var warnings = new List<string>();
+        foreach (CheckIssue flag in flags)
+        {
+            warnings.Add(wording.Flagged(language, flag.Path, flag.Detail));
+        }
+
+        return new PullRequestText(plain.Title.Value, plain.Body.Value + "\n\n" + string.Join("\n", warnings));
     }
 
     /// <summary>A team folder change ready for its pull request, with the flags of its no-secret check.</summary>
