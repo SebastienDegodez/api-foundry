@@ -33,10 +33,10 @@ public sealed class CountObservedTrafficUseCase(
 
     private async ValueTask CountAsync(TeamSpaceId teamSpaceId, ReplicaId replica, CancellationToken cancellationToken)
     {
-        var kept = counts.Find(teamSpaceId, replica);
+        var kept = await counts.FindAsync(teamSpaceId, replica, cancellationToken);
         if (kept is null)
         {
-            Save(ReplicaTrafficCounts.Begin(teamSpaceId, replica, new Received(await CountedAsync(teamSpaceId, null, cancellationToken))));
+            await SaveAsync(ReplicaTrafficCounts.Begin(teamSpaceId, replica, new Received(await CountedAsync(teamSpaceId, null, cancellationToken))), cancellationToken);
             return;
         }
 
@@ -44,18 +44,24 @@ public sealed class CountObservedTrafficUseCase(
         // that one are read and a second pass counts them.
         var asked = new Asked();
         kept.Count(asked, DateTimeOffset.MinValue);
+        if (asked.Last is null)
+        {
+            // The aggregate named no reception it counted last: counting every one again would count each twice.
+            return;
+        }
+
         var later = new Received(await CountedAsync(teamSpaceId, asked.Last, cancellationToken));
         if (kept.Count(later, await observedExchanges.OldestKeptAsync(teamSpaceId, cancellationToken)))
         {
-            counts.Save(kept);
+            await counts.SaveAsync(kept, cancellationToken);
         }
     }
 
-    private void Save(ReplicaTrafficCounts? first)
+    private async ValueTask SaveAsync(ReplicaTrafficCounts? first, CancellationToken cancellationToken)
     {
         if (first is not null)
         {
-            counts.Save(first);
+            await counts.SaveAsync(first, cancellationToken);
         }
     }
 
