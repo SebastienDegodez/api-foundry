@@ -22,6 +22,7 @@ public sealed class FoundryInstance : IDisposable
 {
     private static readonly string[] Loopback = ["localhost", "127.0.0.1", "[::1]", "::1"];
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
+    private const string PullRequestDescription = "/pull-request-description";
 
     private readonly HttpClient client;
     private readonly string baseAddress;
@@ -94,13 +95,13 @@ public sealed class FoundryInstance : IDisposable
     public JsonTree AutomaticMerge(string proposalId) => Json(Send(Get(ProposalPath(proposalId, "/automatic-merge"))));
 
     /// <summary>The pull request description of the proposal.</summary>
-    public JsonTree Description(string proposalId) => Json(Send(Get(ProposalPath(proposalId, "/pull-request-description"))));
+    public JsonTree Description(string proposalId) => Json(Send(Get(ProposalPath(proposalId, PullRequestDescription))));
 
     /// <summary>Replaces the pull request description; answers it once saved.</summary>
     public JsonTree Describe(string proposalId, string title, string body)
     {
         var text = Object([new("title", title), new("body", body)]);
-        var request = Request(HttpMethod.Put, ProposalPath(proposalId, "/pull-request-description"), "application/json");
+        var request = Request(HttpMethod.Put, ProposalPath(proposalId, PullRequestDescription), "application/json");
         request.Content = Content(Encoding.UTF8.GetBytes(text), "application/json");
         return Json(Send(request));
     }
@@ -180,13 +181,13 @@ public sealed class FoundryInstance : IDisposable
 
     /// <summary>The asynchronous form of <see cref="Description"/>.</summary>
     public async Task<JsonTree> DescriptionAsync(string proposalId, CancellationToken cancellation) =>
-        Json(await SendAsync(Get(ProposalPath(proposalId, "/pull-request-description")), cancellation));
+        Json(await SendAsync(Get(ProposalPath(proposalId, PullRequestDescription)), cancellation));
 
     /// <summary>The asynchronous form of <see cref="Describe"/>.</summary>
     public async Task<JsonTree> DescribeAsync(string proposalId, string title, string body, CancellationToken cancellation)
     {
         var text = Object([new("title", title), new("body", body)]);
-        var request = Request(HttpMethod.Put, ProposalPath(proposalId, "/pull-request-description"), "application/json");
+        var request = Request(HttpMethod.Put, ProposalPath(proposalId, PullRequestDescription), "application/json");
         request.Content = Content(Encoding.UTF8.GetBytes(text), "application/json");
         return Json(await SendAsync(request, cancellation));
     }
